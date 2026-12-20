@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logo/yourcut-logo-256.png" alt="YourCut AI by Quantum logo — Y Nova Cut, white on black" width="160">
+</p>
+
 # YourCut AI by Quantum
 
 **YourCut AI by Quantum** is an AI-first video editor created by **Nlox**.

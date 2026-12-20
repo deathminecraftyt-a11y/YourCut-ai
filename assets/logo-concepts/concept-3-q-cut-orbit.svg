@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>YourCut AI — Concept 3, Q Cut Orbit</title>
+  <defs><mask id="cut"><rect width="512" height="512" fill="#fff"/><path d="M300 356l132 96-34 44-132-96z" fill="#000"/></mask></defs>
+  <g mask="url(#cut)">
+    <circle cx="240" cy="240" r="148" fill="none" stroke="#1D4ED8" stroke-width="52"/>
+    <path fill="#1D4ED8" d="M172 164h52l32 56 32-56h52l-56 96v68h-56v-68l-56-96z"/>
+  </g>
+  <path fill="#1D4ED8" d="M332 348l104 78-36 48-104-78z"/>
+  <path fill="#3B82F6" d="M420 48l13 39 39 13-39 13-13 39-13-39-39-13 39-13z"/>
+</svg>

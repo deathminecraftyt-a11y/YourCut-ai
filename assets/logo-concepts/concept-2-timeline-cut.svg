@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>YourCut AI — Concept 2, Timeline Cut</title>
+  <defs><mask id="cut"><rect width="512" height="512" fill="#fff"/><rect x="260" y="132" width="24" height="192" fill="#000"/></mask></defs>
+  <rect x="76" y="76" width="360" height="360" rx="88" fill="none" stroke="#1D4ED8" stroke-width="44"/>
+  <path fill="#1D4ED8" mask="url(#cut)" d="M198 146v164l142-82z"/>
+  <rect x="156" y="356" width="200" height="30" rx="15" fill="#3B82F6"/>
+  <circle cx="256" cy="371" r="24" fill="#1D4ED8"/>
+</svg>

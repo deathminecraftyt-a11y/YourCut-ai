@@ -1,0 +1,59 @@
+YourCut AI by Quantum License
+Version 1.0 — 2026-12-20
+
+Copyright (c) 2026 Nlox / Quantum.
+
+This license covers only the code written for YourCut AI by Quantum.
+Third-party engines and components (including Kdenlive, MLT, FFmpeg,
+Natron, Blender, Ardour, Remotion, OpenChatCut and Whisper) remain under
+their own licenses.
+
+1. Rights granted, with no time limit
+
+You may, free of charge and for an unlimited duration:
+- use the software, including for commercial purposes;
+- earn money from the videos and content produced with the software
+  (monetization, clients, advertising): that content belongs to you, and
+  no credit or watermark is required in exported videos;
+- copy, study and modify the source code;
+- redistribute the software, modified or not, free of charge.
+
+2. Required credit inside the software
+
+Every modified and redistributed version must keep, inside the software
+(README, NOTICE file, license notices and About screen), the following
+credit: "Based on YourCut AI by Quantum, created by Nlox", with a link to
+the original project: https://github.com/deathminecraftyt-a11y/YourCut-ai
+
+Modifications must be indicated. Removing this credit is forbidden, as is
+implying that Quantum endorses a modified version. The names "YourCut AI"
+and "Quantum" may not be used as the brand of a modified version without
+written permission.
+
+3. Sale permanently forbidden, even after modification
+
+It is forbidden, with no time limit, to sell the software, a modified
+version, a fork, a renamed version, or any product or service that uses
+or contains the code of YourCut AI by Quantum, in whole or in part.
+Forbidden acts include, without limitation: selling copies or installers,
+renting, subscriptions, paid access, and charging for hosting or support
+services whose value comes from the software. Modifying the software,
+changing its name or interface, or adding features never grants any right
+to sell it.
+
+This prohibition does not apply to videos produced with the software, nor
+to video editing services performed using the software.
+
+4. Duration
+
+This license is permanent. It does not convert into a free or open-source
+license after any delay. The rights granted for a published version remain
+yours as long as its conditions are respected. If you violate these
+conditions, in particular by selling the software or removing the required
+credit, your rights under this license end immediately.
+
+5. No warranty
+
+The software is provided "as is", without warranty of any kind, express or
+implied. The authors are not liable for any claim or damages arising from
+the use of the software.

@@ -74,6 +74,31 @@ validés, médias référencés par ID jamais par chemin libre, temps rationnel
   séparation audio), Wan 2.2 (Apache-2.0, génération vidéo), WhisperX
   (BSD-2, diarisation).
 
+### Suite Craft / ArtCraft (rappelée par Nlox le 2026-12-21, vérifiée)
+Les **Crafting Apps** de l'équipe ArtCraft (github.com/storytold, site
+getartcraft.com) recopient la suite Adobe en open source, en Rust pur,
+licences **MIT ou Apache-2.0** (permissives : réutilisation possible dans
+YourCut avec attribution, contrairement aux moteurs GPL/AGPL). État alpha,
+très actif (pushs quotidiens en décembre 2026) :
+- **FilmCraft** (Apache-2.0, ~20 000 étoiles, v0.21.1 le 2026-12-07) :
+  copie de Premiere Pro, timeline multipiste, étalonnage type Lumetri,
+  ~90 effets, codecs H.264/HEVC/ProRes propres sans FFmpeg, natif
+  Windows/macOS/Linux + navigateur WebAssembly. Prêt pour le travail réel
+  estimé ~50-60 % par l'équipe. **Protocole de contrôle + pont MCP natifs**
+  (`filmcraft --control`, token, `filmcraft-cli mcp`) : pensé pour les agents.
+- **EffectCraft** (Apache-2.0, ~10 000 étoiles) : copie d'After Effects,
+  motion design et compositing, même protocole de contrôle.
+- **SoundCraft** (Apache-2.0, ~4 900 étoiles) : DAW copie Pro Tools.
+- PhotoCraft (Photoshop), VectorCraft (Illustrator), LightCraft
+  (Lightroom), DesignCraft (InDesign), PdfCraft, WordCraft, GridCraft,
+  DeckCraft, CADCraft, FigCraft, AniCraft, TextureCraft, etc.
+Risques : alpha jeune, parité Adobe incomplète, questions juridiques
+possibles sur la copie d'interface Adobe (aucune action publique connue au
+2026-12-21), projets Premiere .prproj non lus. Décision : **FilmCraft entre
+dans le benchmark de phase 0 en candidat prioritaire** (licence permissive +
+MCP natif + Rust), EffectCraft/SoundCraft comme modules motion/audio
+candidats face à Blender/Ardour.
+
 ### Références, sans intégrer leur code
 - **OpenChatCut** et **Pireel** (AGPL-3.0) : références fonctionnelles
   d'éditeur IA + MCP ; leur code ne peut pas entrer dans YourCut sous la
@@ -137,8 +162,9 @@ rendu serveur seulement en opt-in par projet.
 
 ## Phases et preuves exigées
 
-0. **Benchmark moteurs** : même vidéo Shorts montée via MLT/melt et via la
-   CLI OpenShot ; stabilité, undo, export, QA comparés. Décision d'architecture.
+0. **Benchmark moteurs** : même vidéo Shorts montée via MLT/melt, via la
+   CLI OpenShot et via FilmCraft (protocole de contrôle/MCP natif) ;
+   stabilité, undo, export, QA comparés. Décision d'architecture.
 1. **Noyau** : JSON YourCut versionné, opérations, journal, undo/redo,
    validation, tests. Compilateur JSON → MLT XML → rendu melt.
 2. **MVP IA** : import, coupes, transitions, titres, sous-titres

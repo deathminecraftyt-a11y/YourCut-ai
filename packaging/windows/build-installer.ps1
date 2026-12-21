@@ -177,7 +177,7 @@ function Build-DirectoryXml([string]$RelDir, [string]$Indent) {
     }
     foreach ($child in $children) {
         $rel = $child.FullName.Substring($licenseRoot.Length).TrimStart('\', '/')
-        $nested = Build-DirectoryXml $rel ($Indent + "  ")
+        $nested = @(Build-DirectoryXml $rel ($Indent + "  "))
         if ($nested.Count -eq 0) {
             $lines += "$Indent<Directory Id=`"$($dirIds[$rel])`" Name=`"$(Escape-Xml $child.Name)`" />"
         } else {
@@ -188,7 +188,7 @@ function Build-DirectoryXml([string]$RelDir, [string]$Indent) {
     }
     return $lines
 }
-$directoryXml = Build-DirectoryXml "" "        "
+$directoryXml = @(Build-DirectoryXml "" "        ")
 foreach ($file in (Get-ChildItem -Recurse -File -LiteralPath $licenseRoot |
                    Sort-Object FullName)) {
     $relDir = Split-Path -Parent $file.FullName.Substring($licenseRoot.Length).TrimStart('\', '/')

@@ -50,3 +50,25 @@ __pycache__/
 docs/captures-linux/
 docs/captures-pwa-tablette/
 docs/connexion/captures/
+# Captures de preuve datées seulement (pas docs/captures/ entier : 6 PNG
+# suivis utiles y vivent, et RAPPORT.md/captures.mjs restent versionnables).
+docs/captures/ui-connexion-2026-12-21/*.png
+
+# Hygiène intégration (tâche 11b, 2026-12-21) : junk de test et caches
+# d'outils, jamais du code. Vérifié : 0 fichier suivi ne correspond à ces
+# motifs. .tmp-tests/ contient des sorties de tests agents (agent-connection.json,
+# *.pid, projets .ecproj jetables) — ne jamais committer, supprimer localement
+# après accord.
+.tmp-tests/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.pyo
+*.pid
+*.tmp
+*.temp
+*.swp
+*.swo
+*~

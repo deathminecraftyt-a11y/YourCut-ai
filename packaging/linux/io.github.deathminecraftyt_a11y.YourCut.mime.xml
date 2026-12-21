@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-yourcut-project">
+    <comment>Projet YourCut AI by Quantum</comment>
+    <sub-class-of type="application/json"/>
+    <icon name="io.github.deathminecraftyt_a11y.YourCut"/>
+    <glob pattern="*.yourcut"/>
+    <glob pattern="*.fcproj"/>
+  </mime-type>
+  <mime-type type="application/x-yourcut-effects">
+    <comment>Composition d'effets YourCut</comment>
+    <sub-class-of type="application/json"/>
+    <icon name="io.github.deathminecraftyt_a11y.YourCut"/>
+    <glob pattern="*.yourcut-effets"/>
+    <glob pattern="*.ecproj"/>
+  </mime-type>
+  <mime-type type="application/x-yourcut-audio">
+    <comment>Session audio YourCut</comment>
+    <sub-class-of type="application/json"/>
+    <icon name="io.github.deathminecraftyt_a11y.YourCut"/>
+    <glob pattern="*.yourcut-audio"/>
+    <glob pattern="*.scraft"/>
+  </mime-type>
+</mime-info>

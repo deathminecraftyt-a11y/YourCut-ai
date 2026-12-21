@@ -1,0 +1,28 @@
+# Flatpak YourCut AI by Quantum. No upstream update channel, profile or filesystem access.
+id: io.github.deathminecraftyt_a11y.YourCut
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+command: yourcut-montage
+finish-args:
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --socket=pulseaudio
+  - --device=dri
+  - --filesystem=xdg-videos
+  - --filesystem=xdg-music
+  - --filesystem=xdg-pictures
+modules:
+  - name: yourcut
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 yourcut-montage /app/bin/yourcut-montage
+      - install -Dm755 yourcut-montage-cli /app/bin/yourcut-montage-cli
+      - install -Dm644 io.github.deathminecraftyt_a11y.YourCut.desktop /app/share/applications/io.github.deathminecraftyt_a11y.YourCut.desktop
+      - install -Dm644 io.github.deathminecraftyt_a11y.YourCut.mime.xml /app/share/mime/packages/io.github.deathminecraftyt_a11y.YourCut.xml
+      - install -Dm644 io.github.deathminecraftyt_a11y.YourCut.metainfo.xml /app/share/metainfo/io.github.deathminecraftyt_a11y.YourCut.metainfo.xml
+      - install -Dm644 yourcut-logo.svg /app/share/icons/hicolor/scalable/apps/io.github.deathminecraftyt_a11y.YourCut.svg
+    sources:
+      - type: dir
+        path: ../stage

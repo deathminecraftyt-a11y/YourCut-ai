@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=YourCut AI by Quantum
+GenericName=Montage vidéo IA
+Comment=Montage, effets et audio pilotés par IA, style Quantum
+Exec=yourcut-montage %F
+TryExec=yourcut-montage
+Icon=io.github.deathminecraftyt_a11y.YourCut
+Terminal=false
+StartupNotify=true
+StartupWMClass=io.github.deathminecraftyt_a11y.YourCut.Montage
+Categories=AudioVideo;Video;AudioVideoEditing;
+MimeType=application/x-yourcut-project;video/mp4;video/x-m4v;video/quicktime;video/x-matroska;video/webm;video/vnd.avi;video/x-msvideo;application/mxf;video/mp2t;video/mpeg;video/3gpp;
+Keywords=video;montage;timeline;effets;audio;ia;quantum;

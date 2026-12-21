@@ -1,0 +1,25 @@
+# YourCut .deb/.rpm template (nfpm). package.sh stages ${STAGE} and exports VERSION/NFPM_ARCH.
+name: yourcut
+arch: ${NFPM_ARCH}
+platform: linux
+version: ${VERSION}
+version_schema: semver
+release: 1
+section: video
+priority: optional
+maintainer: Quantum
+vendor: Quantum
+homepage: https://github.com/deathminecraftyt-a11y/YourCut-ai
+license: LicenseRef-YourCut-Permanent-No-Sale AND Apache-2.0
+description: |-
+  YourCut AI by Quantum: montage, effets et audio pilotés par IA.
+  Inclut les CLI headless et le serveur MCP local.
+contents:
+  - src: ${STAGE}/usr/bin/
+    dst: /usr/bin/
+    type: tree
+  - src: ${STAGE}/usr/share/
+    dst: /usr/share/
+    type: tree
+scripts:
+  postinstall: packaging/linux/postinst.sh

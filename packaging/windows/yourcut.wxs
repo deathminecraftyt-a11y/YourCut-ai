@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="YourCut AI by Quantum" Manufacturer="Quantum" Version="$(var.Version)" UpgradeCode="25AD1DE0-57D6-47E8-AF8A-E4DC507042B6" Scope="perUserOrMachine" Compressed="yes" Language="1036">
+    <SummaryInformation Description="YourCut AI by Quantum - montage video IA" Manufacturer="Quantum" />
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="Une version plus récente de YourCut est déjà installée." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+    <Icon Id="YourCutIcon.ico" SourceFile="$(var.IconPath)" />
+    <Property Id="ARPPRODUCTICON" Value="YourCutIcon.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/deathminecraftyt-a11y/YourCut-ai" />
+    <StandardDirectory Id="ProgramFiles6432Folder">
+      <Directory Id="QuantumFolder" Name="Quantum">
+        <Directory Id="INSTALLFOLDER" Name="YourCut" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+    <Feature Id="Main" Title="YourCut AI by Quantum" Level="1">
+      <ComponentGroupRef Id="YourCutFiles" />
+    </Feature>
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+  </Package>
+  <Fragment>
+    <ComponentGroup Id="YourCutFiles" Directory="INSTALLFOLDER">
+      <Component Id="YourCutApp">
+        <File Id="YourCutNotice" Source="$(var.BinDir)\NOTICE" KeyPath="no" />
+        <File Id="YourCutExe" Source="$(var.BinDir)\yourcut-montage.exe" KeyPath="yes">
+          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="YourCut AI by Quantum" Description="Montage video IA" WorkingDirectory="INSTALLFOLDER" Advertise="yes" Icon="YourCutIcon.ico" IconIndex="0" />
+        </File>
+        <RegistryValue Root="HKMU" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\yourcut-montage.exe" Value="[#YourCutExe]" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Quantum\YourCut" Name="InstallDir" Value="[INSTALLFOLDER]" Type="string" />
+        <ProgId Id="YourCut.Project" Description="Projet YourCut AI by Quantum" Icon="YourCutIcon.ico">
+          <Extension Id="yourcut" ContentType="application/x-yourcut-project" />
+        </ProgId>
+      </Component>
+      <Component Id="YourCutCli">
+        <File Id="YourCutCliExe" Source="$(var.BinDir)\yourcut-montage-cli.exe" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+</Wix>

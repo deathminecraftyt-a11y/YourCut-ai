@@ -1,0 +1,31 @@
+# Validation du packaging YourCut (identité, marques, XML/plist).
+# Workflow séparé du build : rapide, aucun Rust, même script qu'en local.
+name: Packaging YourCut
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "packaging/**"
+      - "scripts/validate-packaging.sh"
+      - ".github/workflows/packaging.yml"
+  pull_request:
+    paths:
+      - "packaging/**"
+      - "scripts/validate-packaging.sh"
+      - ".github/workflows/packaging.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-packaging:
+    name: Valider packaging YourCut
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: packaging/validate.py via le script local
+        run: bash scripts/validate-packaging.sh

@@ -11,7 +11,7 @@
 #             pas de certificat Authenticode -> avertissement SmartScreen
 #   macOS   : DMG .app (packaging/macos/build-dmg.sh),
 #             ni signature ni notarisation -> blocage Gatekeeper au 1er
-#             lancement (clic droit > Ouvrir)
+#             lancement (Réglages Système > Confidentialité et sécurité > Ouvrir quand même (macOS 15+))
 # Ne jamais présenter ces artefacts comme une release publique.
 name: Release test (installeurs non signés)
 
@@ -67,7 +67,7 @@ jobs:
       matrix:
         include:
           - platform: linux
-            os: ubuntu-latest
+            os: ubuntu-22.04
             arch: x86_64
             ext: ""
           - platform: windows
@@ -190,7 +190,7 @@ jobs:
             echo "## Installeur $PLATFORM-$ARCH — NON SIGNÉ (test)"
             echo ""
             echo "Version \`$VERSION\`, artefact Actions éphémère, aucune release publiée."
-            echo "Windows : avertissement SmartScreen. macOS : blocage Gatekeeper (clic droit > Ouvrir)."
+            echo "Windows : avertissement SmartScreen. macOS : blocage Gatekeeper (Réglages Système > Confidentialité et sécurité > Ouvrir quand même (macOS 15+))."
             echo ""
             echo '```'
             cat dist/SHA256SUMS

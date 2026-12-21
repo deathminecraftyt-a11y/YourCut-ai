@@ -30,7 +30,7 @@ originaux et une copie de vos projets ailleurs.
   SmartScreen (« Informations complémentaires » → « Exécuter quand même »,
   uniquement si l'empreinte SHA256 ci-dessous correspond).
 - **macOS** : ni signature ni notarisation → blocage Gatekeeper au premier
-  lancement (clic droit → « Ouvrir »).
+  lancement (Réglages Système → Confidentialité et sécurité → « Ouvrir quand même » (macOS 15+)).
 - **Linux** : tarball, aucune signature ; vérifiez l'empreinte SHA256.
 
 Ne récupérez ces fichiers que depuis cette page du dépôt officiel

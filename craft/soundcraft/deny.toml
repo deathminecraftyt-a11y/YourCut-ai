@@ -45,6 +45,12 @@ allow = [
     "Unicode-3.0",
     # ring : "MIT AND ISC AND OpenSSL".
     "OpenSSL",
+    # Polices embarquées egui (epaint_default_fonts) : OFL + Ubuntu Font
+    # Licence, licences de polices permissives avec attribution.
+    "OFL-1.1",
+    "Ubuntu-font-1.0",
+    # jpeg-encoder : licence IJG (permissive, type BSD) du code JPEG.
+    "IJG",
 ]
 # MPL-2.0 n'est PAS permissive et n'est donc pas dans l'allow-list :
 # tolérée seulement par les exceptions nommées ci-dessous.
@@ -58,6 +64,7 @@ allow = [
 # À revalider avant la première release publique ; ne pas étendre cette
 # liste sans justification écrite ici.
 exceptions = [
+    { allow = ["MPL-2.0"], name = "colored", version = "2.2.0" },
     # symphonia : décodage audio Symphonia.
     { crate = "symphonia", allow = ["MPL-2.0"] },
     # symphonia-bundle-flac : décodage audio Symphonia.

@@ -138,11 +138,11 @@ test("install : un fichier critique absent fait échouer l'installation", async 
 test("activate : purge les anciens caches YourCut, épargne les autres apps", async () => {
   const sw = loadSW(ALL_OK);
   sw.seedCache("yourcut-web-v1", { [SCOPE + "index.html"]: "vieux" });
-  sw.seedCache("autre-app-v3", { [ORIGIN + "/autre/"]: "à garder" });
+  sw.seedCache("autre-app-v1", { [ORIGIN + "/autre/"]: "à garder" });
   await sw.fire("install");
   await sw.fire("activate");
   assert.ok(!sw.stores.has("yourcut-web-v1"));
-  assert.ok(sw.stores.has("autre-app-v3"), "cache d'une autre app supprimé !");
+  assert.ok(sw.stores.has("autre-app-v1"), "cache d'une autre app supprimé !");
   assert.equal(sw.stores.size, 2);
 });
 
@@ -179,7 +179,7 @@ test("navigation en ligne : l'index en cache est rafraîchi", async () => {
 test("statique : cache d'abord, revalidation en arrière-plan", async () => {
   const routes = { ...ALL_OK, [SCOPE + "styles.css"]: { body: "css v2" } };
   const sw = loadSW(routes);
-  sw.seedCache("yourcut-web-v2", { [SCOPE + "styles.css"]: "css v1" });
+  sw.seedCache("yourcut-web-v3", { [SCOPE + "styles.css"]: "css v1" });
   const first = await sw.fire("fetch", sw.req("styles.css"));
   assert.equal(await first.response.text(), "css v1"); // servi du cache
   const second = await sw.fire("fetch", sw.req("styles.css"));
@@ -189,7 +189,7 @@ test("statique : cache d'abord, revalidation en arrière-plan", async () => {
 test("no-cache (demo-projects.json) : réseau d'abord, cache en repli", async () => {
   const routes = { ...ALL_OK, [SCOPE + "demo-projects.json"]: { body: "démo fraîche" } };
   const sw = loadSW(routes);
-  sw.seedCache("yourcut-web-v2", { [SCOPE + "demo-projects.json"]: "démo périmée" });
+  sw.seedCache("yourcut-web-v3", { [SCOPE + "demo-projects.json"]: "démo périmée" });
   const fresh = await sw.fire("fetch", sw.req("demo-projects.json", { cache: "no-cache" }));
   assert.equal(await fresh.response.text(), "démo fraîche");
   sw.setOnline(false);

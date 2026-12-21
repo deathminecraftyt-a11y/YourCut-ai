@@ -59,7 +59,7 @@ jobs:
   build:
     name: Build ${{ matrix.app }} CLI+GUI (Linux x86_64)
     needs: actions-test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     timeout-minutes: 150
     strategy:
       # Un échec sur une app ne tue pas les deux autres : signal

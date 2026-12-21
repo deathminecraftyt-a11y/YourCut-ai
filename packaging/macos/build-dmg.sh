@@ -7,7 +7,7 @@
 #          + <out>/SHA256SUMS + <out>/NON-SIGNE.txt
 #
 # AUCUNE signature, AUCUNE notarisation : build de test uniquement.
-# Gatekeeper bloquera le premier lancement (clic droit > Ouvrir).
+# Gatekeeper bloquera le premier lancement (Réglages Système > Confidentialité et sécurité > Ouvrir quand même (macOS 15+)).
 # Ne jamais présenter cet artefact comme une release publique.
 #
 # Usage :
@@ -170,7 +170,7 @@ write_unsigned_note() { # $1 = chemin du fichier à écrire
 $PRODUCT $VERSION (macos-$ARCH) — BUILD DE TEST NON SIGNÉ
 
 Cet artefact n'est ni signé ni notarisé par Apple. macOS Gatekeeper
-bloquera le premier lancement : clic droit sur YourCut.app > Ouvrir,
+bloquera le premier lancement : Réglages Système > Confidentialité et sécurité > Ouvrir quand même (macOS 15+),
 puis confirmer. N'installez que si vous avez récupéré ce fichier depuis
 le workflow GitHub Actions "Release test" du dépôt officiel et vérifié
 son empreinte SHA256 (fichier SHA256SUMS fourni à côté du DMG).

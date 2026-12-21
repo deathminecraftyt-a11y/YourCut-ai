@@ -234,6 +234,8 @@ if find "$ROOT/LICENSES" -type l | grep -q .; then die "lien symbolique dans LIC
 # FIFO/device/socket : cp -R pourrait bloquer ou emballer du non-texte.
 if find "$ROOT/LICENSES" ! -type f ! -type d | grep -q .; then die "fichier spécial dans LICENSES/ refusé"; fi
 cp -R "$ROOT/LICENSES" "$STAGE/share/doc/yourcut/LICENSES"
+[ -s "$ROOT/THIRD-PARTY.md" ] || die "THIRD-PARTY.md manquant"
+cp "$ROOT/THIRD-PARTY.md" "$STAGE/share/doc/yourcut/THIRD-PARTY.md"
 [ -s "$STAGE/share/doc/yourcut/LICENSES/Apache-2.0.txt" ] || die "LICENSES/Apache-2.0.txt manquant"
 licences="$(find "$STAGE/share/doc/yourcut" -type f | wc -l)"
 echo "  $licences fichiers de licence/notice"

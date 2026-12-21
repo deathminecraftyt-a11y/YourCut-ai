@@ -76,7 +76,7 @@ class TestCli(unittest.TestCase):
 
     def test_catalog_72_groupes(self):
         catalog = command_catalog()
-        self.assertEqual(len(catalog), 72)
+        self.assertEqual(len(catalog), 73)  # 72 cœur + music_analyze hors I
         self.assertTrue(all(c["project"] == "yourcut"
                             for c in catalog))
         self.assertFalse(any("command_run" in c["tool"]

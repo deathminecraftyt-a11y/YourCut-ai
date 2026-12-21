@@ -119,7 +119,7 @@ def skill_markdown(root: str = ".",
         "|---|---|---|---|",
     ]
     for e in registry.ENTREES:
-        if not e.coeur:
+        if not e.coeur and e.nom not in registry.BRANCHES_HORS_COEUR:
             continue
         desc = (specs.get(e.nom_complet, {}).get("description") or "")
         desc = desc.replace("|", "/")[:120]
@@ -185,7 +185,7 @@ def command_catalog() -> list[dict[str, Any]]:
     """
     catalog = []
     for e in registry.ENTREES:
-        if not e.coeur:
+        if not e.coeur and e.nom not in registry.BRANCHES_HORS_COEUR:
             continue
         groupe, _, action = e.nom.partition("_")
         catalog.append({
@@ -243,6 +243,33 @@ def _community(args) -> int:
     except (OSError, ValueError) as exc:
         _emit({"error": {"code": "fichier_invalide",
                          "message": str(exc)}}, args.json)
+        return 1
+    _emit(payload, args.json)
+    return 0
+
+
+def _import_cmd(args) -> int:
+    """Dépôt local d'asset par l'utilisateur (geste sélecteur de fichier).
+
+    Le fichier choisi est copié par hash dans le registre confiné
+    (type sondé par contenu) ; la sortie donne asset_id/kind/sha256
+    à transmettre à l'IA pour ``yourcut.asset_import`` (approbation
+    renforcée signée). Aucun chemin n'est stocké ni renvoyé.
+    """
+    from yourcut.mcp.asset_import import (
+        AssetImportError, deposit, list_deposited)
+
+    try:
+        if args.import_command == "deposit":
+            payload = deposit(args.root, args.project_id, args.file,
+                              kind=args.kind)
+        else:  # list
+            payload = {"project_id": args.project_id,
+                       "assets": list_deposited(args.root,
+                                                args.project_id)}
+    except AssetImportError as exc:
+        _emit({"error": {"code": exc.code, "message": exc.message_fr}},
+              args.json)
         return 1
     _emit(payload, args.json)
     return 0
@@ -340,6 +367,34 @@ def main(argv: Optional[list[str]] = None) -> int:
     acct.add_subparsers(dest="account_command",
                         required=True).add_parser("status")
 
+    imp = sub.add_parser(
+        "import", help="Dépôt local d'asset par l'utilisateur "
+                       "(registre confiné ; l'IA enregistre ensuite "
+                       "via yourcut.asset_import approuvé)")
+    imp_sub = imp.add_subparsers(dest="import_command", required=True)
+    dep = imp_sub.add_parser(
+        "deposit", help="Déposer un fichier choisi par l'utilisateur")
+    dep.add_argument("file", help="Fichier local à déposer")
+    dep.add_argument("--project-id", required=True)
+    dep.add_argument("--kind", default=None,
+                     choices=["video", "audio", "image", "texte",
+                              "lut", "police"],
+                     help="Kind déclaré (requis si contenu ambigu)")
+    lst = imp_sub.add_parser("list", help="Assets déposés du projet")
+    lst.add_argument("--project-id", required=True)
+
+    music = sub.add_parser(
+        "music", help="Analyse musique pour IA (JSON compact)")
+    music_sub = music.add_subparsers(dest="music_command", required=True)
+    ma = music_sub.add_parser(
+        "analyze", help="BPM/beats/drop/accents/sections/recos")
+    ma.add_argument("file", help="Fichier audio/vidéo local")
+    ma.add_argument("--start", type=float, default=0.0)
+    ma.add_argument("--duration", type=float, default=None)
+    ma.add_argument("--fps", type=float, default=30.0)
+    ma.add_argument("--detail", choices=["compact", "full"],
+                    default="compact")
+    ma.add_argument("--max-accents", type=int, default=80)
     sub.add_parser("catalog", help="Catalogue CLI par groupes "
                                    "(parité cli.catalog MCP Quantum)")
     sub.add_parser("skill", help="SKILL.md généré depuis le registre")
@@ -351,7 +406,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     for groupe, actions in sorted(groupes.items()):
         if groupe in ("tools", "call", "registry", "approve",
                       "catalog", "skill", "repl", "community",
-                      "account"):
+                      "account", "import", "music"):
             continue
         grp = sub.add_parser(groupe, help=f"Outils {groupe}.*")
         grp.add_argument("action", choices=sorted(actions))
@@ -364,6 +419,22 @@ def main(argv: Optional[list[str]] = None) -> int:
             return _repl(args.root, scopes, args.json)
         parser.print_help()
         return 2
+    if args.command == "music":
+        from yourcut.engines.music import (MusicAnalyzeError,
+                                           analyze_music)
+        try:
+            payload = analyze_music(
+                args.file, start_s=args.start,
+                duration_s=args.duration, fps=args.fps,
+                detail=args.detail, max_accents=args.max_accents)
+        except MusicAnalyzeError as exc:
+            _emit({"error": {"code": exc.code, "message": exc.message}},
+                  args.json)
+            return 1
+        _emit(payload, True)
+        return 0
+    if args.command == "import":
+        return _import_cmd(args)
     if args.command == "community":
         return _community(args)
     if args.command == "account":

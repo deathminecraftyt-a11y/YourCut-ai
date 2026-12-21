@@ -1,0 +1,129 @@
+{
+    "apps": {
+        "filmcraft": {
+            "dark": {
+                "accent.fill": "#2563eb",
+                "accent.indicator": "#3b82f6",
+                "accent.soft": "#172c52",
+                "accent.text": "#93c5fd",
+                "data.luma": "#ffffff",
+                "overlay.caret": "#ffffff",
+                "overlay.ghost": "#ffffff",
+                "overlay.guide": "#60a5fa",
+                "state.selected": "#1e3a6e",
+                "surface.background": "#060a14",
+                "surface.canvas": "#0b1222",
+                "surface.chrome": "#0b1222",
+                "surface.lane": "#0d1730",
+                "surface.panel": "#0d1426",
+                "surface.sunken": "#0b1120",
+                "text.faint": "#94a3b8",
+                "text.muted": "#cbd5e1",
+                "text.normal": "#f8fafc"
+            },
+            "light": {
+                "accent.indicator": "#1d4ed8",
+                "accent.soft": "#dbeafe",
+                "accent.text": "#1e40af",
+                "overlay.caret": "#ffffff",
+                "overlay.ghost": "#ffffff",
+                "overlay.guide": "#2563eb",
+                "state.selected": "#bfdbfe",
+                "surface.background": "#e8effc",
+                "surface.canvas": "#dbeafe",
+                "surface.chrome": "#f5f8fe",
+                "surface.lane": "#eef4fe",
+                "surface.panel": "#f4f7fe",
+                "surface.sunken": "#f6f9fe",
+                "text.faint": "#64748b",
+                "text.muted": "#475569",
+                "text.normal": "#0f172a"
+            },
+            "shape": {
+                "radius": {
+                    "button": 14.0
+                }
+            }
+        }
+    },
+    "contrast_intent": "standard",
+    "dark": {
+        "accent.fill": "#2563eb",
+        "accent.indicator": "#3b82f6",
+        "accent.soft": "#172c52",
+        "accent.text": "#93c5fd",
+        "line.border": "#1e3358",
+        "line.control_edge": "#2c4a7d",
+        "line.divider": "#16294a",
+        "line.focus": "#60a5fa",
+        "seeds": {
+            "accent": "#3b82f6",
+            "neutral": "#0b1222"
+        },
+        "state.hover": "#14264a",
+        "state.pressed": "#1b3565",
+        "state.selected": "#1e3a6e",
+        "state.text_selection": "#2563eb",
+        "state.text_selection_ink": "#ffffff",
+        "surface.background": "#060a14",
+        "surface.canvas": "#0b1222",
+        "surface.chrome": "#0b1222",
+        "surface.lane": "#0d1730",
+        "surface.panel": "#0d1426",
+        "surface.sunken": "#0b1120",
+        "text.faint": "#94a3b8",
+        "text.muted": "#cbd5e1",
+        "text.normal": "#f8fafc",
+        "text.on_accent_indicator": "#ffffff"
+    },
+    "id": "quantum.royal",
+    "light": {
+        "accent.fill": "#1d4ed8",
+        "accent.indicator": "#1d4ed8",
+        "accent.soft": "#dbeafe",
+        "accent.text": "#1e40af",
+        "line.border": "#c7d7f5",
+        "line.control_edge": "#93b4ec",
+        "line.divider": "#d7e3fa",
+        "line.focus": "#1d4ed8",
+        "seeds": {
+            "accent": "#1d4ed8",
+            "neutral": "#e8effc"
+        },
+        "state.hover": "#e3edfd",
+        "state.pressed": "#c9dcfb",
+        "state.selected": "#bfdbfe",
+        "state.text_selection": "#1d4ed8",
+        "state.text_selection_ink": "#ffffff",
+        "surface.background": "#e8effc",
+        "surface.canvas": "#dbeafe",
+        "surface.chrome": "#f5f8fe",
+        "surface.lane": "#eef4fe",
+        "surface.panel": "#f4f7fe",
+        "surface.sunken": "#f6f9fe",
+        "text.faint": "#64748b",
+        "text.muted": "#475569",
+        "text.normal": "#0f172a",
+        "text.on_accent_indicator": "#ffffff"
+    },
+    "name": "Quantum Royal",
+    "schema": "craft-design-theme",
+    "schema_version": 1,
+    "seeds": {
+        "accent": "#1d4ed8",
+        "neutral": "#0b1222",
+        "status": {
+            "bad": "#dc2626",
+            "good": "#16a34a",
+            "info": "#2563eb",
+            "warn": "#d97706"
+        }
+    },
+    "shape": {
+        "radius": {
+            "button": 14.0
+        }
+    },
+    "variants": "both",
+    "version": 1
+}

@@ -44,6 +44,9 @@ pub fn long_call(server: &mut McpServer, msg: &Value) -> Option<LongCall> {
     let p = msg.get("params")?;
     let name = p.get("name")?.as_str()?;
     let args = p.get("arguments").cloned().unwrap_or(json!({}));
+    if !server.backend().raw_commands() {
+        return None; // read-only profile: the normal path rejects the gated tool
+    }
     if !matches!(name, "command_run" | "execute_command")
         || args.get("id").or_else(|| args.get("command")).and_then(Value::as_str) != Some("renderQueue.render")
     {

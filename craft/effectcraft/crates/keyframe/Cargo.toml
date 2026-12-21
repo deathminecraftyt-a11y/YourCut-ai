@@ -4,6 +4,7 @@ description = "Animated values: keyframes, temporal ease (speed/influence), spat
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+publish.workspace = true
 rust-version.workspace = true
 
 [lints]

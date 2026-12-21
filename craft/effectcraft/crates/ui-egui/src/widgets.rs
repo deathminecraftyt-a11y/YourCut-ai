@@ -396,7 +396,7 @@ pub fn icon_button(ui: &mut Ui, rect: Rect, icon: Icon, active: bool, t: &Tokens
         ui.painter().rect_filled(rect, 4.0, t.hover);
     }
     let col = if active {
-        Color32::WHITE
+        t.on_accent
     } else if resp.hovered() {
         t.icon_active
     } else {
@@ -526,7 +526,7 @@ pub fn text_button(ui: &mut Ui, rect: Rect, text: &str, primary: bool, t: &Token
         t.hover
     };
     ui.painter().rect_filled(rect, rect.height() / 2.0, bg);
-    ui.painter().text(rect.center(), Align2::CENTER_CENTER, text, Tokens::medium(12.0), if primary { Color32::WHITE } else { t.text });
+    ui.painter().text(rect.center(), Align2::CENTER_CENTER, text, Tokens::medium(12.0), if primary { t.on_accent } else { t.text });
     crate::a11y::role_name(&resp, egui::accesskit::Role::Button, text);
     focus_outline(ui, &resp, t);
     resp
@@ -753,7 +753,7 @@ fn checkbox_hit(ui: &mut Ui, rect: Rect, hit: Rect, on: bool, t: &Tokens, id: eg
     ui.painter().rect_stroke(b, 2.0, Stroke::new(1.0, if on { t.accent } else { t.field_border }), StrokeKind::Inside);
     if on {
         let p = |x: f32, y: f32| pos2(b.min.x + x * b.width(), b.min.y + y * b.height());
-        ui.painter().line(vec![p(0.2, 0.52), p(0.42, 0.74), p(0.8, 0.28)], Stroke::new(1.6, Color32::WHITE));
+        ui.painter().line(vec![p(0.2, 0.52), p(0.42, 0.74), p(0.8, 0.28)], Stroke::new(1.6, t.on_accent));
     }
     focus_outline(ui, &resp, t);
     resp

@@ -1,9 +1,10 @@
 [package]
 name = "effectcraft"
-description = "EffectCraft desktop app"
+description = "YourCut Effets desktop app"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+publish.workspace = true
 default-run = "effectcraft"
 
 [lints]

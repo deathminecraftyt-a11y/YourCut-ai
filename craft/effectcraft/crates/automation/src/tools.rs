@@ -34,7 +34,7 @@ impl ToolDef {
     /// The MCP `Tool` object, with a title and annotations (docs/mcp.md).
     pub fn descriptor(&self) -> Value {
         let title = title_of(self.name);
-        let read_only = READ_ONLY.contains(&self.name);
+        let read_only = READ_ONLY_TOOLS.contains(&self.name);
         let files = WRITES_FILES.contains(&self.name);
         json!({
             "name": self.name,
@@ -62,8 +62,16 @@ impl ToolDef {
     }
 }
 
-/// Tools that only read.
-const READ_ONLY: &[&str] = &[
+/// Tools that only read — the shipped MCP profile's ALLOWLIST: only these are listed by
+/// [`available`] and accepted by [`run`] (hence `tools/call` and the CLI one-shot path).
+/// Everything else — raw execution, scripts, window driving, typed mutations
+/// (`set_property`/`add_keyframe`/`add_effect`/`open_project`/`save_project`/`undo`/`redo`,
+/// `history` with its `goto`, file-writing `render_frame`/`screenshot`) and any tool added
+/// later — is gated by default; edits go through the semantic `yourcut.*` approval path.
+/// No environment variable, flag or MCP argument reopens them: constructors are
+/// closed, and only tests (`cfg(test)` / the non-default `upstream-raw` feature, never
+/// shipped) may enable the raw profile through `Backend::with_raw_commands`.
+pub const READ_ONLY_TOOLS: &[&str] = &[
     "agent_folders",
     "command_list",
     "list_commands",
@@ -99,9 +107,16 @@ pub fn find(name: &str) -> Option<&'static ToolDef> {
     TOOLS.iter().find(|t| t.name == name)
 }
 
-/// The tools available on a backend (bridge-only tools are hidden in headless mode).
-pub fn available(bridge: bool) -> impl Iterator<Item = &'static ToolDef> {
-    TOOLS.iter().filter(move |t| bridge || !t.bridge_only)
+/// Raw caller-chosen execution / script / window-driving tools (subset of the
+/// non-allowlisted tools, kept for callers that name them explicitly; gating itself is
+/// by [`READ_ONLY_TOOLS`]).
+pub const RAW_TOOLS: &[&str] =
+    &["execute_command", "command_run", "batch", "command_batch", "run_script", "control", "script_ui", "ui_click", "ui_drag", "ui_key", "ui_type", "ui_set"];
+
+/// The tools available on a backend (bridge-only tools are hidden in headless mode; the
+/// shipped profile lists only the [`READ_ONLY_TOOLS`] allowlist).
+pub fn available(bridge: bool, raw_commands: bool) -> impl Iterator<Item = &'static ToolDef> {
+    TOOLS.iter().filter(move |t| (bridge || !t.bridge_only) && (raw_commands || READ_ONLY_TOOLS.contains(&t.name)))
 }
 
 /// Tools refused while file access is confined: they drive the live app like a person (menus,
@@ -110,6 +125,11 @@ const UNCONFINED_ONLY: &[&str] = &["control", "ui_click", "ui_drag", "ui_key", "
 
 /// Run a tool by name.
 pub fn run(b: &mut Backend, name: &str, args: &Value) -> Result<Reply> {
+    if !b.raw_commands() && !READ_ONLY_TOOLS.contains(&name) {
+        return Err(Error::BadArgs(format!(
+            "`{name}` is disabled in the YourCut read-only MCP profile; edits go through the semantic yourcut.* approval path"
+        )));
+    }
     let t = find(name).ok_or_else(|| Error::BadArgs(format!("unknown tool `{name}`")))?;
     if t.bridge_only && !b.is_bridge() {
         return Err(Error::BadArgs(NEED_BRIDGE.into()));

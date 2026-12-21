@@ -4,6 +4,7 @@ description = "Lottie JSON import and export: compositions, precomps, shape/soli
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+publish.workspace = true
 rust-version.workspace = true
 
 [lints]

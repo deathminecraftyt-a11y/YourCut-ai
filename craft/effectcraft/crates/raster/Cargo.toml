@@ -4,6 +4,7 @@ description = "f32 premultiplied RGBA images: sampling, projective warps, blurs,
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+publish.workspace = true
 rust-version.workspace = true
 
 [lints]

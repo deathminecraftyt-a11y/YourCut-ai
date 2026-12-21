@@ -54,7 +54,7 @@ fn unknown_options_stop_the_launch_before_anything_is_imported() {
     let folder = config_dir("folder");
     rejects("read-root", &["--control", "47613", "--automation-read-root", folder.to_str().unwrap()], &[], "unknown option `--automation-read-root`");
     rejects("write-root", &["--automation-write-root=/tmp"], &[], "unknown option `--automation-write-root=/tmp`");
-    rejects("short", &["-h"], &[], "unknown option `-h`");
+    rejects("help-bogus", &["--help", "--bogus"], &[], "unknown option `--bogus`");
     let _ = std::fs::remove_dir_all(&folder);
 }
 
@@ -66,6 +66,25 @@ fn a_bad_control_port_stops_the_launch() {
     rejects("text", &["--control", "abc"], &[], &format!("{need}, not `abc`"));
     rejects("zero", &["--control=0"], &[], &format!("{need}, not `0`"));
     rejects("env", &[], &[("EFFECTCRAFT_CONTROL_PORT", "abc")], "EFFECTCRAFT_CONTROL_PORT needs a port number from 1 to 65535, not `abc`");
+}
+
+/// `--help` / `-h` print the usage and exit 0 without starting anything (they used to be
+/// refused as unknown options, unlike Montage and Audio); a bad port variable stops neither.
+#[test]
+fn help_prints_the_usage_and_starts_nothing() {
+    for flag in ["--help", "-h"] {
+        let config = config_dir(if flag == "-h" { "help-short" } else { "help-long" });
+        let out = Command::new(binary()).arg(flag).env("EFFECTCRAFT_CONTROL_PORT", "abc").env("EFFECTCRAFT_CONFIG_DIR", &config).output().unwrap();
+        assert!(out.status.success(), "{flag}: {}", String::from_utf8_lossy(&out.stderr));
+        assert!(out.stderr.is_empty(), "{flag}: {:?}", String::from_utf8_lossy(&out.stderr));
+        let stdout = String::from_utf8(out.stdout).unwrap();
+        assert!(stdout.starts_with("Usage: effectcraft [options]"), "{flag}: {stdout}");
+        for option in ["--control <port>", "--demo", "--empty", "--home", "--version", "-h, --help"] {
+            assert!(stdout.contains(option), "{flag}: usage lists {option}:\n{stdout}");
+        }
+        assert!(std::fs::read_dir(&config).unwrap().next().is_none(), "{flag}: wrote into the settings folder");
+        let _ = std::fs::remove_dir_all(&config);
+    }
 }
 
 #[test]

@@ -61,7 +61,7 @@ impl EffectcraftApp {
             if let Some(scope) = &req.agent
                 && self.agents.as_ref().is_some_and(|a| !a.still_allows(scope))
             {
-                let _ = req.reply.send(json!({"ok": false, "error": "agents may no longer use EffectCraft: the request was not run"}));
+                let _ = req.reply.send(json!({"ok": false, "error": "agents may no longer use YourCut Effets: the request was not run"}));
                 continue;
             }
             // Input another agent scope queued runs first, under its own gate: a request with other
@@ -656,8 +656,8 @@ impl EffectcraftApp {
         // Fond royal (dégradé + orbes) sur la couche arrière, derrière les
         // panneaux ; figé en mouvement réduit et pendant la lecture. Le
         // moniteur peint son pasteboard neutre opaque par-dessus.
-        let reduced = self.playback.playing || crate::theme::background::reduced_motion(&ctx);
-        crate::theme::background::paint(&ctx, t.kind.is_light(), reduced);
+        // Lecture : gel sur place (pas de saut vers la position de repos).
+        crate::theme::background::paint_with_playback(&ctx, t.kind.is_light(), crate::theme::background::reduced_motion(&ctx), self.playback.playing);
         let mut top = full.min.y;
         if self.ui.show_menu_bar {
             let mb = egui::Rect::from_min_size(full.min, egui::vec2(full.width(), 24.0));

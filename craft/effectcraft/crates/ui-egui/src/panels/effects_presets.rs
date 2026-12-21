@@ -123,8 +123,9 @@ fn highlighted(p: &egui::Painter, pos: egui::Pos2, name: &str, query: &str, t: &
 #[derive(Clone)]
 enum Apply {
     Effect(String),
-    /// A text, built-in (Transitions…) or user file animation preset.
-    Preset(PresetRef),
+    /// A text, built-in (Transitions…) or user file animation preset, with its shown name
+    /// (the confirmation toast names what was applied: design-premium rule 1).
+    Preset(PresetRef, String),
 }
 
 /// One row of the list as drawn this pass, including the rows scrolled out of view: what the
@@ -175,6 +176,20 @@ impl Nav {
     }
 }
 
+/// A row's background (design-premium rule 1: feedback at press, not release; rule 5: the
+/// shared `pressed`/`row_selected`/`hover` tokens, never a per-panel colour).
+fn row_bg(resp: &egui::Response, selected: bool, t: &Tokens) -> Option<Color32> {
+    if resp.is_pointer_button_down_on() {
+        Some(t.pressed)
+    } else if selected {
+        Some(t.row_selected)
+    } else if resp.hovered() {
+        Some(t.hover)
+    } else {
+        None
+    }
+}
+
 fn cursor_id() -> egui::Id {
     egui::Id::unique("fx-cursor")
 }
@@ -212,10 +227,8 @@ fn folder_row(
     }
     let shown = folder_name(label);
     let resp = ui.interact(r.intersect(list), id, if tab { Sense::click() } else { Sense::CLICK });
-    if selected {
-        lp.rect_filled(r, 0.0, t.row_selected);
-    } else if resp.hovered() {
-        lp.rect_filled(r, 0.0, t.hover);
+    if let Some(bg) = row_bg(&resp, selected, &t) {
+        lp.rect_filled(r, 0.0, bg);
     }
     let tw = Rect::from_center_size(pos2(r.min.x + 12.0 + indent, r.center().y), vec2(12.0, 12.0));
     icons::paint(lp, tw, if open { Icon::ChevronDown } else { Icon::ChevronRight }, t.text_dim);
@@ -313,10 +326,8 @@ fn effect_row(
     }
     let star = Rect::from_center_size(pos2(r.max.x - 38.0, r.center().y), vec2(16.0, 16.0));
     let resp = ui.interact(r.intersect(list), id, if tab { Sense::click_and_drag() } else { Sense::CLICK | Sense::DRAG });
-    if selected {
-        lp.rect_filled(r, 0.0, t.row_selected);
-    } else if resp.hovered() {
-        lp.rect_filled(r, 0.0, t.hover);
+    if let Some(bg) = row_bg(&resp, selected, &t) {
+        lp.rect_filled(r, 0.0, bg);
     }
     icons::paint(lp, Rect::from_center_size(pos2(r.min.x + 44.0 + indent, r.center().y), vec2(12.0, 12.0)), Icon::Fx, t.text_dim);
     // The row draws the effect's name in the interface language; the automation label keeps the
@@ -348,6 +359,9 @@ fn effect_row(
         // Kept in the settings, so the stars are there next time (#1692).
         app.session.prefs.toggle_effect_favorite(e.id);
         app.session.save_prefs();
+        // Confirmation naming the effect (design-premium rule 1); the star alone is easy to miss.
+        let msg = format!("{}: {shown}", tr(if fav { "Removed from favorites" } else { "Added to favorites" }));
+        app.toast = Some((msg, app.now()));
         return;
     }
     if resp.clicked() {
@@ -380,16 +394,14 @@ fn preset_row(
     let r = Rect::from_min_size(pos2(list.min.x, *y), vec2(list.width(), ROW_H));
     let id = egui::Id::unique(("fxpreset", auto_id));
     let tab = nav.tab_stop(id);
-    let selected = nav.push(id, *y, 3, None, Some(Apply::Preset(preset.clone())));
+    let selected = nav.push(id, *y, 3, None, Some(Apply::Preset(preset.clone(), name.to_string())));
     *y += ROW_H;
     if r.max.y < list.min.y || r.min.y > list.max.y {
         return;
     }
     let resp = ui.interact(r.intersect(list), id, if tab { Sense::click_and_drag() } else { Sense::CLICK | Sense::DRAG });
-    if selected {
-        lp.rect_filled(r, 0.0, t.row_selected);
-    } else if resp.hovered() {
-        lp.rect_filled(r, 0.0, t.hover);
+    if let Some(bg) = row_bg(&resp, selected, &t) {
+        lp.rect_filled(r, 0.0, bg);
     }
     icons::paint(lp, Rect::from_center_size(pos2(r.min.x + 58.0, r.center().y), vec2(12.0, 12.0)), Icon::Keyframe, t.text_dim);
     highlighted(lp, pos2(r.min.x + 70.0, r.center().y), name, query, &t);
@@ -403,7 +415,7 @@ fn preset_row(
         egui::DragAndDrop::set_payload(ui.ctx(), DragPayload::Preset { preset: preset.clone(), name: name.to_string() });
     }
     if resp.double_clicked() {
-        *apply = Some(Apply::Preset(preset));
+        *apply = Some(Apply::Preset(preset, name.to_string()));
     }
 }
 
@@ -616,7 +628,17 @@ fn contents_menu(app: &mut EffectcraftApp, ui: &mut egui::Ui, ctx: &egui::Contex
             6 => v.alphabetical = false,
             7 => v.alphabetical = true,
             9 => force_scan = true,
-            10 => app.ui.effects_recent.clear(),
+            10 => {
+                // Never a silent destructive action (design-premium rules 1 and 7): say what
+                // happened, including when there was nothing to clear.
+                let msg = if app.ui.effects_recent.is_empty() {
+                    tr("Recently Used is already empty")
+                } else {
+                    app.ui.effects_recent.clear();
+                    tr("Recently Used cleared")
+                };
+                app.toast = Some((msg.to_string(), app.now()));
+            }
             _ => {}
         }
     }
@@ -870,8 +892,35 @@ pub fn show(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
             }
         }
     }
-    if y == list.min.y - scroll.offset && searching {
-        lp.text(pos2(list.center().x, list.min.y + 24.0), Align2::CENTER_CENTER, tr("No matching effects or presets"), Tokens::ui(12.0), t.text_faint);
+    if nav.rows.is_empty() {
+        // Worst-moment empty state (design-premium rule 7): say why it is empty and offer the
+        // one obvious next action, instead of a lone faint line.
+        let msg = if searching { tr("No matching effects or presets") } else { tr("No effects to show with these filters") };
+        lp.text(pos2(list.center().x, list.min.y + 28.0), Align2::CENTER_CENTER, msg, Tokens::ui(12.0), t.text_dim);
+        if searching {
+            let label = tr("Clear search");
+            let w = lp.layout_no_wrap(label.to_string(), Tokens::ui(12.0), t.text).size().x + 28.0;
+            let br = Rect::from_center_size(pos2(list.center().x, list.min.y + 58.0), vec2(w, 26.0));
+            let bresp = ui.interact(br.intersect(list), egui::Id::unique("fx-clear-search"), Sense::click());
+            let fill = if bresp.is_pointer_button_down_on() {
+                t.pressed
+            } else if bresp.hovered() {
+                t.hover
+            } else {
+                t.field_bg
+            };
+            lp.rect_filled(br, 6.0, fill);
+            lp.rect_stroke(br, 6.0, Stroke::new(1.0, t.field_border), egui::StrokeKind::Inside);
+            lp.text(br.center(), Align2::CENTER_CENTER, label, Tokens::ui(12.0), t.text);
+            app.auto.add("effects.clearSearch", br, "Clear search");
+            a11y::button(&bresp, label, true);
+            if bresp.has_focus() {
+                lp.rect_stroke(br.shrink(0.5), 6.0, Stroke::new(1.0, t.accent), egui::StrokeKind::Inside);
+            }
+            if bresp.clicked() {
+                app.ui.effects_search.clear();
+            }
+        }
     }
     let content = y + scroll.offset - list.min.y;
     scroll.end(ui, &mut app.auto, "effects.scroll", content, &t);
@@ -887,22 +936,33 @@ pub fn show(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
         let painter = ctx.layer_painter(egui::LayerId::new(egui::Order::Tooltip, egui::Id::unique("dnd-fx")));
         let g = painter.layout_no_wrap(name, Tokens::ui(12.0), t.text);
         let r = Rect::from_min_size(pos + vec2(12.0, 8.0), g.size() + vec2(16.0, 8.0));
-        painter.rect_filled(r, 4.0, Color32::from_rgba_premultiplied(40, 40, 40, 230));
+        // Token surface, not a hard-coded dark chip: in the light theme `t.text` on
+        // near-black was unreadable (design-premium rule 5, light/dark together).
+        painter.rect_filled(r, 4.0, Color32::from_rgba_unmultiplied(t.panel_bg.r(), t.panel_bg.g(), t.panel_bg.b(), 235));
         painter.rect_stroke(r, 4.0, Stroke::new(1.0, t.accent), egui::StrokeKind::Inside);
         painter.galley(r.min + vec2(8.0, 4.0), g, t.text);
     }
     let Some(apply) = apply else { return };
     if app.session.state.selected_layers.is_empty() {
-        app.ui.status = "Select a layer to apply to".into();
+        // Through `tr` like every other message (it bypassed it, so it never translated),
+        // and as a toast too: the status bar alone is easy to miss (design-premium rule 7).
+        let msg = tr("Select a layer to apply to").to_string();
+        app.toast = Some((msg.clone(), app.now()));
+        app.ui.status = msg;
         return;
     }
     let (cmd, params) = match &apply {
         Apply::Effect(id) => ("effect.apply", json!({"effect": id})),
-        Apply::Preset(preset) => preset.command(),
+        Apply::Preset(preset, _) => preset.command(),
     };
     match app.session.execute(cmd, params) {
         Err(e) => app.ui.status = e.to_string(),
         Ok(applied) => {
+            if let Apply::Preset(_, name) = &apply {
+                // An applied effect opens Effect Controls (its feedback); a preset changed
+                // nothing on screen, so confirm it by name (design-premium rule 1).
+                app.toast = Some((format!("{}: {name}", tr("Preset applied")), app.now()));
+            }
             if let Apply::Effect(id) = &apply {
                 push_recent(&mut app.ui.effects_recent, id);
                 app.show_panel(crate::dock::PanelKind::EffectControls);

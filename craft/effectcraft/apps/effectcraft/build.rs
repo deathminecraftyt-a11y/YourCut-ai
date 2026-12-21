@@ -1,4 +1,4 @@
-//! Windows only: embed the app icon and version info (VERSIONINFO) into `effectcraft.exe`.
+//! Windows only: embed the Y Nova Cut icon and version info (VERSIONINFO) into `yourcut-effets.exe`.
 //!
 //! On every other target this does nothing beyond recording the built channel/version the app
 //! reports. A missing resource compiler is a warning, so a cross-compile from macOS or Linux still
@@ -66,11 +66,12 @@ fn main() {
     }
     let mut res = winresource::WindowsResource::new();
     res.set_icon(build_channel::windows_icon_path(nightly))
-        .set("ProductName", if nightly { "EffectCraft Nightly" } else { "EffectCraft" })
-        .set("FileDescription", if nightly { "EffectCraft Nightly motion graphics" } else { "EffectCraft motion graphics and visual effects" })
-        .set("LegalCopyright", "Copyright (c) 2026 The EffectCraft contributors. MIT OR Apache-2.0.")
-        .set("OriginalFilename", "effectcraft.exe")
-        .set("InternalName", "effectcraft");
+        .set("ProductName", if nightly { "YourCut Effets (dev)" } else { "YourCut Effets" })
+        .set("FileDescription", "YourCut Effets — YourCut AI by Quantum")
+        .set("CompanyName", "Quantum")
+        .set("LegalCopyright", "Copyright (c) Nlox and contributors. YourCut AI by Quantum; open-source components MIT OR Apache-2.0, see NOTICE.")
+        .set("OriginalFilename", "yourcut-effets.exe")
+        .set("InternalName", "yourcut-effets");
     if nightly {
         // The Launcher checks the PE ProductVersion against the exact feed identity, not FileVersion.
         res.set("ProductVersion", &built_version);
@@ -79,6 +80,6 @@ fn main() {
         if std::env::var_os("EFFECTCRAFT_REQUIRE_WINRES").is_some() {
             panic!("embedding Windows resources failed: {e}");
         }
-        println!("cargo:warning=effectcraft.exe built without icon/version resources: {e}");
+        println!("cargo:warning=yourcut-effets.exe built without icon/version resources: {e}");
     }
 }

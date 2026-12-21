@@ -13,6 +13,8 @@ use crate::{Backend, Error, base64};
 /// Protocol revisions we speak, newest first. We answer with the client's if we know it.
 pub const PROTOCOL_VERSIONS: &[&str] = &["2025-06-18", "2025-03-26", "2024-11-05"];
 
+const INSTRUCTIONS_READ_ONLY: &str = "YourCut Effets is the motion graphics and visual effects module of YourCut AI by Quantum, read-only MCP profile: raw command execution (command_run/command_batch/execute_command/batch), run_script, control and window driving (ui_click/ui_drag/ui_key/ui_type/ui_set/script_ui) are disabled in this profile (local-owner opt-in only, never via Quantum). Inspect with command_list/describe_command, doc_inspect, get_project, get_comp, get_layer, get_property, list_effects, list_fonts, get_state, render_preview, ui_inspect/ui_elements and agent_folders; edits go through the semantic yourcut.* approval path, never through this server. Times are seconds.";
+
 const INSTRUCTIONS: &str = "YourCut Effets is the motion graphics and visual effects module of YourCut AI by Quantum. Everything is an engine command: command_list discovers ids and params, command_run {id, params} runs them (undoable; command_batch runs several in order). Typical flow: command_run comp.new -> command_run layer.newText / layer.newSolid (returns the layer id) -> set_property / add_keyframe -> command_run effect.apply -> render_preview to look at the result. Inspect with doc_inspect, get_project, get_comp and get_layer (every property node carries its `path`, e.g. `transform/position`, `effects/#1/blurriness`). Times are seconds. In the open window (plain `mcp` while the user lets agents use YourCut Effets) screenshot and the ui_* tools show and operate it. agent_folders names the folders files may be opened from and saved to.";
 
 // JSON-RPC error codes.
@@ -153,11 +155,9 @@ impl McpServer {
                 } else {
                     "headless"
                 };
-                let instructions = if self.autosave.is_some() {
-                    format!("{INSTRUCTIONS} Headless auto-save and recovery: {}", self.autosave_info())
-                } else {
-                    INSTRUCTIONS.to_string()
-                };
+                let base = if self.backend.raw_commands() { INSTRUCTIONS } else { INSTRUCTIONS_READ_ONLY };
+                let instructions =
+                    if self.autosave.is_some() { format!("{base} Headless auto-save and recovery: {}", self.autosave_info()) } else { base.to_string() };
                 Ok(json!({
                     "protocolVersion": version,
                     "capabilities": {"tools": {"listChanged": false}, "resources": {"listChanged": false, "subscribe": false}},
@@ -168,14 +168,20 @@ impl McpServer {
             }
             "ping" => Ok(json!({})),
             "tools/list" => {
-                let tools: Vec<Value> = tools::available(self.backend.is_bridge()).map(|t| t.descriptor()).collect();
+                let tools: Vec<Value> = tools::available(self.backend.is_bridge(), self.backend.raw_commands()).map(|t| t.descriptor()).collect();
                 Ok(json!({"tools": tools}))
             }
             "tools/call" => {
                 let name = params.get("name").and_then(Value::as_str).ok_or((INVALID_PARAMS, "missing tool `name`".to_string()))?;
                 let args = params.get("arguments").cloned().unwrap_or(json!({}));
-                if tools::available(self.backend.is_bridge()).all(|t| t.name != name) {
-                    let hint = if tools::find(name).is_some() { format!(" ({})", crate::backend::NEED_BRIDGE) } else { String::new() };
+                if tools::available(self.backend.is_bridge(), self.backend.raw_commands()).all(|t| t.name != name) {
+                    let hint = if !self.backend.raw_commands() && !tools::READ_ONLY_TOOLS.contains(&name) {
+                        " (disabled in the YourCut read-only MCP profile; edits go through the semantic yourcut.* approval path)".to_string()
+                    } else if tools::find(name).is_some() {
+                        format!(" ({})", crate::backend::NEED_BRIDGE)
+                    } else {
+                        String::new()
+                    };
                     return Err((INVALID_PARAMS, format!("unknown tool `{name}`{hint}")));
                 }
                 if let Some(m) = tools::find(name).and_then(|t| t.unknown_arg(&args)) {

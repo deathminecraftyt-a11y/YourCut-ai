@@ -4,6 +4,7 @@ description = "After Effects-compatible expressions: a boa JavaScript runtime wi
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+publish.workspace = true
 rust-version.workspace = true
 
 [lints]

@@ -4,6 +4,7 @@ description = "Effect registry (specs, parameters, categories) and CPU implement
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+publish.workspace = true
 rust-version.workspace = true
 
 [lints]

@@ -263,7 +263,7 @@ impl EffectcraftApp {
             self.prepend_cleanup(egui::Event::ModifiersChanged(egui::Modifiers::NONE), false, ctx);
         }
         for waiter in self.agent_waiters.drain(..) {
-            let _ = waiter.reply.send(serde_json::json!({"ok": false, "error": "agents may no longer use EffectCraft: the queued input was not applied"}));
+            let _ = waiter.reply.send(serde_json::json!({"ok": false, "error": "agents may no longer use YourCut Effets: the queued input was not applied"}));
         }
         if keep == 0 && !self.agent_in_flight {
             self.agent_input = None;

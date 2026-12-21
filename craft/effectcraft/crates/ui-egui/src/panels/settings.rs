@@ -1082,12 +1082,18 @@ fn agents_page(app: &mut EffectcraftApp, ui: &mut egui::Ui, t: &Tokens, acts: &m
     use craft_automation::ui::agents::AgentsPage;
     use craft_ui::patterns::preferences::SettingsDraft;
     const KEY: &str = "integrations";
-    let Some(agents) = app.agents() else { return };
+    // Worst moments first (design-premium rule 7): never a silently blank page. The entry is
+    // only listed while agents are available, but the link can drop while Settings is open.
+    let Some(agents) = app.agents() else {
+        ui.label(RichText::new(tr("Quantum connection unavailable in this window: reopen Settings once the agent link is back.")).color(t.text_dim));
+        return;
+    };
     let (settings, status) = (agents.settings().clone(), agents.status().clone());
     ui.label(RichText::new(tr("These settings are saved as you change them; Cancel doesn't undo them.")).color(t.text_dim));
     ui.add_space(4.0);
     let mut draft = SettingsDraft::default();
     if draft.replace(&json!({ KEY: &settings })).is_err() {
+        ui.label(RichText::new(tr("These agent settings couldn't be read; nothing was changed.")).color(t.warning));
         return;
     }
     let out = AgentsPage::new(KEY, &mut draft, &status).mcp_flag(true).show(ui);
@@ -1099,6 +1105,9 @@ fn agents_page(app: &mut EffectcraftApp, ui: &mut egui::Ui, t: &Tokens, acts: &m
         return;
     }
     let Some(next) = draft.get::<AgentSettings>(KEY).filter(|next| *next != settings) else { return };
+    // Immediate confirmation (design-premium rule 1): these settings save as they change, so
+    // say so. If `agents.settings` fails, the acts loop overwrites this with the error.
+    app.ui.status = tr("Quantum connection settings saved.").to_string();
     acts.push(Act::Run(
         crate::agents::SETTINGS_COMMAND.into(),
         json!({"controlPort": next.control_port, "readRoot": next.read_root, "writeRoot": next.write_root, "whenAppClosed": next.when_app_closed}),

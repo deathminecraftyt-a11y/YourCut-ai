@@ -1,5 +1,12 @@
 # Driving EffectCraft from agents
 
+> **YourCut read-only profile (default):** `execute_command`, `command_run`, `batch`,
+> `command_batch`, `run_script`, `control`, `script_ui` and `ui_click/drag/key/type/set` are
+> absent from `tools/list` and rejected at `tools/call` (and in the CLI one-shot dispatch)
+> unless the local owner launching the server sets `YOURCUT_CRAFT_RAW_COMMANDS=1` in its
+> environment. The tables below describe the opted-in profile. Edits from Quantum go through
+> the semantic `yourcut.*` approval path, never this server.
+
 Everything in EffectCraft is an engine command with a stable id and JSON params. Menus, shortcuts,
 panel gestures, the CLI, the control channel and MCP all go through the same commands, so anything a
 user can do, an agent can do too. There are three ways in:

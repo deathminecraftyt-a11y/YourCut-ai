@@ -1,7 +1,7 @@
 {
-  "name": "EffectCraft",
-  "short_name": "EffectCraft",
-  "description": "Motion graphics and visual effects compositor, in the browser",
+  "name": "YourCut Effets",
+  "short_name": "YourCut Effets",
+  "description": "YourCut Effets — motion graphics and visual effects, in the browser (YourCut AI by Quantum)",
   "id": "./",
   "start_url": "./",
   "scope": "./",

@@ -4,6 +4,7 @@ description = "SVG import: parses SVG 1.1 / SVG 2 static vector content (paths, 
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+publish.workspace = true
 rust-version.workspace = true
 
 [lints]

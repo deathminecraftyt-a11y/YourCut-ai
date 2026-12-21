@@ -1,6 +1,7 @@
 //! EffectCraft desktop app.
 //!
 //! Usage: `effectcraft [--control <port>] [--demo|--empty|--home] [--] [project.ecproj | media files…]`
+//! (`-h` / `--help` prints the options and exits, as `--version` prints the version.)
 //!
 //! An unknown option or a bad port prints an error and exits with status 1 before anything starts.
 //!
@@ -108,14 +109,19 @@ fn report_launch_profile_error(error: &str) {
 }
 
 /// Select the immutable launch profile, its data roots and its window identity before any startup
-/// service or side effect. `None` means the version query answered and the process is done.
+/// service or side effect. `None` means a version or help query answered and the process is done.
 fn prepare_launch() -> Option<Vec<std::ffi::OsString>> {
     // The launch profile is decided before logging, the crash helper, fonts or prefs.
     let argv: Vec<_> = std::env::args_os().skip(1).collect();
-    // A bare version query is independent of profile-directory environment.
+    // A bare version or help query is independent of profile-directory environment.
     if build_flavor::COMPILED == build_flavor::BuildFlavor::NightlyV1 && matches!(argv.as_slice(), [arg] if arg == "--version" || arg == "-V") {
         use std::io::Write as _;
         let _ = writeln!(std::io::stdout(), "{}", build_flavor::version_line(build_flavor::COMPILED, env!("EFFECTCRAFT_BUILT_VERSION")));
+        return None;
+    }
+    if build_flavor::COMPILED == build_flavor::BuildFlavor::NightlyV1 && matches!(argv.as_slice(), [arg] if arg == "--help" || arg == "-h") {
+        use std::io::Write as _;
+        let _ = write!(std::io::stdout(), "{USAGE}");
         return None;
     }
     let early = launch_profile::prepare(build_flavor::COMPILED, argv).unwrap_or_else(|error| {
@@ -125,6 +131,12 @@ fn prepare_launch() -> Option<Vec<std::ffi::OsString>> {
     if build_flavor::COMPILED == build_flavor::BuildFlavor::NightlyV1 && early.is_version_query() {
         use std::io::Write as _;
         let _ = writeln!(std::io::stdout(), "{}", build_flavor::version_line(build_flavor::COMPILED, env!("EFFECTCRAFT_BUILT_VERSION")));
+        return None;
+    }
+    // A help query through the Launcher likewise answers before any profile root is installed.
+    if build_flavor::COMPILED == build_flavor::BuildFlavor::NightlyV1 && matches!(early.passthrough_args.as_slice(), [arg] if arg == "--help" || arg == "-h") {
+        use std::io::Write as _;
+        let _ = write!(std::io::stdout(), "{USAGE}");
         return None;
     }
     let identity =
@@ -261,7 +273,29 @@ fn startup_status(interruption: Option<&str>, notice: Option<&str>) -> Option<St
     }
 }
 
-/// The command line.
+/// `effectcraft --help`.
+const USAGE: &str = "\
+Usage: effectcraft [options] [project.ecproj | media files...]
+
+Options:
+  --control <port>   start the localhost JSON-lines control server
+                     (also: EFFECTCRAFT_CONTROL_PORT)
+  --demo             open the demo project
+  --empty            start with an empty project
+  --home             show the Home screen at startup
+  --version          print the version and exit
+  -h, --help         print this help and exit
+";
+
+/// What the command line asks for.
+#[derive(Debug, PartialEq)]
+enum Cli {
+    Run(Args),
+    Help,
+    Version,
+}
+
+/// The command line of a normal start.
 #[derive(Debug, Default, PartialEq)]
 struct Args {
     control_port: Option<u16>,
@@ -272,11 +306,14 @@ struct Args {
     home: Option<bool>,
 }
 
-/// Parse the arguments after the program name; `Ok(None)` for `--version`. `env_port` is
-/// `EFFECTCRAFT_CONTROL_PORT`, used when `--control` isn't given. An unknown option or a bad port
-/// is an error, so it is neither imported as a file nor dropped; after `--` every argument is a file.
-fn parse_args(args: impl IntoIterator<Item = String>, env_port: Result<String, std::env::VarError>) -> Result<Option<Args>, String> {
+/// Parse the arguments after the program name. `env_port` is `EFFECTCRAFT_CONTROL_PORT`, used
+/// when `--control` isn't given (a help or version query never needs it, so a bad value there
+/// stops neither). The whole line is checked, as in Montage: an unknown option or a bad port is
+/// an error even beside `--help` / `--version`, so it is neither imported as a file nor dropped;
+/// after `--` every argument is a file. Help wins over version.
+fn parse_args(args: impl IntoIterator<Item = String>, env_port: Result<String, std::env::VarError>) -> Result<Cli, String> {
     let mut out = Args::default();
+    let (mut help, mut version) = (false, false);
     let mut args = args.into_iter();
     let mut options = true;
     while let Some(a) = args.next() {
@@ -290,7 +327,8 @@ fn parse_args(args: impl IntoIterator<Item = String>, env_port: Result<String, s
             "--demo" => out.demo = true,
             "--empty" => out.demo = false,
             "--home" => out.home = Some(true),
-            "--version" => return Ok(None),
+            "-h" | "--help" => help = true,
+            "--version" => version = true,
             _ => match a.strip_prefix("--control=") {
                 Some(v) => out.control_port = Some(control_port("--control", Some(v))?),
                 // macOS LaunchServices may pass a process serial number (`-psn_0_1234`), notably on
@@ -301,6 +339,12 @@ fn parse_args(args: impl IntoIterator<Item = String>, env_port: Result<String, s
             },
         }
     }
+    if help {
+        return Ok(Cli::Help);
+    }
+    if version {
+        return Ok(Cli::Version);
+    }
     if out.control_port.is_none() {
         out.control_port = match env_port {
             Ok(v) if v.is_empty() => None,
@@ -309,7 +353,7 @@ fn parse_args(args: impl IntoIterator<Item = String>, env_port: Result<String, s
             Err(std::env::VarError::NotUnicode(v)) => Some(control_port("EFFECTCRAFT_CONTROL_PORT", Some(&v.to_string_lossy()))?),
         };
     }
-    Ok(Some(out))
+    Ok(Cli::Run(out))
 }
 
 /// Whether the app looks for a newer release when it starts. Not when started for an agent
@@ -411,8 +455,12 @@ fn run_desktop(reporter: &crash_report::Shutdown, arguments: &[std::ffi::OsStrin
     // A Nightly session never inherits the stable control port: its profile is driven by the Launcher.
     let env_port = if stable_services() { std::env::var("EFFECTCRAFT_CONTROL_PORT") } else { Err(std::env::VarError::NotPresent) };
     let Args { control_port, files, demo, home } = match parse_args(arguments.iter().map(|a| a.to_string_lossy().into_owned()), env_port) {
-        Ok(Some(args)) => args,
-        Ok(None) => {
+        Ok(Cli::Run(args)) => args,
+        Ok(Cli::Help) => {
+            print!("{USAGE}");
+            return Ok(());
+        }
+        Ok(Cli::Version) => {
             println!("effectcraft {}", env!("CARGO_PKG_VERSION"));
             return Ok(());
         }
@@ -616,10 +664,10 @@ fn run_desktop(reporter: &crash_report::Shutdown, arguments: &[std::ffi::OsStrin
             app.set_gpu_failure_bridge(gpu_failures);
             app.ui.start_screen = show_home;
             let interruption = if previous_nightly_unclean {
-                Some("The previous EffectCraft Nightly session did not finish normally. You can report a problem from About. No diagnostics have been sent.")
+                Some("The previous YourCut AI — Effets (Nightly) session did not finish normally. You can report a problem from About. No diagnostics have been sent.")
             } else if session_health_warning {
                 Some(
-                    "EffectCraft Nightly could not record session health in its private profile. You can still edit, but abnormal-exit detection is unavailable.",
+                    "YourCut AI — Effets (Nightly) could not record session health in its private profile. You can still edit, but abnormal-exit detection is unavailable.",
                 )
             } else {
                 None
@@ -905,7 +953,7 @@ fn disable_app_nap() {
 
 #[cfg(test)]
 mod tests {
-    use super::{Args, parse_args};
+    use super::{Args, Cli, USAGE, parse_args};
     use std::env::VarError;
 
     #[test]
@@ -925,12 +973,15 @@ mod tests {
         }
     }
 
-    fn parse_env(args: &[&str], env_port: Result<String, VarError>) -> Result<Option<Args>, String> {
+    fn parse_env(args: &[&str], env_port: Result<String, VarError>) -> Result<Cli, String> {
         parse_args(args.iter().map(|a| a.to_string()), env_port)
     }
 
     fn parse(args: &[&str]) -> Option<Args> {
-        parse_env(args, Err(VarError::NotPresent)).unwrap()
+        match parse_env(args, Err(VarError::NotPresent)).unwrap() {
+            Cli::Run(a) => Some(a),
+            Cli::Help | Cli::Version => None,
+        }
     }
 
     fn fails(args: &[&str]) -> String {
@@ -1016,15 +1067,40 @@ mod tests {
         assert!(parse(&["--demo", "--empty"]).is_some_and(|a| !a.demo));
         let a = parse(&["--control", "9877", "--home", "a.ecproj"]).unwrap_or_default();
         assert_eq!((a.control_port, a.home, a.files), (Some(9877), Some(true), vec!["a.ecproj".to_string()]));
-        assert_eq!(parse(&["--version"]), None);
-        assert_eq!(parse_env(&[], Ok("9000".into())).unwrap().map(|a| a.control_port), Some(Some(9000)));
+        assert_eq!(parse_env(&["--version"], Err(VarError::NotPresent)), Ok(Cli::Version));
+        assert_eq!(parse_env(&[], Ok("9000".into())), Ok(Cli::Run(Args { control_port: Some(9000), ..Args::default() })));
+    }
+
+    /// `--help` / `-h` used to be refused as unknown options while Montage and Audio answered.
+    #[test]
+    fn help_and_version_do_not_start_the_app() {
+        for flag in ["--help", "-h"] {
+            assert_eq!(parse_env(&[flag], Err(VarError::NotPresent)), Ok(Cli::Help), "{flag}");
+            // A bad control-port variable stops neither query: neither opens the channel.
+            assert_eq!(parse_env(&[flag], Ok("abc".into())), Ok(Cli::Help), "{flag}");
+        }
+        assert_eq!(parse_env(&["--version"], Ok("abc".into())), Ok(Cli::Version));
+        assert_eq!(parse_env(&["--empty", "--help"], Err(VarError::NotPresent)), Ok(Cli::Help));
+        assert_eq!(parse_env(&["--version", "--help"], Err(VarError::NotPresent)), Ok(Cli::Help), "help wins over version");
+        // The whole line is still checked, whatever comes first.
+        assert_eq!(fails(&["--help", "--bogus"]), "unknown option `--bogus`");
+        assert_eq!(fails(&["--version", "--bogus"]), "unknown option `--bogus`");
+        assert!(fails(&["--help", "--control"]).contains("--control needs a port"));
+        // After `--`, `--help` is a file like any other.
+        assert_eq!(parse(&["--", "--help"]).map(|a| a.files), Some(vec!["--help".to_string()]));
+        for flag in ["--control", "--demo", "--empty", "--home", "--version", "--help"] {
+            assert!(USAGE.contains(flag), "usage lists {flag}");
+        }
     }
 
     /// An app started for an agent (`--control` or `EFFECTCRAFT_CONTROL_PORT`) doesn't check for
     /// updates at start, so no modal update prompt blocks the run; a normal launch still does.
     #[test]
     fn agent_runs_skip_the_startup_update_check() {
-        let port = |args: &[&str], env| parse_env(args, env).unwrap().unwrap_or_default().control_port;
+        let port = |args: &[&str], env| match parse_env(args, env).unwrap() {
+            Cli::Run(a) => a.control_port,
+            Cli::Help | Cli::Version => None,
+        };
         assert!(super::startup_update_check(port(&[], Err(VarError::NotPresent))));
         assert!(super::startup_update_check(port(&[], Ok(String::new()))));
         assert!(!super::startup_update_check(port(&["--control", "9877"], Err(VarError::NotPresent))));
@@ -1048,10 +1124,9 @@ mod tests {
     /// An unknown option is an error, not a file to import (#997); `--` ends the options.
     #[test]
     fn unknown_options_are_errors_not_files() {
-        for bad in ["--automation-read-root", "--automation-write-root=/tmp", "-h", "--Demo", "--demo=yes"] {
+        for bad in ["--automation-read-root", "--automation-write-root=/tmp", "-x", "--Demo", "--demo=yes"] {
             assert_eq!(fails(&[bad, "/tmp/folder"]), format!("unknown option `{bad}`"));
         }
-        // Parsed left to right: an error before `--version` wins.
         assert_eq!(fails(&["--nope", "--version"]), "unknown option `--nope`");
         // Finder's process serial number is ignored, not imported or refused.
         assert_eq!(parse(&["-psn_0_12345"]).map(|a| a.files), Some(vec![]));
@@ -1065,8 +1140,8 @@ mod tests {
         let need = "EFFECTCRAFT_CONTROL_PORT needs a port number from 1 to 65535";
         assert_eq!(parse_env(&[], Ok("abc".into())).unwrap_err(), format!("{need}, not `abc`"));
         assert_eq!(parse_env(&[], Ok("0".into())).unwrap_err(), format!("{need}, not `0`"));
-        assert_eq!(parse_env(&[], Ok(String::new())), Ok(Some(Args::default())));
-        assert_eq!(parse_env(&["--control", "9877"], Ok("abc".into())).unwrap().map(|a| a.control_port), Some(Some(9877)));
+        assert_eq!(parse_env(&[], Ok(String::new())), Ok(Cli::Run(Args::default())));
+        assert_eq!(parse_env(&["--control", "9877"], Ok("abc".into())), Ok(Cli::Run(Args { control_port: Some(9877), ..Args::default() })));
         #[cfg(unix)]
         {
             use std::os::unix::ffi::OsStringExt;

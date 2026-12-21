@@ -9,6 +9,8 @@ use crate::{BridgeClient, Error, Result, base64, encode_png, fit, recompress_png
 
 pub struct Backend {
     target: Target,
+    /// Raw caller-chosen command/script/UI-driving tools allowed (see `tools::RAW_TOOLS`).
+    raw_commands: bool,
     /// File access confined to folders (`--automation-read-root` / `--automation-write-root`).
     confinement: Option<Confinement>,
     /// What a tool that needs the window answers here.
@@ -87,7 +89,7 @@ pub struct Pixels {
 
 impl Backend {
     pub fn headless(session: Session) -> Self {
-        Backend { target: Target::Headless(Box::new(session)), confinement: None, no_window: NEED_BRIDGE }
+        Backend { target: Target::Headless(Box::new(session)), raw_commands: false, confinement: None, no_window: NEED_BRIDGE }
     }
 
     /// Bridge to the app's control channel at `addr` (`9877` or `127.0.0.1:9877`), signed in as
@@ -98,12 +100,12 @@ impl Backend {
 
     /// The desktop app reached through `client`.
     pub fn window(client: BridgeClient) -> Self {
-        Backend { target: Target::Bridge(client), confinement: None, no_window: NEED_BRIDGE }
+        Backend { target: Target::Bridge(client), raw_commands: false, confinement: None, no_window: NEED_BRIDGE }
     }
 
     /// The open window or a headless session, looked up before every call.
     pub(crate) fn live(live: crate::agents::Live) -> Self {
-        Backend { target: Target::Live(Box::new(live)), confinement: None, no_window: NEED_BRIDGE }
+        Backend { target: Target::Live(Box::new(live)), raw_commands: false, confinement: None, no_window: NEED_BRIDGE }
     }
 
     /// A headless session of plain `mcp`: a tool that needs the window says there is none.
@@ -119,6 +121,20 @@ impl Backend {
             craft_control::agents::Route::Window(w) => w,
             craft_control::agents::Route::Headless(h) => h,
         }))
+    }
+
+    /// Upstream raw profile for this crate's tests only (or the non-default `upstream-raw`
+    /// feature, which packaging must never enable). Every constructor is closed
+    /// (`raw_commands: false`); no environment variable, flag or MCP argument reopens
+    /// the raw tools in a shipped build.
+    #[cfg(any(test, feature = "upstream-raw"))]
+    pub fn with_raw_commands(mut self, raw_commands: bool) -> Self {
+        self.raw_commands = raw_commands;
+        self
+    }
+
+    pub fn raw_commands(&self) -> bool {
+        self.raw_commands
     }
 
     /// Whether this is plain `mcp`'s live backend.

@@ -447,7 +447,7 @@ fn render_errors_name_the_cli_command_and_keep_the_format_choices() {
     let plain = bin().env_remove("EFFECTCRAFT_HELPERS").args(args).output().unwrap();
     assert_eq!(plain.status.code(), Some(1));
     let stderr = String::from_utf8_lossy(&plain.stderr);
-    assert_eq!(stderr.trim(), format!("effectcraft-cli {message}"));
+    assert_eq!(stderr.trim(), format!("yourcut-effets-cli {message}"));
 
     // Unrelated parameter errors keep the original engine diagnostic.
     let (code, other) = run_json(&["render", "--demo", "--channels", "bogus", "--out", out.to_str().unwrap()]);

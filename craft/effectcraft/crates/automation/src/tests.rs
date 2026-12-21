@@ -7,8 +7,9 @@ use serde_json::{Value, json};
 
 use crate::{Backend, McpServer, Session, base64, png_size};
 
+/// Upstream profile: raw tools explicitly enabled (test-only upstream profile, absent from shipped builds).
 fn server() -> McpServer {
-    McpServer::new(Backend::headless(Session::default()))
+    McpServer::new(Backend::headless(Session::default()).with_raw_commands(true))
 }
 
 /// Send a request, return its `result` (panics on a JSON-RPC error).
@@ -253,7 +254,7 @@ fn headless_workflow() {
 /// its error, and `evaluated` is the static value that renders (#163).
 #[test]
 fn expression_syntax_errors_reach_the_reply() {
-    let mut s = McpServer::new(Backend::headless(effectcraft_host::session()));
+    let mut s = McpServer::new(Backend::headless(effectcraft_host::session()).with_raw_commands(true));
     call_json(&mut s, "execute_command", json!({"command": "comp.new", "params": {"name": "A", "width": 64, "height": 64}}));
     call_json(&mut s, "execute_command", json!({"command": "layer.newSolid", "params": {"name": "S", "color": "#ff0000", "width": 32, "height": 8}}));
     let at = |expr: &str| json!({"layer": "S", "path": "transform/rotation", "expression": expr});
@@ -530,7 +531,7 @@ fn fake_app_logged(render_frame: fn(&Session, &Value) -> Value, log: Option<std:
 #[test]
 fn bridge_forwards_to_control_channel() {
     let port = fake_app();
-    let mut s = McpServer::new(Backend::bridge(&port.to_string(), crate::SignIn::None).unwrap());
+    let mut s = McpServer::new(Backend::bridge(&port.to_string(), crate::SignIn::None).unwrap().with_raw_commands(true));
     let r = rpc(&mut s, 1, "initialize", json!({}));
     assert!(r["serverInfo"]["title"].as_str().unwrap().contains("bridge"));
     let names: Vec<String> =
@@ -711,7 +712,7 @@ fn bridge_connect_failure_can_be_retried_when_the_app_starts() {
 fn script_ui_lists_reads_and_clicks_a_dialog() {
     let mut sess = Session::default();
     effectcraft_script::install(&mut sess);
-    let mut s = McpServer::new(Backend::headless(sess));
+    let mut s = McpServer::new(Backend::headless(sess).with_raw_commands(true));
     let code = "var d = new Window('dialog', 'Ask'); var g = d.add('group'); g.add('button', undefined, 'OK', {name: 'ok'}); \
                 if (d.show() == 1) app.project.items.addComp('Answered', 64, 64, 1, 1, 24); 'done'";
     let r = call_json(&mut s, "run_script", json!({"code": code}));
@@ -728,7 +729,7 @@ fn script_ui_lists_reads_and_clicks_a_dialog() {
 fn run_script_round_trip() {
     let mut sess = Session::default();
     effectcraft_script::install(&mut sess);
-    let mut s = McpServer::new(Backend::headless(sess));
+    let mut s = McpServer::new(Backend::headless(sess).with_raw_commands(true));
     let r = call_json(
         &mut s,
         "run_script",
@@ -952,7 +953,7 @@ fn autosave_isolation_also_applies_to_engine_autosaves_and_preference_changes() 
     let mut session = Session::default();
     session.prefs.auto_save.location = "custom".into();
     session.prefs.auto_save.folder = desktop.to_string_lossy().into_owned();
-    let mut s = McpServer::new(Backend::headless(session)).with_autosave(&dir).unwrap();
+    let mut s = McpServer::new(Backend::headless(session).with_raw_commands(true)).with_autosave(&dir).unwrap();
     call_json(&mut s, "execute_command", json!({"command":"comp.new","params":{"name":"Isolated"}}));
     let status = autosave_status(&mut s);
     let explicit = call_json(&mut s, "execute_command", json!({"command":"file.autoSave"}));
@@ -1171,7 +1172,7 @@ fn second_render_is_refused_and_edits_apply_during_a_render() {
     let (tx, rx) = std::sync::mpsc::channel();
     let server = std::thread::spawn(move || {
         let session = Session { exporter: Some(std::sync::Arc::new(SlowExporter { steps: 20, gate: Some(std::sync::Mutex::new(rx)) })), ..Default::default() };
-        McpServer::new(Backend::headless(session)).serve(BufReader::new(in_r), out_w).unwrap();
+        McpServer::new(Backend::headless(session).with_raw_commands(true)).serve(BufReader::new(in_r), out_w).unwrap();
     });
     let mut lines = BufReader::new(out_r).lines();
     let mut next = || -> Value { serde_json::from_str(&lines.next().unwrap().unwrap()).unwrap() };
@@ -1232,7 +1233,7 @@ fn render_progress_and_cancel() {
     let (tx, rx) = std::sync::mpsc::channel();
     let server = std::thread::spawn(move || {
         let session = Session { exporter: Some(std::sync::Arc::new(SlowExporter { steps: 20, gate: Some(std::sync::Mutex::new(rx)) })), ..Default::default() };
-        McpServer::new(Backend::headless(session)).serve(BufReader::new(in_r), out_w).unwrap();
+        McpServer::new(Backend::headless(session).with_raw_commands(true)).serve(BufReader::new(in_r), out_w).unwrap();
     });
     let mut lines = BufReader::new(out_r).lines();
     let mut next = || -> Value { serde_json::from_str(&lines.next().unwrap().unwrap()).unwrap() };
@@ -1324,8 +1325,10 @@ fn render_without_token_finishes_after_stdin_closes() {
     let dir = std::env::temp_dir().join(format!("ec-mcp-eof-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("complete.mp4");
-    let mut s =
-        McpServer::new(Backend::headless(Session { exporter: Some(std::sync::Arc::new(SlowExporter { steps: 2000, gate: None })), ..Default::default() }));
+    let mut s = McpServer::new(
+        Backend::headless(Session { exporter: Some(std::sync::Arc::new(SlowExporter { steps: 2000, gate: None })), ..Default::default() })
+            .with_raw_commands(true),
+    );
     let mut input = String::new();
     for (id, command, params) in
         [(1, "comp.new", json!({"width":16,"height":16})), (2, "renderQueue.add", json!({"output":path})), (3, "renderQueue.render", json!({}))]
@@ -1368,7 +1371,7 @@ fn panicked_render_worker_finishes_with_an_error() {
     let queue = session.execute("renderQueue.list", json!({})).unwrap();
     assert!(queue.to_string().contains("synthetic exporter failure"), "{queue}");
     session.execute("renderQueue.add", json!({"output":"unused-again.mp4"})).unwrap();
-    let mut server = McpServer::new(Backend::headless(session));
+    let mut server = McpServer::new(Backend::headless(session).with_raw_commands(true));
     let input =
         json!({"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"command_run","arguments":{"id":"renderQueue.render"}}}).to_string() + "\n";
     let mut out = Vec::new();
@@ -1709,7 +1712,7 @@ fn bridged_render_frame_asks_the_app_before_it_writes() {
             writeln!(out, "{reply}").unwrap();
         }
     });
-    let mut s = McpServer::new(Backend::bridge(&port.to_string(), crate::SignIn::None).unwrap());
+    let mut s = McpServer::new(Backend::bridge(&port.to_string(), crate::SignIn::None).unwrap().with_raw_commands(true));
     call_json(&mut s, "execute_command", json!({"command": "comp.new", "params": {"width": 16, "height": 16}}));
     call_json(&mut s, "execute_command", json!({"command": "file.import", "params": {"paths": [clip.to_string_lossy()]}}));
 
@@ -1744,7 +1747,7 @@ fn automation_roots_confine_the_footage_a_project_names() {
     let p = |d: &std::path::Path, f: &str| d.join(f).to_string_lossy().into_owned();
     // A project in the read root showing `footage`, saved unconfined.
     let project = |name: &str, footage: &str| {
-        let mut s = McpServer::new(Backend::headless(effectcraft_host::session()));
+        let mut s = McpServer::new(Backend::headless(effectcraft_host::session()).with_raw_commands(true));
         call_json(&mut s, "execute_command", json!({"command": "comp.new", "params": {"name": "C", "width": 8, "height": 8}}));
         let imported = call_json(&mut s, "execute_command", json!({"command": "file.import", "params": {"paths": [footage]}}));
         let item = imported["items"][0].as_u64().or_else(|| imported["item"].as_u64()).unwrap_or_else(|| panic!("{imported}"));
@@ -1778,7 +1781,7 @@ fn automation_roots_confine_the_footage_a_project_names() {
     projects.push(("relative", p(&read, "relative.ecproj")));
 
     let confined = || {
-        let mut s = McpServer::new(Backend::headless(effectcraft_host::session()));
+        let mut s = McpServer::new(Backend::headless(effectcraft_host::session()).with_raw_commands(true));
         s.backend().confine(Confinement::new(std::slice::from_ref(&read), std::slice::from_ref(&write)).unwrap());
         s
     };
@@ -1788,7 +1791,7 @@ fn automation_roots_confine_the_footage_a_project_names() {
     assert!(shows_red(&mut s), "footage inside the read root");
     for (how, path) in &projects {
         // Unconfined, the project shows the outside file.
-        let mut s = McpServer::new(Backend::headless(effectcraft_host::session()));
+        let mut s = McpServer::new(Backend::headless(effectcraft_host::session()).with_raw_commands(true));
         call_json(&mut s, "open_project", json!({"path": path}));
         assert!(shows_red(&mut s), "{how}: unconfined shows the footage");
         // Confined: opened, or imported into the open project.
@@ -1822,7 +1825,7 @@ fn automation_roots_check_relinked_footage_again() {
     let link_path = link.to_string_lossy().into_owned();
     let project = read.join("relink.ecproj").to_string_lossy().into_owned();
     {
-        let mut s = McpServer::new(Backend::headless(effectcraft_host::session()));
+        let mut s = McpServer::new(Backend::headless(effectcraft_host::session()).with_raw_commands(true));
         call_json(&mut s, "execute_command", json!({"command": "comp.new", "params": {"name": "C", "width": 8, "height": 8}}));
         let imported = call_json(&mut s, "execute_command", json!({"command": "file.import", "params": {"paths": [link_path]}}));
         let item = imported["items"][0].as_u64().or_else(|| imported["item"].as_u64()).unwrap_or_else(|| panic!("{imported}"));
@@ -1836,7 +1839,7 @@ fn automation_roots_check_relinked_footage_again() {
         let png = base64::decode(c[0]["data"].as_str().unwrap()).unwrap();
         image::load_from_memory(&png).unwrap().to_rgba8().get_pixel(4, 4).0
     };
-    let mut s = McpServer::new(Backend::headless(effectcraft_host::session()));
+    let mut s = McpServer::new(Backend::headless(effectcraft_host::session()).with_raw_commands(true));
     s.backend().confine(Confinement::new(std::slice::from_ref(&read), std::slice::from_ref(&write)).unwrap());
     call_json(&mut s, "open_project", json!({"path": project}));
     let px = pixel(&mut s);
@@ -1859,7 +1862,7 @@ fn confined_repro_export_requires_an_explicit_writable_path() {
     let dir = tempfile::tempdir().unwrap();
     let store = Arc::new(MemoryConfig::default());
     let session = Session { config: Some(store.clone()), ..Default::default() };
-    let mut s = McpServer::new(Backend::headless(session));
+    let mut s = McpServer::new(Backend::headless(session).with_raw_commands(true));
     s.backend().confine(Confinement::new(&[], &[dir.path().to_path_buf()]).unwrap());
     for params in [json!({}), json!({"path": null}), json!({"path": []}), json!({"path": [dir.path().join("repro.jsonl")]})] {
         let (content, error) = call(&mut s, "execute_command", json!({"command": "help.exportRepro", "params": params}));
@@ -2039,7 +2042,7 @@ fn contact_sheet_path_is_checked_like_a_frames() {
 #[test]
 fn bridged_contact_sheet_comes_back_inline() {
     let port = fake_app();
-    let mut s = McpServer::new(Backend::bridge(&port.to_string(), crate::SignIn::None).unwrap());
+    let mut s = McpServer::new(Backend::bridge(&port.to_string(), crate::SignIn::None).unwrap().with_raw_commands(true));
     call_json(&mut s, "execute_command", json!({"command": "comp.new", "params": {"width": 8, "height": 4}}));
     let (c, err) = call(&mut s, "render_frame", json!({"times": [0, 0.5, 1]}));
     assert!(!err, "{c:?}");
@@ -2138,7 +2141,7 @@ fn a_render_with_missing_footage_fails_over_mcp_unless_allowed() {
     std::fs::create_dir_all(&dir).unwrap();
     let (clip, out) = (dir.join("clip.png"), dir.join("out.mp4"));
     image::RgbaImage::from_pixel(8, 8, image::Rgba([255, 0, 0, 255])).save(&clip).unwrap();
-    let mut s = McpServer::new(Backend::headless(rendering_session()));
+    let mut s = McpServer::new(Backend::headless(rendering_session()).with_raw_commands(true));
     comp_with_footage(&mut s, &clip);
     let item = queue_comp(&mut s, &out);
     std::fs::remove_file(&clip).unwrap();
@@ -2175,11 +2178,11 @@ fn a_render_with_footage_outside_the_read_roots_fails_unless_allowed() {
     image::RgbaImage::from_pixel(8, 8, image::Rgba([255, 0, 0, 255])).save(&secret).unwrap();
     // A project in the read root that shows the outside file, made without roots.
     let project = read.join("p.ecproj");
-    let mut s = McpServer::new(Backend::headless(rendering_session()));
+    let mut s = McpServer::new(Backend::headless(rendering_session()).with_raw_commands(true));
     comp_with_footage(&mut s, &secret);
     call_json(&mut s, "save_project", json!({"path": project}));
 
-    let mut s = McpServer::new(Backend::headless(rendering_session()));
+    let mut s = McpServer::new(Backend::headless(rendering_session()).with_raw_commands(true));
     s.backend().confine(Confinement::new(std::slice::from_ref(&read), std::slice::from_ref(&write)).unwrap());
     call_json(&mut s, "open_project", json!({"path": project}));
     let out = write.join("out.mp4");
@@ -2203,7 +2206,7 @@ fn the_missing_footage_default_holds_for_reference_params_and_null() {
     std::fs::create_dir_all(&dir).unwrap();
     let (clip, out) = (dir.join("clip.png"), dir.join("out.mp4"));
     image::RgbaImage::from_pixel(8, 8, image::Rgba([255, 0, 0, 255])).save(&clip).unwrap();
-    let mut s = McpServer::new(Backend::headless(rendering_session()));
+    let mut s = McpServer::new(Backend::headless(rendering_session()).with_raw_commands(true));
     comp_with_footage(&mut s, &clip);
     let item = queue_comp(&mut s, &out);
     std::fs::remove_file(&clip).unwrap();
@@ -2318,7 +2321,7 @@ fn multi_step_undo_and_redo_are_guarded_as_one_call() {
 fn bridged_multi_step_undo_is_one_guarded_request() {
     let log = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
     let port = fake_app_logged(fake_render_frame, Some(log.clone()));
-    let mut s = McpServer::new(Backend::bridge(&port.to_string(), crate::SignIn::None).unwrap());
+    let mut s = McpServer::new(Backend::bridge(&port.to_string(), crate::SignIn::None).unwrap().with_raw_commands(true));
     call_json(&mut s, "execute_command", json!({"command": "comp.new", "params": {"name": "Main"}}));
     for name in ["A", "B", "C"] {
         new_solid(&mut s, name);
@@ -2342,4 +2345,35 @@ fn bridged_multi_step_undo_is_one_guarded_request() {
     assert!(err && text.contains(&format!("`{held}`")) && text.contains(&format!("`{d}`")), "{r:?}");
     assert_eq!(current_state(&mut s), d, "the other edit was not taken back");
     assert_eq!(requests("edit.undo").len(), 2, "the refused call was one request too");
+}
+
+/// YourCut shipped profile (closed constructor): every raw alias is neither listed nor
+/// callable, and typed inspection still works.
+#[test]
+fn raw_tools_absent_and_rejected_in_shipped_profile() {
+    let mut s = McpServer::new(Backend::headless(Session::default())); // plain default, as shipped
+    let init = rpc(&mut s, 1, "initialize", json!({"protocolVersion": "2025-06-18"}));
+    assert!(!init["instructions"].as_str().unwrap_or_default().contains("command_run {id, params} runs them"), "{init}");
+    let tools = rpc(&mut s, 2, "tools/list", json!({}))["tools"].as_array().unwrap().clone();
+    let mut names: Vec<&str> = tools.iter().filter_map(|t| t["name"].as_str()).collect();
+    names.sort_unstable();
+    // Exact allowlist lock (headless: bridge-only ui_inspect/ui_elements stay hidden):
+    // any new/mutating tool listed by default fails here.
+    let mut want: Vec<&str> = crate::tools::READ_ONLY_TOOLS.iter().copied().filter(|n| !matches!(*n, "ui_inspect" | "ui_elements")).collect();
+    want.sort_unstable();
+    assert_eq!(names, want, "tools/list must be exactly the read-only allowlist");
+    // Every non-allowlisted catalogue tool (raw, script, ui_*, typed mutations,
+    // file-writing render/screenshot, history) is rejected at tools/call...
+    for name in crate::tools::catalogue().iter().map(|t| t.name).filter(|n| !crate::tools::READ_ONLY_TOOLS.contains(n)) {
+        let line = json!({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": name, "arguments": {}}}).to_string();
+        let reply: Value = serde_json::from_str(&s.handle_line(&line).unwrap()).unwrap();
+        assert!(reply.get("error").is_some(), "{name} must be rejected in shipped profile: {reply}");
+    }
+    // The shared dispatch (CLI one-shot path) is gated too, not only the MCP surface:
+    // every non-allowlisted tool, typed mutations included.
+    let mut b = Backend::headless(Session::default());
+    for name in crate::tools::catalogue().iter().map(|t| t.name).filter(|n| !crate::tools::READ_ONLY_TOOLS.contains(n)) {
+        assert!(crate::tools::run(&mut b, name, &json!({})).is_err(), "{name} must be rejected by tools::run in shipped profile");
+    }
+    let _ = call_json(&mut s, "doc_inspect", json!({}));
 }

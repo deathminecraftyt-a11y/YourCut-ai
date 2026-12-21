@@ -78,12 +78,12 @@ pub(crate) fn for_save(a: &Args) -> Result<Option<File>, Failure> {
     let Some(project) = saved_in_place(a).map_err(Failure::Error)? else { return Ok(None) };
     let shown = project.display();
     let waiting = || {
-        let _ = writeln!(std::io::stderr(), "effectcraft-cli: waiting for another run saving {shown}");
+        let _ = writeln!(std::io::stderr(), "yourcut-effets-cli: waiting for another run saving {shown}");
     };
     match lock(project, waiting) {
         Ok(file) => Ok(Some(file)),
         Err(e) => {
-            let _ = writeln!(std::io::stderr(), "effectcraft-cli: warning: can't lock {shown} ({e}); another run saving it now could overwrite these edits");
+            let _ = writeln!(std::io::stderr(), "yourcut-effets-cli: warning: can't lock {shown} ({e}); another run saving it now could overwrite these edits");
             Ok(None)
         }
     }

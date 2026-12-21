@@ -8,9 +8,14 @@ default-members = ["crates/*", "apps/effectcraft", "apps/effectcraft-cli"]
 [workspace.package]
 version = "0.27.1"
 edition = "2024"
-license = "MIT OR Apache-2.0"
+# Licence composite du fork : matériel YourCut (LICENSE, vente interdite)
+# ET portions Craft d'origine (MIT OU Apache-2.0, voir NOTICE/LICENSES/).
+# Ne jamais annoncer MIT/Apache seul : cela autoriserait la vente des
+# modifications YourCut. publish=false : aucun crate ne part sur crates.io.
+license = "LicenseRef-YourCut-Permanent-No-Sale AND (MIT OR Apache-2.0)"
+publish = false
 rust-version = "1.95"
-repository = "https://github.com/storytold/effectcraft"
+repository = "https://github.com/deathminecraftyt-a11y/YourCut-ai"
 
 [workspace.dependencies]
 craft-zip = { git = "https://github.com/storytold/craft-libs", rev = "a754ce614e68eaa6f767c8ede383085666f89264" }

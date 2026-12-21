@@ -495,8 +495,8 @@ fn about_main(app: &mut EffectcraftApp, ui: &mut egui::Ui, t: &Tokens, cmd: &mut
     p.text(r.min + vec2(90.0, 34.0), Align2::LEFT_CENTER, crate::channel::name_for(channel), Tokens::semibold(24.0), Color32::WHITE);
     // A Nightly build reports its prepared feed version and channel; stable keeps its Cargo version.
     let version = match crate::channel::channel_label() {
-        Some(label) => format!("Version {} ({label})  •  Motion graphics & VFX in pure Rust", crate::channel::version()),
-        None => format!("Version {}  •  Motion graphics & VFX in pure Rust", crate::channel::version()),
+        Some(label) => format!("Version {} ({label})  •  Motion graphics & VFX in pure Rust", crate::channel::yourcut_display_version()),
+        None => format!("Version {}  •  Motion graphics & VFX in pure Rust", crate::channel::yourcut_display_version()),
     };
     p.text(r.min + vec2(90.0, 62.0), Align2::LEFT_CENTER, version, Tokens::ui(12.0), t.text_dim);
     if let Some(line) = crate::channel::nightly_about_line() {

@@ -165,7 +165,7 @@ fn a_closed_app_follows_the_closed_app_choice() {
     assert!(agent.join("in.ecproj").exists());
     // A tool that needs the window says there is none.
     let e = b.control("ui.inspect", json!({})).unwrap_err().to_string();
-    assert!(e.contains("needs the open EffectCraft window"), "{e}");
+    assert!(e.contains("needs the open YourCut Effets window"), "{e}");
 }
 
 #[test]
@@ -178,7 +178,7 @@ fn the_commands_folders_bind_calls_to_the_window_too() {
     let mut cfg = config(&dir, allowed);
     cfg.read_roots = vec![roots.clone()];
     cfg.write_root = Some(roots.clone());
-    let mut b = live(cfg).unwrap();
+    let mut b = live(cfg).unwrap().with_raw_commands(true);
     let outside = temp("roots-outside").join("out.ecproj");
     let e = b.exec("file.saveAs", json!({"path": outside.to_string_lossy()})).unwrap_err().to_string();
     assert!(e.contains("outside the automation roots"), "{e}");
@@ -300,7 +300,7 @@ fn a_handshake_reply_without_an_end_is_not_read_forever() {
 #[test]
 fn a_render_in_the_live_headless_session_is_a_long_job() {
     let dir = temp("long");
-    let mut server = McpServer::new(live(config(&dir, not_allowed)).unwrap());
+    let mut server = McpServer::new(live(config(&dir, not_allowed)).unwrap().with_raw_commands(true));
     let msg = json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "command_run", "arguments": {"id": "renderQueue.render"}}});
     assert!(crate::long_job::long_call(&mut server, &msg).is_some());
 }

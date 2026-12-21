@@ -4,6 +4,7 @@ description = "Swappable trained models for Roto Brush and face tracking: the Ma
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+publish.workspace = true
 rust-version.workspace = true
 
 [lints]

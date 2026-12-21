@@ -98,6 +98,20 @@ pub fn version() -> &'static str {
     BUILD.get().map_or(env!("CARGO_PKG_VERSION"), |build| build.version)
 }
 
+/// The YourCut release version the stable UI shows (Home, About). Display only: the compiled
+/// identity ([`version`], updater, diagnostics, stored data) keeps the Craft base version
+/// untouched. Bump at each YourCut release.
+pub const YOURCUT_VERSION: &str = "0.1.0";
+
+/// The version a person sees: the YourCut release on stable, the exact feed identity on
+/// Nightly (a development build must never masquerade as the release).
+pub fn yourcut_display_version() -> &'static str {
+    match identity() {
+        LaunchIdentity::Stable => YOURCUT_VERSION,
+        LaunchIdentity::NightlyV1 => version(),
+    }
+}
+
 /// The source commit baked into a release or Nightly build, when the packager provided one.
 pub fn commit() -> Option<&'static str> {
     BUILD.get().and_then(|build| build.commit)

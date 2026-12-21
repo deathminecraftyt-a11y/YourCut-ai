@@ -61,6 +61,11 @@ pub struct Tokens {
     pub focus: Color32,
     pub accent: Color32,
     pub accent_hover: Color32,
+    /// Text and marks on an `accent` / `accent_hover` fill (active tool, primary
+    /// button, checkbox tick, selection): dark ink on the dark theme's lighter
+    /// royal (#3B82F6, where white is only 3.68:1), white on the light theme's
+    /// #1D4ED8. Both clear WCAG AA 4.5:1.
+    pub on_accent: Color32,
     pub text: Color32,
     pub text_dim: Color32,
     pub text_faint: Color32,
@@ -169,6 +174,7 @@ impl Tokens {
             focus: Color32::from_rgb(0x60, 0xa5, 0xfa),
             accent: Color32::from_rgb(0x3b, 0x82, 0xf6),
             accent_hover: Color32::from_rgb(0x60, 0xa5, 0xfa),
+            on_accent: Color32::from_rgb(0x0f, 0x17, 0x2a),
             text: Color32::from_rgb(0xf8, 0xfa, 0xfc),
             text_dim: Color32::from_rgb(0xcb, 0xd5, 0xe1),
             text_faint: Color32::from_rgb(0x94, 0xa3, 0xb8),
@@ -246,6 +252,7 @@ impl Tokens {
                 focus: Color32::from_rgb(0x1d, 0x4e, 0xd8),
                 accent: Color32::from_rgb(0x1d, 0x4e, 0xd8),
                 accent_hover: Color32::from_rgb(0x1e, 0x40, 0xaf),
+                on_accent: Color32::from_rgb(0xff, 0xff, 0xff),
                 text: Color32::from_rgb(0x0f, 0x17, 0x2a),
                 text_dim: Color32::from_rgb(0x33, 0x41, 0x55),
                 text_faint: Color32::from_rgb(0x47, 0x55, 0x69),
@@ -661,7 +668,7 @@ pub fn apply_visuals(ctx: &egui::Context, t: &Tokens) {
     v.faint_bg_color = t.row_alt;
     v.override_text_color = Some(t.text);
     v.selection.bg_fill = t.accent;
-    v.selection.stroke = Stroke::new(1.0, Color32::WHITE);
+    v.selection.stroke = Stroke::new(1.0, t.on_accent);
     v.hyperlink_color = t.accent;
     v.window_stroke = Stroke::new(1.0, t.field_border);
     v.window_corner_radius = egui::CornerRadius::same(12);
@@ -1063,6 +1070,20 @@ mod tests {
         assert_eq!(dialog_glass(opaque), opaque);
         let white_thin = Color32::from_rgba_unmultiplied(255, 255, 255, 100);
         assert_eq!(dialog_glass(white_thin).to_srgba_unmultiplied(), [255, 255, 255, DIALOG_GLASS_ALPHA_FLOOR]);
+    }
+
+    /// The ink on an accent fill reads in every theme (active tool slot,
+    /// primary button, checkbox tick): white on the dark royal #3B82F6 was
+    /// 3.68:1, below AA for the primary button's label.
+    #[test]
+    fn on_accent_reads_on_accent_and_its_hover() {
+        for kind in [ThemeKind::Dark, ThemeKind::Darker, ThemeKind::Light] {
+            let t = Tokens::for_kind(kind);
+            for fill in [t.accent, t.accent_hover] {
+                let ratio = contrast_ratio(t.on_accent, fill);
+                assert!(ratio >= 4.5, "{kind:?}: on_accent on {fill:?} is {ratio:.2}:1, below 4.5");
+            }
+        }
     }
 
     /// Translucency stops at the chrome: the monitor pasteboard stays a

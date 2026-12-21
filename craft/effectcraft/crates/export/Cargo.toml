@@ -4,6 +4,7 @@ description = "Render Queue jobs and output modules: H.264 MP4 (+AAC), ProRes an
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+publish.workspace = true
 rust-version.workspace = true
 
 [lints]

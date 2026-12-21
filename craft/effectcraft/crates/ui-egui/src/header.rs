@@ -1,5 +1,5 @@
 //! The Tools bar: home, the tool slots, tool options, snapping, workspaces and the community
-//! buttons.
+//! links (GitHub and the YourCut page; no Discord button in YourCut).
 
 use crate::i18n::{tr, tr_args};
 use egui::{Align2, Color32, Rect, Sense, Stroke, StrokeKind, pos2, vec2};
@@ -18,7 +18,7 @@ use effectcraft_engine::viewer as vw;
 
 /// Draws the Tools bar into `rect`: brand (About), Home, the tool slots with their fly-out
 /// menus and press-and-hold picks, options for the active tool (shape paint, puppet, roto),
-/// Snapping, then Discord, GitHub, website, appearance and workspace controls. Clicks apply
+/// Snapping, then GitHub, website, appearance and workspace controls. Clicks apply
 /// tool, dialog, theme and workspace changes to `app` or run their commands.
 pub fn show(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let t = app.tokens;
@@ -135,7 +135,7 @@ fn tool_slot(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, si:
         // Flyout corner triangle.
         p.add(egui::Shape::convex_polygon(
             vec![pos2(r.max.x - 2.0, r.max.y - 6.0), pos2(r.max.x - 2.0, r.max.y - 2.0), pos2(r.max.x - 6.0, r.max.y - 2.0)],
-            if active { Color32::WHITE } else { t.text_dim },
+            if active { t.on_accent } else { t.text_dim },
             Stroke::NONE,
         ));
     }
@@ -318,23 +318,17 @@ fn snapping_toggle(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painte
     options.right()
 }
 
-/// Keep Discord next to Snapping when the full group would overlap. The other
-/// buttons continue to the right in the same scrollable row.
+/// The right-hand controls (GitHub, website, appearance, separator, workspace
+/// menu), anchored to the right edge; when the bar is too narrow they continue
+/// to the right of Snapping in the same scrollable row. YourCut has no Discord
+/// button here (the community link lives in Help and on Home).
 fn right_side(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, right: f32, left: f32, cy: f32) -> f32 {
     let t = app.tokens;
-    let label = p.layout_no_wrap(tr("Discord").to_string(), Tokens::semibold(12.0), Color32::WHITE);
-    let pill_width = 42.0 + label.size().x;
     // GitHub, website, appearance, separator and workspace menu.
     let controls = 3.0 * 30.0 + 20.0 + 20.0;
-    let compact = right - left < controls + 6.0 + pill_width;
-    let (discord, end) = if compact {
-        let icon = Rect::from_min_size(pos2(left, cy - 13.0), vec2(30.0, 26.0));
-        (icon, icon.right() + 6.0 + controls)
-    } else {
-        (Rect::from_min_size(pos2(right - pill_width, cy - 13.0), vec2(pill_width, 26.0)), right)
-    };
-    discord_button(app, ui, p, discord, (!compact).then_some(label));
-    let rx = community_links(app, ui, if compact { end } else { discord.left() - 6.0 }, cy);
+    let compact = right - left < controls;
+    let end = if compact { left + controls } else { right };
+    let rx = community_links(app, ui, end, cy);
     let mut rx = appearance_button(app, ui, rx, cy);
     rx -= 10.0;
     p.line_segment([pos2(rx, cy - 10.0), pos2(rx, cy + 10.0)], Stroke::new(1.0, t.separator));
@@ -346,31 +340,13 @@ fn right_side(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, ri
     end
 }
 
-fn discord_button(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, discord: Rect, label: Option<std::sync::Arc<egui::Galley>>) {
-    let cy = discord.center().y;
-    let dresp = ui.interact(discord, egui::Id::unique("hdr-discord"), Sense::click());
-    let dc = Color32::from_rgb(0x58, 0x65, 0xf2);
-    p.rect_filled(discord, 13.0, if dresp.hovered() { dc.gamma_multiply(1.2) } else { dc });
-    let center = if label.is_some() { pos2(discord.min.x + 17.0, cy) } else { discord.center() };
-    icons::paint(p, Rect::from_center_size(center, vec2(14.0, 14.0)), Icon::Chat, Color32::WHITE);
-    if let Some(label) = label {
-        p.galley(pos2(discord.min.x + 30.0, cy - label.size().y / 2.0), label, Color32::WHITE);
-    }
-    crate::a11y::button(&dresp, tr("Discord"), ui.is_enabled());
-    widgets::focus_outline(ui, &dresp, &app.tokens);
-    app.auto.add_response("header.discord", &dresp, "YourCut community");
-    if dresp.on_hover_text(tr("YourCut community and support")).clicked() {
-        let _ = app.session.execute("help.discord", json!({}));
-    }
-}
-
 fn community_links(app: &mut EffectcraftApp, ui: &mut egui::Ui, mut rx: f32, cy: f32) -> f32 {
     let t = app.tokens;
     for (id, icon, tip, cmd) in
         [("hdr-github", Icon::Code, "YourCut on GitHub", "help.github"), ("hdr-web", Icon::Globe, "YourCut AI by Quantum", "help.appPage")]
     {
         let r = Rect::from_min_max(pos2(rx - 26.0, cy - 13.0), pos2(rx, cy + 13.0));
-        if widgets::icon_button(ui, r, icon, false, &t, egui::Id::unique(id)).on_hover_text(tip).clicked() {
+        if widgets::icon_button(ui, r, icon, false, &t, egui::Id::unique(id)).on_hover_text(tr(tip)).clicked() {
             let _ = app.session.execute(cmd, json!({}));
         }
         app.auto.add(&format!("header.{}", &id[4..]), r, tip);
@@ -786,12 +762,14 @@ fn paint_options_popup(app: &mut EffectcraftApp, ui: &mut egui::Ui, shape_layers
 }
 
 /// A Fill or Stroke swatch: its colour, a gradient (white to black), or None's red slash.
+/// The white/black/grey here depict the paint itself, not UI chrome, so they stay
+/// literal in every theme; only the None slash takes the `danger` token.
 fn paint_swatch(p: &egui::Painter, r: Rect, paint: &ToolPaint, hovered: bool, t: &Tokens) {
     let clip = p.with_clip_rect(r);
     match paint.kind {
         PaintKind::None => {
             clip.rect_filled(r, 2.0, Color32::WHITE);
-            clip.line_segment([r.left_bottom(), r.right_top()], Stroke::new(1.5, Color32::from_rgb(0xe0, 0x30, 0x30)));
+            clip.line_segment([r.left_bottom(), r.right_top()], Stroke::new(1.5, t.danger));
         }
         PaintKind::Solid => {
             clip.rect_filled(r, 2.0, widgets::srgb32(paint.color));
@@ -998,7 +976,7 @@ mod tests {
     }
 
     #[test]
-    fn narrow_toolbar_keeps_snapping_and_discord_separate() {
+    fn narrow_toolbar_keeps_snapping_and_controls_separate() {
         let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
         app.integrated_titlebar = false;
         let ctx = egui::Context::default();
@@ -1016,9 +994,9 @@ mod tests {
             Rect::from_min_size(pos2(x, y), vec2(w, h))
         };
         let options = bounds("header.snappingOptions");
-        let discord = bounds("header.discord");
-        assert!(bar.contains_rect(discord) && bar.contains_rect(options));
-        assert!(options.right() < discord.left());
+        assert!(bar.contains_rect(options));
+        // YourCut: no Discord button in the Tools bar.
+        assert!(app.auto.find("header.discord").is_none());
         assert!(app.auto.find("header.github").is_none());
         let wheel = egui::Event::MouseWheel {
             unit: egui::MouseWheelUnit::Point,

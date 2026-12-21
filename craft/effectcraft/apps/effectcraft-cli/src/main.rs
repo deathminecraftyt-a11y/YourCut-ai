@@ -95,7 +95,7 @@ fn write_line(text: std::fmt::Arguments) {
     if let Err(e) = r {
         let _ = STDOUT_FAILED.set(e.kind());
         if e.kind() != std::io::ErrorKind::BrokenPipe {
-            note!("effectcraft-cli: cannot write to stdout: {e}");
+            note!("yourcut-effets-cli: cannot write to stdout: {e}");
         }
     }
 }
@@ -105,7 +105,7 @@ fn stdout_broken() -> bool {
     STDOUT_FAILED.get().is_some_and(|k| *k != std::io::ErrorKind::BrokenPipe)
 }
 
-const USAGE: &str = "usage: effectcraft-cli <info|commands|exec|run|props|get|set|render-frame|render|script|replay|mcp> [args] [--json]
+const USAGE: &str = "usage: yourcut-effets-cli <info|commands|exec|run|props|get|set|render-frame|render|script|replay|mcp> [args] [--json]
   info                                     project + engine summary
   commands [--filter TEXT] [--enabled]     list engine commands
   exec <command-id> [--params JSON]        run one engine command (exec --list: list them, as `commands`)
@@ -158,9 +158,9 @@ const USAGE: &str = "usage: effectcraft-cli <info|commands|exec|run|props|get|se
                                            per-step ok/error and the first failure; exits 1 when a step
                                            fails, an expectation is not met or a command panics
   mcp [--headless] [--when-closed launch|headless|error]
-                                           MCP server (JSON-RPC over stdio): the open EffectCraft window while the
-                                           ArtCraft Launcher's Settings > AI agents switch lets agents use it, else
-                                           a session without a window; when EffectCraft is closed, the choice in
+                                           MCP server (JSON-RPC over stdio): the open YourCut Effets window while the
+                                           Settings > AI agents switch lets agents use it, else
+                                           a session without a window; when YourCut Effets is closed, the choice in
                                            Settings > AI Agents (or --when-closed); --headless never uses the window
       [--autosave]                         headless only: preserves unsaved headless work
       [--automation-read-root DIR] [--automation-write-root DIR]
@@ -168,7 +168,7 @@ const USAGE: &str = "usage: effectcraft-cli <info|commands|exec|run|props|get|se
                                            writes under a write root (repeatable; one write root unless
                                            --headless); without a root, that direction is denied in a
                                            session without a window; scripts are refused
-      [--bridge PORT]                      deprecated: drives `effectcraft --control PORT`
+      [--bridge PORT]                      deprecated: drives `yourcut-effets --control PORT`
 options: --project F.ecproj | --demo | --empty   --save | --save-as F   --bridge PORT   --json   --gpu
 <comp>: id or name, '-' = active comp; <layer>: id, '#n' or name; <value>: JSON or bare string";
 
@@ -352,10 +352,10 @@ fn main() {
     if let Some(flag) =
         raw.iter().find(|a| a.starts_with('-') && DESKTOP_PROFILE_FLAGS.iter().any(|name| a.trim_start_matches('-').split('=').next() == Some(*name)))
     {
-        fail_usage(&format!("`{flag}` selects the desktop Nightly profile; effectcraft-cli has no launch profile"));
+        fail_usage(&format!("`{flag}` selects the desktop Nightly profile; yourcut-effets-cli has no launch profile"));
     }
     if matches!(raw.first().map(String::as_str), Some("--version" | "-V" | "version")) {
-        say!("effectcraft-cli {}", env!("CARGO_PKG_VERSION"));
+        say!("yourcut-effets-cli {}", env!("CARGO_PKG_VERSION"));
         return;
     }
     if raw.is_empty() || raw.iter().any(|a| a == "-h" || a == "--help") {
@@ -382,14 +382,14 @@ fn main() {
             }
             let e = diagnostic(e, progress);
             let detail = e.strip_prefix(&format!("{cmd}: ")).unwrap_or(&e);
-            note!("effectcraft-cli {cmd}: {detail}");
+            note!("yourcut-effets-cli {cmd}: {detail}");
             std::process::exit(1);
         }
     }
 }
 
 fn fail_usage(e: &str) -> ! {
-    note!("effectcraft-cli: {e}\n{USAGE}");
+    note!("yourcut-effets-cli: {e}\n{USAGE}");
     std::process::exit(2)
 }
 
@@ -674,7 +674,7 @@ fn replay_cmd(args: &Args, json_out: bool) -> Result<(), Failure> {
         if report.skipped > 0 { format!(" ({} later steps not run)", report.skipped) } else { String::new() }
     );
     if json_out {
-        note!("effectcraft-cli replay: {msg}");
+        note!("yourcut-effets-cli replay: {msg}");
         std::process::exit(1);
     }
     Err(Failure::Error(msg))
@@ -713,7 +713,7 @@ fn run(cmd: &str, args: &Args, json_out: bool) -> Result<(), Failure> {
                 emit(&info, true);
             } else {
                 say!(
-                    "EffectCraft {} ({}), {} commands, {} effects",
+                    "YourCut Effets {} ({}), {} commands, {} effects",
                     info["version"].as_str().unwrap_or(""),
                     info["mode"].as_str().unwrap_or(""),
                     info["commands"],
@@ -934,7 +934,7 @@ fn mcp_backend(args: &Args) -> Result<Backend, Failure> {
             return usage_err("--bridge drives one running app: it can't be combined with --headless or --when-closed");
         }
         note!(
-            "effectcraft-cli: `mcp --bridge` is deprecated and will be removed: plain `mcp` finds the open EffectCraft window by itself while the ArtCraft Launcher's Settings > AI agents switch lets agents use EffectCraft"
+            "yourcut-effets-cli: `mcp --bridge` is deprecated and will be removed: plain `mcp` finds the open YourCut Effets window by itself while the Settings > AI agents switch lets agents use YourCut Effets"
         );
     } else if headless && when_closed.is_some() {
         return usage_err("--when-closed is for a session that may use the open window: --headless, --autosave and the project options always run without it");
@@ -942,14 +942,14 @@ fn mcp_backend(args: &Args) -> Result<Backend, Failure> {
     let config_dir = effectcraft_host::config_dir();
     if config_dir.is_none() && when_closed.is_some_and(|w| w != craft_control::agents::WhenAppClosed::Headless) {
         return Err(Failure::Error(
-            "--when-closed launch and error need EffectCraft's settings folder to find the open window, and there is none: set EFFECTCRAFT_CONFIG_DIR, or use --when-closed headless".into(),
+            "--when-closed launch and error need the YourCut Effets settings folder to find the open window, and there is none: set EFFECTCRAFT_CONFIG_DIR, or use --when-closed headless".into(),
         ));
     }
     // With agents let in, a session that can't read the agent settings mustn't quietly run
     // without their folders.
     if config_dir.is_none() && args.opt("--bridge").is_none() && !headless && when_closed.is_none() && agents::allowed_now() {
         return Err(Failure::Error(
-            "EffectCraft has no settings folder, so plain mcp can't read the agent settings: set EFFECTCRAFT_CONFIG_DIR, or use --headless with --automation-read-root / --automation-write-root".into(),
+            "YourCut Effets has no settings folder, so plain mcp can't read the agent settings: set EFFECTCRAFT_CONFIG_DIR, or use --headless with --automation-read-root / --automation-write-root".into(),
         ));
     }
     let (true, Some(config_dir)) = (args.opt("--bridge").is_none() && !headless, config_dir) else {
@@ -1723,7 +1723,7 @@ fn adv3d_bench_comp(p: &mut effectcraft_engine::project::Project) -> Option<Item
     }
     add(p, &comp, LayerSource::Text, &|l| {
         l.switches.three_d = true;
-        let doc = TextDoc { text: "EffectCraft".into(), size: 180.0, fill: [0.95, 0.75, 0.2, 1.0], apply_fill: true, ..Default::default() };
+        let doc = TextDoc { text: "YourCut".into(), size: 180.0, fill: [0.95, 0.75, 0.2, 1.0], apply_fill: true, ..Default::default() };
         set(l, "text/sourceText", Value::Text(Box::new(doc)));
         let mut next = 900_000u64;
         l.props.children.push(build::extrusion_geometry_options(&mut Ids(&mut next)).into());

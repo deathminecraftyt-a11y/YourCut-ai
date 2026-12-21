@@ -121,7 +121,7 @@ fn with_the_switch_on_calls_reach_the_open_window() {
     assert_eq!(b.agent_folders().unwrap()["method"], crate::agents::FOLDERS_METHOD, "the window answers agent_folders");
     assert_eq!(*seen.lock().unwrap(), ["engine.execute", crate::agents::FOLDERS_METHOD]);
     // Every tool is listed, the window's included.
-    let mut server = McpServer::new(live(config(&dir, allowed)).unwrap());
+    let mut server = McpServer::new(live(config(&dir, allowed)).unwrap().with_raw_commands(true)); // upstream: every tool listed
     let line = json!({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}).to_string();
     let tools: Value = serde_json::from_str(&server.handle_line(&line).unwrap()).unwrap();
     let names: Vec<&str> = tools["result"]["tools"].as_array().unwrap().iter().filter_map(|t| t["name"].as_str()).collect();

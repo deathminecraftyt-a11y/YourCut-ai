@@ -1072,7 +1072,7 @@ fn render_panic_is_an_error_and_session_remains_usable() {
         ItemKind::Footage(Footage { path: "synthetic.png".into(), kind: FootageKind::Still, width: 16, height: 16, has_video: true, ..Default::default() }),
     );
     session.execute("layer.addItem", json!({"item":item.0})).unwrap();
-    let mut s = McpServer::new(Backend::headless(session));
+    let mut s = McpServer::new(Backend::headless(session).with_raw_commands(true)); // upstream render_frame test
     let (content, err) = call(&mut s, "render_frame", json!({}));
     assert!(err);
     assert!(content[0]["text"].as_str().unwrap().contains("synthetic decoder failure"));
@@ -1657,7 +1657,7 @@ fn render_frame_never_writes_over_a_file_the_project_reads() {
         }),
     );
     let saved = std::fs::read(&project).unwrap();
-    let mut s = McpServer::new(Backend::headless(session));
+    let mut s = McpServer::new(Backend::headless(session).with_raw_commands(true)); // upstream render_frame test
     for (file, what) in [(&clip, "footage"), (&project, "project")] {
         let (c, err) = call(&mut s, "render_frame", json!({"path": file.to_string_lossy(), "inline": false}));
         let text = c[0]["text"].as_str().unwrap();
@@ -2069,7 +2069,7 @@ fn bridged_contact_sheet_keeps_the_times_asked_for() {
         reply["result"].as_object_mut().unwrap().remove("time");
         reply
     });
-    let mut s = McpServer::new(Backend::bridge(&port.to_string(), crate::SignIn::None).unwrap());
+    let mut s = McpServer::new(Backend::bridge(&port.to_string(), crate::SignIn::None).unwrap().with_raw_commands(true)); // upstream render_frame test
     let info = call_json(&mut s, "render_frame", json!({"times": [1.5, 0.25, 3], "inline": false}));
     assert_eq!(info["times"], json!([1.5, 0.25, 3.0]));
 }

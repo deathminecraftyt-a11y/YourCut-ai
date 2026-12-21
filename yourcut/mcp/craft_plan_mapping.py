@@ -1,0 +1,355 @@
+"""Mapping opérations de plan approuvé → ``CraftCall`` (tâche 3c).
+
+Le gate Craft ne lie plus seulement le *niveau* d'approbation : il lie
+le **contenu exact**. Les opérations figées du plan (forme encodée du
+hash de plan, flottants en milli-entiers) sont hashées
+(:func:`operations_hash`) et ce hash entre dans la ``target`` signée
+par l'assertion Ed25519 (voir ``write_path``/``agent_loop``) : altérer
+les opérations ou la cible après approbation casse soit le hash
+recalculé, soit la signature. À l'exécution, les appels attendus sont
+**dérivés déterministiquement** des opérations approuvées
+(:func:`expected_craft_calls`) et tout appel qui n'est pas exactement
+l'un d'eux — outil, moteur, commande, accès, niveau, paramètres
+appelant et serveur — est hors plan et refusé avant tout processus.
+
+Mapping **exact, sans perte** uniquement (chaque paramètre de
+l'opération est représenté dans l'appel, aucune valeur inventée) :
+
+===================  ==================================================
+opération plan       appel(s) Craft (allowlist registre livré)
+===================  ==================================================
+``clip.move``        ``yourcut.clip_move`` / ``timeline.move``
+``caption.set``      ``yourcut.captions_update`` / ``captions.setText``
+                     + ``captions.setTimes`` (dans cet ordre)
+``clip.remove``      ``yourcut.clip_delete`` / ``timeline.delete``
+                     (enhanced)
+``caption.remove``   ``yourcut.captions_delete`` / ``captions.delete``
+                     (enhanced)
+===================  ==================================================
+
+Toute autre opération du catalogue est **non mappable exactement**
+avec l'allowlist actuelle et refuse le lot entier
+(``craft_mapping_unavailable``, fail-closed, jamais de traduction
+partielle/perteuse) :
+
+- ``clip.add`` : ``timeline.place`` perd ``clip_id``/``duration_ms`` ;
+- ``clip.split`` : ``timeline.razor`` perd ``new_clip_id`` (l'id créé
+  par le moteur divergerait de l'état approuvé) ;
+- ``clip.trim`` : ``timeline.trim`` exige un delta relatif à l'état
+  de base, absent des opérations figées ;
+- ``audio.set_gain`` : aucune commande gain-par-clip allowlistée
+  (``mixer.setValue`` est par piste, lane non établie) ;
+- ``effect.add`` : ``effects.apply`` perd ``effect_kind``/``intensity``
+  (paramètre d'intensité moteur non établi) ;
+- ``effect.remove`` : aucune commande de retrait d'effet allowlistée.
+
+Étendre ce tableau exige l'allowlist (registre tâche 6) et/ou l'état
+de base lié au hash — hors zone ici. ``caption.set`` sur un cue absent
+de l'état moteur échoue côté moteur (``setText`` sans cible) plutôt
+que de créer autre chose : refus, jamais faux succès.
+
+Ce module n'exécute rien et ne touche ni au registre (``rules.toml``/
+``semantic.toml``, lus via ``Registry.build_call``), ni au relais.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import math
+from typing import Any, Mapping, Optional, Sequence
+
+from yourcut.core.operations import Operation, OperationsError
+from yourcut.core.semantic import CraftCall, Registry, SemanticError
+
+__all__ = [
+    "MAPPED_OPERATIONS",
+    "UNMAPPED_OPERATIONS",
+    "CraftPlanMappingError",
+    "call_fingerprint",
+    "call_in_expected",
+    "expected_craft_calls",
+    "lot_matches_expected",
+    "operations_hash",
+    "operations_hash_matches",
+    "validate_encoded_operations",
+]
+
+# Version du schéma de hash/mapping : entre dans le hash des
+# opérations, un changement de mapping invalide les anciennes cibles
+# signées au lieu de les réinterpréter en silence.
+MAPPING_VERSION = 1
+
+MAPPED_OPERATIONS = frozenset({
+    "clip.move", "caption.set", "clip.remove", "caption.remove",
+})
+UNMAPPED_OPERATIONS = frozenset({
+    "clip.add", "clip.split", "clip.trim",
+    "audio.set_gain", "effect.add", "effect.remove",
+})
+
+_MILLI_PARAMS = {"gain_db_milli": "gain_db",
+                 "intensity_milli": "intensity"}
+_MAX_OPERATIONS = 1000
+
+
+class CraftPlanMappingError(ValueError):
+    """Refus typé du mapping plan → Craft. ``code`` est stable."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+
+
+def _fail(code: str, message: str) -> CraftPlanMappingError:
+    return CraftPlanMappingError(code, message)
+
+
+def _canonical(value: Any) -> bytes:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"),
+                      ensure_ascii=False, allow_nan=False).encode("utf-8")
+
+
+def validate_encoded_operations(encoded: Any) -> list[dict]:
+    """Valide la forme encodée figée et retourne sa forme normalisée.
+
+    Même contrat que ``write_path.encode_operations`` : liste non vide
+    d'objets ``{"op", "params"}`` exactement, flottants en
+    milli-entiers, chaque opération validée contre le catalogue fermé
+    ``core.operations``. Toute autre forme = refus typé (jamais
+    d'interprétation libre d'un enregistrement altéré).
+    """
+    if not isinstance(encoded, list) or not encoded \
+            or len(encoded) > _MAX_OPERATIONS:
+        raise _fail("craft_plan_invalid",
+                    "opérations du plan : liste de 1 à %d requise"
+                    % _MAX_OPERATIONS)
+    normalized: list[dict] = []
+    for index, item in enumerate(encoded):
+        if not isinstance(item, Mapping) \
+                or set(item) != {"op", "params"} \
+                or not isinstance(item.get("params"), Mapping):
+            raise _fail("craft_plan_invalid",
+                        "opération %d : forme {op, params} exacte requise"
+                        % index)
+        params: dict[str, Any] = {}
+        for name, value in item["params"].items():
+            if not isinstance(name, str):
+                raise _fail("craft_plan_invalid",
+                            "opération %d : nom de paramètre invalide"
+                            % index)
+            if name in ("gain_db", "intensity"):
+                # Forme encodée figée : milli-entiers uniquement,
+                # jamais le flottant brut (hash non canonique).
+                raise _fail(
+                    "craft_plan_invalid",
+                    "opération %d : %s doit être en milli-entier "
+                    "dans la forme encodée" % (index, name))
+            if name in _MILLI_PARAMS:
+                if isinstance(value, bool) \
+                        or not isinstance(value, int):
+                    raise _fail(
+                        "craft_plan_invalid",
+                        "opération %d : %s milli-entier requis"
+                        % (index, name))
+                params[_MILLI_PARAMS[name]] = value / 1000
+            else:
+                params[name] = value
+        try:
+            op = Operation(item.get("op"), params)
+        except OperationsError as exc:
+            raise _fail("craft_plan_invalid",
+                        "opération %d refusée par le catalogue : %s"
+                        % (index, exc.message)) from exc
+        # Re-encodage canonique : la forme validée, rien d'autre, est
+        # ce qui est hashé et mappé (milli-entiers exacts, clés triées
+        # par le hash canonique).
+        encoded_params: dict[str, Any] = {}
+        for name, value in sorted(op.params.items()):
+            if name in ("gain_db", "intensity"):
+                milli = round(value * 1000)
+                if abs(value * 1000 - milli) > 1e-9:
+                    raise _fail(
+                        "craft_plan_invalid",
+                        "opération %d : %s non exact au milli"
+                        % (index, name))
+                encoded_params[name + "_milli"] = milli
+            else:
+                encoded_params[name] = value
+        normalized.append({"op": op.kind, "params": encoded_params})
+    return normalized
+
+
+def operations_hash(encoded: Any) -> str:
+    """Hash canonique des opérations figées (lié à la cible signée)."""
+    normalized = validate_encoded_operations(encoded)
+    payload = {"schema": "yourcut.craft-plan-operations",
+               "mapping_version": MAPPING_VERSION,
+               "operations": normalized}
+    return "sha256:" + hashlib.sha256(_canonical(payload)).hexdigest()
+
+
+def operations_hash_matches(encoded: Any, expected: Any) -> bool:
+    """Comparaison constante, fail-closed sur toute forme invalide."""
+    if not isinstance(expected, str) \
+            or not expected.startswith("sha256:") \
+            or len(expected) != len("sha256:") + 64:
+        return False
+    try:
+        actual = operations_hash(encoded)
+    except CraftPlanMappingError:
+        return False
+    return hmac.compare_digest(actual, expected)
+
+
+def _seconds(ms: int) -> float:
+    return ms / 1000
+
+
+def _calls_for_operation(
+        op: Operation, registry: Registry, *,
+        enhanced_approval: bool) -> tuple[CraftCall, ...]:
+    """Appels exacts d'une opération, ou refus typé sans perte."""
+    p = op.params
+
+    def build(tool: str, command_id: str,
+              params: Mapping[str, Any]) -> CraftCall:
+        # approved/enhanced attestés par l'appelant APRÈS vérification
+        # de l'assertion signée (gate) ; ici on ne fait que construire
+        # le descripteur attendu via l'allowlist fermée.
+        try:
+            return registry.build_call(
+                tool, "filmcraft", command_id, dict(params),
+                approved=True,
+                enhanced_approval=enhanced_approval)
+        except SemanticError as exc:
+            raise _fail(
+                "craft_mapping_unavailable",
+                "%s → %s/%s refusé par l'allowlist (%s) : aucun appel "
+                "émis" % (op.kind, tool, command_id, exc.code)) from exc
+
+    if op.kind == "clip.move":
+        return (build("yourcut.clip_move", "timeline.move", {
+            "clip_id": p["clip_id"], "track_id": p["track_id"],
+            "at_seconds": _seconds(p["start_ms"])}),)
+    if op.kind == "caption.set":
+        return (
+            build("yourcut.captions_update", "captions.setText", {
+                "caption_id": p["caption_id"], "text": p["text"]}),
+            build("yourcut.captions_update", "captions.setTimes", {
+                "caption_id": p["caption_id"],
+                "start_seconds": _seconds(p["start_ms"]),
+                "end_seconds": _seconds(p["end_ms"])}),
+        )
+    if op.kind == "clip.remove":
+        return (build("yourcut.clip_delete", "timeline.delete", {
+            "clip_id": p["clip_id"]}),)
+    if op.kind == "caption.remove":
+        return (build("yourcut.captions_delete", "captions.delete", {
+            "caption_id": p["caption_id"]}),)
+    raise _fail(
+        "craft_mapping_unavailable",
+        "opération %s non mappable exactement en appel Craft avec "
+        "l'allowlist actuelle : lot refusé, aucune traduction "
+        "partielle" % op.kind)
+
+
+def expected_craft_calls(
+        encoded: Any, registry: Registry, *,
+        enhanced_approval: bool = False) -> tuple[CraftCall, ...]:
+    """Séquence exacte d'appels dérivée des opérations approuvées.
+
+    Ordre et multiplicité des opérations préservés. Une seule
+    opération non mappable refuse toute la séquence (le plan approuvé
+    s'exécute en entier ou pas du tout par ce chemin).
+    ``enhanced_approval`` ne doit valoir ``True`` qu'après
+    vérification d'une assertion signée au niveau enhanced.
+    """
+    if not isinstance(registry, Registry):
+        raise _fail("craft_mapping_unavailable",
+                    "registre sémantique requis pour dériver les appels")
+    normalized = validate_encoded_operations(encoded)
+    calls: list[CraftCall] = []
+    for item in normalized:
+        params = {
+            _MILLI_PARAMS.get(name, name): (value / 1000
+                                           if name in _MILLI_PARAMS
+                                           else value)
+            for name, value in item["params"].items()}
+        op = Operation(item["op"], params)
+        calls.extend(_calls_for_operation(
+            op, registry, enhanced_approval=enhanced_approval))
+    return tuple(calls)
+
+
+def _normalize_value(value: Any) -> Any:
+    """Forme canonique comparable : 2 == 2.0, tuples == listes."""
+    if isinstance(value, bool) or value is None \
+            or isinstance(value, str):
+        return value
+    if isinstance(value, (int, float)):
+        number = float(value)
+        if not math.isfinite(number):
+            raise _fail("craft_call_out_of_plan",
+                        "paramètre numérique non fini : hors plan")
+        return number + 0.0  # -0.0 -> 0.0
+    if isinstance(value, Mapping):
+        return {str(key): _normalize_value(item)
+                for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_normalize_value(item) for item in value]
+    raise _fail("craft_call_out_of_plan",
+                "paramètre de type %s : hors plan"
+                % type(value).__name__)
+
+
+def call_fingerprint(call: Any) -> bytes:
+    """Empreinte canonique du contenu complet d'un ``CraftCall``.
+
+    Outil, moteur, commande, accès, niveau, paramètres appelant et
+    paramètres serveur (noms et valeurs) : changer un seul champ,
+    ajouter un paramètre serveur ou un paramètre en plus change
+    l'empreinte. Les appels attendus n'ont aucun paramètre serveur ;
+    tout appel qui en porte un est donc hors plan.
+    """
+    if not isinstance(call, CraftCall):
+        raise _fail("craft_call_out_of_plan",
+                    "seul un CraftCall typé peut être dans le plan")
+    caller = dict(call.caller_params)
+    server = {name: call.params[name]
+              for name in call.server_param_names}
+    payload = {
+        "tool": call.tool, "engine": call.engine,
+        "command_id": call.command_id, "access": call.access,
+        "approval": call.approval,
+        "caller_params": _normalize_value(caller),
+        "server_params": _normalize_value(server),
+    }
+    return _canonical(payload)
+
+
+def call_in_expected(call: Any,
+                     expected: Sequence[CraftCall]) -> bool:
+    """``True`` ssi l'appel est exactement l'un des appels dérivés."""
+    try:
+        fingerprint = call_fingerprint(call)
+        return any(hmac.compare_digest(
+            fingerprint, call_fingerprint(candidate))
+            for candidate in expected)
+    except CraftPlanMappingError:
+        return False
+
+
+def lot_matches_expected(calls: Sequence[CraftCall],
+                         expected: Sequence[CraftCall]) -> bool:
+    """Égalité exacte de séquence (ordre + multiplicité)."""
+    if len(calls) != len(expected):
+        return False
+    try:
+        return all(hmac.compare_digest(
+            call_fingerprint(call), call_fingerprint(candidate))
+            for call, candidate in zip(calls, expected))
+    except CraftPlanMappingError:
+        return False

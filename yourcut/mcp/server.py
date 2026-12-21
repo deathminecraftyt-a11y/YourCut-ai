@@ -1,41 +1,78 @@
-"""Serveur MCP local YourCut — stdio JSON-RPC minimal (tâche 33, vague 4).
+"""Serveur MCP local YourCut — stdio JSON-RPC, boucle agent IA locale.
 
-Transport : **stdio uniquement**, JSON-RPC 2.0 délimité par lignes
-(transport stdio MCP). Aucune exposition réseau : ce module n'importe
-ni socket, ni HTTP, et n'écoute sur aucun port. stdout ne porte que le
-protocole ; tout diagnostic va sur stderr, sans arguments ni chemins.
+Transport : **stdio uniquement**, JSON-RPC 2.0 délimité par lignes.
+Aucune exposition réseau : ce module n'importe ni socket, ni HTTP, et
+n'écoute sur aucun port. stdout ne porte que le protocole ; tout
+diagnostic va sur stderr, sans arguments ni chemins. Ce serveur est
+le MCP **local** ; le déploiement ``yourcut.*`` dans le MCP Quantum
+unique reste la toute dernière étape, hors de ce module.
 
 Méthodes : ``initialize``, ``notifications/initialized``, ``ping``,
 ``tools/list``, ``tools/call``. Tout le reste reçoit ``-32601``.
 
-Scopes (``docs/audit-craft/etape8-mcp-scopes-guide.md`` §1-2) :
+Scopes (configuration serveur au lancement, jamais par le client) :
+``quantum:yourcut:read`` (26 outils : 16 de base + 10 canoniques
+lecture vagues 1+2 tâche 6), ``quantum:yourcut:write`` (27 outils
+d'écriture dont 5 canoniques vague 2, inclut read : 53 listés),
+``quantum:full``. Défaut : lecture seule. Scope inconnu = lancement
+refusé (fail-closed). Les 19 canoniques non branchés du cœur 72 ne
+sont jamais listés ; un appel direct reçoit, après contrôle du scope
+du registre, un refus typé ``tool_not_available`` avec la raison
+exacte — jamais un faux succès, jamais une demande d'approbation
+pour une action impossible. Les 5 écritures canoniques vague 2
+(ducking, dialogue, normalisation, miniature, lot de rendus)
+n'exécutent que via l'action approuvée signée renforcée
+(``approval_request_id``, tâche 3), paramètres exacts figés après
+validation métier (assets confinés, révision) — aucun contournement.
 
-- ``quantum:yourcut:read`` : les 14 outils de lecture de
-  ``yourcut.core.read_tools``, annotations readOnly exactes du tableau.
-- ``quantum:yourcut:write`` : inclut read ; ajoute ``plan_preview`` et
-  les 19 outils d'écriture du tableau, avec leurs annotations.
-- ``quantum:full`` : inclut read + write.
+Boucle agent (``yourcut.mcp.agent_loop``) :
 
-Les scopes sont une **configuration côté serveur**, fixée au lancement
-par l'utilisateur (``--scope`` / ``YOURCUT_MCP_SCOPES``), jamais par le
-client : un champ ``scopes`` dans ``initialize`` est ignoré. Défaut sans
-option : lecture seule. ``--scope ""`` : aucun scope (aucun outil).
-Un scope inconnu fait échouer le lancement (fail-closed, pas de typo
-silencieuse). ``tools/list`` est filtré par scopes et ``tools/call``
-revérifie le scope de chaque outil (la liste n'est pas une barrière).
+1. ``yourcut.plan_preview`` réel : diff + hash, zéro mutation, demande
+   d'approbation déposée localement.
+2. L'utilisateur approuve **hors MCP** (interface YourCut ou CLI
+   ``python3 -m yourcut.mcp.approve``) ; aucun outil MCP n'approuve,
+   aucun paramètre ne déclare une approbation.
+3. Outil d'écriture avec ``plan_id``/``plan_hash``/
+   ``expected_revision``/``idempotency_key`` : application
+   journalisée, idempotente, bundle réécrit. Réessayer avant
+   approbation ne consomme rien.
+4. undo/redo/snapshot/création : même canal d'approbation par
+   ``approval_request_id``. Jobs longs : ``job_start`` →
+   ``job_status`` (progression) → ``job_cancel`` coopératif.
 
-Écriture : **aucune écriture n'est branchée dans ce lot**. Tout appel
-d'écriture est refusé, dans cet ordre : scope manquant
-(``insufficient_scope``), champ d'auto-approbation ou argument interdit
-(``invalid_argument``), plan absent/incomplet
-(``plan_approval_required``), puis — même avec ``plan_id`` +
-``plan_hash`` + ``expected_revision`` + ``idempotency_key`` bien formés
-— ``plan_not_approved`` : ce serveur ne connaît aucun plan approuvé et
-un hash fourni par l'appelant prouve l'identité d'un plan, pas le
-consentement humain (étape 8 §4.4/§9.1). ``plan_preview`` lui-même
-répond ``write_not_available`` tant que le moteur d'écriture et le
-registre de plans approuvés ne sont pas branchés. Le refus est honnête
-et typé ; rien n'est jamais écrit dans le bundle.
+Schémas métier complets pour les 53 outils enregistrés (le schéma des opérations
+est généré depuis le catalogue fermé ``core.operations`` et validé
+côté serveur). Rendu (``render_create`` : job persistant kind
+``render``, CRF recommandé, QA loudness/débit, avant/après) et export
+d'échange (``export_interchange`` OTIO/EDL/FCPXML/SRT/VTT + rapport
+de pertes) sont branchés, en approbation renforcée par
+``approval_request_id`` (paramètres exacts figés dans la demande).
+Outils encore non branchés (import, transition, keyframe) :
+refus typé honnête ``write_not_available`` après validation —
+jamais un faux succès, jamais une demande d'approbation pour une
+action impossible.
+
+Registre gelé (``yourcut.mcp.registry``, cœur 72) branché ici :
+chaque spec candidate (lecture, jobs, canoniques, écriture, médias
+``adapters_media.TOOL_SPECS``) passe une porte d'enregistrement —
+nom absent du registre, canonique non enregistré ou scope divergent
+= jamais listé, appel refusé typé ``tool_not_in_registry`` (alias de
+migration inclus, avec la cible canonique). Les specs de base qui
+échoueraient à la porte font échouer le démarrage (fail-closed).
+Sur les 7 outils médias, seul ``voice_generate`` est au registre ;
+les 6 autres (captions/silences/scènes) restent refusés tant que le
+registre gelé et la table des scopes ne les accueillent pas — les
+exposer ici contournerait le gel. ``voice_generate`` (Kokoro, voix
+prédéfinies, aucun clonage) est routé vers l'adaptateur média en
+approbation renforcée par ``approval_request_id`` ; sans
+provisionnement hôte (adaptateur injecté ou
+``YOURCUT_KOKORO_MODEL_DIR``) le refus est ``write_not_available``
+sans demande d'approbation, et le canal d'approbation hors-ligne
+reste fermé à la voix (P0-3, ``approval_scope_closed`` côté
+``agent_loop``) tant que Kokoro n'y est pas distingué du clonage.
+Les jobs sont persistés dans
+``<root>/.yourcut-mcp/jobs.json`` (redémarrage = historique relu,
+job interrompu signalé, jamais relancé en silence).
 
 Usage :
 
@@ -51,15 +88,43 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import math
 import os
+import re
+import secrets
 import sys
 from pathlib import Path
-from typing import Any, BinaryIO, Iterable, Optional
+from typing import Any, BinaryIO, Iterable, Mapping, Optional
 
+from yourcut.core.operations import CATALOG as _OPERATION_CATALOG
 from yourcut.core.read_tools import ReadToolError, ReadTools, tool_specs
+from yourcut.mcp.agent_loop import AgentLoop, AgentLoopError
 from yourcut.mcp.guard import is_raw_dispatch_name, raw_argument_key
+from yourcut.mcp.jobs import JobError, JobManager
+from yourcut.mcp.jobs_render import (
+    RENDER_PRESET_IDS,
+    register_render_job,
+    validate_export_params,
+    validate_render_params,
+)
+from yourcut.mcp import registry as _registry
+from yourcut.mcp.adapters_media import (
+    TOOL_SPECS as _MEDIA_CANDIDATE_SPECS,
+)
+from yourcut.mcp.adapters_media import AdapterRefusal as _AdapterRefusal
+from yourcut.mcp.registry_tools import (
+    REFUSAL_REASONS,
+    WRITE_BRANCHED,
+    CanonicalToolError,
+    CanonicalTools,
+    execute_write,
+    validate_write_params,
+)
+from yourcut.mcp.registry_tools import (
+    tool_specs as _canonical_tool_specs,
+)
+from yourcut.mcp.write_path import WritePathError, parse_operations
 from yourcut.mcp.scopes import (
-    APPROVAL_ENHANCED,
     SCOPE_FULL,
     SCOPE_READ,
     SCOPE_WRITE,
@@ -67,6 +132,7 @@ from yourcut.mcp.scopes import (
     authorize_tool,
     expand_scopes,
     filter_tools_list,
+    has_scope,
     validate_scopes,
 )
 
@@ -76,20 +142,22 @@ __all__ = [
     "SCOPE_FULL",
     "PROTOCOL_VERSIONS",
     "WRITE_TOOL_SPECS",
+    "JOB_READ_SPECS",
+    "CANONICAL_TOOL_SPECS",
+    "MEDIA_TOOL_SPECS",
+    "MEDIA_REFUSED_BY_REGISTRY",
     "expand_scopes",
     "McpServer",
     "main",
 ]
 
 SERVER_NAME = "yourcut-mcp-local"
-SERVER_VERSION = "0.1.0"
-# Versions du protocole MCP connues, de la plus récente à la plus ancienne.
+SERVER_VERSION = "0.2.0"
 PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
 
 _MAX_LINE_BYTES = 1_048_576  # 1 Mio par message, borne anti-abus locale
+_MAX_MS = 24 * 3600 * 1000
 
-# Codes d'erreur JSON-RPC (protocole) ; les erreurs d'outil voyagent en
-# résultat isError avec un code typé YourCut (convention MCP).
 _ERR_PARSE = -32700
 _ERR_INVALID_REQUEST = -32600
 _ERR_METHOD_NOT_FOUND = -32601
@@ -97,13 +165,23 @@ _ERR_INVALID_PARAMS = -32602
 _ERR_INTERNAL = -32603
 _ERR_NOT_INITIALIZED = -32002
 
-
 # ---------------------------------------------------------------------------
-# Outils d'écriture : spécifications du tableau étape 8 §2, refusés à l'appel
+# Schémas métier (non vides, validés côté serveur par _validate_args)
 # ---------------------------------------------------------------------------
 
 _ID_SCHEMA = {"type": "string",
               "pattern": r"^[A-Za-z0-9][A-Za-z0-9_.\-]{0,127}$"}
+_MS_SCHEMA = {"type": "integer", "minimum": 0, "maximum": _MAX_MS}
+_DURATION_SCHEMA = {"type": "integer", "minimum": 1, "maximum": _MAX_MS}
+_GAIN_SCHEMA = {"type": "number", "minimum": -60, "maximum": 12}
+_INTENSITY_SCHEMA = {"type": "number", "minimum": 0, "maximum": 1}
+_TEXT_SCHEMA = {"type": "string", "minLength": 1, "maxLength": 500}
+_LANGUAGE_SCHEMA = {"type": "string",
+                    "pattern": r"^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$"}
+_EFFECT_KINDS = ["fade_in", "fade_out", "blur", "zoom", "color"]
+_TRANSITION_KINDS = ["cut", "crossfade", "fade_to_black",
+                     "fade_to_white", "dip_to_color", "wipe", "slide",
+                     "zoom"]
 _PLAN_PROPS = {
     "plan_id": {"type": "string", "minLength": 1, "maxLength": 256},
     "plan_hash": {"type": "string", "pattern": r"^sha256:[0-9a-f]{64}$"},
@@ -112,129 +190,533 @@ _PLAN_PROPS = {
 }
 _PLAN_REQUIRED = ["plan_id", "plan_hash", "expected_revision",
                   "idempotency_key"]
-_REFUSAL_NOTE = (" Écriture non branchée dans ce serveur local : refusée "
-                 "sans plan approuvé connu du serveur.")
+_ACTION_PROPS = {
+    "expected_revision": {"type": "integer", "minimum": 0},
+    "idempotency_key": {"type": "string", "minLength": 1, "maxLength": 256},
+    "approval_request_id": {"type": "string", "minLength": 1,
+                            "maxLength": 128},
+}
+
+_LOGICAL_SCHEMAS = {
+    "id": _ID_SCHEMA,
+    "ms": _MS_SCHEMA,
+    "duration_ms": _DURATION_SCHEMA,
+    "gain_db": _GAIN_SCHEMA,
+    "intensity": _INTENSITY_SCHEMA,
+    "effect_kind": {"type": "string", "enum": _EFFECT_KINDS},
+    "text": _TEXT_SCHEMA,
+}
 
 
-def _write_spec(name: str, description: str, *, idempotent: bool,
-                extra_props: Optional[dict[str, Any]] = None,
-                extra_required: Optional[list[str]] = None,
-                project: bool = True) -> dict[str, Any]:
-    properties: dict[str, Any] = {}
-    required: list[str] = []
-    if project:
-        properties["project_id"] = _ID_SCHEMA
-        required.append("project_id")
-    properties.update(extra_props or {})
-    required.extend(extra_required or [])
-    properties.update(_PLAN_PROPS)
-    required.extend(_PLAN_REQUIRED)
+def _operation_schema() -> dict[str, Any]:
+    """Schéma d'une opération, généré du catalogue fermé (source unique)."""
+    variants = []
+    for kind in sorted(_OPERATION_CATALOG):
+        spec = _OPERATION_CATALOG[kind]
+        props = {name: copy.deepcopy(_LOGICAL_SCHEMAS[logical])
+                 for name, logical in
+                 {**spec["required"], **spec["optional"]}.items()}
+        variants.append({
+            "type": "object",
+            "properties": {
+                "op": {"type": "string", "enum": [kind]},
+                "params": {
+                    "type": "object",
+                    "properties": props,
+                    "required": sorted(spec["required"]),
+                    "additionalProperties": False,
+                },
+            },
+            "required": ["op", "params"] if spec["required"] else ["op"],
+            "additionalProperties": False,
+        })
+    return {"oneOf": variants}
+
+
+_OPERATIONS_SCHEMA = {
+    "type": "array", "minItems": 1, "maxItems": 1000,
+    "items": _operation_schema(),
+    "description": "Opérations typées {op, params} du catalogue fermé "
+                   "YourCut (clip.add/split/trim/move/remove, "
+                   "audio.set_gain, caption.set/remove, "
+                   "effect.add/remove). Temps en millisecondes entières.",
+}
+
+
+def _spec(name: str, description: str, scope: str, *,
+          idempotent: bool, read_only: bool = False,
+          destructive: bool = False,
+          properties: Mapping[str, Any],
+          required: list[str]) -> dict[str, Any]:
+    # Annotations honnêtes : destructiveHint=true dès qu'un appel peut
+    # supprimer/remplacer un état existant ; idempotentHint=true
+    # seulement si le même appel (même idempotency_key) est rejoué
+    # sans effet nouveau.
     return {
         "name": name,
-        "description": description + _REFUSAL_NOTE,
-        "scope": SCOPE_WRITE,
+        "description": description,
+        "scope": scope,
         "annotations": {
-            "readOnlyHint": False,
-            "destructiveHint": False,
+            "readOnlyHint": read_only,
+            "destructiveHint": destructive,
             "idempotentHint": idempotent,
             "openWorldHint": False,
         },
         "inputSchema": {
             "type": "object",
-            "properties": properties,
-            "required": required,
+            "properties": copy.deepcopy(dict(properties)),
+            "required": list(required),
             "additionalProperties": False,
         },
         "outputSchema": {"type": "object", "additionalProperties": True},
     }
 
 
+def _plan_spec(name: str, description: str, *, idempotent: bool,
+               destructive: bool = True,
+               properties: Mapping[str, Any],
+               required: list[str]) -> dict[str, Any]:
+    """Outil d'écriture lié à un plan approuvé (project_id + métier + plan).
+
+    Tous les outils de plan exigent une idempotency_key et rejouent le
+    résultat stocké à clé égale : idempotentHint=true pour les outils
+    branchés. destructiveHint=true par défaut (mutation d'un état
+    existant), sauf ajout pur explicite.
+    """
+    props = {"project_id": _ID_SCHEMA, **properties, **_PLAN_PROPS}
+    return _spec(name, description, SCOPE_WRITE, idempotent=idempotent,
+                 destructive=destructive,
+                 properties=props,
+                 required=["project_id", *required, *_PLAN_REQUIRED])
+
+
+def _action_spec(name: str, description: str, *,
+                 properties: Mapping[str, Any],
+                 required: list[str],
+                 project: bool = True,
+                 destructive: bool = False) -> dict[str, Any]:
+    """Action approuvée par approval_request_id (hors opérations de plan).
+
+    Idempotente par clé : rejeu du résultat stocké, y compris undo/
+    redo (journalisés par clé) et snapshot/création (rejeu détecté).
+    """
+    props = {**({"project_id": _ID_SCHEMA} if project else {}),
+             **properties, **_ACTION_PROPS}
+    req = [*([ "project_id"] if project else []), *required,
+           "expected_revision", "idempotency_key"]
+    return _spec(name, description, SCOPE_WRITE, idempotent=True,
+                 destructive=destructive,
+                 properties=props, required=req)
+
+
+_PLAN_NOTE = (" Exige un plan approuvé par l'utilisateur (plan_preview "
+              "avec les mêmes opérations, approbation hors MCP), puis "
+              "plan_id/plan_hash/expected_revision/idempotency_key.")
+_NOT_WIRED_NOTE = (" Moteur non branché dans ce serveur local : refus "
+                   "typé write_not_available, rien n'est exécuté.")
+
+# Propriétés métier voice_generate = celles de l'adaptateur média
+# (source unique, pas de dérive de schéma entre les deux specs) ;
+# le serveur y ajoute project_id + le canal d'approbation renforcée.
+_VOICE_MEDIA_SPEC = next(
+    spec for spec in _MEDIA_CANDIDATE_SPECS
+    if spec["name"] == "yourcut.voice_generate")
+_VOICE_PROPS = copy.deepcopy(
+    _VOICE_MEDIA_SPEC["inputSchema"]["properties"])
+
 WRITE_TOOL_SPECS: list[dict[str, Any]] = [
-    {
-        "name": "yourcut.plan_preview",
-        "description": (
-            "Prépare un plan d'écriture (diff + hash d'approbation), "
-            "sans rien modifier ; exige le scope write." + _REFUSAL_NOTE),
-        "scope": SCOPE_WRITE,
-        "annotations": {
-            "readOnlyHint": True,
-            "destructiveHint": False,
-            "idempotentHint": True,
-            "openWorldHint": False,
+    _spec(
+        "yourcut.plan_preview",
+        "Prépare un plan d'écriture réel (diff + hash d'approbation) et "
+        "dépose la demande d'approbation locale (effet de bord : "
+        "chaque appel crée un nouveau plan). summary_fr est hors hash, "
+        "non approuvé. "
+        "L'utilisateur approuve hors MCP, puis l'outil d'écriture est "
+        "appelé avec le même lot d'opérations.",
+        SCOPE_WRITE, idempotent=False, read_only=False,
+        properties={
+            "project_id": _ID_SCHEMA,
+            "expected_revision": {"type": "integer", "minimum": 0},
+            "operations": _OPERATIONS_SCHEMA,
+            "summary_fr": {"type": "string", "maxLength": 500},
         },
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "project_id": _ID_SCHEMA,
-                "expected_revision": {"type": "integer", "minimum": 0},
-                "operations": {"type": "array", "minItems": 1,
-                               "maxItems": 1000,
-                               "items": {"type": "object"}},
-                "summary_fr": {"type": "string", "maxLength": 500},
-            },
-            "required": ["project_id", "expected_revision", "operations"],
-            "additionalProperties": False,
+        required=["project_id", "expected_revision", "operations"]),
+    _action_spec(
+        "yourcut.project_create",
+        "Crée un projet YourCut (bundle local). Approbation renforcée "
+        "par approval_request_id : premier appel = demande déposée, "
+        "réappel après approbation humaine = création unique. "
+        "expected_revision doit valoir 0.",
+        project=False,
+        properties={
+            "name": {"type": "string", "minLength": 1, "maxLength": 200},
+            "width": {"type": "integer", "minimum": 16, "maximum": 16384},
+            "height": {"type": "integer", "minimum": 16, "maximum": 16384},
+            "fps_num": {"type": "integer", "minimum": 1, "maximum": 1000},
+            "fps_den": {"type": "integer", "minimum": 1, "maximum": 1000},
+            "language": _LANGUAGE_SCHEMA,
         },
-        "outputSchema": {"type": "object", "additionalProperties": True},
-    },
-    _write_spec("yourcut.project_create", "Crée un projet YourCut.",
-                idempotent=False, project=False,
-                extra_props={"name": {"type": "string", "minLength": 1,
-                                      "maxLength": 200}},
-                extra_required=["name"]),
-    _write_spec("yourcut.asset_import",
-                "Importe un asset déjà chez l'utilisateur, par asset_id "
-                "(jamais de chemin ni d'URL libre).",
-                idempotent=False,
-                extra_props={"asset_id": _ID_SCHEMA},
-                extra_required=["asset_id"]),
-    _write_spec("yourcut.timeline_apply_operations",
-                "Applique un lot atomique d'opérations de timeline.",
-                idempotent=True,
-                extra_props={"operations": {"type": "array", "minItems": 1,
-                                            "maxItems": 1000,
-                                            "items": {"type": "object"}}},
-                extra_required=["operations"]),
-    _write_spec("yourcut.clip_split", "Coupe un clip en deux.",
-                idempotent=False),
-    _write_spec("yourcut.clip_trim", "Raccourcit/allonge un clip.",
-                idempotent=False),
-    _write_spec("yourcut.clip_move", "Déplace un clip sur la timeline.",
-                idempotent=False),
-    _write_spec("yourcut.transition_set", "Pose une transition entre clips.",
-                idempotent=True),
-    _write_spec("yourcut.effect_add", "Ajoute un effet à un clip.",
-                idempotent=False),
-    _write_spec("yourcut.effect_update", "Modifie un effet existant.",
-                idempotent=True),
-    _write_spec("yourcut.keyframe_set", "Pose une image-clé.",
-                idempotent=True),
-    _write_spec("yourcut.audio_mix_update", "Modifie le mixage audio.",
-                idempotent=True),
-    _write_spec("yourcut.captions_update", "Modifie les sous-titres.",
-                idempotent=True),
-    _write_spec("yourcut.color_update", "Modifie l'étalonnage couleur.",
-                idempotent=True),
-    _write_spec("yourcut.voice_generate", "Génère une voix (local d'abord).",
-                idempotent=False),
-    _write_spec("yourcut.render_create", "Lance un rendu local.",
-                idempotent=False),
-    _write_spec("yourcut.export_interchange",
-                "Exporte un fichier d'échange (OTIO/EDL/XML).",
-                idempotent=True),
-    _write_spec("yourcut.history_undo", "Annule la dernière opération.",
-                idempotent=False),
-    _write_spec("yourcut.history_redo", "Refait l'opération annulée.",
-                idempotent=False),
-    _write_spec("yourcut.project_snapshot",
-                "Crée un instantané du projet.", idempotent=False),
+        required=["name"]),
+    _plan_spec(
+        "yourcut.asset_import",
+        "Importe un asset déjà chez l'utilisateur, par asset_id et "
+        "hash (jamais de chemin ni d'URL libre)." + _NOT_WIRED_NOTE,
+        idempotent=False,
+        properties={
+            "asset_id": _ID_SCHEMA,
+            "kind": {"type": "string",
+                     "enum": ["video", "audio", "image", "texte",
+                              "lut", "police"]},
+            "sha256": {"type": "string",
+                       "pattern": r"^(sha256:)?[0-9a-f]{64}$"},
+        },
+        required=["asset_id", "kind", "sha256"]),
+    _plan_spec(
+        "yourcut.timeline_apply_operations",
+        "Applique un lot atomique d'opérations de timeline (un seul "
+        "pas d'undo)." + _PLAN_NOTE,
+        idempotent=True,
+        properties={"operations": _OPERATIONS_SCHEMA},
+        required=["operations"]),
+    _plan_spec(
+        "yourcut.clip_split",
+        "Coupe un clip en deux à at_ms (opération clip.split ; le "
+        "segment droit garde l'offset source exact de la coupe)."
+        + _PLAN_NOTE,
+        idempotent=True,
+        properties={"clip_id": _ID_SCHEMA, "new_clip_id": _ID_SCHEMA,
+                    "at_ms": _MS_SCHEMA},
+        required=["clip_id", "new_clip_id", "at_ms"]),
+    _plan_spec(
+        "yourcut.clip_trim",
+        "Raccourcit/allonge un clip (clip.trim ; start_ms, "
+        "duration_ms et/ou source_in_ms — source_in_ms avance le "
+        "point d'entrée dans le média, ex. trim de tête)."
+        + _PLAN_NOTE,
+        idempotent=True,
+        properties={"clip_id": _ID_SCHEMA, "start_ms": _MS_SCHEMA,
+                    "duration_ms": _DURATION_SCHEMA,
+                    "source_in_ms": _MS_SCHEMA},
+        required=["clip_id"]),
+    _plan_spec(
+        "yourcut.clip_move",
+        "Déplace un clip sur une piste à start_ms (clip.move)."
+        + _PLAN_NOTE,
+        idempotent=True,
+        properties={"clip_id": _ID_SCHEMA, "track_id": _ID_SCHEMA,
+                    "start_ms": _MS_SCHEMA},
+        required=["clip_id", "track_id", "start_ms"]),
+    _plan_spec(
+        "yourcut.transition_set",
+        "Pose une transition entre deux clips adjacents."
+        + _NOT_WIRED_NOTE,
+        idempotent=True,
+        properties={
+            "clip_id": _ID_SCHEMA, "next_clip_id": _ID_SCHEMA,
+            "transition_kind": {"type": "string",
+                                "enum": _TRANSITION_KINDS},
+            "duration_ms": _MS_SCHEMA,
+            "direction": {"type": "string",
+                          "enum": ["left", "right", "up", "down"]},
+        },
+        required=["clip_id", "next_clip_id", "transition_kind",
+                  "duration_ms"]),
+    _plan_spec(
+        "yourcut.effect_add",
+        "Ajoute un effet du catalogue à un clip (effect.add)."
+        + _PLAN_NOTE,
+        idempotent=True, destructive=False,
+        properties={
+            "effect_id": _ID_SCHEMA, "clip_id": _ID_SCHEMA,
+            "effect_kind": {"type": "string", "enum": _EFFECT_KINDS},
+            "intensity": _INTENSITY_SCHEMA,
+        },
+        required=["effect_id", "clip_id", "effect_kind", "intensity"]),
+    _plan_spec(
+        "yourcut.effect_update",
+        "Modifie un effet existant (lot atomique effect.remove + "
+        "effect.add du même effect_id ; le plan_preview doit porter "
+        "ces deux opérations)." + _PLAN_NOTE,
+        idempotent=True,
+        properties={
+            "effect_id": _ID_SCHEMA, "clip_id": _ID_SCHEMA,
+            "effect_kind": {"type": "string", "enum": _EFFECT_KINDS},
+            "intensity": _INTENSITY_SCHEMA,
+        },
+        required=["effect_id", "clip_id", "effect_kind", "intensity"]),
+    _plan_spec(
+        "yourcut.keyframe_set",
+        "Pose une image-clé sur une propriété d'effet." + _NOT_WIRED_NOTE,
+        idempotent=True,
+        properties={
+            "effect_id": _ID_SCHEMA, "clip_id": _ID_SCHEMA,
+            "property": {"type": "string",
+                         "enum": ["opacity", "scale", "x", "y",
+                                  "rotation", "gain_db", "intensity"]},
+            "at_ms": _MS_SCHEMA,
+            "value": {"type": "number"},
+            "interpolation": {"type": "string",
+                              "enum": ["linear", "hold", "bezier"]},
+        },
+        required=["effect_id", "clip_id", "property", "at_ms", "value"]),
+    _plan_spec(
+        "yourcut.audio_mix_update",
+        "Modifie le gain audio d'un clip en dB (audio.set_gain)."
+        + _PLAN_NOTE,
+        idempotent=True,
+        properties={"clip_id": _ID_SCHEMA, "gain_db": _GAIN_SCHEMA},
+        required=["clip_id", "gain_db"]),
+    _plan_spec(
+        "yourcut.captions_update",
+        "Crée/modifie (action=set : start_ms, end_ms, text) ou retire "
+        "(action=remove) un sous-titre (caption.set/remove)."
+        + _PLAN_NOTE,
+        idempotent=True,
+        properties={
+            "action": {"type": "string", "enum": ["set", "remove"]},
+            "caption_id": _ID_SCHEMA,
+            "start_ms": _MS_SCHEMA,
+            "end_ms": _MS_SCHEMA,
+            "text": _TEXT_SCHEMA,
+        },
+        required=["action", "caption_id"]),
+    _plan_spec(
+        "yourcut.color_update",
+        "Étalonnage couleur d'un clip (effet color, intensity 0..1 ; "
+        "créé ou remplacé en lot atomique)." + _PLAN_NOTE,
+        idempotent=True,
+        properties={"effect_id": _ID_SCHEMA, "clip_id": _ID_SCHEMA,
+                    "intensity": _INTENSITY_SCHEMA},
+        required=["effect_id", "clip_id", "intensity"]),
+    _action_spec(
+        "yourcut.voice_generate",
+        "Génère une voix Kokoro locale (voix prédéfinie du catalogue "
+        "fermé, poids externes provisionnés par l'hôte ; aucun "
+        "clonage par cet outil). Approbation renforcée par "
+        "approval_request_id, comme render_create : premier appel = "
+        "demande déposée avec les paramètres exacts, réappel après "
+        "approbation humaine hors MCP = génération unique (rejeu par "
+        "idempotency_key). Sans provisionnement hôte, refus typé "
+        "write_not_available sans demande d'approbation.",
+        properties=_VOICE_PROPS,
+        required=["text", "voice_id", "language"]),
+    _action_spec(
+        "yourcut.render_create",
+        "Lance un rendu vidéo local de la timeline (preset du "
+        "catalogue fermé, CRF recommandé par défaut ou crf borné "
+        "12-32, loudnorm deux passes, QA loudness/débit/décodage, "
+        "aperçu avant/après sauf include_before_after=false). "
+        "Approbation renforcée par approval_request_id : premier "
+        "appel = demande déposée avec les paramètres exacts, réappel "
+        "après approbation humaine hors MCP = job persistant "
+        "démarré (suivre avec job_status, annuler avec job_cancel). "
+        "L'artefact est publié dans le bundle (exports/) seulement "
+        "après QA structurelle ; le résultat donne id + hash, "
+        "jamais de chemin.",
+        properties={
+            "preset_id": {"type": "string",
+                          "enum": list(RENDER_PRESET_IDS)},
+            "timeline_id": _ID_SCHEMA,
+            "width": {"type": "integer", "minimum": 16, "maximum": 7680},
+            "height": {"type": "integer", "minimum": 16, "maximum": 7680},
+            "fps_num": {"type": "integer", "minimum": 1, "maximum": 1000},
+            "fps_den": {"type": "integer", "minimum": 1, "maximum": 1000},
+            "crf": {"type": "integer", "minimum": 12, "maximum": 32},
+            "include_before_after": {"type": "boolean"},
+        },
+        required=["preset_id"]),
+    _action_spec(
+        "yourcut.export_interchange",
+        "Exporte un fichier d'échange (OTIO/EDL/FCPXML/SRT/VTT) "
+        "dans le bundle (exports/), avec rapport de pertes "
+        "obligatoire dans le résultat (id + hash, jamais de chemin "
+        "ni de contenu). Approbation renforcée par "
+        "approval_request_id, comme render_create.",
+        properties={
+            "format": {"type": "string",
+                       "enum": ["otio", "edl", "fcpxml", "srt", "vtt"]},
+            "timeline_id": _ID_SCHEMA,
+        },
+        required=["format"]),
+    _action_spec(
+        "yourcut.history_undo",
+        "Annule le dernier lot appliqué (révision monotone). "
+        "Approbation par approval_request_id, comme project_create.",
+        properties={}, required=[], destructive=True),
+    _action_spec(
+        "yourcut.history_redo",
+        "Refait le dernier lot annulé. Approbation par "
+        "approval_request_id.",
+        properties={}, required=[], destructive=True),
+    _action_spec(
+        "yourcut.project_snapshot",
+        "Crée un instantané nommé du projet (copie du document "
+        "maître, jamais d'écrasement). Approbation par "
+        "approval_request_id.",
+        properties={"label": _ID_SCHEMA}, required=["label"]),
+    _spec(
+        "yourcut.job_start",
+        "Démarre un job local long (kind allowlisté par le serveur, "
+        "ex. qa_report) sans bloquer l'appel ; suivre avec job_status, "
+        "annuler avec job_cancel. Jobs persistés (store local relu "
+        "au redémarrage). Les kinds à approbation renforcée (render) "
+        "sont refusés ici : passer par l'outil dédié approuvé "
+        "(render_create).",
+        SCOPE_WRITE, idempotent=True,
+        properties={
+            "kind": {"type": "string",
+                     "pattern": r"^[a-z][a-z0-9_]{0,63}$"},
+            "params": {"type": "object"},
+            "idempotency_key": {"type": "string", "minLength": 1,
+                                "maxLength": 256},
+        },
+        required=["kind", "idempotency_key"]),
+    _spec(
+        "yourcut.job_cancel",
+        "Annule un job (coopératif : en file = jamais démarré, en "
+        "cours = arrêt au prochain point de contrôle, aucun résultat "
+        "partiel publié).",
+        SCOPE_WRITE, idempotent=True, destructive=True,
+        properties={"job_id": _ID_SCHEMA}, required=["job_id"]),
 ]
 
-_WRITE_BY_NAME = {spec["name"]: spec for spec in WRITE_TOOL_SPECS}
-_READ_BY_NAME = {spec["name"]: spec for spec in tool_specs()}
+JOB_READ_SPECS: list[dict[str, Any]] = [
+    _spec(
+        "yourcut.job_status",
+        "État d'un job local : statut, progression 0..1, message, "
+        "résultat ou erreur typée.",
+        SCOPE_READ, idempotent=True, read_only=True,
+        properties={"job_id": _ID_SCHEMA}, required=["job_id"]),
+    _spec(
+        "yourcut.job_list",
+        "Liste les jobs locaux récents et les kinds disponibles.",
+        SCOPE_READ, idempotent=True, read_only=True,
+        properties={"limit": {"type": "integer", "minimum": 1,
+                              "maximum": 200}},
+        required=[]),
+]
 
-# Champs qu'un appelant ne peut jamais se donner : l'approbation est un
-# fait côté utilisateur, pas un paramètre (étape 8 §4.4).
+# Canoniques branchés vagues 1+2 (tâche 6) : specs typées des
+# adaptateurs registry_tools, scopes alignés dans
+# scopes._CANONICAL_READ/WRITE_TOOLS (10 lecture + 5 écriture
+# approuvée signée renforcée). Seuls ces 15 sont exposés ; les 19
+# restants (REFUSAL_REASONS) ne sont ni listés ni dotés d'un schéma,
+# seulement refusés typé à l'appel.
+CANONICAL_TOOL_SPECS: list[dict[str, Any]] = _canonical_tool_specs()
+_CANONICAL_WRITE = frozenset(f"yourcut.{n}" for n in WRITE_BRANCHED)
+
+# ---------------------------------------------------------------------------
+# Porte du registre gelé (registry.py) : aucun outil hors registre.
+# ---------------------------------------------------------------------------
+
+_REGISTRY_BY_NAME = {entry.nom_complet: entry
+                     for entry in _registry.ENTREES}
+
+
+def _registry_refusal_reason(spec: Mapping[str, Any]) -> Optional[str]:
+    """``None`` si la spec peut s'enregistrer, sinon la raison exacte.
+
+    Enregistrable = nom présent au registre gelé, statut enregistré
+    (``branche`` ou ``declare_non_branche``) et scope de la spec égal
+    au scope du registre. Un alias de migration n'est jamais un outil.
+    """
+    name = spec.get("name")
+    if not isinstance(name, str) or not name.startswith("yourcut."):
+        return "nom hors préfixe yourcut."
+    court = name.removeprefix("yourcut.")
+    if court in _registry.ALIAS:
+        return ("alias de migration, jamais exposé au MCP "
+                f"(cible : yourcut.{_registry.ALIAS[court][0]})")
+    entry = _REGISTRY_BY_NAME.get(name)
+    if entry is None:
+        return "absent du registre gelé (cœur 72)"
+    if not entry.registered:
+        return f"canonique non enregistré (statut {entry.statut})"
+    if spec.get("scope") != entry.scope:
+        return (f"scope divergent du registre "
+                f"({spec.get('scope')} != {entry.scope})")
+    return None
+
+
+def _gate_specs(specs: Iterable[dict[str, Any]], *,
+                strict: bool) -> tuple[list[dict[str, Any]],
+                                        dict[str, str]]:
+    """Filtre des specs candidates par la porte du registre.
+
+    ``strict=True`` (specs du serveur lui-même) : tout refus est un
+    bug de câblage, le démarrage échoue (fail-closed) plutôt que
+    d'exposer ou de masquer en silence. ``strict=False`` (candidats
+    externes, médias) : les refusés sont rapportés, jamais listés.
+    """
+    accepted: list[dict[str, Any]] = []
+    refused: dict[str, str] = {}
+    for spec in specs:
+        reason = _registry_refusal_reason(spec)
+        if reason is None:
+            accepted.append(spec)
+        else:
+            refused[str(spec.get("name"))] = reason
+    if strict and refused:
+        raise RuntimeError(
+            "specs serveur hors registre gelé, démarrage refusé : "
+            + "; ".join(f"{n} ({r})" for n, r in sorted(refused.items())))
+    return accepted, refused
+
+
+# Les specs du serveur (lecture, jobs, canoniques, écriture) doivent
+# toutes passer la porte ; sinon le serveur ne démarre pas.
+_gate_specs(list(tool_specs()) + JOB_READ_SPECS + CANONICAL_TOOL_SPECS
+            + WRITE_TOOL_SPECS, strict=True)
+
+# Enregistrement des adaptateurs médias : les 7 specs candidates
+# passent la même porte. Seul voice_generate est au registre (déjà
+# publié ci-dessus avec le canal d'approbation renforcée, schéma
+# métier repris de l'adaptateur) ; les 6 autres sont refusés par le
+# gel — jamais listés, appel refusé typé tool_not_in_registry —
+# jusqu'à une décision d'accueil au registre + table des scopes.
+MEDIA_TOOL_SPECS: list[dict[str, Any]] = list(_MEDIA_CANDIDATE_SPECS)
+_MEDIA_ACCEPTED, MEDIA_REFUSED_BY_REGISTRY = _gate_specs(
+    MEDIA_TOOL_SPECS, strict=False)
+_MEDIA_REFUSED_BY_NAME = {
+    spec["name"]: spec for spec in MEDIA_TOOL_SPECS
+    if spec["name"] in MEDIA_REFUSED_BY_REGISTRY
+}
+
+_WRITE_BY_NAME = {spec["name"]: spec for spec in WRITE_TOOL_SPECS}
+_JOB_READ_BY_NAME = {spec["name"]: spec for spec in JOB_READ_SPECS}
+_READ_BY_NAME = {spec["name"]: spec for spec in tool_specs()}
+_CANONICAL_BY_NAME = {spec["name"]: spec for spec in CANONICAL_TOOL_SPECS}
+# Scope du registre gelé pour les 19 non branchés : contrôle scope
+# d'abord (étape 8 §4.1), refus tool_not_available ensuite. Ils ne
+# sont pas dans scopes.TOOL_SCOPES (jamais listés, jamais autorisés).
+_UNAVAILABLE_SCOPES = {
+    entry.nom_complet: entry.scope
+    for entry in _registry.ENTREES if entry.nom in REFUSAL_REASONS
+}
+
+# Outils d'écriture réellement branchés sur un plan approuvé.
+_PLAN_TOOLS = frozenset({
+    "yourcut.timeline_apply_operations", "yourcut.clip_split",
+    "yourcut.clip_trim", "yourcut.clip_move", "yourcut.effect_add",
+    "yourcut.effect_update", "yourcut.audio_mix_update",
+    "yourcut.captions_update", "yourcut.color_update",
+})
+# Déclarés + schémas complets, moteurs non branchés dans ce lot.
+_NOT_WIRED = {
+    "yourcut.asset_import": "l'import d'asset confiné",
+    "yourcut.transition_set": "les transitions (aucun kind "
+                              "d'opération transition dans le catalogue)",
+    "yourcut.keyframe_set": "les images-clés (aucun kind d'opération "
+                            "keyframe dans le catalogue)",
+    # voice_generate n'est plus ici : routé vers l'adaptateur média
+    # en approbation renforcée (voir _dispatch_voice_generate).
+}
+_ACTION_TOOLS = frozenset({
+    "yourcut.project_create", "yourcut.history_undo",
+    "yourcut.history_redo", "yourcut.project_snapshot",
+    "yourcut.render_create", "yourcut.export_interchange",
+})
+
 _FORBIDDEN_ARG_KEYS = {
     "approved", "approval", "consent", "user_approved",
     "path", "command", "shell", "url", "filtergraph",
@@ -242,7 +724,6 @@ _FORBIDDEN_ARG_KEYS = {
 
 
 def _public_spec(spec: dict[str, Any]) -> dict[str, Any]:
-    """Spécification au format MCP : champs standard + scope en _meta."""
     return {
         "name": spec["name"],
         "description": spec["description"],
@@ -254,7 +735,7 @@ def _public_spec(spec: dict[str, Any]) -> dict[str, Any]:
 
 
 class _ToolRefusal(Exception):
-    """Refus typé d'un appel d'outil (résultat isError, pas erreur protocole)."""
+    """Refus typé d'un appel d'outil (résultat isError)."""
 
     def __init__(self, code: str, message: str, **extra: Any):
         super().__init__(message)
@@ -262,30 +743,181 @@ class _ToolRefusal(Exception):
                                         **extra}
 
 
-class McpServer:
-    """Serveur MCP local sur un dossier de bundles, scopes fixés au lancement."""
+def _validate_args(spec: Mapping[str, Any], arguments: Mapping[str, Any],
+                   *, skip_required: Iterable[str] = ()) -> None:
+    """Valide les arguments contre le schéma publié (sous-ensemble JSON).
 
-    def __init__(self, root: str | Path, scopes: Iterable[str] = (SCOPE_READ,)):
+    Le schéma annoncé est le schéma enforced : types, bornes, motifs,
+    énumérations, longueurs. Les opérations imbriquées sont validées
+    par le catalogue typé (WritePath), pas ici.
+    """
+    schema = spec["inputSchema"]
+    props = schema["properties"]
+    skip = set(skip_required)
+    missing = [key for key in schema["required"]
+               if key not in skip and arguments.get(key) is None]
+    if missing:
+        raise _ToolRefusal(
+            "invalid_argument",
+            f"Argument(s) requis manquant(s) pour {spec['name']} : "
+            f"{', '.join(missing)}.")
+    for key, value in arguments.items():
+        prop = props.get(key)
+        if prop is None or value is None:
+            continue
+        _validate_value(spec["name"], key, value, prop)
+
+
+def _validate_value(tool: str, key: str, value: Any,
+                    prop: Mapping[str, Any]) -> None:
+    def bad(why: str) -> _ToolRefusal:
+        return _ToolRefusal("invalid_argument",
+                            f"{tool} : {key} {why}.")
+    kind = prop.get("type")
+    if kind == "string":
+        if not isinstance(value, str):
+            raise bad("doit être une chaîne")
+        if "minLength" in prop and len(value) < prop["minLength"]:
+            raise bad("trop court")
+        if "maxLength" in prop and len(value) > prop["maxLength"]:
+            raise bad("trop long")
+        if "pattern" in prop and not re.match(prop["pattern"], value):
+            raise bad("format invalide")
+        if "enum" in prop and value not in prop["enum"]:
+            raise bad(f"valeur hors {prop['enum']}")
+    elif kind == "integer":
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise bad("doit être un entier")
+        if "minimum" in prop and value < prop["minimum"]:
+            raise bad(f"< {prop['minimum']}")
+        if "maximum" in prop and value > prop["maximum"]:
+            raise bad(f"> {prop['maximum']}")
+    elif kind == "number":
+        if isinstance(value, bool) or not isinstance(value, (int, float)) \
+                or not math.isfinite(value):
+            raise bad("doit être un nombre fini")
+        if "minimum" in prop and value < prop["minimum"]:
+            raise bad(f"< {prop['minimum']}")
+        if "maximum" in prop and value > prop["maximum"]:
+            raise bad(f"> {prop['maximum']}")
+    elif kind == "array":
+        if not isinstance(value, list):
+            raise bad("doit être une liste")
+        if "minItems" in prop and len(value) < prop["minItems"]:
+            raise bad("liste trop courte")
+        if "maxItems" in prop and len(value) > prop["maxItems"]:
+            raise bad("liste trop longue")
+    elif kind == "object":
+        if not isinstance(value, dict):
+            raise bad("doit être un objet")
+    elif kind == "boolean":
+        if not isinstance(value, bool):
+            raise bad("doit être un booléen")
+
+
+class McpServer:
+    """Serveur MCP local sur un dossier de bundles, scopes au lancement."""
+
+    def __init__(self, root: str | Path,
+                 scopes: Iterable[str] = (SCOPE_READ,), *,
+                 job_handlers: Optional[Mapping[str, Any]] = None,
+                 media_adapters: Optional[Any] = None):
+        self.root = Path(root)
         self._read_tools = ReadTools(root)
-        # Table des scopes/approbations : yourcut.mcp.scopes (tâche 31).
-        # validate_scopes refuse tout scope inconnu (fail-closed).
         self.granted_scopes = validate_scopes(
             [scope.strip() for scope in scopes if scope.strip()])
         self.scopes = expand_scopes(self.granted_scopes)
         self._initialized = False
+        # Acteur de session unique, jamais un défaut partagé ni un
+        # paramètre : remplacé par le nom du client MCP à initialize
+        # s'il est fourni, sinon cette identité éphémère.
+        self._actor_id = f"mcp:session-{secrets.token_hex(6)}"
+        self._agent_loop: Optional[AgentLoop] = None
+        # Adaptateurs médias injectés par l'hôte (jamais par le
+        # client MCP) ; à défaut, construction paresseuse depuis le
+        # provisionnement d'environnement, voir _media_adapters().
+        self._media_adapters = media_adapters
+        self._media_adapters_built = media_adapters is not None
+        self._jobs = JobManager(
+            store_path=self.root / ".yourcut-mcp" / "jobs.json")
+        self._register_default_jobs()
+        self._render_engine = register_render_job(self._jobs, self.root)
+        for kind, handler in (job_handlers or {}).items():
+            if isinstance(handler, tuple):
+                self._jobs.register(kind, handler[0],
+                                    approval_level=handler[1])
+            else:
+                self._jobs.register(kind, handler)
+
+    # -- jobs par défaut : QA réel sur le bundle ------------------------------
+
+    def _register_default_jobs(self) -> None:
+        def validate(params: Mapping[str, Any]) -> dict[str, Any]:
+            allowed = {"project_id", "render_id", "report_id"}
+            unknown = sorted(set(params) - allowed)
+            if unknown:
+                raise JobError("invalid_argument",
+                               "params qa_report non autorisés : "
+                               + ", ".join(unknown))
+            project_id = params.get("project_id")
+            if not isinstance(project_id, str) \
+                    or not re.match(_ID_SCHEMA["pattern"], project_id):
+                raise JobError("invalid_argument",
+                               "project_id requis pour qa_report")
+            return dict(params)
+
+        def qa_handler(ctx, params):
+            ctx.progress(0.1, "Lecture du bundle…")
+            ctx.progress(0.5, "Contrôles QA du bundle…")
+            try:
+                result = self._read_tools.call("yourcut.qa_report",
+                                               dict(params))
+            except ReadToolError as exc:
+                raise JobError(exc.code, exc.message) from exc
+            ctx.progress(0.9, "Rapport QA prêt.")
+            return result
+
+        self._jobs.register("qa_report", qa_handler, validate=validate)
+
+    @property
+    def agent_loop(self) -> AgentLoop:
+        if self._agent_loop is None:
+            self._agent_loop = AgentLoop(self.root,
+                                         actor_id=self._actor_id)
+        return self._agent_loop
+
+    @property
+    def jobs(self) -> JobManager:
+        return self._jobs
+
+    def approve_plan(self, plan_id: str, *,
+                     expected_hash: str) -> dict:
+        """Approbation par l'interface humaine embarquée (jamais MCP).
+
+        Identité dérivée de la session locale, aucun paramètre
+        d'identité ; ``expected_hash`` = hash du plan exact affiché
+        à l'humain, revérifié avant signature (fail-closed).
+        """
+        return self.agent_loop.approve_plan(
+            plan_id, expected_hash=expected_hash)
+
+    def close(self) -> None:
+        self._jobs.close()
 
     # -- outils visibles ---------------------------------------------------
 
     def _visible_specs(self) -> list[dict[str, Any]]:
-        # Filtrage par la table canonique des scopes (tâche 31) : un
-        # descripteur ne peut pas rétrograder une écriture en lecture.
-        all_specs = list(_READ_BY_NAME.values()) + WRITE_TOOL_SPECS
-        return filter_tools_list(all_specs, self.granted_scopes)
+        all_specs = (list(_READ_BY_NAME.values()) + JOB_READ_SPECS
+                     + CANONICAL_TOOL_SPECS + WRITE_TOOL_SPECS)
+        # Porte du registre en défense en profondeur : même si une
+        # spec hors registre entrait dans une liste ci-dessus, elle
+        # ne serait jamais listée (les médias refusés n'y sont pas).
+        gated, _refused = _gate_specs(all_specs, strict=False)
+        return filter_tools_list(gated, self.granted_scopes)
 
     # -- dispatch JSON-RPC ---------------------------------------------------
 
     def handle(self, message: Any) -> Optional[dict[str, Any]]:
-        """Traite un message décodé ; None = pas de réponse (notification)."""
         if not isinstance(message, dict):
             return self._error(None, _ERR_INVALID_REQUEST,
                                "Requête JSON-RPC objet attendue "
@@ -310,10 +942,7 @@ class McpServer:
             return self._error(msg_id, _ERR_INVALID_PARAMS,
                                "params objet attendu.")
         params = params or {}
-
         if is_notification:
-            # notifications/initialized et toute autre notification :
-            # jamais de réponse, jamais d'effet de bord ici.
             return None
         if method == "ping":
             return self._result(msg_id, {})
@@ -347,12 +976,19 @@ class McpServer:
         if not isinstance(requested, str) or not requested:
             return self._error(msg_id, _ERR_INVALID_PARAMS,
                                "protocolVersion (chaîne) requis.")
-        # Négociation MCP : écho si connue, sinon la plus récente connue
-        # (le client déconnecte si elle lui est incompatible).
         version = requested if requested in PROTOCOL_VERSIONS \
             else PROTOCOL_VERSIONS[0]
-        # Les scopes éventuels du client sont ignorés : configuration
-        # serveur uniquement (anti auto-élévation).
+        # Acteur = nom du client MCP (assaini) s'il est fourni, sinon
+        # identité de session unique. Les scopes du client restent
+        # ignorés (configuration serveur).
+        client = params.get("clientInfo")
+        if isinstance(client, dict):
+            name = client.get("name")
+            if isinstance(name, str):
+                cleaned = re.sub(r"[^A-Za-z0-9_.\-:]", "-",
+                                 name.strip())[:64].strip("-")
+                if cleaned:
+                    self._actor_id = f"mcp:{cleaned}"
         self._initialized = True
         return self._result(msg_id, {
             "protocolVersion": version,
@@ -360,17 +996,23 @@ class McpServer:
             "serverInfo": {"name": SERVER_NAME, "version": SERVER_VERSION},
             "instructions": (
                 "Serveur MCP local YourCut (stdio, aucun réseau). "
-                "Lecture via les outils yourcut.* selon les scopes "
-                "accordés au lancement. Aucune écriture n'est branchée "
-                "dans ce lot : tout appel d'écriture est refusé sans "
-                "plan approuvé connu du serveur ; un hash fourni par "
-                "l'appelant ne vaut pas approbation de l'utilisateur."),
+                "Boucle agent : lire (project_list/timeline_get/"
+                "captions_get), préparer yourcut.plan_preview "
+                "(diff + hash, zéro mutation), demander à "
+                "l'utilisateur d'approuver hors MCP (interface "
+                "YourCut ou CLI locale d'approbation), puis appeler "
+                "l'outil d'écriture avec plan_id, plan_hash, "
+                "expected_revision et idempotency_key. Réessayer "
+                "avant approbation ne consomme rien. undo/redo/"
+                "snapshot/création passent par approval_request_id. "
+                "Jobs longs : job_start, job_status (progression), "
+                "job_cancel. Un hash fourni par l'appelant ne vaut "
+                "jamais approbation."),
         })
 
     def _tools_list(self, msg_id: Any,
                     params: dict[str, Any]) -> dict[str, Any]:
-        cursor = params.get("cursor")
-        if cursor is not None:
+        if params.get("cursor") is not None:
             return self._error(msg_id, _ERR_INVALID_PARAMS,
                                "Pagination par curseur non supportée : "
                                "la liste complète tient en une réponse.")
@@ -392,18 +1034,36 @@ class McpServer:
         if not isinstance(arguments, dict):
             return self._error(msg_id, _ERR_INVALID_PARAMS,
                                "arguments objet attendu.")
-        # Garde allowlist (guard.py, docs/securite-command-run.md §2) :
-        # command_run/ui_*/shell et alias refusés avant tout dispatch,
-        # même non listés, même avec quantum:full. Message générique,
-        # sans écho du nom (pas d'énumération de la table).
         if is_raw_dispatch_name(name):
             return self._error(msg_id, _ERR_INVALID_PARAMS,
                                "Outil refusé : exécution brute interdite "
                                "dans le profil YourCut.")
-        if name in _READ_BY_NAME:
+        if name in _READ_BY_NAME or name in _JOB_READ_BY_NAME:
             return self._call_read(msg_id, name, arguments)
+        if name in _CANONICAL_BY_NAME:
+            return self._call_canonical(msg_id, name, arguments)
+        if name in _UNAVAILABLE_SCOPES:
+            return self._call_canonical_unavailable(
+                msg_id, name, arguments)
         if name in _WRITE_BY_NAME:
             return self._call_write(msg_id, name, arguments)
+        if name in _MEDIA_REFUSED_BY_NAME:
+            return self._call_media_refused(msg_id, name)
+        if name.startswith("yourcut."):
+            # Hors registre gelé (inconnu ou alias de migration) :
+            # refus typé, jamais d'exécution ni de demande
+            # d'approbation. Le brut reste refusé plus haut (-32602).
+            court = name.removeprefix("yourcut.")
+            if court in _registry.ALIAS:
+                reason = ("alias de migration, jamais un outil MCP "
+                          f"(cible canonique : "
+                          f"yourcut.{_registry.ALIAS[court][0]})")
+            else:
+                reason = "absent du registre gelé (cœur 72)"
+            return self._tool_error(msg_id, _ToolRefusal(
+                "tool_not_in_registry",
+                f"{name} refusé : {reason}. Aucun outil hors "
+                "registre n'est exécuté par ce serveur."))
         return self._error(msg_id, _ERR_INVALID_PARAMS,
                            f"Outil inconnu : {name}.")
 
@@ -430,70 +1090,380 @@ class McpServer:
         except InsufficientScope as exc:
             return self._tool_error(msg_id, _ToolRefusal(
                 exc.code, str(exc), missing_scope=exc.missing_scope))
-        # Clé d'exécution brute imbriquée dans les arguments : refusée
-        # avant le dispatch lecture, pas seulement au premier niveau.
         if raw_argument_key(arguments) is not None:
             return self._tool_error(msg_id, _ToolRefusal(
                 "invalid_argument",
                 "Argument d'exécution brute refusé."))
         try:
-            payload = self._read_tools.call(name, arguments)
+            if name in _JOB_READ_BY_NAME:
+                _validate_args(_JOB_READ_BY_NAME[name], arguments)
+                if name == "yourcut.job_status":
+                    payload = self._jobs.status(arguments["job_id"])
+                else:
+                    payload = self._jobs.list(
+                        limit=arguments.get("limit", 50))
+            else:
+                payload = self._read_tools.call(name, arguments)
+        except _ToolRefusal as refusal:
+            return self._tool_error(msg_id, refusal)
+        except JobError as exc:
+            return self._tool_error(
+                msg_id, _ToolRefusal(exc.code, exc.message))
         except ReadToolError as exc:
             return self._tool_error(
                 msg_id, _ToolRefusal(exc.code, exc.message))
-        except Exception as exc:  # jamais de stack/chemin vers le client
+        except Exception as exc:
             print(f"yourcut-mcp: erreur interne {type(exc).__name__}",
                   file=sys.stderr)
             return self._tool_error(msg_id, _ToolRefusal(
                 "internal_error", "Erreur interne du serveur local."))
         return self._tool_result(msg_id, payload, is_error=False)
 
-    def _call_write(self, msg_id: Any, name: str,
-                    arguments: dict[str, Any]) -> dict[str, Any]:
-        # 1. Scope d'abord : ne rien révéler d'autre à un client sans write.
+    # -- canoniques branchés (lecture+écriture approuvée) + 19 refusés ----------------------
+
+    def _call_canonical(self, msg_id: Any, name: str,
+                        arguments: dict[str, Any]) -> dict[str, Any]:
         try:
             decision = authorize_tool(name, self.granted_scopes)
         except InsufficientScope as exc:
             return self._tool_error(msg_id, _ToolRefusal(
                 exc.code, str(exc), missing_scope=exc.missing_scope))
-        # 2. Aucune auto-approbation, aucun chemin/commande libre.
+        if raw_argument_key(arguments) is not None:
+            return self._tool_error(msg_id, _ToolRefusal(
+                "raw_command_refused",
+                "Argument d'exécution brute refusé."))
+        try:
+            if name in _CANONICAL_WRITE:
+                payload = self._dispatch_canonical_write(
+                    name, arguments, decision)
+            else:
+                payload = CanonicalTools(self.root).call(
+                    name, arguments)
+        except _ToolRefusal as refusal:
+            return self._tool_error(msg_id, refusal)
+        except CanonicalToolError as exc:
+            return self._tool_error(
+                msg_id, _ToolRefusal(exc.code, exc.message_fr))
+        except AgentLoopError as exc:
+            return self._tool_error(msg_id, _ToolRefusal(
+                exc.code, exc.message, **exc.extra))
+        except JobError as exc:
+            return self._tool_error(
+                msg_id, _ToolRefusal(exc.code, exc.message))
+        except Exception as exc:
+            print(f"yourcut-mcp: erreur interne {type(exc).__name__}",
+                  file=sys.stderr)
+            return self._tool_error(msg_id, _ToolRefusal(
+                "internal_error", "Erreur interne du serveur local."))
+        return self._tool_result(msg_id, payload, is_error=False)
+
+    def _dispatch_canonical_write(self, name: str,
+                                  arguments: dict[str, Any],
+                                  decision: Any) -> dict[str, Any]:
+        """Écriture canonique vague 2 : approbation signée seulement.
+
+        Validation métier complète avant de déposer la demande (jamais
+        d'approbation demandée pour une action impossible), paramètres
+        exacts figés dans la demande, exécution unique après
+        assertion Ed25519 vérifiée par agent_loop (tâche 3), rejeu
+        par idempotency_key.
+        """
+        forbidden = sorted(set(arguments) & _FORBIDDEN_ARG_KEYS)
+        if forbidden:
+            raise _ToolRefusal(
+                "invalid_argument",
+                f"Argument(s) interdit(s) : {', '.join(forbidden)}. "
+                "L'approbation ne se déclare pas en paramètre.")
+        params = validate_write_params(name, self.root, arguments)
+        action = name.removeprefix("yourcut.")
+
+        def executor() -> dict[str, Any]:
+            return execute_write(
+                name, self.root, params,
+                render_starter=lambda clean, index:
+                self._start_render_job(
+                    clean, arguments, suffix=f":{index}"))
+
+        return self.agent_loop.execute_approved_action(
+            action, params,
+            approval_request_id=arguments.get("approval_request_id"),
+            idempotency_key=arguments["idempotency_key"],
+            executor=executor, tool=name,
+            approval_level=decision.approval_level)
+
+    def _call_canonical_unavailable(
+            self, msg_id: Any, name: str,
+            arguments: dict[str, Any]) -> dict[str, Any]:
+        """19 canoniques non branchés : jamais listés, refus typé.
+
+        Scope du registre contrôlé d'abord (un client lecture seule
+        ne sonde pas les écritures) ; ensuite le dispatch canonique
+        rend ``tool_not_available`` + raison exacte, sans exécuter
+        ni déposer de demande d'approbation.
+        """
+        required = _UNAVAILABLE_SCOPES[name]
+        if not has_scope(self.granted_scopes, required):
+            exc = InsufficientScope(required, name)
+            return self._tool_error(msg_id, _ToolRefusal(
+                exc.code, str(exc), missing_scope=exc.missing_scope))
+        try:
+            CanonicalTools(self.root).call(name, arguments)
+        except CanonicalToolError as exc:
+            return self._tool_error(
+                msg_id, _ToolRefusal(exc.code, exc.message_fr))
+        except Exception as exc:  # garde brute du dispatch canonique
+            code = getattr(exc, "code", "internal_error")
+            message = getattr(exc, "message", None) \
+                or "Erreur interne du serveur local."
+            if code == "internal_error":
+                print(f"yourcut-mcp: erreur interne "
+                      f"{type(exc).__name__}", file=sys.stderr)
+            return self._tool_error(
+                msg_id, _ToolRefusal(code, message))
+        return self._tool_error(msg_id, _ToolRefusal(  # pragma: no cover
+            "tool_not_available",
+            f"{name} non branché dans ce serveur local."))
+
+    def _call_media_refused(self, msg_id: Any,
+                            name: str) -> dict[str, Any]:
+        """Outil média candidat refusé par la porte du registre.
+
+        Scope déclaré de la spec contrôlé d'abord (un client lecture
+        seule ne sonde pas les écritures), puis refus typé
+        ``tool_not_in_registry`` avec la raison exacte du gel.
+        L'adaptateur n'est jamais appelé.
+        """
+        required = _MEDIA_REFUSED_BY_NAME[name]["scope"]
+        if not has_scope(self.granted_scopes, required):
+            exc = InsufficientScope(required, name)
+            return self._tool_error(msg_id, _ToolRefusal(
+                exc.code, str(exc), missing_scope=exc.missing_scope))
+        return self._tool_error(msg_id, _ToolRefusal(
+            "tool_not_in_registry",
+            f"{name} refusé : "
+            f"{MEDIA_REFUSED_BY_REGISTRY[name]}. L'adaptateur média "
+            "existe mais l'outil n'est pas accueilli au registre "
+            "gelé ni à la table des scopes ; rien n'a été exécuté, "
+            "aucune approbation n'est demandée."))
+
+    # -- écriture ---------------------------------------------------------------
+
+    def _call_write(self, msg_id: Any, name: str,
+                    arguments: dict[str, Any]) -> dict[str, Any]:
+        try:
+            decision = authorize_tool(name, self.granted_scopes)
+        except InsufficientScope as exc:
+            return self._tool_error(msg_id, _ToolRefusal(
+                exc.code, str(exc), missing_scope=exc.missing_scope))
         forbidden = sorted(set(arguments) & _FORBIDDEN_ARG_KEYS)
         if forbidden:
             return self._tool_error(msg_id, _ToolRefusal(
                 "invalid_argument",
                 f"Argument(s) interdit(s) : {', '.join(forbidden)}. "
                 "L'approbation ne se déclare pas en paramètre."))
-        allowed = set(_WRITE_BY_NAME[name]["inputSchema"]["properties"])
+        spec = _WRITE_BY_NAME[name]
+        allowed = set(spec["inputSchema"]["properties"])
         unknown = sorted(set(arguments) - allowed)
         if unknown:
             return self._tool_error(msg_id, _ToolRefusal(
                 "invalid_argument",
                 f"Argument(s) non autorisé(s) pour {name} : "
                 f"{', '.join(unknown)}."))
-        # Idem à toute profondeur : un {"operations": [{"params":
-        # {"shell": …}}]} ne passe pas parce que le premier niveau est
-        # propre (docs/securite-command-run.md §3.3).
         if raw_argument_key(arguments) is not None:
             return self._tool_error(msg_id, _ToolRefusal(
                 "invalid_argument",
                 "Argument d'exécution brute refusé, y compris imbriqué."))
-        # 3. plan_preview ne modifie rien mais n'est pas branché non plus :
-        #    pas de hash fabriqué sans moteur de plan réel.
-        if name == "yourcut.plan_preview":
+        try:
+            payload = self._dispatch_write(name, arguments, decision)
+        except _ToolRefusal as refusal:
+            return self._tool_error(msg_id, refusal)
+        except AgentLoopError as exc:
             return self._tool_error(msg_id, _ToolRefusal(
+                exc.code, exc.message, **exc.extra))
+        except JobError as exc:
+            return self._tool_error(
+                msg_id, _ToolRefusal(exc.code, exc.message))
+        except Exception as exc:
+            print(f"yourcut-mcp: erreur interne {type(exc).__name__}",
+                  file=sys.stderr)
+            return self._tool_error(msg_id, _ToolRefusal(
+                "internal_error", "Erreur interne du serveur local."))
+        return self._tool_result(msg_id, payload, is_error=False)
+
+    def _media_adapters_or_none(self) -> Optional[Any]:
+        """Adaptateurs médias provisionnés par l'hôte, sinon ``None``.
+
+        Injection constructeur (hôte embarqué/tests) ou environnement
+        du lancement : ``YOURCUT_KOKORO_MODEL_DIR`` (poids Kokoro de
+        l'utilisateur, jamais bundlés) et ``YOURCUT_KOKORO_PYTHON``
+        optionnel. Aucun paramètre MCP ne provisionne quoi que ce
+        soit. Construction paresseuse, une seule fois.
+        """
+        if self._media_adapters_built:
+            return self._media_adapters
+        self._media_adapters_built = True
+        model_dir = os.environ.get("YOURCUT_KOKORO_MODEL_DIR")
+        if not model_dir or not Path(model_dir).is_dir():
+            return None
+        from yourcut.mcp.adapters_media import build_media_adapters
+        base = self.root / ".yourcut-mcp"
+        try:
+            self._media_adapters = build_media_adapters(
+                assets_root=base / "media-assets",
+                jobs_root=base / "media-jobs",
+                registry={},
+                kokoro_python=os.environ.get("YOURCUT_KOKORO_PYTHON"),
+                kokoro_model_dir=model_dir)
+        except Exception as exc:
+            # Provisionnement invalide : refus typé en amont
+            # (write_not_available), jamais un internal_error opaque.
+            print(f"yourcut-mcp: provisionnement média refusé "
+                  f"({type(exc).__name__})", file=sys.stderr)
+            return None
+        return self._media_adapters
+
+    def _dispatch_voice_generate(self, arguments: dict[str, Any],
+                                 decision: Any) -> dict[str, Any]:
+        """Voix Kokoro via l'adaptateur média, approbation renforcée.
+
+        Validation complète avant toute demande (schéma publié,
+        catalogue de voix fermé, langue de la voix) : jamais
+        d'approbation demandée pour une action impossible. Sans
+        provisionnement hôte, refus ``write_not_available``. Avec
+        provisionnement, l'exécution passe par l'action approuvée
+        signée (``approval_request_id``, paramètres exacts figés,
+        rejeu par idempotency_key) ; le canal hors-ligne reste
+        fermé à la voix (P0-3) tant qu'``agent_loop`` ne distingue
+        pas Kokoro du clonage, ce qui rend alors
+        ``approval_scope_closed`` sans rien exécuter ni déposer.
+        Le résultat ne contient jamais de chemin local.
+        """
+        spec = _WRITE_BY_NAME["yourcut.voice_generate"]
+        _validate_args(spec, arguments)
+        from yourcut.engines.voice.catalog import get_kokoro_voice
+        try:
+            voice = get_kokoro_voice(arguments["voice_id"])
+        except ValueError:
+            raise _ToolRefusal(
+                "invalid_argument",
+                "voice_generate : voice_id hors catalogue Kokoro "
+                "fermé.") from None
+        if voice.language != arguments["language"].split("-")[0]:
+            raise _ToolRefusal(
+                "invalid_argument",
+                "voice_generate : la langue ne correspond pas à la "
+                "voix Kokoro choisie.")
+        adapters = self._media_adapters_or_none()
+        if adapters is None:
+            raise _ToolRefusal(
                 "write_not_available",
-                "plan_preview n'est pas branché dans ce serveur local : "
-                "aucun plan ne peut être préparé ni approuvé ici."))
-        # 4. Plan approuvé requis : champs présents et bien formés…
+                "yourcut.voice_generate : runner voix Kokoro non "
+                "provisionné par l'hôte (adaptateur injecté ou "
+                "YOURCUT_KOKORO_MODEL_DIR au lancement). Rien n'a "
+                "été généré, aucune approbation n'est demandée pour "
+                "une action impossible.",
+                approval_level=decision.approval_level)
+        business = {key: arguments[key] for key in _VOICE_PROPS
+                    if key in arguments}
+        params = {"project_id": arguments["project_id"],
+                  "expected_revision": arguments["expected_revision"],
+                  **business}
+
+        def executor() -> dict[str, Any]:
+            try:
+                payload = adapters.handle(
+                    "yourcut.voice_generate", dict(business))
+            except _AdapterRefusal as exc:
+                raise _ToolRefusal(
+                    exc.payload.get("code", "engine_refusal"),
+                    exc.payload.get("message", "Refus du moteur "
+                                               "voix.")) from None
+            payload = dict(payload)
+            output_path = payload.pop("output_path", None)
+            if output_path:
+                # Jamais de chemin local dans un résultat MCP :
+                # nom de fichier seul, hash déjà fourni.
+                payload["output_file"] = Path(str(output_path)).name
+            payload.setdefault(
+                "output_name", business.get("output_name", "voix"))
+            return payload
+
+        return self.agent_loop.execute_approved_action(
+            "voice_generate", params,
+            approval_request_id=arguments.get("approval_request_id"),
+            idempotency_key=arguments["idempotency_key"],
+            executor=executor, tool="yourcut.voice_generate",
+            approval_level=decision.approval_level)
+
+    def _dispatch_write(self, name: str, arguments: dict[str, Any],
+                        decision: Any) -> dict[str, Any]:
+        spec = _WRITE_BY_NAME[name]
+        if name == "yourcut.plan_preview":
+            _validate_args(spec, arguments)
+            return self.agent_loop.plan_preview(
+                arguments["project_id"], arguments["expected_revision"],
+                arguments["operations"],
+                summary=arguments.get("summary_fr"),
+                approval_level="plan")
+        if name in ("yourcut.job_start", "yourcut.job_cancel"):
+            _validate_args(spec, arguments)
+            if name == "yourcut.job_start":
+                return self._jobs.start(
+                    arguments["kind"], arguments.get("params") or {},
+                    idempotency_key=arguments["idempotency_key"])
+            return self._jobs.cancel(arguments["job_id"])
+        if name == "yourcut.voice_generate":
+            return self._dispatch_voice_generate(arguments, decision)
+        if name in _NOT_WIRED:
+            _validate_args(spec, arguments, skip_required=_PLAN_REQUIRED)
+            raise _ToolRefusal(
+                "write_not_available",
+                f"{name} : {_NOT_WIRED[name]} n'est pas branché dans "
+                "ce serveur local. Rien n'a été modifié, aucune "
+                "approbation n'est demandée pour une action impossible.",
+                approval_level=decision.approval_level)
+        if name in _ACTION_TOOLS:
+            _validate_args(spec, arguments)
+            return self._dispatch_action(name, arguments, decision)
+        # Outils liés à un plan approuvé.
+        _validate_args(spec, arguments, skip_required=_PLAN_REQUIRED)
+        self._check_plan_fields(arguments, decision)
+        operations = self._operations_for(name, arguments)
+        if name == "yourcut.timeline_apply_operations":
+            # Lot illisible + plan inconnu : plan_not_approved (pas
+            # d'oracle sur le catalogue pour un plan forgé). Lot
+            # lisible : WritePath tranche (rejeu idempotent après
+            # redémarrage, ou plan_not_approved).
+            try:
+                parse_operations(operations)
+            except WritePathError as exc:
+                if not self.agent_loop.is_pending_or_consumed(
+                        arguments["project_id"], arguments["plan_id"]):
+                    raise _ToolRefusal(
+                        "plan_not_approved",
+                        "Écriture refusée : aucun plan approuvé connu "
+                        "de ce serveur local pour cet identifiant. "
+                        "Présenter un plan (plan_preview) et obtenir "
+                        "l'approbation explicite de l'utilisateur. "
+                        "Rien n'a été modifié.",
+                        approval_level=decision.approval_level) from exc
+                raise _ToolRefusal(exc.code, exc.message) from exc
+        return self.agent_loop.apply_plan(
+            arguments["project_id"], arguments["plan_id"],
+            arguments["plan_hash"], arguments["expected_revision"],
+            operations, idempotency_key=arguments["idempotency_key"],
+            label=f"Montage MCP ({name})", tool=name,
+            approval_level=decision.approval_level)
+
+    def _check_plan_fields(self, arguments: Mapping[str, Any],
+                           decision: Any) -> None:
         missing = [key for key in _PLAN_REQUIRED
                    if arguments.get(key) in (None, "")]
         malformed = []
         plan_hash = arguments.get("plan_hash")
         if "plan_hash" not in missing and not (
                 isinstance(plan_hash, str)
-                and len(plan_hash) == 71
-                and plan_hash.startswith("sha256:")
-                and all(c in "0123456789abcdef" for c in plan_hash[7:])):
+                and re.fullmatch(r"sha256:[0-9a-f]{64}", plan_hash)):
             malformed.append("plan_hash")
         revision = arguments.get("expected_revision")
         if "expected_revision" not in missing and (
@@ -501,36 +1471,178 @@ class McpServer:
                 or not isinstance(revision, int) or revision < 0):
             malformed.append("expected_revision")
         for key in ("plan_id", "idempotency_key"):
-            if key not in missing and not isinstance(arguments.get(key), str):
+            if key not in missing and not isinstance(
+                    arguments.get(key), str):
                 malformed.append(key)
         if missing or malformed:
-            return self._tool_error(msg_id, _ToolRefusal(
+            raise _ToolRefusal(
                 "plan_approval_required",
-                "Écriture refusée sans plan approuvé : présenter un plan "
-                "(plan_preview), obtenir l'approbation explicite de "
-                "l'utilisateur, puis appeler avec plan_id, plan_hash, "
-                "expected_revision et idempotency_key.",
+                "Écriture refusée sans plan approuvé : présenter un "
+                "plan (plan_preview), obtenir l'approbation explicite "
+                "de l'utilisateur hors MCP, puis appeler avec "
+                "plan_id, plan_hash, expected_revision et "
+                "idempotency_key.",
                 missing=missing, malformed=malformed,
-                approval_level=decision.approval_level))
-        # 5. …mais ce serveur ne connaît aucun plan approuvé : un hash
-        #    fourni par l'appelant ne prouve pas le consentement.
-        return self._tool_error(msg_id, _ToolRefusal(
-            "plan_not_approved",
-            "Écriture refusée : aucun plan approuvé connu de ce serveur "
-            "local (moteur d'écriture non branché dans ce lot). Rien "
-            "n'a été modifié."
-            + (" Approbation renforcée distincte requise en plus pour "
-               "cet outil." if decision.approval_level == APPROVAL_ENHANCED
-               else ""),
-            approval_level=decision.approval_level))
+                approval_level=decision.approval_level)
+
+    def _operations_for(self, name: str,
+                        arguments: Mapping[str, Any]) -> list[dict]:
+        """Opérations typées reconstruites depuis les paramètres métier.
+
+        Le hash du plan approuvé porte sur ces opérations exactes :
+        tout écart avec le plan_preview est refusé par WritePath.
+        """
+        a = arguments
+        if name == "yourcut.timeline_apply_operations":
+            return a["operations"]
+        if name == "yourcut.clip_split":
+            return [{"op": "clip.split", "params": {
+                "clip_id": a["clip_id"], "new_clip_id": a["new_clip_id"],
+                "at_ms": a["at_ms"]}}]
+        if name == "yourcut.clip_trim":
+            params = {"clip_id": a["clip_id"]}
+            for key in ("start_ms", "duration_ms", "source_in_ms"):
+                if a.get(key) is not None:
+                    params[key] = a[key]
+            if len(params) == 1:
+                raise _ToolRefusal(
+                    "invalid_argument",
+                    "clip_trim : start_ms, duration_ms et/ou "
+                    "source_in_ms requis.")
+            return [{"op": "clip.trim", "params": params}]
+        if name == "yourcut.clip_move":
+            return [{"op": "clip.move", "params": {
+                "clip_id": a["clip_id"], "track_id": a["track_id"],
+                "start_ms": a["start_ms"]}}]
+        if name == "yourcut.effect_add":
+            return [{"op": "effect.add", "params": {
+                "effect_id": a["effect_id"], "clip_id": a["clip_id"],
+                "effect_kind": a["effect_kind"],
+                "intensity": a["intensity"]}}]
+        if name in ("yourcut.effect_update", "yourcut.color_update"):
+            kind = a["effect_kind"] if name == "yourcut.effect_update" \
+                else "color"
+            state = self.agent_loop.current_state(
+                a["project_id"])["state"]
+            exists = a["effect_id"] in state["effects"]
+            if name == "yourcut.effect_update" and not exists:
+                raise _ToolRefusal(
+                    "invalid_argument",
+                    f"effet inconnu : {a['effect_id']} "
+                    "(utiliser effect_add pour le créer).")
+            add = {"op": "effect.add", "params": {
+                "effect_id": a["effect_id"], "clip_id": a["clip_id"],
+                "effect_kind": kind, "intensity": a["intensity"]}}
+            if exists:
+                return [{"op": "effect.remove",
+                         "params": {"effect_id": a["effect_id"]}}, add]
+            return [add]
+        if name == "yourcut.audio_mix_update":
+            return [{"op": "audio.set_gain", "params": {
+                "clip_id": a["clip_id"], "gain_db": a["gain_db"]}}]
+        if name == "yourcut.captions_update":
+            if a["action"] == "remove":
+                return [{"op": "caption.remove",
+                         "params": {"caption_id": a["caption_id"]}}]
+            missing = [key for key in ("start_ms", "end_ms", "text")
+                       if a.get(key) is None]
+            if missing:
+                raise _ToolRefusal(
+                    "invalid_argument",
+                    "captions_update action=set : "
+                    + ", ".join(missing) + " requis.")
+            if a["end_ms"] <= a["start_ms"]:
+                raise _ToolRefusal(
+                    "invalid_argument",
+                    "captions_update : end_ms doit dépasser start_ms.")
+            return [{"op": "caption.set", "params": {
+                "caption_id": a["caption_id"],
+                "start_ms": a["start_ms"], "end_ms": a["end_ms"],
+                "text": a["text"]}}]
+        raise _ToolRefusal(  # pragma: no cover - dispatch fermé
+            "write_not_available", f"{name} non branché.")
+
+    def _start_render_job(self, clean: dict[str, Any],
+                          arguments: Mapping[str, Any],
+                          suffix: str = "") -> dict[str, Any]:
+        """Après approbation renforcée vérifiée : job render persistant.
+
+        La clé d'idempotence du job dérive de celle de l'action (et
+        de l'index dans un lot render_batch_create) : un rejeu de
+        l'action renvoie le résultat stocké sans relancer, et même
+        sans ce rejeu le job serait le même.
+        """
+        job = self._jobs.start_approved(
+            "render", clean,
+            idempotency_key="render:" + arguments["idempotency_key"]
+            + suffix,
+            approval_ref=arguments.get("approval_request_id")
+            or "approved-action")
+        return {
+            "project_id": clean["project_id"],
+            "preset_id": clean["preset_id"],
+            "job_id": job["job_id"],
+            "render_id": "render_" + job["job_id"].removeprefix("job_"),
+            "status": job["status"],
+            "progress": job["progress"],
+            "message_fr": "Rendu démarré en job persistant : suivre "
+                          "avec yourcut.job_status, annuler avec "
+                          "yourcut.job_cancel.",
+            "replayed": job.get("replayed", False),
+        }
+
+    def _dispatch_action(self, name: str,
+                         arguments: dict[str, Any],
+                         decision: Any) -> dict[str, Any]:
+        loop = self.agent_loop
+        action = name.removeprefix("yourcut.")
+        params = {key: value for key, value in arguments.items()
+                  if key not in ("idempotency_key",
+                                 "approval_request_id")}
+        if name == "yourcut.project_create":
+            # Pas de projet existant : expected_revision doit valoir 0.
+            if arguments["expected_revision"] != 0:
+                raise _ToolRefusal(
+                    "invalid_argument",
+                    "project_create : expected_revision doit valoir 0.")
+            executor = lambda: loop.create_project(  # noqa: E731
+                params, idempotency_key=arguments["idempotency_key"])
+        elif name in ("yourcut.history_undo", "yourcut.history_redo"):
+            move = loop.undo if name.endswith("undo") else loop.redo
+            executor = lambda: move(  # noqa: E731
+                arguments["project_id"], arguments["expected_revision"],
+                idempotency_key=arguments["idempotency_key"])
+        elif name == "yourcut.render_create":
+            # Validation statique avant de déposer la demande : ne
+            # jamais demander une approbation pour des paramètres
+            # invalides. L'exécuteur (après approbation) démarre le
+            # job persistant ; la validation bundle/révision se fait
+            # dans le job, état du moment.
+            clean = validate_render_params(params)
+            params = clean
+            executor = lambda: self._start_render_job(  # noqa: E731
+                clean, arguments)
+        elif name == "yourcut.export_interchange":
+            clean = validate_export_params(params)
+            params = clean
+            executor = lambda: self._render_engine.export(clean)  # noqa: E731
+        else:  # project_snapshot
+            executor = lambda: loop.snapshot(  # noqa: E731
+                arguments["project_id"], arguments["label"],
+                arguments["expected_revision"])
+        return loop.execute_approved_action(
+            action, params,
+            approval_request_id=arguments.get("approval_request_id"),
+            idempotency_key=arguments["idempotency_key"],
+            executor=executor, tool=name,
+            approval_level=decision.approval_level)
 
     # -- boucle stdio -----------------------------------------------------------
 
     def serve(self, stdin: BinaryIO, stdout: BinaryIO) -> int:
-        """Lit des lignes JSON-RPC jusqu'à EOF ; une réponse par requête."""
         while True:
             line = _read_bounded_line(stdin)
-            if line is None:  # EOF
+            if line is None:
                 return 0
             if not line.strip():
                 continue
@@ -562,7 +1674,7 @@ class McpServer:
             return self._error(None, _ERR_PARSE, "JSON invalide.")
         try:
             return self.handle(message)
-        except Exception as exc:  # le serveur ne meurt pas sur un message
+        except Exception as exc:
             print(f"yourcut-mcp: erreur interne {type(exc).__name__}",
                   file=sys.stderr)
             msg_id = message.get("id") if isinstance(message, dict) else None
@@ -574,16 +1686,10 @@ class McpServer:
 
 
 def _read_bounded_line(stdin: BinaryIO) -> Optional[bytes]:
-    """Une ligne, bornée : au-delà de la limite, le reste est drainé.
-
-    Retourne la ligne (éventuellement tronquée à limite+1 octets, ce que
-    ``_handle_line`` rejette) ou None à EOF sans données.
-    """
     chunk = stdin.readline(_MAX_LINE_BYTES + 2)
     if not chunk:
         return None
     if len(chunk) > _MAX_LINE_BYTES + 1 and not chunk.endswith(b"\n"):
-        # Drainer jusqu'à la fin de ligne sans tout charger en mémoire.
         while True:
             rest = stdin.readline(65536)
             if not rest or rest.endswith(b"\n"):
@@ -623,8 +1729,11 @@ def main(argv: Optional[list[str]] = None) -> int:
     try:
         server = McpServer(args.root, raw_scopes)
     except ValueError as exc:
-        parser.error(str(exc))  # exit 2, rien sur stdout
-    return server.serve(sys.stdin.buffer, sys.stdout.buffer)
+        parser.error(str(exc))
+    try:
+        return server.serve(sys.stdin.buffer, sys.stdout.buffer)
+    finally:
+        server.close()
 
 
 if __name__ == "__main__":

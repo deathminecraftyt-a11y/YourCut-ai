@@ -18,11 +18,13 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from yourcut.core.journal import Journal
-from yourcut.mcp.write_path import WritePath, WritePathError
+from yourcut.mcp.write_path import (
+    WritePath, WritePathError, mint_approval_proof)
 
 PROJECT = "proj-1"
 ACTOR = "quantum-mcp"
 APPROVER = "user:nlox"
+APPROVAL_KEY = b"test-approval-key-0123456789ab"
 ADD_CLIP = [{
     "op": "clip.add",
     "params": {"clip_id": "c1", "track_id": "V1", "asset_id": "a1",
@@ -54,7 +56,8 @@ class WritePathTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.journal_path = Path(self.tmp.name) / "journal.jsonl"
         self.clock = FakeClock()
-        self.wp = WritePath(self.journal_path, clock=self.clock)
+        self.wp = WritePath(self.journal_path, clock=self.clock,
+                          approval_key=APPROVAL_KEY)
         self.wp.register_project(PROJECT, revision=7)
 
     def tearDown(self):
@@ -66,10 +69,19 @@ class WritePathTests(unittest.TestCase):
         return self.wp.plan_preview(
             PROJECT, revision, operations, actor_id=ACTOR, **kw)
 
-    def approve(self, preview, approver=APPROVER):
-        return self.wp.approve(
+    def proof(self, preview, approver=APPROVER, wp=None, **kw):
+        return mint_approval_proof(
+            APPROVAL_KEY, plan_id=preview["plan_id"],
+            plan_hash=preview["plan_hash"], project_id=PROJECT,
+            approver_id=approver,
+            expires_at=datetime.fromisoformat(preview["expires_at"]),
+            approval_level=preview.get("approval_level", "plan"), **kw)
+
+    def approve(self, preview, approver=APPROVER, wp=None, **kw):
+        return (wp or self.wp).approve(
             preview["plan_id"], preview["plan_hash"],
-            approver_id=approver)
+            approver_id=approver,
+            proof=self.proof(preview, approver, **kw), **kw)
 
     def apply(self, preview, operations=ADD_CLIP, revision=7,
               key="key-1", **kw):
@@ -246,6 +258,87 @@ class WritePathTests(unittest.TestCase):
             code_of(lambda: self.approve(preview, approver="user:autre")),
             "approval_exists")
 
+
+    def test_approval_requires_authenticated_proof(self):
+        preview = self.preview()
+        # Identifiant déclaratif seul, sans preuve : refus.
+        self.assertEqual(code_of(lambda: self.wp.approve(
+            preview["plan_id"], preview["plan_hash"],
+            approver_id=APPROVER)), "approval_unverified")
+        # Preuve forgée (autre clé).
+        forged = mint_approval_proof(
+            b"forged-key-0123456789abcdef00",
+            plan_id=preview["plan_id"], plan_hash=preview["plan_hash"],
+            project_id=PROJECT, approver_id=APPROVER,
+            expires_at=datetime.fromisoformat(preview["expires_at"]))
+        self.assertEqual(code_of(lambda: self.wp.approve(
+            preview["plan_id"], preview["plan_hash"],
+            approver_id=APPROVER, proof=forged)), "approval_unverified")
+        # Preuve liée à un autre approbateur.
+        self.assertEqual(code_of(lambda: self.wp.approve(
+            preview["plan_id"], preview["plan_hash"],
+            approver_id=APPROVER,
+            proof=self.proof(preview, approver="user:autre"))),
+            "approval_unverified")
+        # Preuve expirée.
+        expired = mint_approval_proof(
+            APPROVAL_KEY, plan_id=preview["plan_id"],
+            plan_hash=preview["plan_hash"], project_id=PROJECT,
+            approver_id=APPROVER,
+            expires_at=self.clock.now - timedelta(seconds=1))
+        self.assertEqual(code_of(lambda: self.wp.approve(
+            preview["plan_id"], preview["plan_hash"],
+            approver_id=APPROVER, proof=expired)), "approval_unverified")
+        # Rien n'a été approuvé ni appliqué.
+        self.assertEqual(code_of(lambda: self.apply(preview)),
+                         "plan_not_approved")
+        # Preuve valide puis rejeu du même jeton : refus anti-rejeu.
+        proof = self.proof(preview)
+        self.wp.approve(preview["plan_id"], preview["plan_hash"],
+                        approver_id=APPROVER, proof=proof)
+        self.assertEqual(code_of(lambda: self.wp.approve(
+            preview["plan_id"], preview["plan_hash"],
+            approver_id=APPROVER, proof=proof)), "approval_replay")
+
+    def test_approval_fail_closed_without_verifier(self):
+        bare = WritePath(Path(self.tmp.name) / "bare.jsonl",
+                         clock=self.clock)
+        bare.register_project(PROJECT, revision=7)
+        preview = bare.plan_preview(PROJECT, 7, ADD_CLIP, actor_id=ACTOR)
+        proof = mint_approval_proof(
+            APPROVAL_KEY, plan_id=preview["plan_id"],
+            plan_hash=preview["plan_hash"], project_id=PROJECT,
+            approver_id=APPROVER,
+            expires_at=datetime.fromisoformat(preview["expires_at"]))
+        self.assertEqual(code_of(lambda: bare.approve(
+            preview["plan_id"], preview["plan_hash"],
+            approver_id=APPROVER, proof=proof)), "approval_unverified")
+
+    def test_approval_verifier_callback(self):
+        seen = []
+        def verifier(claims, proof):
+            seen.append(claims)
+            return claims.get("approver_id") == APPROVER
+        wp = WritePath(Path(self.tmp.name) / "cb.jsonl", clock=self.clock,
+                       approval_verifier=verifier)
+        wp.register_project(PROJECT, revision=7)
+        preview = wp.plan_preview(PROJECT, 7, ADD_CLIP, actor_id=ACTOR)
+        # Jeton quelconque mais claims liés : le callback décide.
+        import base64 as _b64, json as _json
+        claims = {"v": 1, "scope": "yourcut.mcp.write_path.approve",
+                  "plan_id": preview["plan_id"],
+                  "plan_hash": preview["plan_hash"],
+                  "project_id": PROJECT, "approver_id": APPROVER,
+                  "approval_level": "plan", "tool": None,
+                  "expires_at": int(datetime.fromisoformat(
+                      preview["expires_at"]).timestamp()),
+                  "nonce": "nonce-callback-123"}
+        body = _b64.urlsafe_b64encode(
+            _json.dumps(claims).encode()).rstrip(b"=").decode()
+        wp.approve(preview["plan_id"], preview["plan_hash"],
+                   approver_id=APPROVER, proof=body + ".sig")
+        self.assertEqual(seen[0]["plan_hash"], preview["plan_hash"])
+
     def test_revoked_approval_refused(self):
         preview = self.approved_preview()
         self.wp.revoke_approval(preview["plan_id"], approver_id=APPROVER)
@@ -363,7 +456,8 @@ class WritePathTests(unittest.TestCase):
     def test_restart_rebuilds_state_and_idempotence(self):
         preview = self.approved_preview()
         first = self.apply(preview)
-        restarted = WritePath(self.journal_path, clock=self.clock)
+        restarted = WritePath(self.journal_path, clock=self.clock,
+                          approval_key=APPROVAL_KEY)
         state = restarted.project_state(PROJECT)
         self.assertEqual(state["revision"], 8)
         self.assertIn("c1", state["state"]["clips"])
@@ -384,8 +478,7 @@ class WritePathTests(unittest.TestCase):
             "clip_id": "c1", "duration_ms": 3000}}]
         preview2 = restarted.plan_preview(
             PROJECT, 8, ops, actor_id=ACTOR)
-        restarted.approve(preview2["plan_id"], preview2["plan_hash"],
-                          approver_id=APPROVER)
+        self.approve(preview2, wp=restarted)
         result = restarted.apply(
             PROJECT, preview2["plan_id"], preview2["plan_hash"], 8, ops,
             idempotency_key="key-2", actor_id=ACTOR)
@@ -427,7 +520,8 @@ class WritePathTests(unittest.TestCase):
                          "outcome_unknown")
         # Redémarrage : état reconstruit sans la transaction non
         # commitée ; même clé = outcome_unknown, jamais deviné.
-        restarted = WritePath(self.journal_path, clock=self.clock)
+        restarted = WritePath(self.journal_path, clock=self.clock,
+                          approval_key=APPROVAL_KEY)
         self.assertEqual(restarted.project_state(PROJECT)["revision"], 7)
         self.assertEqual(
             code_of(lambda: restarted.apply(
@@ -437,8 +531,7 @@ class WritePathTests(unittest.TestCase):
         # Nouveau plan + nouvelle clé : le projet repart proprement.
         preview2 = restarted.plan_preview(
             PROJECT, 7, ADD_CLIP, actor_id=ACTOR)
-        restarted.approve(preview2["plan_id"], preview2["plan_hash"],
-                          approver_id=APPROVER)
+        self.approve(preview2, wp=restarted)
         result = restarted.apply(
             PROJECT, preview2["plan_id"], preview2["plan_hash"], 7, ADD_CLIP,
             idempotency_key="key-2", actor_id=ACTOR)

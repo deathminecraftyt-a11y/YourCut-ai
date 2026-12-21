@@ -64,7 +64,7 @@ class T(unittest.TestCase):
   def boom2(a,args): raise E2()
   posted.clear()
   poll_once("yc_1","tok",boom2,opener=opener_for(
-   {"command":{"command_id":"c","action":"plan_apply","args":{}}},posted))
+   {"command":{"command_id":"c","action":"timeline_apply_operations","args":{}}},posted))
   self.assertEqual(posted[0]["result"]["error"]["code"],"plan_not_approved")
  def test_resultat_non_serialisable_poste_erreur(self):
   posted=[]
@@ -92,6 +92,53 @@ class T(unittest.TestCase):
   with self.assertRaises(urllib.error.HTTPError):
    handler.redirect_request(req,io.BytesIO(b""),302,"Found",{},
     "http://attaquant.example/vol")
+ def test_capacites_derivees_table_scopes(self):
+  # Tâche 12b : outils enregistrés sûrs, aucun plan_apply inventé,
+  # aucun brut ; la table des scopes est la seule source, et tout
+  # enregistré du registre non aligné scopes n'est pas annoncé.
+  from yourcut.mcp.guard import is_raw_dispatch_name
+  from yourcut.mcp.registry import ENTREES
+  from yourcut.mcp.scopes import TOOL_SCOPES
+  self.assertEqual(relay.CAPABILITIES,
+                   [n.removeprefix("yourcut.") for n in TOOL_SCOPES])
+  self.assertNotIn("plan_apply",relay.CAPABILITIES)
+  self.assertEqual([a for a in relay.CAPABILITIES
+                    if is_raw_dispatch_name(a)],[])
+  for e in ENTREES:
+   if e.registered and e.nom_complet not in TOOL_SCOPES:
+    self.assertNotIn(e.nom,relay.CAPABILITIES)
+ def test_ecriture_dispatch_et_details_approbation(self):
+  posted=[]
+  def execute(action,args):
+   raise relay.RelayError("approval_required",{
+    "approval_request_id":"req_abc123","approval_level":"enhanced",
+    "action":action,"missing":["plan_id"],
+    "message":"/home/user/secret","approval_request_id_evil":"x"})
+  r=poll_once("yc_1","tok",execute,opener=opener_for(
+   {"command":{"command_id":"c","action":"render_create","args":{}}},posted))
+  self.assertEqual(r["status"],"failed")
+  error=posted[0]["result"]["error"]
+  self.assertEqual(error,{"code":"approval_required",
+   "approval_request_id":"req_abc123","approval_level":"enhanced",
+   "action":"render_create","missing":["plan_id"]})
+  self.assertNotIn("secret",json.dumps(posted))
+ def test_details_malformes_jamais_postes(self):
+  posted=[]
+  def execute(action,args):
+   raise relay.RelayError("approval_required",{
+    "approval_request_id":"../etc/passwd","approval_level":"root",
+    "missing_scope":"quantum:full","missing":["ok","/chemin"]})
+  poll_once("yc_1","tok",execute,opener=opener_for(
+   {"command":{"command_id":"c","action":"project_create","args":{}}},posted))
+  self.assertEqual(posted[0]["result"]["error"],
+                   {"code":"approval_required"})
+ def test_claim_annonce_capacites(self):
+  bodies=[]
+  def opener(req,timeout=0):
+   bodies.append(json.loads(req.data))
+   return Resp({"device_id":"yc_1","device_token":"x"})
+  claim("ABCD-1234",opener=opener)
+  self.assertEqual(bodies[0]["capabilities"],relay.CAPABILITIES)
  def test_entrees_invalides_avant_reseau(self):
   def jamais(req,timeout=0): raise AssertionError("réseau appelé")
   for fn in (lambda: claim("",opener=jamais),

@@ -14,7 +14,13 @@ Garanties :
   commande interdite/inconnue, paramètre appelant ``path``/``force``,
   approbation minorée — est refusé avant tout lancement. L'attestation
   d'approbation du plan exact (hash/révision) reste celle de la couche plan
-  qui a construit l'appel ; l'adaptateur ne la réémet pas.
+  qui a construit l'appel ; l'adaptateur ne la réémet pas et ne
+  s'auto-approuve jamais : toute écriture (et tout appel ``plan``/``enhanced``) n'est exécutée
+  que si le ``approval_gate`` injecté (vérificateur signé de la couche
+  plan, p. ex. ``AgentLoop.craft_approval_gate``) retourne ``True``
+  pour cet appel précis. Sans gate, gate en échec ou exception :
+  refus fail-closed avant tout lancement. Les lectures ``none``
+  n'exigent pas de gate.
 - **Processus séparé, args en tableau** : ``subprocess`` sans shell
   (``shell=False`` explicite), argv ``list[str]`` construit ici, jamais de
   chaîne de commande, stdin fermé (``DEVNULL`` : aucun script par stdin),
@@ -40,6 +46,22 @@ Garanties :
   (préfixe ``<id>: `` de SoundCraft retiré), les chemins des racines sont
   remplacés par ``<confined>`` dans le résultat et les erreurs — aucun
   chemin serveur ne ressort vers la couche MCP.
+- **Traduction moteur** (:func:`translate_engine_call`) : les noms de
+  paramètres du registre sont ceux du côté YourCut (``clip_id``,
+  ``at_seconds``…) ; pour les commandes du tableau de traduction, ils sont
+  convertis vers le schéma réel du moteur FilmCraft lu dans ses sources
+  (``clip`` numérique, ``time``/``mediaTime`` en ticks à
+  254 016 000 000/s, ``strip``/``lane`` du mixeur…). Un identifiant non
+  numérique là où le moteur exige un id est refusé avant lancement plutôt
+  qu'envoyé en silence. ``effects.addKeyframe`` (YourCut : point + valeur)
+  se traduit en ``effects.setParam`` avec ``keyframe: true`` — la commande
+  moteur ``effects.addKeyframe`` ne prend pas de valeur, elle bascule un
+  point existant ; les deux ids sont allowlistés sous le même outil et le
+  résultat porte les deux (``command_id`` YourCut, ``engine_command_id``
+  réellement exécuté) pour que le journal reste honnête. Toute commande
+  hors tableau passe inchangée (compatibilité), ce qui ne prouve pas que
+  son schéma moteur accepte ces noms : voir les écarts documentés dans
+  ``craft_adapter_operations.REGISTRY_GAPS``.
 
 Limites assumées, honnêtes :
 
@@ -72,7 +94,7 @@ import signal
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Mapping, Optional, Sequence
+from typing import Any, Callable, Mapping, Optional, Sequence
 
 from yourcut.core.confinement import Confinement, ConfinementError
 from yourcut.core.semantic import CraftCall, Registry, SemanticError
@@ -83,9 +105,14 @@ __all__ = [
     "CraftAdapterError",
     "CraftResult",
     "ENGINES",
+    "TICKS_PER_SECOND",
+    "seconds_to_ticks",
+    "translate_engine_call",
 ]
 
 ENGINES = ("filmcraft", "effectcraft", "soundcraft")
+# filmcraft-time : Tick à 254 016 000 000/s (même base que Premiere).
+TICKS_PER_SECOND = 254_016_000_000
 _BINARY_NAMES = {engine: engine + "-cli" for engine in ENGINES}
 _DEFAULT_TIMEOUT_S = 120.0
 _MAX_TIMEOUT_S = 3600.0
@@ -112,12 +139,16 @@ class CraftResult:
     exit_code: int
     result: Any = None
     stderr_tail: str = ""
+    # Id réellement exécuté après traduction (== command_id sauf tableau
+    # de traduction, ex. effects.addKeyframe -> effects.setParam).
+    engine_command_id: str = ""
 
     def to_public_dict(self) -> dict:
         """Vue journalisable : ni stderr brut, ni chemin (déjà expurgés)."""
         return {
             "engine": self.engine,
             "command_id": self.command_id,
+            "engine_command_id": self.engine_command_id or self.command_id,
             "exit_code": self.exit_code,
             "result": self.result,
         }
@@ -125,6 +156,203 @@ class CraftResult:
 
 def _fail(code: str, message: str) -> CraftAdapterError:
     return CraftAdapterError(code, message)
+
+
+def seconds_to_ticks(seconds: object) -> int:
+    """Secondes (timeline ou média selon la commande) → ticks FilmCraft."""
+    if isinstance(seconds, bool) or not isinstance(seconds, (int, float)) \
+            or not math.isfinite(seconds) or seconds < 0:
+        raise _fail("bad_param", "temps en secondes invalide: %r" % (seconds,))
+    return int(round(float(seconds) * TICKS_PER_SECOND))
+
+
+def _engine_id(value: object, name: str) -> int:
+    """Id numérique moteur : int > 0, ou chaîne de chiffres convertie."""
+    if isinstance(value, bool):
+        raise _fail("bad_param", "%s: id numérique requis" % name)
+    if isinstance(value, int) and value > 0:
+        return value
+    if isinstance(value, str) and value.isdigit() and int(value) > 0:
+        return int(value)
+    raise _fail(
+        "bad_param",
+        "%s: id numérique Craft requis (reçu %r) ; un id sémantique "
+        "non numérique doit être résolu côté serveur avant l'adaptateur"
+        % (name, value),
+    )
+
+
+def _strip_ref(value: object, name: str) -> object:
+    """Référence de piste/strip : ``A1``/``C1``/``Mix`` ou id numérique."""
+    if isinstance(value, str) and value and not value.isdigit():
+        return value
+    return _engine_id(value, name)
+
+
+def translate_engine_call(call: CraftCall) -> tuple:
+    """Traduit (commande, paramètres YourCut) → schéma réel du moteur.
+
+    Retourne ``(engine_command_id, engine_params)``. Seules les commandes
+    du tableau ci-dessous sont traduites ; les autres passent inchangées.
+    Lève ``CraftAdapterError(bad_param)`` si une valeur ne peut pas être
+    traduite fidèlement (jamais de perte silencieuse : ex. les ``values``
+    d'étalonnage de ``lumetri.setSection`` ne sont pas jetées, elles
+    doivent passer par ``effects.setParam`` sur l'effet ``lumetri``).
+    """
+    params = dict(call.params)
+    if call.engine != "filmcraft":
+        return call.command_id, params
+    cid = call.command_id
+
+    def need(name):
+        if name not in params:
+            raise _fail("bad_param", "%s: paramètre %s manquant" % (cid, name))
+        return params[name]
+
+    if cid == "effects.apply":
+        return cid, {"clips": [_engine_id(need("clip_id"), "clip_id")],
+                     "effect": need("effect_id")}
+    if cid == "effects.setParam":
+        return cid, {"clip": _engine_id(need("clip_id"), "clip_id"),
+                     "effect": need("effect_id"), "param": need("param"),
+                     "value": need("value")}
+    if cid == "effects.addKeyframe":
+        # Moteur : addKeyframe bascule un point sans valeur ; écrire un
+        # point typé (temps timeline + valeur) = setParam keyframe:true.
+        return "effects.setParam", {
+            "clip": _engine_id(need("clip_id"), "clip_id"),
+            "effect": need("effect_id"), "param": need("param"),
+            "value": need("value"),
+            "time": seconds_to_ticks(need("at_seconds")),
+            "keyframe": True,
+        }
+    if cid == "effects.setInterpolation":
+        # mediaTime = temps média (source), pas timeline : l'appelant
+        # sémantique fournit at_seconds déjà converti en temps média.
+        return cid, {"clip": _engine_id(need("clip_id"), "clip_id"),
+                     "effect": need("effect_id"), "param": need("param"),
+                     "mediaTime": seconds_to_ticks(need("at_seconds")),
+                     "interpolation": need("mode")}
+    if cid == "captions.add":
+        start, end = need("start_seconds"), need("end_seconds")
+        seconds_to_ticks(start)
+        if isinstance(end, bool) or not isinstance(end, (int, float)) \
+                or not math.isfinite(end) or end <= start:
+            raise _fail("bad_param", "captions.add: end_seconds <= start_seconds")
+        return cid, {"track": _strip_ref(need("track_id"), "track_id"),
+                     "text": need("text"), "seconds": float(start),
+                     "durationSeconds": float(end) - float(start)}
+    if cid == "captions.setText":
+        return cid, {"caption": _engine_id(need("caption_id"), "caption_id"),
+                     "text": need("text")}
+    if cid == "captions.split":
+        return cid, {"caption": _engine_id(need("caption_id"), "caption_id"),
+                     "time": seconds_to_ticks(need("at_seconds"))}
+    if cid == "captions.merge":
+        ids = need("caption_ids")
+        if not isinstance(ids, (list, tuple)) or not ids:
+            raise _fail("bad_param", "captions.merge: caption_ids non vide requis")
+        return cid, {"captions": [_engine_id(i, "caption_ids") for i in ids]}
+    if cid == "lumetri.setSection":
+        values = params.get("values") or {}
+        if not isinstance(values, Mapping) or set(values) - {"on"}:
+            raise _fail(
+                "bad_param",
+                "lumetri.setSection ne prend que section/on côté moteur ; "
+                "les valeurs d'étalonnage passent par effects.setParam "
+                "(effect_id=lumetri), pas par values=%r" % (values,),
+            )
+        return cid, {"clip": _engine_id(need("clip_id"), "clip_id"),
+                     "section": need("section"),
+                     "on": bool(values.get("on", True))}
+    if cid == "mixer.addInsert":
+        return cid, {"strip": _strip_ref(need("track_id"), "track_id"),
+                     "effect": need("effect_id")}
+    if cid == "mixer.addSend":
+        return cid, {"strip": _strip_ref(need("track_id"), "track_id"),
+                     "target": _strip_ref(need("bus_id"), "bus_id"),
+                     "levelDb": need("level_db")}
+    if cid == "mixer.setValue":
+        return cid, {"strip": _strip_ref(need("track_id"), "track_id"),
+                     "lane": need("param"), "value": need("value")}
+    if cid == "captions.setTimes":
+        return cid, {"caption": _engine_id(need("caption_id"), "caption_id"),
+                     "startSeconds": float(need("start_seconds")),
+                     "endSeconds": float(need("end_seconds"))}
+    # Commandes réelles pas encore allowlistées (voir REGISTRY_GAPS dans
+    # craft_adapter_operations) : traduction prête pour le jour où la
+    # zone registre les ajoute ; l'allowlist reste la seule porte.
+    if cid in ("sequence.applyVideoTransition",
+               "sequence.applyAudioTransition"):
+        duration, fps = need("duration_seconds"), params.get("fps", 25.0)
+        if isinstance(duration, bool) \
+                or not isinstance(duration, (int, float)) \
+                or isinstance(fps, bool) \
+                or not isinstance(fps, (int, float)) or fps <= 0:
+            raise _fail("bad_param", "%s: duration_seconds/fps invalides" % cid)
+        return cid, {"clip": _engine_id(need("clip_id"), "clip_id"),
+                     "effect": need("transition"),
+                     "frames": max(1, int(round(duration * fps))),
+                     "edge": params.get("edge", "out"),
+                     "align": params.get("align", "center"),
+                     "reverse": bool(params.get("reverse", False))}
+    if cid == "clip.speedDuration":
+        return cid, {"clips": [_engine_id(need("clip_id"), "clip_id")],
+                     "speed": need("speed_percent"),
+                     "reverse": bool(params.get("reverse", False)),
+                     "ripple": bool(params.get("ripple", False)),
+                     "maintainPitch": bool(params.get("maintain_pitch", True)),
+                     "interpolation": params.get("interpolation",
+                                                 "frameSampling")}
+    if cid == "graphics.newText":
+        out = {"text": need("text"),
+               "seconds": float(need("duration_seconds")),
+               "time": seconds_to_ticks(need("start_seconds"))}
+        if params.get("track_index") is not None:
+            out["track"] = params["track_index"]
+        if params.get("font_size") is not None:
+            out["size"] = params["font_size"]
+        if params.get("position") is not None:
+            out["position"] = params["position"]
+        return cid, out
+    if cid == "graphics.setText":
+        return cid, {"clip": _engine_id(need("clip_id"), "clip_id"),
+                     "text": need("text")}
+    if cid == "graphics.set":
+        return cid, {"clip": _engine_id(need("clip_id"), "clip_id"),
+                     "props": need("props")}
+    if cid == "scopes.read":
+        return cid, {"seconds": float(need("at_seconds")),
+                     "scopes": params.get("scopes"),
+                     "colorSpace": params.get("color_space", "auto"),
+                     "columns": params.get("columns", 8),
+                     "peaks": params.get("peaks", 8)}
+    if cid == "essentialSound.setType":
+        return cid, {"clips": [_engine_id(need("clip_id"), "clip_id")],
+                     "type": need("audio_type")}
+    if cid == "essentialSound.set":
+        return cid, {"clips": [_engine_id(need("clip_id"), "clip_id")],
+                     "values": need("values")}
+    if cid == "essentialSound.generateDucking":
+        return cid, {"clips": [_engine_id(need("clip_id"), "clip_id")]}
+    if cid == "mixer.setInsert":
+        return cid, {"strip": _strip_ref(need("track_id"), "track_id"),
+                     "slot": need("slot"), "params": need("values")}
+    if cid == "mixer.setStrip":
+        values = need("values")
+        allowed = {"name", "volumeDb", "pan", "muted", "solo", "recordArm",
+                   "soloSafe", "mode", "output", "inputMap", "channels"}
+        if not isinstance(values, Mapping) or not values \
+                or set(values) - allowed:
+            raise _fail(
+                "bad_param",
+                "mixer.setStrip: values hors schéma moteur %r"
+                % (sorted(set(values) - allowed) if isinstance(values, Mapping)
+                   else values,),
+            )
+        return cid, {"strip": _strip_ref(need("track_id"), "track_id"),
+                     **dict(values)}
+    return cid, params
 
 
 class CraftAdapter:
@@ -144,7 +372,15 @@ class CraftAdapter:
         *,
         timeout_s: float = _DEFAULT_TIMEOUT_S,
         max_output_bytes: int = _DEFAULT_MAX_OUTPUT,
+        approval_gate: Optional[Callable[[CraftCall], bool]] = None,
     ) -> None:
+        # Gate d'approbation signée injecté par la couche plan ; il
+        # doit revérifier l'assertion signée (signature, hash exact,
+        # expiration) à chaque appel et être idempotent (execute_many
+        # pré-valide puis exécute). None = aucune écriture approuvée.
+        if approval_gate is not None and not callable(approval_gate):
+            raise _fail("config", "approval_gate doit être callable ou None")
+        self._approval_gate = approval_gate
         if not isinstance(registry, Registry):
             raise _fail("config", "registry doit être un Registry sémantique")
         if not isinstance(confinement, Confinement):
@@ -244,6 +480,27 @@ class CraftAdapter:
                 "paramètre d'exécution brute refusé, y compris imbriqué",
             )
         server = {k: params[k] for k in server_names}
+        # Aucune auto-approbation : le niveau déclaré par le
+        # descripteur ne prouve rien. Seul le gate signé injecté
+        # atteste l'approbation du plan exact pour cet appel.
+        approved = enhanced = False
+        if call.access == "write" or call.approval in ("plan", "enhanced"):
+            gate_ok = False
+            if self._approval_gate is not None:
+                try:
+                    gate_ok = self._approval_gate(call) is True
+                except Exception:
+                    gate_ok = False
+            if not gate_ok:
+                raise _fail(
+                    "enhanced_approval_required"
+                    if call.approval == "enhanced"
+                    else "approval_required",
+                    "%s exige une approbation signée vérifiée "
+                    "(gate absent ou refus) : rien lancé" % call.tool,
+                )
+            approved = True
+            enhanced = call.approval == "enhanced"
         try:
             rebuilt = self._registry.build_call(
                 call.tool,
@@ -251,12 +508,10 @@ class CraftAdapter:
                 call.command_id,
                 caller,
                 server,
-                # L'approbation du plan exact a été attestée à la construction
-                # (couche plan) ; ici on revérifie allowlist, paramètres et
-                # cohérence, puis l'égalité des champs ci-dessous refuse un
-                # descripteur dont l'approbation aurait été minorée.
-                approved=True,
-                enhanced_approval=True,
+                # Approbation attestée par le gate signé ci-dessus,
+                # jamais par l'adaptateur lui-même.
+                approved=approved,
+                enhanced_approval=enhanced,
             )
         except SemanticError as exc:
             raise _fail(exc.code, str(exc)) from None
@@ -335,9 +590,10 @@ class CraftAdapter:
         binary = self._binaries.get(call.engine)
         if binary is None:
             raise _fail("binary_missing", "aucun binaire configuré pour %s" % call.engine)
+        engine_command_id, engine_params = translate_engine_call(call)
         try:
             params_json = json.dumps(
-                call.params,
+                engine_params,
                 ensure_ascii=False,
                 separators=(",", ":"),
                 sort_keys=True,
@@ -350,7 +606,7 @@ class CraftAdapter:
             argv = [binary]
             if project:
                 argv += ["--project", project]
-            argv += ["exec", call.command_id, params_json]
+            argv += ["exec", engine_command_id, params_json]
             if write:
                 argv.append("--save")
             argv.append("--compact")
@@ -359,13 +615,13 @@ class CraftAdapter:
             argv = [binary]
             if project:
                 argv += ["--project", project]
-            argv += ["exec", call.command_id, "--params", params_json]
+            argv += ["exec", engine_command_id, "--params", params_json]
             if write:
                 argv.append("--save")
             argv.append("--json")
             return argv
         # soundcraft : `run --cmd id=json`, jamais `script <fichier>`.
-        argv = [binary, "run", "--cmd", "%s=%s" % (call.command_id, params_json)]
+        argv = [binary, "run", "--cmd", "%s=%s" % (engine_command_id, params_json)]
         if project:
             argv += ["--in", project]
             if write:
@@ -464,6 +720,7 @@ class CraftAdapter:
             exit_code=proc.returncode,
             result=self._redact_value(result, all_roots),
             stderr_tail=stderr_tail,
+            engine_command_id=translate_engine_call(call)[0],
         )
 
     @staticmethod

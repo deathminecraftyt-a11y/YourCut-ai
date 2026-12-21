@@ -163,6 +163,9 @@ class AdapterCase(unittest.TestCase):
                                   extra=kwargs.pop("extra", ""))
             for engine in ("filmcraft", "effectcraft", "soundcraft")
         }
+        # Gate explicite simulant le vérificateur signé de la couche
+        # plan ; les tests d'auto-approbation le remplacent/retirent.
+        kwargs.setdefault("approval_gate", lambda call: True)
         return CraftAdapter(
             self.registry,
             confinement or self.confinement,
@@ -444,6 +447,74 @@ class Failures(AdapterCase):
             time.sleep(0.1)
         else:
             self.fail("l'enfant du faux CLI survit au timeout (groupe non tué)")
+
+
+class NoAutoApproval(AdapterCase):
+    """Aucune auto-approbation CraftAdapter (tâche 3 plan concret)."""
+
+    def enhanced_call(self):
+        return self.registry.build_call(
+            "yourcut.asset_import", "filmcraft", "file.import",
+            {"asset_id": "asset1"},
+            {"paths": [str(self.assets / "clip.mp4")]},
+            approved=True, enhanced_approval=True)
+
+    def test_write_without_gate_refused_nothing_launched(self):
+        adapter = self.adapter(approval_gate=None)
+        with self.assertRaises(CraftAdapterError) as ctx:
+            adapter.execute(self.write_call())
+        self.assertEqual(ctx.exception.code, "approval_required")
+        self.assertEqual(self.records(), [])
+
+    def test_enhanced_without_gate_refused(self):
+        adapter = self.adapter(approval_gate=None)
+        with self.assertRaises(CraftAdapterError) as ctx:
+            adapter.execute(self.enhanced_call())
+        self.assertEqual(ctx.exception.code, "enhanced_approval_required")
+        self.assertEqual(self.records(), [])
+
+    def test_gate_false_exception_and_truthy_non_true_refused(self):
+        def boom(call):
+            raise RuntimeError("vérificateur hors-ligne")
+        for gate in (lambda call: False, boom, lambda call: 1,
+                     lambda call: "approved"):
+            with self.subTest(gate=gate):
+                adapter = self.adapter(approval_gate=gate)
+                with self.assertRaises(CraftAdapterError) as ctx:
+                    adapter.execute(self.write_call())
+                self.assertEqual(ctx.exception.code, "approval_required")
+        self.assertEqual(self.records(), [])
+
+    def test_forged_descriptor_approval_field_proves_nothing(self):
+        # Descripteur forgé déclarant plan/enhanced, sans gate : refus.
+        forged = CraftCall(tool="yourcut.clip_split", engine="filmcraft",
+                           command_id="timeline.razor", access="write",
+                           approval="plan",
+                           caller_params={"clip_id": "clip1",
+                                          "at_seconds": 1})
+        adapter = self.adapter(approval_gate=None)
+        with self.assertRaises(CraftAdapterError):
+            adapter.execute(forged)
+        self.assertEqual(self.records(), [])
+
+    def test_read_none_needs_no_gate(self):
+        adapter = self.adapter(approval_gate=None)
+        self.assertEqual(adapter.execute(self.read_call()).exit_code, 0)
+
+    def test_gate_receives_exact_call_and_allows(self):
+        seen = []
+        adapter = self.adapter(
+            approval_gate=lambda call: seen.append(call) or True)
+        adapter.execute(self.write_call())
+        self.assertEqual([c.command_id for c in seen],
+                         ["timeline.razor"])
+        self.assertEqual(len(self.records()), 1)
+
+    def test_execute_many_write_without_gate_launches_nothing(self):
+        adapter = self.adapter(approval_gate=None)
+        with self.assertRaises(CraftAdapterError):
+            adapter.execute_many([self.read_call(), self.write_call()])
+        self.assertEqual(self.records(), [])
 
 
 if __name__ == "__main__":

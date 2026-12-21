@@ -25,7 +25,7 @@ READ_TOOLS = [
     "yourcut.transition_catalog", "yourcut.history_list",
     "yourcut.render_status", "yourcut.qa_report", "yourcut.preview_frame",
     "yourcut.preview_contact_sheet", "yourcut.audio_waveform",
-    "yourcut.captions_get",
+    "yourcut.captions_get", "yourcut.job_status", "yourcut.job_list",
 ]
 WRITE_TOOLS = [
     "yourcut.plan_preview", "yourcut.project_create",
@@ -37,7 +37,44 @@ WRITE_TOOLS = [
     "yourcut.color_update", "yourcut.voice_generate",
     "yourcut.render_create", "yourcut.export_interchange",
     "yourcut.history_undo", "yourcut.history_redo",
-    "yourcut.project_snapshot",
+    "yourcut.project_snapshot", "yourcut.job_start",
+    "yourcut.job_cancel",
+]
+# Canoniques branchés vagues 1+2 (tâche 6b/6c) : listés après la base.
+CANONICAL_READ_TOOLS = [
+    "yourcut.template_list", "yourcut.preset_list",
+    "yourcut.qa_catalog_list", "yourcut.qa_check",
+    "yourcut.qa_file_check", "yourcut.render_estimate_size",
+    "yourcut.render_estimate_time", "yourcut.export_preview",
+    "yourcut.lut_list", "yourcut.lut_diff_get",
+]
+CANONICAL_WRITE_TOOLS = [
+    "yourcut.audio_ducking_create",
+    "yourcut.audio_dialogue_restore_create",
+    "yourcut.audio_normalize_create", "yourcut.thumbnail_generate",
+    "yourcut.render_batch_create",
+]
+CANONICAL_TOOLS = CANONICAL_READ_TOOLS + CANONICAL_WRITE_TOOLS
+# Adaptateurs médias candidats refusés par le registre gelé (cœur 72) :
+# jamais listés, appel refusé typé tool_not_in_registry. Seul
+# voice_generate (déjà dans WRITE_TOOLS) passe la porte.
+MEDIA_REFUSED_TOOLS = [
+    "yourcut.captions_transcribe", "yourcut.captions_burn_in",
+    "yourcut.silences_detect", "yourcut.silences_apply",
+    "yourcut.scenes_detect", "yourcut.scenes_apply",
+]
+# 19 canoniques non branchés : jamais listés, refus typé à l'appel.
+UNAVAILABLE_TOOLS = [
+    "yourcut.text_update", "yourcut.clip_speed_set",
+    "yourcut.color_scope_list", "yourcut.lut_apply",
+    "yourcut.color_match_apply", "yourcut.audio_meter_list",
+    "yourcut.template_render_create", "yourcut.interchange_import",
+    "yourcut.preset_create", "yourcut.preset_delete",
+    "yourcut.job_priority_set", "yourcut.publish_create",
+    "yourcut.publish_list", "yourcut.publish_metric_get",
+    "yourcut.publish_update", "yourcut.publish_cancel",
+    "yourcut.publish_metadata_generate",
+    "yourcut.captions_generate", "yourcut.voice_synthesize",
 ]
 READ_ANNOTATIONS = {"readOnlyHint": True, "destructiveHint": False,
                     "idempotentHint": True, "openWorldHint": False}
@@ -174,9 +211,12 @@ class McpStdioTest(unittest.TestCase):
             *cli_args)
         return responses[1]["result"]["tools"]
 
-    def test_default_scope_is_read_only_14_tools(self):
+    def test_default_scope_is_read_only_26_tools(self):
         tools = self.list_tools()
-        self.assertEqual([t["name"] for t in tools], READ_TOOLS)
+        self.assertEqual([t["name"] for t in tools],
+                         READ_TOOLS + CANONICAL_READ_TOOLS)
+        for name in UNAVAILABLE_TOOLS + CANONICAL_WRITE_TOOLS:
+            self.assertNotIn(name, [t["name"] for t in tools])
         for tool in tools:
             self.assertEqual(tool["annotations"], READ_ANNOTATIONS, tool)
             self.assertEqual(tool["_meta"]["quantum/scope"],
@@ -188,16 +228,40 @@ class McpStdioTest(unittest.TestCase):
         # Scopes déclarés par le client dans initialize : ignorés.
         tools = self.list_tools(
             scopes=["quantum:yourcut:write", "quantum:full"])
-        self.assertEqual([t["name"] for t in tools], READ_TOOLS)
+        self.assertEqual([t["name"] for t in tools],
+                         READ_TOOLS + CANONICAL_READ_TOOLS)
 
-    def test_write_scope_includes_read_34_tools_annotations(self):
+    def test_write_scope_includes_read_53_tools_annotations(self):
         tools = self.list_tools("--scope", "quantum:yourcut:write")
         self.assertEqual([t["name"] for t in tools],
-                         READ_TOOLS + WRITE_TOOLS)
+                         READ_TOOLS + CANONICAL_TOOLS + WRITE_TOOLS)
+        for name in UNAVAILABLE_TOOLS + MEDIA_REFUSED_TOOLS:
+            self.assertNotIn(name, [t["name"] for t in tools])
         by_name = {t["name"]: t for t in tools}
-        # plan_preview : scope write mais readOnly (étape 8 §2).
-        self.assertEqual(by_name["yourcut.plan_preview"]["annotations"],
-                         READ_ANNOTATIONS)
+        # voice_generate : schéma métier de l'adaptateur média +
+        # canal d'approbation renforcée (comme render_create),
+        # idempotent par clé (rejeu du résultat stocké).
+        voice = by_name["yourcut.voice_generate"]
+        self.assertEqual(voice["annotations"], {
+            "readOnlyHint": False, "destructiveHint": False,
+            "idempotentHint": True, "openWorldHint": False})
+        for key in ("project_id", "text", "voice_id", "language",
+                    "expected_revision", "idempotency_key"):
+            self.assertIn(key, voice["inputSchema"]["required"])
+        self.assertIn("output_name",
+                      voice["inputSchema"]["properties"])
+        self.assertIn("approval_request_id",
+                      voice["inputSchema"]["properties"])
+        self.assertNotIn("plan_id", voice["inputSchema"]["properties"])
+        # render_create : même canal renforcé, mêmes annotations.
+        self.assertEqual(
+            by_name["yourcut.render_create"]["annotations"],
+            voice["annotations"])
+        # plan_preview : scope write, dépose une demande (pas readOnly),
+        # nouveau plan à chaque appel (pas idempotent).
+        self.assertEqual(by_name["yourcut.plan_preview"]["annotations"], {
+            "readOnlyHint": False, "destructiveHint": False,
+            "idempotentHint": False, "openWorldHint": False})
         self.assertEqual(
             by_name["yourcut.plan_preview"]["_meta"]["quantum/scope"],
             "quantum:yourcut:write")
@@ -208,12 +272,33 @@ class McpStdioTest(unittest.TestCase):
         for key in ("plan_id", "plan_hash", "expected_revision",
                     "idempotency_key"):
             self.assertIn(key, apply_tool["inputSchema"]["required"])
-        self.assertFalse(
+        # project_create est idempotent par clé (rejeu = même projet).
+        self.assertTrue(
             by_name["yourcut.project_create"]["annotations"]
             ["idempotentHint"])
+        # Outils de plan branchés : rejeu par idempotency_key.
+        self.assertTrue(
+            by_name["yourcut.clip_split"]["annotations"]
+            ["idempotentHint"])
+        self.assertTrue(
+            by_name["yourcut.timeline_apply_operations"]["annotations"]
+            ["destructiveHint"])
+        self.assertTrue(
+            by_name["yourcut.history_undo"]["annotations"]
+            ["destructiveHint"])
+        self.assertFalse(
+            by_name["yourcut.project_snapshot"]["annotations"]
+            ["destructiveHint"])
         for name in WRITE_TOOLS:
             self.assertFalse(
                 by_name[name]["inputSchema"]["additionalProperties"], name)
+            # Schémas métier non vides : au-delà de project/plan, chaque
+            # outil déclare ses paramètres propres (P0-1 parité IA).
+            business = set(
+                by_name[name]["inputSchema"]["properties"]) - {
+                    "project_id", "plan_id", "plan_hash",
+                    "expected_revision", "idempotency_key"}
+            self.assertTrue(business, name)
             for forbidden in ("path", "command", "shell", "url", "approved"):
                 self.assertNotIn(
                     forbidden, by_name[name]["inputSchema"]["properties"],
@@ -221,7 +306,7 @@ class McpStdioTest(unittest.TestCase):
 
     def test_full_scope_lists_everything(self):
         tools = self.list_tools("--scope", "quantum:full")
-        self.assertEqual(len(tools), 34)
+        self.assertEqual(len(tools), 53)
 
     def test_no_scope_lists_nothing_and_refuses_calls(self):
         tools = self.list_tools("--scope", "")
@@ -282,6 +367,102 @@ class McpStdioTest(unittest.TestCase):
         self.assertEqual(result["structuredContent"]["error"]["code"],
                          "invalid_argument")
 
+    # -- canoniques vagues 1+2 exposés + 19 refusés typé (6b/6c) ----------
+
+    def test_canonical_read_calls_via_stdio(self):
+        cases = [
+            ("yourcut.preset_list", {}, "presets"),
+            ("yourcut.template_list", {}, "templates"),
+            ("yourcut.qa_catalog_list", {}, "checks"),
+            ("yourcut.render_estimate_size",
+             {"preset_id": "yourcut-shorts", "duration_ms": 60000},
+             "estimated_bytes"),
+            ("yourcut.render_estimate_time",
+             {"preset_id": "yourcut-shorts", "duration_ms": 60000},
+             "estimated_seconds_max"),
+            ("yourcut.qa_check", {"project_id": "yc_demo"}, "report"),
+            # export_preview/qa_file_check : prouvés par
+            # test_registry_tools (bundle/timeline et MP4 réels).
+        ]
+        for name, args, key in cases:
+            result, _ = self.call_tool(name, args)
+            self.assertFalse(result["isError"], (name, result))
+            self.assertIn(key, result["structuredContent"], name)
+        result, _ = self.call_tool("yourcut.preset_list", {})
+        self.assertEqual(result["structuredContent"]["total"], 7)
+
+    def test_canonical_invalid_and_raw_args_refused(self):
+        result, _ = self.call_tool("yourcut.preset_list",
+                                   {"container": "avi"})
+        self.assertTrue(result["isError"])
+        self.assertEqual(result["structuredContent"]["error"]["code"],
+                         "invalid_argument")
+        result, _ = self.call_tool("yourcut.preset_list",
+                                   {"command": "rm -rf /"})
+        self.assertTrue(result["isError"])
+        self.assertEqual(result["structuredContent"]["error"]["code"],
+                         "raw_command_refused")
+
+    def test_19_unavailable_typed_refusal_write_scope(self):
+        # Un seul processus stdio, 19 appels : refus typé + raison,
+        # jamais listés (vérifié ci-dessus), aucune mutation.
+        before = self.bundle_hash()
+        messages = [initialize(), INITIALIZED] + [
+            req(i + 2, "tools/call", {"name": name, "arguments": {}})
+            for i, name in enumerate(UNAVAILABLE_TOOLS)]
+        responses, _ = self.run_server(
+            messages, "--scope", "quantum:yourcut:write")
+        self.assertEqual(len(responses), 20)
+        for response, name in zip(responses[1:], UNAVAILABLE_TOOLS):
+            result = response["result"]
+            self.assertTrue(result["isError"], name)
+            error = result["structuredContent"]["error"]
+            self.assertEqual(error["code"], "tool_not_available", name)
+            self.assertIn(name, error["message"])
+            self.assertGreater(len(error["message"]), len(name) + 10)
+        self.assertEqual(self.bundle_hash(), before)
+        # Aucune demande d'approbation déposée pour l'impossible.
+        self.assertFalse(
+            (Path(self.tmp.name) / ".yourcut-mcp" / "pending").exists())
+
+    def test_canonical_write_requires_signed_approval(self):
+        # Écriture canonique vague 2 : sans approbation humaine
+        # signée, seule une demande est déposée, rien n'est exécuté.
+        before = self.bundle_hash()
+        result, _ = self.call_tool(
+            "yourcut.render_batch_create",
+            {"project_id": "yc_demo", "expected_revision": 42,
+             "idempotency_key": "batch-test",
+             "items": [{"preset_id": "yourcut-shorts"},
+                       {"preset_id": "yourcut-apercu-rapide"}]},
+            "--scope", "quantum:yourcut:write")
+        self.assertTrue(result["isError"])
+        error = result["structuredContent"]["error"]
+        self.assertEqual(error["code"], "approval_required")
+        self.assertTrue(error["approval_request_id"].startswith("req_"))
+        self.assertEqual(self.bundle_hash(), before)
+        # Scope lecture : refusée dès le scope, pas de demande.
+        result, _ = self.call_tool(
+            "yourcut.render_batch_create",
+            {"project_id": "yc_demo", "expected_revision": 42,
+             "idempotency_key": "batch-test-2",
+             "items": [{"preset_id": "yourcut-shorts"}]})
+        self.assertEqual(
+            result["structuredContent"]["error"]["code"],
+            "insufficient_scope")
+
+    def test_unavailable_scope_checked_first(self):
+        # Lecture seule : une écriture non branchée est refusée au
+        # scope ; une lecture non branchée rend tool_not_available.
+        result, _ = self.call_tool("yourcut.text_update", {})
+        error = result["structuredContent"]["error"]
+        self.assertEqual(error["code"], "insufficient_scope")
+        self.assertEqual(error["missing_scope"],
+                         "quantum:yourcut:write")
+        result, _ = self.call_tool("yourcut.color_scope_list", {})
+        self.assertEqual(result["structuredContent"]["error"]["code"],
+                         "tool_not_available")
+
     # -- écriture : refusée sans plan approuvé --------------------------------
 
     def test_write_call_without_write_scope(self):
@@ -328,7 +509,9 @@ class McpStdioTest(unittest.TestCase):
         for extra in ({"approved": True}, {"path": "/tmp/x"},
                       {"command": "rm -rf /"}):
             result, _ = self.call_tool(
-                "yourcut.clip_trim", {**FORGED_PLAN, **extra},
+                "yourcut.clip_trim",
+                {**FORGED_PLAN, "clip_id": "clip_1",
+                 "duration_ms": 1000, **extra},
                 "--scope", "quantum:yourcut:write")
             self.assertTrue(result["isError"], extra)
             self.assertEqual(
@@ -336,29 +519,99 @@ class McpStdioTest(unittest.TestCase):
                 "invalid_argument", extra)
 
     def test_enhanced_approval_tool_named_in_refusal(self):
+        # Voix routée vers l'adaptateur média mais non provisionnée
+        # par l'hôte dans ce lancement stdio : refus honnête
+        # write_not_available (pas de demande d'approbation pour une
+        # action impossible), niveau renforcée nommé.
         result, _ = self.call_tool(
-            "yourcut.render_create", FORGED_PLAN,
+            "yourcut.voice_generate",
+            {"project_id": "yc_demo", "expected_revision": 42,
+             "idempotency_key": "voice-test", "text": "Bonjour",
+             "voice_id": "ff_siwis", "language": "fr"},
             "--scope", "quantum:yourcut:write")
         error = result["structuredContent"]["error"]
-        self.assertEqual(error["code"], "plan_not_approved")
+        self.assertEqual(error["code"], "write_not_available")
         self.assertEqual(error["approval_level"], "enhanced")
+        self.assertFalse(
+            (Path(self.tmp.name) / ".yourcut-mcp" / "pending").exists())
 
-    def test_plan_preview_not_wired_honest_refusal(self):
+    def test_media_tools_refused_by_frozen_registry(self):
+        # Porte du registre : les 6 outils médias hors cœur 72, un
+        # alias de migration et un nom inventé sont refusés typé,
+        # jamais exécutés, aucune approbation déposée.
+        before = self.bundle_hash()
+        names = MEDIA_REFUSED_TOOLS + ["yourcut.scope_read",
+                                       "yourcut.outil_invente"]
+        messages = [initialize(), INITIALIZED] + [
+            req(i + 2, "tools/call", {"name": name, "arguments": {}})
+            for i, name in enumerate(names)]
+        responses, _ = self.run_server(
+            messages, "--scope", "quantum:yourcut:write")
+        for response, name in zip(responses[1:], names):
+            result = response["result"]
+            self.assertTrue(result["isError"], name)
+            error = result["structuredContent"]["error"]
+            self.assertEqual(error["code"], "tool_not_in_registry",
+                             name)
+            self.assertIn(name, error["message"])
+        self.assertEqual(self.bundle_hash(), before)
+        self.assertFalse(
+            (Path(self.tmp.name) / ".yourcut-mcp" / "pending").exists())
+        # Scope d'abord : un client lecture seule ne sonde pas une
+        # écriture média refusée.
+        result, _ = self.call_tool("yourcut.captions_transcribe",
+                                   {"asset_id": "asset_1"})
+        error = result["structuredContent"]["error"]
+        self.assertEqual(error["code"], "insufficient_scope")
+        self.assertEqual(error["missing_scope"],
+                         "quantum:yourcut:write")
+
+    def test_render_create_requires_human_approval(self):
+        # Rendu branché : sans approbation humaine, seule une demande
+        # est déposée (approval_required), rien n'est rendu ni écrit
+        # dans le bundle.
+        before = self.bundle_hash()
+        result, _ = self.call_tool(
+            "yourcut.render_create",
+            {"project_id": "yc_demo", "preset_id": "yourcut-shorts",
+             "expected_revision": 42, "idempotency_key": "render-test"},
+            "--scope", "quantum:yourcut:write")
+        self.assertTrue(result["isError"])
+        error = result["structuredContent"]["error"]
+        self.assertEqual(error["code"], "approval_required")
+        self.assertTrue(error["approval_request_id"].startswith("req_"))
+        self.assertEqual(self.bundle_hash(), before)
+
+    def test_plan_preview_real_no_mutation(self):
         before = self.bundle_hash()
         result, _ = self.call_tool(
             "yourcut.plan_preview",
             {"project_id": "yc_demo", "expected_revision": 42,
-             "operations": [{"op": "clip_trim"}]},
+             "operations": [{"op": "caption.set", "params": {
+                 "caption_id": "cue_1", "start_ms": 0, "end_ms": 1000,
+                 "text": "Bonjour"}}],
+             "summary_fr": "Ajouter un sous-titre"},
             "--scope", "quantum:yourcut:write")
-        self.assertTrue(result["isError"])
-        self.assertEqual(result["structuredContent"]["error"]["code"],
-                         "write_not_available")
+        self.assertFalse(result["isError"], result)
+        preview = result["structuredContent"]
+        self.assertTrue(preview["plan_hash"].startswith("sha256:"))
+        self.assertEqual(preview["base_revision"], 42)
+        self.assertEqual(preview["result_revision"], 43)
+        self.assertFalse(preview["approved"])
+        self.assertEqual(preview["approval"]["status"],
+                         "pending_human_approval")
+        # Zéro mutation du bundle ; demande déposée localement.
         self.assertEqual(self.bundle_hash(), before)
+        pending = (Path(self.tmp.name) / ".yourcut-mcp" / "pending"
+                   / f"{preview['plan_id']}.json")
+        self.assertTrue(pending.is_file())
         # Et sans scope write, plan_preview est refusé dès le scope.
         result, _ = self.call_tool(
             "yourcut.plan_preview",
             {"project_id": "yc_demo", "expected_revision": 42,
-             "operations": [{"op": "clip_trim"}]})
+             "operations": [{"op": "caption.set", "params": {
+                 "caption_id": "cue_1", "start_ms": 0, "end_ms": 1000,
+                 "text": "Bonjour"}}]})
         self.assertEqual(result["structuredContent"]["error"]["code"],
                          "insufficient_scope")
 

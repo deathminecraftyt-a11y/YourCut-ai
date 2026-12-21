@@ -9,10 +9,18 @@ existant, sans toucher ``server.py`` (le câblage MCP viendra après) :
   puis ``yourcut.core.plan.PlanStore`` calcule diff + hash sur l'état
   de base, l'état proposé exact et les opérations encodées. Un aperçu
   ne modifie ni l'état, ni la révision, ni le journal.
-- **Approbation par registre, jamais par paramètre** : ``approve()``
-  est un appel côté serveur/utilisateur (interface humaine), lié au
-  ``plan_id`` + ``plan_hash`` exacts, avec un approbateur distinct de
-  l'acteur qui a demandé le plan. Aucun argument de ``apply()`` ne
+- **Approbation authentifiée par registre, jamais par paramètre** :
+  ``approve()`` exige une assertion signée liée au ``plan_hash`` exact
+  (produit réel : Ed25519 clé appareil hors-ligne, voir
+  ``yourcut.mcp.approval``, vérifiée via le callback
+  ``approval_verifier(claims, proof)`` injecté par ``agent_loop`` ;
+  jeton HMAC ``mint_approval_proof`` conservé pour les tests/serveur)
+  liée au ``plan_id`` + ``plan_hash`` + projet + approbateur +
+  niveau/outil/cible/acteur + expiration + ``jti`` anti-rejeu
+  **durable** (restauré depuis le journal ``plan_approved`` au
+  redémarrage). Publication/clonage : aucun scope ici, fermés. Un ``approver_id`` déclaratif seul
+  ne prouve rien ; sans vérificateur configuré, refus fail-closed.
+  Approbateur distinct de l'acteur qui a demandé le plan. Aucun argument de ``apply()`` ne
   peut déclarer une approbation ; sans entrée au registre, ``apply``
   refuse (``plan_not_approved``) sans consommer le plan, sans brûler
   la clé d'idempotence et sans rien écrire. ``approve()`` ne doit
@@ -64,8 +72,12 @@ Les messages d'erreur ne contiennent ni chemin, ni clé brute, ni
 
 from __future__ import annotations
 
+import base64
 import copy
 import hashlib
+import hmac
+import json
+import secrets
 import threading
 import unicodedata
 from dataclasses import dataclass
@@ -86,6 +98,7 @@ from yourcut.core.operations import (
     OperationsError,
 )
 from yourcut.core.plan import PlanError, PlanPreview, PlanStore, canonical_json
+from yourcut.mcp.craft_plan_mapping import operations_hash
 from yourcut.mcp.guard import is_raw_dispatch_name, raw_argument_key
 
 __all__ = [
@@ -94,13 +107,16 @@ __all__ = [
     "WritePath",
     "WritePathError",
     "encode_operations",
+    "mint_approval_proof",
     "parse_operations",
     "project_state_for_plan",
 ]
 
 _MAX_SUMMARY_CHARS = 500  # aligné sur le schéma yourcut.plan_preview
-_MAX_LABEL_CHARS = 200    # borne AtomicHistory.apply_batch
 _MAX_ID_CHARS = 128
+_MAX_UNDO_DEPTH = 50  # piles undo/redo bornées (états journalisés)
+_MAX_ACTIVE_PLANS = 32  # plafond de plans en attente par WritePath
+_APPROVAL_LEVELS = frozenset({"plan", "enhanced"})
 _FLOAT_PARAMS = {"gain_db": "gain_db_milli", "intensity": "intensity_milli"}
 _MILLI_PARAMS = {v: k for k, v in _FLOAT_PARAMS.items()}
 
@@ -288,6 +304,90 @@ def _projection_hash(projected: Mapping[str, Any]) -> str:
     return "sha256:" + hashlib.sha256(canonical_json(projected)).hexdigest()
 
 
+def _projection_hash_matches(state: Mapping[str, Any], expected: Any) -> bool:
+    """Hash de projection, avec migration tâche 8b.
+
+    Les journaux écrits avant ``source_in_ms`` ont un
+    ``proposed_state_hash`` calculé sans ce champ : le rejeu actuel le
+    dérive des opérations journalisées, donc on accepte aussi le hash
+    de la projection privée de ``source_in_ms``. Tout le reste de
+    l'état reste lié par le hash ; un écart réel refuse toujours.
+    """
+    projected = project_state_for_plan(state)
+    if _projection_hash(projected) == expected:
+        return True
+    legacy = copy.deepcopy(projected)
+    for clip in legacy.get("clips", {}).values():
+        if isinstance(clip, dict):
+            clip.pop("source_in_ms", None)
+    return _projection_hash(legacy) == expected
+
+
+
+# ---------------------------------------------------------------------------
+# Preuve d'approbation authentifiée (audit 1709a71)
+# ---------------------------------------------------------------------------
+
+_APPROVAL_SCOPE = "yourcut.mcp.write_path.approve"
+# Publication/clonage fermés pour l'approbation hors-ligne (P0-3) :
+# aucun outil de ce type ne consomme une assertion clé appareil.
+_CLOSED_TOOLS = frozenset({
+    "yourcut.voice_generate",
+    "yourcut.publish", "yourcut.voice_clone",
+})
+
+
+def _tool_closed(tool: Any) -> bool:
+    return isinstance(tool, str) and (
+        tool in _CLOSED_TOOLS or "publish" in tool or "clone" in tool
+        or "clonage" in tool)
+
+
+def _b64(raw: bytes) -> str:
+    return base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
+
+
+def _unb64(text: str) -> bytes:
+    return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+
+
+def _approval_key_bytes(key: Any) -> bytes:
+    raw = key.encode("utf-8") if isinstance(key, str) else key
+    if not isinstance(raw, (bytes, bytearray)) or len(raw) < 16:
+        raise WritePathError(
+            "approval_unverified",
+            "clé d'approbation absente ou trop courte (>= 16 octets)")
+    return bytes(raw)
+
+
+def mint_approval_proof(key: Any, *, plan_id: str, plan_hash: str,
+                        project_id: str, approver_id: str,
+                        expires_at: datetime,
+                        approval_level: str = "plan",
+                        tool: Optional[str] = None,
+                        nonce: Optional[str] = None) -> str:
+    """Jeton HMAC d'approbation, à émettre côté humain/serveur seulement.
+
+    Lie scope, plan/hash/projet exacts, approbateur, niveau, outil,
+    expiration et nonce. La clé ne doit jamais être exposée à l'agent
+    qui demande le plan."""
+    if expires_at.tzinfo is None:
+        raise WritePathError("invalid_argument",
+                             "expires_at sans fuseau horaire refusé")
+    claims = {"v": 1, "scope": _APPROVAL_SCOPE, "plan_id": plan_id,
+              "plan_hash": plan_hash, "project_id": project_id,
+              "approver_id": approver_id,
+              "approval_level": approval_level, "tool": tool,
+              "expires_at": int(expires_at.timestamp()),
+              "exp": int(expires_at.timestamp()),
+              "sub": approver_id, "decision": "approve",
+              "nonce": nonce or secrets.token_urlsafe(24)}
+    claims["jti"] = claims["nonce"]
+    body = _b64(canonical_json(claims))
+    sig = hmac.new(_approval_key_bytes(key), body.encode("ascii"),
+                   hashlib.sha256).digest()
+    return f"{body}.{_b64(sig)}"
+
 # ---------------------------------------------------------------------------
 # Registre d'approbations (côté serveur/utilisateur, jamais un paramètre)
 # ---------------------------------------------------------------------------
@@ -295,12 +395,25 @@ def _projection_hash(projected: Mapping[str, Any]) -> str:
 
 @dataclass(frozen=True)
 class Approval:
+    """Approbation liée : niveau, outil, cible, hash exact, approbateur.
+
+    Une approbation de niveau ``plan`` ne satisfait jamais un outil
+    ``enhanced``, et une approbation enregistrée pour un outil ne se
+    consomme pas via un autre.
+    """
+
     plan_id: str
     plan_hash: str
     project_id: str
     approver_id: str
     approved_at: datetime
     expires_at: datetime
+    approval_level: str = "plan"
+    tool: Optional[str] = None
+    target: Optional[dict] = None
+    nonce: Optional[str] = None
+    jti: Optional[str] = None
+    proof: Optional[str] = None
 
 
 class ApprovalRegistry:
@@ -366,6 +479,7 @@ class _PendingPlan:
     encoded_operations: list[dict]
     proposed_projection: dict
     proposed_hash: str
+    approval_level: str = "plan"
 
 
 class WritePath:
@@ -383,11 +497,20 @@ class WritePath:
         journal: Union[Journal, str, Path],
         *,
         clock: Optional[Callable[[], datetime]] = None,
+        approval_key: Any = None,
+        approval_verifier: Optional[Callable] = None,
     ) -> None:
+        # Sans clé ni vérificateur, approve() refuse tout (fail-closed) :
+        # un approver_id déclaratif n'est pas une preuve.
+        self._approval_key = (_approval_key_bytes(approval_key)
+                              if approval_key is not None else None)
+        self._approval_verifier = approval_verifier
+        self._used_approval_nonces: set[str] = set()
         self._journal = journal if isinstance(journal, Journal) \
             else Journal(journal)
         self._clock = clock or (lambda: datetime.now(timezone.utc))
-        self._plans = PlanStore(clock=self._clock)
+        self._plans = PlanStore(clock=self._clock,
+                                max_plans=_MAX_ACTIVE_PLANS)
         self.approvals = ApprovalRegistry()
         self._idempotence = IdempotencyStore()
         self._lock = threading.RLock()
@@ -395,6 +518,14 @@ class WritePath:
         self._pending: dict[str, _PendingPlan] = {}
         self._tombstones: dict[str, dict] = {}  # plan_id -> statut final
         self._poisoned: set[str] = set()
+        # Piles undo/redo au niveau WritePath (états documentaires),
+        # journalisées à chaque déplacement pour survivre au redémarrage.
+        self._undo_stack: dict[str, list[dict]] = {}
+        self._redo_stack: dict[str, list[dict]] = {}
+        # Rejeu undo/redo par clé d'idempotence (hash de clé -> résultat),
+        # reconstruit depuis le journal : un retry après crash ne
+        # ré-exécute jamais un second undo.
+        self._history_keys: dict[str, dict] = {}
         self._restore_from_journal()
 
     # -- horloge -------------------------------------------------------
@@ -418,6 +549,9 @@ class WritePath:
             kind = payload.get("kind")
             if record["type"] == "event" and kind == "project_registered":
                 self._restore_project(payload)
+            elif record["type"] == "event" \
+                    and kind in ("history_undo", "history_redo"):
+                self._restore_history_move(payload)
             elif record["type"] == "tx.prepared" \
                     and kind == "timeline_apply":
                 prepared[record["tx"]] = dict(payload)
@@ -428,8 +562,17 @@ class WritePath:
                     idempotence_records)
             elif record["type"] == "tx.aborted":
                 prepared.pop(record["tx"], None)
-            # Approbations/révocations journalisées : audit seulement,
-            # les plans ne survivent pas au redémarrage.
+            elif record["type"] == "event" \
+                    and kind == "plan_approved":
+                # Anti-rejeu durable : le jti/nonce d'une approbation
+                # journalisée reste brûlé après redémarrage, même si
+                # le plan, lui, ne survit pas.
+                for field in ("jti", "nonce"):
+                    value = payload.get(field)
+                    if isinstance(value, str) and value:
+                        self._used_approval_nonces.add(value)
+            # Révocations journalisées : audit seulement, les plans
+            # ne survivent pas au redémarrage.
         # Préparées non résolues : outcome_unknown pour leur clé,
         # jamais un rejeu deviné (le projet reste utilisable avec un
         # nouveau plan/clé : l'état reconstruit est celui du journal).
@@ -471,6 +614,40 @@ class WritePath:
                 "projet enregistré deux fois dans le journal")
         self._projects[project_id] = _Project(
             history=self._make_history(state), revision_offset=revision)
+        self._undo_stack[project_id] = []
+        self._redo_stack[project_id] = []
+
+    def _restore_history_move(self, payload: Mapping[str, Any]) -> None:
+        try:
+            project_id = _check_id("project_id", payload["project_id"])
+            revision = _check_revision("revision", payload["revision"])
+            history = self._make_history(payload["state"])
+            undo_stack = [self._make_history(s).state
+                          for s in payload["undo_stack"]]
+            redo_stack = [self._make_history(s).state
+                          for s in payload["redo_stack"]]
+        except (KeyError, TypeError, WritePathError) as exc:
+            raise WritePathError(
+                "journal_inconsistent",
+                "déplacement d'historique journalisé illisible") from exc
+        project = self._projects.get(project_id)
+        if project is None or revision != project.revision + 1:
+            raise WritePathError(
+                "journal_inconsistent",
+                "déplacement d'historique hors séquence de révision")
+        project.history = history
+        project.revision_offset = revision
+        self._undo_stack[project_id] = undo_stack[-_MAX_UNDO_DEPTH:]
+        self._redo_stack[project_id] = redo_stack[-_MAX_UNDO_DEPTH:]
+        key_hash = payload.get("idempotency_key_hash")
+        result = payload.get("result")
+        if isinstance(key_hash, str) and isinstance(result, Mapping):
+            self._history_keys[key_hash] = {
+                "project_id": project_id,
+                "action": "undo" if payload.get("kind") == "history_undo"
+                          else "redo",
+                "result": dict(result),
+            }
 
     def _restore_commit(self, prepared: dict, commit_payload: Any,
                         idempotence_records: list[dict]) -> None:
@@ -482,6 +659,7 @@ class WritePath:
                 "journal_inconsistent",
                 "transaction commitée sans projet ou sans résultat")
         operations = _decode_operations(prepared.get("operations"))
+        base_state = project.history.state
         try:
             project.history.apply_batch(
                 prepared.get("label") or "restauration", operations)
@@ -490,12 +668,16 @@ class WritePath:
                 "journal_inconsistent",
                 "transaction commitée non rejouable") from exc
         if project.revision != result.get("result_revision") \
-                or _projection_hash(project_state_for_plan(
-                    project.history.state)) != prepared.get(
-                        "proposed_state_hash"):
+                or not _projection_hash_matches(
+                    project.history.state,
+                    prepared.get("proposed_state_hash")):
             raise WritePathError(
                 "journal_inconsistent",
                 "état reconstruit différent de l'état commité")
+        pid = prepared["project_id"]
+        self._undo_stack.setdefault(pid, []).append(base_state)
+        del self._undo_stack[pid][:-_MAX_UNDO_DEPTH]
+        self._redo_stack[pid] = []
         try:
             idempotence_records.append({
                 "project_id": prepared["project_id"],
@@ -521,6 +703,10 @@ class WritePath:
             raise WritePathError("invalid_state", exc.message) from exc
         project_state_for_plan(history.state)  # projection canonique exigée
         return history
+
+    def journal_stamp(self):
+        """Empreinte du journal (détection d'écriture inter-processus)."""
+        return self._journal.stamp()
 
     # -- projets ---------------------------------------------------------
 
@@ -555,7 +741,35 @@ class WritePath:
                     "journal_error",
                     "journal indisponible, projet non enregistré") from exc
             self._projects[project_id] = _Project(history, revision)
+            self._undo_stack[project_id] = []
+            self._redo_stack[project_id] = []
             return self.project_state(project_id)
+
+    def has_project(self, project_id: str) -> bool:
+        with self._lock:
+            return project_id in self._projects
+
+    def is_pending_plan(self, plan_id: Any) -> bool:
+        with self._lock:
+            return isinstance(plan_id, str) and plan_id in self._pending
+
+    def is_consumed_plan(self, plan_id: Any) -> bool:
+        with self._lock:
+            return isinstance(plan_id, str) \
+                and plan_id in self._tombstones
+
+    def stack_peek(self, project_id: str) -> dict[str, Optional[dict]]:
+        """Sommet des piles undo/redo (copies), pour réconciliation."""
+        with self._lock:
+            undo = self._undo_stack.get(project_id, [])
+            redo = self._redo_stack.get(project_id, [])
+            return {"undo": copy.deepcopy(undo[-1]) if undo else None,
+                    "redo": copy.deepcopy(redo[-1]) if redo else None}
+
+    def undo_depth(self, project_id: str) -> dict[str, int]:
+        with self._lock:
+            return {"undo": len(self._undo_stack.get(project_id, [])),
+                    "redo": len(self._redo_stack.get(project_id, []))}
 
     def project_state(self, project_id: str) -> dict:
         """État courant (copie), révision externe et hash de projection."""
@@ -595,8 +809,9 @@ class WritePath:
         expected_revision: int,
         operations: Any,
         *,
-        actor_id: str = "mcp-client",
+        actor_id: str,
         summary: Optional[str] = None,
+        approval_level: str = "plan",
     ) -> dict:
         """Aperçu réel : dry-run atomique + diff/hash, zéro mutation.
 
@@ -614,15 +829,19 @@ class WritePath:
                 or len(summary) > _MAX_SUMMARY_CHARS):
             raise _invalid(
                 f"summary : chaîne de {_MAX_SUMMARY_CHARS} max attendue")
+        if approval_level not in _APPROVAL_LEVELS:
+            raise _invalid("approval_level inconnu")
         ops = parse_operations(operations)
         encoded = encode_operations(ops)
-        label = summary.strip() if summary and summary.strip() \
-            and len(summary.strip()) <= _MAX_LABEL_CHARS else \
-            f"Montage MCP ({len(ops)} opération(s))"
+        # Le résumé est hors hash et fourni par l'IA : il ne devient
+        # jamais le libellé journalisé/historique (présentation
+        # trompeuse), seulement un champ étiqueté non fiable.
+        label = f"Montage MCP ({len(ops)} opération(s))"
         with self._lock:
             # Purge des tombstones anciens (borne mémoire, comme
             # PlanStore : expiré + 1 h de grâce pour le code honnête).
             now = self._now()
+            self._purge_expired(now)
             self._tombstones = {
                 pid: tomb for pid, tomb in self._tombstones.items()
                 if now.timestamp() <= tomb["expires_at"].timestamp() + 3600
@@ -657,6 +876,7 @@ class WritePath:
                 preview=preview,
                 actor_id=actor_id,
                 label=label,
+                approval_level=approval_level,
                 operations=ops,
                 encoded_operations=encoded,
                 proposed_projection=proposed_projection,
@@ -668,10 +888,131 @@ class WritePath:
                 "operation_count": len(ops),
                 "approval_required": True,
                 "approved": False,
+                "approval_level": approval_level,
+                # operations_hash : lie le contenu exact des opérations
+            # à la cible signée par l'assertion (gate Craft 3c) ;
+            # altérer les opérations après approbation casse le hash.
+            "target": {"project_id": project_id,
+                           "base_revision": preview.base_revision,
+                           "result_revision": preview.result_revision,
+                           "operations_hash": operations_hash(encoded)},
             })
             return result
 
+    def _purge_expired(self, now: datetime) -> None:
+        """Plans/approbations expirés retirés (borne mémoire)."""
+        expired = [pid for pid, pending in self._pending.items()
+                   if now >= pending.preview.expires_at]
+        for pid in expired:
+            del self._pending[pid]
+            self.approvals.consume(pid)
+
     # -- approbation (côté humain/serveur uniquement) ----------------------
+
+    def _verify_approval_proof(self, proof: Any, *, plan_id: str,
+                               plan_hash: str, project_id: str,
+                               approver_id: str, approval_level: str,
+                               tool: Optional[str], now: datetime,
+                               deadline: datetime,
+                               actor_id: Optional[str] = None,
+                               target: Optional[dict] = None) -> dict:
+        """Assertion signée valide ou ``approval_unverified``.
+
+        Deux formes, un seul contrat : assertion produit Ed25519
+        (``sub``/``exp``/``jti``/``actor_id``/``target``/``decision``,
+        vérifiée par le callback injecté sous l'épingle appareil) et
+        jeton HMAC de test/serveur (``approver_id``/``expires_at``/
+        ``nonce``). Tout champ présent est vérifié ; l'identité vient
+        du signé, jamais du paramètre. Retourne les claims normalisés
+        (``jti`` et ``exp`` toujours présents).
+        """
+        if _tool_closed(tool):
+            raise WritePathError(
+                "approval_scope_closed",
+                "publication/clonage fermés pour l'approbation "
+                "hors-ligne : refus")
+        if self._approval_key is None and self._approval_verifier is None:
+            raise WritePathError(
+                "approval_unverified",
+                "aucun vérificateur d'approbation configuré : refus")
+        try:
+            body, sig = str(proof).split(".", 1)
+            claims = json.loads(_unb64(body))
+        except Exception:
+            raise WritePathError(
+                "approval_unverified",
+                "preuve d'approbation illisible : refus") from None
+        if self._approval_verifier is not None:
+            try:
+                ok = self._approval_verifier(claims, proof) is True
+            except Exception:
+                ok = False
+        else:
+            expected = hmac.new(self._approval_key, body.encode("ascii"),
+                                hashlib.sha256).digest()
+            try:
+                ok = hmac.compare_digest(expected, _unb64(sig))
+            except Exception:
+                ok = False
+        if not ok or not isinstance(claims, dict):
+            raise WritePathError(
+                "approval_unverified",
+                "signature d'approbation invalide : refus")
+        c = claims
+        jti = c.get("jti", c.get("nonce"))
+        expires = c.get("exp", c.get("expires_at"))
+        signed_approver = c.get("sub", c.get("approver_id"))
+        # L'assertion produit lie l'outil d'origine (plan_preview) ;
+        # le registre lie l'outil consommateur à l'ingestion. Toute
+        # autre valeur d'outil signée est un détournement : refus.
+        tool_ok = c.get("tool") == tool or (
+            c.get("tool") == "yourcut.plan_preview"
+            and not _tool_closed(tool))
+        if (c.get("v") != 1 or isinstance(c.get("v"), bool)
+                or c.get("scope") != _APPROVAL_SCOPE
+                or c.get("plan_id") != plan_id
+                or c.get("plan_hash") != plan_hash
+                or c.get("project_id") != project_id
+                or signed_approver != approver_id
+                or ("sub" in c and "approver_id" in c
+                    and c["sub"] != c["approver_id"])
+                or c.get("approval_level") != approval_level
+                or not tool_ok or _tool_closed(c.get("tool"))
+                or ("decision" in c and c["decision"] != "approve")
+                or ("actor_id" in c and actor_id is not None
+                    and c["actor_id"] != actor_id)
+                or ("target" in c and target is not None
+                    and c["target"] != target)
+                or ("iss" in c and c["iss"] not in (
+                    "yourcut.device",
+                    "https://quantum-mcp-nlox.vercel.app"))
+                or ("aud" in c and c["aud"] != "yourcut")
+                or ("jti" in c and "nonce" in c
+                    and c["jti"] != c["nonce"])
+                or ("exp" in c and "expires_at" in c
+                    and c["exp"] != c["expires_at"])
+                or not isinstance(jti, str)
+                or not 8 <= len(jti) <= 128
+                or any(unicodedata.category(ch).startswith("C")
+                       for ch in jti)
+                or isinstance(expires, bool)
+                or not isinstance(expires, int)
+                or not now.timestamp() < expires <= deadline.timestamp()
+                or ("iat" in c and (
+                    isinstance(c["iat"], bool)
+                    or not isinstance(c["iat"], int)
+                    or c["iat"] > now.timestamp() + 30
+                    or expires - c["iat"] > 600))):
+            raise WritePathError(
+                "approval_unverified",
+                "preuve d'approbation invalide, expirée ou liée à un "
+                "autre plan/projet/approbateur : refus")
+        normalized = dict(c)
+        normalized["jti"] = jti
+        normalized["nonce"] = jti
+        normalized["exp"] = expires
+        normalized["expires_at"] = expires
+        return normalized
 
     def approve(
         self,
@@ -679,16 +1020,28 @@ class WritePath:
         plan_hash: str,
         *,
         approver_id: str,
+        approval_level: Optional[str] = None,
+        tool: Optional[str] = None,
+        proof: Optional[str] = None,
     ) -> dict:
-        """Enregistre l'approbation humaine du plan exact.
+        """Enregistre l'approbation humaine authentifiée du plan exact.
 
         À n'appeler que depuis l'interface utilisateur / le serveur,
-        jamais depuis un outil MCP : l'approbateur doit différer de
-        l'acteur ayant demandé le plan (pas d'auto-approbation), le
-        hash doit être celui de l'aperçu, et le plan ne doit pas être
-        expiré. Journalisé pour audit (sans secret).
+        jamais depuis un outil MCP : ``proof`` doit vérifier sous la
+        clé/le vérificateur configurés (``approver_id`` seul ne prouve
+        rien), l'approbateur doit différer de l'acteur du plan, le
+        hash doit être celui de l'aperçu, nonce à usage unique.
+        Journalisé pour audit (nonce, jamais la preuve ni la clé).
         """
         approver_id = _check_id("approver_id", approver_id)
+        if not approver_id.startswith("user:") \
+                or len(approver_id) <= len("user:"):
+            # L'identité d'approbation vient de la session locale
+            # (``user:<session>``), jamais d'une chaîne libre déclarée
+            # par l'appelant.
+            raise WritePathError(
+                "approval_refused",
+                "identité d'approbateur non locale refusée")
         with self._lock:
             pending = self._pending.get(plan_id) \
                 if isinstance(plan_id, str) else None
@@ -704,15 +1057,43 @@ class WritePath:
                     "approval_refused",
                     "auto-approbation refusée : l'approbateur doit "
                     "différer de l'acteur du plan")
+            if approval_level is not None \
+                    and approval_level != pending.approval_level:
+                raise WritePathError(
+                    "approval_refused",
+                    "niveau d'approbation différent du niveau requis "
+                    "par le plan : rien approuvé")
             now = self._now()
             if now >= pending.preview.expires_at:
                 raise WritePathError(
                     "plan_expired", "plan expiré, refaire un aperçu")
+            target = {
+                "project_id": pending.preview.project_id,
+                "base_revision": pending.preview.base_revision,
+                "result_revision": pending.preview.result_revision,
+                # Même liaison contenu que l'aperçu déposé : les
+                # claims signés doivent porter ce hash exact.
+                "operations_hash": operations_hash(
+                    pending.encoded_operations),
+            }
+            claims = self._verify_approval_proof(
+                proof, plan_id=plan_id, plan_hash=plan_hash,
+                project_id=pending.preview.project_id,
+                approver_id=approver_id,
+                approval_level=pending.approval_level, tool=tool,
+                now=now, deadline=pending.preview.expires_at,
+                actor_id=pending.actor_id, target=target)
+            if claims["jti"] in self._used_approval_nonces:
+                raise WritePathError(
+                    "approval_replay",
+                    "jti d'approbation déjà utilisé : rejeu refusé "
+                    "(anti-rejeu durable)")
             existing = self.approvals.get(plan_id)
             if existing is not None:
                 if existing.approver_id == approver_id:
-                    # Double-clic de l'interface : idempotent, pas de
-                    # second enregistrement au journal.
+                    # Double-clic avec preuve fraîche : idempotent,
+                    # jti consommé, pas de second journal.
+                    self._used_approval_nonces.add(claims["jti"])
                     return self.approval_status(plan_id)
                 raise WritePathError(
                     "approval_exists",
@@ -724,6 +1105,12 @@ class WritePath:
                 approver_id=approver_id,
                 approved_at=now,
                 expires_at=pending.preview.expires_at,
+                approval_level=pending.approval_level,
+                tool=tool,
+                target=target,
+                nonce=claims["jti"],
+                jti=claims["jti"],
+                proof=proof,
             )
             try:
                 self._journal.append_event({
@@ -732,6 +1119,12 @@ class WritePath:
                     "plan_hash": plan_hash,
                     "project_id": approval.project_id,
                     "approver_id": approver_id,
+                    "approval_level": approval.approval_level,
+                    "tool": tool,
+                    "target": target,
+                    "nonce": claims["jti"],
+                    "jti": claims["jti"],
+                    "proof_expires_at": claims["exp"],
                     "approved_at": now.isoformat(),
                 })
             except Exception as exc:
@@ -739,14 +1132,19 @@ class WritePath:
                     "journal_error",
                     "journal indisponible, approbation non enregistrée"
                 ) from exc
+            self._used_approval_nonces.add(claims["jti"])
             self.approvals._add(approval)
             return {
                 "plan_id": plan_id,
                 "plan_hash": plan_hash,
                 "project_id": approval.project_id,
                 "approver_id": approver_id,
+                "approval_level": approval.approval_level,
+                "tool": approval.tool,
+                "target": approval.target,
                 "approved_at": now.isoformat(),
                 "expires_at": approval.expires_at.isoformat(),
+                "jti": approval.jti,
             }
 
     def revoke_approval(self, plan_id: str, *, approver_id: str) -> dict:
@@ -782,8 +1180,12 @@ class WritePath:
             "plan_hash": approval.plan_hash,
             "project_id": approval.project_id,
             "approver_id": approval.approver_id,
+            "approval_level": approval.approval_level,
+            "tool": approval.tool,
+            "target": approval.target,
             "approved_at": approval.approved_at.isoformat(),
             "expires_at": approval.expires_at.isoformat(),
+            "jti": approval.jti,
         }
 
     # -- apply idempotent journalisé ---------------------------------------
@@ -797,7 +1199,9 @@ class WritePath:
         operations: Any,
         *,
         idempotency_key: str,
-        actor_id: str = "mcp-client",
+        actor_id: str,
+        tool: Optional[str] = None,
+        approval_level: Optional[str] = None,
     ) -> dict:
         """Applique le plan approuvé, une seule fois, journalisé.
 
@@ -817,6 +1221,11 @@ class WritePath:
         if not isinstance(plan_hash, str) or not plan_hash:
             raise WritePathError(
                 "plan_hash_mismatch", "hash de plan invalide")
+        if _tool_closed(tool):
+            raise WritePathError(
+                "approval_scope_closed",
+                "publication/clonage fermés pour l'approbation "
+                "hors-ligne : refus")
         ops = parse_operations(operations)
         encoded = encode_operations(ops)
         request = {
@@ -835,6 +1244,20 @@ class WritePath:
                 replay = self._idempotence.lookup(
                     project_id, actor_id, idempotency_key, request)
             except IdempotenceError as exc:
+                # Même clé + même plan déjà commité, opérations
+                # reconstruites différemment par l'outil appelant
+                # (ex. color_update créer vs remplacer) : le hash du
+                # plan lie les opérations approuvées, le rejeu du
+                # résultat stocké n'a aucun effet nouveau.
+                stored = self._committed_result_for_key(
+                    project_id, actor_id, idempotency_key)
+                if stored is not None \
+                        and stored.get("plan_id") == plan_id \
+                        and stored.get("plan_hash") == plan_hash \
+                        and stored.get("project_id") == project_id:
+                    result = dict(stored)
+                    result["replayed"] = True
+                    return result
                 raise WritePathError(exc.code, str(exc)) from exc
             except ValueError as exc:
                 raise _invalid(str(exc)) from exc
@@ -875,11 +1298,39 @@ class WritePath:
             if now >= pending.preview.expires_at:
                 raise WritePathError(
                     "plan_expired", "plan expiré, refaire un aperçu")
-            if self.approvals.check(plan_id, plan_hash, now) is None:
+            approval = self.approvals.check(plan_id, plan_hash, now)
+            if approval is None:
                 raise WritePathError(
                     "plan_not_approved",
                     "écriture refusée sans approbation explicite de "
                     "l'utilisateur sur ce plan exact ; rien modifié")
+            if approval_level is not None \
+                    and approval.approval_level != approval_level:
+                raise WritePathError(
+                    "plan_not_approved",
+                    "approbation de niveau insuffisant pour cet outil "
+                    ": rien modifié")
+            if tool is not None and approval.tool is not None \
+                    and approval.tool != tool:
+                raise WritePathError(
+                    "plan_not_approved",
+                    "approbation enregistrée pour un autre outil : "
+                    "rien modifié")
+            # Re-vérification authentifiée : une entrée de registre
+            # forgée en mémoire sans preuve valide ne s'applique pas.
+            try:
+                self._verify_approval_proof(
+                    approval.proof, plan_id=plan_id, plan_hash=plan_hash,
+                    project_id=project_id,
+                    approver_id=approval.approver_id,
+                    approval_level=approval.approval_level,
+                    tool=approval.tool, now=now,
+                    deadline=pending.preview.expires_at,
+                    actor_id=pending.actor_id, target=approval.target)
+            except WritePathError as exc:
+                raise WritePathError(
+                    "plan_not_approved",
+                    "approbation non authentifiée : rien modifié") from exc
 
             # 3. Exécution unique sous idempotence. Le plan est
             #    consommé par PlanStore avant tout effet ; tout échec
@@ -904,6 +1355,20 @@ class WritePath:
             result = dict(outcome.result)
             result["replayed"] = outcome.replayed
             return result
+
+    def _committed_result_for_key(self, project_id: str, actor_id: str,
+                                  idempotency_key: str) -> Optional[dict]:
+        try:
+            key_hash = idempotency_key_hash(
+                project_id, actor_id, idempotency_key)
+        except Exception:
+            return None
+        for record in self._idempotence.export_records():
+            if record.get("idempotency_key_hash") == key_hash \
+                    and record.get("status") == "committed" \
+                    and isinstance(record.get("result"), Mapping):
+                return dict(record["result"])
+        return None
 
     def _execute_apply(
         self,
@@ -963,6 +1428,7 @@ class WritePath:
             # restore_records : on journalise celui de la requête.
             "request_hash": compute_request_hash(request),
         }
+        base_state = project.history.state
         try:
             tx = self._journal.prepare(payload)
         except Exception as exc:
@@ -1019,4 +1485,128 @@ class WritePath:
                 "outcome_unknown",
                 "commit journal échoué après application : résultat "
                 "inconnu, redémarrage/réconciliation requis") from exc
+        pid = preview.project_id
+        self._undo_stack.setdefault(pid, []).append(base_state)
+        del self._undo_stack[pid][:-_MAX_UNDO_DEPTH]
+        self._redo_stack[pid] = []
         return result
+
+    # -- undo / redo journalisés (côté serveur, après approbation) --------
+
+    def undo(self, project_id: str, *, actor_id: str,
+             idempotency_key: Optional[str] = None) -> dict:
+        """Annule le dernier lot commité ; révision monotone (+1).
+
+        À n'appeler que côté serveur après approbation humaine (même
+        règle que ``approve``) : ce n'est pas un outil MCP direct.
+        Journalisé avant mutation mémoire : échec journal = rien ne
+        bouge ; l'état et les piles survivent au redémarrage.
+        """
+        return self._history_move("history_undo", project_id, actor_id,
+                                  idempotency_key)
+
+    def redo(self, project_id: str, *, actor_id: str,
+             idempotency_key: Optional[str] = None) -> dict:
+        """Refait le dernier lot annulé ; même contrat que ``undo``."""
+        return self._history_move("history_redo", project_id, actor_id,
+                                  idempotency_key)
+
+    def history_replay(self, project_id: str, action: str,
+                       actor_id: str,
+                       idempotency_key: Optional[str]) -> Optional[dict]:
+        """Résultat stocké d'un undo/redo déjà journalisé, ou None.
+
+        Même clé réutilisée pour une autre action/projet :
+        ``idempotency_conflict``. Survit au redémarrage (journal).
+        """
+        if not idempotency_key:
+            return None
+        key_hash = idempotency_key_hash(
+            project_id, actor_id, f"history:{idempotency_key}")
+        with self._lock:
+            entry = self._history_keys.get(key_hash)
+            if entry is None:
+                return None
+            if entry["project_id"] != project_id \
+                    or entry["action"] != action:
+                raise WritePathError(
+                    "idempotency_conflict",
+                    "même idempotency_key, autre action d'historique : "
+                    "refusé, rien réexécuté")
+            result = dict(entry["result"])
+            result["replayed"] = True
+            return result
+
+    def _history_move(self, kind: str, project_id: str,
+                      actor_id: str,
+                      idempotency_key: Optional[str] = None) -> dict:
+        project_id = _check_id("project_id", project_id)
+        actor_id = _check_id("actor_id", actor_id)
+        action = "undo" if kind == "history_undo" else "redo"
+        replay = self.history_replay(project_id, action, actor_id,
+                                     idempotency_key)
+        if replay is not None:
+            return replay
+        with self._lock:
+            project = self._check_writable(project_id)
+            source = self._undo_stack if kind == "history_undo" \
+                else self._redo_stack
+            target = self._redo_stack if kind == "history_undo" \
+                else self._undo_stack
+            stack = source.setdefault(project_id, [])
+            if not stack:
+                raise WritePathError(
+                    "undo_unavailable" if kind == "history_undo"
+                    else "redo_unavailable",
+                    "aucun lot à annuler" if kind == "history_undo"
+                    else "aucun lot à refaire")
+            current_state = project.history.state
+            new_state = copy.deepcopy(stack[-1])
+            new_source = copy.deepcopy(stack[:-1])
+            new_target = copy.deepcopy(
+                target.setdefault(project_id, [])) + [current_state]
+            del new_target[:-_MAX_UNDO_DEPTH]
+            new_revision = project.revision + 1
+            undo_stack = new_source if kind == "history_undo" \
+                else new_target
+            redo_stack = new_target if kind == "history_undo" \
+                else new_source
+            result = {
+                "project_id": project_id,
+                "action": action,
+                "result_revision": new_revision,
+                "state_hash": _projection_hash(
+                    project_state_for_plan(new_state)),
+                "undo_depth": len(undo_stack),
+                "redo_depth": len(redo_stack),
+                "replayed": False,
+            }
+            key_hash = idempotency_key_hash(
+                project_id, actor_id,
+                f"history:{idempotency_key}") if idempotency_key else None
+            try:
+                self._journal.append_event({
+                    "kind": kind,
+                    "project_id": project_id,
+                    "actor_id": actor_id,
+                    "state": new_state,
+                    "revision": new_revision,
+                    "undo_stack": undo_stack,
+                    "redo_stack": redo_stack,
+                    "idempotency_key_hash": key_hash,
+                    "result": result,
+                })
+            except Exception as exc:
+                raise WritePathError(
+                    "journal_error",
+                    "journal indisponible : historique inchangé") from exc
+            project.history = self._make_history(new_state)
+            project.revision_offset = new_revision
+            self._undo_stack[project_id] = undo_stack
+            self._redo_stack[project_id] = redo_stack
+            if key_hash is not None:
+                self._history_keys[key_hash] = {
+                    "project_id": project_id, "action": action,
+                    "result": dict(result),
+                }
+            return result

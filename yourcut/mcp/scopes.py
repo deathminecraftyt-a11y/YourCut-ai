@@ -20,9 +20,16 @@ docs/audit-craft/etape8-mcp-scopes-guide.md §1-2) :
   connaît aucun champ « approuvé » qu'une IA pourrait se donner.
 
 Ce module est pur : aucun réseau, aucun compte, aucun secret. Il classe
-les 34 outils ``yourcut.*`` de l'étape 8 §2 (14 lecture, ``plan_preview``
-en scope write malgré ``readOnlyHint=true``, 19 écriture) et refuse tout
+les 53 outils ``yourcut.*`` enregistrés (26 lecture : 16 de base dont
+``job_status``/``job_list``, + 10 canoniques lecture vagues 1+2
+tâche 6 ; ``plan_preview`` en scope write, 27 écriture dont
+``job_start``/``job_cancel`` et 5 canoniques écriture vague 2 en
+approbation renforcée signée — l'approbation des kinds sensibles est
+enforced par le gestionnaire de jobs, pas par le scope) et refuse tout
 outil ``yourcut.*`` inconnu plutôt que de le laisser passer sans scope.
+Les 19 canoniques non branchés du cœur 72 ne sont **pas** dans cette
+table : jamais listés ; le serveur local leur répond un refus typé
+``tool_not_available`` (après contrôle du scope du registre).
 """
 
 from __future__ import annotations
@@ -114,7 +121,25 @@ _READ_TOOLS = (
     "yourcut.transition_catalog", "yourcut.history_list",
     "yourcut.render_status", "yourcut.qa_report", "yourcut.preview_frame",
     "yourcut.preview_contact_sheet", "yourcut.audio_waveform",
-    "yourcut.captions_get",
+    "yourcut.captions_get", "yourcut.job_status", "yourcut.job_list",
+)
+# Canoniques branchés vagues 1+2 (tâche 6, registry_tools.BRANCHED) :
+# lecture = approbation aucune ; écriture vague 2 = approbation
+# renforcée signée (génération/rendu, comme render_create). Tout
+# ajout exige adaptateur réel + schéma typé + test par outil +
+# entrée registre « branche ».
+_CANONICAL_READ_TOOLS = (
+    "yourcut.template_list", "yourcut.preset_list",
+    "yourcut.qa_catalog_list", "yourcut.qa_check",
+    "yourcut.qa_file_check", "yourcut.render_estimate_size",
+    "yourcut.render_estimate_time", "yourcut.export_preview",
+    "yourcut.lut_list", "yourcut.lut_diff_get",
+)
+_CANONICAL_WRITE_TOOLS = (
+    "yourcut.audio_ducking_create",
+    "yourcut.audio_dialogue_restore_create",
+    "yourcut.audio_normalize_create", "yourcut.thumbnail_generate",
+    "yourcut.render_batch_create",
 )
 # plan_preview ne modifie rien mais exige write : un client lecture seule
 # ne fabrique pas de plans approuvables (précédent chat.message_draft).
@@ -128,7 +153,8 @@ _WRITE_TOOLS = (
     "yourcut.color_update", "yourcut.voice_generate",
     "yourcut.render_create", "yourcut.export_interchange",
     "yourcut.history_undo", "yourcut.history_redo",
-    "yourcut.project_snapshot",
+    "yourcut.project_snapshot", "yourcut.job_start",
+    "yourcut.job_cancel",
 )
 # Approbation renforcée séparée (étape 8 §4.3) : import de fichiers,
 # rendu (envoi de médias possible), génération/clonage de voix,
@@ -139,15 +165,26 @@ _ENHANCED_TOOLS = frozenset({
     "yourcut.asset_import", "yourcut.render_create",
     "yourcut.voice_generate", "yourcut.export_interchange",
     "yourcut.project_create",
+    # Canoniques écriture vague 2 : génération/rendu média.
+    *_CANONICAL_WRITE_TOOLS,
 })
 
 TOOL_SCOPES: Mapping[str, str] = MappingProxyType({
     **{name: SCOPE_READ for name in _READ_TOOLS},
+    **{name: SCOPE_READ for name in _CANONICAL_READ_TOOLS},
     **{name: SCOPE_WRITE for name in _WRITE_TOOLS},
+    **{name: SCOPE_WRITE for name in _CANONICAL_WRITE_TOOLS},
+})
+# job_start/job_cancel : scope write, pas d'approbation de plan au
+# niveau outil — les kinds de jobs sensibles (voix/rendu) sont refusés
+# sans plan approuvé par le gestionnaire de jobs (fail-closed), et
+# annuler un job arrête du travail, n'en crée pas.
+_NO_PLAN_WRITE_TOOLS = frozenset({
+    "yourcut.plan_preview", "yourcut.job_start", "yourcut.job_cancel",
 })
 TOOL_APPROVAL: Mapping[str, str] = MappingProxyType({
     name: (APPROVAL_NONE if scope == SCOPE_READ
-           or name == "yourcut.plan_preview"
+           or name in _NO_PLAN_WRITE_TOOLS
            else APPROVAL_ENHANCED if name in _ENHANCED_TOOLS
            else APPROVAL_PLAN)
     for name, scope in TOOL_SCOPES.items()

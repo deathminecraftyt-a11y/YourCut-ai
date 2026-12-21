@@ -22,12 +22,48 @@ def visible_names(granted, tools=ALL_TOOLS):
 
 
 class TestTable(unittest.TestCase):
-    def test_34_tools_14_read_20_write_scope(self):
-        self.assertEqual(len(TOOL_SCOPES), 34)
+    def test_53_tools_26_read_27_write_scope(self):
+        self.assertEqual(len(TOOL_SCOPES), 53)
         reads = [n for n, s in TOOL_SCOPES.items() if s == SCOPE_READ]
         writes = [n for n, s in TOOL_SCOPES.items() if s == SCOPE_WRITE]
-        self.assertEqual(len(reads), 14)
-        self.assertEqual(len(writes), 20)  # 19 écritures + plan_preview
+        # 14 lecture de base + job_status/job_list + 10 canoniques lecture
+        self.assertEqual(len(reads), 26)
+        self.assertEqual(len(writes), 27)  # 22 base + 5 canoniques écriture vague 2
+
+    def test_canonical_waves_read_write_rest_unlisted(self):
+        for name in ("yourcut.template_list", "yourcut.preset_list",
+                     "yourcut.qa_catalog_list", "yourcut.qa_check",
+                     "yourcut.qa_file_check",
+                     "yourcut.render_estimate_size",
+                     "yourcut.render_estimate_time",
+                     "yourcut.export_preview", "yourcut.lut_list",
+                     "yourcut.lut_diff_get"):
+            self.assertEqual(required_scope(name), SCOPE_READ, name)
+            self.assertEqual(TOOL_APPROVAL[name], APPROVAL_NONE, name)
+        # Vague 2 écriture : scope write + approbation renforcée.
+        for name in ("yourcut.audio_ducking_create",
+                     "yourcut.audio_dialogue_restore_create",
+                     "yourcut.audio_normalize_create",
+                     "yourcut.thumbnail_generate",
+                     "yourcut.render_batch_create"):
+            self.assertEqual(required_scope(name), SCOPE_WRITE, name)
+            self.assertEqual(TOOL_APPROVAL[name], APPROVAL_ENHANCED,
+                             name)
+        # Les 19 canoniques non branchés : hors table, jamais listés.
+        for name in ("yourcut.text_update", "yourcut.color_scope_list",
+                     "yourcut.publish_create", "yourcut.voice_synthesize"):
+            self.assertNotIn(name, TOOL_SCOPES)
+            with self.assertRaises(UnknownToolError):
+                required_scope(name)
+
+    def test_job_tools_scopes_no_plan_approval(self):
+        self.assertEqual(required_scope("yourcut.job_status"), SCOPE_READ)
+        self.assertEqual(required_scope("yourcut.job_list"), SCOPE_READ)
+        self.assertEqual(required_scope("yourcut.job_start"), SCOPE_WRITE)
+        self.assertEqual(required_scope("yourcut.job_cancel"), SCOPE_WRITE)
+        # Kinds sensibles refusés sans plan par le gestionnaire de jobs.
+        self.assertEqual(TOOL_APPROVAL["yourcut.job_start"], APPROVAL_NONE)
+        self.assertEqual(TOOL_APPROVAL["yourcut.job_cancel"], APPROVAL_NONE)
 
     def test_plan_preview_write_scope_no_approval(self):
         self.assertEqual(required_scope("yourcut.plan_preview"), SCOPE_WRITE)
@@ -100,14 +136,14 @@ class TestFilterToolsList(unittest.TestCase):
 
     def test_read_only_sees_no_write(self):
         names = visible_names([SCOPE_READ])
-        self.assertEqual(len(names), 14)
+        self.assertEqual(len(names), 26)
         self.assertNotIn("yourcut.plan_preview", names)
         self.assertNotIn("yourcut.timeline_apply_operations", names)
 
-    def test_write_sees_all_34(self):
+    def test_write_sees_all_53(self):
         self.assertEqual(visible_names([SCOPE_WRITE]), set(TOOL_SCOPES))
 
-    def test_full_sees_all_34(self):
+    def test_full_sees_all_53(self):
         self.assertEqual(visible_names([SCOPE_FULL]), set(TOOL_SCOPES))
 
     def test_unknown_yourcut_tool_hidden_even_full(self):

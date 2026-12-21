@@ -1,0 +1,146 @@
+"""Tests du registre canonique gelé yourcut.* (P0-7 / P0-9 strict)."""
+
+import json
+import pathlib
+import unittest
+
+from yourcut.mcp import registry
+from yourcut.mcp.registry import (
+    ALIAS, ENTREES, Entree, compteur, resoudre_alias,
+    valider_enregistrement, valider_matrice, valider_registre,
+    valider_serveur_reel,
+)
+
+RACINE = pathlib.Path(__file__).resolve().parents[3]
+
+
+def lignes_matrice():
+    lignes = []
+    for chemin in sorted(
+            (RACINE / "docs/catalogue/agents").glob("agent-*.json")):
+        data = json.loads(chemin.read_text(encoding="utf-8"))
+        lignes += data if isinstance(data, list) else data.get(
+            "features", data.get("entries", []))
+    return lignes
+
+
+class RegistreTest(unittest.TestCase):
+    def test_coeur_72_exact(self):
+        c = compteur()
+        self.assertEqual(c["formule"], "72 = 38 + 12 + 19 + 1 + 2")
+        self.assertEqual(c["coeur"], 72)
+        self.assertEqual(c["zones"], {"base": 38, "ad": 12, "e": 19,
+                                       "normalisation": 1, "h": 2})
+        # Honnêteté : 72 gelés != 72 branchés. Vagues 1+2 tâche 6 :
+        # 32 base + 15 canoniques branchés, 19 restants.
+        self.assertEqual(c["branche_reel"], 47)
+        self.assertEqual(c["branche_base"], 32)
+        self.assertEqual(c["branche_canonique"], 15)
+        self.assertEqual(c["declare_non_branche"], 6)
+        self.assertEqual(c["canonique_non_enregistre"], 19)
+        self.assertLessEqual(c["total_max_possible"], c["plafond_dur"])
+
+    def test_registre_coherent_sans_doublon(self):
+        self.assertEqual(valider_registre(), [])
+        noms = [e.nom for e in ENTREES]
+        self.assertEqual(len(noms), len(set(noms)))
+
+    def test_base_38_egale_serveur_reel(self):
+        self.assertEqual(valider_serveur_reel(), [])
+
+    def test_hors_coeur_jamais_dans_les_72(self):
+        hors = [e for e in ENTREES if not e.coeur]
+        self.assertEqual(len(hors), 17)  # K2 + système2 + collab13
+        self.assertTrue(all(not e.registered for e in hors))
+        self.assertTrue(all(e.statut == "candidat_hors_coeur"
+                            for e in hors))
+
+    def test_gel_enregistrement(self):
+        self.assertEqual(
+            valider_enregistrement("yourcut.publish_list"), [])
+        self.assertTrue(valider_enregistrement("yourcut.qa_check"))
+        self.assertTrue(valider_enregistrement("yourcut.project_create"))
+        self.assertTrue(valider_enregistrement("yourcut.invente_get"))
+        self.assertTrue(valider_enregistrement("yourcut.project_open"))
+        self.assertTrue(valider_enregistrement("yourcut.publish_metrics_get"))
+
+    def test_alias_jamais_outil(self):
+        noms = {e.nom for e in ENTREES}
+        self.assertTrue(set(ALIAS).isdisjoint(noms))
+        self.assertEqual(resoudre_alias("yourcut.project_open"),
+                         ("yourcut.project_get", {}))
+        self.assertEqual(resoudre_alias("yourcut.export_h264"),
+                         ("yourcut.render_create",
+                          {"video_codec": "h264"}))
+        self.assertIsNone(resoudre_alias("yourcut.qa_check"))
+
+    def test_noms_geles_decisions(self):
+        noms = {e.nom for e in ENTREES}
+        for attendu in ("color_scope_list", "lut_diff_get",
+                        "color_match_apply", "audio_meter_list",
+                        "audio_ducking_create",
+                        "audio_dialogue_restore_create", "template_list",
+                        "template_render_create", "publish_metric_get",
+                        "audio_normalize_create", "captions_generate",
+                        "voice_synthesize"):
+            self.assertIn(attendu, noms)
+        self.assertNotIn("publish_metrics_get", noms)
+        self.assertFalse(any(n.endswith("_plan") for n in noms
+                             if n not in {e.nom for e in ENTREES
+                                          if e.zone == "base"}))
+
+    def test_anti_doublon_detecte(self):
+        doublon = ENTREES + (ENTREES[0],)
+        self.assertTrue(any(e.startswith("doublon_exact")
+                            for e in valider_registre(doublon)))
+        quasi = ENTREES + (Entree("list_project", "hors_k", "candidat_hors_coeur",
+                                  registry.READ, "K"),)
+        erreurs = valider_registre(quasi)
+        self.assertTrue(any(e.startswith("quasi_homonyme")
+                            for e in erreurs), erreurs)
+        mauvais_verbe = ENTREES + (Entree(
+            "audio_dialogue_restore", "h", "canonique",
+            registry.WRITE, "H"),)
+        erreurs = valider_registre(mauvais_verbe)
+        self.assertTrue(any("restore_non_archive" in e
+                            or "alias_masque" in e for e in erreurs),
+                        erreurs)
+
+
+class MatriceStricteTest(unittest.TestCase):
+    def test_matrice_reelle_compteur_strict(self):
+        rapport = valider_matrice(lignes_matrice())
+        self.assertEqual(rapport["erreurs"], [])
+        self.assertTrue(rapport["ok"])
+        self.assertEqual(rapport["lignes"], 1320)
+        self.assertEqual(rapport["compteur"]["prouvees_ia"], 10)
+        self.assertEqual(rapport["compteur"]["matrice_statuts"], {
+            "a_creer": 316, "codee_non_prouvee": 860,
+            "disponible_prouvee_ia": 10,
+            "materiel_cloud_licence": 52, "moteur_separe": 82})
+
+    def test_prouvees_ids_exactes(self):
+        ids = sorted(r["id"] for r in lignes_matrice()
+                     if r["status"] == "disponible_prouvee_ia")
+        self.assertEqual(ids, [1, 2, 11, 25, 31, 35, 74, 88, 116, 121])
+
+    def test_survente_detectee(self):
+        for outil in ("yourcut.render_create",      # déclaré non branché
+                      "yourcut.project_open",       # alias
+                      "yourcut.publish_list",       # canonique non enregistré
+                      "yourcut.invente_get"):       # inconnu
+            rapport = valider_matrice([{
+                "id": 9999, "status": "disponible_prouvee_ia",
+                "ai_tool": outil}])
+            self.assertFalse(rapport["ok"], outil)
+            self.assertTrue(any(e.startswith("prouvee_sur_vendue")
+                                for e in rapport["erreurs"]), outil)
+
+    def test_id_doublon_detecte(self):
+        ligne = {"id": 1, "status": "a_creer", "ai_tool": "ui_only"}
+        rapport = valider_matrice([ligne, dict(ligne)])
+        self.assertFalse(rapport["ok"])
+
+
+if __name__ == "__main__":
+    unittest.main()

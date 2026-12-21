@@ -1,0 +1,511 @@
+"""Registre canonique gelé des outils ``yourcut.*`` (P0-7, 2026-12-21).
+
+Décisions appliquées (options recommandées approuvées par Nlox) :
+
+- **Cœur 72 exact** : ``38 + A–D 12 + E 19 + normalisation 1 + H 2``.
+  Collaboration, lots I/K et système/intégration sont **hors cœur**,
+  budgétés à part, jamais absorbés dans les 72.
+- **Gel des noms** : convention plate
+  ``yourcut.<objet singulier>[_<qualificatif>]_<verbe final>``, verbe
+  fermé, suffixe ``_plan`` banni, ``_restore`` réservé aux archives,
+  une valeur (codec, format, plateforme) = un argument ``enum``,
+  jamais un outil. Alias de migration jamais exposés au MCP.
+- **Compteur honnête strict** : un statut ``disponible_prouvee_ia``
+  de la matrice n'est valide que si chaque outil cité est un outil
+  **branché** du serveur local réel (pas déclaré-non-branché, pas un
+  alias, pas un nom proposé). Voir :func:`valider_matrice`.
+
+Ce module est le registre du produit (pas un prototype de catalogue) :
+:func:`valider_serveur_reel` le confronte aux specs réelles de
+``yourcut.mcp.server`` / ``yourcut.core.read_tools``. Il ne déploie
+rien. Vagues 1+2 (tâche 6/6b/6c, 2026-12-21) : 15 des 34 canoniques
+sont branchés par les adaptateurs ``yourcut.mcp.registry_tools``
+(10 lecture + 5 écriture moteurs réels, schémas typés, un test par
+outil) et exposés dans ``tools/list`` du serveur local ; les
+écritures n'exécutent que via l'action approuvée signée (tâche 3).
+Les 19 autres restent gelés ``registered=False``, jamais listés,
+avec refus typé honnête. ``yourcut.*`` rejoindra le MCP Quantum
+unique en toute dernière étape.
+
+Plafond dur : 120 outils au total (cœur + hors-cœur). Cible maturité
+~103. Aucun nouvel enregistrement hors de ce registre : tout nom
+absent d'ici est refusé par :func:`valider_enregistrement`.
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+from collections import Counter
+from dataclasses import dataclass
+from typing import Any, Iterable, Mapping, Optional
+
+__all__ = [
+    "ENTREES", "ALIAS", "BUDGETS_HORS_COEUR", "PLAFOND_DUR",
+    "BRANCHES_CANONIQUES",
+    "FORMULE_COEUR", "Entree", "compteur", "valider_registre",
+    "valider_serveur_reel", "valider_enregistrement",
+    "valider_matrice", "resoudre_alias", "main",
+]
+
+PLAFOND_DUR = 120
+FORMULE_COEUR = "72 = 38 + 12 + 19 + 1 + 2"
+# Caps hors cœur (jamais dans les 72) : I ≤ 4, K ≤ 2,
+# collaboration 0 (ui_only, défaut) ou 13 (opt-in), système ≤ 2.
+BUDGETS_HORS_COEUR = {"i": 4, "k": 2, "collab": 13, "systeme": 2}
+
+READ = "quantum:yourcut:read"
+WRITE = "quantum:yourcut:write"
+
+# Verbes finaux fermés pour tout nom NOUVEAU. Les 38 hérités sont
+# gelés tels quels (exceptions historiques, jamais renommés).
+VERBES = frozenset({
+    "get", "list", "create", "update", "set", "apply", "preview",
+    "generate", "synthesize", "check", "cancel", "delete", "import",
+    "revoke", "acquire", "release", "decide",  # collaboration (plan §5.3)
+    "restore",  # archives seulement, voir valider_registre
+})
+# Noms du plan gelés tels quels malgré un verbe hors liste.
+EXCEPTIONS_VERBE = frozenset({
+    "render_estimate_size", "render_estimate_time",
+})
+
+
+@dataclass(frozen=True)
+class Entree:
+    nom: str            # sans préfixe, ex. "project_create"
+    zone: str           # base|ad|e|normalisation|h|hors_k|hors_systeme|hors_collab
+    statut: str         # branche|declare_non_branche|canonique|candidat_hors_coeur
+    scope: str
+    vague: str          # propriétaire / lot
+
+    @property
+    def nom_complet(self) -> str:
+        return f"yourcut.{self.nom}"
+
+    @property
+    def registered(self) -> bool:
+        return self.statut in ("branche", "declare_non_branche")
+
+    @property
+    def coeur(self) -> bool:
+        return self.zone in ("base", "ad", "e", "normalisation", "h")
+
+
+def _e(nom, zone, statut, scope, vague):
+    return Entree(nom, zone, statut, scope, vague)
+
+
+# --- Base 38 : outils réels du serveur local (tools/list), gelés. ---
+# 32 branchés + 6 déclarés-non-branchés (refus typé write_not_available).
+_BASE_READ = [
+    "project_list", "project_get", "timeline_get", "asset_list",
+    "asset_probe", "effect_catalog", "transition_catalog",
+    "history_list", "render_status", "qa_report", "preview_frame",
+    "preview_contact_sheet", "audio_waveform", "captions_get",
+    "job_status", "job_list",
+]
+_BASE_WRITE_BRANCHES = [
+    "plan_preview", "project_create", "timeline_apply_operations",
+    "clip_split", "clip_trim", "clip_move", "effect_add",
+    "effect_update", "audio_mix_update", "captions_update",
+    "color_update", "history_undo", "history_redo",
+    "project_snapshot", "job_start", "job_cancel",
+]
+_BASE_DECLARE_NON_BRANCHES = [
+    "asset_import", "transition_set", "keyframe_set",
+    "voice_generate", "render_create", "export_interchange",
+]
+
+# --- A–D 12 (8 canoniques du gel + 4 conformes inchangés). ---
+_AD = [
+    ("text_update", WRITE, "A"), ("clip_speed_set", WRITE, "A"),
+    ("color_scope_list", READ, "B"), ("lut_list", READ, "B"),
+    ("lut_diff_get", READ, "B"), ("lut_apply", WRITE, "B"),
+    ("color_match_apply", WRITE, "B"),
+    ("audio_meter_list", READ, "C"),
+    ("audio_ducking_create", WRITE, "C"),
+    ("audio_dialogue_restore_create", WRITE, "C"),
+    ("template_list", READ, "D"),
+    ("template_render_create", WRITE, "D"),
+]
+
+# --- E 19 = export/rendu/jobs 9 + publication 7 + QA 3. ---
+_E = [
+    ("render_estimate_size", READ, "E-export"),
+    ("render_estimate_time", READ, "E-export"),
+    ("render_batch_create", WRITE, "E-export"),
+    ("export_preview", READ, "E-export"),
+    ("interchange_import", WRITE, "E-export"),
+    ("preset_list", READ, "E-export"),
+    ("preset_create", WRITE, "E-export"),
+    ("preset_delete", WRITE, "E-export"),
+    ("job_priority_set", WRITE, "E-export"),
+    ("publish_create", WRITE, "E-publication"),
+    ("publish_list", READ, "E-publication"),
+    ("publish_metric_get", READ, "E-publication"),  # singulier gelé
+    ("publish_update", WRITE, "E-publication"),
+    ("publish_cancel", WRITE, "E-publication"),
+    ("publish_metadata_generate", WRITE, "E-publication"),
+    ("thumbnail_generate", WRITE, "E-publication"),
+    ("qa_check", READ, "E-qa"),
+    ("qa_file_check", READ, "E-qa"),
+    ("qa_catalog_list", READ, "E-qa"),
+]
+
+# --- Normalisation 1 : nom gelé ici (candidat proposé au gel par
+# plan-synthese-v3, propriétaire C ; job produisant un asset = _create,
+# même convention que audio_ducking_create). Mesure par qa_check (E). ---
+_NORMALISATION = [("audio_normalize_create", WRITE, "C-normalisation")]
+
+# --- H 2. ---
+_H = [
+    ("captions_generate", WRITE, "H"),
+    ("voice_synthesize", WRITE, "H"),
+]
+
+# --- Hors cœur : noms réservés pour anti-doublon, jamais comptés
+# dans les 72, non enregistrés. I (≤4) n'a pas de noms gelés. ---
+_HORS = [
+    ("marketplace_item_list", "hors_k", READ, "K"),
+    ("plugin_list", "hors_k", READ, "K"),
+    ("system_capability_list", "hors_systeme", READ, "systeme"),
+    ("integration_account_list", "hors_systeme", READ, "systeme"),
+] + [
+    (nom, "hors_collab", scope, "collab")
+    for nom, scope in [
+        ("collab_member_update", WRITE), ("collab_permission_check", READ),
+        ("collab_member_list", READ), ("comment_create", WRITE),
+        ("comment_list", READ), ("comment_update", WRITE),
+        ("share_link_create", WRITE), ("share_link_list", READ),
+        ("share_link_revoke", WRITE), ("collab_lock_acquire", WRITE),
+        ("collab_lock_release", WRITE), ("collab_review_create", WRITE),
+        ("collab_review_decide", WRITE),
+    ]
+]
+
+# Vagues 1+2 tâche 6 : canoniques branchés par registry_tools
+# (10 lecture + 5 écriture approuvée signée). Doit égaler
+# registry_tools.BRANCHED (vérifié par test) ; tout ajout exige
+# adaptateur réel + schéma typé + test par outil.
+BRANCHES_CANONIQUES = frozenset({
+    "template_list", "preset_list", "qa_catalog_list", "qa_check",
+    "qa_file_check", "render_estimate_size", "render_estimate_time",
+    "export_preview", "lut_list", "lut_diff_get",
+    "audio_ducking_create", "audio_dialogue_restore_create",
+    "audio_normalize_create", "thumbnail_generate",
+    "render_batch_create",
+})
+
+
+def _statut_canonique(nom: str) -> str:
+    return "branche" if nom in BRANCHES_CANONIQUES else "canonique"
+
+
+ENTREES: tuple[Entree, ...] = tuple(
+    [_e(n, "base", "branche", READ, "base") for n in _BASE_READ]
+    + [_e(n, "base", "branche", WRITE, "base")
+       for n in _BASE_WRITE_BRANCHES]
+    + [_e(n, "base", "declare_non_branche", WRITE, "base")
+       for n in _BASE_DECLARE_NON_BRANCHES]
+    + [_e(n, "ad", _statut_canonique(n), s, v) for n, s, v in _AD]
+    + [_e(n, "e", _statut_canonique(n), s, v) for n, s, v in _E]
+    + [_e(n, "normalisation", _statut_canonique(n), s, v)
+       for n, s, v in _NORMALISATION]
+    + [_e(n, "h", _statut_canonique(n), s, v) for n, s, v in _H]
+    + [_e(n, z, "candidat_hors_coeur", s, v) for n, z, s, v in _HORS]
+)
+
+# Alias de migration matrice/docs : jamais exposés au MCP, jamais un
+# outil, cible canonique directe. Valeur = (cible, arguments imposés).
+ALIAS: Mapping[str, tuple[str, Mapping[str, Any]]] = {
+    "scope_read": ("color_scope_list", {}),
+    "scope_probe": ("color_scope_list", {}),
+    "lut_compare": ("lut_diff_get", {}),
+    "lut_probe": ("lut_diff_get", {}),
+    "color_match_shots": ("color_match_apply", {}),
+    "audio_meters_read": ("audio_meter_list", {}),
+    "audio_ducking": ("audio_ducking_create", {}),
+    "audio_dialogue_restore": ("audio_dialogue_restore_create", {}),
+    "template_catalog": ("template_list", {}),
+    "template_render": ("template_render_create", {}),
+    "publish_metrics_get": ("publish_metric_get", {}),
+    "project_open": ("project_get", {}),
+    "media_missing_report": ("qa_report", {}),
+    "audio.normalize": ("audio_normalize_create", {}),
+    "export_h264": ("render_create", {"video_codec": "h264"}),
+    "export_hevc": ("render_create", {"video_codec": "hevc"}),
+    "export_av1": ("render_create", {"video_codec": "av1"}),
+}
+
+_PAR_NOM = {e.nom: e for e in ENTREES}
+_NOM_RE = re.compile(r"^[a-z][a-z0-9]*(_[a-z0-9]+)*$")
+_REF_RE = re.compile(r"yourcut\.([a-z][a-z0-9_.]*)")
+
+
+def _normaliser(nom: str) -> str:
+    """Forme anti-doublon : casse, accents, séparateurs effacés."""
+    nfkd = unicodedata.normalize("NFKD", nom)
+    ascii_ = "".join(c for c in nfkd if not unicodedata.combining(c))
+    return re.sub(r"[^a-z0-9]", "", ascii_.lower())
+
+
+def _singulier(jeton: str) -> str:
+    return jeton[:-1] if jeton.endswith("s") and len(jeton) > 3 else jeton
+
+
+def compteur(lignes_matrice: Optional[Iterable[Mapping]] = None) -> dict:
+    """Compteur honnête : jamais un total sans sa formule."""
+    zones = Counter(e.zone for e in ENTREES if e.coeur)
+    coeur = sum(zones.values())
+    hors = Counter(e.zone for e in ENTREES if not e.coeur)
+    resultat = {
+        "formule": FORMULE_COEUR,
+        "coeur": coeur,
+        "zones": {z: zones.get(z, 0) for z in
+                  ("base", "ad", "e", "normalisation", "h")},
+        "branche_reel": sum(1 for e in ENTREES if e.statut == "branche"),
+        "branche_base": sum(1 for e in ENTREES
+                            if e.statut == "branche"
+                            and e.zone == "base"),
+        "branche_canonique": sum(1 for e in ENTREES
+                                 if e.statut == "branche"
+                                 and e.zone != "base"),
+        "declare_non_branche": sum(
+            1 for e in ENTREES if e.statut == "declare_non_branche"),
+        "canonique_non_enregistre": sum(
+            1 for e in ENTREES if e.statut == "canonique"),
+        "hors_coeur_reserve": dict(hors),
+        "budgets_hors_coeur": dict(BUDGETS_HORS_COEUR),
+        "plafond_dur": PLAFOND_DUR,
+        "total_max_possible": coeur + sum(BUDGETS_HORS_COEUR.values()),
+    }
+    if lignes_matrice is not None:
+        statuts = Counter(str(r.get("status")) for r in lignes_matrice)
+        resultat["matrice_statuts"] = dict(sorted(statuts.items()))
+        resultat["prouvees_ia"] = statuts.get("disponible_prouvee_ia", 0)
+    return resultat
+
+
+def valider_registre(entrees=ENTREES, alias=ALIAS) -> list[str]:
+    """Erreurs du registre lui-même (vide = gel cohérent)."""
+    erreurs: list[str] = []
+    noms = [e.nom for e in entrees]
+    for nom, n in Counter(noms).items():
+        if n > 1:
+            erreurs.append(f"doublon_exact:{nom}")
+    vus: dict[str, str] = {}
+    for nom in noms:
+        cle = _normaliser(nom)
+        if cle in vus and vus[cle] != nom:
+            erreurs.append(f"doublon_normalise:{vus[cle]}~{nom}")
+        vus[cle] = nom
+    # Quasi-homonymes : mêmes jetons réordonnés ou singulier/pluriel.
+    signatures: dict[tuple, str] = {}
+    for nom in noms:
+        sig = tuple(sorted(_singulier(t) for t in nom.split("_")))
+        if sig in signatures and signatures[sig] != nom:
+            erreurs.append(f"quasi_homonyme:{signatures[sig]}~{nom}")
+        signatures[sig] = nom
+    zones = Counter(e.zone for e in entrees if e.coeur)
+    attendu = {"base": 38, "ad": 12, "e": 19, "normalisation": 1, "h": 2}
+    if dict(zones) != attendu:
+        erreurs.append(f"composition_coeur:{dict(zones)}!={attendu}")
+    if sum(zones.values()) != 72:
+        erreurs.append(f"coeur!=72:{sum(zones.values())}")
+    hors = Counter(e.zone for e in entrees if not e.coeur)
+    caps = {"hors_k": 2, "hors_systeme": 2, "hors_collab": 13}
+    for zone, cap in caps.items():
+        if hors.get(zone, 0) > cap:
+            erreurs.append(f"hors_coeur_hors_cap:{zone}={hors[zone]}>{cap}")
+    if len(entrees) > PLAFOND_DUR:
+        erreurs.append(f"plafond_depasse:{len(entrees)}>{PLAFOND_DUR}")
+    for e in entrees:
+        if not _NOM_RE.match(e.nom):
+            erreurs.append(f"nom_invalide:{e.nom}")
+        if e.scope not in (READ, WRITE):
+            erreurs.append(f"scope_invalide:{e.nom}:{e.scope}")
+        if e.zone == "base":
+            continue  # hérités gelés tels quels
+        if e.nom.endswith("_plan"):
+            erreurs.append(f"suffixe_plan_banni:{e.nom}")
+        verbe = e.nom.rsplit("_", 1)[-1]
+        if verbe not in VERBES and e.nom not in EXCEPTIONS_VERBE:
+            erreurs.append(f"verbe_hors_liste:{e.nom}")
+        if verbe == "restore" and not e.nom.endswith("_archive_restore"):
+            erreurs.append(f"restore_non_archive:{e.nom}")
+    connus = set(noms)
+    for source, (cible, _args) in alias.items():
+        if source in connus:
+            erreurs.append(f"alias_masque_canonique:{source}")
+        if cible not in connus:
+            erreurs.append(f"alias_cible_inconnue:{source}->{cible}")
+        if cible in alias:
+            erreurs.append(f"alias_chaine:{source}->{cible}")
+        if _normaliser(source) in {_normaliser(n) for n in connus}:
+            erreurs.append(f"alias_doublon_normalise:{source}")
+    return erreurs
+
+
+def valider_serveur_reel() -> list[str]:
+    """Confronte la base 38 aux specs réelles du serveur local.
+
+    Import paresseux : le serveur n'importe pas le registre (aucun
+    cycle), le registre vérifie le serveur.
+    """
+    from yourcut.core.read_tools import tool_specs
+    from yourcut.mcp.server import (
+        CANONICAL_TOOL_SPECS, JOB_READ_SPECS, WRITE_TOOL_SPECS)
+
+    reels = {}
+    for spec in list(tool_specs()) + list(JOB_READ_SPECS) \
+            + list(WRITE_TOOL_SPECS):
+        reels[spec["name"].removeprefix("yourcut.")] = spec
+    canoniques_reels = {
+        spec["name"].removeprefix("yourcut."): spec
+        for spec in CANONICAL_TOOL_SPECS}
+    # Parité canonique exacte (durcissement tâche 6c) : le serveur
+    # expose exactement les branchés du registre, scope aligné.
+    if set(canoniques_reels) != set(BRANCHES_CANONIQUES):
+        erreurs_parite = [
+            f"canoniques_serveur!={sorted(BRANCHES_CANONIQUES)}:"
+            f"{sorted(canoniques_reels)}"]
+    else:
+        erreurs_parite = []
+    for nom, spec in canoniques_reels.items():
+        entree = _PAR_NOM.get(nom)
+        if entree is not None and spec.get("scope") != entree.scope:
+            erreurs_parite.append(
+                f"scope_canonique_divergent:{nom}:"
+                f"{spec.get('scope')}!={entree.scope}")
+    erreurs: list[str] = list(erreurs_parite)
+    base = {e.nom: e for e in ENTREES if e.zone == "base"}
+    branches = {e.nom for e in ENTREES if e.registered}
+    for nom in sorted(set(reels) - branches):
+        erreurs.append(f"serveur_hors_registre:yourcut.{nom}")
+    for nom in sorted(set(base) - set(reels)):
+        erreurs.append(f"registre_absent_serveur:yourcut.{nom}")
+    for nom, entree in base.items():
+        spec = reels.get(nom)
+        if spec is None:
+            continue
+        scope_reel = spec.get("_meta", {}).get("quantum/scope") \
+            or spec.get("scope")
+        if scope_reel and scope_reel != entree.scope:
+            erreurs.append(
+                f"scope_divergent:{nom}:{scope_reel}!={entree.scope}")
+        if not entree.registered:
+            erreurs.append(f"base_non_enregistree:{nom}")
+    for e in ENTREES:
+        if e.zone != "base" and e.nom in reels \
+                and e.statut != "branche":
+            # Exposer un canonique non branché = survente ; un
+            # branché exposé est l'intégration attendue.
+            erreurs.append(f"canonique_non_branche_expose:"
+                           f"{e.nom_complet}")
+        if e.nom in ALIAS and e.nom in reels:
+            erreurs.append(f"alias_expose_mcp:{e.nom}")
+    for source in ALIAS:
+        if source in reels:
+            erreurs.append(f"alias_expose_mcp:{source}")
+    return erreurs
+
+
+def valider_enregistrement(nom: str) -> list[str]:
+    """Gel : seul un nom canonique du registre peut s'enregistrer."""
+    court = nom.removeprefix("yourcut.")
+    if court in ALIAS:
+        return [f"alias_jamais_enregistre:{nom}->"
+                f"yourcut.{ALIAS[court][0]}"]
+    entree = _PAR_NOM.get(court)
+    if entree is None:
+        return [f"nom_hors_registre_gele:{nom}"]
+    if entree.registered:
+        return [f"deja_enregistre:{nom}"]
+    return []
+
+
+def resoudre_alias(nom: str) -> Optional[tuple[str, dict]]:
+    """Résolution interne matrice/docs seulement, jamais un outil."""
+    court = nom.removeprefix("yourcut.")
+    if court not in ALIAS:
+        return None
+    cible, args = ALIAS[court]
+    return f"yourcut.{cible}", dict(args)
+
+
+def valider_matrice(lignes: Iterable[Mapping]) -> dict:
+    """Anti-doublon + compteur strict sur les lignes de la matrice.
+
+    - id de fonctionnalité en double = erreur ;
+    - ligne ``disponible_prouvee_ia`` citant autre chose qu'un outil
+      branché réel (alias, déclaré-non-branché, proposé, inconnu)
+      = erreur ``prouvee_sur_vendue`` ;
+    - les autres références sont classées, pas promues : un nom
+      proposé reste proposé tant qu'il n'est pas au registre gelé.
+    """
+    lignes = list(lignes)
+    erreurs: list[str] = []
+    ids = Counter(r.get("id") for r in lignes)
+    for fid, n in ids.items():
+        if n > 1:
+            erreurs.append(f"matrice_id_doublon:{fid}")
+    classes: Counter = Counter()
+    inconnus: Counter = Counter()
+    for r in lignes:
+        refs = _REF_RE.findall(str(r.get("ai_tool", "")))
+        prouvee = r.get("status") == "disponible_prouvee_ia"
+        if prouvee and not refs:
+            erreurs.append(f"prouvee_sans_outil:id={r.get('id')}")
+        for ref in refs:
+            ref = ref.rstrip(".")
+            entree = _PAR_NOM.get(ref)
+            if entree is not None:
+                classe = entree.statut
+            elif ref in ALIAS:
+                classe = "alias"
+            else:
+                classe = "propose_hors_registre"
+                inconnus[ref] += 1
+            classes[classe] += 1
+            if prouvee and classe != "branche":
+                erreurs.append(
+                    f"prouvee_sur_vendue:id={r.get('id')}:"
+                    f"yourcut.{ref}:{classe}")
+    return {
+        "ok": not erreurs,
+        "erreurs": erreurs,
+        "lignes": len(lignes),
+        "references_par_classe": dict(sorted(classes.items())),
+        "noms_proposes_hors_registre": len(inconnus),
+        "compteur": compteur(lignes),
+    }
+
+
+def main() -> int:
+    import json
+    import pathlib
+
+    erreurs = valider_registre() + valider_serveur_reel()
+    racine = pathlib.Path(__file__).resolve().parents[2]
+    lignes: list[dict] = []
+    for chemin in sorted(
+            (racine / "docs/catalogue/agents").glob("agent-*.json")):
+        data = json.loads(chemin.read_text(encoding="utf-8"))
+        lignes += data if isinstance(data, list) else data.get(
+            "features", data.get("entries", []))
+    rapport = valider_matrice(lignes)
+    print(json.dumps({
+        "registre_erreurs": erreurs,
+        "matrice_ok": rapport["ok"],
+        "matrice_erreurs": rapport["erreurs"],
+        "references_par_classe": rapport["references_par_classe"],
+        "noms_proposes_hors_registre":
+            rapport["noms_proposes_hors_registre"],
+        "compteur": rapport["compteur"],
+    }, ensure_ascii=False, indent=2))
+    return 0 if not erreurs and rapport["ok"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

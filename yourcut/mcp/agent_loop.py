@@ -1,0 +1,1799 @@
+"""Boucle agent IA locale YourCut : plan → approbation humaine → apply.
+
+Branche ``WritePath`` (plan/hash/idempotence/journal) sur le serveur
+MCP local et sur les bundles ``*.yourcut/`` :
+
+1. ``plan_preview`` réel : l'état documentaire est dérivé du bundle
+   (première timeline, piste captions unique, effets mappables ;
+   temps ticks → ms **exacts uniquement**, jamais arrondis), le plan
+   est calculé à sec, et une demande d'approbation est déposée dans
+   ``<root>/.yourcut-mcp/pending/<plan_id>.json``.
+2. **Approbation humaine hors MCP, signée (P0-3)** : l'utilisateur
+   approuve via la CLI locale ``python3 -m yourcut.mcp.approve
+   --root <root> approve <plan_id> --hash <plan_hash exact>`` après
+   affichage du contenu exact figé (ou une GUI embarquée appelant
+   ``approve_plan(plan_id, expected_hash=...)`` avec le hash affiché), ce qui émet une **assertion Ed25519 signée par
+   la clé appareil hors-ligne** (``yourcut.mcp.approval`` : graine
+   hors racine en ``0600``, épingle publique seule dans la racine),
+   liée au ``plan_hash`` exact, au niveau/outil/cible/acteur, courte,
+   à ``jti`` unique consommé dans un registre durable anti-rejeu.
+   Aucun outil MCP ne peut approuver ni signer ; un fichier
+   d'approbation forgé, altéré, copié d'un autre appareil ou rejoué
+   est refusé fail-closed à l'ingestion, et ``WritePath`` revérifie
+   la signature sous l'épingle avant d'appliquer. Publication et
+   clonage restent fermés : aucun scope d'assertion ne les couvre.
+   L'identité d'approbation est dérivée de la session locale
+   (``local_approver_id``), jamais un paramètre ni un défaut.
+   Un verrou inter-processus par racine sérialise les processus, et
+   un journal modifié par un autre processus force la reconstruction
+   de l'état plutôt qu'une divergence silencieuse. Un agent disposant aussi d'un shell local
+   est, par construction, l'utilisateur local : ce modèle protège
+   contre l'auto-approbation via MCP, pas contre l'accès shell.
+3. ``apply`` : vérifie le fichier d'approbation, l'enregistre dans
+   ``WritePath``, applique (journalisé, idempotent), puis réécrit
+   le bundle atomiquement (révision = révision du plan, champs
+   inconnus préservés). Réessayer avant approbation ne consomme ni
+   le plan ni la clé d'idempotence : c'est la boucle de l'agent.
+4. Actions sans opérations de plan (undo/redo/snapshot/création de
+   projet) passent par le même canal : premier appel = demande
+   d'approbation déposée + refus typé ``approval_required`` portant
+   ``approval_request_id`` ; après approbation CLI, réappel avec ce
+   ``approval_request_id`` et la même clé d'idempotence = exécution
+   unique, rejeu idempotent ensuite.
+5. ``execute_craft_calls`` : appelant produit de ``CraftAdapter`` —
+   gate signé ``craft_approval_gate(ident)`` toujours injecté, non
+   remplaçable ; sans assertion valide, zéro processus Craft lancé.
+   Le gate lie le **contenu exact** (tâche 3c) : les appels attendus
+   sont dérivés des opérations du plan approuvé
+   (``craft_plan_mapping``, hash des opérations dans la cible
+   signée) et tout appel hors plan — autre commande, autre paramètre,
+   paramètre serveur ajouté — est refusé ; le lot produit doit égaler
+   exactement la séquence dérivée (ordre + multiplicité).
+
+Divergence bundle/journal : si le bundle a été modifié hors de cette
+boucle (révision ou état différents du journal), écriture refusée
+``bundle_diverged`` plutôt qu'écrasement. Seul cas réparé
+automatiquement : crash entre commit journal et réécriture bundle,
+reconnu quand l'état du bundle égale le sommet undo/redo à
+révision-1 — la réécriture est alors rejouée.
+
+Limites assumées (refus honnêtes, jamais de donnée inventée) :
+multi-timeline avec clips, plusieurs pistes captions avec cues,
+effets non mappables au catalogue d'opérations, temps non alignés
+sur la milliseconde, clips ``speed != 1`` (l'état documentaire ne
+porte pas la vitesse ; l'offset source d'un split serait faux).
+``source_in_ticks`` est porté de bout en bout (tâche 8b) : dérivé en
+``source_in_ms`` exact, calculé par ``clip.split``, réécrit au merge
+— le rendu ne rejoue plus le début du plan coupé.
+"""
+
+from __future__ import annotations
+
+import copy
+import getpass
+import hashlib
+import hmac
+import json
+import os
+import re
+import secrets
+import tempfile
+import threading
+import unicodedata
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any, Callable, Mapping, Optional
+
+from yourcut.core.bundle import create_bundle, document_hash
+from yourcut.core.confinement import Confinement
+from yourcut.core.journal import file_lock
+from yourcut.core.operations import CATALOG as _OP_CATALOG  # noqa: F401
+from yourcut.core.semantic import CraftCall, Registry, load_registry
+from yourcut.mcp import approval as _approval
+from yourcut.mcp.craft_adapter import CraftAdapter, CraftAdapterError
+from yourcut.mcp.craft_plan_mapping import (
+    CraftPlanMappingError,
+    call_in_expected,
+    expected_craft_calls,
+    lot_matches_expected,
+    operations_hash,
+    operations_hash_matches,
+)
+from yourcut.mcp.write_path import (
+    WritePath,
+    WritePathError,
+    project_state_for_plan,
+)
+
+__all__ = [
+    "AgentLoop",
+    "AgentLoopError",
+    "ApprovalInbox",
+    "ApprovalRequired",
+    "INBOX_DIRNAME",
+    "local_approver_id",
+]
+
+INBOX_DIRNAME = ".yourcut-mcp"
+_TICKS_PER_MS = 254_016_000  # 254 016 000 000 ticks/s
+_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.\-]{0,127}$")
+_PLAN_FILE_RE = re.compile(r"^[A-Za-z0-9_\-]{8,128}$")
+_EFFECT_KINDS = frozenset({"fade_in", "fade_out", "blur", "zoom", "color"})
+_MAX_INBOX_BYTES = 1_048_576
+_ACTION_TTL = timedelta(minutes=10)
+_MAX_PENDING_REQUESTS = 64  # plafond demandes en attente (anti-DoS disque)
+_APPROVAL_LEVELS = frozenset({"plan", "enhanced"})
+# Publication/clonage fermés pour l'approbation clé appareil (P0-3).
+_CLOSED_TOOLS = frozenset({
+    "yourcut.voice_generate",
+    "yourcut.publish", "yourcut.voice_clone",
+})
+
+
+def _tool_closed(tool: Any) -> bool:
+    return isinstance(tool, str) and (
+        tool in _CLOSED_TOOLS or "publish" in tool or "clone" in tool
+        or "clonage" in tool)
+
+
+class AgentLoopError(Exception):
+    """Refus typé de la boucle agent. ``code`` est le contrat stable."""
+
+    def __init__(self, code: str, message: str, **extra: Any) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.extra = extra
+
+    def to_payload(self) -> dict[str, Any]:
+        return {"code": self.code, "message": self.message, **self.extra}
+
+
+class ApprovalRequired(AgentLoopError):
+    """Demande déposée, approbation humaine en attente (boucle agent)."""
+
+
+def _err(code: str, message: str, **extra: Any) -> AgentLoopError:
+    return AgentLoopError(code, message, **extra)
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def local_approver_id() -> str:
+    """Identité d'approbation dérivée de la session locale, jamais
+    d'un paramètre ni d'un défaut prévisible.
+
+    ``user:<nom de session OS>`` ; si la session est illisible,
+    refus fermé (``approval_refused``) plutôt qu'un ``user:local``
+    devinable que n'importe quel acteur pourrait revendiquer.
+    """
+    try:
+        user = getpass.getuser()
+    except Exception:
+        user = ""
+    user = (user or "").strip()
+    if not user or any(unicodedata.category(ch).startswith("C")
+                       for ch in user):
+        raise _err("approval_refused",
+                   "Session locale illisible : approbation refusée "
+                   "plutôt qu'identité par défaut.")
+    return f"user:{user}"
+
+
+def _canonical(value: Any) -> bytes:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"),
+                      ensure_ascii=False, allow_nan=False).encode("utf-8")
+
+
+def _hash(value: Any) -> str:
+    return "sha256:" + hashlib.sha256(_canonical(value)).hexdigest()
+
+
+def _atomic_write_json(path: Path, payload: Mapping[str, Any],
+                       *, exclusive: bool = False) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        os.chmod(path.parent, 0o700)
+    except OSError:
+        pass
+    data = (json.dumps(payload, ensure_ascii=False, indent=2,
+                       sort_keys=True, allow_nan=False) + "\n"
+            ).encode("utf-8")
+    if exclusive:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        try:
+            os.write(fd, data)
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        return
+    fd, tmp_name = tempfile.mkstemp(dir=str(path.parent),
+                                    prefix=f".{path.name}.", suffix=".tmp")
+    try:
+        os.fchmod(fd, 0o600)
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp_name, path)
+    except BaseException:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
+
+
+def _read_json_file(path: Path) -> Optional[dict[str, Any]]:
+    """Lit un fichier de la boîte ; symlink/gros/illisible = refusé."""
+    try:
+        if path.is_symlink() or not path.is_file():
+            return None
+        if path.stat().st_size > _MAX_INBOX_BYTES:
+            return None
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return raw if isinstance(raw, dict) else None
+
+
+# ---------------------------------------------------------------------------
+# Boîte d'approbation locale (fichiers, jamais un outil MCP)
+# ---------------------------------------------------------------------------
+
+class ApprovalInbox:
+    """Demandes/approbations locales sous ``<root>/.yourcut-mcp/``."""
+
+    def __init__(self, root: str | Path) -> None:
+        self.root = Path(root)
+        self.base = self.root / INBOX_DIRNAME
+
+    def _dir(self, name: str) -> Path:
+        return self.base / name
+
+    def _path(self, subdir: str, ident: str) -> Path:
+        if not _PLAN_FILE_RE.match(ident or ""):
+            raise _err("invalid_argument", "identifiant de demande invalide")
+        return self._dir(subdir) / f"{ident}.json"
+
+    # -- demandes de plan ---------------------------------------------------
+
+    def _purge_expired(self) -> None:
+        """Demandes expirées (et leurs décisions) retirées du disque."""
+        pending_dir = self._dir("pending")
+        if not pending_dir.is_dir():
+            return
+        now = _now()
+        for path in pending_dir.glob("*.json"):
+            record = _read_json_file(path)
+            expires = record.get("expires_at") if record else None
+            expired = record is None
+            if isinstance(expires, str):
+                try:
+                    expired = now >= datetime.fromisoformat(expires)
+                except ValueError:
+                    expired = True
+            elif record is not None:
+                expired = True  # sans expiration lisible : pas approuvable
+            if expired:
+                self.consume(path.stem)
+
+    def _check_capacity(self) -> None:
+        self._purge_expired()
+        pending_dir = self._dir("pending")
+        count = len(list(pending_dir.glob("*.json"))) \
+            if pending_dir.is_dir() else 0
+        if count >= _MAX_PENDING_REQUESTS:
+            raise _err("too_many_plans",
+                       "Trop de demandes d'approbation en attente : "
+                       "approuver/rejeter ou attendre l'expiration.")
+
+    def deposit_plan(self, preview: Mapping[str, Any], *, actor_id: str,
+                     operations: Any, summary: Optional[str]) -> None:
+        self._check_capacity()
+        # Liaison contenu (3c) : le hash des opérations figées entre
+        # dans la cible que l'assertion signera. Cible fournie sans
+        # hash = complétée ; hash incohérent avec les opérations
+        # déposées = dépôt refusé (jamais signé à l'aveugle).
+        try:
+            ops_hash = operations_hash(operations)
+        except CraftPlanMappingError as exc:
+            raise _err(exc.code, exc.message) from exc
+        target = preview.get("target") or {
+            "project_id": preview["project_id"],
+            "base_revision": preview["base_revision"],
+            "result_revision": preview["result_revision"],
+        }
+        if not isinstance(target, Mapping):
+            raise _err("invalid_argument", "cible de plan invalide")
+        target = dict(target)
+        if target.get("operations_hash") not in (None, ops_hash):
+            raise _err(
+                "plan_hash_mismatch",
+                "operations_hash de la cible différent des opérations "
+                "déposées : dépôt refusé.")
+        target["operations_hash"] = ops_hash
+        record = {
+            "kind": "plan",
+            "plan_id": preview["plan_id"],
+            "plan_hash": preview["plan_hash"],
+            "project_id": preview["project_id"],
+            "actor_id": actor_id,
+            # Registre : niveau, outil d'origine et cible exacte sont
+            # figés à la demande et recopiés dans l'approbation.
+            "approval_level": preview.get("approval_level", "plan"),
+            "tool": "yourcut.plan_preview",
+            "target": target,
+            "operations_hash": ops_hash,
+            # Résumé IA hors hash : étiqueté non fiable, jamais preuve.
+            "summary_fr": summary,
+            "summary_trusted": False,
+            "summary_in_plan_hash": False,
+            "base_revision": preview["base_revision"],
+            "result_revision": preview["result_revision"],
+            "operations": operations,
+            "diff": preview.get("diff"),
+            "created_at": preview.get("created_at"),
+            "expires_at": preview.get("expires_at"),
+            "status": "pending",
+        }
+        _atomic_write_json(self._path("pending", preview["plan_id"]), record)
+
+    def deposit_action(self, record: Mapping[str, Any]) -> None:
+        self._check_capacity()
+        _atomic_write_json(
+            self._path("pending", record["approval_request_id"]), record)
+
+    # -- lecture côté serveur ------------------------------------------------
+
+    def pending(self, ident: str) -> Optional[dict[str, Any]]:
+        return _read_json_file(self._path("pending", ident))
+
+    def approval(self, ident: str) -> Optional[dict[str, Any]]:
+        return _read_json_file(self._path("approvals", ident))
+
+    def rejection(self, ident: str) -> Optional[dict[str, Any]]:
+        return _read_json_file(self._path("rejections", ident))
+
+    def consume(self, ident: str) -> None:
+        for subdir in ("pending", "approvals", "rejections"):
+            try:
+                self._path(subdir, ident).unlink()
+            except OSError:
+                pass
+
+    # -- résultats d'actions (rejeu idempotent) ------------------------------
+
+    def action_result(self, key_hash: str) -> Optional[dict[str, Any]]:
+        return _read_json_file(self._dir("actions") / f"{key_hash}.json")
+
+    def store_action_result(self, key_hash: str,
+                            record: Mapping[str, Any]) -> None:
+        _atomic_write_json(self._dir("actions") / f"{key_hash}.json",
+                           record)
+
+    # -- côté humain (CLI/GUI uniquement) -------------------------------------
+
+    def list_pending(self) -> list[dict[str, Any]]:
+        pending_dir = self._dir("pending")
+        if not pending_dir.is_dir():
+            return []
+        records = []
+        for path in sorted(pending_dir.glob("*.json")):
+            record = _read_json_file(path)
+            if record is not None:
+                record = dict(record)
+                record["approved"] = self.approval(
+                    path.stem) is not None
+                record["rejected"] = self.rejection(
+                    path.stem) is not None
+                records.append(record)
+        return records
+
+    # -- assertion signée (P0-3) -------------------------------------------
+
+    def jti_store(self) -> "_approval.DurableJtiStore":
+        return _approval.DurableJtiStore(self.base)
+
+    def verify_signed(self, approval: Mapping[str, Any],
+                      record: Mapping[str, Any], ident: str) -> dict:
+        """Claims vérifiés de l'assertion, ou ``AgentLoopError``.
+
+        Vérification stricte sous l'épingle publique de la racine :
+        signature Ed25519, scope, ``plan_hash`` exact, niveau/outil/
+        cible/acteur/projet figés à la demande, approbateur = session
+        locale épinglée, expiration. Les champs extérieurs du fichier
+        doivent égaler les claims signés (toute altération refuse).
+        Ne consomme pas le ``jti`` (point d'engagement de l'appelant).
+        """
+        kind = record.get("kind")
+        if kind == "plan":
+            scope = _approval.SCOPE_WRITE_PATH
+            plan_hash = record.get("plan_hash")
+        elif kind == "action":
+            scope = _approval.SCOPE_ACTION
+            plan_hash = record.get("action_hash")
+        else:
+            raise _err("plan_not_approved",
+                       "Demande d'approbation de type inconnu : refusée.")
+        if _tool_closed(record.get("tool")):
+            raise _err("approval_scope_closed",
+                       "Publication/clonage fermés pour l'approbation "
+                       "hors-ligne : refusés.")
+        expires = record.get("expires_at")
+        try:
+            deadline = datetime.fromisoformat(expires)
+            if deadline.tzinfo is None:
+                raise ValueError("sans fuseau")
+        except (TypeError, ValueError):
+            raise _err("plan_not_approved",
+                       "Demande illisible (expiration) : refusée.") \
+                from None
+        try:
+            pin = _approval.load_pin(self.base)
+            claims = _approval.verify_assertion(
+                approval.get("assertion"), pin, scope=scope,
+                plan_id=ident, plan_hash=plan_hash,
+                project_id=record.get("project_id"),
+                tool=record.get("tool"),
+                approval_level=record.get("approval_level"),
+                actor_id=record.get("actor_id"),
+                target=record.get("target"),
+                approver_id=local_approver_id(), deadline=deadline)
+        except _approval.ApprovalAssertionError as exc:
+            code = exc.code if exc.code in (
+                "approval_scope_closed", "approval_replay") \
+                else "plan_not_approved"
+            raise _err(code, exc.message) from exc
+        outer = {
+            "id": ident, "kind": kind,
+            "plan_hash": record.get("plan_hash"),
+            "action_hash": record.get("action_hash"),
+            "project_id": claims["project_id"],
+            "approval_level": claims["approval_level"],
+            "tool": claims["tool"], "target": claims["target"],
+            "actor_id": claims["actor_id"],
+            "approver_id": claims["sub"],
+            "jti": claims["jti"], "kid": claims["kid"],
+        }
+        if any(approval.get(field) != value
+               for field, value in outer.items()):
+            raise _err("plan_not_approved",
+                       "Fichier d'approbation altéré par rapport à "
+                       "l'assertion signée : refusé.")
+        return claims
+
+    def approve(self, ident: str, *,
+                expected_hash: str) -> dict[str, Any]:
+        """Approuve en signant avec la clé appareil (geste humain).
+
+        ``expected_hash`` est le hash du contenu exact que l'humain
+        a vu (CLI/GUI) : il doit égaler, en comparaison constante,
+        le ``plan_hash``/``action_hash`` de la demande relue ici.
+        Absent, mal formé ou différent = refus, rien n'est signé
+        (anti-TOCTOU : une demande échangée entre l'affichage et la
+        signature n'est jamais approuvée à l'aveugle).
+        Aucun paramètre d'identité : ni CLI ni GUI ne peuvent déclarer
+        un approbateur. Niveau/outil/cible/hash sont recopiés de la
+        demande figée dans l'assertion signée, jamais fournis par
+        l'approbateur. Première approbation : création de la clé
+        appareil (hors racine) et épingle publique dans la racine ;
+        clé/épingle incohérentes ou racine clonée d'un autre appareil
+        = refus fail-closed, jamais d'écrasement.
+        """
+        approver_id = local_approver_id()
+        record = self.pending(ident)
+        if record is None:
+            raise _err("plan_not_found",
+                       "Demande inconnue ou déjà consommée.")
+        if approver_id == record.get("actor_id"):
+            raise _err("approval_refused",
+                       "Auto-approbation refusée : l'approbateur doit "
+                       "différer de l'acteur de la demande.")
+        if record.get("approval_level") not in _APPROVAL_LEVELS:
+            raise _err("approval_refused",
+                       "Demande sans niveau d'approbation valide : "
+                       "refusée.")
+        if _tool_closed(record.get("tool")):
+            raise _err("approval_scope_closed",
+                       "Publication/clonage fermés pour l'approbation "
+                       "hors-ligne : refusés.")
+        kind = record.get("kind")
+        if kind == "plan":
+            scope, plan_hash = _approval.SCOPE_WRITE_PATH, \
+                record.get("plan_hash")
+        elif kind == "action":
+            scope, plan_hash = _approval.SCOPE_ACTION, \
+                record.get("action_hash")
+        else:
+            raise _err("approval_refused",
+                       "Demande de type inconnu : refusée.")
+        if not isinstance(expected_hash, str) \
+                or not re.fullmatch(r"sha256:[0-9a-f]{64}",
+                                    expected_hash) \
+                or not isinstance(plan_hash, str) \
+                or not hmac.compare_digest(expected_hash, plan_hash):
+            raise _err("plan_hash_mismatch",
+                       "Hash approuvé différent du contenu exact de "
+                       "la demande : rien signé. Relire la demande "
+                       "(show) et approuver son hash exact.")
+        diff = record.get("diff")
+        if isinstance(diff, dict) and diff.get("truncated"):
+            raise _err("diff_truncated",
+                       "Diff tronqué : approbation refusée, l'humain "
+                       "ne voit pas tout le changement.")
+        expires = record.get("expires_at")
+        if not isinstance(expires, str):
+            raise _err("invalid_argument",
+                       "Demande illisible (expiration absente).")
+        try:
+            deadline = datetime.fromisoformat(expires)
+            if deadline.tzinfo is None:
+                raise ValueError("sans fuseau")
+            if _now() >= deadline:
+                raise _err("plan_expired",
+                           "Demande expirée : refaire un aperçu.")
+        except ValueError:
+            raise _err("invalid_argument",
+                       "Demande illisible (expiration).") from None
+        existing = self.approval(ident)
+        if existing is not None:
+            # Double-clic humain : idempotent seulement si l'assertion
+            # existante vérifie encore ; altérée/forgée = refus net,
+            # jamais de réémission silencieuse par-dessus.
+            self.verify_signed(existing, record, ident)
+            return existing
+        try:
+            key = _approval.load_or_create_device_key()
+            _approval.ensure_pin(self.base, key, approver_id)
+            assertion, claims = _approval.sign_assertion(
+                key, scope=scope, plan_id=ident, plan_hash=plan_hash,
+                project_id=record.get("project_id"),
+                tool=record.get("tool"),
+                approval_level=record.get("approval_level"),
+                actor_id=record.get("actor_id"),
+                target=record.get("target"),
+                approver_id=approver_id, expires_at=deadline)
+        except _approval.ApprovalAssertionError as exc:
+            raise _err(exc.code, exc.message) from exc
+        approval = {
+            "id": ident,
+            "kind": kind,
+            "plan_hash": record.get("plan_hash"),
+            "action_hash": record.get("action_hash"),
+            "project_id": record.get("project_id"),
+            "approval_level": record.get("approval_level"),
+            "tool": record.get("tool"),
+            "target": record.get("target"),
+            "actor_id": record.get("actor_id"),
+            "approver_id": approver_id,
+            "approved_at": _now().isoformat(),
+            "expires_at": expires,
+            "assertion": assertion,
+            "jti": claims["jti"],
+            "kid": claims["kid"],
+            "alg": "ed25519",
+        }
+        _atomic_write_json(self._path("approvals", ident), approval)
+        try:
+            self._path("rejections", ident).unlink()
+        except OSError:
+            pass
+        return approval
+
+    def reject(self, ident: str) -> dict[str, Any]:
+        approver_id = local_approver_id()
+        record = self.pending(ident)
+        if record is None:
+            raise _err("plan_not_found",
+                       "Demande inconnue ou déjà consommée.")
+        rejection = {"id": ident, "approver_id": approver_id,
+                     "approval_level": record.get("approval_level"),
+                     "tool": record.get("tool"),
+                     "target": record.get("target"),
+                     "rejected_at": _now().isoformat()}
+        _atomic_write_json(self._path("rejections", ident), rejection)
+        try:
+            self._path("approvals", ident).unlink()
+        except OSError:
+            pass
+        return rejection
+
+
+# ---------------------------------------------------------------------------
+# Pont bundle <-> état documentaire
+# ---------------------------------------------------------------------------
+
+def _ticks_to_ms(value: Any, where: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise _err("write_not_available",
+                   f"{where} : ticks entiers >= 0 requis pour écrire.")
+    if value % _TICKS_PER_MS:
+        raise _err(
+            "write_not_available",
+            f"{where} : temps non aligné sur la milliseconde ; "
+            "écriture refusée plutôt qu'arrondie.")
+    return value // _TICKS_PER_MS
+
+
+def _check_state_id(value: Any, where: str) -> str:
+    if not isinstance(value, str) or not _ID_RE.match(value):
+        raise _err("write_not_available",
+                   f"{where} : identifiant stable requis pour écrire.")
+    return value
+
+
+def derive_state(doc: Mapping[str, Any]) -> dict[str, Any]:
+    """État documentaire WritePath dérivé du bundle (ou refus honnête)."""
+    timelines = [t for t in doc.get("timelines") or []
+                 if isinstance(t, dict)]
+    clips: dict[str, Any] = {}
+    for index, timeline in enumerate(timelines):
+        entries = [c for c in timeline.get("clips") or []
+                   if isinstance(c, dict)]
+        if index > 0 and entries:
+            raise _err(
+                "write_not_available",
+                "Plusieurs timelines avec clips : écriture MCP non "
+                "modélisée pour ce bundle.")
+        if index > 0:
+            continue
+        for clip in entries:
+            clip_id = _check_state_id(clip.get("id"), "clip")
+            if clip_id in clips:
+                raise _err("write_not_available",
+                           f"clip dupliqué dans le bundle : {clip_id}")
+            track = clip.get("track") or clip.get("track_id")
+            asset = clip.get("asset") or clip.get("asset_id")
+            speed = clip.get("speed", 1)
+            if isinstance(speed, dict):
+                speed_ok = speed.get("num") == speed.get("den") \
+                    and isinstance(speed.get("num"), int) \
+                    and speed.get("num", 0) > 0
+            else:
+                speed_ok = not isinstance(speed, bool) \
+                    and isinstance(speed, (int, float)) and speed == 1
+            if not speed_ok:
+                raise _err(
+                    "write_not_available",
+                    f"clip {clip_id} : speed {speed!r} != 1 non portée "
+                    "par l'état documentaire ; écriture refusée plutôt "
+                    "qu'offset source faux après split.")
+            clips[clip_id] = {
+                "track_id": _check_state_id(track, f"clip {clip_id} piste"),
+                "asset_id": _check_state_id(asset, f"clip {clip_id} asset"),
+                "start_ms": _ticks_to_ms(
+                    clip.get("start_ticks"), f"clip {clip_id} début"),
+                "duration_ms": _ticks_to_ms(
+                    clip.get("duration_ticks"), f"clip {clip_id} durée"),
+                "source_in_ms": _ticks_to_ms(
+                    clip.get("source_in_ticks", 0),
+                    f"clip {clip_id} source_in"),
+                "gain_db": clip.get("gain_db", 0.0),
+            }
+            if isinstance(clips[clip_id]["gain_db"], bool) or not isinstance(
+                    clips[clip_id]["gain_db"], (int, float)):
+                raise _err("write_not_available",
+                           f"clip {clip_id} : gain_db numérique requis.")
+            if clips[clip_id]["duration_ms"] <= 0:
+                raise _err("write_not_available",
+                           f"clip {clip_id} : durée nulle.")
+    tracks = [t for t in doc.get("captions") or [] if isinstance(t, dict)]
+    with_cues = [t for t in tracks
+                 if any(isinstance(c, dict) for c in t.get("cues") or [])]
+    if len(with_cues) > 1:
+        raise _err(
+            "write_not_available",
+            "Plusieurs pistes de sous-titres avec cues : écriture MCP "
+            "non modélisée pour ce bundle.")
+    captions: dict[str, Any] = {}
+    if with_cues:
+        for cue in with_cues[0].get("cues") or []:
+            if not isinstance(cue, dict):
+                continue
+            cue_id = _check_state_id(cue.get("id"), "cue")
+            text = cue.get("text")
+            if not isinstance(text, str) or not text.strip():
+                raise _err("write_not_available",
+                           f"cue {cue_id} : texte requis pour écrire.")
+            captions[cue_id] = {
+                "start_ms": _ticks_to_ms(
+                    cue.get("start_ticks"), f"cue {cue_id} début"),
+                "end_ms": _ticks_to_ms(
+                    cue.get("end_ticks"), f"cue {cue_id} fin"),
+                "text": text,
+            }
+    effects: dict[str, Any] = {}
+    for entry in doc.get("effects") or []:
+        if not isinstance(entry, dict):
+            continue
+        effect_id = _check_state_id(entry.get("id"), "effet")
+        kind = entry.get("effect_kind") or entry.get("effect")
+        if kind not in _EFFECT_KINDS:
+            raise _err(
+                "write_not_available",
+                f"effet {effect_id} : kind {kind!r} hors catalogue "
+                "d'opérations, écriture refusée plutôt que perte.")
+        intensity = entry.get("intensity")
+        if intensity is None and isinstance(entry.get("params"), dict):
+            intensity = entry["params"].get("intensity")
+        if isinstance(intensity, bool) \
+                or not isinstance(intensity, (int, float)):
+            raise _err("write_not_available",
+                       f"effet {effect_id} : intensity numérique requise.")
+        effects[effect_id] = {
+            "clip_id": _check_state_id(
+                entry.get("clip") or entry.get("clip_id"),
+                f"effet {effect_id} clip"),
+            "effect_kind": kind,
+            "intensity": float(intensity),
+        }
+    return {"clips": clips, "captions": captions, "effects": effects}
+
+
+def _merge_state_into_doc(doc: dict[str, Any], state: Mapping[str, Any],
+                          revision: int, label: str) -> dict[str, Any]:
+    """Réécrit l'état dans le document, champs inconnus préservés."""
+    out = copy.deepcopy(doc)
+    clips = state["clips"]
+    effects = state["effects"]
+    timelines = [t for t in out.get("timelines") or []
+                 if isinstance(t, dict)]
+    if not timelines:
+        timelines = [{"id": "tl_mcp", "name": "Timeline MCP",
+                      "sequence_id": "mcp", "clips": []}]
+        out["timelines"] = timelines
+    existing = {c.get("id"): c for c in timelines[0].get("clips") or []
+                if isinstance(c, dict)}
+    merged_clips = []
+    for clip_id in sorted(clips, key=lambda cid: (
+            clips[cid]["track_id"], clips[cid]["start_ms"], cid)):
+        clip = clips[clip_id]
+        entry = copy.deepcopy(existing.get(clip_id) or {
+            "id": clip_id, "source_in_ticks": 0, "speed": 1})
+        entry.update({
+            "id": clip_id,
+            "track": clip["track_id"],
+            "asset": clip["asset_id"],
+            "start_ticks": clip["start_ms"] * _TICKS_PER_MS,
+            "duration_ticks": clip["duration_ms"] * _TICKS_PER_MS,
+            # Offset source porté par l'état (tâche 8b) : un clip né
+            # d'un split démarre dans le média à la coupe, pas à 0.
+            # Absence (état journalisé avant le champ) = 0.
+            "source_in_ticks": clip.get("source_in_ms", 0) * _TICKS_PER_MS,
+            "gain_db": clip["gain_db"],
+            "effects": sorted(eid for eid, e in effects.items()
+                              if e["clip_id"] == clip_id),
+        })
+        merged_clips.append(entry)
+    timelines[0]["clips"] = merged_clips
+
+    tracks = [t for t in out.get("captions") or [] if isinstance(t, dict)]
+    track = next((t for t in tracks if t.get("cues")), None) \
+        or (tracks[0] if tracks else None)
+    if track is None:
+        track = {"id": "cap_mcp", "language": "fr",
+                 "name": "Sous-titres MCP", "cues": []}
+        out["captions"] = [track]
+    existing_cues = {c.get("id"): c for c in track.get("cues") or []
+                     if isinstance(c, dict)}
+    merged_cues = []
+    for cue_id in sorted(state["captions"],
+                         key=lambda cid: (state["captions"][cid]["start_ms"],
+                                          cid)):
+        cue = state["captions"][cue_id]
+        entry = copy.deepcopy(existing_cues.get(cue_id) or {"id": cue_id})
+        changed = (
+            entry.get("start_ticks") != cue["start_ms"] * _TICKS_PER_MS
+            or entry.get("end_ticks") != cue["end_ms"] * _TICKS_PER_MS
+            or entry.get("text") != cue["text"])
+        entry.update({
+            "id": cue_id,
+            "start_ticks": cue["start_ms"] * _TICKS_PER_MS,
+            "end_ticks": cue["end_ms"] * _TICKS_PER_MS,
+            "text": cue["text"],
+        })
+        if changed:
+            # Alignement mot à mot périmé : retiré plutôt que faux.
+            entry.pop("words", None)
+        merged_cues.append(entry)
+    track["cues"] = merged_cues
+
+    existing_fx = {e.get("id"): e for e in out.get("effects") or []
+                   if isinstance(e, dict)}
+    merged_fx = []
+    for effect_id in sorted(effects):
+        effect = effects[effect_id]
+        entry = copy.deepcopy(existing_fx.get(effect_id) or {
+            "id": effect_id, "engine": "yourcut", "params": {}})
+        params = entry.get("params") if isinstance(
+            entry.get("params"), dict) else {}
+        params = {**params, "intensity": effect["intensity"]}
+        entry.update({
+            "id": effect_id,
+            "clip": effect["clip_id"],
+            "effect": effect["effect_kind"],
+            "effect_kind": effect["effect_kind"],
+            "intensity": effect["intensity"],
+            "params": params,
+        })
+        entry.setdefault("engine", "yourcut")
+        merged_fx.append(entry)
+    out["effects"] = merged_fx
+
+    out["parent_revision_hash"] = document_hash(doc)
+    out["revision"] = revision
+    history = out.get("history") if isinstance(out.get("history"), dict) \
+        else {}
+    history.setdefault("journal_path", "history/journal.jsonl")
+    history["head"] = f"rev_{revision}"
+    operations = history.get("operations") \
+        if isinstance(history.get("operations"), list) else []
+    operations.append({
+        "id": f"op_rev_{revision}",
+        "revision_after": revision,
+        "label": label,
+        "created_at": _now().isoformat(),
+    })
+    history["operations"] = operations
+    out["history"] = history
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Boucle agent
+# ---------------------------------------------------------------------------
+
+class AgentLoop:
+    """Pont serveur MCP local <-> WritePath + bundles + approbations."""
+
+    def __init__(self, root: str | Path, *, actor_id: str):
+        # Acteur explicite et distinct d'une identité humaine locale :
+        # pas de défaut partagé « mcp-client » qu'un autre client
+        # pourrait revendiquer pour récolter une approbation.
+        if not isinstance(actor_id, str) or not actor_id.strip() \
+                or actor_id.startswith("user:"):
+            raise _err("invalid_argument",
+                       "actor_id IA explicite requis (jamais user:*)")
+        self.root = Path(root)
+        self.actor_id = actor_id
+        self.inbox = ApprovalInbox(self.root)
+        self._lock = threading.RLock()
+        self._write_paths: dict[str, WritePath] = {}
+        self._journal_stamps: dict[str, Any] = {}
+
+    def _approval_verifier(self, claims: Any, proof: Any) -> bool:
+        try:
+            pin = _approval.load_pin(self.inbox.base)
+        except _approval.ApprovalAssertionError:
+            return False
+        return _approval.verify_token_signature(pin, proof)
+
+    def _process_lock(self):
+        """Un seul processus boucle agent par racine à la fois."""
+        return file_lock(self.inbox.base / "loop.lock")
+
+    def _note_stamps(self) -> None:
+        for project_id, wp in self._write_paths.items():
+            self._journal_stamps[project_id] = wp.journal_stamp()
+
+    # -- découverte des bundles ---------------------------------------------
+
+    def _bundle_dirs(self) -> list[Path]:
+        if (self.root / "yourcut.json").is_file():
+            return [self.root]
+        if not self.root.is_dir():
+            raise _err("yourcut_not_linked",
+                       "Aucun bundle YourCut lié : racine introuvable.")
+        dirs = [child for child in sorted(self.root.iterdir(),
+                                          key=lambda p: p.name)
+                if child.is_dir() and not child.is_symlink()
+                and child.name != INBOX_DIRNAME
+                and (child / "yourcut.json").is_file()]
+        if not dirs:
+            raise _err("yourcut_not_linked",
+                       "Aucun projet YourCut lié dans la racine locale.")
+        return dirs
+
+    @staticmethod
+    def _load_doc(bundle_dir: Path) -> dict[str, Any]:
+        try:
+            doc = json.loads(
+                (bundle_dir / "yourcut.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            raise _err("invalid_bundle",
+                       "Bundle illisible : yourcut.json invalide.") from None
+        if not isinstance(doc, dict) \
+                or doc.get("format") != "yourcut.project":
+            raise _err("invalid_bundle",
+                       "Bundle invalide : format yourcut.project attendu.")
+        revision = doc.get("revision")
+        if isinstance(revision, bool) or not isinstance(revision, int) \
+                or revision < 0:
+            raise _err("invalid_bundle",
+                       "Bundle invalide : revision entière >= 0 requise "
+                       "pour écrire.")
+        return doc
+
+    def _find_bundle(self, project_id: str) -> tuple[Path, dict[str, Any]]:
+        if not isinstance(project_id, str) or not _ID_RE.match(project_id):
+            raise _err("invalid_argument",
+                       "project_id : identifiant stable attendu")
+        for bundle_dir in self._bundle_dirs():
+            doc = self._load_doc(bundle_dir)
+            found = doc.get("project_id")
+            if not isinstance(found, str) or not _ID_RE.match(found):
+                found = bundle_dir.name.removesuffix(".yourcut")
+            if found == project_id:
+                return bundle_dir, doc
+        raise _err("project_not_found",
+                   f"Projet introuvable : {project_id}.")
+
+    # -- synchronisation journal <-> bundle -----------------------------------
+
+    def _write_path(self, project_id: str) -> WritePath:
+        wp = self._write_paths.get(project_id)
+        if wp is not None and project_id in self._journal_stamps \
+                and wp.journal_stamp() != self._journal_stamps[project_id]:
+            # Un autre processus a écrit au journal : reconstruire
+            # l'état plutôt que diverger (les plans en attente de ce
+            # processus sont perdus, refus honnête ensuite).
+            wp = None
+            del self._write_paths[project_id]
+        if wp is None:
+            journal = self.inbox.base / "journals" / f"{project_id}.jsonl"
+            try:
+                # Vérificateur produit réel : assertion Ed25519 sous
+                # l'épingle publique de la racine, chargée à chaque
+                # appel (créée par le geste humain, possiblement
+                # après ce processus) ; absente = refus fail-closed.
+                # La graine privée n'est jamais lue ici.
+                wp = WritePath(
+                    journal,
+                    approval_verifier=self._approval_verifier)
+            except WritePathError as exc:
+                raise _err(exc.code, exc.message) from exc
+            self._write_paths[project_id] = wp
+            self._journal_stamps[project_id] = wp.journal_stamp()
+        return wp
+
+    def _sync(self, project_id: str) -> tuple[Path, dict, WritePath]:
+        """Enregistre/réconcilie le projet ; divergence = refus net."""
+        bundle_dir, doc = self._find_bundle(project_id)
+        wp = self._write_path(project_id)
+        derived = derive_state(doc)
+        if not wp.has_project(project_id):
+            try:
+                wp.register_project(project_id, derived,
+                                    revision=doc["revision"])
+            except WritePathError as exc:
+                raise _err(exc.code, exc.message) from exc
+            return bundle_dir, doc, wp
+        current = wp.project_state(project_id)
+        if current["poisoned"]:
+            raise _err("outcome_unknown",
+                       "Projet en état inconnu après échec de commit : "
+                       "réconciliation requise avant d'écrire.")
+        if doc["revision"] == current["revision"] and _hash(
+                project_state_for_plan(derived)) == current["state_hash"]:
+            return bundle_dir, doc, wp
+        # Crash entre commit journal et réécriture bundle : reconnu si
+        # le bundle porte exactement l'état d'avant (sommet undo/redo).
+        if doc["revision"] == current["revision"] - 1:
+            peek = wp.stack_peek(project_id)
+            for previous in (peek["undo"], peek["redo"]):
+                if previous is not None and _hash(
+                        project_state_for_plan(previous)) == _hash(
+                            project_state_for_plan(derived)):
+                    self._write_back(bundle_dir, doc, wp, project_id,
+                                     label="Réconciliation MCP")
+                    return bundle_dir, self._load_doc(bundle_dir), wp
+        raise _err(
+            "bundle_diverged",
+            "Le bundle a changé hors de la boucle MCP (révision "
+            f"bundle {doc['revision']}, journal {current['revision']}) : "
+            "écriture refusée plutôt qu'écrasement. Relire le projet "
+            "et réconcilier manuellement.")
+
+    def _write_back(self, bundle_dir: Path, doc: dict[str, Any],
+                    wp: WritePath, project_id: str, *, label: str) -> None:
+        current = wp.project_state(project_id)
+        merged = _merge_state_into_doc(
+            doc, current["state"], current["revision"], label)
+        try:
+            _atomic_write_json(bundle_dir / "yourcut.json", merged)
+        except OSError as exc:
+            raise _err(
+                "outcome_unknown",
+                "Commit journalisé mais réécriture du bundle échouée : "
+                "résultat inconnu, la prochaine écriture tentera la "
+                "réconciliation.") from exc
+
+    # -- plan_preview / apply ---------------------------------------------------
+
+    def plan_preview(self, project_id: str, expected_revision: int,
+                     operations: Any,
+                     summary: Optional[str] = None, *,
+                     approval_level: str = "plan") -> dict[str, Any]:
+        with self._lock, self._process_lock():
+            try:
+                return self._plan_preview_locked(
+                    project_id, expected_revision, operations, summary,
+                    approval_level)
+            finally:
+                self._note_stamps()
+
+    def _plan_preview_locked(self, project_id, expected_revision,
+                         operations, summary, approval_level):
+        _bundle_dir, _doc, wp = self._sync(project_id)
+        try:
+            preview = wp.plan_preview(
+                project_id, expected_revision, operations,
+                actor_id=self.actor_id, summary=summary,
+                approval_level=approval_level)
+        except WritePathError as exc:
+            raise _err(exc.code, exc.message) from exc
+        self.inbox.deposit_plan(
+            preview, actor_id=self.actor_id,
+            operations=preview["operations"], summary=summary)
+        preview = dict(preview)
+        preview["approval"] = {
+            "status": "pending_human_approval",
+            "channel": "local_cli",
+            "next_step_fr": (
+                "Demander à l'utilisateur d'approuver ce plan exact "
+                "dans YourCut ou via la CLI locale "
+                "(python3 -m yourcut.mcp.approve --root "
+                "<dossier-des-bundles> show "
+                f"{preview['plan_id']} puis approve "
+                f"{preview['plan_id']} --hash {preview['plan_hash']}), "
+                "puis réappeler l'outil "
+                "d'écriture avec plan_id, plan_hash, "
+                "expected_revision et idempotency_key. Réessayer "
+                "avant approbation ne consomme rien."),
+        }
+        return preview
+
+    def apply_plan(self, project_id: str, plan_id: str, plan_hash: str,
+                   expected_revision: int, operations: Any, *,
+                   idempotency_key: str, label: str,
+                   tool: Optional[str] = None,
+                   approval_level: str = "plan") -> dict[str, Any]:
+        with self._lock, self._process_lock():
+            try:
+                return self._apply_plan_locked(
+                    project_id, plan_id, plan_hash, expected_revision,
+                    operations, idempotency_key, label, tool,
+                    approval_level)
+            finally:
+                self._note_stamps()
+
+    def _apply_plan_locked(self, project_id, plan_id, plan_hash,
+                       expected_revision, operations,
+                       idempotency_key, label, tool, approval_level):
+        bundle_dir, doc, wp = self._sync(project_id)
+        if wp.is_pending_plan(plan_id):
+            self._ingest_plan_approval(
+                wp, plan_id, plan_hash, project_id, tool=tool,
+                approval_level=approval_level)
+        try:
+            result = wp.apply(
+                project_id, plan_id, plan_hash, expected_revision,
+                operations, idempotency_key=idempotency_key,
+                actor_id=self.actor_id, tool=tool,
+                approval_level=approval_level)
+        except WritePathError as exc:
+            raise _err(exc.code, exc.message) from exc
+        # Réécriture bundle (aussi en rejeu : répare un crash passé).
+        fresh = self._load_doc(bundle_dir)
+        current = wp.project_state(project_id)
+        if fresh["revision"] != current["revision"] or _hash(
+                project_state_for_plan(derive_state(fresh))) \
+                != current["state_hash"]:
+            self._write_back(bundle_dir, fresh, wp, project_id,
+                             label=label)
+        self.inbox.consume(plan_id)
+        result = dict(result)
+        result["bundle_revision"] = current["revision"]
+        return result
+
+    def _ingest_plan_approval(self, wp: WritePath, plan_id: str,
+                              plan_hash: str, project_id: str, *,
+                              tool: Optional[str] = None,
+                              approval_level: str = "plan") -> None:
+        if self.inbox.rejection(plan_id) is not None:
+            raise _err("plan_rejected",
+                       "Plan rejeté par l'utilisateur : rien modifié. "
+                       "Présenter un nouveau plan.")
+        approval = self.inbox.approval(plan_id)
+        if approval is None:
+            return  # WritePath refusera plan_not_approved, sans consommer
+        pending = self.inbox.pending(plan_id)
+        # Registre complet revérifié : demande figée, niveau, outil
+        # d'origine, cible, acteur, approbateur = session locale.
+        if pending is None \
+                or approval.get("plan_hash") != plan_hash \
+                or pending.get("plan_hash") != plan_hash \
+                or approval.get("project_id") != project_id \
+                or pending.get("project_id") != project_id \
+                or approval.get("approval_level") != approval_level \
+                or pending.get("approval_level") != approval_level \
+                or approval.get("tool") != "yourcut.plan_preview" \
+                or pending.get("tool") != "yourcut.plan_preview" \
+                or approval.get("target") != pending.get("target") \
+                or not isinstance(pending.get("target"), dict) \
+                or pending["target"].get("project_id") != project_id \
+                or pending.get("actor_id") != self.actor_id \
+                or approval.get("actor_id") != self.actor_id:
+            raise _err("plan_not_approved",
+                       "Approbation locale liée à un autre "
+                       "plan/niveau/outil/cible : refusée.")
+        diff = pending.get("diff")
+        if isinstance(diff, dict) and diff.get("truncated"):
+            raise _err("diff_truncated",
+                       "Diff tronqué : approbation refusée.")
+        approver = approval.get("approver_id")
+        if approver != local_approver_id() \
+                or approver == self.actor_id:
+            raise _err("plan_not_approved",
+                       "Approbateur différent de la session locale : "
+                       "refusé.")
+        if _tool_closed(tool):
+            raise _err("approval_scope_closed",
+                       "Publication/clonage fermés pour l'approbation "
+                       "hors-ligne : refusés.")
+        # Assertion signée strictement vérifiée (signature, hash,
+        # scope, épingle appareil) avant tout enregistrement.
+        claims = self.inbox.verify_signed(approval, pending, plan_id)
+        status = wp.approval_status(plan_id)
+        if status is not None and status.get("jti") == claims["jti"]:
+            return  # déjà ingérée (retry) : jti déjà brûlé au journal
+        if status is not None:
+            raise _err("plan_not_approved",
+                       "Plan déjà approuvé par une autre assertion : "
+                       "refusé.")
+        store = self.inbox.jti_store()
+        try:
+            if store.is_consumed(claims["jti"]):
+                raise _err("approval_replay",
+                           "Assertion déjà consommée : rejeu refusé "
+                           "(anti-rejeu durable).")
+        except _approval.ApprovalAssertionError as exc:
+            raise _err(exc.code, exc.message) from exc
+        if status is None:
+            try:
+                wp.approve(plan_id, plan_hash, approver_id=approver,
+                           approval_level=approval_level, tool=tool,
+                           proof=approval.get("assertion"))
+            except WritePathError as exc:
+                raise _err(exc.code, exc.message) from exc
+        # Point d'engagement : jti brûlé durablement (le journal
+        # WritePath le brûle aussi, restauré au redémarrage).
+        try:
+            first = store.consume(
+                claims["jti"], exp=claims["exp"],
+                scope=claims["scope"], plan_id=plan_id)
+        except _approval.ApprovalAssertionError as exc:
+            raise _err(exc.code, exc.message) from exc
+        if not first:
+            raise _err("approval_replay",
+                       "Assertion déjà consommée : rejeu refusé "
+                       "(anti-rejeu durable).")
+
+    def current_state(self, project_id: str) -> dict[str, Any]:
+        with self._lock, self._process_lock():
+            try:
+                _dir, _doc, wp = self._sync(project_id)
+                return wp.project_state(project_id)
+            finally:
+                self._note_stamps()
+
+    def is_pending_or_consumed(self, project_id: str,
+                               plan_id: Any) -> bool:
+        """Vrai si ce processus connaît le plan (en attente ou consommé)."""
+        with self._lock, self._process_lock():
+            try:
+                _dir, _doc, wp = self._sync(project_id)
+            except AgentLoopError:
+                return False
+            finally:
+                self._note_stamps()
+            return wp.is_pending_plan(plan_id) \
+                or wp.is_consumed_plan(plan_id)
+
+    # -- actions approuvées sans plan (undo/redo/snapshot/création) -----------
+
+    def execute_approved_action(
+            self, action: str, params: Mapping[str, Any], *,
+            approval_request_id: Optional[str],
+            idempotency_key: str,
+            executor: Callable[[], dict[str, Any]],
+            tool: Optional[str] = None,
+            approval_level: str = "plan") -> dict[str, Any]:
+        """Demande → approbation humaine → exécution unique → rejeu.
+
+        Premier appel sans ``approval_request_id`` : dépose la demande
+        et lève ``ApprovalRequired``. Réappel approuvé : exécute.
+        Même clé d'idempotence ensuite : résultat stocké renvoyé.
+        """
+        if approval_level not in _APPROVAL_LEVELS:
+            raise _err("invalid_argument", "approval_level inconnu")
+        tool = tool or f"yourcut.{action}"
+        if _tool_closed(tool) or _tool_closed(action):
+            raise _err("approval_scope_closed",
+                       "Publication/clonage fermés pour l'approbation "
+                       "hors-ligne : refusés.")
+        target = {"project_id": params.get("project_id"),
+                  "expected_revision": params.get("expected_revision")}
+        fingerprint = _hash({"action": action, "tool": tool,
+                             "approval_level": approval_level,
+                             "target": target, "params": dict(params),
+                             "actor_id": self.actor_id})
+        key_hash = hashlib.sha256(
+            f"{action}:{idempotency_key}".encode("utf-8")).hexdigest()
+        with self._lock, self._process_lock():
+            try:
+                return self._execute_action_locked(
+                    action, params, approval_request_id, idempotency_key,
+                    executor, tool, approval_level, target, fingerprint,
+                    key_hash)
+            finally:
+                self._note_stamps()
+
+    def _execute_action_locked(self, action, params, approval_request_id,
+                           idempotency_key, executor, tool,
+                           approval_level, target, fingerprint,
+                           key_hash):
+        stored = self.inbox.action_result(key_hash)
+        if stored is not None:
+            if stored.get("fingerprint") != fingerprint:
+                raise _err(
+                    "idempotency_conflict",
+                    "Même idempotency_key, requête différente : "
+                    "refusé, rien réexécuté.")
+            result = dict(stored["result"])
+            result["replayed"] = True
+            return result
+        if approval_request_id:
+            record = self.inbox.pending(approval_request_id)
+            if record is None or record.get("kind") != "action" \
+                    or record.get("action") != action \
+                    or record.get("tool") != tool \
+                    or record.get("approval_level") != approval_level \
+                    or record.get("target") != target \
+                    or record.get("actor_id") != self.actor_id \
+                    or record.get("action_hash") != fingerprint:
+                raise _err(
+                    "approval_not_found",
+                    "Demande d'approbation inconnue ou liée à une "
+                    "autre action : refaire la demande sans "
+                    "approval_request_id.")
+            expires = record.get("expires_at")
+            if isinstance(expires, str):
+                try:
+                    expired = _now() >= datetime.fromisoformat(expires)
+                except ValueError:
+                    expired = True
+                if expired:
+                    self.inbox.consume(approval_request_id)
+                    raise _err("plan_expired",
+                               "Demande d'approbation expirée : "
+                               "refaire la demande.")
+            if self.inbox.rejection(approval_request_id) is not None:
+                self.inbox.consume(approval_request_id)
+                raise _err("plan_rejected",
+                           "Action rejetée par l'utilisateur : "
+                           "rien modifié.")
+            approval = self.inbox.approval(approval_request_id)
+            if approval is None:
+                raise ApprovalRequired(
+                    "approval_required",
+                    "Approbation humaine toujours en attente pour "
+                    f"{action} ; rien modifié.",
+                    approval_request_id=approval_request_id,
+                    action=action)
+            if approval.get("action_hash") != fingerprint \
+                    or approval.get("tool") != tool \
+                    or approval.get("approval_level") != approval_level \
+                    or approval.get("target") != target \
+                    or approval.get("actor_id") != self.actor_id \
+                    or approval.get("approver_id") != local_approver_id() \
+                    or approval.get("approver_id") == self.actor_id:
+                raise _err("plan_not_approved",
+                           "Approbation locale invalide pour cette "
+                           "action/niveau/outil/cible : refusée.")
+            # Assertion signée (scope action, hash d'action exact).
+            claims = self.inbox.verify_signed(
+                approval, record, approval_request_id)
+            # Point d'engagement : jti brûlé durablement AVANT
+            # l'exécution. Un crash/échec après ce point ne rend
+            # jamais l'assertion rejouable (fail-closed) ; l'humain
+            # ré-approuve une nouvelle demande. Le retry avec la
+            # même clé d'idempotence renvoie le résultat stocké
+            # ci-dessus, sans repasser ici.
+            try:
+                first = self.inbox.jti_store().consume(
+                    claims["jti"], exp=claims["exp"],
+                    scope=claims["scope"],
+                    plan_id=approval_request_id)
+            except _approval.ApprovalAssertionError as exc:
+                raise _err(exc.code, exc.message) from exc
+            if not first:
+                raise _err("approval_replay",
+                           "Assertion déjà consommée : rejeu "
+                           "refusé (anti-rejeu durable).")
+            request_id = approval_request_id
+        else:
+            request_id = "req_" + secrets.token_hex(12)
+            expires = _now() + _ACTION_TTL
+            self.inbox.deposit_action({
+                "kind": "action",
+                "approval_request_id": request_id,
+                "action": action,
+                "tool": tool,
+                "approval_level": approval_level,
+                "target": target,
+                "action_hash": fingerprint,
+                "project_id": params.get("project_id"),
+                "actor_id": self.actor_id,
+                "params": dict(params),
+                "created_at": _now().isoformat(),
+                "expires_at": expires.isoformat(),
+                "status": "pending",
+            })
+            raise ApprovalRequired(
+                "approval_required",
+                f"Approbation humaine requise pour {action} : "
+                "demande déposée localement, rien modifié. "
+                "L'utilisateur approuve via YourCut ou la CLI "
+                "locale (python3 -m yourcut.mcp.approve --root "
+                f"<dossier-des-bundles> show {request_id} puis "
+                f"approve {request_id} --hash {fingerprint}), "
+                "puis réappeler avec approval_request_id et la "
+                "même idempotency_key.",
+                approval_request_id=request_id, action=action,
+                expires_at=expires.isoformat())
+        result = executor()
+        result = dict(result)
+        result.setdefault("replayed", False)
+        self.inbox.store_action_result(key_hash, {
+            "fingerprint": fingerprint, "action": action,
+            "result": result, "stored_at": _now().isoformat(),
+        })
+        self.inbox.consume(request_id)
+        return result
+
+    # -- exécuteurs d'actions ---------------------------------------------------
+
+    def undo(self, project_id: str, expected_revision: int,
+             idempotency_key: Optional[str] = None) -> dict:
+        return self._history_move("undo", project_id, expected_revision,
+                                  idempotency_key)
+
+    def redo(self, project_id: str, expected_revision: int,
+             idempotency_key: Optional[str] = None) -> dict:
+        return self._history_move("redo", project_id, expected_revision,
+                                  idempotency_key)
+
+    def _history_move(self, action: str, project_id: str,
+                      expected_revision: int,
+                      idempotency_key: Optional[str] = None) -> dict:
+        with self._lock:
+            bundle_dir, doc, wp = self._sync(project_id)
+            # Rejeu idempotent d'abord : un retry après crash (journal
+            # commité, bundle/réponse perdus) renvoie le résultat
+            # stocké et répare le bundle, jamais un second undo.
+            try:
+                replay = wp.history_replay(
+                    project_id, action, self.actor_id, idempotency_key)
+            except WritePathError as exc:
+                raise _err(exc.code, exc.message) from exc
+            if replay is not None:
+                current = wp.project_state(project_id)
+                if doc["revision"] != current["revision"]:
+                    self._write_back(bundle_dir, doc, wp, project_id,
+                                     label=f"{action} MCP")
+                replay["bundle_revision"] = replay["result_revision"]
+                return replay
+            current = wp.project_state(project_id)
+            if expected_revision != current["revision"]:
+                raise _err("revision_conflict",
+                           "Révision de base périmée : relire le projet.")
+            try:
+                result = wp.undo(
+                    project_id, actor_id=self.actor_id,
+                    idempotency_key=idempotency_key) \
+                    if action == "undo" else wp.redo(
+                        project_id, actor_id=self.actor_id,
+                        idempotency_key=idempotency_key)
+            except WritePathError as exc:
+                raise _err(exc.code, exc.message) from exc
+            self._write_back(bundle_dir, doc, wp, project_id,
+                             label=f"{action} MCP")
+            result = dict(result)
+            result["bundle_revision"] = result["result_revision"]
+            return result
+
+    def snapshot(self, project_id: str, label: str,
+                 expected_revision: Optional[int] = None) -> dict:
+        with self._lock:
+            bundle_dir, doc, wp = self._sync(project_id)
+            current = wp.project_state(project_id)
+            if expected_revision is not None \
+                    and expected_revision != current["revision"]:
+                raise _err("revision_conflict",
+                           "Révision de base périmée : relire le projet.")
+            snapshot_id = f"{label}-rev{current['revision']}"
+            target = bundle_dir / "history" / "snapshots" \
+                / f"{snapshot_id}.json"
+            record = {
+                "snapshot_id": snapshot_id,
+                "project_id": project_id,
+                "revision": current["revision"],
+                "state_hash": current["state_hash"],
+                "created_at": _now().isoformat(),
+                "document": doc,
+            }
+            try:
+                _atomic_write_json(target, record, exclusive=True)
+            except FileExistsError:
+                # Rejeu idempotent : même label/révision/état = même
+                # instantané renvoyé ; état différent = conflit honnête.
+                existing = _read_json_file(target)
+                if existing is not None \
+                        and existing.get("project_id") == project_id \
+                        and existing.get("revision") == current["revision"] \
+                        and existing.get("state_hash") == current["state_hash"]:
+                    replay = {key: existing[key] for key in (
+                        "snapshot_id", "project_id", "revision",
+                        "state_hash", "created_at")}
+                    replay["replayed"] = True
+                    return replay
+                raise _err("snapshot_exists",
+                           "Instantané déjà présent pour ce label et "
+                           "cette révision, avec un autre état.") from None
+            except OSError as exc:
+                raise _err("snapshot_failed",
+                           "Instantané non écrit (disque local).") from exc
+            result = {key: record[key] for key in (
+                "snapshot_id", "project_id", "revision", "state_hash",
+                "created_at")}
+            result["replayed"] = False
+            return result
+
+    def create_project(self, params: Mapping[str, Any],
+                       idempotency_key: Optional[str] = None) -> dict:
+        with self._lock:
+            if (self.root / "yourcut.json").is_file():
+                raise _err(
+                    "write_not_available",
+                    "La racine est déjà un bundle unique : création de "
+                    "projet refusée ici.")
+            if not self.root.is_dir():
+                try:
+                    self.root.mkdir(parents=True)
+                except OSError as exc:
+                    raise _err("yourcut_not_linked",
+                               "Racine locale introuvable.") from exc
+            name = params["name"]
+            slug = unicodedata.normalize("NFKD", name).encode(
+                "ascii", "ignore").decode("ascii").lower()
+            slug = re.sub(r"[^a-z0-9]+", "-", slug).strip("-")[:40] \
+                or "projet"
+            settings: dict[str, Any] = {}
+            if params.get("width"):
+                settings["width"] = params["width"]
+            if params.get("height"):
+                settings["height"] = params["height"]
+            if params.get("fps_num"):
+                settings["fps"] = {"num": params["fps_num"],
+                                   "den": params.get("fps_den", 1)}
+            if params.get("language"):
+                settings["language"] = params["language"]
+            # Dossier déterministe par clé d'idempotence : un retry
+            # après crash (bundle créé, réponse perdue) retrouve le
+            # même projet au lieu d'en créer un second.
+            suffix = hashlib.sha256(
+                f"create:{self.actor_id}:{idempotency_key}".encode()
+            ).hexdigest()[:8] if idempotency_key \
+                else secrets.token_hex(3)
+            for _attempt in range(5):
+                bundle_dir = self.root / f"{slug}-{suffix}.yourcut"
+                if bundle_dir.exists():
+                    if idempotency_key and \
+                            (bundle_dir / "yourcut.json").is_file():
+                        existing = self._load_doc(bundle_dir)
+                        if existing.get("name") == name:
+                            return {
+                                "project_id": existing["project_id"],
+                                "name": existing["name"],
+                                "revision": existing["revision"],
+                                "settings": existing["settings"],
+                                "replayed": True,
+                            }
+                        raise _err(
+                            "idempotency_conflict",
+                            "Même idempotency_key, autre projet : refusé.")
+                    suffix = secrets.token_hex(3)
+                    continue
+                try:
+                    doc = create_bundle(bundle_dir, name,
+                                        settings=settings or None)
+                except Exception as exc:
+                    raise _err(
+                        "project_create_failed",
+                        f"Création refusée par le noyau bundle "
+                        f"({type(exc).__name__}).") from exc
+                return {
+                    "project_id": doc["project_id"],
+                    "name": doc["name"],
+                    "revision": doc["revision"],
+                    "settings": doc["settings"],
+                    "replayed": False,
+                }
+            raise _err("project_create_failed",
+                       "Nom de dossier de projet indisponible.")
+
+    # -- approbation embarquée (GUI locale, jamais MCP) ------------------------
+
+    def _verified_expected_craft_calls(
+            self, ident: str, registry: Registry):
+        """(claims, appels attendus) du plan approuvé, ou refus typé.
+
+        Chaîne complète, revérifiée à chaque usage : demande de type
+        plan présente, non rejetée, assertion Ed25519 valide sous
+        épingle (signature, plan_hash, niveau/outil/cible/acteur,
+        expiration), hash des opérations recalculé égal à celui de
+        la cible **signée** (contenu altéré après approbation =
+        refus), puis dérivation déterministe des appels exacts via
+        ``craft_plan_mapping``. Une approbation d'action (undo…)
+        ne couvre aucun appel Craft : hors plan.
+        """
+        record = self.inbox.pending(ident)
+        approval = self.inbox.approval(ident)
+        if record is None or approval is None \
+                or self.inbox.rejection(ident) is not None:
+            raise _err("approval_required",
+                       "Aucune approbation signée valide pour cette "
+                       "demande : appel Craft refusé, rien lancé.")
+        if record.get("kind") != "plan":
+            raise _err("approval_required",
+                       "Approbation d'action : elle ne couvre aucun "
+                       "appel Craft (hors plan), rien lancé.")
+        try:
+            claims = self.inbox.verify_signed(approval, record, ident)
+        except AgentLoopError as exc:
+            raise _err("approval_required", exc.message) from exc
+        target = claims.get("target")
+        signed_hash = target.get("operations_hash") \
+            if isinstance(target, Mapping) else None
+        if not operations_hash_matches(record.get("operations"),
+                                       signed_hash):
+            raise _err(
+                "plan_hash_mismatch",
+                "Opérations du plan différentes du hash signé dans "
+                "la cible approuvée (ou cible ancienne sans hash) : "
+                "appel Craft hors plan refusé, rien lancé.")
+        enhanced = claims["approval_level"] == "enhanced"
+        operations = record.get("operations") or []
+        if not enhanced and any(
+                isinstance(item, Mapping)
+                and item.get("op") in ("clip.remove", "caption.remove")
+                for item in operations):
+            raise _err(
+                "enhanced_approval_required",
+                "Le plan contient une suppression : approbation "
+                "enhanced requise, rien lancé.")
+        try:
+            expected = expected_craft_calls(
+                operations, registry, enhanced_approval=enhanced)
+        except CraftPlanMappingError as exc:
+            raise _err(exc.code, exc.message) from exc
+        return claims, expected
+
+    def craft_approval_gate(self, ident: str,
+                            registry: Optional[Registry] = None):
+        """Gate signé contenu-exact à injecter dans ``CraftAdapter``.
+
+        Revérifie à chaque appel Craft l'assertion Ed25519 de la
+        demande ``ident`` **et** que l'appel est exactement l'un des
+        appels dérivés des opérations du plan approuvé (hash des
+        opérations lié à la cible signée, voir
+        :meth:`_verified_expected_craft_calls` et
+        ``craft_plan_mapping``) : autre commande, autre paramètre,
+        paramètre serveur ajouté, niveau supérieur au niveau
+        approuvé = ``False`` (l'adaptateur refuse, fail-closed,
+        zéro processus). Toute erreur = ``False``. Ne consomme pas
+        le ``jti`` : la consommation unique reste au point
+        d'engagement du plan, le gate est idempotent
+        (pré-validation + exécution de ``execute_many``) ; la
+        multiplicité exacte du lot est imposée par
+        :meth:`execute_craft_calls`, chemin produit.
+        ``registry`` doit être celui de l'adaptateur (défaut :
+        registre livré) pour que les empreintes concordent.
+        """
+        if registry is None:
+            try:
+                registry = load_registry()
+            except Exception:
+                registry = None  # gate fermé en permanence
+
+        def gate(call) -> bool:
+            try:
+                if registry is None:
+                    return False
+                claims, expected = self._verified_expected_craft_calls(
+                    ident, registry)
+                level = getattr(call, "approval", None)
+                if level == "enhanced" \
+                        and claims["approval_level"] != "enhanced":
+                    return False
+                if level not in ("plan", "enhanced"):
+                    return False
+                return call_in_expected(call, expected)
+            except Exception:
+                return False
+        return gate
+
+    # -- appelant produit CraftAdapter (gate signé toujours injecté) -----------
+
+    def craft_adapter(
+            self, ident: str, *, confinement: Confinement,
+            binaries: Mapping[str, object],
+            project_paths: Optional[Mapping[str, object]] = None,
+            registry: Optional[Registry] = None,
+            timeout_s: Optional[float] = None) -> CraftAdapter:
+        """Construit l'adaptateur Craft produit pour la demande ``ident``.
+
+        C'est l'appelant produit de :class:`CraftAdapter` : le gate
+        d'approbation est **toujours** le gate contenu-exact
+        ``craft_approval_gate(ident, registry)`` (assertion Ed25519
+        et appel dérivé du plan revérifiés à chaque appel) — aucun
+        paramètre ne permet de le retirer, le remplacer ou
+        l'affaiblir, donc aucune auto-approbation par ce chemin.
+        Sans approbation signée valide pour ``ident``, toute
+        écriture (et tout appel ``plan``/``enhanced``) est refusée
+        par l'adaptateur avant tout lancement de processus
+        (fail-closed) ; seules les lectures ``none`` passent.
+
+        ``confinement``, ``binaries`` et ``project_paths`` sont la
+        configuration produit locale (racines confinées, CLI Craft
+        installées, fichiers projet moteur) : explicites et
+        obligatoires pour écrire, jamais devinés ni élargis ici.
+        ``registry`` par défaut = registre sémantique livré
+        (``load_registry``). Toute configuration invalide lève
+        ``AgentLoopError`` typé, sans adaptateur utilisable.
+        """
+        if not isinstance(ident, str) or not _PLAN_FILE_RE.match(ident):
+            raise _err("invalid_argument",
+                       "identifiant de demande invalide")
+        if not isinstance(confinement, Confinement):
+            raise _err("invalid_argument",
+                       "confinement produit requis (fail-closed)")
+        if not isinstance(binaries, Mapping) or not binaries:
+            raise _err("invalid_argument",
+                       "binaires Craft produit requis (fail-closed)")
+        if registry is None:
+            try:
+                registry = load_registry()
+            except Exception as exc:
+                raise _err(
+                    "craft_config",
+                    "Registre sémantique Craft illisible : "
+                    f"{type(exc).__name__}.") from exc
+        kwargs: dict[str, Any] = {}
+        if timeout_s is not None:
+            kwargs["timeout_s"] = timeout_s
+        try:
+            return CraftAdapter(
+                registry, confinement, binaries, project_paths,
+                approval_gate=self.craft_approval_gate(ident, registry),
+                **kwargs)
+        except CraftAdapterError as exc:
+            raise _err(exc.code, str(exc)) from exc
+
+    def execute_craft_calls(
+            self, ident: str, calls: Any, *,
+            confinement: Confinement,
+            binaries: Mapping[str, object],
+            project_paths: Optional[Mapping[str, object]] = None,
+            registry: Optional[Registry] = None,
+            timeout_s: Optional[float] = None) -> dict[str, Any]:
+        """Exécute un lot d'appels Craft sous approbation signée ``ident``.
+
+        Chemin produit unique vers les moteurs Craft : l'adaptateur
+        est construit par :meth:`craft_adapter` (gate signé injecté,
+        non remplaçable), puis ``execute_many`` pré-valide **tout**
+        le lot — allowlist, descripteurs, gate — avant le premier
+        processus : un appel forgé ou non approuvé rejette le lot
+        entier, zéro lancement. Contenu exact (3c) : les appels
+        d'écriture du lot doivent égaler **exactement** la séquence
+        dérivée des opérations du plan approuvé (ordre et
+        multiplicité ; sous-ensemble, doublon, réordonnancement ou
+        appel hors plan = ``craft_call_out_of_plan``, zéro
+        lancement) ; les lectures ``none`` restent libres. Un plan
+        contenant une opération non mappable exactement est refusé
+        ``craft_mapping_unavailable`` avant tout processus. Un échec moteur en cours de lot
+        remonte en ``AgentLoopError`` portant ``completed`` (résultats
+        publics déjà obtenus, rien masqué ni annulé en silence).
+
+        Le ``jti`` n'est pas consommé ici : comme pour le gate, la
+        consommation unique reste au point d'engagement du
+        plan/action approuvé. Lot vide ou non typé = refus
+        ``invalid_argument`` (jamais un succès silencieux).
+        """
+        if isinstance(calls, (str, bytes, Mapping)) \
+                or not isinstance(calls, (list, tuple)) or not calls \
+                or len(calls) > 512 \
+                or any(not isinstance(call, CraftCall) for call in calls):
+            raise _err(
+                "invalid_argument",
+                "lot Craft : 1 à 512 CraftCall typés requis")
+        with self._lock:
+            if registry is None:
+                try:
+                    registry = load_registry()
+                except Exception as exc:
+                    raise _err(
+                        "craft_config",
+                        "Registre sémantique Craft illisible : "
+                        f"{type(exc).__name__}.") from exc
+            # Construction d'abord : configuration produit invalide
+            # refusée avant tout contrôle de contenu (rien lancé).
+            adapter = self.craft_adapter(
+                ident, confinement=confinement, binaries=binaries,
+                project_paths=project_paths, registry=registry,
+                timeout_s=timeout_s)
+            writes = [call for call in calls
+                      if call.access == "write"
+                      or call.approval in ("plan", "enhanced")]
+            if writes:
+                # Égalité exacte du lot d'écriture avec le plan
+                # approuvé, avant l'adaptateur (le gate revérifie
+                # ensuite chaque appel : défense en profondeur).
+                try:
+                    claims, expected = \
+                        self._verified_expected_craft_calls(
+                            ident, registry)
+                except AgentLoopError as exc:
+                    raise _err(exc.code, exc.message,
+                               completed=[]) from exc
+                if claims["approval_level"] != "enhanced" and any(
+                        call.approval == "enhanced"
+                        for call in writes):
+                    raise _err(
+                        "enhanced_approval_required",
+                        "Appel enhanced non couvert par "
+                        "l'approbation plan : rien lancé.",
+                        completed=[])
+                if not lot_matches_expected(writes, expected):
+                    raise _err(
+                        "craft_call_out_of_plan",
+                        "Lot d'écriture différent des appels dérivés "
+                        "du plan approuvé (contenu, ordre ou "
+                        "multiplicité) : refusé, rien lancé.",
+                        completed=[])
+            try:
+                results = adapter.execute_many(tuple(calls))
+            except CraftAdapterError as exc:
+                raise _err(
+                    exc.code, str(exc),
+                    completed=[result.to_public_dict()
+                               for result in exc.completed]) from exc
+        return {
+            "approval_request_id": ident,
+            "executed": [result.to_public_dict() for result in results],
+            "count": len(results),
+        }
+
+    def approve_plan(self, plan_id: str, *,
+                     expected_hash: str) -> dict:
+        """Approbation par l'interface humaine embarquée (pas un outil).
+
+        Identité dérivée de la session locale, aucun paramètre
+        d'identité. ``expected_hash`` = hash du plan exact affiché
+        à l'humain dans la GUI ; différent de la demande = refus.
+        """
+        return self.inbox.approve(plan_id, expected_hash=expected_hash)

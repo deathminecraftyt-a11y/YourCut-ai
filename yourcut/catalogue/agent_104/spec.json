@@ -1,0 +1,88 @@
+{
+ "agent": 104,
+ "domain": "18. Publication et réseaux sociaux",
+ "skills": [
+  "captions",
+  "evidence-based-completion"
+ ],
+ "rules": [
+  "asset_id seulement, aucun chemin libre",
+  "aucune publication/programmation réelle sans approbation contenu exact (export/publish.py)",
+  "miniature <=6 mots, safe-zone Shorts du skill captions",
+  "aucun envoi automatique: auto_publish=False"
+ ],
+ "features": [
+  {
+   "id": 907,
+   "ai_tool": {
+    "name": "yourcut.publish.keywords",
+    "approval": "lecture_sans_approbation",
+    "engine": "logique pure agent_104.publish_meta"
+   }
+  },
+  {
+   "id": 908,
+   "ai_tool": {
+    "name": "yourcut.publish.tags",
+    "approval": "lecture_sans_approbation",
+    "engine": "logique pure agent_104.publish_meta"
+   }
+  },
+  {
+   "id": 909,
+   "ai_tool": {
+    "name": "yourcut.publish.chapters",
+    "approval": "lecture_sans_approbation",
+    "engine": "logique pure agent_104.publish_meta"
+   }
+  },
+  {
+   "id": 910,
+   "ai_tool": {
+    "name": "yourcut.publish.thumbnail_generate",
+    "approval": "approbation_contenu_exact",
+    "engine": "logique pure agent_104.publish_meta"
+   }
+  },
+  {
+   "id": 911,
+   "ai_tool": {
+    "name": "yourcut.publish.thumbnail_edit",
+    "approval": "approbation_contenu_exact",
+    "engine": "logique pure agent_104.publish_meta"
+   }
+  },
+  {
+   "id": 912,
+   "ai_tool": {
+    "name": "yourcut.publish.preview",
+    "approval": "lecture_sans_approbation",
+    "engine": "logique pure agent_104.publish_meta"
+   }
+  },
+  {
+   "id": 913,
+   "ai_tool": {
+    "name": "yourcut.publish.schedule",
+    "approval": "approbation_contenu_exact",
+    "engine": "logique pure agent_104.publish_meta"
+   }
+  },
+  {
+   "id": 914,
+   "ai_tool": {
+    "name": "yourcut.publish.calendar",
+    "approval": "lecture_sans_approbation",
+    "engine": "logique pure agent_104.publish_meta"
+   }
+  },
+  {
+   "id": 915,
+   "ai_tool": {
+    "name": "yourcut.publish.queue",
+    "approval": "lecture_sans_approbation",
+    "engine": "logique pure agent_104.publish_meta"
+   }
+  }
+ ]
+}

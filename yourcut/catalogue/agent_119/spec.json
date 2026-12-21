@@ -1,0 +1,153 @@
+{
+  "agent": 119,
+  "skill": "vibe-coding-security-audit",
+  "skill2": "design-premium",
+  "domain": "22. Interface et ergonomie",
+  "security_notes": [
+    "aucun shell libre ni command_run",
+    "asset_id/project_id opaques uniquement",
+    "aucun secret, aucun mot de passe via outil IA (auth Quantum externe)",
+    "lecture sans approbation, ecriture preference/UI visible avec approbation",
+    "design-premium: feedback immediat, annulation, reduced-motion, cibles >=44pt"
+  ],
+  "tools": [
+    {
+      "feature_id": 1039,
+      "name": "Raccourcis affichés.",
+      "ai_tool": "yourcut.ui.shortcuts_list",
+      "params": {
+        "platform": {
+          "type": "string",
+          "enum": [
+            "mac",
+            "windows",
+            "linux",
+            "other"
+          ],
+          "required": false
+        }
+      },
+      "approval": "aucune (lecture)",
+      "engine": "yourcut/core/catalog.py + agent_119 ShortcutRegistry"
+    },
+    {
+      "feature_id": 1040,
+      "name": "Infobulles.",
+      "ai_tool": "yourcut.ui.tooltips_list",
+      "params": {
+        "control_ids": {
+          "type": "array",
+          "items": "string",
+          "required": false
+        }
+      },
+      "approval": "aucune (lecture)",
+      "engine": "agent_119 TooltipRegistry"
+    },
+    {
+      "feature_id": 1041,
+      "name": "Tutoriels intégrés.",
+      "ai_tool": "yourcut.ui.tutorial_start",
+      "params": {
+        "tutorial_id": {
+          "type": "string",
+          "required": true
+        }
+      },
+      "approval": "aucune (lecture)",
+      "engine": "agent_119 Guide"
+    },
+    {
+      "feature_id": 1042,
+      "name": "Assistant de prise en main.",
+      "ai_tool": "yourcut.ui.onboarding_state",
+      "params": {},
+      "approval": "aucune (lecture); choix compte = geste utilisateur, jamais mot de passe via IA",
+      "engine": "agent_119 Onboarding"
+    },
+    {
+      "feature_id": 1043,
+      "name": "Guides interactifs.",
+      "ai_tool": "yourcut.ui.guide_advance",
+      "params": {
+        "guide_id": {
+          "type": "string",
+          "required": true
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "next",
+            "back",
+            "progress"
+          ],
+          "required": true
+        }
+      },
+      "approval": "approbation si navigation UI visible",
+      "engine": "agent_119 Guide"
+    },
+    {
+      "feature_id": 1044,
+      "name": "Historique des projets récents.",
+      "ai_tool": "yourcut.projects.recent_list",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "min": 1,
+          "max": 50,
+          "required": false
+        }
+      },
+      "approval": "aucune (lecture, project_id opaques)",
+      "engine": "agent_119 RecentProjects"
+    },
+    {
+      "feature_id": 1045,
+      "name": "Favoris.",
+      "ai_tool": "yourcut.ui.favorite_toggle",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        }
+      },
+      "approval": "approbation (ecriture preference)",
+      "engine": "agent_119 Favorites"
+    },
+    {
+      "feature_id": 1046,
+      "name": "Panneaux repliables.",
+      "ai_tool": "yourcut.ui.panel_set_collapsed",
+      "params": {
+        "panel_id": {
+          "type": "string",
+          "required": true
+        },
+        "collapsed": {
+          "type": "boolean",
+          "required": true
+        }
+      },
+      "approval": "approbation si UI visible",
+      "engine": "agent_119 CollapsiblePanels"
+    },
+    {
+      "feature_id": 1047,
+      "name": "Zoom de l'interface.",
+      "ai_tool": "yourcut.ui.zoom_set",
+      "params": {
+        "factor": {
+          "type": "number",
+          "min": 0.75,
+          "max": 2.0,
+          "required": true
+        }
+      },
+      "approval": "approbation si UI visible",
+      "engine": "agent_119 clamp_ui_zoom"
+    }
+  ],
+  "logic_module": "yourcut/catalogue/agent_119/ui_ergonomics.py",
+  "tests": "python3 -m unittest test_ui_ergonomics -> 5 tests OK (logique pure seulement, UI non prouvee)"
+}

@@ -1,0 +1,277 @@
+{
+  "agent": 10,
+  "ids": [
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88
+  ],
+  "skills": [
+    "motion-design-premium",
+    "root-cause-debugger"
+  ],
+  "tools": [
+    {
+      "feature_id": 80,
+      "name": "yourcut.asset_probe",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true,
+          "pattern": "^asset_[A-Za-z0-9_-]{32,64}$"
+        }
+      ],
+      "approval": "none_read_only",
+      "engine": "ffprobe_separate_process_typed_args",
+      "constraints": [
+        "asset_id_only",
+        "no_shell",
+        "no_free_path",
+        "no_secret"
+      ],
+      "returns_field": "resolution",
+      "note": "one probe call serves ids 80-85; normalize via agent_010.media_probe.normalize_probe"
+    },
+    {
+      "feature_id": 81,
+      "name": "yourcut.asset_probe",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true,
+          "pattern": "^asset_[A-Za-z0-9_-]{32,64}$"
+        }
+      ],
+      "approval": "none_read_only",
+      "engine": "ffprobe_separate_process_typed_args",
+      "constraints": [
+        "asset_id_only",
+        "no_shell",
+        "no_free_path",
+        "no_secret"
+      ],
+      "returns_field": "fps",
+      "note": "one probe call serves ids 80-85; normalize via agent_010.media_probe.normalize_probe"
+    },
+    {
+      "feature_id": 82,
+      "name": "yourcut.asset_probe",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true,
+          "pattern": "^asset_[A-Za-z0-9_-]{32,64}$"
+        }
+      ],
+      "approval": "none_read_only",
+      "engine": "ffprobe_separate_process_typed_args",
+      "constraints": [
+        "asset_id_only",
+        "no_shell",
+        "no_free_path",
+        "no_secret"
+      ],
+      "returns_field": "codecs",
+      "note": "one probe call serves ids 80-85; normalize via agent_010.media_probe.normalize_probe"
+    },
+    {
+      "feature_id": 83,
+      "name": "yourcut.asset_probe",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true,
+          "pattern": "^asset_[A-Za-z0-9_-]{32,64}$"
+        }
+      ],
+      "approval": "none_read_only",
+      "engine": "ffprobe_separate_process_typed_args",
+      "constraints": [
+        "asset_id_only",
+        "no_shell",
+        "no_free_path",
+        "no_secret"
+      ],
+      "returns_field": "duration_s",
+      "note": "one probe call serves ids 80-85; normalize via agent_010.media_probe.normalize_probe"
+    },
+    {
+      "feature_id": 84,
+      "name": "yourcut.asset_probe",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true,
+          "pattern": "^asset_[A-Za-z0-9_-]{32,64}$"
+        }
+      ],
+      "approval": "none_read_only",
+      "engine": "ffprobe_separate_process_typed_args",
+      "constraints": [
+        "asset_id_only",
+        "no_shell",
+        "no_free_path",
+        "no_secret"
+      ],
+      "returns_field": "orientation",
+      "note": "one probe call serves ids 80-85; normalize via agent_010.media_probe.normalize_probe"
+    },
+    {
+      "feature_id": 85,
+      "name": "yourcut.asset_probe",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true,
+          "pattern": "^asset_[A-Za-z0-9_-]{32,64}$"
+        }
+      ],
+      "approval": "none_read_only",
+      "engine": "ffprobe_separate_process_typed_args",
+      "constraints": [
+        "asset_id_only",
+        "no_shell",
+        "no_free_path",
+        "no_secret"
+      ],
+      "returns_field": "audio_channels",
+      "note": "one probe call serves ids 80-85; normalize via agent_010.media_probe.normalize_probe"
+    },
+    {
+      "feature_id": 86,
+      "name": "yourcut.asset_duplicates",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "approval": "none_read_only",
+      "engine": "core_registry_sha256",
+      "constraints": [
+        "asset_id_only",
+        "no_shell",
+        "no_free_path",
+        "no_secret"
+      ]
+    },
+    {
+      "feature_id": 87,
+      "name": "yourcut.asset_search",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "max_length": 128
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "minimum": 1,
+          "maximum": 200,
+          "default": 50
+        }
+      ],
+      "approval": "none_read_only",
+      "engine": "core_registry_display_name",
+      "constraints": [
+        "asset_id_only",
+        "no_shell",
+        "no_free_path",
+        "no_secret"
+      ]
+    },
+    {
+      "feature_id": 88,
+      "name": "yourcut.asset_list",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "required": false,
+          "enum": [
+            "video",
+            "audio",
+            "image",
+            "captions",
+            "lut",
+            "preset",
+            "template",
+            "project"
+          ]
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "minimum": 1,
+          "maximum": 200
+        }
+      ],
+      "approval": "none_read_only",
+      "engine": "core_read_tools_existing",
+      "constraints": [
+        "asset_id_only",
+        "no_shell",
+        "no_free_path",
+        "no_secret"
+      ]
+    }
+  ],
+  "module": "yourcut/catalogue/agent_010/media_probe.py",
+  "integration": "wire normalize_probe into asset import/probe persistence + expose display_name search; not done here (exclusive zone, no existing file touched)"
+}

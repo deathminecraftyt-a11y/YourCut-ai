@@ -1,0 +1,518 @@
+{
+  "agent": 90,
+  "ids": [
+    784,
+    785,
+    786,
+    787,
+    788,
+    789,
+    790,
+    791,
+    792
+  ],
+  "skills": [
+    "browser-qa-audit",
+    "vibe-coding-security-audit"
+  ],
+  "constraints": {
+    "no_free_shell": true,
+    "no_raw_command_run": true,
+    "asset_id_only": true,
+    "no_secrets": true,
+    "no_purchase": true,
+    "magic_bytes_not_extension": true,
+    "closed_format_enum": true,
+    "pixel_cap": 100000000
+  },
+  "existing_tools": [
+    "yourcut.asset_import",
+    "yourcut.asset_probe",
+    "yourcut.render_create (preset ferme, audio-wav seul de cette slice, non branche: _NOT_WIRED_NOTE)"
+  ],
+  "notes": [
+    "EXR 790 et OpenEXR 791 = meme format, id canonique exr",
+    "jpeg IA = image fixe 789; FilmCraft Format::from_name jpeg=mjpeg: piege a ne pas exposer",
+    "APNG: decode FilmCraft, aucun encodeur export; sniff Python le classe png",
+    "EXR: absent du sniff yourcut/core/assets.py, import IA a ajouter"
+  ],
+  "tools": [
+    {
+      "feature_id": 784,
+      "name": "yourcut.format_export",
+      "format": "mjpeg",
+      "state": "proposed",
+      "approval": "approval_required",
+      "engine": "filmcraft",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "format",
+          "type": "string",
+          "enum": [
+            "mjpeg"
+          ],
+          "required": true
+        },
+        {
+          "name": "width",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "height",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "fps",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "quality",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "alpha",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "feature_id": 785,
+      "name": "yourcut.format_export",
+      "format": "gif",
+      "state": "proposed",
+      "approval": "approval_required",
+      "engine": "filmcraft",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "format",
+          "type": "string",
+          "enum": [
+            "gif"
+          ],
+          "required": true
+        },
+        {
+          "name": "width",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "height",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "fps",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "quality",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "alpha",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "feature_id": 786,
+      "name": "yourcut.format_export",
+      "format": "apng",
+      "state": "blocked_no_encoder",
+      "approval": "approval_required",
+      "engine": "filmcraft-decode-only",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "format",
+          "type": "string",
+          "enum": [
+            "apng"
+          ],
+          "required": true
+        },
+        {
+          "name": "width",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "height",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "fps",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "quality",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "alpha",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "feature_id": 787,
+      "name": "yourcut.format_export",
+      "format": "tiff",
+      "state": "proposed",
+      "approval": "approval_required",
+      "engine": "filmcraft",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "format",
+          "type": "string",
+          "enum": [
+            "tiff"
+          ],
+          "required": true
+        },
+        {
+          "name": "width",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "height",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "fps",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "quality",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "alpha",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "feature_id": 788,
+      "name": "yourcut.format_export",
+      "format": "png",
+      "state": "proposed",
+      "approval": "approval_required",
+      "engine": "filmcraft",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "format",
+          "type": "string",
+          "enum": [
+            "png"
+          ],
+          "required": true
+        },
+        {
+          "name": "width",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "height",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "fps",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "quality",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "alpha",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "feature_id": 789,
+      "name": "yourcut.format_export",
+      "format": "jpeg",
+      "state": "proposed",
+      "approval": "approval_required",
+      "engine": "filmcraft",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "format",
+          "type": "string",
+          "enum": [
+            "jpeg"
+          ],
+          "required": true
+        },
+        {
+          "name": "width",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "height",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "fps",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "quality",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "alpha",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "feature_id": 790,
+      "name": "yourcut.format_export",
+      "format": "exr",
+      "state": "proposed",
+      "approval": "approval_required",
+      "engine": "filmcraft",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "format",
+          "type": "string",
+          "enum": [
+            "exr"
+          ],
+          "required": true
+        },
+        {
+          "name": "width",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "height",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "fps",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "quality",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "alpha",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "feature_id": 791,
+      "name": "yourcut.format_export",
+      "format": "openexr",
+      "state": "proposed",
+      "approval": "approval_required",
+      "engine": "filmcraft",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "format",
+          "type": "string",
+          "enum": [
+            "openexr"
+          ],
+          "required": true
+        },
+        {
+          "name": "width",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "height",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "fps",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "quality",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "alpha",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "feature_id": 792,
+      "name": "yourcut.format_export",
+      "format": "wav",
+      "state": "proposed",
+      "approval": "approval_required",
+      "engine": "filmcraft+ffmpeg",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "format",
+          "type": "string",
+          "enum": [
+            "wav"
+          ],
+          "required": true
+        },
+        {
+          "name": "width",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "height",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "fps",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "quality",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "alpha",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true
+        }
+      ]
+    }
+  ]
+}

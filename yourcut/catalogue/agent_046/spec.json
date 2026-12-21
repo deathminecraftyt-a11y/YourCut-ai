@@ -1,0 +1,125 @@
+{
+  "agent": 46,
+  "domain": "8. Titres, textes et typographie",
+  "skills": [
+    "motion-design-premium",
+    "root-cause-debugger"
+  ],
+  "notes_fr": "Validation pure stdlib (typography.py, 3 tests OK) mappe vers props FilmCraft graphics.setProps. Aucun shell libre, asset_id seulement, licence police declaree requise a l'import.",
+  "tools": [
+    {
+      "feature_id": 397,
+      "name": "yourcut.text.font_import",
+      "params": {
+        "project_id": "string",
+        "asset_id": "string",
+        "format": "enum[ttf,otf,woff,woff2,ttc]",
+        "family": "string",
+        "license_declared": "boolean=true"
+      },
+      "approval": "content_exact",
+      "engine": "yourcut:bundle(asset kind=police)+filmcraft_text scan",
+      "asset_id_only": true,
+      "no_shell": true
+    },
+    {
+      "feature_id": 398,
+      "name": "yourcut.text.set_size",
+      "params": {
+        "project_id": "string",
+        "clip_id": "string",
+        "layer": "integer|string",
+        "size_px": "number 1..2000"
+      },
+      "approval": "content_exact",
+      "engine": "filmcraft:graphics.setProps",
+      "asset_id_only": true,
+      "no_shell": true
+    },
+    {
+      "feature_id": 399,
+      "name": "yourcut.text.set_weight",
+      "params": {
+        "project_id": "string",
+        "clip_id": "string",
+        "layer": "integer|string",
+        "weight": "integer 100..900 -> font_style"
+      },
+      "approval": "content_exact",
+      "engine": "filmcraft:graphics.setProps",
+      "asset_id_only": true,
+      "no_shell": true
+    },
+    {
+      "feature_id": 400,
+      "name": "yourcut.text.set_letter_spacing",
+      "params": {
+        "project_id": "string",
+        "clip_id": "string",
+        "layer": "integer|string",
+        "letter_spacing_em": "number -0.5..2 -> tracking=em*1000"
+      },
+      "approval": "content_exact",
+      "engine": "filmcraft:graphics.setProps",
+      "asset_id_only": true,
+      "no_shell": true
+    },
+    {
+      "feature_id": 401,
+      "name": "yourcut.text.set_line_height",
+      "params": {
+        "project_id": "string",
+        "clip_id": "string",
+        "layer": "integer|string",
+        "line_height": "number 0.5..4 -> leading=(ratio-1)*size"
+      },
+      "approval": "content_exact",
+      "engine": "filmcraft:graphics.setProps",
+      "asset_id_only": true,
+      "no_shell": true
+    },
+    {
+      "feature_id": 402,
+      "name": "yourcut.text.set_alignment",
+      "params": {
+        "project_id": "string",
+        "clip_id": "string",
+        "layer": "integer|string",
+        "align": "enum[left,center,right,justify]"
+      },
+      "approval": "content_exact",
+      "engine": "filmcraft:graphics.setProps",
+      "asset_id_only": true,
+      "no_shell": true
+    },
+    {
+      "feature_id": 403,
+      "name": "yourcut.text.set_color",
+      "params": {
+        "project_id": "string",
+        "clip_id": "string",
+        "layer": "integer|string",
+        "color": "string #RRGGBB[AA] -> fill_color"
+      },
+      "approval": "content_exact",
+      "engine": "filmcraft:graphics.setProps",
+      "asset_id_only": true,
+      "no_shell": true
+    },
+    {
+      "feature_id": 404,
+      "name": "yourcut.text.set_gradient",
+      "params": {
+        "project_id": "string",
+        "clip_id": "string",
+        "layer": "integer|string",
+        "stops": "array[{position:number 0..1,color:#RRGGBB}]>=2",
+        "angle_deg": "number -360..360"
+      },
+      "approval": "content_exact",
+      "engine": "filmcraft:graphics.setProps",
+      "asset_id_only": true,
+      "no_shell": true
+    }
+  ]
+}

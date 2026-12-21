@@ -1,0 +1,229 @@
+{
+  "agent": 27,
+  "skills": [
+    "root-cause-debugger",
+    "captions"
+  ],
+  "notes": "asset_id seulement, aucun chemin/shell/filtre libre, aucun secret; approbation avant rendu/export; captions: sujet hors zone bas 25% (skill captions).",
+  "features": [
+    {
+      "id": 229,
+      "tool": {
+        "name": "yourcut.reframe_vertical",
+        "params": {
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "mode": {
+            "enum": [
+              "crop",
+              "pad"
+            ]
+          },
+          "subject_box": {
+            "type": "object|null"
+          }
+        },
+        "approval": "required_before_render",
+        "motor": "filmcraft/ffmpeg (preset yourcut-shorts existant)"
+      }
+    },
+    {
+      "id": 230,
+      "tool": {
+        "name": "yourcut.reframe_square",
+        "params": {
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "mode": {
+            "enum": [
+              "crop",
+              "pad"
+            ]
+          },
+          "subject_box": {
+            "type": "object|null"
+          }
+        },
+        "approval": "required_before_render",
+        "motor": "filmcraft/ffmpeg (preset carré à ajouter)"
+      }
+    },
+    {
+      "id": 231,
+      "tool": {
+        "name": "yourcut.reframe_horizontal",
+        "params": {
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "mode": {
+            "enum": [
+              "crop",
+              "pad"
+            ]
+          },
+          "subject_box": {
+            "type": "object|null"
+          }
+        },
+        "approval": "required_before_render",
+        "motor": "filmcraft/ffmpeg (preset yourcut-youtube-1080p existant)"
+      }
+    },
+    {
+      "id": 232,
+      "tool": {
+        "name": "yourcut.reframe_subject_reposition",
+        "params": {
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "target": {
+            "enum": [
+              "vertical",
+              "square",
+              "horizontal"
+            ]
+          },
+          "subject_box_source": {
+            "enum": [
+              "manual",
+              "face_track",
+              "saliency"
+            ]
+          }
+        },
+        "approval": "required_before_render",
+        "motor": "détection externe (face/saliency) + reframe.py"
+      }
+    },
+    {
+      "id": 233,
+      "tool": {
+        "name": "yourcut.track_subject",
+        "params": {
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "tracker": {
+            "enum": [
+              "point",
+              "planar",
+              "sam2"
+            ]
+          },
+          "smoothing_alpha": {
+            "type": "number",
+            "min": 0.05,
+            "max": 1
+          }
+        },
+        "approval": "required_before_render",
+        "motor": "effectcraft crates/track + crates/sam2"
+      }
+    },
+    {
+      "id": 234,
+      "tool": {
+        "name": "yourcut.effects_list",
+        "params": {
+          "category": {
+            "type": "string|null"
+          },
+          "query": {
+            "type": "string|null"
+          }
+        },
+        "approval": "read_only_no_approval",
+        "motor": "effectcraft crates/effects catalog (308 effets)"
+      }
+    },
+    {
+      "id": 235,
+      "tool": {
+        "name": "yourcut.effect_custom_create",
+        "params": {
+          "name": {
+            "type": "string"
+          },
+          "base_effect_id": {
+            "type": "string"
+          },
+          "params": {
+            "type": "object"
+          }
+        },
+        "approval": "required_before_save",
+        "motor": "effectcraft presets/WASM sandbox"
+      }
+    },
+    {
+      "id": 236,
+      "tool": {
+        "name": "yourcut.filter_video_apply",
+        "params": {
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "filter": {
+            "enum": [
+              "blur",
+              "sharpen",
+              "denoise",
+              "vignette",
+              "grain",
+              "stabilize"
+            ]
+          },
+          "intensity": {
+            "type": "number",
+            "min": 0,
+            "max": 1
+          }
+        },
+        "approval": "required_before_render",
+        "motor": "filmcraft effects.apply / effectcraft"
+      }
+    },
+    {
+      "id": 237,
+      "tool": {
+        "name": "yourcut.filter_photo_apply",
+        "params": {
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "filter": {
+            "enum": [
+              "lut_look",
+              "temperature",
+              "tint",
+              "vibrance",
+              "faded_film",
+              "contrast"
+            ]
+          },
+          "intensity": {
+            "type": "number",
+            "min": 0,
+            "max": 1
+          },
+          "lut_id": {
+            "type": "string|null"
+          }
+        },
+        "approval": "required_before_render",
+        "motor": "filmcraft lumetri/LUT"
+      }
+    }
+  ]
+}

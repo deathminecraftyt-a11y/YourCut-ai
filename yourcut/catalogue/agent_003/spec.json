@@ -1,0 +1,93 @@
+{
+  "agent": 3,
+  "skill": "root-cause-debugger",
+  "skill2": "captions",
+  "note": "Outils proposés; aucun shell libre, aucun command_run brut, panneaux en liste blanche, asset_id/project_id seulement. Historique: outils existants réutilisés, ne pas dupliquer.",
+  "tools": [
+    {
+      "name": "yourcut.workspace_layout_get",
+      "description": "Lire disposition courante (panneaux, tailles, détachés, mode).",
+      "parameters": {
+        "project_id": "string?"
+      },
+      "approval": "lecture",
+      "engine": "filmcraft-dock"
+    },
+    {
+      "name": "yourcut.workspace_layout_set",
+      "description": "Appliquer une disposition personnalisée validée par workspace_layout.py.",
+      "parameters": {
+        "layout": {
+          "name": "string",
+          "mode": "enum:standard|compact|professional|cinema|fullscreen",
+          "panels": "array<{panel_id:enum,width:int,height:int,visible:bool,detached:bool,order:int}>"
+        }
+      },
+      "approval": "approbation_contenu_exact",
+      "engine": "filmcraft-dock"
+    },
+    {
+      "name": "yourcut.workspace_panel_resize",
+      "description": "Redimensionner un panneau (bornes appliquées).",
+      "parameters": {
+        "panel_id": "enum",
+        "width": "int[160,3840]",
+        "height": "int[120,2160]"
+      },
+      "approval": "approbation_contenu_exact",
+      "engine": "filmcraft-dock"
+    },
+    {
+      "name": "yourcut.workspace_panel_detach",
+      "description": "Détacher/ré-ancrer un panneau; refus si dernier panneau ancré.",
+      "parameters": {
+        "panel_id": "enum",
+        "detached": "bool"
+      },
+      "approval": "approbation_contenu_exact",
+      "engine": "filmcraft-dock"
+    },
+    {
+      "name": "yourcut.workspace_mode_set",
+      "description": "Basculer plein écran/cinéma/compact/professionnel.",
+      "parameters": {
+        "mode": "enum:standard|compact|professional|cinema|fullscreen"
+      },
+      "approval": "approbation_contenu_exact",
+      "engine": "filmcraft-ui"
+    },
+    {
+      "name": "yourcut.history_list",
+      "description": "Historique des actions (déjà implémenté/testé).",
+      "parameters": {
+        "project_id": "string",
+        "limit": "int?"
+      },
+      "approval": "lecture",
+      "engine": "yourcut-core (existant)"
+    },
+    {
+      "name": "yourcut.history_undo",
+      "description": "Annuler un pas; approbation ciblée si pas d'un autre acteur.",
+      "parameters": {
+        "project_id": "string",
+        "expected_revision": "int",
+        "idempotency_key": "string"
+      },
+      "approval": "approbation_contenu_exact",
+      "engine": "yourcut-core (existant)"
+    },
+    {
+      "name": "yourcut.history_redo",
+      "description": "Rétablir; branche explicite si redo ambigu.",
+      "parameters": {
+        "project_id": "string",
+        "expected_revision": "int",
+        "idempotency_key": "string",
+        "target_state_id": "string?"
+      },
+      "approval": "approbation_contenu_exact",
+      "engine": "yourcut-core (existant)"
+    }
+  ]
+}

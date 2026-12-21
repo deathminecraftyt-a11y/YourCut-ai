@@ -1,0 +1,116 @@
+{
+  "agent": 12,
+  "skills": [
+    "in-this-town-qa-video",
+    "quantum-royal-glass-style"
+  ],
+  "rules": [
+    "asset_id seulement, aucun chemin",
+    "aucun shell libre/command_run",
+    "ecritures via plan_preview+approbation",
+    "UI future: bleu royal translucide #1D4ED8/#3B82F6 WCAG AA+",
+    "apercu != visionnage complet, champ unverified obligatoire (QA)"
+  ],
+  "tools": [
+    {
+      "feature_id": 97,
+      "name": "yourcut.media_collection_set",
+      "params": {
+        "asset_id": "string",
+        "collection": "string",
+        "action": "enum[add,remove]"
+      },
+      "approval": "write_plan_approval",
+      "engine": "python_core"
+    },
+    {
+      "feature_id": 98,
+      "name": "yourcut.media_tags_set",
+      "params": {
+        "asset_id": "string",
+        "tags": "array<string,max32>"
+      },
+      "approval": "write_plan_approval",
+      "engine": "python_core"
+    },
+    {
+      "feature_id": 99,
+      "name": "yourcut.media_favorite_set",
+      "params": {
+        "asset_id": "string",
+        "favorite": "boolean"
+      },
+      "approval": "write_plan_approval",
+      "engine": "python_core"
+    },
+    {
+      "feature_id": 100,
+      "name": "yourcut.media_note_set",
+      "params": {
+        "asset_id": "string",
+        "note": "string,max2000"
+      },
+      "approval": "write_plan_approval",
+      "engine": "python_core"
+    },
+    {
+      "feature_id": 101,
+      "name": "yourcut.media_rating_set",
+      "params": {
+        "asset_id": "string",
+        "rating": "integer,0..5"
+      },
+      "approval": "write_plan_approval",
+      "engine": "python_core"
+    },
+    {
+      "feature_id": 102,
+      "name": "yourcut.media_custom_order_set",
+      "params": {
+        "asset_ids": "array<string,unique>",
+        "by": "enum[custom,rating_desc,name,favorite_first]"
+      },
+      "approval": "write_plan_approval",
+      "engine": "python_core"
+    },
+    {
+      "feature_id": 103,
+      "name": "yourcut.media_filter",
+      "params": {
+        "collection": "string?",
+        "tags": "array<string>?",
+        "favorite": "boolean?",
+        "min_rating": "integer?",
+        "kind": "string?",
+        "query": "string?",
+        "has_note": "boolean?"
+      },
+      "approval": "read_no_approval",
+      "engine": "python_core"
+    },
+    {
+      "feature_id": 104,
+      "name": "yourcut.media_preview_before_import",
+      "params": {
+        "staged_asset_id": "string",
+        "at_s": "number>=0",
+        "width": "integer,64..1920"
+      },
+      "approval": "import_approval_staged_asset_only",
+      "engine": "ffmpeg_ffprobe_separate_process"
+    },
+    {
+      "feature_id": 105,
+      "name": "yourcut.media_frame_step_preview",
+      "params": {
+        "asset_id": "string",
+        "frame_index": "integer>=0",
+        "step": "integer,nonzero,abs<=10000",
+        "fps_num": "integer>0",
+        "fps_den": "integer>0"
+      },
+      "approval": "read_no_approval",
+      "engine": "ffmpeg_ffprobe_separate_process"
+    }
+  ]
+}

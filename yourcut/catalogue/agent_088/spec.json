@@ -1,0 +1,21 @@
+{
+  "agent": 88,
+  "skills": [
+    "design-premium",
+    "video-sound-design"
+  ],
+  "ids": [
+    766,
+    767,
+    768,
+    769,
+    770,
+    771,
+    772,
+    773,
+    774
+  ],
+  "module": "render_codec_planner.py",
+  "tests": "10 unittest OK (2026-12-21)",
+  "notes": "Planificateur pur: repli GPU/encodeur absent explicite (design-premium regle 7), progression annulable, appariement audio+loudness -14 LUFS/-1 dBTP, ProRes master PCM (video-sound-design). Aucun rendu/encodage lance par ce module."
+}

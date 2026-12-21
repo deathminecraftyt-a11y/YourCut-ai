@@ -1,0 +1,102 @@
+{
+  "agent": 118,
+  "domain": "22. Interface et ergonomie",
+  "skills": [
+    "motion-design-premium",
+    "root-cause-debugger"
+  ],
+  "notes": "État UI typé et journalisable; aucun shell/command_run/ui_click (interdits: yourcut/mcp/tests/test_guard.py:44), asset_id seulement, aucun secret. Logique pure testée: 6 tests unittest OK (2026-12-21). Intégration rendu web/desktop + MCP = étape suivante, non déployée.",
+  "tools": [
+    {
+      "feature_id": 1030,
+      "name": "yourcut.ui_panel_resize",
+      "params": {
+        "panel_id": "string",
+        "ratio": "number[0..1]"
+      },
+      "approval": "approval_required",
+      "engine": "ui_layout.PanelLayout (stdlib) + rendu web/desktop"
+    },
+    {
+      "feature_id": 1031,
+      "name": "yourcut.ui_window_organise",
+      "params": {
+        "window_id": "string",
+        "action": "enum[move,float,close]",
+        "group_id": "string?"
+      },
+      "approval": "approval_required",
+      "engine": "ui_layout.WindowOrganisation"
+    },
+    {
+      "feature_id": 1032,
+      "name": "yourcut.ui_tab_activate",
+      "params": {
+        "group_id": "string",
+        "window_id": "string"
+      },
+      "approval": "none_readonly_navigation",
+      "engine": "yourcut/web showView + ui_layout.WindowOrganisation.activate"
+    },
+    {
+      "feature_id": 1033,
+      "name": "yourcut.ui_global_search",
+      "params": {
+        "query": "string",
+        "scope": "enum[all,projects,assets,templates,settings]"
+      },
+      "approval": "none_readonly",
+      "engine": "ui_layout.search (insensible accents) + yourcut/web filterProjects"
+    },
+    {
+      "feature_id": 1034,
+      "name": "yourcut.ui_settings_search",
+      "params": {
+        "query": "string"
+      },
+      "approval": "none_readonly",
+      "engine": "ui_layout.search sur registre de paramètres typé"
+    },
+    {
+      "feature_id": 1035,
+      "name": "yourcut.ui_context_menu",
+      "params": {
+        "context": "enum[clip,asset,timeline,panel]",
+        "target_id": "string"
+      },
+      "approval": "approval_required_for_destructive_actions",
+      "engine": "ui_layout.context_menu (actions typées, jamais ui_click/command_run)"
+    },
+    {
+      "feature_id": 1036,
+      "name": "yourcut.ui_drop_validate",
+      "params": {
+        "asset_id": "string",
+        "kind": "enum[video,audio,image,text]",
+        "target_id": "string"
+      },
+      "approval": "approval_required_before_apply",
+      "engine": "ui_layout.validate_drop (asset_id seulement)"
+    },
+    {
+      "feature_id": 1037,
+      "name": "yourcut.ui_toolbar_customise",
+      "params": {
+        "action_ids": "string[] (connues uniquement)"
+      },
+      "approval": "approval_required",
+      "engine": "ui_layout.Toolbar"
+    },
+    {
+      "feature_id": 1038,
+      "name": "yourcut.ui_button_customise",
+      "params": {
+        "action_id": "string",
+        "index": "integer",
+        "label": "string?"
+      },
+      "approval": "approval_required",
+      "engine": "ui_layout.Toolbar.move_button"
+    }
+  ]
+}

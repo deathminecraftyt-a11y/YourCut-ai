@@ -1,0 +1,347 @@
+{
+  "agent": 49,
+  "skills": [
+    "evidence-based-completion",
+    "browser-qa-audit"
+  ],
+  "note": "Outils proposés, non déployés MCP. Preuve locale: python3 -m unittest test_logic -v -> 5 tests OK (2026-12-21).",
+  "features": [
+    {
+      "id": 423,
+      "domain": "8. Titres, textes et typographie",
+      "name": "Adaptation automatique à la zone de sécurité.",
+      "ai_tool": {
+        "name": "yourcut.title_safe_area_adapt",
+        "description": "Détecte et adapte (déplace/réduit) un titre dans la zone de sécurité du profil.",
+        "parameters": {
+          "asset_id": {
+            "type": "string",
+            "description": "asset_id du titre/clip (jamais un chemin libre)"
+          },
+          "profile": {
+            "type": "string",
+            "enum": [
+              "shorts",
+              "tiktok",
+              "reels",
+              "broadcast_16_9",
+              "custom"
+            ]
+          },
+          "box": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "w": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "h": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "w",
+              "h"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "report",
+              "clamp"
+            ]
+          }
+        },
+        "approval": "plan si mode=clamp, aucune si report",
+        "engine": "yourcut/catalogue/agent_049/logic.py:clamp_to_safe_area + yourcut/mcp/previews.py:check_safe_zones",
+        "constraints": [
+          "asset_id seulement",
+          "aucun shell libre",
+          "aucun command_run brut",
+          "aucun secret",
+          "aucun achat"
+        ]
+      }
+    },
+    {
+      "id": 424,
+      "domain": "8. Titres, textes et typographie",
+      "name": "Traduction des titres.",
+      "ai_tool": {
+        "name": "yourcut.title_translate",
+        "description": "Traduit les titres en préservant timing/style; relecture humaine du diff.",
+        "parameters": {
+          "asset_id": {
+            "type": "string",
+            "description": "asset_id du titre/clip (jamais un chemin libre)"
+          },
+          "target_language": {
+            "type": "string",
+            "description": "code BCP-47"
+          },
+          "source_language": {
+            "type": "string",
+            "description": "code BCP-47 ou auto"
+          },
+          "preserve_timing": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "approval": "plan (diff texte avant/après)",
+        "engine": "a_creer: modèle local libre ou fournisseur approuvé par Nlox; aucun cloud imposé",
+        "constraints": [
+          "asset_id seulement",
+          "aucun shell libre",
+          "aucun command_run brut",
+          "aucun secret",
+          "aucun achat"
+        ]
+      }
+    },
+    {
+      "id": 425,
+      "domain": "8. Titres, textes et typographie",
+      "name": "Vérification orthographique.",
+      "ai_tool": {
+        "name": "yourcut.title_spellcheck",
+        "description": "Signale fautes et suggestions (Levenshtein<=2), sans correction silencieuse.",
+        "parameters": {
+          "asset_id": {
+            "type": "string",
+            "description": "asset_id du titre/clip (jamais un chemin libre)"
+          },
+          "language": {
+            "type": "string",
+            "description": "code BCP-47"
+          },
+          "dictionary_asset_id": {
+            "type": "string",
+            "description": "asset_id du dictionnaire fourni"
+          }
+        },
+        "approval": "aucune en lecture; plan pour appliquer une correction",
+        "engine": "yourcut/catalogue/agent_049/logic.py:spellcheck (dictionnaire à fournir/licencier)",
+        "constraints": [
+          "asset_id seulement",
+          "aucun shell libre",
+          "aucun command_run brut",
+          "aucun secret",
+          "aucun achat"
+        ]
+      }
+    },
+    {
+      "id": 426,
+      "domain": "9. Étalonnage et correction colorimétrique",
+      "name": "Correction automatique des couleurs.",
+      "ai_tool": {
+        "name": "yourcut.colour_auto_correct",
+        "description": "Correction automatique proposée en diff, jamais appliquée sans approbation.",
+        "parameters": {
+          "asset_id": {
+            "type": "string",
+            "description": "asset_id du titre/clip (jamais un chemin libre)"
+          },
+          "reference_asset_id": {
+            "type": "string",
+            "description": "asset_id optionnel du plan de référence"
+          },
+          "strength": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "approval": "plan",
+        "engine": "filmcraft lumetri.applyMatch (existant) + suggestion agent_049:auto_colour_suggestion",
+        "constraints": [
+          "asset_id seulement",
+          "aucun shell libre",
+          "aucun command_run brut",
+          "aucun secret",
+          "aucun achat"
+        ]
+      }
+    },
+    {
+      "id": 427,
+      "domain": "9. Étalonnage et correction colorimétrique",
+      "name": "Correction manuelle.",
+      "ai_tool": {
+        "name": "yourcut.colour_manual_update",
+        "description": "Correction manuelle par section Lumetri.",
+        "parameters": {
+          "asset_id": {
+            "type": "string",
+            "description": "asset_id du titre/clip (jamais un chemin libre)"
+          },
+          "section": {
+            "type": "string",
+            "enum": [
+              "basic",
+              "creative",
+              "curves",
+              "wheels",
+              "hsl_secondary",
+              "vignette"
+            ]
+          },
+          "params": {
+            "type": "object",
+            "description": "paramètres typés de la section"
+          }
+        },
+        "approval": "plan",
+        "engine": "filmcraft lumetri.setSection via yourcut.color_update (semantic.toml)",
+        "constraints": [
+          "asset_id seulement",
+          "aucun shell libre",
+          "aucun command_run brut",
+          "aucun secret",
+          "aucun achat"
+        ]
+      }
+    },
+    {
+      "id": 428,
+      "domain": "9. Étalonnage et correction colorimétrique",
+      "name": "Balance des blancs.",
+      "ai_tool": {
+        "name": "yourcut.colour_white_balance",
+        "description": "Balance des blancs température/teinte.",
+        "parameters": {
+          "asset_id": {
+            "type": "string",
+            "description": "asset_id du titre/clip (jamais un chemin libre)"
+          },
+          "temperature": {
+            "type": "number",
+            "minimum": -100,
+            "maximum": 100
+          },
+          "tint": {
+            "type": "number",
+            "minimum": -100,
+            "maximum": 100
+          },
+          "kelvin": {
+            "type": "number",
+            "description": "optionnel, à mapper si supporté"
+          }
+        },
+        "approval": "plan",
+        "engine": "filmcraft lumetri Basic Correction temperature/tint; RAW: craft/filmcraft/crates/media/src/raw.rs",
+        "constraints": [
+          "asset_id seulement",
+          "aucun shell libre",
+          "aucun command_run brut",
+          "aucun secret",
+          "aucun achat"
+        ]
+      }
+    },
+    {
+      "id": 429,
+      "domain": "9. Étalonnage et correction colorimétrique",
+      "name": "Exposition.",
+      "ai_tool": {
+        "name": "yourcut.colour_exposure",
+        "description": "Exposition en stops.",
+        "parameters": {
+          "asset_id": {
+            "type": "string",
+            "description": "asset_id du titre/clip (jamais un chemin libre)"
+          },
+          "exposure": {
+            "type": "number",
+            "minimum": -5,
+            "maximum": 5
+          }
+        },
+        "approval": "plan",
+        "engine": "filmcraft lumetri exposure (effect.rs:672)",
+        "constraints": [
+          "asset_id seulement",
+          "aucun shell libre",
+          "aucun command_run brut",
+          "aucun secret",
+          "aucun achat"
+        ]
+      }
+    },
+    {
+      "id": 430,
+      "domain": "9. Étalonnage et correction colorimétrique",
+      "name": "Contraste.",
+      "ai_tool": {
+        "name": "yourcut.colour_contrast",
+        "description": "Contraste.",
+        "parameters": {
+          "asset_id": {
+            "type": "string",
+            "description": "asset_id du titre/clip (jamais un chemin libre)"
+          },
+          "contrast": {
+            "type": "number",
+            "minimum": -100,
+            "maximum": 100
+          }
+        },
+        "approval": "plan",
+        "engine": "filmcraft lumetri contrast (effect.rs:673)",
+        "constraints": [
+          "asset_id seulement",
+          "aucun shell libre",
+          "aucun command_run brut",
+          "aucun secret",
+          "aucun achat"
+        ]
+      }
+    },
+    {
+      "id": 431,
+      "domain": "9. Étalonnage et correction colorimétrique",
+      "name": "Luminosité.",
+      "ai_tool": {
+        "name": "yourcut.colour_brightness",
+        "description": "Luminosité.",
+        "parameters": {
+          "asset_id": {
+            "type": "string",
+            "description": "asset_id du titre/clip (jamais un chemin libre)"
+          },
+          "brightness": {
+            "type": "number",
+            "minimum": -100,
+            "maximum": 100
+          }
+        },
+        "approval": "plan",
+        "engine": "filmcraft brightness_contrast (effect.rs:588-591); mapper whites/blacks si Lumetri",
+        "constraints": [
+          "asset_id seulement",
+          "aucun shell libre",
+          "aucun command_run brut",
+          "aucun secret",
+          "aucun achat"
+        ]
+      }
+    }
+  ]
+}

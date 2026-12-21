@@ -1,0 +1,70 @@
+{
+ "agent": 143,
+ "skills": [
+  "vibe-coding-security-audit",
+  "design-premium"
+ ],
+ "rules": [
+  "preuves dans le vrai code, non-vérifié explicite (vibe-coding-security-audit)",
+  "rapport exportable expurgé chemins/secrets, codes fermés fail-closed",
+  "feedback FR clair, annulation snapshot, pire moment fail bloquant (design-premium)",
+  "jamais de correction silencieuse ni d'auto-approbation: important=humain distinct"
+ ],
+ "tools": [
+  {
+   "feature_id": 1250,
+   "name": "yourcut.qa_duration_check",
+   "approval": "lecture",
+   "status": "codee_non_prouvee"
+  },
+  {
+   "feature_id": 1251,
+   "name": "yourcut.qa_report_export",
+   "approval": "lecture",
+   "status": "codee_non_prouvee"
+  },
+  {
+   "feature_id": 1252,
+   "name": "yourcut.qa_anomalies_ranked",
+   "approval": "lecture",
+   "status": "codee_non_prouvee"
+  },
+  {
+   "feature_id": 1253,
+   "name": "yourcut.qa_suggestions",
+   "approval": "lecture",
+   "status": "codee_non_prouvee"
+  },
+  {
+   "feature_id": 1254,
+   "name": "yourcut.qa_correction_apply",
+   "approval": "approbation_explicite",
+   "status": "a_creer"
+  },
+  {
+   "feature_id": 1255,
+   "name": "yourcut.qa_compare_reference",
+   "approval": "lecture",
+   "status": "a_creer"
+  },
+  {
+   "feature_id": 1256,
+   "name": "yourcut.qa_pre_export_gate",
+   "approval": "lecture",
+   "status": "a_creer"
+  },
+  {
+   "feature_id": 1257,
+   "name": "yourcut.qa_post_export_gate",
+   "approval": "lecture",
+   "status": "codee_non_prouvee"
+  },
+  {
+   "feature_id": 1258,
+   "name": "yourcut.qa_correction_approve",
+   "approval": "approbation_explicite",
+   "status": "codee_non_prouvee"
+  }
+ ],
+ "tests": "python3 -m unittest yourcut.catalogue.agent_143.test_quality_control (9/9)"
+}

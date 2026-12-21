@@ -1,0 +1,163 @@
+{
+  "agent": 120,
+  "skills": [
+    "in-this-town-qa-video",
+    "quantum-royal-glass-style"
+  ],
+  "rules": [
+    "aucun shell libre",
+    "aucun command_run brut",
+    "asset_id/layout_id/profile_id opaques seulement",
+    "aucun secret",
+    "aucun achat",
+    "style Quantum bleu royal translucide, focus visible WCAG AA+"
+  ],
+  "tools": [
+    {
+      "feature_id": 1048,
+      "name": "yourcut.ui_touch_audit",
+      "parameters": [
+        {
+          "name": "targets",
+          "type": "array[{id:string,w:number,h:number}]"
+        },
+        {
+          "name": "min_px",
+          "type": "integer=48"
+        }
+      ],
+      "approval": "lecture",
+      "engine": "web/CSS Quantum royal glass",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 1049,
+      "name": "yourcut.ui_focus_order",
+      "parameters": [
+        {
+          "name": "elements",
+          "type": "array[{id:string,tabindex:integer,x:number,y:number,disabled:boolean}]"
+        }
+      ],
+      "approval": "lecture",
+      "engine": "web + logique pure",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 1050,
+      "name": "yourcut.ui_locale_set",
+      "parameters": [
+        {
+          "name": "profile_id",
+          "type": "string"
+        },
+        {
+          "name": "locale",
+          "type": "string (BCP47)"
+        }
+      ],
+      "approval": "ecriture_profil",
+      "engine": "web i18n a creer",
+      "status": "a_creer"
+    },
+    {
+      "feature_id": 1051,
+      "name": "yourcut.ui_layout_save",
+      "parameters": [
+        {
+          "name": "layout_id",
+          "type": "string"
+        },
+        {
+          "name": "panels",
+          "type": "array[{panel:enum,x:number,y:number,w:number,h:number,screen:integer}]"
+        }
+      ],
+      "approval": "ecriture_profil",
+      "engine": "logique pure + persistance profil a brancher",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 1052,
+      "name": "yourcut.ui_layout_restore",
+      "parameters": [
+        {
+          "name": "layout_id",
+          "type": "string"
+        },
+        {
+          "name": "screens",
+          "type": "integer"
+        }
+      ],
+      "approval": "lecture",
+      "engine": "logique pure + persistance profil a brancher",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 1053,
+      "name": "yourcut.ui_screens_list",
+      "parameters": [
+        {
+          "name": "profile_id",
+          "type": "string"
+        }
+      ],
+      "approval": "lecture",
+      "engine": "OS/fenetres natives (Tauri/Electron a confirmer)",
+      "status": "materiel_cloud_licence"
+    },
+    {
+      "feature_id": 1054,
+      "name": "yourcut.ui_display_scale",
+      "parameters": [
+        {
+          "name": "css_width",
+          "type": "number"
+        },
+        {
+          "name": "css_height",
+          "type": "number"
+        },
+        {
+          "name": "dpr",
+          "type": "number"
+        }
+      ],
+      "approval": "lecture",
+      "engine": "web/CSS + canvas DPR a brancher",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 1055,
+      "name": "yourcut.ui_notifications_set",
+      "parameters": [
+        {
+          "name": "profile_id",
+          "type": "string"
+        },
+        {
+          "name": "prefs",
+          "type": "object{export_done:boolean,render_failed:boolean,collab_invite:boolean,update_available:boolean}"
+        }
+      ],
+      "approval": "ecriture_profil",
+      "engine": "web Notification/OS a creer (permission utilisateur)",
+      "status": "a_creer"
+    },
+    {
+      "feature_id": 1056,
+      "name": "yourcut.connection_status",
+      "parameters": [
+        {
+          "name": "profile_id",
+          "type": "string"
+        }
+      ],
+      "approval": "lecture",
+      "engine": "Quantum MCP unique (derniere etape) + coffre systeme",
+      "status": "codee_non_prouvee"
+    }
+  ],
+  "local_proof": "python3 -m unittest test_ui_prefs -v -> 5 tests OK (agent_120)"
+}

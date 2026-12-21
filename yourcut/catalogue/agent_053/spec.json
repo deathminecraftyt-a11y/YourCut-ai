@@ -1,0 +1,249 @@
+{
+  "agent": 53,
+  "domain": "9. Étalonnage et correction colorimétrique",
+  "skills": [
+    "quantum-royal-glass-style",
+    "motion-design-premium"
+  ],
+  "design_notes": "Panneau couleur au style Quantum bleu royal translucide (#1D4ED8/#3B82F6, verre dépoli, WCAG AA+, clair/sombre); aperçu avant/après type scène MDP-AvantApres (balayage) du skill motion-design-premium, jamais d'animation linéaire.",
+  "module": "yourcut/catalogue/agent_053/color_pipeline.py",
+  "tests": "yourcut/catalogue/agent_053/test_color_pipeline.py (unittest, exécuté en local)",
+  "tools": [
+    {
+      "name": "yourcut.color.harmonise_shots",
+      "feature_id": 458,
+      "approval": "required_before_apply",
+      "engine": "filmcraft-color (craft/filmcraft/crates/color) via moteur séparé typé; logique pure agent_053 pour calculs",
+      "constraints": [
+        "asset_id seulement",
+        "aucun shell libre",
+        "aucun command_run brut",
+        "aucun secret",
+        "aperçu avant/après avant application"
+      ],
+      "parameters": [
+        {
+          "name": "source_asset_ids",
+          "type": "array<asset_id>"
+        },
+        {
+          "name": "reference_asset_id",
+          "type": "asset_id"
+        },
+        {
+          "name": "strength",
+          "type": "float[0,1]",
+          "default": 1.0
+        }
+      ]
+    },
+    {
+      "name": "yourcut.color.match_cameras",
+      "feature_id": 459,
+      "approval": "required_before_apply",
+      "engine": "filmcraft-color (craft/filmcraft/crates/color) via moteur séparé typé; logique pure agent_053 pour calculs",
+      "constraints": [
+        "asset_id seulement",
+        "aucun shell libre",
+        "aucun command_run brut",
+        "aucun secret",
+        "aperçu avant/après avant application"
+      ],
+      "parameters": [
+        {
+          "name": "asset_ids",
+          "type": "array<asset_id>"
+        },
+        {
+          "name": "target_space",
+          "type": "enum[rec709,rec2100_pq,rec2100_hlg]"
+        },
+        {
+          "name": "detect_from_metadata",
+          "type": "bool",
+          "default": true
+        }
+      ]
+    },
+    {
+      "name": "yourcut.color.set_aces_pipeline",
+      "feature_id": 460,
+      "approval": "required_before_apply",
+      "engine": "filmcraft-color (craft/filmcraft/crates/color) via moteur séparé typé; logique pure agent_053 pour calculs",
+      "constraints": [
+        "asset_id seulement",
+        "aucun shell libre",
+        "aucun command_run brut",
+        "aucun secret",
+        "aperçu avant/après avant application"
+      ],
+      "parameters": [
+        {
+          "name": "enabled",
+          "type": "bool"
+        },
+        {
+          "name": "working_space",
+          "type": "enum[acescg_ap1,aces_ap0]"
+        },
+        {
+          "name": "output_transform",
+          "type": "enum[rec709,srgb,p3_d65,rec2100_pq]"
+        }
+      ]
+    },
+    {
+      "name": "yourcut.color.set_pipeline",
+      "feature_id": 461,
+      "approval": "required_before_apply",
+      "engine": "filmcraft-color (craft/filmcraft/crates/color) via moteur séparé typé; logique pure agent_053 pour calculs",
+      "constraints": [
+        "asset_id seulement",
+        "aucun shell libre",
+        "aucun command_run brut",
+        "aucun secret",
+        "aperçu avant/après avant application"
+      ],
+      "parameters": [
+        {
+          "name": "working_space",
+          "type": "enum[rec709,rec2100_pq,rec2100_hlg]"
+        },
+        {
+          "name": "wide_gamut",
+          "type": "bool"
+        },
+        {
+          "name": "auto_tone_map",
+          "type": "bool",
+          "default": true
+        }
+      ]
+    },
+    {
+      "name": "yourcut.color.define_custom_space",
+      "feature_id": 462,
+      "approval": "required_before_apply",
+      "engine": "filmcraft-color (craft/filmcraft/crates/color) via moteur séparé typé; logique pure agent_053 pour calculs",
+      "constraints": [
+        "asset_id seulement",
+        "aucun shell libre",
+        "aucun command_run brut",
+        "aucun secret",
+        "aperçu avant/après avant application"
+      ],
+      "parameters": [
+        {
+          "name": "name",
+          "type": "string[1..64]"
+        },
+        {
+          "name": "primaries_xy",
+          "type": "array<tuple<float,float>>[3]"
+        },
+        {
+          "name": "white_xy",
+          "type": "tuple<float,float>"
+        }
+      ]
+    },
+    {
+      "name": "yourcut.color.set_hdr",
+      "feature_id": 463,
+      "approval": "required_before_apply",
+      "engine": "filmcraft-color (craft/filmcraft/crates/color) via moteur séparé typé; logique pure agent_053 pour calculs",
+      "constraints": [
+        "asset_id seulement",
+        "aucun shell libre",
+        "aucun command_run brut",
+        "aucun secret",
+        "aperçu avant/après avant application"
+      ],
+      "parameters": [
+        {
+          "name": "format",
+          "type": "enum[pq,hlg]"
+        },
+        {
+          "name": "peak_nits",
+          "type": "int[400..10000]"
+        },
+        {
+          "name": "reference_white_nits",
+          "type": "int",
+          "default": 203
+        }
+      ]
+    },
+    {
+      "name": "yourcut.color.set_sdr_delivery",
+      "feature_id": 464,
+      "approval": "required_before_apply",
+      "engine": "filmcraft-color (craft/filmcraft/crates/color) via moteur séparé typé; logique pure agent_053 pour calculs",
+      "constraints": [
+        "asset_id seulement",
+        "aucun shell libre",
+        "aucun command_run brut",
+        "aucun secret",
+        "aperçu avant/après avant application"
+      ],
+      "parameters": [
+        {
+          "name": "delivery",
+          "type": "enum[rec709,srgb]"
+        },
+        {
+          "name": "from_hdr",
+          "type": "enum[bt2390,bt2446a,hlg_ootf]"
+        }
+      ]
+    },
+    {
+      "name": "yourcut.color.set_tone_mapping",
+      "feature_id": 465,
+      "approval": "required_before_apply",
+      "engine": "filmcraft-color (craft/filmcraft/crates/color) via moteur séparé typé; logique pure agent_053 pour calculs",
+      "constraints": [
+        "asset_id seulement",
+        "aucun shell libre",
+        "aucun command_run brut",
+        "aucun secret",
+        "aperçu avant/après avant application"
+      ],
+      "parameters": [
+        {
+          "name": "operator",
+          "type": "enum[auto,bt2390,bt2446a,aces_filmic,reinhard]"
+        },
+        {
+          "name": "white_point",
+          "type": "float>0",
+          "default": 4.0
+        }
+      ]
+    },
+    {
+      "name": "yourcut.color.set_gamma",
+      "feature_id": 466,
+      "approval": "required_before_apply",
+      "engine": "filmcraft-color (craft/filmcraft/crates/color) via moteur séparé typé; logique pure agent_053 pour calculs",
+      "constraints": [
+        "asset_id seulement",
+        "aucun shell libre",
+        "aucun command_run brut",
+        "aucun secret",
+        "aperçu avant/après avant application"
+      ],
+      "parameters": [
+        {
+          "name": "gamma",
+          "type": "float[1.0..3.0]"
+        },
+        {
+          "name": "mode",
+          "type": "enum[display,scene,srgb,bt1886]"
+        }
+      ]
+    }
+  ]
+}

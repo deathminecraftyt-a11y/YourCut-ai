@@ -1,0 +1,1 @@
+{"agent":124,"features":[1083,1084,1085,1086,1087,1088,1089,1090,1091],"skills":["design-premium","video-sound-design"],"module":"accessibility.py","branched":false,"note":"Logique pure: contraste WCAG, échelle texte 0.85-2.0, reduced-motion, cibles 48px, audit contrôles, sous-titres accessibles, matrice Windows/macOS/Linux. Aucun branchement UI/MCP revendiqué."}

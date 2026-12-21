@@ -1,0 +1,220 @@
+{
+  "agent": 98,
+  "ids": [
+    854,
+    855,
+    856,
+    857,
+    858,
+    859,
+    860,
+    861,
+    862
+  ],
+  "skills": [
+    "critic-loop",
+    "video-creator-ai"
+  ],
+  "constraints": {
+    "no_free_shell": true,
+    "no_raw_command_run": true,
+    "asset_id_only": true,
+    "no_secrets": true,
+    "no_purchase": true,
+    "closed_encoder_table": true,
+    "software_first_deterministic": true
+  },
+  "tools": [
+    {
+      "feature_id": 854,
+      "name": "yourcut.export_encoding_plan",
+      "state": "proposed",
+      "approval": "approval_required",
+      "engine": "filmcraft+ffmpeg",
+      "parameters": [
+        {
+          "name": "preset_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "bitrate_mode",
+          "type": "enum:cbr",
+          "required": true
+        },
+        {
+          "name": "bitrate_kbps",
+          "type": "integer",
+          "required": true
+        }
+      ]
+    },
+    {
+      "feature_id": 855,
+      "name": "yourcut.export_encoding_plan",
+      "state": "proposed",
+      "approval": "approval_required",
+      "engine": "filmcraft+ffmpeg",
+      "parameters": [
+        {
+          "name": "preset_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "bitrate_mode",
+          "type": "enum:vbr1Pass|vbr2Pass",
+          "required": true
+        },
+        {
+          "name": "bitrate_kbps",
+          "type": "integer",
+          "required": true
+        }
+      ]
+    },
+    {
+      "feature_id": 856,
+      "name": "yourcut.export_encoding_plan",
+      "state": "proposed",
+      "approval": "approval_required",
+      "engine": "filmcraft+ffmpeg",
+      "parameters": [
+        {
+          "name": "preset_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "bitrate_mode",
+          "type": "enum:crf|cqp",
+          "required": true
+        },
+        {
+          "name": "crf",
+          "type": "number:0..51",
+          "required": false
+        }
+      ]
+    },
+    {
+      "feature_id": 857,
+      "name": "yourcut.export_encoders_list",
+      "state": "proposed",
+      "approval": "none_read",
+      "engine": "filmcraft+ffmpeg",
+      "parameters": [
+        {
+          "name": "family",
+          "type": "enum:h264|hevc|av1",
+          "required": true
+        }
+      ]
+    },
+    {
+      "feature_id": 858,
+      "name": "yourcut.export_encoding_plan",
+      "state": "proposed",
+      "approval": "approval_required",
+      "engine": "ffmpeg",
+      "parameters": [
+        {
+          "name": "preset_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "preference",
+          "type": "enum:software",
+          "required": true
+        }
+      ]
+    },
+    {
+      "feature_id": 859,
+      "name": "yourcut.export_encoding_plan",
+      "state": "proposed",
+      "approval": "approval_required",
+      "engine": "ffmpeg",
+      "parameters": [
+        {
+          "name": "preset_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "preference",
+          "type": "enum:gpu",
+          "required": true
+        }
+      ]
+    },
+    {
+      "feature_id": 860,
+      "name": "yourcut.export_encoding_plan",
+      "state": "proposed",
+      "approval": "approval_required",
+      "engine": "ffmpeg",
+      "parameters": [
+        {
+          "name": "preset_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "preference",
+          "type": "enum:cpu",
+          "required": true
+        }
+      ]
+    },
+    {
+      "feature_id": 861,
+      "name": "yourcut.export_encoding_plan",
+      "state": "proposed",
+      "approval": "approval_required",
+      "engine": "filmcraft",
+      "parameters": [
+        {
+          "name": "preset_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "bitrate_mode",
+          "type": "enum:vbr2Pass",
+          "required": true
+        },
+        {
+          "name": "bitrate_kbps",
+          "type": "integer",
+          "required": true
+        }
+      ]
+    },
+    {
+      "feature_id": 862,
+      "name": "yourcut.export_encoding_plan",
+      "state": "proposed",
+      "approval": "approval_required",
+      "engine": "filmcraft+ffmpeg",
+      "parameters": [
+        {
+          "name": "preset_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "audio_codec",
+          "type": "enum:aac|libopus|pcm_s24le|flac",
+          "required": true
+        },
+        {
+          "name": "audio_bitrate_kbps",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    }
+  ]
+}

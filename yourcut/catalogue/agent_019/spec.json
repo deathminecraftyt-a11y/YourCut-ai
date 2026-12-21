@@ -1,0 +1,119 @@
+{
+  "agent": 19,
+  "skill": "video-creator-ai",
+  "skill2": "in-this-town-qa-video",
+  "constraints": {
+    "asset_id_only": true,
+    "no_free_shell": true,
+    "no_raw_command_run": true,
+    "no_secret": true,
+    "no_purchase": true
+  },
+  "local_module": "multicam_plan.py",
+  "local_tests": "test_multicam_plan.py: 4 tests OK (python3 -m unittest, 2026-12-21)",
+  "note": "FilmCraft code exists for all 9; no yourcut.* AI tool wired/proven end-to-end except marker_delete declaration. Status codee_non_prouvee for all.",
+  "tools": [
+    {
+      "feature_id": 159,
+      "name": "yourcut.sync_waveform",
+      "parameters": {
+        "reference_asset_id": "string",
+        "asset_ids": "string[]",
+        "max_offset_frames": "integer>=0"
+      },
+      "approval": "write",
+      "engine": "filmcraft:clip.synchronize/clip.createMulticam method=audio"
+    },
+    {
+      "feature_id": 160,
+      "name": "yourcut.multicam_create",
+      "parameters": {
+        "asset_ids": "string[]>=2",
+        "method": "enum:in|out|timecode|marker|audio",
+        "name": "string?",
+        "audio_mode": "enum:camera1|all|switch"
+      },
+      "approval": "write",
+      "engine": "filmcraft:clip.createMulticam"
+    },
+    {
+      "feature_id": 161,
+      "name": "yourcut.multicam_edit",
+      "parameters": {
+        "sequence_id": "string",
+        "cuts": "array<{frame:integer>=0,angle:integer>=0}>",
+        "audio_follows_video": "boolean"
+      },
+      "approval": "write",
+      "engine": "filmcraft:multicam.cut/cutToCamera/recordStart/recordStop"
+    },
+    {
+      "feature_id": 162,
+      "name": "yourcut.multicam_switch_angle",
+      "parameters": {
+        "clip_id": "string",
+        "angle": "integer>=0",
+        "at_frame": "integer>=0?",
+        "video_only": "boolean"
+      },
+      "approval": "write",
+      "engine": "filmcraft:multicam.switchAngle/selectCamera1-9"
+    },
+    {
+      "feature_id": 163,
+      "name": "yourcut.multicam_preview_grid",
+      "parameters": {
+        "sequence_id": "string",
+        "layout": "enum:auto|2x2|3x3|4x4",
+        "page": "integer>=0"
+      },
+      "approval": "read",
+      "engine": "filmcraft:multicam.grid/gridLayout/page"
+    },
+    {
+      "feature_id": 164,
+      "name": "yourcut.multicam_edit_angle",
+      "parameters": {
+        "sequence_id": "string",
+        "angle": "integer>=0",
+        "name": "string?",
+        "enabled": "boolean?"
+      },
+      "approval": "write",
+      "engine": "filmcraft:multicam.editCameras"
+    },
+    {
+      "feature_id": 165,
+      "name": "yourcut.clip_group",
+      "parameters": {
+        "clip_ids": "string[]>=2",
+        "group": "boolean"
+      },
+      "approval": "write",
+      "engine": "filmcraft:clip.group/clip.ungroup"
+    },
+    {
+      "feature_id": 166,
+      "name": "yourcut.clip_compound_create",
+      "parameters": {
+        "clip_ids": "string[]>=1",
+        "name": "string?"
+      },
+      "approval": "write",
+      "engine": "filmcraft:clip.nest"
+    },
+    {
+      "feature_id": 167,
+      "name": "yourcut.marker_upsert",
+      "parameters": {
+        "sequence_id": "string",
+        "frame": "integer>=0",
+        "name": "string",
+        "kind": "enum:comment|chapter|segmentation|webLink|flashCue",
+        "duration_frames": "integer>=0"
+      },
+      "approval": "write",
+      "engine": "filmcraft:markers.add/edit/delete/list"
+    }
+  ]
+}

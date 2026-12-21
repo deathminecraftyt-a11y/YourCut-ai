@@ -1,0 +1,188 @@
+{
+  "agent": 70,
+  "skills": [
+    "motion-design-premium",
+    "root-cause-debugger"
+  ],
+  "rules": {
+    "asset_id_only": true,
+    "no_free_shell": true,
+    "no_raw_command_run": true,
+    "no_secret": true,
+    "no_purchase": true,
+    "plans_pending_approval": true
+  },
+  "tools": [
+    {
+      "name": "yourcut.ai_dubbing_create",
+      "description": "Doublage: transcription+traduction+TTS voix consentie, processus separe",
+      "parameters": {
+        "asset_id": {
+          "type": "string"
+        },
+        "source_language": {
+          "type": "string",
+          "pattern": "^[a-z]{2}(-[A-Z]{2})?$"
+        },
+        "target_language": {
+          "type": "string"
+        },
+        "voice_asset_id": {
+          "type": "string"
+        },
+        "consent": {
+          "type": "boolean"
+        }
+      },
+      "approval": "required",
+      "engine": "moteur_separe"
+    },
+    {
+      "name": "yourcut.ai_lipsync_create",
+      "description": "Synchronisation labiale video+audio, modele GPU processus separe",
+      "parameters": {
+        "video_asset_id": {
+          "type": "string"
+        },
+        "audio_asset_id": {
+          "type": "string"
+        },
+        "consent": {
+          "type": "boolean"
+        }
+      },
+      "approval": "required",
+      "engine": "materiel_cloud_licence_gpu"
+    },
+    {
+      "name": "yourcut.ai_script_generate",
+      "description": "Plan de script en beats temporises (logique pure, texte par IA appelante)",
+      "parameters": {
+        "topic": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "duration_s": {
+          "type": "number",
+          "minimum": 5,
+          "maximum": 3600
+        },
+        "tone": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        }
+      },
+      "approval": "pending_approval",
+      "engine": "python_stdlib_agent_070"
+    },
+    {
+      "name": "yourcut.ai_scenario_generate",
+      "description": "Structure de scenario en actes validee",
+      "parameters": {
+        "title": {
+          "type": "string"
+        },
+        "acts": {
+          "type": "array",
+          "maxItems": 12
+        }
+      },
+      "approval": "pending_approval",
+      "engine": "python_stdlib_agent_070"
+    },
+    {
+      "name": "yourcut.ai_storyboard_generate",
+      "description": "Storyboard: panneaux temporises + image_prompt par scene (style motion-design-premium: une idee par scene)",
+      "parameters": {
+        "scenes": {
+          "type": "array",
+          "maxItems": 200
+        }
+      },
+      "approval": "pending_approval",
+      "engine": "python_stdlib_agent_070"
+    },
+    {
+      "name": "yourcut.ai_auto_edit_create",
+      "description": "Montage automatique: proposition scenes/silences/captions pending_approval via pipeline existant, application apres approbation",
+      "parameters": {
+        "asset_id": {
+          "type": "string"
+        },
+        "style": {
+          "type": "string",
+          "enum": [
+            "rapide",
+            "calme",
+            "dynamique",
+            "documentaire"
+          ]
+        }
+      },
+      "approval": "required",
+      "engine": "yourcut.pipeline+engines.scenes/silences"
+    },
+    {
+      "name": "yourcut.ai_edit_from_prompt",
+      "description": "Plan de montage borne depuis un prompt + asset_ids",
+      "parameters": {
+        "prompt": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "asset_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "style": {
+          "type": "string"
+        },
+        "target_duration_s": {
+          "type": "number"
+        }
+      },
+      "approval": "pending_approval",
+      "engine": "python_stdlib_agent_070"
+    },
+    {
+      "name": "yourcut.ai_edit_from_script",
+      "description": "Plan de montage depuis script horodate/locuteurs",
+      "parameters": {
+        "script": {
+          "type": "string",
+          "maxLength": 50000
+        },
+        "asset_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "seconds_per_line": {
+          "type": "number"
+        }
+      },
+      "approval": "pending_approval",
+      "engine": "python_stdlib_agent_070"
+    },
+    {
+      "name": "yourcut.ai_edit_from_transcript",
+      "description": "Montage par le texte: plages supprimees -> segments a garder ripple",
+      "parameters": {
+        "words": {
+          "type": "array",
+          "maxItems": 20000
+        },
+        "delete_ranges": {
+          "type": "array"
+        }
+      },
+      "approval": "pending_approval",
+      "engine": "python_stdlib_agent_070+pipeline.WordTiming"
+    }
+  ]
+}

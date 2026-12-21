@@ -1,0 +1,113 @@
+{
+  "agent": 33,
+  "skill": "video-sound-design",
+  "skill2": "critic-loop",
+  "note": "Aucun shell libre, asset_id seulement, aucun secret. Module effect_stack.py testé: python3 -m unittest test_effect_stack -v => 2 tests OK (logique pure, non branché MCP/rendu).",
+  "tools": [
+    {
+      "feature_id": 282,
+      "name": "yourcut.effect_stack_add",
+      "params": {
+        "project_id": "string",
+        "clip_id": "string",
+        "effect_id": "string",
+        "effect_kind": "string",
+        "params": "object"
+      },
+      "approval": "approbation_ecriture",
+      "engine": "effectcraft/filmcraft"
+    },
+    {
+      "feature_id": 283,
+      "name": "yourcut.effect_stack_reorder",
+      "params": {
+        "project_id": "string",
+        "clip_id": "string",
+        "ordered_effect_ids": "array<string>"
+      },
+      "approval": "approbation_ecriture",
+      "engine": "yourcut-core"
+    },
+    {
+      "feature_id": 284,
+      "name": "yourcut.effect_set_enabled",
+      "params": {
+        "project_id": "string",
+        "clip_id": "string",
+        "effect_id": "string",
+        "enabled": "boolean"
+      },
+      "approval": "approbation_ecriture",
+      "engine": "yourcut-core"
+    },
+    {
+      "feature_id": 285,
+      "name": "yourcut.effect_preview_frame",
+      "params": {
+        "project_id": "string",
+        "clip_id": "string",
+        "at_ticks": "integer>=0",
+        "asset_id": "string? (sortie)"
+      },
+      "approval": "lecture",
+      "engine": "ffmpeg/effectcraft"
+    },
+    {
+      "feature_id": 286,
+      "name": "yourcut.effect_preset_save",
+      "params": {
+        "project_id": "string",
+        "clip_id": "string",
+        "preset_id": "string"
+      },
+      "approval": "approbation_ecriture",
+      "engine": "yourcut-core (asset kind=preset)"
+    },
+    {
+      "feature_id": 287,
+      "name": "yourcut.effect_preset_apply",
+      "params": {
+        "project_id": "string",
+        "preset_id": "string",
+        "clip_ids": "array<string>"
+      },
+      "approval": "approbation_ecriture",
+      "engine": "yourcut-core"
+    },
+    {
+      "feature_id": 288,
+      "name": "yourcut.effect_param_animate",
+      "params": {
+        "project_id": "string",
+        "effect_id": "string",
+        "param": "string",
+        "keyframes": "array<{ticks:int,value:number,interp:hold|linear|smooth}>"
+      },
+      "approval": "approbation_ecriture",
+      "engine": "effectcraft"
+    },
+    {
+      "feature_id": 289,
+      "name": "yourcut.keyframe_set",
+      "params": {
+        "project_id": "string",
+        "effect_id": "string",
+        "param": "string",
+        "ticks": "integer>=0",
+        "value": "number",
+        "interp": "hold|linear|smooth"
+      },
+      "approval": "approbation_ecriture",
+      "engine": "effectcraft"
+    },
+    {
+      "feature_id": 290,
+      "name": "yourcut.plugin_list",
+      "params": {
+        "project_id": "string?"
+      },
+      "approval": "lecture",
+      "engine": "moteur_separe: WASM sandbox/helper-host (AE .aex/OpenFX incompatibles)"
+    }
+  ]
+}

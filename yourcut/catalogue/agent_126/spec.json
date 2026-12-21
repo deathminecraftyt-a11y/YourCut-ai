@@ -1,0 +1,18 @@
+{
+ "agent": 126,
+ "skills": [
+  "browser-qa-audit",
+  "vibe-coding-security-audit"
+ ],
+ "features": [
+  1101,
+  1102,
+  1103,
+  1104,
+  1105,
+  1106,
+  1107,
+  1108
+ ],
+ "note": "Logique pure non branchée; aucun matériel réel testé (pas de carte/caméra/micro/NAS/GPU dans cet environnement); routes fermées, aucun secret en URL."
+}

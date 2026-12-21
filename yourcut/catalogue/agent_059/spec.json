@@ -1,0 +1,381 @@
+{
+  "agent": 59,
+  "domain": "10. Montage et traitement audio",
+  "skills": [
+    "vibe-coding-security-audit",
+    "design-premium"
+  ],
+  "note": "Outils proposes, non deployes MCP. Moteur SoundCraft (Apache) en processus separe via craft_adapter; registre soundcraft actuellement defaut-ferme dans regles-curees-minimales.json, donc non prouve IA.",
+  "tools": [
+    {
+      "feature_id": 511,
+      "name": "yourcut.audio.reverb.apply",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "track_id": {
+          "type": "string"
+        },
+        "clip_id": {
+          "type": "string",
+          "optional": true
+        },
+        "preset": {
+          "type": "enum",
+          "values": [
+            "room",
+            "plate"
+          ],
+          "default": "room"
+        },
+        "mix_percent": {
+          "type": "number",
+          "min": 0,
+          "max": 100,
+          "default": 25
+        },
+        "decay_s": {
+          "type": "number",
+          "min": 0.1,
+          "max": 10,
+          "default": 1.2
+        },
+        "predelay_ms": {
+          "type": "number",
+          "min": 0,
+          "max": 200,
+          "default": 10
+        }
+      },
+      "approval": "write",
+      "engine": "soundcraft:room_reverb|plate_reverb",
+      "security": "asset_id opaque seulement, aucun chemin/shell/secret, bornes validees cote serveur (skill vibe-coding-security-audit)",
+      "ux": "feedback immediat + annulation/undo, etats erreur/vide soignes (skill design-premium)"
+    },
+    {
+      "feature_id": 512,
+      "name": "yourcut.audio.delay.apply",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "track_id": {
+          "type": "string"
+        },
+        "clip_id": {
+          "type": "string",
+          "optional": true
+        },
+        "time_ms": {
+          "type": "number",
+          "min": 1,
+          "max": 2000,
+          "default": 250
+        },
+        "feedback_percent": {
+          "type": "number",
+          "min": 0,
+          "max": 95,
+          "default": 30
+        },
+        "mix_percent": {
+          "type": "number",
+          "min": 0,
+          "max": 100,
+          "default": 25
+        },
+        "sync_to_tempo": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "approval": "write",
+      "engine": "soundcraft:mod_delay",
+      "security": "asset_id opaque seulement, aucun chemin/shell/secret, bornes validees cote serveur (skill vibe-coding-security-audit)",
+      "ux": "feedback immediat + annulation/undo, etats erreur/vide soignes (skill design-premium)"
+    },
+    {
+      "feature_id": 513,
+      "name": "yourcut.audio.echo.apply",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "track_id": {
+          "type": "string"
+        },
+        "clip_id": {
+          "type": "string",
+          "optional": true
+        },
+        "time_ms": {
+          "type": "number",
+          "min": 1,
+          "max": 2000,
+          "default": 375
+        },
+        "feedback_percent": {
+          "type": "number",
+          "min": 0,
+          "max": 95,
+          "default": 40
+        },
+        "mix_percent": {
+          "type": "number",
+          "min": 0,
+          "max": 100,
+          "default": 30
+        },
+        "repeats": {
+          "type": "integer",
+          "min": 1,
+          "max": 16,
+          "default": 4
+        }
+      },
+      "approval": "write",
+      "engine": "soundcraft:mod_delay (preset echo a creer)",
+      "security": "asset_id opaque seulement, aucun chemin/shell/secret, bornes validees cote serveur (skill vibe-coding-security-audit)",
+      "ux": "feedback immediat + annulation/undo, etats erreur/vide soignes (skill design-premium)"
+    },
+    {
+      "feature_id": 514,
+      "name": "yourcut.audio.chorus.apply",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "track_id": {
+          "type": "string"
+        },
+        "clip_id": {
+          "type": "string",
+          "optional": true
+        },
+        "rate_hz": {
+          "type": "number",
+          "min": 0.01,
+          "max": 20,
+          "default": 0.5
+        },
+        "depth_percent": {
+          "type": "number",
+          "min": 0,
+          "max": 100,
+          "default": 50
+        },
+        "mix_percent": {
+          "type": "number",
+          "min": 0,
+          "max": 100,
+          "default": 50
+        }
+      },
+      "approval": "write",
+      "engine": "soundcraft:chorus",
+      "security": "asset_id opaque seulement, aucun chemin/shell/secret, bornes validees cote serveur (skill vibe-coding-security-audit)",
+      "ux": "feedback immediat + annulation/undo, etats erreur/vide soignes (skill design-premium)"
+    },
+    {
+      "feature_id": 515,
+      "name": "yourcut.audio.flanger.apply",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "track_id": {
+          "type": "string"
+        },
+        "clip_id": {
+          "type": "string",
+          "optional": true
+        },
+        "rate_hz": {
+          "type": "number",
+          "min": 0.01,
+          "max": 20,
+          "default": 0.25
+        },
+        "depth_percent": {
+          "type": "number",
+          "min": 0,
+          "max": 100,
+          "default": 50
+        },
+        "feedback_percent": {
+          "type": "number",
+          "min": 0,
+          "max": 95,
+          "default": 30
+        },
+        "mix_percent": {
+          "type": "number",
+          "min": 0,
+          "max": 100,
+          "default": 50
+        }
+      },
+      "approval": "write",
+      "engine": "soundcraft:flanger",
+      "security": "asset_id opaque seulement, aucun chemin/shell/secret, bornes validees cote serveur (skill vibe-coding-security-audit)",
+      "ux": "feedback immediat + annulation/undo, etats erreur/vide soignes (skill design-premium)"
+    },
+    {
+      "feature_id": 516,
+      "name": "yourcut.audio.phaser.apply",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "track_id": {
+          "type": "string"
+        },
+        "clip_id": {
+          "type": "string",
+          "optional": true
+        },
+        "rate_hz": {
+          "type": "number",
+          "min": 0.01,
+          "max": 20,
+          "default": 0.5
+        },
+        "depth_percent": {
+          "type": "number",
+          "min": 0,
+          "max": 100,
+          "default": 50
+        },
+        "mix_percent": {
+          "type": "number",
+          "min": 0,
+          "max": 100,
+          "default": 50
+        }
+      },
+      "approval": "write",
+      "engine": "soundcraft:phaser",
+      "security": "asset_id opaque seulement, aucun chemin/shell/secret, bornes validees cote serveur (skill vibe-coding-security-audit)",
+      "ux": "feedback immediat + annulation/undo, etats erreur/vide soignes (skill design-premium)"
+    },
+    {
+      "feature_id": 517,
+      "name": "yourcut.audio.distortion.apply",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "track_id": {
+          "type": "string"
+        },
+        "clip_id": {
+          "type": "string",
+          "optional": true
+        },
+        "drive_db": {
+          "type": "number",
+          "min": 0,
+          "max": 36,
+          "default": 12
+        },
+        "mix_percent": {
+          "type": "number",
+          "min": 0,
+          "max": 100,
+          "default": 100
+        },
+        "output_db": {
+          "type": "number",
+          "min": -24,
+          "max": 12,
+          "default": 0
+        }
+      },
+      "approval": "write",
+      "engine": "soundcraft:saturator (tanh)",
+      "security": "asset_id opaque seulement, aucun chemin/shell/secret, bornes validees cote serveur (skill vibe-coding-security-audit)",
+      "ux": "feedback immediat + annulation/undo, etats erreur/vide soignes (skill design-premium)"
+    },
+    {
+      "feature_id": 518,
+      "name": "yourcut.audio.pitch_shift.apply",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "track_id": {
+          "type": "string"
+        },
+        "clip_id": {
+          "type": "string",
+          "optional": true
+        },
+        "semitones": {
+          "type": "number",
+          "min": -24,
+          "max": 24,
+          "default": 0
+        },
+        "mix_percent": {
+          "type": "number",
+          "min": 0,
+          "max": 100,
+          "default": 100
+        }
+      },
+      "approval": "write",
+      "engine": "soundcraft:pitch_shifter",
+      "security": "asset_id opaque seulement, aucun chemin/shell/secret, bornes validees cote serveur (skill vibe-coding-security-audit)",
+      "ux": "feedback immediat + annulation/undo, etats erreur/vide soignes (skill design-premium)"
+    },
+    {
+      "feature_id": 519,
+      "name": "yourcut.audio.pitch_correction.apply",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "track_id": {
+          "type": "string"
+        },
+        "clip_id": {
+          "type": "string",
+          "optional": true
+        },
+        "strength_percent": {
+          "type": "number",
+          "min": 0,
+          "max": 100,
+          "default": 80
+        },
+        "scale": {
+          "type": "enum",
+          "values": [
+            "chromatic",
+            "major",
+            "minor"
+          ],
+          "default": "chromatic"
+        },
+        "root_note": {
+          "type": "string",
+          "optional": true
+        }
+      },
+      "approval": "garde",
+      "engine": "a creer: pitch_detect + pitch_shifter par segment (parite P4), sans ARA",
+      "security": "asset_id opaque seulement, aucun chemin/shell/secret, bornes validees cote serveur (skill vibe-coding-security-audit)",
+      "ux": "feedback immediat + annulation/undo, etats erreur/vide soignes (skill design-premium)"
+    }
+  ]
+}

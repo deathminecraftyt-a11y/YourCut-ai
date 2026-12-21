@@ -1,0 +1,97 @@
+{
+  "agent": 117,
+  "skills": [
+    "video-sound-design",
+    "critic-loop"
+  ],
+  "rules": [
+    "aucun plugin/script exécuté en processus: moteur séparé sandboxé seulement",
+    "asset_id seulement, aucun chemin/URL",
+    "capacités en liste blanche, shell/réseau/secret interdits",
+    "plugin désactivé par défaut, approbation avant activation/suppression",
+    "couleur personnalisée seulement si contraste WCAG >= 4.5",
+    "preuve exécutée avant statut prouvée"
+  ],
+  "tools": [
+    {
+      "name": "yourcut.plugin_register",
+      "params": {
+        "manifest": "object"
+      },
+      "approval_required": true,
+      "engine": "moteur_separe:sandbox"
+    },
+    {
+      "name": "yourcut.plugin_import_third_party",
+      "params": {
+        "asset_id": "string"
+      },
+      "approval_required": true,
+      "engine": "moteur_separe:sandbox+licence/signature"
+    },
+    {
+      "name": "yourcut.plugin_list",
+      "params": {
+        "enabled_only": "boolean"
+      },
+      "approval_required": false,
+      "engine": "core"
+    },
+    {
+      "name": "yourcut.plugin_set_enabled",
+      "params": {
+        "plugin_id": "string",
+        "enabled": "boolean"
+      },
+      "approval_required": true,
+      "engine": "core"
+    },
+    {
+      "name": "yourcut.script_recipe_convert",
+      "params": {
+        "asset_id": "string",
+        "filename": "string"
+      },
+      "approval_required": true,
+      "engine": "moteur_separe:conversion"
+    },
+    {
+      "name": "yourcut.automation_log_list",
+      "params": {
+        "project_id": "string",
+        "tool": "string?",
+        "status": "enum?",
+        "limit": "integer"
+      },
+      "approval_required": false,
+      "engine": "core:journal"
+    },
+    {
+      "name": "yourcut.theme_set",
+      "params": {
+        "mode": "enum:light|dark|system"
+      },
+      "approval_required": false,
+      "engine": "web"
+    },
+    {
+      "name": "yourcut.theme_customize",
+      "params": {
+        "preset": "enum:royal|saphir|ardoise|ocean",
+        "glass": "enum:subtle|balanced|crystal"
+      },
+      "approval_required": false,
+      "engine": "web"
+    },
+    {
+      "name": "yourcut.color_set",
+      "params": {
+        "mode": "enum:light|dark",
+        "token": "string",
+        "hex": "string"
+      },
+      "approval_required": false,
+      "engine": "web"
+    }
+  ]
+}

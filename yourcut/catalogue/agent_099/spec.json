@@ -1,0 +1,124 @@
+{
+ "agent": 99,
+ "domain": "17. Exportation et rendu",
+ "skills": [
+  "root-cause-debugger",
+  "captions"
+ ],
+ "skill_notes": "root-cause: presets 48000Hz figes + moteur yuv420p/-map_metadata -1 forces = cause racine, valider avant branchement, test de non-regression. captions: sidecar par defaut, jamais brule sans choix explicite, langue BCP47.",
+ "rules": [
+  "asset_id seulement, aucun chemin libre",
+  "aucun shell libre: fragments d'args en liste",
+  "approbation avant tout rendu/ecriture",
+  "QA obligatoire apres export",
+  "aucun filigrane impose"
+ ],
+ "features": [
+  {
+   "id": 863,
+   "ai_tool": {
+    "name": "yourcut.export.settings_set",
+    "parameters": {
+     "sample_rate_hz": "enum[22050,44100,48000,96000,192000]"
+    },
+    "approval": "approbation_contenu_exact",
+    "engine": "agent_099.validate_export_settings -> -ar, a brancher build_args"
+   }
+  },
+  {
+   "id": 864,
+   "ai_tool": {
+    "name": "yourcut.export.settings_set",
+    "parameters": {
+     "color_depth_bits": "enum[8,10,12]"
+    },
+    "approval": "approbation_contenu_exact",
+    "engine": "agent_099 pix_fmt yuv420p/yuv420p10le/yuv420p12le; croise agent_095"
+   }
+  },
+  {
+   "id": 865,
+   "ai_tool": {
+    "name": "yourcut.export.settings_set",
+    "parameters": {
+     "hdr_mode": "enum[sdr,hdr10,hlg]",
+     "color_depth_bits": ">=10",
+     "video_codec": "enum[hevc,av1,prores]"
+    },
+    "approval": "approbation_contenu_exact",
+    "engine": "plan valide agent_099/agent_095 seulement, moteur non branche"
+   }
+  },
+  {
+   "id": 866,
+   "ai_tool": {
+    "name": "yourcut.export.settings_set",
+    "parameters": {
+     "metadata": "{title,description,language,copyright,artist,comment}?",
+     "subtitle_mode": "enum[sidecar,burned,none]"
+    },
+    "approval": "approbation_contenu_exact",
+    "engine": "allowlist agent_099 -> -metadata; remplace -map_metadata -1 apres approbation"
+   }
+  },
+  {
+   "id": 867,
+   "ai_tool": {
+    "name": "yourcut.export.render_queue_list",
+    "parameters": {},
+    "approval": "lecture_sans_approbation",
+    "engine": "agent_099.RenderQueue (priorite/FIFO) sur yourcut/mcp/jobs.py JobManager"
+   }
+  },
+  {
+   "id": 868,
+   "ai_tool": {
+    "name": "yourcut.export.render_batch",
+    "parameters": {
+     "projects": "[{project_id,sequence_ids[]}]",
+     "preset_ids": "string[]"
+    },
+    "approval": "approbation_contenu_exact",
+    "engine": "agent_099.plan_batch expansion deterministe, plafond 64"
+   }
+  },
+  {
+   "id": 869,
+   "ai_tool": {
+    "name": "yourcut.export.render_batch",
+    "parameters": {
+     "project_id": "string",
+     "sequence_ids": "string[]",
+     "preset_ids": "string[]"
+    },
+    "approval": "approbation_contenu_exact",
+    "engine": "agent_099.plan_batch"
+   }
+  },
+  {
+   "id": 870,
+   "ai_tool": {
+    "name": "yourcut.export.render_batch",
+    "parameters": {
+     "projects": "array",
+     "preset_ids": "string[]",
+     "priority": "integer -10..10"
+    },
+    "approval": "approbation_contenu_exact",
+    "engine": "agent_099.plan_batch+RenderQueue; croise agent_101 plan_multi_export ratios/langues"
+   }
+  },
+  {
+   "id": 871,
+   "ai_tool": {
+    "name": "yourcut.export.render_batch",
+    "parameters": {
+     "background": "boolean",
+     "priority": "integer -10..10"
+    },
+    "approval": "approbation_contenu_exact",
+    "engine": "drapeau agent_099 + ThreadPoolExecutor yourcut/mcp/jobs.py:186; persistance a creer"
+   }
+  }
+ ]
+}

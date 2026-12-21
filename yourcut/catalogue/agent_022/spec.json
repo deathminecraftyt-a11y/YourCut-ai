@@ -1,0 +1,187 @@
+{
+  "agent": 22,
+  "skills": [
+    "motion-design-premium",
+    "root-cause-debugger"
+  ],
+  "note_fr": "Outils IA proposés, non déployés MCP. Logique pure testée dans timeline_group_speed.py (9 tests OK, unittest). Aucun shell libre, asset_id seulement, mutations atomiques (refus plutôt que correction silencieuse — root-cause-debugger).",
+  "tools": [
+    {
+      "feature_id": 185,
+      "name": "yourcut.timeline_overlaps_detect",
+      "description_fr": "Détection des chevauchements par piste (fin exclusive, toutes paires)",
+      "parameters": {
+        "clips": {
+          "type": "array requis"
+        }
+      },
+      "approval": "aucune_lecture",
+      "engine": "logique pure agent_022 (stdlib)",
+      "asset_id_only": true,
+      "shell": false
+    },
+    {
+      "feature_id": 186,
+      "name": "yourcut.timeline_sync_detect",
+      "description_fr": "Clips hors synchronisation par link_group (drift vs ancre, tolérance)",
+      "parameters": {
+        "clips": {
+          "type": "array requis"
+        },
+        "tolerance_ticks": {
+          "type": "integer"
+        }
+      },
+      "approval": "aucune_lecture",
+      "engine": "logique pure agent_022 (stdlib)",
+      "asset_id_only": true,
+      "shell": false
+    },
+    {
+      "feature_id": 187,
+      "name": "yourcut.timeline_multi_select",
+      "description_fr": "Sélection multiple par ids/pistes/asset_id/plage (ET)",
+      "parameters": {
+        "clips": {
+          "type": "array requis"
+        },
+        "clip_ids": {
+          "type": "array"
+        },
+        "track_ids": {
+          "type": "array"
+        },
+        "asset_id": {
+          "type": "string"
+        },
+        "range_ticks": {
+          "type": "array[2]"
+        }
+      },
+      "approval": "aucune_lecture",
+      "engine": "logique pure agent_022 (stdlib)",
+      "asset_id_only": true,
+      "shell": false
+    },
+    {
+      "feature_id": 188,
+      "name": "yourcut.timeline_group_edit",
+      "description_fr": "Édition groupée atomique (delta + propriétés), refus si chevauchement",
+      "parameters": {
+        "clips": {
+          "type": "array requis"
+        },
+        "clip_ids": {
+          "type": "array requis"
+        },
+        "delta_ticks": {
+          "type": "integer"
+        },
+        "property_updates": {
+          "type": "object"
+        }
+      },
+      "approval": "approbation_plan_exact",
+      "engine": "logique pure agent_022 (stdlib)",
+      "asset_id_only": true,
+      "shell": false
+    },
+    {
+      "feature_id": 189,
+      "name": "yourcut.clip_properties_copy",
+      "description_fr": "Copier-coller de propriétés (whitelist de clés, copie profonde)",
+      "parameters": {
+        "source_id": {
+          "type": "string requis"
+        },
+        "target_ids": {
+          "type": "array requis"
+        },
+        "keys": {
+          "type": "array requis"
+        }
+      },
+      "approval": "approbation_plan_exact",
+      "engine": "logique pure agent_022 (stdlib)",
+      "asset_id_only": true,
+      "shell": false
+    },
+    {
+      "feature_id": 190,
+      "name": "yourcut.clip_effects_copy",
+      "description_fr": "Copier-coller d'effets (replace|append, ids re-suffixés par cible)",
+      "parameters": {
+        "source_id": {
+          "type": "string requis"
+        },
+        "target_ids": {
+          "type": "array requis"
+        },
+        "mode": {
+          "type": "string"
+        }
+      },
+      "approval": "approbation_plan_exact",
+      "engine": "logique pure agent_022 (stdlib)",
+      "asset_id_only": true,
+      "shell": false
+    },
+    {
+      "feature_id": 191,
+      "name": "yourcut.clip_media_replace",
+      "description_fr": "Remplacement d'asset_id en préservant réglages/effets/vitesse, refus si média trop court",
+      "parameters": {
+        "clip_id": {
+          "type": "string requis"
+        },
+        "new_asset_id": {
+          "type": "string requis"
+        },
+        "new_source_duration_ticks": {
+          "type": "integer"
+        }
+      },
+      "approval": "approbation_plan_exact",
+      "engine": "logique pure agent_022 (stdlib)",
+      "asset_id_only": true,
+      "shell": false
+    },
+    {
+      "feature_id": 192,
+      "name": "yourcut.clip_speed_set",
+      "description_fr": "Ralentissement/accélération (vitesse rationnelle, durée recalculée, refus si chevauchement)",
+      "parameters": {
+        "clip_id": {
+          "type": "string requis"
+        },
+        "speed_num": {
+          "type": "integer requis"
+        },
+        "speed_den": {
+          "type": "integer"
+        }
+      },
+      "approval": "approbation_plan_exact",
+      "engine": "logique pure agent_022 (stdlib)",
+      "asset_id_only": true,
+      "shell": false
+    },
+    {
+      "feature_id": 193,
+      "name": "yourcut.clip_speed_variable",
+      "description_fr": "Vitesse variable par segments source explicites + instant source à un offset (rampe non linéaire conseillée, skill motion-design-premium)",
+      "parameters": {
+        "segments": {
+          "type": "array requis"
+        },
+        "timeline_offset_ticks": {
+          "type": "number"
+        }
+      },
+      "approval": "approbation_plan_exact",
+      "engine": "logique pure agent_022 (stdlib)",
+      "asset_id_only": true,
+      "shell": false
+    }
+  ]
+}

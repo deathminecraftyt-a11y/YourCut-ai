@@ -1,0 +1,72 @@
+{
+  "agent": 97,
+  "domain": "17. Exportation et rendu",
+  "skills": [
+    "evidence-based-completion",
+    "browser-qa-audit"
+  ],
+  "rules": {
+    "no_free_shell": true,
+    "no_raw_command_run": true,
+    "asset_id_only": true,
+    "no_secret": true,
+    "no_purchase": true
+  },
+  "module": "export_profile.py (pure stdlib plan validation, no rendering)",
+  "tools": [
+    {
+      "feature_id": 845,
+      "name": "yourcut.project_export",
+      "approval": "write: approval of exact plan",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 846,
+      "name": "yourcut.media_consolidate_export",
+      "approval": "write: approval of exact plan",
+      "status": "a_creer"
+    },
+    {
+      "feature_id": 847,
+      "name": "yourcut.export_preset_list",
+      "approval": "write: approval of exact plan",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 848,
+      "name": "yourcut.export_profile_create",
+      "approval": "write: approval of exact plan",
+      "status": "a_creer"
+    },
+    {
+      "feature_id": 849,
+      "name": "yourcut.export_codec_set",
+      "approval": "write: approval of exact plan",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 850,
+      "name": "yourcut.export_container_set",
+      "approval": "write: approval of exact plan",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 851,
+      "name": "yourcut.export_resolution_set",
+      "approval": "write: approval of exact plan",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 852,
+      "name": "yourcut.export_fps_set",
+      "approval": "write: approval of exact plan",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 853,
+      "name": "yourcut.export_bitrate_set",
+      "approval": "write: approval of exact plan",
+      "status": "codee_non_prouvee"
+    }
+  ]
+}

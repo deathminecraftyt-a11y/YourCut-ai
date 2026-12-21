@@ -1,0 +1,108 @@
+{
+  "agent": 2,
+  "skill": "critic-loop",
+  "skill2": "video-creator-ai",
+  "rules": {
+    "no_free_shell": true,
+    "no_raw_command_run": true,
+    "asset_id_only": true,
+    "no_secret": true
+  },
+  "tools": [
+    {
+      "name": "yourcut.project_archive",
+      "parameters": {
+        "project_id": "string",
+        "action": "enum[archive,delete]",
+        "snapshot_id": "string?",
+        "approval_request_id": "string"
+      },
+      "approval": "explicit",
+      "engine": "yourcut.core.snapshots+bundle (à câbler)"
+    },
+    {
+      "name": "yourcut.project_template_list",
+      "parameters": {
+        "category": "string?"
+      },
+      "approval": "none_readonly",
+      "engine": "agent_002.PROJECT_TEMPLATES"
+    },
+    {
+      "name": "yourcut.project_create_from_template",
+      "parameters": {
+        "template_id": "string",
+        "name": "string",
+        "approval_request_id": "string"
+      },
+      "approval": "explicit",
+      "engine": "yourcut.project_create existant"
+    },
+    {
+      "name": "yourcut.project_create",
+      "parameters": {
+        "name": "string",
+        "width": "int",
+        "height": "int",
+        "fps": "int",
+        "approval_request_id": "string"
+      },
+      "approval": "explicit",
+      "engine": "yourcut/mcp/server.py existant"
+    },
+    {
+      "name": "yourcut.project_import",
+      "parameters": {
+        "asset_id": "string",
+        "approval_request_id": "string"
+      },
+      "approval": "explicit",
+      "engine": "yourcut/collab/import_bundle.py quarantaine puis bundle.load"
+    },
+    {
+      "name": "yourcut.project_export",
+      "parameters": {
+        "project_id": "string",
+        "include_assets": "bool",
+        "approval_request_id": "string"
+      },
+      "approval": "explicit",
+      "engine": "snapshots+manifest hash, sortie asset_id (à câbler)"
+    },
+    {
+      "name": "yourcut.project_session_open",
+      "parameters": {
+        "project_ids": "string[]"
+      },
+      "approval": "explicit",
+      "engine": "WritePath.register_project multi-projets (à câbler)"
+    },
+    {
+      "name": "yourcut.workspace_windows_plan",
+      "parameters": {
+        "project_ids": "string[]"
+      },
+      "approval": "none_readonly",
+      "engine": "agent_002.plan_windows; rendu fenêtres UI à créer"
+    },
+    {
+      "name": "yourcut.workspace_get",
+      "parameters": {
+        "preset": "enum[montage,couleur,audio,minimal]"
+      },
+      "approval": "none_readonly",
+      "engine": "agent_002.WORKSPACE_PRESETS"
+    },
+    {
+      "name": "yourcut.workspace_set",
+      "parameters": {
+        "preset": "string",
+        "panels": "string[]",
+        "theme": "enum[royal_glass_dark,royal_glass_light]",
+        "approval_request_id": "string"
+      },
+      "approval": "explicit",
+      "engine": "agent_002.resolve_workspace; persistance UI à créer"
+    }
+  ]
+}

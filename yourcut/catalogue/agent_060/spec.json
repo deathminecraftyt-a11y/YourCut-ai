@@ -1,0 +1,238 @@
+{
+  "agent": 60,
+  "skill": "in-this-town-qa-video",
+  "skill2": "quantum-royal-glass-style",
+  "notes": "Aucun shell libre, asset_id seulement. QA: ecoute entiere, aucune consonne coupee, lister le non-verifie (skill). UI eventuelle: bleu royal translucide #1D4ED8/#3B82F6 (skill2).",
+  "module": "yourcut/catalogue/agent_060/audio_cleanup_plan.py",
+  "tests": "5 tests unittest OK (executes localement 2026-12-21)",
+  "tools": [
+    {
+      "feature_id": 520,
+      "name": "yourcut.audio.time_stretch",
+      "params": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        },
+        {
+          "name": "ratio",
+          "type": "number",
+          "min": 0.25,
+          "max": 4.0
+        },
+        {
+          "name": "preserve_pitch",
+          "type": "boolean",
+          "default": true
+        }
+      ],
+      "approval": "approbation_contenu_exact",
+      "engine": "soundcraft_audiosuite (existant) ou ffmpeg atempo"
+    },
+    {
+      "feature_id": 521,
+      "name": "yourcut.audio.noise_reduce",
+      "params": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        },
+        {
+          "name": "noise_reduction_db",
+          "type": "number",
+          "min": 0,
+          "max": 40,
+          "default": 18
+        }
+      ],
+      "approval": "approbation_contenu_exact",
+      "engine": "ffmpeg afftdn via DialogueRestorer"
+    },
+    {
+      "feature_id": 522,
+      "name": "yourcut.audio.debreath",
+      "params": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        },
+        {
+          "name": "reduction_db",
+          "type": "number",
+          "min": 0,
+          "max": 30,
+          "default": 12
+        },
+        {
+          "name": "threshold_db",
+          "type": "number",
+          "min": -60,
+          "max": -12,
+          "default": -38
+        }
+      ],
+      "approval": "approbation_contenu_exact",
+      "engine": "ffmpeg agate (a creer)"
+    },
+    {
+      "feature_id": 523,
+      "name": "yourcut.audio.declick",
+      "params": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        },
+        {
+          "name": "threshold",
+          "type": "number",
+          "min": 1,
+          "max": 20,
+          "default": 2.0
+        }
+      ],
+      "approval": "approbation_contenu_exact",
+      "engine": "ffmpeg adeclick via DialogueRestorer"
+    },
+    {
+      "feature_id": 524,
+      "name": "yourcut.audio.background_noise_remove",
+      "params": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        },
+        {
+          "name": "noise_reduction_db",
+          "type": "number",
+          "min": 0,
+          "max": 40,
+          "default": 18
+        },
+        {
+          "name": "noise_window_s",
+          "type": "array_number_pair",
+          "optional": true
+        }
+      ],
+      "approval": "approbation_contenu_exact",
+      "engine": "ffmpeg afftdn+highpass via DialogueRestorer"
+    },
+    {
+      "feature_id": 525,
+      "name": "yourcut.audio.resonance_suppress",
+      "params": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        },
+        {
+          "name": "resonances_hz",
+          "type": "array_number",
+          "min_items": 1
+        },
+        {
+          "name": "max_notches",
+          "type": "integer",
+          "min": 1,
+          "max": 12,
+          "default": 6
+        }
+      ],
+      "approval": "approbation_contenu_exact",
+      "engine": "ffmpeg bandreject (a creer, detection spectrale requise)"
+    },
+    {
+      "feature_id": 526,
+      "name": "yourcut.audio.dialogue_clean",
+      "params": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        },
+        {
+          "name": "hum_hz",
+          "type": "number",
+          "enum": [
+            0,
+            50,
+            60
+          ],
+          "default": 50
+        },
+        {
+          "name": "noise_reduction_db",
+          "type": "number",
+          "min": 0,
+          "max": 40,
+          "default": 18
+        },
+        {
+          "name": "declick",
+          "type": "boolean",
+          "default": true
+        }
+      ],
+      "approval": "approbation_contenu_exact",
+      "engine": "ffmpeg DialogueRestorer"
+    },
+    {
+      "feature_id": 527,
+      "name": "yourcut.audio.voice_enhance",
+      "params": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        },
+        {
+          "name": "leveler",
+          "type": "boolean",
+          "default": true
+        },
+        {
+          "name": "target_rms",
+          "type": "number",
+          "min": 0.01,
+          "max": 0.5,
+          "default": 0.16
+        }
+      ],
+      "approval": "approbation_contenu_exact",
+      "engine": "ffmpeg DialogueRestorer leveler statique mesure"
+    },
+    {
+      "feature_id": 528,
+      "name": "yourcut.audio.normalize",
+      "params": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        },
+        {
+          "name": "target_lufs",
+          "type": "number",
+          "min": -40,
+          "max": -6,
+          "default": -14
+        },
+        {
+          "name": "true_peak_dbtp",
+          "type": "number",
+          "min": -6,
+          "max": 0,
+          "default": -1
+        }
+      ],
+      "approval": "approbation_contenu_exact",
+      "engine": "ffmpeg loudnorm 2 passes mesure"
+    }
+  ]
+}

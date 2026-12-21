@@ -1,0 +1,22 @@
+{
+  "agent": 129,
+  "skills": [
+    "video-sound-design",
+    "critic-loop"
+  ],
+  "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+  "ids": [
+    1127,
+    1128,
+    1129,
+    1130,
+    1131,
+    1132,
+    1133,
+    1134,
+    1135
+  ],
+  "module": "yourcut/catalogue/agent_129/broadcast_sync.py",
+  "tests": "python3 -m unittest test_broadcast_sync (9/9 OK)",
+  "limits": "Logique pure non branchée: pas de décodage LTC audio, pas de relink média, pas de persistance prises/versions."
+}

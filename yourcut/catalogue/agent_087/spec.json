@@ -1,0 +1,21 @@
+{
+  "agent": 87,
+  "features": [
+    757,
+    758,
+    759,
+    760,
+    761,
+    762,
+    763,
+    764,
+    765
+  ],
+  "skills": [
+    "root-cause-debugger",
+    "captions"
+  ],
+  "module": "yourcut/catalogue/agent_087/sim3d.py",
+  "tests": "Ran 8 tests OK",
+  "commit": "aucun"
+}

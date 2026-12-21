@@ -1,0 +1,215 @@
+{
+  "agent": 38,
+  "skills": [
+    "critic-loop",
+    "video-creator-ai"
+  ],
+  "note": "Outils IA types proposes; asset_id seulement, aucun shell libre, aucun secret. Module pur: compositing_plan.py (alpha/over/calques/DAG) teste; rendu/inpainting/3D/tracking restent moteurs.",
+  "features": [
+    {
+      "id": 326,
+      "ai_tool": {
+        "name": "yourcut.alpha_inspect",
+        "parameters": {
+          "asset_id": {
+            "type": "string",
+            "required": true
+          },
+          "alpha_mode": {
+            "type": "string",
+            "required": false,
+            "enum": [
+              "straight",
+              "premultiplied",
+              "none",
+              "auto"
+            ]
+          }
+        },
+        "approval": "lecture",
+        "engine": "yourcut-qa/ffmpeg-overlay"
+      }
+    },
+    {
+      "id": 327,
+      "ai_tool": {
+        "name": "yourcut.composite_node_graph_apply",
+        "parameters": {
+          "project_id": {
+            "type": "string",
+            "required": true
+          },
+          "nodes": {
+            "type": "array",
+            "required": true
+          },
+          "edges": {
+            "type": "array",
+            "required": true
+          }
+        },
+        "approval": "plan",
+        "engine": "moteur nodal separe (helper-host, type Natron GPL) - a brancher"
+      }
+    },
+    {
+      "id": 328,
+      "ai_tool": {
+        "name": "yourcut.composite_layer_stack_set",
+        "parameters": {
+          "project_id": {
+            "type": "string",
+            "required": true
+          },
+          "layers": {
+            "type": "array",
+            "required": true,
+            "description": "bottom->top: asset_id,opacity,blend,alpha_mode"
+          }
+        },
+        "approval": "plan",
+        "engine": "effectcraft crates/project layer.rs + crates/render"
+      }
+    },
+    {
+      "id": 329,
+      "ai_tool": {
+        "name": "yourcut.video_merge_overlay",
+        "parameters": {
+          "project_id": {
+            "type": "string",
+            "required": true
+          },
+          "background_asset_id": {
+            "type": "string",
+            "required": true
+          },
+          "foreground_asset_ids": {
+            "type": "array",
+            "required": true
+          },
+          "opacity": {
+            "type": "number",
+            "required": false
+          }
+        },
+        "approval": "plan",
+        "engine": "filmcraft pistes + ffmpeg overlay"
+      }
+    },
+    {
+      "id": 330,
+      "ai_tool": {
+        "name": "yourcut.scene_element_replace",
+        "parameters": {
+          "asset_id": {
+            "type": "string",
+            "required": true
+          },
+          "mask_asset_id": {
+            "type": "string",
+            "required": true
+          },
+          "replacement_asset_id": {
+            "type": "string",
+            "required": false
+          },
+          "prompt": {
+            "type": "string",
+            "required": false
+          }
+        },
+        "approval": "plan+confirmation",
+        "engine": "moteur separe inpainting/generatif GPU (vague 9)"
+      }
+    },
+    {
+      "id": 331,
+      "ai_tool": {
+        "name": "yourcut.object_remove",
+        "parameters": {
+          "asset_id": {
+            "type": "string",
+            "required": true
+          },
+          "mask_asset_id": {
+            "type": "string",
+            "required": true
+          }
+        },
+        "approval": "plan+confirmation",
+        "engine": "moteur separe object-removal GPU (vague 9)"
+      }
+    },
+    {
+      "id": 332,
+      "ai_tool": {
+        "name": "yourcut.object_insert",
+        "parameters": {
+          "asset_id": {
+            "type": "string",
+            "required": true
+          },
+          "insert_asset_id": {
+            "type": "string",
+            "required": false
+          },
+          "prompt": {
+            "type": "string",
+            "required": false
+          },
+          "position": {
+            "type": "object",
+            "required": false
+          }
+        },
+        "approval": "plan+confirmation",
+        "engine": "moteur separe generatif/SAM2 matte + composite"
+      }
+    },
+    {
+      "id": 333,
+      "ai_tool": {
+        "name": "yourcut.element_3d_insert",
+        "parameters": {
+          "project_id": {
+            "type": "string",
+            "required": true
+          },
+          "model_asset_id": {
+            "type": "string",
+            "required": true
+          },
+          "transform": {
+            "type": "object",
+            "required": false
+          }
+        },
+        "approval": "plan",
+        "engine": "effectcraft crates/render/three_d + blender separe"
+      }
+    },
+    {
+      "id": 334,
+      "ai_tool": {
+        "name": "yourcut.camera_track_3d",
+        "parameters": {
+          "asset_id": {
+            "type": "string",
+            "required": true
+          },
+          "quality": {
+            "type": "string",
+            "required": false,
+            "enum": [
+              "draft",
+              "final"
+            ]
+          }
+        },
+        "approval": "plan",
+        "engine": "effectcraft crates/track camera tracker"
+      }
+    }
+  ]
+}

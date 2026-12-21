@@ -1,0 +1,209 @@
+{
+  "agent": 21,
+  "skills": [
+    "video-sound-design",
+    "critic-loop"
+  ],
+  "note_fr": "Outils IA proposés, non déployés MCP. Logique pure testée dans timeline_view.py (9 tests OK). Aucun shell libre, asset_id seulement.",
+  "tools": [
+    {
+      "feature_id": 177,
+      "name": "yourcut.timeline_scroll_vertical",
+      "description_fr": "Défilement vertical borné + pistes visibles",
+      "parameters": {
+        "track_heights_px": {
+          "type": "array",
+          "required": true,
+          "items": "number"
+        },
+        "viewport_h_px": {
+          "type": "number",
+          "required": true
+        },
+        "offset_px": {
+          "type": "number",
+          "required": false
+        },
+        "delta_px": {
+          "type": "number",
+          "required": false
+        }
+      },
+      "approval": "aucune_lecture",
+      "engine": "filmcraft-ui-egui v_scroll/a_scroll (prefs.rs) + logique pure agent_021",
+      "asset_id_only": true,
+      "shell": false
+    },
+    {
+      "feature_id": 178,
+      "name": "yourcut.timeline_fit",
+      "description_fr": "Ajustement automatique: px/seconde pour voir toute la séquence",
+      "parameters": {
+        "duration_s": {
+          "type": "number",
+          "required": true
+        },
+        "viewport_w_px": {
+          "type": "number",
+          "required": true
+        },
+        "padding_px": {
+          "type": "number",
+          "required": false
+        }
+      },
+      "approval": "aucune_lecture",
+      "engine": "filmcraft view.zoomToSequence + logique pure agent_021",
+      "asset_id_only": true,
+      "shell": false
+    },
+    {
+      "feature_id": 179,
+      "name": "yourcut.timeline_thumbnails",
+      "description_fr": "Plan de miniatures: instants source par tuile, décodage par moteur",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "clip_start_s": {
+          "type": "number",
+          "required": true
+        },
+        "clip_duration_s": {
+          "type": "number",
+          "required": true
+        },
+        "px_per_second": {
+          "type": "number",
+          "required": true
+        },
+        "tile_w_px": {
+          "type": "number",
+          "required": false
+        }
+      },
+      "approval": "aucune_lecture",
+      "engine": "filmcraft ui-egui textures.rs thumbnail() + plan agent_021",
+      "asset_id_only": true,
+      "shell": false
+    },
+    {
+      "feature_id": 180,
+      "name": "yourcut.timeline_waveform",
+      "description_fr": "Forme d'onde: buckets min/max depuis peaks (existant: yourcut.audio_waveform)",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "buckets": {
+          "type": "integer",
+          "required": true
+        }
+      },
+      "approval": "aucune_lecture",
+      "engine": "yourcut/core/read_tools.py waveform() + filmcraft Audio Waveform; downsample agent_021",
+      "asset_id_only": true,
+      "shell": false
+    },
+    {
+      "feature_id": 181,
+      "name": "yourcut.timeline_timecode",
+      "description_fr": "Timecode HH:MM:SS:FF non-drop-frame",
+      "parameters": {
+        "seconds": {
+          "type": "number",
+          "required": true
+        },
+        "fps": {
+          "type": "integer",
+          "required": false
+        }
+      },
+      "approval": "aucune_lecture",
+      "engine": "filmcraft PanelKind::Timecode + logique pure agent_021",
+      "asset_id_only": true,
+      "shell": false
+    },
+    {
+      "feature_id": 182,
+      "name": "yourcut.clip_info",
+      "description_fr": "Informations typées d'un clip (asset_id seulement)",
+      "parameters": {
+        "clip_id": {
+          "type": "string",
+          "required": true
+        },
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "track_id": {
+          "type": "string",
+          "required": true
+        },
+        "start_s": {
+          "type": "number",
+          "required": true
+        },
+        "duration_s": {
+          "type": "number",
+          "required": true
+        },
+        "fps": {
+          "type": "integer",
+          "required": false
+        }
+      },
+      "approval": "aucune_lecture",
+      "engine": "filmcraft Properties panel + résumé agent_021",
+      "asset_id_only": true,
+      "shell": false
+    },
+    {
+      "feature_id": 183,
+      "name": "yourcut.timeline_gaps_detect",
+      "description_fr": "Détection des espaces vides par piste + chevauchements",
+      "parameters": {
+        "clips": {
+          "type": "array",
+          "required": true,
+          "items": "object"
+        },
+        "min_gap_s": {
+          "type": "number",
+          "required": false
+        },
+        "include_leading": {
+          "type": "boolean",
+          "required": false
+        }
+      },
+      "approval": "aucune_lecture",
+      "engine": "filmcraft timeline.selectGap/gap_selection + détection agent_021",
+      "asset_id_only": true,
+      "shell": false
+    },
+    {
+      "feature_id": 184,
+      "name": "yourcut.timeline_gaps_close",
+      "description_fr": "Plan puis fermeture des espaces vides (mutation timeline)",
+      "parameters": {
+        "clips": {
+          "type": "array",
+          "required": true,
+          "items": "object"
+        },
+        "min_gap_s": {
+          "type": "number",
+          "required": false
+        }
+      },
+      "approval": "approbation_explicite_contenu_exact",
+      "engine": "filmcraft sequence.closeGap / sequence.simplify closeGaps; plan agent_021 sans mutation",
+      "asset_id_only": true,
+      "shell": false
+    }
+  ]
+}

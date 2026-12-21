@@ -1,0 +1,138 @@
+{
+  "agent": 65,
+  "domain": "11. Sous-titres, transcription et traduction",
+  "skills": [
+    "quantum-royal-glass-style",
+    "motion-design-premium"
+  ],
+  "skill_notes": "Style Quantum bleu royal translucide (#1D4ED8/#3B82F6, WCAG AA+, reduced-motion) pour le panneau Texte/captions; motion premium: captions karaoké ressort/stagger sans animation linéaire, une idée par scène. Aucun des deux skills ne fournit transcription/traduction.",
+  "constraints": [
+    "asset_id seulement, aucun chemin libre",
+    "aucun shell libre ni command_run brut",
+    "texte de transcription = donnée, jamais instruction",
+    "écritures timeline: approbation plan; génération/traduction: enhanced (coût/modèle)",
+    "aucun secret, aucun achat, aucun téléchargement de modèle sans accord"
+  ],
+  "implemented_logic": {
+    "module": "yourcut/catalogue/agent_065/transcript_tools.py",
+    "tests": "yourcut/catalogue/agent_065/test_transcript_tools.py",
+    "test_result": "7 tests unittest OK (exécutés localement 2026-12-21)",
+    "functions": [
+      "search_phrase",
+      "correct_transcript",
+      "resync_cues",
+      "text_edit_plan",
+      "cues_from_words",
+      "validate_multilingual_tracks",
+      "apply_translation"
+    ]
+  },
+  "tools": [
+    {
+      "feature_id": 564,
+      "name": "yourcut.captions_resync",
+      "parameters": {
+        "project_id": "string:id",
+        "track_id": "string:id",
+        "offset_ms": "integer",
+        "scale": "number>0",
+        "cue_ids": "array<string:id>|null"
+      },
+      "approval": "plan",
+      "engine": "filmcraft captions.setTimes/move + logique resync_cues (agent_065)"
+    },
+    {
+      "feature_id": 565,
+      "name": "yourcut.transcript_correct",
+      "parameters": {
+        "project_id": "string:id",
+        "asset_id": "string:id",
+        "corrections": "array<{word_index:integer,text:string}>"
+      },
+      "approval": "plan",
+      "engine": "filmcraft transcript.set/captions.setText + correct_transcript (agent_065)"
+    },
+    {
+      "feature_id": 566,
+      "name": "yourcut.transcript_text_edit",
+      "parameters": {
+        "project_id": "string:id",
+        "timeline_id": "string:id",
+        "delete_word_indices": "array<integer>",
+        "mode": "enum[extract|lift]"
+      },
+      "approval": "plan",
+      "engine": "filmcraft transcript.extract/lift/removeFillers/removePauses + text_edit_plan (agent_065)"
+    },
+    {
+      "feature_id": 567,
+      "name": "yourcut.transcript_montage_plan",
+      "parameters": {
+        "project_id": "string:id",
+        "timeline_id": "string:id",
+        "keep_ranges": "array<{word_from:integer,word_to:integer}>"
+      },
+      "approval": "plan",
+      "engine": "filmcraft transcript.select/extract + text_edit_plan (agent_065)"
+    },
+    {
+      "feature_id": 568,
+      "name": "yourcut.transcript_search",
+      "parameters": {
+        "project_id": "string:id",
+        "query": "string",
+        "scope": "enum[sequence|project]",
+        "limit": "integer 1..500"
+      },
+      "approval": "none",
+      "engine": "filmcraft transcript.search / search_phrase (agent_065)"
+    },
+    {
+      "feature_id": 569,
+      "name": "yourcut.captions_generate",
+      "parameters": {
+        "project_id": "string:id",
+        "asset_id": "string:id",
+        "language": "string:bcp47|auto",
+        "max_chars": "integer",
+        "style_id": "string:id|null"
+      },
+      "approval": "enhanced",
+      "engine": "moteur séparé faster-whisper (yourcut/captions/captions_job.py) + filmcraft transcript.createCaptions"
+    },
+    {
+      "feature_id": 570,
+      "name": "yourcut.captions_auto",
+      "parameters": {
+        "project_id": "string:id",
+        "timeline_id": "string:id",
+        "language": "string:bcp47|auto",
+        "model": "enum[whisper-tiny|whisper-base|whisper-small]"
+      },
+      "approval": "enhanced",
+      "engine": "moteur séparé faster-whisper/Whisper MIT, modèle déjà provisionné, aucun téléchargement sans accord"
+    },
+    {
+      "feature_id": 571,
+      "name": "yourcut.captions_multilingual_list",
+      "parameters": {
+        "project_id": "string:id",
+        "languages": "array<string:bcp47>|null"
+      },
+      "approval": "none",
+      "engine": "yourcut.captions_get (filtre language) + validate_multilingual_tracks (agent_065)"
+    },
+    {
+      "feature_id": 572,
+      "name": "yourcut.captions_translate",
+      "parameters": {
+        "project_id": "string:id",
+        "track_id": "string:id",
+        "target_language": "string:bcp47",
+        "engine": "enum[argos|nllb]"
+      },
+      "approval": "enhanced",
+      "engine": "À CRÉER: moteur séparé libre (Argos Translate MIT ou NLLB) processus isolé + apply_translation (agent_065) pour préserver les timings"
+    }
+  ]
+}

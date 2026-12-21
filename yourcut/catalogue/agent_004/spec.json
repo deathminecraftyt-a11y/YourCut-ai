@@ -1,0 +1,452 @@
+{
+  "agent": 4,
+  "skill": "design-premium",
+  "skill2": "video-sound-design",
+  "zone": "yourcut/catalogue/agent_004/",
+  "module": "workspace_prefs.py",
+  "tests": "test_workspace_prefs.py (9 tests OK, 2026-12-21)",
+  "features": [
+    {
+      "id": 27,
+      "status": "codee_non_prouvee",
+      "tools": [
+        {
+          "name": "yourcut.shortcuts_list",
+          "description": "Liste les raccourcis effectifs (preset+personnalises) par scope.",
+          "parameters": [
+            {
+              "name": "profile_id",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "scope",
+              "type": "enum:global|timeline|monitor|panel",
+              "required": false
+            }
+          ],
+          "approval": "lecture",
+          "moteur": "craft/filmcraft+effectcraft (UI), validation yourcut/catalogue/agent_004/workspace_prefs.py",
+          "contraintes": [
+            "aucun shell libre",
+            "aucun command_run brut",
+            "asset_id/project_id opaques seulement",
+            "aucun secret",
+            "aucun achat"
+          ]
+        },
+        {
+          "name": "yourcut.shortcuts_set",
+          "description": "Lie une commande allowlistee a une combinaison, conflits refuses.",
+          "parameters": [
+            {
+              "name": "command_id",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "chord",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "scope",
+              "type": "enum:global|timeline|monitor|panel",
+              "required": false
+            },
+            {
+              "name": "profile_id",
+              "type": "string",
+              "required": false
+            }
+          ],
+          "approval": "approbation_ecriture",
+          "moteur": "craft UI via adaptateur; shortcuts.* brut reste niveau0 interdit (yourcut/core/catalog.py)",
+          "contraintes": [
+            "aucun shell libre",
+            "aucun command_run brut",
+            "asset_id/project_id opaques seulement",
+            "aucun secret",
+            "aucun achat"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "status": "a_creer",
+      "tools": [
+        {
+          "name": "yourcut.profile_list",
+          "description": "Liste les profils d'utilisation.",
+          "parameters": [],
+          "approval": "lecture",
+          "moteur": "yourcut (a brancher sur workspace_prefs.validate_profile)",
+          "contraintes": [
+            "aucun shell libre",
+            "aucun command_run brut",
+            "asset_id/project_id opaques seulement",
+            "aucun secret",
+            "aucun achat"
+          ]
+        },
+        {
+          "name": "yourcut.profile_upsert",
+          "description": "Cree/met a jour un profil (preferences+raccourcis valides).",
+          "parameters": [
+            {
+              "name": "profile_id",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "preferences",
+              "type": "object",
+              "required": false
+            },
+            {
+              "name": "shortcuts",
+              "type": "array",
+              "required": false
+            }
+          ],
+          "approval": "approbation_ecriture",
+          "moteur": "yourcut",
+          "contraintes": [
+            "aucun shell libre",
+            "aucun command_run brut",
+            "asset_id/project_id opaques seulement",
+            "aucun secret",
+            "aucun achat"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "status": "codee_non_prouvee",
+      "tools": [
+        {
+          "name": "yourcut.project_preferences_get",
+          "description": "Preferences effectives du projet (projet>profil>global).",
+          "parameters": [
+            {
+              "name": "project_id",
+              "type": "string",
+              "required": true
+            }
+          ],
+          "approval": "lecture",
+          "moteur": "yourcut/core/bundle.py settings + workspace_prefs.resolve_preferences",
+          "contraintes": [
+            "aucun shell libre",
+            "aucun command_run brut",
+            "asset_id/project_id opaques seulement",
+            "aucun secret",
+            "aucun achat"
+          ]
+        },
+        {
+          "name": "yourcut.project_preferences_set",
+          "description": "Modifie les preferences du projet (allowlist stricte).",
+          "parameters": [
+            {
+              "name": "project_id",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "preferences",
+              "type": "object",
+              "required": true
+            },
+            {
+              "name": "expected_revision",
+              "type": "integer",
+              "required": true
+            }
+          ],
+          "approval": "approbation_ecriture",
+          "moteur": "yourcut/core/bundle.py (a brancher)",
+          "contraintes": [
+            "aucun shell libre",
+            "aucun command_run brut",
+            "asset_id/project_id opaques seulement",
+            "aucun secret",
+            "aucun achat"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "status": "codee_non_prouvee",
+      "tools": [
+        {
+          "name": "yourcut.preferences_get",
+          "description": "Preferences globales effectives.",
+          "parameters": [],
+          "approval": "lecture",
+          "moteur": "craft/effectcraft prefs.json + yourcut a brancher",
+          "contraintes": [
+            "aucun shell libre",
+            "aucun command_run brut",
+            "asset_id/project_id opaques seulement",
+            "aucun secret",
+            "aucun achat"
+          ]
+        },
+        {
+          "name": "yourcut.preferences_set",
+          "description": "Modifie les preferences globales (allowlist, prefs.* brut interdit niveau0).",
+          "parameters": [
+            {
+              "name": "preferences",
+              "type": "object",
+              "required": true
+            }
+          ],
+          "approval": "approbation_ecriture",
+          "moteur": "yourcut adaptateur vers craft",
+          "contraintes": [
+            "aucun shell libre",
+            "aucun command_run brut",
+            "asset_id/project_id opaques seulement",
+            "aucun secret",
+            "aucun achat"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "status": "disponible_prouvee_ia",
+      "tools": [
+        {
+          "name": "yourcut.project_snapshot",
+          "description": "Instantane nomme local du projet (existant).",
+          "parameters": [
+            {
+              "name": "project_id",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "required": true
+            }
+          ],
+          "approval": "approbation_ecriture",
+          "moteur": "yourcut/core/snapshots.py via yourcut/mcp/server.py",
+          "contraintes": [
+            "aucun shell libre",
+            "aucun command_run brut",
+            "asset_id/project_id opaques seulement",
+            "aucun secret",
+            "aucun achat"
+          ]
+        },
+        {
+          "name": "yourcut.backup_plan",
+          "description": "Plan de sauvegarde locale: manifeste asset_id+sha256 hache.",
+          "parameters": [
+            {
+              "name": "project_id",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "destination",
+              "type": "enum:local|external|cloud",
+              "required": true
+            }
+          ],
+          "approval": "lecture",
+          "moteur": "workspace_prefs.plan_backup",
+          "contraintes": [
+            "aucun shell libre",
+            "aucun command_run brut",
+            "asset_id/project_id opaques seulement",
+            "aucun secret",
+            "aucun achat"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 32,
+      "status": "a_creer",
+      "tools": [
+        {
+          "name": "yourcut.backup_export_external",
+          "description": "Exporte une sauvegarde vers une destination externe choisie par l'utilisateur (jamais de chemin libre cote IA).",
+          "parameters": [
+            {
+              "name": "project_id",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "destination_id",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "manifest_hash",
+              "type": "string",
+              "required": true
+            }
+          ],
+          "approval": "approbation_renforcee",
+          "moteur": "yourcut (a creer; plan/manifeste prouves dans workspace_prefs)",
+          "contraintes": [
+            "aucun shell libre",
+            "aucun command_run brut",
+            "asset_id/project_id opaques seulement",
+            "aucun secret",
+            "aucun achat"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 33,
+      "status": "materiel_cloud_licence",
+      "tools": [
+        {
+          "name": "yourcut.backup_cloud_sync",
+          "description": "Synchronise la sauvegarde vers un compte cloud connecte par l'utilisateur.",
+          "parameters": [
+            {
+              "name": "project_id",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "manifest_hash",
+              "type": "string",
+              "required": true
+            }
+          ],
+          "approval": "approbation_renforcee",
+          "moteur": "service cloud externe (compte requis, aucun achat par l'IA)",
+          "contraintes": [
+            "aucun shell libre",
+            "aucun command_run brut",
+            "asset_id/project_id opaques seulement",
+            "aucun secret",
+            "aucun achat"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 34,
+      "status": "a_creer",
+      "tools": [
+        {
+          "name": "yourcut.project_lock",
+          "description": "Verrouille le projet (read_only|exclusive, TTL).",
+          "parameters": [
+            {
+              "name": "project_id",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "mode",
+              "type": "enum:read_only|exclusive",
+              "required": true
+            },
+            {
+              "name": "ttl_seconds",
+              "type": "integer",
+              "required": true
+            }
+          ],
+          "approval": "approbation_ecriture",
+          "moteur": "yourcut (machine a etats prouvee: workspace_prefs.ProjectLock; persistance a brancher)",
+          "contraintes": [
+            "aucun shell libre",
+            "aucun command_run brut",
+            "asset_id/project_id opaques seulement",
+            "aucun secret",
+            "aucun achat"
+          ]
+        },
+        {
+          "name": "yourcut.project_unlock",
+          "description": "Deverrouille (proprietaire ou expiration).",
+          "parameters": [
+            {
+              "name": "project_id",
+              "type": "string",
+              "required": true
+            }
+          ],
+          "approval": "approbation_ecriture",
+          "moteur": "yourcut",
+          "contraintes": [
+            "aucun shell libre",
+            "aucun command_run brut",
+            "asset_id/project_id opaques seulement",
+            "aucun secret",
+            "aucun achat"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 35,
+      "status": "disponible_prouvee_ia",
+      "tools": [
+        {
+          "name": "yourcut.project_get",
+          "description": "Informations detaillees: resume, settings, documents, history_head, generator, comptes (existant).",
+          "parameters": [
+            {
+              "name": "project_id",
+              "type": "string",
+              "required": true
+            }
+          ],
+          "approval": "lecture",
+          "moteur": "yourcut/core/read_tools.py",
+          "contraintes": [
+            "aucun shell libre",
+            "aucun command_run brut",
+            "asset_id/project_id opaques seulement",
+            "aucun secret",
+            "aucun achat"
+          ]
+        },
+        {
+          "name": "yourcut.project_list",
+          "description": "Liste les projets avec resumes et comptes (existant).",
+          "parameters": [
+            {
+              "name": "limit",
+              "type": "integer",
+              "required": false
+            }
+          ],
+          "approval": "lecture",
+          "moteur": "yourcut/core/read_tools.py",
+          "contraintes": [
+            "aucun shell libre",
+            "aucun command_run brut",
+            "asset_id/project_id opaques seulement",
+            "aucun secret",
+            "aucun achat"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,297 @@
+{
+  "agent": 6,
+  "skill": "browser-qa-audit",
+  "skill2": "vibe-coding-security-audit",
+  "domain": "2. Importation et gestion des médias",
+  "note": "Outils IA types proposes; yourcut.asset_import existe en declaration mais write_not_available (yourcut/mcp/server.py _NOT_WIRED) au moment du checkpoint.",
+  "tools": [
+    {
+      "feature_id": 45,
+      "name": "yourcut.asset_import",
+      "approval": "enhanced",
+      "scope": "quantum:yourcut:write",
+      "idempotent": false,
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "pattern": "^asset_[A-Za-z0-9_-]{32,64}$",
+          "description": "asset deja depose/approuve, jamais un chemin/URL"
+        },
+        "bin_id": {
+          "type": "string",
+          "optional": true
+        },
+        "loop": {
+          "type": "boolean",
+          "optional": true
+        }
+      },
+      "engine": "filmcraft file.import",
+      "returns": {
+        "asset_id": "string",
+        "format": "string",
+        "width": "integer|null",
+        "height": "integer|null",
+        "animated": "boolean",
+        "loss_report": "array<string>"
+      },
+      "security": "asset_id seulement; aucun shell/command_run/chemin/URL; sondage par contenu; SVG script/href externe et XML DOCTYPE/entites refuses (agent_006/import_formats.py)"
+    },
+    {
+      "feature_id": 46,
+      "name": "yourcut.asset_import",
+      "approval": "enhanced",
+      "scope": "quantum:yourcut:write",
+      "idempotent": false,
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "pattern": "^asset_[A-Za-z0-9_-]{32,64}$",
+          "description": "asset deja depose/approuve, jamais un chemin/URL"
+        },
+        "bin_id": {
+          "type": "string",
+          "optional": true
+        },
+        "loop": {
+          "type": "boolean",
+          "optional": true
+        }
+      },
+      "engine": "filmcraft file.import (animated)",
+      "returns": {
+        "asset_id": "string",
+        "format": "string",
+        "width": "integer|null",
+        "height": "integer|null",
+        "animated": "boolean",
+        "loss_report": "array<string>"
+      },
+      "security": "asset_id seulement; aucun shell/command_run/chemin/URL; sondage par contenu; SVG script/href externe et XML DOCTYPE/entites refuses (agent_006/import_formats.py)"
+    },
+    {
+      "feature_id": 47,
+      "name": "yourcut.asset_import",
+      "approval": "enhanced",
+      "scope": "quantum:yourcut:write",
+      "idempotent": false,
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "pattern": "^asset_[A-Za-z0-9_-]{32,64}$",
+          "description": "asset deja depose/approuve, jamais un chemin/URL"
+        },
+        "bin_id": {
+          "type": "string",
+          "optional": true
+        },
+        "raw_exposure_stops": {
+          "type": "number",
+          "minimum": -5,
+          "maximum": 5,
+          "optional": true
+        }
+      },
+      "engine": "filmcraft file.import (DNG/CinemaDNG seulement)",
+      "returns": {
+        "asset_id": "string",
+        "format": "string",
+        "width": "integer|null",
+        "height": "integer|null",
+        "animated": "boolean",
+        "loss_report": "array<string>"
+      },
+      "security": "asset_id seulement; aucun shell/command_run/chemin/URL; sondage par contenu; SVG script/href externe et XML DOCTYPE/entites refuses (agent_006/import_formats.py)"
+    },
+    {
+      "feature_id": 48,
+      "name": "yourcut.media_import_image_sequence",
+      "approval": "enhanced",
+      "scope": "quantum:yourcut:write",
+      "idempotent": false,
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "pattern": "^asset_[A-Za-z0-9_-]{32,64}$",
+          "description": "asset deja depose/approuve, jamais un chemin/URL"
+        },
+        "bin_id": {
+          "type": "string",
+          "optional": true
+        },
+        "fps_num": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 240000
+        },
+        "fps_den": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1001
+        },
+        "allow_missing_frames": {
+          "type": "boolean",
+          "optional": true
+        }
+      },
+      "engine": "filmcraft file.import image_sequence",
+      "returns": {
+        "asset_id": "string",
+        "format": "string",
+        "width": "integer|null",
+        "height": "integer|null",
+        "animated": "boolean",
+        "loss_report": "array<string>"
+      },
+      "security": "asset_id seulement; aucun shell/command_run/chemin/URL; sondage par contenu; SVG script/href externe et XML DOCTYPE/entites refuses (agent_006/import_formats.py)"
+    },
+    {
+      "feature_id": 49,
+      "name": "yourcut.asset_import",
+      "approval": "enhanced",
+      "scope": "quantum:yourcut:write",
+      "idempotent": false,
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "pattern": "^asset_[A-Za-z0-9_-]{32,64}$",
+          "description": "asset deja depose/approuve, jamais un chemin/URL"
+        },
+        "bin_id": {
+          "type": "string",
+          "optional": true
+        },
+        "target_width": {
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 7680
+        },
+        "target_height": {
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 4320
+        }
+      },
+      "engine": "a_creer: rasteriseur SVG sur",
+      "returns": {
+        "asset_id": "string",
+        "format": "string",
+        "width": "integer|null",
+        "height": "integer|null",
+        "animated": "boolean",
+        "loss_report": "array<string>"
+      },
+      "security": "asset_id seulement; aucun shell/command_run/chemin/URL; sondage par contenu; SVG script/href externe et XML DOCTYPE/entites refuses (agent_006/import_formats.py)"
+    },
+    {
+      "feature_id": 50,
+      "name": "yourcut.asset_import",
+      "approval": "enhanced",
+      "scope": "quantum:yourcut:write",
+      "idempotent": false,
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "pattern": "^asset_[A-Za-z0-9_-]{32,64}$",
+          "description": "asset deja depose/approuve, jamais un chemin/URL"
+        },
+        "bin_id": {
+          "type": "string",
+          "optional": true
+        },
+        "flatten": {
+          "type": "boolean",
+          "const": true,
+          "optional": true
+        }
+      },
+      "engine": "filmcraft file.import (PSD composite)",
+      "returns": {
+        "asset_id": "string",
+        "format": "string",
+        "width": "integer|null",
+        "height": "integer|null",
+        "animated": "boolean",
+        "loss_report": "array<string>"
+      },
+      "security": "asset_id seulement; aucun shell/command_run/chemin/URL; sondage par contenu; SVG script/href externe et XML DOCTYPE/entites refuses (agent_006/import_formats.py)"
+    },
+    {
+      "feature_id": 51,
+      "name": "yourcut.asset_import",
+      "approval": "enhanced",
+      "scope": "quantum:yourcut:write",
+      "idempotent": false,
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "pattern": "^asset_[A-Za-z0-9_-]{32,64}$",
+          "description": "asset deja depose/approuve, jamais un chemin/URL"
+        },
+        "bin_id": {
+          "type": "string",
+          "optional": true
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "optional": true
+        },
+        "target_width": {
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 7680
+        }
+      },
+      "engine": "a_creer: rasteriseur .ai PDF borne",
+      "returns": {
+        "asset_id": "string",
+        "format": "string",
+        "width": "integer|null",
+        "height": "integer|null",
+        "animated": "boolean",
+        "loss_report": "array<string>"
+      },
+      "security": "asset_id seulement; aucun shell/command_run/chemin/URL; sondage par contenu; SVG script/href externe et XML DOCTYPE/entites refuses (agent_006/import_formats.py)"
+    },
+    {
+      "feature_id": 52,
+      "name": "yourcut.interchange_import",
+      "approval": "enhanced",
+      "scope": "quantum:yourcut:write",
+      "idempotent": false,
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "pattern": "^asset_[A-Za-z0-9_-]{32,64}$",
+          "description": "asset deja depose/approuve, jamais un chemin/URL"
+        },
+        "bin_id": {
+          "type": "string",
+          "optional": true
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "xml",
+            "fcpxml",
+            "otio",
+            "edl"
+          ]
+        }
+      },
+      "engine": "filmcraft interchange import",
+      "returns": {
+        "asset_id": "string",
+        "format": "string",
+        "width": "integer|null",
+        "height": "integer|null",
+        "animated": "boolean",
+        "loss_report": "array<string>"
+      },
+      "security": "asset_id seulement; aucun shell/command_run/chemin/URL; sondage par contenu; SVG script/href externe et XML DOCTYPE/entites refuses (agent_006/import_formats.py)"
+    }
+  ],
+  "implemented_here": "yourcut/catalogue/agent_006/import_formats.py: sondage GIF/anime/DNG/SVG sur/PSD/Illustrator/XML sur + regroupement sequences, stdlib, 6 tests unittest OK"
+}

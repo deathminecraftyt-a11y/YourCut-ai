@@ -1,0 +1,114 @@
+{
+  "agent": 44,
+  "skill": "captions",
+  "skill2": "evidence-based-completion",
+  "security": "Pure stdlib, no I/O/network/eval/exec/external launch; allowlists, sanitized subtitle markup, bounded inputs",
+  "qa": "No UI/render in zone; real-surface verification required at integration",
+  "tools": [
+    {
+      "feature_id": 379,
+      "name": "yourcut.motion.data_visualization",
+      "parameters": {
+        "kind": "enum[bar,line,pie,counter]",
+        "series": "array<{label,value}>",
+        "progress": "number 0..1"
+      },
+      "approval": "required_before_apply_to_project",
+      "engine": "pure Python yourcut.catalogue.agent_044.motion_text (integration pending)"
+    },
+    {
+      "feature_id": 380,
+      "name": "yourcut.motion.template",
+      "parameters": {
+        "template_id": "enum[lower_third,title_reveal,data_callout,kinetic_text]",
+        "params": "object"
+      },
+      "approval": "required_before_apply_to_project",
+      "engine": "pure Python yourcut.catalogue.agent_044.motion_text (integration pending)"
+    },
+    {
+      "feature_id": 381,
+      "name": "yourcut.motion.import_after_effects",
+      "parameters": {
+        "filename": "string .aep/.aepx",
+        "size_bytes": "integer",
+        "layers": "array (descriptor)"
+      },
+      "approval": "required_before_apply_to_project",
+      "engine": "pure Python yourcut.catalogue.agent_044.motion_text (integration pending)"
+    },
+    {
+      "feature_id": 382,
+      "name": "yourcut.motion.dynamic_link",
+      "parameters": {
+        "app": "allowlist enum",
+        "asset_id": "string",
+        "revision": "string",
+        "previous_revision": "string?"
+      },
+      "approval": "required_before_apply_to_project",
+      "engine": "pure Python yourcut.catalogue.agent_044.motion_text (integration pending)"
+    },
+    {
+      "feature_id": 383,
+      "name": "yourcut.motion.animation_library",
+      "parameters": {
+        "query": "string",
+        "category": "string?",
+        "preset_id": "string for apply"
+      },
+      "approval": "required_before_apply_to_project",
+      "engine": "pure Python yourcut.catalogue.agent_044.motion_text (integration pending)"
+    },
+    {
+      "feature_id": 384,
+      "name": "yourcut.motion.realtime_preview",
+      "parameters": {
+        "duration_s": "number",
+        "fps": "number",
+        "width": "int",
+        "height": "int",
+        "budget": "enum[draft,balanced,full]"
+      },
+      "approval": "required_before_apply_to_project",
+      "engine": "pure Python yourcut.catalogue.agent_044.motion_text (integration pending)"
+    },
+    {
+      "feature_id": 385,
+      "name": "yourcut.text.free_text",
+      "parameters": {
+        "text": "string",
+        "start_s": "number",
+        "duration_s": "number",
+        "x": "0..1",
+        "y": "0..1",
+        "size_pct": "number"
+      },
+      "approval": "required_before_apply_to_project",
+      "engine": "pure Python yourcut.catalogue.agent_044.motion_text (integration pending)"
+    },
+    {
+      "feature_id": 386,
+      "name": "yourcut.text.title",
+      "parameters": {
+        "text": "string",
+        "subtitle": "string?",
+        "start_s": "number",
+        "duration_s": "number"
+      },
+      "approval": "required_before_apply_to_project",
+      "engine": "pure Python yourcut.catalogue.agent_044.motion_text (integration pending)"
+    },
+    {
+      "feature_id": 387,
+      "name": "yourcut.text.manual_subtitles",
+      "parameters": {
+        "cues": "array<{start_s,end_s,text}>",
+        "width": "int",
+        "height": "int"
+      },
+      "approval": "required_before_apply_to_project",
+      "engine": "pure Python yourcut.catalogue.agent_044.motion_text (integration pending)"
+    }
+  ]
+}

@@ -1,0 +1,263 @@
+{
+  "agent": 71,
+  "skills": [
+    "vibe-coding-security-audit",
+    "design-premium"
+  ],
+  "security_notes": [
+    "asset_id opaque seulement, aucun chemin/shell/command_run",
+    "lecture/proposition sans approbation; toute coupe exige approbation humaine hors MCP (design-premium: feedback+annulation)",
+    "aucun secret, aucun achat, aucun envoi cloud",
+    "visages: detection de presence/boites seulement, pas d identification"
+  ],
+  "tools": [
+    {
+      "name": "yourcut.ai_select_best_shots",
+      "feature_id": 617,
+      "engine": "analyse scoring local sur metadonnees mesurees (moteurs scenes/visages separes en amont)",
+      "approval": "required_for_apply",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+        },
+        "threshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "min_duration_s": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "max_results": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        }
+      },
+      "returns": {
+        "segments": "array of {start_s,end_s,duration_s,kind,score?}",
+        "status": "pending_approval si proposition de coupe"
+      }
+    },
+    {
+      "name": "yourcut.ai_detect_interesting_moments",
+      "feature_id": 618,
+      "engine": "analyse scoring local",
+      "approval": "none_read_only_proposal",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+        },
+        "threshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "min_duration_s": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "max_results": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        }
+      },
+      "returns": {
+        "segments": "array of {start_s,end_s,duration_s,kind,score?}",
+        "status": "pending_approval si proposition de coupe"
+      }
+    },
+    {
+      "name": "yourcut.ai_detect_silences",
+      "feature_id": 619,
+      "engine": "moteur separe ffmpeg silencedetect (yourcut.engines.silences)",
+      "approval": "none_read_only_proposal",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+        },
+        "threshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "min_duration_s": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "max_results": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        }
+      },
+      "returns": {
+        "segments": "array of {start_s,end_s,duration_s,kind,score?}",
+        "status": "pending_approval si proposition de coupe"
+      }
+    },
+    {
+      "name": "yourcut.ai_propose_silence_removal",
+      "feature_id": 620,
+      "engine": "propositions pending_approval; application via plan approuve/pipeline, jamais directe",
+      "approval": "required_for_apply",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+        },
+        "threshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "min_duration_s": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "max_results": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        }
+      },
+      "returns": {
+        "segments": "array of {start_s,end_s,duration_s,kind,score?}",
+        "status": "pending_approval si proposition de coupe"
+      }
+    },
+    {
+      "name": "yourcut.ai_detect_hesitations",
+      "feature_id": 621,
+      "engine": "ASR moteur separe (transcription) + logique locale fillers/pauses",
+      "approval": "none_read_only_proposal",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+        },
+        "threshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "min_duration_s": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "max_results": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        }
+      },
+      "returns": {
+        "segments": "array of {start_s,end_s,duration_s,kind,score?}",
+        "status": "pending_approval si proposition de coupe"
+      }
+    },
+    {
+      "name": "yourcut.ai_detect_repetitions",
+      "feature_id": 622,
+      "engine": "ASR moteur separe + logique locale n-grammes",
+      "approval": "none_read_only_proposal",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+        },
+        "threshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "min_duration_s": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "max_results": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        }
+      },
+      "returns": {
+        "segments": "array of {start_s,end_s,duration_s,kind,score?}",
+        "status": "pending_approval si proposition de coupe"
+      }
+    },
+    {
+      "name": "yourcut.ai_detect_scenes",
+      "feature_id": 623,
+      "engine": "moteur separe PySceneDetect BSD-3 sidecar / repli ffmpeg scene (yourcut.engines.scenes)",
+      "approval": "none_read_only_proposal",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+        },
+        "threshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "min_duration_s": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "max_results": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        }
+      },
+      "returns": {
+        "segments": "array of {start_s,end_s,duration_s,kind,score?}",
+        "status": "pending_approval si proposition de coupe"
+      }
+    },
+    {
+      "name": "yourcut.ai_detect_faces",
+      "feature_id": 624,
+      "engine": "moteur separe modele visage (ex. MediaPipe/OpenCV, licence a verifier, processus isole); aucune identification biometrique",
+      "approval": "none_read_only_proposal",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+        },
+        "threshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "min_duration_s": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "max_results": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        }
+      },
+      "returns": {
+        "segments": "array of {start_s,end_s,duration_s,kind,score?}",
+        "status": "pending_approval si proposition de coupe"
+      }
+    }
+  ]
+}

@@ -1,0 +1,444 @@
+{
+  "agent": 48,
+  "domain": "8. Titres, textes et typographie",
+  "skills": [
+    "in-this-town-qa-video",
+    "quantum-royal-glass-style"
+  ],
+  "style": {
+    "accent_light": "#1D4ED8",
+    "accent_dark": "#3B82F6",
+    "note": "bleu royal translucide, WCAG AA+, reduced_motion=fondu seul, lisible téléphone (QA vidéo)"
+  },
+  "module": "yourcut/catalogue/agent_048/text_animation.py",
+  "features": [
+    {
+      "id": 414,
+      "name": "Apparition progressive.",
+      "status": "codee_non_prouvee",
+      "ai_tool": {
+        "name": "yourcut.text_progressive_reveal",
+        "description_fr": "Plan d'opacité 0->1 (+offset) ; rendu non branché.",
+        "parameters": {
+          "project_id": {
+            "type": "string",
+            "pattern": "^yc_[A-Za-z0-9_-]+$",
+            "required": true
+          },
+          "clip_id": {
+            "type": "string",
+            "required": true
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "required": true
+          },
+          "duration_ms": {
+            "type": "integer",
+            "minimum": 50,
+            "maximum": 10000,
+            "default": 600
+          },
+          "theme": {
+            "type": "string",
+            "enum": [
+              "light",
+              "dark"
+            ],
+            "default": "dark"
+          },
+          "reduced_motion": {
+            "type": "boolean",
+            "default": false
+          },
+          "steps": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 60,
+            "default": 10
+          }
+        },
+        "approval": "contenu_exact",
+        "engine": "logique pure agent_048 -> moteur de rendu séparé",
+        "constraints": [
+          "asset_id seulement, aucun chemin libre",
+          "aucun shell libre ni command_run brut",
+          "aucun secret"
+        ]
+      }
+    },
+    {
+      "id": 415,
+      "name": "Effet machine à écrire.",
+      "status": "codee_non_prouvee",
+      "ai_tool": {
+        "name": "yourcut.text_typewriter",
+        "description_fr": "Événements caractère par caractère ; rendu non branché.",
+        "parameters": {
+          "project_id": {
+            "type": "string",
+            "pattern": "^yc_[A-Za-z0-9_-]+$",
+            "required": true
+          },
+          "clip_id": {
+            "type": "string",
+            "required": true
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "required": true
+          },
+          "chars_per_second": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 60,
+            "default": 18
+          },
+          "cursor": {
+            "type": "string",
+            "maxLength": 2,
+            "default": "▌"
+          }
+        },
+        "approval": "contenu_exact",
+        "engine": "logique pure agent_048 -> moteur de rendu séparé",
+        "constraints": [
+          "asset_id seulement, aucun chemin libre",
+          "aucun shell libre ni command_run brut",
+          "aucun secret"
+        ]
+      }
+    },
+    {
+      "id": 416,
+      "name": "Effet karaoké.",
+      "status": "codee_non_prouvee",
+      "ai_tool": {
+        "name": "yourcut.text_karaoke",
+        "description_fr": "Surlignage du mot actif ; rendu non branché.",
+        "parameters": {
+          "project_id": {
+            "type": "string",
+            "pattern": "^yc_[A-Za-z0-9_-]+$",
+            "required": true
+          },
+          "clip_id": {
+            "type": "string",
+            "required": true
+          },
+          "words_asset_id": {
+            "type": "string",
+            "required": true,
+            "description": "asset words.json issu de yourcut/captions (moteur séparé)"
+          },
+          "highlight_theme": {
+            "type": "string",
+            "enum": [
+              "light",
+              "dark"
+            ],
+            "default": "dark"
+          }
+        },
+        "approval": "contenu_exact",
+        "engine": "timings captions (moteur séparé faster-whisper) + logique agent_048 -> rendu séparé",
+        "constraints": [
+          "asset_id seulement, aucun chemin libre",
+          "aucun shell libre ni command_run brut",
+          "aucun secret"
+        ]
+      }
+    },
+    {
+      "id": 417,
+      "name": "Animation de mots.",
+      "status": "codee_non_prouvee",
+      "ai_tool": {
+        "name": "yourcut.text_word_animation",
+        "description_fr": "Entrée décalée mot par mot ; rendu non branché.",
+        "parameters": {
+          "project_id": {
+            "type": "string",
+            "pattern": "^yc_[A-Za-z0-9_-]+$",
+            "required": true
+          },
+          "clip_id": {
+            "type": "string",
+            "required": true
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "required": true
+          },
+          "duration_ms": {
+            "type": "integer",
+            "minimum": 50,
+            "maximum": 10000,
+            "default": 600
+          },
+          "stagger_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000,
+            "default": 90
+          },
+          "effect": {
+            "type": "string",
+            "enum": [
+              "pop",
+              "rise",
+              "fade"
+            ],
+            "default": "pop"
+          }
+        },
+        "approval": "contenu_exact",
+        "engine": "logique pure agent_048 -> moteur de rendu séparé",
+        "constraints": [
+          "asset_id seulement, aucun chemin libre",
+          "aucun shell libre ni command_run brut",
+          "aucun secret"
+        ]
+      }
+    },
+    {
+      "id": 418,
+      "name": "Modèles de titres.",
+      "status": "codee_non_prouvee",
+      "ai_tool": {
+        "name": "yourcut.title_template_apply",
+        "description_fr": "Applique un des 6 modèles royaux existants.",
+        "parameters": {
+          "project_id": {
+            "type": "string",
+            "pattern": "^yc_[A-Za-z0-9_-]+$",
+            "required": true
+          },
+          "clip_id": {
+            "type": "string",
+            "required": true
+          },
+          "template_id": {
+            "type": "string",
+            "enum": [
+              "title-royal-center",
+              "title-royal-chapter",
+              "lower-third-royal-glass",
+              "lower-third-royal-pill",
+              "outro-royal-cta",
+              "outro-royal-credits"
+            ],
+            "required": true
+          },
+          "props": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "landscape_16_9",
+              "portrait_9_16",
+              "square_1_1"
+            ],
+            "default": "landscape_16_9"
+          }
+        },
+        "approval": "contenu_exact",
+        "engine": "yourcut/templates (JSON validé) -> moteur de rendu séparé (non branché, cf. templates/README limites)",
+        "constraints": [
+          "asset_id seulement, aucun chemin libre",
+          "aucun shell libre ni command_run brut",
+          "aucun secret"
+        ]
+      }
+    },
+    {
+      "id": 419,
+      "name": "Bibliothèque de typographies.",
+      "status": "a_creer",
+      "ai_tool": {
+        "name": "yourcut.font_library_list",
+        "description_fr": "Aujourd'hui seul font_stack système (Inter/repli), font_bundled=false ; aucune bibliothèque.",
+        "parameters": {
+          "license": {
+            "type": "string",
+            "enum": [
+              "OFL-1.1",
+              "Apache-2.0",
+              "system"
+            ],
+            "default": "OFL-1.1"
+          },
+          "query": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "approval": "aucune (lecture)",
+        "engine": "à créer : catalogue de polices libres vérifiées (licence + hash), font_id seulement, jamais d'URL/chemin fourni par l'IA",
+        "constraints": [
+          "asset_id seulement, aucun chemin libre",
+          "aucun shell libre ni command_run brut",
+          "aucun secret"
+        ]
+      }
+    },
+    {
+      "id": 420,
+      "name": "Préréglages personnalisés.",
+      "status": "codee_non_prouvee",
+      "ai_tool": {
+        "name": "yourcut.text_preset_save",
+        "description_fr": "Préréglage texte personnel validé, palette royale fermée.",
+        "parameters": {
+          "project_id": {
+            "type": "string",
+            "pattern": "^yc_[A-Za-z0-9_-]+$",
+            "required": true
+          },
+          "preset": {
+            "type": "object",
+            "required": true,
+            "description": "schéma fermé validate_text_preset : name, effect, duration_ms, stagger_ms, theme, font_id, reduced_motion"
+          }
+        },
+        "approval": "contenu_exact",
+        "engine": "logique pure agent_048 (validation) + stockage projet à brancher",
+        "constraints": [
+          "asset_id seulement, aucun chemin libre",
+          "aucun shell libre ni command_run brut",
+          "aucun secret"
+        ]
+      }
+    },
+    {
+      "id": 421,
+      "name": "Synchronisation du texte avec la voix.",
+      "status": "moteur_separe",
+      "ai_tool": {
+        "name": "yourcut.text_sync_voice",
+        "description_fr": "Transcription/alignement mot à mot prouvés 2026-12-21 ; exposition MCP à brancher.",
+        "parameters": {
+          "project_id": {
+            "type": "string",
+            "pattern": "^yc_[A-Za-z0-9_-]+$",
+            "required": true
+          },
+          "clip_id": {
+            "type": "string",
+            "required": true
+          },
+          "audio_asset_id": {
+            "type": "string",
+            "required": true
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "fr",
+              "en"
+            ],
+            "default": "fr"
+          },
+          "script_asset_id": {
+            "type": "string",
+            "description": "script exact optionnel pour restauration orthographe"
+          }
+        },
+        "approval": "contenu_exact",
+        "engine": "moteur séparé yourcut/captions/captions_job.py (faster-whisper MIT, venv dédié, jamais lié au cœur)",
+        "constraints": [
+          "asset_id seulement, aucun chemin libre",
+          "aucun shell libre ni command_run brut",
+          "aucun secret"
+        ]
+      }
+    },
+    {
+      "id": 422,
+      "name": "Positionnement automatique.",
+      "status": "codee_non_prouvee",
+      "ai_tool": {
+        "name": "yourcut.text_auto_position",
+        "description_fr": "Ancre libre dans la zone sûre ; pas de détection de visage codée.",
+        "parameters": {
+          "project_id": {
+            "type": "string",
+            "pattern": "^yc_[A-Za-z0-9_-]+$",
+            "required": true
+          },
+          "clip_id": {
+            "type": "string",
+            "required": true
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "landscape_16_9",
+              "portrait_9_16",
+              "square_1_1"
+            ],
+            "required": true
+          },
+          "box_w": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1,
+            "required": true
+          },
+          "box_h": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1,
+            "required": true
+          },
+          "anchor": {
+            "type": "string",
+            "enum": [
+              "bottom_center",
+              "top_center",
+              "center",
+              "bottom_left",
+              "bottom_right"
+            ],
+            "default": "bottom_center"
+          },
+          "avoid_boxes": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 4,
+              "maxItems": 4
+            },
+            "description": "zones évitées normalisées (UI plateforme/visage détecté par moteur séparé)"
+          }
+        },
+        "approval": "contenu_exact",
+        "engine": "logique pure agent_048 (zones sûres templates) ; détection visage = moteur séparé futur",
+        "constraints": [
+          "asset_id seulement, aucun chemin libre",
+          "aucun shell libre ni command_run brut",
+          "aucun secret"
+        ]
+      }
+    }
+  ],
+  "qa": [
+    "texte lisible format téléphone, aucun sous-titre doublé (in-this-town-qa-video)",
+    "contraste WCAG AA+, focus visible, reduced_motion (quantum-royal-glass-style)",
+    "ne jamais prétendre un rendu : aucun moteur ne consomme encore ces plans"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "agent": 142,
+  "skills": [
+    "motion-design-premium",
+    "root-cause-debugger"
+  ],
+  "domain": "28. Gestion de la qualité et contrôle automatique",
+  "feature_ids": [
+    1241,
+    1242,
+    1243,
+    1244,
+    1245,
+    1246,
+    1247,
+    1248,
+    1249
+  ],
+  "module": "qc_detect.py",
+  "tests": "python3 -m unittest test_qc_detect -v -> 10/10 OK",
+  "existing_proof": "yourcut/qa/analyze.py + presets, yourcut/captions/captions_job.py safe_zone, yourcut/core/read_tools.py _bundle_qa_checks, yourcut/engines/ffmpeg/dialogue.py mesures bruit/hum",
+  "unverified": [
+    "non branché MCP/UI",
+    "aucun média réel lu par qc_detect",
+    "sous-titres incrustés OCR non détectés",
+    "seuils bruit SNR non validés sur voix réelle"
+  ]
+}

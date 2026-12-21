@@ -1,0 +1,132 @@
+{
+  "agent": 121,
+  "domain": "23. Sécurité et protection des données",
+  "skills": [
+    "evidence-based-completion",
+    "browser-qa-audit"
+  ],
+  "rules": [
+    "aucun shell libre",
+    "aucun command_run brut",
+    "asset_id seulement",
+    "aucun secret via IA",
+    "aucun achat",
+    "fail-closed"
+  ],
+  "tools": [
+    {
+      "feature_id": 1057,
+      "name": "yourcut.security.totp_status",
+      "approval": "lecture",
+      "params": [
+        {
+          "name": "account_id",
+          "type": "string"
+        }
+      ],
+      "engine": "compte Quantum cloud (2FA côté page d'auth unique); aucun secret/code via IA, statut seul"
+    },
+    {
+      "feature_id": 1058,
+      "name": "yourcut.security.sessions_list",
+      "approval": "lecture",
+      "params": [
+        {
+          "name": "user_id",
+          "type": "string"
+        }
+      ],
+      "engine": "registre sessions serveur + yourcut/connexion (prototype local)"
+    },
+    {
+      "feature_id": 1059,
+      "name": "yourcut.security.session_revoke",
+      "approval": "approbation_explicite",
+      "params": [
+        {
+          "name": "session_id",
+          "type": "string"
+        },
+        {
+          "name": "user_id",
+          "type": "string"
+        }
+      ],
+      "engine": "révocation serveur (device_revoke absent) + SessionRegistry agent_121"
+    },
+    {
+      "feature_id": 1060,
+      "name": "yourcut.security.user_permissions_set",
+      "approval": "approbation_explicite",
+      "params": [
+        {
+          "name": "user_id",
+          "type": "string"
+        },
+        {
+          "name": "role",
+          "type": "enum:viewer|editor|owner"
+        }
+      ],
+      "engine": "PermissionMatrix agent_121 + scopes yourcut/connexion"
+    },
+    {
+      "feature_id": 1061,
+      "name": "yourcut.security.project_permissions_set",
+      "approval": "approbation_explicite",
+      "params": [
+        {
+          "name": "project_id",
+          "type": "string"
+        },
+        {
+          "name": "user_id",
+          "type": "string"
+        },
+        {
+          "name": "role",
+          "type": "enum:viewer|editor|owner"
+        }
+      ],
+      "engine": "PermissionMatrix agent_121 + confinement par project_id"
+    },
+    {
+      "feature_id": 1062,
+      "name": "yourcut.security.encryption_status",
+      "approval": "lecture",
+      "params": [
+        {
+          "name": "asset_id",
+          "type": "string"
+        }
+      ],
+      "engine": "bibliothèque auditée (age/cryptography) processus séparé, clé au coffre OS; aucun chiffrement maison"
+    },
+    {
+      "feature_id": 1063,
+      "name": "yourcut.security.backup_encrypt",
+      "approval": "approbation_explicite",
+      "params": [
+        {
+          "name": "snapshot_id",
+          "type": "string"
+        }
+      ],
+      "engine": "snapshots yourcut/core + enveloppe chiffrée bibliothèque auditée, clé au coffre"
+    },
+    {
+      "feature_id": 1064,
+      "name": "yourcut.security.local_storage_status",
+      "approval": "lecture",
+      "params": [
+        {
+          "name": "project_id",
+          "type": "string"
+        }
+      ],
+      "engine": "stockage local assets/snapshots, descripteur sans chemin libre, asset_id seulement"
+    }
+  ],
+  "module": "yourcut/catalogue/agent_121/security.py",
+  "tests": "yourcut/catalogue/agent_121/test_security.py (4 tests OK, vecteur RFC 6238)"
+}

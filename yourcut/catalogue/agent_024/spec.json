@@ -1,0 +1,258 @@
+{
+  "agent": 24,
+  "domain": "4. Transformation et manipulation de l'image",
+  "skills": [
+    "in-this-town-qa-video",
+    "quantum-royal-glass-style"
+  ],
+  "rules": "asset_id seulement, aucun shell libre/command_run, aucun secret, approbation du plan avant écriture (write), lecture libre; UI bleu royal translucide #1D4ED8/#3B82F6 WCAG AA+; QA: vidéo entière 1080x1920, pas de plan noir, lisible téléphone, non-vérifié listé",
+  "engine": "logique pure agent_024/transform.py (matrice affine) -> moteur interne FFmpeg/MLT à câbler (pas GPL copié, processus séparé existant)",
+  "tools": [
+    {
+      "feature_id": 203,
+      "name": "Rotation.",
+      "tool": "yourcut.clip_transform_rotate",
+      "approval": "write_plan_approval",
+      "params": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "rotation_deg",
+          "type": "number[-3600,3600]",
+          "required": true
+        },
+        {
+          "name": "pivot_x",
+          "type": "number[0,1]",
+          "required": false
+        },
+        {
+          "name": "pivot_y",
+          "type": "number[0,1]",
+          "required": false
+        }
+      ],
+      "engine": "yourcut.catalogue.agent_024.transform -> rendu interne à câbler"
+    },
+    {
+      "feature_id": 204,
+      "name": "Mise à l'échelle.",
+      "tool": "yourcut.clip_transform_scale",
+      "approval": "write_plan_approval",
+      "params": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "scale_x",
+          "type": "number[0.01,10]",
+          "required": true
+        },
+        {
+          "name": "scale_y",
+          "type": "number[0.01,10]",
+          "required": false
+        }
+      ],
+      "engine": "yourcut.catalogue.agent_024.transform -> rendu interne à câbler"
+    },
+    {
+      "feature_id": 205,
+      "name": "Recadrage.",
+      "tool": "yourcut.clip_transform_crop",
+      "approval": "write_plan_approval",
+      "params": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "left",
+          "type": "number[0,1]",
+          "required": false
+        },
+        {
+          "name": "top",
+          "type": "number[0,1]",
+          "required": false
+        },
+        {
+          "name": "right",
+          "type": "number[0,1]",
+          "required": false
+        },
+        {
+          "name": "bottom",
+          "type": "number[0,1]",
+          "required": false
+        }
+      ],
+      "engine": "yourcut.catalogue.agent_024.transform -> rendu interne à câbler"
+    },
+    {
+      "feature_id": 206,
+      "name": "Zoom.",
+      "tool": "yourcut.clip_transform_zoom",
+      "approval": "write_plan_approval",
+      "params": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "zoom",
+          "type": "number[0.01,10]",
+          "required": true
+        },
+        {
+          "name": "center_x",
+          "type": "number[0,1]",
+          "required": false
+        },
+        {
+          "name": "center_y",
+          "type": "number[0,1]",
+          "required": false
+        }
+      ],
+      "engine": "yourcut.catalogue.agent_024.transform -> rendu interne à câbler"
+    },
+    {
+      "feature_id": 207,
+      "name": "Zoom progressif.",
+      "tool": "yourcut.clip_transform_zoom_progressive",
+      "approval": "write_plan_approval",
+      "params": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "zoom_from",
+          "type": "number[0.01,10]",
+          "required": true
+        },
+        {
+          "name": "zoom_to",
+          "type": "number[0.01,10]",
+          "required": true
+        },
+        {
+          "name": "start_ms",
+          "type": "integer>=0",
+          "required": true
+        },
+        {
+          "name": "end_ms",
+          "type": "integer>=0",
+          "required": true
+        },
+        {
+          "name": "easing",
+          "type": "enum[linear,ease_in_out,hold]",
+          "required": false
+        }
+      ],
+      "engine": "yourcut.catalogue.agent_024.transform -> rendu interne à câbler"
+    },
+    {
+      "feature_id": 208,
+      "name": "Positionnement précis.",
+      "tool": "yourcut.clip_transform_position",
+      "approval": "write_plan_approval",
+      "params": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "position_x",
+          "type": "number[-1,2]",
+          "required": true
+        },
+        {
+          "name": "position_y",
+          "type": "number[-1,2]",
+          "required": true
+        }
+      ],
+      "engine": "yourcut.catalogue.agent_024.transform -> rendu interne à câbler"
+    },
+    {
+      "feature_id": 209,
+      "name": "Ancrage personnalisé.",
+      "tool": "yourcut.clip_transform_anchor",
+      "approval": "write_plan_approval",
+      "params": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "anchor_x",
+          "type": "number[0,1]",
+          "required": true
+        },
+        {
+          "name": "anchor_y",
+          "type": "number[0,1]",
+          "required": true
+        }
+      ],
+      "engine": "yourcut.catalogue.agent_024.transform -> rendu interne à câbler"
+    },
+    {
+      "feature_id": 210,
+      "name": "Modification du point de pivot.",
+      "tool": "yourcut.clip_transform_pivot",
+      "approval": "write_plan_approval",
+      "params": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "pivot_x",
+          "type": "number[0,1]",
+          "required": true
+        },
+        {
+          "name": "pivot_y",
+          "type": "number[0,1]",
+          "required": true
+        }
+      ],
+      "engine": "yourcut.catalogue.agent_024.transform -> rendu interne à câbler"
+    },
+    {
+      "feature_id": 211,
+      "name": "Retourner horizontalement.",
+      "tool": "yourcut.clip_transform_flip_horizontal",
+      "approval": "write_plan_approval",
+      "params": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "flip_horizontal",
+          "type": "boolean",
+          "required": true
+        }
+      ],
+      "engine": "yourcut.catalogue.agent_024.transform -> rendu interne à câbler"
+    }
+  ]
+}

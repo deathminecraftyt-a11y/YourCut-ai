@@ -1,0 +1,139 @@
+{
+  "agent": 76,
+  "skills": [
+    "design-premium",
+    "video-sound-design"
+  ],
+  "regles": [
+    "aucun shell libre",
+    "asset_id/project_id opaques seulement",
+    "approbation humaine hors MCP pour toute ecriture",
+    "aucun secret, aucun achat"
+  ],
+  "features": [
+    {
+      "id": 661,
+      "name": "Agent coloriste.",
+      "tools": [
+        {
+          "name": "yourcut.agent_coloriste_plan",
+          "params": {
+            "project_id": "str",
+            "clip_ids": "list[str]",
+            "intent": "str",
+            "lut_asset_id": "str|null"
+          },
+          "approval": "humaine_requise (plan puis color_update)",
+          "moteur": "existant yourcut.color_update + LUT asset; analyse image a brancher"
+        }
+      ]
+    },
+    {
+      "id": 662,
+      "name": "Agent sound designer.",
+      "tools": [
+        {
+          "name": "yourcut.agent_sound_design_plan",
+          "params": {
+            "project_id": "str",
+            "intent": "str",
+            "loudness_target_lufs": "float -30..-9"
+          },
+          "approval": "humaine_requise",
+          "moteur": "existant audio_mix_update + engines/ffmpeg/ducking.py; SFX synthetiques a brancher"
+        }
+      ]
+    },
+    {
+      "id": 663,
+      "name": "Agent sous-titres.",
+      "tools": [
+        {
+          "name": "yourcut.agent_captions_plan",
+          "params": {
+            "project_id": "str",
+            "audio_asset_id": "str",
+            "language": "str"
+          },
+          "approval": "humaine_requise",
+          "moteur": "moteur separe faster-whisper (yourcut/captions) puis captions_update"
+        }
+      ]
+    },
+    {
+      "id": 664,
+      "name": "Agent de vérification.",
+      "tools": [
+        {
+          "name": "yourcut.agent_verification_report",
+          "params": {
+            "project_id": "str",
+            "checks": "list[str]"
+          },
+          "approval": "lecture",
+          "moteur": "existant qa_report + yourcut/qa + mcp/previews.py (unverified obligatoire)"
+        }
+      ]
+    },
+    {
+      "id": 665,
+      "name": "Orchestration de plusieurs agents.",
+      "tools": [
+        {
+          "name": "yourcut.agents_orchestrate",
+          "params": {
+            "project_id": "str",
+            "tasks": "list[{task_id,role,params,depends_on}]"
+          },
+          "approval": "humaine_requise par tache d'ecriture",
+          "moteur": "nouveau: agents.orchestrate (tri topologique) dans agent_076"
+        }
+      ]
+    },
+    {
+      "id": 666,
+      "name": "Validation humaine des modifications.",
+      "tools": [
+        {
+          "name": "yourcut.approval_status",
+          "params": {
+            "plan_id": "str"
+          },
+          "approval": "lecture; decision hors MCP (CLI/GUI locale)",
+          "moteur": "existant mcp/approve.py + agent_loop.ApprovalInbox"
+        }
+      ]
+    },
+    {
+      "id": 667,
+      "name": "Historique des actions IA.",
+      "tools": [
+        {
+          "name": "yourcut.history_list",
+          "params": {
+            "project_id": "str",
+            "limit": "int"
+          },
+          "approval": "lecture",
+          "moteur": "existant core/read_tools.history_list + core/journal.py chaine hash"
+        }
+      ]
+    },
+    {
+      "id": 668,
+      "name": "Comparaison avant/après IA.",
+      "tools": [
+        {
+          "name": "yourcut.before_after_compare",
+          "params": {
+            "project_id": "str",
+            "plan_id": "str",
+            "max_pairs": "int<=12"
+          },
+          "approval": "lecture",
+          "moteur": "existant mcp/previews.py paires avant/apres + agents.diff_before_after"
+        }
+      ]
+    }
+  ]
+}

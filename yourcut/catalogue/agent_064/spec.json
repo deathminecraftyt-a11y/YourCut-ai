@@ -1,0 +1,121 @@
+{
+  "agent": 64,
+  "skills": [
+    "design-premium",
+    "video-sound-design"
+  ],
+  "notes": "Design-premium: feedback immediat + annulation sur edition manuelle/sync. Video-sound-design: stems separes par intervenant, ducking sous voix. Aucun shell libre, asset_id seulement, aucun secret.",
+  "tools": [
+    {
+      "feature_id": 555,
+      "feature": "Plugins Audio Units.",
+      "name": "yourcut.audio_plugin_list",
+      "params": {
+        "project_id": "string",
+        "format": "enum[au,vst3,clap]"
+      },
+      "approval": "lecture",
+      "engine": "soundcraft au-host (macOS)",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 556,
+      "feature": "Plugins AAX selon compatibilité.",
+      "name": "yourcut.audio_plugin_list",
+      "params": {
+        "project_id": "string",
+        "format": "enum[aax]"
+      },
+      "approval": "lecture",
+      "engine": "aucun (SDK Avid sous licence)",
+      "status": "materiel_cloud_licence"
+    },
+    {
+      "feature_id": 557,
+      "feature": "Transcription automatique.",
+      "name": "yourcut.transcribe",
+      "params": {
+        "asset_id": "string",
+        "language": "string?",
+        "model": "enum[tiny,base,small,medium]"
+      },
+      "approval": "approbation_contenu",
+      "engine": "faster-whisper processus separe",
+      "status": "moteur_separe"
+    },
+    {
+      "feature_id": 558,
+      "feature": "Transcription manuelle.",
+      "name": "yourcut.transcript_manual_set",
+      "params": {
+        "project_id": "string",
+        "segments": "array[{start_s:number,end_s:number,text:string,speaker:string}]"
+      },
+      "approval": "approbation_contenu",
+      "engine": "logique Python (agent_064) + captions_update",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 559,
+      "feature": "Reconnaissance vocale.",
+      "name": "yourcut.speech_recognize",
+      "params": {
+        "asset_id": "string",
+        "language": "string?",
+        "word_timestamps": "boolean"
+      },
+      "approval": "approbation_contenu",
+      "engine": "faster-whisper processus separe",
+      "status": "moteur_separe"
+    },
+    {
+      "feature_id": 560,
+      "feature": "Identification des locuteurs.",
+      "name": "yourcut.speaker_identify",
+      "params": {
+        "asset_id": "string",
+        "known_speakers": "array[{speaker_id:string,asset_id:string}]"
+      },
+      "approval": "approbation_contenu",
+      "engine": "moteur diarisation/embeddings processus separe (licence a verifier)",
+      "status": "moteur_separe"
+    },
+    {
+      "feature_id": 561,
+      "feature": "Séparation des intervenants.",
+      "name": "yourcut.speaker_separate",
+      "params": {
+        "project_id": "string",
+        "transcript_id": "string"
+      },
+      "approval": "approbation_contenu",
+      "engine": "logique Python (agent_064); audio: moteur diarisation separe",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 562,
+      "feature": "Détection des changements de locuteur.",
+      "name": "yourcut.speaker_changes",
+      "params": {
+        "project_id": "string",
+        "transcript_id": "string"
+      },
+      "approval": "lecture",
+      "engine": "logique Python (agent_064); audio: moteur diarisation separe",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 563,
+      "feature": "Synchronisation automatique.",
+      "name": "yourcut.transcript_sync",
+      "params": {
+        "project_id": "string",
+        "transcript_id": "string",
+        "anchors": "array[{source_s:number,target_s:number}]"
+      },
+      "approval": "approbation_contenu",
+      "engine": "logique Python captions + agent_064",
+      "status": "codee_non_prouvee"
+    }
+  ]
+}

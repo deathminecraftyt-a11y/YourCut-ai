@@ -1,0 +1,115 @@
+{
+  "agent": 130,
+  "skills": [
+    "motion-design-premium",
+    "root-cause-debugger"
+  ],
+  "rules": [
+    "asset_id/project_id/support_id + sha256 uniquement, aucun chemin libre",
+    "aucun shell libre; file.importAaf/media.relink/detachProxies restent interdits en brut",
+    "conformation: missing/ambiguous/drift classés, jamais relink auto",
+    "export jamais depuis un proxy; originaux jamais supprimés sans archive vérifiée"
+  ],
+  "tools": [
+    {
+      "feature_id": 1136,
+      "feature": "Conformation depuis AAF.",
+      "name": "yourcut.aaf_conform_plan",
+      "params": {
+        "asset_id": "string (AAF importé)",
+        "fps": "int",
+        "handles_frames": "int 0..2500"
+      },
+      "approval": "lecture/plan; relink=approbation explicite",
+      "engine": "FilmCraft aaf_omf.rs file.importAaf (interdit IA catalogue) + agent_130 plan_aaf_conform"
+    },
+    {
+      "feature_id": 1137,
+      "feature": "Gestion des médias originaux.",
+      "name": "yourcut.media_originals_status",
+      "params": {
+        "project_id": "string"
+      },
+      "approval": "lecture seule; import=approbation",
+      "engine": "core/assets.py registre hash + agent_130 validate_media_tier"
+    },
+    {
+      "feature_id": 1138,
+      "feature": "Gestion des proxies.",
+      "name": "yourcut.media_proxy_manage",
+      "params": {
+        "asset_id": "string",
+        "action": "enum create|attach|toggle|detach|status",
+        "preset": "enum proxy-540p|prores_proxy_quarter|prores_proxy_half"
+      },
+      "approval": "create/attach/detach=approbation (coût CPU/suppression)",
+      "engine": "FilmCraft proxies.rs media.createProxies(garde)/toggleProxies + ffmpeg proxy-540p + agent_130 plan_tier_switch"
+    },
+    {
+      "feature_id": 1139,
+      "feature": "Gestion des médias haute résolution.",
+      "name": "yourcut.media_hires_manage",
+      "params": {
+        "asset_id": "string",
+        "action": "enum reconnect|toggle|status"
+      },
+      "approval": "reconnect=approbation",
+      "engine": "FilmCraft media.reconnectFullRes + agent_130 plan_tier_switch(mode=hires/export)"
+    },
+    {
+      "feature_id": 1140,
+      "feature": "Gestion des archives.",
+      "name": "yourcut.archive_manage",
+      "params": {
+        "project_id": "string",
+        "action": "enum manifest|verify|status",
+        "retention_years": "int 1..100"
+      },
+      "approval": "manifest/verify lecture; suppression originaux=approbation renforcée",
+      "engine": "agent_130 build_archive_manifest/verify_archive; stockage archive à créer"
+    },
+    {
+      "feature_id": 1141,
+      "feature": "Gestion des bandes et supports.",
+      "name": "yourcut.support_registry",
+      "params": {
+        "action": "enum register|list|verify",
+        "support_id": "string?"
+      },
+      "approval": "register/verify=approbation",
+      "engine": "agent_130 validate_support; registre persistant à créer"
+    },
+    {
+      "feature_id": 1142,
+      "feature": "Gestion des métadonnées de production.",
+      "name": "yourcut.metadata_production",
+      "params": {
+        "asset_id": "string",
+        "fields": "object schéma production"
+      },
+      "approval": "écriture=approbation si client/droits",
+      "engine": "FilmCraft metadata.get/set + agent_130 validate_metadata(production)"
+    },
+    {
+      "feature_id": 1143,
+      "feature": "Gestion des métadonnées techniques.",
+      "name": "yourcut.metadata_technical",
+      "params": {
+        "asset_id": "string"
+      },
+      "approval": "lecture seule (probe/engine écrit)",
+      "engine": "ffprobe + agent_009 metadata_summary + agent_130 validate_metadata(technical)"
+    },
+    {
+      "feature_id": 1144,
+      "feature": "Gestion des métadonnées éditoriales.",
+      "name": "yourcut.metadata_editorial",
+      "params": {
+        "asset_id": "string",
+        "fields": "object schéma editorial"
+      },
+      "approval": "écriture plan approuvé",
+      "engine": "FilmCraft metadata.set Scene/Shot/Log Note + agent_130 validate_metadata(editorial)"
+    }
+  ]
+}

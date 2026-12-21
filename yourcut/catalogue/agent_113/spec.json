@@ -1,0 +1,185 @@
+{
+  "agent": 113,
+  "ids": [
+    986,
+    987,
+    988,
+    989,
+    990,
+    991,
+    992,
+    993,
+    994
+  ],
+  "skills": [
+    "quantum-royal-glass-style",
+    "motion-design-premium"
+  ],
+  "skill_note": "quantum-royal-glass-style (UI perf panel: glass surfaces, reduced-motion/60fps canvas budget) + motion-design-premium (measure before claiming fluidity); neither changes engine behaviour",
+  "constraints": {
+    "no_free_shell": true,
+    "no_raw_command_run": true,
+    "asset_id_only": true,
+    "no_secrets": true,
+    "no_purchase": true
+  },
+  "created_module": "yourcut/catalogue/agent_113/performance.py (13 unittest OK, executed 2026-12-21)",
+  "tools": [
+    {
+      "feature_id": 986,
+      "name": "yourcut.perf_proxy_plan",
+      "state": "proposed_logic_created_agent_113",
+      "approval": "none_read_plan_then_enhanced_to_create",
+      "engine": "yourcut-catalogue-agent_113+filmcraft media.createProxies / ffmpeg proxy-540p",
+      "parameters": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "drop_rate",
+          "type": "number",
+          "required": false,
+          "minimum": 0,
+          "maximum": 1
+        },
+        {
+          "name": "cpu_headroom",
+          "type": "number",
+          "required": false,
+          "minimum": 0,
+          "maximum": 1
+        }
+      ],
+      "returns": "{scale,preset,reason}; creation itself stays yourcut.asset_proxy_create (enhanced)"
+    },
+    {
+      "feature_id": 987,
+      "name": "yourcut.perf_playback_report",
+      "state": "proposed_over_existing_perf_stats",
+      "approval": "none_read",
+      "engine": "filmcraft perf.stats (ui-egui perf.rs)",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "returns": "{shown,dropped,dropRate,resolution,shownScale,shownDraft,ui.fps}"
+    },
+    {
+      "feature_id": 988,
+      "name": "yourcut.perf_playback_quality_auto",
+      "state": "proposed_logic_created_agent_113",
+      "approval": "approval_required",
+      "engine": "yourcut-catalogue-agent_113 controller + filmcraft playback.draftDecode/multicam.autoAdjustQuality",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "name": "min_scale",
+          "type": "number",
+          "required": false,
+          "enum": [
+            1.0,
+            0.5,
+            0.25,
+            0.125
+          ]
+        }
+      ],
+      "returns": "{scale,changed,reason} per hysteresis window"
+    },
+    {
+      "feature_id": 989,
+      "name": "yourcut.perf_sequence_complexity",
+      "state": "proposed_logic_created_agent_113",
+      "approval": "none_read",
+      "engine": "yourcut-catalogue-agent_113",
+      "parameters": [
+        {
+          "name": "sequence_id",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "returns": "{score,level,recommendations[]}; applying a recommendation is a separate approved write"
+    },
+    {
+      "feature_id": 990,
+      "name": "yourcut.perf_bottleneck_diagnose",
+      "state": "proposed_logic_created_agent_113",
+      "approval": "none_read",
+      "engine": "yourcut-catalogue-agent_113 over filmcraft perf.stats stages/decode",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "window_seconds",
+          "type": "integer",
+          "required": false,
+          "minimum": 1,
+          "maximum": 600
+        }
+      ],
+      "returns": "{stage,share,detail}"
+    },
+    {
+      "feature_id": 991,
+      "name": "yourcut.perf_cpu_snapshot",
+      "state": "proposed_partial_existing",
+      "approval": "none_read",
+      "engine": "filmcraft perf.stats process.cpuS + stdlib rusage; percent needs two samples",
+      "parameters": [
+        {
+          "name": "window_seconds",
+          "type": "integer",
+          "required": false,
+          "minimum": 1,
+          "maximum": 60
+        }
+      ],
+      "returns": "{cpu_user_s,cpu_system_s,cpu_percent|null,h264Threads}"
+    },
+    {
+      "feature_id": 992,
+      "name": "yourcut.perf_gpu_snapshot",
+      "state": "proposed_partial_existing",
+      "approval": "none_read",
+      "engine": "filmcraft perf.stats gpu counters; utilisation needs platform driver probe",
+      "parameters": [],
+      "returns": "{submitMs,planeUploads,readbacks,uploadedBytes,utilisation|null}"
+    },
+    {
+      "feature_id": 993,
+      "name": "yourcut.perf_ram_snapshot",
+      "state": "proposed_partial_existing",
+      "approval": "none_read",
+      "engine": "filmcraft perf.stats cacheMB/frames.cache + stdlib peak RSS",
+      "parameters": [],
+      "returns": "{peak_rss_mb,cacheMB,cacheBudgetMB,imageMB,planMB,planePoolMB}"
+    },
+    {
+      "feature_id": 994,
+      "name": "yourcut.perf_vram_snapshot",
+      "state": "proposed_blocked_hardware_probe",
+      "approval": "none_read",
+      "engine": "per-platform GPU driver probe (none today); wgpu exposes no VRAM-used counter",
+      "parameters": [],
+      "returns": "{vram_used_mb|null,vram_total_mb|null,unavailable_reason}"
+    }
+  ]
+}

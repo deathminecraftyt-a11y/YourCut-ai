@@ -1,0 +1,133 @@
+{
+  "agent": 85,
+  "domain": "15. Création 3D et effets avancés",
+  "skills": [
+    "evidence-based-completion",
+    "browser-qa-audit"
+  ],
+  "rules": {
+    "no_free_shell": true,
+    "no_raw_command_run": true,
+    "asset_id_only": true,
+    "no_secret": true,
+    "no_purchase": true
+  },
+  "module": "scene3d.py (pure stdlib plan validation, no rendering)",
+  "tools": [
+    {
+      "feature_id": 740,
+      "name": "yourcut.scene3d_object_scale",
+      "parameters": {
+        "project_id": "string",
+        "object_id": "string",
+        "scale": "vec3[3] >0",
+        "uniform_lock": "boolean"
+      },
+      "approval": "write: approval of exact plan",
+      "engine": "effectcraft three_d / blender separate"
+    },
+    {
+      "feature_id": 741,
+      "name": "yourcut.scene3d_material_set",
+      "parameters": {
+        "project_id": "string",
+        "material_id": "string",
+        "base_color_rgb": "vec3 0..1",
+        "metallic": "number 0..1",
+        "roughness": "number 0..1",
+        "ior": "number 1..2.5",
+        "transmission": "number 0..1"
+      },
+      "approval": "write: approval of exact plan",
+      "engine": "effectcraft three_d adv shade / blender Principled"
+    },
+    {
+      "feature_id": 742,
+      "name": "yourcut.scene3d_texture_bind",
+      "parameters": {
+        "project_id": "string",
+        "asset_id": "string",
+        "material_id": "string",
+        "slot": "enum base_color|roughness|metallic|normal|emission",
+        "uv_scale": "vec3"
+      },
+      "approval": "write: approval of exact plan",
+      "engine": "effectcraft three_d adv raster"
+    },
+    {
+      "feature_id": 743,
+      "name": "yourcut.scene3d_light_set",
+      "parameters": {
+        "project_id": "string",
+        "light_id": "string",
+        "kind": "enum point|spot|area|sun",
+        "position": "vec3",
+        "energy": "number >=0",
+        "color_rgb": "vec3 0..1",
+        "cast_shadow": "boolean"
+      },
+      "approval": "write: approval of exact plan",
+      "engine": "effectcraft three_d light / blender separate"
+    },
+    {
+      "feature_id": 744,
+      "name": "yourcut.scene3d_camera_set",
+      "parameters": {
+        "project_id": "string",
+        "camera_id": "string",
+        "position": "vec3",
+        "focal_mm": "number 8..300"
+      },
+      "approval": "write: approval of exact plan",
+      "engine": "effectcraft three_d camera"
+    },
+    {
+      "feature_id": 745,
+      "name": "yourcut.scene3d_shadows_set",
+      "parameters": {
+        "project_id": "string",
+        "dynamic_shadows": "boolean",
+        "shadow_map_size": "enum 512|1024|2048|4096",
+        "shadow_softness": "number 0..1"
+      },
+      "approval": "write: approval of exact plan",
+      "engine": "effectcraft three_d adv raster shadow maps"
+    },
+    {
+      "feature_id": 746,
+      "name": "yourcut.scene3d_reflections_set",
+      "parameters": {
+        "project_id": "string",
+        "reflections": "boolean",
+        "reflection_bounces": "integer 0..32"
+      },
+      "approval": "write: approval of exact plan",
+      "engine": "effectcraft three_d adv shade (specular only, probes to create)"
+    },
+    {
+      "feature_id": 747,
+      "name": "yourcut.scene3d_refraction_set",
+      "parameters": {
+        "project_id": "string",
+        "refraction": "boolean",
+        "ior": "number 1..2.5",
+        "refraction_bounces": "integer 0..32"
+      },
+      "approval": "write: approval of exact plan",
+      "engine": "to create: blender Cycles separate engine template or effectcraft adv"
+    },
+    {
+      "feature_id": 748,
+      "name": "yourcut.scene3d_dof_set",
+      "parameters": {
+        "project_id": "string",
+        "camera_id": "string",
+        "dof_enabled": "boolean",
+        "focus_distance_m": "number >0",
+        "f_stop": "number 0.7..64"
+      },
+      "approval": "write: approval of exact plan",
+      "engine": "effectcraft three_d adv dof"
+    }
+  ]
+}

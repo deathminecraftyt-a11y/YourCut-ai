@@ -1,0 +1,72 @@
+{
+  "agent": 148,
+  "skills": [
+    "design-premium",
+    "video-sound-design"
+  ],
+  "rules": [
+    "catalogue fermé, aucune route libre (pas d'AAF inventé, pas de shell/chemin)",
+    "jamais annoncer compatible sans ouverture réelle dans l'app cible (licences Adobe/Avid/Apple/Maxon/Epic à l'utilisateur)",
+    "rapport de pertes obligatoire EDL/FCPXML, export non destructif + annulation (design-premium)",
+    "app absente = erreur claire + repli fichier (pire-moment design-premium), une seule famille d'icônes",
+    "stems WAV 48kHz séparés, LUFS mesuré, crête <= -1 dBFS (video-sound-design)",
+    "Blender GPL toujours processus séparé, templates allowlistés uniquement"
+  ],
+  "tools": [
+    {
+      "feature_id": 1294,
+      "name": "yourcut.integration_audition_handoff",
+      "approval": "approbation_explicite",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 1295,
+      "name": "yourcut.integration_media_encoder_queue",
+      "approval": "approbation_explicite",
+      "status": "a_creer"
+    },
+    {
+      "feature_id": 1296,
+      "name": "yourcut.integration_fusion_handoff",
+      "approval": "approbation_explicite",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 1297,
+      "name": "yourcut.integration_fairlight_handoff",
+      "approval": "approbation_explicite",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 1298,
+      "name": "yourcut.integration_pro_tools_handoff",
+      "approval": "approbation_explicite",
+      "status": "a_creer"
+    },
+    {
+      "feature_id": 1299,
+      "name": "yourcut.integration_logic_pro_handoff",
+      "approval": "approbation_explicite",
+      "status": "a_creer"
+    },
+    {
+      "feature_id": 1300,
+      "name": "yourcut.integration_blender_render",
+      "approval": "approbation_explicite",
+      "status": "moteur_separe"
+    },
+    {
+      "feature_id": 1301,
+      "name": "yourcut.integration_cinema4d_handoff",
+      "approval": "approbation_explicite",
+      "status": "a_creer"
+    },
+    {
+      "feature_id": 1302,
+      "name": "yourcut.integration_unreal_handoff",
+      "approval": "approbation_explicite",
+      "status": "a_creer"
+    }
+  ],
+  "tests": "python3 -m unittest yourcut.catalogue.agent_148.test_integrations -> 10/10 OK"
+}

@@ -1,0 +1,98 @@
+{
+  "agent": 75,
+  "skills": [
+    "root-cause-debugger",
+    "captions"
+  ],
+  "regles": [
+    "asset_id seulement",
+    "aucun shell libre ni command_run brut",
+    "écriture = approbation humaine",
+    "aucun secret, aucun achat"
+  ],
+  "tools": [
+    {
+      "name": "yourcut.voice_enhance",
+      "params": {
+        "asset_id": "string",
+        "highpass_hz": "float[40,200]",
+        "hum_hz": "enum[0,50,60]",
+        "noise_reduction_db": "float[0,30]",
+        "leveler": "bool"
+      },
+      "approval": "required_write",
+      "motor": "ffmpeg dialogue.py existant (afftdn/adclick/notches), à exposer MCP"
+    },
+    {
+      "name": "yourcut.audio_separate_sources",
+      "params": {
+        "asset_id": "string",
+        "stems": "enum[voice_music,4stems]"
+      },
+      "approval": "required_write",
+      "motor": "moteur séparé type Demucs (MIT) processus isolé, modèle à télécharger, GPU recommandé"
+    },
+    {
+      "name": "yourcut.color_auto",
+      "params": {
+        "asset_id": "string",
+        "strength": "float[0,1]"
+      },
+      "approval": "required_write",
+      "motor": "ai_assist.auto_color_correction (gray-world) sur stats mesurées, appliqué via color_update"
+    },
+    {
+      "name": "yourcut.color_shot_match",
+      "params": {
+        "asset_id": "string",
+        "reference_asset_id": "string",
+        "strength": "float[0,1]"
+      },
+      "approval": "required_write",
+      "motor": "ai_assist.shot_match (transfert moyenne/écart-type)"
+    },
+    {
+      "name": "yourcut.edit_issues_detect",
+      "params": {
+        "project_id": "string"
+      },
+      "approval": "read_only",
+      "motor": "ai_assist.detect_timeline_issues + yourcut/qa/analyze.py (noirs/gels/silences)"
+    },
+    {
+      "name": "yourcut.qa_report",
+      "params": {
+        "project_id": "string",
+        "preset_id": "string"
+      },
+      "approval": "read_only",
+      "motor": "existant: yourcut/qa/analyze.py exposé MCP server.py"
+    },
+    {
+      "name": "yourcut.improvement_suggestions",
+      "params": {
+        "project_id": "string"
+      },
+      "approval": "read_only",
+      "motor": "ai_assist.improvement_suggestions depuis issues/QA"
+    },
+    {
+      "name": "yourcut.director_agent_plan",
+      "params": {
+        "project_id": "string",
+        "brief_fr": "string"
+      },
+      "approval": "plan_only_then_approval",
+      "motor": "agent_loop.py existant (plan->approbation->apply) + validate_agent_plan"
+    },
+    {
+      "name": "yourcut.editor_agent_plan",
+      "params": {
+        "project_id": "string",
+        "instruction_fr": "string"
+      },
+      "approval": "plan_only_then_approval",
+      "motor": "agent_loop.py existant + validate_agent_plan"
+    }
+  ]
+}

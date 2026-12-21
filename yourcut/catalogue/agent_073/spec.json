@@ -1,0 +1,294 @@
+{
+  "agent": 73,
+  "skills": [
+    "evidence-based-completion",
+    "browser-qa-audit"
+  ],
+  "zone": "yourcut/catalogue/agent_073/",
+  "notes": "Proposals pending_approval; evidence-based: nothing claimed proven without executed proof; browser QA audit applies to any future UI surface (phone/tablet/desktop, console/network) before claiming availability.",
+  "tools": [
+    {
+      "feature_id": 634,
+      "name": "yourcut.ai_highlights_extract",
+      "description": "Propose ranked highlight segments from scene/loudness/transcript signals; proposal only.",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "description": "opaque asset_id"
+        },
+        "max_clips": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "min_duration_s": {
+          "type": "number"
+        },
+        "max_duration_s": {
+          "type": "number"
+        }
+      },
+      "approval": "required_before_apply",
+      "engine": "yourcut planner (agent_073) over engines/scenes+silences+captions signals",
+      "constraints": [
+        "asset_id only",
+        "no free shell",
+        "no command_run",
+        "no secret",
+        "no purchase"
+      ]
+    },
+    {
+      "feature_id": 635,
+      "name": "yourcut.ai_shorts_create",
+      "description": "Create a 9:16 Shorts plan+render job from an approved highlight (preset yourcut-shorts).",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "description": "opaque asset_id"
+        },
+        "start_s": {
+          "type": "number"
+        },
+        "end_s": {
+          "type": "number"
+        },
+        "captions": {
+          "type": "boolean"
+        }
+      },
+      "approval": "required",
+      "engine": "planner agent_073 + export preset yourcut-shorts + ffmpeg engine",
+      "constraints": [
+        "asset_id only",
+        "no free shell",
+        "no command_run",
+        "no secret",
+        "no purchase"
+      ]
+    },
+    {
+      "feature_id": 636,
+      "name": "yourcut.ai_reels_create",
+      "description": "Create a 9:16 Reels plan+render job from an approved highlight (preset yourcut-reels, Reels safe zones).",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "description": "opaque asset_id"
+        },
+        "start_s": {
+          "type": "number"
+        },
+        "end_s": {
+          "type": "number"
+        },
+        "captions": {
+          "type": "boolean"
+        }
+      },
+      "approval": "required",
+      "engine": "planner agent_073 + export preset yourcut-reels + ffmpeg engine",
+      "constraints": [
+        "asset_id only",
+        "no free shell",
+        "no command_run",
+        "no secret",
+        "no purchase"
+      ]
+    },
+    {
+      "feature_id": 637,
+      "name": "yourcut.ai_tiktok_create",
+      "description": "Create a 9:16 TikTok plan+render job from an approved highlight (preset yourcut-tiktok, TikTok safe zones).",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "description": "opaque asset_id"
+        },
+        "start_s": {
+          "type": "number"
+        },
+        "end_s": {
+          "type": "number"
+        },
+        "captions": {
+          "type": "boolean"
+        }
+      },
+      "approval": "required",
+      "engine": "planner agent_073 + export preset yourcut-tiktok + ffmpeg engine",
+      "constraints": [
+        "asset_id only",
+        "no free shell",
+        "no command_run",
+        "no secret",
+        "no purchase"
+      ]
+    },
+    {
+      "feature_id": 638,
+      "name": "yourcut.ai_reframe",
+      "description": "Smart reframe: smoothed crop track following subject/salience to target aspect.",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "description": "opaque asset_id"
+        },
+        "target_aspect": {
+          "type": "string",
+          "enum": [
+            "9:16",
+            "1:1",
+            "4:5",
+            "16:9"
+          ]
+        },
+        "smoothing": {
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 1.0
+        }
+      },
+      "approval": "required_before_apply",
+      "engine": "FilmCraft auto-reframe salience (render/vfx/temporal.rs) + planner agent_073; subject detection separate engine",
+      "constraints": [
+        "asset_id only",
+        "no free shell",
+        "no command_run",
+        "no secret",
+        "no purchase"
+      ]
+    },
+    {
+      "feature_id": 639,
+      "name": "yourcut.ai_subject_track",
+      "description": "Track a subject/mask forward/backward and return keyframed boxes/mask asset.",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "description": "opaque asset_id"
+        },
+        "clip_id": {
+          "type": "string"
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "forward",
+            "backward"
+          ]
+        },
+        "method": {
+          "type": "string"
+        }
+      },
+      "approval": "required_before_apply",
+      "engine": "FilmCraft masks.track (engine/masks.rs); semantic subject detection separate engine",
+      "constraints": [
+        "asset_id only",
+        "no free shell",
+        "no command_run",
+        "no secret",
+        "no purchase"
+      ]
+    },
+    {
+      "feature_id": 640,
+      "name": "yourcut.ai_background_remove",
+      "description": "Automatic cutout: alpha matte asset from segmentation model, preview before apply.",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "description": "opaque asset_id"
+        },
+        "feather_px": {
+          "type": "number",
+          "minimum": 0
+        },
+        "preview_frame_s": {
+          "type": "number"
+        }
+      },
+      "approval": "required",
+      "engine": "separate process segmentation engine (e.g. rembg/MediaPipe-class model, licence-checked, GPU optional); Ultra Key chroma already in FilmCraft is not this",
+      "constraints": [
+        "asset_id only",
+        "no free shell",
+        "no command_run",
+        "no secret",
+        "no purchase"
+      ]
+    },
+    {
+      "feature_id": 641,
+      "name": "yourcut.ai_rotoscope",
+      "description": "AI rotoscoping: prompted subject -> per-frame mask sequence asset, editable keyframes.",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "description": "opaque asset_id"
+        },
+        "prompt_point": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "t_s": {
+              "type": "number"
+            }
+          }
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "forward",
+            "backward"
+          ]
+        }
+      },
+      "approval": "required",
+      "engine": "separate process video-segmentation engine (SAM-class, licence-checked); FilmCraft masks.track only tracks existing masks",
+      "constraints": [
+        "asset_id only",
+        "no free shell",
+        "no command_run",
+        "no secret",
+        "no purchase"
+      ]
+    },
+    {
+      "feature_id": 642,
+      "name": "yourcut.ai_object_remove",
+      "description": "Intelligent object removal/inpainting over a mask region, before/after preview mandatory.",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "description": "opaque asset_id"
+        },
+        "mask_asset_id": {
+          "type": "string",
+          "description": "opaque asset_id"
+        },
+        "start_s": {
+          "type": "number"
+        },
+        "end_s": {
+          "type": "number"
+        }
+      },
+      "approval": "required",
+      "engine": "separate process inpainting engine (GPU externe, licence-checked); no FilmCraft engine today (docs/parite/montage.md P1-5)",
+      "constraints": [
+        "asset_id only",
+        "no free shell",
+        "no command_run",
+        "no secret",
+        "no purchase"
+      ]
+    }
+  ]
+}

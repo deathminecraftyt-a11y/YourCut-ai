@@ -1,0 +1,134 @@
+{
+  "agent": 35,
+  "skill": "vibe-coding-security-audit",
+  "skill2": "design-premium",
+  "security_notes": [
+    "asset_id only, no paths/URLs/shell/command_run",
+    "typed params, bounded ranges, enum modes",
+    "content approval before any write/track job",
+    "no secret, no purchase; face ML model licence to verify before bundling"
+  ],
+  "design_notes": [
+    "feedback immediat + annulation (design-premium regle 1) sur suivi long: job id, progression, cancel",
+    "mouvement en petites etapes, reduced-motion respecte dans l'UI masques"
+  ],
+  "pure_logic_module": {
+    "file": "mask_model.py",
+    "test": "test_mask_model.py",
+    "result": "4 tests OK (python3 -m unittest, 2026-12-21)",
+    "scope": "combine modes, feather alpha, inversion/opacity, keyframe interpolation/hold, point-in-polygon, track offsets; no rendering"
+  },
+  "tools": [
+    {
+      "feature_id": 300,
+      "name": "yourcut.mask.animate",
+      "parameters": {
+        "asset_id": "string",
+        "clip_id": "string",
+        "effect_id": "string",
+        "mask_index": "integer>=0",
+        "keyframes": "array<{time_s:number>=0,vertices:array<[number,number]> minItems=3,feather_px:number>=0,opacity_pct:number 0..100}>"
+      },
+      "approval": "content_approval",
+      "engine": "filmcraft (craft/filmcraft Mask keyframable path)"
+    },
+    {
+      "feature_id": 301,
+      "name": "yourcut.mask.stack",
+      "parameters": {
+        "asset_id": "string",
+        "clip_id": "string",
+        "effect_id": "string",
+        "masks": "array<{shape:enum[ellipse,polygon,rectangle,bezier],mode:enum[none,add,subtract,intersect,lighten,darken,difference]}> minItems=1"
+      },
+      "approval": "content_approval",
+      "engine": "filmcraft MaskMode combine"
+    },
+    {
+      "feature_id": 302,
+      "name": "yourcut.mask.set_feather",
+      "parameters": {
+        "asset_id": "string",
+        "clip_id": "string",
+        "mask_index": "integer>=0",
+        "feather_px": "number 0..10000",
+        "expansion_px": "number -10000..10000"
+      },
+      "approval": "content_approval",
+      "engine": "filmcraft feather/expansion, render mask coverage"
+    },
+    {
+      "feature_id": 303,
+      "name": "yourcut.mask.set_inverted",
+      "parameters": {
+        "asset_id": "string",
+        "clip_id": "string",
+        "mask_index": "integer>=0",
+        "inverted": "boolean"
+      },
+      "approval": "content_approval",
+      "engine": "filmcraft Mask.inverted"
+    },
+    {
+      "feature_id": 304,
+      "name": "yourcut.mask.track",
+      "parameters": {
+        "asset_id": "string",
+        "clip_id": "string",
+        "mask_index": "integer>=0",
+        "direction": "enum[forward,backward]",
+        "frames": "integer>0",
+        "method": "enum[position,position_rotation,position_scale_rotation]"
+      },
+      "approval": "content_approval",
+      "engine": "filmcraft masks.track job + TrackMethod"
+    },
+    {
+      "feature_id": 305,
+      "name": "yourcut.track.face",
+      "parameters": {
+        "asset_id": "string",
+        "start_s": "number>=0",
+        "end_s": "number>start_s",
+        "max_faces": "integer 1..20"
+      },
+      "approval": "content_approval",
+      "engine": "a_creer: moteur ML separe (processus isole, modele licence-verifiee), aucun code trouve"
+    },
+    {
+      "feature_id": 306,
+      "name": "yourcut.track.object",
+      "parameters": {
+        "asset_id": "string",
+        "seed_box": "[number,number,number,number] normalised",
+        "start_s": "number>=0",
+        "end_s": "number>start_s"
+      },
+      "approval": "content_approval",
+      "engine": "effectcraft tracker (track points) / filmcraft masks.track; pas d'outil IA expose"
+    },
+    {
+      "feature_id": 307,
+      "name": "yourcut.track.motion",
+      "parameters": {
+        "asset_id": "string",
+        "points": "array<{x:number,y:number,feature_size:[number,number],search_size:[number,number]}>",
+        "direction": "enum[forward,backward]"
+      },
+      "approval": "content_approval",
+      "engine": "effectcraft track.motion/track.status"
+    },
+    {
+      "feature_id": 308,
+      "name": "yourcut.mask.roto_manual",
+      "parameters": {
+        "asset_id": "string",
+        "clip_id": "string",
+        "keyframes": "array<{time_s:number>=0,vertices:array<[number,number]> minItems=3}> minItems=1",
+        "interpolation": "enum[linear,hold]"
+      },
+      "approval": "content_approval",
+      "engine": "filmcraft free-draw Bezier pen + keyframes; effectcraft roto brush = autre fonction"
+    }
+  ]
+}

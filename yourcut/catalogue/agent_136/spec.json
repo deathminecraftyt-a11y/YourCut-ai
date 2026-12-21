@@ -1,0 +1,30 @@
+{
+  "agent": 136,
+  "skills": [
+    "design-premium",
+    "video-sound-design"
+  ],
+  "ids": [
+    1189,
+    1190,
+    1191,
+    1192,
+    1193,
+    1194,
+    1195,
+    1196
+  ],
+  "module": "immersive.py",
+  "functions": [
+    "validate_equirect",
+    "plan_vr_export",
+    "preview_plan",
+    "convert_projection_plan",
+    "correction_plan",
+    "spatial_metadata",
+    "build_catalogue_index",
+    "search_catalogue"
+  ],
+  "status": "a_creer (logique pure testée, non branchée: ni FFmpeg v360, ni WebXR/casque, ni persistance catalogue)",
+  "tests": "python3 -m unittest yourcut.catalogue.agent_136.test_immersive -> 4/4 OK"
+}

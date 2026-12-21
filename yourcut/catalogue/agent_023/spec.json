@@ -1,0 +1,182 @@
+{
+  "agent": 23,
+  "skills": [
+    "vibe-coding-security-audit",
+    "design-premium"
+  ],
+  "security": "asset_id/clip_id opaques, aucun shell/command_run, parametres types bornes, approbation requise pour toute ecriture timeline, undo via plan pur",
+  "tools": [
+    {
+      "feature_id": 194,
+      "name": "yourcut.clip_speed_curve_set",
+      "parameters": [
+        {
+          "name": "clip_id",
+          "type": "string"
+        },
+        {
+          "name": "points",
+          "type": "array[{timeline_ms:int,speed:float 0.01..16}]"
+        }
+      ],
+      "approval": "required_write",
+      "engine": "filmcraft time_remap / export LinearTimeWarp"
+    },
+    {
+      "feature_id": 195,
+      "name": "yourcut.clip_freeze_frame",
+      "parameters": [
+        {
+          "name": "clip_id",
+          "type": "string"
+        },
+        {
+          "name": "at_source_ms",
+          "type": "int"
+        },
+        {
+          "name": "duration_ms",
+          "type": "int>0"
+        }
+      ],
+      "approval": "required_write",
+      "engine": "filmcraft frame_hold"
+    },
+    {
+      "feature_id": 196,
+      "name": "yourcut.clip_reverse_set",
+      "parameters": [
+        {
+          "name": "clip_id",
+          "type": "string"
+        },
+        {
+          "name": "reverse",
+          "type": "bool"
+        }
+      ],
+      "approval": "required_write",
+      "engine": "filmcraft item.reverse"
+    },
+    {
+      "feature_id": 197,
+      "name": "yourcut.playback_loop_set",
+      "parameters": [
+        {
+          "name": "clip_id",
+          "type": "string"
+        },
+        {
+          "name": "start_ms",
+          "type": "int"
+        },
+        {
+          "name": "end_ms",
+          "type": "int"
+        },
+        {
+          "name": "count",
+          "type": "int 1..1000"
+        }
+      ],
+      "approval": "required_write",
+      "engine": "lecteur YourCut (a creer)"
+    },
+    {
+      "feature_id": 198,
+      "name": "yourcut.clip_frame_hold_insert",
+      "parameters": [
+        {
+          "name": "clip_id",
+          "type": "string"
+        },
+        {
+          "name": "at_source_ms",
+          "type": "int"
+        },
+        {
+          "name": "duration_ms",
+          "type": "int>0"
+        }
+      ],
+      "approval": "required_write",
+      "engine": "filmcraft insert_frame_hold_segment"
+    },
+    {
+      "feature_id": 199,
+      "name": "yourcut.clip_repeat",
+      "parameters": [
+        {
+          "name": "clip_id",
+          "type": "string"
+        },
+        {
+          "name": "count",
+          "type": "int 2..100"
+        },
+        {
+          "name": "gap_ms",
+          "type": "int>=0"
+        }
+      ],
+      "approval": "required_write",
+      "engine": "core operations (a creer)"
+    },
+    {
+      "feature_id": 200,
+      "name": "yourcut.transition_set",
+      "parameters": [
+        {
+          "name": "left_clip_id",
+          "type": "string"
+        },
+        {
+          "name": "right_clip_id",
+          "type": "string"
+        },
+        {
+          "name": "kind",
+          "type": "enum cut|dissolve|fade|wipe|slide|zoom"
+        },
+        {
+          "name": "duration_ms",
+          "type": "int 0..10000"
+        }
+      ],
+      "approval": "required_write",
+      "engine": "filmcraft vtransition / MCP existant"
+    },
+    {
+      "feature_id": 201,
+      "name": "yourcut.clip_offset_x_set",
+      "parameters": [
+        {
+          "name": "clip_id",
+          "type": "string"
+        },
+        {
+          "name": "dx_px",
+          "type": "float borne canvas"
+        }
+      ],
+      "approval": "required_write",
+      "engine": "filmcraft motion.position.x"
+    },
+    {
+      "feature_id": 202,
+      "name": "yourcut.clip_offset_y_set",
+      "parameters": [
+        {
+          "name": "clip_id",
+          "type": "string"
+        },
+        {
+          "name": "dy_px",
+          "type": "float borne canvas"
+        }
+      ],
+      "approval": "required_write",
+      "engine": "filmcraft motion.position.y"
+    }
+  ]
+}

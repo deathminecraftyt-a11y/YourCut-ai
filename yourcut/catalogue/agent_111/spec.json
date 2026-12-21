@@ -1,0 +1,82 @@
+{
+  "agent": 111,
+  "skills": [
+    "root-cause-debugger",
+    "captions"
+  ],
+  "notes": "asset_id/project_id opaques seulement; aucun shell libre; approbation humaine pour écritures membres et réglages perf persistants; probe matériel en lecture seule par couche séparée (ffmpeg processus séparé).",
+  "tools": {
+    "969": {
+      "name": "yourcut.project.permissions_set",
+      "params": {
+        "project_id": "str",
+        "member_id": "str",
+        "role": "enum[editor,commenter,viewer]"
+      },
+      "approval": "humaine_contenu_exact",
+      "engine": "core.ProjectPermissions (nouveau, testé) + persistance bundle à brancher"
+    },
+    "970": {
+      "name": "yourcut.team.members_list",
+      "params": {
+        "project_id": "str"
+      },
+      "approval": "lecture",
+      "engine": "compte Quantum/cloud requis pour identités réelles; modèle local = core.ProjectPermissions"
+    },
+    "971": {
+      "name": "yourcut.perf.capabilities",
+      "params": {
+        "asset_id": "str?"
+      },
+      "approval": "lecture",
+      "engine": "probe ffmpeg/blender processus séparé; GPU réel requis"
+    },
+    "972": {
+      "name": "yourcut.perf.plan",
+      "params": {
+        "cpu_cores": "int",
+        "ram_mb": "int",
+        "prefer": "enum[speed,balanced,quality]"
+      },
+      "approval": "lecture (application: humaine)",
+      "engine": "core.perf_plan (nouveau, testé) -> presets fermés engines/ffmpeg/presets.py"
+    },
+    "973": {
+      "name": "yourcut.perf.plan",
+      "params": {
+        "cpu_cores": "int",
+        "ram_mb": "int"
+      },
+      "approval": "lecture (application: humaine)",
+      "engine": "core.perf_plan.workers -> mcp/jobs.py JobManager(max_workers 1..8)"
+    },
+    "974": {
+      "name": "yourcut.perf.capabilities",
+      "params": {
+        "asset_id": "str?"
+      },
+      "approval": "lecture",
+      "engine": "hwaccel ffmpeg processus séparé; GPU/décodeur matériel requis, non codé"
+    },
+    "975": {
+      "name": "yourcut.export.preset_route",
+      "params": {
+        "preset_id": "str",
+        "asset_id": "str"
+      },
+      "approval": "humaine_contenu_exact",
+      "engine": "engines/ffmpeg/encoders.py (nvenc/qsv/videotoolbox en repli, logiciel d'abord)"
+    },
+    "976": {
+      "name": "yourcut.perf.plan",
+      "params": {
+        "ram_mb": "int",
+        "width": "int",
+        "height": "int"
+      },
+      "approval": "lecture (application: humaine)",
+      "engine": "core.perf_plan.frame_cache_* ; existant: jobs max_retained, lru_cache encoders"
+    }
+  }
+}

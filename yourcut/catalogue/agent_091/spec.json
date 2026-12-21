@@ -1,0 +1,168 @@
+{
+  "agent": 91,
+  "skill": "video-creator-ai",
+  "skill2": "in-this-town-qa-video",
+  "rules": {
+    "asset_id_only": true,
+    "no_free_shell": true,
+    "no_raw_command_run": true,
+    "approval_required_for_render": true,
+    "no_secret": true,
+    "no_purchase": true,
+    "no_publish_without_explicit_approval": true
+  },
+  "tools": [
+    {
+      "feature_id": 793,
+      "name": "yourcut.audio.mp3",
+      "description": "MP3.",
+      "status": "codee_non_prouvee",
+      "engine": "filmcraft:export format=mp3 + decode mp3; soundcraft:import_audio",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "params": {
+          "type": "object",
+          "required": false
+        }
+      },
+      "approval": "required_before_render",
+      "module": "yourcut/catalogue/agent_091/audio_formats.py:plan"
+    },
+    {
+      "feature_id": 794,
+      "name": "yourcut.audio.aac",
+      "description": "AAC.",
+      "status": "codee_non_prouvee",
+      "engine": "filmcraft:export format=aac/audioCodec=aac; yourcut/export+engines/ffmpeg presets aac",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "params": {
+          "type": "object",
+          "required": false
+        }
+      },
+      "approval": "required_before_render",
+      "module": "yourcut/catalogue/agent_091/audio_formats.py:plan"
+    },
+    {
+      "feature_id": 795,
+      "name": "yourcut.audio.flac",
+      "description": "FLAC.",
+      "status": "codee_non_prouvee",
+      "engine": "filmcraft:export format=flac flacLevel 0..8; soundcraft:bounce wav|aiff|flac",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "params": {
+          "type": "object",
+          "required": false
+        }
+      },
+      "approval": "required_before_render",
+      "module": "yourcut/catalogue/agent_091/audio_formats.py:plan"
+    },
+    {
+      "feature_id": 796,
+      "name": "yourcut.audio.aiff",
+      "description": "AIFF.",
+      "status": "codee_non_prouvee",
+      "engine": "soundcraft:bounce_mix/stems format=aiff; filmcraft:export format=aiff",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "params": {
+          "type": "object",
+          "required": false
+        }
+      },
+      "approval": "required_before_render",
+      "module": "yourcut/catalogue/agent_091/audio_formats.py:plan"
+    },
+    {
+      "feature_id": 797,
+      "name": "yourcut.audio.ogg",
+      "description": "OGG.",
+      "status": "moteur_separe",
+      "engine": "filmcraft:decode Ogg Vorbis/Opus; export natif absent -> ffmpeg libvorbis (moteur separe)",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "params": {
+          "type": "object",
+          "required": false
+        }
+      },
+      "approval": "required_before_render",
+      "module": "yourcut/catalogue/agent_091/audio_formats.py:plan"
+    },
+    {
+      "feature_id": 798,
+      "name": "yourcut.audio.opus",
+      "description": "Opus.",
+      "status": "moteur_separe",
+      "engine": "filmcraft:decode Opus 48kHz; export yourcut/engines/ffmpeg preset av1-libre libopus (moteur separe)",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "params": {
+          "type": "object",
+          "required": false
+        }
+      },
+      "approval": "required_before_render",
+      "module": "yourcut/catalogue/agent_091/audio_formats.py:plan"
+    },
+    {
+      "feature_id": 799,
+      "name": "yourcut.audio.pcm",
+      "description": "PCM.",
+      "status": "codee_non_prouvee",
+      "engine": "yourcut/export master pcm_s24le 24bit/48kHz; engines/ffmpeg audio-wav pcm_s16le; filmcraft audioCodec=pcm",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "params": {
+          "type": "object",
+          "required": false
+        }
+      },
+      "approval": "required_before_render",
+      "module": "yourcut/catalogue/agent_091/audio_formats.py:plan"
+    },
+    {
+      "feature_id": 800,
+      "name": "yourcut.audio.ac3",
+      "description": "AC-3.",
+      "status": "moteur_separe",
+      "engine": "filmcraft:decode AC-3/E-AC-3 seulement (AC3_DECODER); aucun encode natif/preset -> ffmpeg ac3 (moteur separe, licence a verifier)",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "params": {
+          "type": "object",
+          "required": false
+        }
+      },
+      "approval": "required_before_render",
+      "module": "yourcut/catalogue/agent_091/audio_formats.py:plan"
+    }
+  ]
+}

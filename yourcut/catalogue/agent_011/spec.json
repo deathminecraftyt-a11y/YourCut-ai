@@ -1,0 +1,466 @@
+{
+  "agent": 11,
+  "domain": "2. Importation et gestion des médias",
+  "feature_ids": [
+    89,
+    90,
+    91,
+    92,
+    93,
+    94,
+    95,
+    96
+  ],
+  "skills": [
+    "vibe-coding-security-audit",
+    "design-premium"
+  ],
+  "constraints": [
+    "asset_id seulement",
+    "aucun shell libre ni command_run brut",
+    "aucun secret",
+    "aucun achat",
+    "approbation avant écriture/indexation coûteuse"
+  ],
+  "module": "yourcut/catalogue/agent_011/media_search.py",
+  "tests": "yourcut/catalogue/agent_011/test_media_search.py (8 tests unittest OK le 2026-12-21, non branché MCP)",
+  "tools": [
+    {
+      "name": "yourcut.media_search_by_date",
+      "feature_id": 89,
+      "description_fr": "Rechercher les médias par date d'import/capture",
+      "access": "read",
+      "approval": "none_read",
+      "engine": "core: yourcut/core/assets.py imported_at + agent_011/media_search.py",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 50,
+          "minimum": 1,
+          "maximum": 200
+        },
+        {
+          "name": "date_from",
+          "type": "string|null",
+          "required": false,
+          "format": "date-time"
+        },
+        {
+          "name": "date_to",
+          "type": "string|null",
+          "required": false,
+          "format": "date-time"
+        }
+      ],
+      "returns": {
+        "type": "array",
+        "items": "asset_id + champs de correspondance typés, jamais de chemin"
+      },
+      "security": [
+        "project_id obligatoire, contrôle IDOR côté serveur",
+        "asset_id seulement, aucun paramètre path/folder chemin/shell",
+        "validation serveur des types, bornes et limit<=200",
+        "aucun secret dans les réponses ni les logs"
+      ],
+      "ux": [
+        "feedback immédiat + état vide explicite avec première action (design-premium règles 1 et 7)",
+        "résultats annulables pour les écritures, confirmation avant action irréversible"
+      ]
+    },
+    {
+      "name": "yourcut.media_search_by_resolution",
+      "feature_id": 90,
+      "description_fr": "Rechercher par résolution sondée",
+      "access": "read",
+      "approval": "none_read",
+      "engine": "core: probe stocké (read_tools.asset_probe) + agent_011/media_search.py",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 50,
+          "minimum": 1,
+          "maximum": 200
+        },
+        {
+          "name": "min_width",
+          "type": "integer|null",
+          "required": false
+        },
+        {
+          "name": "min_height",
+          "type": "integer|null",
+          "required": false
+        },
+        {
+          "name": "max_width",
+          "type": "integer|null",
+          "required": false
+        },
+        {
+          "name": "max_height",
+          "type": "integer|null",
+          "required": false
+        },
+        {
+          "name": "orientation",
+          "type": "enum|null",
+          "required": false,
+          "values": [
+            "landscape",
+            "portrait",
+            "square"
+          ]
+        }
+      ],
+      "returns": {
+        "type": "array",
+        "items": "asset_id + champs de correspondance typés, jamais de chemin"
+      },
+      "security": [
+        "project_id obligatoire, contrôle IDOR côté serveur",
+        "asset_id seulement, aucun paramètre path/folder chemin/shell",
+        "validation serveur des types, bornes et limit<=200",
+        "aucun secret dans les réponses ni les logs"
+      ],
+      "ux": [
+        "feedback immédiat + état vide explicite avec première action (design-premium règles 1 et 7)",
+        "résultats annulables pour les écritures, confirmation avant action irréversible"
+      ]
+    },
+    {
+      "name": "yourcut.media_search_by_dominant_color",
+      "feature_id": 91,
+      "description_fr": "Rechercher par couleur dominante indexée",
+      "access": "read",
+      "approval": "none_read",
+      "engine": "recherche core; extraction dominant_rgb à créer via échantillonnage FFmpeg moteur séparé",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 50,
+          "minimum": 1,
+          "maximum": 200
+        },
+        {
+          "name": "rgb",
+          "type": "array[3] of integer 0-255",
+          "required": true
+        },
+        {
+          "name": "max_distance",
+          "type": "number",
+          "required": false,
+          "default": 60.0,
+          "minimum": 0,
+          "maximum": 441.7
+        }
+      ],
+      "returns": {
+        "type": "array",
+        "items": "asset_id + champs de correspondance typés, jamais de chemin"
+      },
+      "security": [
+        "project_id obligatoire, contrôle IDOR côté serveur",
+        "asset_id seulement, aucun paramètre path/folder chemin/shell",
+        "validation serveur des types, bornes et limit<=200",
+        "aucun secret dans les réponses ni les logs"
+      ],
+      "ux": [
+        "feedback immédiat + état vide explicite avec première action (design-premium règles 1 et 7)",
+        "résultats annulables pour les écritures, confirmation avant action irréversible"
+      ]
+    },
+    {
+      "name": "yourcut.media_search_by_person",
+      "feature_id": 92,
+      "description_fr": "Rechercher par étiquette person_id consentie (aucune identification faciale/biométrie)",
+      "access": "read",
+      "approval": "none_read",
+      "engine": "étiquettes manuelles/consenties; détection de présence éventuelle en moteur séparé, jamais de gabarit facial",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 50,
+          "minimum": 1,
+          "maximum": 200
+        },
+        {
+          "name": "person_id",
+          "type": "string slug",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "array",
+        "items": "asset_id + champs de correspondance typés, jamais de chemin"
+      },
+      "security": [
+        "project_id obligatoire, contrôle IDOR côté serveur",
+        "asset_id seulement, aucun paramètre path/folder chemin/shell",
+        "validation serveur des types, bornes et limit<=200",
+        "aucun secret dans les réponses ni les logs"
+      ],
+      "ux": [
+        "feedback immédiat + état vide explicite avec première action (design-premium règles 1 et 7)",
+        "résultats annulables pour les écritures, confirmation avant action irréversible"
+      ]
+    },
+    {
+      "name": "yourcut.media_search_by_visual_content",
+      "feature_id": 93,
+      "description_fr": "Rechercher par contenu visuel indexé (tags/embeddings)",
+      "access": "read",
+      "approval": "none_read",
+      "engine": "moteur séparé d'embedding/étiquetage local à choisir (licence poids vérifiée), recherche tags en core",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 50,
+          "minimum": 1,
+          "maximum": 200
+        },
+        {
+          "name": "query_tags",
+          "type": "array of string",
+          "required": true,
+          "max_items": 20
+        },
+        {
+          "name": "match",
+          "type": "enum",
+          "required": false,
+          "values": [
+            "any",
+            "all"
+          ],
+          "default": "any"
+        }
+      ],
+      "returns": {
+        "type": "array",
+        "items": "asset_id + champs de correspondance typés, jamais de chemin"
+      },
+      "security": [
+        "project_id obligatoire, contrôle IDOR côté serveur",
+        "asset_id seulement, aucun paramètre path/folder chemin/shell",
+        "validation serveur des types, bornes et limit<=200",
+        "aucun secret dans les réponses ni les logs"
+      ],
+      "ux": [
+        "feedback immédiat + état vide explicite avec première action (design-premium règles 1 et 7)",
+        "résultats annulables pour les écritures, confirmation avant action irréversible"
+      ]
+    },
+    {
+      "name": "yourcut.media_search_by_spoken_words",
+      "feature_id": 94,
+      "description_fr": "Rechercher par mots prononcés dans la transcription indexée",
+      "access": "read",
+      "approval": "none_read",
+      "engine": "moteur séparé faster-whisper (yourcut/captions) + index cues; recherche core",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 50,
+          "minimum": 1,
+          "maximum": 200
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "max_length": 200
+        }
+      ],
+      "returns": {
+        "type": "array",
+        "items": "asset_id + champs de correspondance typés, jamais de chemin"
+      },
+      "security": [
+        "project_id obligatoire, contrôle IDOR côté serveur",
+        "asset_id seulement, aucun paramètre path/folder chemin/shell",
+        "validation serveur des types, bornes et limit<=200",
+        "aucun secret dans les réponses ni les logs"
+      ],
+      "ux": [
+        "feedback immédiat + état vide explicite avec première action (design-premium règles 1 et 7)",
+        "résultats annulables pour les écritures, confirmation avant action irréversible"
+      ]
+    },
+    {
+      "name": "yourcut.media_search_by_scene",
+      "feature_id": 95,
+      "description_fr": "Rechercher par scène indexée",
+      "access": "read",
+      "approval": "none_read",
+      "engine": "moteur séparé scenes PySceneDetect/FFmpeg (yourcut/engines/scenes) + recherche core",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 50,
+          "minimum": 1,
+          "maximum": 200
+        },
+        {
+          "name": "min_duration_s",
+          "type": "number|null",
+          "required": false
+        },
+        {
+          "name": "max_duration_s",
+          "type": "number|null",
+          "required": false
+        },
+        {
+          "name": "scene_index",
+          "type": "integer|null",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "array",
+        "items": "asset_id + champs de correspondance typés, jamais de chemin"
+      },
+      "security": [
+        "project_id obligatoire, contrôle IDOR côté serveur",
+        "asset_id seulement, aucun paramètre path/folder chemin/shell",
+        "validation serveur des types, bornes et limit<=200",
+        "aucun secret dans les réponses ni les logs"
+      ],
+      "ux": [
+        "feedback immédiat + état vide explicite avec première action (design-premium règles 1 et 7)",
+        "résultats annulables pour les écritures, confirmation avant action irréversible"
+      ]
+    },
+    {
+      "name": "yourcut.media_search_by_folder",
+      "feature_id": 96,
+      "description_fr": "Lister/compter les médias par dossier logique",
+      "access": "read",
+      "approval": "none_read",
+      "engine": "core agent_011/media_search.py; persistance folder_id à brancher au registre",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 50,
+          "minimum": 1,
+          "maximum": 200
+        },
+        {
+          "name": "folder_id",
+          "type": "string slug|null",
+          "required": false
+        }
+      ],
+      "returns": {
+        "type": "array",
+        "items": "asset_id + champs de correspondance typés, jamais de chemin"
+      },
+      "security": [
+        "project_id obligatoire, contrôle IDOR côté serveur",
+        "asset_id seulement, aucun paramètre path/folder chemin/shell",
+        "validation serveur des types, bornes et limit<=200",
+        "aucun secret dans les réponses ni les logs"
+      ],
+      "ux": [
+        "feedback immédiat + état vide explicite avec première action (design-premium règles 1 et 7)",
+        "résultats annulables pour les écritures, confirmation avant action irréversible"
+      ]
+    },
+    {
+      "name": "yourcut.media_folder_assign",
+      "feature_id": 96,
+      "description_fr": "Classer des asset_id dans un dossier logique",
+      "access": "write",
+      "approval": "plan_approved_write",
+      "engine": "core; écriture journalisée et annulable, folder_id slug jamais un chemin",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "asset_ids",
+          "type": "array of string",
+          "required": true
+        },
+        {
+          "name": "folder_id",
+          "type": "string slug",
+          "required": true
+        }
+      ],
+      "returns": {
+        "type": "array",
+        "items": "asset_id + champs de correspondance typés, jamais de chemin"
+      },
+      "security": [
+        "project_id obligatoire, contrôle IDOR côté serveur",
+        "asset_id seulement, aucun paramètre path/folder chemin/shell",
+        "validation serveur des types, bornes et limit<=200",
+        "aucun secret dans les réponses ni les logs"
+      ],
+      "ux": [
+        "feedback immédiat + état vide explicite avec première action (design-premium règles 1 et 7)",
+        "résultats annulables pour les écritures, confirmation avant action irréversible"
+      ]
+    }
+  ]
+}

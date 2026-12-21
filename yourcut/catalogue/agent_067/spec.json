@@ -1,0 +1,337 @@
+{
+  "agent": 67,
+  "skill": "video-creator-ai",
+  "skill2": "in-this-town-qa-video",
+  "note": "Outils IA typés proposés; aucun déploiement MCP dans ce checkpoint. Preuves: voir docs/catalogue/agents/agent-067.json. Tests locaux: python3 -m unittest test_logic (6 tests OK, 2026-12-21).",
+  "features": [
+    {
+      "id": 581,
+      "domain": "11. Sous-titres, transcription et traduction",
+      "name": "Modification des polices.",
+      "ai_tool": {
+        "name": "yourcut.captions_style_update",
+        "description": "Modifie police/taille/couleurs du style de piste sous-titres.",
+        "parameters": {
+          "project_id": {
+            "type": "string"
+          },
+          "track_id": {
+            "type": "string"
+          },
+          "font_id": {
+            "type": "string",
+            "enum": [
+              "inter-bold",
+              "inter-semibold",
+              "arial-black",
+              "system-sans"
+            ]
+          },
+          "size_pct_height": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$"
+          },
+          "outline": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$"
+          }
+        },
+        "approval": "plan",
+        "engine": "yourcut/catalogue/agent_067/logic.py:validate_style + craft/filmcraft captions track style (burn)",
+        "constraints": [
+          "asset_id seulement, aucun chemin libre",
+          "aucun shell libre / command_run brut",
+          "aucun secret"
+        ]
+      }
+    },
+    {
+      "id": 582,
+      "domain": "11. Sous-titres, transcription et traduction",
+      "name": "Modification de la position.",
+      "ai_tool": {
+        "name": "yourcut.captions_position_update",
+        "description": "Modifie ancre et position % avec contrôle zone sûre.",
+        "parameters": {
+          "project_id": {
+            "type": "string"
+          },
+          "track_id": {
+            "type": "string"
+          },
+          "anchor": {
+            "type": "string",
+            "enum": [
+              "top",
+              "middle",
+              "bottom"
+            ]
+          },
+          "x_pct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "y_pct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          }
+        },
+        "approval": "plan",
+        "engine": "logic.py:validate_position + filmcraft burn anchor/margin, WebVTT line:%",
+        "constraints": [
+          "asset_id seulement, aucun chemin libre",
+          "aucun shell libre / command_run brut",
+          "aucun secret"
+        ]
+      }
+    },
+    {
+      "id": 583,
+      "domain": "11. Sous-titres, transcription et traduction",
+      "name": "Gestion des lignes.",
+      "ai_tool": {
+        "name": "yourcut.captions_lines_update",
+        "description": "Re-découpe les cues en lignes (max lignes, retour auto).",
+        "parameters": {
+          "project_id": {
+            "type": "string"
+          },
+          "caption_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "max_lines": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          },
+          "max_chars_per_line": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 120
+          }
+        },
+        "approval": "plan",
+        "engine": "logic.py:wrap_lines + yourcut/captions/captions_job.py:chunk",
+        "constraints": [
+          "asset_id seulement, aucun chemin libre",
+          "aucun shell libre / command_run brut",
+          "aucun secret"
+        ]
+      }
+    },
+    {
+      "id": 584,
+      "domain": "11. Sous-titres, transcription et traduction",
+      "name": "Gestion des limites de caractères.",
+      "ai_tool": {
+        "name": "yourcut.captions_char_limits_check",
+        "description": "Contrôle limites caractères/ligne/total, rapport par cue.",
+        "parameters": {
+          "project_id": {
+            "type": "string"
+          },
+          "max_chars_per_line": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 120
+          },
+          "max_lines": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          },
+          "max_total": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 500
+          }
+        },
+        "approval": "none (lecture)",
+        "engine": "logic.py:check_char_limits",
+        "constraints": [
+          "asset_id seulement, aucun chemin libre",
+          "aucun shell libre / command_run brut",
+          "aucun secret"
+        ]
+      }
+    },
+    {
+      "id": 585,
+      "domain": "11. Sous-titres, transcription et traduction",
+      "name": "Contrôle de la durée d'affichage.",
+      "ai_tool": {
+        "name": "yourcut.captions_update",
+        "description": "Existante: set start_ms/end_ms/text; + contrôle durée/CPS proposé.",
+        "parameters": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "set",
+              "remove"
+            ]
+          },
+          "caption_id": {
+            "type": "string"
+          },
+          "start_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "end_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "approval": "plan",
+        "engine": "yourcut/mcp/server.py captions_update + logic.py:check_durations",
+        "constraints": [
+          "asset_id seulement, aucun chemin libre",
+          "aucun shell libre / command_run brut",
+          "aucun secret"
+        ]
+      }
+    },
+    {
+      "id": 586,
+      "domain": "11. Sous-titres, transcription et traduction",
+      "name": "Détection des erreurs linguistiques.",
+      "ai_tool": {
+        "name": "yourcut.captions_linguistic_check",
+        "description": "Détecte erreurs linguistiques heuristiques (+ dictionnaire licencié optionnel asset_id).",
+        "parameters": {
+          "project_id": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "fr",
+              "en"
+            ]
+          },
+          "dictionary_asset_id": {
+            "type": "string"
+          }
+        },
+        "approval": "none (lecture)",
+        "engine": "logic.py:linguistic_errors (heuristiques; moteur grammaire externe = processus séparé si ajouté)",
+        "constraints": [
+          "asset_id seulement, aucun chemin libre",
+          "aucun shell libre / command_run brut",
+          "aucun secret"
+        ]
+      }
+    },
+    {
+      "id": 587,
+      "domain": "11. Sous-titres, transcription et traduction",
+      "name": "Export SRT.",
+      "ai_tool": {
+        "name": "yourcut.captions_export",
+        "description": "Export SRT comme asset du projet.",
+        "parameters": {
+          "project_id": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "srt"
+            ]
+          },
+          "track_id": {
+            "type": "string"
+          }
+        },
+        "approval": "renforcee",
+        "engine": "yourcut/captions/captions_job.py:export + logic.py:export_srt",
+        "constraints": [
+          "asset_id seulement, aucun chemin libre",
+          "aucun shell libre / command_run brut",
+          "aucun secret"
+        ]
+      }
+    },
+    {
+      "id": 588,
+      "domain": "11. Sous-titres, transcription et traduction",
+      "name": "Export VTT.",
+      "ai_tool": {
+        "name": "yourcut.captions_export",
+        "description": "Export VTT (avec line:% depuis position) comme asset.",
+        "parameters": {
+          "project_id": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "vtt"
+            ]
+          },
+          "track_id": {
+            "type": "string"
+          }
+        },
+        "approval": "renforcee",
+        "engine": "captions_job.py:export + logic.py:export_vtt",
+        "constraints": [
+          "asset_id seulement, aucun chemin libre",
+          "aucun shell libre / command_run brut",
+          "aucun secret"
+        ]
+      }
+    },
+    {
+      "id": 589,
+      "domain": "11. Sous-titres, transcription et traduction",
+      "name": "Export ASS.",
+      "ai_tool": {
+        "name": "yourcut.captions_export",
+        "description": "Export ASS (style+position) comme asset; nouveau.",
+        "parameters": {
+          "project_id": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "ass"
+            ]
+          },
+          "track_id": {
+            "type": "string"
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 16
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 16
+          }
+        },
+        "approval": "renforcee",
+        "engine": "logic.py:export_ass (nouveau, testé localement)",
+        "constraints": [
+          "asset_id seulement, aucun chemin libre",
+          "aucun shell libre / command_run brut",
+          "aucun secret"
+        ]
+      }
+    }
+  ]
+}

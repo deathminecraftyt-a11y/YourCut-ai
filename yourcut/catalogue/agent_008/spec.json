@@ -1,0 +1,311 @@
+{
+  "agent": 8,
+  "ids": [
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70
+  ],
+  "domain": "2. Importation et gestion des médias",
+  "skills": [
+    "captions",
+    "evidence-based-completion"
+  ],
+  "notes": "Captions: imports srt/vtt via meme asset_id, jamais brules. Evidence: prouve seulement avec test/capture execute cite.",
+  "tools": [
+    {
+      "feature_id": 62,
+      "name": "yourcut.effect_preset_import",
+      "description": "Preset effet declaratif JSON; plugin binaire jamais en processus",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        },
+        "asset_id": {
+          "type": "string",
+          "pattern": "^asset_[A-Za-z0-9_-]{32,64}$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "preset"
+          ]
+        }
+      },
+      "approval": "enhanced",
+      "engine": "core_asset_registry; CLAP/AU/VST = moteur separe sandboxe craft/soundcraft",
+      "constraints": [
+        "asset_id seulement, aucun chemin libre",
+        "aucun shell libre, aucun command_run brut",
+        "aucun secret",
+        "contenu sonde par magic bytes, jamais par extension"
+      ]
+    },
+    {
+      "feature_id": 63,
+      "name": "yourcut.transition_import",
+      "description": "Transition declarative JSON exposee au catalogue",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        },
+        "asset_id": {
+          "type": "string",
+          "pattern": "^asset_[A-Za-z0-9_-]{32,64}$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "preset"
+          ]
+        }
+      },
+      "approval": "enhanced",
+      "engine": "core_asset_registry + yourcut.transition_catalog/transition_set existants",
+      "constraints": [
+        "asset_id seulement, aucun chemin libre",
+        "aucun shell libre, aucun command_run brut",
+        "aucun secret",
+        "contenu sonde par magic bytes, jamais par extension"
+      ]
+    },
+    {
+      "feature_id": 64,
+      "name": "yourcut.graphic_template_import",
+      "description": "Modele graphique JSON valide par schema; pas de .mogrt proprietaire",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        },
+        "asset_id": {
+          "type": "string",
+          "pattern": "^asset_[A-Za-z0-9_-]{32,64}$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "template"
+          ]
+        }
+      },
+      "approval": "enhanced",
+      "engine": "yourcut/templates validate_templates + core_asset_registry",
+      "constraints": [
+        "asset_id seulement, aucun chemin libre",
+        "aucun shell libre, aucun command_run brut",
+        "aucun secret",
+        "contenu sonde par magic bytes, jamais par extension"
+      ]
+    },
+    {
+      "feature_id": 65,
+      "name": "yourcut.model3d_import",
+      "description": "Fichier 3D pour rendu moteur separe",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        },
+        "asset_id": {
+          "type": "string",
+          "pattern": "^asset_[A-Za-z0-9_-]{32,64}$"
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "glb",
+            "gltf",
+            "obj",
+            "usd",
+            "usdz"
+          ]
+        }
+      },
+      "approval": "enhanced",
+      "engine": "Blender GPL processus separe yourcut/engines/blender, jamais lie",
+      "constraints": [
+        "asset_id seulement, aucun chemin libre",
+        "aucun shell libre, aucun command_run brut",
+        "aucun secret",
+        "contenu sonde par magic bytes, jamais par extension"
+      ]
+    },
+    {
+      "feature_id": 66,
+      "name": "yourcut.device_import_request",
+      "description": "Selection utilisateur depuis telephone; IA ne parcourt pas l appareil",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "phone"
+          ]
+        },
+        "media_kinds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "video",
+              "audio",
+              "image"
+            ]
+          }
+        }
+      },
+      "approval": "user_picker",
+      "engine": "OS picker/transfert utilisateur puis core_asset_registry",
+      "constraints": [
+        "asset_id seulement, aucun chemin libre",
+        "aucun shell libre, aucun command_run brut",
+        "aucun secret",
+        "contenu sonde par magic bytes, jamais par extension"
+      ]
+    },
+    {
+      "feature_id": 67,
+      "name": "yourcut.device_import_request",
+      "description": "Selection depuis camera/carte; materiel requis",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "camera"
+          ]
+        },
+        "media_kinds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "video",
+              "audio",
+              "image"
+            ]
+          }
+        }
+      },
+      "approval": "user_picker",
+      "engine": "OS picker/lecteur carte puis core_asset_registry",
+      "constraints": [
+        "asset_id seulement, aucun chemin libre",
+        "aucun shell libre, aucun command_run brut",
+        "aucun secret",
+        "contenu sonde par magic bytes, jamais par extension"
+      ]
+    },
+    {
+      "feature_id": 68,
+      "name": "yourcut.asset_import",
+      "description": "Disque externe via selecteur utilisateur, copie par hash, asset_id opaque",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        },
+        "asset_id": {
+          "type": "string",
+          "pattern": "^asset_[A-Za-z0-9_-]{32,64}$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "video",
+            "audio",
+            "image",
+            "captions",
+            "lut",
+            "preset",
+            "template",
+            "project"
+          ]
+        }
+      },
+      "approval": "enhanced",
+      "engine": "yourcut/core/assets.py AssetRegistry.import_asset; MCP a brancher",
+      "constraints": [
+        "asset_id seulement, aucun chemin libre",
+        "aucun shell libre, aucun command_run brut",
+        "aucun secret",
+        "contenu sonde par magic bytes, jamais par extension"
+      ]
+    },
+    {
+      "feature_id": 69,
+      "name": "yourcut.cloud_import_request",
+      "description": "Cloud utilisateur apres consentement compte, sans secret",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string",
+          "enum": [
+            "google_drive",
+            "dropbox",
+            "onedrive",
+            "icloud"
+          ]
+        },
+        "remote_file_id": {
+          "type": "string"
+        }
+      },
+      "approval": "account_consent",
+      "engine": "connecteur cloud autorise puis core_asset_registry",
+      "constraints": [
+        "asset_id seulement, aucun chemin libre",
+        "aucun shell libre, aucun command_run brut",
+        "aucun secret",
+        "contenu sonde par magic bytes, jamais par extension"
+      ]
+    },
+    {
+      "feature_id": 70,
+      "name": "yourcut.url_import_request",
+      "description": "URL https publique validee anti-SSRF avec hash attendu",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "expected_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "video",
+            "audio",
+            "image",
+            "captions",
+            "lut",
+            "preset",
+            "template"
+          ]
+        }
+      },
+      "approval": "enhanced",
+      "engine": "fetch moteur separe: DNS epingle, IP privee refusee, taille bornee, puis core_asset_registry",
+      "constraints": [
+        "asset_id seulement, aucun chemin libre",
+        "aucun shell libre, aucun command_run brut",
+        "aucun secret",
+        "contenu sonde par magic bytes, jamais par extension"
+      ]
+    }
+  ]
+}

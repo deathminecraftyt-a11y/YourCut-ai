@@ -1,0 +1,119 @@
+{
+  "agent": 84,
+  "skills": [
+    "in-this-town-qa-video",
+    "quantum-royal-glass-style"
+  ],
+  "ui_style": "Quantum royal glass #1D4ED8/#3B82F6, WCAG AA+, reduced-motion (skill2); QA preuves executees (skill1)",
+  "rules": [
+    "asset_id seulement",
+    "aucun shell libre",
+    "aucun command_run brut",
+    "aucun secret",
+    "aucun achat"
+  ],
+  "tools": [
+    {
+      "feature_id": 731,
+      "name": "yourcut.assets_licence_report",
+      "params": {
+        "project_id": "str",
+        "asset_ids": "list[str]? "
+      },
+      "approval": "lecture",
+      "motor": "python-stdlib agent_084.resources_3d + yourcut/core/assets.py licence"
+    },
+    {
+      "feature_id": 732,
+      "name": "yourcut.assets_attributions",
+      "params": {
+        "project_id": "str",
+        "asset_ids": "list[str]"
+      },
+      "approval": "lecture; ecriture credits sur approbation du contenu exact",
+      "motor": "python-stdlib agent_084"
+    },
+    {
+      "feature_id": 733,
+      "name": "yourcut.assets_search",
+      "params": {
+        "project_id": "str",
+        "query": "str",
+        "kind": "str?",
+        "licence": "str?",
+        "tag": "str?",
+        "limit": "int 1..200"
+      },
+      "approval": "lecture",
+      "motor": "yourcut/core/assets.py list_assets + agent_084 search"
+    },
+    {
+      "feature_id": 734,
+      "name": "yourcut.assets_preview",
+      "params": {
+        "project_id": "str",
+        "asset_id": "str",
+        "width": "enum[160,320,540,960]"
+      },
+      "approval": "lecture",
+      "motor": "descripteur agent_084; rendu vignette moteur ffmpeg/Blender separe"
+    },
+    {
+      "feature_id": 735,
+      "name": "yourcut.assets_favorites_collections",
+      "params": {
+        "project_id": "str",
+        "action": "enum[toggle_favorite,add_to_collection,list]",
+        "asset_id": "str?",
+        "collection": "str?"
+      },
+      "approval": "ecriture sur approbation",
+      "motor": "python-stdlib agent_084 (persistance a brancher au registre)"
+    },
+    {
+      "feature_id": 736,
+      "name": "yourcut.model3d_import",
+      "params": {
+        "project_id": "str",
+        "asset_id": "str",
+        "format": "enum[glb,gltf,obj]"
+      },
+      "approval": "approbation import + hash exact",
+      "motor": "validation en-tete agent_084; import/rendu Blender GPL processus separe"
+    },
+    {
+      "feature_id": 737,
+      "name": "yourcut.model3d_preview",
+      "params": {
+        "project_id": "str",
+        "asset_id": "str",
+        "width": "enum[320,540,960]"
+      },
+      "approval": "lecture",
+      "motor": "Blender GPL moteur separe (templates actuels titre seulement)"
+    },
+    {
+      "feature_id": 738,
+      "name": "yourcut.model3d_rotate",
+      "params": {
+        "asset_id": "str",
+        "rx_deg": "float",
+        "ry_deg": "float",
+        "rz_deg": "float"
+      },
+      "approval": "ecriture plan approuve",
+      "motor": "maths agent_084; application rendu moteur separe"
+    },
+    {
+      "feature_id": 739,
+      "name": "yourcut.model3d_place",
+      "params": {
+        "asset_id": "str",
+        "position": "[float,float,float]",
+        "scale": "float 0.001..1000"
+      },
+      "approval": "ecriture plan approuve",
+      "motor": "maths agent_084; application rendu moteur separe"
+    }
+  ]
+}

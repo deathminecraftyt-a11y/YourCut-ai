@@ -1,0 +1,241 @@
+{
+  "agent": 115,
+  "domain": "21. Automatisation et scripting",
+  "skills": [
+    "video-creator-ai",
+    "in-this-town-qa-video"
+  ],
+  "regles": [
+    "aucun shell libre, aucun command_run brut",
+    "asset_id seulement, aucun chemin/URL",
+    "aucun secret, aucun achat",
+    "écritures sur approval_request_id, lectures sans approbation"
+  ],
+  "features": [
+    {
+      "id": 1004,
+      "name": "Scripts Python.",
+      "status": "a_creer",
+      "tools": [
+        {
+          "name": "yourcut.automation_recipe_validate",
+          "params": {
+            "recipe": "object{steps:[{step_id:str,tool:enum,params:object,depends_on:[str]}]}"
+          },
+          "approval": "none_read",
+          "moteur": "yourcut/catalogue/agent_115/automation_recipes.py (créé, testé)"
+        },
+        {
+          "name": "yourcut.automation_recipe_run",
+          "params": {
+            "recipe_id": "str",
+            "project_id": "str"
+          },
+          "approval": "approval_request_id",
+          "moteur": "moteur MCP existant yourcut/mcp/server.py à brancher"
+        }
+      ]
+    },
+    {
+      "id": 1005,
+      "name": "Scripts JavaScript.",
+      "status": "moteur_separe",
+      "tools": [
+        {
+          "name": "yourcut.script_recipe_import",
+          "params": {
+            "asset_id": "str",
+            "format": "enum[jsx,recipe_json]"
+          },
+          "approval": "approval_request_id",
+          "moteur": "EffectCraft séparé craft/effectcraft (run_script JS modèle AE), conversion en recette typée, jamais exposé brut"
+        }
+      ]
+    },
+    {
+      "id": 1006,
+      "name": "API de contrôle.",
+      "status": "codee_non_prouvee",
+      "tools": [
+        {
+          "name": "yourcut.job_start",
+          "params": {
+            "kind": "enum",
+            "project_id": "str"
+          },
+          "approval": "approval_request_id",
+          "moteur": "yourcut/mcp/server.py+jobs.py+guard.py+scopes.py"
+        },
+        {
+          "name": "yourcut.job_status",
+          "params": {
+            "job_id": "str"
+          },
+          "approval": "none_read",
+          "moteur": "yourcut/mcp/jobs.py"
+        },
+        {
+          "name": "yourcut.job_cancel",
+          "params": {
+            "job_id": "str"
+          },
+          "approval": "approval_request_id",
+          "moteur": "yourcut/mcp/jobs.py"
+        }
+      ]
+    },
+    {
+      "id": 1007,
+      "name": "API de gestion des projets.",
+      "status": "codee_non_prouvee",
+      "tools": [
+        {
+          "name": "yourcut.project_create",
+          "params": {
+            "name": "str",
+            "expected_revision": "int=0"
+          },
+          "approval": "approval_request_id",
+          "moteur": "yourcut/mcp/server.py _ACTION_TOOLS"
+        },
+        {
+          "name": "yourcut.project_list",
+          "params": {},
+          "approval": "none_read",
+          "moteur": "yourcut/mcp/server.py"
+        },
+        {
+          "name": "yourcut.project_get",
+          "params": {
+            "project_id": "str"
+          },
+          "approval": "none_read",
+          "moteur": "yourcut/mcp/server.py"
+        },
+        {
+          "name": "yourcut.project_snapshot",
+          "params": {
+            "project_id": "str"
+          },
+          "approval": "approval_request_id",
+          "moteur": "yourcut/mcp/server.py"
+        }
+      ]
+    },
+    {
+      "id": 1008,
+      "name": "API d'importation.",
+      "status": "codee_non_prouvee",
+      "tools": [
+        {
+          "name": "yourcut.asset_import",
+          "params": {
+            "asset_id": "str",
+            "project_id": "str"
+          },
+          "approval": "approval_request_id",
+          "moteur": "déclaré yourcut/mcp/server.py mais _NOT_WIRED: import confiné à brancher"
+        },
+        {
+          "name": "yourcut.asset_probe",
+          "params": {
+            "asset_id": "str"
+          },
+          "approval": "none_read",
+          "moteur": "yourcut/mcp/server.py"
+        }
+      ]
+    },
+    {
+      "id": 1009,
+      "name": "API d'exportation.",
+      "status": "codee_non_prouvee",
+      "tools": [
+        {
+          "name": "yourcut.export_interchange",
+          "params": {
+            "project_id": "str",
+            "format": "enum",
+            "preset_id": "str"
+          },
+          "approval": "approval_request_id",
+          "moteur": "déclaré mais _NOT_WIRED; presets yourcut/export/presets.py, interchange.py"
+        }
+      ]
+    },
+    {
+      "id": 1010,
+      "name": "Automatisation des rendus.",
+      "status": "codee_non_prouvee",
+      "tools": [
+        {
+          "name": "yourcut.render_create",
+          "params": {
+            "project_id": "str",
+            "preset_id": "str"
+          },
+          "approval": "approval_request_id",
+          "moteur": "déclaré mais _NOT_WIRED (moteur de rendu non branché); file via job_start/jobs.py"
+        },
+        {
+          "name": "yourcut.render_status",
+          "params": {
+            "job_id": "str"
+          },
+          "approval": "none_read",
+          "moteur": "yourcut/mcp/jobs.py"
+        }
+      ]
+    },
+    {
+      "id": 1011,
+      "name": "Automatisation des conversions.",
+      "status": "moteur_separe",
+      "tools": [
+        {
+          "name": "yourcut.conversion_batch_create",
+          "params": {
+            "asset_ids": "[str]",
+            "preset_id": "str"
+          },
+          "approval": "approval_request_id",
+          "moteur": "FFmpeg processus séparé yourcut/engines/ffmpeg/encoders.py + presets fermés yourcut/export/presets.py; expansion lot créée agent_115 expand_batch"
+        }
+      ]
+    },
+    {
+      "id": 1012,
+      "name": "Automatisation des sous-titres.",
+      "status": "moteur_separe",
+      "tools": [
+        {
+          "name": "yourcut.subtitles_automate",
+          "params": {
+            "asset_id": "str",
+            "language": "str",
+            "preset_id": "str"
+          },
+          "approval": "approval_request_id",
+          "moteur": "faster-whisper processus séparé yourcut/captions/captions_job.py + pipeline/engine.py; captions_update déjà dans _PLAN_TOOLS"
+        },
+        {
+          "name": "yourcut.captions_get",
+          "params": {
+            "project_id": "str"
+          },
+          "approval": "none_read",
+          "moteur": "yourcut/mcp/server.py"
+        },
+        {
+          "name": "yourcut.captions_update",
+          "params": {
+            "project_id": "str",
+            "action": "enum[set]"
+          },
+          "approval": "approval_request_id (plan)",
+          "moteur": "yourcut/mcp/server.py _PLAN_TOOLS"
+        }
+      ]
+    }
+  ]
+}

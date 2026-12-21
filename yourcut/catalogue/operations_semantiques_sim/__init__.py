@@ -1,0 +1,65 @@
+"""Prototype pur — contrat opérations sémantiques A (lot A, simulation).
+
+Kinds transition/keyframe/texte/vitesse, paramètres typés bornés,
+temps rationnels, IDs stables, aperçu avant/après obligatoire, undo
+journal rejouable, refus sans clamp. Aucun câblage moteur/MCP.
+Contrat : ``docs/catalogue/operations-semantiques-sim.md``.
+"""
+
+from yourcut.catalogue.operations_semantiques_sim.contract import (
+    CONTRACT_VERSION,
+    DIRECTIONS,
+    INTERPOLATIONS,
+    KEYFRAME_BOUNDS_MILLI,
+    KINDS,
+    MAX_OPS_PER_BATCH,
+    MAX_RATIONAL_DEN,
+    MAX_RATIONAL_NUM,
+    MAX_SPEED_PART,
+    MAX_TEXT_CHARS,
+    POSITIONS,
+    SPEED_RATIO_MAX,
+    SPEED_RATIO_MIN,
+    TEMPLATES_SIM,
+    TRANSITION_KINDS_SIM,
+    Journal,
+    JournalEntry,
+    OperationRefusal,
+    Preview,
+    RationalTime,
+    State,
+    apply_preview,
+    canonical_json,
+    plan,
+    replay,
+    stable_op_id,
+)
+
+__all__ = [
+    "CONTRACT_VERSION",
+    "DIRECTIONS",
+    "INTERPOLATIONS",
+    "KEYFRAME_BOUNDS_MILLI",
+    "KINDS",
+    "MAX_OPS_PER_BATCH",
+    "MAX_RATIONAL_DEN",
+    "MAX_RATIONAL_NUM",
+    "MAX_SPEED_PART",
+    "MAX_TEXT_CHARS",
+    "POSITIONS",
+    "SPEED_RATIO_MAX",
+    "SPEED_RATIO_MIN",
+    "TEMPLATES_SIM",
+    "TRANSITION_KINDS_SIM",
+    "Journal",
+    "JournalEntry",
+    "OperationRefusal",
+    "Preview",
+    "RationalTime",
+    "State",
+    "apply_preview",
+    "canonical_json",
+    "plan",
+    "replay",
+    "stable_op_id",
+]

@@ -1,0 +1,336 @@
+{
+  "agent": 32,
+  "domain": "5. Effets visuels et filtres",
+  "skills": [
+    "captions",
+    "evidence-based-completion"
+  ],
+  "note": "Outils proposes, asset_id seulement, aucun shell libre/command_run, approbation avant mutation, moteur EffectCraft (Apache-2.0) via craft_adapter; reflexion a creer (plan pur fourni). Captions: ne pas bruler d'effet sur clip captions green-screen separe sans demande.",
+  "tools": [
+    {
+      "feature_id": 273,
+      "name": "Effets de duplication.",
+      "status": "codee_non_prouvee",
+      "tool": "yourcut.effect_duplicate",
+      "engine": "effectcraft",
+      "approval": "required_before_mutation",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "mode": {
+          "type": "enum",
+          "values": [
+            "tile",
+            "repetile",
+            "grid"
+          ],
+          "default": "tile"
+        },
+        "columns": {
+          "type": "integer",
+          "min": 1,
+          "max": 16,
+          "default": 2
+        },
+        "rows": {
+          "type": "integer",
+          "min": 1,
+          "max": 16,
+          "default": 2
+        }
+      },
+      "evidence": "craft/effectcraft/crates/effects/src/display_names.rs:52,68 CC RepeTile/CC Tiler; distort2.rs:957 ec.distort.cctiler + tests l.1140 (non exécutés ici)"
+    },
+    {
+      "feature_id": 274,
+      "name": "Écho visuel.",
+      "status": "codee_non_prouvee",
+      "tool": "yourcut.effect_visual_echo",
+      "engine": "effectcraft",
+      "approval": "required_before_mutation",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "echo_time_s": {
+          "type": "number",
+          "min": -5,
+          "max": 5,
+          "default": -0.033
+        },
+        "count": {
+          "type": "integer",
+          "min": 0,
+          "max": 30,
+          "default": 3
+        },
+        "decay": {
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "default": 0.5
+        },
+        "operator": {
+          "type": "enum",
+          "values": [
+            "composite_in_back",
+            "composite_in_front",
+            "minimum",
+            "maximum"
+          ],
+          "default": "composite_in_back"
+        }
+      },
+      "evidence": "craft/effectcraft/crates/effects/src/time_fx.rs:34-48 ec.time.echo (echoTime/numberOfEchoes/echoOperator), impl l.274"
+    },
+    {
+      "feature_id": 275,
+      "name": "Effets de miroir.",
+      "status": "codee_non_prouvee",
+      "tool": "yourcut.effect_mirror",
+      "engine": "effectcraft",
+      "approval": "required_before_mutation",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "axis": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "kaleidoscope"
+          ],
+          "default": "vertical"
+        },
+        "center_x": {
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "default": 0.5
+        },
+        "center_y": {
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "default": 0.5
+        }
+      },
+      "evidence": "craft/effectcraft/crates/effects/src/distort.rs:489 ec.distort.mirror; display_names.rs:31 CC Kaleida"
+    },
+    {
+      "feature_id": 276,
+      "name": "Effets de réflexion.",
+      "status": "a_creer",
+      "tool": "yourcut.effect_reflection",
+      "engine": "a_creer (plan pur agent_032, rendu EffectCraft a brancher)",
+      "approval": "required_before_mutation",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "surface_y": {
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "default": 0.75
+        },
+        "opacity": {
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "default": 0.4
+        },
+        "blur_px": {
+          "type": "number",
+          "min": 0,
+          "max": 50,
+          "default": 4
+        },
+        "fade": {
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "default": 0.5
+        }
+      },
+      "evidence": "aucune: seul catalog.rs:128 backgroundReflection/influence (CC Rainfall), pas d'effet réflexion dédié"
+    },
+    {
+      "feature_id": 277,
+      "name": "Effets de profondeur.",
+      "status": "codee_non_prouvee",
+      "tool": "yourcut.effect_depth",
+      "engine": "effectcraft",
+      "approval": "required_before_mutation",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "mode": {
+          "type": "enum",
+          "values": [
+            "depth_of_field",
+            "depth_matte",
+            "camera_lens",
+            "fog"
+          ],
+          "default": "depth_of_field"
+        },
+        "focus": {
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "default": 0.5
+        },
+        "blur_radius": {
+          "type": "number",
+          "min": 0,
+          "max": 100,
+          "default": 10
+        }
+      },
+      "evidence": "craft/effectcraft/crates/effects/src/channel3d.rs:40-41 ec.3d.depthmatte/depthoffield; blur2.rs:727 ec.blur.cameralens"
+    },
+    {
+      "feature_id": 278,
+      "name": "Effets de caméra.",
+      "status": "codee_non_prouvee",
+      "tool": "yourcut.effect_camera",
+      "engine": "effectcraft",
+      "approval": "required_before_mutation",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "mode": {
+          "type": "enum",
+          "values": [
+            "shake",
+            "zoom_punch",
+            "pan",
+            "tracker",
+            "shake_deblur"
+          ],
+          "default": "shake"
+        },
+        "intensity": {
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "default": 0.3
+        },
+        "seed": {
+          "type": "integer",
+          "min": 0,
+          "max": 999999,
+          "default": 1
+        }
+      },
+      "evidence": "craft/effectcraft/crates/effects/src/camera_tracker.rs:33 ec.perspective.cameratracker; blur3.rs:256 ec.blur.camerashakedeblur; docs/parite/effets.md:40,43"
+    },
+    {
+      "feature_id": 279,
+      "name": "Effets de mouvement.",
+      "status": "codee_non_prouvee",
+      "tool": "yourcut.effect_motion",
+      "engine": "effectcraft",
+      "approval": "required_before_mutation",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "mode": {
+          "type": "enum",
+          "values": [
+            "motion_blur",
+            "flo_motion",
+            "speed_ramp"
+          ],
+          "default": "motion_blur"
+        },
+        "amount": {
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "default": 0.5
+        }
+      },
+      "evidence": "craft/effectcraft/crates/effects/src/display_names.rs:20-21 CC Flo Motion/CC Force Motion Blur; distort4.rs:559"
+    },
+    {
+      "feature_id": 280,
+      "name": "Effets de transition.",
+      "status": "codee_non_prouvee",
+      "tool": "yourcut.effect_transition",
+      "engine": "effectcraft",
+      "approval": "required_before_mutation",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "kind": {
+          "type": "enum",
+          "values": [
+            "wipe",
+            "glass_wipe",
+            "grid_wipe",
+            "image_wipe",
+            "jaws",
+            "light_wipe",
+            "scale_wipe"
+          ],
+          "default": "wipe"
+        },
+        "duration_s": {
+          "type": "number",
+          "min": 0.1,
+          "max": 5,
+          "default": 0.5
+        },
+        "completion": {
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "default": 0
+        }
+      },
+      "evidence": "craft/effectcraft/crates/effects/src/transition.rs + transition2.rs (identity at 0% l.4); display_names.rs:23,25,29,30 ec.transition.*"
+    },
+    {
+      "feature_id": 281,
+      "name": "Effets personnalisés en chaîne.",
+      "status": "codee_non_prouvee",
+      "tool": "yourcut.effect_chain_apply",
+      "engine": "effectcraft",
+      "approval": "required_before_mutation",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "chain": {
+          "type": "array",
+          "items": "effect_step{tool,params}",
+          "max_items": 16
+        },
+        "preset_name": {
+          "type": "string",
+          "max_length": 64,
+          "optional": true
+        }
+      },
+      "evidence": "craft/effectcraft/crates/engine/src/analysis/frames_key.rs:154 effect stack par calque; aucun outil IA chaîne/préréglage prouvé dans yourcut/mcp/server.py"
+    }
+  ]
+}

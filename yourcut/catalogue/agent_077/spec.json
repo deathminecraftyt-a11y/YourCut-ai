@@ -1,0 +1,296 @@
+{
+  "agent": 77,
+  "skills": [
+    "quantum-royal-glass-style",
+    "motion-design-premium"
+  ],
+  "ui_style": "Quantum bleu royal translucide #1D4ED8/#3B82F6, verre depoli, WCAG AA+, prefers-reduced-motion (skill quantum-royal-glass-style)",
+  "motion_rules": "jamais lineaire (smoothstep/ressort), camera vivante bornee, pas de tremblement gratuit (skill motion-design-premium)",
+  "guardrails": [
+    "asset_id seulement",
+    "aucun shell libre",
+    "aucun command_run brut",
+    "aucun secret",
+    "aucun achat",
+    "ecritures sur approbation"
+  ],
+  "tools": [
+    {
+      "feature_id": 669,
+      "name": "yourcut.camera.depth_of_field",
+      "status": "codee_non_prouvee",
+      "parameters": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true,
+          "description": "identifiant opaque, jamais un chemin"
+        },
+        {
+          "name": "focus_m",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "f_number",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "focal_mm",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "depth_asset_id",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "approval": "approbation_ecriture",
+      "engine": "effectcraft DOF/bokeh; plan rayon: agent_077/camera_sim_plan.py dof_blur_radius_px (teste)"
+    },
+    {
+      "feature_id": 670,
+      "name": "yourcut.camera.background_blur",
+      "status": "a_creer",
+      "parameters": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true,
+          "description": "identifiant opaque, jamais un chemin"
+        },
+        {
+          "name": "strength",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "focus_m",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "mask_asset_id",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "approval": "approbation_ecriture",
+      "engine": "segmentation/depth (a creer) + effectcraft DOF; plan: region_blur_plan teste"
+    },
+    {
+      "feature_id": 671,
+      "name": "yourcut.camera.foreground_blur",
+      "status": "a_creer",
+      "parameters": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true,
+          "description": "identifiant opaque, jamais un chemin"
+        },
+        {
+          "name": "strength",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "focus_m",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "mask_asset_id",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "approval": "approbation_ecriture",
+      "engine": "segmentation/depth (a creer) + effectcraft DOF; plan: region_blur_plan teste"
+    },
+    {
+      "feature_id": 672,
+      "name": "yourcut.camera.anamorphic",
+      "status": "codee_non_prouvee",
+      "parameters": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true,
+          "description": "identifiant opaque, jamais un chemin"
+        },
+        {
+          "name": "squeeze",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "flare_strength",
+          "type": "number",
+          "required": false
+        }
+      ],
+      "approval": "approbation_ecriture",
+      "engine": "filmcraft lens_flare + desqueeze a creer; plan: anamorphic_plan teste"
+    },
+    {
+      "feature_id": 673,
+      "name": "yourcut.camera.shoulder",
+      "status": "codee_non_prouvee",
+      "parameters": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true,
+          "description": "identifiant opaque, jamais un chemin"
+        },
+        {
+          "name": "duration_s",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "seed",
+          "type": "integer",
+          "required": false
+        }
+      ],
+      "approval": "approbation_ecriture",
+      "engine": "filmcraft camera_shake basse frequence; plan: handheld_plan(style=shoulder) teste"
+    },
+    {
+      "feature_id": 674,
+      "name": "yourcut.camera.handheld",
+      "status": "codee_non_prouvee",
+      "parameters": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true,
+          "description": "identifiant opaque, jamais un chemin"
+        },
+        {
+          "name": "duration_s",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "seed",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "intensity",
+          "type": "number",
+          "required": false
+        }
+      ],
+      "approval": "approbation_ecriture",
+      "engine": "filmcraft camera_shake; plan: handheld_plan(style=handheld) teste"
+    },
+    {
+      "feature_id": 675,
+      "name": "yourcut.camera.travelling",
+      "status": "a_creer",
+      "parameters": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true,
+          "description": "identifiant opaque, jamais un chemin"
+        },
+        {
+          "name": "duration_s",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "direction",
+          "type": "string",
+          "required": false,
+          "enum": [
+            "in",
+            "out",
+            "lateral"
+          ]
+        },
+        {
+          "name": "distance_ratio",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "pan_px",
+          "type": "number",
+          "required": false
+        }
+      ],
+      "approval": "approbation_ecriture",
+      "engine": "transform keyframes a brancher (parallaxe reelle: effectcraft 3D); plan: travelling_plan teste"
+    },
+    {
+      "feature_id": 676,
+      "name": "yourcut.camera.optical_zoom",
+      "status": "a_creer",
+      "parameters": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true,
+          "description": "identifiant opaque, jamais un chemin"
+        },
+        {
+          "name": "factor",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "out_w",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "out_h",
+          "type": "integer",
+          "required": true
+        }
+      ],
+      "approval": "approbation_ecriture",
+      "engine": "crop/scale rendu; plan: zoom_plan(mode=optical) teste, perte chiffree"
+    },
+    {
+      "feature_id": 677,
+      "name": "yourcut.camera.digital_zoom",
+      "status": "codee_non_prouvee",
+      "parameters": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true,
+          "description": "identifiant opaque, jamais un chemin"
+        },
+        {
+          "name": "factor",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "out_w",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "out_h",
+          "type": "integer",
+          "required": true
+        }
+      ],
+      "approval": "approbation_ecriture",
+      "engine": "operations zoom + upscale rendu; plan: zoom_plan(mode=digital) teste"
+    }
+  ],
+  "module": "yourcut/catalogue/agent_077/camera_sim_plan.py",
+  "tests": "yourcut/catalogue/agent_077/test_camera_sim_plan.py (6 tests unittest executes OK le 2026-12-21)"
+}

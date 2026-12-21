@@ -1,0 +1,71 @@
+{
+  "agent": 127,
+  "skills": [
+    "video-creator-ai",
+    "in-this-town-qa-video"
+  ],
+  "rules": [
+    "catalogue fermé, aucun paramètre libre",
+    "fail-closed genre/famille/arch inconnus",
+    "jamais annoncer compatibilité matérielle sans appareil réel",
+    "QA: visionnage intégral, durée/résolution/audio, pas de noir involontaire, non-vérifié listé",
+    "aucune publication sans accord"
+  ],
+  "tools": [
+    {
+      "feature_id": 1109,
+      "name": "yourcut.hardware_intel_gpu_check",
+      "approval": "lecture",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 1110,
+      "name": "yourcut.hardware_arm64_check",
+      "approval": "lecture",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 1111,
+      "name": "yourcut.genre_profile_long_metrage",
+      "approval": "approbation_explicite",
+      "status": "a_creer"
+    },
+    {
+      "feature_id": 1112,
+      "name": "yourcut.genre_profile_documentaire",
+      "approval": "approbation_explicite",
+      "status": "a_creer"
+    },
+    {
+      "feature_id": 1113,
+      "name": "yourcut.genre_profile_serie",
+      "approval": "approbation_explicite",
+      "status": "a_creer"
+    },
+    {
+      "feature_id": 1114,
+      "name": "yourcut.genre_profile_publicite",
+      "approval": "approbation_explicite",
+      "status": "a_creer"
+    },
+    {
+      "feature_id": 1115,
+      "name": "yourcut.genre_profile_clip_musical",
+      "approval": "approbation_explicite",
+      "status": "a_creer"
+    },
+    {
+      "feature_id": 1116,
+      "name": "yourcut.genre_profile_emission_tv",
+      "approval": "approbation_explicite",
+      "status": "a_creer"
+    },
+    {
+      "feature_id": 1117,
+      "name": "yourcut.genre_profile_journal_tv",
+      "approval": "approbation_explicite",
+      "status": "a_creer"
+    }
+  ],
+  "tests": "python3 -m unittest yourcut.catalogue.agent_127.test_pro_profiles -> 12/12 OK"
+}

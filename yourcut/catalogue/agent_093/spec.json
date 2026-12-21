@@ -1,0 +1,140 @@
+{
+  "agent": 93,
+  "domain": "16. Formats vidéo et compatibilité",
+  "skills": [
+    "video-sound-design",
+    "critic-loop"
+  ],
+  "rules": {
+    "no_free_shell": true,
+    "no_raw_command_run": true,
+    "asset_id_only": true,
+    "no_secret": true,
+    "no_purchase": true
+  },
+  "module": "export_profile.py (pure stdlib plan validation, no rendering; audio sync 48kHz check, critic-loop rejections)",
+  "known_limits": [
+    "render_create moteur non branche (write_not_available)",
+    "aucun preset 8K, catalogue ferme max 4K",
+    "fps_num/fps_den max 1000: 24000/1001 inexprimable"
+  ],
+  "tools": [
+    {
+      "feature_id": 810,
+      "name": "yourcut.render_create",
+      "parameters": {
+        "preset_id": "string",
+        "width": "int 16..16384",
+        "height": "int 16..16384",
+        "fps_num": "int 1..1000 (a relever)",
+        "fps_den": "int 1..1000 (a relever)"
+      },
+      "approval": "write: approval of exact plan",
+      "engine": "filmcraft export (non branche)"
+    },
+    {
+      "feature_id": 811,
+      "name": "yourcut.render_create",
+      "parameters": {
+        "preset_id": "string",
+        "width": "int 16..16384",
+        "height": "int 16..16384",
+        "fps_num": "int 1..1000 (a relever)",
+        "fps_den": "int 1..1000 (a relever)"
+      },
+      "approval": "write: approval of exact plan",
+      "engine": "filmcraft export (non branche)"
+    },
+    {
+      "feature_id": 812,
+      "name": "yourcut.render_create",
+      "parameters": {
+        "preset_id": "string",
+        "width": "int 16..16384",
+        "height": "int 16..16384",
+        "fps_num": "int 1..1000 (a relever)",
+        "fps_den": "int 1..1000 (a relever)"
+      },
+      "approval": "write: approval of exact plan",
+      "engine": "filmcraft export (non branche)"
+    },
+    {
+      "feature_id": 813,
+      "name": "yourcut.render_create",
+      "parameters": {
+        "preset_id": "string",
+        "width": "int 16..16384",
+        "height": "int 16..16384",
+        "fps_num": "int 1..1000 (a relever)",
+        "fps_den": "int 1..1000 (a relever)"
+      },
+      "approval": "write: approval of exact plan",
+      "engine": "filmcraft export (non branche)"
+    },
+    {
+      "feature_id": 814,
+      "name": "yourcut.render_create",
+      "parameters": {
+        "preset_id": "string",
+        "width": "int 16..16384",
+        "height": "int 16..16384",
+        "fps_num": "int 1..1000 (a relever)",
+        "fps_den": "int 1..1000 (a relever)"
+      },
+      "approval": "write: approval of exact plan",
+      "engine": "filmcraft export (non branche)"
+    },
+    {
+      "feature_id": 815,
+      "name": "yourcut.render_create",
+      "parameters": {
+        "preset_id": "string",
+        "width": "int 16..16384",
+        "height": "int 16..16384",
+        "fps_num": "int 1..1000 (a relever)",
+        "fps_den": "int 1..1000 (a relever)"
+      },
+      "approval": "write: approval of exact plan",
+      "engine": "filmcraft export (non branche)"
+    },
+    {
+      "feature_id": 816,
+      "name": "yourcut.render_create",
+      "parameters": {
+        "preset_id": "string",
+        "width": "int 16..16384",
+        "height": "int 16..16384",
+        "fps_num": "int 1..1000 (a relever)",
+        "fps_den": "int 1..1000 (a relever)"
+      },
+      "approval": "write: approval of exact plan",
+      "engine": "filmcraft export (non branche)"
+    },
+    {
+      "feature_id": 817,
+      "name": "yourcut.render_create",
+      "parameters": {
+        "preset_id": "string",
+        "width": "int 16..16384",
+        "height": "int 16..16384",
+        "fps_num": "int 1..1000 (a relever)",
+        "fps_den": "int 1..1000 (a relever)"
+      },
+      "approval": "write: approval of exact plan",
+      "engine": "filmcraft export (non branche)"
+    },
+    {
+      "feature_id": 818,
+      "name": "yourcut.render_create",
+      "parameters": {
+        "preset_id": "string",
+        "width": "int 16..16384",
+        "height": "int 16..16384",
+        "fps_num": "int 1..1000 (a relever)",
+        "fps_den": "int 1..1000 (a relever)"
+      },
+      "approval": "write: approval of exact plan",
+      "engine": "filmcraft export (non branche)"
+    }
+  ]
+}

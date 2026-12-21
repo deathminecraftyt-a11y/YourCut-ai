@@ -1,0 +1,153 @@
+{
+  "agent": 63,
+  "ids": [
+    546,
+    547,
+    548,
+    549,
+    550,
+    551,
+    552,
+    553,
+    554
+  ],
+  "skills": [
+    "root-cause-debugger",
+    "captions"
+  ],
+  "constraints": {
+    "no_free_shell": true,
+    "no_raw_command_run": true,
+    "asset_id_only": true,
+    "no_secrets": true,
+    "no_purchase": true
+  },
+  "tools": [
+    {
+      "feature_id": 546,
+      "name": "yourcut.audio_export_tracks",
+      "state": "proposed",
+      "approval": "approval_required",
+      "engine": "soundcraft",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "feature_id": 547,
+      "name": "yourcut.audio_export_stems",
+      "state": "proposed",
+      "approval": "approval_required",
+      "engine": "soundcraft",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "feature_id": 548,
+      "name": "yourcut.audio_layout_set",
+      "state": "proposed",
+      "approval": "approval_required",
+      "engine": "soundcraft",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "feature_id": 549,
+      "name": "yourcut.audio_layout_set",
+      "state": "proposed",
+      "approval": "approval_required",
+      "engine": "soundcraft",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "feature_id": 550,
+      "name": "yourcut.audio_layout_set",
+      "state": "proposed",
+      "approval": "approval_required",
+      "engine": "soundcraft",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "feature_id": 551,
+      "name": "yourcut.audio_monitoring_configure",
+      "state": "proposed",
+      "approval": "approval_required",
+      "engine": "soundcraft",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "feature_id": 552,
+      "name": "yourcut.audio_meters_read",
+      "state": "proposed",
+      "approval": "none_read",
+      "engine": "soundcraft",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "feature_id": 553,
+      "name": "yourcut.qa_report",
+      "state": "existing",
+      "approval": "none_read",
+      "engine": "yourcut-qa+soundcraft",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "feature_id": 554,
+      "name": "yourcut.audio_plugin_list",
+      "state": "proposed",
+      "approval": "approval_required",
+      "engine": "soundcraft",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "agent": 135,
+  "features": [
+    1180,
+    1181,
+    1182,
+    1183,
+    1184,
+    1185,
+    1186,
+    1187,
+    1188
+  ],
+  "skills": [
+    "root-cause-debugger",
+    "captions"
+  ],
+  "module": "immersive.py",
+  "branched": false,
+  "note": "Logique pure: camera virtuelle yaw/pitch/fov plus court chemin couture, placement titre/incrustation 360, effets seam-safe, audio spatial egal-puissance, ambisonique FOA AmbiX SN3D, plan stereo sbs/tb/anaglyph, profondeur par disparite budget confort 3%. Aucun branchement UI/MCP/moteur ni rendu revendique. ffmpeg local expose v360/stereo3d (verifie -h) mais YourCut ne les appelle pas."
+}

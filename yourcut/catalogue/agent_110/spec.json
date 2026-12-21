@@ -1,0 +1,116 @@
+{
+ "agent": 110,
+ "domain": "19. Collaboration et travail en équipe",
+ "skills": [
+  "critic-loop",
+  "video-creator-ai"
+ ],
+ "regles": [
+  "asset_id opaques uniquement",
+  "aucun shell libre/command_run",
+  "aucun secret stocke (empreintes)",
+  "ecritures sur approbation",
+  "fail-closed"
+ ],
+ "tools": [
+  {
+   "feature_id": 960,
+   "name": "yourcut.collab_post_message",
+   "params": {
+    "project_id": "string",
+    "thread_id": "string|null",
+    "asset_id": "string|null",
+    "body": "string"
+   },
+   "approval": "approbation_ecriture",
+   "engine": "interne collab_board"
+  },
+  {
+   "feature_id": 961,
+   "name": "yourcut.collab_create_task",
+   "params": {
+    "project_id": "string",
+    "title": "string",
+    "asset_id": "string|null",
+    "due_at": "string|null (ISO8601)"
+   },
+   "approval": "approbation_ecriture",
+   "engine": "interne collab_board"
+  },
+  {
+   "feature_id": 962,
+   "name": "yourcut.collab_assign_task",
+   "params": {
+    "project_id": "string",
+    "task_id": "string",
+    "assignee_user_id": "string"
+   },
+   "approval": "approbation_ecriture",
+   "engine": "interne collab_board"
+  },
+  {
+   "feature_id": 963,
+   "name": "yourcut.collab_progress",
+   "params": {
+    "project_id": "string"
+   },
+   "approval": "lecture",
+   "engine": "interne collab_board"
+  },
+  {
+   "feature_id": 964,
+   "name": "yourcut.collab_deadlines",
+   "params": {
+    "project_id": "string",
+    "within_hours": "integer"
+   },
+   "approval": "lecture",
+   "engine": "interne collab_board (calcul sur due_at)"
+  },
+  {
+   "feature_id": 965,
+   "name": "yourcut.collab_review",
+   "params": {
+    "project_id": "string",
+    "asset_id": "string",
+    "decision": "enum[approved,changes_requested,rejected]",
+    "note": "string"
+   },
+   "approval": "approbation_ecriture",
+   "engine": "interne collab_board; synchro temps reel = serveur Quantum"
+  },
+  {
+   "feature_id": 966,
+   "name": "yourcut.collab_validation_history",
+   "params": {
+    "project_id": "string",
+    "asset_id": "string|null"
+   },
+   "approval": "lecture",
+   "engine": "interne collab_board append-only"
+  },
+  {
+   "feature_id": 967,
+   "name": "yourcut.collab_preview_link_create",
+   "params": {
+    "project_id": "string",
+    "asset_id": "string",
+    "ttl_hours": "integer 1..720"
+   },
+   "approval": "approbation_ecriture + confirmation partage externe",
+   "engine": "empreinte locale; hebergement cloud requis"
+  },
+  {
+   "feature_id": 968,
+   "name": "yourcut.collab_access_check",
+   "params": {
+    "project_id": "string",
+    "user_id": "string",
+    "min_role": "enum[viewer,commenter,editor,admin]"
+   },
+   "approval": "lecture",
+   "engine": "roles locaux + yourcut/connexion (compte Quantum reel requis)"
+  }
+ ],
+ "tests": "python3 -m unittest test_collab_board -> 4 tests OK (2026-12-21, local)"
+}

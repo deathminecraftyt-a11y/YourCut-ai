@@ -1,0 +1,105 @@
+{
+  "agent": 62,
+  "skills": [
+    "critic-loop",
+    "video-creator-ai"
+  ],
+  "rules": [
+    "asset_id seulement",
+    "aucun shell libre",
+    "aucun secret",
+    "approbation avant écriture/rendu"
+  ],
+  "tools": [
+    {
+      "name": "yourcut.audio_ducking",
+      "params": {
+        "voice_asset_id": "asset_id",
+        "music_asset_id": "asset_id",
+        "reduce_db": "number[-30,0)",
+        "attack_ms": "number",
+        "release_ms": "number"
+      },
+      "approval": "write",
+      "engine": "yourcut.engines.ffmpeg.ducking.DuckingMixer (sidechain) + SoundCraft automation.ducking"
+    },
+    {
+      "name": "yourcut.audio_music_sync",
+      "params": {
+        "music_asset_id": "asset_id",
+        "bpm": "number",
+        "offset_s": "number",
+        "target_duration_s": "number",
+        "max_stretch": "number"
+      },
+      "approval": "write",
+      "engine": "agent_062.audio_rhythm.sync_music -> FFmpeg atempo/SoundCraft elastic"
+    },
+    {
+      "name": "yourcut.audio_rhythm_detect",
+      "params": {
+        "asset_id": "asset_id"
+      },
+      "approval": "read",
+      "engine": "DSP onset à créer (moteur séparé si librosa/essentia) + agent_062.detect_rhythm sur onsets"
+    },
+    {
+      "name": "yourcut.audio_beat_detect",
+      "params": {
+        "asset_id": "asset_id",
+        "beats_per_bar": "integer"
+      },
+      "approval": "read",
+      "engine": "DSP onset à créer + agent_062.beat_grid"
+    },
+    {
+      "name": "yourcut.edit_cuts_on_beats",
+      "params": {
+        "clip_asset_ids": "asset_id[]",
+        "bpm": "number",
+        "duration_s": "number",
+        "every_n_beats": "integer"
+      },
+      "approval": "write",
+      "engine": "agent_062.cuts_on_beats -> FilmCraft timeline"
+    },
+    {
+      "name": "yourcut.library_sounds_search",
+      "params": {
+        "query": "string",
+        "commercial_only": "boolean"
+      },
+      "approval": "read",
+      "engine": "agent_062.library_search (métadonnées+licence); contenu SFX libre à provisionner"
+    },
+    {
+      "name": "yourcut.library_music_search",
+      "params": {
+        "query": "string",
+        "commercial_only": "boolean"
+      },
+      "approval": "read",
+      "engine": "agent_062.library_search; contenu musical sous licence/compte requis"
+    },
+    {
+      "name": "yourcut.audio_final_mix",
+      "params": {
+        "tracks": "[{asset_id,gain_db}]",
+        "target_lufs": "number",
+        "true_peak_dbtp": "number"
+      },
+      "approval": "write",
+      "engine": "agent_062.mix_plan -> FFmpeg ducking/loudnorm + SoundCraft mix (yourcut.audio_mix/audio_levels existants)"
+    },
+    {
+      "name": "yourcut.audio_mastering",
+      "params": {
+        "asset_id": "asset_id",
+        "preset": "enum[shorts,podcast,broadcast]"
+      },
+      "approval": "write",
+      "engine": "agent_062.mastering_plan -> loudnorm prouvé; EQ/comp/limiter SoundCraft à câbler"
+    }
+  ],
+  "proof": "python3 -m unittest test_audio_rhythm: 6 tests OK (2026-12-21, local)"
+}

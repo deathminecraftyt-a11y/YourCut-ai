@@ -1,0 +1,392 @@
+{
+  "agent": 40,
+  "domain": "7. Animation et motion design",
+  "skills": [
+    "design-premium",
+    "video-sound-design"
+  ],
+  "note": "Skills lus: design-premium (mouvement en petites etapes, easing naturel 150-300ms, reduced-motion) et video-sound-design (synchroniser sur l'evenement, pan selon position) - pertinents pour presets/courbes, aucun ne fournit le moteur. Moteur reel: crate EffectCraft keyframe; MCP yourcut.keyframe_set declare mais non branche (_NOT_WIRED).",
+  "tools": [
+    {
+      "feature_id": 344,
+      "feature_name": "Images clés.",
+      "name": "yourcut.keyframe_set",
+      "description": "Pose une image-cle sur une propriete (outil deja declare mais _NOT_WIRED dans yourcut/mcp/server.py).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "clip_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "description": "identifiant opaque (asset_id/clip_id/effect_id), jamais un chemin"
+          },
+          "effect_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "description": "identifiant opaque (asset_id/clip_id/effect_id), jamais un chemin"
+          },
+          "property": {
+            "type": "string",
+            "enum": [
+              "opacity",
+              "scale",
+              "x",
+              "y",
+              "rotation",
+              "gain_db",
+              "intensity"
+            ]
+          },
+          "at_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "value": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "clip_id",
+          "property",
+          "at_ms",
+          "value"
+        ],
+        "additionalProperties": false
+      },
+      "approval": "approbation_contenu_exact",
+      "engine": "effectcraft-keyframe (crate Rust Apache-2.0) via operation catalogue a brancher; reference Python agent_040/animation.py",
+      "security": "aucun shell libre, aucun command_run, asset_id/clip_id/effect_id seulement, aucun secret"
+    },
+    {
+      "feature_id": 345,
+      "feature_name": "Courbes d'animation.",
+      "name": "yourcut.animation_curve_get",
+      "description": "Lit/echantillonne la courbe d'animation d'une propriete (lecture seule).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "clip_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "description": "identifiant opaque (asset_id/clip_id/effect_id), jamais un chemin"
+          },
+          "property": {
+            "type": "string"
+          },
+          "start_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "end_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "step_ms": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "clip_id",
+          "property",
+          "start_ms",
+          "end_ms",
+          "step_ms"
+        ],
+        "additionalProperties": false
+      },
+      "approval": "approbation_contenu_exact",
+      "engine": "effectcraft-keyframe (crate Rust Apache-2.0) via operation catalogue a brancher; reference Python agent_040/animation.py",
+      "security": "aucun shell libre, aucun command_run, asset_id/clip_id/effect_id seulement, aucun secret"
+    },
+    {
+      "feature_id": 346,
+      "feature_name": "Interpolation linéaire.",
+      "name": "yourcut.keyframe_set_interpolation",
+      "description": "Fixe l'interpolation lineaire sortante d'une cle.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "clip_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "description": "identifiant opaque (asset_id/clip_id/effect_id), jamais un chemin"
+          },
+          "property": {
+            "type": "string"
+          },
+          "at_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "interpolation": {
+            "const": "linear"
+          }
+        },
+        "required": [
+          "clip_id",
+          "property",
+          "at_ms",
+          "interpolation"
+        ],
+        "additionalProperties": false
+      },
+      "approval": "approbation_contenu_exact",
+      "engine": "effectcraft-keyframe (crate Rust Apache-2.0) via operation catalogue a brancher; reference Python agent_040/animation.py",
+      "security": "aucun shell libre, aucun command_run, asset_id/clip_id/effect_id seulement, aucun secret"
+    },
+    {
+      "feature_id": 347,
+      "feature_name": "Interpolation Bézier.",
+      "name": "yourcut.keyframe_set_interpolation",
+      "description": "Fixe l'interpolation Bezier temporelle + poignees (influence/vitesse).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "clip_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "description": "identifiant opaque (asset_id/clip_id/effect_id), jamais un chemin"
+          },
+          "property": {
+            "type": "string"
+          },
+          "at_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "interpolation": {
+            "const": "bezier"
+          },
+          "bezier": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 4,
+            "maxItems": 4
+          }
+        },
+        "required": [
+          "clip_id",
+          "property",
+          "at_ms",
+          "interpolation",
+          "bezier"
+        ],
+        "additionalProperties": false
+      },
+      "approval": "approbation_contenu_exact",
+      "engine": "effectcraft-keyframe (crate Rust Apache-2.0) via operation catalogue a brancher; reference Python agent_040/animation.py",
+      "security": "aucun shell libre, aucun command_run, asset_id/clip_id/effect_id seulement, aucun secret"
+    },
+    {
+      "feature_id": 348,
+      "feature_name": "Ease In.",
+      "name": "yourcut.keyframe_easy_ease",
+      "description": "Applique Easy Ease entrant (ease_in=true) a une cle.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "clip_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "description": "identifiant opaque (asset_id/clip_id/effect_id), jamais un chemin"
+          },
+          "property": {
+            "type": "string"
+          },
+          "at_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "ease_in": {
+            "const": true
+          },
+          "ease_out": {
+            "const": false
+          }
+        },
+        "required": [
+          "clip_id",
+          "property",
+          "at_ms"
+        ],
+        "additionalProperties": false
+      },
+      "approval": "approbation_contenu_exact",
+      "engine": "effectcraft-keyframe (crate Rust Apache-2.0) via operation catalogue a brancher; reference Python agent_040/animation.py",
+      "security": "aucun shell libre, aucun command_run, asset_id/clip_id/effect_id seulement, aucun secret"
+    },
+    {
+      "feature_id": 349,
+      "feature_name": "Ease Out.",
+      "name": "yourcut.keyframe_easy_ease",
+      "description": "Applique Easy Ease sortant (ease_out=true) a une cle.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "clip_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "description": "identifiant opaque (asset_id/clip_id/effect_id), jamais un chemin"
+          },
+          "property": {
+            "type": "string"
+          },
+          "at_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "ease_in": {
+            "const": false
+          },
+          "ease_out": {
+            "const": true
+          }
+        },
+        "required": [
+          "clip_id",
+          "property",
+          "at_ms"
+        ],
+        "additionalProperties": false
+      },
+      "approval": "approbation_contenu_exact",
+      "engine": "effectcraft-keyframe (crate Rust Apache-2.0) via operation catalogue a brancher; reference Python agent_040/animation.py",
+      "security": "aucun shell libre, aucun command_run, asset_id/clip_id/effect_id seulement, aucun secret"
+    },
+    {
+      "feature_id": 350,
+      "feature_name": "Ease In/Out.",
+      "name": "yourcut.keyframe_easy_ease",
+      "description": "Applique Easy Ease des deux cotes d'une cle.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "clip_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "description": "identifiant opaque (asset_id/clip_id/effect_id), jamais un chemin"
+          },
+          "property": {
+            "type": "string"
+          },
+          "at_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "ease_in": {
+            "const": true
+          },
+          "ease_out": {
+            "const": true
+          }
+        },
+        "required": [
+          "clip_id",
+          "property",
+          "at_ms"
+        ],
+        "additionalProperties": false
+      },
+      "approval": "approbation_contenu_exact",
+      "engine": "effectcraft-keyframe (crate Rust Apache-2.0) via operation catalogue a brancher; reference Python agent_040/animation.py",
+      "security": "aucun shell libre, aucun command_run, asset_id/clip_id/effect_id seulement, aucun secret"
+    },
+    {
+      "feature_id": 351,
+      "feature_name": "Contrôle des trajectoires.",
+      "name": "yourcut.motion_path_set",
+      "description": "Regle les tangentes spatiales in/out d'une cle de position.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "clip_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "description": "identifiant opaque (asset_id/clip_id/effect_id), jamais un chemin"
+          },
+          "at_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "spatial_in": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 3
+          },
+          "spatial_out": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 3
+          },
+          "spatial_auto": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "clip_id",
+          "at_ms",
+          "spatial_in",
+          "spatial_out"
+        ],
+        "additionalProperties": false
+      },
+      "approval": "approbation_contenu_exact",
+      "engine": "effectcraft-keyframe (crate Rust Apache-2.0) via operation catalogue a brancher; reference Python agent_040/animation.py",
+      "security": "aucun shell libre, aucun command_run, asset_id/clip_id/effect_id seulement, aucun secret"
+    },
+    {
+      "feature_id": 352,
+      "feature_name": "Animation de position.",
+      "name": "yourcut.position_keyframe_set",
+      "description": "Pose une cle de position (x,y) avec ease temporel le long de la trajectoire.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "clip_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "description": "identifiant opaque (asset_id/clip_id/effect_id), jamais un chemin"
+          },
+          "at_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "ease": {
+            "type": "string",
+            "enum": [
+              "linear",
+              "ease_in",
+              "ease_out",
+              "ease_in_out"
+            ]
+          }
+        },
+        "required": [
+          "clip_id",
+          "at_ms",
+          "x",
+          "y"
+        ],
+        "additionalProperties": false
+      },
+      "approval": "approbation_contenu_exact",
+      "engine": "effectcraft-keyframe (crate Rust Apache-2.0) via operation catalogue a brancher; reference Python agent_040/animation.py",
+      "security": "aucun shell libre, aucun command_run, asset_id/clip_id/effect_id seulement, aucun secret"
+    }
+  ]
+}

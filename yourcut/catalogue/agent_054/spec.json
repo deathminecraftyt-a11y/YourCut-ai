@@ -1,0 +1,214 @@
+{
+ "agent": 54,
+ "skills": [
+  "browser-qa-audit",
+  "vibe-coding-security-audit"
+ ],
+ "notes": "asset_id seulement, aucun shell libre/command_run, aucun secret; lecture scopes sans approbation, écritures couleur sur approbation du diff; skills: preuve exécutée exigée (browser-qa) et entrées validées côté serveur (vibe-security).",
+ "tools": {
+  "467": {
+   "name": "yourcut.color_gamut_check",
+   "params": {
+    "asset_id": {
+     "type": "string"
+    },
+    "target_gamut": {
+     "type": "enum",
+     "values": [
+      "bt709",
+      "bt2020",
+      "p3_d65"
+     ]
+    },
+    "timecode": {
+     "type": "string",
+     "optional": true
+    }
+   },
+   "approval": "lecture_sans_approbation",
+   "engine": "filmcraft crates/color spaces.rs Gamut + agent_054 gamut_check (xy hors triangle)"
+  },
+  "468": {
+   "name": "yourcut.scope_histogram",
+   "params": {
+    "asset_id": {
+     "type": "string"
+    },
+    "timecode": {
+     "type": "string",
+     "optional": true
+    }
+   },
+   "approval": "lecture_sans_approbation",
+   "engine": "filmcraft scopes.read histogram 256 bins RGBY (non exposé semantic.toml)"
+  },
+  "469": {
+   "name": "yourcut.scope_waveform",
+   "params": {
+    "asset_id": {
+     "type": "string"
+    },
+    "waveform_type": {
+     "type": "enum",
+     "values": [
+      "rgb",
+      "luma",
+      "yc",
+      "yc_no_chroma"
+     ]
+    },
+    "columns": {
+     "type": "integer",
+     "min": 8,
+     "max": 512
+    }
+   },
+   "approval": "lecture_sans_approbation",
+   "engine": "filmcraft scopes.read waveform"
+  },
+  "470": {
+   "name": "yourcut.scope_vectorscope",
+   "params": {
+    "asset_id": {
+     "type": "string"
+    },
+    "mode": {
+     "type": "enum",
+     "values": [
+      "yuv",
+      "hls"
+     ]
+    },
+    "targets": {
+     "type": "enum",
+     "values": [
+      "75",
+      "100"
+     ]
+    }
+   },
+   "approval": "lecture_sans_approbation",
+   "engine": "filmcraft scopes.read vectorscopeYuv/Hls"
+  },
+  "471": {
+   "name": "yourcut.scope_parade",
+   "params": {
+    "asset_id": {
+     "type": "string"
+    },
+    "parade_type": {
+     "type": "enum",
+     "values": [
+      "rgb",
+      "yuv",
+      "rgb_white"
+     ]
+    },
+    "columns": {
+     "type": "integer",
+     "min": 8,
+     "max": 512
+    }
+   },
+   "approval": "lecture_sans_approbation",
+   "engine": "filmcraft scopes.read parade"
+  },
+  "472": {
+   "name": "yourcut.hdr_monitoring_status",
+   "params": {
+    "project_id": {
+     "type": "string"
+    },
+    "transfer": {
+     "type": "enum",
+     "values": [
+      "pq",
+      "hlg"
+     ]
+    },
+    "peak_nits": {
+     "type": "integer",
+     "min": 100,
+     "max": 10000
+    }
+   },
+   "approval": "lecture_sans_approbation",
+   "engine": "filmcraft workingSpace rec2100 + scopes axe PQ; affichage EDR wired:false"
+  },
+  "473": {
+   "name": "yourcut.display_calibration_plan",
+   "params": {
+    "target_gamut": {
+     "type": "enum",
+     "values": [
+      "bt709",
+      "bt2020",
+      "p3_d65"
+     ]
+    },
+    "white_point_k": {
+     "type": "enum",
+     "values": [
+      5000,
+      6500,
+      9300
+     ]
+    }
+   },
+   "approval": "approbation_humaine_materiel",
+   "engine": "aucun moteur: sonde+ICC externes requis"
+  },
+  "474": {
+   "name": "yourcut.color_selective_correction",
+   "params": {
+    "asset_id": {
+     "type": "string"
+    },
+    "hue_center_deg": {
+     "type": "number",
+     "min": 0,
+     "max": 360
+    },
+    "hue_range_deg": {
+     "type": "number",
+     "min": 1,
+     "max": 180
+    },
+    "saturation_delta": {
+     "type": "number",
+     "min": -1,
+     "max": 1
+    },
+    "luma_min": {
+     "type": "number",
+     "min": 0,
+     "max": 1,
+     "optional": true
+    },
+    "luma_max": {
+     "type": "number",
+     "min": 0,
+     "max": 1,
+     "optional": true
+    }
+   },
+   "approval": "approbation_diff",
+   "engine": "filmcraft HSL Secondary (lumetri.setSection via color_update)"
+  },
+  "475": {
+   "name": "yourcut.color_chroma_denoise",
+   "params": {
+    "asset_id": {
+     "type": "string"
+    },
+    "strength": {
+     "type": "number",
+     "min": 0,
+     "max": 1
+    }
+   },
+   "approval": "approbation_diff",
+   "engine": "a brancher: agent_054 chroma_denoise (CbCr 3x3) -> effet render; hsl_denoise actuel = masque seulement"
+  }
+ }
+}

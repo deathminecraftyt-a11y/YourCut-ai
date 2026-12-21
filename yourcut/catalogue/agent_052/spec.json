@@ -1,0 +1,120 @@
+{
+  "agent": 52,
+  "skills": [
+    "design-premium",
+    "video-sound-design"
+  ],
+  "note": "Outils proposés, aucun shell libre, asset_id seulement, approbation plan pour écritures; rendu réel FilmCraft non prouvé IA.",
+  "tools": [
+    {
+      "feature_id": 449,
+      "name": "yourcut.color_replace",
+      "params": {
+        "clip_id": "str",
+        "source_hue_deg": "float 0..360",
+        "target_hue_deg": "float 0..360",
+        "tolerance_deg": "float",
+        "feather_deg": "float"
+      },
+      "approval": "plan",
+      "engine": "filmcraft:lumetri.hslSecondary (à exposer)",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 450,
+      "name": "yourcut.color_nodes_set",
+      "params": {
+        "clip_id": "str",
+        "nodes": "list[{id:str,inputs:list[str],op:enum,params:object}]"
+      },
+      "approval": "plan",
+      "engine": "filmcraft (à créer)",
+      "status": "a_creer"
+    },
+    {
+      "feature_id": 451,
+      "name": "yourcut.color_layers_set",
+      "params": {
+        "sequence_id": "str",
+        "layers": "list[{id:str,mode:enum,opacity:float 0..1,enabled:bool,grade:object}]"
+      },
+      "approval": "plan",
+      "engine": "filmcraft:adjustment layer (à exposer)",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 452,
+      "name": "yourcut.lut_apply",
+      "params": {
+        "clip_id": "str",
+        "lut_asset_id": "str (asset_id)",
+        "slot": "enum input|look",
+        "intensity": "float 0..1"
+      },
+      "approval": "plan",
+      "engine": "filmcraft:lut.* / lumetri.setInputLut|setLook",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 453,
+      "name": "yourcut.lut_import",
+      "params": {
+        "lut_asset_id": "str (asset_id)",
+        "name": "str?"
+      },
+      "approval": "plan",
+      "engine": "filmcraft:lut.import/list/remove",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 454,
+      "name": "yourcut.lut_create",
+      "params": {
+        "clip_id": "str?",
+        "size": "int 17|33|65",
+        "title": "str",
+        "transform": "object?"
+      },
+      "approval": "plan",
+      "engine": "filmcraft:lumetri.exportCube",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 455,
+      "name": "yourcut.lut_apply",
+      "params": {
+        "clip_id": "str",
+        "lut_asset_id": "str (asset_id)",
+        "slot": "enum input|look",
+        "intensity": "float 0..1"
+      },
+      "approval": "plan",
+      "engine": "filmcraft:lumetri.setInputLut/setLook",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 456,
+      "name": "yourcut.lut_compare",
+      "params": {
+        "lut_asset_ids": "list[str] (asset_id, >=2)",
+        "samples": "int?"
+      },
+      "approval": "none (lecture)",
+      "engine": "yourcut (logique agent_052) + filmcraft vignettes",
+      "status": "a_creer"
+    },
+    {
+      "feature_id": 457,
+      "name": "yourcut.color_match_shots",
+      "params": {
+        "clip_id": "str",
+        "reference_clip_id": "str",
+        "reference_time_s": "float?",
+        "protect_skin_tones": "bool"
+      },
+      "approval": "plan",
+      "engine": "filmcraft:lumetri.applyMatch",
+      "status": "codee_non_prouvee"
+    }
+  ]
+}

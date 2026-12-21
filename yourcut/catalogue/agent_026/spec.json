@@ -1,0 +1,323 @@
+{
+  "agent": 26,
+  "skills": [
+    "critic-loop",
+    "video-creator-ai"
+  ],
+  "zone": "yourcut/catalogue/agent_026",
+  "proof_local": "python3 -m unittest yourcut.catalogue.agent_026.test_geometry -> 7 tests OK (2026-12-21)",
+  "tools": [
+    {
+      "name": "yourcut.layout.split_screen",
+      "params": [
+        {
+          "name": "asset_ids",
+          "type": "array<string>",
+          "min_items": 2,
+          "max_items": 9
+        },
+        {
+          "name": "width",
+          "type": "integer",
+          "min": 16,
+          "max": 16384
+        },
+        {
+          "name": "height",
+          "type": "integer",
+          "min": 16,
+          "max": 16384
+        },
+        {
+          "name": "orientation",
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal"
+          ]
+        },
+        {
+          "name": "gap_px",
+          "type": "integer",
+          "min": 0,
+          "max": 256
+        },
+        {
+          "name": "weights",
+          "type": "array<number>",
+          "optional": true
+        }
+      ],
+      "approval": "approbation_contenu_exact_avant_ecriture",
+      "motor": "geometry.split_screen_layout (plan) -> FilmCraft motion/crop par panneau",
+      "constraints": [
+        "asset_id opaque uniquement",
+        "aucun shell libre",
+        "aucun command_run brut",
+        "aucun secret",
+        "aucun achat"
+      ]
+    },
+    {
+      "name": "yourcut.compare.before_after",
+      "params": [
+        {
+          "name": "before_asset_id",
+          "type": "string"
+        },
+        {
+          "name": "after_asset_id",
+          "type": "string"
+        },
+        {
+          "name": "position",
+          "type": "number",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "orientation",
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal"
+          ]
+        },
+        {
+          "name": "labels",
+          "type": "array<string>",
+          "min_items": 2,
+          "max_items": 2
+        }
+      ],
+      "approval": "approbation_contenu_exact_avant_ecriture",
+      "motor": "geometry.before_after_wipe + yourcut/mcp/previews.py before_after_pairs (QA) ; wipe timeline a brancher",
+      "constraints": [
+        "asset_id opaque uniquement",
+        "aucun shell libre",
+        "aucun command_run brut",
+        "aucun secret",
+        "aucun achat"
+      ]
+    },
+    {
+      "name": "yourcut.video.stabilize",
+      "params": [
+        {
+          "name": "asset_id",
+          "type": "string"
+        },
+        {
+          "name": "smoothness",
+          "type": "number",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "framing",
+          "type": "enum",
+          "values": [
+            "stabilize_only",
+            "stabilize_crop",
+            "stabilize_crop_auto_scale"
+          ]
+        },
+        {
+          "name": "detailed_analysis",
+          "type": "boolean"
+        }
+      ],
+      "approval": "approbation_contenu_exact_avant_ecriture",
+      "motor": "FilmCraft warp_stabilizer (craft/filmcraft/crates/render/src/vfx/temporal.rs)",
+      "constraints": [
+        "asset_id opaque uniquement",
+        "aucun shell libre",
+        "aucun command_run brut",
+        "aucun secret",
+        "aucun achat"
+      ]
+    },
+    {
+      "name": "yourcut.video.rolling_shutter_repair",
+      "params": [
+        {
+          "name": "asset_id",
+          "type": "string"
+        },
+        {
+          "name": "strength",
+          "type": "number",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "scan_direction",
+          "type": "enum",
+          "values": [
+            "top_to_bottom",
+            "bottom_to_top"
+          ]
+        }
+      ],
+      "approval": "approbation_contenu_exact_avant_ecriture",
+      "motor": "EffectCraft ec.distort.rollingshutterrepair (craft/effectcraft/crates/effects/src/distort4.rs)",
+      "constraints": [
+        "asset_id opaque uniquement",
+        "aucun shell libre",
+        "aucun command_run brut",
+        "aucun secret",
+        "aucun achat"
+      ]
+    },
+    {
+      "name": "yourcut.lens.distortion_correct",
+      "params": [
+        {
+          "name": "asset_id",
+          "type": "string"
+        },
+        {
+          "name": "k1",
+          "type": "number",
+          "min": -2,
+          "max": 2
+        },
+        {
+          "name": "k2",
+          "type": "number",
+          "min": -2,
+          "max": 2
+        },
+        {
+          "name": "k3",
+          "type": "number",
+          "min": -2,
+          "max": 2
+        },
+        {
+          "name": "center",
+          "type": "object",
+          "optional": true
+        }
+      ],
+      "approval": "approbation_contenu_exact_avant_ecriture",
+      "motor": "EffectCraft ec.distort.cclens / ec.distort.opticscompensation ; geometry.radial_distortion_factor (validation)",
+      "constraints": [
+        "asset_id opaque uniquement",
+        "aucun shell libre",
+        "aucun command_run brut",
+        "aucun secret",
+        "aucun achat"
+      ]
+    },
+    {
+      "name": "yourcut.lens.profile_correct",
+      "params": [
+        {
+          "name": "asset_id",
+          "type": "string"
+        },
+        {
+          "name": "profile_id",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "focal_mm",
+          "type": "number",
+          "min": 4,
+          "max": 2000,
+          "optional": true
+        },
+        {
+          "name": "strength",
+          "type": "number",
+          "min": 0,
+          "max": 1
+        }
+      ],
+      "approval": "approbation_contenu_exact_avant_ecriture",
+      "motor": "EffectCraft ec.distort.opticscompensation ; base de profils objectif a creer (aucune preuve trouvee)",
+      "constraints": [
+        "asset_id opaque uniquement",
+        "aucun shell libre",
+        "aucun command_run brut",
+        "aucun secret",
+        "aucun achat"
+      ]
+    },
+    {
+      "name": "yourcut.lens.defisheye",
+      "params": [
+        {
+          "name": "asset_id",
+          "type": "string"
+        },
+        {
+          "name": "fov_deg",
+          "type": "number",
+          "min": 30,
+          "max": 220
+        },
+        {
+          "name": "strength",
+          "type": "number",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "optimal_pixels",
+          "type": "boolean"
+        }
+      ],
+      "approval": "approbation_contenu_exact_avant_ecriture",
+      "motor": "EffectCraft ec.distort.opticscompensation (fieldOfView/optimalPixels) ; geometry.fisheye_to_rectilinear_scale",
+      "constraints": [
+        "asset_id opaque uniquement",
+        "aucun shell libre",
+        "aucun command_run brut",
+        "aucun secret",
+        "aucun achat"
+      ]
+    },
+    {
+      "name": "yourcut.crop.smart_reframe",
+      "params": [
+        {
+          "name": "asset_id",
+          "type": "string"
+        },
+        {
+          "name": "target_aspect",
+          "type": "number",
+          "min": 0.1,
+          "max": 10
+        },
+        {
+          "name": "focus",
+          "type": "object",
+          "optional": true
+        },
+        {
+          "name": "zoom",
+          "type": "number",
+          "min": 1,
+          "max": 8
+        },
+        {
+          "name": "track_subject",
+          "type": "boolean"
+        }
+      ],
+      "approval": "approbation_contenu_exact_avant_ecriture",
+      "motor": "FilmCraft auto_reframe (saliency, temporal.rs:151) + geometry.smart_crop_window",
+      "constraints": [
+        "asset_id opaque uniquement",
+        "aucun shell libre",
+        "aucun command_run brut",
+        "aucun secret",
+        "aucun achat"
+      ]
+    }
+  ]
+}

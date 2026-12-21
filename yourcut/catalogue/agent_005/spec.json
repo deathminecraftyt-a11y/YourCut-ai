@@ -1,0 +1,306 @@
+{
+  "agent": 5,
+  "skill": "quantum-royal-glass-style",
+  "skill2": "motion-design-premium",
+  "style": {
+    "accent_light": "#1D4ED8",
+    "accent_dark": "#3B82F6",
+    "glass": true,
+    "motion": "stagger, no linear, max_hold_ms=500"
+  },
+  "features": [
+    {
+      "id": 36,
+      "domain": "1. Gestion des projets et espace de travail",
+      "name": "Gestion des métadonnées.",
+      "ai_tool": {
+        "name": "yourcut.metadata_update",
+        "description": "Lire/écrire métadonnées bornées (lecture existante asset_list/asset_probe)",
+        "parameters": {
+          "project_id": {
+            "type": "string"
+          },
+          "asset_id": {
+            "type": "string",
+            "pattern": "^asset_[A-Za-z0-9_-]{32,64}$"
+          },
+          "metadata": {
+            "type": "object"
+          }
+        },
+        "approval": "plan",
+        "engine": "yourcut.core.assets+agent_005.normalize_metadata",
+        "constraints": [
+          "asset_id_only",
+          "no_free_shell",
+          "no_command_run",
+          "no_secret",
+          "no_purchase"
+        ]
+      }
+    },
+    {
+      "id": 37,
+      "domain": "1. Gestion des projets et espace de travail",
+      "name": "Notes de production.",
+      "ai_tool": {
+        "name": "yourcut.production_note_add",
+        "description": "Notes de production épinglables/cherchables",
+        "parameters": {
+          "project_id": {
+            "type": "string"
+          },
+          "note_id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "at_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pinned": {
+            "type": "boolean"
+          }
+        },
+        "approval": "plan",
+        "engine": "agent_005.ProductionNotes (persistance bundle à brancher)",
+        "constraints": [
+          "asset_id_only",
+          "no_free_shell",
+          "no_command_run",
+          "no_secret",
+          "no_purchase"
+        ]
+      }
+    },
+    {
+      "id": 38,
+      "domain": "1. Gestion des projets et espace de travail",
+      "name": "Journal des modifications.",
+      "ai_tool": {
+        "name": "yourcut.history_list",
+        "description": "Journal des modifications (existant, lecture)",
+        "parameters": {
+          "project_id": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          }
+        },
+        "approval": "read",
+        "engine": "yourcut.core.journal+read_tools.history_list",
+        "constraints": [
+          "asset_id_only",
+          "no_free_shell",
+          "no_command_run",
+          "no_secret",
+          "no_purchase"
+        ]
+      }
+    },
+    {
+      "id": 39,
+      "domain": "1. Gestion des projets et espace de travail",
+      "name": "Modèles de séquences.",
+      "ai_tool": {
+        "name": "yourcut.sequence_template_instantiate",
+        "description": "Modèle de séquence style Quantum royal glass",
+        "parameters": {
+          "project_id": {
+            "type": "string"
+          },
+          "template_id": {
+            "type": "string"
+          },
+          "sequence_id": {
+            "type": "string"
+          }
+        },
+        "approval": "plan",
+        "engine": "agent_005.instantiate_sequence",
+        "constraints": [
+          "asset_id_only",
+          "no_free_shell",
+          "no_command_run",
+          "no_secret",
+          "no_purchase"
+        ]
+      }
+    },
+    {
+      "id": 40,
+      "domain": "1. Gestion des projets et espace de travail",
+      "name": "Importation et exportation de paramètres.",
+      "ai_tool": {
+        "name": "yourcut.settings_export_import",
+        "description": "Paramètres whitelist yourcut.settings/1",
+        "parameters": {
+          "project_id": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "export",
+              "import"
+            ]
+          },
+          "settings": {
+            "type": "object"
+          }
+        },
+        "approval": "plan_for_import_read_for_export",
+        "engine": "agent_005.export/import_settings + bundle.settings",
+        "constraints": [
+          "asset_id_only",
+          "no_free_shell",
+          "no_command_run",
+          "no_secret",
+          "no_purchase"
+        ]
+      }
+    },
+    {
+      "id": 41,
+      "domain": "2. Importation et gestion des médias",
+      "name": "Importer des vidéos.",
+      "ai_tool": {
+        "name": "yourcut.asset_import",
+        "description": "Importer vidéo par asset_id/hash",
+        "parameters": {
+          "project_id": {
+            "type": "string"
+          },
+          "asset_id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "video"
+            ]
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "approval": "plan_or_user",
+        "engine": "yourcut.core.assets.AssetRegistry (MCP non branché: _NOT_WIRED)",
+        "constraints": [
+          "asset_id_only",
+          "no_free_shell",
+          "no_command_run",
+          "no_secret",
+          "no_purchase"
+        ]
+      }
+    },
+    {
+      "id": 42,
+      "domain": "2. Importation et gestion des médias",
+      "name": "Importer plusieurs vidéos simultanément.",
+      "ai_tool": {
+        "name": "yourcut.asset_import_batch",
+        "description": "Plusieurs vidéos, dédup sha, tout-ou-rien",
+        "parameters": {
+          "project_id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 100
+          }
+        },
+        "approval": "plan_or_user",
+        "engine": "agent_005.plan_batch_import -> AssetRegistry",
+        "constraints": [
+          "asset_id_only",
+          "no_free_shell",
+          "no_command_run",
+          "no_secret",
+          "no_purchase"
+        ]
+      }
+    },
+    {
+      "id": 43,
+      "domain": "2. Importation et gestion des médias",
+      "name": "Importer des images.",
+      "ai_tool": {
+        "name": "yourcut.asset_import",
+        "description": "Importer image",
+        "parameters": {
+          "project_id": {
+            "type": "string"
+          },
+          "asset_id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "image"
+            ]
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "approval": "plan_or_user",
+        "engine": "yourcut.core.assets.AssetRegistry (MCP non branché)",
+        "constraints": [
+          "asset_id_only",
+          "no_free_shell",
+          "no_command_run",
+          "no_secret",
+          "no_purchase"
+        ]
+      }
+    },
+    {
+      "id": 44,
+      "domain": "2. Importation et gestion des médias",
+      "name": "Importer des fichiers audio.",
+      "ai_tool": {
+        "name": "yourcut.asset_import",
+        "description": "Importer audio",
+        "parameters": {
+          "project_id": {
+            "type": "string"
+          },
+          "asset_id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "audio"
+            ]
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "approval": "plan_or_user",
+        "engine": "yourcut.core.assets.AssetRegistry (MCP non branché)",
+        "constraints": [
+          "asset_id_only",
+          "no_free_shell",
+          "no_command_run",
+          "no_secret",
+          "no_purchase"
+        ]
+      }
+    }
+  ],
+  "tests": "python3 -m unittest yourcut.catalogue.agent_005.test_agent_005 -v -> 7 tests OK (2026-12-21, local)"
+}

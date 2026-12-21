@@ -1,0 +1,95 @@
+{
+  "agent": 112,
+  "skills": [
+    "design-premium",
+    "video-sound-design"
+  ],
+  "notes": "Plans purs seulement (dry-run, design-premium: feedback+confirmation avant destructif); aucun chemin libre, id opaque, épinglés jamais supprimés; mediaCache.clean brut interdit niveau 0 (core/rules.toml) — variante confinée à approbation humaine exacte; VRAM jamais inventée sans probe GPU réel; cache audio/waveform = kinds peu coûteux à régénérer (video-sound-design).",
+  "tools": {
+    "977": {
+      "name": "yourcut.perf.vram_plan",
+      "params": {
+        "vram_mb": "int|null",
+        "width": "int",
+        "height": "int",
+        "layers": "int"
+      },
+      "approval": "lecture",
+      "engine": "core.vram_plan (nouveau testé); probe GPU séparé requis"
+    },
+    "978": {
+      "name": "yourcut.cache.status",
+      "params": {
+        "budget_bytes": "int"
+      },
+      "approval": "lecture",
+      "engine": "core.cache_status (nouveau testé); inventaire confiné à brancher"
+    },
+    "979": {
+      "name": "yourcut.cache.plan",
+      "params": {
+        "budget_bytes": "int",
+        "mode": "enum[smart]",
+        "incoming_bytes": "int"
+      },
+      "approval": "lecture (exécution: humaine)",
+      "engine": "core.plan_eviction smart: coût régénération puis ancienneté"
+    },
+    "980": {
+      "name": "yourcut.cache.plan",
+      "params": {
+        "budget_bytes": "int",
+        "mode": "enum[auto]"
+      },
+      "approval": "humaine_contenu_exact (activation)",
+      "engine": "core.plan_eviction auto=LRU; déclencheur auto à brancher"
+    },
+    "981": {
+      "name": "yourcut.cache.plan",
+      "params": {
+        "budget_bytes": "int",
+        "mode": "enum[manual]"
+      },
+      "approval": "humaine_contenu_exact",
+      "engine": "core.plan_eviction manual: aucune éviction auto, épinglage"
+    },
+    "982": {
+      "name": "yourcut.cache.clean_plan",
+      "params": {
+        "scope": "enum[all_unpinned,selected]",
+        "selected_ids": "str[]?"
+      },
+      "approval": "humaine_contenu_exact",
+      "engine": "core.clean_plan dry-run; suppression confinée à brancher, jamais mediaCache.clean brut"
+    },
+    "983": {
+      "name": "yourcut.render.background",
+      "params": {
+        "priority": "enum[low,normal,high]",
+        "max_workers": "int 1..8"
+      },
+      "approval": "humaine_contenu_exact",
+      "engine": "core.background_render_plan -> mcp/jobs.py JobManager; kind rendu à enregistrer"
+    },
+    "984": {
+      "name": "yourcut.preview.plan",
+      "params": {
+        "width": "int",
+        "height": "int",
+        "quality": "enum[low]"
+      },
+      "approval": "lecture",
+      "engine": "core.preview_plan low<=960x540 -> preset proxy-540p existant"
+    },
+    "985": {
+      "name": "yourcut.preview.plan",
+      "params": {
+        "width": "int",
+        "height": "int",
+        "quality": "enum[high]"
+      },
+      "approval": "lecture",
+      "engine": "core.preview_plan high natif<=3840x2160; lecture pleine résolution à prouver"
+    }
+  }
+}

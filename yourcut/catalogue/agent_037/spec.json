@@ -1,0 +1,270 @@
+{
+  "agent": 37,
+  "domain": "6. Masques, incrustation et composition",
+  "skills_read": [
+    "evidence-based-completion",
+    "browser-qa-audit"
+  ],
+  "note": "Outils proposés, non déployés MCP. Preuves et statuts: docs/catalogue/agents/agent-037.json",
+  "tools": [
+    {
+      "feature_id": 317,
+      "name": "yourcut.composite.replace_background",
+      "description": "Détourer le sujet puis composer sur un fond asset",
+      "parameters": {
+        "subject_asset_id": {
+          "type": "string"
+        },
+        "background_asset_id": {
+          "type": "string"
+        },
+        "matte_asset_id": {
+          "type": "string",
+          "optional": true
+        },
+        "feather_px": {
+          "type": "number",
+          "min": 0,
+          "max": 64,
+          "default": 0
+        },
+        "opacity": {
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "default": 1
+        }
+      },
+      "approval": "plan",
+      "engine": "EffectCraft segment/sam2 + render (à brancher)",
+      "constraints": [
+        "asset_id/comp_id/layer_id uniquement",
+        "aucun shell libre",
+        "aucun chemin libre",
+        "aucun secret"
+      ]
+    },
+    {
+      "feature_id": 318,
+      "name": "yourcut.matte.hair",
+      "description": "Matting fin cheveux (alpha par pixel), modèle dédié à intégrer",
+      "parameters": {
+        "asset_id": {
+          "type": "string"
+        },
+        "strength": {
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "default": 0.8
+        },
+        "feather_px": {
+          "type": "number",
+          "min": 0,
+          "max": 16,
+          "default": 1
+        }
+      },
+      "approval": "plan",
+      "engine": "modèle matting open-source à choisir/licence à vérifier (absent du dépôt)",
+      "constraints": [
+        "asset_id/comp_id/layer_id uniquement",
+        "aucun shell libre",
+        "aucun chemin libre",
+        "aucun secret"
+      ]
+    },
+    {
+      "feature_id": 319,
+      "name": "yourcut.matte.person",
+      "description": "Détourage personne via prompt Roto Brush/SAM",
+      "parameters": {
+        "asset_id": {
+          "type": "string"
+        },
+        "prompt_points": {
+          "type": "array",
+          "items": "point_xy_norm"
+        },
+        "track": {
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "approval": "plan",
+      "engine": "EffectCraft crates/segment+sam2 (poids non bundlés, téléchargement vérifié SHA-256)",
+      "constraints": [
+        "asset_id/comp_id/layer_id uniquement",
+        "aucun shell libre",
+        "aucun chemin libre",
+        "aucun secret"
+      ]
+    },
+    {
+      "feature_id": 320,
+      "name": "yourcut.matte.object",
+      "description": "Détourage/suivi d'objet via SAM 2",
+      "parameters": {
+        "asset_id": {
+          "type": "string"
+        },
+        "prompt_points": {
+          "type": "array",
+          "items": "point_xy_norm"
+        },
+        "prompt_box": {
+          "type": "object",
+          "optional": true
+        },
+        "track": {
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "approval": "plan",
+      "engine": "EffectCraft crates/sam2 (poids non bundlés)",
+      "constraints": [
+        "asset_id/comp_id/layer_id uniquement",
+        "aucun shell libre",
+        "aucun chemin libre",
+        "aucun secret"
+      ]
+    },
+    {
+      "feature_id": 321,
+      "name": "yourcut.composite.stack",
+      "description": "Compositing multicouche ordonné bas->haut avec blend/opacity",
+      "parameters": {
+        "comp_id": {
+          "type": "string"
+        },
+        "layers": {
+          "type": "array",
+          "items": "layer_ref_blend_opacity"
+        }
+      },
+      "approval": "plan",
+      "engine": "EffectCraft crates/project layer.rs + crates/render",
+      "constraints": [
+        "asset_id/comp_id/layer_id uniquement",
+        "aucun shell libre",
+        "aucun chemin libre",
+        "aucun secret"
+      ]
+    },
+    {
+      "feature_id": 322,
+      "name": "yourcut.composite.precompose",
+      "description": "Précomposer des calques en comp imbriquée",
+      "parameters": {
+        "comp_id": {
+          "type": "string"
+        },
+        "layer_ids": {
+          "type": "array",
+          "items": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "approval": "plan",
+      "engine": "EffectCraft engine file.replaceWithPrecomp (à exposer en yourcut.*)",
+      "constraints": [
+        "asset_id/comp_id/layer_id uniquement",
+        "aucun shell libre",
+        "aucun chemin libre",
+        "aucun secret"
+      ]
+    },
+    {
+      "feature_id": 323,
+      "name": "yourcut.composite.nest",
+      "description": "Imbriquer une comp dans une autre (cycle refusé)",
+      "parameters": {
+        "parent_comp_id": {
+          "type": "string"
+        },
+        "child_comp_id": {
+          "type": "string"
+        },
+        "opacity": {
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "default": 1
+        },
+        "preserve_frame_rate": {
+          "type": "boolean",
+          "default": false
+        },
+        "preserve_resolution": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "approval": "plan",
+      "engine": "EffectCraft render nested (tests crates/render/src/tests/nested.rs)",
+      "constraints": [
+        "asset_id/comp_id/layer_id uniquement",
+        "aucun shell libre",
+        "aucun chemin libre",
+        "aucun secret"
+      ]
+    },
+    {
+      "feature_id": 324,
+      "name": "yourcut.alpha.inspect",
+      "description": "Inspecter/convertir alpha straight vs premultiplied, détecter bord noir",
+      "parameters": {
+        "asset_id": {
+          "type": "string"
+        },
+        "target_mode": {
+          "type": "string",
+          "enum": [
+            "straight",
+            "premultiplied"
+          ],
+          "default": "straight"
+        }
+      },
+      "approval": "read",
+      "engine": "yourcut/qa/alpha_mire.py (prouvé) + conversion moteur à brancher",
+      "constraints": [
+        "asset_id/comp_id/layer_id uniquement",
+        "aucun shell libre",
+        "aucun chemin libre",
+        "aucun secret"
+      ]
+    },
+    {
+      "feature_id": 325,
+      "name": "yourcut.layer.set_transparency",
+      "description": "Régler opacité/transparence d'un calque",
+      "parameters": {
+        "layer_id": {
+          "type": "string"
+        },
+        "opacity": {
+          "type": "number",
+          "min": 0,
+          "max": 1
+        },
+        "at_ms": {
+          "type": "integer",
+          "min": 0,
+          "optional": true
+        }
+      },
+      "approval": "plan",
+      "engine": "yourcut/mcp/server.py propriété opacity + EffectCraft blend_mode",
+      "constraints": [
+        "asset_id/comp_id/layer_id uniquement",
+        "aucun shell libre",
+        "aucun chemin libre",
+        "aucun secret"
+      ]
+    }
+  ]
+}

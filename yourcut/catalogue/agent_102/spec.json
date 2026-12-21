@@ -1,0 +1,155 @@
+{
+ "agent": 102,
+ "domains": [
+  "17. Exportation et rendu",
+  "18. Publication et réseaux sociaux"
+ ],
+ "skills": [
+  "browser-qa-audit",
+  "vibe-coding-security-audit"
+ ],
+ "security_note": "Secrets OAuth uniquement au coffre, jamais dans plan/logs/code (agent_102 rejette token/password/api_key); publication = action externe approbation contenu exact; QA navigateur reelle requise avant de declarer l'UI de validation fonctionnelle.",
+ "rules": [
+  "export automatise jusqu'a l'apercu seulement, auto_publish=False toujours",
+  "validation manuelle sur hash exact avant toute publication",
+  "QA obligatoire avant publication",
+  "aucun secret dans les parametres d'outil"
+ ],
+ "features": [
+  {
+   "id": 889,
+   "ai_tool": {
+    "name": "yourcut.export.render_batch",
+    "parameters": {
+     "project_id": "string",
+     "asset_id": "string",
+     "account_id": "string?",
+     "title": "string?",
+     "visibility": "enum[private,unlisted,public]?"
+    },
+    "approval": "approbation_contenu_exact",
+    "engine": "agent_102.publish_plan + yourcut/export/publish.py; connecteur plateforme officiel a brancher"
+   }
+  },
+  {
+   "id": 890,
+   "ai_tool": {
+    "name": "yourcut.publish.approve",
+    "parameters": {
+     "project_id": "string",
+     "asset_id": "string",
+     "account_id": "string?",
+     "title": "string?",
+     "visibility": "enum[private,unlisted,public]?"
+    },
+    "approval": "approbation_contenu_exact",
+    "engine": "agent_102.publish_plan + yourcut/export/publish.py; connecteur plateforme officiel a brancher"
+   }
+  },
+  {
+   "id": 891,
+   "ai_tool": {
+    "name": "yourcut.publish.youtube",
+    "parameters": {
+     "project_id": "string",
+     "asset_id": "string",
+     "account_id": "string?",
+     "title": "string?",
+     "visibility": "enum[private,unlisted,public]?"
+    },
+    "approval": "approbation_contenu_exact",
+    "engine": "agent_102.publish_plan + yourcut/export/publish.py; connecteur plateforme officiel a brancher"
+   }
+  },
+  {
+   "id": 892,
+   "ai_tool": {
+    "name": "yourcut.publish.youtube_shorts",
+    "parameters": {
+     "project_id": "string",
+     "asset_id": "string",
+     "account_id": "string?",
+     "title": "string?",
+     "visibility": "enum[private,unlisted,public]?"
+    },
+    "approval": "approbation_contenu_exact",
+    "engine": "agent_102.publish_plan + yourcut/export/publish.py; connecteur plateforme officiel a brancher"
+   }
+  },
+  {
+   "id": 893,
+   "ai_tool": {
+    "name": "yourcut.publish.tiktok",
+    "parameters": {
+     "project_id": "string",
+     "asset_id": "string",
+     "account_id": "string?",
+     "title": "string?",
+     "visibility": "enum[private,unlisted,public]?"
+    },
+    "approval": "approbation_contenu_exact",
+    "engine": "agent_102.publish_plan + yourcut/export/publish.py; connecteur plateforme officiel a brancher"
+   }
+  },
+  {
+   "id": 894,
+   "ai_tool": {
+    "name": "yourcut.publish.instagram",
+    "parameters": {
+     "project_id": "string",
+     "asset_id": "string",
+     "account_id": "string?",
+     "title": "string?",
+     "visibility": "enum[private,unlisted,public]?"
+    },
+    "approval": "approbation_contenu_exact",
+    "engine": "agent_102.publish_plan + yourcut/export/publish.py; connecteur plateforme officiel a brancher"
+   }
+  },
+  {
+   "id": 895,
+   "ai_tool": {
+    "name": "yourcut.publish.instagram_reels",
+    "parameters": {
+     "project_id": "string",
+     "asset_id": "string",
+     "account_id": "string?",
+     "title": "string?",
+     "visibility": "enum[private,unlisted,public]?"
+    },
+    "approval": "approbation_contenu_exact",
+    "engine": "agent_102.publish_plan + yourcut/export/publish.py; connecteur plateforme officiel a brancher"
+   }
+  },
+  {
+   "id": 896,
+   "ai_tool": {
+    "name": "yourcut.publish.facebook",
+    "parameters": {
+     "project_id": "string",
+     "asset_id": "string",
+     "account_id": "string?",
+     "title": "string?",
+     "visibility": "enum[private,unlisted,public]?"
+    },
+    "approval": "approbation_contenu_exact",
+    "engine": "agent_102.publish_plan + yourcut/export/publish.py; connecteur plateforme officiel a brancher"
+   }
+  },
+  {
+   "id": 897,
+   "ai_tool": {
+    "name": "yourcut.publish.facebook_reels",
+    "parameters": {
+     "project_id": "string",
+     "asset_id": "string",
+     "account_id": "string?",
+     "title": "string?",
+     "visibility": "enum[private,unlisted,public]?"
+    },
+    "approval": "approbation_contenu_exact",
+    "engine": "agent_102.publish_plan + yourcut/export/publish.py; connecteur plateforme officiel a brancher"
+   }
+  }
+ ]
+}

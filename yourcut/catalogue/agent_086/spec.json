@@ -1,0 +1,123 @@
+{
+  "agent": 86,
+  "domain": "15. Création 3D et effets avancés",
+  "skills": [
+    "critic-loop",
+    "video-creator-ai"
+  ],
+  "rules": {
+    "no_free_shell": true,
+    "no_raw_command_run": true,
+    "asset_id_only": true,
+    "no_secret": true,
+    "no_purchase": true
+  },
+  "module": "anim3d.py (pure stdlib plan validation/sampling, no rendering)",
+  "tools": [
+    {
+      "feature_id": 749,
+      "name": "yourcut.scene3d_camera_animate",
+      "parameters": {
+        "project_id": "string",
+        "camera_id": "string",
+        "fps": "number",
+        "duration_s": "number",
+        "keyframes": "[{time_s,position,look_at,focal_mm,easing}]"
+      },
+      "approval": "write: approval of exact plan",
+      "engine": "effectcraft three_d camera/keyframe"
+    },
+    {
+      "feature_id": 750,
+      "name": "yourcut.scene3d_object_animate",
+      "parameters": {
+        "project_id": "string",
+        "object_id": "string",
+        "fps": "number",
+        "duration_s": "number",
+        "keyframes": "[{time_s,position,rotation_deg,scale,easing}]"
+      },
+      "approval": "write: approval of exact plan",
+      "engine": "effectcraft model Animation / blender separate keyframes"
+    },
+    {
+      "feature_id": 751,
+      "name": "yourcut.scene3d_character_animate",
+      "parameters": {
+        "project_id": "string",
+        "asset_id": "string",
+        "clip_id": "string",
+        "clip_duration_s": "number",
+        "loop_mode": "enum clamp|loop|ping_pong",
+        "speed": "number"
+      },
+      "approval": "write: approval of exact plan",
+      "engine": "effectcraft model skins/animations playback (imported)"
+    },
+    {
+      "feature_id": 752,
+      "name": "yourcut.scene3d_rig_create",
+      "parameters": {
+        "project_id": "string",
+        "asset_id": "string",
+        "bones": "[{name,parent,head,tail}]",
+        "vertex_weights": "[{bone:weight}] sum=1"
+      },
+      "approval": "write: approval of exact plan",
+      "engine": "to create: blender armature template (GPL separate); in-tree only skin import"
+    },
+    {
+      "feature_id": 753,
+      "name": "yourcut.scene3d_particles_emit",
+      "parameters": {
+        "project_id": "string",
+        "emitter_id": "string",
+        "birth_rate_per_s": "number",
+        "lifetime_s": "number",
+        "seed": "integer",
+        "gravity": "vec3"
+      },
+      "approval": "write: approval of exact plan",
+      "engine": "effectcraft effects sim particle engine (Particle Emitter 3D)"
+    },
+    {
+      "feature_id": 754,
+      "name": "yourcut.scene3d_fluid_simulate",
+      "parameters": {
+        "project_id": "string",
+        "domain_id": "string",
+        "resolution": "[x,y,z] 8..256",
+        "viscosity": "number",
+        "substeps": "integer"
+      },
+      "approval": "write: approval of exact plan",
+      "engine": "to create: blender Mantaflow template (GPL separate)"
+    },
+    {
+      "feature_id": 755,
+      "name": "yourcut.scene3d_smoke_simulate",
+      "parameters": {
+        "project_id": "string",
+        "domain_id": "string",
+        "resolution": "[x,y,z] 8..256",
+        "buoyancy": "number",
+        "density": "number"
+      },
+      "approval": "write: approval of exact plan",
+      "engine": "to create: blender Mantaflow template (GPL separate)"
+    },
+    {
+      "feature_id": 756,
+      "name": "yourcut.scene3d_fire_simulate",
+      "parameters": {
+        "project_id": "string",
+        "domain_id": "string",
+        "resolution": "[x,y,z] 8..256",
+        "temperature_k": "number 300..3000",
+        "density": "number"
+      },
+      "approval": "write: approval of exact plan",
+      "engine": "to create: blender Mantaflow template (GPL separate)"
+    }
+  ]
+}

@@ -1,0 +1,195 @@
+{
+  "agent": 114,
+  "skills": [
+    "browser-qa-audit",
+    "vibe-coding-security-audit"
+  ],
+  "note": "Checkpoint catalogue ids 995-1003. Outils proposes non deployes MCP. Skills: exercer chaque controle et prouver (browser-qa), verifier dans le vrai code, aucun secret/shell (vibe-coding-security).",
+  "tools": [
+    {
+      "feature_id": 995,
+      "name": "yourcut.system_disk_status",
+      "description": "Etat disque (ok/warn/critical) depuis mesures du noyau confine, sans chemin",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        },
+        "warn_ratio": {
+          "type": "number",
+          "default": 0.15
+        },
+        "critical_ratio": {
+          "type": "number",
+          "default": 0.05
+        }
+      },
+      "approval": "none_read",
+      "engine": "a brancher: noyau (shutil.disk_usage confine) + yourcut/catalogue/agent_114/perf_automation.py:disk_status; existant partiel yourcut/catalogue/agent_014 disk_usage projet",
+      "constraints": "asset_id/project_id/job_id opaques uniquement; aucun chemin, shell, command_run, script.*, secret"
+    },
+    {
+      "feature_id": 996,
+      "name": "yourcut.system_network_status",
+      "description": "Debit/latence reseau depuis echantillons compteurs du noyau",
+      "parameters": {
+        "window_s": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        }
+      },
+      "approval": "none_read",
+      "engine": "a brancher: compteurs OS confines + perf_automation.py:network_status",
+      "constraints": "asset_id/project_id/job_id opaques uniquement; aucun chemin, shell, command_run, script.*, secret"
+    },
+    {
+      "feature_id": 997,
+      "name": "yourcut.jobs_set_priority",
+      "description": "Priorite d un job en file (tri priorite/FIFO/dependances)",
+      "parameters": {
+        "job_id": {
+          "type": "string"
+        },
+        "priority": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "approval": "required",
+      "engine": "a brancher sur yourcut/mcp/jobs.py JobManager (actuellement FIFO ThreadPool) + perf_automation.py:order_tasks",
+      "constraints": "asset_id/project_id/job_id opaques uniquement; aucun chemin, shell, command_run, script.*, secret"
+    },
+    {
+      "feature_id": 998,
+      "name": "yourcut.jobs_parallel_plan",
+      "description": "Plan de vagues paralleles borne (max_workers 1..8)",
+      "parameters": {
+        "job_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max_workers": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        }
+      },
+      "approval": "required",
+      "engine": "yourcut/mcp/jobs.py:186 ThreadPoolExecutor + perf_automation.py:parallel_plan",
+      "constraints": "asset_id/project_id/job_id opaques uniquement; aucun chemin, shell, command_run, script.*, secret"
+    },
+    {
+      "feature_id": 999,
+      "name": "yourcut.render_distributed_plan",
+      "description": "Plan de rendu distribue par chunks; execution workers distants/cloud uniquement",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        },
+        "asset_id": {
+          "type": "string"
+        },
+        "chunk_ms": {
+          "type": "integer",
+          "minimum": 1000
+        }
+      },
+      "approval": "required",
+      "engine": "perf_automation.py:distributed_plan (plan); execution = materiel_cloud_licence, aucun worker distant code",
+      "constraints": "asset_id/project_id/job_id opaques uniquement; aucun chemin, shell, command_run, script.*, secret"
+    },
+    {
+      "feature_id": 1000,
+      "name": "yourcut.project_recovery_status",
+      "description": "Diagnostic reprise apres plantage et proposition de rejeu sans reexecution des ops commitees",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        }
+      },
+      "approval": "required_before_recovery",
+      "engine": "craft/filmcraft recovery.rs + yourcut/core/snapshots.py/idempotence.py + perf_automation.py:recovery_decision",
+      "constraints": "asset_id/project_id/job_id opaques uniquement; aucun chemin, shell, command_run, script.*, secret"
+    },
+    {
+      "feature_id": 1001,
+      "name": "yourcut.macro_define",
+      "description": "Definit une macro = suite d operations typees allowlistees (jamais script/shell)",
+      "parameters": {
+        "macro_id": {
+          "type": "string"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string"
+              },
+              "params": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      },
+      "approval": "required",
+      "engine": "perf_automation.py:validate_macro + yourcut/core/operations.py CATALOG; execution via plan approuve existant",
+      "constraints": "asset_id/project_id/job_id opaques uniquement; aucun chemin, shell, command_run, script.*, secret"
+    },
+    {
+      "feature_id": 1002,
+      "name": "yourcut.shortcuts_validate",
+      "description": "Valide des raccourcis personnalises (conflits/reserves) sans exposer shortcuts.* brut",
+      "parameters": {
+        "bindings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "command_id": {
+                "type": "string"
+              },
+              "shortcut": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "approval": "required_before_apply",
+      "engine": "perf_automation.py:shortcut_conflicts; catalogue filmcraft shortcut/defaultShortcut, yourcut/core/catalog.py raccourcis personnels non figes",
+      "constraints": "asset_id/project_id/job_id opaques uniquement; aucun chemin, shell, command_run, script.*, secret"
+    },
+    {
+      "feature_id": 1003,
+      "name": "yourcut.automation_rule_define",
+      "description": "Regle declencheur type -> macro typee proposee a approbation",
+      "parameters": {
+        "rule_id": {
+          "type": "string"
+        },
+        "trigger": {
+          "type": "string",
+          "enum": [
+            "job_succeeded",
+            "job_failed",
+            "asset_imported",
+            "project_opened",
+            "schedule"
+          ]
+        },
+        "macro_id": {
+          "type": "string"
+        }
+      },
+      "approval": "required",
+      "engine": "perf_automation.py:automation_decision + macro_define; aucun declenchement autonome sans approbation",
+      "constraints": "asset_id/project_id/job_id opaques uniquement; aucun chemin, shell, command_run, script.*, secret"
+    }
+  ]
+}

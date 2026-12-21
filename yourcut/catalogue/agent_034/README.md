@@ -1,0 +1,2 @@
+# Agent 034
+spec.json: outils IA typés yourcut.* (291-299). masks.py: logique pure stdlib (rect/cercle/ellipse/polygone/main levée Douglas-Peucker/Bézier, contains/flatten/validate), test_masks.py exécuté: 3 tests OK. Rendu réel FilmCraft/EffectCraft et GPU non prouvés ici (aucun GPU, pas de MCP déployé dans ce checkpoint). Plugins binaires AE/VST refusés en processus; route WASM sandboxé / OpenFX processus séparé.

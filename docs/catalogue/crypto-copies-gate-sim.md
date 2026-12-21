@@ -67,11 +67,12 @@ yourcut/catalogue/plan_expire_sim/test_sim.py|test-only|hmac-mint
 yourcut/catalogue/template_render_sim/job_contract.py|prototype|hmac-mint
 yourcut/engines/voice/consent.py|produit|ed25519-copy,ed25519-mint,hmac-mint
 yourcut/export/publish.py|produit|hmac-mint
+yourcut/mcp/approval.py|produit|ed25519-copy,ed25519-mint
 yourcut/mcp/write_path.py|produit|hmac-mint
 EXCEPTION quarantine-import yourcut/catalogue/agent_loop_approval_sim/simulateur.py (prototype antérieur à v2, migration en attente)
 EXCEPTION quarantine-import yourcut/catalogue/approval_chain_sim/chain.py (prototype antérieur à v2, migration en attente)
 EXCEPTION quarantine-import yourcut/catalogue/claim_send_sim/claim.py (prototype antérieur à v2, migration en attente)
-RESULT OK findings=17 violations=0
+RESULT OK findings=18 violations=0
 ```
 
 Preuve en conditions réelles : `template_render_sim/job_contract.py`
@@ -84,12 +85,20 @@ quarantaine, mais **3 prototypes importent encore le vérificateur v1** :
 dette explicite en exceptions exactes (rendues dans la sortie, jamais
 silencieuses ; tout 4e importeur échoue, exception périmée échoue).
 
+> **Correction 2026-12-21** : `yourcut/mcp/approval.py` (approbation
+> signée P0-3, produit) est entré dans l'arbre après la garde — copie +
+> signataire clé appareil exercé par le geste humain CLI/GUI, serveur MCP
+> verify-only. Déclaré au registre + exception G3 exacte unique
+> `MCP_MINT_EXCEPTIONS`, rendue en ligne `EXCEPTION mcp-mint …` (4
+> exceptions au total) ; non déclaré, capacités différentes ou exception
+> périmée = échec, tout autre mint sous `yourcut/mcp/` reste interdit.
+
 ## Preuves
 
 ```bash
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest \
   yourcut.catalogue.crypto_copies_gate_sim.tests.test_crypto_copies_gate_sim
-# Ran 18 tests — OK (17 fixtures synthétiques + 1 arbre réel exact)
+# Ran 19 tests — OK (18 fixtures synthétiques + 1 arbre réel exact)
 ```
 
 Négatifs prouvés sur fixtures : nouvelle copie non déclarée, mint HMAC par

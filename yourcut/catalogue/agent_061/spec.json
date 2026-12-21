@@ -1,0 +1,101 @@
+{
+  "agent": 61,
+  "skills": [
+    "evidence-based-completion",
+    "browser-qa-audit"
+  ],
+  "rules": {
+    "asset_id_only": true,
+    "no_free_shell": true,
+    "no_raw_command_run": true,
+    "no_secret": true,
+    "no_purchase": true
+  },
+  "local_proof": "python3 -m unittest test_audio_levels: 6 tests OK (logique pure seulement, pas le rendu FFmpeg ni la separation)",
+  "tools": [
+    {
+      "feature_id": 529,
+      "name": "yourcut.audio_normalize_lufs",
+      "params": {
+        "asset_id": "string(asset_id)",
+        "target_lufs": "number[-40,-5]=-14",
+        "ceiling_dbtp": "number[-9,0]=-1",
+        "preset": "enum[youtube_14,podcast_16,ebu_23,custom]"
+      },
+      "approval": "required_write",
+      "engine": "ffmpeg_loudnorm_2pass_typed (existant engines/ffmpeg)"
+    },
+    {
+      "feature_id": 530,
+      "name": "yourcut.audio_peak_control",
+      "params": {
+        "asset_id": "string(asset_id)",
+        "ceiling_dbtp": "number[-9,0]=-1",
+        "mode": "enum[measure,limiter,true_peak]"
+      },
+      "approval": "required_write_if_render",
+      "engine": "ffmpeg alimiter/loudnorm TP + SoundCraft maximizer/meter"
+    },
+    {
+      "feature_id": 531,
+      "name": "yourcut.audio_detect_clipping",
+      "params": {
+        "asset_id": "string(asset_id)",
+        "threshold_dbfs": "number[-3,0]=-0.1"
+      },
+      "approval": "read_only_no_approval",
+      "engine": "yourcut/qa astats passe separee + audio_levels.analyze_peaks"
+    },
+    {
+      "feature_id": 532,
+      "name": "yourcut.audio_separate_voice_music",
+      "params": {
+        "asset_id": "string(asset_id)",
+        "model_id": "enum[stem_2stem_v1]"
+      },
+      "approval": "required_write",
+      "engine": "separate_process_stem_model (Demucs-like, licence/poids a verifier)"
+    },
+    {
+      "feature_id": 533,
+      "name": "yourcut.audio_separate_instruments",
+      "params": {
+        "asset_id": "string(asset_id)",
+        "stems": "array[enum[drums,bass,other,vocals]]",
+        "model_id": "enum[stem_4stem_v1]"
+      },
+      "approval": "required_write",
+      "engine": "separate_process_stem_model"
+    },
+    {
+      "feature_id": 534,
+      "name": "yourcut.audio_extract_voice",
+      "params": {
+        "asset_id": "string(asset_id)",
+        "model_id": "enum[stem_2stem_v1]"
+      },
+      "approval": "required_write",
+      "engine": "separate_process_stem_model"
+    },
+    {
+      "feature_id": 535,
+      "name": "yourcut.audio_extract_music",
+      "params": {
+        "asset_id": "string(asset_id)",
+        "model_id": "enum[stem_2stem_v1]"
+      },
+      "approval": "required_write",
+      "engine": "separate_process_stem_model"
+    },
+    {
+      "feature_id": 536,
+      "name": "yourcut.audio_extract_sfx",
+      "params": {
+        "asset_id": "string(asset_id)",
+        "model_id": "enum[stem_sfx_v1]"
+      },
+      "approval": "required_write",
+      "engine": "separate_process_stem_model (qualite sfx limitee, a prouver)"
+    }
+  ]
+}

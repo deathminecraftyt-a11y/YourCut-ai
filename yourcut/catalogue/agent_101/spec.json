@@ -1,0 +1,119 @@
+{
+ "agent": 101,
+ "domain": "17. Exportation et rendu",
+ "skills": [
+  "quantum-royal-glass-style",
+  "motion-design-premium"
+ ],
+ "style_note": "UI export/QA au style Quantum bleu royal translucide; aucun filigrane impose (licence YourCut: mention dans le logiciel seulement, rien dans les videos).",
+ "rules": [
+  "asset_id seulement, aucun chemin libre",
+  "aucun shell libre ni command_run brut",
+  "approbation avant tout rendu/ecriture",
+  "QA obligatoire apres export"
+ ],
+ "features": [
+  {
+   "id": 881,
+   "ai_tool": {
+    "name": "yourcut.export.verify_encoding",
+    "parameters": {
+     "asset_id": "string",
+     "preset_id": "string?"
+    },
+    "approval": "lecture_sans_approbation",
+    "engine": "qa-ffmpeg-separe (yourcut/qa/analyze.py decode_error)"
+   }
+  },
+  {
+   "id": 882,
+   "ai_tool": {
+    "name": "yourcut.export.preview",
+    "parameters": {
+     "asset_id": "string",
+     "at_seconds": "number[]?"
+    },
+    "approval": "lecture_sans_approbation",
+    "engine": "ffprobe+frames apercu; lecteur UI a brancher"
+   }
+  },
+  {
+   "id": 883,
+   "ai_tool": {
+    "name": "yourcut.export.compare_timeline",
+    "parameters": {
+     "project_id": "string",
+     "asset_id": "string"
+    },
+    "approval": "lecture_sans_approbation",
+    "engine": "logique pure agent_101.compare_export_to_timeline + probe QA"
+   }
+  },
+  {
+   "id": 884,
+   "ai_tool": {
+    "name": "yourcut.export.render",
+    "parameters": {
+     "project_id": "string",
+     "preset_id": "string",
+     "watermark_asset_id": "string",
+     "watermark_position": "enum[tl,tr,bl,br,center]",
+     "watermark_opacity": "number 0..1"
+    },
+    "approval": "approbation_contenu_exact",
+    "engine": "ffmpeg overlay separe; choix utilisateur uniquement, jamais impose"
+   }
+  },
+  {
+   "id": 885,
+   "ai_tool": {
+    "name": "yourcut.export.render",
+    "parameters": {
+     "project_id": "string",
+     "preset_id": "string",
+     "watermark_asset_id": "null"
+    },
+    "approval": "approbation_contenu_exact",
+    "engine": "presets yourcut/export/presets.py watermark=False force"
+   }
+  },
+  {
+   "id": 886,
+   "ai_tool": {
+    "name": "yourcut.export.render_batch",
+    "parameters": {
+     "project_id": "string",
+     "ratios": "enum[] 16:9|9:16|1:1|4:5|21:9",
+     "preset_id": "string"
+    },
+    "approval": "approbation_contenu_exact",
+    "engine": "plan agent_101.plan_multi_export -> file moteur ffmpeg"
+   }
+  },
+  {
+   "id": 887,
+   "ai_tool": {
+    "name": "yourcut.export.render_batch",
+    "parameters": {
+     "project_id": "string",
+     "languages": "string[] BCP47",
+     "subtitle_mode": "enum[sidecar,burned]"
+    },
+    "approval": "approbation_contenu_exact",
+    "engine": "plan agent_101 + sidecars yourcut/export/interchange.py"
+   }
+  },
+  {
+   "id": 888,
+   "ai_tool": {
+    "name": "yourcut.export.render_batch",
+    "parameters": {
+     "project_id": "string",
+     "versions": "integer[] >=1"
+    },
+    "approval": "approbation_contenu_exact",
+    "engine": "plan agent_101, job_id versionne deterministe"
+   }
+  }
+ ]
+}

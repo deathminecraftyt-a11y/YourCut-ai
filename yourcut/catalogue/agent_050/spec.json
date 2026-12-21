@@ -1,0 +1,243 @@
+{
+  "agent": 50,
+  "skills": [
+    "critic-loop",
+    "video-creator-ai"
+  ],
+  "note": "Outils proposes, non deployes MCP. Aucun shell libre, asset_id seulement. Preuve locale: python3 -m unittest test_grade -> 5 tests OK (2026-12-21). Critic-loop: statut prouve refuse car MCP non deploye et tests Rust non executes ici.",
+  "features": [
+    {
+      "id": 432,
+      "domain": "9. Étalonnage et correction colorimétrique",
+      "name": "Saturation.",
+      "ai_tool": {
+        "name": "yourcut.color_update",
+        "description": "Saturation. Reglage lumetri saturation (section basic).",
+        "parameters": {
+          "asset_id": {
+            "type": "string",
+            "description": "asset_id du clip (jamais un chemin)"
+          },
+          "value": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 200,
+            "default": 100
+          }
+        },
+        "approval": "plan (ecriture sur le clip, contenu exact approuve)",
+        "engine": "filmcraft lumetri.setSection section=basic param=saturation; validation yourcut/catalogue/agent_050/grade.py"
+      }
+    },
+    {
+      "id": 433,
+      "domain": "9. Étalonnage et correction colorimétrique",
+      "name": "Vibrance.",
+      "ai_tool": {
+        "name": "yourcut.color_update",
+        "description": "Vibrance. Reglage lumetri vibrance (section creative).",
+        "parameters": {
+          "asset_id": {
+            "type": "string",
+            "description": "asset_id du clip (jamais un chemin)"
+          },
+          "value": {
+            "type": "number",
+            "minimum": -100,
+            "maximum": 100,
+            "default": 0
+          }
+        },
+        "approval": "plan (ecriture sur le clip, contenu exact approuve)",
+        "engine": "filmcraft lumetri.setSection section=creative param=vibrance; validation yourcut/catalogue/agent_050/grade.py"
+      }
+    },
+    {
+      "id": 434,
+      "domain": "9. Étalonnage et correction colorimétrique",
+      "name": "Température.",
+      "ai_tool": {
+        "name": "yourcut.color_update",
+        "description": "Température. Reglage lumetri temperature (section basic).",
+        "parameters": {
+          "asset_id": {
+            "type": "string",
+            "description": "asset_id du clip (jamais un chemin)"
+          },
+          "value": {
+            "type": "number",
+            "minimum": -100,
+            "maximum": 100,
+            "default": 0
+          }
+        },
+        "approval": "plan (ecriture sur le clip, contenu exact approuve)",
+        "engine": "filmcraft lumetri.setSection section=basic param=temperature; validation yourcut/catalogue/agent_050/grade.py"
+      }
+    },
+    {
+      "id": 435,
+      "domain": "9. Étalonnage et correction colorimétrique",
+      "name": "Teinte.",
+      "ai_tool": {
+        "name": "yourcut.color_update",
+        "description": "Teinte. Reglage lumetri tint (section basic).",
+        "parameters": {
+          "asset_id": {
+            "type": "string",
+            "description": "asset_id du clip (jamais un chemin)"
+          },
+          "value": {
+            "type": "number",
+            "minimum": -100,
+            "maximum": 100,
+            "default": 0
+          }
+        },
+        "approval": "plan (ecriture sur le clip, contenu exact approuve)",
+        "engine": "filmcraft lumetri.setSection section=basic param=tint; validation yourcut/catalogue/agent_050/grade.py"
+      }
+    },
+    {
+      "id": 436,
+      "domain": "9. Étalonnage et correction colorimétrique",
+      "name": "Tons foncés.",
+      "ai_tool": {
+        "name": "yourcut.color_update",
+        "description": "Tons foncés. Reglage lumetri shadows (section basic).",
+        "parameters": {
+          "asset_id": {
+            "type": "string",
+            "description": "asset_id du clip (jamais un chemin)"
+          },
+          "value": {
+            "type": "number",
+            "minimum": -100,
+            "maximum": 100,
+            "default": 0
+          }
+        },
+        "approval": "plan (ecriture sur le clip, contenu exact approuve)",
+        "engine": "filmcraft lumetri.setSection section=basic param=shadows; validation yourcut/catalogue/agent_050/grade.py"
+      }
+    },
+    {
+      "id": 437,
+      "domain": "9. Étalonnage et correction colorimétrique",
+      "name": "Tons moyens.",
+      "ai_tool": {
+        "name": "yourcut.color_update",
+        "description": "Tons moyens. Reglage lumetri wheel_midtones_l (+wheel_midtones roue) (section wheels).",
+        "parameters": {
+          "asset_id": {
+            "type": "string",
+            "description": "asset_id du clip (jamais un chemin)"
+          },
+          "value": {
+            "type": "number",
+            "minimum": -100,
+            "maximum": 100,
+            "default": 0
+          }
+        },
+        "approval": "plan (ecriture sur le clip, contenu exact approuve)",
+        "engine": "filmcraft lumetri.setSection section=wheels param=wheel_midtones_l (+wheel_midtones roue); validation yourcut/catalogue/agent_050/grade.py"
+      }
+    },
+    {
+      "id": 438,
+      "domain": "9. Étalonnage et correction colorimétrique",
+      "name": "Tons clairs.",
+      "ai_tool": {
+        "name": "yourcut.color_update",
+        "description": "Tons clairs. Reglage lumetri highlights (section basic).",
+        "parameters": {
+          "asset_id": {
+            "type": "string",
+            "description": "asset_id du clip (jamais un chemin)"
+          },
+          "value": {
+            "type": "number",
+            "minimum": -100,
+            "maximum": 100,
+            "default": 0
+          }
+        },
+        "approval": "plan (ecriture sur le clip, contenu exact approuve)",
+        "engine": "filmcraft lumetri.setSection section=basic param=highlights; validation yourcut/catalogue/agent_050/grade.py"
+      }
+    },
+    {
+      "id": 439,
+      "domain": "9. Étalonnage et correction colorimétrique",
+      "name": "Courbes RGB.",
+      "ai_tool": {
+        "name": "yourcut.color_update",
+        "description": "Courbes RGB. Reglage lumetri curve_red/curve_green/curve_blue (section curves).",
+        "parameters": {
+          "asset_id": {
+            "type": "string",
+            "description": "asset_id du clip (jamais un chemin)"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "curve_red",
+              "curve_green",
+              "curve_blue"
+            ]
+          },
+          "points": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "description": "points [x,y] x strictement croissant"
+          }
+        },
+        "approval": "plan (ecriture sur le clip, contenu exact approuve)",
+        "engine": "filmcraft lumetri.setSection section=curves param=curve_red/curve_green/curve_blue; validation yourcut/catalogue/agent_050/grade.py"
+      }
+    },
+    {
+      "id": 440,
+      "domain": "9. Étalonnage et correction colorimétrique",
+      "name": "Courbes de luminance.",
+      "ai_tool": {
+        "name": "yourcut.color_update",
+        "description": "Courbes de luminance. Reglage lumetri curve_luma (section curves).",
+        "parameters": {
+          "asset_id": {
+            "type": "string",
+            "description": "asset_id du clip (jamais un chemin)"
+          },
+          "points": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "description": "points [x,y] x strictement croissant"
+          }
+        },
+        "approval": "plan (ecriture sur le clip, contenu exact approuve)",
+        "engine": "filmcraft lumetri.setSection section=curves param=curve_luma; validation yourcut/catalogue/agent_050/grade.py"
+      }
+    }
+  ]
+}

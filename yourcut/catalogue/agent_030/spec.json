@@ -1,0 +1,452 @@
+{
+  "agent": 30,
+  "domain": "5. Effets visuels et filtres",
+  "skills": [
+    "browser-qa-audit",
+    "vibe-coding-security-audit"
+  ],
+  "notes": "Aucun shell libre, aucun command_run brut, asset_id seulement, aucun secret. Registre: craft/effectcraft/docs/effects.md. Parité: docs/parite/effets.md (rendu/GUI non vérifiés, aucun wrapper yourcut.* trouvé pour ces ec.*). Presets validés par yourcut/catalogue/agent_030/weather_fx.py (3 tests unittest OK), rendu visuel non prouvé.",
+  "tools": [
+    {
+      "name": "yourcut.effects.add_smoke",
+      "feature_id": 256,
+      "description": "Ajoute l'effet Fumée. sur un asset via EffectCraft",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "description": "asset_id seulement, jamais un chemin"
+        },
+        "start_frame": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        },
+        "duration_frames": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 48
+        },
+        "intensity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.5
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 1
+        },
+        "blend_mode": {
+          "type": "string",
+          "enum": [
+            "normal",
+            "screen",
+            "add",
+            "overlay",
+            "multiply"
+          ],
+          "default": "screen"
+        }
+      },
+      "required": [
+        "asset_id"
+      ],
+      "approval": "required",
+      "engine": "effectcraft",
+      "effect_mapping": "ec.sim.ccparticlesystems2 + ec.noise.turbulent (recette composée, aucun effet fumée dédié au registre)"
+    },
+    {
+      "name": "yourcut.effects.add_fire",
+      "feature_id": 257,
+      "description": "Ajoute l'effet Feu. sur un asset via EffectCraft",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "description": "asset_id seulement, jamais un chemin"
+        },
+        "start_frame": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        },
+        "duration_frames": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 48
+        },
+        "intensity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.5
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 1
+        },
+        "blend_mode": {
+          "type": "string",
+          "enum": [
+            "normal",
+            "screen",
+            "add",
+            "overlay",
+            "multiply"
+          ],
+          "default": "screen"
+        }
+      },
+      "required": [
+        "asset_id"
+      ],
+      "approval": "required",
+      "engine": "effectcraft",
+      "effect_mapping": "ec.sim.ccparticlesystems2 + ec.noise.fractal + ec.distort.turbulentdisplace (recette composée)"
+    },
+    {
+      "name": "yourcut.effects.add_sparks",
+      "feature_id": 258,
+      "description": "Ajoute l'effet Étincelles. sur un asset via EffectCraft",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "description": "asset_id seulement, jamais un chemin"
+        },
+        "start_frame": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        },
+        "duration_frames": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 48
+        },
+        "intensity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.5
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 1
+        },
+        "blend_mode": {
+          "type": "string",
+          "enum": [
+            "normal",
+            "screen",
+            "add",
+            "overlay",
+            "multiply"
+          ],
+          "default": "screen"
+        }
+      },
+      "required": [
+        "asset_id"
+      ],
+      "approval": "required",
+      "engine": "effectcraft",
+      "effect_mapping": "ec.sim.ccparticlesystems2 + ec.generate.vegas (recette composée)"
+    },
+    {
+      "name": "yourcut.effects.add_rain",
+      "feature_id": 259,
+      "description": "Ajoute l'effet Pluie. sur un asset via EffectCraft",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "description": "asset_id seulement, jamais un chemin"
+        },
+        "start_frame": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        },
+        "duration_frames": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 48
+        },
+        "intensity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.5
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 1
+        },
+        "blend_mode": {
+          "type": "string",
+          "enum": [
+            "normal",
+            "screen",
+            "add",
+            "overlay",
+            "multiply"
+          ],
+          "default": "screen"
+        }
+      },
+      "required": [
+        "asset_id"
+      ],
+      "approval": "required",
+      "engine": "effectcraft",
+      "effect_mapping": "ec.sim.ccrainfall (Rainfall, 19 params, GPU, Implemented)"
+    },
+    {
+      "name": "yourcut.effects.add_snow",
+      "feature_id": 260,
+      "description": "Ajoute l'effet Neige. sur un asset via EffectCraft",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "description": "asset_id seulement, jamais un chemin"
+        },
+        "start_frame": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        },
+        "duration_frames": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 48
+        },
+        "intensity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.5
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 1
+        },
+        "blend_mode": {
+          "type": "string",
+          "enum": [
+            "normal",
+            "screen",
+            "add",
+            "overlay",
+            "multiply"
+          ],
+          "default": "screen"
+        }
+      },
+      "required": [
+        "asset_id"
+      ],
+      "approval": "required",
+      "engine": "effectcraft",
+      "effect_mapping": "ec.sim.ccsnowfall (Snowfall, 26 params, GPU, Implemented)"
+    },
+    {
+      "name": "yourcut.effects.add_fog",
+      "feature_id": 261,
+      "description": "Ajoute l'effet Brouillard. sur un asset via EffectCraft",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "description": "asset_id seulement, jamais un chemin"
+        },
+        "start_frame": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        },
+        "duration_frames": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 48
+        },
+        "intensity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.5
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 1
+        },
+        "blend_mode": {
+          "type": "string",
+          "enum": [
+            "normal",
+            "screen",
+            "add",
+            "overlay",
+            "multiply"
+          ],
+          "default": "screen"
+        }
+      },
+      "required": [
+        "asset_id"
+      ],
+      "approval": "required",
+      "engine": "effectcraft",
+      "effect_mapping": "ec.3d.fog3d (Fog 3D, 8 params, GPU, Implemented ; brouillard de profondeur, pas nappe 2D) + ec.noise.fractal"
+    },
+    {
+      "name": "yourcut.effects.add_lightning",
+      "feature_id": 262,
+      "description": "Ajoute l'effet Éclairs. sur un asset via EffectCraft",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "description": "asset_id seulement, jamais un chemin"
+        },
+        "start_frame": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        },
+        "duration_frames": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 48
+        },
+        "intensity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.5
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 1
+        },
+        "blend_mode": {
+          "type": "string",
+          "enum": [
+            "normal",
+            "screen",
+            "add",
+            "overlay",
+            "multiply"
+          ],
+          "default": "screen"
+        }
+      },
+      "required": [
+        "asset_id"
+      ],
+      "approval": "required",
+      "engine": "effectcraft",
+      "effect_mapping": "ec.generate.advancedlightning (24 params, GPU, Implemented)"
+    },
+    {
+      "name": "yourcut.effects.add_ripples",
+      "feature_id": 263,
+      "description": "Ajoute l'effet Ondulations. sur un asset via EffectCraft",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "description": "asset_id seulement, jamais un chemin"
+        },
+        "start_frame": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        },
+        "duration_frames": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 48
+        },
+        "intensity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.5
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 1
+        },
+        "blend_mode": {
+          "type": "string",
+          "enum": [
+            "normal",
+            "screen",
+            "add",
+            "overlay",
+            "multiply"
+          ],
+          "default": "screen"
+        }
+      },
+      "required": [
+        "asset_id"
+      ],
+      "approval": "required",
+      "engine": "effectcraft",
+      "effect_mapping": "ec.sim.ccdrizzle (Water Ripples) + ec.distort.ripple (Ripple)"
+    },
+    {
+      "name": "yourcut.effects.add_liquid",
+      "feature_id": 264,
+      "description": "Ajoute l'effet Déformation liquide. sur un asset via EffectCraft",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "description": "asset_id seulement, jamais un chemin"
+        },
+        "start_frame": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        },
+        "duration_frames": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 48
+        },
+        "intensity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.5
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 1
+        },
+        "blend_mode": {
+          "type": "string",
+          "enum": [
+            "normal",
+            "screen",
+            "add",
+            "overlay",
+            "multiply"
+          ],
+          "default": "screen"
+        }
+      },
+      "required": [
+        "asset_id"
+      ],
+      "approval": "required",
+      "engine": "effectcraft",
+      "effect_mapping": "ec.sim.ccmrmercury (Liquid Particles) + ec.distort.ccblobbylize + ec.distort.turbulentdisplace"
+    }
+  ]
+}

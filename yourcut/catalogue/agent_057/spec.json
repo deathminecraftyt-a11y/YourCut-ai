@@ -1,0 +1,118 @@
+{
+  "agent": 57,
+  "skills": [
+    "video-sound-design",
+    "critic-loop"
+  ],
+  "note": "Outils proposes/types, asset_id seulement, aucun shell libre/command_run, aucun secret. Module pur teste: python3 -m unittest test_audio_mix_plan -> 5 tests OK. video-sound-design: ducking -10 dB sous voix, stems separes, mesurer LUFS (pas ecouter) avant de dire mix bon. critic-loop: incoherence gain relevee (core -60..+12 vs read_tools -60..+24), balance != pan, cargo absent donc tests Rust SoundCraft non relances, rien classe prouve.",
+  "tools": [
+    {
+      "feature_id": 493,
+      "name": "yourcut.audio_spectrogram",
+      "parameters": {
+        "project_id": "id",
+        "asset_id": "id",
+        "window": "integer?",
+        "hop": "integer?"
+      },
+      "approval": "read_no_approval",
+      "engine": "a creer sur dsp spectrum FFT (soundcraft)"
+    },
+    {
+      "feature_id": 494,
+      "name": "yourcut.audio_track_volume",
+      "parameters": {
+        "project_id": "id",
+        "track_id": "id",
+        "db": "number?",
+        "delta_db": "number?"
+      },
+      "approval": "write_approval",
+      "engine": "soundcraft mix.volume (a exposer MCP)"
+    },
+    {
+      "feature_id": 495,
+      "name": "yourcut.audio_clip_gain",
+      "parameters": {
+        "project_id": "id",
+        "clip_id": "id",
+        "gain_db": "number"
+      },
+      "approval": "write_approval",
+      "engine": "yourcut.core audio.set_gain (deja via audio_mix_update)"
+    },
+    {
+      "feature_id": 496,
+      "name": "yourcut.audio_track_pan",
+      "parameters": {
+        "project_id": "id",
+        "track_id": "id",
+        "pan": "number",
+        "index": "integer?"
+      },
+      "approval": "write_approval",
+      "engine": "soundcraft mix.pan (a exposer MCP)"
+    },
+    {
+      "feature_id": 497,
+      "name": "yourcut.audio_stereo_balance",
+      "parameters": {
+        "project_id": "id",
+        "track_id": "id",
+        "balance": "number"
+      },
+      "approval": "write_approval",
+      "engine": "a creer (attenuation seule, != pan)"
+    },
+    {
+      "feature_id": 498,
+      "name": "yourcut.audio_surround_pan",
+      "parameters": {
+        "project_id": "id",
+        "track_id": "id",
+        "x": "number?",
+        "y": "number?",
+        "z": "number?",
+        "divergence": "number?",
+        "center": "number?",
+        "lfe_db": "number?"
+      },
+      "approval": "write_approval",
+      "engine": "soundcraft mix.surround_pan (a exposer MCP)"
+    },
+    {
+      "feature_id": 499,
+      "name": "yourcut.audio_multichannel_mix",
+      "parameters": {
+        "project_id": "id",
+        "format": "enum[mono,stereo,LCR,Quad,5.0,5.1,7.1,7.1.4,9.1.6]",
+        "track_ids": "array[id]"
+      },
+      "approval": "write_approval",
+      "engine": "soundcraft setup.main_format+bus/sends (a exposer MCP)"
+    },
+    {
+      "feature_id": 500,
+      "name": "yourcut.audio_volume_automation",
+      "parameters": {
+        "project_id": "id",
+        "track_id": "id",
+        "points": "array[{at_s:number,value_db:number}]"
+      },
+      "approval": "write_approval",
+      "engine": "soundcraft automation.set_point param=volume + automation.ducking"
+    },
+    {
+      "feature_id": 501,
+      "name": "yourcut.audio_pan_automation",
+      "parameters": {
+        "project_id": "id",
+        "track_id": "id",
+        "points": "array[{at_s:number,value:number}]",
+        "index": "integer?"
+      },
+      "approval": "write_approval",
+      "engine": "soundcraft automation.set_point param=pan"
+    }
+  ]
+}

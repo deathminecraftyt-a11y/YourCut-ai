@@ -1,0 +1,286 @@
+{
+  "agent": 72,
+  "skills": [
+    "in-this-town-qa-video",
+    "quantum-royal-glass-style"
+  ],
+  "notes": "QA (in-this-town-qa-video): verify whole video, phone format, list unverified, never publish without explicit agreement. UI (quantum-royal-glass-style): royal-blue translucent glass #1D4ED8/#3B82F6, WCAG AA+, reduced-motion. No free shell, no raw command_run, asset_id only, no secret, no purchase. Pure-logic module tested: 6 unittest OK locally; no end-to-end AI tool proven.",
+  "tools": [
+    {
+      "feature_id": 625,
+      "domain": "12. Intelligence artificielle intégrée",
+      "feature": "Reconnaissance des personnes.",
+      "name": "yourcut.ai_people_recognize",
+      "status": "moteur_separe",
+      "engine": "separate local face-embedding engine (permissive licence to verify), enrolled consented profiles only",
+      "approval": "human_approval_required",
+      "parameters": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true,
+          "description": "registered asset only, never a path"
+        },
+        {
+          "name": "profile_ids",
+          "type": "array<string>",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "min_confidence",
+          "type": "number",
+          "required": false,
+          "description": "0..1"
+        },
+        {
+          "name": "consent_confirmed",
+          "type": "boolean",
+          "required": true,
+          "description": "explicit consent of enrolled persons"
+        }
+      ],
+      "returns": "typed segments/results keyed by asset_id with start_s/end_s/confidence where applicable"
+    },
+    {
+      "feature_id": 626,
+      "domain": "12. Intelligence artificielle intégrée",
+      "feature": "Détection des émotions apparentes.",
+      "name": "yourcut.ai_emotion_detect",
+      "status": "moteur_separe",
+      "engine": "separate local facial-expression model; apparent emotion only, never a diagnosis or identity claim",
+      "approval": "human_approval_required",
+      "parameters": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true,
+          "description": "registered asset only, never a path"
+        },
+        {
+          "name": "min_confidence",
+          "type": "number",
+          "required": false,
+          "description": "0..1"
+        },
+        {
+          "name": "sample_fps",
+          "type": "number",
+          "required": false,
+          "description": ""
+        }
+      ],
+      "returns": "typed segments/results keyed by asset_id with start_s/end_s/confidence where applicable"
+    },
+    {
+      "feature_id": 627,
+      "domain": "12. Intelligence artificielle intégrée",
+      "feature": "Détection des objets.",
+      "name": "yourcut.ai_objects_detect",
+      "status": "moteur_separe",
+      "engine": "separate local object-detection engine (e.g. permissively licensed detector, weights licence verified)",
+      "approval": "approval_for_long_jobs",
+      "parameters": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true,
+          "description": "registered asset only, never a path"
+        },
+        {
+          "name": "labels",
+          "type": "array<string>",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "min_confidence",
+          "type": "number",
+          "required": false,
+          "description": "0..1"
+        },
+        {
+          "name": "sample_fps",
+          "type": "number",
+          "required": false,
+          "description": ""
+        }
+      ],
+      "returns": "typed segments/results keyed by asset_id with start_s/end_s/confidence where applicable"
+    },
+    {
+      "feature_id": 628,
+      "domain": "12. Intelligence artificielle intégrée",
+      "feature": "Détection des mouvements.",
+      "name": "yourcut.ai_motion_detect",
+      "status": "a_creer",
+      "engine": "ffmpeg/scene frame-diff stats (separate process) + analysis_logic.motion_segments (created, tested)",
+      "approval": "approval_for_long_jobs",
+      "parameters": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true,
+          "description": "registered asset only, never a path"
+        },
+        {
+          "name": "threshold",
+          "type": "number",
+          "required": false,
+          "description": "0..1"
+        },
+        {
+          "name": "min_duration_s",
+          "type": "number",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "merge_gap_s",
+          "type": "number",
+          "required": false,
+          "description": ""
+        }
+      ],
+      "returns": "typed segments/results keyed by asset_id with start_s/end_s/confidence where applicable"
+    },
+    {
+      "feature_id": 629,
+      "domain": "12. Intelligence artificielle intégrée",
+      "feature": "Détection des actions.",
+      "name": "yourcut.ai_actions_detect",
+      "status": "moteur_separe",
+      "engine": "separate local action-recognition model (video classifier, licence verified)",
+      "approval": "approval_for_long_jobs",
+      "parameters": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true,
+          "description": "registered asset only, never a path"
+        },
+        {
+          "name": "labels",
+          "type": "array<string>",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "min_confidence",
+          "type": "number",
+          "required": false,
+          "description": "0..1"
+        }
+      ],
+      "returns": "typed segments/results keyed by asset_id with start_s/end_s/confidence where applicable"
+    },
+    {
+      "feature_id": 630,
+      "domain": "12. Intelligence artificielle intégrée",
+      "feature": "Recherche vidéo en langage naturel.",
+      "name": "yourcut.ai_video_search",
+      "status": "a_creer",
+      "engine": "analysis_logic.search_segments over transcript/caption/tag index (created, tested); semantic embeddings = separate engine re-ranking later",
+      "approval": "read_only_no_approval",
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "asset_ids",
+          "type": "array<string>",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "1..200"
+        }
+      ],
+      "returns": "typed segments/results keyed by asset_id with start_s/end_s/confidence where applicable"
+    },
+    {
+      "feature_id": 631,
+      "domain": "12. Intelligence artificielle intégrée",
+      "feature": "Recherche audio en langage naturel.",
+      "name": "yourcut.ai_audio_search",
+      "status": "a_creer",
+      "engine": "faster-whisper transcript (yourcut/captions, separate process) + analysis_logic.search_segments media_kind=audio (created, tested)",
+      "approval": "read_only_no_approval",
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "asset_ids",
+          "type": "array<string>",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": "1..200"
+        }
+      ],
+      "returns": "typed segments/results keyed by asset_id with start_s/end_s/confidence where applicable"
+    },
+    {
+      "feature_id": 632,
+      "domain": "12. Intelligence artificielle intégrée",
+      "feature": "Classement intelligent des médias.",
+      "name": "yourcut.ai_media_sort",
+      "status": "a_creer",
+      "engine": "analysis_logic.sort_media deterministic weighted ranking (created, tested)",
+      "approval": "read_only_no_approval",
+      "parameters": [
+        {
+          "name": "asset_ids",
+          "type": "array<string>",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "weights",
+          "type": "object",
+          "required": false,
+          "description": "quality/relevance/recency 0..1"
+        }
+      ],
+      "returns": "typed segments/results keyed by asset_id with start_s/end_s/confidence where applicable"
+    },
+    {
+      "feature_id": 633,
+      "domain": "12. Intelligence artificielle intégrée",
+      "feature": "Résumé automatique d'une vidéo.",
+      "name": "yourcut.ai_video_summarize",
+      "status": "a_creer",
+      "engine": "analysis_logic.summarize_segments extractive, no invented text (created, tested); generative rewrite = separate LLM engine",
+      "approval": "approval_before_applying_to_timeline",
+      "parameters": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true,
+          "description": "registered asset only, never a path"
+        },
+        {
+          "name": "max_items",
+          "type": "integer",
+          "required": false,
+          "description": "1..50"
+        }
+      ],
+      "returns": "typed segments/results keyed by asset_id with start_s/end_s/confidence where applicable"
+    }
+  ]
+}

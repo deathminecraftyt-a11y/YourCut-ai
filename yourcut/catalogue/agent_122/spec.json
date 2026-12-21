@@ -1,0 +1,117 @@
+{
+  "agent": 122,
+  "domain": "23. Sécurité et protection des données",
+  "skills": [
+    "critic-loop",
+    "video-creator-ai"
+  ],
+  "principes": [
+    "asset_id seulement",
+    "aucun shell libre",
+    "aucun secret brut",
+    "fail-closed",
+    "approbation explicite export/cloud/suppression"
+  ],
+  "tools": [
+    {
+      "feature_id": 1065,
+      "name": "yourcut.security.cloud_configure",
+      "description": "Stockage cloud facultatif opt-in, chiffré, compte de l'utilisateur requis; désactivé par défaut.",
+      "parameters": {
+        "enabled": "bool",
+        "provider_id": "string|null",
+        "encrypted": "bool"
+      },
+      "approval": "explicit_user",
+      "engine": "cloud_externe_compte_utilisateur"
+    },
+    {
+      "feature_id": 1066,
+      "name": "yourcut.security.transfer_check",
+      "description": "Contrôle fail-closed des transferts; secrets jamais transférés.",
+      "parameters": {
+        "direction": "enum[import,export,cloud_upload,cloud_download]",
+        "destination": "enum[local,user_cloud]",
+        "size_bytes": "int",
+        "asset_id": "string"
+      },
+      "approval": "explicit_user_pour_export_cloud",
+      "engine": "python_stdlib_policy+confinement"
+    },
+    {
+      "feature_id": 1067,
+      "name": "yourcut.security.secure_delete",
+      "description": "Écrasement+fsync+unlink après résolution noyau; caveat SSD/CoW documenté.",
+      "parameters": {
+        "asset_id": "string",
+        "passes": "int[1..3]"
+      },
+      "approval": "explicit_user",
+      "engine": "python_stdlib_noyau_resolution_asset_id"
+    },
+    {
+      "feature_id": 1068,
+      "name": "yourcut.security.access_history",
+      "description": "Historique d'accès par asset_id, expurgé.",
+      "parameters": {
+        "asset_id": "string",
+        "limit": "int"
+      },
+      "approval": "none_read_only",
+      "engine": "journal_chaine_hash"
+    },
+    {
+      "feature_id": 1069,
+      "name": "yourcut.security.audit_list",
+      "description": "Journal d'audit append-only chaîné par hash, vérifiable.",
+      "parameters": {
+        "limit": "int",
+        "action": "string|null"
+      },
+      "approval": "none_read_only",
+      "engine": "yourcut/core/journal.py"
+    },
+    {
+      "feature_id": 1070,
+      "name": "yourcut.security.api_key_status",
+      "description": "État d'une clé API sans jamais exposer sa valeur; référence vault:// seulement.",
+      "parameters": {
+        "provider_id": "string"
+      },
+      "approval": "none_read_only_sans_valeur",
+      "engine": "coffre_references_seulement"
+    },
+    {
+      "feature_id": 1071,
+      "name": "yourcut.security.secret_reference_set",
+      "description": "Gestion des secrets par références; valeur brute refusée, rotation via coffre.",
+      "parameters": {
+        "name": "string",
+        "reference": "string[vault://|keyring://|env://]"
+      },
+      "approval": "explicit_user",
+      "engine": "keyring_os_ou_secure_vault_a_creer"
+    },
+    {
+      "feature_id": 1072,
+      "name": "yourcut.security.scan_asset",
+      "description": "Protection fichiers malveillants: exécutables/archives rejetés par contenu.",
+      "parameters": {
+        "asset_id": "string"
+      },
+      "approval": "none_read_only",
+      "engine": "magic_bytes_assets.py+antivirus_moteur_separe_optionnel"
+    },
+    {
+      "feature_id": 1073,
+      "name": "yourcut.security.verify_extension",
+      "description": "Vérification extension liste blanche par kind + cohérence magic bytes.",
+      "parameters": {
+        "asset_id": "string",
+        "kind": "enum[video,audio,image,captions,lut,preset,template,project]"
+      },
+      "approval": "none_read_only",
+      "engine": "python_stdlib+sniff_contenu"
+    }
+  ]
+}

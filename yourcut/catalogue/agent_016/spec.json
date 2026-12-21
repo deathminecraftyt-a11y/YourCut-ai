@@ -1,0 +1,112 @@
+{
+  "agent": 16,
+  "skill": "design-premium",
+  "skill2": "video-sound-design",
+  "notes": [
+    "design-premium: feedback immediat + undo (inverse retourne par timeline_ops, lot atomique core)",
+    "video-sound-design: clips audio memes regles, gain/ducking inchanges par ces operations",
+    "aucun shell libre, aucun command_run, asset_id seulement, aucun secret"
+  ],
+  "tools": [
+    {
+      "feature_id": 133,
+      "name": "Séquences de fréquences différentes.",
+      "ai_tool": "yourcut.sequence_create",
+      "params": {
+        "sequence_id": "id",
+        "fps_num": "int 1..12000",
+        "fps_den": "int>=1 (ex 1001 pour 29.97)",
+        "width": "int",
+        "height": "int"
+      },
+      "approval": "plan_preview+approbation_humaine",
+      "engine": "filmcraft (SequenceSettings.frame_rate) + logique agent_016.SequenceRate a cabler"
+    },
+    {
+      "feature_id": 134,
+      "name": "Glisser-déposer des médias.",
+      "ai_tool": "yourcut.timeline_drop_place",
+      "params": {
+        "asset_id": "id (jamais chemin/URL)",
+        "clip_id": "id",
+        "track_id": "id",
+        "start_ms": "int>=0",
+        "duration_ms": "int>0",
+        "snap_ms": "int>=0 optionnel"
+      },
+      "approval": "plan_preview+approbation_humaine",
+      "engine": "yourcut core clip.add + agent_016.drop_place a cabler; UI FilmCraft drop existant"
+    },
+    {
+      "feature_id": 135,
+      "name": "Déplacer les clips.",
+      "ai_tool": "yourcut.clip_move",
+      "params": {
+        "clip_id": "id",
+        "track_id": "id",
+        "start_ms": "int>=0"
+      },
+      "approval": "plan_preview+approbation_humaine",
+      "engine": "yourcut.core operations clip.move (existant)"
+    },
+    {
+      "feature_id": 136,
+      "name": "Couper les clips.",
+      "ai_tool": "yourcut.clip_split",
+      "params": {
+        "clip_id": "id",
+        "new_clip_id": "id",
+        "at_ms": "int>0"
+      },
+      "approval": "plan_preview+approbation_humaine",
+      "engine": "yourcut.core operations clip.split (existant); couper-supprimer = split+clip.remove en lot"
+    },
+    {
+      "feature_id": 137,
+      "name": "Diviser les clips.",
+      "ai_tool": "yourcut.clip_split",
+      "params": {
+        "clip_id": "id",
+        "new_clip_id": "id",
+        "at_ms": "int>0"
+      },
+      "approval": "plan_preview+approbation_humaine",
+      "engine": "yourcut.core operations clip.split (existant)"
+    },
+    {
+      "feature_id": 138,
+      "name": "Rogner les clips.",
+      "ai_tool": "yourcut.clip_trim",
+      "params": {
+        "clip_id": "id",
+        "start_ms": "int>=0 optionnel",
+        "duration_ms": "int>0 optionnel"
+      },
+      "approval": "plan_preview+approbation_humaine",
+      "engine": "yourcut.core operations clip.trim (existant)"
+    },
+    {
+      "feature_id": 139,
+      "name": "Raccourcir les clips.",
+      "ai_tool": "yourcut.clip_trim",
+      "params": {
+        "clip_id": "id",
+        "duration_ms": "int>0 inferieur a actuel"
+      },
+      "approval": "plan_preview+approbation_humaine",
+      "engine": "yourcut.core operations clip.trim (existant)"
+    },
+    {
+      "feature_id": 140,
+      "name": "Allonger les clips.",
+      "ai_tool": "yourcut.clip_trim",
+      "params": {
+        "clip_id": "id",
+        "duration_ms": "int>0 superieur a actuel",
+        "source_duration_ms": "int>0 requis pour valider la borne"
+      },
+      "approval": "plan_preview+approbation_humaine",
+      "engine": "core clip.trim sans borne source; agent_016.trim_clip borne a cabler avant de prouver"
+    }
+  ]
+}

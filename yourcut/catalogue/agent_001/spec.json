@@ -1,0 +1,178 @@
+{
+  "agent": 1,
+  "ids": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "skills": [
+    "evidence-based-completion",
+    "browser-qa-audit"
+  ],
+  "constraints": {
+    "no_free_shell": true,
+    "no_raw_command_run": true,
+    "asset_id_only": true,
+    "no_secrets": true,
+    "no_purchase": true
+  },
+  "tools": [
+    {
+      "feature_id": 1,
+      "name": "yourcut.project_create",
+      "state": "existing",
+      "approval": "approval_required",
+      "engine": "yourcut-core",
+      "parameters": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "feature_id": 2,
+      "name": "yourcut.project_open",
+      "state": "existing_alias_project_get",
+      "approval": "none_read",
+      "engine": "yourcut-core",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "feature_id": 3,
+      "name": "yourcut.project_save",
+      "state": "proposed",
+      "approval": "approval_required",
+      "engine": "filmcraft",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expected_revision",
+          "type": "integer",
+          "required": true
+        }
+      ]
+    },
+    {
+      "feature_id": 4,
+      "name": "yourcut.project_autosave_configure",
+      "state": "proposed",
+      "approval": "approval_required",
+      "engine": "filmcraft",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "name": "interval_minutes",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "feature_id": 5,
+      "name": "yourcut.project_background_save_status",
+      "state": "proposed",
+      "approval": "none_read",
+      "engine": "filmcraft",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "feature_id": 6,
+      "name": "yourcut.project_recover",
+      "state": "proposed",
+      "approval": "approval_required",
+      "engine": "yourcut-core+filmcraft",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "candidate_id",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "feature_id": 7,
+      "name": "yourcut.project_versions_list",
+      "state": "proposed",
+      "approval": "none_read",
+      "engine": "yourcut-core",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false
+        }
+      ]
+    },
+    {
+      "feature_id": 8,
+      "name": "yourcut.project_duplicate",
+      "state": "proposed",
+      "approval": "approval_required",
+      "engine": "yourcut-core+filmcraft",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "new_name",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true
+        }
+      ]
+    }
+  ]
+}

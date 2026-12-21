@@ -1,0 +1,110 @@
+{
+  "agent": 43,
+  "skill": "video-creator-ai",
+  "skill2": "in-this-town-qa-video",
+  "security": "Logique pure stdlib, aucun eval/exec/shell/rendu, asset_id/template_id seulement, aucun secret/achat",
+  "qa": "Skill in-this-town-qa-video: vidéo entière non regardée, lisibilité téléphone (1080x1920/1920x1080), durée/audio/plan noir NON vérifiés au rendu; requis avant disponible_prouvee_ia",
+  "tools": [
+    {
+      "feature_id": 370,
+      "name": "yourcut.animation.rig_validate",
+      "parameters": {
+        "bones": "array<{name:string,parent:string|null,length:number}>"
+      },
+      "approval": "required_before_apply_to_project",
+      "engine": "pure Python stdlib yourcut.catalogue.agent_043.motion (MCP/render/UI integration pending)"
+    },
+    {
+      "feature_id": 371,
+      "name": "yourcut.animation.skeleton_2d_fk",
+      "parameters": {
+        "bones": "array<number>",
+        "angles_deg": "array<number>",
+        "origin": "[number,number]"
+      },
+      "approval": "required_before_apply_to_project",
+      "engine": "pure Python stdlib yourcut.catalogue.agent_043.motion (MCP/render/UI integration pending)"
+    },
+    {
+      "feature_id": 372,
+      "name": "yourcut.animation.skeleton_3d_fk",
+      "parameters": {
+        "bones": "array<number>",
+        "yaw_pitch_deg": "array<[number,number]>",
+        "origin": "[number,number,number]"
+      },
+      "approval": "required_before_apply_to_project",
+      "engine": "pure Python stdlib yourcut.catalogue.agent_043.motion (MCP/render/UI integration pending)"
+    },
+    {
+      "feature_id": 373,
+      "name": "yourcut.animation.path_follow",
+      "parameters": {
+        "points": "array<[number,number]>",
+        "frames": "integer",
+        "easing": "enum[linear,ease_in,ease_out,ease_in_out]"
+      },
+      "approval": "required_before_apply_to_project",
+      "engine": "pure Python stdlib yourcut.catalogue.agent_043.motion (MCP/render/UI integration pending)"
+    },
+    {
+      "feature_id": 374,
+      "name": "yourcut.animation.text_stagger",
+      "parameters": {
+        "text": "string",
+        "t": "number 0..1",
+        "stagger": "number"
+      },
+      "approval": "required_before_apply_to_project",
+      "engine": "pure Python stdlib yourcut.catalogue.agent_043.motion (MCP/render/UI integration pending)"
+    },
+    {
+      "feature_id": 375,
+      "name": "yourcut.animation.title_animated",
+      "parameters": {
+        "text": "string",
+        "t": "number 0..1",
+        "template_id": "string (title-royal-center|title-royal-chapter|title-3d-alpha)"
+      },
+      "approval": "required_before_apply_to_project",
+      "engine": "pure Python stdlib yourcut.catalogue.agent_043.motion (MCP/render/UI integration pending)"
+    },
+    {
+      "feature_id": 376,
+      "name": "yourcut.animation.credits_scroll",
+      "parameters": {
+        "lines": "array<string>",
+        "t": "number 0..1",
+        "viewport_lines": "integer",
+        "template_id": "string (outro-royal-credits)"
+      },
+      "approval": "required_before_apply_to_project",
+      "engine": "pure Python stdlib yourcut.catalogue.agent_043.motion (MCP/render/UI integration pending)"
+    },
+    {
+      "feature_id": 377,
+      "name": "yourcut.animation.lower_third",
+      "parameters": {
+        "name": "string",
+        "role": "string",
+        "t": "number 0..1",
+        "width": "integer",
+        "height": "integer",
+        "template_id": "string (lower-third-royal-glass|lower-third-royal-pill|lower_third_alpha_v1)"
+      },
+      "approval": "required_before_apply_to_project",
+      "engine": "pure Python stdlib yourcut.catalogue.agent_043.motion (MCP/render/UI integration pending)"
+    },
+    {
+      "feature_id": 378,
+      "name": "yourcut.animation.infographic",
+      "parameters": {
+        "values": "array<number>",
+        "frames": "integer",
+        "kind": "enum[bar,donut]"
+      },
+      "approval": "required_before_apply_to_project",
+      "engine": "pure Python stdlib yourcut.catalogue.agent_043.motion (MCP/render/UI integration pending)"
+    }
+  ]
+}

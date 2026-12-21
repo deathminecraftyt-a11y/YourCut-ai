@@ -1,0 +1,218 @@
+{
+  "agent": 80,
+  "skills": [
+    "captions",
+    "evidence-based-completion"
+  ],
+  "note_fr": "Logique pure testée localement (cinema_libraries.py); rendu pixel FilmCraft/EffectCraft non intégré ni prouvé. Titres/transitions/filtres/LUT: code existant repéré, exposition IA complète non prouvée.",
+  "features": [
+    {
+      "id": 696,
+      "ai_tool": {
+        "name": "yourcut.film_borders_set",
+        "description_fr": "Bordures de film (letterbox/pillarbox) calculées par film_borders()",
+        "parameters": {
+          "clip_id": {
+            "type": "string"
+          },
+          "ratio": {
+            "type": "string",
+            "enum": [
+              "1.85:1",
+              "2.00:1",
+              "2.35:1",
+              "2.39:1",
+              "2.55:1",
+              "2.76:1"
+            ]
+          },
+          "bar_color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$"
+          }
+        },
+        "approval": "plan_approval",
+        "engine": "filmcraft_render",
+        "constraints": [
+          "asset_id uniquement, aucun chemin",
+          "aucun shell libre",
+          "aucun secret"
+        ]
+      }
+    },
+    {
+      "id": 697,
+      "ai_tool": {
+        "name": "yourcut.cinematic_ratio_set",
+        "description_fr": "Ratio cinématographique du projet/séquence",
+        "parameters": {
+          "project_id": {
+            "type": "string"
+          },
+          "ratio": {
+            "type": "string"
+          }
+        },
+        "approval": "plan_approval",
+        "engine": "filmcraft_project",
+        "constraints": [
+          "asset_id uniquement, aucun chemin",
+          "aucun shell libre",
+          "aucun secret"
+        ]
+      }
+    },
+    {
+      "id": 698,
+      "ai_tool": {
+        "name": "yourcut.anamorphic_desqueeze_set",
+        "description_fr": "Désanamorphose (desqueeze) d'un asset",
+        "parameters": {
+          "asset_id": {
+            "type": "string"
+          },
+          "squeeze": {
+            "type": "number",
+            "minimum": 1.0,
+            "maximum": 3.0
+          }
+        },
+        "approval": "plan_approval",
+        "engine": "filmcraft_render",
+        "constraints": [
+          "asset_id uniquement, aucun chemin",
+          "aucun shell libre",
+          "aucun secret"
+        ]
+      }
+    },
+    {
+      "id": 699,
+      "ai_tool": {
+        "name": "yourcut.camera_metadata_read",
+        "description_fr": "Lire/normaliser les métadonnées caméra (champs fermés)",
+        "parameters": {
+          "asset_id": {
+            "type": "string"
+          }
+        },
+        "approval": "read_only",
+        "engine": "filmcraft_media",
+        "constraints": [
+          "asset_id uniquement, aucun chemin",
+          "aucun shell libre",
+          "aucun secret"
+        ]
+      }
+    },
+    {
+      "id": 700,
+      "ai_tool": {
+        "name": "yourcut.camera_profile_apply",
+        "description_fr": "Simulation de profil caméra générique (aucune LUT de marque)",
+        "parameters": {
+          "clip_id": {
+            "type": "string"
+          },
+          "profile": {
+            "type": "string",
+            "enum": [
+              "quantum_cine_log",
+              "quantum_cine709",
+              "quantum_film_35mm",
+              "quantum_film_16mm"
+            ]
+          },
+          "intensity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "approval": "plan_approval",
+        "engine": "filmcraft_color",
+        "constraints": [
+          "asset_id uniquement, aucun chemin",
+          "aucun shell libre",
+          "aucun secret"
+        ]
+      }
+    },
+    {
+      "id": 701,
+      "ai_tool": {
+        "name": "yourcut.title_library_list",
+        "description_fr": "Bibliothèque de titres (templates Quantum existants)",
+        "parameters": {
+          "query": {
+            "type": "string"
+          }
+        },
+        "approval": "read_only",
+        "engine": "yourcut_templates",
+        "constraints": [
+          "asset_id uniquement, aucun chemin",
+          "aucun shell libre",
+          "aucun secret"
+        ]
+      }
+    },
+    {
+      "id": 702,
+      "ai_tool": {
+        "name": "yourcut.transition_library_list",
+        "description_fr": "Bibliothèque de transitions (transition_set existant à lister)",
+        "parameters": {
+          "query": {
+            "type": "string"
+          }
+        },
+        "approval": "read_only",
+        "engine": "filmcraft_render",
+        "constraints": [
+          "asset_id uniquement, aucun chemin",
+          "aucun shell libre",
+          "aucun secret"
+        ]
+      }
+    },
+    {
+      "id": 703,
+      "ai_tool": {
+        "name": "yourcut.filter_library_list",
+        "description_fr": "Bibliothèque de filtres (effect_add existant à lister)",
+        "parameters": {
+          "query": {
+            "type": "string"
+          }
+        },
+        "approval": "read_only",
+        "engine": "effectcraft_effects",
+        "constraints": [
+          "asset_id uniquement, aucun chemin",
+          "aucun shell libre",
+          "aucun secret"
+        ]
+      }
+    },
+    {
+      "id": 704,
+      "ai_tool": {
+        "name": "yourcut.lut_library_list",
+        "description_fr": "Bibliothèque de LUT (lut.rs/luts.rs existants, exposition IA à brancher)",
+        "parameters": {
+          "query": {
+            "type": "string"
+          }
+        },
+        "approval": "read_only",
+        "engine": "filmcraft_color",
+        "constraints": [
+          "asset_id uniquement, aucun chemin",
+          "aucun shell libre",
+          "aucun secret"
+        ]
+      }
+    }
+  ]
+}

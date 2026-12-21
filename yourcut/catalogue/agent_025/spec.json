@@ -1,0 +1,213 @@
+{
+ "agent": 25,
+ "skills": [
+  "evidence-based-completion",
+  "browser-qa-audit"
+ ],
+ "rules": {
+  "asset_id_only": true,
+  "no_free_shell": true,
+  "no_secrets": true,
+  "approval": "write: approbation du contenu exact avant application (yourcut.effect_add/effect_update existants, mcp/server.py)"
+ },
+ "module": "yourcut/catalogue/agent_025/transform_plan.py",
+ "tests": "11 tests unittest OK (exécutés localement 2026-12-21)",
+ "tools": [
+  {
+   "name": "yourcut.transform_flip",
+   "feature_id": 212,
+   "params": {
+    "clip_id": {
+     "type": "string"
+    },
+    "axis": {
+     "type": "enum",
+     "values": [
+      "vertical",
+      "horizontal"
+     ],
+     "default": "vertical"
+    }
+   },
+   "approval": "required_write",
+   "engine": "FilmCraft/EffectCraft via yourcut.effect_add|effect_update (plan validé par transform_plan.py)"
+  },
+  {
+   "name": "yourcut.transform_warp",
+   "feature_id": 213,
+   "params": {
+    "clip_id": {
+     "type": "string"
+    },
+    "kind": {
+     "type": "enum",
+     "values": [
+      "twirl",
+      "wave_warp",
+      "lens_distortion",
+      "mesh"
+     ]
+    },
+    "amount": {
+     "type": "number",
+     "min": -100,
+     "max": 100
+    }
+   },
+   "approval": "required_write",
+   "engine": "FilmCraft/EffectCraft via yourcut.effect_add|effect_update (plan validé par transform_plan.py)"
+  },
+  {
+   "name": "yourcut.transform_perspective",
+   "feature_id": 214,
+   "params": {
+    "clip_id": {
+     "type": "string"
+    },
+    "corners": {
+     "type": "array[4] of [number,number] normalisés"
+    }
+   },
+   "approval": "required_write",
+   "engine": "FilmCraft/EffectCraft via yourcut.effect_add|effect_update (plan validé par transform_plan.py)"
+  },
+  {
+   "name": "yourcut.transform_perspective_correct",
+   "feature_id": 215,
+   "params": {
+    "clip_id": {
+     "type": "string"
+    },
+    "observed_corners": {
+     "type": "array[4] of [number,number] normalisés"
+    },
+    "auto_detect": {
+     "type": "boolean",
+     "default": false
+    }
+   },
+   "approval": "required_write",
+   "engine": "FilmCraft/EffectCraft via yourcut.effect_add|effect_update (plan validé par transform_plan.py)"
+  },
+  {
+   "name": "yourcut.transform_2d",
+   "feature_id": 216,
+   "params": {
+    "clip_id": {
+     "type": "string"
+    },
+    "position": {
+     "type": "[number,number]"
+    },
+    "scale_pct": {
+     "type": "number",
+     "min": 0,
+     "max": 10000
+    },
+    "rotation_deg": {
+     "type": "number"
+    }
+   },
+   "approval": "required_write",
+   "engine": "FilmCraft/EffectCraft via yourcut.effect_add|effect_update (plan validé par transform_plan.py)"
+  },
+  {
+   "name": "yourcut.transform_3d",
+   "feature_id": 217,
+   "params": {
+    "clip_id": {
+     "type": "string"
+    },
+    "rot_x": {
+     "type": "number",
+     "min": -360,
+     "max": 360
+    },
+    "rot_y": {
+     "type": "number",
+     "min": -360,
+     "max": 360
+    },
+    "rot_z": {
+     "type": "number",
+     "min": -360,
+     "max": 360
+    },
+    "z": {
+     "type": "number"
+    },
+    "perspective": {
+     "type": "number",
+     "min": 0,
+     "max": 100
+    }
+   },
+   "approval": "required_write",
+   "engine": "FilmCraft/EffectCraft via yourcut.effect_add|effect_update (plan validé par transform_plan.py)"
+  },
+  {
+   "name": "yourcut.transform_opacity",
+   "feature_id": 218,
+   "params": {
+    "clip_id": {
+     "type": "string"
+    },
+    "opacity_pct": {
+     "type": "number",
+     "min": 0,
+     "max": 100
+    }
+   },
+   "approval": "required_write",
+   "engine": "FilmCraft/EffectCraft via yourcut.effect_add|effect_update (plan validé par transform_plan.py)"
+  },
+  {
+   "name": "yourcut.transform_blend_mode",
+   "feature_id": 219,
+   "params": {
+    "clip_id": {
+     "type": "string"
+    },
+    "mode": {
+     "type": "enum",
+     "values": "27 modes (cf. transform_plan.BLEND_MODES)"
+    }
+   },
+   "approval": "required_write",
+   "engine": "FilmCraft/EffectCraft via yourcut.effect_add|effect_update (plan validé par transform_plan.py)"
+  },
+  {
+   "name": "yourcut.transform_pip",
+   "feature_id": 220,
+   "params": {
+    "clip_id": {
+     "type": "string"
+    },
+    "asset_id": {
+     "type": "string"
+    },
+    "scale_pct": {
+     "type": "number",
+     "min": 1,
+     "max": 100
+    },
+    "corner": {
+     "type": "enum",
+     "values": [
+      "top_left",
+      "top_right",
+      "bottom_left",
+      "bottom_right"
+     ]
+    },
+    "margin_pct": {
+     "type": "number",
+     "min": 0,
+     "max": 25
+    }
+   },
+   "approval": "required_write",
+   "engine": "FilmCraft/EffectCraft via yourcut.effect_add|effect_update (plan validé par transform_plan.py)"
+  }
+ ]
+}

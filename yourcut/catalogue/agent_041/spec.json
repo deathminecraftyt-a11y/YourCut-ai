@@ -1,0 +1,449 @@
+{
+  "agent": 41,
+  "skills": [
+    "quantum-royal-glass-style",
+    "motion-design-premium"
+  ],
+  "style": {
+    "palette_anchor": [
+      "#1D4ED8",
+      "#3B82F6"
+    ],
+    "default_interpolation": "smooth",
+    "reduced_motion": "hold",
+    "note": "motion-design: pas de lineaire par defaut, overshoot seulement valeurs explicites; glass: couleurs defaut bleu royal"
+  },
+  "security": {
+    "shell_libre": false,
+    "command_run_brut": false,
+    "asset_id_only": true,
+    "secrets": false,
+    "approval": "plan"
+  },
+  "tools": [
+    {
+      "feature_id": 353,
+      "name": "yourcut.animation_rotation_set",
+      "property": "rotation",
+      "approval": "plan",
+      "engine": "effectcraft (processus Craft, via yourcut.motion_apply/add_keyframe a brancher); contrat logique yourcut.catalogue.agent_041.animation",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "layer_id",
+          "keyframes"
+        ],
+        "properties": {
+          "layer_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+          },
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+          },
+          "keyframes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "at_ms",
+                "value"
+              ],
+              "properties": {
+                "at_ms": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "value": {
+                  "description": "deg -3600..3600"
+                },
+                "interpolation": {
+                  "type": "string",
+                  "enum": [
+                    "linear",
+                    "hold",
+                    "smooth"
+                  ],
+                  "default": "smooth"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "feature_id": 354,
+      "name": "yourcut.animation_scale_set",
+      "property": "scale",
+      "approval": "plan",
+      "engine": "effectcraft (processus Craft, via yourcut.motion_apply/add_keyframe a brancher); contrat logique yourcut.catalogue.agent_041.animation",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "layer_id",
+          "keyframes"
+        ],
+        "properties": {
+          "layer_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+          },
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+          },
+          "keyframes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "at_ms",
+                "value"
+              ],
+              "properties": {
+                "at_ms": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "value": {
+                  "description": "vec3 percent 0..1000"
+                },
+                "interpolation": {
+                  "type": "string",
+                  "enum": [
+                    "linear",
+                    "hold",
+                    "smooth"
+                  ],
+                  "default": "smooth"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "feature_id": 355,
+      "name": "yourcut.animation_opacity_set",
+      "property": "opacity",
+      "approval": "plan",
+      "engine": "effectcraft (processus Craft, via yourcut.motion_apply/add_keyframe a brancher); contrat logique yourcut.catalogue.agent_041.animation",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "layer_id",
+          "keyframes"
+        ],
+        "properties": {
+          "layer_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+          },
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+          },
+          "keyframes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "at_ms",
+                "value"
+              ],
+              "properties": {
+                "at_ms": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "value": {
+                  "description": "percent 0..100"
+                },
+                "interpolation": {
+                  "type": "string",
+                  "enum": [
+                    "linear",
+                    "hold",
+                    "smooth"
+                  ],
+                  "default": "smooth"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "feature_id": 356,
+      "name": "yourcut.animation_color_set",
+      "property": "color",
+      "approval": "plan",
+      "engine": "effectcraft (processus Craft, via yourcut.motion_apply/add_keyframe a brancher); contrat logique yourcut.catalogue.agent_041.animation",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "layer_id",
+          "keyframes"
+        ],
+        "properties": {
+          "layer_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+          },
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+          },
+          "keyframes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "at_ms",
+                "value"
+              ],
+              "properties": {
+                "at_ms": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "value": {
+                  "description": "#RRGGBB ou RGBA 0..1"
+                },
+                "interpolation": {
+                  "type": "string",
+                  "enum": [
+                    "linear",
+                    "hold",
+                    "smooth"
+                  ],
+                  "default": "smooth"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "feature_id": 357,
+      "name": "yourcut.animation_mask_set",
+      "property": "mask",
+      "approval": "plan",
+      "engine": "effectcraft (processus Craft, via yourcut.motion_apply/add_keyframe a brancher); contrat logique yourcut.catalogue.agent_041.animation",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "layer_id",
+          "keyframes"
+        ],
+        "properties": {
+          "layer_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+          },
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+          },
+          "keyframes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "at_ms",
+                "value"
+              ],
+              "properties": {
+                "at_ms": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "value": {
+                  "description": "path 3..512 pts + feather/opacity/expansion"
+                },
+                "interpolation": {
+                  "type": "string",
+                  "enum": [
+                    "linear",
+                    "hold",
+                    "smooth"
+                  ],
+                  "default": "smooth"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "feature_id": 358,
+      "name": "yourcut.animation_camera_set",
+      "property": "camera",
+      "approval": "plan",
+      "engine": "effectcraft (processus Craft, via yourcut.motion_apply/add_keyframe a brancher); contrat logique yourcut.catalogue.agent_041.animation",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "layer_id",
+          "keyframes"
+        ],
+        "properties": {
+          "layer_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+          },
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+          },
+          "keyframes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "at_ms",
+                "value"
+              ],
+              "properties": {
+                "at_ms": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "value": {
+                  "description": "position/poi vec3 + zoom/focus"
+                },
+                "interpolation": {
+                  "type": "string",
+                  "enum": [
+                    "linear",
+                    "hold",
+                    "smooth"
+                  ],
+                  "default": "smooth"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "feature_id": 359,
+      "name": "yourcut.animation_light_set",
+      "property": "light",
+      "approval": "plan",
+      "engine": "effectcraft (processus Craft, via yourcut.motion_apply/add_keyframe a brancher); contrat logique yourcut.catalogue.agent_041.animation",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "layer_id",
+          "keyframes"
+        ],
+        "properties": {
+          "layer_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+          },
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+          },
+          "keyframes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "at_ms",
+                "value"
+              ],
+              "properties": {
+                "at_ms": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "value": {
+                  "description": "kind point/spot/ambient/parallel + position/intensity/color/cone"
+                },
+                "interpolation": {
+                  "type": "string",
+                  "enum": [
+                    "linear",
+                    "hold",
+                    "smooth"
+                  ],
+                  "default": "smooth"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "feature_id": 360,
+      "name": "yourcut.animation_depth_set",
+      "property": "depth",
+      "approval": "plan",
+      "engine": "effectcraft (processus Craft, via yourcut.motion_apply/add_keyframe a brancher); contrat logique yourcut.catalogue.agent_041.animation",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "layer_id",
+          "keyframes"
+        ],
+        "properties": {
+          "layer_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+          },
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+          },
+          "keyframes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "at_ms",
+                "value"
+              ],
+              "properties": {
+                "at_ms": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "value": {
+                  "description": "z px -100000..100000 (position vec3, 3D)"
+                },
+                "interpolation": {
+                  "type": "string",
+                  "enum": [
+                    "linear",
+                    "hold",
+                    "smooth"
+                  ],
+                  "default": "smooth"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

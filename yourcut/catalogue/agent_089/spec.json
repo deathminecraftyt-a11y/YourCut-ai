@@ -1,0 +1,197 @@
+{
+  "agent": 89,
+  "domain": "16. Formats vidéo et compatibilité",
+  "skills": [
+    "quantum-royal-glass-style",
+    "motion-design-premium"
+  ],
+  "rules": {
+    "no_free_shell": true,
+    "no_raw_command_run": true,
+    "asset_id_only": true,
+    "no_secret": true,
+    "no_purchase": true
+  },
+  "module": "video_codecs.py (pure stdlib plan validation, no rendering; named video_codecs to avoid stdlib codecs)",
+  "ui": {
+    "accent_light": "#1D4ED8",
+    "accent_dark": "#3B82F6",
+    "glass_blur_px": 16,
+    "stagger_ms": 12,
+    "reduced_motion": "no entrance animation",
+    "mascot": false
+  },
+  "tools": [
+    {
+      "feature_id": 775,
+      "name": "yourcut.format_prores_raw_import",
+      "parameters": {
+        "project_id": "string",
+        "asset_id": "string?",
+        "direction": "enum import|export",
+        "container": "closed enum per codec",
+        "profile": "closed enum per codec",
+        "width": "even int?",
+        "height": "even int?",
+        "fps": "number 1..240?",
+        "alpha": "boolean",
+        "bit_depth": "closed per codec/profile",
+        "chroma": "closed per codec/profile"
+      },
+      "approval": "export: approval of exact plan; import: probe by asset_id only",
+      "engine": "ffmpeg separate decode-only (a_creer in Craft)"
+    },
+    {
+      "feature_id": 776,
+      "name": "yourcut.format_dnxhd_plan",
+      "parameters": {
+        "project_id": "string",
+        "asset_id": "string?",
+        "direction": "enum import|export",
+        "container": "closed enum per codec",
+        "profile": "closed enum per codec",
+        "width": "even int?",
+        "height": "even int?",
+        "fps": "number 1..240?",
+        "alpha": "boolean",
+        "bit_depth": "closed per codec/profile",
+        "chroma": "closed per codec/profile"
+      },
+      "approval": "export: approval of exact plan; import: probe by asset_id only",
+      "engine": "filmcraft VC-3 decoder / ffmpeg separate export"
+    },
+    {
+      "feature_id": 777,
+      "name": "yourcut.format_dnxhr_export",
+      "parameters": {
+        "project_id": "string",
+        "asset_id": "string?",
+        "direction": "enum import|export",
+        "container": "closed enum per codec",
+        "profile": "closed enum per codec",
+        "width": "even int?",
+        "height": "even int?",
+        "fps": "number 1..240?",
+        "alpha": "boolean",
+        "bit_depth": "closed per codec/profile",
+        "chroma": "closed per codec/profile"
+      },
+      "approval": "export: approval of exact plan; import: probe by asset_id only",
+      "engine": "filmcraft Format::DnxHr"
+    },
+    {
+      "feature_id": 778,
+      "name": "yourcut.format_cineform_plan",
+      "parameters": {
+        "project_id": "string",
+        "asset_id": "string?",
+        "direction": "enum import|export",
+        "container": "closed enum per codec",
+        "profile": "closed enum per codec",
+        "width": "even int?",
+        "height": "even int?",
+        "fps": "number 1..240?",
+        "alpha": "boolean",
+        "bit_depth": "closed per codec/profile",
+        "chroma": "closed per codec/profile"
+      },
+      "approval": "export: approval of exact plan; import: probe by asset_id only",
+      "engine": "ffmpeg separate cfhd (a_creer in Craft)"
+    },
+    {
+      "feature_id": 779,
+      "name": "yourcut.format_mpeg2_plan",
+      "parameters": {
+        "project_id": "string",
+        "asset_id": "string?",
+        "direction": "enum import|export",
+        "container": "closed enum per codec",
+        "profile": "closed enum per codec",
+        "width": "even int?",
+        "height": "even int?",
+        "fps": "number 1..240?",
+        "alpha": "boolean",
+        "bit_depth": "closed per codec/profile",
+        "chroma": "closed per codec/profile"
+      },
+      "approval": "export: approval of exact plan; import: probe by asset_id only",
+      "engine": "filmcraft mpeg2 decoder / ffmpeg separate export"
+    },
+    {
+      "feature_id": 780,
+      "name": "yourcut.format_mpeg4_part2_plan",
+      "parameters": {
+        "project_id": "string",
+        "asset_id": "string?",
+        "direction": "enum import|export",
+        "container": "closed enum per codec",
+        "profile": "closed enum per codec",
+        "width": "even int?",
+        "height": "even int?",
+        "fps": "number 1..240?",
+        "alpha": "boolean",
+        "bit_depth": "closed per codec/profile",
+        "chroma": "closed per codec/profile"
+      },
+      "approval": "export: approval of exact plan; import: probe by asset_id only",
+      "engine": "ffmpeg separate (a_creer in Craft; not AVC)"
+    },
+    {
+      "feature_id": 781,
+      "name": "yourcut.format_webm_export",
+      "parameters": {
+        "project_id": "string",
+        "asset_id": "string?",
+        "direction": "enum import|export",
+        "container": "closed enum per codec",
+        "profile": "closed enum per codec",
+        "width": "even int?",
+        "height": "even int?",
+        "fps": "number 1..240?",
+        "alpha": "boolean",
+        "bit_depth": "closed per codec/profile",
+        "chroma": "closed per codec/profile"
+      },
+      "approval": "export: approval of exact plan; import: probe by asset_id only",
+      "engine": "filmcraft WebM source / MLT webm-vp9 preset"
+    },
+    {
+      "feature_id": 782,
+      "name": "yourcut.format_vp8_plan",
+      "parameters": {
+        "project_id": "string",
+        "asset_id": "string?",
+        "direction": "enum import|export",
+        "container": "closed enum per codec",
+        "profile": "closed enum per codec",
+        "width": "even int?",
+        "height": "even int?",
+        "fps": "number 1..240?",
+        "alpha": "boolean",
+        "bit_depth": "closed per codec/profile",
+        "chroma": "closed per codec/profile"
+      },
+      "approval": "export: approval of exact plan; import: probe by asset_id only",
+      "engine": "filmcraft vp8 decoder / ffmpeg libvpx export"
+    },
+    {
+      "feature_id": 783,
+      "name": "yourcut.format_vp9_export",
+      "parameters": {
+        "project_id": "string",
+        "asset_id": "string?",
+        "direction": "enum import|export",
+        "container": "closed enum per codec",
+        "profile": "closed enum per codec",
+        "width": "even int?",
+        "height": "even int?",
+        "fps": "number 1..240?",
+        "alpha": "boolean",
+        "bit_depth": "closed per codec/profile",
+        "chroma": "closed per codec/profile"
+      },
+      "approval": "export: approval of exact plan; import: probe by asset_id only",
+      "engine": "filmcraft vp9 decoder / MLT libvpx-vp9"
+    }
+  ]
+}

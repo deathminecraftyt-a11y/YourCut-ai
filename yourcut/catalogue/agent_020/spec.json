@@ -1,0 +1,105 @@
+{
+  "agent": 20,
+  "skills": [
+    "captions",
+    "evidence-based-completion"
+  ],
+  "note": "Propositions typees, non deployees MCP. asset_id/timeline_id opaques, aucun shell libre, aucune command_run brute. Captions: marqueurs chapitre/commentaire peuvent recevoir un texte court timecode, sans bruler de sous-titre.",
+  "tools": [
+    {
+      "feature_id": 168,
+      "name": "yourcut.marker_add",
+      "approval": "write_approval",
+      "engine": "yourcut-python (logique pure agent_020) -> filmcraft sequence markers/in-out/playhead a brancher",
+      "parameters": {
+        "timeline_id": "str",
+        "frame": "int>=0",
+        "color": "enum:red|orange|yellow|green|cyan|blue|purple|pink|white|black",
+        "name": "str?"
+      }
+    },
+    {
+      "feature_id": 169,
+      "name": "yourcut.marker_add",
+      "approval": "write_approval",
+      "engine": "yourcut-python (logique pure agent_020) -> filmcraft sequence markers/in-out/playhead a brancher",
+      "parameters": {
+        "timeline_id": "str",
+        "frame": "int>=0",
+        "kind": "const:comment",
+        "comment": "str 1..2000"
+      }
+    },
+    {
+      "feature_id": 170,
+      "name": "yourcut.marker_chapters_list",
+      "approval": "read",
+      "engine": "yourcut-python (logique pure agent_020) -> filmcraft sequence markers/in-out/playhead a brancher",
+      "parameters": {
+        "timeline_id": "str"
+      }
+    },
+    {
+      "feature_id": 171,
+      "name": "yourcut.marker_nearest_sync",
+      "approval": "read",
+      "engine": "yourcut-python (logique pure agent_020) -> filmcraft sequence markers/in-out/playhead a brancher",
+      "parameters": {
+        "timeline_id": "str",
+        "frame": "int>=0"
+      }
+    },
+    {
+      "feature_id": 172,
+      "name": "yourcut.timeline_in_out_set",
+      "approval": "write_approval",
+      "engine": "yourcut-python (logique pure agent_020) -> filmcraft sequence markers/in-out/playhead a brancher",
+      "parameters": {
+        "timeline_id": "str",
+        "in_frame": "int>=0",
+        "out_frame": "int>in_frame"
+      }
+    },
+    {
+      "feature_id": 173,
+      "name": "yourcut.playhead_step",
+      "approval": "write",
+      "engine": "yourcut-python (logique pure agent_020) -> filmcraft sequence markers/in-out/playhead a brancher",
+      "parameters": {
+        "timeline_id": "str",
+        "delta_frames": "int -1000..1000"
+      }
+    },
+    {
+      "feature_id": 174,
+      "name": "yourcut.playhead_shortcut",
+      "approval": "write",
+      "engine": "yourcut-python (logique pure agent_020) -> filmcraft sequence markers/in-out/playhead a brancher",
+      "parameters": {
+        "timeline_id": "str",
+        "key": "enum:ArrowLeft|ArrowRight|Shift+ArrowLeft|Shift+ArrowRight|Home|End|i|o|m"
+      }
+    },
+    {
+      "feature_id": 175,
+      "name": "yourcut.timeline_zoom_set",
+      "approval": "write",
+      "engine": "yourcut-python (logique pure agent_020) -> filmcraft sequence markers/in-out/playhead a brancher",
+      "parameters": {
+        "timeline_id": "str",
+        "px_per_second": "number 1..1000"
+      }
+    },
+    {
+      "feature_id": 176,
+      "name": "yourcut.timeline_scroll_set",
+      "approval": "write",
+      "engine": "yourcut-python (logique pure agent_020) -> filmcraft sequence markers/in-out/playhead a brancher",
+      "parameters": {
+        "timeline_id": "str",
+        "center_s": "number>=0",
+        "viewport_px": "int>0"
+      }
+    }
+  ]
+}

@@ -1,0 +1,314 @@
+{
+  "agent": 28,
+  "skills": [
+    "design-premium",
+    "video-sound-design"
+  ],
+  "notes": "Design-premium: feedback immédiat, preview, annulation. Video-sound-design: aucun impact audio; ne pas altérer le mix lors d'un effet visuel. asset_id seulement, aucun shell/command_run/filtergraph brut, aucun secret.",
+  "tools": [
+    {
+      "feature_id": 238,
+      "name": "yourcut.effect.cinematic_filter_apply",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "asset_id",
+          "clip_id"
+        ],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"
+          },
+          "clip_id": {
+            "type": "string"
+          },
+          "strength": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "preset": {
+            "type": "string",
+            "enum": [
+              "teal_orange",
+              "faded_film",
+              "noir"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "approval": "required_before_render",
+      "engine": "effectcraft (processus interne, aucun filtergraph/shell exposé)",
+      "preview_required": true,
+      "undoable": true
+    },
+    {
+      "feature_id": 239,
+      "name": "yourcut.effect.gaussian_blur_apply",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "asset_id",
+          "clip_id"
+        ],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"
+          },
+          "clip_id": {
+            "type": "string"
+          },
+          "strength": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "approval": "required_before_render",
+      "engine": "effectcraft (processus interne, aucun filtergraph/shell exposé)",
+      "preview_required": true,
+      "undoable": true
+    },
+    {
+      "feature_id": 240,
+      "name": "yourcut.effect.directional_blur_apply",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "asset_id",
+          "clip_id"
+        ],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"
+          },
+          "clip_id": {
+            "type": "string"
+          },
+          "strength": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "angle_deg": {
+            "type": "number",
+            "minimum": -360,
+            "maximum": 360
+          }
+        },
+        "additionalProperties": false
+      },
+      "approval": "required_before_render",
+      "engine": "effectcraft (processus interne, aucun filtergraph/shell exposé)",
+      "preview_required": true,
+      "undoable": true
+    },
+    {
+      "feature_id": 241,
+      "name": "yourcut.effect.radial_blur_apply",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "asset_id",
+          "clip_id"
+        ],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"
+          },
+          "clip_id": {
+            "type": "string"
+          },
+          "strength": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "center_x": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "center_y": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "approval": "required_before_render",
+      "engine": "effectcraft (processus interne, aucun filtergraph/shell exposé)",
+      "preview_required": true,
+      "undoable": true
+    },
+    {
+      "feature_id": 242,
+      "name": "yourcut.effect.motion_blur_apply",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "asset_id",
+          "clip_id"
+        ],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"
+          },
+          "clip_id": {
+            "type": "string"
+          },
+          "strength": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "approval": "required_before_render",
+      "engine": "effectcraft (processus interne, aucun filtergraph/shell exposé)",
+      "preview_required": true,
+      "undoable": true
+    },
+    {
+      "feature_id": 243,
+      "name": "yourcut.effect.depth_blur_apply",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "asset_id",
+          "clip_id"
+        ],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"
+          },
+          "clip_id": {
+            "type": "string"
+          },
+          "strength": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "depth_asset_id": {
+            "type": "string"
+          },
+          "focus_distance": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "approval": "required_before_render",
+      "engine": "effectcraft (processus interne, aucun filtergraph/shell exposé)",
+      "preview_required": true,
+      "undoable": true
+    },
+    {
+      "feature_id": 244,
+      "name": "yourcut.effect.sharpen_apply",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "asset_id",
+          "clip_id"
+        ],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"
+          },
+          "clip_id": {
+            "type": "string"
+          },
+          "strength": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "approval": "required_before_render",
+      "engine": "effectcraft (processus interne, aucun filtergraph/shell exposé)",
+      "preview_required": true,
+      "undoable": true
+    },
+    {
+      "feature_id": 245,
+      "name": "yourcut.effect.video_denoise_apply",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "asset_id",
+          "clip_id"
+        ],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"
+          },
+          "clip_id": {
+            "type": "string"
+          },
+          "strength": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "approval": "required_before_render",
+      "engine": "effectcraft (processus interne, aucun filtergraph/shell exposé)",
+      "preview_required": true,
+      "undoable": true
+    },
+    {
+      "feature_id": 246,
+      "name": "yourcut.effect.film_grain_apply",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "asset_id",
+          "clip_id"
+        ],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"
+          },
+          "clip_id": {
+            "type": "string"
+          },
+          "strength": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "approval": "required_before_render",
+      "engine": "effectcraft (processus interne, aucun filtergraph/shell exposé)",
+      "preview_required": true,
+      "undoable": true
+    }
+  ]
+}

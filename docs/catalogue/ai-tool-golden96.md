@@ -8,6 +8,14 @@ enregistré, étape 2 non appliquée.** Sources lues :
 `plan-corrections-qa-qa-ai.md` (G3/G4/G6/G7) et les rapports
 `docs/catalogue/agents/agent-*.json` en lecture seule.
 
+> **Régénération 2026-12-21 (golden périmé corrigé)** : le corpus commité
+> a bougé depuis le plan — id 2 devenu canonique
+> (`yourcut.project_get`), ids 73/528/771/772/773 annotés non canoniques.
+> Sélection actuelle = **100 entrées, 146 appels, 93 noms distincts, 11
+> alias_incomplet**, catégories 30/11/23/34/2, empreintes
+> `96=5c0ce3ea…31014`, `1320=a4d2db66…43716f`. Les chiffres « 96 »
+> ci-dessous décrivent l'état initial ; le nom du module est conservé.
+
 ## Ce qui est livré
 
 | Fichier | Rôle |

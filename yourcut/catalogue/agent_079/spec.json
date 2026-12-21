@@ -1,0 +1,186 @@
+{
+  "agent": 79,
+  "skill": "video-creator-ai",
+  "skill2": "in-this-town-qa-video",
+  "rules": {
+    "asset_id_only": true,
+    "no_free_shell": true,
+    "no_raw_command_run": true,
+    "approval_required_for_render": true,
+    "no_secret": true,
+    "no_purchase": true
+  },
+  "tools": [
+    {
+      "feature_id": 687,
+      "name": "yourcut.camera.motion_deblur",
+      "description": "Correction du flou de mouvement.",
+      "status": "codee_non_prouvee",
+      "engine": "craft/effectcraft/crates/effects/src/blur3.rs:128 camera_shake_deblur ec.blur.camerashakedeblur, tests blur3.rs:340+ (non executes ici, aucun outil IA prouve)",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "params": {
+          "type": "object",
+          "required": false
+        }
+      },
+      "approval": "required_before_render",
+      "module": "yourcut/catalogue/agent_079/film_look.py:plan"
+    },
+    {
+      "feature_id": 688,
+      "name": "yourcut.camera.film_simulation",
+      "description": "Simulation de pellicule.",
+      "status": "a_creer",
+      "engine": "aucune simulation pellicule trouvee",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "params": {
+          "type": "object",
+          "required": false
+        }
+      },
+      "approval": "required_before_render",
+      "module": "yourcut/catalogue/agent_079/film_look.py:plan"
+    },
+    {
+      "feature_id": 689,
+      "name": "yourcut.camera.sensor_simulation",
+      "description": "Simulation de différents capteurs.",
+      "status": "a_creer",
+      "engine": "aucune (grep sensor/capteur sans profil capteur dans craft)",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "params": {
+          "type": "object",
+          "required": false
+        }
+      },
+      "approval": "required_before_render",
+      "module": "yourcut/catalogue/agent_079/film_look.py:plan"
+    },
+    {
+      "feature_id": 690,
+      "name": "yourcut.camera.lens_simulation",
+      "description": "Simulation de différents objectifs.",
+      "status": "codee_non_prouvee",
+      "engine": "craft/filmcraft/crates/project/src/effect/vfx.rs:1136 lens_type 50-300/35/105/anamorphic (flare seulement), lens_distortion effect.rs:897, bokeh_blur vfx.rs:259",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "params": {
+          "type": "object",
+          "required": false
+        }
+      },
+      "approval": "required_before_render",
+      "module": "yourcut/catalogue/agent_079/film_look.py:plan"
+    },
+    {
+      "feature_id": 691,
+      "name": "yourcut.camera.film_grain",
+      "description": "Grain de pellicule personnalisable.",
+      "status": "codee_non_prouvee",
+      "engine": "craft/filmcraft/crates/project/src/effect.rs:854 noise amount/color/clip",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "params": {
+          "type": "object",
+          "required": false
+        }
+      },
+      "approval": "required_before_render",
+      "module": "yourcut/catalogue/agent_079/film_look.py:plan"
+    },
+    {
+      "feature_id": 692,
+      "name": "yourcut.camera.halation",
+      "description": "Halation.",
+      "status": "a_creer",
+      "engine": "aucun code halation",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "params": {
+          "type": "object",
+          "required": false
+        }
+      },
+      "approval": "required_before_render",
+      "module": "yourcut/catalogue/agent_079/film_look.py:plan"
+    },
+    {
+      "feature_id": 693,
+      "name": "yourcut.camera.cinematic_bloom",
+      "description": "Bloom cinématographique.",
+      "status": "codee_non_prouvee",
+      "engine": "pas d'effet bloom dedie",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "params": {
+          "type": "object",
+          "required": false
+        }
+      },
+      "approval": "required_before_render",
+      "module": "yourcut/catalogue/agent_079/film_look.py:plan"
+    },
+    {
+      "feature_id": 694,
+      "name": "yourcut.camera.light_leaks",
+      "description": "Fuites de lumière.",
+      "status": "codee_non_prouvee",
+      "engine": "craft/filmcraft/crates/project/src/effect/vfx.rs:564 light_leaks",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "params": {
+          "type": "object",
+          "required": false
+        }
+      },
+      "approval": "required_before_render",
+      "module": "yourcut/catalogue/agent_079/film_look.py:plan"
+    },
+    {
+      "feature_id": 695,
+      "name": "yourcut.camera.film_flicker",
+      "description": "Scintillement de pellicule.",
+      "status": "codee_non_prouvee",
+      "engine": "transition flicker craft/filmcraft/crates/project/src/vtransition.rs:242 + render transitions/grunge.rs:85 + tests engine/tests.rs:985",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "params": {
+          "type": "object",
+          "required": false
+        }
+      },
+      "approval": "required_before_render",
+      "module": "yourcut/catalogue/agent_079/film_look.py:plan"
+    }
+  ]
+}

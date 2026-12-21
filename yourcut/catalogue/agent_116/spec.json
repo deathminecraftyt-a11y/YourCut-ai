@@ -1,0 +1,98 @@
+{
+  "agent": 116,
+  "skills": [
+    "captions",
+    "evidence-based-completion"
+  ],
+  "rules": [
+    "aucun shell libre ni command_run",
+    "asset_id seulement, aucun chemin",
+    "approbation avant publication/suppression",
+    "preuve executee exigee avant statut prouvee"
+  ],
+  "tools": [
+    {
+      "name": "yourcut.automation_transcribe",
+      "params": {
+        "project_id": "string",
+        "asset_id": "string",
+        "language": "string",
+        "model": "enum:small|medium"
+      },
+      "approval_required": false,
+      "engine": "moteur_separe:faster-whisper"
+    },
+    {
+      "name": "yourcut.automation_organize_plan",
+      "params": {
+        "project_id": "string",
+        "asset_ids": "string[]"
+      },
+      "approval_required": false,
+      "engine": "core"
+    },
+    {
+      "name": "yourcut.automation_publish_enqueue",
+      "params": {
+        "project_id": "string",
+        "asset_id": "string",
+        "platform": "string",
+        "scheduled_at": "string"
+      },
+      "approval_required": true,
+      "engine": "cloud_compte"
+    },
+    {
+      "name": "yourcut.automation_backup_policy",
+      "params": {
+        "project_id": "string",
+        "keep_last": "integer",
+        "interval_s": "integer"
+      },
+      "approval_required": true,
+      "engine": "core:snapshots"
+    },
+    {
+      "name": "yourcut.automation_recurring_create",
+      "params": {
+        "project_id": "string",
+        "workflow_id": "string",
+        "interval_s": "integer"
+      },
+      "approval_required": true,
+      "engine": "core"
+    },
+    {
+      "name": "yourcut.automation_trigger_create",
+      "params": {
+        "project_id": "string",
+        "event": "enum:asset_imported|export_done|schedule|project_opened|transcription_done",
+        "conditions": "object",
+        "workflow_id": "string"
+      },
+      "approval_required": true,
+      "engine": "core"
+    },
+    {
+      "name": "yourcut.automation_batch_plan",
+      "params": {
+        "project_id": "string",
+        "action": "enum:allowlist",
+        "asset_ids": "string[]",
+        "chunk_size": "integer"
+      },
+      "approval_required": false,
+      "engine": "core"
+    },
+    {
+      "name": "yourcut.automation_workflow_validate",
+      "params": {
+        "project_id": "string",
+        "steps": "object[]"
+      },
+      "approval_required": false,
+      "engine": "core"
+    }
+  ],
+  "implemented": "automation.py: workflow DAG, lots idempotents, declencheurs, organisation, retention sauvegardes, file publication, recurrence; 5 tests unittest OK (2026-12-21)"
+}

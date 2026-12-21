@@ -1,0 +1,20 @@
+{
+  "agent": 146,
+  "skills": [
+    "critic-loop",
+    "video-creator-ai"
+  ],
+  "ids": [
+    1277,
+    1278,
+    1279,
+    1280,
+    1281,
+    1282,
+    1283,
+    1284
+  ],
+  "module": "productivity.py",
+  "tests": "python3 -m unittest test_productivity -> 9/9 OK",
+  "limits": "logique pure non branchee MCP/UI/persistance; aucun solde/cout reel lu; estimation sans echantillon = heuristique non verifiee"
+}

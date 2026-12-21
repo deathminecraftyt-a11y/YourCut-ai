@@ -1,0 +1,153 @@
+{
+  "agent": 107,
+  "skills": [
+    "vibe-coding-security-audit",
+    "design-premium"
+  ],
+  "notes": "RBAC+commentaires logique pure testée (7 tests OK) non intégrée app/MCP; comptes réels = backend cloud. Sécurité: rôle vérifié serveur à chaque requête, IDOR testé, aucun secret (skill vibe-coding-security-audit pts 5-10); UI rôles/commentaires au style Quantum, feedback+annulation (design-premium).",
+  "features": [
+    {
+      "id": 933,
+      "domain": "19. Collaboration et travail en équipe",
+      "name": "Comptes utilisateurs.",
+      "ai_tool": {
+        "name": "yourcut.collab.account_status",
+        "parameters": {
+          "project_id": "string"
+        },
+        "approval": "lecture: aucune; création compte: geste utilisateur navigateur système, jamais mot de passe via IA",
+        "moteur": "backend Quantum cloud (à brancher)",
+        "contraintes": "asset_id seulement, aucun shell libre, aucun secret, fail-closed serveur"
+      }
+    },
+    {
+      "id": 934,
+      "domain": "19. Collaboration et travail en équipe",
+      "name": "Gestion des rôles.",
+      "ai_tool": {
+        "name": "yourcut.collab.role_assign",
+        "parameters": {
+          "project_id": "string",
+          "member_id": "string",
+          "role": "enum[administrateur,editeur,monteur,coloriste,ingenieur_son,lecteur]"
+        },
+        "approval": "approbation administrateur requise",
+        "moteur": "python_stdlib_local",
+        "contraintes": "asset_id seulement, aucun shell libre, aucun secret, fail-closed serveur"
+      }
+    },
+    {
+      "id": 935,
+      "domain": "19. Collaboration et travail en équipe",
+      "name": "Administrateur.",
+      "ai_tool": {
+        "name": "yourcut.collab.role_check",
+        "parameters": {
+          "project_id": "string",
+          "member_id": "string",
+          "permission": "string"
+        },
+        "approval": "lecture: aucune",
+        "moteur": "python_stdlib_local",
+        "contraintes": "asset_id seulement, aucun shell libre, aucun secret, fail-closed serveur"
+      }
+    },
+    {
+      "id": 936,
+      "domain": "19. Collaboration et travail en équipe",
+      "name": "Éditeur.",
+      "ai_tool": {
+        "name": "yourcut.collab.role_check",
+        "parameters": {
+          "project_id": "string",
+          "member_id": "string",
+          "permission": "string"
+        },
+        "approval": "lecture: aucune",
+        "moteur": "python_stdlib_local",
+        "contraintes": "asset_id seulement, aucun shell libre, aucun secret, fail-closed serveur"
+      }
+    },
+    {
+      "id": 937,
+      "domain": "19. Collaboration et travail en équipe",
+      "name": "Monteur.",
+      "ai_tool": {
+        "name": "yourcut.collab.role_check",
+        "parameters": {
+          "project_id": "string",
+          "member_id": "string",
+          "permission": "string"
+        },
+        "approval": "lecture: aucune",
+        "moteur": "python_stdlib_local",
+        "contraintes": "asset_id seulement, aucun shell libre, aucun secret, fail-closed serveur"
+      }
+    },
+    {
+      "id": 938,
+      "domain": "19. Collaboration et travail en équipe",
+      "name": "Coloriste.",
+      "ai_tool": {
+        "name": "yourcut.collab.role_check",
+        "parameters": {
+          "project_id": "string",
+          "member_id": "string",
+          "permission": "string"
+        },
+        "approval": "lecture: aucune",
+        "moteur": "python_stdlib_local",
+        "contraintes": "asset_id seulement, aucun shell libre, aucun secret, fail-closed serveur"
+      }
+    },
+    {
+      "id": 939,
+      "domain": "19. Collaboration et travail en équipe",
+      "name": "Ingénieur du son.",
+      "ai_tool": {
+        "name": "yourcut.collab.role_check",
+        "parameters": {
+          "project_id": "string",
+          "member_id": "string",
+          "permission": "string"
+        },
+        "approval": "lecture: aucune",
+        "moteur": "python_stdlib_local",
+        "contraintes": "asset_id seulement, aucun shell libre, aucun secret, fail-closed serveur"
+      }
+    },
+    {
+      "id": 940,
+      "domain": "19. Collaboration et travail en équipe",
+      "name": "Lecteur seul.",
+      "ai_tool": {
+        "name": "yourcut.collab.role_check",
+        "parameters": {
+          "project_id": "string",
+          "member_id": "string",
+          "permission": "string"
+        },
+        "approval": "lecture: aucune",
+        "moteur": "python_stdlib_local",
+        "contraintes": "asset_id seulement, aucun shell libre, aucun secret, fail-closed serveur"
+      }
+    },
+    {
+      "id": 941,
+      "domain": "19. Collaboration et travail en équipe",
+      "name": "Commentaires sur un projet.",
+      "ai_tool": {
+        "name": "yourcut.collab.comment_create",
+        "parameters": {
+          "project_id": "string",
+          "comment_id": "string",
+          "text": "string(1-2000)",
+          "anchor_frame": "integer>=0"
+        },
+        "approval": "approbation si rôle sans comment.create: refus fail-closed",
+        "moteur": "python_stdlib_local",
+        "contraintes": "asset_id seulement, aucun shell libre, aucun secret, fail-closed serveur"
+      }
+    }
+  ]
+}

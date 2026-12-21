@@ -1,0 +1,19 @@
+{
+ "agent": 140,
+ "skills": [
+  "captions",
+  "evidence-based-completion"
+ ],
+ "features": [
+  1224,
+  1225,
+  1226,
+  1227,
+  1228,
+  1229,
+  1230,
+  1231,
+  1232
+ ],
+ "note": "Logique pure non branchée MCP/UI; aucune copie/archive, aucune analyse pixel, aucun projet/rendu réel de Nlox testé. Captions=dependance+continuite speech. Tests 9/9."
+}

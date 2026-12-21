@@ -1,0 +1,179 @@
+{
+  "agent": 83,
+  "skills": [
+    "vibe-coding-security-audit",
+    "design-premium"
+  ],
+  "rules": [
+    "asset_id seulement, aucun chemin libre/URL/secret",
+    "licence obligatoire par item",
+    "contraste>=4.5 et reduced_motion pour scenes/templates",
+    "pack SHA-256, import fail-closed",
+    "aucun shell libre ni command_run"
+  ],
+  "tools": [
+    {
+      "feature_id": 722,
+      "name": "yourcut.library.fonts.list",
+      "parameters": {
+        "query": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "licence": {
+          "type": "string",
+          "enum": [
+            "OFL-1.1",
+            "Apache-2.0",
+            "CC0",
+            "YourCut"
+          ]
+        }
+      },
+      "approval": "none",
+      "engine": "yourcut-core (registre agent_083)"
+    },
+    {
+      "feature_id": 723,
+      "name": "yourcut.library.models3d.list",
+      "parameters": {
+        "query": {
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "approval": "none",
+      "engine": "registre agent_083; rendu Blender processus séparé"
+    },
+    {
+      "feature_id": 724,
+      "name": "yourcut.library.characters.list",
+      "parameters": {
+        "query": {
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "approval": "none",
+      "engine": "registre agent_083"
+    },
+    {
+      "feature_id": 725,
+      "name": "yourcut.library.animated_scenes.list",
+      "parameters": {
+        "aspect": {
+          "type": "string",
+          "enum": [
+            "16:9",
+            "9:16",
+            "1:1"
+          ]
+        }
+      },
+      "approval": "none",
+      "engine": "yourcut/templates + registre agent_083"
+    },
+    {
+      "feature_id": 726,
+      "name": "yourcut.templates.create",
+      "parameters": {
+        "template_id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{2,63}$"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "asset_id": {
+          "type": "string",
+          "pattern": "^asset_[A-Za-z0-9_-]{3,63}$"
+        },
+        "licence": {
+          "type": "string"
+        },
+        "preview": {
+          "type": "object",
+          "required": [
+            "contrast_ratio",
+            "reduced_motion"
+          ]
+        }
+      },
+      "approval": "user_approval_exact_content",
+      "engine": "registre agent_083"
+    },
+    {
+      "feature_id": 727,
+      "name": "yourcut.templates.edit",
+      "parameters": {
+        "template_id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "preview": {
+          "type": "object"
+        }
+      },
+      "approval": "user_approval_exact_content",
+      "engine": "registre agent_083 (versionnement)"
+    },
+    {
+      "feature_id": 728,
+      "name": "yourcut.templates.share",
+      "parameters": {
+        "pack_id": {
+          "type": "string"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": [
+            "private_link",
+            "public"
+          ]
+        }
+      },
+      "approval": "user_approval_exact_content",
+      "engine": "cloud/compte Quantum + revue licence (hors local)"
+    },
+    {
+      "feature_id": 729,
+      "name": "yourcut.graphic_packs.import",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "pattern": "^asset_[A-Za-z0-9_-]{3,63}$"
+        },
+        "expected_sha256": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      },
+      "approval": "user_approval_exact_content",
+      "engine": "yourcut/core/assets.py + registre agent_083"
+    },
+    {
+      "feature_id": 730,
+      "name": "yourcut.graphic_packs.export",
+      "parameters": {
+        "pack_id": {
+          "type": "string"
+        },
+        "item_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 200
+        }
+      },
+      "approval": "user_approval_exact_content",
+      "engine": "registre agent_083 + yourcut/core/bundle.py"
+    }
+  ],
+  "local_module": "yourcut/catalogue/agent_083/graphic_library.py",
+  "local_tests": "4/4 unittest OK (2026-12-21)"
+}

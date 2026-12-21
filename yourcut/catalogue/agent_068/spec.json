@@ -1,0 +1,399 @@
+{
+  "agent": 68,
+  "skills": [
+    "captions",
+    "evidence-based-completion"
+  ],
+  "rules": [
+    "aucun shell libre",
+    "aucun command_run brut",
+    "asset_id seulement",
+    "aucun secret",
+    "aucun achat sans accord",
+    "approbation humaine avant ecriture/rendu/generation"
+  ],
+  "local_proof": "python3 -m unittest test_subtitle_delivery : 7 tests OK (2026-12-21, logique pure, aucun rendu ffmpeg execute)",
+  "tools": [
+    {
+      "name": "yourcut.subtitles_embed",
+      "description": "590 piste sous-titres integree au conteneur",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        },
+        "video_asset_id": {
+          "type": "string",
+          "description": "asset_id seulement, jamais un chemin"
+        },
+        "cues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "start_ms": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "end_ms": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "start_ms",
+              "end_ms",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "language": {
+          "type": "string",
+          "default": "fr"
+        },
+        "container": {
+          "type": "string",
+          "enum": [
+            "mp4",
+            "mov",
+            "mkv",
+            "webm"
+          ],
+          "default": "mp4"
+        }
+      },
+      "approval": "required",
+      "engine": "ffmpeg-separe (mux mov_text/srt/webvtt, copie sans re-encodage)"
+    },
+    {
+      "name": "yourcut.subtitles_burn",
+      "description": "591 sous-titres incrustes, style skill captions 71,5%/3,2%",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        },
+        "video_asset_id": {
+          "type": "string",
+          "description": "asset_id seulement, jamais un chemin"
+        },
+        "cues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "start_ms": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "end_ms": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "start_ms",
+              "end_ms",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "language": {
+          "type": "string",
+          "default": "fr"
+        },
+        "container": {
+          "type": "string",
+          "enum": [
+            "mp4",
+            "mov",
+            "mkv",
+            "webm"
+          ],
+          "default": "mp4"
+        },
+        "uppercase": {
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "approval": "required+warning_irreversible",
+      "engine": "ffmpeg-separe (filtre ass, re-encodage)"
+    },
+    {
+      "name": "yourcut.subtitles_toggleable",
+      "description": "592 sous-titres activables separement",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        },
+        "video_asset_id": {
+          "type": "string",
+          "description": "asset_id seulement, jamais un chemin"
+        },
+        "cues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "start_ms": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "end_ms": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "start_ms",
+              "end_ms",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "language": {
+          "type": "string",
+          "default": "fr"
+        },
+        "container": {
+          "type": "string",
+          "enum": [
+            "mp4",
+            "mov",
+            "mkv",
+            "webm"
+          ],
+          "default": "mp4"
+        },
+        "default_enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "approval": "required",
+      "engine": "ffmpeg-separe (piste douce + sidecars SRT/VTT)"
+    },
+    {
+      "name": "yourcut.assistant_montage",
+      "description": "593 assistant IA de montage via outils types",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        },
+        "instruction": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        }
+      },
+      "approval": "plan_preview puis approbation humaine hors MCP, apply idempotent",
+      "engine": "yourcut/mcp/agent_loop.py + WritePath (existant, non deploye)"
+    },
+    {
+      "name": "yourcut.video_generate_text",
+      "description": "594 texte vers video",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "duration_s": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 30,
+          "default": 5
+        },
+        "aspect": {
+          "type": "string",
+          "enum": [
+            "9:16",
+            "16:9",
+            "1:1",
+            "4:5"
+          ],
+          "default": "9:16"
+        },
+        "cost_acknowledged": {
+          "type": "boolean",
+          "description": "cout GPU/cloud reconnu par l'utilisateur"
+        }
+      },
+      "approval": "required+cout",
+      "engine": "GPU/cloud externe BYOK ou modele local GPU en processus separe (aucun dans le depot)"
+    },
+    {
+      "name": "yourcut.video_generate_image",
+      "description": "595 image vers video",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "source_asset_id": {
+          "type": "string"
+        },
+        "duration_s": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 30,
+          "default": 5
+        },
+        "aspect": {
+          "type": "string",
+          "enum": [
+            "9:16",
+            "16:9",
+            "1:1",
+            "4:5"
+          ],
+          "default": "9:16"
+        },
+        "cost_acknowledged": {
+          "type": "boolean",
+          "description": "cout GPU/cloud reconnu par l'utilisateur"
+        }
+      },
+      "approval": "required+cout",
+      "engine": "GPU/cloud externe BYOK ou modele local GPU separe"
+    },
+    {
+      "name": "yourcut.video_generate_video",
+      "description": "596 video vers video",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "source_asset_id": {
+          "type": "string"
+        },
+        "duration_s": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 30,
+          "default": 5
+        },
+        "aspect": {
+          "type": "string",
+          "enum": [
+            "9:16",
+            "16:9",
+            "1:1",
+            "4:5"
+          ],
+          "default": "9:16"
+        },
+        "cost_acknowledged": {
+          "type": "boolean",
+          "description": "cout GPU/cloud reconnu par l'utilisateur"
+        }
+      },
+      "approval": "required+cout",
+      "engine": "GPU/cloud externe BYOK ou modele local GPU separe"
+    },
+    {
+      "name": "yourcut.video_generate_complementary",
+      "description": "597 sequences complementaires coherentes avec source",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "source_asset_id": {
+          "type": "string"
+        },
+        "duration_s": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 30,
+          "default": 5
+        },
+        "aspect": {
+          "type": "string",
+          "enum": [
+            "9:16",
+            "16:9",
+            "1:1",
+            "4:5"
+          ],
+          "default": "9:16"
+        },
+        "cost_acknowledged": {
+          "type": "boolean",
+          "description": "cout GPU/cloud reconnu par l'utilisateur"
+        }
+      },
+      "approval": "required+cout",
+      "engine": "GPU/cloud externe BYOK ou modele local GPU separe"
+    },
+    {
+      "name": "yourcut.video_extend",
+      "description": "598 extension d'une video",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "source_asset_id": {
+          "type": "string"
+        },
+        "duration_s": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 30,
+          "default": 5
+        },
+        "aspect": {
+          "type": "string",
+          "enum": [
+            "9:16",
+            "16:9",
+            "1:1",
+            "4:5"
+          ],
+          "default": "9:16"
+        },
+        "cost_acknowledged": {
+          "type": "boolean",
+          "description": "cout GPU/cloud reconnu par l'utilisateur"
+        }
+      },
+      "approval": "required+cout",
+      "engine": "GPU/cloud externe BYOK ou modele local GPU separe"
+    }
+  ]
+}

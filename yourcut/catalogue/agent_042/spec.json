@@ -1,0 +1,120 @@
+{
+  "agent": 42,
+  "skill": "browser-qa-audit",
+  "skill2": "vibe-coding-security-audit",
+  "security": "AST whitelist, no eval/exec/shell/command_run, asset_id only, no secret/purchase; arbitrary animation scripts refused, declarative DSL only",
+  "qa": "No UI in this zone; browser QA audit (routes/controls/console/responsive) required at UI integration",
+  "tools": [
+    {
+      "feature_id": 361,
+      "name": "yourcut.animation.procedural",
+      "parameters": {
+        "asset_id": "string",
+        "kind": "enum[sine,noise,bounce,pulse]",
+        "seed": "integer",
+        "amplitude": "number",
+        "frequency": "number",
+        "time_range": "[number,number]"
+      },
+      "approval": "required_before_apply_to_project",
+      "engine": "pure Python stdlib yourcut.catalogue.agent_042.animation (render/UI integration pending)"
+    },
+    {
+      "feature_id": 362,
+      "name": "yourcut.animation.expression",
+      "parameters": {
+        "asset_id": "string",
+        "property": "string",
+        "expression": "string (AST whitelist, no eval)",
+        "variables": "object<string,number>"
+      },
+      "approval": "required_before_apply_to_project",
+      "engine": "pure Python stdlib yourcut.catalogue.agent_042.animation (render/UI integration pending)"
+    },
+    {
+      "feature_id": 363,
+      "name": "yourcut.animation.script",
+      "parameters": {
+        "asset_id": "string",
+        "steps": "array<{property:string,expression:string}> declarative DSL only"
+      },
+      "approval": "required_before_apply_to_project",
+      "engine": "pure Python stdlib yourcut.catalogue.agent_042.animation (render/UI integration pending)"
+    },
+    {
+      "feature_id": 364,
+      "name": "yourcut.animation.particles",
+      "parameters": {
+        "asset_id": "string",
+        "count": "integer 1..10000",
+        "seed": "integer",
+        "gravity": "number",
+        "spread": "number",
+        "life": "number"
+      },
+      "approval": "required_before_apply_to_project",
+      "engine": "pure Python stdlib yourcut.catalogue.agent_042.animation (render/UI integration pending)"
+    },
+    {
+      "feature_id": 365,
+      "name": "yourcut.animation.physics_simulate",
+      "parameters": {
+        "asset_id": "string",
+        "position": "[number,number]",
+        "velocity": "[number,number]",
+        "dt": "number",
+        "steps": "integer"
+      },
+      "approval": "required_before_apply_to_project",
+      "engine": "pure Python stdlib yourcut.catalogue.agent_042.animation (render/UI integration pending)"
+    },
+    {
+      "feature_id": 366,
+      "name": "yourcut.animation.gravity",
+      "parameters": {
+        "asset_id": "string",
+        "gravity": "number",
+        "dt": "number"
+      },
+      "approval": "required_before_apply_to_project",
+      "engine": "pure Python stdlib yourcut.catalogue.agent_042.animation (render/UI integration pending)"
+    },
+    {
+      "feature_id": 367,
+      "name": "yourcut.animation.collision",
+      "parameters": {
+        "asset_id": "string",
+        "radius": "number",
+        "bounds": "[number,number,number,number]",
+        "restitution": "number 0..1"
+      },
+      "approval": "required_before_apply_to_project",
+      "engine": "pure Python stdlib yourcut.catalogue.agent_042.animation (render/UI integration pending)"
+    },
+    {
+      "feature_id": 368,
+      "name": "yourcut.animation.spring",
+      "parameters": {
+        "asset_id": "string",
+        "property": "string",
+        "target": "number",
+        "stiffness": "number",
+        "damping": "number",
+        "mass": "number"
+      },
+      "approval": "required_before_apply_to_project",
+      "engine": "pure Python stdlib yourcut.catalogue.agent_042.animation (render/UI integration pending)"
+    },
+    {
+      "feature_id": 369,
+      "name": "yourcut.animation.deform_character",
+      "parameters": {
+        "asset_id": "string",
+        "bones": "array<{pivot:[number,number],angle_deg:number,dx:number,dy:number}>",
+        "weights": "array<number> per point"
+      },
+      "approval": "required_before_apply_to_project",
+      "engine": "pure Python stdlib yourcut.catalogue.agent_042.animation (render/UI integration pending)"
+    }
+  ]
+}

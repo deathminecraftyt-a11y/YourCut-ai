@@ -1,0 +1,107 @@
+{
+  "agent": 125,
+  "skills": [
+    "quantum-royal-glass-style",
+    "motion-design-premium"
+  ],
+  "rules": [
+    "profil déclaré != preuve appareil: proven_on_device toujours False ici",
+    "cibles >=48px, breakpoints 600/840/1150 (styles.css), accent Quantum #1D4ED8/#3B82F6, reduced-motion respecté",
+    "entrées spécialisées bornées + whitelist d'actions, aucun shell/MIDI brut",
+    "aucune annonce Android/iPadOS natif sans packaging + test réel"
+  ],
+  "tools": [
+    {
+      "feature_id": 1092,
+      "feature": "Compatibilité Android.",
+      "name": "yourcut.compatibility_check",
+      "params": {
+        "profile": "platform|width|height|pointer|touch_points|stylus|displays[]|reduced_motion|dark"
+      },
+      "approval": "lecture seule / mapping local; aucun envoi externe",
+      "engine": "yourcut/web PWA + packaging actuel + agent_125 compat.py"
+    },
+    {
+      "feature_id": 1093,
+      "feature": "Compatibilité iPadOS.",
+      "name": "yourcut.compatibility_check",
+      "params": {
+        "profile": "platform|width|height|pointer|touch_points|stylus|displays[]|reduced_motion|dark"
+      },
+      "approval": "lecture seule / mapping local; aucun envoi externe",
+      "engine": "yourcut/web PWA + packaging actuel + agent_125 compat.py"
+    },
+    {
+      "feature_id": 1094,
+      "feature": "Compatibilité avec les tablettes.",
+      "name": "yourcut.compatibility_check",
+      "params": {
+        "profile": "platform|width|height|pointer|touch_points|stylus|displays[]|reduced_motion|dark"
+      },
+      "approval": "lecture seule / mapping local; aucun envoi externe",
+      "engine": "yourcut/web PWA + packaging actuel + agent_125 compat.py"
+    },
+    {
+      "feature_id": 1095,
+      "feature": "Compatibilité avec les écrans tactiles.",
+      "name": "yourcut.compatibility_check",
+      "params": {
+        "profile": "platform|width|height|pointer|touch_points|stylus|displays[]|reduced_motion|dark"
+      },
+      "approval": "lecture seule / mapping local; aucun envoi externe",
+      "engine": "yourcut/web PWA + packaging actuel + agent_125 compat.py"
+    },
+    {
+      "feature_id": 1096,
+      "feature": "Compatibilité avec les souris.",
+      "name": "yourcut.compatibility_check",
+      "params": {
+        "profile": "platform|width|height|pointer|touch_points|stylus|displays[]|reduced_motion|dark"
+      },
+      "approval": "lecture seule / mapping local; aucun envoi externe",
+      "engine": "yourcut/web PWA + packaging actuel + agent_125 compat.py"
+    },
+    {
+      "feature_id": 1097,
+      "feature": "Compatibilité avec les tablettes graphiques.",
+      "name": "yourcut.input_device_map",
+      "params": {
+        "event": "kind jog|shuttle|button|key + delta/speed/action whitelist"
+      },
+      "approval": "lecture seule / mapping local; aucun envoi externe",
+      "engine": "yourcut/web PWA + packaging actuel + agent_125 compat.py"
+    },
+    {
+      "feature_id": 1098,
+      "feature": "Compatibilité avec les surfaces de contrôle.",
+      "name": "yourcut.input_device_map",
+      "params": {
+        "event": "kind jog|shuttle|button|key + delta/speed/action whitelist"
+      },
+      "approval": "lecture seule / mapping local; aucun envoi externe",
+      "engine": "yourcut/web PWA + packaging actuel + agent_125 compat.py"
+    },
+    {
+      "feature_id": 1099,
+      "feature": "Compatibilité avec les claviers de montage.",
+      "name": "yourcut.input_device_map",
+      "params": {
+        "event": "kind jog|shuttle|button|key + delta/speed/action whitelist"
+      },
+      "approval": "lecture seule / mapping local; aucun envoi externe",
+      "engine": "yourcut/web PWA + packaging actuel + agent_125 compat.py"
+    },
+    {
+      "feature_id": 1100,
+      "feature": "Compatibilité avec les moniteurs externes.",
+      "name": "yourcut.display_plan",
+      "params": {
+        "displays": "[{width,height,scale}] 1..8"
+      },
+      "approval": "lecture seule / mapping local; aucun envoi externe",
+      "engine": "yourcut/web PWA + packaging actuel + agent_125 compat.py"
+    }
+  ],
+  "module": "yourcut/catalogue/agent_125/compat.py",
+  "tests": "python3 -m unittest test_compat -> 9/9 OK (local, non branché MCP/UI/matériel)"
+}

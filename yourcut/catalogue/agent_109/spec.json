@@ -1,0 +1,117 @@
+{
+ "agent": 109,
+ "domain": "19. Collaboration et travail en équipe",
+ "skills": [
+  "evidence-based-completion",
+  "browser-qa-audit"
+ ],
+ "regles": [
+  "ids opaques uniquement",
+  "aucun shell libre",
+  "aucun secret stocke",
+  "ecritures sur approbation",
+  "fail-closed",
+  "temps reel = serveur Quantum requis, non simule"
+ ],
+ "tools": [
+  {
+   "feature_id": 951,
+   "name": "yourcut.collab_lock_sequence",
+   "params": {
+    "project_id": "string",
+    "sequence_id": "string",
+    "ttl_s": "integer"
+   },
+   "approval": "approbation_ecriture",
+   "engine": "interne collab_sync (local, non branche MCP/UI/serveur)"
+  },
+  {
+   "feature_id": 952,
+   "name": "yourcut.collab_presence",
+   "params": {
+    "project_id": "string"
+   },
+   "approval": "lecture",
+   "engine": "interne collab_sync (local, non branche MCP/UI/serveur)"
+  },
+  {
+   "feature_id": 953,
+   "name": "yourcut.collab_changes_since",
+   "params": {
+    "project_id": "string",
+    "since_seq": "integer"
+   },
+   "approval": "lecture",
+   "engine": "interne collab_sync (local, non branche MCP/UI/serveur)"
+  },
+  {
+   "feature_id": 954,
+   "name": "yourcut.collab_resolve_conflict",
+   "params": {
+    "project_id": "string",
+    "entity_id": "string",
+    "strategy": "keep_current|take_mine"
+   },
+   "approval": "approbation_ecriture",
+   "engine": "interne collab_sync (local, non branche MCP/UI/serveur)"
+  },
+  {
+   "feature_id": 955,
+   "name": "yourcut.collab_publish_shared_version",
+   "params": {
+    "project_id": "string",
+    "label": "string"
+   },
+   "approval": "approbation_ecriture",
+   "engine": "interne collab_sync (local, non branche MCP/UI/serveur)"
+  },
+  {
+   "feature_id": 956,
+   "name": "yourcut.collab_share_media",
+   "params": {
+    "item_id": "string",
+    "grantee_id": "string",
+    "level": "view|edit"
+   },
+   "approval": "approbation_ecriture",
+   "engine": "interne collab_sync (local, non branche MCP/UI/serveur)"
+  },
+  {
+   "feature_id": 957,
+   "name": "yourcut.collab_share_library",
+   "params": {
+    "item_id": "string",
+    "grantee_id": "string",
+    "level": "view|edit"
+   },
+   "approval": "approbation_ecriture",
+   "engine": "interne collab_sync (local, non branche MCP/UI/serveur)"
+  },
+  {
+   "feature_id": 958,
+   "name": "yourcut.collab_workspace_join",
+   "params": {
+    "workspace_id": "string",
+    "invited_by": "string"
+   },
+   "approval": "approbation_ecriture",
+   "engine": "interne collab_sync (local, non branche MCP/UI/serveur)"
+  },
+  {
+   "feature_id": 959,
+   "name": "yourcut.collab_notifications",
+   "params": {
+    "unread_only": "boolean"
+   },
+   "approval": "lecture",
+   "engine": "interne collab_sync (local, non branche MCP/UI/serveur)"
+  }
+ ],
+ "non_verifie": [
+  "branchement MCP yourcut.*",
+  "UI Quantum (browser-qa-audit a faire apres integration)",
+  "serveur de synchro temps reel multi-comptes",
+  "persistance durable",
+  "push notifications"
+ ]
+}

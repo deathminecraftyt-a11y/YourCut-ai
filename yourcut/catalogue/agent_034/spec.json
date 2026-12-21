@@ -1,0 +1,245 @@
+{
+  "agent": 34,
+  "skills": [
+    "motion-design-premium",
+    "root-cause-debugger"
+  ],
+  "constraints": [
+    "asset_id seulement",
+    "aucun shell libre",
+    "aucun command_run brut",
+    "aucun secret",
+    "aucun achat",
+    "plugins binaires tiers jamais en processus"
+  ],
+  "tools": [
+    {
+      "feature_id": 291,
+      "name": "yourcut.plugins.list_compatible",
+      "parameters": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "wasm",
+            "openfx_separate_process"
+          ]
+        }
+      },
+      "approval_required": false,
+      "engine": "effectcraft_wasm_sandbox+helper_host"
+    },
+    {
+      "feature_id": 291,
+      "name": "yourcut.plugins.install",
+      "parameters": {
+        "package_id": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "approval_required": true,
+      "engine": "effectcraft_library_wasm"
+    },
+    {
+      "feature_id": 292,
+      "name": "yourcut.effects.list_packs",
+      "parameters": {
+        "category": {
+          "type": "string",
+          "optional": true
+        }
+      },
+      "approval_required": false,
+      "engine": "yourcut_catalogue"
+    },
+    {
+      "feature_id": 292,
+      "name": "yourcut.effects.apply_pack",
+      "parameters": {
+        "asset_id": {
+          "type": "string"
+        },
+        "pack_id": {
+          "type": "string"
+        },
+        "intensity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "approval_required": true,
+      "engine": "effectcraft"
+    },
+    {
+      "feature_id": 293,
+      "name": "yourcut.render.gpu_status",
+      "parameters": {},
+      "approval_required": false,
+      "engine": "ffmpeg_encoders+effectcraft_gpu_registry"
+    },
+    {
+      "feature_id": 293,
+      "name": "yourcut.render.export",
+      "parameters": {
+        "asset_id": {
+          "type": "string"
+        },
+        "codec": {
+          "type": "string",
+          "enum": [
+            "h264",
+            "hevc",
+            "av1"
+          ]
+        },
+        "prefer_hardware": {
+          "type": "boolean"
+        }
+      },
+      "approval_required": true,
+      "engine": "ffmpeg_nvenc_qsv_videotoolbox_fallback_cpu"
+    },
+    {
+      "feature_id": 294,
+      "name": "yourcut.masks.add_rectangle",
+      "parameters": {
+        "asset_id": {
+          "type": "string"
+        },
+        "shape": {
+          "type": "string",
+          "const": "rectangle"
+        },
+        "params": {
+          "type": "object",
+          "description": "géométrie normalisée [0,1] validée par masks.validate_mask; feather/opacity/expansion/mode/inverted"
+        },
+        "effect_id": {
+          "type": "string",
+          "optional": true
+        }
+      },
+      "approval_required": true,
+      "engine": "filmcraft_masks.*_ou_effectcraft_layer.addMask"
+    },
+    {
+      "feature_id": 295,
+      "name": "yourcut.masks.add_circle",
+      "parameters": {
+        "asset_id": {
+          "type": "string"
+        },
+        "shape": {
+          "type": "string",
+          "const": "circle"
+        },
+        "params": {
+          "type": "object",
+          "description": "géométrie normalisée [0,1] validée par masks.validate_mask; feather/opacity/expansion/mode/inverted"
+        },
+        "effect_id": {
+          "type": "string",
+          "optional": true
+        }
+      },
+      "approval_required": true,
+      "engine": "filmcraft_masks.*_ou_effectcraft_layer.addMask"
+    },
+    {
+      "feature_id": 296,
+      "name": "yourcut.masks.add_ellipse",
+      "parameters": {
+        "asset_id": {
+          "type": "string"
+        },
+        "shape": {
+          "type": "string",
+          "const": "ellipse"
+        },
+        "params": {
+          "type": "object",
+          "description": "géométrie normalisée [0,1] validée par masks.validate_mask; feather/opacity/expansion/mode/inverted"
+        },
+        "effect_id": {
+          "type": "string",
+          "optional": true
+        }
+      },
+      "approval_required": true,
+      "engine": "filmcraft_masks.*_ou_effectcraft_layer.addMask"
+    },
+    {
+      "feature_id": 297,
+      "name": "yourcut.masks.add_polygon",
+      "parameters": {
+        "asset_id": {
+          "type": "string"
+        },
+        "shape": {
+          "type": "string",
+          "const": "polygon"
+        },
+        "params": {
+          "type": "object",
+          "description": "géométrie normalisée [0,1] validée par masks.validate_mask; feather/opacity/expansion/mode/inverted"
+        },
+        "effect_id": {
+          "type": "string",
+          "optional": true
+        }
+      },
+      "approval_required": true,
+      "engine": "filmcraft_masks.*_ou_effectcraft_layer.addMask"
+    },
+    {
+      "feature_id": 298,
+      "name": "yourcut.masks.add_freehand",
+      "parameters": {
+        "asset_id": {
+          "type": "string"
+        },
+        "shape": {
+          "type": "string",
+          "const": "freehand"
+        },
+        "params": {
+          "type": "object",
+          "description": "géométrie normalisée [0,1] validée par masks.validate_mask; feather/opacity/expansion/mode/inverted"
+        },
+        "effect_id": {
+          "type": "string",
+          "optional": true
+        }
+      },
+      "approval_required": true,
+      "engine": "filmcraft_masks.*_ou_effectcraft_layer.addMask"
+    },
+    {
+      "feature_id": 299,
+      "name": "yourcut.masks.add_bezier",
+      "parameters": {
+        "asset_id": {
+          "type": "string"
+        },
+        "shape": {
+          "type": "string",
+          "const": "bezier"
+        },
+        "params": {
+          "type": "object",
+          "description": "géométrie normalisée [0,1] validée par masks.validate_mask; feather/opacity/expansion/mode/inverted"
+        },
+        "effect_id": {
+          "type": "string",
+          "optional": true
+        }
+      },
+      "approval_required": true,
+      "engine": "filmcraft_masks.*_ou_effectcraft_layer.addMask"
+    }
+  ]
+}

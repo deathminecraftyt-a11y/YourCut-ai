@@ -1,0 +1,272 @@
+{
+  "agent": 29,
+  "skills": [
+    "quantum-royal-glass-style",
+    "motion-design-premium"
+  ],
+  "domain": "5. Effets visuels et filtres",
+  "note": "Rendu GPU EffectCraft non prouve bout en bout via IA (docs/parite/effets.md); module agent_029 = validation/plans logique pure testee, pas un rendu.",
+  "tools": [
+    {
+      "feature_id": 247,
+      "name": "Bruit numérique.",
+      "ai_tool": "yourcut.effects.noise.apply",
+      "status": "codee_non_prouvee",
+      "approval": "required",
+      "engine": "effectcraft_gpu",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "params": {
+          "type": "object",
+          "validated_by": "agent_029.effects.validate"
+        },
+        "color": {
+          "type": "string",
+          "default": "#1D4ED8"
+        }
+      },
+      "constraints": [
+        "asset_id seulement",
+        "aucun shell libre",
+        "aucun command_run brut",
+        "aucun secret",
+        "prefers-reduced-motion respecte cote UI Quantum"
+      ]
+    },
+    {
+      "feature_id": 248,
+      "name": "Distorsion.",
+      "ai_tool": "yourcut.effects.distortion.apply",
+      "status": "codee_non_prouvee",
+      "approval": "required",
+      "engine": "effectcraft_gpu",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "params": {
+          "type": "object",
+          "validated_by": "agent_029.effects.validate"
+        },
+        "color": {
+          "type": "string",
+          "default": "#1D4ED8"
+        }
+      },
+      "constraints": [
+        "asset_id seulement",
+        "aucun shell libre",
+        "aucun command_run brut",
+        "aucun secret",
+        "prefers-reduced-motion respecte cote UI Quantum"
+      ]
+    },
+    {
+      "feature_id": 249,
+      "name": "Aberration chromatique.",
+      "ai_tool": "yourcut.effects.chromatic_aberration.apply",
+      "status": "a_creer",
+      "approval": "required",
+      "engine": "a_creer_effectcraft",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "params": {
+          "type": "object",
+          "validated_by": "agent_029.effects.validate"
+        },
+        "color": {
+          "type": "string",
+          "default": "#1D4ED8"
+        }
+      },
+      "constraints": [
+        "asset_id seulement",
+        "aucun shell libre",
+        "aucun command_run brut",
+        "aucun secret",
+        "prefers-reduced-motion respecte cote UI Quantum"
+      ]
+    },
+    {
+      "feature_id": 250,
+      "name": "Vignettage.",
+      "ai_tool": "yourcut.effects.vignette.apply",
+      "status": "codee_non_prouvee",
+      "approval": "required",
+      "engine": "effectcraft_gpu",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "params": {
+          "type": "object",
+          "validated_by": "agent_029.effects.validate"
+        },
+        "color": {
+          "type": "string",
+          "default": "#1D4ED8"
+        }
+      },
+      "constraints": [
+        "asset_id seulement",
+        "aucun shell libre",
+        "aucun command_run brut",
+        "aucun secret",
+        "prefers-reduced-motion respecte cote UI Quantum"
+      ]
+    },
+    {
+      "feature_id": 251,
+      "name": "Glow.",
+      "ai_tool": "yourcut.effects.glow.apply",
+      "status": "codee_non_prouvee",
+      "approval": "required",
+      "engine": "effectcraft_gpu",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "params": {
+          "type": "object",
+          "validated_by": "agent_029.effects.validate"
+        },
+        "color": {
+          "type": "string",
+          "default": "#1D4ED8"
+        }
+      },
+      "constraints": [
+        "asset_id seulement",
+        "aucun shell libre",
+        "aucun command_run brut",
+        "aucun secret",
+        "prefers-reduced-motion respecte cote UI Quantum"
+      ]
+    },
+    {
+      "feature_id": 252,
+      "name": "Bloom.",
+      "ai_tool": "yourcut.effects.bloom.apply",
+      "status": "a_creer",
+      "approval": "required",
+      "engine": "a_creer_effectcraft",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "params": {
+          "type": "object",
+          "validated_by": "agent_029.effects.validate"
+        },
+        "color": {
+          "type": "string",
+          "default": "#1D4ED8"
+        }
+      },
+      "constraints": [
+        "asset_id seulement",
+        "aucun shell libre",
+        "aucun command_run brut",
+        "aucun secret",
+        "prefers-reduced-motion respecte cote UI Quantum"
+      ]
+    },
+    {
+      "feature_id": 253,
+      "name": "Lens flare.",
+      "ai_tool": "yourcut.effects.lens_flare.apply",
+      "status": "codee_non_prouvee",
+      "approval": "required",
+      "engine": "effectcraft_gpu",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "params": {
+          "type": "object",
+          "validated_by": "agent_029.effects.validate"
+        },
+        "color": {
+          "type": "string",
+          "default": "#1D4ED8"
+        }
+      },
+      "constraints": [
+        "asset_id seulement",
+        "aucun shell libre",
+        "aucun command_run brut",
+        "aucun secret",
+        "prefers-reduced-motion respecte cote UI Quantum"
+      ]
+    },
+    {
+      "feature_id": 254,
+      "name": "Effets de lumière.",
+      "ai_tool": "yourcut.effects.light_effects.apply",
+      "status": "codee_non_prouvee",
+      "approval": "required",
+      "engine": "effectcraft_gpu",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "params": {
+          "type": "object",
+          "validated_by": "agent_029.effects.validate"
+        },
+        "color": {
+          "type": "string",
+          "default": "#1D4ED8"
+        }
+      },
+      "constraints": [
+        "asset_id seulement",
+        "aucun shell libre",
+        "aucun command_run brut",
+        "aucun secret",
+        "prefers-reduced-motion respecte cote UI Quantum"
+      ]
+    },
+    {
+      "feature_id": 255,
+      "name": "Effets de particules.",
+      "ai_tool": "yourcut.effects.particles.apply",
+      "status": "codee_non_prouvee",
+      "approval": "required",
+      "engine": "effectcraft_gpu",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "required": true
+        },
+        "params": {
+          "type": "object",
+          "validated_by": "agent_029.effects.validate"
+        },
+        "color": {
+          "type": "string",
+          "default": "#1D4ED8"
+        }
+      },
+      "constraints": [
+        "asset_id seulement",
+        "aucun shell libre",
+        "aucun command_run brut",
+        "aucun secret",
+        "prefers-reduced-motion respecte cote UI Quantum"
+      ]
+    }
+  ]
+}

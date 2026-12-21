@@ -1,0 +1,135 @@
+{
+ "agent": 132,
+ "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+ "skills": [
+  "in-this-town-qa-video",
+  "quantum-royal-glass-style"
+ ],
+ "style_note": "Panneau QC verre dépoli bleu royal #1D4ED8/#3B82F6 (quantum-royal-glass-style), verdicts pass/warn/fail en libellé FR jamais couleur seule (WCAG AA+), focus visible, reduced-motion; QA honnête (in-this-town-qa-video): unverified toujours listé, aucune diffusion/publication sans accord explicite.",
+ "rules": [
+  "asset_id/project_id seulement, aucun chemin libre ni shell",
+  "mesurer et proposer, jamais renormaliser/corriger en silence",
+  "intentionnel déclaré (noir/gel/silence) respecté",
+  "broadcast_gate bloque, n'envoie jamais",
+  "offset_ms>0 = audio en retard sur l'image"
+ ],
+ "features": [
+  {
+   "id": 1153,
+   "ai_tool": {
+    "name": "yourcut.qa_report",
+    "approval": "lecture",
+    "parameters": {
+     "project_id": "string",
+     "render_id": "string?",
+     "profile": "enum[ebu_r128,atsc_a85,shorts]?"
+    },
+    "engine": "yourcut/qa/analyze.py mesure LUFS/true-peak (loudnorm) + écrêtage (astats), presets shorts -14/podcast -16 seulement, aucun profil broadcast EBU R128 -23/ATSC -24"
+   }
+  },
+  {
+   "id": 1154,
+   "ai_tool": {
+    "name": "yourcut.qa_report",
+    "approval": "lecture",
+    "parameters": {
+     "project_id": "string",
+     "render_id": "string?",
+     "profile": "enum[ebu_r128,atsc_a85,shorts]?"
+    },
+    "engine": "analyze.py: ffprobe (résolution/fps/codecs/sample_rate/canaux), décodage complet, hash"
+   }
+  },
+  {
+   "id": 1155,
+   "ai_tool": {
+    "name": "yourcut.qa_report",
+    "approval": "lecture",
+    "parameters": {
+     "project_id": "string",
+     "render_id": "string?",
+     "profile": "enum[ebu_r128,atsc_a85,shorts]?"
+    },
+    "engine": "analyze.py blackdetect (pix_th/min_duration preset, intentionnel déclaré, fail bords/>=2s) + tests synthétiques yourcut/qa/tests/test_synthetic.py"
+   }
+  },
+  {
+   "id": 1156,
+   "ai_tool": {
+    "name": "yourcut.qa_report",
+    "approval": "lecture",
+    "parameters": {
+     "project_id": "string",
+     "render_id": "string?",
+     "profile": "enum[ebu_r128,atsc_a85,shorts]?"
+    },
+    "engine": "analyze.py freezedetect (noise_db/min_duration preset, warn, intentionnel)"
+   }
+  },
+  {
+   "id": 1157,
+   "ai_tool": {
+    "name": "yourcut.qa_report",
+    "approval": "lecture",
+    "parameters": {
+     "project_id": "string",
+     "render_id": "string?",
+     "profile": "enum[ebu_r128,atsc_a85,shorts]?"
+    },
+    "engine": "analyze.py silencedetect (noise -50dB/0.8s preset, silence total=fail, initial warn) + moteur silences séparé"
+   }
+  },
+  {
+   "id": 1158,
+   "ai_tool": {
+    "name": "yourcut.qa_report",
+    "approval": "lecture",
+    "parameters": {
+     "project_id": "string",
+     "render_id": "string?",
+     "profile": "enum[ebu_r128,atsc_a85,shorts]?"
+    },
+    "engine": "Aucune détection de coupures courtes/discontinuités dans yourcut/qa (silencedetect min 0.8s rate les dropouts <0.5s"
+   }
+  },
+  {
+   "id": 1159,
+   "ai_tool": {
+    "name": "yourcut.qa_report",
+    "approval": "lecture",
+    "parameters": {
+     "project_id": "string",
+     "render_id": "string?",
+     "profile": "enum[ebu_r128,atsc_a85,shorts]?"
+    },
+    "engine": "Aucune mesure offset/dérive A/V dans le dépôt (grep sync/drift QA vide)"
+   }
+  },
+  {
+   "id": 1160,
+   "ai_tool": {
+    "name": "yourcut.qa_report",
+    "approval": "lecture",
+    "parameters": {
+     "project_id": "string",
+     "render_id": "string?",
+     "profile": "enum[ebu_r128,atsc_a85,shorts]?"
+    },
+    "engine": "Aucun contrôle legal range/signalstats dans yourcut/qa (grep vide), probe ne lit pas color_range/space"
+   }
+  },
+  {
+   "id": 1161,
+   "ai_tool": {
+    "name": "yourcut.broadcast_gate",
+    "approval": "lecture (porte go/no-go, envoi = approbation renforcée humaine)",
+    "parameters": {
+     "project_id": "string",
+     "render_id": "string?",
+     "profile": "enum[ebu_r128,atsc_a85,shorts]?"
+    },
+    "engine": "Aucune porte go/no-go diffusion ni contrôle playout dans le dépôt"
+   }
+  }
+ ]
+}

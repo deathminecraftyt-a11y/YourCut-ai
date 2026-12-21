@@ -1,0 +1,55 @@
+{
+ "agent": 55,
+ "skills": [
+  "video-creator-ai",
+  "in-this-town-qa-video"
+ ],
+ "notes": "asset_id/device_id opaques, aucun shell/chemin libre/secret; écritures couleur sur approbation du diff, import/enregistrement approbation renforcée; voix en dernier et QA -16 LUFS/crête<=-1,5dBFS (video-creator-ai), preuve exécutée et non-vérifié listé (in-this-town-qa-video); rien publié sans accord.",
+ "tools": {
+  "476": {
+   "name": "yourcut.color_temporal_denoise",
+   "approval": "plan",
+   "engine": "filmcraft: aucun denoise vidéo temporel (audio/vr/hsl_mask seulement); agent_055 temporal_denoise"
+  },
+  "477": {
+   "name": "yourcut.color_selective_sharpen",
+   "approval": "plan",
+   "engine": "filmcraft sharpen/unsharp_mask globaux + agent_055 selective_sharpen masqué"
+  },
+  "478": {
+   "name": "yourcut.color_mask_create",
+   "approval": "plan",
+   "engine": "filmcraft HSL Secondary hsl_show_mask + agent_055 color_mask"
+  },
+  "479": {
+   "name": "yourcut.color_correction_track",
+   "approval": "plan",
+   "engine": "filmcraft masks.track + agent_055 tracked_correction"
+  },
+  "480": {
+   "name": "yourcut.color_grade_versions",
+   "approval": "plan",
+   "engine": "aucune version d'étalonnage trouvée; agent_055 grade_version_create/diff"
+  },
+  "481": {
+   "name": "yourcut.audio_import",
+   "approval": "enhanced",
+   "engine": "yourcut.asset_import (semantic.toml) + soundcraft file.import_audio + agent_055 audio_import_plan"
+  },
+  "482": {
+   "name": "yourcut.audio_voice_record",
+   "approval": "enhanced",
+   "engine": "filmcraft audio.voiceover.start/stop + agent_055 voice_recording_plan/analyze_voice_take"
+  },
+  "483": {
+   "name": "yourcut.audio_mic_capture",
+   "approval": "enhanced",
+   "engine": "filmcraft voiceover cpal desktop / SyntheticInput headless + agent_055 mic_capture_plan"
+  },
+  "484": {
+   "name": "yourcut.audio_multitrack_record",
+   "approval": "enhanced",
+   "engine": "soundcraft mix.record_arm+transport.record+io/record takes + agent_055 multitrack_record_plan"
+  }
+ }
+}

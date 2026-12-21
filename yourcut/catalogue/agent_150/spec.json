@@ -1,0 +1,22 @@
+{
+  "agent": 150,
+  "skills": [
+    "browser-qa-audit",
+    "vibe-coding-security-audit"
+  ],
+  "domain": "30. Fonctionnalités avancées de l'écosystème",
+  "ids": [
+    1312,
+    1313,
+    1314,
+    1315,
+    1316,
+    1317,
+    1318,
+    1319,
+    1320
+  ],
+  "module": "yourcut/catalogue/agent_150/ecosystem_integrations.py",
+  "tests": "python3 -m unittest yourcut.catalogue.agent_150.test_ecosystem_integrations (9/9 OK); yourcut.collab.tests.test_collab (3/3 OK)",
+  "limits": "Logique pure non branchee: aucun transport externe, compte, marketplace ni API publique; gates securite seulement."
+}

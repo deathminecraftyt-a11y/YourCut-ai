@@ -1,0 +1,71 @@
+{
+  "agent": 131,
+  "skills": [
+    "vibe-coding-security-audit",
+    "design-premium"
+  ],
+  "rules": [
+    "project_id/asset_id uniquement, aucun chemin libre ni shell",
+    "aucun secret/KDM/certificat en paramètre (coffre seul), fail-closed NaN/hors catalogue",
+    "export=approbation explicite, feedback progression+annulation, erreurs humaines (design-premium r.1/7), une famille d'icônes/tokens Quantum",
+    "ne jamais promettre DCP/IMF: moteur séparé absent tant que non prouvé"
+  ],
+  "tools": [
+    {
+      "feature_id": 1145,
+      "feature": "Export DCP pour le cinéma.",
+      "name": "yourcut.delivery_dcp_plan",
+      "approval": "approbation explicite (export)",
+      "engine": "agent_131 delivery_profiles.py (logique pure, non branchée)"
+    },
+    {
+      "feature_id": 1146,
+      "feature": "Export IMF.",
+      "name": "yourcut.delivery_imf_plan",
+      "approval": "approbation explicite (export)",
+      "engine": "agent_131 delivery_profiles.py (logique pure, non branchée)"
+    },
+    {
+      "feature_id": 1147,
+      "feature": "Export de masters broadcast.",
+      "name": "yourcut.delivery_broadcast_export",
+      "approval": "approbation explicite (export)",
+      "engine": "agent_131 delivery_profiles.py (logique pure, non branchée)"
+    },
+    {
+      "feature_id": 1148,
+      "feature": "Export de masters HDR.",
+      "name": "yourcut.delivery_hdr_master_export",
+      "approval": "approbation explicite (export)",
+      "engine": "agent_131 delivery_profiles.py (logique pure, non branchée)"
+    },
+    {
+      "feature_id": 1149,
+      "feature": "Export de masters SDR.",
+      "name": "yourcut.delivery_sdr_master_export",
+      "approval": "approbation explicite (export)",
+      "engine": "agent_131 delivery_profiles.py (logique pure, non branchée)"
+    },
+    {
+      "feature_id": 1150,
+      "feature": "Export de versions internationales.",
+      "name": "yourcut.delivery_international_versions",
+      "approval": "approbation explicite (export)",
+      "engine": "agent_131 delivery_profiles.py (logique pure, non branchée)"
+    },
+    {
+      "feature_id": 1151,
+      "feature": "Gestion des normes de diffusion.",
+      "name": "yourcut.delivery_standard_check",
+      "approval": "lecture seule",
+      "engine": "agent_131 delivery_profiles.py (logique pure, non branchée)"
+    },
+    {
+      "feature_id": 1152,
+      "feature": "Vérification des niveaux vidéo.",
+      "name": "yourcut.qa_video_levels",
+      "approval": "lecture seule",
+      "engine": "agent_131 delivery_profiles.py (logique pure, non branchée)"
+    }
+  ]
+}

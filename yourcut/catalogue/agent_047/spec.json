@@ -1,0 +1,172 @@
+{
+  "agent": 47,
+  "domain": "8. Titres, textes et typographie",
+  "skills": [
+    "vibe-coding-security-audit",
+    "design-premium"
+  ],
+  "security_notes": [
+    "Aucun shell libre ni command_run brut",
+    "asset_id/layer_id opaques uniquement, aucun chemin fichier",
+    "Parametres types et bornes valides cote serveur (text_effects.py)",
+    "Aucun secret, aucun achat",
+    "Approbation requise avant ecriture projet (write)"
+  ],
+  "design_notes": [
+    "Stagger 30-60ms conseille par defaut UI (design-premium), easing naturel, reduced-motion: fondu simple",
+    "Tokens couleur Quantum #1D4ED8/#3B82F6 proposes pour glow par defaut"
+  ],
+  "tools": [
+    {
+      "feature_id": 405,
+      "name": "yourcut.text.set_stroke",
+      "approval": "write_approval_required",
+      "engine": "filmcraft/effectcraft renderer (plan: yourcut.catalogue.agent_047.text_effects)",
+      "parameters": {
+        "layer_id": "string opaque id (asset_id seulement)",
+        "width_px": "number 0..64",
+        "color": "string #RRGGBB[AA]",
+        "position": "enum inside|center|outside",
+        "opacity": "number 0..1"
+      },
+      "returns": {
+        "plan": "object valide, pret a appliquer",
+        "applied": "boolean"
+      }
+    },
+    {
+      "feature_id": 406,
+      "name": "yourcut.text.set_shadow",
+      "approval": "write_approval_required",
+      "engine": "filmcraft/effectcraft renderer (plan: yourcut.catalogue.agent_047.text_effects)",
+      "parameters": {
+        "layer_id": "string opaque id (asset_id seulement)",
+        "offset_x": "number -256..256",
+        "offset_y": "number -256..256",
+        "blur_px": "number 0..128",
+        "color": "string #RRGGBB[AA]",
+        "opacity": "number 0..1"
+      },
+      "returns": {
+        "plan": "object valide, pret a appliquer",
+        "applied": "boolean"
+      }
+    },
+    {
+      "feature_id": 407,
+      "name": "yourcut.text.set_reflection",
+      "approval": "write_approval_required",
+      "engine": "filmcraft/effectcraft renderer (plan: yourcut.catalogue.agent_047.text_effects)",
+      "parameters": {
+        "layer_id": "string opaque id (asset_id seulement)",
+        "gap_px": "number 0..512",
+        "opacity": "number 0..1",
+        "fade": "number 0..1",
+        "flip": "enum vertical|horizontal"
+      },
+      "returns": {
+        "plan": "object valide, pret a appliquer",
+        "applied": "boolean"
+      }
+    },
+    {
+      "feature_id": 408,
+      "name": "yourcut.text.set_glow",
+      "approval": "write_approval_required",
+      "engine": "filmcraft/effectcraft renderer (plan: yourcut.catalogue.agent_047.text_effects)",
+      "parameters": {
+        "layer_id": "string opaque id (asset_id seulement)",
+        "radius_px": "number 0..128",
+        "intensity": "number 0..4",
+        "color": "string #RRGGBB[AA]",
+        "threshold": "number 0..1"
+      },
+      "returns": {
+        "plan": "object valide, pret a appliquer",
+        "applied": "boolean"
+      }
+    },
+    {
+      "feature_id": 409,
+      "name": "yourcut.text.warp_characters",
+      "approval": "write_approval_required",
+      "engine": "filmcraft/effectcraft renderer (plan: yourcut.catalogue.agent_047.text_effects)",
+      "parameters": {
+        "layer_id": "string opaque id (asset_id seulement)",
+        "kind": "enum arc|wave|skew|bulge",
+        "amount": "number -1..1"
+      },
+      "returns": {
+        "plan": "object valide, pret a appliquer",
+        "applied": "boolean"
+      }
+    },
+    {
+      "feature_id": 410,
+      "name": "yourcut.text.set_on_path",
+      "approval": "write_approval_required",
+      "engine": "filmcraft/effectcraft renderer (plan: yourcut.catalogue.agent_047.text_effects)",
+      "parameters": {
+        "layer_id": "string opaque id (asset_id seulement)",
+        "points": "array[[number,number]] min 2, coordonnees frame",
+        "advance_px": "number 1..512",
+        "start_offset_px": "number >=0"
+      },
+      "returns": {
+        "plan": "object valide, pret a appliquer",
+        "applied": "boolean"
+      }
+    },
+    {
+      "feature_id": 411,
+      "name": "yourcut.text.set_curved",
+      "approval": "write_approval_required",
+      "engine": "filmcraft/effectcraft renderer (plan: yourcut.catalogue.agent_047.text_effects)",
+      "parameters": {
+        "layer_id": "string opaque id (asset_id seulement)",
+        "radius_px": "number 16..10000",
+        "start_angle_deg": "number -720..720",
+        "advance_px": "number 1..512",
+        "flip": "boolean"
+      },
+      "returns": {
+        "plan": "object valide, pret a appliquer",
+        "applied": "boolean"
+      }
+    },
+    {
+      "feature_id": 412,
+      "name": "yourcut.text.animate_words",
+      "approval": "write_approval_required",
+      "engine": "filmcraft/effectcraft renderer (plan: yourcut.catalogue.agent_047.text_effects)",
+      "parameters": {
+        "layer_id": "string opaque id (asset_id seulement)",
+        "start_s": "number >=0",
+        "step_s": "number 0..10",
+        "duration_s": "number 0.01..60",
+        "easing": "enum linear|ease_out|ease_in_out|pop"
+      },
+      "returns": {
+        "plan": "object valide, pret a appliquer",
+        "applied": "boolean"
+      }
+    },
+    {
+      "feature_id": 413,
+      "name": "yourcut.text.animate_letters",
+      "approval": "write_approval_required",
+      "engine": "filmcraft/effectcraft renderer (plan: yourcut.catalogue.agent_047.text_effects)",
+      "parameters": {
+        "layer_id": "string opaque id (asset_id seulement)",
+        "start_s": "number >=0",
+        "step_s": "number 0..10",
+        "duration_s": "number 0.01..60",
+        "easing": "enum linear|ease_out|ease_in_out|pop"
+      },
+      "returns": {
+        "plan": "object valide, pret a appliquer",
+        "applied": "boolean"
+      }
+    }
+  ]
+}

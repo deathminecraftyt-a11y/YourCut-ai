@@ -1,0 +1,329 @@
+{
+  "agent": 36,
+  "domaine": "6. Masques, incrustation et composition",
+  "skills_lus": [
+    "in-this-town-qa-video",
+    "quantum-royal-glass-style"
+  ],
+  "note_qa": "Skill QA : vérifier le rendu entier (pas seulement captures), lister le non-vérifié, jamais publier sans accord. Skill style : surfaces verre dépoli bleu royal #1D4ED8/#3B82F6 pour les panneaux de réglage keying, WCAG AA+.",
+  "outils": {
+    "309": {
+      "name": "yourcut.mask.ai_rotoscope",
+      "description": "Rotoscopie assistée par IA : masque animé d'un sujet suivi image par image.",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "description": "Identifiant d'asset YourCut (jamais un chemin)"
+        },
+        "clip_id": {
+          "type": "string"
+        },
+        "start_frame": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end_frame": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "prompt_points": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0-1"
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0-1"
+              },
+              "label": {
+                "type": "integer",
+                "enum": [
+                  0,
+                  1
+                ]
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "label"
+            ]
+          }
+        },
+        "feather_px": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 64
+        }
+      },
+      "approbation": "contenu_exact",
+      "moteur": "modèle de segmentation vidéo (type SAM) en processus séparé ; GPU/cloud ou modèle local à licencier/télécharger — non disponible",
+      "contraintes": "asset_id seulement, aucun chemin, aucun shell, aucun filtre libre"
+    },
+    "310": {
+      "name": "yourcut.mask.remove_background",
+      "description": "Suppression d'arrière-plan par détourage IA (matte alpha).",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "description": "Identifiant d'asset YourCut (jamais un chemin)"
+        },
+        "clip_id": {
+          "type": "string"
+        },
+        "start_frame": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end_frame": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "feather_px": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 64
+        },
+        "background_asset_id": {
+          "type": "string",
+          "description": "Fond de remplacement optionnel"
+        }
+      },
+      "approbation": "contenu_exact",
+      "moteur": "modèle de matting (type rembg/U2Net) en processus séparé ; GPU/cloud ou poids de modèle à licencier — non disponible",
+      "contraintes": "asset_id seulement, aucun chemin, aucun shell, aucun filtre libre"
+    },
+    "311": {
+      "name": "yourcut.key.green_screen",
+      "description": "Incrustation fond vert (préréglage chroma 0,255,0 + despill).",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "description": "Identifiant d'asset YourCut (jamais un chemin)"
+        },
+        "similarity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "défaut 0.25"
+        },
+        "blend": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "défaut 0.10"
+        },
+        "despill": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "défaut 0.5"
+        },
+        "background_asset_id": {
+          "type": "string"
+        }
+      },
+      "approbation": "contenu_exact",
+      "moteur": "logique keying.py (agent_036) pour l'aperçu ; rendu vidéo via moteur FFmpeg séparé (chromakey+despill) à brancher",
+      "contraintes": "asset_id seulement, aucun chemin, aucun shell, aucun filtre libre"
+    },
+    "312": {
+      "name": "yourcut.key.blue_screen",
+      "description": "Incrustation fond bleu (préréglage chroma 0,0,255 + despill).",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "description": "Identifiant d'asset YourCut (jamais un chemin)"
+        },
+        "similarity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "défaut 0.25"
+        },
+        "blend": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "défaut 0.10"
+        },
+        "despill": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "défaut 0.5"
+        },
+        "background_asset_id": {
+          "type": "string"
+        }
+      },
+      "approbation": "contenu_exact",
+      "moteur": "logique keying.py (agent_036) ; rendu FFmpeg séparé à brancher",
+      "contraintes": "asset_id seulement, aucun chemin, aucun shell, aucun filtre libre"
+    },
+    "313": {
+      "name": "yourcut.key.chroma",
+      "description": "Chroma Key sur couleur arbitraire.",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "description": "Identifiant d'asset YourCut (jamais un chemin)"
+        },
+        "key_color": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "similarity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "défaut 0.25"
+        },
+        "blend": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "défaut 0.10"
+        },
+        "despill": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "défaut 0.5"
+        },
+        "background_asset_id": {
+          "type": "string"
+        }
+      },
+      "approbation": "contenu_exact",
+      "moteur": "logique keying.py (agent_036) ; rendu FFmpeg séparé à brancher",
+      "contraintes": "asset_id seulement, aucun chemin, aucun shell, aucun filtre libre"
+    },
+    "314": {
+      "name": "yourcut.key.luma",
+      "description": "Luma Key : transparence selon la luminance.",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "description": "Identifiant d'asset YourCut (jamais un chemin)"
+        },
+        "threshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "défaut 0.5"
+        },
+        "softness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "défaut 0.1"
+        },
+        "invert": {
+          "type": "boolean",
+          "default": false
+        },
+        "background_asset_id": {
+          "type": "string"
+        }
+      },
+      "approbation": "contenu_exact",
+      "moteur": "logique keying.py (agent_036) ; rendu FFmpeg séparé (lumakey) à brancher",
+      "contraintes": "asset_id seulement, aucun chemin, aucun shell, aucun filtre libre"
+    },
+    "315": {
+      "name": "yourcut.key.color_overlay",
+      "description": "Incrustation par couleur : composer le sujet détouré par couleur sur un fond.",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "description": "Identifiant d'asset YourCut (jamais un chemin)"
+        },
+        "key_color": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "similarity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "défaut 0.25"
+        },
+        "blend": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "défaut 0.10"
+        },
+        "background_asset_id": {
+          "type": "string",
+          "description": "Fond obligatoire pour l'incrustation"
+        }
+      },
+      "approbation": "contenu_exact",
+      "moteur": "keying.py chroma_key_alpha+composite_over (agent_036) ; rendu FFmpeg séparé à brancher",
+      "contraintes": "asset_id seulement, aucun chemin, aucun shell, aucun filtre libre"
+    },
+    "316": {
+      "name": "yourcut.key.remove_color",
+      "description": "Suppression d'une couleur : rend la couleur transparente (RGBA) avec despill des bords.",
+      "parameters": {
+        "asset_id": {
+          "type": "string",
+          "description": "Identifiant d'asset YourCut (jamais un chemin)"
+        },
+        "color": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "similarity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "défaut 0.15"
+        },
+        "blend": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "défaut 0.05"
+        },
+        "despill": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "défaut 0.8"
+        }
+      },
+      "approbation": "contenu_exact",
+      "moteur": "keying.py remove_color (agent_036) ; rendu FFmpeg séparé (colorkey+despill) à brancher",
+      "contraintes": "asset_id seulement, aucun chemin, aucun shell, aucun filtre libre"
+    }
+  }
+}

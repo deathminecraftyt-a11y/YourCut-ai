@@ -1,0 +1,3311 @@
+{
+  "schema": "yourcut.ai_tool_golden96/v1",
+  "dry_run": true,
+  "source": "docs/catalogue/agents/agent-*.json (lecture seule)",
+  "selection": "regex syntaxique plan §1 sur valeurs avant migration",
+  "corpus_hash_96": "5c0ce3ea8c333500ee70e9af08375a0b52ebd6910e0019518120650a76931014",
+  "corpus_hash_1320": "a4d2db6634d6dd7d440d724373dce307bf19d4a7f72805fea7251b9ceb43716f",
+  "counts": {
+    "entries": 100,
+    "calls": 146,
+    "distinct_names": 93,
+    "alias_incomplet": 11,
+    "categories": {
+      "composite": 30,
+      "slash": 11,
+      "parametre": 23,
+      "annotation": 34,
+      "numerique": 2
+    },
+    "explicit_param_pairs": 35,
+    "interpreted_lines": 13
+  },
+  "entries": [
+    {
+      "id": 10,
+      "source_file": "agent-002.json",
+      "ai_tool_raw": "yourcut.project_template_list + yourcut.project_create_from_template",
+      "ai_tool": "yourcut.project_template_list",
+      "ai_tools": [
+        "yourcut.project_template_list",
+        "yourcut.project_create_from_template"
+      ],
+      "ai_tool_category": "composite",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.project_template_list",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        },
+        {
+          "name": "yourcut.project_create_from_template",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 18,
+      "source_file": "agent-003.json",
+      "ai_tool_raw": "yourcut.workspace_layout_get/set (proposé)",
+      "ai_tool": "yourcut.workspace_layout_get",
+      "ai_tools": [
+        "yourcut.workspace_layout_get",
+        "yourcut.workspace_layout_set"
+      ],
+      "ai_tool_category": "slash",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.workspace_layout_get",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "proposé",
+          "relation": null
+        },
+        {
+          "name": "yourcut.workspace_layout_set",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "proposé",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 19,
+      "source_file": "agent-003.json",
+      "ai_tool_raw": "yourcut.workspace_panel_resize (proposé)",
+      "ai_tool": "yourcut.workspace_panel_resize",
+      "ai_tools": [
+        "yourcut.workspace_panel_resize"
+      ],
+      "ai_tool_category": "annotation",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.workspace_panel_resize",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "proposé",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 20,
+      "source_file": "agent-003.json",
+      "ai_tool_raw": "yourcut.workspace_panel_detach (proposé)",
+      "ai_tool": "yourcut.workspace_panel_detach",
+      "ai_tools": [
+        "yourcut.workspace_panel_detach"
+      ],
+      "ai_tool_category": "annotation",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.workspace_panel_detach",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "proposé",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 21,
+      "source_file": "agent-003.json",
+      "ai_tool_raw": "yourcut.workspace_mode_set mode=fullscreen (proposé)",
+      "ai_tool": "yourcut.workspace_mode_set",
+      "ai_tools": [
+        "yourcut.workspace_mode_set"
+      ],
+      "ai_tool_category": "parametre",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.workspace_mode_set",
+          "params": {
+            "mode": "fullscreen"
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "proposé",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 22,
+      "source_file": "agent-003.json",
+      "ai_tool_raw": "yourcut.workspace_mode_set mode=cinema (proposé)",
+      "ai_tool": "yourcut.workspace_mode_set",
+      "ai_tools": [
+        "yourcut.workspace_mode_set"
+      ],
+      "ai_tool_category": "parametre",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.workspace_mode_set",
+          "params": {
+            "mode": "cinema"
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "proposé",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 23,
+      "source_file": "agent-003.json",
+      "ai_tool_raw": "yourcut.workspace_mode_set mode=compact (proposé)",
+      "ai_tool": "yourcut.workspace_mode_set",
+      "ai_tools": [
+        "yourcut.workspace_mode_set"
+      ],
+      "ai_tool_category": "parametre",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.workspace_mode_set",
+          "params": {
+            "mode": "compact"
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "proposé",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 24,
+      "source_file": "agent-003.json",
+      "ai_tool_raw": "yourcut.workspace_mode_set mode=professional (proposé)",
+      "ai_tool": "yourcut.workspace_mode_set",
+      "ai_tools": [
+        "yourcut.workspace_mode_set"
+      ],
+      "ai_tool_category": "parametre",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.workspace_mode_set",
+          "params": {
+            "mode": "professional"
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "proposé",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 25,
+      "source_file": "agent-003.json",
+      "ai_tool_raw": "yourcut.history_list (existant)",
+      "ai_tool": "yourcut.history_list",
+      "ai_tools": [
+        "yourcut.history_list"
+      ],
+      "ai_tool_category": "annotation",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.history_list",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "existant",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 26,
+      "source_file": "agent-003.json",
+      "ai_tool_raw": "yourcut.history_undo / yourcut.history_redo (existants)",
+      "ai_tool": "yourcut.history_undo",
+      "ai_tools": [
+        "yourcut.history_undo",
+        "yourcut.history_redo"
+      ],
+      "ai_tool_category": "composite",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.history_undo",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "existants",
+          "relation": null
+        },
+        {
+          "name": "yourcut.history_redo",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "existants",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 27,
+      "source_file": "agent-004.json",
+      "ai_tool_raw": "yourcut.shortcuts_list / yourcut.shortcuts_set (proposes, spec.json)",
+      "ai_tool": "yourcut.shortcuts_list",
+      "ai_tools": [
+        "yourcut.shortcuts_list",
+        "yourcut.shortcuts_set"
+      ],
+      "ai_tool_category": "composite",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.shortcuts_list",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "proposes, spec.json",
+          "relation": null
+        },
+        {
+          "name": "yourcut.shortcuts_set",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "proposes, spec.json",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 28,
+      "source_file": "agent-004.json",
+      "ai_tool_raw": "yourcut.profile_list / yourcut.profile_upsert (proposes)",
+      "ai_tool": "yourcut.profile_list",
+      "ai_tools": [
+        "yourcut.profile_list",
+        "yourcut.profile_upsert"
+      ],
+      "ai_tool_category": "composite",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.profile_list",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "proposes",
+          "relation": null
+        },
+        {
+          "name": "yourcut.profile_upsert",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "proposes",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": {
+        "nature": "verbe ambigu (upsert)",
+        "question": "profile_create, profile_update, ou les deux ? — le discriminant « selon présence d'id » est une hypothèse de la question, absent du raw : à confirmer, pas une donnée d'origine (ou ui_only)"
+      }
+    },
+    {
+      "id": 29,
+      "source_file": "agent-004.json",
+      "ai_tool_raw": "yourcut.project_preferences_get/set (proposes); lecture via yourcut.project_get existant",
+      "ai_tool": "yourcut.project_preferences_get",
+      "ai_tools": [
+        "yourcut.project_preferences_get",
+        "yourcut.project_preferences_set",
+        "yourcut.project_get"
+      ],
+      "ai_tool_category": "composite",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.project_preferences_get",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "proposes",
+          "relation": null
+        },
+        {
+          "name": "yourcut.project_preferences_set",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "proposes",
+          "relation": null
+        },
+        {
+          "name": "yourcut.project_get",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "existant",
+          "relation": "lecture_via"
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 30,
+      "source_file": "agent-004.json",
+      "ai_tool_raw": "yourcut.preferences_get/set (proposes)",
+      "ai_tool": "yourcut.preferences_get",
+      "ai_tools": [
+        "yourcut.preferences_get",
+        "yourcut.preferences_set"
+      ],
+      "ai_tool_category": "slash",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.preferences_get",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "proposes",
+          "relation": null
+        },
+        {
+          "name": "yourcut.preferences_set",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "proposes",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 31,
+      "source_file": "agent-004.json",
+      "ai_tool_raw": "yourcut.project_snapshot (existant)",
+      "ai_tool": "yourcut.project_snapshot",
+      "ai_tools": [
+        "yourcut.project_snapshot"
+      ],
+      "ai_tool_category": "annotation",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.project_snapshot",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "existant",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 32,
+      "source_file": "agent-004.json",
+      "ai_tool_raw": "yourcut.backup_export_external (propose)",
+      "ai_tool": "yourcut.backup_export_external",
+      "ai_tools": [
+        "yourcut.backup_export_external"
+      ],
+      "ai_tool_category": "annotation",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.backup_export_external",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "propose",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 33,
+      "source_file": "agent-004.json",
+      "ai_tool_raw": "yourcut.backup_cloud_sync (propose, bloque sans compte)",
+      "ai_tool": "yourcut.backup_cloud_sync",
+      "ai_tools": [
+        "yourcut.backup_cloud_sync"
+      ],
+      "ai_tool_category": "annotation",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.backup_cloud_sync",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "propose, bloque sans compte",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 34,
+      "source_file": "agent-004.json",
+      "ai_tool_raw": "yourcut.project_lock / yourcut.project_unlock (proposes)",
+      "ai_tool": "yourcut.project_lock",
+      "ai_tools": [
+        "yourcut.project_lock",
+        "yourcut.project_unlock"
+      ],
+      "ai_tool_category": "composite",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.project_lock",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "proposes",
+          "relation": null
+        },
+        {
+          "name": "yourcut.project_unlock",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "proposes",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": {
+        "nature": "extension d'énumération et verbes hors liste",
+        "question": "Étendre resource_type à project et confirmer le renommage en collab_lock_acquire/release, ou verrou local ui_only ? La valeur est connue ; répondre à la seule énumération ne suffit pas"
+      }
+    },
+    {
+      "id": 35,
+      "source_file": "agent-004.json",
+      "ai_tool_raw": "yourcut.project_get / yourcut.project_list (existants)",
+      "ai_tool": "yourcut.project_get",
+      "ai_tools": [
+        "yourcut.project_get",
+        "yourcut.project_list"
+      ],
+      "ai_tool_category": "composite",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.project_get",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "existants",
+          "relation": null
+        },
+        {
+          "name": "yourcut.project_list",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "existants",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 73,
+      "source_file": "agent-009.json",
+      "ai_tool_raw": "yourcut.asset_probe (lecture stockée ; détection non branchée)",
+      "ai_tool": "yourcut.asset_probe",
+      "ai_tools": [
+        "yourcut.asset_probe"
+      ],
+      "ai_tool_category": "annotation",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.asset_probe",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "lecture stockée ; détection non branchée",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 96,
+      "source_file": "agent-011.json",
+      "ai_tool_raw": "yourcut.media_folder_assign + yourcut.media_search_by_folder",
+      "ai_tool": "yourcut.media_folder_assign",
+      "ai_tools": [
+        "yourcut.media_folder_assign",
+        "yourcut.media_search_by_folder"
+      ],
+      "ai_tool_category": "composite",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.media_folder_assign",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        },
+        {
+          "name": "yourcut.media_search_by_folder",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 107,
+      "source_file": "agent-013.json",
+      "ai_tool_raw": "yourcut.asset_proxy_status + yourcut.asset_proxy_toggle",
+      "ai_tool": "yourcut.asset_proxy_status",
+      "ai_tools": [
+        "yourcut.asset_proxy_status",
+        "yourcut.asset_proxy_toggle"
+      ],
+      "ai_tool_category": "composite",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.asset_proxy_status",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        },
+        {
+          "name": "yourcut.asset_proxy_toggle",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        }
+      ],
+      "alias_incomplet": {
+        "nature": "valeur absente",
+        "question": "enabled = ? (toggle sans valeur d'origine)"
+      }
+    },
+    {
+      "id": 108,
+      "source_file": "agent-013.json",
+      "ai_tool_raw": "yourcut.asset_proxy_create (auto_on_import)",
+      "ai_tool": "yourcut.asset_proxy_create",
+      "ai_tools": [
+        "yourcut.asset_proxy_create"
+      ],
+      "ai_tool_category": "annotation",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.asset_proxy_create",
+          "params": {},
+          "param_names": [
+            "auto_on_import"
+          ],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "auto_on_import",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 109,
+      "source_file": "agent-013.json",
+      "ai_tool_raw": "yourcut.asset_proxy_toggle (mode=original)",
+      "ai_tool": "yourcut.asset_proxy_toggle",
+      "ai_tools": [
+        "yourcut.asset_proxy_toggle"
+      ],
+      "ai_tool_category": "parametre",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.asset_proxy_toggle",
+          "params": {
+            "mode": "original"
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 118,
+      "source_file": "agent-014.json",
+      "ai_tool_raw": "yourcut.track_add (kind=audio)",
+      "ai_tool": "yourcut.track_add",
+      "ai_tools": [
+        "yourcut.track_add"
+      ],
+      "ai_tool_category": "parametre",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.track_add",
+          "params": {
+            "kind": "audio"
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 119,
+      "source_file": "agent-014.json",
+      "ai_tool_raw": "yourcut.track_add (kind=image)",
+      "ai_tool": "yourcut.track_add",
+      "ai_tools": [
+        "yourcut.track_add"
+      ],
+      "ai_tool_category": "parametre",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.track_add",
+          "params": {
+            "kind": "image"
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 120,
+      "source_file": "agent-014.json",
+      "ai_tool_raw": "yourcut.track_add (kind=text)",
+      "ai_tool": "yourcut.track_add",
+      "ai_tools": [
+        "yourcut.track_add"
+      ],
+      "ai_tool_category": "parametre",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.track_add",
+          "params": {
+            "kind": "text"
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 342,
+      "source_file": "agent-039.json",
+      "ai_tool_raw": "yourcut.animation.2d",
+      "ai_tool": "yourcut.animation_2d",
+      "ai_tools": [
+        "yourcut.animation_2d"
+      ],
+      "ai_tool_category": "numerique",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.animation_2d",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 343,
+      "source_file": "agent-039.json",
+      "ai_tool_raw": "yourcut.animation.3d",
+      "ai_tool": "yourcut.animation_3d",
+      "ai_tools": [
+        "yourcut.animation_3d"
+      ],
+      "ai_tool_category": "numerique",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.animation_3d",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 441,
+      "source_file": "agent-51.json",
+      "ai_tool_raw": "yourcut.color_update sections.wheels (propose)",
+      "ai_tool": "yourcut.color_update",
+      "ai_tools": [
+        "yourcut.color_update"
+      ],
+      "ai_tool_category": "annotation",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.color_update",
+          "params": {
+            "sections": [
+              "wheels"
+            ]
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [
+            "sections"
+          ],
+          "residual": null,
+          "outputs": [],
+          "note": "propose",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 442,
+      "source_file": "agent-51.json",
+      "ai_tool_raw": "yourcut.color_update sections.basic (propose)",
+      "ai_tool": "yourcut.color_update",
+      "ai_tools": [
+        "yourcut.color_update"
+      ],
+      "ai_tool_category": "annotation",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.color_update",
+          "params": {
+            "sections": [
+              "basic"
+            ]
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [
+            "sections"
+          ],
+          "residual": null,
+          "outputs": [],
+          "note": "propose",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 443,
+      "source_file": "agent-51.json",
+      "ai_tool_raw": "yourcut.color_update sections.hsl (propose)",
+      "ai_tool": "yourcut.color_update",
+      "ai_tools": [
+        "yourcut.color_update"
+      ],
+      "ai_tool_category": "annotation",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.color_update",
+          "params": {
+            "sections": [
+              "hsl"
+            ]
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [
+            "sections"
+          ],
+          "residual": null,
+          "outputs": [],
+          "note": "propose",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 444,
+      "source_file": "agent-51.json",
+      "ai_tool_raw": "yourcut.color_update sections.hsl hue/sat (propose); yourcut.color_pick (a creer, pipette)",
+      "ai_tool": "yourcut.color_update",
+      "ai_tools": [
+        "yourcut.color_update",
+        "yourcut.color_pick"
+      ],
+      "ai_tool_category": "composite",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.color_update",
+          "params": {
+            "sections": [
+              "hsl"
+            ]
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [
+            "sections"
+          ],
+          "residual": "hue/sat",
+          "outputs": [],
+          "note": "propose",
+          "relation": null
+        },
+        {
+          "name": "yourcut.color_pick",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "a creer, pipette",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 445,
+      "source_file": "agent-51.json",
+      "ai_tool_raw": "yourcut.color_update sections.hsl luma (propose); mode luma-only a creer moteur",
+      "ai_tool": "yourcut.color_update",
+      "ai_tools": [
+        "yourcut.color_update"
+      ],
+      "ai_tool_category": "annotation",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.color_update",
+          "params": {
+            "sections": [
+              "hsl"
+            ]
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [
+            "sections"
+          ],
+          "residual": "luma",
+          "outputs": [],
+          "note": "propose; mode luma-only a creer moteur",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 446,
+      "source_file": "agent-51.json",
+      "ai_tool_raw": "yourcut.color_skin_correct (propose, preset HSL Secondary)",
+      "ai_tool": "yourcut.color_skin_correct",
+      "ai_tools": [
+        "yourcut.color_skin_correct"
+      ],
+      "ai_tool_category": "annotation",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.color_skin_correct",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "propose, preset HSL Secondary",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 447,
+      "source_file": "agent-51.json",
+      "ai_tool_raw": "yourcut.color_skin_detect (propose, lecture: part peau + teinte moyenne)",
+      "ai_tool": "yourcut.color_skin_detect",
+      "ai_tools": [
+        "yourcut.color_skin_detect"
+      ],
+      "ai_tool_category": "annotation",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.color_skin_detect",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "propose, lecture: part peau + teinte moyenne",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 448,
+      "source_file": "agent-51.json",
+      "ai_tool_raw": "yourcut.color_update sections.hsl+hsl_show_mask (propose); isolation finale a creer",
+      "ai_tool": "yourcut.color_update",
+      "ai_tools": [
+        "yourcut.color_update"
+      ],
+      "ai_tool_category": "annotation",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.color_update",
+          "params": {
+            "sections": [
+              "hsl"
+            ]
+          },
+          "param_names": [
+            "hsl_show_mask"
+          ],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [
+            "sections"
+          ],
+          "residual": null,
+          "outputs": [],
+          "note": "propose; isolation finale a creer",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 528,
+      "source_file": "agent-060.json",
+      "ai_tool_raw": "yourcut.audio.normalize (proposé, inexistant ; canonique gelé : yourcut.audio_normalize_create)",
+      "ai_tool": "yourcut.audio_normalize_create",
+      "ai_tools": [
+        "yourcut.audio_normalize_create"
+      ],
+      "ai_tool_category": "annotation",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.audio_normalize_create",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "proposé, inexistant ; canonique gelé : yourcut.audio_normalize_create",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 553,
+      "source_file": "agent-63.json",
+      "ai_tool_raw": "yourcut.qa_check (proposé, inexistant)",
+      "ai_tool": "yourcut.qa_report",
+      "ai_tools": [
+        "yourcut.qa_report",
+        "yourcut.audio_loudness_read"
+      ],
+      "ai_tool_category": "composite",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.qa_report",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "existant",
+          "relation": null
+        },
+        {
+          "name": "yourcut.audio_loudness_read",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "propose temps reel",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": {
+        "nature": "deux discriminants absents",
+        "question": "qa_check(kind=loudness, phase=?, target_type=?) — les deux, pas un seul"
+      }
+    },
+    {
+      "id": 554,
+      "source_file": "agent-63.json",
+      "ai_tool_raw": "yourcut.audio_plugin_list / yourcut.audio_plugin_insert",
+      "ai_tool": "yourcut.audio_plugin_list",
+      "ai_tools": [
+        "yourcut.audio_plugin_list",
+        "yourcut.audio_plugin_insert"
+      ],
+      "ai_tool_category": "composite",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.audio_plugin_list",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        },
+        {
+          "name": "yourcut.audio_plugin_insert",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 705,
+      "source_file": "agent-081.json",
+      "ai_tool_raw": "yourcut.library.templates.list / .apply",
+      "ai_tool": "yourcut.library.templates.list",
+      "ai_tools": [
+        "yourcut.library.templates.list",
+        "yourcut.library.templates.apply"
+      ],
+      "ai_tool_category": "slash",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.library.templates.list",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        },
+        {
+          "name": "yourcut.library.templates.apply",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 706,
+      "source_file": "agent-081.json",
+      "ai_tool_raw": "yourcut.library.compositions.save / .insert",
+      "ai_tool": "yourcut.library.compositions.save",
+      "ai_tools": [
+        "yourcut.library.compositions.save",
+        "yourcut.library.compositions.insert"
+      ],
+      "ai_tool_category": "slash",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.library.compositions.save",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        },
+        {
+          "name": "yourcut.library.compositions.insert",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 708,
+      "source_file": "agent-081.json",
+      "ai_tool_raw": "yourcut.library.logos.add / .place",
+      "ai_tool": "yourcut.library.logos.add",
+      "ai_tools": [
+        "yourcut.library.logos.add",
+        "yourcut.library.logos.place"
+      ],
+      "ai_tool_category": "slash",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.library.logos.add",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        },
+        {
+          "name": "yourcut.library.logos.place",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 709,
+      "source_file": "agent-081.json",
+      "ai_tool_raw": "yourcut.library.shapes.list / .insert",
+      "ai_tool": "yourcut.library.shapes.list",
+      "ai_tools": [
+        "yourcut.library.shapes.list",
+        "yourcut.library.shapes.insert"
+      ],
+      "ai_tool_category": "slash",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.library.shapes.list",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        },
+        {
+          "name": "yourcut.library.shapes.insert",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 710,
+      "source_file": "agent-081.json",
+      "ai_tool_raw": "yourcut.library.icons.search / .insert",
+      "ai_tool": "yourcut.library.icons.search",
+      "ai_tools": [
+        "yourcut.library.icons.search",
+        "yourcut.library.icons.insert"
+      ],
+      "ai_tool_category": "slash",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.library.icons.search",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        },
+        {
+          "name": "yourcut.library.icons.insert",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 711,
+      "source_file": "agent-081.json",
+      "ai_tool_raw": "yourcut.library.stickers.add / .insert",
+      "ai_tool": "yourcut.library.stickers.add",
+      "ai_tools": [
+        "yourcut.library.stickers.add",
+        "yourcut.library.stickers.insert"
+      ],
+      "ai_tool_category": "slash",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.library.stickers.add",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        },
+        {
+          "name": "yourcut.library.stickers.insert",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 712,
+      "source_file": "agent-081.json",
+      "ai_tool_raw": "yourcut.library.emojis.search / .insert",
+      "ai_tool": "yourcut.library.emojis.search",
+      "ai_tools": [
+        "yourcut.library.emojis.search",
+        "yourcut.library.emojis.insert"
+      ],
+      "ai_tool_category": "slash",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.library.emojis.search",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        },
+        {
+          "name": "yourcut.library.emojis.insert",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 771,
+      "source_file": "agent-88.json",
+      "ai_tool_raw": "yourcut.export_h264 (proposé, inexistant)",
+      "ai_tool": "yourcut.export_h264",
+      "ai_tools": [
+        "yourcut.export_h264"
+      ],
+      "ai_tool_category": "annotation",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.export_h264",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "proposé, inexistant",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 772,
+      "source_file": "agent-88.json",
+      "ai_tool_raw": "yourcut.export_hevc (proposé, inexistant)",
+      "ai_tool": "yourcut.export_hevc",
+      "ai_tools": [
+        "yourcut.export_hevc"
+      ],
+      "ai_tool_category": "annotation",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.export_hevc",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "proposé, inexistant",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 773,
+      "source_file": "agent-88.json",
+      "ai_tool_raw": "yourcut.export_av1 (proposé, inexistant)",
+      "ai_tool": "yourcut.export_av1",
+      "ai_tools": [
+        "yourcut.export_av1"
+      ],
+      "ai_tool_category": "annotation",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.export_av1",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "proposé, inexistant",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 784,
+      "source_file": "agent-90.json",
+      "ai_tool_raw": "yourcut.format_export (format=mjpeg, propose)",
+      "ai_tool": "yourcut.format_export",
+      "ai_tools": [
+        "yourcut.format_export"
+      ],
+      "ai_tool_category": "parametre",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.format_export",
+          "params": {
+            "format": "mjpeg"
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "propose",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 785,
+      "source_file": "agent-90.json",
+      "ai_tool_raw": "yourcut.format_export (format=gif, propose); yourcut.asset_import existant",
+      "ai_tool": "yourcut.format_export",
+      "ai_tools": [
+        "yourcut.format_export",
+        "yourcut.asset_import"
+      ],
+      "ai_tool_category": "composite",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.format_export",
+          "params": {
+            "format": "gif"
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "propose",
+          "relation": null
+        },
+        {
+          "name": "yourcut.asset_import",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "existant",
+          "relation": "secondaire_existant"
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 786,
+      "source_file": "agent-90.json",
+      "ai_tool_raw": "yourcut.format_export (format=apng, bloque: pas d'encodeur)",
+      "ai_tool": "yourcut.format_export",
+      "ai_tools": [
+        "yourcut.format_export"
+      ],
+      "ai_tool_category": "parametre",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.format_export",
+          "params": {
+            "format": "apng"
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "bloque: pas d'encodeur",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 787,
+      "source_file": "agent-90.json",
+      "ai_tool_raw": "yourcut.format_export (format=tiff, propose)",
+      "ai_tool": "yourcut.format_export",
+      "ai_tools": [
+        "yourcut.format_export"
+      ],
+      "ai_tool_category": "parametre",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.format_export",
+          "params": {
+            "format": "tiff"
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "propose",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 788,
+      "source_file": "agent-90.json",
+      "ai_tool_raw": "yourcut.format_export (format=png, propose); yourcut.asset_import existant",
+      "ai_tool": "yourcut.format_export",
+      "ai_tools": [
+        "yourcut.format_export",
+        "yourcut.asset_import"
+      ],
+      "ai_tool_category": "composite",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.format_export",
+          "params": {
+            "format": "png"
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "propose",
+          "relation": null
+        },
+        {
+          "name": "yourcut.asset_import",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "existant",
+          "relation": "secondaire_existant"
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 789,
+      "source_file": "agent-90.json",
+      "ai_tool_raw": "yourcut.format_export (format=jpeg, propose)",
+      "ai_tool": "yourcut.format_export",
+      "ai_tools": [
+        "yourcut.format_export"
+      ],
+      "ai_tool_category": "parametre",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.format_export",
+          "params": {
+            "format": "jpeg"
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "propose",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 790,
+      "source_file": "agent-90.json",
+      "ai_tool_raw": "yourcut.format_export (format=exr, propose)",
+      "ai_tool": "yourcut.format_export",
+      "ai_tools": [
+        "yourcut.format_export"
+      ],
+      "ai_tool_category": "parametre",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.format_export",
+          "params": {
+            "format": "exr"
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "propose",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 791,
+      "source_file": "agent-90.json",
+      "ai_tool_raw": "yourcut.format_export (format=openexr, propose, alias exr)",
+      "ai_tool": "yourcut.format_export",
+      "ai_tools": [
+        "yourcut.format_export"
+      ],
+      "ai_tool_category": "parametre",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.format_export",
+          "params": {
+            "format": "openexr"
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "propose, alias exr",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 792,
+      "source_file": "agent-90.json",
+      "ai_tool_raw": "yourcut.render_create (preset_id=audio-wav, existant non branche)",
+      "ai_tool": "yourcut.render_create",
+      "ai_tools": [
+        "yourcut.render_create"
+      ],
+      "ai_tool_category": "parametre",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.render_create",
+          "params": {
+            "preset_id": "audio-wav"
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "existant non branche",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 801,
+      "source_file": "agent-92.json",
+      "ai_tool_raw": "yourcut.render_create (preset eac3 a creer)",
+      "ai_tool": "yourcut.render_create",
+      "ai_tools": [
+        "yourcut.render_create"
+      ],
+      "ai_tool_category": "annotation",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.render_create",
+          "params": {
+            "preset_id": "eac3"
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [
+            "preset_id"
+          ],
+          "residual": null,
+          "outputs": [],
+          "note": "preset eac3 a creer",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 802,
+      "source_file": "agent-92.json",
+      "ai_tool_raw": "yourcut.render_create (preset atmos, bloque licence)",
+      "ai_tool": "yourcut.render_create",
+      "ai_tools": [
+        "yourcut.render_create"
+      ],
+      "ai_tool_category": "annotation",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.render_create",
+          "params": {
+            "preset_id": "atmos"
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [
+            "preset_id"
+          ],
+          "residual": null,
+          "outputs": [],
+          "note": "preset atmos, bloque licence",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 804,
+      "source_file": "agent-92.json",
+      "ai_tool_raw": "yourcut.render_create (preset 720p a creer)",
+      "ai_tool": "yourcut.render_create",
+      "ai_tools": [
+        "yourcut.render_create"
+      ],
+      "ai_tool_category": "annotation",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.render_create",
+          "params": {
+            "preset_id": "720p"
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [
+            "preset_id"
+          ],
+          "residual": null,
+          "outputs": [],
+          "note": "preset 720p a creer",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 806,
+      "source_file": "agent-92.json",
+      "ai_tool_raw": "yourcut.render_create (preset 1440p a creer)",
+      "ai_tool": "yourcut.render_create",
+      "ai_tools": [
+        "yourcut.render_create"
+      ],
+      "ai_tool_category": "annotation",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.render_create",
+          "params": {
+            "preset_id": "1440p"
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [
+            "preset_id"
+          ],
+          "residual": null,
+          "outputs": [],
+          "note": "preset 1440p a creer",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 808,
+      "source_file": "agent-92.json",
+      "ai_tool_raw": "yourcut.render_create (preset 5k a creer)",
+      "ai_tool": "yourcut.render_create",
+      "ai_tools": [
+        "yourcut.render_create"
+      ],
+      "ai_tool_category": "annotation",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.render_create",
+          "params": {
+            "preset_id": "5k"
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [
+            "preset_id"
+          ],
+          "residual": null,
+          "outputs": [],
+          "note": "preset 5k a creer",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 809,
+      "source_file": "agent-92.json",
+      "ai_tool_raw": "yourcut.render_create (preset 6k a creer)",
+      "ai_tool": "yourcut.render_create",
+      "ai_tools": [
+        "yourcut.render_create"
+      ],
+      "ai_tool_category": "annotation",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.render_create",
+          "params": {
+            "preset_id": "6k"
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [
+            "preset_id"
+          ],
+          "residual": null,
+          "outputs": [],
+          "note": "preset 6k a creer",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 819,
+      "source_file": "agent-094.json",
+      "ai_tool_raw": "yourcut.project_create (width=1920,height=1080)",
+      "ai_tool": "yourcut.project_create",
+      "ai_tools": [
+        "yourcut.project_create"
+      ],
+      "ai_tool_category": "parametre",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.project_create",
+          "params": {
+            "width": "1920",
+            "height": "1080"
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 820,
+      "source_file": "agent-094.json",
+      "ai_tool_raw": "yourcut.project_create (width=1080,height=1920) / preset propose yourcut.format_preset",
+      "ai_tool": "yourcut.project_create",
+      "ai_tools": [
+        "yourcut.project_create",
+        "yourcut.format_preset"
+      ],
+      "ai_tool_category": "composite",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.project_create",
+          "params": {
+            "width": "1080",
+            "height": "1920"
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        },
+        {
+          "name": "yourcut.format_preset",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "preset propose",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": {
+        "nature": "opération absente",
+        "question": "format_preset : list, create, apply, ou preset_id en argument de project_create ?"
+      }
+    },
+    {
+      "id": 821,
+      "source_file": "agent-094.json",
+      "ai_tool_raw": "yourcut.project_create (width=1080,height=1080) / preset propose yourcut.format_preset",
+      "ai_tool": "yourcut.project_create",
+      "ai_tools": [
+        "yourcut.project_create",
+        "yourcut.format_preset"
+      ],
+      "ai_tool_category": "composite",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.project_create",
+          "params": {
+            "width": "1080",
+            "height": "1080"
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        },
+        {
+          "name": "yourcut.format_preset",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "preset propose",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": {
+        "nature": "opération absente",
+        "question": "format_preset : list, create, apply, ou preset_id en argument de project_create ?"
+      }
+    },
+    {
+      "id": 822,
+      "source_file": "agent-094.json",
+      "ai_tool_raw": "yourcut.project_create (width=1080,height=1350) / preset propose yourcut.format_preset",
+      "ai_tool": "yourcut.project_create",
+      "ai_tools": [
+        "yourcut.project_create",
+        "yourcut.format_preset"
+      ],
+      "ai_tool_category": "composite",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.project_create",
+          "params": {
+            "width": "1080",
+            "height": "1350"
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        },
+        {
+          "name": "yourcut.format_preset",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "preset propose",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": {
+        "nature": "opération absente",
+        "question": "format_preset : list, create, apply, ou preset_id en argument de project_create ?"
+      }
+    },
+    {
+      "id": 823,
+      "source_file": "agent-094.json",
+      "ai_tool_raw": "yourcut.project_create (width=2520,height=1080) / preset propose yourcut.format_preset",
+      "ai_tool": "yourcut.project_create",
+      "ai_tools": [
+        "yourcut.project_create",
+        "yourcut.format_preset"
+      ],
+      "ai_tool_category": "composite",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.project_create",
+          "params": {
+            "width": "2520",
+            "height": "1080"
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        },
+        {
+          "name": "yourcut.format_preset",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "preset propose",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": {
+        "nature": "opération absente",
+        "question": "format_preset : list, create, apply, ou preset_id en argument de project_create ?"
+      }
+    },
+    {
+      "id": 824,
+      "source_file": "agent-094.json",
+      "ai_tool_raw": "yourcut.project_create / yourcut.render_create (width,height libres)",
+      "ai_tool": "yourcut.project_create",
+      "ai_tools": [
+        "yourcut.project_create",
+        "yourcut.render_create"
+      ],
+      "ai_tool_category": "composite",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.project_create",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        },
+        {
+          "name": "yourcut.render_create",
+          "params": {},
+          "param_names": [
+            "width",
+            "height"
+          ],
+          "required_params": [],
+          "free_params": [
+            "width",
+            "height"
+          ],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "width,height libres",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 825,
+      "source_file": "agent-094.json",
+      "ai_tool_raw": "yourcut.asset_probe (a etendre: r_frame_rate + verdict vfr/cfr) propose",
+      "ai_tool": "yourcut.asset_probe",
+      "ai_tools": [
+        "yourcut.asset_probe"
+      ],
+      "ai_tool_category": "annotation",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.asset_probe",
+          "params": {},
+          "param_names": [
+            "r_frame_rate"
+          ],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [
+            "vfr/cfr"
+          ],
+          "note": "a etendre: r_frame_rate + verdict vfr/cfr; propose",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 826,
+      "source_file": "agent-094.json",
+      "ai_tool_raw": "yourcut.render_create (fps_num/fps_den) / propose yourcut.render_cfr_normalize",
+      "ai_tool": "yourcut.render_create",
+      "ai_tools": [
+        "yourcut.render_create",
+        "yourcut.render_cfr_normalize"
+      ],
+      "ai_tool_category": "composite",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.render_create",
+          "params": {},
+          "param_names": [
+            "fps_num",
+            "fps_den"
+          ],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "fps_num/fps_den",
+          "relation": null
+        },
+        {
+          "name": "yourcut.render_cfr_normalize",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "propose",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 827,
+      "source_file": "agent-094.json",
+      "ai_tool_raw": "yourcut.export_interchange (edl) / propose yourcut.timecode_convert",
+      "ai_tool": "yourcut.export_interchange",
+      "ai_tools": [
+        "yourcut.export_interchange",
+        "yourcut.timecode_convert"
+      ],
+      "ai_tool_category": "composite",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.export_interchange",
+          "params": {
+            "format": "edl"
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [
+            "format"
+          ],
+          "residual": null,
+          "outputs": [],
+          "note": "edl",
+          "relation": null
+        },
+        {
+          "name": "yourcut.timecode_convert",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "propose",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 854,
+      "source_file": "agent-98.json",
+      "ai_tool_raw": "yourcut.export_encoding_plan (bitrate_mode=cbr)",
+      "ai_tool": "yourcut.export_encoding_plan",
+      "ai_tools": [
+        "yourcut.export_encoding_plan"
+      ],
+      "ai_tool_category": "parametre",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.export_encoding_plan",
+          "params": {
+            "bitrate_mode": "cbr"
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 855,
+      "source_file": "agent-98.json",
+      "ai_tool_raw": "yourcut.export_encoding_plan (bitrate_mode=vbr1Pass)",
+      "ai_tool": "yourcut.export_encoding_plan",
+      "ai_tools": [
+        "yourcut.export_encoding_plan"
+      ],
+      "ai_tool_category": "parametre",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.export_encoding_plan",
+          "params": {
+            "bitrate_mode": "vbr1Pass"
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 856,
+      "source_file": "agent-98.json",
+      "ai_tool_raw": "yourcut.export_encoding_plan (bitrate_mode=crf|cqp, crf)",
+      "ai_tool": "yourcut.export_encoding_plan",
+      "ai_tools": [
+        "yourcut.export_encoding_plan"
+      ],
+      "ai_tool_category": "parametre",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.export_encoding_plan",
+          "params": {
+            "bitrate_mode": "crf|cqp"
+          },
+          "param_names": [
+            "crf"
+          ],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "crf",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 857,
+      "source_file": "agent-98.json",
+      "ai_tool_raw": "yourcut.export_encoders_list + yourcut.export_encoding_plan (preference=hardware)",
+      "ai_tool": "yourcut.export_encoders_list",
+      "ai_tools": [
+        "yourcut.export_encoders_list",
+        "yourcut.export_encoding_plan"
+      ],
+      "ai_tool_category": "composite",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.export_encoders_list",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        },
+        {
+          "name": "yourcut.export_encoding_plan",
+          "params": {
+            "preference": "hardware"
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 858,
+      "source_file": "agent-98.json",
+      "ai_tool_raw": "yourcut.export_encoding_plan (preference=software)",
+      "ai_tool": "yourcut.export_encoding_plan",
+      "ai_tools": [
+        "yourcut.export_encoding_plan"
+      ],
+      "ai_tool_category": "parametre",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.export_encoding_plan",
+          "params": {
+            "preference": "software"
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 859,
+      "source_file": "agent-98.json",
+      "ai_tool_raw": "yourcut.export_encoding_plan (preference=gpu)",
+      "ai_tool": "yourcut.export_encoding_plan",
+      "ai_tools": [
+        "yourcut.export_encoding_plan"
+      ],
+      "ai_tool_category": "parametre",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.export_encoding_plan",
+          "params": {
+            "preference": "gpu"
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 860,
+      "source_file": "agent-98.json",
+      "ai_tool_raw": "yourcut.export_encoding_plan (preference=cpu)",
+      "ai_tool": "yourcut.export_encoding_plan",
+      "ai_tools": [
+        "yourcut.export_encoding_plan"
+      ],
+      "ai_tool_category": "parametre",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.export_encoding_plan",
+          "params": {
+            "preference": "cpu"
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 861,
+      "source_file": "agent-98.json",
+      "ai_tool_raw": "yourcut.export_encoding_plan (bitrate_mode=vbr2Pass)",
+      "ai_tool": "yourcut.export_encoding_plan",
+      "ai_tools": [
+        "yourcut.export_encoding_plan"
+      ],
+      "ai_tool_category": "parametre",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.export_encoding_plan",
+          "params": {
+            "bitrate_mode": "vbr2Pass"
+          },
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 862,
+      "source_file": "agent-98.json",
+      "ai_tool_raw": "yourcut.export_encoding_plan (audio_codec, audio_bitrate_kbps)",
+      "ai_tool": "yourcut.export_encoding_plan",
+      "ai_tools": [
+        "yourcut.export_encoding_plan"
+      ],
+      "ai_tool_category": "annotation",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.export_encoding_plan",
+          "params": {},
+          "param_names": [
+            "audio_codec",
+            "audio_bitrate_kbps"
+          ],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "audio_codec, audio_bitrate_kbps",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 1004,
+      "source_file": "agent-115.json",
+      "ai_tool_raw": "yourcut.automation_recipe_validate / yourcut.automation_recipe_run",
+      "ai_tool": "yourcut.automation_recipe_validate",
+      "ai_tools": [
+        "yourcut.automation_recipe_validate",
+        "yourcut.automation_recipe_run"
+      ],
+      "ai_tool_category": "composite",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.automation_recipe_validate",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        },
+        {
+          "name": "yourcut.automation_recipe_run",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 1006,
+      "source_file": "agent-115.json",
+      "ai_tool_raw": "yourcut.job_start / yourcut.job_status / yourcut.job_cancel",
+      "ai_tool": "yourcut.job_start",
+      "ai_tools": [
+        "yourcut.job_start",
+        "yourcut.job_status",
+        "yourcut.job_cancel"
+      ],
+      "ai_tool_category": "composite",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.job_start",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        },
+        {
+          "name": "yourcut.job_status",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        },
+        {
+          "name": "yourcut.job_cancel",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 1007,
+      "source_file": "agent-115.json",
+      "ai_tool_raw": "yourcut.project_create / yourcut.project_list / yourcut.project_get / yourcut.project_snapshot",
+      "ai_tool": "yourcut.project_create",
+      "ai_tools": [
+        "yourcut.project_create",
+        "yourcut.project_list",
+        "yourcut.project_get",
+        "yourcut.project_snapshot"
+      ],
+      "ai_tool_category": "composite",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.project_create",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        },
+        {
+          "name": "yourcut.project_list",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        },
+        {
+          "name": "yourcut.project_get",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        },
+        {
+          "name": "yourcut.project_snapshot",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 1008,
+      "source_file": "agent-115.json",
+      "ai_tool_raw": "yourcut.asset_import / yourcut.asset_probe",
+      "ai_tool": "yourcut.asset_import",
+      "ai_tools": [
+        "yourcut.asset_import",
+        "yourcut.asset_probe"
+      ],
+      "ai_tool_category": "composite",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.asset_import",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        },
+        {
+          "name": "yourcut.asset_probe",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 1010,
+      "source_file": "agent-115.json",
+      "ai_tool_raw": "yourcut.render_create / yourcut.render_status",
+      "ai_tool": "yourcut.render_create",
+      "ai_tools": [
+        "yourcut.render_create",
+        "yourcut.render_status"
+      ],
+      "ai_tool_category": "composite",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.render_create",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        },
+        {
+          "name": "yourcut.render_status",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 1012,
+      "source_file": "agent-115.json",
+      "ai_tool_raw": "yourcut.subtitles_automate / yourcut.captions_get / yourcut.captions_update",
+      "ai_tool": "yourcut.subtitles_automate",
+      "ai_tools": [
+        "yourcut.subtitles_automate",
+        "yourcut.captions_get",
+        "yourcut.captions_update"
+      ],
+      "ai_tool_category": "composite",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.subtitles_automate",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        },
+        {
+          "name": "yourcut.captions_get",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        },
+        {
+          "name": "yourcut.captions_update",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 1023,
+      "source_file": "agent-117.json",
+      "ai_tool_raw": "yourcut.plugin_list / yourcut.plugin_set_enabled",
+      "ai_tool": "yourcut.plugin_list",
+      "ai_tools": [
+        "yourcut.plugin_list",
+        "yourcut.plugin_set_enabled"
+      ],
+      "ai_tool_category": "composite",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.plugin_list",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        },
+        {
+          "name": "yourcut.plugin_set_enabled",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": null,
+          "relation": null
+        }
+      ],
+      "alias_incomplet": {
+        "nature": "valeur absente",
+        "question": "enabled = ? (set_enabled sans valeur d'origine)"
+      }
+    },
+    {
+      "id": 1077,
+      "source_file": "agent-123.json",
+      "ai_tool_raw": "yourcut.share_link_create (expires_at obligatoire)",
+      "ai_tool": "yourcut.share_link_create",
+      "ai_tools": [
+        "yourcut.share_link_create"
+      ],
+      "ai_tool_category": "annotation",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.share_link_create",
+          "params": {},
+          "param_names": [
+            "expires_at"
+          ],
+          "required_params": [
+            "expires_at"
+          ],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "expires_at obligatoire",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": {
+        "nature": "discriminant absent",
+        "question": "share_link_create(resource_type=?) (expires_at requis déjà connu)"
+      }
+    },
+    {
+      "id": 1312,
+      "source_file": "agent-150.json",
+      "ai_tool_raw": "yourcut.collab_share_plan (propose)",
+      "ai_tool": "yourcut.collab_share_plan",
+      "ai_tools": [
+        "yourcut.collab_share_plan"
+      ],
+      "ai_tool_category": "annotation",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.collab_share_plan",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "propose",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": {
+        "nature": "discriminant absent ou exposition",
+        "question": "share_link_create(resource_type=?), ou ui_only (P1-9) ?"
+      }
+    },
+    {
+      "id": 1313,
+      "source_file": "agent-150.json",
+      "ai_tool_raw": "yourcut.dam_sync_plan (propose)",
+      "ai_tool": "yourcut.dam_sync_plan",
+      "ai_tools": [
+        "yourcut.dam_sync_plan"
+      ],
+      "ai_tool_category": "annotation",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.dam_sync_plan",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "propose",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 1314,
+      "source_file": "agent-150.json",
+      "ai_tool_raw": "yourcut.production_sync (propose)",
+      "ai_tool": "yourcut.production_sync",
+      "ai_tools": [
+        "yourcut.production_sync"
+      ],
+      "ai_tool_category": "annotation",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.production_sync",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "propose",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 1315,
+      "source_file": "agent-150.json",
+      "ai_tool_raw": "yourcut.api_exchange (propose); existant yourcut.export_interchange",
+      "ai_tool": "yourcut.api_exchange",
+      "ai_tools": [
+        "yourcut.api_exchange",
+        "yourcut.export_interchange"
+      ],
+      "ai_tool_category": "composite",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.api_exchange",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "propose",
+          "relation": null
+        },
+        {
+          "name": "yourcut.export_interchange",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "existant",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 1316,
+      "source_file": "agent-150.json",
+      "ai_tool_raw": "yourcut.project_exchange (propose)",
+      "ai_tool": "yourcut.project_exchange",
+      "ai_tools": [
+        "yourcut.project_exchange"
+      ],
+      "ai_tool_category": "annotation",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.project_exchange",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "propose",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 1317,
+      "source_file": "agent-150.json",
+      "ai_tool_raw": "yourcut.dependencies_audit (propose)",
+      "ai_tool": "yourcut.dependencies_audit",
+      "ai_tools": [
+        "yourcut.dependencies_audit"
+      ],
+      "ai_tool_category": "annotation",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.dependencies_audit",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "propose",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 1318,
+      "source_file": "agent-150.json",
+      "ai_tool_raw": "yourcut.library_sync_plan (propose)",
+      "ai_tool": "yourcut.library_sync_plan",
+      "ai_tools": [
+        "yourcut.library_sync_plan"
+      ],
+      "ai_tool_category": "annotation",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.library_sync_plan",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "propose",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 1319,
+      "source_file": "agent-150.json",
+      "ai_tool_raw": "yourcut.marketplace_plugin_list/install (proposes, bloques)",
+      "ai_tool": "yourcut.marketplace_plugin_list",
+      "ai_tools": [
+        "yourcut.marketplace_plugin_list",
+        "yourcut.marketplace_plugin_install"
+      ],
+      "ai_tool_category": "slash",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.marketplace_plugin_list",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "proposes, bloques; imposé registre : kind=plugin (étape 2)",
+          "relation": null
+        },
+        {
+          "name": "yourcut.marketplace_plugin_install",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "proposes, bloques; imposé registre : kind=plugin (étape 2)",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    },
+    {
+      "id": 1320,
+      "source_file": "agent-150.json",
+      "ai_tool_raw": "yourcut.marketplace_template_list/install (proposes)",
+      "ai_tool": "yourcut.marketplace_template_list",
+      "ai_tools": [
+        "yourcut.marketplace_template_list",
+        "yourcut.marketplace_template_install"
+      ],
+      "ai_tool_category": "slash",
+      "ai_tool_calls": [
+        {
+          "name": "yourcut.marketplace_template_list",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "proposes; imposé registre : kind=template (étape 2)",
+          "relation": null
+        },
+        {
+          "name": "yourcut.marketplace_template_install",
+          "params": {},
+          "param_names": [],
+          "required_params": [],
+          "free_params": [],
+          "interpreted_params": [],
+          "residual": null,
+          "outputs": [],
+          "note": "proposes; imposé registre : kind=template (étape 2)",
+          "relation": null
+        }
+      ],
+      "alias_incomplet": null
+    }
+  ]
+}

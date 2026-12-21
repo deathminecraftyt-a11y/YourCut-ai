@@ -1,0 +1,268 @@
+{
+  "agent": 9,
+  "skill": "video-sound-design",
+  "skill2": "critic-loop",
+  "domain": "2. Importation et gestion des médias",
+  "module": "yourcut/catalogue/agent_009/media_import_logic.py",
+  "tests": "yourcut/catalogue/agent_009/test_media_import_logic.py (8 tests OK exécutés 2026-12-21)",
+  "tools": [
+    {
+      "feature_id": 71,
+      "feature_name": "Glisser-déposer des fichiers.",
+      "name": "yourcut.media_drop_classify",
+      "description": "Classer un dépôt glisser-déposer déjà déposé par l'UI (ids opaques) avant import",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        },
+        "deposit_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 200
+        }
+      },
+      "approval": "enhanced",
+      "engine": "yourcut-core (classify_drop)",
+      "returns": "accepted/rejected/total_bytes",
+      "constraints": [
+        "asset_id/deposit_id opaque seulement",
+        "aucun chemin libre",
+        "aucun shell libre",
+        "aucun secret"
+      ]
+    },
+    {
+      "feature_id": 72,
+      "feature_name": "Importation par lots.",
+      "name": "yourcut.asset_import_batch",
+      "description": "Importer un lot d'assets déposés, dédup hash, quota, décisions par item",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        },
+        "deposit_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 200
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "video",
+            "audio",
+            "image",
+            "captions",
+            "lut",
+            "preset",
+            "template",
+            "project"
+          ]
+        }
+      },
+      "approval": "enhanced",
+      "engine": "yourcut-core AssetRegistry.import_asset par item",
+      "returns": "decisions import/dedupe/reject + asset_ids",
+      "constraints": [
+        "asset_id/deposit_id opaque seulement",
+        "aucun chemin libre",
+        "aucun shell libre",
+        "aucun secret"
+      ]
+    },
+    {
+      "feature_id": 73,
+      "feature_name": "Détection automatique des fichiers.",
+      "name": "yourcut.asset_probe",
+      "description": "Détection automatique par contenu (magic bytes) et sondage stocké d'un asset",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        },
+        "asset_id": {
+          "type": "string"
+        }
+      },
+      "approval": "none_read",
+      "engine": "yourcut-core sniff_content + read_tools.asset_probe",
+      "returns": "kind/format/probe/probe_status",
+      "constraints": [
+        "asset_id/deposit_id opaque seulement",
+        "aucun chemin libre",
+        "aucun shell libre",
+        "aucun secret"
+      ]
+    },
+    {
+      "feature_id": 74,
+      "feature_name": "Détection des fichiers manquants.",
+      "name": "yourcut.media_missing_report",
+      "description": "Lister assets manquants/hors ligne référencés par la timeline",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        }
+      },
+      "approval": "none_read",
+      "engine": "yourcut-core read_tools.qa_report + detect_missing",
+      "returns": "missing/offline/online",
+      "constraints": [
+        "asset_id/deposit_id opaque seulement",
+        "aucun chemin libre",
+        "aucun shell libre",
+        "aucun secret"
+      ]
+    },
+    {
+      "feature_id": 75,
+      "feature_name": "Relier des médias manquants.",
+      "name": "yourcut.media_relink",
+      "description": "Relier un asset manquant à un candidat déposé (hash exact auto, ambigu jamais auto)",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        },
+        "asset_id": {
+          "type": "string"
+        },
+        "candidate_deposit_id": {
+          "type": "string"
+        }
+      },
+      "approval": "enhanced",
+      "engine": "yourcut-core propose_relink (à brancher, stockage referenced absent)",
+      "returns": "confidence + asset_id relié",
+      "constraints": [
+        "asset_id/deposit_id opaque seulement",
+        "aucun chemin libre",
+        "aucun shell libre",
+        "aucun secret"
+      ]
+    },
+    {
+      "feature_id": 76,
+      "feature_name": "Conversion automatique des médias incompatibles.",
+      "name": "yourcut.media_convert",
+      "description": "Convertir/proxy un média incompatible vers format natif",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        },
+        "asset_id": {
+          "type": "string"
+        },
+        "target_format": {
+          "type": "string",
+          "enum": [
+            "mp4",
+            "wav",
+            "png"
+          ]
+        },
+        "quality": {
+          "type": "string",
+          "enum": [
+            "proxy-540p",
+            "native"
+          ]
+        }
+      },
+      "approval": "enhanced",
+      "engine": "moteur séparé ffmpeg (yourcut/engines/ffmpeg, JobKind.PROXY)",
+      "returns": "nouvel asset_id converti + job",
+      "constraints": [
+        "asset_id/deposit_id opaque seulement",
+        "aucun chemin libre",
+        "aucun shell libre",
+        "aucun secret"
+      ]
+    },
+    {
+      "feature_id": 77,
+      "feature_name": "Création automatique de miniatures.",
+      "name": "yourcut.media_thumbnail_create",
+      "description": "Créer miniatures/planche-contact d'un asset vidéo",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        },
+        "asset_id": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 1920
+        }
+      },
+      "approval": "standard",
+      "engine": "moteur séparé ffmpeg (yourcut/mcp/previews.py)",
+      "returns": "refs miniatures + timestamps",
+      "constraints": [
+        "asset_id/deposit_id opaque seulement",
+        "aucun chemin libre",
+        "aucun shell libre",
+        "aucun secret"
+      ]
+    },
+    {
+      "feature_id": 78,
+      "feature_name": "Génération de formes d'onde audio.",
+      "name": "yourcut.audio_waveform_generate",
+      "description": "Générer peaks forme d'onde (min/max/RMS, peak dBFS) d'un asset audio/vidéo",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        },
+        "asset_id": {
+          "type": "string"
+        },
+        "buckets": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        }
+      },
+      "approval": "standard",
+      "engine": "décodage PCM moteur séparé ffmpeg + waveform_peaks (agent_009)",
+      "returns": "peaks + peak_dbfs",
+      "constraints": [
+        "asset_id/deposit_id opaque seulement",
+        "aucun chemin libre",
+        "aucun shell libre",
+        "aucun secret"
+      ]
+    },
+    {
+      "feature_id": 79,
+      "feature_name": "Analyse des métadonnées.",
+      "name": "yourcut.media_metadata_analyze",
+      "description": "Analyser métadonnées profondes (codec/durée/fps/canaux) sans exposer de chemin",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        },
+        "asset_id": {
+          "type": "string"
+        }
+      },
+      "approval": "none_read",
+      "engine": "moteur séparé ffprobe (yourcut/mcp/previews.py) + metadata_summary",
+      "returns": "résumé liste blanche",
+      "constraints": [
+        "asset_id/deposit_id opaque seulement",
+        "aucun chemin libre",
+        "aucun shell libre",
+        "aucun secret"
+      ]
+    }
+  ]
+}

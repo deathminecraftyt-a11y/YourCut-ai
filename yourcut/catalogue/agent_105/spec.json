@@ -1,0 +1,91 @@
+{
+ "agent": 105,
+ "domain": "18. Publication et réseaux sociaux",
+ "skills": [
+  "video-sound-design",
+  "critic-loop"
+ ],
+ "rules": [
+  "rien publie sans approbation humaine authentifiee sur le contenu exact (publish.py)",
+  "asset_id seulement, aucun chemin libre",
+  "historique sans proof/nonce",
+  "reessai interdit si deja publie ou resultat inconnu",
+  "une approbation par cible/format",
+  "limites plateforme a re-verifier contre doc officielle",
+  "droits musicaux: declaration verifiee, jamais garantie anti-revendication"
+ ],
+ "features": [
+  {
+   "id": 916,
+   "ai_tool": {
+    "name": "yourcut.publish.history",
+    "approval": "lecture_sans_approbation",
+    "engine": "agent_105.publish_checks + yourcut/export/publish.py + presets.py + qa/analyze.py"
+   }
+  },
+  {
+   "id": 917,
+   "ai_tool": {
+    "name": "yourcut.publish.errors",
+    "approval": "lecture_sans_approbation",
+    "engine": "agent_105.publish_checks + yourcut/export/publish.py + presets.py + qa/analyze.py"
+   }
+  },
+  {
+   "id": 918,
+   "ai_tool": {
+    "name": "yourcut.publish.retry",
+    "approval": "approbation_contenu_exact",
+    "engine": "agent_105.publish_checks + yourcut/export/publish.py + presets.py + qa/analyze.py"
+   }
+  },
+  {
+   "id": 919,
+   "ai_tool": {
+    "name": "yourcut.publish.multi_format",
+    "approval": "approbation_contenu_exact",
+    "engine": "agent_105.publish_checks + yourcut/export/publish.py + presets.py + qa/analyze.py"
+   }
+  },
+  {
+   "id": 920,
+   "ai_tool": {
+    "name": "yourcut.publish.check_limits",
+    "approval": "lecture_sans_approbation",
+    "engine": "agent_105.publish_checks + yourcut/export/publish.py + presets.py + qa/analyze.py"
+   }
+  },
+  {
+   "id": 921,
+   "ai_tool": {
+    "name": "yourcut.publish.check_limits",
+    "approval": "lecture_sans_approbation",
+    "engine": "agent_105.publish_checks + yourcut/export/publish.py + presets.py + qa/analyze.py"
+   }
+  },
+  {
+   "id": 922,
+   "ai_tool": {
+    "name": "yourcut.publish.check_limits",
+    "approval": "lecture_sans_approbation",
+    "engine": "agent_105.publish_checks + yourcut/export/publish.py + presets.py + qa/analyze.py"
+   }
+  },
+  {
+   "id": 923,
+   "ai_tool": {
+    "name": "yourcut.publish.check_limits",
+    "approval": "lecture_sans_approbation",
+    "engine": "agent_105.publish_checks + yourcut/export/publish.py + presets.py + qa/analyze.py"
+   }
+  },
+  {
+   "id": 924,
+   "ai_tool": {
+    "name": "yourcut.publish.check_music_rights",
+    "approval": "lecture_sans_approbation",
+    "engine": "agent_105.publish_checks + yourcut/export/publish.py + presets.py + qa/analyze.py"
+   }
+  }
+ ]
+}

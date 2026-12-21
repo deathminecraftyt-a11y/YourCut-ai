@@ -1,0 +1,98 @@
+{
+  "agent": 145,
+  "domain": "29. Outils de productivité pour les créateurs",
+  "skills": [
+    "evidence-based-completion",
+    "browser-qa-audit"
+  ],
+  "features": [
+    {
+      "id": 1268,
+      "ai_tool": {
+        "name": "yourcut.production_locations",
+        "approval": "lecture",
+        "engine": "aucun code lieux/permis/conflits hors catalogue (grep); logique pure conflits+permis, adresse precise refusee; agent_145/productivity.py plan_locations/plan_resources/plan_tasks/checklist/instantiate_workflow/reuse_plan, unittest 10/10 OK local, non branche MCP/UI/persistance",
+        "parameters": {}
+      }
+    },
+    {
+      "id": 1269,
+      "ai_tool": {
+        "name": "yourcut.production_resources",
+        "approval": "lecture",
+        "engine": "aucun inventaire ressources production (assets media != ressources); logique pure manques exacts; agent_145/productivity.py plan_locations/plan_resources/plan_tasks/checklist/instantiate_workflow/reuse_plan, unittest 10/10 OK local, non branche MCP/UI/persistance",
+        "parameters": {}
+      }
+    },
+    {
+      "id": 1270,
+      "ai_tool": {
+        "name": "yourcut.production_tasks",
+        "approval": "lecture",
+        "engine": "aucun gestionnaire taches production (jobs MCP = rendu); logique pure DAG/cycle/bloquees/retard; agent_145/productivity.py plan_locations/plan_resources/plan_tasks/checklist/instantiate_workflow/reuse_plan, unittest 10/10 OK local, non branche MCP/UI/persistance",
+        "parameters": {}
+      }
+    },
+    {
+      "id": 1271,
+      "ai_tool": {
+        "name": "yourcut.checklist",
+        "approval": "lecture",
+        "engine": "aucune checklist pre-montage existante; logique pure: pret seulement avec preuve par point (evidence-based); agent_145/productivity.py plan_locations/plan_resources/plan_tasks/checklist/instantiate_workflow/reuse_plan, unittest 10/10 OK local, non branche MCP/UI/persistance",
+        "parameters": {}
+      }
+    },
+    {
+      "id": 1272,
+      "ai_tool": {
+        "name": "yourcut.checklist",
+        "approval": "lecture",
+        "engine": "partiel: yourcut/qa/analyze.py QA export reel (ffprobe/loudness) mais aucune checklist publication complete ni audit controles/tailles (browser-qa-audit); logique pure checklist+preuves; agent_145/productivity.py plan_locations/plan_resources/plan_tasks/checklist/instantiate_workflow/reuse_plan, unittest 10/10 OK local, non branche MCP/UI/persistance",
+        "parameters": {}
+      }
+    },
+    {
+      "id": 1273,
+      "ai_tool": {
+        "name": "yourcut.workflow_template_apply",
+        "approval": "approbation_renforcee",
+        "engine": "templates motion/blender existants != workflows production; aucun modele d'etapes; logique pure instantiation bornee, actions whitelist, approbation export/publish; agent_145/productivity.py plan_locations/plan_resources/plan_tasks/checklist/instantiate_workflow/reuse_plan, unittest 10/10 OK local, non branche MCP/UI/persistance",
+        "parameters": {}
+      }
+    },
+    {
+      "id": 1274,
+      "ai_tool": {
+        "name": "yourcut.project_duplicate",
+        "approval": "approbation_renforcee",
+        "engine": "bundle create/load/save existe (yourcut/core/bundle.py) mais aucune duplication/reuse projet; logique pure copie nouveaux ids, secrets/chemins retires, source jamais ecrasee; agent_145/productivity.py plan_locations/plan_resources/plan_tasks/checklist/instantiate_workflow/reuse_plan, unittest 10/10 OK local, non branche MCP/UI/persistance",
+        "parameters": {}
+      }
+    },
+    {
+      "id": 1275,
+      "ai_tool": {
+        "name": "yourcut.template_reuse",
+        "approval": "approbation_renforcee",
+        "engine": "aucun template intro au catalogue (yourcut/templates/index.json: titres/lower-thirds/outros seulement); logique pure reuse+avertissement explicite; agent_145/productivity.py plan_locations/plan_resources/plan_tasks/checklist/instantiate_workflow/reuse_plan, unittest 10/10 OK local, non branche MCP/UI/persistance",
+        "parameters": {}
+      }
+    },
+    {
+      "id": 1276,
+      "ai_tool": {
+        "name": "yourcut.template_reuse",
+        "approval": "approbation_renforcee",
+        "engine": "templates outro-royal-cta/credits existent + catalogue web (yourcut/templates/) mais reuse cross-projet/adaptation format non prouvee; logique pure reuse; agent_145/productivity.py plan_locations/plan_resources/plan_tasks/checklist/instantiate_workflow/reuse_plan, unittest 10/10 OK local, non branche MCP/UI/persistance",
+        "parameters": {}
+      }
+    }
+  ],
+  "rules": [
+    "aucune adresse precise de lieu, zone seulement",
+    "checklist prete seulement avec preuve par point requis, inconnu=non pret",
+    "actions workflow whitelist, jamais shell",
+    "reuse: nouveaux ids, secrets/chemins retires, source jamais ecrasee, approbation requise",
+    "publication bloquee si checklist/QA/audit incomplets"
+  ]
+}

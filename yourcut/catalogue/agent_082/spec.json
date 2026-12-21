@@ -1,0 +1,347 @@
+{
+  "agent": 82,
+  "schema": "yourcut.catalogue.spec/1",
+  "skills": [
+    "motion-design-premium",
+    "root-cause-debugger"
+  ],
+  "rules": {
+    "asset_id_only": true,
+    "no_free_shell": true,
+    "no_raw_command_run": true,
+    "no_secret": true,
+    "no_purchase": true
+  },
+  "tools": [
+    {
+      "feature_id": 713,
+      "name": "yourcut.library.illustrations",
+      "kind": "illustration",
+      "status": "a_creer",
+      "parameters": [
+        {
+          "name": "action",
+          "type": "enum[list,search,apply]",
+          "required": true
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "seed",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "width",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "height",
+          "type": "integer",
+          "required": false
+        }
+      ],
+      "approval": "lecture: aucune ; apply/import: approbation du contenu exact",
+      "engine": "yourcut/catalogue/agent_082/library.py (stdlib) ; rendu FilmCraft/EffectCraft/SoundCraft à brancher"
+    },
+    {
+      "feature_id": 714,
+      "name": "yourcut.library.textures",
+      "kind": "texture",
+      "status": "a_creer",
+      "parameters": [
+        {
+          "name": "action",
+          "type": "enum[list,search,apply]",
+          "required": true
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "seed",
+          "type": "integer",
+          "required": false
+        }
+      ],
+      "approval": "lecture: aucune ; apply/import: approbation du contenu exact",
+      "engine": "yourcut/catalogue/agent_082/library.py (stdlib) ; rendu FilmCraft/EffectCraft/SoundCraft à brancher"
+    },
+    {
+      "feature_id": 715,
+      "name": "yourcut.library.backgrounds",
+      "kind": "background",
+      "status": "a_creer",
+      "parameters": [
+        {
+          "name": "action",
+          "type": "enum[list,search,apply]",
+          "required": true
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "seed",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "width",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "height",
+          "type": "integer",
+          "required": false
+        }
+      ],
+      "approval": "lecture: aucune ; apply/import: approbation du contenu exact",
+      "engine": "yourcut/catalogue/agent_082/library.py (stdlib) ; rendu FilmCraft/EffectCraft/SoundCraft à brancher"
+    },
+    {
+      "feature_id": 716,
+      "name": "yourcut.library.frames",
+      "kind": "frame",
+      "status": "a_creer",
+      "parameters": [
+        {
+          "name": "action",
+          "type": "enum[list,search,apply]",
+          "required": true
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "seed",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "width",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "height",
+          "type": "integer",
+          "required": false
+        }
+      ],
+      "approval": "lecture: aucune ; apply/import: approbation du contenu exact",
+      "engine": "yourcut/catalogue/agent_082/library.py (stdlib) ; rendu FilmCraft/EffectCraft/SoundCraft à brancher"
+    },
+    {
+      "feature_id": 717,
+      "name": "yourcut.library.masks",
+      "kind": "mask",
+      "status": "a_creer",
+      "parameters": [
+        {
+          "name": "action",
+          "type": "enum[list,search,apply]",
+          "required": true
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "seed",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "width",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "height",
+          "type": "integer",
+          "required": false
+        }
+      ],
+      "approval": "lecture: aucune ; apply/import: approbation du contenu exact",
+      "engine": "yourcut/catalogue/agent_082/library.py (stdlib) ; rendu FilmCraft/EffectCraft/SoundCraft à brancher"
+    },
+    {
+      "feature_id": 718,
+      "name": "yourcut.library.particles",
+      "kind": "particle",
+      "status": "a_creer",
+      "parameters": [
+        {
+          "name": "action",
+          "type": "enum[list,search,apply]",
+          "required": true
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "seed",
+          "type": "integer",
+          "required": false
+        }
+      ],
+      "approval": "lecture: aucune ; apply/import: approbation du contenu exact",
+      "engine": "yourcut/catalogue/agent_082/library.py (stdlib) ; rendu FilmCraft/EffectCraft/SoundCraft à brancher"
+    },
+    {
+      "feature_id": 719,
+      "name": "yourcut.library.sfx",
+      "kind": "sfx",
+      "status": "a_creer",
+      "parameters": [
+        {
+          "name": "action",
+          "type": "enum[list,search,apply]",
+          "required": true
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "seed",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "preset",
+          "type": "enum[whoosh,pop,click]",
+          "required": false
+        },
+        {
+          "name": "duration_s",
+          "type": "number",
+          "required": false
+        }
+      ],
+      "approval": "lecture: aucune ; apply/import: approbation du contenu exact",
+      "engine": "yourcut/catalogue/agent_082/library.py (stdlib) ; rendu FilmCraft/EffectCraft/SoundCraft à brancher"
+    },
+    {
+      "feature_id": 720,
+      "name": "yourcut.library.music",
+      "kind": "music",
+      "status": "materiel_cloud_licence",
+      "parameters": [
+        {
+          "name": "action",
+          "type": "enum[list,search,apply]",
+          "required": true
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "seed",
+          "type": "integer",
+          "required": false
+        }
+      ],
+      "approval": "lecture: aucune ; apply/import: approbation du contenu exact",
+      "engine": "contenu licencié externe, registre agent_082"
+    },
+    {
+      "feature_id": 721,
+      "name": "yourcut.library.voices",
+      "kind": "voice",
+      "status": "codee_non_prouvee",
+      "parameters": [
+        {
+          "name": "action",
+          "type": "enum[list,search,apply]",
+          "required": true
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "seed",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "voice_id",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "language",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "approval": "lecture: aucune ; apply/import: approbation du contenu exact",
+      "engine": "yourcut/engines/voice (Kokoro, poids externes)"
+    }
+  ]
+}

@@ -1,0 +1,531 @@
+{
+  "agent": 39,
+  "skills": [
+    "root-cause-debugger",
+    "captions"
+  ],
+  "note": "Aucun shell libre, asset_id seulement, aucun secret. render_proven=false partout: seule la couche planification est testee (5 tests unittest OK).",
+  "tools": [
+    {
+      "name": "yourcut.depth.reconstruct",
+      "description": "Carte de profondeur monoculaire par modele ML en processus separe (poids/licence a verifier, GPU optionnel).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "model_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "temporal_smoothing": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "asset_id",
+          "model_id"
+        ],
+        "additionalProperties": false
+      },
+      "approval": "approbation requise (modele + calcul)",
+      "engine": "moteur separe ML (ONNX/autre), jamais code GPL copie"
+    },
+    {
+      "name": "yourcut.animation.text",
+      "description": "Planifie une animation texte par keyframes (echantillonnage prouve par tests; rendu a brancher).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "duration_s": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 3600
+          },
+          "fps": {
+            "type": "integer",
+            "enum": [
+              12,
+              24,
+              25,
+              30,
+              50,
+              60
+            ]
+          },
+          "tracks": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "t": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "value": {
+                    "type": "number"
+                  },
+                  "easing": {
+                    "enum": [
+                      "linear",
+                      "ease_in",
+                      "ease_out",
+                      "ease_in_out",
+                      "hold",
+                      "spring"
+                    ]
+                  }
+                },
+                "required": [
+                  "t",
+                  "value"
+                ]
+              }
+            }
+          },
+          "preset": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "asset_id",
+          "duration_s"
+        ],
+        "additionalProperties": false
+      },
+      "approval": "approbation avant rendu/export",
+      "engine": "yourcut/catalogue/agent_039/animation_plan.py + rendu FFmpeg/MLT a brancher"
+    },
+    {
+      "name": "yourcut.animation.image",
+      "description": "Planifie une animation image par keyframes (echantillonnage prouve par tests; rendu a brancher).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "duration_s": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 3600
+          },
+          "fps": {
+            "type": "integer",
+            "enum": [
+              12,
+              24,
+              25,
+              30,
+              50,
+              60
+            ]
+          },
+          "tracks": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "t": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "value": {
+                    "type": "number"
+                  },
+                  "easing": {
+                    "enum": [
+                      "linear",
+                      "ease_in",
+                      "ease_out",
+                      "ease_in_out",
+                      "hold",
+                      "spring"
+                    ]
+                  }
+                },
+                "required": [
+                  "t",
+                  "value"
+                ]
+              }
+            }
+          },
+          "preset": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "asset_id",
+          "duration_s"
+        ],
+        "additionalProperties": false
+      },
+      "approval": "approbation avant rendu/export",
+      "engine": "yourcut/catalogue/agent_039/animation_plan.py + rendu FFmpeg/MLT a brancher"
+    },
+    {
+      "name": "yourcut.animation.video",
+      "description": "Planifie une animation video par keyframes (echantillonnage prouve par tests; rendu a brancher).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "duration_s": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 3600
+          },
+          "fps": {
+            "type": "integer",
+            "enum": [
+              12,
+              24,
+              25,
+              30,
+              50,
+              60
+            ]
+          },
+          "tracks": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "t": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "value": {
+                    "type": "number"
+                  },
+                  "easing": {
+                    "enum": [
+                      "linear",
+                      "ease_in",
+                      "ease_out",
+                      "ease_in_out",
+                      "hold",
+                      "spring"
+                    ]
+                  }
+                },
+                "required": [
+                  "t",
+                  "value"
+                ]
+              }
+            }
+          },
+          "preset": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "asset_id",
+          "duration_s"
+        ],
+        "additionalProperties": false
+      },
+      "approval": "approbation avant rendu/export",
+      "engine": "yourcut/catalogue/agent_039/animation_plan.py + rendu FFmpeg/MLT a brancher"
+    },
+    {
+      "name": "yourcut.animation.shape",
+      "description": "Planifie une animation forme par keyframes (echantillonnage prouve par tests; rendu a brancher).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "duration_s": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 3600
+          },
+          "fps": {
+            "type": "integer",
+            "enum": [
+              12,
+              24,
+              25,
+              30,
+              50,
+              60
+            ]
+          },
+          "tracks": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "t": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "value": {
+                    "type": "number"
+                  },
+                  "easing": {
+                    "enum": [
+                      "linear",
+                      "ease_in",
+                      "ease_out",
+                      "ease_in_out",
+                      "hold",
+                      "spring"
+                    ]
+                  }
+                },
+                "required": [
+                  "t",
+                  "value"
+                ]
+              }
+            }
+          },
+          "preset": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "asset_id",
+          "duration_s"
+        ],
+        "additionalProperties": false
+      },
+      "approval": "approbation avant rendu/export",
+      "engine": "yourcut/catalogue/agent_039/animation_plan.py + rendu FFmpeg/MLT a brancher"
+    },
+    {
+      "name": "yourcut.animation.logo",
+      "description": "Planifie une animation logo par keyframes (echantillonnage prouve par tests; rendu a brancher).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "duration_s": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 3600
+          },
+          "fps": {
+            "type": "integer",
+            "enum": [
+              12,
+              24,
+              25,
+              30,
+              50,
+              60
+            ]
+          },
+          "tracks": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "t": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "value": {
+                    "type": "number"
+                  },
+                  "easing": {
+                    "enum": [
+                      "linear",
+                      "ease_in",
+                      "ease_out",
+                      "ease_in_out",
+                      "hold",
+                      "spring"
+                    ]
+                  }
+                },
+                "required": [
+                  "t",
+                  "value"
+                ]
+              }
+            }
+          },
+          "preset": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "asset_id",
+          "duration_s"
+        ],
+        "additionalProperties": false
+      },
+      "approval": "approbation avant rendu/export",
+      "engine": "yourcut/catalogue/agent_039/animation_plan.py + rendu FFmpeg/MLT a brancher"
+    },
+    {
+      "name": "yourcut.animation.character",
+      "description": "Animation de personnage rigge via moteur separe (Blender GPL processus separe ou runtime 2D a choisir).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "rig_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "clip_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          }
+        },
+        "required": [
+          "asset_id",
+          "rig_id"
+        ],
+        "additionalProperties": false
+      },
+      "approval": "approbation requise",
+      "engine": "processus separe"
+    },
+    {
+      "name": "yourcut.animation.2d",
+      "description": "Planifie une animation calque 2D par keyframes (echantillonnage prouve par tests; rendu a brancher).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "duration_s": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 3600
+          },
+          "fps": {
+            "type": "integer",
+            "enum": [
+              12,
+              24,
+              25,
+              30,
+              50,
+              60
+            ]
+          },
+          "tracks": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "t": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "value": {
+                    "type": "number"
+                  },
+                  "easing": {
+                    "enum": [
+                      "linear",
+                      "ease_in",
+                      "ease_out",
+                      "ease_in_out",
+                      "hold",
+                      "spring"
+                    ]
+                  }
+                },
+                "required": [
+                  "t",
+                  "value"
+                ]
+              }
+            }
+          },
+          "preset": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "asset_id",
+          "duration_s"
+        ],
+        "additionalProperties": false
+      },
+      "approval": "approbation avant rendu/export",
+      "engine": "yourcut/catalogue/agent_039/animation_plan.py + rendu FFmpeg/MLT a brancher"
+    },
+    {
+      "name": "yourcut.animation.3d",
+      "description": "Scene/titre 3D via Blender en processus separe (templates bpy existants).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "template_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "frames": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3600
+          },
+          "fps": {
+            "type": "integer",
+            "enum": [
+              12,
+              24,
+              25,
+              30,
+              50,
+              60
+            ]
+          }
+        },
+        "required": [
+          "asset_id",
+          "template_id"
+        ],
+        "additionalProperties": false
+      },
+      "approval": "approbation requise",
+      "engine": "yourcut/engines/blender (GPL, processus separe)"
+    }
+  ]
+}

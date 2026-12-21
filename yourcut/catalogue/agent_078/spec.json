@@ -1,0 +1,135 @@
+{
+  "agent": 78,
+  "skill": "browser-qa-audit",
+  "skill2": "vibe-coding-security-audit",
+  "regles": [
+    "asset_id seulement",
+    "aucun shell libre ni command_run brut",
+    "parametres types bornes",
+    "aucun secret",
+    "aucun achat",
+    "approbation utilisateur avant tout rendu/ecriture MCP",
+    "QA navigateur: exercer chaque controle + captures avant statut prouvee",
+    "audit securite: aucune entree libre vers un moteur"
+  ],
+  "tools": [
+    {
+      "feature_id": 678,
+      "name": "yourcut.camera.drone_sim",
+      "approval": "required_before_render",
+      "engine": "transform_keyframes",
+      "parameters": {
+        "asset_id": "string opaque ^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+        "move": "enum[ rise|orbit|push_in|rise_orbit|pull_back ]",
+        "duration_s": "number 0.5..120",
+        "start_scale": "number 1..4",
+        "end_scale": "number 1..4",
+        "orbit_deg": "number 0..180"
+      }
+    },
+    {
+      "feature_id": 679,
+      "name": "yourcut.camera.pov_sim",
+      "approval": "required_before_render",
+      "engine": "transform_keyframes",
+      "parameters": {
+        "asset_id": "string opaque ^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+        "duration_s": "number 0.5..300",
+        "bob_amp_frac": "number 0..0.05",
+        "steps_per_s": "number 0.2..4",
+        "sway_deg": "number 0..5",
+        "breathing": "boolean"
+      }
+    },
+    {
+      "feature_id": 680,
+      "name": "yourcut.camera.pan_sim",
+      "approval": "required_before_render",
+      "engine": "transform_keyframes/crop",
+      "parameters": {
+        "asset_id": "string opaque ^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+        "direction": "enum[left|right]",
+        "duration_s": "number 0.3..120",
+        "travel_frac": "number 0.01..0.9",
+        "start_scale": "number 1..4"
+      }
+    },
+    {
+      "feature_id": 681,
+      "name": "yourcut.camera.tilt_sim",
+      "approval": "required_before_render",
+      "engine": "transform_keyframes/crop",
+      "parameters": {
+        "asset_id": "string opaque ^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+        "direction": "enum[up|down]",
+        "duration_s": "number 0.3..120",
+        "travel_frac": "number 0.01..0.9",
+        "start_scale": "number 1..4"
+      }
+    },
+    {
+      "feature_id": 682,
+      "name": "yourcut.camera.dolly_zoom",
+      "approval": "required_before_render",
+      "engine": "comp 3D/depth effectcraft (separation sujet/fond requise)",
+      "parameters": {
+        "asset_id": "string opaque ^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+        "duration_s": "number 0.3..60",
+        "focal_start_mm": "number 8..400",
+        "focal_end_mm": "number 8..400",
+        "subject_distance_m": "number 0.3..100"
+      }
+    },
+    {
+      "feature_id": 683,
+      "name": "yourcut.retime.slow_motion",
+      "approval": "required_before_render",
+      "engine": "ffmpeg setpts+minterpolate (processus separe)",
+      "parameters": {
+        "asset_id": "string opaque ^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+        "source_duration_s": "number",
+        "source_fps": "number 1..480",
+        "factor": "number 0.02..0.99",
+        "interpolation": "enum[none|frame_blend|optical_flow]"
+      }
+    },
+    {
+      "feature_id": 684,
+      "name": "yourcut.retime.timelapse",
+      "approval": "required_before_render",
+      "engine": "ffmpeg select/setpts (processus separe)",
+      "parameters": {
+        "asset_id": "string opaque ^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+        "capture_duration_s": "number",
+        "interval_s": "number 0.04..3600",
+        "output_fps": "number 1..120",
+        "target_duration_s": "number|null"
+      }
+    },
+    {
+      "feature_id": 685,
+      "name": "yourcut.retime.hyperlapse",
+      "approval": "required_before_render",
+      "engine": "ffmpeg select + vidstab (processus separe)",
+      "parameters": {
+        "asset_id": "string opaque ^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+        "distance_m": "number",
+        "step_m": "number 0.05..50",
+        "output_fps": "number 1..120",
+        "stabilize": "boolean"
+      }
+    },
+    {
+      "feature_id": 686,
+      "name": "yourcut.camera.stabilize_advanced",
+      "approval": "required_before_render",
+      "engine": "ffmpeg libvidstab GPL, binaire externe seulement (ne pas lier)",
+      "parameters": {
+        "asset_id": "string opaque ^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+        "shakiness": "integer 1..10",
+        "smoothing_frames": "integer 0..300",
+        "max_crop_frac": "number 0..0.5"
+      }
+    }
+  ]
+}

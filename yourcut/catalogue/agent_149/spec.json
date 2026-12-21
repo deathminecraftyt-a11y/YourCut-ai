@@ -1,0 +1,74 @@
+{
+  "agent": 149,
+  "skills": [
+    "quantum-royal-glass-style",
+    "motion-design-premium"
+  ],
+  "rules": [
+    "catalogue ferme, aucun parametre libre, fail-closed",
+    "aucun secret dans un plan/bundle (cle au coffre)",
+    "envoi externe = consentement explicite; cloud/BYOK = cout assume",
+    "banques stock: licence verifiee par asset avant import, jamais d'asset invente",
+    "generation: storyboard valide avant rendu (motion-design-premium)",
+    "publication: approbation liee au hash SHA-256 + approver nomme",
+    "panneau bleu royal #1D4ED8/#3B82F6 glass 12-24px, reduced-motion, aucune mascotte/neon",
+    "aucune publication/achat sans accord de Nlox"
+  ],
+  "tools": [
+    {
+      "feature_id": 1303,
+      "name": "yourcut.integration_ai_generator",
+      "approval": "approbation_explicite",
+      "status": "materiel_cloud_licence"
+    },
+    {
+      "feature_id": 1304,
+      "name": "yourcut.integration_voice_provider",
+      "approval": "lecture",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 1305,
+      "name": "yourcut.integration_transcription",
+      "approval": "lecture",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 1306,
+      "name": "yourcut.integration_stock_music",
+      "approval": "approbation_explicite",
+      "status": "materiel_cloud_licence"
+    },
+    {
+      "feature_id": 1307,
+      "name": "yourcut.integration_stock_video",
+      "approval": "approbation_explicite",
+      "status": "materiel_cloud_licence"
+    },
+    {
+      "feature_id": 1308,
+      "name": "yourcut.integration_stock_image",
+      "approval": "approbation_explicite",
+      "status": "materiel_cloud_licence"
+    },
+    {
+      "feature_id": 1309,
+      "name": "yourcut.integration_storage",
+      "approval": "approbation_explicite",
+      "status": "materiel_cloud_licence"
+    },
+    {
+      "feature_id": 1310,
+      "name": "yourcut.integration_publish",
+      "approval": "approbation_explicite",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 1311,
+      "name": "yourcut.integration_project_mgmt",
+      "approval": "approbation_explicite",
+      "status": "a_creer"
+    }
+  ],
+  "tests": "python3 -m unittest yourcut.catalogue.agent_149.test_integrations -> 10/10 OK"
+}

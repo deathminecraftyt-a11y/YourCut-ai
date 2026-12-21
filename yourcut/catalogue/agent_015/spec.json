@@ -1,0 +1,139 @@
+{
+  "agent": 15,
+  "skills": [
+    "root-cause-debugger",
+    "captions"
+  ],
+  "constraints": {
+    "no_free_shell": true,
+    "no_raw_command_run": true,
+    "asset_id_only": true,
+    "no_secrets": true,
+    "no_purchase": true
+  },
+  "pure_logic": {
+    "module": "yourcut/catalogue/agent_015/timeline_model.py",
+    "test": "yourcut/catalogue/agent_015/test_timeline_model.py",
+    "proof": "python3 -m unittest test_timeline_model -v -> Ran 5 tests OK (2026-12-21)"
+  },
+  "tools": [
+    {
+      "feature_id": 124,
+      "name": "yourcut.timeline_mask_track_set",
+      "parameters": {
+        "project_id": "string",
+        "sequence_id": "string",
+        "track_id": "string",
+        "target_track_id": "string",
+        "asset_id": "string|null",
+        "enabled": "boolean"
+      },
+      "approval": "write_approval",
+      "engine": "filmcraft (à créer: TrackKind::Mask + rendu)",
+      "status": "a_creer"
+    },
+    {
+      "feature_id": 125,
+      "name": "yourcut.timeline_composition_track_set",
+      "parameters": {
+        "project_id": "string",
+        "sequence_id": "string",
+        "track_id": "string",
+        "target_track_id": "string",
+        "blend_mode": "string",
+        "opacity": "number[0,1]"
+      },
+      "approval": "write_approval",
+      "engine": "filmcraft (adjustment/nested existants)",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 126,
+      "name": "yourcut.timeline_magnetic_apply",
+      "parameters": {
+        "project_id": "string",
+        "sequence_id": "string",
+        "track_id": "string",
+        "snap_threshold_ticks": "integer>=0",
+        "close_gaps": "boolean"
+      },
+      "approval": "write_approval",
+      "engine": "yourcut pure logic -> filmcraft",
+      "status": "a_creer"
+    },
+    {
+      "feature_id": 127,
+      "name": "yourcut.timeline_get",
+      "parameters": {
+        "project_id": "string",
+        "sequence_id": "string|null",
+        "limit": "integer|null"
+      },
+      "approval": "read_none",
+      "engine": "filmcraft + yourcut MCP",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 128,
+      "name": "yourcut.timeline_layer_order_set",
+      "parameters": {
+        "project_id": "string",
+        "sequence_id": "string",
+        "ordered_track_ids": "array<string>"
+      },
+      "approval": "write_approval",
+      "engine": "filmcraft render",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 129,
+      "name": "yourcut.timeline_nested_flatten",
+      "parameters": {
+        "project_id": "string",
+        "sequence_id": "string"
+      },
+      "approval": "read_none",
+      "engine": "filmcraft + yourcut pure logic",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 130,
+      "name": "yourcut.sequence_nest",
+      "parameters": {
+        "project_id": "string",
+        "parent_sequence_id": "string",
+        "child_sequence_id": "string",
+        "track_id": "string",
+        "start_ticks": "integer>=0"
+      },
+      "approval": "write_approval",
+      "engine": "filmcraft",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 131,
+      "name": "yourcut.sequence_list",
+      "parameters": {
+        "project_id": "string"
+      },
+      "approval": "read_none",
+      "engine": "filmcraft + yourcut MCP",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 132,
+      "name": "yourcut.sequence_settings_set",
+      "parameters": {
+        "project_id": "string",
+        "sequence_id": "string",
+        "width": "integer>0",
+        "height": "integer>0",
+        "fps_num": "integer>0",
+        "fps_den": "integer>0"
+      },
+      "approval": "write_approval",
+      "engine": "filmcraft",
+      "status": "codee_non_prouvee"
+    }
+  ]
+}

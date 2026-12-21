@@ -1,0 +1,313 @@
+{
+  "agent": 17,
+  "skill": "quantum-royal-glass-style",
+  "skill2": "motion-design-premium",
+  "notes": "Style Quantum bleu royal translucide + motion premium: UI timeline future (hover/focus, reduced-motion), aucun impact logique; pas de shell libre, asset_id/clip_id seulement, aucun secret.",
+  "approval_default": "plan (plan_preview + hash approuvé, scope quantum:yourcut:write)",
+  "tools": [
+    {
+      "feature_id": 141,
+      "feature_name": "Découpage précis à l'image.",
+      "tool": "yourcut.clip_split_frame",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "id",
+          "required": true
+        },
+        {
+          "name": "clip_id",
+          "type": "id",
+          "required": true
+        },
+        {
+          "name": "new_clip_id",
+          "type": "id",
+          "required": true
+        },
+        {
+          "name": "at_frame",
+          "type": "integer>=0",
+          "required": true
+        }
+      ],
+      "approval": "plan",
+      "engine": "filmcraft:timeline.razor",
+      "destructive": false,
+      "reference_impl": "yourcut/catalogue/agent_017/edit_ops.py"
+    },
+    {
+      "feature_id": 142,
+      "feature_name": "Découpage au timecode.",
+      "tool": "yourcut.clip_split_timecode",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "id",
+          "required": true
+        },
+        {
+          "name": "clip_id",
+          "type": "id",
+          "required": true
+        },
+        {
+          "name": "new_clip_id",
+          "type": "id",
+          "required": true
+        },
+        {
+          "name": "timecode",
+          "type": "string HH:MM:SS:FF",
+          "required": true
+        },
+        {
+          "name": "fps",
+          "type": "integer>0",
+          "required": false
+        }
+      ],
+      "approval": "plan",
+      "engine": "filmcraft:timeline.razor (timecode->frame côté serveur, fps séquence)",
+      "destructive": false,
+      "reference_impl": "yourcut/catalogue/agent_017/edit_ops.py"
+    },
+    {
+      "feature_id": 143,
+      "feature_name": "Montage Ripple.",
+      "tool": "yourcut.clip_ripple_trim",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "id",
+          "required": true
+        },
+        {
+          "name": "clip_id",
+          "type": "id",
+          "required": true
+        },
+        {
+          "name": "edge",
+          "type": "enum[in,out]",
+          "required": true
+        },
+        {
+          "name": "delta_frames",
+          "type": "integer!=0",
+          "required": true
+        },
+        {
+          "name": "linked",
+          "type": "boolean",
+          "required": false
+        }
+      ],
+      "approval": "plan",
+      "engine": "filmcraft:timeline.trim mode=ripple",
+      "destructive": false,
+      "reference_impl": "yourcut/catalogue/agent_017/edit_ops.py"
+    },
+    {
+      "feature_id": 144,
+      "feature_name": "Montage Roll.",
+      "tool": "yourcut.clip_roll",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "id",
+          "required": true
+        },
+        {
+          "name": "left_clip_id",
+          "type": "id",
+          "required": true
+        },
+        {
+          "name": "right_clip_id",
+          "type": "id",
+          "required": true
+        },
+        {
+          "name": "delta_frames",
+          "type": "integer!=0",
+          "required": true
+        }
+      ],
+      "approval": "plan",
+      "engine": "filmcraft:timeline.roll",
+      "destructive": false,
+      "reference_impl": "yourcut/catalogue/agent_017/edit_ops.py"
+    },
+    {
+      "feature_id": 145,
+      "feature_name": "Montage Slip.",
+      "tool": "yourcut.clip_slip",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "id",
+          "required": true
+        },
+        {
+          "name": "clip_id",
+          "type": "id",
+          "required": true
+        },
+        {
+          "name": "delta_frames",
+          "type": "integer!=0",
+          "required": true
+        }
+      ],
+      "approval": "plan",
+      "engine": "filmcraft:timeline.slip",
+      "destructive": false,
+      "reference_impl": "yourcut/catalogue/agent_017/edit_ops.py"
+    },
+    {
+      "feature_id": 146,
+      "feature_name": "Montage Slide.",
+      "tool": "yourcut.clip_slide",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "id",
+          "required": true
+        },
+        {
+          "name": "clip_id",
+          "type": "id",
+          "required": true
+        },
+        {
+          "name": "delta_frames",
+          "type": "integer!=0",
+          "required": true
+        }
+      ],
+      "approval": "plan",
+      "engine": "filmcraft:timeline.slide",
+      "destructive": false,
+      "reference_impl": "yourcut/catalogue/agent_017/edit_ops.py"
+    },
+    {
+      "feature_id": 147,
+      "feature_name": "Montage par insertion.",
+      "tool": "yourcut.clip_insert",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "id",
+          "required": true
+        },
+        {
+          "name": "asset_id",
+          "type": "id",
+          "required": true
+        },
+        {
+          "name": "track_id",
+          "type": "id",
+          "required": true
+        },
+        {
+          "name": "at_frame",
+          "type": "integer>=0",
+          "required": true
+        },
+        {
+          "name": "source_in_frame",
+          "type": "integer>=0",
+          "required": false
+        },
+        {
+          "name": "duration_frames",
+          "type": "integer>0",
+          "required": true
+        }
+      ],
+      "approval": "plan",
+      "engine": "filmcraft:timeline.place insert=true / source.insert",
+      "destructive": false,
+      "reference_impl": "yourcut/catalogue/agent_017/edit_ops.py"
+    },
+    {
+      "feature_id": 148,
+      "feature_name": "Montage par remplacement.",
+      "tool": "yourcut.clip_replace",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "id",
+          "required": true
+        },
+        {
+          "name": "clip_id",
+          "type": "id",
+          "required": true
+        },
+        {
+          "name": "asset_id",
+          "type": "id",
+          "required": true
+        },
+        {
+          "name": "source_in_frame",
+          "type": "integer>=0",
+          "required": false
+        },
+        {
+          "name": "keep_source_in",
+          "type": "boolean",
+          "required": false
+        }
+      ],
+      "approval": "plan",
+      "engine": "filmcraft:clip.replaceFromBin",
+      "destructive": true,
+      "reference_impl": "yourcut/catalogue/agent_017/edit_ops.py"
+    },
+    {
+      "feature_id": 149,
+      "feature_name": "Montage par écrasement.",
+      "tool": "yourcut.clip_overwrite",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "id",
+          "required": true
+        },
+        {
+          "name": "asset_id",
+          "type": "id",
+          "required": true
+        },
+        {
+          "name": "track_id",
+          "type": "id",
+          "required": true
+        },
+        {
+          "name": "at_frame",
+          "type": "integer>=0",
+          "required": true
+        },
+        {
+          "name": "source_in_frame",
+          "type": "integer>=0",
+          "required": false
+        },
+        {
+          "name": "duration_frames",
+          "type": "integer>0",
+          "required": true
+        }
+      ],
+      "approval": "plan",
+      "engine": "filmcraft:source.overwrite / timeline.place insert=false",
+      "destructive": true,
+      "reference_impl": "yourcut/catalogue/agent_017/edit_ops.py"
+    }
+  ]
+}

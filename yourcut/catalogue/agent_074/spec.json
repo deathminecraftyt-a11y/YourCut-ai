@@ -1,0 +1,137 @@
+{
+  "agent": 74,
+  "skills": [
+    "critic-loop",
+    "video-creator-ai"
+  ],
+  "rules": {
+    "asset_id_only": true,
+    "no_free_shell": true,
+    "no_raw_command_run": true,
+    "no_secrets": true,
+    "approval": "required_write pour tout rendu; plan/validation lecture seule"
+  },
+  "reference_logic": "yourcut/catalogue/agent_074/ai_enhance_plan.py (stdlib, 4 tests unittest OK); aucun modèle exécuté",
+  "tools": [
+    {
+      "feature_id": 643,
+      "name": "yourcut.ai.generative_fill",
+      "params": {
+        "asset_id": "string",
+        "strength": "number 0..1=0.5",
+        "mask_asset_id": "string",
+        "prompt": "string<=500"
+      },
+      "approval": "required_write",
+      "engine": "separate_gpu_inpaint_model",
+      "status": "moteur_separe"
+    },
+    {
+      "feature_id": 644,
+      "name": "yourcut.ai.background_replace",
+      "params": {
+        "asset_id": "string",
+        "strength": "number 0..1=0.5",
+        "background_asset_id": "string",
+        "feather_px": "number 0..64"
+      },
+      "approval": "required_write",
+      "engine": "separate_gpu_matting_model+filmcraft_composite",
+      "status": "moteur_separe"
+    },
+    {
+      "feature_id": 645,
+      "name": "yourcut.ai.video_upscale",
+      "params": {
+        "asset_id": "string",
+        "strength": "number 0..1=0.5",
+        "factor": "number 1..4",
+        "target_width": "integer|null",
+        "target_height": "integer|null"
+      },
+      "approval": "required_write",
+      "engine": "separate_gpu_super_resolution_model",
+      "status": "moteur_separe"
+    },
+    {
+      "feature_id": 646,
+      "name": "yourcut.ai.sharpen",
+      "params": {
+        "asset_id": "string",
+        "strength": "number 0..1=0.5",
+        "radius_px": "number 0..10"
+      },
+      "approval": "required_write",
+      "engine": "effectcraft:ec.blur.sharpen",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 647,
+      "name": "yourcut.ai.old_video_restore",
+      "params": {
+        "asset_id": "string",
+        "strength": "number 0..1=0.5",
+        "fix_scratches": "boolean",
+        "stabilize": "boolean",
+        "denoise_strength": "number 0..1"
+      },
+      "approval": "required_write",
+      "engine": "separate_gpu_restoration_model",
+      "status": "moteur_separe"
+    },
+    {
+      "feature_id": 648,
+      "name": "yourcut.ai.colorize_bw",
+      "params": {
+        "asset_id": "string",
+        "strength": "number 0..1=0.5",
+        "preserve_luma": "boolean=true",
+        "reference_asset_id": "string|null"
+      },
+      "approval": "required_write",
+      "engine": "separate_gpu_colorization_model",
+      "status": "moteur_separe"
+    },
+    {
+      "feature_id": 649,
+      "name": "yourcut.ai.frame_interpolate",
+      "params": {
+        "asset_id": "string",
+        "strength": "number 0..1=0.5",
+        "target_fps": "number 1..240",
+        "method": "enum[optical_flow,frame_blending,ai_model]"
+      },
+      "approval": "required_write",
+      "engine": "filmcraft_optical_flow",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 650,
+      "name": "yourcut.ai.inbetween_generate",
+      "params": {
+        "asset_id": "string",
+        "strength": "number 0..1=0.5",
+        "start_ms": "number>=0",
+        "end_ms": "number>start_ms",
+        "count": "integer 1..240",
+        "method": "enum[optical_flow,frame_blending,ai_model]"
+      },
+      "approval": "required_write",
+      "engine": "filmcraft_optical_flow|separate_gpu_rife_model",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 651,
+      "name": "yourcut.ai.smart_denoise",
+      "params": {
+        "asset_id": "string",
+        "strength": "number 0..1=0.5",
+        "temporal_strength": "number 0..1",
+        "preserve_detail": "number 0..1"
+      },
+      "approval": "required_write",
+      "engine": "effectcraft:ec.noise.removegrain",
+      "status": "codee_non_prouvee"
+    }
+  ]
+}

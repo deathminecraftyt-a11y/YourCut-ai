@@ -1,0 +1,77 @@
+{
+  "agent": 144,
+  "skills": [
+    "in-this-town-qa-video",
+    "quantum-royal-glass-style"
+  ],
+  "rules": [
+    "catalogue fermé, aucun paramètre libre",
+    "fail-closed statut/transition/entité/référence inconnus",
+    "terminee seulement avec porte QA complète: visionnage intégral, audio présent, aucun plan noir involontaire, format vérifié; non-vérifié listé",
+    "aucune publication sans accord explicite",
+    "UI bleu royal translucide #1D4ED8 clair/#3B82F6 sombre, WCAG AA+, aucune mascotte ni néon"
+  ],
+  "tools": [
+    {
+      "feature_id": 1259,
+      "name": "yourcut.creator_dashboard",
+      "approval": "lecture",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 1260,
+      "name": "yourcut.productions_en_cours",
+      "approval": "lecture",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 1261,
+      "name": "yourcut.productions_terminees",
+      "approval": "lecture",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 1262,
+      "name": "yourcut.idees_videos",
+      "approval": "approbation_explicite",
+      "status": "a_creer"
+    },
+    {
+      "feature_id": 1263,
+      "name": "yourcut.scripts",
+      "approval": "approbation_explicite",
+      "status": "a_creer"
+    },
+    {
+      "feature_id": 1264,
+      "name": "yourcut.storyboards",
+      "approval": "approbation_explicite",
+      "status": "a_creer"
+    },
+    {
+      "feature_id": 1265,
+      "name": "yourcut.scenes_gestion",
+      "approval": "approbation_explicite",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 1266,
+      "name": "yourcut.plans_gestion",
+      "approval": "approbation_explicite",
+      "status": "codee_non_prouvee"
+    },
+    {
+      "feature_id": 1267,
+      "name": "yourcut.personnages",
+      "approval": "approbation_explicite",
+      "status": "a_creer"
+    }
+  ],
+  "tests": "python3 -m unittest yourcut.catalogue.agent_144.test_production_board -> 13/13 OK",
+  "non_verifie": [
+    "branchement MCP/UI réel",
+    "statut dans schéma bundle",
+    "appareil réel téléphone/bureau",
+    "données de production réelles"
+  ]
+}

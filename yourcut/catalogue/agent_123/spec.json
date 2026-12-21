@@ -1,0 +1,118 @@
+{
+  "agent": 123,
+  "skills": [
+    "root-cause-debugger",
+    "captions"
+  ],
+  "rules": [
+    "asset_id/project_id/link_id uniquement, aucun chemin libre",
+    "aucun shell libre ni command_run brut",
+    "aucun secret stocké (SHA-256 du jeton de lien seul)",
+    "écritures/partages/révocations sur approbation explicite"
+  ],
+  "tools": [
+    {
+      "feature_id": 1074,
+      "feature": "Vérification des fichiers importés.",
+      "name": "yourcut.asset_verify_import",
+      "params": {
+        "asset_id": "string asset_*",
+        "declared_kind": "enum video|audio|image|captions|lut|preset|template|project"
+      },
+      "approval": "lecture seule; import=approbation explicite",
+      "engine": "core/assets.py sniff_content + agent_123 sniff_import"
+    },
+    {
+      "feature_id": 1075,
+      "feature": "Isolation des projets.",
+      "name": "yourcut.project_isolation_check",
+      "params": {
+        "project_id": "string",
+        "asset_id": "string asset_*"
+      },
+      "approval": "lecture seule",
+      "engine": "core/confinement.py + core/assets.py"
+    },
+    {
+      "feature_id": 1076,
+      "feature": "Contrôle des liens partagés.",
+      "name": "yourcut.share_link_create",
+      "params": {
+        "project_id": "string",
+        "scope": "enum view|comment|edit",
+        "expires_at": "datetime ISO tz"
+      },
+      "approval": "approbation explicite (partage externe)",
+      "engine": "agent_123 ShareLink; hébergement cloud à créer"
+    },
+    {
+      "feature_id": 1077,
+      "feature": "Expiration des liens.",
+      "name": "yourcut.share_link_status",
+      "params": {
+        "link_id": "string"
+      },
+      "approval": "lecture seule",
+      "engine": "agent_123 ShareLink.check"
+    },
+    {
+      "feature_id": 1078,
+      "feature": "Révocation des accès.",
+      "name": "yourcut.access_revoke",
+      "params": {
+        "project_id": "string",
+        "target_kind": "enum asset|share_link|service_grant",
+        "target_id": "string"
+      },
+      "approval": "approbation explicite",
+      "engine": "core/assets.py revoke + connexion revoquer + agent_123 ShareLink.revoke"
+    },
+    {
+      "feature_id": 1079,
+      "feature": "Protection des médias privés.",
+      "name": "yourcut.asset_privacy_status",
+      "params": {
+        "project_id": "string",
+        "asset_id": "string asset_*"
+      },
+      "approval": "lecture seule",
+      "engine": "core/assets.py + confinement.py"
+    },
+    {
+      "feature_id": 1080,
+      "feature": "Gestion de la propriété intellectuelle.",
+      "name": "yourcut.asset_rights_check",
+      "params": {
+        "project_id": "string",
+        "asset_id": "string asset_*",
+        "commercial": "boolean"
+      },
+      "approval": "lecture seule; modification droits=approbation",
+      "engine": "agent_123 check_rights + bundle rights"
+    },
+    {
+      "feature_id": 1081,
+      "feature": "Navigation au clavier.",
+      "name": "yourcut.a11y_audit",
+      "params": {
+        "project_id": "string",
+        "surface": "enum web|filmcraft|effectcraft|soundcraft"
+      },
+      "approval": "lecture seule",
+      "engine": "agent_123 audit_a11y_html + QA navigateur réelle"
+    },
+    {
+      "feature_id": 1082,
+      "feature": "Compatibilité lecteurs d'écran.",
+      "name": "yourcut.a11y_audit",
+      "params": {
+        "project_id": "string",
+        "surface": "enum web|filmcraft|effectcraft|soundcraft"
+      },
+      "approval": "lecture seule",
+      "engine": "agent_123 audit_a11y_html + test AT réel"
+    }
+  ],
+  "module": "yourcut/catalogue/agent_123/security_policy.py",
+  "tests": "python3 -m unittest test_security_policy -> 5/5 OK (local, non branché MCP/UI/cloud)"
+}

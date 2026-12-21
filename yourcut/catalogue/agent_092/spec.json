@@ -1,0 +1,200 @@
+{
+  "agent": 92,
+  "ids": [
+    801,
+    802,
+    803,
+    804,
+    805,
+    806,
+    807,
+    808,
+    809
+  ],
+  "skills": [
+    "captions",
+    "evidence-based-completion"
+  ],
+  "constraints": {
+    "no_free_shell": true,
+    "no_raw_command_run": true,
+    "asset_id_only": true,
+    "no_secrets": true,
+    "no_purchase": true,
+    "captions_separate_clip": true,
+    "preset_is_not_proof": true
+  },
+  "tools": [
+    {
+      "feature_id": 801,
+      "name": "yourcut.render_create (preset eac3 a creer)",
+      "state": "existing_not_wired",
+      "approval": "approval_required",
+      "engine": "ffmpeg/filmcraft/soundcraft selon preset",
+      "parameters": [
+        {
+          "name": "preset_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "feature_id": 802,
+      "name": "yourcut.render_create (preset atmos, bloque licence)",
+      "state": "blocked_licence",
+      "approval": "approval_required",
+      "engine": "ffmpeg/filmcraft/soundcraft selon preset",
+      "parameters": [
+        {
+          "name": "preset_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "feature_id": 803,
+      "name": "yourcut.asset_import",
+      "state": "existing_not_wired",
+      "approval": "approval_required",
+      "engine": "ffmpeg/filmcraft/soundcraft selon preset",
+      "parameters": [
+        {
+          "name": "preset_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "feature_id": 804,
+      "name": "yourcut.render_create (preset 720p a creer)",
+      "state": "proposed",
+      "approval": "approval_required",
+      "engine": "ffmpeg/filmcraft/soundcraft selon preset",
+      "parameters": [
+        {
+          "name": "preset_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "feature_id": 805,
+      "name": "yourcut.render_create",
+      "state": "existing_not_wired",
+      "approval": "approval_required",
+      "engine": "ffmpeg/filmcraft/soundcraft selon preset",
+      "parameters": [
+        {
+          "name": "preset_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "feature_id": 806,
+      "name": "yourcut.render_create (preset 1440p a creer)",
+      "state": "proposed",
+      "approval": "approval_required",
+      "engine": "ffmpeg/filmcraft/soundcraft selon preset",
+      "parameters": [
+        {
+          "name": "preset_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "feature_id": 807,
+      "name": "yourcut.render_create",
+      "state": "existing_not_wired",
+      "approval": "approval_required",
+      "engine": "ffmpeg/filmcraft/soundcraft selon preset",
+      "parameters": [
+        {
+          "name": "preset_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "feature_id": 808,
+      "name": "yourcut.render_create (preset 5k a creer)",
+      "state": "proposed",
+      "approval": "approval_required",
+      "engine": "ffmpeg/filmcraft/soundcraft selon preset",
+      "parameters": [
+        {
+          "name": "preset_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "feature_id": 809,
+      "name": "yourcut.render_create (preset 6k a creer)",
+      "state": "proposed",
+      "approval": "approval_required",
+      "engine": "ffmpeg/filmcraft/soundcraft selon preset",
+      "parameters": [
+        {
+          "name": "preset_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    }
+  ]
+}

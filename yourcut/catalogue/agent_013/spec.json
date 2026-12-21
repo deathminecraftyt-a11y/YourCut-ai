@@ -1,0 +1,238 @@
+{
+  "agent": 13,
+  "schema": "yourcut.catalogue.spec/1",
+  "domain": "2. Importation et gestion des médias",
+  "skills": [
+    "evidence-based-completion",
+    "browser-qa-audit"
+  ],
+  "planner": {
+    "module": "yourcut/catalogue/agent_013/media_planner.py",
+    "tests": "yourcut/catalogue/agent_013/test_media_planner.py",
+    "test_result": "6 tests OK (python3 -m unittest test_media_planner, 2026-12-21)"
+  },
+  "tools": [
+    {
+      "name": "yourcut.asset_audio_play",
+      "description": "Lecture audio directe d'un asset audio (plan validé par plan_direct_audio)",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        },
+        "asset_id": {
+          "type": "string"
+        },
+        "start_s": {
+          "type": "number",
+          "minimum": 0,
+          "default": 0
+        },
+        "end_s": {
+          "type": "number",
+          "nullable": true
+        },
+        "loop": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "approval": "none",
+      "engine": "filmcraft-desktop (cpal) / navigateur",
+      "constraints": [
+        "asset_id seulement, aucun chemin/URL",
+        "aucun shell libre, aucun command_run brut",
+        "aucun secret"
+      ]
+    },
+    {
+      "name": "yourcut.asset_proxy_status",
+      "description": "État proxies par asset (attaché, en ligne, preset)",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        },
+        "asset_id": {
+          "type": "string",
+          "nullable": true
+        }
+      },
+      "approval": "none",
+      "engine": "filmcraft media.status + planner",
+      "constraints": [
+        "asset_id seulement, aucun chemin/URL",
+        "aucun shell libre, aucun command_run brut",
+        "aucun secret"
+      ]
+    },
+    {
+      "name": "yourcut.asset_proxy_create",
+      "description": "Création de proxies, option automatique à l'import (coût CPU approuvé)",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        },
+        "asset_ids": {
+          "type": "array",
+          "items": "string",
+          "maxItems": 50
+        },
+        "preset": {
+          "type": "enum",
+          "values": [
+            "proxy-540p",
+            "prores_proxy_quarter",
+            "prores_proxy_half",
+            "h264_quarter",
+            "h264_half"
+          ]
+        },
+        "auto_on_import": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "approval": "enhanced",
+      "engine": "filmcraft media.createProxies / ffmpeg JobKind.PROXY",
+      "constraints": [
+        "asset_id seulement, aucun chemin/URL",
+        "aucun shell libre, aucun command_run brut",
+        "aucun secret"
+      ]
+    },
+    {
+      "name": "yourcut.asset_proxy_toggle",
+      "description": "Basculer proxies <-> originaux pleine résolution (original obligatoire avant export)",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "enum",
+          "values": [
+            "proxy",
+            "original"
+          ]
+        }
+      },
+      "approval": "enhanced",
+      "engine": "filmcraft media.toggleProxies + plan_proxy_toggle",
+      "constraints": [
+        "asset_id seulement, aucun chemin/URL",
+        "aucun shell libre, aucun command_run brut",
+        "aucun secret"
+      ]
+    },
+    {
+      "name": "yourcut.asset_offline_report",
+      "description": "Rapport médias hors ligne (détection prouvée; relink/makeOffline restent bloqués niveau 0)",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        }
+      },
+      "approval": "none",
+      "engine": "yourcut.asset_probe/asset_list + classify_usage",
+      "constraints": [
+        "asset_id seulement, aucun chemin/URL",
+        "aucun shell libre, aucun command_run brut",
+        "aucun secret"
+      ]
+    },
+    {
+      "name": "yourcut.asset_usage_report",
+      "description": "Fichiers utilisés/inutilisés, sans suppression (edit.removeUnused non exposé)",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        },
+        "sequence_ids": {
+          "type": "array",
+          "items": "string",
+          "nullable": true
+        }
+      },
+      "approval": "none",
+      "engine": "planner classify_usage",
+      "constraints": [
+        "asset_id seulement, aucun chemin/URL",
+        "aucun shell libre, aucun command_run brut",
+        "aucun secret"
+      ]
+    },
+    {
+      "name": "yourcut.media_temp_cleanup_plan",
+      "description": "Plan de nettoyage temporaires dry-run, jamais de suppression directe par l'IA",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        },
+        "min_age_days": {
+          "type": "number",
+          "minimum": 0,
+          "default": 7
+        }
+      },
+      "approval": "none (dry-run); exécution: enhanced + hors IA",
+      "engine": "planner plan_temp_cleanup; mediaCache.clean bloqué niveau 0",
+      "constraints": [
+        "asset_id seulement, aucun chemin/URL",
+        "aucun shell libre, aucun command_run brut",
+        "aucun secret"
+      ]
+    },
+    {
+      "name": "yourcut.project_consolidate_plan",
+      "description": "Manifeste de consolidation dédupliqué par hash",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        },
+        "handles_frames": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "default": 30
+        },
+        "exclude_unused": {
+          "type": "boolean",
+          "default": true
+        },
+        "include_proxies": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "approval": "none (plan); exécution enhanced",
+      "engine": "planner plan_collect; filmcraft file.projectManager mode=consolidate (bloqué niveau 0 à débloquer confiné)",
+      "constraints": [
+        "asset_id seulement, aucun chemin/URL",
+        "aucun shell libre, aucun command_run brut",
+        "aucun secret"
+      ]
+    },
+    {
+      "name": "yourcut.project_collect_plan",
+      "description": "Manifeste de collecte de tous les médias du projet",
+      "parameters": {
+        "project_id": {
+          "type": "string"
+        },
+        "exclude_unused": {
+          "type": "boolean",
+          "default": true
+        },
+        "include_proxies": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "approval": "none (plan); exécution enhanced",
+      "engine": "planner plan_collect; filmcraft file.projectManager mode=collect (bloqué niveau 0 à débloquer confiné)",
+      "constraints": [
+        "asset_id seulement, aucun chemin/URL",
+        "aucun shell libre, aucun command_run brut",
+        "aucun secret"
+      ]
+    }
+  ]
+}

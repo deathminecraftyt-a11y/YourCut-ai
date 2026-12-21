@@ -1,0 +1,254 @@
+{
+  "agent": 95,
+  "skills": [
+    "vibe-coding-security-audit",
+    "design-premium"
+  ],
+  "domain": "16. Formats vidéo et compatibilité / 17. Exportation et rendu",
+  "note": "Module agent_095 = planification/validation pure testée, aucun encodage. MP4/MKV/WebM/audio via moteurs séparés existants; MOV/GIF à créer; métadonnées/couleur/HDR codés côté lecture/strip, non prouvés via IA.",
+  "tools": [
+    {
+      "feature_id": 828,
+      "name": "Gestion des métadonnées.",
+      "ai_tool": "yourcut.media.metadata.manage",
+      "status": "codee_non_prouvee",
+      "approval": "required",
+      "engine": "ffmpeg_separe+ffprobe",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "required": true,
+          "validated_by": "agent_095.validate_asset_id"
+        },
+        "plan": {
+          "type": "object",
+          "validated_by": "agent_095.export_plan/hdr_plan/sanitize_metadata"
+        }
+      },
+      "constraints": [
+        "asset_id opaque seulement",
+        "aucun chemin/URL/shell/argument libre",
+        "métadonnées strip par défaut, allowlist à l'écriture, jamais GPS/secret",
+        "preset/conteneur/codec catalogue fermé",
+        "QA ffprobe + hash obligatoires",
+        "feedback immédiat, progression annulable, undo, reduced-motion (design-premium)"
+      ]
+    },
+    {
+      "feature_id": 829,
+      "name": "Gestion des espaces colorimétriques.",
+      "ai_tool": "yourcut.color.colorspace.manage",
+      "status": "codee_non_prouvee",
+      "approval": "required",
+      "engine": "filmcraft_color",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "required": true,
+          "validated_by": "agent_095.validate_asset_id"
+        },
+        "plan": {
+          "type": "object",
+          "validated_by": "agent_095.export_plan/hdr_plan/sanitize_metadata"
+        }
+      },
+      "constraints": [
+        "asset_id opaque seulement",
+        "aucun chemin/URL/shell/argument libre",
+        "métadonnées strip par défaut, allowlist à l'écriture, jamais GPS/secret",
+        "preset/conteneur/codec catalogue fermé",
+        "QA ffprobe + hash obligatoires",
+        "feedback immédiat, progression annulable, undo, reduced-motion (design-premium)"
+      ]
+    },
+    {
+      "feature_id": 830,
+      "name": "Gestion des fichiers HDR.",
+      "ai_tool": "yourcut.color.hdr.manage",
+      "status": "codee_non_prouvee",
+      "approval": "required",
+      "engine": "filmcraft_color",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "required": true,
+          "validated_by": "agent_095.validate_asset_id"
+        },
+        "plan": {
+          "type": "object",
+          "validated_by": "agent_095.export_plan/hdr_plan/sanitize_metadata"
+        }
+      },
+      "constraints": [
+        "asset_id opaque seulement",
+        "aucun chemin/URL/shell/argument libre",
+        "métadonnées strip par défaut, allowlist à l'écriture, jamais GPS/secret",
+        "preset/conteneur/codec catalogue fermé",
+        "QA ffprobe + hash obligatoires",
+        "feedback immédiat, progression annulable, undo, reduced-motion (design-premium)"
+      ]
+    },
+    {
+      "feature_id": 831,
+      "name": "Exportation MP4.",
+      "ai_tool": "yourcut.export.mp4",
+      "status": "moteur_separe",
+      "approval": "required",
+      "engine": "ffmpeg_separe|mlt_separe",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "required": true,
+          "validated_by": "agent_095.validate_asset_id"
+        },
+        "plan": {
+          "type": "object",
+          "validated_by": "agent_095.export_plan/hdr_plan/sanitize_metadata"
+        }
+      },
+      "constraints": [
+        "asset_id opaque seulement",
+        "aucun chemin/URL/shell/argument libre",
+        "métadonnées strip par défaut, allowlist à l'écriture, jamais GPS/secret",
+        "preset/conteneur/codec catalogue fermé",
+        "QA ffprobe + hash obligatoires",
+        "feedback immédiat, progression annulable, undo, reduced-motion (design-premium)"
+      ]
+    },
+    {
+      "feature_id": 832,
+      "name": "Exportation MOV.",
+      "ai_tool": "yourcut.export.mov",
+      "status": "a_creer",
+      "approval": "required",
+      "engine": "a_creer_ffmpeg_prores",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "required": true,
+          "validated_by": "agent_095.validate_asset_id"
+        },
+        "plan": {
+          "type": "object",
+          "validated_by": "agent_095.export_plan/hdr_plan/sanitize_metadata"
+        }
+      },
+      "constraints": [
+        "asset_id opaque seulement",
+        "aucun chemin/URL/shell/argument libre",
+        "métadonnées strip par défaut, allowlist à l'écriture, jamais GPS/secret",
+        "preset/conteneur/codec catalogue fermé",
+        "QA ffprobe + hash obligatoires",
+        "feedback immédiat, progression annulable, undo, reduced-motion (design-premium)"
+      ]
+    },
+    {
+      "feature_id": 833,
+      "name": "Exportation MKV.",
+      "ai_tool": "yourcut.export.mkv",
+      "status": "moteur_separe",
+      "approval": "required",
+      "engine": "ffmpeg_separe",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "required": true,
+          "validated_by": "agent_095.validate_asset_id"
+        },
+        "plan": {
+          "type": "object",
+          "validated_by": "agent_095.export_plan/hdr_plan/sanitize_metadata"
+        }
+      },
+      "constraints": [
+        "asset_id opaque seulement",
+        "aucun chemin/URL/shell/argument libre",
+        "métadonnées strip par défaut, allowlist à l'écriture, jamais GPS/secret",
+        "preset/conteneur/codec catalogue fermé",
+        "QA ffprobe + hash obligatoires",
+        "feedback immédiat, progression annulable, undo, reduced-motion (design-premium)"
+      ]
+    },
+    {
+      "feature_id": 834,
+      "name": "Exportation WebM.",
+      "ai_tool": "yourcut.export.webm",
+      "status": "moteur_separe",
+      "approval": "required",
+      "engine": "mlt_separe",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "required": true,
+          "validated_by": "agent_095.validate_asset_id"
+        },
+        "plan": {
+          "type": "object",
+          "validated_by": "agent_095.export_plan/hdr_plan/sanitize_metadata"
+        }
+      },
+      "constraints": [
+        "asset_id opaque seulement",
+        "aucun chemin/URL/shell/argument libre",
+        "métadonnées strip par défaut, allowlist à l'écriture, jamais GPS/secret",
+        "preset/conteneur/codec catalogue fermé",
+        "QA ffprobe + hash obligatoires",
+        "feedback immédiat, progression annulable, undo, reduced-motion (design-premium)"
+      ]
+    },
+    {
+      "feature_id": 835,
+      "name": "Exportation GIF.",
+      "ai_tool": "yourcut.export.gif",
+      "status": "a_creer",
+      "approval": "required",
+      "engine": "a_creer_ffmpeg_palette",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "required": true,
+          "validated_by": "agent_095.validate_asset_id"
+        },
+        "plan": {
+          "type": "object",
+          "validated_by": "agent_095.export_plan/hdr_plan/sanitize_metadata"
+        }
+      },
+      "constraints": [
+        "asset_id opaque seulement",
+        "aucun chemin/URL/shell/argument libre",
+        "métadonnées strip par défaut, allowlist à l'écriture, jamais GPS/secret",
+        "preset/conteneur/codec catalogue fermé",
+        "QA ffprobe + hash obligatoires",
+        "feedback immédiat, progression annulable, undo, reduced-motion (design-premium)"
+      ]
+    },
+    {
+      "feature_id": 836,
+      "name": "Exportation audio seule.",
+      "ai_tool": "yourcut.export.audio_only",
+      "status": "moteur_separe",
+      "approval": "required",
+      "engine": "ffmpeg_separe|mlt_separe",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "required": true,
+          "validated_by": "agent_095.validate_asset_id"
+        },
+        "plan": {
+          "type": "object",
+          "validated_by": "agent_095.export_plan/hdr_plan/sanitize_metadata"
+        }
+      },
+      "constraints": [
+        "asset_id opaque seulement",
+        "aucun chemin/URL/shell/argument libre",
+        "métadonnées strip par défaut, allowlist à l'écriture, jamais GPS/secret",
+        "preset/conteneur/codec catalogue fermé",
+        "QA ffprobe + hash obligatoires",
+        "feedback immédiat, progression annulable, undo, reduced-motion (design-premium)"
+      ]
+    }
+  ]
+}

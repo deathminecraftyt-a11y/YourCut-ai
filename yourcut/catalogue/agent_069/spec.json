@@ -1,0 +1,160 @@
+{
+  "agent": 69,
+  "skill": "video-sound-design",
+  "skill2": "critic-loop",
+  "rules": [
+    "asset_id seulement, aucun chemin libre",
+    "aucun shell libre / command_run brut",
+    "approbation humaine avant ecriture timeline/export",
+    "aucun secret, aucun achat, BYOK seulement pour cloud",
+    "divulgation voix IA a l'export",
+    "critic-loop: prototype != preuve IA bout en bout"
+  ],
+  "tools": [
+    {
+      "feature_id": 599,
+      "feature": "Création de plans de coupe.",
+      "tool": "yourcut.cutaway_plan",
+      "state": "proposed",
+      "parameters": {
+        "segments": {
+          "type": "array",
+          "items": {
+            "start_s": "number",
+            "end_s": "number",
+            "text": "string?"
+          }
+        },
+        "min_gap_s": "number=2",
+        "source_asset_ids": "asset_id[]?"
+      },
+      "approval": "required_before_apply",
+      "engine": "planner stdlib agent_069 + source asset/stock/generation externe a brancher",
+      "output": "asset_id + provenance (prompt/seed/modele/consent_id selon cas)"
+    },
+    {
+      "feature_id": 600,
+      "feature": "Génération d'images.",
+      "tool": "yourcut.image_generate",
+      "state": "blocked_external",
+      "parameters": {
+        "prompt": "string",
+        "width": "int",
+        "height": "int",
+        "seed": "int?",
+        "reference_asset_id": "asset_id?"
+      },
+      "approval": "required_before_apply",
+      "engine": "moteur image GPU/cloud BYOK (licence modele a valider), aucun moteur dans le depot",
+      "output": "asset_id + provenance (prompt/seed/modele/consent_id selon cas)"
+    },
+    {
+      "feature_id": 601,
+      "feature": "Génération d'animations.",
+      "tool": "yourcut.animation_generate",
+      "state": "blocked_external",
+      "parameters": {
+        "prompt": "string",
+        "duration_s": "number",
+        "fps": "int",
+        "seed": "int?",
+        "first_frame_asset_id": "asset_id?"
+      },
+      "approval": "required_before_apply",
+      "engine": "moteur video/animation GPU/cloud BYOK ou Blender processus separe (GPL) via engines/blender",
+      "output": "asset_id + provenance (prompt/seed/modele/consent_id selon cas)"
+    },
+    {
+      "feature_id": 602,
+      "feature": "Génération de musique.",
+      "tool": "yourcut.music_generate",
+      "state": "prototype",
+      "parameters": {
+        "style": "enum[calme,tension,joyeux,science]",
+        "duration_s": "number",
+        "tempo_bpm": "int",
+        "seed": "int"
+      },
+      "approval": "required_before_apply",
+      "engine": "synthese procedurale stdlib agent_069 (styles), SoundCraft synths/MIDI pour la suite",
+      "output": "asset_id + provenance (prompt/seed/modele/consent_id selon cas)"
+    },
+    {
+      "feature_id": 603,
+      "feature": "Génération de bruitages.",
+      "tool": "yourcut.sfx_generate",
+      "state": "prototype",
+      "parameters": {
+        "kind": "enum[pop,boom,whoosh,tada,crickets]",
+        "duration_s": "number",
+        "seed": "int"
+      },
+      "approval": "required_before_apply",
+      "engine": "synthese procedurale stdlib agent_069; bibliotheque SFX skill video-sound-design a porter",
+      "output": "asset_id + provenance (prompt/seed/modele/consent_id selon cas)"
+    },
+    {
+      "feature_id": 604,
+      "feature": "Génération de voix.",
+      "tool": "yourcut.voice_generate",
+      "state": "coded_not_wired",
+      "parameters": {
+        "text": "string<=10000",
+        "voice_id": "enum catalogue ferme",
+        "language": "string"
+      },
+      "approval": "required_before_apply",
+      "engine": "yourcut/engines/voice Kokoro voix predefinies, runner hote + poids externes absents",
+      "output": "asset_id + provenance (prompt/seed/modele/consent_id selon cas)"
+    },
+    {
+      "feature_id": 605,
+      "feature": "Génération de narrations.",
+      "tool": "yourcut.narration_generate",
+      "state": "coded_not_wired",
+      "parameters": {
+        "text": "string",
+        "voice_id": "string",
+        "pace": "number 0.5-2",
+        "pitch_semitones": "number -12..12",
+        "pause_markers": "bool"
+      },
+      "approval": "required_before_apply",
+      "engine": "FilmCraft tts.create/tts.render (garde) + engines/voice; pas d'outil IA prouve bout en bout",
+      "output": "asset_id + provenance (prompt/seed/modele/consent_id selon cas)"
+    },
+    {
+      "feature_id": 606,
+      "feature": "Clonage vocal avec autorisation.",
+      "tool": "yourcut.voice_clone",
+      "state": "coded_not_wired",
+      "parameters": {
+        "text": "string",
+        "reference_asset_id": "asset_id",
+        "consent_id": "asset_id",
+        "purpose": "enum[narration,dialogue,podcast,accessibility]",
+        "language": "string",
+        "commercial_use": "bool"
+      },
+      "approval": "required_before_apply",
+      "engine": "Pocket TTS runner separe, consentement JSON yourcut.voice-consent/1 bloquant, poids utilisateur",
+      "output": "asset_id + provenance (prompt/seed/modele/consent_id selon cas)"
+    },
+    {
+      "feature_id": 607,
+      "feature": "Traduction vocale.",
+      "tool": "yourcut.voice_translate",
+      "state": "proposed",
+      "parameters": {
+        "source_asset_id": "asset_id",
+        "source_lang": "string",
+        "target_lang": "string",
+        "preserve_voice": "bool",
+        "consent_id": "asset_id?"
+      },
+      "approval": "required_before_apply",
+      "engine": "chaine STT->MT->TTS a creer; preservation voix = clonage sous consentement",
+      "output": "asset_id + provenance (prompt/seed/modele/consent_id selon cas)"
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "agent": 94,
+  "features": [
+    819,
+    820,
+    821,
+    822,
+    823,
+    824,
+    825,
+    826,
+    827
+  ],
+  "skills": [
+    "motion-design-premium",
+    "root-cause-debugger"
+  ],
+  "module": "yourcut/catalogue/agent_094/formats.py",
+  "tests": "yourcut.catalogue.agent_094.test_formats (13 tests OK)",
+  "root_causes": [
+    "VFR indetectable: avg_frame_rate seul, ni r_frame_rate ni PTS",
+    "Timecode EDL non-drop + fps arrondi: derive ~3,6 s/h a 29,97",
+    "21:9 se reduit en 7:3: canoniser les presets par fraction"
+  ],
+  "not_verified": [
+    "creation projet 9:16/1:1/4:5/21:9/custom bout en bout IA",
+    "rendu reel (render_create non branche)",
+    "fichier VFR reel",
+    "export EDL drop-frame",
+    "UI/QA navigateur",
+    "Rust SoundCraft timecode"
+  ]
+}

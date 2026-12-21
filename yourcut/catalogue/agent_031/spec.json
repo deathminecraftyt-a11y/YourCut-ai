@@ -1,0 +1,485 @@
+{
+  "agent": 31,
+  "ids": [
+    265,
+    266,
+    267,
+    268,
+    269,
+    270,
+    271,
+    272
+  ],
+  "skills": [
+    "video-creator-ai",
+    "in-this-town-qa-video"
+  ],
+  "constraints": {
+    "no_free_shell": true,
+    "no_raw_command_run": true,
+    "asset_id_only": true,
+    "no_secrets": true,
+    "no_purchase": true
+  },
+  "notes": "Planificateur pure-logique testé (7 tests OK); aucun rendu prouvé bout en bout via outil IA. QA skill2: vérifier vidéo entière, format téléphone, lister non-vérifié. Face warp: consentement personne filmée requis avant usage.",
+  "tools": [
+    {
+      "feature_id": 265,
+      "name": "yourcut.effect_glitch_apply",
+      "approval": "approval_required",
+      "engine": "effectcraft:ec.vr.digitalglitch",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "clip_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "start_s",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "end_s",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "intensity",
+          "type": "number",
+          "required": false,
+          "range": [
+            0,
+            1
+          ]
+        },
+        {
+          "name": "seed",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "slices",
+          "type": "integer",
+          "required": false,
+          "range": [
+            1,
+            64
+          ]
+        }
+      ]
+    },
+    {
+      "feature_id": 266,
+      "name": "yourcut.effect_vhs_apply",
+      "approval": "approval_required",
+      "engine": "to_create:preset(noise+grain+chroma_shift+tracking)",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "clip_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "start_s",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "end_s",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "intensity",
+          "type": "number",
+          "required": false,
+          "range": [
+            0,
+            1
+          ]
+        },
+        {
+          "name": "seed",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "tracking_noise",
+          "type": "number",
+          "required": false,
+          "range": [
+            0,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "feature_id": 267,
+      "name": "yourcut.effect_retro_apply",
+      "approval": "approval_required",
+      "engine": "to_create:preset(posterize+grain+vignette)",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "clip_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "start_s",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "end_s",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "intensity",
+          "type": "number",
+          "required": false,
+          "range": [
+            0,
+            1
+          ]
+        },
+        {
+          "name": "seed",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "palette",
+          "type": "string",
+          "required": false,
+          "enum": [
+            "sepia",
+            "faded",
+            "warm70s"
+          ]
+        }
+      ]
+    },
+    {
+      "feature_id": 268,
+      "name": "yourcut.effect_pixelate_apply",
+      "approval": "approval_required",
+      "engine": "effectcraft:ec.stylize.mosaic",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "clip_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "start_s",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "end_s",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "intensity",
+          "type": "number",
+          "required": false,
+          "range": [
+            0,
+            1
+          ]
+        },
+        {
+          "name": "seed",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "block_px",
+          "type": "integer",
+          "required": false,
+          "range": [
+            2,
+            256
+          ]
+        }
+      ]
+    },
+    {
+      "feature_id": 269,
+      "name": "yourcut.effect_mosaic_apply",
+      "approval": "approval_required",
+      "engine": "effectcraft:ec.stylize.mosaic",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "clip_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "start_s",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "end_s",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "intensity",
+          "type": "number",
+          "required": false,
+          "range": [
+            0,
+            1
+          ]
+        },
+        {
+          "name": "seed",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "block_px",
+          "type": "integer",
+          "required": false,
+          "range": [
+            2,
+            256
+          ]
+        }
+      ]
+    },
+    {
+      "feature_id": 270,
+      "name": "yourcut.effect_face_warp_apply",
+      "approval": "approval_required",
+      "engine": "effectcraft:ec.distort.bulge+ec.utility.facetrackpoints",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "clip_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "start_s",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "end_s",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "intensity",
+          "type": "number",
+          "required": false,
+          "range": [
+            0,
+            1
+          ]
+        },
+        {
+          "name": "seed",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "bulge",
+          "type": "number",
+          "required": false,
+          "range": [
+            -1,
+            1
+          ]
+        },
+        {
+          "name": "track_face",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "feature_id": 271,
+      "name": "yourcut.effect_speed_apply",
+      "approval": "approval_required",
+      "engine": "effectcraft:ec.time.timewarp",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "clip_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "start_s",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "end_s",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "intensity",
+          "type": "number",
+          "required": false,
+          "range": [
+            0,
+            1
+          ]
+        },
+        {
+          "name": "seed",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "curve",
+          "type": "array",
+          "required": true,
+          "items": "[t_norm 0..1, speed 0.05..16]"
+        }
+      ]
+    },
+    {
+      "feature_id": 272,
+      "name": "yourcut.effect_time_warp_apply",
+      "approval": "approval_required",
+      "engine": "effectcraft:ec.time.timewarp+ec.time.posterizetime",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "clip_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "start_s",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "end_s",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "intensity",
+          "type": "number",
+          "required": false,
+          "range": [
+            0,
+            1
+          ]
+        },
+        {
+          "name": "seed",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "curve",
+          "type": "array",
+          "required": true,
+          "items": "[t_norm 0..1, speed 0.05..16]"
+        },
+        {
+          "name": "method",
+          "type": "string",
+          "required": false,
+          "enum": [
+            "whole_frames",
+            "frame_mix",
+            "pixel_motion"
+          ]
+        }
+      ]
+    }
+  ]
+}

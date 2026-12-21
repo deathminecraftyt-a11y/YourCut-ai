@@ -1,0 +1,242 @@
+{
+  "agent": 14,
+  "skills": [
+    "critic-loop",
+    "video-creator-ai"
+  ],
+  "rules": {
+    "no_free_shell": true,
+    "no_raw_command_run": true,
+    "asset_id_only": true,
+    "no_secret": true,
+    "no_purchase": true,
+    "max_tracks_per_kind": 999
+  },
+  "tools": [
+    {
+      "name": "yourcut.project_disk_usage",
+      "description": "Espace disque utilisé du projet (total, par kind d'asset, offline, quota), depuis les tailles probées; aucun chemin.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.\\-]{0,127}$"
+          }
+        },
+        "required": [
+          "project_id"
+        ],
+        "additionalProperties": false
+      },
+      "approval": "lecture_sans_approbation",
+      "engine": "yourcut/catalogue/agent_014/tracks_disk.py:disk_usage + yourcut/core/read_tools.py asset_probe size_bytes"
+    },
+    {
+      "name": "yourcut.timeline_get",
+      "description": "Timeline multipiste: pistes et clips en ticks paginés (existant, prouvé).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.\\-]{0,127}$"
+          },
+          "timeline_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.\\-]{0,127}$"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          }
+        },
+        "required": [
+          "project_id"
+        ],
+        "additionalProperties": false
+      },
+      "approval": "lecture_sans_approbation",
+      "engine": "yourcut/core/read_tools.py:timeline_get"
+    },
+    {
+      "name": "yourcut.track_add",
+      "description": "Ajoute une piste typée (video/audio/image/text/subtitle/effect/adjustment), plafond 999 par type (limite système, pas illimité).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.\\-]{0,127}$"
+          },
+          "timeline_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.\\-]{0,127}$"
+          },
+          "track_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.\\-]{0,127}$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "video",
+              "audio",
+              "image",
+              "text",
+              "subtitle",
+              "effect",
+              "adjustment"
+            ]
+          },
+          "position": {
+            "type": "string",
+            "enum": [
+              "first",
+              "last"
+            ]
+          }
+        },
+        "required": [
+          "project_id",
+          "kind"
+        ],
+        "additionalProperties": false
+      },
+      "approval": "approbation_contenu_exact",
+      "engine": "filmcraft sequence.addTracks (MAX_TRACKS=999) via adaptateur typé à brancher; modèle yourcut/catalogue/agent_014/tracks_disk.py:TrackRegistry"
+    },
+    {
+      "name": "yourcut.track_list",
+      "description": "Liste les pistes par type avec compteurs et plafond.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.\\-]{0,127}$"
+          },
+          "timeline_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.\\-]{0,127}$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "video",
+              "audio",
+              "image",
+              "text",
+              "subtitle",
+              "effect",
+              "adjustment"
+            ]
+          }
+        },
+        "required": [
+          "project_id"
+        ],
+        "additionalProperties": false
+      },
+      "approval": "lecture_sans_approbation",
+      "engine": "tracks_disk.py:TrackRegistry.summary + timeline_get"
+    },
+    {
+      "name": "yourcut.captions_get",
+      "description": "Pistes de sous-titres et cues en ticks (existant, prouvé).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.\\-]{0,127}$"
+          },
+          "track_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.\\-]{0,127}$"
+          },
+          "language": {
+            "type": "string",
+            "maxLength": 35
+          }
+        },
+        "required": [
+          "project_id"
+        ],
+        "additionalProperties": false
+      },
+      "approval": "lecture_sans_approbation",
+      "engine": "yourcut/core/read_tools.py:captions_get; filmcraft caption_tracks"
+    },
+    {
+      "name": "yourcut.adjustment_track_add",
+      "description": "Piste/claque de réglage: crée un AdjustmentLayer sur une piste adjustment dédiée.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.\\-]{0,127}$"
+          },
+          "timeline_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.\\-]{0,127}$"
+          },
+          "track_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.\\-]{0,127}$"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "project_id",
+          "duration_ms"
+        ],
+        "additionalProperties": false
+      },
+      "approval": "approbation_contenu_exact",
+      "engine": "filmcraft file.newAdjustmentLayer (ItemKind::AdjustmentLayer) via adaptateur typé à brancher"
+    },
+    {
+      "name": "yourcut.effect_track_add",
+      "description": "Piste d'effets dédiée (à créer: aujourd'hui effets par clip via effect.add, pas d'entité piste d'effets).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.\\-]{0,127}$"
+          },
+          "timeline_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.\\-]{0,127}$"
+          },
+          "track_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.\\-]{0,127}$"
+          },
+          "start_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "duration_ms": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "project_id",
+          "start_ms",
+          "duration_ms"
+        ],
+        "additionalProperties": false
+      },
+      "approval": "approbation_contenu_exact",
+      "engine": "a_creer: étendre TrackRegistry kind=effect + rendu filmcraft"
+    }
+  ]
+}

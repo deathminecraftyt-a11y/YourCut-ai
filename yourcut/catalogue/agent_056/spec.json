@@ -1,0 +1,103 @@
+{
+  "agent": 56,
+  "skills": [
+    "captions",
+    "evidence-based-completion"
+  ],
+  "note": "Outils proposes/types, asset_id seulement, aucun shell libre/command_run, aucun secret. Module pur teste: python3 -m unittest test_audio_edit_plan -> 4 tests OK. Captions skill: sync/trim doivent preserver l'alignement voix (71.5%, mots) lors des deplacements audio.",
+  "tools": [
+    {
+      "feature_id": 485,
+      "name": "yourcut.audio_multitrack_update",
+      "parameters": {
+        "project_id": "id",
+        "tracks": "array[{track_id:id,asset_id:id,start_s:number}]"
+      },
+      "approval": "write_approval",
+      "engine": "soundcraft+yourcut.core"
+    },
+    {
+      "feature_id": 486,
+      "name": "yourcut.audio_clip_split",
+      "parameters": {
+        "project_id": "id",
+        "clip_id": "id",
+        "at_s": "number",
+        "new_clip_id": "id"
+      },
+      "approval": "write_approval",
+      "engine": "yourcut.core+soundcraft"
+    },
+    {
+      "feature_id": 487,
+      "name": "yourcut.audio_clip_move",
+      "parameters": {
+        "project_id": "id",
+        "clip_id": "id",
+        "track_id": "id",
+        "start_s": "number"
+      },
+      "approval": "write_approval",
+      "engine": "yourcut.core+soundcraft"
+    },
+    {
+      "feature_id": 488,
+      "name": "yourcut.audio_clip_trim",
+      "parameters": {
+        "project_id": "id",
+        "clip_id": "id",
+        "head_s": "number?",
+        "tail_s": "number?"
+      },
+      "approval": "write_approval",
+      "engine": "yourcut.core+soundcraft"
+    },
+    {
+      "feature_id": 489,
+      "name": "yourcut.audio_tracks_merge",
+      "parameters": {
+        "project_id": "id",
+        "track_ids": "array[id]",
+        "target_track_id": "id",
+        "mode": "enum[consolidate,mix_bounce]"
+      },
+      "approval": "write_approval",
+      "engine": "soundcraft (a brancher)"
+    },
+    {
+      "feature_id": 490,
+      "name": "yourcut.audio_track_separate",
+      "parameters": {
+        "project_id": "id",
+        "track_id": "id",
+        "mode": "enum[mono,stems]"
+      },
+      "approval": "write_approval",
+      "engine": "soundcraft; stems=moteur_separe a valider licence"
+    },
+    {
+      "feature_id": 491,
+      "name": "yourcut.audio_video_sync",
+      "parameters": {
+        "project_id": "id",
+        "audio_clip_id": "id",
+        "video_clip_id": "id",
+        "mode": "enum[manual_offset,auto_correlate]",
+        "offset_s": "number?"
+      },
+      "approval": "write_approval",
+      "engine": "yourcut.core+soundcraft"
+    },
+    {
+      "feature_id": 492,
+      "name": "yourcut.audio_waveform",
+      "parameters": {
+        "project_id": "id",
+        "asset_id": "id",
+        "buckets": "integer"
+      },
+      "approval": "read_no_approval",
+      "engine": "yourcut.core read; generation peaks a brancher au decodage"
+    }
+  ]
+}

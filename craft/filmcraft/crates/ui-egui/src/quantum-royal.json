@@ -2,9 +2,9 @@
     "apps": {
         "filmcraft": {
             "dark": {
-                "accent.fill": "#2563eb",
-                "accent.indicator": "#7db3fb",
+                "accent.border": "#7db3fb",
                 "accent.soft": "#172c52",
+                "accent.solid": "#2563eb",
                 "accent.text": "#bfdbfe",
                 "data.luma": "#ffffff",
                 "overlay.caret": "#ffffff",
@@ -22,7 +22,7 @@
                 "text.normal": "#f8fafc"
             },
             "light": {
-                "accent.indicator": "#1d4ed8",
+                "accent.border": "#1d4ed8",
                 "accent.soft": "#dbeafe",
                 "accent.text": "#1e3a8a",
                 "overlay.caret": "#ffffff",
@@ -41,16 +41,20 @@
             },
             "shape": {
                 "radius": {
-                    "button": 14.0
+                    "button": 14.0,
+                    "control": 10.0,
+                    "panel": 14.0,
+                    "surface": 14.0,
+                    "window": 16.0
                 }
             }
         }
     },
     "contrast_intent": "standard",
     "dark": {
-        "accent.fill": "#2563eb",
-        "accent.indicator": "#7db3fb",
+        "accent.border": "#7db3fb",
         "accent.soft": "#172c52",
+        "accent.solid": "#2563eb",
         "accent.text": "#bfdbfe",
         "line.border": "#1e3358",
         "line.control_edge": "#2c4a7d",
@@ -74,13 +78,13 @@
         "text.faint": "#a8b8cc",
         "text.muted": "#cbd5e1",
         "text.normal": "#f8fafc",
-        "text.on_accent_indicator": "#0b1222"
+        "text.on_accent": "#0b1222"
     },
     "id": "quantum.royal",
     "light": {
-        "accent.fill": "#1d4ed8",
-        "accent.indicator": "#1d4ed8",
+        "accent.border": "#1d4ed8",
         "accent.soft": "#dbeafe",
+        "accent.solid": "#1d4ed8",
         "accent.text": "#1e3a8a",
         "line.border": "#c7d7f5",
         "line.control_edge": "#93b4ec",
@@ -104,7 +108,7 @@
         "text.faint": "#475569",
         "text.muted": "#334155",
         "text.normal": "#0f172a",
-        "text.on_accent_indicator": "#ffffff"
+        "text.on_accent": "#ffffff"
     },
     "name": "Quantum Royal",
     "schema": "craft-design-theme",
@@ -121,7 +125,11 @@
     },
     "shape": {
         "radius": {
-            "button": 14.0
+            "button": 14.0,
+            "control": 10.0,
+            "panel": 14.0,
+            "surface": 14.0,
+            "window": 16.0
         }
     },
     "variants": "both",

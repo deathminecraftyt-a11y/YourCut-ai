@@ -100,7 +100,7 @@ def main():
             "faint": tok["text.faint"],
             "accent.text": tok["accent.text"],
             "focus": tok["line.focus"],
-            "accent.indicator": tok["accent.indicator"],
+            "accent.indicator": tok["accent.border"],
         }
         entry = {"veil_color": veil_color, "worst_bg": worst, "stacks": {}}
 
@@ -188,7 +188,7 @@ def main():
 
     # Blanc sur accent plein (bouton primaire) et moniteur neutre.
     for mode in ("light", "dark"):
-        fill = theme[mode]["accent.fill"]
+        fill = theme[mode]["accent.solid"]
         check(f"{mode} blanc sur accent.fill {fill}",
               ratio(hx("#FFFFFF"), hx(fill)), "pass")
     for bg in MONITOR:

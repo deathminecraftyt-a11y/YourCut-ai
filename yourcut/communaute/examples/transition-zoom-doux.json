@@ -1,0 +1,28 @@
+{
+  "schema": "yourcut-community-pack/1",
+  "version": "1.0.0",
+  "author": {
+    "name": "Communauté Quantum",
+    "id": "quantum"
+  },
+  "license": "CC0-1.0",
+  "rights_declared": true,
+  "id": "transition-zoom-doux",
+  "kind": "transition",
+  "title": "Zoom doux",
+  "description": "Transition zoom avant douce avec flou léger et fondu audio, ressort naturel.",
+  "tags": [
+    "zoom",
+    "doux"
+  ],
+  "params": {
+    "duration_s": 0.6,
+    "kind_transition": "zoom",
+    "zoom_from": 1.0,
+    "zoom_to": 1.12,
+    "blur_px": 6,
+    "easing": "spring",
+    "direction": "none",
+    "fade_audio": true
+  }
+}

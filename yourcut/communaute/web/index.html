@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Communauté — YourCut AI by Quantum</title>
+<style>
+  :root{--royal:#1D4ED8;--royal2:#3B82F6;--ink:#0B1220;--text:#F8FAFC;--muted:#C7D2FE}
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+    color:var(--text);background:radial-gradient(1100px 600px at 80% -10%,rgba(59,130,246,.45),transparent),
+    radial-gradient(800px 500px at -10% 110%,rgba(29,78,216,.5),transparent),var(--ink);min-height:100vh}
+  header,main{max-width:1080px;margin:0 auto;padding:20px}
+  h1{font-size:clamp(26px,5vw,40px);margin:8px 0 4px}
+  .sub{color:var(--muted);margin:0 0 18px;max-width:70ch}
+  .bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  input[type=search],select,input[type=text],textarea{background:rgba(255,255,255,.08);
+    border:1px solid rgba(147,197,253,.45);border-radius:14px;color:var(--text);
+    padding:11px 14px;font-size:16px;backdrop-filter:blur(12px)}
+  input[type=search]{flex:1;min-width:200px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+  .chip{border:1px solid rgba(147,197,253,.5);background:rgba(29,78,216,.25);color:var(--text);
+    border-radius:999px;padding:7px 14px;cursor:pointer;font-size:14px}
+  .chip[aria-pressed=true]{background:var(--royal);border-color:var(--royal2)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px}
+  .card{background:rgba(255,255,255,.07);border:1px solid rgba(147,197,253,.35);
+    border-radius:20px;padding:18px;backdrop-filter:blur(14px)}
+  .kind{display:inline-block;background:rgba(59,130,246,.3);border-radius:999px;
+    padding:3px 10px;font-size:12px;font-weight:600;letter-spacing:.02em}
+  .card h2{margin:10px 0 6px;font-size:19px}.card p{color:var(--muted);margin:0 0 10px;line-height:1.45}
+  .meta{font-size:13px;color:var(--muted)} .tags{font-size:12px;color:#93C5FD;margin:8px 0}
+  .params{font-family:ui-monospace,monospace;font-size:12px;background:rgba(0,0,0,.3);
+    border-radius:12px;padding:10px;white-space:pre-wrap;word-break:break-word}
+  .row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+  button.act{background:var(--royal);color:#fff;border:0;border-radius:12px;
+    padding:10px 16px;font-weight:600;cursor:pointer}
+  button.act.installed{background:rgba(255,255,255,.14);border:1px solid rgba(147,197,253,.6)}
+  button.ghost{background:transparent;color:var(--muted);border:1px solid rgba(147,197,253,.4);
+    border-radius:12px;padding:10px 14px;cursor:pointer}
+  section.publish{margin-top:34px;background:rgba(255,255,255,.06);
+    border:1px solid rgba(147,197,253,.35);border-radius:20px;padding:20px;backdrop-filter:blur(14px)}
+  .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+  .form label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted)}
+  .note{font-size:13px;color:var(--muted);line-height:1.5}
+  #msg{min-height:1.4em;font-weight:600}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="kind">YourCut AI by Quantum</div>
+  <h1>Espace communautaire</h1>
+  <p class="sub">Effets visuels et audio, presets, templates, transitions et LUTs
+  créés par la communauté. Contenu <strong>déclaratif uniquement</strong> :
+  des paramètres validés, jamais de code exécuté. Publication publique
+  immédiate après validation, modération après coup.</p>
+  <div class="bar">
+    <input type="search" id="q" placeholder="Rechercher (titre, auteur, tag…)" aria-label="Rechercher">
+  </div>
+  <div class="chips" id="chips" role="group" aria-label="Filtrer par type"></div>
+  <p id="count" class="note" aria-live="polite"></p>
+</header>
+<main>
+  <div class="grid" id="grid"></div>
+
+  <section class="publish" aria-labelledby="pub-title">
+    <h2 id="pub-title">Publier un ajout</h2>
+    <p class="note">Remplissez le formulaire : un pack JSON validé est généré
+    (à publier avec <code>python3 -m yourcut.communaute publish pack.json</code>,
+    ou demain depuis le compte Quantum). Vous déclarez détenir les droits ;
+    la licence choisie s'applique à votre pack. Les vidéos que vous montez
+    avec restent monétisables.</p>
+    <div class="form">
+      <label>Titre <input type="text" id="f-title" maxlength="80" placeholder="Mon effet royal"></label>
+      <label>Identifiant (slug) <input type="text" id="f-id" placeholder="mon-effet-royal"></label>
+      <label>Type <select id="f-kind"></select></label>
+      <label>Votre nom <input type="text" id="f-author" maxlength="60"></label>
+      <label>Licence <select id="f-license">
+        <option>CC0-1.0</option><option>CC-BY-4.0</option>
+        <option>CC-BY-SA-4.0</option><option>MIT</option><option>Apache-2.0</option>
+      </select></label>
+      <label>Tags (séparés par des virgules) <input type="text" id="f-tags" placeholder="royal, shorts"></label>
+      <label style="grid-column:1/-1">Description
+        <textarea id="f-desc" rows="2" maxlength="500"></textarea></label>
+      <label style="grid-column:1/-1">Paramètres JSON (déclaratifs, bornés — voir README)
+        <textarea id="f-params" rows="3">{"vignette": 0.4, "saturation": 1.1}</textarea></label>
+    </div>
+    <div class="row">
+      <button class="act" id="f-go">Générer le pack JSON</button>
+      <span id="msg" aria-live="polite"></span>
+    </div>
+  </section>
+  <p class="note">Basé sur YourCut AI by Quantum, créé par Nlox.</p>
+</main>
+<script>
+const KINDS={visual_effect:"Effet visuel",audio_effect:"Effet audio",preset:"Preset",
+  template:"Template",transition:"Transition",lut:"LUT"};
+let packs=[],kindFilter=null;
+const installed=new Set(JSON.parse(localStorage.getItem("yc-installed")||"[]"));
+const $=id=>document.getElementById(id);
+const fold=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+function chips(){
+  $("chips").innerHTML="";
+  for(const [k,label] of [[null,"Tous"],...Object.entries(KINDS)]){
+    const b=document.createElement("button");b.className="chip";b.textContent=label;
+    b.setAttribute("aria-pressed",String(kindFilter===k));
+    b.onclick=()=>{kindFilter=k;chips();render();};$("chips").appendChild(b);
+  }
+}
+function render(){
+  const tokens=fold($("q").value).split(/\s+/).filter(Boolean);
+  const rows=packs.filter(p=>(!kindFilter||p.kind===kindFilter)&&
+    tokens.every(t=>fold([p.title,p.description,KINDS[p.kind],p.author.name,...p.tags].join(" ")).includes(t)));
+  $("count").textContent=rows.length+" pack(s) public(s)";
+  $("grid").innerHTML="";
+  for(const p of rows){
+    const c=document.createElement("article");c.className="card";
+    const isIn=installed.has(p.id);
+    c.innerHTML=`<span class="kind"></span><h2></h2><p></p>
+      <div class="meta"></div><div class="tags"></div>
+      <div class="params"></div>
+      <div class="row"><button class="act${isIn?" installed":""}">${isIn?"Désinstaller":"Installer"}</button>
+      <button class="ghost">Signaler</button></div>`;
+    c.querySelector(".kind").textContent=KINDS[p.kind];
+    c.querySelector("h2").textContent=p.title;
+    c.querySelector("p").textContent=p.description;
+    c.querySelector(".meta").textContent=`par ${p.author.name} · v${p.version} · ${p.license}`;
+    c.querySelector(".tags").textContent=p.tags.map(t=>"#"+t).join(" ");
+    c.querySelector(".params").textContent=JSON.stringify(p.params,null,1);
+    const [btn,rep]=c.querySelectorAll("button");
+    btn.onclick=()=>{isIn?installed.delete(p.id):installed.add(p.id);
+      localStorage.setItem("yc-installed",JSON.stringify([...installed]));render();};
+    rep.onclick=()=>{const r=prompt("Raison du signalement (modération après coup) :");
+      if(r)alert("Signalement noté localement. En production il part au registre Quantum.");};
+    $("grid").appendChild(c);
+  }
+}
+$("q").addEventListener("input",render);
+for(const [k,label] of Object.entries(KINDS)){
+  const o=document.createElement("option");o.value=k;o.textContent=label;$("f-kind").appendChild(o);
+}
+$("f-go").onclick=()=>{
+  const msg=$("msg");let params;
+  try{params=JSON.parse($("f-params").value);}catch(e){msg.textContent="Paramètres JSON invalides.";return;}
+  const pack={schema:"yourcut-community-pack/1",id:$("f-id").value.trim(),version:"1.0.0",
+    kind:$("f-kind").value,title:$("f-title").value.trim(),
+    description:$("f-desc").value.trim(),author:{name:$("f-author").value.trim()},
+    license:$("f-license").value,rights_declared:true,
+    tags:$("f-tags").value.split(",").map(t=>t.trim()).filter(Boolean),params};
+  if(!/^[a-z0-9][a-z0-9-]{2,63}$/.test(pack.id)){msg.textContent="Identifiant invalide (slug a-z0-9-).";return;}
+  if(pack.title.length<3||pack.description.length<10||pack.author.name.length<2){
+    msg.textContent="Titre, description (10+ car.) et nom requis.";return;}
+  const blob=new Blob([JSON.stringify(pack,null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download=pack.id+".json";a.click();URL.revokeObjectURL(a.href);
+  msg.textContent="Pack généré : validez/publiez-le avec la CLI YourCut.";
+};
+fetch("../catalogue.json").then(r=>r.json()).then(d=>{packs=d.packs;chips();render();})
+  .catch(()=>{$("count").textContent="Catalogue introuvable : servez ce dossier en HTTP (voir README).";chips();});
+</script>
+</body>
+</html>

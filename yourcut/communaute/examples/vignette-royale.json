@@ -1,0 +1,26 @@
+{
+  "schema": "yourcut-community-pack/1",
+  "version": "1.0.0",
+  "author": {
+    "name": "Communauté Quantum",
+    "id": "quantum"
+  },
+  "license": "CC0-1.0",
+  "rights_declared": true,
+  "id": "vignette-royale",
+  "kind": "visual_effect",
+  "title": "Vignette royale",
+  "description": "Vignette douce bleu royal translucide, grain léger, pour titres et outros Quantum.",
+  "tags": [
+    "royal",
+    "vignette",
+    "quantum"
+  ],
+  "params": {
+    "vignette": 0.45,
+    "grain": 0.08,
+    "saturation": 1.1,
+    "contrast": 1.05,
+    "blend_mode": "soft_light"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "schema": "yourcut-community-pack/1",
+  "version": "1.0.0",
+  "author": {
+    "name": "Communauté Quantum",
+    "id": "quantum"
+  },
+  "license": "CC0-1.0",
+  "rights_declared": true,
+  "id": "titre-royal-glass",
+  "kind": "template",
+  "title": "Titre royal glass",
+  "description": "Titre bas d'écran bleu royal translucide, coins arrondis, entrée en fondu montant.",
+  "tags": [
+    "titre",
+    "royal",
+    "glass"
+  ],
+  "params": {
+    "font_size_px": 64,
+    "font_weight": 700,
+    "text_color": "#F8FAFC",
+    "background_color": "#1D4ED8",
+    "corner_radius_px": 24,
+    "padding_px": 32,
+    "duration_s": 3,
+    "animation": "slide_up",
+    "position": "bottom"
+  }
+}

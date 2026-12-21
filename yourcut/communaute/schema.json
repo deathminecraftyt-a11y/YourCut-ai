@@ -1,0 +1,90 @@
+{
+  "$id": "urn:yourcut:community-pack:1",
+  "description_fr": "Schéma descriptif. La validation exécutable de référence est pack.py (listes blanches par type, échec fermé).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "version",
+    "kind",
+    "title",
+    "description",
+    "author",
+    "license",
+    "rights_declared",
+    "tags",
+    "params"
+  ],
+  "properties": {
+    "schema": {
+      "const": "yourcut-community-pack/1"
+    },
+    "id": {
+      "pattern": "^[a-z0-9][a-z0-9-]{2,63}$"
+    },
+    "version": {
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "kind": {
+      "enum": [
+        "audio_effect",
+        "lut",
+        "preset",
+        "template",
+        "transition",
+        "visual_effect"
+      ]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 80
+    },
+    "description": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 500
+    },
+    "author": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        }
+      }
+    },
+    "license": {
+      "enum": [
+        "CC0-1.0",
+        "CC-BY-4.0",
+        "CC-BY-SA-4.0",
+        "MIT",
+        "Apache-2.0"
+      ]
+    },
+    "rights_declared": {
+      "const": true
+    },
+    "tags": {
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+        "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
+      }
+    },
+    "params": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 32,
+      "description_fr": "Paramètres déclaratifs selon kind : audio_effect=[compressor_ratio, compressor_threshold_db, delay_mix, delay_ms, eq_bass_db, eq_mid_db, eq_treble_db, gain_db, highpass_hz, lowpass_hz, reverb_mix] ; lut=[gain_b, gain_g, gain_r, gamma_b, gamma_g, gamma_r, intensity, lift_b, lift_g, lift_r, saturation, temperature_k] ; preset=[blur_px, brightness, contrast, gain_db, grain, hue_deg, saturation, temperature_k, tint, vignette] ; template=[animation, background_color, corner_radius_px, duration_s, font_size_px, font_weight, padding_px, position, text_color, uppercase] ; transition=[blur_px, direction, duration_s, easing, fade_audio, kind_transition, zoom_from, zoom_to] ; visual_effect=[blend_mode, blur_px, brightness, contrast, grain, hue_deg, opacity, saturation, sharpen, vignette]"
+    }
+  }
+}

@@ -1,0 +1,182 @@
+{
+  "schema": "yourcut-community-catalogue/1",
+  "generated_at": "2026-12-21T19:25:29+00:00",
+  "packs": [
+    {
+      "schema": "yourcut-community-pack/1",
+      "id": "lut-nuit-bleue",
+      "version": "1.0.0",
+      "kind": "lut",
+      "title": "Nuit bleue",
+      "description": "Étalonnage nuit bleue : ombres relevées vers le bleu, hautes lumières contenues.",
+      "author": {
+        "name": "Communauté Quantum",
+        "id": "quantum"
+      },
+      "license": "CC0-1.0",
+      "rights_declared": true,
+      "tags": [
+        "nuit",
+        "bleu",
+        "cinema"
+      ],
+      "params": {
+        "gain_b": 1.08,
+        "gamma_b": 1.05,
+        "intensity": 0.85,
+        "lift_b": 0.06,
+        "lift_r": -0.02,
+        "saturation": 0.9,
+        "temperature_k": 5200
+      },
+      "hash": "b577157183d0a60534e08aa00a17db74e96d54cab2b4109e687dec8ba5936240",
+      "published_at": "2026-12-21T19:25:28+00:00"
+    },
+    {
+      "schema": "yourcut-community-pack/1",
+      "id": "preset-shorts-punch",
+      "version": "1.0.0",
+      "kind": "preset",
+      "title": "Shorts punch",
+      "description": "Preset vertical punchy : contraste et saturation renforcés, température neutre.",
+      "author": {
+        "name": "Communauté Quantum",
+        "id": "quantum"
+      },
+      "license": "CC0-1.0",
+      "rights_declared": true,
+      "tags": [
+        "shorts",
+        "vertical",
+        "punch"
+      ],
+      "params": {
+        "brightness": 0.03,
+        "contrast": 1.15,
+        "saturation": 1.25,
+        "temperature_k": 6500,
+        "vignette": 0.2
+      },
+      "hash": "c18664422e20b72813ac206a6e3779f1e5665805786439146acdb69691665d0b",
+      "published_at": "2026-12-21T19:25:28+00:00"
+    },
+    {
+      "schema": "yourcut-community-pack/1",
+      "id": "titre-royal-glass",
+      "version": "1.0.0",
+      "kind": "template",
+      "title": "Titre royal glass",
+      "description": "Titre bas d'écran bleu royal translucide, coins arrondis, entrée en fondu montant.",
+      "author": {
+        "name": "Communauté Quantum",
+        "id": "quantum"
+      },
+      "license": "CC0-1.0",
+      "rights_declared": true,
+      "tags": [
+        "titre",
+        "royal",
+        "glass"
+      ],
+      "params": {
+        "animation": "slide_up",
+        "background_color": "#1D4ED8",
+        "corner_radius_px": 24,
+        "duration_s": 3,
+        "font_size_px": 64,
+        "font_weight": 700,
+        "padding_px": 32,
+        "position": "bottom",
+        "text_color": "#F8FAFC"
+      },
+      "hash": "9dfc600f0c31f763d3c567d891e50242873ebea70b683c087b46b3cd5744a79e",
+      "published_at": "2026-12-21T19:25:28+00:00"
+    },
+    {
+      "schema": "yourcut-community-pack/1",
+      "id": "vignette-royale",
+      "version": "1.0.0",
+      "kind": "visual_effect",
+      "title": "Vignette royale",
+      "description": "Vignette douce bleu royal translucide, grain léger, pour titres et outros Quantum.",
+      "author": {
+        "name": "Communauté Quantum",
+        "id": "quantum"
+      },
+      "license": "CC0-1.0",
+      "rights_declared": true,
+      "tags": [
+        "royal",
+        "vignette",
+        "quantum"
+      ],
+      "params": {
+        "blend_mode": "soft_light",
+        "contrast": 1.05,
+        "grain": 0.08,
+        "saturation": 1.1,
+        "vignette": 0.45
+      },
+      "hash": "57b480aa63fe731384b855129a33f450473fabd486787005b868a908e40fd602",
+      "published_at": "2026-12-21T19:25:28+00:00"
+    },
+    {
+      "schema": "yourcut-community-pack/1",
+      "id": "voix-claire",
+      "version": "1.0.0",
+      "kind": "audio_effect",
+      "title": "Voix claire",
+      "description": "Chaîne voix parlée : passe-haut, compression douce et présence dans les aigus.",
+      "author": {
+        "name": "Communauté Quantum",
+        "id": "quantum"
+      },
+      "license": "CC0-1.0",
+      "rights_declared": true,
+      "tags": [
+        "voix",
+        "podcast",
+        "shorts"
+      ],
+      "params": {
+        "compressor_ratio": 3,
+        "compressor_threshold_db": -18,
+        "eq_treble_db": 2.5,
+        "gain_db": 1,
+        "highpass_hz": 80
+      },
+      "hash": "1984b55b6377c637b9076117fc249dd69e54fddff4edf2797e3f97b2b9552414",
+      "published_at": "2026-12-21T19:25:28+00:00"
+    },
+    {
+      "schema": "yourcut-community-pack/1",
+      "id": "transition-zoom-doux",
+      "version": "1.0.0",
+      "kind": "transition",
+      "title": "Zoom doux",
+      "description": "Transition zoom avant douce avec flou léger et fondu audio, ressort naturel.",
+      "author": {
+        "name": "Communauté Quantum",
+        "id": "quantum"
+      },
+      "license": "CC0-1.0",
+      "rights_declared": true,
+      "tags": [
+        "zoom",
+        "doux"
+      ],
+      "params": {
+        "blur_px": 6,
+        "direction": "none",
+        "duration_s": 0.6,
+        "easing": "spring",
+        "fade_audio": true,
+        "kind_transition": "zoom",
+        "zoom_from": 1.0,
+        "zoom_to": 1.12
+      },
+      "hash": "bcb8909430086bf9d6469177315bab3a91f600a29ce92ae4d02751d8ac394937",
+      "published_at": "2026-12-21T19:25:28+00:00"
+    }
+  ]
+}

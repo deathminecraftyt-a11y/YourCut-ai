@@ -115,3 +115,6 @@ publiée · sync upstream réelle · conclusion licence/marque.
 - Installeurs run 50747143939: Linux success, macOS success (DMG release sha 92fb07fd…), Windows failure MSI PowerShell Count (validate.py Windows corrigé eafe0dc/7c16d33, staging OK).
 - Correctifs MSI f08ade3 (@() tableaux), cache-on-failure 56491bd, nouveau run 50771871277.
 - MCP final toujours en attente du MSI (dernier), prêt localement 73 outils guide v1.7.0 tests 197/197.
+
+## Ordre Nlox 2026-12-21 13:12 CET
+Short de test repoussé après MCP. Ordre final: installeur Windows, release complète, captures, parité/moteurs, licence, déploiement yourcut.* MCP Quantum + retest, PUIS Short QA + publication test en dernier.

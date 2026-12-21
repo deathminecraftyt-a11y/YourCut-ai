@@ -16,9 +16,20 @@ Quantum, piloté via le **MCP Quantum unique** (outils `yourcut.*`, scopes
 
 ## Principe technique
 
-On ne fusionne pas les codes sources : licences GPL/AGPL incompatibles avec
-la licence permanente sans vente de YourCut, et architectures différentes.
-YourCut est un **orchestrateur** :
+**Décision de Nlox le 2026-12-21 : les Craft en premier, puis les autres
+en rajout dessus, le tout modifié et intégré au style Quantum.**
+La base de YourCut est donc le code permissif (Apache-2.0/MIT) de
+**FilmCraft** (montage), **EffectCraft** (effets/motion) et **SoundCraft**
+(audio), forké et modifié : interface Quantum, cerveau IA, projet JSON,
+journal, outils MCP. Les logiciels GPL/AGPL (Kdenlive, Blender, Natron,
+Ardour, OBS, OpenChatCut…) ne sont jamais copiés dans le code YourCut :
+ils sont branchés en **moteurs séparés** par-dessus la base Craft.
+Preuve de départ le 2026-12-21 : FilmCraft v0.21.1 Linux téléchargé et
+exécuté sur la machine Muse, CLI headless fonctionnelle (748 commandes,
+inspect JSON de la séquence démo, rendu d'image 960×540 en ~102 ms,
+serveur MCP stdio intégré).
+
+YourCut est un **orchestrateur sur base Craft** :
 
 ```text
 IA / interface humaine Quantum
@@ -162,11 +173,13 @@ rendu serveur seulement en opt-in par projet.
 
 ## Phases et preuves exigées
 
-0. **Benchmark moteurs** : même vidéo Shorts montée via MLT/melt, via la
-   CLI OpenShot et via FilmCraft (protocole de contrôle/MCP natif) ;
-   stabilité, undo, export, QA comparés. Décision d'architecture.
-1. **Noyau** : JSON YourCut versionné, opérations, journal, undo/redo,
-   validation, tests. Compilateur JSON → MLT XML → rendu melt.
+0. **Validation base Craft** : FilmCraft/EffectCraft/SoundCraft installés,
+   CLI et MCP testés, même vidéo Shorts montée via FilmCraft, export et QA
+   vérifiés. (MLT/OpenShot restent des moteurs de secours comparés si
+   FilmCraft bloque.)
+1. **Fork et noyau** : code Craft repris dans YourCut avec notices,
+   interface Quantum, JSON YourCut versionné, opérations, journal,
+   undo/redo, validation, tests.
 2. **MVP IA** : import, coupes, transitions, titres, sous-titres
    (faster-whisper), musique/voix (Kokoro), ducking, export 9:16, QA
    automatique. **Preuve : une vraie vidéo Shorts montée de bout en bout

@@ -305,22 +305,34 @@ def _projection_hash(projected: Mapping[str, Any]) -> str:
 
 
 def _projection_hash_matches(state: Mapping[str, Any], expected: Any) -> bool:
-    """Hash de projection, avec migration tâche 8b.
+    """Hash de projection, avec migrations tâche 8b et vitesse.
 
-    Les journaux écrits avant ``source_in_ms`` ont un
-    ``proposed_state_hash`` calculé sans ce champ : le rejeu actuel le
-    dérive des opérations journalisées, donc on accepte aussi le hash
-    de la projection privée de ``source_in_ms``. Tout le reste de
-    l'état reste lié par le hash ; un écart réel refuse toujours.
+    Les journaux écrits avant ``source_in_ms`` (tâche 8b) puis avant
+    ``speed`` rationnelle (``clip.set_speed``, 2026-12-22) ont un
+    ``proposed_state_hash`` calculé sans ces champs : le rejeu actuel
+    les dérive des opérations journalisées, donc on accepte aussi le
+    hash des projections privées de ``source_in_ms`` et/ou d'un
+    ``speed`` valant 1/1 (seule valeur possible avant le champ ; un
+    ``speed`` != 1 reste lié par le hash). Tout le reste de l'état
+    reste lié ; un écart réel refuse toujours.
     """
     projected = project_state_for_plan(state)
     if _projection_hash(projected) == expected:
         return True
-    legacy = copy.deepcopy(projected)
-    for clip in legacy.get("clips", {}).values():
-        if isinstance(clip, dict):
-            clip.pop("source_in_ms", None)
-    return _projection_hash(legacy) == expected
+    for strip_source_in, strip_speed in ((True, False), (False, True),
+                                         (True, True)):
+        legacy = copy.deepcopy(projected)
+        for clip in legacy.get("clips", {}).values():
+            if not isinstance(clip, dict):
+                continue
+            if strip_source_in:
+                clip.pop("source_in_ms", None)
+            if strip_speed and clip.get("speed") == {"num": 1,
+                                                     "den": 1}:
+                clip.pop("speed", None)
+        if _projection_hash(legacy) == expected:
+            return True
+    return False
 
 
 

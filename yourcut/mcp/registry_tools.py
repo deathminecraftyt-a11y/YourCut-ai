@@ -1,6 +1,6 @@
-"""Adaptateurs des outils canoniques ``yourcut.*`` — vagues 1+2+3 (tâche 6).
+"""Adaptateurs des outils canoniques ``yourcut.*`` — vagues 1+2+3 + vitesse.
 
-Branche **18 des 34 canoniques** du registre gelé
+Branche **19 des 34 canoniques** du registre gelé
 (:mod:`yourcut.mcp.registry`, cœur 72 = 38 + 12 + 19 + 1 + 2) :
 
 - vague 1 (8 lecture) : catalogue templates, presets de livraison,
@@ -28,7 +28,14 @@ extraite en mémoire, jamais de fichier produit), ``audio_meter_list``
 ``publish.*`` de ``yourcut.export.publish`` ; publier reste refusé
 sans connecteur plateforme).
 
-Les 16 canoniques restants restent **non branchés** et reçoivent un
+``clip_speed_set`` (2026-12-22) est la première écriture canonique
+de **plan** : opération core ``clip.set_speed`` (vitesse rationnelle
+exacte, durée timeline inchangée, span source = durée × vitesse,
+rendue par le moteur local) appliquée par le serveur local via
+``plan_preview`` + approbation du plan exact, comme ``clip_split`` —
+jamais en direct ici, jamais en approbation renforcée d'artefact.
+
+Les 15 canoniques restants restent **non branchés** et reçoivent un
 refus typé honnête ``tool_not_available`` avec la raison exacte,
 jamais un faux succès, jamais une demande d'approbation pour une
 action impossible.
@@ -62,7 +69,8 @@ from yourcut.mcp.jobs_render import RENDER_PRESET_IDS
 
 __all__ = [
     "CanonicalToolError", "CanonicalTools", "TOOL_SPECS",
-    "BRANCHED", "READ_BRANCHED", "WRITE_BRANCHED", "REFUSAL_REASONS",
+    "BRANCHED", "READ_BRANCHED", "WRITE_BRANCHED",
+    "PLAN_WRITE_BRANCHED", "REFUSAL_REASONS",
     "tool_specs", "validate_write_params", "execute_write",
 ]
 
@@ -84,28 +92,23 @@ WRITE_BRANCHED = (
     "audio_normalize_create", "thumbnail_generate",
     "render_batch_create",
 )
-#: Les 18 canoniques branchés (doit égaler
+#: Écriture canonique de plan branchée (2026-12-22) : exécutée par
+#: le serveur local via plan approuvé (opération core), pas ici.
+PLAN_WRITE_BRANCHED = ("clip_speed_set",)
+#: Les 19 canoniques branchés du cœur (doit égaler
 #: ``registry.BRANCHES_CANONIQUES``, vérifié par test).
-BRANCHED = READ_BRANCHED + WRITE_BRANCHED
+BRANCHED = READ_BRANCHED + WRITE_BRANCHED + PLAN_WRITE_BRANCHED
 #: Dont hors cœur gelé 72 : music_analyze (budget I), jamais compté
-#: dans les 72 ni dans les 18 canoniques du cœur.
+#: dans les 72 ni dans les 19 canoniques du cœur.
 HORS_COEUR_BRANCHED = ("music_analyze",)
 
-#: Raison exacte du refus pour chacun des 16 canoniques restants.
+#: Raison exacte du refus pour chacun des 15 canoniques restants.
 REFUSAL_REASONS: Mapping[str, str] = {
     "text_update": "aucun objet texte/titre éditable dans l'état "
                    "du projet : le catalogue fermé core.operations "
                    "n'a que caption.set/remove pour du texte (les "
                    "sous-titres passent par captions_update, outil "
                    "de base) ; aucun kind text/title",
-    "clip_speed_set": "aucune opération vitesse dans le catalogue "
-                      "fermé core.operations (clip.add/split/trim/"
-                      "move/remove, audio.set_gain, caption.*, "
-                      "effect.*) et l'état clip ne porte pas de "
-                      "speed (core.operations le note : le pont MCP "
-                      "refuse les clips speed != 1) ; brancher "
-                      "exige une opération core, hors zone "
-                      "registry/tools",
     "lut_apply": "aucun moteur d'application de LUT au rendu ; "
                  "lut_list/lut_diff_get (lecture) sont branchés",
     "color_match_apply": "aucun moteur de correspondance couleur "
@@ -197,6 +200,20 @@ _APPROVAL_NOTE = (" Approbation renforcée signée par "
                   "déposée avec les paramètres exacts, réappel après "
                   "approbation humaine hors MCP = exécution unique "
                   "(artefact dans le bundle, id + sha256).")
+# Écriture de plan (clip_speed_set) : mêmes champs que les outils de
+# plan de base (clip_split…) — plan_preview avec l'opération
+# clip.set_speed exacte, approbation hors MCP, puis cet outil.
+_PLAN_PROPS = {
+    "plan_id": {"type": "string", "minLength": 1, "maxLength": 256},
+    "plan_hash": {"type": "string",
+                  "pattern": r"^sha256:[0-9a-f]{64}$"},
+    "expected_revision": {"type": "integer", "minimum": 0},
+    "idempotency_key": {"type": "string", "minLength": 1,
+                        "maxLength": 256},
+}
+_PLAN_REQUIRED = ["plan_id", "plan_hash", "expected_revision",
+                  "idempotency_key"]
+_SPEED_PART = {"type": "integer", "minimum": 1, "maximum": 1000}
 _NUM = lambda lo, hi: {"type": "number", "minimum": lo, "maximum": hi}  # noqa: E731
 
 
@@ -467,6 +484,23 @@ TOOL_SPECS: list[dict[str, Any]] = [
                    "total": {"type": "integer"}}),
           scope=WRITE),
 
+    _spec("clip_speed_set",
+          "Pose la vitesse constante rationnelle exacte d'un clip "
+          "(opération clip.set_speed : speed_num/speed_den réduits, "
+          "ratio borné [1/8, 8] ; durée timeline inchangée, span "
+          "source consommé = duration_ms × vitesse, appliqué au "
+          "rendu local setpts/atempo). Exige un plan approuvé par "
+          "l'utilisateur (plan_preview avec l'opération "
+          "clip.set_speed exacte, approbation hors MCP), puis "
+          "plan_id/plan_hash/expected_revision/idempotency_key.",
+          _input({"project_id": _ID, "clip_id": _ID,
+                  "speed_num": _SPEED_PART, "speed_den": _SPEED_PART,
+                  **_PLAN_PROPS},
+                 ["project_id", "clip_id", "speed_num", "speed_den",
+                  *_PLAN_REQUIRED]),
+          _output({"project_id": _ID,
+                   "result_revision": {"type": "integer"}}),
+          scope=WRITE),
     _spec("music_analyze",
           "Analyse complète d'une musique pour IA, JSON compact "
           "économe en tokens : BPM, grille beats/downbeats, drop, "
@@ -500,7 +534,7 @@ _SPEC_BY_NAME = {s["name"].removeprefix("yourcut."): s
 
 
 def tool_specs() -> list[dict[str, Any]]:
-    """Copie profonde des spécifications branchées (lecture + 5 write)."""
+    """Copie profonde des spécifications branchées (lecture + écritures)."""
     return copy.deepcopy(TOOL_SPECS)
 
 
@@ -1382,6 +1416,16 @@ class CanonicalTools:
                 f"yourcut.{short} non branché : "
                 + REFUSAL_REASONS.get(short, "vague ultérieure") + ".")
         clean = _validate(short, args)
+        if short in PLAN_WRITE_BRANCHED:
+            # Jamais d'exécution directe : plan approuvé via le
+            # serveur local, comme clip_split.
+            raise CanonicalToolError(
+                "approval_required",
+                f"yourcut.{short} est une écriture de plan : elle "
+                "passe par le serveur local (plan_preview avec "
+                "l'opération clip.set_speed exacte, approbation "
+                "humaine hors MCP, puis plan_id/plan_hash). "
+                "Rien n'a été exécuté.")
         if short in WRITE_BRANCHED:
             # Jamais d'exécution directe : seule l'action approuvée
             # signée du serveur local exécute (tâche 3).

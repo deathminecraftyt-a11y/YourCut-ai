@@ -41,7 +41,11 @@ partielle/perteuse) :
   (``mixer.setValue`` est par piste, lane non établie) ;
 - ``effect.add`` : ``effects.apply`` perd ``effect_kind``/``intensity``
   (paramètre d'intensité moteur non établi) ;
-- ``effect.remove`` : aucune commande de retrait d'effet allowlistée.
+- ``effect.remove`` : aucune commande de retrait d'effet allowlistée ;
+- ``clip.set_speed`` : ``clip.speedDuration`` prend un pourcentage
+  flottant et recalcule la durée timeline, là où l'opération porte
+  un rationnel exact à durée timeline inchangée — traduction
+  perteuse, refusée (le rendu local, lui, applique la vitesse).
 
 Étendre ce tableau exige l'allowlist (registre tâche 6) et/ou l'état
 de base lié au hash — hors zone ici. ``caption.set`` sur un cue absent
@@ -85,7 +89,7 @@ MAPPED_OPERATIONS = frozenset({
     "clip.move", "caption.set", "clip.remove", "caption.remove",
 })
 UNMAPPED_OPERATIONS = frozenset({
-    "clip.add", "clip.split", "clip.trim",
+    "clip.add", "clip.split", "clip.trim", "clip.set_speed",
     "audio.set_gain", "effect.add", "effect.remove",
 })
 

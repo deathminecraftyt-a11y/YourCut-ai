@@ -22,14 +22,14 @@ def visible_names(granted, tools=ALL_TOOLS):
 
 
 class TestTable(unittest.TestCase):
-    def test_57_tools_30_read_27_write_scope(self):
-        self.assertEqual(len(TOOL_SCOPES), 57)
+    def test_58_tools_30_read_28_write_scope(self):
+        self.assertEqual(len(TOOL_SCOPES), 58)
         reads = [n for n, s in TOOL_SCOPES.items() if s == SCOPE_READ]
         writes = [n for n, s in TOOL_SCOPES.items() if s == SCOPE_WRITE]
         # 14 lecture de base + job_status/job_list + 13 canoniques
         # lecture + music_analyze hors cœur
         self.assertEqual(len(reads), 30)
-        self.assertEqual(len(writes), 27)  # 22 base + 5 canoniques écriture vague 2
+        self.assertEqual(len(writes), 28)  # 22 base + 5 canoniques renforcées + clip_speed_set plan
 
     def test_canonical_waves_read_write_rest_unlisted(self):
         for name in ("yourcut.template_list", "yourcut.preset_list",
@@ -51,7 +51,12 @@ class TestTable(unittest.TestCase):
             self.assertEqual(required_scope(name), SCOPE_WRITE, name)
             self.assertEqual(TOOL_APPROVAL[name], APPROVAL_ENHANCED,
                              name)
-        # Les 16 canoniques non branchés : hors table, jamais listés.
+        # clip_speed_set : write + approbation de plan (pas renforcée).
+        self.assertEqual(required_scope("yourcut.clip_speed_set"),
+                         SCOPE_WRITE)
+        self.assertEqual(TOOL_APPROVAL["yourcut.clip_speed_set"],
+                         APPROVAL_PLAN)
+        # Les 15 canoniques non branchés : hors table, jamais listés.
         for name in ("yourcut.text_update", "yourcut.publish_metric_get",
                      "yourcut.publish_create", "yourcut.voice_synthesize"):
             self.assertNotIn(name, TOOL_SCOPES)

@@ -60,8 +60,10 @@ révision-1 — la réécriture est alors rejouée.
 Limites assumées (refus honnêtes, jamais de donnée inventée) :
 multi-timeline avec clips, plusieurs pistes captions avec cues,
 effets non mappables au catalogue d'opérations, temps non alignés
-sur la milliseconde, clips ``speed != 1`` (l'état documentaire ne
-porte pas la vitesse ; l'offset source d'un split serait faux).
+sur la milliseconde, vitesse de clip illisible ou hors [1/8, 8]
+(la vitesse rationnelle ``{num, den}`` est portée par l'état,
+``clip.set_speed`` ; l'offset source d'un split la multiplie
+exactement, refus si non entier en ms).
 ``source_in_ticks`` est porté de bout en bout (tâche 8b) : dérivé en
 ``source_in_ms`` exact, calculé par ``clip.split``, réécrit au merge
 — le rendu ne rejoue plus le début du plan coupé.
@@ -81,6 +83,7 @@ import tempfile
 import threading
 import unicodedata
 from datetime import datetime, timedelta, timezone
+from fractions import Fraction
 from pathlib import Path
 from typing import Any, Callable, Mapping, Optional
 
@@ -625,6 +628,35 @@ def _check_state_id(value: Any, where: str) -> str:
     return value
 
 
+def _derive_speed(value: Any, clip_id: str) -> dict[str, int]:
+    """Vitesse bundle → rationnel réduit ``{num, den}`` borné [1/8, 8].
+
+    Formes acceptées : ``{num, den}`` entiers, nombre (lu en décimal
+    exact via ``str`` : 0.1 = 1/10, jamais le flottant binaire).
+    Tout le reste — illisible, dénominateur > 1000 après réduction,
+    hors bornes du rendu — refuse l'écriture plutôt que d'arrondir.
+    """
+    ratio = None
+    if isinstance(value, dict):
+        num, den = value.get("num"), value.get("den")
+        if all(isinstance(v, int) and not isinstance(v, bool)
+               for v in (num, den)) and den:
+            ratio = Fraction(num, den)
+    elif isinstance(value, (int, float)) \
+            and not isinstance(value, bool):
+        try:
+            ratio = Fraction(str(value))
+        except (ValueError, ZeroDivisionError):
+            ratio = None
+    if ratio is None or not Fraction(1, 8) <= ratio <= 8 \
+            or ratio.numerator > 1000 or ratio.denominator > 1000:
+        raise _err(
+            "write_not_available",
+            f"clip {clip_id} : speed {value!r} illisible ou hors "
+            "[1/8, 8] ; écriture refusée plutôt que vitesse fausse.")
+    return {"num": ratio.numerator, "den": ratio.denominator}
+
+
 def derive_state(doc: Mapping[str, Any]) -> dict[str, Any]:
     """État documentaire WritePath dérivé du bundle (ou refus honnête)."""
     timelines = [t for t in doc.get("timelines") or []
@@ -647,20 +679,6 @@ def derive_state(doc: Mapping[str, Any]) -> dict[str, Any]:
                            f"clip dupliqué dans le bundle : {clip_id}")
             track = clip.get("track") or clip.get("track_id")
             asset = clip.get("asset") or clip.get("asset_id")
-            speed = clip.get("speed", 1)
-            if isinstance(speed, dict):
-                speed_ok = speed.get("num") == speed.get("den") \
-                    and isinstance(speed.get("num"), int) \
-                    and speed.get("num", 0) > 0
-            else:
-                speed_ok = not isinstance(speed, bool) \
-                    and isinstance(speed, (int, float)) and speed == 1
-            if not speed_ok:
-                raise _err(
-                    "write_not_available",
-                    f"clip {clip_id} : speed {speed!r} != 1 non portée "
-                    "par l'état documentaire ; écriture refusée plutôt "
-                    "qu'offset source faux après split.")
             clips[clip_id] = {
                 "track_id": _check_state_id(track, f"clip {clip_id} piste"),
                 "asset_id": _check_state_id(asset, f"clip {clip_id} asset"),
@@ -671,6 +689,7 @@ def derive_state(doc: Mapping[str, Any]) -> dict[str, Any]:
                 "source_in_ms": _ticks_to_ms(
                     clip.get("source_in_ticks", 0),
                     f"clip {clip_id} source_in"),
+                "speed": _derive_speed(clip.get("speed", 1), clip_id),
                 "gain_db": clip.get("gain_db", 0.0),
             }
             if isinstance(clips[clip_id]["gain_db"], bool) or not isinstance(
@@ -763,6 +782,9 @@ def _merge_state_into_doc(doc: dict[str, Any], state: Mapping[str, Any],
             # d'un split démarre dans le média à la coupe, pas à 0.
             # Absence (état journalisé avant le champ) = 0.
             "source_in_ticks": clip.get("source_in_ms", 0) * _TICKS_PER_MS,
+            # Vitesse rationnelle portée par l'état (absence legacy
+            # = 1/1) ; le rendu la lit telle quelle.
+            "speed": dict(clip.get("speed") or {"num": 1, "den": 1}),
             "gain_db": clip["gain_db"],
             "effects": sorted(eid for eid, e in effects.items()
                               if e["clip_id"] == clip_id),

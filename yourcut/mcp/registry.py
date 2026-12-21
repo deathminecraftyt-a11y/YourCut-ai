@@ -18,13 +18,15 @@ Décisions appliquées (options recommandées approuvées par Nlox) :
 Ce module est le registre du produit (pas un prototype de catalogue) :
 :func:`valider_serveur_reel` le confronte aux specs réelles de
 ``yourcut.mcp.server`` / ``yourcut.core.read_tools``. Il ne déploie
-rien. Vagues 1+2+3 (tâche 6/6b/6c, 2026-12-21) : 18 des 34
-canoniques sont branchés par les adaptateurs
-``yourcut.mcp.registry_tools`` (13 lecture — dont scopes/mètres
-mesurés et publish_list lu au journal du bundle — + 5 écriture
-moteurs réels, schémas typés, un test par outil) et exposés dans
-``tools/list`` du serveur local ; les écritures n'exécutent que via
-l'action approuvée signée (tâche 3). Les 16 autres restent gelés
+rien. Vagues 1+2+3 (tâche 6/6b/6c, 2026-12-21) + vitesse
+(2026-12-22) : 19 des 34 canoniques sont branchés par les
+adaptateurs ``yourcut.mcp.registry_tools`` (13 lecture — dont
+scopes/mètres mesurés et publish_list lu au journal du bundle —
++ 5 écriture moteurs réels en approbation renforcée signée
+(tâche 3) + ``clip_speed_set`` en écriture de plan approuvé,
+opération core ``clip.set_speed`` rationnelle rendue par le
+moteur local, schémas typés, un test par outil) et exposés dans
+``tools/list`` du serveur local. Les 15 autres restent gelés
 ``registered=False``, jamais listés,
 avec refus typé honnête. ``yourcut.*`` rejoindra le MCP Quantum
 unique en toute dernière étape.
@@ -191,8 +193,9 @@ _HORS = [
     ]
 ]
 
-# Vagues 1+2+3 tâche 6 : canoniques branchés par registry_tools
-# (13 lecture + 5 écriture approuvée signée). Doit égaler
+# Vagues 1+2+3 tâche 6 + vitesse 2026-12-22 : canoniques branchés
+# par registry_tools (13 lecture + 5 écriture approuvée signée
+# renforcée + clip_speed_set en plan approuvé). Doit égaler
 # registry_tools.BRANCHED (vérifié par test) ; tout ajout exige
 # adaptateur réel + schéma typé + test par outil.
 BRANCHES_HORS_COEUR = frozenset({"music_analyze"})
@@ -204,6 +207,7 @@ BRANCHES_CANONIQUES = frozenset({
     "audio_ducking_create", "audio_dialogue_restore_create",
     "audio_normalize_create", "thumbnail_generate",
     "render_batch_create",
+    "clip_speed_set",
 })
 
 

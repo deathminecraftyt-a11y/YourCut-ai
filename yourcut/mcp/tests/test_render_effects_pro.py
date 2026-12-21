@@ -9,3 +9,13 @@ class RenderEffectsProTest(unittest.TestCase):
             self.assertIn(token,chain)
 if __name__=="__main__":
     unittest.main()
+
+class VelocityCurveUnitsTest(unittest.TestCase):
+    def test_setpts_timebase_units_not_inverted(self):
+        # Régression 2026-12-22 : TB inversé gelait les clips
+        # velocity_curve (« suite de photos » v2 Gojo).
+        import pathlib
+        src = pathlib.Path(__file__).resolve().parents[1].joinpath(
+            "jobs_render.py").read_text(encoding="utf-8")
+        self.assertIn("((PTS-STARTPTS)*TB)", src)
+        self.assertNotIn("*(PTS-STARTPTS)/TB", src)

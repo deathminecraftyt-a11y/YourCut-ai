@@ -116,6 +116,7 @@ from yourcut.mcp.adapters_media import (
 )
 from yourcut.mcp.adapters_media import AdapterRefusal as _AdapterRefusal
 from yourcut.mcp.registry_tools import (
+    PLAN_WRITE_BRANCHED,
     REFUSAL_REASONS,
     WRITE_BRANCHED,
     CanonicalToolError,
@@ -208,6 +209,7 @@ _LOGICAL_SCHEMAS = {
     "intensity": _INTENSITY_SCHEMA,
     "effect_kind": {"type": "string", "enum": _EFFECT_KINDS},
     "text": _TEXT_SCHEMA,
+    "speed_part": {"type": "integer", "minimum": 1, "maximum": 1000},
 }
 
 
@@ -240,7 +242,7 @@ _OPERATIONS_SCHEMA = {
     "type": "array", "minItems": 1, "maxItems": 1000,
     "items": _operation_schema(),
     "description": "Opérations typées {op, params} du catalogue fermé "
-                   "YourCut (clip.add/split/trim/move/remove, "
+                   "YourCut (clip.add/set_speed/split/trim/move/remove, "
                    "audio.set_gain, caption.set/remove, "
                    "effect.add/remove). Temps en millisecondes entières.",
 }
@@ -606,14 +608,16 @@ JOB_READ_SPECS: list[dict[str, Any]] = [
         required=[]),
 ]
 
-# Canoniques branchés vagues 1+2 (tâche 6) : specs typées des
-# adaptateurs registry_tools, scopes alignés dans
-# scopes._CANONICAL_READ/WRITE_TOOLS (10 lecture + 5 écriture
-# approuvée signée renforcée). Seuls ces 15 sont exposés ; les 19
-# restants (REFUSAL_REASONS) ne sont ni listés ni dotés d'un schéma,
-# seulement refusés typé à l'appel.
+# Canoniques branchés vagues 1+2+3 (tâche 6) + vitesse : specs
+# typées des adaptateurs registry_tools, scopes alignés dans
+# scopes._CANONICAL_READ/WRITE_TOOLS (lecture + 5 écriture approuvée
+# signée renforcée + clip_speed_set en plan approuvé). Seuls les
+# branchés sont exposés ; les 15 restants (REFUSAL_REASONS) ne sont
+# ni listés ni dotés d'un schéma, seulement refusés typé à l'appel.
 CANONICAL_TOOL_SPECS: list[dict[str, Any]] = _canonical_tool_specs()
 _CANONICAL_WRITE = frozenset(f"yourcut.{n}" for n in WRITE_BRANCHED)
+_CANONICAL_PLAN = frozenset(
+    f"yourcut.{n}" for n in PLAN_WRITE_BRANCHED)
 
 # ---------------------------------------------------------------------------
 # Porte du registre gelé (registry.py) : aucun outil hors registre.
@@ -696,7 +700,7 @@ _WRITE_BY_NAME = {spec["name"]: spec for spec in WRITE_TOOL_SPECS}
 _JOB_READ_BY_NAME = {spec["name"]: spec for spec in JOB_READ_SPECS}
 _READ_BY_NAME = {spec["name"]: spec for spec in tool_specs()}
 _CANONICAL_BY_NAME = {spec["name"]: spec for spec in CANONICAL_TOOL_SPECS}
-# Scope du registre gelé pour les 19 non branchés : contrôle scope
+# Scope du registre gelé pour les 15 non branchés : contrôle scope
 # d'abord (étape 8 §4.1), refus tool_not_available ensuite. Ils ne
 # sont pas dans scopes.TOOL_SCOPES (jamais listés, jamais autorisés).
 _UNAVAILABLE_SCOPES = {
@@ -1145,7 +1149,11 @@ class McpServer:
                 "raw_command_refused",
                 "Argument d'exécution brute refusé."))
         try:
-            if name in _CANONICAL_WRITE:
+            if name in _CANONICAL_PLAN:
+                payload = self._apply_plan_tool(
+                    name, arguments, decision,
+                    _CANONICAL_BY_NAME[name])
+            elif name in _CANONICAL_WRITE:
                 payload = self._dispatch_canonical_write(
                     name, arguments, decision)
             else:
@@ -1206,7 +1214,7 @@ class McpServer:
     def _call_canonical_unavailable(
             self, msg_id: Any, name: str,
             arguments: dict[str, Any]) -> dict[str, Any]:
-        """19 canoniques non branchés : jamais listés, refus typé.
+        """15 canoniques non branchés : jamais listés, refus typé.
 
         Scope du registre contrôlé d'abord (un client lecture seule
         ne sonde pas les écritures) ; ensuite le dispatch canonique
@@ -1438,6 +1446,19 @@ class McpServer:
             _validate_args(spec, arguments)
             return self._dispatch_action(name, arguments, decision)
         # Outils liés à un plan approuvé.
+        return self._apply_plan_tool(name, arguments, decision, spec)
+
+    def _apply_plan_tool(self, name: str, arguments: dict[str, Any],
+                         decision: Any,
+                         spec: Mapping[str, Any]) -> dict[str, Any]:
+        """Écriture de plan approuvé (base ou canonique clip_speed_set)."""
+        allowed = set(spec["inputSchema"]["properties"])
+        unknown = sorted(set(arguments) - allowed)
+        if unknown:
+            raise _ToolRefusal(
+                "invalid_argument",
+                f"Argument(s) non autorisé(s) pour {name} : "
+                f"{', '.join(unknown)}.")
         _validate_args(spec, arguments, skip_required=_PLAN_REQUIRED)
         self._check_plan_fields(arguments, decision)
         operations = self._operations_for(name, arguments)
@@ -1511,6 +1532,10 @@ class McpServer:
             return [{"op": "clip.split", "params": {
                 "clip_id": a["clip_id"], "new_clip_id": a["new_clip_id"],
                 "at_ms": a["at_ms"]}}]
+        if name == "yourcut.clip_speed_set":
+            return [{"op": "clip.set_speed", "params": {
+                "clip_id": a["clip_id"], "speed_num": a["speed_num"],
+                "speed_den": a["speed_den"]}}]
         if name == "yourcut.clip_trim":
             params = {"clip_id": a["clip_id"]}
             for key in ("start_ms", "duration_ms", "source_in_ms"):

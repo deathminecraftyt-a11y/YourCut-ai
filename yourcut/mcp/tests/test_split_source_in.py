@@ -6,7 +6,7 @@ initialisant 0), donc le rendu MCP rejouait le début du plan coupé.
 
 Couvre : split noyau (offset parent + coupe, double split, état
 legacy sans champ), clip.add/clip.trim ``source_in_ms``, pont bundle
-derive/merge aller-retour, refus ``speed != 1`` et source non alignée
+derive/merge aller-retour, vitesse rationnelle portée et source non alignée
 ms, schéma MCP clip_trim, rejeu d'un journal d'avant le champ
 (hash proposé legacy), moteurs silences/scènes (segments source
 exacts après application du lot).
@@ -134,15 +134,28 @@ class BundleBridgeSourceIn(unittest.TestCase):
         # Aller-retour : re-dériver le bundle fusionné redonne l'état.
         self.assertEqual(derive_state(merged), hist.state)
 
-    def test_speed_not_one_refused_honestly(self):
-        for speed in (2, 0.5, {"num": 2, "den": 1}, "vite"):
+    def test_speed_rationnelle_portee_illisible_refusee(self):
+        # Vitesse != 1 portée en rationnel réduit (clip.set_speed,
+        # 2026-12-22) : nombre décimal exact ou {num, den}.
+        for speed, attendu in ((2, {"num": 2, "den": 1}),
+                               (0.5, {"num": 1, "den": 2}),
+                               ({"num": 6, "den": 4},
+                                {"num": 3, "den": 2}),
+                               (1, {"num": 1, "den": 1}),
+                               (1.0, {"num": 1, "den": 1}),
+                               ({"num": 3, "den": 3},
+                                {"num": 1, "den": 1})):
+            with self.subTest(speed=speed):
+                state = derive_state(doc_with_clip(speed=speed))
+                self.assertEqual(state["clips"]["clip_a"]["speed"],
+                                 attendu)
+        # Illisible ou hors bornes du rendu : refus honnête.
+        for speed in ("vite", 0, -1, 16, 0.01, {"num": 1, "den": 0},
+                      {"num": "2", "den": 1}, True, None):
             with self.subTest(speed=speed):
                 with self.assertRaises(AgentLoopError) as ctx:
                     derive_state(doc_with_clip(speed=speed))
                 self.assertEqual(ctx.exception.code, "write_not_available")
-        # speed 1 sous toutes ses formes acceptées.
-        for speed in (1, 1.0, {"num": 3, "den": 3}):
-            derive_state(doc_with_clip(speed=speed))
 
     def test_non_ms_aligned_source_in_refused(self):
         doc = doc_with_clip()

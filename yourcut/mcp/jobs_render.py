@@ -870,13 +870,18 @@ class RenderEngine:
                         b = min(4.0, max(0.125, velocity.get(
                             "speed_to", 0.5)))
                         # s(t)=a*t+(b-a)*t^2/(2D); inverse quadratique.
+                        # Unités FFmpeg : (PTS-STARTPTS)*TB = secondes
+                        # source ; résultat setpts en unités de
+                        # timebase, donc /TB. (TB inversé = clip gelé,
+                        # bug v2 « suite de photos » corrigé 2026-12-22.)
                         if abs(b - a) < 1e-6:
                             pts = f"(PTS-STARTPTS)/{a:.6f}"
                         else:
-                            pts = (f"TB*({-a:.6f}+sqrt(max(0\\,{a*a:.6f}"
-                                   f"+2*({b-a:.6f})/{dur:.6f}"
-                                   f"*(PTS-STARTPTS)/TB)))"
-                                   f"/(({b-a:.6f})/{dur:.6f})")
+                            src = "((PTS-STARTPTS)*TB)"
+                            pts = (f"({dur:.6f}/({b-a:.6f})"
+                                   f"*(-{a:.6f}+sqrt(max(0\\,"
+                                   f"{a*a:.6f}+2*({b-a:.6f})*{src}"
+                                   f"/{dur:.6f}))))/TB")
                         chain = [f"setpts='{pts}'"]
                     else:
                         chain = [f"setpts=(PTS-STARTPTS)/{speed:.6f}"]

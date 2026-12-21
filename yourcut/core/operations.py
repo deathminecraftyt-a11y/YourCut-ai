@@ -30,6 +30,14 @@ paramètre optionnel et ``clip.split`` calcule celui du segment droit
 (``source_in`` du parent + décalage timeline de la coupe), sinon le
 rendu rejoue le début du plan. Les états journalisés avant ce champ
 n'en portent pas : absence = 0, jamais une valeur inventée.
+Chaque clip porte aussi ``speed`` rationnelle exacte
+``{"num": …, "den": …}`` (``clip.set_speed``, bornes [1/8, 8] du
+rendu) : la durée timeline ne change pas, le span source consommé
+vaut ``duration_ms × speed`` (sémantique du moteur de rendu local).
+``clip.split`` hérite de la vitesse et avance ``source_in_ms`` de
+``décalage × speed`` — refusé si ce produit n'est pas un nombre
+entier de millisecondes, jamais arrondi. Absence de ``speed`` dans
+un état journalisé avant ce champ = 1/1.
 Les copies profondes à chaque frontière (entrée, sortie, snapshot)
 empêchent toute mutation externe de contaminer l'historique.
 """
@@ -40,6 +48,7 @@ import hashlib
 import json
 import math
 import re
+from fractions import Fraction
 from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any, Callable, Mapping, Optional, Sequence
@@ -118,12 +127,22 @@ class StateNotFound(OperationsError):
 # Schéma par opération : champ -> type logique. Aucun champ libre, aucun
 # chemin, aucun callable : les références sont des ids, jamais des chemins.
 # Types : "id", "ms" (int >= 0), "duration_ms" (int > 0), "gain_db",
-# "intensity" (0..1), "effect_kind", "text".
+# "intensity" (0..1), "effect_kind", "text",
+# "speed_part" (int 1..1000, numérateur/dénominateur de la vitesse
+# rationnelle ; le ratio est borné [1/8, 8] et réduit par le pgcd).
 CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
     "clip.add": {"required": {"clip_id": "id", "track_id": "id",
                               "asset_id": "id", "start_ms": "ms",
                               "duration_ms": "duration_ms"},
-                 "optional": {"source_in_ms": "ms"}},
+                 "optional": {"source_in_ms": "ms",
+                              "speed_num": "speed_part",
+                              "speed_den": "speed_part"}},
+    # Vitesse constante rationnelle exacte ; durée timeline inchangée,
+    # span source = duration_ms × speed (moteur de rendu local).
+    "clip.set_speed": {"required": {"clip_id": "id",
+                                    "speed_num": "speed_part",
+                                    "speed_den": "speed_part"},
+                       "optional": {}},
     "clip.split": {"required": {"clip_id": "id", "new_clip_id": "id",
                                 "at_ms": "ms"}, "optional": {}},
     # clip.trim : start_ms/duration_ms déplacent les bords timeline
@@ -165,6 +184,12 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
         lo = 1 if logical == "duration_ms" else 0
         if not lo <= value <= _MAX_MS:
             raise bad(f"hors bornes [{lo}, {_MAX_MS}]")
+        return value
+    if logical == "speed_part":
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise bad("entier attendu")
+        if not 1 <= value <= 1000:
+            raise bad("hors bornes [1, 1000]")
         return value
     if logical in ("gain_db", "intensity"):
         if isinstance(value, bool) or not isinstance(value, (int, float)):
@@ -226,11 +251,28 @@ class Operation:
                 raise OperationValidationError(
                     "caption.set: end_ms doit dépasser start_ms",
                     kind=self.kind)
+        if self.kind == "clip.add" and bool(
+                {"speed_num", "speed_den"} & keys) and not (
+                {"speed_num", "speed_den"} <= keys):
+            raise OperationValidationError(
+                "clip.add: speed_num et speed_den vont ensemble",
+                kind=self.kind)
         normalized = {
             name: _check_value(self.kind, name, self.params[name],
                                {**required, **optional}[name])
             for name in sorted(keys)
         }
+        if "speed_num" in normalized:
+            # Ratio borné comme le rendu ([0,125 ; 8]) et réduit :
+            # 2/2 et 1/1 sont la même opération approuvée (même hash).
+            ratio = Fraction(normalized["speed_num"],
+                             normalized["speed_den"])
+            if not Fraction(1, 8) <= ratio <= 8:
+                raise OperationValidationError(
+                    f"{self.kind}: vitesse {ratio} hors bornes "
+                    "[1/8, 8]", kind=self.kind)
+            normalized["speed_num"] = ratio.numerator
+            normalized["speed_den"] = ratio.denominator
         object.__setattr__(self, "params", MappingProxyType(normalized))
 
     def to_dict(self) -> dict[str, Any]:
@@ -247,6 +289,12 @@ def _clip(state: dict, clip_id: str) -> dict:
         raise BatchFailed(f"clip inconnu: {clip_id}", clip_id=clip_id) from None
 
 
+def _speed_of(clip: Mapping) -> Fraction:
+    """Vitesse rationnelle d'un clip d'état (absence = 1/1, legacy)."""
+    speed = clip.get("speed") or {"num": 1, "den": 1}
+    return Fraction(speed["num"], speed["den"])
+
+
 def _h_clip_add(state: dict, p: Mapping) -> None:
     if p["clip_id"] in state["clips"]:
         raise BatchFailed(f"clip déjà présent: {p['clip_id']}")
@@ -254,7 +302,16 @@ def _h_clip_add(state: dict, p: Mapping) -> None:
         "track_id": p["track_id"], "asset_id": p["asset_id"],
         "start_ms": p["start_ms"], "duration_ms": p["duration_ms"],
         "source_in_ms": p.get("source_in_ms", 0),
+        "speed": {"num": p.get("speed_num", 1),
+                  "den": p.get("speed_den", 1)},
         "gain_db": 0.0}
+
+
+def _h_clip_set_speed(state: dict, p: Mapping) -> None:
+    # Durée timeline inchangée : seul le span source consommé change
+    # (duration_ms × speed), comme le moteur de rendu local.
+    _clip(state, p["clip_id"])["speed"] = {
+        "num": p["speed_num"], "den": p["speed_den"]}
 
 
 def _h_clip_split(state: dict, p: Mapping) -> None:
@@ -266,12 +323,22 @@ def _h_clip_split(state: dict, p: Mapping) -> None:
         raise BatchFailed(
             f"clip.split hors du clip [{start}, {end}): {p['at_ms']}")
     # Le segment droit continue le média là où la coupe tombe :
-    # source_in parent + décalage timeline (vitesse 1 : l'état ne
-    # porte pas de speed, le pont MCP refuse les clips speed != 1).
+    # source_in parent + décalage timeline × vitesse rationnelle.
+    # Produit non entier en ms = refus, jamais un arrondi silencieux.
     source_in = clip.get("source_in_ms", 0)
+    speed = _speed_of(clip)
+    offset = (p["at_ms"] - start) * speed
+    if offset.denominator != 1:
+        raise BatchFailed(
+            f"clip.split à {p['at_ms']} ms : offset source "
+            f"{offset} ms non entier à vitesse {speed} ; couper à "
+            "une position alignée ou changer la vitesse d'abord")
     right = dict(clip, start_ms=p["at_ms"], duration_ms=end - p["at_ms"],
-                 source_in_ms=source_in + (p["at_ms"] - start))
+                 source_in_ms=source_in + int(offset),
+                 speed={"num": speed.numerator,
+                        "den": speed.denominator})
     clip["source_in_ms"] = source_in
+    clip["speed"] = {"num": speed.numerator, "den": speed.denominator}
     clip["duration_ms"] = p["at_ms"] - start
     state["clips"][p["new_clip_id"]] = right
 
@@ -327,7 +394,8 @@ def _h_effect_remove(state: dict, p: Mapping) -> None:
 
 
 _HANDLERS: dict[str, Callable[[dict, Mapping], None]] = {
-    "clip.add": _h_clip_add, "clip.split": _h_clip_split,
+    "clip.add": _h_clip_add, "clip.set_speed": _h_clip_set_speed,
+    "clip.split": _h_clip_split,
     "clip.trim": _h_clip_trim, "clip.move": _h_clip_move,
     "clip.remove": _h_clip_remove, "audio.set_gain": _h_set_gain,
     "caption.set": _h_caption_set, "caption.remove": _h_caption_remove,
@@ -353,6 +421,17 @@ def _validate_state(state: dict) -> None:
         if isinstance(source_in, bool) or not isinstance(source_in, int) \
                 or not 0 <= source_in <= _MAX_MS:
             raise BatchFailed(f"clip invalide (source_in_ms): {cid}")
+        speed = c.get("speed")
+        if speed is not None:
+            if not isinstance(speed, dict) \
+                    or set(speed) != {"num", "den"} or any(
+                        isinstance(speed[k], bool)
+                        or not isinstance(speed[k], int)
+                        or not 1 <= speed[k] <= 1000
+                        for k in ("num", "den")) \
+                    or not Fraction(1, 8) <= Fraction(
+                        speed["num"], speed["den"]) <= 8:
+                raise BatchFailed(f"clip invalide (speed): {cid}")
         by_track.setdefault(c["track_id"], []).append(
             (c["start_ms"], c["start_ms"] + c["duration_ms"], cid))
     for track, spans in by_track.items():

@@ -20,14 +20,15 @@ docs/audit-craft/etape8-mcp-scopes-guide.md §1-2) :
   connaît aucun champ « approuvé » qu'une IA pourrait se donner.
 
 Ce module est pur : aucun réseau, aucun compte, aucun secret. Il classe
-les 53 outils ``yourcut.*`` enregistrés (26 lecture : 16 de base dont
-``job_status``/``job_list``, + 10 canoniques lecture vagues 1+2
-tâche 6 ; ``plan_preview`` en scope write, 27 écriture dont
-``job_start``/``job_cancel`` et 5 canoniques écriture vague 2 en
-approbation renforcée signée — l'approbation des kinds sensibles est
-enforced par le gestionnaire de jobs, pas par le scope) et refuse tout
-outil ``yourcut.*`` inconnu plutôt que de le laisser passer sans scope.
-Les 16 canoniques non branchés du cœur 72 ne sont **pas** dans cette
+les outils ``yourcut.*`` enregistrés (lecture de base + canoniques
+lecture vagues 1+2+3 tâche 6 et music_analyze hors cœur ;
+``plan_preview`` en scope write, écritures de base, 5 canoniques
+écriture vague 2 en approbation renforcée signée et
+``clip_speed_set`` en approbation de plan — l'approbation des kinds
+sensibles est enforced par le gestionnaire de jobs, pas par le scope)
+et refuse tout outil ``yourcut.*`` inconnu plutôt que de le laisser
+passer sans scope.
+Les 15 canoniques non branchés du cœur 72 ne sont **pas** dans cette
 table : jamais listés ; le serveur local leur répond un refus typé
 ``tool_not_available`` (après contrôle du scope du registre).
 """
@@ -143,7 +144,12 @@ _CANONICAL_WRITE_TOOLS = (
     "yourcut.audio_dialogue_restore_create",
     "yourcut.audio_normalize_create", "yourcut.thumbnail_generate",
     "yourcut.render_batch_create",
+    # Écriture de plan (opération core clip.set_speed), pas renforcée.
+    "yourcut.clip_speed_set",
 )
+_CANONICAL_ENHANCED_TOOLS = frozenset(
+    t for t in _CANONICAL_WRITE_TOOLS
+    if t != "yourcut.clip_speed_set")
 # plan_preview ne modifie rien mais exige write : un client lecture seule
 # ne fabrique pas de plans approuvables (précédent chat.message_draft).
 _WRITE_TOOLS = (
@@ -169,7 +175,8 @@ _ENHANCED_TOOLS = frozenset({
     "yourcut.voice_generate", "yourcut.export_interchange",
     "yourcut.project_create",
     # Canoniques écriture vague 2 : génération/rendu média.
-    *_CANONICAL_WRITE_TOOLS,
+    # clip_speed_set reste en approbation de plan, comme clip_split.
+    *_CANONICAL_ENHANCED_TOOLS,
 })
 
 TOOL_SCOPES: Mapping[str, str] = MappingProxyType({

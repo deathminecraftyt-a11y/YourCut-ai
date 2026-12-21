@@ -120,12 +120,11 @@ def main():
             check(f"{mode} {panel} normal", vals["normal"], "pass")
             check(f"{mode} {panel} muted", vals["muted"], "pass")
             check(f"{mode} {panel} focus", vals["focus"], "pass", AA_LARGE)
-        # faint clair échoue AA texte sur tous les panneaux opaques :
-        # décoratif / désactivé / grand libellé seulement.
+        # faint clair corrigé (T4b) : passe AA texte sur panneaux opaques.
         if mode == "light":
-            check("light panneau faint (décoratif)",
+            check("light panneau faint",
                   entry["stacks"]["panneau_opaque:surface.panel"]["faint"],
-                  "fail")
+                  "pass")
 
         # Pile 2 : verre translucide sur fond voilé 0,45.
         for level in ("subtle", "balanced", "crystal", "elevated"):
@@ -136,10 +135,9 @@ def main():
         bal = entry["stacks"][f"verre_balanced_{glass['balanced']}"]
         ele = entry["stacks"]["verre_elevated_0.72"]
         cry = entry["stacks"]["verre_crystal_0.35"]
-        # muted : passe en sombre balanced, échoue en clair balanced et
-        # en crystal des deux côtés ; elevated/subtle le sauvent partout.
-        check(f"{mode} verre balanced muted", bal["muted"],
-              "pass" if mode == "dark" else "fail")
+        # muted : passe en balanced clair et sombre (T4b), échoue en
+        # crystal des deux côtés ; elevated/subtle le sauvent partout.
+        check(f"{mode} verre balanced muted", bal["muted"], "pass")
         check(f"{mode} verre crystal muted", cry["muted"], "fail")
         check(f"{mode} verre elevated muted", ele["muted"], "pass")
         check(f"{mode} verre subtle muted",
@@ -149,19 +147,18 @@ def main():
         check(f"{mode} verre balanced faint", bal["faint"], "fail")
         check(f"{mode} verre elevated faint grand", ele["faint"],
               "pass", AA_LARGE)
-        # focus >= 3 : clair balanced oui, sombre balanced non (2,88),
-        # sombre elevated oui. accent.indicator sombre : décoratif.
+        # focus >= 3 : balanced clair et sombre (T4b), elevated oui.
         check(f"{mode} verre balanced focus", bal["focus"],
-              "pass" if mode == "light" else "fail", AA_LARGE)
+              "pass", AA_LARGE)
         check(f"{mode} verre elevated focus", ele["focus"], "pass", AA_LARGE)
         if mode == "dark":
             check("dark verre balanced accent.indicator",
-                  bal["accent.indicator"], "fail", AA_LARGE)
+                  bal["accent.indicator"], "pass", AA_LARGE)
             check("dark verre balanced accent.text",
-                  bal["accent.text"], "fail")
+                  bal["accent.text"], "pass")
         else:
             check("light verre balanced accent.text",
-                  bal["accent.text"], "fail")  # 4,40 : limite, pas AA
+                  bal["accent.text"], "pass")  # 5,23 après T4b
 
         # Fonds couleur nuances, sans voile (kind=color actuel) puis
         # voilés : le texte normal sur verre balanced doit passer.
@@ -182,12 +179,9 @@ def main():
             "balanced_muted": min_veil(texts["muted"], t, glass["balanced"]),
             "crystal_muted": min_veil(texts["muted"], t, glass["crystal"]),
         }
-        # Le minimum 0,45 couvre normal+muted en sombre balanced, mais
-        # pas muted clair (0,584) ni le direct : règles du doc.
-        if mode == "dark":
-            assert entry["voile_min_aa"]["balanced_muted"] <= VEIL
-        else:
-            assert entry["voile_min_aa"]["balanced_muted"] > VEIL
+        # Le minimum 0,45 couvre normal+muted en balanced clair et
+        # sombre (tokens corrigés T4b), mais pas le direct : règles du doc.
+        assert entry["voile_min_aa"]["balanced_muted"] <= VEIL
         assert entry["voile_min_aa"]["direct_normal"] > VEIL
         assert entry["voile_min_aa"]["crystal_muted"] > VEIL
         report[mode] = entry

@@ -52,7 +52,7 @@ pub fn paint(app: &FilmcraftApp, ctx: &egui::Context) {
         ModeChoice::Dark => true,
         ModeChoice::System => craft::ui::runtime::env::system_appearance(ctx).appearance.mode.unwrap_or(Mode::Light) == Mode::Dark,
     };
-    let reduced = !appearance.animations || chosen.motion == Some(MotionChoice::Reduced);
+    let reduced = !appearance.animations || chosen.motion == MotionChoice::Reduced;
     let rect = ctx.content_rect();
     if rect.width() < 1.0 || rect.height() < 1.0 {
         return;
@@ -167,7 +167,7 @@ fn paint_color(painter: &egui::Painter, rect: Rect, color: &str, color_end: &str
             let mid = start.lerp_to_gamma(end, 0.5);
             gradient_quad(painter, rect, [start, mid, mid, end]);
         }
-        None => painter.rect_filled(rect, 0.0, start),
+        None => { painter.rect_filled(rect, 0.0, start); }
     }
 }
 

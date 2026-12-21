@@ -3,6 +3,7 @@
 Mesuré le 2026-12-21 sur l'arbre importé `craft/{filmcraft,effectcraft,
 soundcraft}` (lecture seule, aucun fichier `craft/` modifié par cette tâche).
 Reproductible : `scripts/check-craft-libs.sh` (voir §5).
+Plan d'exécution fork + alignement pas à pas : `FORK-PLAN.md` (T4a).
 Contexte : audit étape 5 (`docs/audit-craft/etape5-*.md`) — le thème
 `quantum.royal` et les tokens bleu royal doivent vivre dans le socle partagé
 `craft-theme`/`craft-ui` de craft-libs pour être identiques dans les 3 apps ;

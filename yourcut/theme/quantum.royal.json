@@ -3,9 +3,9 @@
         "filmcraft": {
             "dark": {
                 "accent.fill": "#2563eb",
-                "accent.indicator": "#3b82f6",
+                "accent.indicator": "#7db3fb",
                 "accent.soft": "#172c52",
-                "accent.text": "#93c5fd",
+                "accent.text": "#bfdbfe",
                 "data.luma": "#ffffff",
                 "overlay.caret": "#ffffff",
                 "overlay.ghost": "#ffffff",
@@ -17,14 +17,14 @@
                 "surface.lane": "#0d1730",
                 "surface.panel": "#0d1426",
                 "surface.sunken": "#0b1120",
-                "text.faint": "#94a3b8",
+                "text.faint": "#a8b8cc",
                 "text.muted": "#cbd5e1",
                 "text.normal": "#f8fafc"
             },
             "light": {
                 "accent.indicator": "#1d4ed8",
                 "accent.soft": "#dbeafe",
-                "accent.text": "#1e40af",
+                "accent.text": "#1e3a8a",
                 "overlay.caret": "#ffffff",
                 "overlay.ghost": "#ffffff",
                 "overlay.guide": "#2563eb",
@@ -35,8 +35,8 @@
                 "surface.lane": "#eef4fe",
                 "surface.panel": "#f4f7fe",
                 "surface.sunken": "#f6f9fe",
-                "text.faint": "#64748b",
-                "text.muted": "#475569",
+                "text.faint": "#475569",
+                "text.muted": "#334155",
                 "text.normal": "#0f172a"
             },
             "shape": {
@@ -49,13 +49,13 @@
     "contrast_intent": "standard",
     "dark": {
         "accent.fill": "#2563eb",
-        "accent.indicator": "#3b82f6",
+        "accent.indicator": "#7db3fb",
         "accent.soft": "#172c52",
-        "accent.text": "#93c5fd",
+        "accent.text": "#bfdbfe",
         "line.border": "#1e3358",
         "line.control_edge": "#2c4a7d",
         "line.divider": "#16294a",
-        "line.focus": "#60a5fa",
+        "line.focus": "#93c5fd",
         "seeds": {
             "accent": "#3b82f6",
             "neutral": "#0b1222"
@@ -71,17 +71,17 @@
         "surface.lane": "#0d1730",
         "surface.panel": "#0d1426",
         "surface.sunken": "#0b1120",
-        "text.faint": "#94a3b8",
+        "text.faint": "#a8b8cc",
         "text.muted": "#cbd5e1",
         "text.normal": "#f8fafc",
-        "text.on_accent_indicator": "#ffffff"
+        "text.on_accent_indicator": "#0b1222"
     },
     "id": "quantum.royal",
     "light": {
         "accent.fill": "#1d4ed8",
         "accent.indicator": "#1d4ed8",
         "accent.soft": "#dbeafe",
-        "accent.text": "#1e40af",
+        "accent.text": "#1e3a8a",
         "line.border": "#c7d7f5",
         "line.control_edge": "#93b4ec",
         "line.divider": "#d7e3fa",
@@ -101,8 +101,8 @@
         "surface.lane": "#eef4fe",
         "surface.panel": "#f4f7fe",
         "surface.sunken": "#f6f9fe",
-        "text.faint": "#64748b",
-        "text.muted": "#475569",
+        "text.faint": "#475569",
+        "text.muted": "#334155",
         "text.normal": "#0f172a",
         "text.on_accent_indicator": "#ffffff"
     },

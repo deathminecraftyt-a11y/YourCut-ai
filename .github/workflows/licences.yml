@@ -1,0 +1,102 @@
+# Licences YourCut AI by Quantum — contrôle cargo-deny des 3 apps Craft.
+# Workflow maison, écrit de zéro (aucun code copié d'une action tierce).
+#
+# Objectif : prouver, à chaque push pertinent sur main et à la demande,
+# que les dépendances des 3 apps (craft/filmcraft, craft/effectcraft,
+# craft/soundcraft) respectent leur deny.toml respectif : allow-list de
+# licences permissives + sources limitées (crates.io et dépôts git
+# épinglés listés), exceptions MPL-2.0 nommées et justifiées dans
+# chaque deny.toml. C'est le point « dépendances » de l'audit sécurité
+# pré-publication (skill vibe-coding-security-audit), côté licences.
+#
+# Échec honnête : aucune tolérance d'erreur, aucun masquage du
+# code de sortie. Une
+# licence copyleft/inconnue ou une source non listée fait échouer le
+# job de l'app concernée et donc le workflow. La matrice tourne avec
+# fail-fast: false pour que les 3 apps rendent leur verdict à chaque
+# run, même si l'une échoue. Corriger = retirer/remplacer la
+# dépendance, ou ajouter une exception nommée et justifiée dans le
+# deny.toml de l'app — jamais relâcher ce workflow pour passer au vert.
+#
+# Aucun secret : lecture seule du dépôt, aucun token, aucun envoi
+# externe. cargo-deny est installé depuis crates.io avec --locked
+# (route documentée dans scripts/licences.sh) plutôt que via une
+# action tierce supplémentaire à auditer. Version non épinglée : si
+# cargo-deny casse son format, ce workflow échouera bruyamment au
+# lieu de passer en silence — c'est le comportement voulu.
+name: Licences (cargo-deny)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/licences.yml"
+      - "craft/**/Cargo.toml"
+      - "craft/**/Cargo.lock"
+      - "craft/**/deny.toml"
+
+permissions:
+  contents: read
+
+# Même leçon que ci-yourcut.yml : ne jamais annuler un run en cours
+# sur main (un run annulé ne prouve rien). Les runs en attente du
+# même groupe sont remplacés par le plus récent, qui vérifie le code
+# le plus à jour.
+concurrency:
+  group: licences-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  cargo-deny:
+    name: cargo-deny ${{ matrix.app }} (licenses + sources)
+    runs-on: ubuntu-latest
+    # L'installation de cargo-deny compile depuis les sources :
+    # prévoir large, mais borner pour ne pas pendre indéfiniment.
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: filmcraft
+            dir: craft/filmcraft
+          - app: effectcraft
+            dir: craft/effectcraft
+          - app: soundcraft
+            dir: craft/soundcraft
+    steps:
+      - name: Checkout (lecture seule, sans identifiants persistés)
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # Même toolchain épinglée que ci-yourcut.yml (rust-version 1.95
+      # dans les Cargo.toml des 3 apps).
+      - name: Rust 1.95
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.95.0
+
+      - name: Installer cargo-deny (crates.io, --locked)
+        run: |
+          cargo install cargo-deny --locked
+          cargo deny --version
+
+      # Garde explicite : sans deny.toml, cargo-deny ne doit jamais
+      # « réussir » sur une politique par défaut ou absente. Fichier
+      # manquant = échec immédiat et lisible.
+      - name: Vérifier la présence de ${{ matrix.dir }}/deny.toml
+        run: |
+          if [ ! -f "${{ matrix.dir }}/deny.toml" ]; then
+            echo "::error::${{ matrix.dir }}/deny.toml introuvable — contrôle licences NON effectué pour ${{ matrix.app }}"
+            exit 1
+          fi
+          echo "Politique appliquée : ${{ matrix.dir }}/deny.toml"
+
+      # Commande exacte documentée dans l'en-tête de chaque deny.toml
+      # et dans scripts/licences.sh (--check). Lancée dans le dossier
+      # de l'app : cargo-deny y lit son deny.toml, son Cargo.toml et
+      # son Cargo.lock. Code de sortie non nul = job rouge.
+      - name: cargo deny check licenses sources (${{ matrix.app }})
+        working-directory: ${{ matrix.dir }}
+        run: cargo deny check licenses sources

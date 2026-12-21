@@ -90,6 +90,20 @@ Validation XML structurelle toujours exécutée (références résolues,
 playlists = durée du tractor, in ≤ out). Le rendu réel synthétique 1 s
 (320×180@30, couleur bleu royal + tonalité 440 Hz) ne tourne que si
 `melt` est présent, sinon il est **sauté proprement** et rapporté comme
-tel — jamais compté comme réussi. Sur la machine Muse du 2026-12-21,
-`melt` est absent : rendu réel **non vérifié**, à prouver sur une machine
-avec MLT installé (ou dans Kdenlive/Shotcut en ouvrant le `.mlt`).
+tel — jamais compté comme réussi.
+
+**Preuve réelle du 2026-12-21 (machine Muse)** : `melt 7.22.0`
+(`/usr/bin/melt`, paquet `melt 7.22.0-1build6`) et Kdenlive 23.08.5
+sont présents — aucune installation nécessaire. Commande :
+`python3 -m yourcut.engines.mlt synthetic --out-dir /tmp/yourcut-mlt-proof --name demo1s`
+→ MP4 de 20 392 octets, perte nulle ; `ffprobe` : h264 320×180@30,
+30 frames lues, durée vidéo 1,000 s, aac 48 kHz stéréo, durée totale
+1,002 s. Contenu vérifié : pixel central [18, 80, 217] ≈ #1D4ED8,
+tonalité mesurée 439,6 Hz (passages à zéro). Ce rendu a révélé un bug
+réel corrigé le même jour : le producteur MLT `tone` lit la propriété
+`frequency` (défaut 1000 Hz), pas `resource` — avant correctif, le clip
+440 Hz rendait 1000 Hz mesurés ; test de non-régression
+`test_tone_emits_frequency_property`. Suite : 18 tests, OK (1 sauté :
+le test « sans melt », inapplicable ici). Non vérifié : ouverture du
+`.mlt` dans l'interface Kdenlive/Shotcut (binaire présent, pas d'écran),
+rendu de sources `file` réelles et presets `webm-vp9`/`wav`.

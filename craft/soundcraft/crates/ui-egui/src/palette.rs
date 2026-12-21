@@ -123,6 +123,11 @@ mod tests {
         // Named here, not only read from the list, so emptying the list fails the test.
         assert!(soundcraft_engine::find_command("track.object").is_some(), "track.object is still a command");
         assert!(!listed.contains(&"track.object"), "Search offers the Object command, which changes nothing you hear");
+        // Flag-only placeholders: choosing them would claim a sync protocol / ARA host we lack.
+        for id in ["view.transport_ableton_link", "view.clip_ara_note_overlay"] {
+            assert!(soundcraft_engine::find_command(id).is_some(), "{id} is still a command");
+            assert!(!listed.contains(&id), "Search offers {id}, which changes nothing you hear");
+        }
         for (id, _) in crate::menus::NOT_IMPLEMENTED {
             assert!(!listed.contains(id), "Search offers {id}");
         }

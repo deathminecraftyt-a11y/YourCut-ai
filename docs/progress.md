@@ -69,3 +69,25 @@ publiée · sync upstream réelle · conclusion licence/marque.
 3. Coder la tâche 49 (collaboration/import sandboxé).
 4. Brancher et prouver le MCP Quantum live (33), puis release de
    test publiée et vérifiée (46, accord Nlox 01:28).
+
+## Checkpoint 2026-12-21 02:40 CET (coordinateur autonome)
+
+- Vagues 1-5 poussées : eca0d69, ecf38bd, e84d87f, 8bf59ae, ee6a4e8.
+- 30 agents (3/tâche, 10 tâches) intégrés : 1ec22c4 (correctif build
+  Montage fond royal E0308, tokens verre AA, plan fork craft-libs,
+  roadmap parité, fiches Shorts/appareil/release, patch préparation
+  MCP local) + 153fb8f (PWA icônes/offline/responsive, relais MCP
+  durci, staging Linux durci, licence relecture, contraste Audio).
+- Preuves fraîches : web 18 tests OK, mcp 88 tests OK, service-worker
+  node OK, qa-fond 92 contrôles 0 écart, packaging validate OK,
+  Blender réel (lower-third + title-3d alpha) OK, OBS absent prouvé
+  (faux serveur 30/30), MLT/PySceneDetect absents (repli FFmpeg),
+  captures PWA 390/800/1280 dans docs/captures/, planche Shorts vue.
+- CI 50708839532 (153fb8f) + installeurs 50708865494 en cours.
+- MCP Quantum : yourcut.* déployé puis RETIRÉ du live (revert 3c01efb)
+  sur décision Nlox 02:20-02:25 ; redéploiement en DERNIÈRE étape
+  absolue seulement, après tout le reste (02:28-02:29).
+- Shorts : MP4 prêt, SHA256 9d409f32..., -14,18 LUFS ; publication
+  test = asset de la prerelease GitHub, pas YouTube sans accord clair.
+- Non vérifié : GUI natives lancées, appareil réel Nlox, juriste
+  licence/marque (risque marque élevé documenté), signatures payantes.

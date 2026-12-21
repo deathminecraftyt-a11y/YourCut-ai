@@ -454,11 +454,23 @@ fn menu_node(app: &mut SoundApp, ui: &mut egui::Ui, n: &MenuNode, extra: &[(&str
 /// missing. The GUI offers none of them (no menu, control or Search row) and `ui.menu.invoke`
 /// refuses them, so nothing claims an effect it doesn't have (AGENTS.md rule 15); engine callers
 /// still reach them and are told so in the result. Remove one when its feature lands.
-pub const NOT_IMPLEMENTED: &[(&str, &str)] = &[("track.object", "object routing isn't implemented")];
+pub const NOT_IMPLEMENTED: &[(&str, &str)] = &[
+    ("track.object", "object routing isn't implemented"),
+    // Only a stored flag: no synchronization protocol runs behind it, so Search must not
+    // offer "Tempo Sync" as though choosing it synced anything.
+    ("view.transport_ableton_link", "tempo synchronization isn't implemented"),
+    // Only a stored flag: no ARA host draws the overlay it would toggle.
+    ("view.clip_ara_note_overlay", "ARA plug-ins aren't implemented"),
+];
 
-/// Menu leaves kept, disabled, for a feature that isn't implemented yet, with what is missing: they
-/// say so on hover, as the catalog's placeholders do, and `ui.menu.invoke` refuses them.
-const NOT_AVAILABLE_YET: &[(&str, &str)] = &[("View > Mix Window Views > Object", "object routing isn't implemented")];
+/// Menu leaves for a feature that isn't implemented yet, with what is missing. Like the
+/// catalog's placeholders they are not drawn at all ([`tree`] skips them), `item_state`
+/// keeps them disabled, and `ui.menu.invoke` refuses them with the reason.
+const NOT_AVAILABLE_YET: &[(&str, &str)] = &[
+    ("View > Mix Window Views > Object", "object routing isn't implemented"),
+    ("View > Clip > ARA Note Overlay", "ARA plug-ins aren't implemented"),
+    ("Window > ARA Plugins", "ARA plug-ins aren't implemented"),
+];
 
 /// Whether a disabled menu leaf says "Not available yet." on hover.
 fn says_not_available_yet(path: &str) -> bool {
@@ -484,7 +496,7 @@ pub fn command_for_path(path: &str, extra: &[(&str, &str)]) -> Option<String> {
 
 /// Enabled and checked state shared by all menu presentations.
 pub fn item_state(app: &SoundApp, path: &str, id: Option<&str>) -> (bool, bool) {
-    let enabled = if app.ui.show_preferences || catalog::is_placeholder(path) {
+    let enabled = if app.ui.show_preferences || catalog::is_placeholder(path) || unavailable_parts(id.unwrap_or_default(), path).is_some() {
         false
     } else {
         match id {
@@ -1530,6 +1542,18 @@ mod tests {
         // The flag command behind Tempo Sync is still registered (ids stay), only its menu item is a
         // placeholder: nothing claims a synchronization protocol we do not implement.
         assert!(soundcraft_engine::find_command("view.transport_ableton_link").is_some());
+        // The ARA leaves and flag commands get the same treatment: not drawn, disabled, and
+        // refused with a reason however they are reached (menu, Search or `ui.menu.invoke`).
+        for path in ["View > Clip > ARA Note Overlay", "Window > ARA Plugins"] {
+            assert!(leaf(&tree, path).is_none(), "unavailable leaf must not be drawn: {path}");
+            let id = command_for_path(path, &ui_aliases());
+            assert!(!item_state(&app, path, id.as_deref()).0, "{path} must stay disabled");
+            assert!(unavailable(id.as_deref().unwrap_or_default(), path).is_some(), "{path} must say why");
+        }
+        for id in ["view.transport_ableton_link", "view.clip_ara_note_overlay"] {
+            assert!(NOT_IMPLEMENTED.iter().any(|(c, _)| *c == id), "{id} must stay out of Search");
+            assert!(unavailable(id, "").is_some(), "{id} must say why");
+        }
     }
 
     /// Our own Window leaves resolve to their commands, so they draw enabled and open their windows.
@@ -1542,7 +1566,7 @@ mod tests {
     }
 
     /// Object routing isn't implemented, so the Object view is not available: its menu item is
-    /// disabled and the command refuses it instead of showing a switch that changes nothing heard.
+    /// not drawn and the command refuses it instead of showing a switch that changes nothing heard.
     #[test]
     fn object_view_is_not_available() {
         let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());

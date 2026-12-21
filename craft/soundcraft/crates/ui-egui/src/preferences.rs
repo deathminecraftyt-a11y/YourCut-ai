@@ -1,6 +1,8 @@
-//! SoundCraft / Setup › Preferences: the complete settings surface, including placeholders for features whose
-//! underlying behaviour does not exist yet. A placeholder is never interactive: enabling a row
-//! requires a real command and persistence policy first.
+//! SoundCraft / Setup › Preferences: the settings surface. The catalog below also lists
+//! placeholders for features whose underlying behaviour does not exist yet, but they are
+//! never drawn — no control, section, page tab or search hit — because a visible control
+//! must work. Enabling a row requires a real command and persistence policy first, which
+//! is what [`Control::implemented`] records.
 
 use crate::SoundApp;
 use crate::theme::{ThemeMode, Tokens};
@@ -169,6 +171,13 @@ impl PreferencesPage {
             Self::Agents => &[],
         }
     }
+
+    /// Whether the page offers an implemented control, so its tab is worth showing.
+    /// Operation's one real section is the Media Catalog, which only unix/windows builds
+    /// draw; Agents is listed separately by [`tabs`], never through this.
+    fn visible(self) -> bool {
+        self.sections().iter().any(|section| section.visible()) || (self == Self::Operation && cfg!(any(unix, windows)))
+    }
 }
 
 /// Values edited in the window before the user applies or cancels them.
@@ -241,7 +250,7 @@ impl PreferencesState {
     }
 }
 
-/// A declarative preference control, including disabled placeholders without a backend yet.
+/// A declarative preference control, including placeholders without a backend yet (not drawn).
 #[derive(Clone, Copy)]
 enum Control {
     Check(&'static str),
@@ -257,6 +266,12 @@ enum Control {
 }
 
 impl Control {
+    /// Whether a real command and persistence policy back this control. Only implemented
+    /// controls are drawn or searchable; the rest are catalog placeholders.
+    const fn implemented(self) -> bool {
+        matches!(self, Self::Theme | Self::ReduceVisualEffects | Self::UndoLevels | Self::SendsDefault)
+    }
+
     /// Returns the user-facing name used by the control and search index.
     const fn label(self) -> &'static str {
         match self {
@@ -300,6 +315,13 @@ impl Control {
 struct Section {
     title: &'static str,
     controls: &'static [Control],
+}
+
+impl Section {
+    /// Whether the section holds an implemented control, so its frame is worth drawing.
+    fn visible(self) -> bool {
+        self.controls.iter().any(|control| control.implemented())
+    }
 }
 
 const DISPLAY: &[Section] = &[
@@ -787,8 +809,9 @@ pub fn show(app: &mut SoundApp, ctx: &egui::Context) {
     let mut search = std::mem::take(&mut app.preferences.search);
     let agents_shown = agents_page_shown(app);
     let mut page = app.ui.preferences_page;
-    // A saved AI Agents page while the window doesn't list it shows the first page.
-    if page == PreferencesPage::Agents && !agents_shown {
+    // A saved page the window doesn't list (AI Agents while unlisted, or a page whose
+    // controls are all placeholders) shows the first page instead of an empty frame.
+    if (page == PreferencesPage::Agents && !agents_shown) || (page != PreferencesPage::Agents && !page.visible()) {
         page = PreferencesPage::Display;
     }
     let mut action = None;
@@ -1018,7 +1041,11 @@ fn tabs(ui: &mut egui::Ui, page: &mut PreferencesPage, search: &str, agents: boo
     let t = Tokens::current();
     egui::ScrollArea::horizontal().id_salt("preferences_tabs").show(ui, |ui| {
         ui.horizontal(|ui| {
-            for candidate in PreferencesPage::ALL.into_iter().chain(agents.then_some(PreferencesPage::Agents)) {
+            for candidate in PreferencesPage::ALL
+                .into_iter()
+                .filter(|candidate| candidate.visible())
+                .chain(agents.then_some(PreferencesPage::Agents))
+            {
                 let hit = page_matches(candidate, search);
                 let text = if !search.is_empty() && hit {
                     RichText::new(crate::localization::text(candidate.label())).color(t.meter_yellow)
@@ -1044,7 +1071,7 @@ fn page_body(app: &mut SoundApp, ui: &mut egui::Ui, page: PreferencesPage, searc
 
     let sections = page.sections();
     ui.columns(2, |columns| {
-        for (index, section) in sections.iter().enumerate() {
+        for (index, section) in sections.iter().filter(|section| section.visible()).enumerate() {
             let column = index % 2;
             section_ui(&mut columns[column], page, *section, search, draft);
             columns[column].add_space(6.0);
@@ -1073,8 +1100,12 @@ fn mixing_page_body(ui: &mut egui::Ui, search: &str, draft: &mut PreferencesDraf
     section_ui_columns(ui, PreferencesPage::Mixing, MIXING[4], 5, search, draft);
 }
 
-/// Draws every control in one section inside its shared frame.
+/// Draws every implemented control in one section inside its shared frame. A section
+/// whose controls are all placeholders (ARA, say) draws nothing, not an empty frame.
 fn section_ui(ui: &mut egui::Ui, page: PreferencesPage, section: Section, search: &str, draft: &mut PreferencesDraft) {
+    if !section.visible() {
+        return;
+    }
     section_frame(ui, section, search, |ui| {
         for (index, control) in section.controls.iter().copied().enumerate() {
             control_ui(ui, page, section.title, index, control, search, draft);
@@ -1104,6 +1135,9 @@ fn section_frame(ui: &mut egui::Ui, section: Section, search: &str, add_contents
 
 /// Draws one long section in two columns at a stable catalog index.
 fn section_ui_columns(ui: &mut egui::Ui, page: PreferencesPage, section: Section, split_at: usize, search: &str, draft: &mut PreferencesDraft) {
+    if !section.visible() {
+        return;
+    }
     section_frame(ui, section, search, |ui| {
         let split_at = split_at.min(section.controls.len());
         ui.columns(2, |columns| {
@@ -1117,13 +1151,10 @@ fn section_ui_columns(ui: &mut egui::Ui, page: PreferencesPage, section: Section
     });
 }
 
-/// Draws an implemented control or a disabled placeholder for unavailable behavior.
+/// Draws an implemented control. Placeholder preferences (no backend yet) are not
+/// drawn at all: a visible control must work, so there is no disabled row to explain.
 fn control_ui(ui: &mut egui::Ui, page: PreferencesPage, section: &str, index: usize, control: Control, search: &str, draft: &mut PreferencesDraft) {
-    // Placeholder preferences (no backend yet) are not drawn: a visible control must work.
-    if matches!(
-        control,
-        Control::Check(_) | Control::Choice(..) | Control::ChoiceOptions(..) | Control::Value(..) | Control::Button(_) | Control::Radios(..)
-    ) {
+    if !control.implemented() {
         return;
     }
     let t = Tokens::current();
@@ -1166,46 +1197,8 @@ fn control_ui(ui: &mut egui::Ui, page: PreferencesPage, section: &str, index: us
                 },
             );
         }
-        Control::Check(text) => {
-            let mut value = false;
-            ui.add_enabled(false, egui::Checkbox::new(&mut value, label(text)))
-                .on_disabled_hover_text(crate::localization::text("This preference is not available yet."));
-        }
-        Control::Choice(text, value) | Control::ChoiceOptions(text, value, _) => {
-            ui.add_enabled_ui(false, |ui| {
-                egui::ComboBox::new(id, label(text)).selected_text(crate::localization::text(value)).show_ui(ui, |_| {});
-            })
-            .response
-            .on_disabled_hover_text(crate::localization::text("This preference is not available yet."));
-        }
-        Control::Value(text, value) => {
-            ui.add_enabled_ui(false, |ui| {
-                ui.horizontal(|ui| {
-                    let caption = ui.label(label(text));
-                    let mut shown = crate::localization::text(value).to_string();
-                    ui.add(egui::TextEdit::singleline(&mut shown).desired_width(96.0)).labelled_by(caption.id);
-                });
-            })
-            .response
-            .on_disabled_hover_text(crate::localization::text("This preference is not available yet."));
-        }
-        Control::Button(text) => {
-            ui.add_enabled(false, egui::Button::new(label(text)))
-                .on_disabled_hover_text(crate::localization::text("This preference is not available yet."));
-        }
-        Control::Radios(text, values) => {
-            ui.add_enabled_ui(false, |ui| {
-                ui.label(label(text));
-                let mut selected = 0usize;
-                ui.indent(id, |ui| {
-                    for (value_index, value) in values.iter().enumerate() {
-                        ui.radio_value(&mut selected, value_index, crate::localization::text(value));
-                    }
-                });
-            })
-            .response
-            .on_disabled_hover_text(crate::localization::text("This preference is not available yet."));
-        }
+        // Placeholder variants returned above; a new implemented control adds its arm here.
+        _ => {}
     }
 }
 
@@ -1221,7 +1214,9 @@ fn select_page_from_keyboard(ctx: &egui::Context, page: &mut PreferencesPage) {
             _ => None,
         })
     });
-    if let Some(index) = selected.and_then(|index| PreferencesPage::ALL.get(index).copied()) {
+    // Number shortcuts keep their catalog order, but a page with no implemented
+    // control is not listed, so its shortcut selects nothing.
+    if let Some(index) = selected.and_then(|index| PreferencesPage::ALL.get(index).copied()).filter(|candidate| candidate.visible()) {
         *page = index;
     }
 }
@@ -1231,16 +1226,26 @@ fn page_modifiers(modifiers: Modifiers, mac: bool) -> bool {
     !modifiers.alt && !modifiers.shift && if mac { modifiers.command && !modifiers.ctrl } else { modifiers.command && modifiers.ctrl }
 }
 
-/// Reports whether a page title, section or control matches the search terms.
+/// Reports whether a visible page title, section or implemented control matches the
+/// search terms. Placeholder controls and pages are not searchable: a hit must lead to
+/// a control that is actually drawn.
 fn page_matches(page: PreferencesPage, search: &str) -> bool {
+    if page != PreferencesPage::Agents && !page.visible() {
+        return false;
+    }
     #[cfg(any(unix, windows))]
     if page == PreferencesPage::Operation && crate::media_catalog::matches(search, |label, search| text_matches(&bilingual(label), search)) {
         return true;
     }
     text_matches(&bilingual(page.label()), search)
-        || page.sections().iter().any(|section| {
+        || page.sections().iter().filter(|section| section.visible()).any(|section| {
             text_matches(&bilingual(section.title), search)
-                || section.controls.iter().copied().any(|control| text_matches(&control.search_text(), search))
+                || section
+                    .controls
+                    .iter()
+                    .copied()
+                    .filter(|control| control.implemented())
+                    .any(|control| text_matches(&control.search_text(), search))
         })
 }
 
@@ -1343,14 +1348,41 @@ mod tests {
         )
     }
 
-    /// Search includes page, section, control, choice and value text.
+    /// Search includes visible page, section and implemented-control text only: a hit
+    /// on a placeholder would highlight a tab leading to no drawn control.
     #[test]
     fn search_matches_pages_sections_labels_and_values() {
         assert!(page_matches(PreferencesPage::Display, "theme"));
-        assert!(page_matches(PreferencesPage::Editing, "zoom selection"));
-        assert!(page_matches(PreferencesPage::Metering, "K-20"));
-        assert!(page_matches(PreferencesPage::Synchronization, "linked systems"));
+        assert!(page_matches(PreferencesPage::Editing, "levels of undo"));
+        assert!(page_matches(PreferencesPage::Mixing, "sends default"));
+        assert!(!page_matches(PreferencesPage::Editing, "zoom selection"), "placeholder control");
+        assert!(!page_matches(PreferencesPage::Metering, "K-20"), "placeholder page");
+        assert!(!page_matches(PreferencesPage::Synchronization, "linked systems"), "placeholder page");
+        assert!(!page_matches(PreferencesPage::Processing, "automatic analysis"), "ARA placeholder");
         assert!(!page_matches(PreferencesPage::Midi, "waveform cache"));
+    }
+
+    /// Pages and sections whose controls are all placeholders are not offered: no tab,
+    /// no empty frame (the ARA section included), until a backend lands.
+    #[test]
+    fn placeholder_pages_and_sections_are_not_offered() {
+        for page in [PreferencesPage::Display, PreferencesPage::Editing, PreferencesPage::Mixing] {
+            assert!(page.visible(), "{page:?} has an implemented control");
+        }
+        for page in [
+            PreferencesPage::Metering,
+            PreferencesPage::Processing,
+            PreferencesPage::Midi,
+            PreferencesPage::Collaboration,
+            PreferencesPage::Synchronization,
+        ] {
+            assert!(!page.visible(), "{page:?} is placeholders only");
+        }
+        // Operation's only real section is the Media Catalog (unix/windows builds).
+        assert_eq!(PreferencesPage::Operation.visible(), cfg!(any(unix, windows)));
+        assert!(PreferencesPage::Processing.sections().iter().all(|section| !section.visible()));
+        assert!(DISPLAY.iter().any(|section| section.title == "Basics" && section.visible()));
+        assert!(DISPLAY.iter().any(|section| section.title == "General Color" && !section.visible()));
     }
 
     /// Implemented preferences use commands without becoming document edits.

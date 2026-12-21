@@ -440,6 +440,12 @@ def timeline_to_mlt_xml(data, *, check_files: bool = False):
                 _prop(prod, "length", clip.out_frame + 1)
                 _prop(prod, "eof", "pause")
                 _prop(prod, "resource", clip.resource)
+                if clip.source_kind == "tone":
+                    # MLT's tone producer reads the "frequency" property
+                    # (default 1000 Hz), not "resource" — proven by a real
+                    # melt render measuring 1000 Hz for a 440 Hz clip
+                    # (2026-12-21) before this property was emitted.
+                    _prop(prod, "frequency", clip.resource)
                 _prop(prod, "mlt_service", _MLT_SERVICE[clip.source_kind])
                 _prop(prod, "yourcut:clip_id", clip.id)
                 _prop(prod, "yourcut:name", clip.name)

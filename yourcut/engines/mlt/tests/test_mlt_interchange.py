@@ -43,6 +43,13 @@ class XmlGenerationTest(unittest.TestCase):
         self.assertEqual(stats["total_frames"], 30)  # exactly 1s @30fps
         self.assertEqual(stats["entries"], 3)        # background + V1 + A1
 
+    def test_tone_emits_frequency_property(self):
+        # Regression (real melt render, 2026-12-21): MLT's tone producer
+        # reads "frequency" (default 1000 Hz), not "resource"; without it
+        # a 440 Hz clip rendered at 1000 Hz.
+        xml, _ = timeline_to_mlt_xml(synthetic_timeline())
+        self.assertIn("<property name=\"frequency\">440</property>", xml)
+
     def test_deterministic_and_escaped(self):
         xml1, _ = timeline_to_mlt_xml(timeline())
         xml2, _ = timeline_to_mlt_xml(timeline())

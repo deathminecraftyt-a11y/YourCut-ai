@@ -195,18 +195,22 @@ for name, needles in required_scripts.items():
     p = SCRIPTS / name
     if not p.is_file():
         err(f"scripts/{name} absent"); continue
-    if not p.stat().st_mode & 0o111:
+    # Windows checkout: pas de bit exécutable POSIX ni bash/sh garantis;
+    # ces contrôles restent actifs sur Linux/macOS (CI packaging).
+    if os.name != "nt" and not p.stat().st_mode & 0o111:
         err(f"scripts/{name} non exécutable")
     text = p.read_text(errors="ignore")
     for needle in needles:
         if needle not in text:
             err(f"scripts/{name} sans {needle}")
-    r = subprocess.run(["bash", "-n", str(p)], capture_output=True, text=True)
+    if os.name != "nt":
+        r = subprocess.run(["bash", "-n", str(p)], capture_output=True, text=True)
+        if r.returncode:
+            err(f"scripts/{name} syntaxe bash: {r.stderr.strip()}")
+if os.name != "nt":
+    r = subprocess.run(["sh", "-n", str(linux / "postinst.sh")], capture_output=True, text=True)
     if r.returncode:
-        err(f"scripts/{name} syntaxe bash: {r.stderr.strip()}")
-r = subprocess.run(["sh", "-n", str(linux / "postinst.sh")], capture_output=True, text=True)
-if r.returncode:
-    err(f"postinst.sh syntaxe sh: {r.stderr.strip()}")
+        err(f"postinst.sh syntaxe sh: {r.stderr.strip()}")
 
 if errors:
     print("ÉCHEC packaging YourCut:"); [print("-", e) for e in errors]; sys.exit(1)

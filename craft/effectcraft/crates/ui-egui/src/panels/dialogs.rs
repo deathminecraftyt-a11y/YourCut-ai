@@ -504,6 +504,7 @@ fn about_main(app: &mut EffectcraftApp, ui: &mut egui::Ui, t: &Tokens, cmd: &mut
     }
     ui.add_space(12.0);
     ui.label(tr("Motion graphics and visual effects in YourCut AI by Quantum, designed for creators and AI agents. Based on EffectCraft (MIT OR Apache-2.0); see NOTICE."));
+    ui.label(tr("Based on YourCut AI by Quantum, created by Nlox"));
     ui.add_space(14.0);
     let links: [(Icon, &str, &str, &'static str); 4] = [
         (Icon::Chat, "YourCut community", effectcraft_engine::links::DISCORD, "help.discord"),

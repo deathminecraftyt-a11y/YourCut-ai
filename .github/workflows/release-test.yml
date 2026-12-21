@@ -110,7 +110,7 @@ jobs:
             craft/filmcraft
             craft/effectcraft
             craft/soundcraft
-          key: release-test-${{ matrix.platform }}
+          key: release-test-${{ matrix.platform }}-v2
           cache-targets: true
 
       # Mêmes paquets que ci-yourcut.yml : GUI + CLI des 3 apps, --locked.

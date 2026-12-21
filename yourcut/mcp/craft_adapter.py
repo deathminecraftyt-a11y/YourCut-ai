@@ -76,6 +76,7 @@ from typing import Any, Mapping, Optional, Sequence
 
 from yourcut.core.confinement import Confinement, ConfinementError
 from yourcut.core.semantic import CraftCall, Registry, SemanticError
+from yourcut.mcp.guard import is_raw_dispatch_name, raw_argument_key
 
 __all__ = [
     "CraftAdapter",
@@ -225,9 +226,23 @@ class CraftAdapter:
                 "not_allowlisted",
                 "seul un CraftCall sémantique est exécutable (jamais un id libre)",
             )
+        # Garde allowlist (guard.py, docs/securite-command-run.md §3.5) :
+        # familles brutes refusées même si le registre était corrompu
+        # et les contenait. Défense en profondeur, avant le registre.
+        if is_raw_dispatch_name(call.tool) \
+                or is_raw_dispatch_name(call.command_id):
+            raise _fail(
+                "not_allowlisted",
+                "commande brute refusée (profil YourCut, raw vide)",
+            )
         params = call.params
         server_names = set(call.server_param_names)
         caller = {k: v for k, v in params.items() if k not in server_names}
+        if raw_argument_key(caller) is not None:
+            raise _fail(
+                "forbidden_param",
+                "paramètre d'exécution brute refusé, y compris imbriqué",
+            )
         server = {k: params[k] for k in server_names}
         try:
             rebuilt = self._registry.build_call(
@@ -495,10 +510,17 @@ class CraftAdapter:
     ) -> tuple:
         """Exécute séquentiellement, un processus par appel.
 
-        S'arrête au premier échec : l'erreur levée porte ``completed``, les
-        résultats déjà obtenus (chaque écriture précédente est sauvée dans
-        le projet, rien n'est annulé en silence).
+        Tous les appels sont **pré-validés avant la première exécution**
+        (docs/securite-command-run.md §3.4) : un lot contenant un appel
+        brut/forgé/hors allowlist est rejeté en entier, zéro processus
+        lancé — pas d'exécution partielle avant le refus. Un échec
+        d'exécution en cours de lot (moteur) s'arrête au premier échec :
+        l'erreur levée porte ``completed``, les résultats déjà obtenus
+        (chaque écriture précédente est sauvée dans le projet, rien
+        n'est annulé en silence).
         """
+        for call in calls:
+            self._revalidate(call)
         results = []
         for call in calls:
             try:

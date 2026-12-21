@@ -1,8 +1,9 @@
 //! Design tokens. Every widget reads colours/sizes from [`Tokens`] so themes apply everywhere.
 //!
 //! YourCut AI by Quantum themes: Quantum Royal (dark), Quantum Royal Profond (darker) and
-//! Quantum Royal Clair (light) — royal-blue glass surfaces composited opaque over the
-//! #060A14 / #E8EFFC stage (egui has no backdrop blur), accent #3B82F6 dark / #1D4ED8 light.
+//! Quantum Royal Clair (light) — royal-blue translucent glass surfaces over the
+//! #060A14 / #E8EFFC stage (egui has no backdrop blur, so dialogue glass keeps an alpha
+//! floor for legibility), accent #3B82F6 dark / #1D4ED8 light.
 //! The monitor pasteboard and scopes stay neutral opaque so colour judgement is never tinted. Fonts
 //! are Inter + JetBrains Mono (OFL).
 
@@ -107,9 +108,10 @@ pub struct Tokens {
     pub expr_text: Color32,
     /// Translucent glass surfaces (Quantum Royal), painted over the royal
     /// background layer ([`background::paint`]): the header and menu bar use
-    /// `glass_header`, panels keep the opaque composites above. Never used
-    /// behind the monitor, scopes or graph editor: the precision zone stays
-    /// neutral opaque.
+    /// `glass_header`, egui panels use `glass_panel` and egui windows/dialogues
+    /// use `glass_elevated` raised to the dialogue alpha floor (see
+    /// [`apply_visuals`]). Never used behind the monitor, scopes or graph
+    /// editor: the precision zone stays neutral opaque.
     pub glass_panel: Color32,
     pub glass_header: Color32,
     pub glass_elevated: Color32,
@@ -629,11 +631,32 @@ pub fn theme_preference(appearance_mode: &str, light: bool) -> egui::ThemePrefer
     }
 }
 
+/// Alpha floor for dialogue glass (`Visuals::window_fill`): ~85 % opaque.
+///
+/// The skill's elevated glass is 72 % opaque *with* a backdrop blur; egui has
+/// no backdrop blur, and dialogues float over the timeline and the monitor,
+/// so anything thinner lets busy, bright footage fight the dialogue text.
+/// Panels keep the thinner `glass_panel` (they sit over the calm royal
+/// background layer), dialogues never drop below this floor.
+const DIALOG_GLASS_ALPHA_FLOOR: u8 = 217;
+
+/// `c` with its alpha raised to at least [`DIALOG_GLASS_ALPHA_FLOOR`], hue
+/// preserved. `Color32` stores premultiplied components, so the raise goes
+/// through the unmultiplied form: rebuilding from `r()`/`g()`/`b()` would
+/// premultiply twice and darken the glass.
+fn dialog_glass(c: Color32) -> Color32 {
+    let [r, g, b, a] = c.to_srgba_unmultiplied();
+    if a >= DIALOG_GLASS_ALPHA_FLOOR { c } else { Color32::from_rgba_unmultiplied(r, g, b, DIALOG_GLASS_ALPHA_FLOOR) }
+}
+
 pub fn apply_visuals(ctx: &egui::Context, t: &Tokens) {
     let light = t.kind.is_light();
     let mut v = if light { Visuals::light() } else { Visuals::dark() };
-    v.panel_fill = t.panel_bg;
-    v.window_fill = t.panel_bg;
+    // Translucent Quantum Royal glass over the royal background layer. The
+    // monitor pasteboard and the scopes never read these fills (they paint
+    // their own neutral opaque surfaces), so colour judgement stays untinted.
+    v.panel_fill = t.glass_panel;
+    v.window_fill = dialog_glass(t.glass_elevated);
     v.extreme_bg_color = t.field_bg;
     v.faint_bg_color = t.row_alt;
     v.override_text_color = Some(t.text);
@@ -996,5 +1019,63 @@ mod tests {
         }
         // Leave the operating system's locale behind for whatever runs next.
         install_script_fallbacks(&mut fonts, "system");
+    }
+
+    /// Phase A1 translucency: egui panels read the `glass_panel` token and
+    /// egui windows/dialogues read `glass_elevated` raised to the dialogue
+    /// alpha floor, in both style slots egui may pick (light and dark).
+    #[test]
+    fn panels_and_dialogues_use_the_glass_tokens() {
+        for kind in [ThemeKind::Dark, ThemeKind::Darker, ThemeKind::Light] {
+            let t = Tokens::for_kind(kind);
+            let ctx = egui::Context::default();
+            apply_visuals(&ctx, &t);
+            for theme in [egui::Theme::Light, egui::Theme::Dark] {
+                let v = &ctx.style_of(theme).visuals;
+                assert_eq!(v.panel_fill, t.glass_panel, "{kind:?} {theme:?} panel_fill");
+                assert!(v.panel_fill.a() < 255, "{kind:?} panels must stay translucent");
+                let [r, g, b, a] = v.window_fill.to_srgba_unmultiplied();
+                let [er, eg, eb, _] = t.glass_elevated.to_srgba_unmultiplied();
+                // ±2: premultiplied storage quantises the unmultiplied hue.
+                for (got, want) in [(r, er), (g, eg), (b, eb)] {
+                    assert!(got.abs_diff(want) <= 2, "{kind:?} {theme:?} dialogue hue {got} vs {want}");
+                }
+                assert_eq!(a, DIALOG_GLASS_ALPHA_FLOOR.max(t.glass_elevated.a()), "{kind:?} {theme:?} dialogue alpha");
+                assert!(a < 255, "{kind:?} dialogues must stay translucent");
+            }
+        }
+    }
+
+    /// The dialogue floor only ever raises alpha: a thinner custom token is
+    /// lifted to the floor with its hue intact (no double premultiply), and a
+    /// more opaque token passes through unchanged.
+    #[test]
+    fn dialogue_glass_alpha_floor_only_raises() {
+        let thin = Color32::from_rgba_unmultiplied(15, 23, 42, 40);
+        let [r, g, b, a] = dialog_glass(thin).to_srgba_unmultiplied();
+        assert_eq!(a, DIALOG_GLASS_ALPHA_FLOOR);
+        // Hue preserved up to premultiplied quantisation at alpha 40 (a
+        // double premultiply would land near black, far outside ±4).
+        for (got, want) in [(r, 15), (g, 23), (b, 42)] {
+            assert!(got.abs_diff(want) <= 4, "dialogue hue {got} vs {want}");
+        }
+        let opaque = Color32::from_rgb(15, 23, 42);
+        assert_eq!(dialog_glass(opaque), opaque);
+        let white_thin = Color32::from_rgba_unmultiplied(255, 255, 255, 100);
+        assert_eq!(dialog_glass(white_thin).to_srgba_unmultiplied(), [255, 255, 255, DIALOG_GLASS_ALPHA_FLOOR]);
+    }
+
+    /// Translucency stops at the chrome: the monitor pasteboard stays a
+    /// neutral opaque grey in every theme, so the royal background and the
+    /// glass panels never tint colour judgement (scopes likewise paint their
+    /// own opaque surfaces and never read `panel_fill`/`window_fill`).
+    #[test]
+    fn pasteboard_stays_neutral_opaque_under_glass() {
+        for kind in [ThemeKind::Dark, ThemeKind::Darker, ThemeKind::Light] {
+            let t = Tokens::for_kind(kind);
+            assert_eq!(t.pasteboard.a(), 255, "{kind:?} pasteboard must be opaque");
+            assert_eq!((t.pasteboard.g(), t.pasteboard.b()), (t.pasteboard.r(), t.pasteboard.r()), "{kind:?} pasteboard must be neutral");
+            assert!(t.glass_panel.a() < t.pasteboard.a() && t.glass_elevated.a() < t.pasteboard.a(), "{kind:?}");
+        }
     }
 }

@@ -100,7 +100,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: ${{ matrix.dir }}
-          key: ${{ matrix.app }}-linux
+          key: ${{ matrix.app }}-linux2204-v2
           cache-targets: true
 
       # Cargo.lock versionné dans les trois apps : --locked partout,

@@ -32,6 +32,8 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any, Iterable, Mapping, Optional
 
+from yourcut.mcp.guard import is_raw_dispatch_name
+
 __all__ = [
     "APPROVAL_ENHANCED",
     "APPROVAL_NONE",
@@ -293,6 +295,10 @@ def authorize_tool(tool_name: Any, granted: Iterable[Any]) -> AccessDecision:
     ces vérifications appartiennent à la couche plan, après le scope
     (ordre étape 8 §4.1 : scope → plan → hash → révision).
     """
+    # Garde allowlist (guard.py) : le brut est refusé même avec
+    # quantum:full, avant toute lecture de la table des scopes.
+    if is_raw_dispatch_name(tool_name):
+        raise UnknownToolError(tool_name)
     scope = required_scope(tool_name)
     if scope is None:
         raise UnknownToolError(tool_name)
@@ -321,6 +327,11 @@ def filter_tools_list(tools: Iterable[Mapping[str, Any]],
     visible = []
     for tool in tools:
         name = tool.get("name") if isinstance(tool, Mapping) else None
+        # Garde allowlist : un outil brut n'est jamais listé, même
+        # étranger sans scope déclaré (qui serait sinon visible) ou
+        # avec un scope couvert. Listé ou non, authorize_tool refuse.
+        if is_raw_dispatch_name(name):
+            continue
         if isinstance(name, str) and name.startswith("yourcut."):
             try:
                 scope = required_scope(name)

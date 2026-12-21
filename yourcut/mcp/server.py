@@ -57,6 +57,7 @@ from pathlib import Path
 from typing import Any, BinaryIO, Iterable, Optional
 
 from yourcut.core.read_tools import ReadToolError, ReadTools, tool_specs
+from yourcut.mcp.guard import is_raw_dispatch_name, raw_argument_key
 from yourcut.mcp.scopes import (
     APPROVAL_ENHANCED,
     SCOPE_FULL,
@@ -391,6 +392,14 @@ class McpServer:
         if not isinstance(arguments, dict):
             return self._error(msg_id, _ERR_INVALID_PARAMS,
                                "arguments objet attendu.")
+        # Garde allowlist (guard.py, docs/securite-command-run.md §2) :
+        # command_run/ui_*/shell et alias refusés avant tout dispatch,
+        # même non listés, même avec quantum:full. Message générique,
+        # sans écho du nom (pas d'énumération de la table).
+        if is_raw_dispatch_name(name):
+            return self._error(msg_id, _ERR_INVALID_PARAMS,
+                               "Outil refusé : exécution brute interdite "
+                               "dans le profil YourCut.")
         if name in _READ_BY_NAME:
             return self._call_read(msg_id, name, arguments)
         if name in _WRITE_BY_NAME:
@@ -421,6 +430,12 @@ class McpServer:
         except InsufficientScope as exc:
             return self._tool_error(msg_id, _ToolRefusal(
                 exc.code, str(exc), missing_scope=exc.missing_scope))
+        # Clé d'exécution brute imbriquée dans les arguments : refusée
+        # avant le dispatch lecture, pas seulement au premier niveau.
+        if raw_argument_key(arguments) is not None:
+            return self._tool_error(msg_id, _ToolRefusal(
+                "invalid_argument",
+                "Argument d'exécution brute refusé."))
         try:
             payload = self._read_tools.call(name, arguments)
         except ReadToolError as exc:
@@ -455,6 +470,13 @@ class McpServer:
                 "invalid_argument",
                 f"Argument(s) non autorisé(s) pour {name} : "
                 f"{', '.join(unknown)}."))
+        # Idem à toute profondeur : un {"operations": [{"params":
+        # {"shell": …}}]} ne passe pas parce que le premier niveau est
+        # propre (docs/securite-command-run.md §3.3).
+        if raw_argument_key(arguments) is not None:
+            return self._tool_error(msg_id, _ToolRefusal(
+                "invalid_argument",
+                "Argument d'exécution brute refusé, y compris imbriqué."))
         # 3. plan_preview ne modifie rien mais n'est pas branché non plus :
         #    pas de hash fabriqué sans moteur de plan réel.
         if name == "yourcut.plan_preview":

@@ -14,6 +14,13 @@
 //! (`animation_time == 0`, posé par un futur réglage ou l'hôte) et la
 //! variable d'environnement `YOURCUT_REDUCED_MOTION=1` ; l'appelant fige
 //! aussi pendant la lecture, pour ne pas voler de CPU à la preview.
+//!
+//! Repaint gaté : le fond ne demande jamais de repaint quand la fenêtre est
+//! occluded ou minimisée, ni pendant la lecture ([`paint_with_playback`]
+//! fige alors les orbes sur place, sans saut ni rattrapage à la reprise).
+//! Un état occluded/minimisé inconnu (`None`, plateforme qui ne le rapporte
+//! pas) reste traité comme visible, sinon l'animation mourrait sur ces
+//! plateformes.
 
 use std::sync::OnceLock;
 
@@ -30,19 +37,77 @@ pub fn reduced_motion(ctx: &egui::Context) -> bool {
     env || ctx.global_style().animation_time <= 0.0
 }
 
+/// La dérive n'avance que si elle est visible et ne vole rien à la lecture :
+/// mouvement réduit, lecture, fenêtre occluded ou minimisée la gèlent, et
+/// sans dérive il n'y a aucun repaint périodique à demander.
+fn should_animate(reduced: bool, playing: bool, occluded: Option<bool>, minimized: Option<bool>) -> bool {
+    !reduced && !playing && occluded != Some(true) && minimized != Some(true)
+}
+
+/// Phase de dérive accumulée frame par frame, plutôt que l'horloge murale :
+/// geler (lecture, fenêtre cachée) puis reprendre ne fait pas sauter les
+/// orbes, et un long blocage d'interface ne se rattrape pas d'un coup.
+#[derive(Clone, Copy)]
+struct OrbClock {
+    phase: f64,
+    last_wall: f64,
+}
+
+impl OrbClock {
+    /// Au plus un quart de seconde de dérive par frame : le repaint gaté
+    /// vise 10 images par seconde, tout écart plus grand est un gel ou un
+    /// blocage, pas du mouvement à rattraper.
+    const MAX_STEP: f64 = 0.25;
+
+    fn new(now: f64) -> Self {
+        Self { phase: now, last_wall: now }
+    }
+
+    /// Avance la phase si la dérive est active, retient toujours l'instant
+    /// courant (l'intervalle gelé ne sera jamais ajouté), et rend la phase
+    /// à peindre.
+    fn advance(&mut self, now: f64, animate: bool) -> f64 {
+        if animate {
+            self.phase += (now - self.last_wall).clamp(0.0, Self::MAX_STEP);
+        }
+        self.last_wall = now;
+        self.phase
+    }
+}
+
 /// Peint le fond royal derrière les panneaux, une fois par frame.
-/// `light` suit le thème actif, `reduced` le mouvement réduit.
+/// `light` suit le thème actif, `reduced` le mouvement réduit. Sans état de
+/// lecture connu, les orbes dérivent dès que la fenêtre est visible : pour
+/// le gel pendant la lecture, appeler [`paint_with_playback`] (l'appelant
+/// actuel replie déjà la lecture dans `reduced`, ce qui fige à la position
+/// de repos plutôt que sur place).
 pub fn paint(ctx: &egui::Context, light: bool, reduced: bool) {
+    paint_with_playback(ctx, light, reduced, false);
+}
+
+/// Comme [`paint`], mais `playing` fige les orbes sur place et coupe le
+/// repaint du fond pendant toute la lecture, par défaut et quelle que soit
+/// la préférence de mouvement réduit : la preview garde le CPU, et la
+/// reprise repart de la position gelée, sans saut.
+pub fn paint_with_playback(ctx: &egui::Context, light: bool, reduced: bool, playing: bool) {
     let rect = ctx.content_rect();
     if rect.width() < 1.0 || rect.height() < 1.0 {
         return;
     }
+    let (now, occluded, minimized) = ctx.input(|i| (i.time, i.viewport().occluded, i.viewport().minimized));
+    let animate = should_animate(reduced, playing, occluded, minimized);
+    // Une phase par viewport : une fenêtre séparée ne doit pas faire
+    // avancer ni geler celle de la fenêtre principale.
+    let clock_id = egui::Id::new(("quantum-royal-background-clock", ctx.viewport_id()));
+    let phase = ctx.data_mut(|d| d.get_temp_mut_or_insert_with(clock_id, || OrbClock::new(now)).advance(now, animate));
     let painter = ctx.layer_painter(egui::LayerId::background()).with_clip_rect(rect);
-    let time = if reduced { None } else { Some(ctx.input(|i| i.time)) };
+    // Mouvement réduit : position de repos. Lecture ou fenêtre cachée :
+    // phase gelée, donc position tenue telle quelle.
+    let time = if reduced { None } else { Some(phase) };
     paint_royal(&painter, rect, !light, time);
-    if time.is_some() && ctx.input(|i| i.viewport().minimized) != Some(true) {
+    if animate {
         // Dérive calme : 10 images par seconde suffisent, et seulement tant
-        // que le fond animé est à l'écran.
+        // que le fond animé est à l'écran et hors lecture.
         ctx.request_repaint_after(std::time::Duration::from_millis(100));
     }
 }
@@ -172,6 +237,56 @@ mod tests {
             assert_eq!((pasteboard.r(), pasteboard.g(), pasteboard.b()), (pasteboard.r(), pasteboard.r(), pasteboard.r()), "{kind:?}");
             assert_eq!(pasteboard.a(), 255, "{kind:?} pasteboard must be opaque");
         }
+    }
+
+    #[test]
+    fn drift_and_repaint_are_gated() {
+        // Visible, hors lecture, mouvement plein : la dérive avance.
+        assert!(should_animate(false, false, Some(false), Some(false)));
+        // État inconnu (plateforme muette) : visible par défaut.
+        assert!(should_animate(false, false, None, None));
+        // Chaque gel suffit, seul.
+        assert!(!should_animate(true, false, Some(false), Some(false)), "reduced motion");
+        assert!(!should_animate(false, true, Some(false), Some(false)), "playback");
+        assert!(!should_animate(false, false, Some(true), Some(false)), "occluded");
+        assert!(!should_animate(false, false, Some(false), Some(true)), "minimized");
+    }
+
+    #[test]
+    fn frozen_clock_resumes_without_a_jump() {
+        let mut clock = OrbClock::new(10.0);
+        assert!((clock.advance(10.1, true) - 10.1).abs() < 1e-9);
+        // Long gel (lecture ou fenêtre cachée) : phase tenue telle quelle.
+        let frozen = clock.advance(70.0, false);
+        assert!((frozen - 10.1).abs() < 1e-9);
+        assert_eq!(clock.advance(130.0, false), frozen);
+        // Reprise : seul le pas courant compte, jamais l'intervalle gelé.
+        assert!((clock.advance(130.1, true) - 10.2).abs() < 1e-6);
+        // Long blocage visible : pas plafonné, pas de rattrapage d'un coup.
+        let stalled = clock.advance(200.0, true);
+        assert!(stalled > 10.2 && stalled <= 10.2 + OrbClock::MAX_STEP);
+    }
+
+    /// Le repaint périodique du fond n'est demandé que fenêtre visible et
+    /// hors lecture : occluded, minimisée, lecture ou mouvement réduit le
+    /// coupent, tout en peignant quand même la frame courante.
+    #[test]
+    fn background_repaint_is_gated_headless() {
+        let run = |info: egui::ViewportInfo, reduced: bool, playing: bool| {
+            let ctx = egui::Context::default();
+            let raw = egui::RawInput { viewports: [(egui::ViewportId::ROOT, info)].into_iter().collect(), ..Default::default() };
+            let mut output = ctx.run_ui(raw, |ui| paint_with_playback(ui.ctx(), false, reduced, playing));
+            output.textures_delta.clear();
+            assert!(!output.shapes.is_empty(), "the current frame must still paint");
+            output.viewport_output[&egui::ViewportId::ROOT].repaint_delay
+        };
+        let visible = egui::ViewportInfo { occluded: Some(false), minimized: Some(false), ..Default::default() };
+        let calm = std::time::Duration::from_millis(100);
+        assert_eq!(run(visible.clone(), false, false), calm, "visible drift asks for its calm repaint");
+        assert!(run(egui::ViewportInfo { occluded: Some(true), ..visible.clone() }, false, false) > calm, "occluded");
+        assert!(run(egui::ViewportInfo { minimized: Some(true), ..visible.clone() }, false, false) > calm, "minimized");
+        assert!(run(visible.clone(), false, true) > calm, "playback");
+        assert!(run(visible, true, false) > calm, "reduced motion");
     }
 
     /// Le fond peint sans paniquer sur la couche arrière, clair et sombre,

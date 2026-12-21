@@ -4,7 +4,7 @@
 //! they undo and script like any edit.
 
 use crate::SoundApp;
-use crate::theme::{Tokens, mono, regular};
+use crate::theme::{Tokens, clip_colors, mono, regular};
 use egui::{Align2, Color32, CursorIcon, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use serde_json::json;
 use soundcraft_model::{Insert, TrackId};
@@ -39,6 +39,14 @@ pub fn format_param(plugin: &str, p: &soundcraft_dsp::ParamInfo, value: f32) -> 
         return format!("{:.0}", value.round());
     }
     p.format(value)
+}
+
+/// The sample waveform's colour: the same neutral grey as a clip waveform (YourCut), never the
+/// theme's text colour — the light palette's text is blue-slate. The strip sits on `playlist_bg`
+/// (dark in the dark theme, pale in the light one), so the unselected clip's wave reads on it in
+/// both themes; `clip_colors` gives that wave whatever colour it is asked about.
+fn sample_wave_color() -> Color32 {
+    clip_colors([0, 0, 0], false).2
 }
 
 fn param(ins: &Insert, id: &str) -> f32 {
@@ -190,7 +198,7 @@ pub fn sample_strip(app: &mut SoundApp, ui: &mut Ui, tid: TrackId, ins: &Insert)
     let lanes = audio.peaks.len().clamp(1, 2);
     let lane_h = r.height() / lanes as f32;
     let cols = r.width().max(1.0) as usize;
-    let wave = t.text.gamma_multiply(0.8);
+    let wave = sample_wave_color();
     for (c, peaks) in audio.peaks.iter().take(lanes).enumerate() {
         let mid = r.min.y + lane_h * (c as f32 + 0.5);
         let half = lane_h * 0.45;
@@ -272,6 +280,25 @@ mod tests {
         assert_eq!(format_param(SAMPLER, info.param("vel_high").unwrap(), 126.6), "127");
         assert_eq!(format_param(SAMPLER, info.param("attack").unwrap(), 1.0), "1.0 ms");
         assert!(whole_number(SAMPLER, "key_low") && !whole_number(SAMPLER, "attack") && !whole_number("subtractive_synth", "root_note"));
+    }
+
+    #[test]
+    fn sample_waveform_is_the_neutral_clip_grey_in_both_themes() {
+        // Extends theme's `waveforms_are_neutral_and_read_on_every_clip_colour` to the sampler:
+        // its waveform is that same neutral grey (not the blue-slate light-theme text colour)
+        // and keeps at least 3:1 on the strip's `playlist_bg`, in both themes.
+        let _palette = crate::theme::lock_test_palette();
+        let ctx = egui::Context::default();
+        for light in [false, true] {
+            crate::theme::apply(&ctx, light);
+            let wave = sample_wave_color();
+            let spread = wave.r().max(wave.g()).max(wave.b()) - wave.r().min(wave.g()).min(wave.b());
+            assert!(spread <= 4, "sampler waveform {wave:?} (light={light}) is not neutral");
+            assert_eq!(wave, clip_colors([255, 0, 0], false).2, "sampler waveform (light={light}) is not the clip grey");
+            let ratio = crate::theme::contrast_ratio(wave, Tokens::current().playlist_bg);
+            assert!(ratio >= 3.0, "sampler waveform {wave:?} (light={light}) is only {ratio:.2}:1 on the strip");
+        }
+        crate::theme::apply(&ctx, false);
     }
 
     #[test]

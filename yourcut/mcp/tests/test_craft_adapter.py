@@ -268,15 +268,18 @@ class Execution(AdapterCase):
             {"filmcraft": self.make_cli("filmcraft")}, self.projects)
         self.assertTrue(adapter.execute(call).result["ok"])
 
-    def test_execute_many_stops_with_completed(self):
+    def test_execute_many_prevalidates_all_before_any_execution(self):
+        # docs/securite-command-run.md §3.4 : lot mixte [légitime, brut,
+        # légitime] rejeté en entier, zéro step appliqué — pas
+        # d'exécution partielle avant le refus.
         adapter = self.adapter()
         forged = CraftCall(tool="yourcut.timeline_get", engine="filmcraft",
                            command_id="command_run", access="read",
                            approval="none")
         with self.assertRaises(CraftAdapterError) as ctx:
             adapter.execute_many([self.read_call(), forged, self.read_call()])
-        self.assertEqual(len(ctx.exception.completed), 1)
-        self.assertEqual(len(self.records()), 1)
+        self.assertEqual(len(ctx.exception.completed), 0)
+        self.assertEqual(len(self.records()), 0)
 
 
 class Refusals(AdapterCase):

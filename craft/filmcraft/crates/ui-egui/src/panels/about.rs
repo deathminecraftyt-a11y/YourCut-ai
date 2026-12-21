@@ -99,7 +99,7 @@ pub(crate) fn info() -> AboutInfo {
     let code = || IconId::new("code");
     AboutInfo::new(
         crate::os_window::name(),
-        tl!("YourCut AI by Quantum — video editing made for AI, by Nlox. Based on FilmCraft (ArtCraft), Apache-2.0.").to_owned(),
+        tl!("YourCut AI by Quantum — video editing made for AI, by Nlox. Based on FilmCraft (ArtCraft), Apache-2.0. Based on YourCut AI by Quantum, created by Nlox.").to_owned(),
         crate::os_window::display_version(),
     )
     .mark(wordmark())

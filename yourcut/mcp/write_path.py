@@ -86,6 +86,7 @@ from yourcut.core.operations import (
     OperationsError,
 )
 from yourcut.core.plan import PlanError, PlanPreview, PlanStore, canonical_json
+from yourcut.mcp.guard import is_raw_dispatch_name, raw_argument_key
 
 __all__ = [
     "Approval",
@@ -175,12 +176,27 @@ def parse_operations(raw: Any) -> tuple[Operation, ...]:
             params = item.get("params", {})
             if not isinstance(params, Mapping):
                 raise _invalid(f"opération {index} : params objet attendu")
+            # Garde avant le catalogue (voir aussi le contrôle après
+            # construction, pour les Operation déjà typées).
+            if is_raw_dispatch_name(item.get("op")) \
+                    or raw_argument_key(params) is not None:
+                raise _invalid(
+                    f"opération {index} : exécution brute refusée "
+                    "(profil YourCut, allowlist typée uniquement)")
             try:
                 op = Operation(item.get("op"), dict(params))
             except OperationsError as exc:
                 raise WritePathError(exc.code, exc.message) from exc
         else:
             raise _invalid(f"opération {index} : objet attendu")
+        # Garde allowlist (guard.py) : op brute (shell.run, command_run,
+        # ui_*) et clé d'exécution brute imbriquée refusées ici, avant
+        # le catalogue — même si celui-ci était un jour élargi par erreur.
+        if is_raw_dispatch_name(op.kind) \
+                or raw_argument_key(op.params) is not None:
+            raise _invalid(
+                f"opération {index} : exécution brute refusée "
+                "(profil YourCut, allowlist typée uniquement)")
         # Précision exacte des flottants, vérifiée dès l'aperçu.
         for name in _FLOAT_PARAMS:
             if name in op.params:

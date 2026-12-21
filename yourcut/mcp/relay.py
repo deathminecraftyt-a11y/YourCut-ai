@@ -23,6 +23,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from yourcut.mcp.guard import is_raw_dispatch_name, raw_argument_key
+
 CAPABILITIES = ["project_list", "project_get", "timeline_get", "asset_list",
                 "history_list", "render_status", "qa_report",
                 "plan_preview", "plan_apply"]
@@ -150,12 +152,19 @@ def poll_once(device_id, token, execute, opener=None):
         # donc à une double exécution. On n'exécute rien.
         return {"status": "failed", "error": "invalid_command"}
     action = cmd.get("action")
+    tool = cmd.get("tool")
     if not isinstance(action, str) or not action:
-        tool = cmd.get("tool")
         action = tool.removeprefix("yourcut.") if isinstance(tool, str) else ""
     args = cmd.get("args") or {}
-    if action not in CAPABILITIES:
+    # Garde allowlist (guard.py) : command_run/ui_*/shell et alias
+    # refusés avant l'exécuteur, y compris via le champ tool quand
+    # l'action paraît légitime (dispatch incohérent = refus).
+    if is_raw_dispatch_name(action) or is_raw_dispatch_name(tool):
+        result, ok = {"error": {"code": "raw_command_refused"}}, False
+    elif action not in CAPABILITIES:
         result, ok = {"error": {"code": "unsupported_action"}}, False
+    elif isinstance(args, dict) and raw_argument_key(args) is not None:
+        result, ok = {"error": {"code": "raw_command_refused"}}, False
     elif not isinstance(args, dict):
         result, ok = {"error": {"code": "invalid_argument"}}, False
     else:

@@ -31,6 +31,7 @@ pub(super) fn about(app: &mut SoundApp, ctx: &egui::Context) {
                     ui.label(egui::RichText::new(channel).font(bold(22.0)));
                     ui.label(crate::localized_format!("Version {}", crate::build_version()));
                     ui.label(crate::localization::text("YourCut AI by Quantum — audio page."));
+                    ui.label(crate::localization::text("Based on YourCut AI by Quantum, created by Nlox"));
                     ui.label(crate::localization::text("Based on SoundCraft (ArtCraft project), MIT OR Apache-2.0; see NOTICE. YourCut code: permanent no-sale licence, see LICENSE."));
                     ui.hyperlink_to(crate::localization::text("Report a problem"), "https://github.com/deathminecraftyt-a11y/YourCut-ai/issues");
                 }

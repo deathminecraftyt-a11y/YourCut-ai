@@ -43,3 +43,10 @@ __pycache__/
 *.jks
 .npmrc
 .netrc
+
+# Captures d'écran de preuve : hors dépôt (P0-1/P1-8 option A approuvée
+# par Nlox le 2026-12-21) — manifeste + SHA + archive privée seulement,
+# jamais committées (régénérables, risque d'écran sensible).
+docs/captures-linux/
+docs/captures-pwa-tablette/
+docs/connexion/captures/

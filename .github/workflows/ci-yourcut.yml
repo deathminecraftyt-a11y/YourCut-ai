@@ -1,9 +1,18 @@
-# CI YourCut AI by Quantum — workflow maison minimal.
+# CI YourCut AI by Quantum — workflow maison.
 # Écrit de zéro pour YourCut : aucun code copié de
 # storytold/craft-common-actions (licence non déclarée au 2026-12-21).
-# Objectifs : 1) prouver que GitHub Actions démarre sur ce dépôt,
-# 2) builder filmcraft-cli en Linux x86_64 dès que le code Craft est
-# importé (craft/filmcraft/), artefact + SHA256 à la clé.
+# Objectifs : prouver que les 3 apps du fork (Montage/Effets/Audio,
+# bases FilmCraft/EffectCraft/SoundCraft) compilent en CLI + GUI
+# Linux x86_64, artefact + SHA256 par app.
+#
+# Cause racine corrigée (tâche 20, skill root-cause-debugger) : le
+# premier run a été annulé par notre propre `cancel-in-progress: true`
+# sur le groupe par ref quand un deuxième push main est arrivé
+# (annotation GitHub "Canceling since a higher priority waiting
+# request ... exists"), sans aucune erreur de compilation. On
+# n'annule donc plus que sur pull request, jamais sur main.
+# Test de non-régression : deux push rapprochés sur main doivent
+# laisser le premier run finir, pas l'annuler en silence.
 name: CI YourCut
 
 on:
@@ -29,7 +38,7 @@ permissions:
 
 concurrency:
   group: ci-yourcut-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   actions-test:
@@ -42,79 +51,95 @@ jobs:
           echo "GitHub Actions OK pour ${{ github.repository }}"
           uname -a
 
-  build-filmcraft-cli:
-    name: Build filmcraft-cli (Linux x86_64)
+  # Matrice par app, pas par binaire : CLI et GUI d'une même app
+  # partagent presque tout le graphe de crates et le même target/.
+  # Deux jobs séparés = deux caches et deux compilations du moteur,
+  # alors que le cache Actions du dépôt plafonne à 10 Go
+  # (~2,25 Go mesurés par app en amont, 3 apps ≈ 6,75 Go).
+  build:
+    name: Build ${{ matrix.app }} CLI+GUI (Linux x86_64)
     needs: actions-test
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 150
+    strategy:
+      # Un échec sur une app ne tue pas les deux autres : signal
+      # complet par app à chaque run.
+      fail-fast: false
+      matrix:
+        include:
+          - app: filmcraft
+            dir: craft/filmcraft
+          - app: effectcraft
+            dir: craft/effectcraft
+          - app: soundcraft
+            dir: craft/soundcraft
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Localiser le workspace FilmCraft importé
-        id: locate
-        shell: bash
-        run: |
-          set -euo pipefail
-          for dir in craft/filmcraft filmcraft .; do
-            if [ -f "$dir/Cargo.toml" ]; then
-              echo "dir=$dir" >> "$GITHUB_OUTPUT"
-              echo "Workspace FilmCraft : $dir"
-              exit 0
-            fi
-          done
-          echo "dir=" >> "$GITHUB_OUTPUT"
-          echo "::notice::Code Craft pas encore importé (craft/filmcraft absent) : build sauté, seul le test Actions compte pour cette preuve."
-
-      - name: Dépendances système (CLI headless)
-        if: steps.locate.outputs.dir != ''
+      # Dépendances système GUI + CLI (faits lus dans la CI amont,
+      # liste de paquets, pas copie de leur workflow).
+      - name: Dépendances système (GUI + CLI)
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            pkg-config libasound2-dev libfontconfig1-dev libfreetype6-dev
+            pkg-config libxkbcommon-dev libwayland-dev libx11-dev \
+            libxcb1-dev libxcursor-dev libxrandr-dev libxi-dev \
+            libfontconfig1-dev libfreetype6-dev mesa-vulkan-drivers \
+            libgl1-mesa-dev libasound2-dev
 
       - name: Rust 1.95
-        if: steps.locate.outputs.dir != ''
         uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: 1.95.0
 
-      - name: Cache Cargo
-        if: steps.locate.outputs.dir != ''
+      # Une clé de cache par app, jamais partagée entre apps :
+      # les revs craft-libs épinglées divergent, les artefacts
+      # ne sont pas interchangeables.
+      - name: Cache Cargo (${{ matrix.app }})
         uses: Swatinem/rust-cache@v2
         with:
-          workspaces: ${{ steps.locate.outputs.dir }}
-          key: filmcraft-cli-linux
+          workspaces: ${{ matrix.dir }}
+          key: ${{ matrix.app }}-linux
+          cache-targets: true
 
-      - name: Build filmcraft-cli (release)
-        if: steps.locate.outputs.dir != ''
-        working-directory: ${{ steps.locate.outputs.dir }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ -f Cargo.lock ]; then
-            cargo build --release --locked -p filmcraft-cli
-          else
-            cargo build --release -p filmcraft-cli
-          fi
+      # Cargo.lock versionné dans les trois apps : --locked partout,
+      # pas de dérive silencieuse des dépendances.
+      - name: Build CLI + GUI (release, locked)
+        working-directory: ${{ matrix.dir }}
+        run: cargo build --release --locked -p ${{ matrix.app }} -p ${{ matrix.app }}-cli
 
-      - name: Artefact + SHA256
-        if: steps.locate.outputs.dir != ''
+      # Le GUI n'est pas lancé en CI (pas d'écran) : preuve =
+      # binaires produits, CLI répond, file + ldd sans bibliothèque
+      # manquante. Lancement réel = preuve sur appareil, pas ici.
+      - name: Artefact + SHA256 + preuve binaires
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p dist
-          cp "${{ steps.locate.outputs.dir }}/target/release/filmcraft-cli" dist/
-          (cd dist && sha256sum filmcraft-cli > SHA256SUMS && cat SHA256SUMS)
-          ./dist/filmcraft-cli --version || ./dist/filmcraft-cli --help | head -5
+          cp "${{ matrix.dir }}/target/release/${{ matrix.app }}" dist/
+          cp "${{ matrix.dir }}/target/release/${{ matrix.app }}-cli" dist/
+          (cd dist && sha256sum "${{ matrix.app }}" "${{ matrix.app }}-cli" > SHA256SUMS && cat SHA256SUMS)
+          ./dist/${{ matrix.app }}-cli --version || ./dist/${{ matrix.app }}-cli --help | head -5
+          file "dist/${{ matrix.app }}" "dist/${{ matrix.app }}-cli"
+          if ldd "dist/${{ matrix.app }}" | grep -q 'not found'; then
+            echo "::error::Bibliothèque manquante pour ${{ matrix.app }} (GUI)"
+            ldd "dist/${{ matrix.app }}"
+            exit 1
+          fi
+          if ldd "dist/${{ matrix.app }}-cli" | grep -q 'not found'; then
+            echo "::error::Bibliothèque manquante pour ${{ matrix.app }}-cli"
+            ldd "dist/${{ matrix.app }}-cli"
+            exit 1
+          fi
 
-      - name: Publier l'artefact
-        if: steps.locate.outputs.dir != ''
+      - name: Publier l'artefact ${{ matrix.app }}
         uses: actions/upload-artifact@v4
         with:
-          name: filmcraft-cli-linux-x86_64
+          name: ${{ matrix.app }}-linux-x86_64
           path: |
-            dist/filmcraft-cli
+            dist/${{ matrix.app }}
+            dist/${{ matrix.app }}-cli
             dist/SHA256SUMS
           if-no-files-found: error
           retention-days: 14

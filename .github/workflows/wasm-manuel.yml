@@ -1,0 +1,101 @@
+# YourCut AI by Quantum — build WASM manuel séparé (tâche 10, t09-a).
+# Les shells web sont hors default-members : ce workflow ne se lance
+# qu'à la main (workflow_dispatch), jamais sur push/PR, pour garder la
+# CI par défaut rapide tout en prouvant la route tablette sur demande.
+name: WASM manuel YourCut
+
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: "Application à builder en WASM"
+        type: choice
+        default: toutes
+        options: [toutes, montage, effets, audio]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wasm-manuel-${{ github.ref }}-${{ inputs.app }}
+  cancel-in-progress: false
+
+jobs:
+  wasm:
+    name: WASM ${{ matrix.label }}
+    if: inputs.app == 'toutes' || inputs.app == matrix.id
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: montage
+            label: Montage (filmcraft-web)
+            dir: craft/filmcraft
+            package: filmcraft-web
+            mode: xtask
+          - id: effets
+            label: Effets (effectcraft-web)
+            dir: craft/effectcraft
+            package: effectcraft-web
+            mode: xtask
+          - id: audio
+            label: Audio (soundcraft-web)
+            dir: craft/soundcraft
+            package: soundcraft-web
+            mode: cargo
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Rust 1.95 + cible wasm32
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.95.0
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ${{ matrix.dir }}
+          key: wasm-${{ matrix.id }}
+
+      # Montage/Effets : cargo xtask web exige wasm-bindgen CLI à la
+      # version exacte du crate épinglé dans apps/*-web/Cargo.toml.
+      - name: wasm-bindgen CLI 0.2.129
+        if: matrix.mode == 'xtask'
+        run: cargo install wasm-bindgen-cli --version 0.2.129 --locked
+
+      - name: Build WASM (xtask web)
+        if: matrix.mode == 'xtask'
+        working-directory: ${{ matrix.dir }}
+        run: cargo xtask web
+
+      # Audio n'a pas de commande xtask web : build cargo direct.
+      - name: Build WASM (cargo direct)
+        if: matrix.mode == 'cargo'
+        working-directory: ${{ matrix.dir }}
+        run: cargo build --release --locked --target wasm32-unknown-unknown -p ${{ matrix.package }}
+
+      - name: Artefact + SHA256
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          if [ "${{ matrix.mode }}" = "xtask" ]; then
+            cp -r "${{ matrix.dir }}/target/web/dist/." dist/
+          else
+            cp "${{ matrix.dir }}/target/wasm32-unknown-unknown/release/${{ matrix.package }}.wasm" dist/ 2>/dev/null \
+              || cp "${{ matrix.dir }}/target/wasm32-unknown-unknown/release/"*.wasm dist/
+          fi
+          (cd dist && find . -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS && cat SHA256SUMS)
+          ls -la dist
+
+      - name: Publier l'artefact
+        uses: actions/upload-artifact@v4
+        with:
+          name: yourcut-wasm-${{ matrix.id }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14

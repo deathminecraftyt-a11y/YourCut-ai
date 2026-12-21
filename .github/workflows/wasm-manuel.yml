@@ -17,13 +17,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: wasm-manuel-${{ github.ref }}-${{ inputs.app }}
+  group: wasm-manuel-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   wasm:
     name: WASM ${{ matrix.label }}
-    if: inputs.app == 'toutes' || inputs.app == matrix.id
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
@@ -47,15 +46,18 @@ jobs:
             mode: cargo
     steps:
       - name: Checkout
+        if: inputs.app == 'toutes' || inputs.app == matrix.id
         uses: actions/checkout@v4
 
       - name: Rust 1.95 + cible wasm32
+        if: inputs.app == 'toutes' || inputs.app == matrix.id
         uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: 1.95.0
           targets: wasm32-unknown-unknown
 
       - name: Cache Cargo
+        if: inputs.app == 'toutes' || inputs.app == matrix.id
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: ${{ matrix.dir }}
@@ -64,21 +66,22 @@ jobs:
       # Montage/Effets : cargo xtask web exige wasm-bindgen CLI à la
       # version exacte du crate épinglé dans apps/*-web/Cargo.toml.
       - name: wasm-bindgen CLI 0.2.129
-        if: matrix.mode == 'xtask'
+        if: (inputs.app == 'toutes' || inputs.app == matrix.id) && matrix.mode == 'xtask'
         run: cargo install wasm-bindgen-cli --version 0.2.129 --locked
 
       - name: Build WASM (xtask web)
-        if: matrix.mode == 'xtask'
+        if: (inputs.app == 'toutes' || inputs.app == matrix.id) && matrix.mode == 'xtask'
         working-directory: ${{ matrix.dir }}
         run: cargo xtask web
 
       # Audio n'a pas de commande xtask web : build cargo direct.
       - name: Build WASM (cargo direct)
-        if: matrix.mode == 'cargo'
+        if: (inputs.app == 'toutes' || inputs.app == matrix.id) && matrix.mode == 'cargo'
         working-directory: ${{ matrix.dir }}
         run: cargo build --release --locked --target wasm32-unknown-unknown -p ${{ matrix.package }}
 
       - name: Artefact + SHA256
+        if: inputs.app == 'toutes' || inputs.app == matrix.id
         shell: bash
         run: |
           set -euo pipefail
@@ -93,6 +96,7 @@ jobs:
           ls -la dist
 
       - name: Publier l'artefact
+        if: inputs.app == 'toutes' || inputs.app == matrix.id
         uses: actions/upload-artifact@v4
         with:
           name: yourcut-wasm-${{ matrix.id }}

@@ -38,6 +38,7 @@ import hashlib
 import json
 import os
 import re
+import stat
 import threading
 import time
 import uuid
@@ -47,10 +48,36 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Iterator, Mapping, Optional, Union
 
-try:  # Verrou consultatif POSIX ; absent sous Windows (mutex processus seul).
-    import fcntl
-except ImportError:  # pragma: no cover - plateforme sans fcntl
-    fcntl = None  # type: ignore[assignment]
+try:
+    from .journal import JournalError, file_lock
+except ImportError:  # module chargé par fichier / top-level (tests)
+    try:
+        from journal import JournalError, file_lock  # type: ignore
+    except ImportError:
+        import importlib.util as _ilu
+        import sys as _sys
+        _spec = _ilu.spec_from_file_location(
+            "_yourcut_core_journal",
+            Path(__file__).resolve().parent / "journal.py")
+        _journal = _ilu.module_from_spec(_spec)
+        _sys.modules.setdefault(_spec.name, _journal)
+        _spec.loader.exec_module(_journal)
+        JournalError, file_lock = _journal.JournalError, _journal.file_lock
+
+try:
+    from . import durability
+except ImportError:  # module chargé par fichier / top-level (tests)
+    try:
+        import durability  # type: ignore
+    except ImportError:
+        import importlib.util as _ilu_d
+        import sys as _sys_d
+        _spec_d = _ilu_d.spec_from_file_location(
+            "_yourcut_core_durability",
+            Path(__file__).resolve().parent / "durability.py")
+        durability = _ilu_d.module_from_spec(_spec_d)
+        _sys_d.modules.setdefault(_spec_d.name, durability)
+        _spec_d.loader.exec_module(durability)
 
 __all__ = [
     "GcReport",
@@ -73,6 +100,8 @@ _HASH_PREFIX = "sha256:"
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
 _NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 _RESERVED_NAMES = {"head", "lock", "tmp", "named", "manifests", "blobs"}
+_WINDOWS_RESERVED = {"con", "prn", "aux", "nul"} | {
+    f"{prefix}{i}" for prefix in ("com", "lpt") for i in range(1, 10)}
 Payload = Union[bytes, bytearray, memoryview, Mapping[str, Any], list]
 
 
@@ -187,9 +216,46 @@ def _validate_name(name: str) -> str:
             f"nom de snapshot invalide : {name!r} "
             "(1-64 caractères [A-Za-z0-9._-], commence par alphanumérique)"
         )
-    if ".." in name or name.endswith(".") or name.lower() in _RESERVED_NAMES:
+    if ".." in name or name.endswith(".") or name.lower() in _RESERVED_NAMES \
+            or name.split(".", 1)[0].lower() in _WINDOWS_RESERVED:
         raise InvalidSnapshotName(f"nom de snapshot réservé ou ambigu : {name!r}")
     return name
+
+
+def _validate_json_exact(value, label: str) -> None:
+    """JSON exact : sans cela json.dumps convertirait clés entières en
+    chaînes et tuples en listes, et le manifeste relu divergerait de
+    l'info retournée à la création. Refus typé, rien n'est écrit."""
+    import math
+    stack = [(value, 0)]
+    while stack:
+        node, depth = stack.pop()
+        if depth > 64:
+            raise SnapshotError(f"{label} trop profondément imbriqué")
+        if node is None or isinstance(node, (bool, str)):
+            if isinstance(node, str):
+                try:
+                    node.encode("utf-8")
+                except UnicodeEncodeError:
+                    raise SnapshotError(f"{label} : chaîne non UTF-8") from None
+            continue
+        if isinstance(node, int):
+            continue
+        if isinstance(node, float):
+            if not math.isfinite(node):
+                raise SnapshotError(f"{label} : nombre non fini")
+            continue
+        if isinstance(node, list):
+            stack.extend((v, depth + 1) for v in node)
+            continue
+        if isinstance(node, dict):
+            for key, item in node.items():
+                if not isinstance(key, str):
+                    raise SnapshotError(f"{label} : clé non-chaîne")
+                stack.append((item, depth + 1))
+            continue
+        raise SnapshotError(
+            f"{label} : type non-JSON exact {type(node).__name__}")
 
 
 def _utc_now() -> str:
@@ -197,20 +263,31 @@ def _utc_now() -> str:
 
 
 def _fsync_dir(path: Path) -> None:
-    """fsync d'un dossier, au mieux : certains stockages (Windows, cloud,
-    carte SD) le refusent ; l'atomicité du rename n'en dépend pas, seule la
-    durabilité après coupure en dépend (à mesurer sur l'appareil, t14-b §8).
+    """Fsync d'un dossier ; un échec E/S lève ``SnapshotError``.
+
+    Certains stockages (Windows, cloud, carte SD) ne savent pas
+    fsyncer un dossier : toléré par ``durability`` (l'atomicité du
+    rename subsiste, la durabilité coupure non). Un vrai échec E/S
+    après un replace ne doit en revanche jamais passer pour un
+    commit durable.
     """
     try:
-        fd = os.open(path, os.O_RDONLY)
-    except OSError:
-        return
+        durability.fsync_dir(path)
+    except OSError as exc:
+        raise SnapshotError(
+            "fsync de dossier snapshot échoué : durabilité du "
+            "commit non prouvée") from exc
+
+
+def _fsync_chain(path: Path, stop: Path) -> None:
+    """Fsync de ``path`` jusqu'à ``stop`` inclus (entrées des dossiers
+    shards/intermédiaires), erreurs typées comme ``_fsync_dir``."""
     try:
-        os.fsync(fd)
-    except OSError:
-        pass
-    finally:
-        os.close(fd)
+        durability.fsync_chain(path, stop=stop)
+    except OSError as exc:
+        raise SnapshotError(
+            "fsync de dossier snapshot échoué : durabilité du "
+            "commit non prouvée") from exc
 
 
 # --------------------------------------------------------------------------- #
@@ -227,6 +304,9 @@ class SnapshotStore:
         *,
         clock: Callable[[], str] = _utc_now,
     ) -> None:
+        if Path(project_root).is_symlink():
+            raise SnapshotCorrupt("racine du projet symbolique refusée")
+        self._project_root = Path(project_root)
         self._history = Path(project_root) / "history"
         self._blobs = self._history / "blobs" / "sha256"
         self._manifests = self._history / "snapshots" / "manifests" / "sha256"
@@ -235,8 +315,8 @@ class SnapshotStore:
         self._lock_path = self._history / "lock"
         self._clock = clock
         self._mutex = threading.Lock()
-        for directory in (self._blobs, self._manifests, self._named):
-            directory.mkdir(parents=True, exist_ok=True)
+        self._check_no_migration()
+        self._ensure_internal_dirs()
 
     # -- chemins ---------------------------------------------------------- #
     def _blob_path(self, payload_hash: str) -> Path:
@@ -250,34 +330,121 @@ class SnapshotStore:
     def _named_path(self, name: str) -> Path:
         return self._named / (_validate_name(name) + ".json")
 
+    # -- dossiers internes : jamais de lien symbolique traversé ---------- #
+    def _check_internal(self, path: Path) -> None:
+        """Refuse tout composant symbolique entre history/ et ``path``."""
+        try:
+            rel = path.relative_to(self._history)
+        except ValueError:
+            raise SnapshotCorrupt("chemin hors history refusé") from None
+        cursor = self._history
+        for part in (".",) + rel.parts:
+            if part != ".":
+                cursor = cursor / part
+            try:
+                info = os.lstat(cursor)
+            except FileNotFoundError:
+                return  # absent : l'appelant décide (création ou NotFound)
+            if stat.S_ISLNK(info.st_mode):
+                raise SnapshotCorrupt(
+                    f"composant symbolique refusé dans history : {part}")
+
+    def _ensure_internal_dirs(self) -> None:
+        if self._project_root.is_symlink():
+            raise SnapshotCorrupt("racine du projet symbolique refusée")
+        for directory in (self._history, self._history / "blobs",
+                          self._blobs, self._history / "snapshots",
+                          self._history / "snapshots" / "manifests",
+                          self._manifests, self._named):
+            self._check_internal(directory)
+            try:
+                durability.ensure_dir(directory)
+            except OSError as exc:
+                raise SnapshotCorrupt(
+                    "dossier interne non créable durablement") from exc
+            self._check_internal(directory)
+            if not directory.is_dir():
+                raise SnapshotCorrupt("dossier interne non régulier refusé")
+        # Entrées history/ dans la racine et de la racine dans son
+        # parent : sans cela un head pourtant fsyncé peut perdre tout
+        # son sous-arbre à la coupure.
+        _fsync_chain(self._history, self._project_root.parent)
+
+    def _read_regular(self, path: Path) -> bytes:
+        self._check_internal(path)
+        try:
+            fd = os.open(path, os.O_RDONLY
+                         | getattr(os, "O_NOFOLLOW", 0)
+                         | getattr(os, "O_NONBLOCK", 0))
+        except FileNotFoundError:
+            raise
+        except OSError as exc:
+            raise SnapshotCorrupt(f"fichier illisible : {path.name}") from exc
+        try:
+            if not stat.S_ISREG(os.fstat(fd).st_mode):
+                raise SnapshotCorrupt(f"fichier non régulier : {path.name}")
+            chunks = []
+            while True:
+                chunk = os.read(fd, 1024 * 1024)
+                if not chunk:
+                    break
+                chunks.append(chunk)
+            return b"".join(chunks)
+        finally:
+            os.close(fd)
+
+    def _check_no_migration(self) -> None:
+        """Écrire pendant l'échange de bundle d'une migration perdrait
+        le snapshot dans l'ancien bundle (backup) : refus fail-closed."""
+        name = self._project_root.absolute().name
+        for suffix in (".migration.json", ".migration.lock"):
+            sibling = self._project_root.parent / f".{name}{suffix}"
+            if sibling.is_symlink() or sibling.exists():
+                raise SnapshotCorrupt(
+                    "migration du bundle en cours ou interrompue : "
+                    "recover_bundle d'abord")
+
     # -- verrou ----------------------------------------------------------- #
     @contextmanager
     def _locked(self) -> Iterator[None]:
-        """Mutex du processus + verrou consultatif fichier : un seul écrivain
+        """Mutex du processus + verrou fichier inter-processus (POSIX
+        flock / Windows msvcrt via journal.file_lock) : un seul écrivain
         à la fois, head relu sous verrou (t14-a §9.1). Les lectures simples
         ne prennent pas le verrou : ``os.replace`` leur donne l'ancien ou le
         nouveau head, jamais un état partiel.
         """
         with self._mutex:
-            handle = open(self._lock_path, "a+b")
+            self._check_no_migration()
+            self._ensure_internal_dirs()
             try:
-                if fcntl is not None:
-                    fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
-                yield
-            finally:
-                if fcntl is not None:
-                    fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
-                handle.close()
+                with file_lock(self._lock_path):
+                    yield
+            except JournalError as exc:
+                raise SnapshotCorrupt(f"verrou snapshot refusé : {exc}") from None
 
     # -- écriture atomique ------------------------------------------------- #
     def _atomic_write(self, path: Path, data: bytes) -> None:
-        path.parent.mkdir(parents=True, exist_ok=True)
+        self._check_internal(path.parent)
+        try:
+            durability.ensure_dir(path.parent)
+        except OSError as exc:
+            raise SnapshotError(
+                "dossier snapshot non créable durablement") from exc
+        self._check_internal(path.parent)
+        if path.is_symlink():
+            raise SnapshotCorrupt(f"cible symbolique refusée : {path.name}")
         tmp = path.parent / f".{path.name}.tmp-{uuid.uuid4().hex}"
         try:
-            with open(tmp, "wb") as handle:
+            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL
+                         | getattr(os, "O_NOFOLLOW", 0), 0o600)
+            with os.fdopen(fd, "wb") as handle:
                 handle.write(data)
                 handle.flush()
-                os.fsync(handle.fileno())
+                durability.fsync_fd(handle.fileno())
+            self._check_internal(path.parent)
+            if path.is_symlink():
+                raise SnapshotCorrupt(
+                    f"cible symbolique refusée : {path.name}")
             os.replace(tmp, path)
         except BaseException:
             try:
@@ -285,14 +452,24 @@ class SnapshotStore:
             except OSError:
                 pass
             raise
-        _fsync_dir(path.parent)
+        # Entrée publiée + entrées des dossiers shards jusqu'à
+        # history/ : head ne doit jamais référencer un blob/manifeste
+        # dont le dossier peut disparaître à la coupure.
+        _fsync_chain(path.parent, self._history)
 
     def _write_blob(self, data: bytes) -> str:
         payload_hash = content_hash(data)
         path = self._blob_path(payload_hash)
-        if path.is_file() and not path.is_symlink():
-            if content_hash(path.read_bytes()) == payload_hash:
-                return payload_hash  # dédupliqué, mtime préservé pour le GC
+        if path.is_symlink():
+            raise SnapshotCorrupt("blob symbolique refusé")
+        if path.is_file():
+            if content_hash(self._read_regular(path)) == payload_hash:
+                # Dédupliqué (mtime préservé pour le GC), mais head va
+                # le référencer : confirmer l'entrée du blob et de
+                # son shard avant le commit, même s'il préexistait
+                # sans fsync (ancienne version, copie externe).
+                _fsync_chain(path.parent, self._history)
+                return payload_hash
             # Fichier présent mais corrompu à l'adresse du hash : on le
             # remplace atomiquement par le contenu prouvé.
         self._atomic_write(path, data)
@@ -304,6 +481,7 @@ class SnapshotStore:
         if isinstance(payload, (bytes, bytearray, memoryview)):
             return bytes(payload), "bytes"
         if isinstance(payload, (Mapping, list)):
+            _validate_json_exact(payload, "payload")
             return canonical_json(payload), "json"
         raise TypeError(
             "payload attendu : bytes ou objet/liste JSON, "
@@ -312,9 +490,11 @@ class SnapshotStore:
 
     def _read_blob_verified(self, payload_hash: str) -> bytes:
         path = self._blob_path(payload_hash)
-        if path.is_symlink() or not path.is_file():
+        if path.is_symlink():
+            raise SnapshotCorrupt(f"blob symbolique refusé : {payload_hash}")
+        if not path.is_file():
             raise SnapshotNotFound(f"blob absent pour {payload_hash}")
-        data = path.read_bytes()
+        data = self._read_regular(path)
         if content_hash(data) != payload_hash:
             raise SnapshotCorrupt(f"blob corrompu : contenu != {payload_hash}")
         return data
@@ -341,7 +521,8 @@ class SnapshotStore:
             "parent_snapshot_id": parent_snapshot_id,
             "metadata": dict(metadata),
         }
-        raw = canonical_json(manifest)  # valide aussi metadata (JSON strict)
+        _validate_json_exact(dict(metadata), "metadata")
+        raw = canonical_json(manifest)
         snapshot_id = content_hash(raw)
         return SnapshotInfo(
             snapshot_id=snapshot_id,
@@ -368,16 +549,22 @@ class SnapshotStore:
         raw = canonical_json(manifest)
         assert content_hash(raw) == info.snapshot_id
         path = self._manifest_path(info.snapshot_id)
-        if not (path.is_file() and path.read_bytes() == raw):
+        if path.is_symlink():
+            raise SnapshotCorrupt("manifeste symbolique refusé")
+        if path.is_file() and self._read_regular(path) == raw:
+            _fsync_chain(path.parent, self._history)  # dédup, cf. blob
+        else:
             self._atomic_write(path, raw)
         return info
 
     def _read_manifest(self, snapshot_id: str, *, name: Optional[str] = None,
                        created_at: Optional[str] = None) -> SnapshotInfo:
         path = self._manifest_path(snapshot_id)
-        if path.is_symlink() or not path.is_file():
+        if path.is_symlink():
+            raise SnapshotCorrupt(f"manifeste symbolique refusé : {snapshot_id}")
+        if not path.is_file():
             raise SnapshotNotFound(f"manifeste absent pour {snapshot_id}")
-        raw = path.read_bytes()
+        raw = self._read_regular(path)
         if content_hash(raw) != snapshot_id:
             raise SnapshotCorrupt(f"manifeste corrompu : contenu != {snapshot_id}")
         try:
@@ -386,46 +573,96 @@ class SnapshotStore:
             raise SnapshotCorrupt(f"manifeste illisible {snapshot_id} : {exc}") from exc
         if not isinstance(manifest, dict) or manifest.get("schema") != SCHEMA_VERSION:
             raise SnapshotCorrupt(f"manifeste de schéma inconnu : {snapshot_id}")
-        try:
-            return SnapshotInfo(
-                snapshot_id=snapshot_id,
-                name=name if name is not None else manifest.get("name"),
-                payload_hash=manifest["payload_hash"],
-                payload_kind=manifest["payload_kind"],
-                size=int(manifest["size"]),
-                revision=manifest.get("revision"),
-                parent_snapshot_id=manifest.get("parent_snapshot_id"),
-                metadata=manifest.get("metadata") or {},
-                created_at=created_at,
-            )
-        except (KeyError, TypeError, ValueError) as exc:
-            raise SnapshotCorrupt(f"manifeste incomplet {snapshot_id} : {exc}") from exc
+        if set(manifest) != {"schema", "name", "payload_hash",
+                             "payload_kind", "size", "revision",
+                             "parent_snapshot_id", "metadata"}:
+            raise SnapshotCorrupt(f"manifeste champs invalides : {snapshot_id}")
+        # Champs stricts : un manifeste auto-cohérent mais absurde
+        # (kind inconnu, taille booléenne, parent malformé) est corrompu.
+        payload_hash = manifest.get("payload_hash")
+        parent = manifest.get("parent_snapshot_id")
+        revision = manifest.get("revision")
+        metadata = manifest.get("metadata")
+        if not (isinstance(payload_hash, str)
+                and payload_hash.startswith(_HASH_PREFIX)
+                and _HEX64.match(payload_hash[len(_HASH_PREFIX):])):
+            raise SnapshotCorrupt(f"manifeste payload_hash invalide {snapshot_id}")
+        if manifest.get("payload_kind") not in ("bytes", "json"):
+            raise SnapshotCorrupt(f"manifeste payload_kind invalide {snapshot_id}")
+        if type(manifest.get("size")) is not int or manifest["size"] < 0:
+            raise SnapshotCorrupt(f"manifeste size invalide {snapshot_id}")
+        if revision is not None and (type(revision) is not int or revision < 1):
+            raise SnapshotCorrupt(f"manifeste revision invalide {snapshot_id}")
+        if parent is not None and not (
+                isinstance(parent, str)
+                and parent.startswith(_HASH_PREFIX)
+                and _HEX64.match(parent[len(_HASH_PREFIX):])):
+            raise SnapshotCorrupt(f"manifeste parent invalide {snapshot_id}")
+        if not isinstance(metadata, dict):
+            raise SnapshotCorrupt(f"manifeste metadata invalide {snapshot_id}")
+        if manifest.get("name") is not None:
+            try:
+                _validate_name(manifest["name"])
+            except InvalidSnapshotName:
+                raise SnapshotCorrupt(
+                    f"manifeste name invalide {snapshot_id}") from None
+        return SnapshotInfo(
+            snapshot_id=snapshot_id,
+            name=name if name is not None else manifest.get("name"),
+            payload_hash=payload_hash,
+            payload_kind=manifest["payload_kind"],
+            size=manifest["size"],
+            revision=revision,
+            parent_snapshot_id=parent,
+            metadata=metadata,
+            created_at=created_at,
+        )
 
     # -- head --------------------------------------------------------------- #
     def head(self) -> Optional[HeadInfo]:
         """Head courant, ou ``None`` si aucun commit. Un head illisible lève
         ``SnapshotCorrupt`` : mode récupération, jamais d'écrasement aveugle.
         """
+        if self._head_path.is_symlink():
+            raise SnapshotCorrupt("head.json symbolique refusé")
         if not self._head_path.is_file():
             return None
         try:
-            data = json.loads(self._head_path.read_text(encoding="utf-8"))
-        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            data = json.loads(self._read_regular(self._head_path).decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise SnapshotCorrupt(f"head.json illisible : {exc}") from exc
         if not isinstance(data, dict) or data.get("schema") != SCHEMA_VERSION:
             raise SnapshotCorrupt("head.json de schéma inconnu")
-        try:
-            return HeadInfo(
-                revision=int(data["revision"]),
-                snapshot_id=data["snapshot_id"],
-                payload_hash=data["payload_hash"],
-                name=data.get("name"),
-                updated_at=data["updated_at"],
-                restored_from=data.get("restored_from"),
-                previous_snapshot_id=data.get("previous_snapshot_id"),
-            )
-        except (KeyError, TypeError, ValueError) as exc:
-            raise SnapshotCorrupt(f"head.json incomplet : {exc}") from exc
+
+        def _hash_or_none(value):
+            return value is None or (
+                isinstance(value, str)
+                and value.startswith(_HASH_PREFIX)
+                and _HEX64.match(value[len(_HASH_PREFIX):]))
+
+        if type(data.get("revision")) is not int or data["revision"] < 1 \
+                or not _hash_or_none(data.get("snapshot_id")) \
+                or data.get("snapshot_id") is None \
+                or not _hash_or_none(data.get("payload_hash")) \
+                or data.get("payload_hash") is None \
+                or not _hash_or_none(data.get("restored_from")) \
+                or not _hash_or_none(data.get("previous_snapshot_id")) \
+                or not isinstance(data.get("updated_at"), str):
+            raise SnapshotCorrupt("head.json incomplet ou invalide")
+        if data.get("name") is not None:
+            try:
+                _validate_name(data["name"])
+            except InvalidSnapshotName:
+                raise SnapshotCorrupt("head.json name invalide") from None
+        return HeadInfo(
+            revision=data["revision"],
+            snapshot_id=data["snapshot_id"],
+            payload_hash=data["payload_hash"],
+            name=data.get("name"),
+            updated_at=data["updated_at"],
+            restored_from=data.get("restored_from"),
+            previous_snapshot_id=data.get("previous_snapshot_id"),
+        )
 
     def _write_head(self, info: HeadInfo) -> None:
         raw = canonical_json({
@@ -450,14 +687,20 @@ class SnapshotStore:
     # -- pointeurs nommés --------------------------------------------------- #
     def _read_named_pointer(self, name: str) -> dict:
         path = self._named_path(name)
-        if path.is_symlink() or not path.is_file():
+        if path.is_symlink():
+            raise SnapshotCorrupt(f"pointeur nommé symbolique refusé : {name!r}")
+        if not path.is_file():
             raise SnapshotNotFound(f"snapshot nommé introuvable : {name!r}")
         try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            data = json.loads(self._read_regular(path).decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise SnapshotCorrupt(f"pointeur nommé illisible {name!r} : {exc}") from exc
+        snapshot_id = data.get("snapshot_id") if isinstance(data, dict) else None
         if not isinstance(data, dict) or data.get("schema") != SCHEMA_VERSION \
-                or "snapshot_id" not in data:
+                or data.get("name") != name \
+                or not (isinstance(snapshot_id, str)
+                        and snapshot_id.startswith(_HASH_PREFIX)
+                        and _HEX64.match(snapshot_id[len(_HASH_PREFIX):])):
             raise SnapshotCorrupt(f"pointeur nommé invalide : {name!r}")
         return data
 
@@ -471,6 +714,84 @@ class SnapshotStore:
         })
         self._atomic_write(self._named_path(info.name), raw)  # type: ignore[arg-type]
 
+    def _sweep_stale_tmps_locked(self) -> None:
+        """Temporaires d'écriture atomique orphelins d'un crash (kill -9
+        entre écriture du temp et ``os.replace``). À n'appeler que sous
+        le verrou snapshot : tout écrivain le tient pendant son écriture,
+        un temp présent est donc orphelin. Hors GC : un ``gc(dry_run)``
+        ne doit rien supprimer. Sans balayage, N crashs accumulent N
+        temporaires (le GC ne passe qu'après sa fenêtre de grâce)."""
+        swept_dirs = set()
+        for current, dirs, files in os.walk(self._history):
+            dirs[:] = [d for d in dirs
+                       if not (Path(current) / d).is_symlink()]
+            for name in files:
+                if name.startswith(".") and ".tmp-" in name:
+                    path = Path(current) / name
+                    if not path.is_symlink() and path.is_file():
+                        try:
+                            path.unlink()
+                            swept_dirs.add(path.parent)
+                        except OSError:
+                            pass
+        for directory in swept_dirs:
+            # Au mieux : un temporaire ressuscité sera rebalayé.
+            try:
+                durability.fsync_dir(directory)
+            except OSError:
+                pass
+
+    def _head_named_info(self, name: Optional[str] = None):
+        """Info du snapshot nommé porté par head, ou ``None``.
+
+        Crash entre l'écriture de head (point de commit) et celle du
+        pointeur nommé : head nomme un snapshot dont le pointeur
+        n'existe pas encore. Le manifeste, écrit avant head, prouve le
+        contenu ; le nom reste donc lisible/restaurable sans réécrire
+        pendant une lecture."""
+        try:
+            head = self.head()
+        except SnapshotError:
+            return None
+        if head is None or head.name is None \
+                or (name is not None and head.name != name):
+            return None
+        try:
+            info = self._read_manifest(head.snapshot_id, name=head.name)
+        except SnapshotError:
+            return None
+        if info.payload_hash != head.payload_hash:
+            return None
+        return info
+
+    def _reconcile_head_named_pointer_locked(self) -> None:
+        """Persiste le pointeur nommé manquant après un crash post-head.
+
+        Seulement si le pointeur est absent : un pointeur existant
+        (repointé explicitement depuis) n'est jamais écrasé, un pointeur
+        corrompu reste fail-closed. À appeler sous le verrou."""
+        info = self._head_named_info()
+        if info is None:
+            return
+        try:
+            self._read_named_pointer(info.name)  # type: ignore[arg-type]
+        except SnapshotNotFound:
+            self._write_named_pointer(info)
+        except SnapshotError:
+            pass
+
+    def _check_name_case_collision(self, name: str) -> None:
+        """``Base`` et ``base`` sont le même fichier sur Windows/macOS :
+        créer le second repointerait le premier en silence là-bas."""
+        if not self._named.is_dir():
+            return
+        for path in self._named.glob("*.json"):
+            existing = path.name[: -len(".json")]
+            if existing != name and existing.casefold() == name.casefold():
+                raise SnapshotNameExists(
+                    f"le snapshot {existing!r} existe déjà (casse "
+                    "différente, même fichier sur Windows/macOS)")
+
     def _resolve(self, name_or_id: str) -> SnapshotInfo:
         if isinstance(name_or_id, str) and (
             name_or_id.startswith(_HASH_PREFIX) or _HEX64.match(name_or_id)
@@ -478,7 +799,14 @@ class SnapshotStore:
             snapshot_id = name_or_id if name_or_id.startswith(_HASH_PREFIX) \
                 else _HASH_PREFIX + name_or_id
             return self._read_manifest(snapshot_id)
-        pointer = self._read_named_pointer(name_or_id)
+        try:
+            pointer = self._read_named_pointer(name_or_id)
+        except SnapshotNotFound:
+            # Crash après head, avant pointeur : head fait foi.
+            info = self._head_named_info(name_or_id)
+            if info is not None:
+                return info
+            raise
         return self._read_manifest(
             pointer["snapshot_id"], name=name_or_id,
             created_at=pointer.get("created_at"),
@@ -503,24 +831,46 @@ class SnapshotStore:
             _validate_name(name)
         data, kind = self._encode_payload(payload)
         with self._locked():
+            self._sweep_stale_tmps_locked()
+            self._reconcile_head_named_pointer_locked()
+            if name is not None:
+                self._check_name_case_collision(name)
             current = self.head()
             self._check_revision(expected_revision, current)
             revision = (current.revision if current else 0) + 1
-            payload_hash = self._write_blob(data)
-            info = self._write_manifest(self._manifest_info(
+            payload_hash = content_hash(data)
+            info = self._manifest_info(
                 payload_hash=payload_hash, payload_kind=kind, size=len(data),
                 name=name, revision=revision,
                 parent_snapshot_id=current.snapshot_id if current else None,
                 metadata=metadata or {},
-            ))
+            )
             if name is not None:
-                self._write_named_pointer(info)
+                # Même règle que create_snapshot : un nom existant pointant
+                # ailleurs n'est jamais repointé en silence par un commit.
+                try:
+                    existing = self._read_named_pointer(name)
+                except SnapshotNotFound:
+                    existing = None
+                if existing is not None \
+                        and existing.get("payload_hash") != payload_hash:
+                    raise SnapshotNameExists(
+                        f"le snapshot {name!r} existe déjà avec un autre "
+                        "contenu ; commit refusé, head inchangé")
+            self._write_blob(data)
+            info = self._write_manifest(info)
             head = HeadInfo(
                 revision=revision, snapshot_id=info.snapshot_id,
                 payload_hash=payload_hash, name=name, updated_at=self._clock(),
                 previous_snapshot_id=current.snapshot_id if current else None,
             )
+            # head d'abord : c'est le point de commit. Le pointeur nommé
+            # ne bouge qu'après, un crash avant head ne repointage rien.
             self._write_head(head)
+            if name is not None and (
+                    existing is None
+                    or existing["snapshot_id"] != info.snapshot_id):
+                self._write_named_pointer(info)
             return head
 
     def create_snapshot(
@@ -538,6 +888,9 @@ class SnapshotStore:
         """
         _validate_name(name)
         with self._locked():
+            self._sweep_stale_tmps_locked()
+            self._reconcile_head_named_pointer_locked()
+            self._check_name_case_collision(name)
             current = self.head()
             if payload is None:
                 if current is None:
@@ -584,6 +937,11 @@ class SnapshotStore:
             if path.is_symlink():
                 raise SnapshotCorrupt(f"pointeur nommé est un lien : {path.name}")
             infos.append(self._resolve(path.name[: -len(".json")]))
+        head_info = self._head_named_info()
+        if head_info is not None and all(
+                info.name != head_info.name for info in infos):
+            infos.append(head_info)  # pointeur perdu dans un crash post-head
+            infos.sort(key=lambda info: info.name or "")
         return infos
 
     def read_payload(self, name_or_id: Optional[str] = None) -> bytes:
@@ -611,6 +969,8 @@ class SnapshotStore:
         et l'ancien état reste restaurable via ``previous_snapshot_id``.
         """
         with self._locked():
+            self._sweep_stale_tmps_locked()
+            self._reconcile_head_named_pointer_locked()
             current = self.head()
             self._check_revision(expected_revision, current)
             info = self._resolve(name_or_id)
@@ -710,17 +1070,34 @@ class SnapshotStore:
             )[:keep_recent]:
                 root_manifests.add(snapshot_id)
                 root_payloads.add(payload_hash)
-            # Le parent du head est racine comme manifeste ; protéger aussi
-            # son payload s'il est encore lisible.
-            for snapshot_id, payload_hash, _path, _mtime in manifests:
-                if snapshot_id in root_manifests:
-                    root_payloads.add(payload_hash)
+            # Chaîne des parents des racines : restaurer un ancêtre par id
+            # doit rester possible, le GC ne casse pas l'historique.
+            by_id = {sid: (ph, path, mtime)
+                     for sid, ph, path, mtime in manifests}
+            queue = list(root_manifests)
+            while queue:
+                sid = queue.pop()
+                if sid not in by_id:
+                    continue
+                root_payloads.add(by_id[sid][0])
+                try:
+                    parent = self._read_manifest(sid).parent_snapshot_id
+                except SnapshotError:
+                    parent = None
+                if parent and parent not in root_manifests:
+                    root_manifests.add(parent)
+                    queue.append(parent)
 
-            for snapshot_id, _payload_hash, path, mtime in manifests:
+            young_payloads: set = set()
+            for snapshot_id, payload_hash, path, mtime in manifests:
                 if snapshot_id in root_manifests:
                     kept_referenced += 1
                 elif mtime > cutoff:
                     skipped_young += 1
+                    # Manifeste jeune conservé : son blob (souvent vieux,
+                    # dédup préserve le mtime) ne doit pas être collecté
+                    # sous lui, sinon manifeste pendant illisible.
+                    young_payloads.add(payload_hash)
                 else:
                     candidates.append(path)
 
@@ -736,6 +1113,8 @@ class SnapshotStore:
                     continue
                 if payload_hash in root_payloads:
                     kept_referenced += 1
+                elif payload_hash in young_payloads:
+                    skipped_young += 1
                 elif path.stat().st_mtime > cutoff:
                     skipped_young += 1
                 else:

@@ -47,6 +47,7 @@ l'erreur ni dans le journal (callback optionnel, événements structurés).
 """
 from __future__ import annotations
 
+import errno
 import hashlib
 import os
 import re
@@ -58,6 +59,21 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO, Callable, Iterator, Mapping, Optional, Sequence
+
+try:
+    from . import durability
+except ImportError:  # module chargé par fichier / top-level (tests)
+    try:
+        import durability  # type: ignore
+    except ImportError:
+        import importlib.util as _ilu_d
+        import sys as _sys_d
+        _spec_d = _ilu_d.spec_from_file_location(
+            "_yourcut_core_durability",
+            Path(__file__).resolve().parent / "durability.py")
+        durability = _ilu_d.module_from_spec(_spec_d)
+        _sys_d.modules.setdefault(_spec_d.name, durability)
+        _spec_d.loader.exec_module(durability)
 
 __all__ = [
     "ASSET_KINDS",
@@ -387,6 +403,14 @@ class Confinement:
                         pass
                     except OSError:
                         raise _refuse("write_denied") from None
+                    # Entrée du dossier (créé ou préexistant) confirmée
+                    # dans son parent épinglé : la chaîne jusqu'à la
+                    # racine survit à une coupure, pas seulement la
+                    # feuille. Échec E/S = refus typé, pas un succès.
+                    try:
+                        durability.fsync_dir_fd(fd)
+                    except OSError:
+                        raise _refuse("durability_failed") from None
                 try:
                     nxt = os.open(
                         part,
@@ -613,15 +637,33 @@ class Confinement:
             if path.is_symlink() or (path.exists() and not overwrite):
                 raise _refuse("already_exists")
             if create_parents:
-                path.parent.mkdir(parents=True, exist_ok=True)
+                try:
+                    durability.ensure_dir(path.parent)
+                except OSError:
+                    raise _refuse("write_denied") from None
             tmp = path.with_name(f".yourcut-tmp-{secrets.token_hex(8)}")
             handle = open(tmp, "xb")
             try:
                 yield handle
+                handle.flush()
+                durability.fsync_fd(handle.fileno())
                 handle.close()
                 os.replace(tmp, path)
+                # Entrée publiée confirmée jusqu'à la racine approuvée.
+                durability.fsync_chain(path.parent, stop=root.canonical)
+            except ConfinementError:
+                if not handle.closed:
+                    handle.close()
+                tmp.unlink(missing_ok=True)
+                raise
+            except OSError:
+                if not handle.closed:
+                    handle.close()
+                tmp.unlink(missing_ok=True)
+                raise _refuse("durability_failed") from None
             except BaseException:
-                handle.close()
+                if not handle.closed:
+                    handle.close()
                 tmp.unlink(missing_ok=True)
                 raise
             return
@@ -651,22 +693,57 @@ class Confinement:
             try:
                 yield handle
                 handle.flush()
-                os.fsync(handle.fileno())
+                durability.fsync_fd(handle.fileno())
                 handle.close()
-                # Re-contrôle juste avant rename : la cible n'est pas devenue
-                # un symlink/dossier entre-temps (rename ne le suivrait pas,
-                # mais la politique refuse de remplacer un lien en silence).
+                # Publication : sans overwrite, lien dur atomique
+                # (EEXIST si la cible est apparue pendant l'écriture —
+                # aucune fenêtre check→rename à exploiter). Avec
+                # overwrite approuvé, re-contrôle symlink/dossier puis
+                # rename atomique (rename ne suit jamais un lien).
+                if not overwrite:
+                    try:
+                        os.link(tmp_name, parts[-1],
+                                src_dir_fd=dir_fd, dst_dir_fd=dir_fd)
+                    except FileExistsError:
+                        raise _refuse("already_exists") from None
+                    except OSError as exc:
+                        if exc.errno not in (errno.EPERM, errno.EOPNOTSUPP,
+                                             errno.EXDEV, errno.EINVAL):
+                            raise
+                        # FS sans liens durs (exFAT…) : repli rename après
+                        # re-contrôle, fenêtre résiduelle assumée.
+                        try:
+                            st = os.stat(parts[-1], dir_fd=dir_fd,
+                                         follow_symlinks=False)
+                        except FileNotFoundError:
+                            st = None
+                        if st is not None:
+                            raise _refuse("already_exists") from None
+                        os.rename(tmp_name, parts[-1],
+                                  src_dir_fd=dir_fd, dst_dir_fd=dir_fd)
+                    else:
+                        os.unlink(tmp_name, dir_fd=dir_fd)
+                else:
+                    try:
+                        st = os.stat(parts[-1], dir_fd=dir_fd,
+                                     follow_symlinks=False)
+                    except FileNotFoundError:
+                        st = None
+                    if st is not None and (
+                        stat.S_ISLNK(st.st_mode) or stat.S_ISDIR(st.st_mode)
+                    ):
+                        raise _refuse("already_exists")
+                    os.rename(tmp_name, parts[-1],
+                              src_dir_fd=dir_fd, dst_dir_fd=dir_fd)
+                # Publication (link/rename + unlink du temporaire)
+                # confirmée dans le dossier épinglé : sans ce fsync,
+                # le nom peut disparaître à la coupure alors que
+                # l'écriture a été rapportée terminée. Échec E/S =
+                # refus typé, issue honnêtement inconnue.
                 try:
-                    st = os.stat(parts[-1], dir_fd=dir_fd, follow_symlinks=False)
-                except FileNotFoundError:
-                    st = None
-                if st is not None and (
-                    stat.S_ISLNK(st.st_mode)
-                    or stat.S_ISDIR(st.st_mode)
-                    or not overwrite
-                ):
-                    raise _refuse("already_exists")
-                os.rename(tmp_name, parts[-1], src_dir_fd=dir_fd, dst_dir_fd=dir_fd)
+                    durability.fsync_dir_fd(dir_fd)
+                except OSError:
+                    raise _refuse("durability_failed") from None
             except BaseException:
                 if not handle.closed:
                     handle.close()
@@ -774,7 +851,7 @@ class AssetStore:
         self._conf = confinement
         self._assets: dict[str, _AssetEntry] = {}
         self._outputs: dict[str, _OutputEntry] = {}
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()  # réentrant : open_asset sérialise révocation
 
     # -- assets -----------------------------------------------------------
     def register_asset(
@@ -861,12 +938,17 @@ class AssetStore:
         ``verify_hash=False`` est réservé au noyau (ex. relecture immédiate
         d'un descripteur déjà vérifié) et ne doit jamais venir de l'IA.
         """
-        entry = self._entry(project_id, asset_id)
-        try:
-            handle = self._conf.open_read(entry.root_name, entry.relpath)
-        except ConfinementError:
-            self._conf._log_refusal("asset_unavailable", entry.record.asset_id)
-            raise _refuse("asset_unavailable") from None
+        # Révocation sérialisée avec l'ouverture : soit le descripteur est
+        # obtenu avant la révocation (usage en cours légitime, épinglé),
+        # soit la révocation gagne et l'ouverture est refusée.
+        with self._lock:
+            entry = self._entry(project_id, asset_id)
+            try:
+                handle = self._conf.open_read(entry.root_name, entry.relpath)
+            except ConfinementError:
+                self._conf._log_refusal("asset_unavailable",
+                                        entry.record.asset_id)
+                raise _refuse("asset_unavailable") from None
         try:
             st = os.fstat(handle.fileno())
             if st.st_nlink > 1:
@@ -935,6 +1017,9 @@ class AssetStore:
         )
         relpath = f"{record.output_id}-{stem}{extension}"
         validate_relpath(relpath)
+        # Préflight complet dès l'allocation (racine, deny_write, liens
+        # d'ancêtres) : pas d'output_id promis puis impossible à écrire.
+        self._conf.check_write(root_name, relpath, create_parents=True)
         with self._lock:
             self._outputs[record.output_id] = _OutputEntry(record, root_name, relpath)
         return record

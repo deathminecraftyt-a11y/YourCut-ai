@@ -24,8 +24,11 @@ Limites assumées :
   son hash l'est.
 - Si l'opération lève une exception, rien n'est stocké et un retry
   réexécute : l'appelant ne doit donc lever qu'en cas d'échec **connu**
-  non commité. Un résultat inconnu après commit se résout par
-  ``record_committed`` (reprise journal), pas par réexécution.
+  non commité. En revanche, si l'opération **a retourné** puis que la
+  journalisation du résultat échoue (résultat non-JSON, callable
+  ``result_revision`` fautif), l'entrée passe ``prepared`` : retry =
+  ``OutcomeUnknown``, jamais une réexécution devinée. Résolution par
+  ``record_committed`` (reprise journal).
 - L'opération doit renvoyer une valeur JSON (dict/list/str/nombre/bool/
   None) : c'est ce qui sera journalisé et rejoué à l'identique.
 - Le verrou est intra-processus. Entre processus, le verrou fichier du
@@ -443,6 +446,7 @@ class IdempotencyStore:
                     raise OutcomeUnknown(scope[0], scope[1])
                 entry = _Entry(request_hash=request_hash, status="in_flight")
                 self._entries[scope] = entry
+            operation_returned = False
             try:
                 if expected_revision is not None:
                     current = head() if callable(head) else head
@@ -452,6 +456,7 @@ class IdempotencyStore:
                         expected_state_hash=expected_state_hash,
                     )
                 result = operation()
+                operation_returned = True
                 try:
                     result_json = canonical_json(result)
                 except ValueError as exc:
@@ -462,10 +467,15 @@ class IdempotencyStore:
                 if revision is not None:
                     _validate_revision("result_revision", revision)
             except BaseException:
-                # Échec connu non commité : libérer la clé pour le retry.
                 with self._lock:
                     if self._entries.get(scope) is entry:
-                        del self._entries[scope]
+                        if operation_returned:
+                            # L'opération a pu commiter : issue inconnue,
+                            # la clé reste bloquée jusqu'à record_committed.
+                            entry.status = "prepared"
+                        else:
+                            # Échec connu non commité : libérer la clé.
+                            del self._entries[scope]
                 raise
             finally:
                 with self._lock:
@@ -504,6 +514,11 @@ class IdempotencyStore:
             if entry is not None and entry.status == "committed":
                 outcome = self._replay_or_raise(scope, entry, request_hash)
                 assert outcome is not None
+                if entry.result_json != result_json or (
+                        result_revision is not None
+                        and entry.result_revision is not None
+                        and entry.result_revision != result_revision):
+                    raise IdempotencyConflict(scope[0], scope[1])
                 return outcome
             if entry is not None and entry.request_hash != request_hash:
                 raise IdempotencyConflict(scope[0], scope[1])
@@ -578,9 +593,16 @@ class IdempotencyStore:
                            result_revision=result_revision)
             existing = prepared.get(scope)
             if existing is not None and existing != entry:
-                raise ValueError(
-                    f"record[{i}] : doublon contradictoire pour la même clé")
-            prepared[scope] = entry
+                # Progression journal légitime : prepared puis committed
+                # avec la même requête. Tout le reste (downgrade, autre
+                # requête, autre résultat) est contradictoire.
+                if not (existing.status == "prepared"
+                        and entry.status == "committed"
+                        and existing.request_hash == entry.request_hash):
+                    raise ValueError(
+                        f"record[{i}] : doublon contradictoire pour la même clé")
+            if existing is None or entry.status == "committed":
+                prepared[scope] = entry
         with self._lock:
             if self._entries:
                 raise ValueError("restore_records sur un store non vide")

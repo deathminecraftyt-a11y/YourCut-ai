@@ -42,10 +42,42 @@ import stat
 import tempfile
 import threading
 import uuid
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from typing import Callable, Mapping
+
+try:
+    from .journal import JournalError, file_lock
+except ImportError:  # module chargé par fichier / top-level (tests)
+    try:
+        from journal import JournalError, file_lock  # type: ignore
+    except ImportError:
+        import importlib.util as _ilu
+        import sys as _sys
+        _spec = _ilu.spec_from_file_location(
+            "_yourcut_core_journal",
+            Path(__file__).resolve().parent / "journal.py")
+        _journal = _ilu.module_from_spec(_spec)
+        _sys.modules.setdefault(_spec.name, _journal)
+        _spec.loader.exec_module(_journal)
+        JournalError, file_lock = _journal.JournalError, _journal.file_lock
+
+try:
+    from . import durability
+except ImportError:  # module chargé par fichier / top-level (tests)
+    try:
+        import durability  # type: ignore
+    except ImportError:
+        import importlib.util as _ilu_d
+        import sys as _sys_d
+        _spec_d = _ilu_d.spec_from_file_location(
+            "_yourcut_core_durability",
+            Path(__file__).resolve().parent / "durability.py")
+        durability = _ilu_d.module_from_spec(_spec_d)
+        _sys_d.modules.setdefault(_spec_d.name, durability)
+        _spec_d.loader.exec_module(durability)
 
 FORMAT = "yourcut.project"
 OVERLAY_NAME = "yourcut.json"
@@ -148,6 +180,24 @@ def parse_document(data: bytes, *, source: str = "document") -> dict:
         text = data.decode("utf-8-sig")  # BOM toléré (éditeurs Windows)
     except UnicodeDecodeError as exc:
         raise InvalidProjectError(f"{source} : pas de l'UTF-8 valide") from exc
+    depth = 0
+    in_string = escaped = False
+    for ch in text:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_string = False
+        elif ch == '"':
+            in_string = True
+        elif ch in "[{":
+            depth += 1
+            if depth > 64:
+                raise InvalidProjectError(f"{source} : JSON trop profond")
+        elif ch in "]}":
+            depth -= 1
     try:
         doc = json.loads(
             text,
@@ -156,7 +206,7 @@ def parse_document(data: bytes, *, source: str = "document") -> dict:
         )
     except InvalidProjectError:
         raise
-    except json.JSONDecodeError as exc:
+    except (json.JSONDecodeError, RecursionError) as exc:
         raise InvalidProjectError(f"{source} : JSON invalide ({exc})") from exc
     if not isinstance(doc, dict):
         raise InvalidProjectError(f"{source} : la racine doit être un objet JSON")
@@ -168,7 +218,8 @@ def dump_document(doc: dict) -> bytes:
     try:
         text = json.dumps(doc, ensure_ascii=False, indent=2, allow_nan=False)
         return (text + "\n").encode("utf-8")
-    except (ValueError, UnicodeEncodeError) as exc:
+    except (ValueError, TypeError, UnicodeEncodeError,
+            RecursionError) as exc:
         raise InvalidProjectError(
             f"document non sérialisable en JSON UTF-8 : {exc}") from exc
 
@@ -246,7 +297,7 @@ def migrate_document(doc: dict, *, target_version: int = CURRENT_SCHEMA_VERSION,
             raise MigrationPathError(
                 f"migration v{version} -> v{version + 1} : format altéré")
         declared = result.get("schema_version")
-        if declared not in (version, version + 1):
+        if type(declared) is not int or declared not in (version, version + 1):
             raise MigrationPathError(
                 f"migration v{version} -> v{version + 1} : schema_version "
                 f"déclarée {declared!r}, pas à pas obligatoire")
@@ -260,16 +311,18 @@ def migrate_document(doc: dict, *, target_version: int = CURRENT_SCHEMA_VERSION,
 # --------------------------------------------------------------------------
 
 def _fsync_dir(path: Path) -> None:
+    """Fsync de dossier ; échec E/S = ``MigrationError``.
+
+    Plateforme/support sans fsync de dossier : toléré par
+    ``durability``. Un vrai échec après un rename d'échange ou un
+    replace de journal ne doit pas passer pour une migration durable.
+    """
     try:
-        fd = os.open(path, os.O_RDONLY)
-    except OSError:
-        return  # plateforme sans fsync de dossier : best-effort
-    try:
-        os.fsync(fd)
-    except OSError:
-        pass
-    finally:
-        os.close(fd)
+        durability.fsync_dir(path)
+    except OSError as exc:
+        raise MigrationError(
+            f"{path} : fsync de dossier échoué, durabilité de la "
+            "migration non prouvée") from exc
 
 
 def _atomic_write_bytes(path: Path, data: bytes) -> None:
@@ -281,9 +334,11 @@ def _atomic_write_bytes(path: Path, data: bytes) -> None:
         with os.fdopen(fd, "wb") as handle:
             handle.write(data)
             handle.flush()
-            os.fsync(handle.fileno())
-        if path.exists() and not path.is_symlink():
-            shutil.copymode(path, tmp)
+            if path.exists() and not path.is_symlink():
+                # Mode copié AVANT fsync : il fait partie de l'état
+                # confirmé, pas d'un changement après coup.
+                shutil.copymode(path, tmp)
+            durability.fsync_fd(handle.fileno())
         os.replace(tmp, path)
     except BaseException:
         tmp.unlink(missing_ok=True)
@@ -316,10 +371,44 @@ def _write_backup_file(path: Path, data: bytes, from_version: int) -> Path:
         with os.fdopen(fd, "wb") as handle:
             handle.write(data)
             handle.flush()
-            os.fsync(handle.fileno())
+            durability.fsync_fd(handle.fileno())
         _fsync_dir(path.parent)
         return candidate
     raise MigrationError(f"impossible de créer un backup près de {path}")
+
+
+@contextmanager
+def _migrate_file_lock(path: Path):
+    """Verrou d'écriture du fichier migré, partagé avec save_bundle.
+
+    Pour ``yourcut.json`` c'est le verrou projet du bundle : un
+    ``save_bundle`` concurrent attend, puis est refusé comme périmé
+    (inode remplacé) au lieu d'être perdu ou d'écraser la migration.
+    Si le fichier de verrou n'existait pas, il est retiré à la fin
+    (sous verrou ; ``file_lock`` revérifie l'inode côté attenteurs)
+    pour ne pas laisser de résidu à côté d'un fichier seul.
+    """
+    if path.name == OVERLAY_NAME:
+        lock_path = path.parent / f".{OVERLAY_NAME}.lock"
+    else:
+        lock_path = path.parent / f".{path.name}.migration-file.lock"
+    existed = lock_path.exists() or lock_path.is_symlink()
+    try:
+        with file_lock(lock_path):
+            try:
+                yield
+            finally:
+                if not existed:
+                    lock_path.unlink(missing_ok=True)
+                    # Au mieux : un verrou ressuscité après coupure
+                    # est un fichier de verrou ordinaire, réutilisé.
+                    try:
+                        durability.fsync_dir(lock_path.parent)
+                    except OSError:
+                        pass
+    except JournalError as exc:
+        raise MigrationLockError(
+            f"{path} : verrou d'écriture refusé ({exc})") from None
 
 
 def migrate_file(path: Path, *, target_version: int = CURRENT_SCHEMA_VERSION,
@@ -328,13 +417,32 @@ def migrate_file(path: Path, *, target_version: int = CURRENT_SCHEMA_VERSION,
     """Migre un ``yourcut.json`` seul : backup d'abord, écriture atomique.
 
     Plus récent ou invalide : refus avant toute écriture. Déjà à jour :
-    aucun réécriture, aucun backup.
+    aucun réécriture, aucun backup. Lecture+écriture sous le verrou
+    projet : aucun écrivain concurrent perdu en silence.
     """
     path = Path(path)
     if path.is_symlink():
         raise InvalidProjectError(
             f"{path} : lien symbolique refusé (le rename le remplacerait "
             "au lieu de migrer sa cible)")
+    if path.name == OVERLAY_NAME:
+        if path.parent.is_symlink():
+            raise InvalidProjectError(
+                f"{path.parent} : racine du bundle symbolique refusée")
+        bundle = path.parent
+        for sibling in (_journal_path(bundle), _lock_path(bundle)):
+            if sibling.is_symlink() or sibling.exists():
+                raise MigrationLockError(
+                    f"{bundle} : migration de bundle en cours ou "
+                    "interrompue, lance recover_bundle d'abord")
+    with _migrate_file_lock(path):
+        return _migrate_file_locked(path, target_version=target_version,
+                                    migrations=migrations, backup=backup)
+
+
+def _migrate_file_locked(path: Path, *, target_version: int,
+                         migrations: Mapping[int, Migration],
+                         backup: bool) -> FileMigrationReport:
     original = path.read_bytes()
     doc = parse_document(original, source=str(path))
     version = schema_version(doc, source=str(path))
@@ -370,18 +478,42 @@ def _lock_path(bundle: Path) -> Path:
 
 
 def _fsync_tree(root: Path) -> None:
-    """Fsync de chaque fichier et dossier : le staging survit à une coupure."""
-    for current, dirs, files in os.walk(root):
+    """Fsync de chaque fichier et dossier, enfants avant parents :
+    le staging survit à une coupure. Un dossier parent fsyncé avant
+    ses enfants confirmerait des entrées dont le contenu/les
+    sous-dossiers ne sont pas encore confirmés. Les liens symboliques
+    ne sont pas suivis (leur entrée est confirmée par le fsync du
+    dossier qui les contient ; leur cible externe n'est pas à nous).
+    """
+    for current, dirs, files in os.walk(root, topdown=False):
         for name in files:
             entry = Path(current) / name
             if entry.is_symlink():
                 continue
             fd = os.open(entry, os.O_RDONLY)
             try:
-                os.fsync(fd)
+                durability.fsync_fd(fd)
             finally:
                 os.close(fd)
         _fsync_dir(Path(current))
+
+
+def _sweep_stale_master_temps(bundle: Path) -> None:
+    """Temporaires maître orphelins (save tué avant ``os.replace``) : ne
+    pas les recopier dans le staging/nouveau bundle. Appelé sous le
+    verrou projet interne, donc aucun écrivain actif ne les détient."""
+    try:
+        entries = list(bundle.iterdir())
+    except OSError:
+        return
+    for entry in entries:
+        if entry.name.startswith(f".{OVERLAY_NAME}.") \
+                and entry.name.endswith(".tmp") \
+                and not entry.is_symlink() and entry.is_file():
+            try:
+                entry.unlink()
+            except OSError:
+                pass
 
 
 def _sha256(data: bytes) -> str:
@@ -405,10 +537,19 @@ def _acquire_lock(bundle: Path) -> str:
             f"{bundle} : verrou de migration présent "
             f"({_lock_path(bundle).name}). Si un crash a eu lieu, "
             "lance recover_bundle d'abord.") from exc
-    with os.fdopen(fd, "w", encoding="utf-8") as handle:
-        handle.write(json.dumps({"pid": os.getpid(), "token": token}))
-        handle.flush()
-        os.fsync(handle.fileno())
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(json.dumps({"pid": os.getpid(), "token": token}))
+            handle.flush()
+            durability.fsync_fd(handle.fileno())
+        # Entrée du verrou confirmée : sinon une coupure peut le
+        # faire disparaître pendant que le journal, lui, survit.
+        _fsync_dir(bundle.parent)
+    except BaseException:
+        with _ACTIVE_LOCK:
+            _ACTIVE_BUNDLES.discard(bundle.resolve())
+        _lock_path(bundle).unlink(missing_ok=True)
+        raise
     return token
 
 
@@ -420,9 +561,15 @@ def _release_lock(bundle: Path, token: str | None) -> None:
         current = json.loads(lock.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         current = {}
-    if token is None or current.get("token") == token:
+    if token is not None and current.get("token") == token:
         lock.unlink(missing_ok=True)
-        _fsync_dir(bundle.parent)
+        # Au mieux, et surtout sans masquer l'exception en cours
+        # (appelé en ``finally``) : un verrou ressuscité après
+        # coupure est nettoyé par recover_bundle.
+        try:
+            durability.fsync_dir(bundle.parent)
+        except OSError:
+            pass
 
 
 def _write_journal(bundle: Path, journal: dict) -> None:
@@ -438,6 +585,17 @@ def _validate_relpath(relpath: str) -> str:
         raise InvalidProjectError(
             f"chemin de document invalide dans le bundle : {relpath!r}")
     return relpath
+
+
+def _check_no_symlink_components(root: Path, relpath: str) -> None:
+    """Aucun composant de ``root/relpath`` (ancêtres + cible) symbolique :
+    un dossier ancêtre lié écrirait le document migré hors du bundle."""
+    cursor = root
+    for part in PurePosixPath(relpath).parts:
+        cursor = cursor / part
+        if cursor.is_symlink():
+            raise InvalidProjectError(
+                f"{relpath} : composant symbolique refusé ({part})")
 
 
 def _check_bundle_tree(bundle: Path) -> None:
@@ -481,6 +639,7 @@ def _prepare_bundle_changes(
         _validate_relpath(relpath)
         if not callable(migrator):
             raise InvalidProjectError(f"migrateur non appelable pour {relpath}")
+        _check_no_symlink_components(bundle, relpath)
         doc_path = bundle / relpath
         if doc_path.is_symlink() or not doc_path.is_file():
             raise InvalidProjectError(
@@ -533,19 +692,33 @@ def migrate_bundle(
     # Journal d'abord : après un crash en plein échange, le bundle peut être
     # absent (ancien sous le nom du backup) ; le message utile est
     # « recover_bundle », pas « introuvable ».
-    if _journal_path(bundle).exists():
+    if _journal_path(bundle).exists() or _journal_path(bundle).is_symlink():
         raise MigrationLockError(
             f"{bundle} : journal de migration présent, "
             "lance recover_bundle d'abord")
     if bundle.is_symlink() or not bundle.is_dir():
         raise InvalidProjectError(f"{bundle} : dossier bundle introuvable")
     token = _acquire_lock(bundle)
+    # Verrou projet interne tenu pendant toute la migration : un
+    # save_bundle concurrent attend l'échange puis est refusé comme
+    # périmé (inode du maître remplacé), jamais perdu dans le backup
+    # ni écrasant le nouveau bundle.
+    from contextlib import ExitStack
+    stack = ExitStack()
+    try:
+        stack.enter_context(
+            file_lock(bundle / f".{OVERLAY_NAME}.lock"))
+    except JournalError as exc:
+        _release_lock(bundle, token)
+        raise MigrationLockError(
+            f"{bundle} : verrou projet refusé ({exc})") from None
     crashed = False
     staging: Path | None = None
     staging_created = False
     backup: Path | None = None
     swapped_out = False
     try:
+        _sweep_stale_master_temps(bundle)
         _check_bundle_tree(bundle)
         from_version, changed, hashes = _prepare_bundle_changes(
             bundle, target_version, migrations, document_migrators or {})
@@ -584,6 +757,7 @@ def migrate_bundle(
         staging_created = True
         shutil.copytree(bundle, staging, symlinks=True)
         for relpath, data in changed.items():
+            _check_no_symlink_components(staging, relpath)
             _atomic_write_bytes(staging / relpath, data)
         for relpath, pair in hashes.items():
             actual = _sha256((staging / relpath).read_bytes())
@@ -626,9 +800,21 @@ def migrate_bundle(
                 and not staging.is_symlink():
             shutil.rmtree(staging, ignore_errors=True)
         if not swapped_out:
-            _journal_path(bundle).unlink(missing_ok=True)
+            # Confirmer le rollback (rename backup -> bundle) AVANT de
+            # retirer le journal : sinon une coupure peut persister la
+            # suppression du journal sans le rename, et recover ne
+            # verrait plus rien à trancher (bundle « absent »).
+            try:
+                durability.fsync_dir(bundle.parent)
+            except OSError:
+                pass  # l'erreur d'origine prime ; journal conservé
+                # si ce fsync a échoué avant l'unlink ci-dessous, le
+                # pire cas reste un recover idempotent.
+            else:
+                _journal_path(bundle).unlink(missing_ok=True)
         raise
     finally:
+        stack.close()
         if not crashed:
             _release_lock(bundle, token)
         else:
@@ -655,6 +841,8 @@ def _pid_alive(pid: object) -> bool:
 
 
 def _load_journal(bundle: Path) -> dict:
+    if _journal_path(bundle).is_symlink():
+        raise RecoveryError("journal de migration symbolique refusé")
     journal = parse_document(_journal_path(bundle).read_bytes(),
                              source=str(_journal_path(bundle)))
     staging = journal.get("staging")
@@ -662,38 +850,66 @@ def _load_journal(bundle: Path) -> dict:
     phase = journal.get("phase")
     # Un journal trafiqué ne doit jamais faire renommer/supprimer autre chose
     # que les dossiers frères prévus par migrate_bundle.
+    import re as _re
     if not (isinstance(staging, str)
-            and staging.startswith(f".{bundle.name}.migrating-")
-            and "/" not in staging and "\\" not in staging):
+            and _re.fullmatch(
+                _re.escape(f".{bundle.name}.migrating-") + r"[0-9a-f]{8}",
+                staging)):
         raise RecoveryError(f"journal de migration suspect (staging) : {staging!r}")
     if not (isinstance(backup, str)
-            and backup.startswith(f"{bundle.name}.backup-schema-v")
-            and "/" not in backup and "\\" not in backup):
+            and _re.fullmatch(
+                _re.escape(bundle.name)
+                + r"\.backup-schema-v[0-9]+-[0-9]{8}T[0-9]{6}Z(-[0-9]+)?",
+                backup)):
         raise RecoveryError(f"journal de migration suspect (backup) : {backup!r}")
     if phase not in ("staging", "staged", "swapped-out", "swapped-in"):
         raise RecoveryError(f"journal de migration suspect (phase) : {phase!r}")
-    if not isinstance(journal.get("hashes"), dict) \
-            or not isinstance(journal.get("to_version"), int):
+    if journal.get("bundle") != bundle.name \
+            or type(journal.get("from_version")) is not int \
+            or journal["from_version"] < 1 \
+            or type(journal.get("to_version")) is not int \
+            or journal["to_version"] < journal["from_version"] \
+            or not isinstance(journal.get("hashes"), dict) \
+            or not journal["hashes"]:
         raise RecoveryError("journal de migration incomplet")
-    for relpath in journal["hashes"]:
+    for relpath, pair in journal["hashes"].items():
         if relpath != OVERLAY_NAME:
             _validate_relpath(relpath)
+        if not isinstance(pair, dict) or set(pair) != {"before", "after"} \
+                or not all(isinstance(pair[k], str)
+                           and _re.fullmatch(r"[0-9a-f]{64}", pair[k])
+                           for k in ("before", "after")):
+            raise RecoveryError(
+                f"journal de migration suspect (hashes {relpath!r})")
     return journal
 
 
-def _verify_new_bundle(root: Path, journal: dict) -> bool:
-    """Le dossier contient-il le nouveau bundle complet, hashes à l'appui ?"""
+def _verify_bundle_state(root: Path, journal: dict, side: str) -> bool:
+    """Le dossier contient-il le bundle complet ``side`` (before/after) ?"""
+    if root.is_symlink() or not root.is_dir():
+        return False
     try:
         overlay = parse_document((root / OVERLAY_NAME).read_bytes(),
                                  source=str(root / OVERLAY_NAME))
-        if schema_version(overlay, source=str(root)) != journal["to_version"]:
+        expected = journal["to_version"] if side == "after" \
+            else journal["from_version"]
+        if schema_version(overlay, source=str(root)) != expected:
             return False
         for relpath, pair in journal["hashes"].items():
-            if _sha256((root / relpath).read_bytes()) != pair["after"]:
+            target = root / relpath
+            if target.is_symlink():
+                return False
+            _check_no_symlink_components(root, relpath) \
+                if relpath != OVERLAY_NAME else None
+            if _sha256(target.read_bytes()) != pair[side]:
                 return False
     except (OSError, MigrationError, KeyError, TypeError):
         return False
     return True
+
+
+def _verify_new_bundle(root: Path, journal: dict) -> bool:
+    return _verify_bundle_state(root, journal, "after")
 
 
 def _remove_staging(staging: Path) -> None:
@@ -707,10 +923,23 @@ def recover_bundle(bundle: Path) -> RecoveryReport:
     """Tranche après un crash de migration : ancien complet ou nouveau complet.
 
     Sans journal : rien à faire (verrou orphelin d'un processus mort nettoyé).
-    État non tranchable : RecoveryError, rien n'est touché.
+    État non tranchable : RecoveryError, rien n'est touché. Pendant une
+    migration en cours (même processus ou autre processus vivant) :
+    refus, jamais de récupération concurrente qui supprimerait le
+    staging sous les pieds du migrateur.
     """
     bundle = Path(bundle)
+    if bundle.is_symlink():
+        raise RecoveryError(f"{bundle} : bundle symbolique refusé")
+    with _ACTIVE_LOCK:
+        active = bundle.resolve() in _ACTIVE_BUNDLES
+    if active:
+        raise MigrationLockError(
+            f"{bundle} : migration en cours dans ce processus, "
+            "recover refusé pendant la migration")
     lock = _lock_path(bundle)
+    if lock.is_symlink():
+        raise RecoveryError("verrou de migration symbolique refusé")
     if lock.exists():
         try:
             owner = json.loads(lock.read_text(encoding="utf-8"))
@@ -720,8 +949,11 @@ def recover_bundle(bundle: Path) -> RecoveryReport:
             raise MigrationLockError(
                 f"{bundle} : migration en cours dans un autre processus "
                 f"(pid {owner.get('pid')})")
-    if not _journal_path(bundle).exists():
+    if not _journal_path(bundle).exists() \
+            and not _journal_path(bundle).is_symlink():
         lock.unlink(missing_ok=True)
+        if bundle.parent.is_dir():
+            _fsync_dir(bundle.parent)
         return RecoveryReport(bundle, "none", None)
 
     journal = _load_journal(bundle)
@@ -735,31 +967,42 @@ def recover_bundle(bundle: Path) -> RecoveryReport:
         _fsync_dir(bundle.parent)
         return RecoveryReport(bundle, action, kept_backup)
 
-    if phase in ("staging", "staged"):
-        # L'échange n'a pas commencé : l'ancien bundle est en place, intact.
-        if not bundle.is_dir():
-            raise RecoveryError(
-                f"{bundle} absent alors que l'échange n'avait pas commencé ; "
-                "journal conservé, intervention manuelle requise")
-        _remove_staging(staging)
-        return finish("discarded-staging", None)
-
-    # swapped-out / swapped-in : l'ancien bundle est sous le nom du backup.
     if bundle.is_dir():
-        if _verify_new_bundle(bundle, journal):
+        # Bundle en place : ancien complet (échange pas commencé) ou
+        # nouveau complet (échange terminé, journal pas encore retiré).
+        if _verify_bundle_state(bundle, journal, "after"):
             _remove_staging(staging)
             return finish("completed", backup if backup.exists() else None)
+        if phase in ("staging", "staged") \
+                and _verify_bundle_state(bundle, journal, "before"):
+            _remove_staging(staging)
+            return finish("discarded-staging", None)
+        if _verify_bundle_state(bundle, journal, "before") \
+                and not backup.exists() and not backup.is_symlink():
+            # Rollback déjà fait (rename backup -> bundle confirmé)
+            # mais journal conservé : fsync de nettoyage échoué ou
+            # coupure avant son retrait. L'ancien complet est en
+            # place et c'est la seule copie : trancher par les
+            # hashes, pas par la phase en retard.
+            _remove_staging(staging)
+            return finish("rolled-back", None)
         raise RecoveryError(
-            f"{bundle} présent mais ne correspond ni aux hashes attendus ; "
-            "rien touché, journal et backup conservés")
-    if staging.is_dir() and _verify_new_bundle(staging, journal):
+            f"{bundle} présent mais ne correspond ni à l'ancien ni au "
+            "nouveau bundle attendus ; rien touché, journal conservé")
+
+    # Bundle absent : crash pendant l'échange. La phase du journal peut
+    # retarder d'un rename (crash entre os.rename(bundle, backup) et
+    # l'écriture du journal "swapped-out") : on tranche par les hashes,
+    # pas par la phase seule.
+    if staging.is_dir() and _verify_bundle_state(staging, journal, "after"):
         os.rename(staging, bundle)
         _fsync_dir(bundle.parent)
         return finish("completed", backup if backup.exists() else None)
-    if backup.is_dir():
+    if backup.is_dir() and _verify_bundle_state(backup, journal, "before"):
         os.rename(backup, bundle)
         _fsync_dir(bundle.parent)
         _remove_staging(staging)
         return finish("rolled-back", None)
     raise RecoveryError(
-        f"ni staging valide ni backup pour {bundle} ; journal conservé")
+        f"ni staging valide ni backup valide pour {bundle} ; "
+        "journal conservé, intervention manuelle requise")

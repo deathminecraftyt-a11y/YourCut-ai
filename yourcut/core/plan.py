@@ -11,6 +11,10 @@ docs/taches20/t16-a.md lot 3-4, t16-b.md failles F-02/F-03/F-04/F-06/F-08) :
 - Un plan invalide ne produit pas de hash (``PlanError`` typée).
 - Expiration 10 minutes, usage unique : après application ou expiration,
   un nouveau ``plan_preview`` est obligatoire.
+- Diff tronqué (plus de ``_MAX_DIFF_CHANGES`` changements) : plan refusé
+  (``diff_truncated``) — un approbateur ne signe pas ce qu'il ne peut pas
+  voir en entier. Le résumé, hors hash, est étiqueté non fiable
+  (``summary_trusted=false``) partout où il est présenté.
 - ``PlanStore.apply`` revérifie, sous le même verrou que la consommation du
   plan (pas de fenêtre TOCTOU) : plan existant, non expiré, non consommé,
   ``project_id`` identique, hash recalculé sur l'état proposé fourni égal au
@@ -68,7 +72,7 @@ _MAX_STRING_CHARS = 100_000
 _MAX_OPERATIONS = 1_000
 _MAX_DIFF_CHANGES = 1_000
 _MAX_PROJECT_ID_CHARS = 128
-_DEFAULT_MAX_PLANS = 1_024
+_DEFAULT_MAX_PLANS = 64  # plafond actif bas : anti-DoS mémoire
 _TOMBSTONE_GRACE = timedelta(hours=1)
 
 # F-01 : jamais de commande/chemin libre ni d'auto-approbation dans un plan.
@@ -339,6 +343,10 @@ class PlanPreview:
             "created_at": self.created_at.isoformat(),
             "expires_at": self.expires_at.isoformat(),
             "summary": self.summary,
+            # Hors hash, fourni par l'appelant : jamais une preuve de
+            # ce qui sera appliqué, jamais approuvé avec le plan.
+            "summary_trusted": False,
+            "summary_in_plan_hash": False,
         }
 
 
@@ -382,8 +390,9 @@ class PlanStore:
             or not 0 < ttl_seconds <= PLAN_TTL_SECONDS
         ):
             raise ValueError("ttl_seconds doit être entre 1 et 600")
-        if max_plans < 1:
-            raise ValueError("max_plans doit être >= 1")
+        if isinstance(max_plans, bool) or not isinstance(max_plans, int) \
+                or not 1 <= max_plans <= 1024:
+            raise ValueError("max_plans doit être un entier entre 1 et 1024")
         self._clock = clock or (lambda: datetime.now(timezone.utc))
         self._ttl = timedelta(seconds=ttl_seconds)
         self._max_plans = max_plans
@@ -435,6 +444,11 @@ class PlanStore:
         diff = diff_states(base_state, new_state)
         if not (diff["added"] or diff["removed"] or diff["changed"]):
             raise _invalid("plan sans changement refusé")
+        if diff["truncated"]:
+            raise PlanError(
+                "diff_truncated",
+                "diff trop grand pour être montré en entier : plan "
+                "refusé, découper en lots plus petits")
         plan_hash = compute_plan_hash(
             project_id, base_revision, base_state, new_state, ops
         )

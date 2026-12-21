@@ -24,6 +24,10 @@ Contrat (docs/taches20/t13-a.md, durci par la critic-loop t13-b.md) :
 - Écriture atomique : fichier temporaire dans le même dossier, ``fsync``,
   ``os.replace``, ``fsync`` du dossier. Un crash ne laisse jamais un
   ``yourcut.json`` tronqué.
+- Verrou projet inter-processus (``.yourcut.json.lock``) autour de
+  création/sauvegarde : le contrôle de révision et l'écriture sont une
+  seule section critique, deux écrivains sur la même révision ne peuvent
+  pas tous deux réussir. Maître et dossiers internes symboliques refusés.
 - Un ``schema_version`` plus récent que ce build est refusé avec un message
   clair (migrations pas à pas : hors périmètre v1, voir t13-a §3).
 """
@@ -38,6 +42,37 @@ import tempfile
 import time
 from fractions import Fraction
 from pathlib import Path
+
+try:
+    from .journal import JournalError, file_lock
+except ImportError:  # module chargé par fichier / top-level (tests)
+    try:
+        from journal import JournalError, file_lock  # type: ignore
+    except ImportError:
+        import importlib.util as _ilu
+        import sys as _sys
+        _spec = _ilu.spec_from_file_location(
+            "_yourcut_core_journal",
+            Path(__file__).resolve().parent / "journal.py")
+        _journal = _ilu.module_from_spec(_spec)
+        _sys.modules.setdefault(_spec.name, _journal)
+        _spec.loader.exec_module(_journal)
+        JournalError, file_lock = _journal.JournalError, _journal.file_lock
+
+try:
+    from . import durability
+except ImportError:  # module chargé par fichier / top-level (tests)
+    try:
+        import durability  # type: ignore
+    except ImportError:
+        import importlib.util as _ilu_d
+        import sys as _sys_d
+        _spec_d = _ilu_d.spec_from_file_location(
+            "_yourcut_core_durability",
+            Path(__file__).resolve().parent / "durability.py")
+        durability = _ilu_d.module_from_spec(_spec_d)
+        _sys_d.modules.setdefault(_spec_d.name, durability)
+        _spec_d.loader.exec_module(durability)
 
 __all__ = [
     "TICKS_PER_SECOND", "MAX_TICKS", "FORMAT", "SCHEMA_VERSION",
@@ -182,9 +217,19 @@ def document_hash(document):
 def sha256_file(path):
     """Hash hex nu (64 caractères) d'un fichier, lu en flux, jamais modifié."""
     digest = hashlib.sha256()
-    with open(path, "rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+    fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+                 | getattr(os, "O_NONBLOCK", 0))
+    try:
+        import stat as _stat
+        if not _stat.S_ISREG(os.fstat(fd).st_mode):
+            raise BundleError("fichier non régulier refusé")
+        while True:
+            chunk = os.read(fd, 1024 * 1024)
+            if not chunk:
+                break
             digest.update(chunk)
+    finally:
+        os.close(fd)
     return digest.hexdigest()
 
 
@@ -200,14 +245,30 @@ def _is_number(value):
                 and value not in (float("inf"), float("-inf"))))
 
 
+_WINDOWS_RESERVED = {"con", "prn", "aux", "nul"} | {
+    f"{prefix}{i}" for prefix in ("com", "lpt") for i in range(1, 10)}
+
+
 def _safe_relative_path(value):
-    """Chemin relatif au bundle, sans sortie (``..``, absolu, antislash, NUL)."""
-    if not isinstance(value, str) or not value or "\x00" in value:
+    """Chemin relatif au bundle, sans sortie ni divergence de parseur.
+
+    Refuse ``..``, absolu, antislash, ``:`` (lecteur/ADS Windows),
+    contrôles, encodages ``%xx``, noms réservés Windows et point/espace
+    final (troncature Windows) : le même nom désigne le même fichier
+    sur tous les OS."""
+    if not isinstance(value, str) or not value or len(value) > 1024:
         return False
-    if "\\" in value or value.startswith("/") or re.match(r"^[A-Za-z]:", value):
+    if "\\" in value or ":" in value or value.startswith("/") \
+            or value.endswith("/") or re.search(r"%[0-9a-fA-F]{2}", value):
         return False
-    parts = value.split("/")
-    return all(part not in ("", ".", "..") for part in parts)
+    if any(ord(c) < 0x20 or ord(c) == 0x7F for c in value):
+        return False
+    for part in value.split("/"):
+        if part in ("", ".", "..") or part.endswith((".", " ")) \
+                or len(part.encode("utf-8")) > 255 \
+                or part.split(".", 1)[0].casefold() in _WINDOWS_RESERVED:
+            return False
+    return True
 
 
 def _scan_numbers_and_secrets(node, path, issues, in_ai=False):
@@ -566,16 +627,113 @@ def _master_path(bundle_path):
     return path if path.name == MASTER_NAME else path / MASTER_NAME
 
 
+def _has_symlink_component(root, relpath):
+    """Vrai si un composant de ``root/relpath`` (cible incluse) est un lien."""
+    cursor = Path(root)
+    for part in Path(relpath).parts:
+        cursor = cursor / part
+        try:
+            if cursor.is_symlink():
+                return True
+        except OSError:
+            return True
+    return False
+
+
+def _check_bundle_root(root):
+    """La racine du bundle elle-même n'est jamais un lien symbolique :
+    sinon création/sauvegarde/lecture écrivent hors de l'emplacement
+    désigné. (Les ancêtres au-dessus de la racine relèvent du choix de
+    l'appelant ; tout ce qui est à la racine et en dessous est contrôlé.)
+    """
+    if Path(root).is_symlink():
+        raise BundleError("racine du bundle symbolique refusée")
+
+
+def _check_no_migration(root):
+    """Refuse lecture/écriture pendant une migration de bundle.
+
+    ``migrations.migrate_bundle`` échange le dossier entier par renames
+    et laisse un journal frère ``.<nom>.migration.json`` (+ verrou)
+    jusqu'à la fin : écrire pendant l'échange perdrait l'écriture dans
+    l'ancien bundle (backup) ou écraserait le nouveau. Fail-closed :
+    terminer/recover la migration d'abord.
+    """
+    root = Path(root)
+    name = root.absolute().name
+    for suffix in (".migration.json", ".migration.lock"):
+        sibling = root.parent / f".{name}{suffix}"
+        if sibling.is_symlink() or sibling.exists():
+            raise BundleError(
+                "migration du bundle en cours ou interrompue : "
+                "lancer recover_bundle avant de lire/écrire")
+
+
+def _master_stamp(master):
+    try:
+        info = master.lstat()
+    except OSError:
+        return None
+    return (info.st_dev, info.st_ino)
+
+
+def _bundle_lock(root):
+    """Verrou projet ; un verrou symbolique est refusé par file_lock."""
+    try:
+        return file_lock(Path(root) / f".{MASTER_NAME}.lock")
+    except JournalError as exc:
+        raise BundleError(f"verrou projet refusé : {exc}") from None
+
+
+def _sweep_stale_master_temps(root):
+    """Supprime les temporaires maître orphelins d'un crash (kill -9 entre
+    l'écriture du temp et le ``os.replace`` : aucun ``finally`` ne tourne).
+
+    À n'appeler que sous le verrou projet : tout écrivain du maître tient
+    ce verrou pendant son écriture atomique, donc un temp présent à
+    l'acquisition est forcément orphelin. Sans balayage, N crashs
+    accumulent N copies du maître dans le bundle.
+    """
+    try:
+        entries = list(Path(root).iterdir())
+    except OSError:
+        return
+    swept = False
+    for entry in entries:
+        if entry.name.startswith(f".{MASTER_NAME}.") \
+                and entry.name.endswith(".tmp") \
+                and not entry.is_symlink() and entry.is_file():
+            try:
+                entry.unlink()
+                swept = True
+            except OSError:
+                pass
+    if swept:
+        # Suppression durable au mieux : un temporaire ressuscité par
+        # une coupure sera simplement balayé à la prochaine ouverture.
+        try:
+            durability.fsync_dir(root)
+        except OSError:
+            pass
+
+
 def _atomic_write(path, data):
-    """Écriture atomique : temp même dossier → fsync → replace → fsync dossier."""
-    path.parent.mkdir(parents=True, exist_ok=True)
+    """Écriture atomique et durable : temp même dossier → fsync du
+    contenu → replace → fsync du dossier et de son parent (entrée de
+    la racine du bundle). Un échec du fsync de dossier après le
+    replace lève ``BundleError`` : le nouveau maître est visible mais
+    sa survie à une coupure n'est pas prouvée, l'appelant relit."""
+    try:
+        durability.ensure_dir(path.parent)
+    except OSError as exc:
+        raise BundleError("racine du bundle non créable durablement") from exc
     fd, tmp_name = tempfile.mkstemp(dir=str(path.parent),
                                     prefix=f".{path.name}.", suffix=".tmp")
     try:
         with os.fdopen(fd, "wb") as handle:
             handle.write(data)
             handle.flush()
-            os.fsync(handle.fileno())
+            durability.fsync_fd(handle.fileno())
         os.replace(tmp_name, path)
     except BaseException:
         try:
@@ -583,14 +741,12 @@ def _atomic_write(path, data):
         except OSError:
             pass
         raise
-    try:  # fsync du dossier : durabilité du rename (best effort Windows)
-        dir_fd = os.open(str(path.parent), os.O_RDONLY)
-        try:
-            os.fsync(dir_fd)
-        finally:
-            os.close(dir_fd)
-    except OSError:
-        pass
+    try:
+        durability.fsync_chain(path.parent, stop=path.parent.parent)
+    except OSError as exc:
+        raise BundleError(
+            "fsync du dossier du bundle échoué après écriture : "
+            "durabilité non prouvée, relire le bundle") from exc
 
 
 def new_project(name, *, settings=None, project_id=None, generator=GENERATOR):
@@ -626,23 +782,85 @@ def create_bundle(bundle_path, name, *, settings=None):
     Refuse d'écraser un bundle existant. Retourne le document écrit.
     """
     root = Path(bundle_path)
-    master = _master_path(root)
-    if master.exists():
-        raise BundleError(f"bundle déjà existant : {master}")
-    for dirname in _BUNDLE_DIRS:
-        (root / dirname).mkdir(parents=True, exist_ok=True)
-    journal = root / "history" / "journal.jsonl"
-    if not journal.exists():
-        journal.touch()
-    return save_bundle(root, new_project(name, settings=settings))
+    if root.name == MASTER_NAME:
+        root = root.parent
+    _check_bundle_root(root)
+    _check_no_migration(root)
+    try:
+        durability.ensure_dir(root)
+    except OSError:
+        raise BundleError(f"racine du bundle non créable : {root}") from None
+    _check_bundle_root(root)
+    if not root.is_dir():
+        raise BundleError(f"racine du bundle non régulière : {root}")
+    with _bundle_lock(root):
+        _check_bundle_root(root)
+        _check_no_migration(root)
+        _sweep_stale_master_temps(root)
+        master = root / MASTER_NAME
+        if master.is_symlink() or master.exists():
+            raise BundleError(f"bundle déjà existant : {master}")
+        for dirname in _BUNDLE_DIRS:
+            directory = root / dirname
+            if directory.is_symlink():
+                raise BundleError(
+                    f"dossier interne symbolique refusé : {dirname}")
+            try:
+                durability.ensure_dir(directory)
+            except OSError:
+                raise BundleError(
+                    f"dossier interne non créable : {dirname}") from None
+            if directory.is_symlink() or not directory.is_dir():
+                raise BundleError(
+                    f"dossier interne non régulier refusé : {dirname}")
+        journal = root / "history" / "journal.jsonl"
+        if journal.is_symlink() or (journal.exists()
+                                    and not journal.is_file()):
+            raise BundleError("journal symbolique ou non régulier refusé")
+        if not journal.exists():
+            # Création durable : contenu (vide) fsyncé + entrée dans
+            # history/ fsyncée, sinon le journal peut disparaître à la
+            # coupure alors que le maître le référence.
+            try:
+                fd = os.open(journal,
+                             os.O_WRONLY | os.O_CREAT | os.O_EXCL
+                             | getattr(os, "O_NOFOLLOW", 0), 0o644)
+                try:
+                    durability.fsync_fd(fd)
+                finally:
+                    os.close(fd)
+                durability.fsync_dir(journal.parent)
+            except FileExistsError:
+                pass
+            except OSError as exc:
+                raise BundleError(
+                    "journal du bundle non créable durablement") from exc
+        return _save_bundle_locked(root, new_project(name, settings=settings))
 
 
 def load_bundle(bundle_path, *, allow_orphans=False):
     """Lit et valide ``yourcut.json``. Ne touche à aucun document Craft."""
     master = _master_path(bundle_path)
+    _check_bundle_root(master.parent)
+    _check_no_migration(master.parent)
     try:
-        raw = master.read_bytes()
-    except OSError as exc:
+        master.lstat()
+        if master.is_symlink() or not master.is_file():
+            raise BundleError("bundle illisible")
+        fd = os.open(master, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+        try:
+            chunks = []
+            while True:
+                chunk = os.read(fd, 1024 * 1024)
+                if not chunk:
+                    break
+                chunks.append(chunk)
+            raw = b"".join(chunks)
+        finally:
+            os.close(fd)
+    except BundleError:
+        raise
+    except OSError:
         raise BundleError("bundle illisible") from None
     def _no_duplicates(pairs):
         obj = {}
@@ -682,6 +900,42 @@ def load_bundle(bundle_path, *, allow_orphans=False):
 
 
 def save_bundle(bundle_path, document, *, expected_hash=None):
+    """Voir ``_save_bundle_locked`` ; section critique sous verrou projet.
+
+    Multi-instance : le verrou inter-processus sérialise les écrivains
+    et le contrôle de révision se fait sous verrou (un seul gagne).
+    Si le maître a été remplacé pendant l'attente du verrou (échange de
+    bundle par migration, même révision), l'écriture basée sur
+    l'ancien document est refusée (``ConflictError``) sauf si
+    ``expected_hash`` prouve que le contenu actuel est bien la base
+    lue : jamais d'écrasement ni de perte silencieuse.
+    """
+    if not isinstance(document, dict):
+        raise BundleError("document maître : objet JSON requis")
+    master = _master_path(bundle_path)
+    _check_bundle_root(master.parent)
+    _check_no_migration(master.parent)
+    before = _master_stamp(master)
+    try:
+        durability.ensure_dir(master.parent)
+    except OSError:
+        raise BundleError("racine du bundle non créable") from None
+    _check_bundle_root(master.parent)
+    with _bundle_lock(master.parent):
+        _check_bundle_root(master.parent)
+        _check_no_migration(master.parent)
+        _sweep_stale_master_temps(master.parent)
+        after = _master_stamp(master)
+        if before is not None and after != before \
+                and expected_hash is None:
+            raise ConflictError(
+                "le bundle a été remplacé pendant l'attente du verrou "
+                "(migration ?) : relire avant d'écrire")
+        return _save_bundle_locked(bundle_path, document,
+                                   expected_hash=expected_hash)
+
+
+def _save_bundle_locked(bundle_path, document, *, expected_hash=None):
     """Sauvegarde atomique avec révision optimiste ; retourne le doc écrit.
 
     - Premier enregistrement : ``document`` doit être en révision 1.
@@ -692,6 +946,11 @@ def save_bundle(bundle_path, document, *, expected_hash=None):
     - En cas de conflit, rien n'est écrit.
     """
     master = _master_path(bundle_path)
+    _check_bundle_root(master.parent)
+    if master.is_symlink():
+        raise BundleError("yourcut.json symbolique refusé")
+    if not isinstance(document, dict):
+        raise BundleError("document maître : objet JSON requis")
     written = copy.deepcopy(document)
     if master.exists():
         current = load_bundle(master.parent, allow_orphans=True)
@@ -735,9 +994,12 @@ def register_document(bundle_path, document, *, engine, path, role,
     N'écrit rien sur disque : passer le résultat à ``save_bundle``.
     """
     root = Path(bundle_path)
+    _check_bundle_root(root)
     if not _safe_relative_path(path):
         raise BundleError(f"chemin de document non relatif au bundle : {path!r}")
     target = root / path
+    if _has_symlink_component(root, path):
+        raise BundleError(f"document hors bundle (lien symbolique) : {path}")
     if not target.is_file():
         raise BundleError(f"document Craft introuvable : {target}")
     if not target.resolve().is_relative_to(root.resolve()):
@@ -771,12 +1033,14 @@ def verify_documents(bundle_path, document):
     corruption : à l'appelant de décider, jamais de réassignation silencieuse.
     """
     root = Path(bundle_path)
+    _check_bundle_root(root)
     report = []
     for entry in document.get("documents", []):
         rel = entry.get("path", "")
         expected = (entry.get("sha256") or "").removeprefix("sha256:")
         target = root / rel
         if not _safe_relative_path(rel) \
+                or _has_symlink_component(root, rel) \
                 or (target.exists()
                     and not target.resolve().is_relative_to(root.resolve())):
             status, actual = "outside_bundle", None

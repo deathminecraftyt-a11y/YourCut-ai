@@ -47,9 +47,41 @@ import secrets
 import stat
 import tempfile
 import threading
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
+
+try:
+    from .journal import JournalError, file_lock
+except ImportError:  # module chargé par fichier / top-level (tests)
+    try:
+        from journal import JournalError, file_lock  # type: ignore
+    except ImportError:
+        import importlib.util as _ilu
+        import sys as _sys
+        _spec = _ilu.spec_from_file_location(
+            "_yourcut_core_journal",
+            Path(__file__).resolve().parent / "journal.py")
+        _journal = _ilu.module_from_spec(_spec)
+        _sys.modules.setdefault(_spec.name, _journal)
+        _spec.loader.exec_module(_journal)
+        JournalError, file_lock = _journal.JournalError, _journal.file_lock
+
+try:
+    from . import durability
+except ImportError:  # module chargé par fichier / top-level (tests)
+    try:
+        import durability  # type: ignore
+    except ImportError:
+        import importlib.util as _ilu_d
+        import sys as _sys_d
+        _spec_d = _ilu_d.spec_from_file_location(
+            "_yourcut_core_durability",
+            Path(__file__).resolve().parent / "durability.py")
+        durability = _ilu_d.module_from_spec(_spec_d)
+        _sys_d.modules.setdefault(_spec_d.name, durability)
+        _spec_d.loader.exec_module(durability)
 
 __all__ = [
     "Asset",
@@ -88,6 +120,14 @@ _PROJECT_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$")
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 _STORED_NAME_RE = re.compile(r"^([0-9a-f]{64})\.([a-z0-9]{2,5})$")
 _PLAN_RE = re.compile(r"^ai-plan:[0-9a-f]{64}$")
+_FORMAT_EXTS = {
+    "mp4": {"mp4"}, "mov": {"mov"}, "m4a": {"m4a"}, "avif": {"avif"},
+    "heic": {"heic"}, "wav": {"wav"}, "avi": {"avi"}, "webp": {"webp"},
+    "matroska": {"mkv", "mka"}, "ogg": {"ogg"}, "flac": {"flac"},
+    "mp3": {"mp3"}, "aac": {"aac"}, "png": {"png"}, "jpeg": {"jpg"},
+    "gif": {"gif"}, "tiff": {"tif"}, "bmp": {"bmp"}, "webvtt": {"vtt"},
+    "srt": {"srt"}, "cube": {"cube"}, "json": {"json"},
+}
 
 
 class AssetError(ValueError):
@@ -406,17 +446,61 @@ class AssetRegistry:
             raise _err("invalid_limit", "limite invalide")
         self._quota = max_total_bytes_per_project
         self._lock = threading.RLock()
+        self._lock_file = self._root / ".registry.lock"
+        self._records: dict[str, dict] = {}
+        self._seen_registry = False
+        if self._root.is_symlink():
+            raise _err("registry_corrupt", "registre illisible")
+        self._check_no_migration()
         try:
-            self._assets_dir.mkdir(parents=True, exist_ok=True)
+            durability.ensure_dir(self._root)
+            self._check_assets_dir(create=True)
+        except AssetError:
+            raise
         except OSError:
             raise _err("registry_corrupt", "registre illisible") from None
         self._chmod_quiet(self._root, 0o700)
         self._chmod_quiet(self._assets_dir, 0o700)
-        self._records: dict[str, dict] = {}
-        self._load()
+        with self._locked():
+            pass  # charge (et valide) le registre sous verrou
 
     def __repr__(self) -> str:                     # jamais la racine
         return f"AssetRegistry(assets={len(self._records)})"
+
+    def _check_assets_dir(self, *, create: bool = False) -> None:
+        """Racine et dossier assets interne : jamais de lien à traverser."""
+        if self._root.is_symlink() or self._assets_dir.is_symlink():
+            raise _err("registry_corrupt", "registre illisible")
+        if create:
+            durability.ensure_dir(self._assets_dir)
+        if self._assets_dir.is_symlink() or not self._assets_dir.is_dir():
+            raise _err("registry_corrupt", "registre illisible")
+
+    def _check_no_migration(self) -> None:
+        """Importer pendant l'échange de bundle d'une migration
+        perdrait l'asset dans l'ancien bundle : refus fail-closed."""
+        name = self._root.absolute().name
+        for suffix in (".migration.json", ".migration.lock"):
+            sibling = self._root.parent / f".{name}{suffix}"
+            if sibling.is_symlink() or sibling.exists():
+                raise _err("registry_corrupt", "registre illisible")
+
+    @contextmanager
+    def _locked(self):
+        """Verrou thread + inter-processus, registre relu à chaque accès.
+
+        Sans cela, deux registres (deux processus) sur la même racine se
+        perdaient mutuellement leurs imports (dernier save gagne)."""
+        with self._lock:
+            self._check_no_migration()
+            try:
+                with file_lock(self._lock_file):
+                    self._check_assets_dir()
+                    self._load()
+                    self._sweep_orphans_locked()
+                    yield
+            except JournalError:
+                raise _err("registry_corrupt", "registre illisible") from None
 
     # -- persistance ------------------------------------------------------
     @staticmethod
@@ -424,24 +508,85 @@ class AssetRegistry:
         try:
             os.chmod(path, mode)
         except OSError:
-            pass                                    # ex. système sans POSIX
+            return                                  # ex. système sans POSIX
+        # Mode confirmé durablement : un 0700 redevenu 0755 après
+        # coupure exposerait le registre. Échec E/S = erreur typée.
+        try:
+            durability.fsync_dir(path)
+        except OSError as exc:
+            raise _err("registry_corrupt", "registre illisible") from exc
+
+    def _fsync_assets_dir(self) -> None:
+        """Confirme l'entrée publiée dans ``assets/`` (link/dédup).
+
+        Sans ce fsync, le registre (fsyncé, lui) peut survivre à une
+        coupure en référençant un asset dont l'entrée a disparu.
+        """
+        try:
+            durability.fsync_dir(self._assets_dir)
+        except OSError as exc:
+            raise _err("registry_corrupt", "registre illisible") from exc
 
     def _load(self) -> None:
+        if self._registry_file.is_symlink():
+            raise _err("registry_corrupt", "registre illisible")
         if not self._registry_file.exists():
+            if self._seen_registry or self._records:
+                # Registre disparu après avoir existé : fail-closed,
+                # ne pas ressusciter un registre vide par-dessus.
+                raise _err("registry_corrupt", "registre illisible")
+            self._records = {}
             return
         try:
-            data = json.loads(self._registry_file.read_text("utf-8"))
-            if data.get("version") != 1 or not isinstance(
-                    data.get("assets"), list):
+            info = os.lstat(self._registry_file)
+            if not stat.S_ISREG(info.st_mode) or info.st_size > 64 * _MIB:
                 raise ValueError
+            fd = os.open(self._registry_file,
+                         os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+                         | getattr(os, "O_NONBLOCK", 0))
+            try:
+                raw = b""
+                while True:
+                    chunk = os.read(fd, 1024 * 1024)
+                    if not chunk:
+                        break
+                    raw += chunk
+            finally:
+                os.close(fd)
+            def _no_duplicates(pairs):
+                obj = {}
+                for key, value in pairs:
+                    if key in obj:
+                        raise ValueError
+                    obj[key] = value
+                return obj
+
+            data = json.loads(raw.decode("utf-8"),
+                              object_pairs_hook=_no_duplicates)
+            records: dict[str, dict] = {}
+            if not isinstance(data, dict) or data.get("version") != 1 \
+                    or not isinstance(data.get("assets"), list):
+                raise ValueError
+            by_stored: dict[str, dict] = {}
             for rec in data["assets"]:
                 self._validate_record(rec)
-                if rec["asset_id"] in self._records:
+                if rec["asset_id"] in records:
                     raise ValueError
-                self._records[rec["asset_id"]] = rec
+                # Même fichier stocké = mêmes sha/taille/format, sinon un
+                # registre trafiqué sous-déclare la taille et contourne
+                # le quota.
+                prior = by_stored.setdefault(rec["stored_name"], rec)
+                if (prior["sha256"], prior["size"], prior["format"]) != \
+                        (rec["sha256"], rec["size"], rec["format"]):
+                    raise ValueError
+                records[rec["asset_id"]] = rec
+        except AssetError:
+            raise
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             # Fail closed : un registre illisible ne rouvre aucun accès.
             raise _err("registry_corrupt", "registre illisible") from None
+        self._records = records
+        self._seen_registry = True
 
     @staticmethod
     def _validate_record(rec) -> None:
@@ -456,18 +601,124 @@ class AssetRegistry:
         m = _STORED_NAME_RE.match(rec["stored_name"])
         if not m or m.group(1) != rec["sha256"]:
             raise ValueError
-        if not isinstance(rec["size"], int) or rec["size"] <= 0:
+        if type(rec["size"]) is not int or not 0 < rec["size"] <= _HARD_CAP:
             raise ValueError
         if not isinstance(rec["revoked"], bool):
             raise ValueError
         for field in ("display_name", "format", "imported_by", "imported_at"):
             if not isinstance(rec[field], str) or not rec[field]:
                 raise ValueError
-        if rec.get("licence") is not None and not isinstance(
-                rec["licence"], str):
+        # Un registre piégé ne doit pas réinjecter chemin/contrôle/secret
+        # dans les sorties publiques ni être réécrit tel quel.
+        if set(rec) != {"asset_id", "project_id", "display_name", "kind",
+                        "format", "sha256", "size", "stored_name",
+                        "imported_by", "imported_at", "licence", "storage",
+                        "revoked"}:
+            raise ValueError
+        name = rec["display_name"]
+        if len(name) > 120 or "/" in name or "\\" in name or any(
+                ord(c) < 0x20 or ord(c) == 0x7F for c in name):
+            raise ValueError
+        if rec["format"] not in _FORMAT_EXTS \
+                or m.group(2) not in _FORMAT_EXTS[rec["format"]]:
+            raise ValueError
+        if rec["imported_by"] != "user" and not _PLAN_RE.match(
+                rec["imported_by"]):
+            raise ValueError
+        if len(rec["imported_at"]) > 64:
+            raise ValueError
+        if rec.get("licence") is not None and (
+                not isinstance(rec["licence"], str)
+                or len(rec["licence"]) > 200
+                or any(ord(c) < 0x20 for c in rec["licence"])):
             raise ValueError
 
+    def _sweep_orphans_locked(self) -> None:
+        """Récupération après crash (kill -9 : aucun ``finally``).
+
+        Sous le verrou registre, tout import en cours est impossible :
+        un temporaire ``.tmp-*`` (copie interrompue, bornée par la limite
+        du kind) ou ``.registry-*`` (save interrompu) est orphelin.
+        Un fichier stocké non référencé est un import tué entre
+        publication et enregistrement : supprimé seulement si un
+        registre existe (sinon il peut être la seule trace d'assets
+        dont le registre a disparu — on le conserve et le quota le
+        compte, voir ``_orphan_disk_bytes_locked``). Sans balayage,
+        N crashs accumulent N temporaires/orphelins hors quota."""
+        referenced = {rec["stored_name"] for rec in self._records.values()}
+        swept = False
+        try:
+            entries = list(self._assets_dir.iterdir())
+        except OSError:
+            entries = []
+        for entry in entries:
+            if entry.is_symlink() or not entry.is_file():
+                continue
+            if entry.name.startswith(".tmp-") or (
+                    self._seen_registry
+                    and _STORED_NAME_RE.match(entry.name)
+                    and entry.name not in referenced):
+                try:
+                    entry.unlink()
+                    swept = True
+                except OSError:
+                    pass
+        if swept:
+            # Au mieux : un orphelin ressuscité sera rebalayé/compté.
+            try:
+                durability.fsync_dir(self._assets_dir)
+            except OSError:
+                pass
+        swept = False
+        try:
+            root_entries = list(self._root.iterdir())
+        except OSError:
+            root_entries = []
+        for entry in root_entries:
+            if entry.name.startswith(".registry-") \
+                    and not entry.is_symlink() and entry.is_file():
+                try:
+                    entry.unlink()
+                    swept = True
+                except OSError:
+                    pass
+        if swept:
+            try:
+                durability.fsync_dir(self._root)
+            except OSError:
+                pass
+
+    def _orphan_disk_bytes_locked(self, exclude_name=None,
+                                  exclude_stem=None,
+                                  exclude_tmp=None) -> int:
+        """Octets disque non référencés (temporaires et fichiers stockés
+        orphelins non balayés, ex. pas encore de registre) : ils
+        comptent dans le quota, sinon des crashs répétés remplissent
+        le disque en contournant la borne."""
+        referenced = {rec["stored_name"] for rec in self._records.values()}
+        total = 0
+        try:
+            entries = list(self._assets_dir.iterdir())
+        except OSError:
+            return 0
+        for entry in entries:
+            if entry.is_symlink() or not entry.is_file() \
+                    or entry.name in referenced \
+                    or entry.name in (exclude_name, exclude_tmp) \
+                    or (exclude_stem
+                        and entry.name.startswith(exclude_stem + ".")):
+                continue
+            if entry.name.startswith(".tmp-") \
+                    or _STORED_NAME_RE.match(entry.name):
+                try:
+                    total += entry.stat().st_size
+                except OSError:
+                    pass
+        return total
+
     def _save_locked(self) -> None:
+        if self._registry_file.is_symlink():
+            raise _err("registry_corrupt", "registre illisible")
         payload = json.dumps(
             {"version": 1, "assets": list(self._records.values())},
             ensure_ascii=False, sort_keys=True).encode("utf-8")
@@ -476,9 +727,22 @@ class AssetRegistry:
             with os.fdopen(fd, "wb") as fh:
                 fh.write(payload)
                 fh.flush()
-                os.fsync(fh.fileno())
-            os.chmod(tmp, 0o600)
+                # chmod AVANT fsync : le mode fait partie de ce que
+                # le fsync confirme, pas un changement après coup.
+                os.chmod(tmp, 0o600)
+                durability.fsync_fd(fh.fileno())
+            if self._registry_file.is_symlink():
+                raise _err("registry_corrupt", "registre illisible")
             os.replace(tmp, self._registry_file)
+            self._seen_registry = True
+            # Entrée du registre + entrée de la racine dans son
+            # parent ; échec E/S = erreur, jamais succès silencieux
+            # (le nouveau registre est visible, durabilité inconnue).
+            try:
+                durability.fsync_chain(self._root, stop=self._root.parent)
+            except OSError as exc:
+                raise _err("registry_corrupt",
+                           "registre illisible") from exc
         except BaseException:
             try:
                 os.unlink(tmp)
@@ -502,7 +766,7 @@ class AssetRegistry:
         _validate_project_id(project_id)
         if kind is not None and kind not in KINDS:
             raise _err("kind_mismatch", "type non autorisé")
-        with self._lock:
+        with self._locked():
             return self._import_locked(source, project_id, approval,
                                        kind, display_name)
 
@@ -541,7 +805,15 @@ class AssetRegistry:
                 limit = self._limits[resolved_kind]
                 if info.st_size > limit:
                     raise _err("too_large", "fichier trop volumineux")
-                self._check_quota_locked(project_id, info.st_size)
+                if approval.expected_sha256 is not None and not any(
+                        r["project_id"] == project_id
+                        and r["sha256"] == approval.expected_sha256
+                        for r in self._records.values()):
+                    # Hash approuvé connu et contenu nouveau : refuser
+                    # avant de copier des gigaoctets en temporaire.
+                    self._check_quota_locked(
+                        project_id, info.st_size,
+                        exclude_stem=approval.expected_sha256)
                 digest, size, tmp_path = self._copy_to_temp(
                     fh, sample, limit)
             if approval.expected_sha256 is not None \
@@ -551,10 +823,24 @@ class AssetRegistry:
                 if not _validate_text_payload(
                         sniffed.format, Path(tmp_path).read_bytes()):
                     raise _err("unsupported_type", "type non autorisé")
+            # Dédup avant quota : réimporter l'existant ne consomme rien.
+            for rec in self._records.values():
+                if rec["project_id"] == project_id \
+                        and rec["sha256"] == digest \
+                        and rec["kind"] == resolved_kind \
+                        and not rec["revoked"]:
+                    # Dédup : confirmer entrées asset + registre
+                    # avant de rapporter l'asset comme acquis.
+                    self._fsync_assets_dir()
+                    return self._to_asset(rec)
             ext = sniffed.ext
             if sniffed.format == "matroska" and resolved_kind == "audio":
                 ext = "mka"
             stored_name = f"{digest}.{ext}"
+            # Le temporaire courant est l'entrant lui-même, pas un orphelin.
+            self._check_quota_locked(
+                project_id, size, stored_name,
+                exclude_tmp=Path(tmp_path).name)
             self._publish_temp(tmp_path, stored_name, digest)
             tmp_path = None
             return self._register_locked(
@@ -582,12 +868,31 @@ class AssetRegistry:
             return next(iter(sniffed.kinds))
         raise _err("kind_mismatch", "type ambigu, kind requis")
 
-    def _check_quota_locked(self, project_id: str, incoming: int) -> None:
+    def _quota_used_locked(self, project_id: str) -> dict:
+        """Octets disque du projet par fichier stocké unique.
+
+        Révoquer ne supprime pas le fichier (partageable par hash) :
+        les révoqués comptent donc toujours, sinon import/révocation en
+        boucle remplirait le disque sous le quota. Le même fichier
+        stocké référencé plusieurs fois ne compte qu'une fois."""
+        used: dict[str, int] = {}
+        for rec in self._records.values():
+            if rec["project_id"] == project_id:
+                used[rec["stored_name"]] = max(
+                    used.get(rec["stored_name"], 0), rec["size"])
+        return used
+
+    def _check_quota_locked(self, project_id: str, incoming: int,
+                            stored_name: str | None = None,
+                            exclude_stem: str | None = None,
+                            exclude_tmp: str | None = None) -> None:
         if self._quota is None:
             return
-        used = sum(r["size"] for r in self._records.values()
-                   if r["project_id"] == project_id and not r["revoked"])
-        if used + incoming > self._quota:
+        used = self._quota_used_locked(project_id)
+        effective = 0 if stored_name in used else incoming
+        orphans = self._orphan_disk_bytes_locked(
+            stored_name, exclude_stem, exclude_tmp)
+        if sum(used.values()) + orphans + effective > self._quota:
             raise _err("quota_exceeded", "quota du projet dépassé")
 
     def _copy_to_temp(self, fh, sample: bytes, limit: int):
@@ -606,8 +911,8 @@ class AssetRegistry:
                     out.write(chunk)
                     chunk = fh.read(_CHUNK)
                 out.flush()
-                os.fsync(out.fileno())
-            os.chmod(tmp, 0o600)
+                os.chmod(tmp, 0o600)   # avant fsync, cf. registre
+                durability.fsync_fd(out.fileno())
         except BaseException:
             try:
                 os.unlink(tmp)
@@ -619,30 +924,56 @@ class AssetRegistry:
     def _publish_temp(self, tmp_path: str, stored_name: str,
                       digest: str) -> None:
         """Publie sans jamais écraser : lien dur atomique ou dédup vérifiée."""
+        self._check_assets_dir()
         final = self._assets_dir / stored_name
+        if final.is_symlink():
+            raise _err("hash_mismatch", "contenu altéré")
         try:
             os.link(tmp_path, final)
         except FileExistsError:
             # Même nom = même hash annoncé : revérifier le contenu réel,
             # un fichier remplacé/piégé ne doit pas être adopté en silence.
             if self._hash_stored(final) != digest:
+                try:
+                    os.unlink(tmp_path)
+                except OSError:
+                    pass
                 raise _err("hash_mismatch", "contenu altéré") from None
-        finally:
+        except BaseException:
             try:
                 os.unlink(tmp_path)
             except OSError:
                 pass
+            raise
+        try:
+            os.unlink(tmp_path)
+        except OSError:
+            pass
+        # Publication (link ou dédup préexistante) confirmée dans le
+        # dossier AVANT l'enregistrement au registre : l'ordre
+        # inverse laisserait un registre durable pointant dans le vide.
+        self._fsync_assets_dir()
 
     @staticmethod
     def _hash_stored(path: Path) -> str | None:
         try:
             if not stat.S_ISREG(os.lstat(path).st_mode):
                 return None                 # lien symbolique refusé
-            hasher = hashlib.sha256()
-            with open(path, "rb") as fh:
-                for chunk in iter(lambda: fh.read(_CHUNK), b""):
+            fd = os.open(path, os.O_RDONLY
+                         | getattr(os, "O_NOFOLLOW", 0)
+                         | getattr(os, "O_NONBLOCK", 0))
+            try:
+                if not stat.S_ISREG(os.fstat(fd).st_mode):
+                    return None
+                hasher = hashlib.sha256()
+                while True:
+                    chunk = os.read(fd, _CHUNK)
+                    if not chunk:
+                        break
                     hasher.update(chunk)
-            return hasher.hexdigest()
+                return hasher.hexdigest()
+            finally:
+                os.close(fd)
         except OSError:
             return None
 
@@ -696,13 +1027,13 @@ class AssetRegistry:
         return rec
 
     def get(self, asset_id: str, *, project_id: str) -> Asset:
-        with self._lock:
+        with self._locked():
             return self._to_asset(self._lookup_locked(asset_id, project_id))
 
     def list_assets(self, *, project_id: str,
                     include_revoked: bool = False) -> tuple[Asset, ...]:
         _validate_project_id(project_id)
-        with self._lock:
+        with self._locked():
             return tuple(self._to_asset(r) for r in self._records.values()
                          if r["project_id"] == project_id
                          and (include_revoked or not r["revoked"]))
@@ -710,7 +1041,7 @@ class AssetRegistry:
     def revoke(self, asset_id: str, *, project_id: str) -> Asset:
         """Révoque l'accès ; le fichier copié n'est pas supprimé (il peut
         être partagé par hash avec un autre projet)."""
-        with self._lock:
+        with self._locked():
             rec = self._lookup_locked(asset_id, project_id)
             rec["revoked"] = True
             try:
@@ -727,7 +1058,7 @@ class AssetRegistry:
         Refuse révoqué, autre projet, lien symbolique et hash divergent
         (fichier remplacé après import).
         """
-        with self._lock:
+        with self._locked():
             rec = self._lookup_locked(asset_id, project_id)
             if rec["revoked"]:
                 raise _err("revoked", "asset révoqué")
@@ -737,6 +1068,7 @@ class AssetRegistry:
             except OSError:
                 raise _err("not_found", "asset introuvable") from None
             if not stat.S_ISREG(info.st_mode) or info.st_size != rec["size"] \
+                    or info.st_nlink > 1 \
                     or self._hash_stored(path) != rec["sha256"]:
                 raise _err("hash_mismatch", "contenu altéré")
             return path

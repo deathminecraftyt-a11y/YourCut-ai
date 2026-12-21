@@ -24,6 +24,12 @@ Garanties :
 
 L'état documentaire est un dict JSON-sérialisable :
 ``{"clips": {...}, "captions": {...}, "effects": {...}}``.
+Chaque clip porte ``source_in_ms`` (point d'entrée dans le média
+source, tâche 8b) : ``clip.add``/``clip.trim`` l'acceptent en
+paramètre optionnel et ``clip.split`` calcule celui du segment droit
+(``source_in`` du parent + décalage timeline de la coupe), sinon le
+rendu rejoue le début du plan. Les états journalisés avant ce champ
+n'en portent pas : absence = 0, jamais une valeur inventée.
 Les copies profondes à chaque frontière (entrée, sortie, snapshot)
 empêchent toute mutation externe de contaminer l'historique.
 """
@@ -116,12 +122,17 @@ class StateNotFound(OperationsError):
 CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
     "clip.add": {"required": {"clip_id": "id", "track_id": "id",
                               "asset_id": "id", "start_ms": "ms",
-                              "duration_ms": "duration_ms"}, "optional": {}},
+                              "duration_ms": "duration_ms"},
+                 "optional": {"source_in_ms": "ms"}},
     "clip.split": {"required": {"clip_id": "id", "new_clip_id": "id",
                                 "at_ms": "ms"}, "optional": {}},
+    # clip.trim : start_ms/duration_ms déplacent les bords timeline
+    # sans toucher la source (repositionnement) ; un trim de tête qui
+    # doit avancer dans le média passe source_in_ms explicitement.
     "clip.trim": {"required": {"clip_id": "id"},
                   "optional": {"start_ms": "ms",
-                               "duration_ms": "duration_ms"}},
+                               "duration_ms": "duration_ms",
+                               "source_in_ms": "ms"}},
     "clip.move": {"required": {"clip_id": "id", "track_id": "id",
                                "start_ms": "ms"}, "optional": {}},
     # Retire le clip du document (et ses effets) ; ne touche aucun média.
@@ -205,7 +216,8 @@ class Operation:
                 f"inconnus={sorted(extra)}", kind=self.kind)
         if self.kind == "clip.trim" and not keys & set(optional):
             raise OperationValidationError(
-                "clip.trim: start_ms et/ou duration_ms requis", kind=self.kind)
+                "clip.trim: start_ms, duration_ms et/ou source_in_ms "
+                "requis", kind=self.kind)
         if self.kind == "caption.set":
             start, end = self.params["start_ms"], self.params["end_ms"]
             if (isinstance(start, int) and isinstance(end, int)
@@ -241,6 +253,7 @@ def _h_clip_add(state: dict, p: Mapping) -> None:
     state["clips"][p["clip_id"]] = {
         "track_id": p["track_id"], "asset_id": p["asset_id"],
         "start_ms": p["start_ms"], "duration_ms": p["duration_ms"],
+        "source_in_ms": p.get("source_in_ms", 0),
         "gain_db": 0.0}
 
 
@@ -252,7 +265,13 @@ def _h_clip_split(state: dict, p: Mapping) -> None:
     if not start < p["at_ms"] < end:
         raise BatchFailed(
             f"clip.split hors du clip [{start}, {end}): {p['at_ms']}")
-    right = dict(clip, start_ms=p["at_ms"], duration_ms=end - p["at_ms"])
+    # Le segment droit continue le média là où la coupe tombe :
+    # source_in parent + décalage timeline (vitesse 1 : l'état ne
+    # porte pas de speed, le pont MCP refuse les clips speed != 1).
+    source_in = clip.get("source_in_ms", 0)
+    right = dict(clip, start_ms=p["at_ms"], duration_ms=end - p["at_ms"],
+                 source_in_ms=source_in + (p["at_ms"] - start))
+    clip["source_in_ms"] = source_in
     clip["duration_ms"] = p["at_ms"] - start
     state["clips"][p["new_clip_id"]] = right
 
@@ -263,6 +282,8 @@ def _h_clip_trim(state: dict, p: Mapping) -> None:
         clip["start_ms"] = p["start_ms"]
     if "duration_ms" in p:
         clip["duration_ms"] = p["duration_ms"]
+    if "source_in_ms" in p:
+        clip["source_in_ms"] = p["source_in_ms"]
 
 
 def _h_clip_move(state: dict, p: Mapping) -> None:
@@ -328,6 +349,10 @@ def _validate_state(state: dict) -> None:
     for cid, c in state["clips"].items():
         if c["duration_ms"] <= 0 or c["start_ms"] < 0:
             raise BatchFailed(f"clip invalide: {cid}")
+        source_in = c.get("source_in_ms", 0)
+        if isinstance(source_in, bool) or not isinstance(source_in, int) \
+                or not 0 <= source_in <= _MAX_MS:
+            raise BatchFailed(f"clip invalide (source_in_ms): {cid}")
         by_track.setdefault(c["track_id"], []).append(
             (c["start_ms"], c["start_ms"] + c["duration_ms"], cid))
     for track, spans in by_track.items():

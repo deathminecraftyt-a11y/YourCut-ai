@@ -126,12 +126,22 @@ class RejeuEtConflit(unittest.TestCase):
                           counter_op(counter, {"head_revision": 7}))
         self.assertEqual(counter[0], 1)
 
-    def test_non_json_result_is_refused_and_key_released(self):
-        store = IdempotencyStore()
+    def test_non_json_result_is_outcome_unknown_not_reexecuted(self):
+        # L'opération a retourné (elle a pu commiter) : libérer la clé
+        # réexécuterait. Issue inconnue jusqu'à record_committed.
+        store, counter = IdempotencyStore(), [0]
         with self.assertRaises(InvalidResult):
-            store.execute("prj-1", "ia", "k1", REQ, lambda: object())
-        out = store.execute("prj-1", "ia", "k1", REQ, lambda: {"ok": True})
-        self.assertFalse(out.replayed)
+            store.execute("prj-1", "ia", "k1", REQ,
+                          counter_op(counter, object()))
+        with self.assertRaises(OutcomeUnknown):
+            store.execute("prj-1", "ia", "k1", REQ,
+                          counter_op(counter, {"ok": True}))
+        self.assertEqual(counter[0], 1)
+        store.record_committed("prj-1", "ia", "k1", REQ, {"ok": True})
+        out = store.execute("prj-1", "ia", "k1", REQ,
+                            counter_op(counter, {"ok": True}))
+        self.assertTrue(out.replayed)
+        self.assertEqual(counter[0], 1)
 
     def test_reentrant_write_same_project_is_refused_not_deadlocked(self):
         store = IdempotencyStore()

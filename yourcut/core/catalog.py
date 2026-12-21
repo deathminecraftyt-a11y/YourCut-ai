@@ -31,12 +31,29 @@ import copy
 import hashlib
 import json
 import math
+import os
 import re
 import sys
+import tempfile
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Optional, Sequence
+
+try:
+    from . import durability
+except ImportError:  # module chargé par fichier / top-level (tests)
+    try:
+        import durability  # type: ignore
+    except ImportError:
+        import importlib.util as _ilu_d
+        import sys as _sys_d
+        _spec_d = _ilu_d.spec_from_file_location(
+            "_yourcut_core_durability",
+            Path(__file__).resolve().parent / "durability.py")
+        durability = _ilu_d.module_from_spec(_spec_d)
+        _sys_d.modules.setdefault(_spec_d.name, durability)
+        _spec_d.loader.exec_module(durability)
 
 __all__ = [
     "Allowlist",
@@ -1142,6 +1159,29 @@ def build_allowlist(catalog: Catalog, specs: Iterable) -> Allowlist:
 # CLI de génération : python -m yourcut.core.catalog filmcraft=cmds.json …
 # ---------------------------------------------------------------------------
 
+def _atomic_write_out(path: Path, text: str) -> None:
+    """Écriture du catalogue généré : temporaire même dossier, fsync
+    du contenu, replace, fsync du dossier et de son parent. Jamais de
+    catalogue tronqué présenté comme généré après une coupure."""
+    parent = path.parent if str(path.parent) else Path(".")
+    fd, tmp_name = tempfile.mkstemp(dir=parent, prefix=f".{path.name}.",
+                                    suffix=".tmp")
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(text.encode("utf-8"))
+            handle.flush()
+            durability.fsync_fd(handle.fileno())
+        os.replace(tmp_name, path)
+    except BaseException:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
+    durability.fsync_chain(parent.absolute(),
+                           stop=parent.absolute().parent)
+
+
 def main(argv: Optional[Sequence] = None) -> int:
     parser = argparse.ArgumentParser(
         prog="yourcut-catalog",
@@ -1172,10 +1212,14 @@ def main(argv: Optional[Sequence] = None) -> int:
         print(f"yourcut-catalog: {exc}", file=sys.stderr)
         return 2
     text = catalog.to_json()
-    if args.out:
-        Path(args.out).write_text(text, encoding="utf-8")
-    else:
-        sys.stdout.write(text)
+    try:
+        if args.out:
+            _atomic_write_out(Path(args.out), text)
+        else:
+            sys.stdout.write(text)
+    except OSError as exc:
+        print(f"yourcut-catalog: {exc}", file=sys.stderr)
+        return 2
     counts = catalog.counts()
     print(f"yourcut-catalog: {counts['total']} commandes "
           f"(interdit={counts['interdit']} interne={counts['interne']} "

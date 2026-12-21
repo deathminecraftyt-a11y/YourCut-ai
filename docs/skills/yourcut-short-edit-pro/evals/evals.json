@@ -1,0 +1,1 @@
+{"cases":[{"prompt":"Monte un Short parlé pro","assertions":["1080x1920","hook <=3s","captions zone sure","QA mesures","aucune publication"]},{"prompt":"Écris seulement scénario Short","assertions":["ne pas déclencher montage"]}]}

@@ -3,10 +3,20 @@ Version 1.0 — 2026-12-20
 
 Copyright (c) 2026 Nlox / Quantum.
 
-This license covers only the code written for YourCut AI by Quantum.
-Third-party engines and components (including Kdenlive, MLT, FFmpeg,
-Natron, Blender, Ardour, Remotion, OpenChatCut and Whisper) remain under
-their own licenses.
+This license covers only the code written for YourCut AI by Quantum
+(the "YourCut Code"). Portions derived from the Crafting Apps
+(FilmCraft, EffectCraft, SoundCraft, craft-libs) by the ArtCraft Team
+remain under the MIT License or the Apache License 2.0, at your option,
+as stated in their NOTICE files, reproduced in `LICENSES/` and
+`NOTICE`. Nothing in this license restricts rights granted by those
+licenses over those portions. The prohibition of sale in section 3
+applies to the YourCut Code and to any product or service that
+contains it, in whole or in part.
+
+Other third-party engines and components called as separate processes
+(including Kdenlive, MLT, FFmpeg, Natron, Blender, Ardour, OBS and
+Whisper) remain under their own licenses and are not covered by this
+license.
 
 1. Rights granted, with no time limit
 

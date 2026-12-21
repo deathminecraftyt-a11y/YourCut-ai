@@ -1,0 +1,120 @@
+# CI YourCut AI by Quantum — workflow maison minimal.
+# Écrit de zéro pour YourCut : aucun code copié de
+# storytold/craft-common-actions (licence non déclarée au 2026-12-21).
+# Objectifs : 1) prouver que GitHub Actions démarre sur ce dépôt,
+# 2) builder filmcraft-cli en Linux x86_64 dès que le code Craft est
+# importé (craft/filmcraft/), artefact + SHA256 à la clé.
+name: CI YourCut
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/ci-yourcut.yml"
+      - "craft/**"
+      - "yourcut/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+  pull_request:
+    paths:
+      - ".github/workflows/ci-yourcut.yml"
+      - "craft/**"
+      - "yourcut/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-yourcut-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  actions-test:
+    name: Test Actions
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Actions démarre sur ce dépôt
+        run: |
+          echo "GitHub Actions OK pour ${{ github.repository }}"
+          uname -a
+
+  build-filmcraft-cli:
+    name: Build filmcraft-cli (Linux x86_64)
+    needs: actions-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Localiser le workspace FilmCraft importé
+        id: locate
+        shell: bash
+        run: |
+          set -euo pipefail
+          for dir in craft/filmcraft filmcraft .; do
+            if [ -f "$dir/Cargo.toml" ]; then
+              echo "dir=$dir" >> "$GITHUB_OUTPUT"
+              echo "Workspace FilmCraft : $dir"
+              exit 0
+            fi
+          done
+          echo "dir=" >> "$GITHUB_OUTPUT"
+          echo "::notice::Code Craft pas encore importé (craft/filmcraft absent) : build sauté, seul le test Actions compte pour cette preuve."
+
+      - name: Dépendances système (CLI headless)
+        if: steps.locate.outputs.dir != ''
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libasound2-dev libfontconfig1-dev libfreetype6-dev
+
+      - name: Rust 1.95
+        if: steps.locate.outputs.dir != ''
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.95.0
+
+      - name: Cache Cargo
+        if: steps.locate.outputs.dir != ''
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ${{ steps.locate.outputs.dir }}
+          key: filmcraft-cli-linux
+
+      - name: Build filmcraft-cli (release)
+        if: steps.locate.outputs.dir != ''
+        working-directory: ${{ steps.locate.outputs.dir }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f Cargo.lock ]; then
+            cargo build --release --locked -p filmcraft-cli
+          else
+            cargo build --release -p filmcraft-cli
+          fi
+
+      - name: Artefact + SHA256
+        if: steps.locate.outputs.dir != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp "${{ steps.locate.outputs.dir }}/target/release/filmcraft-cli" dist/
+          (cd dist && sha256sum filmcraft-cli > SHA256SUMS && cat SHA256SUMS)
+          ./dist/filmcraft-cli --version || ./dist/filmcraft-cli --help | head -5
+
+      - name: Publier l'artefact
+        if: steps.locate.outputs.dir != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: filmcraft-cli-linux-x86_64
+          path: |
+            dist/filmcraft-cli
+            dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14

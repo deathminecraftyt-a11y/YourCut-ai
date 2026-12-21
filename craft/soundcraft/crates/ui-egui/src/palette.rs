@@ -1,0 +1,130 @@
+//! Search: the shared command palette (craft-ui's `CommandPalette`) over every engine and UI command
+//! (Window › Search, Cmd+Ctrl+S).
+
+use crate::SoundApp;
+use crate::localization::Language;
+use craft_keymap::scope::Scope;
+use craft_keymap::{Binding, CommandDef, CommandRef, Dispatch};
+use craft_ui::contract::Bind;
+use craft_ui::menu::search::{HelpEntry, SearchIndex, SearchWords, Synonyms};
+use craft_ui::patterns::panels::CommandPalette;
+use craft_ui::runtime::commands::AppCatalog;
+use craft_ui::runtime::env::Env;
+use std::sync::OnceLock;
+
+/// What the palette keeps between passes: the entries and their index in the language they were built in, and the
+/// commands run from it, newest first.
+#[derive(Default)]
+pub struct PaletteState {
+    built: Option<(Language, Vec<HelpEntry>, SearchIndex)>,
+    recents: Vec<CommandRef>,
+}
+
+/// One command the palette lists, in English as the registry has it.
+struct Command {
+    id: &'static str,
+    label: &'static str,
+    path: Vec<&'static str>,
+    shortcut: Option<&'static str>,
+}
+
+/// The engine commands, then the UI commands; an id listed twice keeps its first row. Commands whose
+/// feature isn't implemented yet (`menus::NOT_IMPLEMENTED`) are left out.
+fn commands() -> Vec<Command> {
+    let mut seen: std::collections::HashSet<&str> = crate::menus::NOT_IMPLEMENTED.iter().map(|(id, _)| *id).collect();
+    let engine = soundcraft_engine::command_specs().iter().map(|c| Command { id: c.id, label: c.label, path: c.menu.to_vec(), shortcut: c.shortcut });
+    let ui = crate::menus::UI_COMMANDS.iter().map(|&(id, label, path, shortcut)| Command { id, label, path: path.split(" > ").collect(), shortcut });
+    engine.chain(ui).filter(|c| seen.insert(c.id)).collect()
+}
+
+/// Every command as the runtime's app catalog, so the palette shows each one's chord and runs it when picked. The
+/// keys stay SoundCraft's own (`Dispatch::App`): the runtime's key stage runs none of them. A chord SoundCraft shows
+/// nothing for on this system (a Mac-only Control chord) is left out. `None` if the runtime refuses the catalog (an id
+/// listed twice); the palette then lists the commands but cannot run them. `mac` is the platform egui reports at run
+/// time (`ctx.os()`), so a Mac browser gets the Mac chords like `shortcuts.rs` does; one catalog is kept per platform.
+pub(crate) fn catalog(mac: bool) -> Option<AppCatalog> {
+    static CATALOGS: [OnceLock<Option<AppCatalog>>; 2] = [OnceLock::new(), OnceLock::new()];
+    CATALOGS[usize::from(mac)]
+        .get_or_init(|| {
+            let defs = commands()
+                .into_iter()
+                .map(|c| {
+                    let def = CommandDef::new(c.id, c.label, Scope::app())
+                        .with_dispatch(Dispatch::App)
+                        .with_path(c.path.iter().map(|p| p.to_string()).collect());
+                    let chord = c.shortcut.map(|s| crate::shortcuts::shortcut_label(s, mac)).filter(|s| !s.is_empty());
+                    match chord.and_then(|s| Binding::parse(&s).ok()) {
+                        Some(binding) => def.with_default(binding),
+                        None => def,
+                    }
+                })
+                .collect();
+            AppCatalog::new(defs, 1).ok()
+        })
+        .clone()
+}
+
+/// The palette's rows in the interface language: the translated label and menu path, found by the English label, the
+/// English menu path and the command id too.
+fn entries() -> Vec<HelpEntry> {
+    let text = crate::localization::text;
+    commands()
+        .into_iter()
+        .map(|c| {
+            HelpEntry::new(CommandRef::new(c.id), text(c.label).to_owned())
+                .with_english(c.label)
+                .with_path(c.path.iter().map(|p| text(p).to_owned()))
+                .with_words(c.path.join(" "))
+                .with_ids([c.id])
+        })
+        .collect()
+}
+
+pub fn show(app: &mut SoundApp, ui: &mut egui::Ui) {
+    if !app.ui.show_search {
+        return;
+    }
+    let language = crate::localization::current_language();
+    if app.palette.built.as_ref().is_none_or(|(built, _, _)| *built != language) {
+        let entries = entries();
+        let env = Env::of(ui);
+        let view = env.view();
+        let index = SearchIndex::new(&view, &entries, &Synonyms::of(&view.words::<SearchWords>()));
+        app.palette.built = Some((language, entries, index));
+    }
+    let PaletteState { built: Some((_, entries, index)), recents } = &mut app.palette else {
+        return;
+    };
+    let mut open = true;
+    let out = CommandPalette::new(crate::localization::text("Search"), entries, index, Bind::bound(&mut open))
+        .recents(Bind::bound(recents))
+        .placeholder(crate::localization::text("Search commands…"))
+        .show(ui);
+    if !open {
+        app.ui.show_search = false;
+    }
+    if let Some(command) = out.picked {
+        let path = commands().into_iter().find(|c| c.id == command.id).map(|c| c.path.join(" > ")).unwrap_or_default();
+        crate::menus::invoke_menu(app, &command.id, &path);
+        // After the command: picking Window › Search toggles the flag, and the palette must still close.
+        app.ui.show_search = false;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Search lists no command whose feature isn't implemented, so none runs as though it worked.
+    #[test]
+    fn search_leaves_out_unimplemented_commands() {
+        let listed: Vec<&str> = commands().iter().map(|c| c.id).collect();
+        assert!(!listed.is_empty());
+        // Named here, not only read from the list, so emptying the list fails the test.
+        assert!(soundcraft_engine::find_command("track.object").is_some(), "track.object is still a command");
+        assert!(!listed.contains(&"track.object"), "Search offers the Object command, which changes nothing you hear");
+        for (id, _) in crate::menus::NOT_IMPLEMENTED {
+            assert!(!listed.contains(id), "Search offers {id}");
+        }
+    }
+}

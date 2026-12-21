@@ -12,6 +12,12 @@ Flux encodé ici (aucune publication réelle dans ce module : le
    journalise ``publish.preview``.
 2. :func:`approve` — l'approbation humaine explicite, journalisée
    ``publish.approved`` avec qui et quand, liée au hash du plan.
+   L'identifiant d'approbateur seul ne prouve rien : un jeton signé
+   HMAC (``approval_key``) ou un callback vérificateur injecté
+   (``approval_verifier``, ex. Ed25519) est exigé, lié au hash,
+   à l'approbateur, à une expiration et à un nonce anti-rejeu.
+   Sans vérificateur : refus (fail-closed). ``publish`` re-vérifie
+   la preuve journalisée avant tout envoi.
 3. :func:`publish` — revérifie avant tout envoi : hash approuvé =
    hash du plan (comparaison constante), fichier inchangé octet pour
    octet depuis l'aperçu, approbation présente au journal, plan non
@@ -26,9 +32,11 @@ c'est l'événement d'approbation au journal qui porte le consentement.
 """
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
 import json
+import secrets
 import unicodedata
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -44,7 +52,7 @@ _VISIBILITIES = ("private", "unlisted", "public")
 __all__ = [
     "PLAN_SCHEMA", "PLAN_TTL_SECONDS", "PublishError", "PublishRequest",
     "PublishPlan", "publish_preview", "approve", "publish",
-    "file_sha256", "compute_plan_hash",
+    "file_sha256", "compute_plan_hash", "mint_approval_proof",
 ]
 
 
@@ -149,6 +157,93 @@ def compute_plan_hash(request: PublishRequest, file_hash: str,
     return "sha256:" + hashlib.sha256(_canonical(body)).hexdigest()
 
 
+# ---------------------------------------------------------------------------
+# Preuve d'approbation authentifiée (audit 1709a71)
+# ---------------------------------------------------------------------------
+
+_APPROVAL_SCOPE = "yourcut.export.publish.approve"
+
+
+def _b64(raw: bytes) -> str:
+    return base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
+
+
+def _unb64(text: str) -> bytes:
+    return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+
+
+def _key_bytes(key: Any) -> bytes:
+    raw = key.encode("utf-8") if isinstance(key, str) else key
+    if not isinstance(raw, (bytes, bytearray)) or len(raw) < 16:
+        raise PublishError(
+            "approval_unverified",
+            "clé d'approbation absente ou trop courte (>= 16 octets)")
+    return bytes(raw)
+
+
+def mint_approval_proof(key: Any, *, plan_hash: str, approver: str,
+                        expires_at: datetime,
+                        nonce: Optional[str] = None) -> str:
+    """Jeton HMAC d'approbation, à émettre côté humain/serveur seulement.
+
+    Lie scope, hash du plan exact, approbateur, expiration et nonce.
+    La clé ne doit jamais être exposée à l'agent qui demande la
+    publication."""
+    claims = {"v": 1, "scope": _APPROVAL_SCOPE, "plan_hash": plan_hash,
+              "approver": approver,
+              "expires_at": int(_now(expires_at).timestamp()),
+              "nonce": nonce or secrets.token_urlsafe(24)}
+    body = _b64(_canonical(claims))
+    sig = hmac.new(_key_bytes(key), body.encode("ascii"),
+                   hashlib.sha256).digest()
+    return f"{body}.{_b64(sig)}"
+
+
+def _verify_proof(proof: Any, *, plan_hash: str, approver: str,
+                  moment: datetime, deadline: datetime,
+                  approval_key: Any,
+                  approval_verifier: Optional[Callable]) -> dict:
+    """Vérifie la preuve ou lève ``approval_unverified`` (fail-closed)."""
+    if approval_key is None and approval_verifier is None:
+        raise PublishError(
+            "approval_unverified",
+            "aucun vérificateur d'approbation configuré : refus")
+    try:
+        body, sig = str(proof).split(".", 1)
+        claims = json.loads(_unb64(body))
+    except Exception:
+        raise PublishError("approval_unverified",
+                           "preuve d'approbation illisible : refus") from None
+    if approval_verifier is not None:
+        try:
+            ok = approval_verifier(claims, proof) is True
+        except Exception:
+            ok = False
+    else:
+        expected = hmac.new(_key_bytes(approval_key),
+                            body.encode("ascii"), hashlib.sha256).digest()
+        try:
+            ok = hmac.compare_digest(expected, _unb64(sig))
+        except Exception:
+            ok = False
+    nonce = claims.get("nonce") if isinstance(claims, dict) else None
+    expires = claims.get("expires_at") if isinstance(claims, dict) else None
+    if (not ok or not isinstance(claims, dict)
+            or claims.get("v") != 1
+            or claims.get("scope") != _APPROVAL_SCOPE
+            or claims.get("plan_hash") != plan_hash
+            or claims.get("approver") != approver
+            or not isinstance(nonce, str) or not 8 <= len(nonce) <= 128
+            or any(unicodedata.category(c).startswith("C") for c in nonce)
+            or isinstance(expires, bool) or not isinstance(expires, int)
+            or not moment.timestamp() < expires <= deadline.timestamp()):
+        raise PublishError(
+            "approval_unverified",
+            "preuve d'approbation invalide, expirée ou liée à un autre "
+            "plan/approbateur : refus")
+    return claims
+
+
 def _events(journal: JournalLike, kind: str, plan_hash: str) -> list[dict]:
     found = []
     for rec in journal.records():
@@ -188,25 +283,49 @@ def publish_preview(file_path: str | Path, request: PublishRequest,
 
 
 def approve(plan: PublishPlan, approver: str, journal: JournalLike,
-            now: Optional[datetime] = None) -> dict:
-    """Étape 2 : approbation humaine explicite sur le hash exact.
-    À n'appeler que sur le geste de l'utilisateur, jamais en automatique."""
+            now: Optional[datetime] = None, *, proof: Optional[str] = None,
+            approval_key: Any = None,
+            approval_verifier: Optional[Callable] = None) -> dict:
+    """Étape 2 : approbation humaine authentifiée sur le hash exact.
+
+    ``approver`` déclaratif ne suffit pas : ``proof`` (voir
+    :func:`mint_approval_proof`) doit vérifier sous ``approval_key``
+    (HMAC) ou ``approval_verifier(claims, proof) -> True`` (ex.
+    Ed25519). Sans vérificateur, refus. Nonce à usage unique."""
     if not str(approver).strip():
         raise PublishError("invalid_request", "approver requis (qui approuve)")
     if not _events(journal, "publish.preview", plan.plan_hash):
         raise PublishError(
             "unknown_plan",
             "aucun aperçu journalisé pour ce hash : refaire publish_preview")
+    moment = _now(now)
+    deadline = datetime.fromisoformat(plan.created_at) \
+        + timedelta(seconds=PLAN_TTL_SECONDS)
+    claims = _verify_proof(
+        proof, plan_hash=plan.plan_hash, approver=str(approver),
+        moment=moment, deadline=deadline, approval_key=approval_key,
+        approval_verifier=approval_verifier)
+    for rec in journal.records():
+        payload = rec.get("payload") or {}
+        if payload.get("kind") == "publish.approved" \
+                and payload.get("nonce") == claims["nonce"]:
+            raise PublishError(
+                "approval_replay",
+                "nonce d'approbation déjà utilisé : rejeu refusé")
     payload = {"kind": "publish.approved", "plan_hash": plan.plan_hash,
                "approver": str(approver),
-               "approved_at": _now(now).isoformat()}
+               "approved_at": moment.isoformat(),
+               "nonce": claims["nonce"],
+               "proof_expires_at": claims["expires_at"],
+               "proof": proof}
     journal.append_event(payload)
     return payload
 
 
 def publish(plan: PublishPlan, approved_hash: str, journal: JournalLike,
             publisher: Optional[Callable[[dict], Mapping]] = None,
-            now: Optional[datetime] = None) -> dict:
+            now: Optional[datetime] = None, *, approval_key: Any = None,
+            approval_verifier: Optional[Callable] = None) -> dict:
     """Étape 3 : publier **seulement** si tout revérifie.
 
     ``publisher`` est le connecteur officiel de la plateforme, injecté ;
@@ -227,10 +346,35 @@ def publish(plan: PublishPlan, approved_hash: str, journal: JournalLike,
         raise PublishError(
             "plan_expired",
             "aperçu expiré (> 1 h) : refaire publish_preview + approbation")
-    if not _events(journal, "publish.approved", plan.plan_hash):
+    approvals = _events(journal, "publish.approved", plan.plan_hash)
+    if not approvals:
         raise PublishError(
             "not_approved",
             "aucune approbation journalisée pour ce hash : refus")
+    # Re-vérification authentifiée : un événement journalisé forgé
+    # (approbateur déclaratif sans preuve valide) ne publie rien.
+    deadline = created + timedelta(seconds=PLAN_TTL_SECONDS)
+    nonces = [a.get("nonce") for a in approvals]
+    verified = None
+    for event in approvals:
+        if nonces.count(event.get("nonce")) != 1:
+            continue
+        try:
+            claims = _verify_proof(
+                event.get("proof"), plan_hash=plan.plan_hash,
+                approver=str(event.get("approver")), moment=moment,
+                deadline=deadline, approval_key=approval_key,
+                approval_verifier=approval_verifier)
+        except PublishError:
+            continue
+        if claims["nonce"] == event.get("nonce"):
+            verified = event
+            break
+    if verified is None:
+        raise PublishError(
+            "approval_unverified",
+            "aucune approbation authentifiée vérifiable pour ce hash "
+            "(vérificateur absent ou preuve invalide/expirée) : refus")
     if _events(journal, "publish.done", plan.plan_hash):
         raise PublishError(
             "already_published",

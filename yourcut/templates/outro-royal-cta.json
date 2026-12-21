@@ -326,8 +326,7 @@
             "translate_y_px": -48
           }
         }
-      },
-      "fixed_text": "À BIENTÔT"
+      }
     },
     {
       "id": "eyebrow",
@@ -396,7 +395,8 @@
             "translate_y_px": -48
           }
         }
-      }
+      },
+      "fixed_text": "À BIENTÔT"
     },
     {
       "id": "title",

@@ -21,6 +21,9 @@ from yourcut.export import (
     list_presets, publish, publish_preview,
 )
 from yourcut.export.interchange import TICKS_PER_SECOND as TPS
+from yourcut.export.publish import mint_approval_proof
+
+APPROVAL_KEY = b"test-approval-key-0123456789ab"
 
 NOW = datetime(2026, 12, 21, 2, 0, tzinfo=timezone.utc)
 
@@ -192,14 +195,29 @@ class TestPublishApprovedOnly(unittest.TestCase):
     def preview(self):
         return publish_preview(self.file, self.request, self.journal, now=NOW)
 
+    def proof(self, plan, approver="Nlox", key=APPROVAL_KEY, **kw):
+        return mint_approval_proof(
+            key, plan_hash=plan.plan_hash, approver=approver,
+            expires_at=NOW + timedelta(minutes=30), **kw)
+
+    def approve(self, plan, approver="Nlox", journal=None, **kw):
+        return approve(plan, approver, journal or self.journal, now=NOW,
+                       proof=self.proof(plan, approver),
+                       approval_key=APPROVAL_KEY, **kw)
+
+    def publish(self, plan, approved_hash=None, **kw):
+        kw.setdefault("publisher", self.fake_publisher)
+        kw.setdefault("now", NOW)
+        return publish(plan, approved_hash or plan.plan_hash, self.journal,
+                       approval_key=APPROVAL_KEY, **kw)
+
     def kinds(self):
         return [r["payload"].get("kind") for r in self.journal.records()]
 
     def test_happy_path_journaled_and_single_use(self):
         plan = self.preview()
-        approve(plan, "Nlox", self.journal, now=NOW)
-        result = publish(plan, plan.plan_hash, self.journal,
-                         publisher=self.fake_publisher, now=NOW)
+        self.approve(plan)
+        result = self.publish(plan)
         self.assertEqual(result["id"], "test-id")
         self.assertEqual(len(self.calls), 1)
         self.assertEqual(self.calls[0]["title"], "Short démo")
@@ -208,8 +226,7 @@ class TestPublishApprovedOnly(unittest.TestCase):
             "publish.preview", "publish.approved",
             "publish.started", "publish.done"])
         with self.assertRaises(PublishError) as ctx:  # rejeu interdit
-            publish(plan, plan.plan_hash, self.journal,
-                    publisher=self.fake_publisher, now=NOW)
+            self.publish(plan)
         self.assertEqual(ctx.exception.code, "already_published")
         self.assertEqual(len(self.calls), 1)
 
@@ -235,35 +252,72 @@ class TestPublishApprovedOnly(unittest.TestCase):
 
     def test_file_changed_after_approval_refused(self):
         plan = self.preview()
-        approve(plan, "Nlox", self.journal, now=NOW)
+        self.approve(plan)
         self.file.write_bytes(b"fake-video-bytes-v2-MODIFIE")
         with self.assertRaises(PublishError) as ctx:
-            publish(plan, plan.plan_hash, self.journal,
-                    publisher=self.fake_publisher, now=NOW)
+            self.publish(plan)
         self.assertEqual(ctx.exception.code, "file_changed")
         self.assertEqual(self.calls, [])
 
     def test_expired_and_publisher_failure(self):
         plan = self.preview()
-        approve(plan, "Nlox", self.journal, now=NOW)
+        self.approve(plan)
         with self.assertRaises(PublishError) as ctx:
-            publish(plan, plan.plan_hash, self.journal,
-                    publisher=self.fake_publisher,
-                    now=NOW + timedelta(hours=2))
+            self.publish(plan, now=NOW + timedelta(hours=2))
         self.assertEqual(ctx.exception.code, "plan_expired")
 
         def boom(payload):
             raise RuntimeError("plateforme injoignable")
         with self.assertRaises(PublishError) as ctx:
-            publish(plan, plan.plan_hash, self.journal,
-                    publisher=boom, now=NOW)
+            self.publish(plan, publisher=boom)
         self.assertEqual(ctx.exception.code, "publisher_failed")
         self.assertIn("publish.failed", self.kinds())
         self.assertNotIn("publish.done", self.kinds())
         # après échec journalisé, un nouvel essai approuvé reste possible
-        result = publish(plan, plan.plan_hash, self.journal,
-                         publisher=self.fake_publisher, now=NOW)
+        result = self.publish(plan)
         self.assertEqual(result["id"], "test-id")
+
+
+    def test_approval_requires_authenticated_proof(self):
+        plan = self.preview()
+        # Approbateur déclaratif seul : refus, rien journalisé.
+        with self.assertRaises(PublishError) as ctx:
+            approve(plan, "Nlox", self.journal, now=NOW)
+        self.assertEqual(ctx.exception.code, "approval_unverified")
+        # Preuve forgée (autre clé) et preuve pour un autre approbateur.
+        for proof in (self.proof(plan, key=b"forged-key-0123456789abcdef0"),
+                      self.proof(plan, approver="Autre")):
+            with self.assertRaises(PublishError) as ctx:
+                approve(plan, "Nlox", self.journal, now=NOW, proof=proof,
+                        approval_key=APPROVAL_KEY)
+            self.assertEqual(ctx.exception.code, "approval_unverified")
+        self.assertNotIn("publish.approved", self.kinds())
+        # Preuve valide, puis rejeu du même nonce : refus.
+        proof = self.proof(plan)
+        approve(plan, "Nlox", self.journal, now=NOW, proof=proof,
+                approval_key=APPROVAL_KEY)
+        with self.assertRaises(PublishError) as ctx:
+            approve(plan, "Nlox", self.journal, now=NOW, proof=proof,
+                    approval_key=APPROVAL_KEY)
+        self.assertEqual(ctx.exception.code, "approval_replay")
+        # Publication sans vérificateur : fail-closed malgré l'événement.
+        with self.assertRaises(PublishError) as ctx:
+            publish(plan, plan.plan_hash, self.journal,
+                    publisher=self.fake_publisher, now=NOW)
+        self.assertEqual(ctx.exception.code, "approval_unverified")
+        self.assertEqual(self.calls, [])
+        # Avec la clé, la preuve journalisée re-vérifie et publie.
+        self.assertEqual(self.publish(plan)["id"], "test-id")
+
+    def test_forged_journal_approval_publishes_nothing(self):
+        plan = self.preview()
+        self.journal.append_event({
+            "kind": "publish.approved", "plan_hash": plan.plan_hash,
+            "approver": "Nlox", "approved_at": NOW.isoformat()})
+        with self.assertRaises(PublishError) as ctx:
+            self.publish(plan)
+        self.assertEqual(ctx.exception.code, "approval_unverified")
+        self.assertEqual(self.calls, [])
 
     def test_invalid_request_and_unknown_plan(self):
         with self.assertRaises(PublishError):
@@ -272,7 +326,7 @@ class TestPublishApprovedOnly(unittest.TestCase):
         plan = self.preview()
         other = Journal(Path(self.tmp.name) / "autre.jsonl")
         with self.assertRaises(PublishError) as ctx:
-            approve(plan, "Nlox", other, now=NOW)
+            self.approve(plan, journal=other)
         self.assertEqual(ctx.exception.code, "unknown_plan")
 
 

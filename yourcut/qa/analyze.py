@@ -1,5 +1,11 @@
 """QA rendu YourCut : ffprobe, noirs, gels, silences, LUFS/true peak.
 
+Confinement : playlists/manifests (HLS/DASH/...) refusés par suffixe et
+contenu via yourcut.engines._confinement avant tout décodage — un
+``-protocol_whitelist file`` seul laisserait ffmpeg/ffprobe suivre les
+segments locaux référencés hors du fichier analysé ; la whitelist est
+posée en plus sur chaque entrée pour interdire tout protocole réseau.
+
 Seuils t17-b prouvés sur synthétique. La QA mesure et propose une
 correction en dB, elle ne renormalise jamais en silence. Passes audio
 séparées : astats après loudnorm mesurerait le signal normalisé.
@@ -10,7 +16,9 @@ import math
 import os
 import re
 from fractions import Fraction
+from pathlib import Path
 
+from ..engines._confinement import reject_nested_manifest
 from .runner import QaError, Runner
 
 PRESET_DIR = os.path.join(os.path.dirname(__file__), "presets")
@@ -101,6 +109,13 @@ def analyze(render_path, preset_id="shorts-1080x1920-30",
     if not os.path.isfile(render_path):
         _check(checks, "unreadable", "fail", "Fichier introuvable")
         return _finish(report)
+    try:
+        reject_nested_manifest(Path(render_path))
+    except ValueError:
+        _check(checks, "manifest_refused", "fail",
+               "Playlist/manifest refusé : ses références imbriquées "
+               "(segments HLS/DASH) échapperaient au fichier analysé")
+        return _finish(report)
     digest = hashlib.sha256()
     with open(render_path, "rb") as fh:
         for chunk in iter(lambda: fh.read(1 << 20), b""):
@@ -108,7 +123,7 @@ def analyze(render_path, preset_id="shorts-1080x1920-30",
     report["file_sha256"] = digest.hexdigest()
 
     proc = runner.run(runner.ffprobe, [
-        "-v", "error", "-show_entries",
+        "-v", "error", "-protocol_whitelist", "file", "-show_entries",
         "stream=codec_type,codec_name,width,height,avg_frame_rate,sample_rate,channels",
         "-show_entries", "format=duration,size", "-of", "json", render_path])
     try:
@@ -167,7 +182,7 @@ def analyze(render_path, preset_id="shorts-1080x1920-30",
                f"Audio {audio['sample_rate']} Hz {audio['channels']} canaux")
 
     # Décodage complet : attrape les fichiers corrompus.
-    proc = runner.run(runner.ffmpeg, ["-v", "error", "-i", render_path,
+    proc = runner.run(runner.ffmpeg, ["-v", "error", "-protocol_whitelist", "file", "-i", render_path,
                                        "-f", "null", "-"])
     if proc.returncode != 0:
         _check(checks, "decode_error", "fail",
@@ -176,7 +191,7 @@ def analyze(render_path, preset_id="shorts-1080x1920-30",
     if video:
         b = preset["black"]
         proc = runner.run(runner.ffmpeg, [
-            "-i", render_path, "-vf",
+            "-protocol_whitelist", "file", "-i", render_path, "-vf",
             f"blackdetect=d={b['min_duration_s']}:pix_th={b['pix_th']}",
             "-an", "-f", "null", "-"])
         stderr = proc.stderr.decode("utf-8", "replace")
@@ -192,7 +207,7 @@ def analyze(render_path, preset_id="shorts-1080x1920-30",
                        f"Plan noir de {end-start:.1f} s", start, end)
         f = preset["freeze"]
         proc = runner.run(runner.ffmpeg, [
-            "-i", render_path, "-vf",
+            "-protocol_whitelist", "file", "-i", render_path, "-vf",
             f"freezedetect=n={f['noise_db']}dB:d={f['min_duration_s']}",
             "-an", "-f", "null", "-"])
         stderr = proc.stderr.decode("utf-8", "replace")
@@ -204,7 +219,7 @@ def analyze(render_path, preset_id="shorts-1080x1920-30",
     if audio:
         s = preset["silence"]
         proc = runner.run(runner.ffmpeg, [
-            "-i", render_path, "-af",
+            "-protocol_whitelist", "file", "-i", render_path, "-af",
             f"silencedetect=noise={s['noise_db']}dB:d={s['min_duration_s']}",
             "-vn", "-f", "null", "-"])
         stderr = proc.stderr.decode("utf-8", "replace")
@@ -221,7 +236,7 @@ def analyze(render_path, preset_id="shorts-1080x1920-30",
                        f"Silence de {end-start:.1f} s", start, end)
         # Loudness, passe séparée.
         proc = runner.run(runner.ffmpeg, [
-            "-i", render_path, "-af", "loudnorm=print_format=json",
+            "-protocol_whitelist", "file", "-i", render_path, "-af", "loudnorm=print_format=json",
             "-vn", "-f", "null", "-"])
         stderr = proc.stderr.decode("utf-8", "replace")
         match = re.search(r"\{\s*\"input_i\".*?\}", stderr, re.S)
@@ -256,7 +271,7 @@ def analyze(render_path, preset_id="shorts-1080x1920-30",
                 _check(checks, "true_peak", "warn", f"True peak {true_peak:.1f} dBTP")
         # Écrêtage, passe séparée de loudnorm (piège t17-b).
         proc = runner.run(runner.ffmpeg, [
-            "-i", render_path, "-af", "astats=metadata=1:reset=0",
+            "-protocol_whitelist", "file", "-i", render_path, "-af", "astats=metadata=1:reset=0",
             "-vn", "-f", "null", "-"])
         stderr = proc.stderr.decode("utf-8", "replace")
         peaks = [float(x) for x in re.findall(r"Peak level dB:\s*(-?[\d.]+|-inf)", stderr)

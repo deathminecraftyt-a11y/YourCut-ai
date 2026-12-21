@@ -22,6 +22,11 @@ amplitudes franches, caméra vivante, jamais d'animation linéaire).
 
 `index.json` liste les six templates (id, fichier, catégorie, version).
 `schema.json` documente la forme v1 pour les moteurs.
+`catalogue.py` génère `yourcut/web/templates-catalogue.json` (validation
+d'abord, échec fermé ; `--check` détecte toute dérive) : la vue Modèles
+de la PWA y est branchée — aperçu miniature dessiné depuis les éléments
+réels (boîtes 16:9, couleurs du thème), props éditables, formats, durée,
+ressorts, filtre par catégorie. Le catalogue n'est jamais édité à la main.
 
 ## Formats et zones sûres
 
@@ -62,7 +67,9 @@ validateur, pas seulement promis.
 ```bash
 cd yourcut/templates
 python3 validate_templates.py        # contrôle les 6 templates + l'index
-python3 -m unittest test_templates -v
+python3 catalogue.py                 # régénère le catalogue web
+python3 catalogue.py --check         # échoue si le catalogue a dérivé
+python3 -m unittest test_templates test_catalogue -v
 ```
 
 Le validateur (stdlib uniquement) échoue si : un élément sort de sa zone
@@ -75,9 +82,12 @@ linéaire, hors-palette, URL) qui doivent être rejetés.
 
 ## Limites honnêtes
 
-- Ce sont des **descriptions** de templates, pas un rendu : aucun moteur ne
-  les consomme encore dans YourCut, aucun aperçu image n'a été produit.
-  Le branchement (Remotion ou autre) et la QA visuelle restent à faire.
+- Branchés à l'UI/catalogue (vue Modèles de la PWA, aperçu miniature
+  dessiné depuis les éléments), mais ce ne sont toujours pas des rendus
+  vidéo : aucun moteur de rendu (EffectCraft/Remotion/ffmpeg) ne les
+  consomme encore, aucune vidéo ni mesure de densité de mouvement n'a
+  été produite. Catégories stat/étapes/avant-après/carte du skill
+  motion-design-premium : absentes, à construire (docs/parite/effets.md).
 - Les zones évitées portrait sont des marges prudentes génériques, pas les
   gabarits officiels d'une plateforme précise.
 - La police dépend de la machine de rendu (repli système) : la largeur des

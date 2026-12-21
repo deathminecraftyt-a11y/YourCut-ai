@@ -36,7 +36,9 @@ import os
 import shutil
 import sys
 import tempfile
+from pathlib import Path
 
+from ..engines._confinement import reject_nested_manifest
 from .runner import QaError, Runner
 
 SIZE = 256
@@ -116,12 +118,14 @@ def generate_mire(out_dir, runner=None):
         png_path = os.path.join(out_dir, f"mire-alpha-{mode}.png")
         _run_ffmpeg(runner, [
             "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba",
-            "-s", f"{SIZE}x{SIZE}", "-i", raw_path, png_path])
+            "-s", f"{SIZE}x{SIZE}", "-protocol_whitelist", "file",
+            "-i", raw_path, png_path])
         os.remove(raw_path)
         paths[mode] = png_path
     premult_path = os.path.join(out_dir, "mire-alpha-premultiplied.png")
     _run_ffmpeg(runner, [
-        "-v", "error", "-y", "-i", paths["straight"],
+        "-v", "error", "-y", "-protocol_whitelist", "file",
+        "-i", paths["straight"],
         "-vf", _GEQ_PREMULTIPLY, premult_path])
     paths["premultiplied"] = premult_path
     return paths, True
@@ -133,7 +137,8 @@ def _decode_rgba(path, runner, ffmpeg_present):
             data = fh.read()
     else:
         data = _run_ffmpeg(runner, [
-            "-v", "error", "-i", path, "-frames:v", "1",
+            "-v", "error", "-protocol_whitelist", "file", "-i", path,
+            "-frames:v", "1",
             "-f", "rawvideo", "-pix_fmt", "rgba", "-"])
     if len(data) != SIZE * SIZE * 4:
         raise QaError(f"RGBA décodé de taille inattendue: {len(data)} octets")
@@ -153,7 +158,7 @@ def _composite_over_bg(path, rgba, runner, ffmpeg_present):
     data = _run_ffmpeg(runner, [
         "-v", "error", "-f", "lavfi",
         "-i", f"color=c={bg_hex}:size={SIZE}x{SIZE}:rate=1",
-        "-i", path, "-filter_complex",
+        "-protocol_whitelist", "file", "-i", path, "-filter_complex",
         "[0]format=rgb24[bg];[1]format=rgba[fg];"
         "[bg][fg]overlay=0:0:format=rgb,format=rgb24",
         "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"])
@@ -165,6 +170,12 @@ def _composite_over_bg(path, rgba, runner, ffmpeg_present):
 def measure_variant(path, runner=None, ffmpeg_present=True):
     """Mesure une variante : classification du bord + bord noir au composite."""
     runner = runner or Runner(timeout=120)
+    try:
+        reject_nested_manifest(Path(path))
+    except ValueError as exc:
+        raise QaError(
+            "playlist/manifest refusé : références imbriquées hors "
+            "du fichier mesuré") from exc
     rgba = _decode_rgba(path, runner, ffmpeg_present)
     composite = _composite_over_bg(path, rgba, runner, ffmpeg_present)
 

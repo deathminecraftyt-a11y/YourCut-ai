@@ -1,0 +1,285 @@
+{
+ "managers": [
+  {
+   "manager": 1,
+   "zone_agents": [
+    1,
+    15
+   ],
+   "done": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "missing_reassigned_next": [],
+   "invalid_to_fix": [],
+   "next_task": "audit qualité"
+  },
+  {
+   "manager": 2,
+   "zone_agents": [
+    16,
+    30
+   ],
+   "done": [
+    16,
+    17,
+    19,
+    20,
+    21,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+   ],
+   "missing_reassigned_next": [
+    18,
+    22
+   ],
+   "invalid_to_fix": [],
+   "next_task": "relancer agents manquants/invalides"
+  },
+  {
+   "manager": 3,
+   "zone_agents": [
+    31,
+    45
+   ],
+   "done": [
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42
+   ],
+   "missing_reassigned_next": [
+    43,
+    44,
+    45
+   ],
+   "invalid_to_fix": [],
+   "next_task": "relancer agents manquants/invalides"
+  },
+  {
+   "manager": 4,
+   "zone_agents": [
+    46,
+    60
+   ],
+   "done": [
+    46,
+    47,
+    48,
+    49,
+    50,
+    52,
+    53,
+    54,
+    56,
+    58,
+    59,
+    60
+   ],
+   "missing_reassigned_next": [
+    51,
+    55,
+    57
+   ],
+   "invalid_to_fix": [],
+   "next_task": "relancer agents manquants/invalides"
+  },
+  {
+   "manager": 5,
+   "zone_agents": [
+    61,
+    75
+   ],
+   "done": [
+    61,
+    62,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75
+   ],
+   "missing_reassigned_next": [
+    63
+   ],
+   "invalid_to_fix": [],
+   "next_task": "relancer agents manquants/invalides"
+  },
+  {
+   "manager": 6,
+   "zone_agents": [
+    76,
+    90
+   ],
+   "done": [
+    76,
+    77,
+    78,
+    79,
+    80,
+    82,
+    83,
+    84
+   ],
+   "missing_reassigned_next": [
+    81,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90
+   ],
+   "invalid_to_fix": [],
+   "next_task": "relancer agents manquants/invalides"
+  },
+  {
+   "manager": 7,
+   "zone_agents": [
+    91,
+    105
+   ],
+   "done": [
+    101
+   ],
+   "missing_reassigned_next": [
+    91,
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    98,
+    99,
+    100,
+    102,
+    103,
+    104,
+    105
+   ],
+   "invalid_to_fix": [],
+   "next_task": "relancer agents manquants/invalides"
+  },
+  {
+   "manager": 8,
+   "zone_agents": [
+    106,
+    120
+   ],
+   "done": [
+    107,
+    110,
+    111,
+    113,
+    114,
+    115,
+    116,
+    118,
+    119,
+    120
+   ],
+   "missing_reassigned_next": [
+    106,
+    108,
+    109,
+    112,
+    117
+   ],
+   "invalid_to_fix": [],
+   "next_task": "relancer agents manquants/invalides"
+  },
+  {
+   "manager": 9,
+   "zone_agents": [
+    121,
+    135
+   ],
+   "done": [
+    121,
+    122,
+    123
+   ],
+   "missing_reassigned_next": [
+    124,
+    125,
+    126,
+    127,
+    128,
+    129,
+    130,
+    131,
+    132,
+    133,
+    134,
+    135
+   ],
+   "invalid_to_fix": [],
+   "next_task": "relancer agents manquants/invalides"
+  },
+  {
+   "manager": 10,
+   "zone_agents": [
+    136,
+    150
+   ],
+   "done": [],
+   "missing_reassigned_next": [
+    136,
+    137,
+    138,
+    139,
+    140,
+    141,
+    142,
+    143,
+    144,
+    145,
+    146,
+    147,
+    148,
+    149,
+    150
+   ],
+   "invalid_to_fix": [],
+   "next_task": "relancer agents manquants/invalides"
+  }
+ ],
+ "agents_done": 88,
+ "agents_missing": 62,
+ "agents_invalid": 0
+}

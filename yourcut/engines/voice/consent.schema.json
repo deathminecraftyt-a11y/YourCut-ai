@@ -1,1 +1,180 @@
-{"$id":"yourcut.voice-consent/1","$schema":"https://json-schema.org/draft/2020-12/schema","additionalProperties":false,"description":"Complete consent or cloning is blocked. Enforced by consent.py (this schema is documentation; the Python validator is authoritative). No missing fields, no unknown fields.","properties":{"attestations":{"additionalProperties":false,"properties":{"acknowledges_ai_disclosure":{"const":true},"is_voice_owner_or_authorized":{"const":true},"understands_synthetic_cloning":{"const":true}},"required":["is_voice_owner_or_authorized","understands_synthetic_cloning","acknowledges_ai_disclosure"],"type":"object"},"commercial_use":{"type":"boolean"},"consent_id":{"pattern":"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$","type":"string"},"expires_at":{"format":"date-time","type":"string"},"granted_at":{"format":"date-time","type":"string"},"languages":{"items":{"pattern":"^[a-z]{2}(-[A-Z]{2})?$","type":"string"},"minItems":1,"type":"array","uniqueItems":true},"purposes":{"items":{"enum":["narration","dialogue","podcast","accessibility"]},"minItems":1,"type":"array","uniqueItems":true},"reference_audio_sha256":{"pattern":"^[0-9a-f]{64}$","type":"string"},"revoked_at":{"format":"date-time","type":["string","null"]},"schema":{"const":"yourcut.voice-consent/1"},"signed_name":{"maxLength":200,"minLength":1,"type":"string"},"statement_version":{"const":1},"status":{"enum":["granted","revoked"]},"subject_id":{"pattern":"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$","type":"string"},"voice_profile_id":{"pattern":"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$","type":"string"}},"required":["schema","consent_id","subject_id","signed_name","voice_profile_id","reference_audio_sha256","purposes","languages","commercial_use","granted_at","expires_at","status","revoked_at","statement_version","attestations"],"title":"YourCut Pocket TTS voice-cloning consent","type":"object"}
+{
+  "$id": "yourcut.voice-consent/3",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Signed consent v3 or cloning is blocked (host may pin min_version=3, refusing v2 fail-closed). Enforced by consent.py (this schema is documentation; the Python validator is authoritative). v3 = v2 + engine='pocket' binding + signed disclosure {required:true,text_sha256} + statement_version 2 + understands_revocation attestation + ed25519-only signature (HMAC refused). Signature covers canonical JSON of all other fields, domain-separated per version. Legacy /1: read-only, never authorizes.",
+  "properties": {
+    "attestations": {
+      "additionalProperties": false,
+      "properties": {
+        "acknowledges_ai_disclosure": {
+          "const": true
+        },
+        "is_voice_owner_or_authorized": {
+          "const": true
+        },
+        "understands_synthetic_cloning": {
+          "const": true
+        },
+        "understands_revocation": {
+          "const": true
+        }
+      },
+      "required": [
+        "is_voice_owner_or_authorized",
+        "understands_synthetic_cloning",
+        "acknowledges_ai_disclosure",
+        "understands_revocation"
+      ],
+      "type": "object"
+    },
+    "commercial_use": {
+      "type": "boolean"
+    },
+    "consent_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+      "type": "string"
+    },
+    "expires_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "granted_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "languages": {
+      "items": {
+        "pattern": "^[a-z]{2}(-[A-Z]{2})?$",
+        "type": "string"
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "purposes": {
+      "items": {
+        "enum": [
+          "narration",
+          "dialogue",
+          "podcast",
+          "accessibility"
+        ]
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "reference_audio_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "revoked_at": {
+      "format": "date-time",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "schema": {
+      "const": "yourcut.voice-consent/3"
+    },
+    "signature": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "ed25519"
+        },
+        "key_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+          "type": "string"
+        },
+        "signature": {
+          "description": "base64url, canonical; Ed25519 64 bytes or HMAC-SHA256 32 bytes",
+          "pattern": "^[A-Za-z0-9_-]+={0,2}$",
+          "type": "string"
+        },
+        "signed_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "signer_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "algorithm",
+        "signer_id",
+        "key_id",
+        "signed_at",
+        "signature"
+      ],
+      "type": "object"
+    },
+    "signed_name": {
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+    },
+    "statement_version": {
+      "const": 2
+    },
+    "status": {
+      "enum": [
+        "granted",
+        "revoked"
+      ]
+    },
+    "subject_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+      "type": "string"
+    },
+    "voice_profile_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+      "type": "string"
+    },
+    "engine": {
+      "const": "pocket"
+    },
+    "disclosure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required",
+        "text_sha256"
+      ],
+      "properties": {
+        "required": {
+          "const": true
+        },
+        "text_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        }
+      }
+    }
+  },
+  "required": [
+    "attestations",
+    "commercial_use",
+    "consent_id",
+    "disclosure",
+    "engine",
+    "expires_at",
+    "granted_at",
+    "languages",
+    "purposes",
+    "reference_audio_sha256",
+    "revoked_at",
+    "schema",
+    "signature",
+    "signed_name",
+    "statement_version",
+    "status",
+    "subject_id",
+    "voice_profile_id"
+  ],
+  "title": "YourCut Pocket TTS voice-cloning consent",
+  "type": "object"
+}

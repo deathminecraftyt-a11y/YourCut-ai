@@ -61,6 +61,8 @@ def parse_message(text: str) -> tuple[OpCode, dict]:
     Ne recopie jamais le contenu fautif dans l'erreur (il pourrait
     contenir n'importe quoi, y compris des données sensibles).
     """
+    if not isinstance(text, str) or len(text) > 16 * 1024**2:
+        raise ObsProtocolError("message OBS trop grand")
     try:
         msg = json.loads(text)
     except (ValueError, RecursionError):

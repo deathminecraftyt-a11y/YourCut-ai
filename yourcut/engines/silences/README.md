@@ -48,3 +48,14 @@ Confinement : registre `asset_id` sous `assets_root`, évasion refusée,
 `python3 -m unittest discover -s yourcut/engines/silences/tests`
 depuis la racine du dépôt (signaux sine/silence générés par ffmpeg,
 sautés proprement si ffmpeg est absent).
+
+## Application timeline (2026-12-21)
+
+`apply_approved_silences(state, clip_id, report,
+approved_proposal_ids=[...])` (`timeline.py`) calcule le lot
+atomique ripple (split/remove/trim/move, clips suivants de la piste
+décalés) des seules propositions explicitement approuvées, à
+soumettre au plan approuvé. Aucun id / id inconnu / asset différent
+= refus fail-closed. Retourne aussi `segment_map` (plages source
+conservées par clip) : le catalogue d'opérations v1 n'a pas de
+`source_in_ms`, le rendu doit la consommer.

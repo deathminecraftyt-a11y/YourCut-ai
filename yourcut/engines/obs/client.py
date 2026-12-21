@@ -305,7 +305,9 @@ class ObsClient:
             reconnecting=_bool(data, "outputReconnecting"),
             timecode=_str(data, "outputTimecode"),
             duration_ms=_int(data, "outputDuration"),
-            congestion=float(congestion) if isinstance(congestion, (int, float)) else 0.0,
+            congestion=(float(congestion) if isinstance(congestion, (int, float))
+                        and congestion == congestion
+                        and abs(congestion) != float("inf") else 0.0),
             bytes_sent=_int(data, "outputBytes"),
             skipped_frames=_int(data, "outputSkippedFrames"),
             total_frames=_int(data, "outputTotalFrames"))

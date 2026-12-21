@@ -5,13 +5,17 @@ asset registry confined to assets_root, outputs land in an isolated job
 directory under jobs_root, and every result is QA-probed before acceptance.
 """
 import json
+import math
 import re
 import shutil
-import subprocess
 import time
 import uuid
 from pathlib import Path
 
+from .._confinement import reject_nested_manifest
+from .._proc import ProcError, run_bounded, validate_positive_finite
+from .encoders import (PROBE_CODEC, EncoderUnavailable, nominal_route,
+                       resolve_routes)
 from .presets import Preset, get_preset
 from .types import FfmpegJob, FfmpegResult, JobKind, ProbeReport
 
@@ -29,8 +33,9 @@ class FfmpegEngine:
         self.registry = dict(registry)  # asset_id -> path relative to assets_root
         self.ffmpeg_bin = ffmpeg_bin
         self.ffprobe_bin = ffprobe_bin
-        self.timeout_s = timeout_s
-        self.max_output_bytes = max_output_bytes
+        self.timeout_s = validate_positive_finite("timeout_s", timeout_s)
+        self.max_output_bytes = validate_positive_finite(
+            "max_output_bytes", max_output_bytes)
 
     # -- confinement -----------------------------------------------------
     def _resolve_asset(self, asset_id: str) -> Path:
@@ -41,6 +46,10 @@ class FfmpegEngine:
             raise FfmpegError("asset escapes assets_root")
         if not path.is_file():
             raise FfmpegError("asset file missing")
+        try:
+            reject_nested_manifest(path)
+        except ValueError as exc:
+            raise FfmpegError(str(exc)) from None
         return path
 
     # -- probing ---------------------------------------------------------
@@ -48,6 +57,10 @@ class FfmpegEngine:
         out = self._run([self.ffprobe_bin, "-v", "error", "-protocol_whitelist", "file", "-show_format",
                          "-show_streams", "-of", "json", str(path)])
         data = json.loads(out)
+        duration = float(data.get("format", {}).get("duration", 0) or 0)
+        if not math.isfinite(duration) or duration < 0:
+            # NaN/inf would slip every QA comparison (all False).
+            raise FfmpegError("QA: non-finite media duration")
         video = next((s for s in data.get("streams", [])
                       if s.get("codec_type") == "video"), None)
         audio = next((s for s in data.get("streams", [])
@@ -58,7 +71,7 @@ class FfmpegEngine:
             if int(den):
                 fps = int(num) / int(den)
         return ProbeReport(
-            duration_s=float(data.get("format", {}).get("duration", 0)),
+            duration_s=duration,
             width=video.get("width") if video else None,
             height=video.get("height") if video else None,
             fps=fps,
@@ -67,27 +80,37 @@ class FfmpegEngine:
         )
 
     def _measure_loudness(self, path: Path):
-        proc = subprocess.run(
-            [self.ffmpeg_bin, "-hide_banner", "-protocol_whitelist", "file", "-i", str(path), "-vn", "-map", "0:a:0",
-             "-af", "loudnorm=print_format=json", "-f", "null", "-"],
-            capture_output=True, text=True, timeout=self.timeout_s)
+        try:
+            proc = run_bounded(
+                [self.ffmpeg_bin, "-hide_banner", "-nostdin",
+                 "-protocol_whitelist", "file", "-i", str(path), "-vn",
+                 "-map", "0:a:0", "-af", "loudnorm=print_format=json",
+                 "-f", "null", "-"], timeout_s=self.timeout_s)
+        except (OSError, ProcError) as exc:
+            raise FfmpegError(f"loudness measurement failed: {exc}") from exc
         match = re.search(r"\{[^{}]*\"input_i\"[^{}]*\}", proc.stderr, re.S)
         if not match:
             return None, None
         stats = json.loads(match.group(0))
-        return float(stats["input_i"]), float(stats["input_tp"])
+        measured = float(stats["input_i"]), float(stats["input_tp"])
+        if not all(math.isfinite(v) for v in measured):
+            return None, None  # -inf loudness = silence, unmeasurable
+        return measured
 
     # -- execution -------------------------------------------------------
-    def _run(self, args):
-        proc = subprocess.run(args, capture_output=True, text=True,
-                              timeout=self.timeout_s)
+    def _run(self, args, watch_files=()):
+        try:
+            proc = run_bounded(args, timeout_s=self.timeout_s,
+                               watch_files=watch_files)
+        except (OSError, ProcError) as exc:
+            raise FfmpegError(f"{Path(args[0]).name} failed: {exc}") from exc
         if proc.returncode != 0:
             raise FfmpegError(f"{Path(args[0]).name} failed: "
                               f"{proc.stderr.strip()[-500:]}")
         return proc.stdout
 
     def build_args(self, job: FfmpegJob, preset: Preset,
-                   src: Path, dst: Path, loudnorm_filter=None):
+                   src: Path, dst: Path, loudnorm_filter=None, route=None):
         args = [self.ffmpeg_bin, "-hide_banner", "-nostdin", "-y",
                 "-protocol_whitelist", "file", "-i", str(src),
                 "-map_metadata", "-1", "-map_chapters", "-1"]
@@ -100,9 +123,11 @@ class FfmpegEngine:
                   f"force_original_aspect_ratio=decrease,"
                   f"pad={preset.width}:{preset.height}:(ow-iw)/2:(oh-ih)/2,"
                   f"fps={preset.fps},format=yuv420p")
-            args += ["-vf", vf, "-c:v", preset.video_codec,
-                     "-crf", str(preset.crf),
-                     "-preset", preset.encoder_preset]
+            if route is None:  # pure build: preferred encoder, no probing
+                route = nominal_route(preset.codec_family, preset.video_codec,
+                                      preset.crf, preset.encoder_preset,
+                                      preset.extension)
+            args += ["-vf", vf, "-c:v", route.encoder, *route.args]
         else:
             args += ["-vn"]
         if preset.audio_codec:
@@ -119,7 +144,10 @@ class FfmpegEngine:
         return args
 
     _KIND_PRESETS = {
-        JobKind.ENCODE: {"shorts-1080x1920", "youtube-1080p", "youtube-4k", "av1-libre"},
+        JobKind.ENCODE: {"shorts-1080x1920", "youtube-1080p", "youtube-4k",
+                         "av1-libre", "hevc-1080p", "hevc-4k",
+                         "hevc-shorts-1080x1920", "av1-shorts-1080x1920",
+                         "av1-4k"},
         JobKind.PROXY: {"proxy-540p"},
         JobKind.AUDIO: {"audio-wav"},
     }
@@ -131,6 +159,15 @@ class FfmpegEngine:
         src = self._resolve_asset(job.input_asset_id)
         src_probe = self.probe(src)
         warnings, unverified = [], []
+        routes = [None]
+        if preset.codec_family:
+            try:
+                routes = resolve_routes(preset.codec_family, preset.crf,
+                                        preset.encoder_preset,
+                                        preset.extension,
+                                        ffmpeg_bin=self.ffmpeg_bin)
+            except EncoderUnavailable as exc:
+                raise FfmpegError(str(exc)) from None
 
         job_dir = self.jobs_root / uuid.uuid4().hex
         job_dir.mkdir(parents=True, exist_ok=False)
@@ -153,7 +190,24 @@ class FfmpegEngine:
                                            f"TP={preset.true_peak_dbtp}:LRA=11")
                 else:
                     warnings.append("no audio stream: loudnorm skipped")
-            self._run(self.build_args(job, preset, src, dst, loudnorm_filter))
+            route = None
+            for index, candidate in enumerate(routes):
+                try:
+                    self._run(self.build_args(job, preset, src, dst,
+                                              loudnorm_filter, candidate),
+                              watch_files=[(dst, self.max_output_bytes)])
+                    route = candidate
+                    break
+                except FfmpegError:
+                    dst.unlink(missing_ok=True)
+                    if index == len(routes) - 1:
+                        raise
+                    # e.g. hardware encoder listed but no usable GPU.
+                    warnings.append(
+                        f"encoder {candidate.encoder} failed, "
+                        f"falling back to {routes[index + 1].encoder}")
+            if route is not None and route.fallback:
+                warnings.append(f"fallback encoder used: {route.encoder}")
         except Exception:
             shutil.rmtree(job_dir, ignore_errors=True)  # no partial accepted
             raise
@@ -165,8 +219,14 @@ class FfmpegEngine:
             probe = self.probe(dst)
             if preset.width and (probe.width, probe.height) != (preset.width, preset.height):
                 raise FfmpegError("QA: dimensions do not match preset")
-            if probe.duration_s <= 0:
+            if not math.isfinite(probe.duration_s) \
+                    or probe.duration_s <= 0:
                 raise FfmpegError("QA: empty output")
+            if preset.codec_family and \
+                    probe.video_codec != PROBE_CODEC[preset.codec_family]:
+                raise FfmpegError(
+                    f"QA: codec {probe.video_codec!r} != "
+                    f"{preset.codec_family} preset")
             loudness = true_peak = None
             if preset.loudness_lufs is not None and probe.audio_codec:
                 loudness, true_peak = self._measure_loudness(dst)
@@ -180,4 +240,5 @@ class FfmpegEngine:
         unverified.append("visual quality not compared (no VMAF)")
         return FfmpegResult(str(dst), preset.id, preset.version, probe,
                             loudness, true_peak, duration_ms, size,
-                            warnings, unverified)
+                            warnings, unverified,
+                            encoder=route.encoder if route else None)

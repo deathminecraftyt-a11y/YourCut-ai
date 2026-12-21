@@ -20,7 +20,7 @@ et la synthèse est déléguée à un *runner* injecté par l'hôte
   portée = blocage `ConsentError` (code stable), zéro audio produit.
   Pas de repli silencieux vers une autre voix.
 
-## Consentement JSON complet (`yourcut.voice-consent/1`)
+## Consentement JSON signé (`yourcut.voice-consent/2`)
 
 Schéma documentaire : `consent.schema.json` ; le validateur
 `consent.py` fait foi. Aucun champ manquant, aucun champ inconnu,
@@ -32,13 +32,48 @@ est refusé), `purposes` (`narration|dialogue|podcast|accessibility`),
 `languages`, `commercial_use`, `granted_at`, `expires_at`
 (consentement perpétuel refusé, validité max 5 ans, fuseau horaire
 obligatoire), `status` (`granted`), `revoked_at` (`null`),
-`statement_version` (1), et `attestations` toutes à `true` :
-propriétaire de la voix ou autorisé par lui, compréhension du
+`statement_version` (1), `attestations` toutes à `true`
+(propriétaire de la voix ou autorisé par lui, compréhension du
 clonage synthétique, reconnaissance de l'obligation de divulgation
-« voix IA ». Le job doit en plus être dans la portée (profil,
+« voix IA »), et le bloc `signature`. Le nom déclaré seul ne prouve
+rien : la signature couvre le JSON canonique de tous les autres
+champs (séparation de domaine) ; toute modification après signature
+(portée, dates, profil, hash de référence…) invalide le document.
+
+- **`ed25519`** (préféré) : le sujet de la voix (ou son signataire
+  autorisé) garde la graine privée ; YourCut ne détient que la clé
+  publique, dans le magasin de confiance fourni par l'hôte
+  (`VoiceEngine(consent_trust=ConsentTrust(signers=(TrustedSigner…)))`).
+  Vérification RFC 8032 en bibliothèque standard pure (aucune
+  dépendance `cryptography`/PyNaCl dans ce dépôt), vecteurs de test
+  RFC vérifiés. Limite : la signature Python pure n'est pas durcie
+  contre les canaux auxiliaires — `sign_consent` avec une graine
+  Ed25519 se fait côté signataire, jamais sur l'hôte YourCut ; la
+  vérification ne touche que des données publiques.
+- **`hmac-sha256`** (repli) : MAC symétrique, clé ≥ 32 octets gardée
+  au coffre de l'hôte. Limites : tout détenteur de la clé peut
+  forger un consentement (pas de non-répudiation, signataire =
+  vérificateur) ; cela prouve seulement une émission par un flux
+  détenant la clé du coffre, pas la signature personnelle du sujet.
+
+Fail-closed : sans magasin de confiance, clé inconnue/révoquée/
+expirée, algorithme ou signataire différent de celui épinglé pour le
+`key_id`, clé liée à un autre `subject_id`, `signed_at` hors fenêtre
+de validité ou futur, consentement expiré/révoqué (statut signé ou
+listes hôte `revoked_consent_ids`/`revoked_key_ids`) = blocage avant
+le runner. Le job doit en plus être dans la portée (profil,
 enregistrement, finalité, langue, usage commercial) et dans la
-fenêtre de validité. Les erreurs n'échoent jamais les données
-personnelles ; le résultat ne porte que `consent_id` comme provenance.
+fenêtre de validité. Provenance sans donnée personnelle :
+`ConsentRecord.provenance()` (`signer_id`, `key_id`, `algorithm`,
+`signed_at`, hash du document et de la charge signée). Les erreurs
+n'échoent jamais les données personnelles.
+
+**Migration v1** : un document `yourcut.voice-consent/1` (sans
+signature) se lit encore, marqué `authenticated=False`/`legacy=True`
+(lecture seule, inspection/migration), mais n'autorise **jamais** le
+clonage (`consent_unauthenticated`). Migrer = le signataire re-signe
+le contenu en v2 (`sign_consent`) après ré-attestation ; aucun
+upgrade automatique.
 
 ## Aucun poids bundlé
 
@@ -67,3 +102,24 @@ et aucun fichier ; consentement accepté ⇒ audio factice vérifié.
 ```bash
 python3 -m unittest discover -s yourcut/engines/voice/tests
 ```
+
+## Consentement v3 + runner Kokoro réel (2026-12-21)
+
+- Schéma `yourcut.voice-consent/3` : v2 + liaison `engine="pocket"`,
+  bloc `disclosure` signé (`required=true`, hash du texte de
+  divulgation « voix IA » reconnu), `statement_version=2`,
+  attestation `understands_revocation`, **Ed25519 seul** (repli HMAC
+  refusé en v3, à la signature comme à la vérification ; domaine de
+  signature séparé par version, un v2 ré-étiqueté v3 ne vérifie pas).
+- `ConsentTrust(min_version=3)` épingle le produit en v3 : tout
+  document v2 est refusé (`consent_version_too_old`, fail-closed).
+  Sans épinglage, v2 reste accepté ; v1 ne autorise jamais.
+- Runner réel : `make_kokoro_runner(python_bin)` exécute le sidecar
+  `kokoro_worker.py` (mode isolé `-I`) dans le venv dédié de l'hôte
+  (kokoro-onnx, poids externes jamais bundlés/téléchargés), WAV PCM
+  atomique. Pocket demandé à ce runner = refus fail-closed (aucun
+  runner Pocket provisionné, aucun repli silencieux), après
+  validation du consentement par le moteur.
+- Adaptateur MCP `yourcut/mcp/adapters_media.py` : `voice_generate`
+  = Kokoro uniquement ; le clonage Pocket n'est pas un outil MCP
+  (consentement fourni par l'hôte, jamais par l'IA).

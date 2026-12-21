@@ -29,8 +29,11 @@ def load_params():
         fail("params file not found")
     if not output_dir.is_dir():
         fail("output directory not found")
-    with params_path.open(encoding="utf-8") as handle:
-        params = json.load(handle)
+    with params_path.open("rb") as handle:
+        raw = handle.read(64 * 1024 + 1)
+    if len(raw) > 64 * 1024:
+        fail("params file oversized")
+    params = json.loads(raw.decode("utf-8"))
     if not isinstance(params, dict) or set(params) != EXPECTED_KEYS:
         fail("unexpected parameter keys")
     if not isinstance(params["title"], str) or not 1 <= len(params["title"]) <= 60:

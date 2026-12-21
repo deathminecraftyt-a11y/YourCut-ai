@@ -24,6 +24,8 @@ _WINDOWS_RESERVED = ({"CON", "PRN", "AUX", "NUL"}
                      | {f"LPT{i}" for i in range(1, 10)})
 
 MAX_TEXT_CHARS = 10_000
+MAX_OUTPUT_BYTES = 512 * 1024**2  # 10k chars cannot need more WAV
+MAX_OUTPUT_DURATION_S = 3600.0
 BLOCK_CHARS = 2_500  # one synthesis block, cf. voiceover skill
 
 

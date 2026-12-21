@@ -36,3 +36,13 @@ Test : `python3 -m unittest discover -s yourcut/engines/scenes/tests`
 depuis la racine du dépôt (vidéo synthétique 3 couleurs générée par
 FFmpeg ; le chemin PySceneDetect est prouvé via un faux worker, sans
 installation ni téléchargement).
+
+## Application timeline (2026-12-21)
+
+`apply_scenes_split(state, clip_id, result)` (un clip par plan) et
+`apply_scenes_remove(state, clip_id, result,
+remove_scene_indexes=[...])` (retrait ripple des plans choisis)
+dans `timeline.py` : lot d'opérations pour plan approuvé, aucune
+mutation directe, refus fail-closed (index inconnu, retrait de
+toutes les scènes, asset différent). `segment_map` retourné pour le
+rendu (pas de `source_in_ms` au catalogue v1).

@@ -34,12 +34,12 @@ TEMPLATES = {
     "title-3d-alpha": Template(
         id="title-3d-alpha", version=1,
         filename="title_3d_alpha_v1.py",
-        sha256="eda20a765c065507634cbca264816f4829e0f3fb9654e85ec56f9150dd803976",
+        sha256="a6ce60e1503578cf3659fdfa1daec50d87a7dff47a44218c4376e16a84358bca",
         description="Titre 3D extrudé animé, fond transparent (alpha)"),
     "lower-third-alpha": Template(
         id="lower-third-alpha", version=1,
         filename="lower_third_alpha_v1.py",
-        sha256="bbc0dc7c390d83c51eb3861c00a9c4cc8a0fc9b3d352141076b14ee86902ee40",
+        sha256="b66258ef024cdc210563182326d055e18e52dbd110133467d58f98198c14cf19",
         description="Bandeau nom/fonction qui glisse, fond transparent (alpha)"),
 }
 
@@ -116,7 +116,12 @@ def verify_template(template: Template) -> Path:
         raise TemplateError("template escapes its directory")
     if path.is_symlink() or not resolved.is_file():
         raise TemplateError("template file missing or symlinked")
-    data = resolved.read_bytes()
+    if resolved.stat().st_size > 1024**2:
+        raise TemplateError("template file oversized")
+    with open(resolved, "rb") as handle:
+        data = handle.read(1024**2 + 1)
+    if len(data) > 1024**2:
+        raise TemplateError("template file oversized")
     if hashlib.sha256(data).hexdigest() != template.sha256:
         raise TemplateError(
             "template hash mismatch: file changed without a version bump")

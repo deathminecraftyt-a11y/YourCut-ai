@@ -15,12 +15,13 @@ import os
 import re
 import shutil
 import struct
-import subprocess
 import time
 import uuid
 import zlib
 from pathlib import Path
 
+from .._proc import (ProcError, ProcTimeout, run_bounded,
+                     validate_positive_finite)
 from .templates import TemplateError, get_template, verify_template
 from .types import BlenderJob, BlenderResult, RESOLUTIONS
 
@@ -53,8 +54,12 @@ def find_blender(explicit=None):
 
 
 def blender_version(blender_bin: str) -> str:
-    proc = subprocess.run([blender_bin, "--version"], capture_output=True,
-                          text=True, timeout=60, stdin=subprocess.DEVNULL)
+    try:
+        proc = run_bounded([blender_bin, "--version"], timeout_s=60,
+                           max_stdout_bytes=64 * 1024,
+                           max_stderr_bytes=64 * 1024)
+    except (OSError, ProcError) as exc:
+        raise BlenderError("cannot read Blender version") from exc
     match = _VERSION_RE.search(proc.stdout)
     if proc.returncode != 0 or not match:
         raise BlenderError("cannot read Blender version")
@@ -67,12 +72,22 @@ def _png_rgba_stats(path: Path):
     Stdlib-only decoder: QA must prove real alpha, not trust the render
     log. Raises BlenderError on anything that is not 8-bit RGBA.
     """
-    data = path.read_bytes()
+    # Bounded read: QA runs on worker output, a giant/symlinked frame
+    # must not be slurped whole (watch_dirs already refuses symlinks;
+    # this is defence in depth for direct callers).
+    if path.is_symlink() or path.stat().st_size > 256 * 1024**2:
+        raise BlenderError("QA: PNG frame oversized or symlinked")
+    with open(path, "rb") as handle:
+        data = handle.read(256 * 1024**2 + 1)
+    if len(data) > 256 * 1024**2:
+        raise BlenderError("QA: PNG frame oversized")
     if data[:8] != b"\x89PNG\r\n\x1a\n":
         raise BlenderError("QA: output is not a PNG")
     pos, idat, header = 8, b"", None
     while pos + 8 <= len(data):
         length, kind = struct.unpack(">I4s", data[pos:pos + 8])
+        if length > len(data) - pos - 12:
+            raise BlenderError("QA: PNG chunk length absurd")
         chunk = data[pos + 8:pos + 8 + length]
         if kind == b"IHDR":
             header = struct.unpack(">IIBBBBB", chunk[:13])
@@ -86,7 +101,17 @@ def _png_rgba_stats(path: Path):
     width, height, depth, color_type = header[:4]
     if depth != 8 or color_type != 6:
         raise BlenderError("QA: PNG is not 8-bit RGBA (alpha required)")
-    raw = zlib.decompress(idat)
+    if not 1 <= width <= 16384 or not 1 <= height <= 16384 \
+            or width * height > 64_000_000:
+        # Per-side caps alone allowed 16384x16384 = 1 GiB of raw RGBA.
+        raise BlenderError("QA: PNG dimensions absurd")
+    # Bounded decompress: a crafted IDAT must not expand without cap
+    # (expected raw size is known exactly from the header).
+    expected = height * (width * 4 + 1)
+    try:
+        raw = zlib.decompressobj().decompress(idat, expected + 1)
+    except zlib.error as exc:
+        raise BlenderError("QA: PNG IDAT unreadable") from exc
     stride = width * 4
     if len(raw) != height * (stride + 1):
         raise BlenderError("QA: PNG pixel data size mismatch")
@@ -130,8 +155,9 @@ class BlenderEngine:
                  max_output_bytes=2 * 1024**3):
         self.jobs_root = Path(jobs_root).resolve()
         self.blender_bin = find_blender(blender_bin)
-        self.timeout_s = timeout_s
-        self.max_output_bytes = max_output_bytes
+        self.timeout_s = validate_positive_finite("timeout_s", timeout_s)
+        self.max_output_bytes = validate_positive_finite(
+            "max_output_bytes", max_output_bytes)
         self._version = None
 
     def version(self) -> str:
@@ -194,13 +220,18 @@ class BlenderEngine:
         args = self.build_args(template_path, params_path, output_dir)
         start = time.monotonic()
         try:
-            proc = subprocess.run(
-                args, capture_output=True, text=True, timeout=self.timeout_s,
-                stdin=subprocess.DEVNULL, env=self._sandbox_env(job_dir),
-                cwd=str(job_dir))
-        except subprocess.TimeoutExpired as exc:
+            proc = run_bounded(
+                args, timeout_s=self.timeout_s,
+                env_extra=self._sandbox_env(job_dir), cwd=job_dir,
+                # Aggregate cap during the render (per-frame caps at
+                # the total would allow frames x total on disk).
+                watch_dirs=[(output_dir, self.max_output_bytes)])
+        except ProcTimeout as exc:
             shutil.rmtree(job_dir, ignore_errors=True)
             raise BlenderError("Blender render timed out") from exc
+        except (OSError, ProcError) as exc:
+            shutil.rmtree(job_dir, ignore_errors=True)
+            raise BlenderError(f"Blender render failed: {exc}") from exc
         duration_ms = int((time.monotonic() - start) * 1000)
         try:
             if proc.returncode != 0 or "YOURCUT_RENDER_OK" not in proc.stdout:

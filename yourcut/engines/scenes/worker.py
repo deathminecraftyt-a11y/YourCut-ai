@@ -9,6 +9,7 @@ The input_path is resolved and confined by the engine before launch;
 it never comes from the AI (which only supplies an asset_id).
 """
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -20,10 +21,16 @@ def _fail(error, code):
 
 def main() -> int:
     try:
-        request = json.loads(sys.stdin.read())
+        raw = sys.stdin.read(64 * 1024 + 1)  # request is tiny; cap it
+        if len(raw) > 64 * 1024:
+            return _fail("invalid_request", 2)
+        request = json.loads(raw)
         path = Path(request["input_path"])
         threshold = float(request.get("content_threshold", 27.0))
         min_len_frames = int(request.get("min_scene_len_frames", 15))
+        if not math.isfinite(threshold) or not 1.0 <= threshold <= 100.0 \
+                or not 1 <= min_len_frames <= 1_000_000:
+            return _fail("invalid_request", 2)
     except Exception:
         return _fail("invalid_request", 2)
     if not path.is_file():

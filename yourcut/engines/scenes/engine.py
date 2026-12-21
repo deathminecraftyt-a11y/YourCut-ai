@@ -7,14 +7,17 @@ the AI supplies an asset_id resolved from a registry confined to
 assets_root; output scenes.json lands in an isolated job directory.
 """
 import json
+import math
 import re
 import shutil
-import subprocess
 import sys
 import time
 import uuid
 from pathlib import Path
 
+from .._confinement import reject_nested_manifest
+from .._proc import (ProcError, ProcTimeout, run_bounded,
+                     validate_positive_finite)
 from .types import Detector, Scene, SceneJob, SceneResult
 
 _WORKER = Path(__file__).resolve().with_name("worker.py")
@@ -32,8 +35,16 @@ def build_scenes(cuts_s, duration_s, fps, min_scene_len_s):
     min_scene_len_s to the previous kept boundary (or leaving a final
     scene shorter than that) is merged away.
     """
-    if duration_s <= 0:
-        raise ScenesError("non-positive duration")
+    if not isinstance(duration_s, (int, float)) \
+            or not math.isfinite(duration_s) or duration_s <= 0:
+        raise ScenesError("non-positive or non-finite duration")
+    if fps is not None and (not math.isfinite(fps) or fps <= 0):
+        raise ScenesError("non-finite fps")
+    cuts_s = list(cuts_s)
+    if len(cuts_s) > 100_000:
+        raise ScenesError("too many cuts")
+    if any(not math.isfinite(float(c)) for c in cuts_s):
+        raise ScenesError("non-finite cut timestamp")
     kept = []
     for cut in sorted(float(c) for c in cuts_s):
         if cut <= 0 or cut >= duration_s:
@@ -66,7 +77,7 @@ class ScenesEngine:
         self.ffprobe_bin = ffprobe_bin
         self.python_bin = python_bin or sys.executable
         self.worker_path = Path(worker_path) if worker_path else _WORKER
-        self.timeout_s = timeout_s
+        self.timeout_s = validate_positive_finite("timeout_s", timeout_s)
 
     # -- confinement -----------------------------------------------------
     def _resolve_asset(self, asset_id: str) -> Path:
@@ -77,14 +88,21 @@ class ScenesEngine:
             raise ScenesError("asset escapes assets_root")
         if not path.is_file():
             raise ScenesError("asset file missing")
+        try:
+            reject_nested_manifest(path)
+        except ValueError as exc:
+            raise ScenesError(str(exc)) from None
         return path
 
     # -- probing ---------------------------------------------------------
     def _probe(self, path: Path):
-        proc = subprocess.run(
-            [self.ffprobe_bin, "-v", "error", "-protocol_whitelist", "file",
-             "-show_format", "-show_streams", "-of", "json", str(path)],
-            capture_output=True, text=True, timeout=self.timeout_s)
+        try:
+            proc = run_bounded(
+                [self.ffprobe_bin, "-v", "error", "-protocol_whitelist",
+                 "file", "-show_format", "-show_streams", "-of", "json",
+                 str(path)], timeout_s=self.timeout_s)
+        except (OSError, ProcError) as exc:
+            raise ScenesError(f"ffprobe failed: {exc}") from exc
         if proc.returncode != 0:
             raise ScenesError(f"ffprobe failed: {proc.stderr.strip()[-300:]}")
         data = json.loads(proc.stdout)
@@ -101,8 +119,11 @@ class ScenesEngine:
         duration = float(data.get("format", {}).get("duration", 0) or 0)
         if duration <= 0 and video.get("duration"):
             duration = float(video["duration"])
-        if duration <= 0:
-            raise ScenesError("asset duration unknown")
+        if not math.isfinite(duration) or duration <= 0:
+            raise ScenesError("asset duration unknown or non-finite")
+        if fps is not None and (not math.isfinite(fps) or fps <= 0
+                                or fps > 1000):
+            raise ScenesError("asset fps non-finite or absurd")
         return duration, fps
 
     # -- backends (both separate processes) ------------------------------
@@ -113,18 +134,25 @@ class ScenesEngine:
                    "min_scene_len_frames":
                        max(1, round(job.min_scene_len_s * (fps or 30)))}
         try:
-            proc = subprocess.run(
+            proc = run_bounded(
                 [self.python_bin, "-P", str(self.worker_path)],
-                input=json.dumps(request), capture_output=True, text=True,
-                timeout=self.timeout_s)
-        except subprocess.TimeoutExpired:
+                input_text=json.dumps(request), timeout_s=self.timeout_s)
+        except ProcTimeout:
             raise ScenesError("pyscenedetect worker timed out")
+        except (OSError, ProcError) as exc:
+            raise ScenesError(f"pyscenedetect worker failed: {exc}") from exc
         try:
             reply = json.loads(proc.stdout.strip().splitlines()[-1])
         except (ValueError, IndexError):
             raise ScenesError("pyscenedetect worker: unreadable reply")
         if reply.get("ok"):
-            return [float(c) for c in reply.get("cuts_s", [])], None
+            cuts = reply.get("cuts_s", [])
+            if not isinstance(cuts, list) or len(cuts) > 100_000 or any(
+                    not isinstance(c, (int, float))
+                    or isinstance(c, bool) or not math.isfinite(c)
+                    for c in cuts):
+                raise ScenesError("pyscenedetect worker: invalid cuts")
+            return [float(c) for c in cuts], None
         if reply.get("error") == "pyscenedetect_unavailable" \
                 or proc.returncode == 3:
             return None, "pyscenedetect_unavailable"
@@ -134,13 +162,16 @@ class ScenesEngine:
         # Threshold is a validated float formatted by us: no free filter.
         vf = f"select='gt(scene,{job.ffmpeg_threshold:.4f})',showinfo"
         try:
-            proc = subprocess.run(
+            proc = run_bounded(
                 [self.ffmpeg_bin, "-hide_banner", "-nostdin",
                  "-protocol_whitelist", "file", "-i", str(src),
                  "-an", "-vf", vf, "-f", "null", "-"],
-                capture_output=True, text=True, timeout=self.timeout_s)
-        except subprocess.TimeoutExpired:
+                timeout_s=self.timeout_s)
+        except ProcTimeout:
             raise ScenesError("ffmpeg scene detection timed out")
+        except (OSError, ProcError) as exc:
+            raise ScenesError(
+                f"ffmpeg scene detection failed: {exc}") from exc
         if proc.returncode != 0:
             raise ScenesError(
                 f"ffmpeg scene detection failed: {proc.stderr.strip()[-300:]}")

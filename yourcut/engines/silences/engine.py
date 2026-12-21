@@ -7,10 +7,12 @@ aucun fichier écrit, la source n'est jamais modifiée. Le rapport JSON ne
 contient aucun chemin, seulement l'asset_id et des timecodes (s + ms).
 """
 import json
+import math
 import re
-import subprocess
 from pathlib import Path
 
+from .._confinement import reject_nested_manifest
+from .._proc import ProcError, run_bounded, validate_positive_finite
 from .types import CutProposal, SilenceInterval, SilenceJob, SilenceReport
 
 _EVENT = re.compile(r"silence_(start|end):\s*(-?[\d.]+)")
@@ -25,6 +27,9 @@ def parse_silencedetect(stderr: str, duration_s: float, min_silence_s: float):
     """Parse séquentiel silence_start/silence_end. Un silence qui court
     jusqu'à la fin n'a pas de silence_end : il se ferme à duration_s.
     Intervalles bornés [0, durée], triés, fusionnés si contigus."""
+    if not math.isfinite(duration_s) or duration_s <= 0 \
+            or not math.isfinite(min_silence_s) or min_silence_s < 0:
+        raise SilencesError("non-finite duration/min_silence")
     raw, open_start = [], None
     for kind, value in _EVENT.findall(stderr or ""):
         t = max(0.0, min(float(value), duration_s))
@@ -104,7 +109,7 @@ class SilencesEngine:
         self.registry = dict(registry)  # asset_id -> chemin relatif à assets_root
         self.ffmpeg_bin = ffmpeg_bin
         self.ffprobe_bin = ffprobe_bin
-        self.timeout_s = timeout_s
+        self.timeout_s = validate_positive_finite("timeout_s", timeout_s)
 
     def _resolve_asset(self, asset_id: str) -> Path:
         rel = self.registry.get(asset_id)
@@ -115,14 +120,19 @@ class SilencesEngine:
             raise SilencesError("asset escapes assets_root")
         if not path.is_file():
             raise SilencesError("asset file missing")
+        try:
+            reject_nested_manifest(path)
+        except ValueError as exc:
+            raise SilencesError(str(exc)) from None
         return path
 
     def _run(self, args):
         try:
-            return subprocess.run(args, capture_output=True, text=True,
-                                  timeout=self.timeout_s)
-        except (OSError, subprocess.TimeoutExpired) as exc:
-            raise SilencesError(f"{Path(args[0]).name} indisponible ou timeout") from exc
+            return run_bounded(args, timeout_s=self.timeout_s)
+        except (OSError, ProcError) as exc:
+            raise SilencesError(
+                f"{Path(args[0]).name} indisponible, timeout ou sortie "
+                "trop grande") from exc
 
     def _probe(self, path: Path):
         proc = self._run([self.ffprobe_bin, "-v", "error",
@@ -137,8 +147,8 @@ class SilencesEngine:
             raise SilencesError("ffprobe n'a pas pu lire l'asset") from exc
         has_audio = any(s.get("codec_type") == "audio"
                         for s in data.get("streams", []) if isinstance(s, dict))
-        if duration <= 0:
-            raise SilencesError("asset de durée nulle")
+        if not math.isfinite(duration) or duration <= 0:
+            raise SilencesError("asset de durée nulle ou non finie")
         return duration, has_audio
 
     def run(self, job: SilenceJob) -> SilenceReport:

@@ -67,3 +67,4 @@ class FfmpegResult:
     size_bytes: int
     warnings: list = field(default_factory=list)
     unverified: list = field(default_factory=list)
+    encoder: str | None = None  # concrete encoder the route resolved to

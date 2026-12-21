@@ -11,10 +11,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
 from yourcut.engines.voice import (  # noqa: E402
-    MODEL_SPECS, ConsentError, EngineKind, Purpose, VoiceEngine, VoiceError,
-    VoiceJob, bundled_weight_files, parse_consent, split_blocks)
+    MODEL_SPECS, ConsentError, ConsentTrust, EngineKind, Purpose,
+    TrustedSigner, VoiceEngine, VoiceError, VoiceJob,
+    bundled_weight_files, ed25519_public_key, parse_consent, sign_consent,
+    split_blocks)
 
 NOW = datetime(2026, 12, 21, 12, 0, tzinfo=timezone.utc)
+# Test-only signer seed (never a real subject key).
+SIGNER_SEED = bytes(range(32))
 
 
 def write_wav(path, seconds=5.0, rate=24000):
@@ -56,11 +60,16 @@ class Fixture(unittest.TestCase):
         self.pocket_dir = self.root / "pocket-weights"
         self.pocket_dir.mkdir()
         self.runner = FakeRunner()
+        self.trust = ConsentTrust(signers=(TrustedSigner(
+            signer_id="signer-001", key_id="key-001",
+            algorithm="ed25519", key=ed25519_public_key(SIGNER_SEED),
+            subject_id="subject-001"),))
         self.engine = VoiceEngine(
             self.assets, self.root / "jobs", {"ref1": "ref.wav"},
             model_dirs={EngineKind.KOKORO: self.kokoro_dir,
                         EngineKind.POCKET: self.pocket_dir},
-            runner=self.runner, now=lambda: NOW)
+            runner=self.runner, now=lambda: NOW,
+            consent_trust=self.trust)
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -88,7 +97,19 @@ class Fixture(unittest.TestCase):
             },
         }
         doc.update(overrides)
-        return doc
+        return self.sign(doc)
+
+    def sign(self, doc):
+        try:
+            signed_at = datetime.fromisoformat(
+                doc["granted_at"].replace("Z", "+00:00"))
+            if signed_at.tzinfo is None:
+                signed_at = NOW
+        except (KeyError, ValueError, AttributeError):
+            signed_at = NOW
+        return sign_consent(
+            doc, signer_id="signer-001", key_id="key-001",
+            algorithm="ed25519", key=SIGNER_SEED, signed_at=signed_at)
 
     def pocket_job(self, **overrides):
         kwargs = dict(engine=EngineKind.POCKET, text="Bonjour le monde.",
@@ -191,7 +212,7 @@ class PocketConsentRefusedTests(Fixture):
     def test_false_attestation_blocked(self):
         doc = self.consent()
         doc["attestations"]["is_voice_owner_or_authorized"] = False
-        self.assert_blocked(doc, "consent_incomplete")
+        self.assert_blocked(self.sign(doc), "consent_incomplete")
 
     def test_expired_and_not_yet_valid_blocked(self):
         self.assert_blocked(
@@ -252,7 +273,7 @@ class WeightsAndJobTests(Fixture):
         engine = VoiceEngine(
             self.assets, self.root / "jobs", {"ref1": "ref.wav"},
             model_dirs={EngineKind.POCKET: package}, runner=self.runner,
-            now=lambda: NOW)
+            now=lambda: NOW, consent_trust=self.trust)
         with self.assertRaises(VoiceError):
             engine.run(self.pocket_job(), self.consent())
         self.assertEqual(self.runner.calls, [])
@@ -267,7 +288,7 @@ class WeightsAndJobTests(Fixture):
         engine = VoiceEngine(
             self.assets, self.root / "jobs", {"ref1": "ref.wav"},
             model_dirs={EngineKind.POCKET: self.pocket_dir},
-            now=lambda: NOW)
+            now=lambda: NOW, consent_trust=self.trust)
         with self.assertRaises(VoiceError):
             engine.run(self.pocket_job(), self.consent())
 
@@ -282,7 +303,8 @@ class WeightsAndJobTests(Fixture):
         engine = VoiceEngine(
             self.assets, self.root / "jobs", {"evil": "../ref.wav"},
             model_dirs={EngineKind.POCKET: self.pocket_dir},
-            runner=self.runner, now=lambda: NOW)
+            runner=self.runner, now=lambda: NOW,
+            consent_trust=self.trust)
         with self.assertRaises(VoiceError):
             engine.run(self.pocket_job(reference_asset_id="evil"),
                        self.consent())

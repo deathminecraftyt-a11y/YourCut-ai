@@ -63,7 +63,8 @@ from yourcut.engines.mlt import (timeline_to_mlt_xml, validate_mlt_xml,
 xml, loss = timeline_to_mlt_xml(timeline_dict)      # déterministe
 stats = validate_mlt_xml(xml)                        # sans melt
 info = probe_melt()                                  # present/path/version
-result = render_timeline(timeline_dict, "jobs", "demo", preset_id="mp4-h264")
+result = render_timeline(timeline_dict, "jobs", "demo", preset_id="mp4-h264",
+                         assets_root="/media/projet")  # requis si clips file
 ```
 
 Presets fermés : `mp4-h264`, `webm-vp9`, `wav`, `null` (validation sans
@@ -73,10 +74,42 @@ job, nom de sortie assaini, pas d'écrasement sans `overwrite=True`.
 Si `melt` est absent : `MeltNotFound`, mais le `.mlt` et le rapport de
 pertes sont quand même écrits (portables vers une autre machine).
 
+## Sécurité des chemins (audit 2026-12-21)
+
+La timeline et le `.mlt` sont traités comme **non fiables** (melt/avformat
+ouvrirait sinon `http://…`, `/etc/passwd`, etc.) :
+
+- **Protocoles toujours refusés** dans les ressources `file` : tout schéma
+  (`http:`, `file:`, `concat:`, `pipe:`, `subfile,,…:`, …), UNC/réseau,
+  lecteur Windows, antislashs, `?query`, playlists imbriquées
+  (`.m3u8`, `.mlt`, …). Séparateurs `/` uniquement.
+- **Confinement `assets_root`** : tout rendu qui ouvre des fichiers exige
+  `assets_root` ; le chemin résolu (symlinks suivis, relatif résolu contre
+  la racine ou, pour un `.mlt` existant, contre son dossier = cwd de melt)
+  doit rester dans la racine, et c'est le chemin résolu qui est émis —
+  le fichier validé est le fichier ouvert. La génération XML seule
+  (`timeline_to_mlt_xml`/`convert` sans racine) reste possible pour
+  l'interchange, mais `render_mlt_file` refusera un `.mlt` à fichiers
+  sans racine ou hors racine.
+- **`.mlt` existant = monde fermé** : éléments/attributs/services MLT en
+  liste fermée (producteurs `avformat[-novalidate]`/`color`/`tone`,
+  filtre `volume`, transitions `mix`/`composite`), pas de `<consumer>`,
+  pas d'attribut `root=`, pas de DOCTYPE/entités, plafond 10 Mo.
+- **Validation avant écriture, overwrite vérifié en premier** : preset,
+  nom, timeout, timeline/XML et refus d'écrasement des **trois** sorties
+  (`.mlt`, `.loss.json`, fichier rendu) sont vérifiés avant de créer le
+  dossier ou d'écrire un octet — un refus ne clobber jamais les
+  intermédiaires préexistants. Écritures sans suivi de symlink
+  (`O_NOFOLLOW`/`O_EXCL`), symlink en cible refusé même avec overwrite.
+- **Environnement melt minimal** : allowlist (`PATH`, `HOME`, `LANG`,
+  `LC_ALL`, `TMPDIR`, `TZ`, variables Windows) + `SDL_*=dummy`,
+  `QT_QPA_PLATFORM=offscreen`, `LC_NUMERIC=C` ; aucun secret ni
+  `LD_PRELOAD`/`MLT_REPOSITORY` hérité, y compris pour `probe`.
+
 ```bash
 python3 -m yourcut.engines.mlt probe
 python3 -m yourcut.engines.mlt convert timeline.json -o out.mlt --loss loss.json
-python3 -m yourcut.engines.mlt render timeline.json --out-dir jobs --name demo
+python3 -m yourcut.engines.mlt render timeline.json --out-dir jobs --name demo --assets-root /media/projet
 python3 -m yourcut.engines.mlt synthetic --out-dir jobs --name demo1s
 ```
 
@@ -104,6 +137,10 @@ réel corrigé le même jour : le producteur MLT `tone` lit la propriété
 `frequency` (défaut 1000 Hz), pas `resource` — avant correctif, le clip
 440 Hz rendait 1000 Hz mesurés ; test de non-régression
 `test_tone_emits_frequency_property`. Suite : 18 tests, OK (1 sauté :
-le test « sans melt », inapplicable ici). Non vérifié : ouverture du
+le test « sans melt », inapplicable ici). Audit sécurité du 2026-12-21 :
+`tests/test_mlt_security.py` (12 tests hostiles synthétiques, faux melt
+local : protocoles, traversée, symlinks, overwrite, XML hostile, env
+minimal) — suite totale 30 tests OK, 1 sauté (melt réel absent de la VM
+de l'audit, rendu réel non re-prouvé ce jour-là). Non vérifié : ouverture du
 `.mlt` dans l'interface Kdenlive/Shotcut (binaire présent, pas d'écran),
 rendu de sources `file` réelles et presets `webm-vp9`/`wav`.

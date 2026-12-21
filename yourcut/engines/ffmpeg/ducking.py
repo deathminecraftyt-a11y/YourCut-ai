@@ -22,12 +22,12 @@ import json
 import math
 import re
 import shutil
-import subprocess
 import time
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .._proc import ProcError, run_bounded
 from .engine import FfmpegEngine, FfmpegError
 from .types import ProbeReport, validate_asset_id, validate_safe_name
 
@@ -128,12 +128,14 @@ class DuckingMixer:
 
     # -- measurement helpers (on rendered files only) --------------------
     def _loudnorm_stats(self, path: Path):
-        proc = subprocess.run(
-            [self.engine.ffmpeg_bin, "-hide_banner", "-nostdin",
-             "-protocol_whitelist", "file", "-i", str(path), "-vn",
-             "-map", "0:a:0", "-af", "loudnorm=print_format=json",
-             "-f", "null", "-"],
-            capture_output=True, text=True, timeout=self.engine.timeout_s)
+        try:
+            proc = run_bounded(
+                [self.engine.ffmpeg_bin, "-hide_banner", "-nostdin",
+                 "-protocol_whitelist", "file", "-i", str(path), "-vn",
+                 "-map", "0:a:0", "-af", "loudnorm=print_format=json",
+                 "-f", "null", "-"], timeout_s=self.engine.timeout_s)
+        except (OSError, ProcError) as exc:
+            raise FfmpegError(f"loudness measurement failed: {exc}") from exc
         match = re.search(r"\{[^{}]*\"input_i\"[^{}]*\}", proc.stderr, re.S)
         if not match:
             return None
@@ -143,15 +145,17 @@ class DuckingMixer:
 
     def _segment_rms_db(self, path: Path, window):
         start, duration = window
-        proc = subprocess.run(
-            [self.engine.ffmpeg_bin, "-hide_banner", "-nostdin",
-             "-protocol_whitelist", "file",
-             "-ss", str(start), "-t", str(duration), "-i", str(path), "-vn",
-             "-map", "0:a:0",
-             "-af", "astats=metadata=1:reset=0,"
-                    "ametadata=print:key=lavfi.astats.Overall.RMS_level",
-             "-f", "null", "-"],
-            capture_output=True, text=True, timeout=self.engine.timeout_s)
+        try:
+            proc = run_bounded(
+                [self.engine.ffmpeg_bin, "-hide_banner", "-nostdin",
+                 "-protocol_whitelist", "file",
+                 "-ss", str(start), "-t", str(duration), "-i", str(path),
+                 "-vn", "-map", "0:a:0",
+                 "-af", "astats=metadata=1:reset=0,"
+                        "ametadata=print:key=lavfi.astats.Overall.RMS_level",
+                 "-f", "null", "-"], timeout_s=self.engine.timeout_s)
+        except (OSError, ProcError) as exc:
+            raise FfmpegError(f"RMS measurement failed: {exc}") from exc
         levels = re.findall(r"RMS_level=(-?[\d.]+|-inf)", proc.stderr)
         if not levels:
             return None
@@ -199,7 +203,9 @@ class DuckingMixer:
                  "-filter_complex", self._filter_graph(job.params),
                  "-map", "[raw_mix]", "-c:a", "pcm_s16le", str(raw_mix),
                  "-map", "[ducked_stem]", "-c:a", "pcm_s16le", str(ducked_stem),
-                 "-map", "[ducked_mix]", "-c:a", "pcm_s16le", str(ducked_mix)])
+                 "-map", "[ducked_mix]", "-c:a", "pcm_s16le", str(ducked_mix)],
+                watch_files=[(p, engine.max_output_bytes) for p in
+                             (raw_mix, ducked_stem, ducked_mix)])
 
             def lufs(path):
                 stats = self._loudnorm_stats(path)
@@ -248,7 +254,8 @@ class DuckingMixer:
                 [engine.ffmpeg_bin, "-hide_banner", "-nostdin", "-y",
                  "-protocol_whitelist", "file", "-i", str(ducked_mix),
                  "-map_metadata", "-1", "-map", "0:a:0", "-vn",
-                 "-af", loudnorm, "-c:a", "pcm_s16le", str(dst)])
+                 "-af", loudnorm, "-c:a", "pcm_s16le", str(dst)],
+                watch_files=[(dst, engine.max_output_bytes)])
 
             size = dst.stat().st_size
             if size > engine.max_output_bytes:

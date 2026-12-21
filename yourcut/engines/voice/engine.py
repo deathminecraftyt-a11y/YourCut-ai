@@ -9,6 +9,7 @@ refused consent therefore cannot produce audio, not even partially:
 the isolated job directory is removed on any failure.
 """
 import hashlib
+import math
 import shutil
 import time
 import uuid
@@ -19,7 +20,8 @@ from pathlib import Path
 
 from .catalog import MODEL_SPECS, get_kokoro_voice
 from .consent import ConsentError, authorize, parse_consent
-from .types import EngineKind, VoiceJob, VoicePlan, VoiceResult
+from .types import (MAX_OUTPUT_BYTES, MAX_OUTPUT_DURATION_S, EngineKind,
+                    VoiceJob, VoicePlan, VoiceResult)
 
 _PACKAGE_DIR = Path(__file__).resolve().parent
 _WEIGHT_SUFFIXES = {".onnx", ".bin", ".safetensors", ".pt", ".pth",
@@ -61,18 +63,23 @@ def bundled_weight_files():
 
 class VoiceEngine:
     def __init__(self, assets_root, jobs_root, registry, *,
-                 model_dirs=None, runner=None, now=None):
+                 model_dirs=None, runner=None, now=None,
+                 consent_trust=None):
         """``registry``: asset_id -> path relative to assets_root.
         ``model_dirs``: {EngineKind: external dir with user-obtained
         weights}. ``runner``: callable(SynthesisRequest) -> None,
         must write a WAV to request.output_path. ``now``: callable
-        returning an aware datetime (tests / clock injection)."""
+        returning an aware datetime (tests / clock injection).
+        ``consent_trust``: ConsentTrust with the trusted consent
+        signers/revocations; without it Pocket cloning is refused
+        (fail-closed, legacy v1 never authorizes)."""
         self.assets_root = Path(assets_root).resolve()
         self.jobs_root = Path(jobs_root).resolve()
         self.registry = dict(registry)
         self.model_dirs = {kind: Path(p).resolve()
                            for kind, p in (model_dirs or {}).items()}
         self.runner = runner
+        self.consent_trust = consent_trust
         self._now = now or (lambda: datetime.now(timezone.utc))
         stray = bundled_weight_files()
         if stray:  # defence in depth: weights must never ship here
@@ -131,15 +138,21 @@ class VoiceEngine:
                 raise VoiceError(
                     "kokoro voice language does not match job language")
             return None, None, None
-        # Pocket: consent first, before anything synthesis-adjacent.
-        record = parse_consent(consent_document)  # raises ConsentError
+        # Pocket: signed consent first, before anything synthesis-adjacent.
+        record = parse_consent(consent_document,
+                               trust=self.consent_trust)
         reference = self._resolve_reference(job.reference_asset_id)
         reference_sha = _sha256_file(reference)
+        trust = self.consent_trust
         authorize(record,
                   voice_profile_id=job.voice_profile_id,
                   reference_sha256=reference_sha,
                   purpose=job.purpose, language=job.language,
-                  commercial_use=job.commercial_use, now=self._now())
+                  commercial_use=job.commercial_use, now=self._now(),
+                  revoked_consent_ids=(trust.revoked_consent_ids
+                                       if trust else ()),
+                  revoked_key_ids=(trust.revoked_key_ids
+                                   if trust else ()))
         return record, reference, reference_sha
 
     def plan(self, job, consent_document=None):
@@ -174,14 +187,19 @@ class VoiceEngine:
                 voice_id=job.voice_id, reference_path=reference))
             if not output.is_file() or output.stat().st_size == 0:
                 raise VoiceError("runner produced no audio")
+            if output.stat().st_size > MAX_OUTPUT_BYTES:
+                raise VoiceError("runner output exceeds size limit")
             try:
                 with wave.open(str(output), "rb") as wav:
                     duration = wav.getnframes() / wav.getframerate()
                     sample_rate = wav.getframerate()
             except (wave.Error, EOFError, ZeroDivisionError):
                 raise VoiceError("runner output is not a readable WAV")
-            if duration <= 0:
-                raise VoiceError("runner output has zero duration")
+            if not math.isfinite(duration) or duration <= 0 \
+                    or duration > MAX_OUTPUT_DURATION_S:
+                raise VoiceError("runner output duration out of bounds")
+            if not 8_000 <= sample_rate <= 192_000:
+                raise VoiceError("runner output sample rate absurd")
             return VoiceResult(
                 output_path=str(output), engine=job.engine,
                 voice_id=job.voice_id,

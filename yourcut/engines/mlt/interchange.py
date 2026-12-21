@@ -36,9 +36,10 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
 import xml.etree.ElementTree as ET
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from pathlib import Path
 
@@ -67,6 +68,110 @@ _SOURCE_KEYS = {
     "text": {"kind", "text"},
 }
 GAIN_MIN_DB, GAIN_MAX_DB = -60.0, 24.0
+
+# ------------------------------------------------------- resource confinement
+# A file resource is handed to melt's avformat producer, which happily opens
+# network protocols (http/rtsp/...) and arbitrary local paths. Timeline/XML
+# input is therefore treated as untrusted: protocols are always refused, and
+# rendering (anything that actually opens the resource) additionally requires
+# an assets root the resolved path must stay inside (symlinks resolved).
+_MAX_XML_BYTES = 10_000_000
+_MAX_TOTAL_FRAMES = 120 * 3600 * 24  # 24 h at 120 fps: beyond any timeline
+_SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
+_CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f]")
+
+
+def _resolve_assets_root(assets_root):
+    if assets_root is None:
+        return None
+    root = Path(assets_root).expanduser()
+    _require(root.is_dir(), f"assets_root is not a directory: {assets_root!r}")
+    return root.resolve()
+
+
+def validate_file_resource(raw, label, root, *, require_root=False,
+                           relative_base=None) -> str:
+    """Validate one file resource; return the path melt may open.
+
+    Always refused: any scheme/protocol (http:, file:, concat:, pipe:, ...),
+    UNC/network paths, Windows drive paths, backslash separators, control
+    characters and ``?`` query suffixes (avformat parsing ambiguity; use
+    ``/`` separators). With an assets ``root`` the path is resolved
+    (relative paths against ``relative_base`` or the root) and must stay
+    inside the root after symlink resolution; the resolved absolute path is
+    returned so the validated file is exactly the opened file. Without a
+    root the local path is returned unchanged (interchange generation only)
+    unless ``require_root`` (rendering) makes the root mandatory.
+    """
+    _require(isinstance(raw, str) and raw and raw == raw.strip(),
+             f"{label} must be a non-empty path without surrounding space")
+    _require(not _CONTROL_CHARS.search(raw),
+             f"{label} contains control characters")
+    _require(not _SCHEME.match(raw) and ":" not in raw.split("/", 1)[0]
+             and "|" not in raw,
+             f"{label}: protocols/schemes are refused: {raw!r}")
+    _require(not raw.startswith(("//", "\\\\")),
+             f"{label}: network/UNC paths are refused: {raw!r}")
+    _require("\\" not in raw,
+             f"{label}: use '/' separators, backslashes are refused: {raw!r}")
+    _require("?" not in raw,
+             f"{label}: '?' query suffixes are refused: {raw!r}")
+    _require(not raw.startswith("-"),
+             f"{label}: option-like resources are refused: {raw!r}")
+    _require(Path(raw).suffix.lower() not in
+             {".m3u", ".m3u8", ".mpd", ".ism", ".ismc", ".f4m",
+              ".pls", ".xspf", ".asx", ".wax", ".wvx", ".wpl", ".smil",
+              ".mlt", ".xml", ".kdenlive"},
+             f"{label}: nested playlist/manifest/project resources are "
+             f"refused: {raw!r}")
+    if root is None:
+        _require(not require_root,
+                 f"{label}: file resources require an assets_root to render; "
+                 "refusing to open an unconfined path")
+        if Path(raw).is_absolute():
+            _reject_manifest_content(Path(raw), label, raw)
+        return raw
+    candidate = Path(raw) if Path(raw).is_absolute() else \
+        (Path(relative_base) if relative_base is not None else root) / raw
+    resolved = candidate.resolve(strict=False)
+    _require(resolved != root and resolved.is_relative_to(root),
+             f"{label}: path escapes assets_root: {raw!r}")
+    _require(not resolved.exists() or resolved.is_file(),
+             f"{label}: not a regular file: {raw!r}")
+    # A playlist renamed .mp4 is still a playlist: its segment references
+    # would be opened by melt's avformat producer outside the root.
+    _reject_manifest_content(resolved, label, raw)
+    return str(resolved)
+
+
+def _reject_manifest_content(path, label, raw) -> None:
+    from .._confinement import reject_nested_manifest
+    try:
+        reject_nested_manifest(path)
+    except ValueError:
+        raise ValueError(
+            f"{label}: nested playlist/manifest content is refused: "
+            f"{raw!r}") from None
+
+
+def _check_write_target(path, overwrite: bool, label: str) -> None:
+    path = Path(path)
+    _require(not path.is_symlink(),
+             f"{label} is a symlink; refusing to write through it: {path}")
+    if os.path.lexists(path):
+        _require(not path.is_dir(), f"{label} is a directory: {path}")
+        _require(overwrite,
+                 f"{label} already exists (pass overwrite=True): {path}")
+
+
+def _write_text_guarded(path, text: str, overwrite: bool, label: str) -> None:
+    """Write text without following symlinks; O_EXCL when not overwriting."""
+    _check_write_target(path, overwrite, label)
+    flags = os.O_WRONLY | os.O_CREAT | \
+        (os.O_TRUNC if overwrite else os.O_EXCL) | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(path, flags, 0o644)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(text)
 
 
 # ---------------------------------------------------------------- loss report
@@ -195,7 +300,8 @@ def _sanitize_id(raw, fallback: str, path: str, loss: LossReport) -> str:
     return cleaned
 
 
-def _parse_source(src, path: str, loss: LossReport, check_files: bool):
+def _parse_source(src, path: str, loss: LossReport, check_files: bool,
+                  root=None, require_root: bool = False):
     """Return (source_kind, resource, muted_by_source)."""
     _require(isinstance(src, dict), f"{path} must be an object")
     kind = src.get("kind")
@@ -205,11 +311,13 @@ def _parse_source(src, path: str, loss: LossReport, check_files: bool):
     if kind == "file":
         p = src.get("path")
         _require(isinstance(p, str) and p.strip(), f"{path}.path is required")
-        if check_files and not Path(p).is_file():
+        resource = validate_file_resource(
+            p, f"{path}.path", root, require_root=require_root)
+        if check_files and not Path(resource).is_file():
             loss.add("missing_file", "major", f"{path}.path",
                      "source file not found at generation time; "
                      "melt will fail or show black for this clip")
-        return "file", p, False
+        return "file", resource, False
     if kind == "color":
         color = src.get("color")
         _require(isinstance(color, str) and
@@ -236,7 +344,8 @@ def _parse_source(src, path: str, loss: LossReport, check_files: bool):
 
 
 def _parse_clip(raw, path: str, track_muted: bool, loss: LossReport,
-                check_files: bool) -> Clip:
+                check_files: bool, root=None,
+                require_root: bool = False) -> Clip:
     _require(isinstance(raw, dict), f"{path} must be an object")
     _unknown_keys(raw, _CLIP_KEYS, path, loss)
     clip_id = _sanitize_id(raw.get("id"), "clip", f"{path}.id", loss)
@@ -245,7 +354,8 @@ def _parse_clip(raw, path: str, track_muted: bool, loss: LossReport,
     out_f = _int_field(raw, "out_frame", path, minimum=0)
     _require(out_f >= in_f, f"{path}.out_frame must be >= in_frame")
     kind, resource, src_muted = _parse_source(
-        raw.get("source"), f"{path}.source", loss, check_files)
+        raw.get("source"), f"{path}.source", loss, check_files,
+        root=root, require_root=require_root)
 
     gain = raw.get("gain_db", 0.0)
     _require(isinstance(gain, (int, float)) and not isinstance(gain, bool)
@@ -294,12 +404,17 @@ def _parse_clip(raw, path: str, track_muted: bool, loss: LossReport,
                 gain_db=gain, muted=muted)
 
 
-def parse_timeline(data, *, check_files: bool = False):
+def parse_timeline(data, *, check_files: bool = False, assets_root=None,
+                   require_assets_root: bool = False):
     """Validate timeline JSON (dict) -> (Timeline, LossReport).
 
     Structural problems raise ValueError; representational losses are
-    collected in the report instead of raising.
+    collected in the report instead of raising. File resources are always
+    refused if they carry a protocol; with ``assets_root`` they must also
+    resolve inside it, and ``require_assets_root`` (rendering) makes the
+    root mandatory for file clips.
     """
+    root = _resolve_assets_root(assets_root)
     loss = LossReport()
     _require(isinstance(data, dict), "timeline must be a JSON object")
     _unknown_keys(data, _TOP_KEYS, "$", loss)
@@ -342,7 +457,8 @@ def parse_timeline(data, *, check_files: bool = False):
         for ci, raw_clip in enumerate(raw_clips):
             clip = _parse_clip(raw_clip, f"{tpath}.clips[{ci}]",
                                bool(raw_track.get("muted", False)),
-                               loss, check_files)
+                               loss, check_files, root=root,
+                               require_root=require_assets_root)
             if clip.id in seen_clip_ids:
                 loss.add("duplicate_clip_id", "minor",
                          f"{tpath}.clips[{ci}].id",
@@ -361,7 +477,8 @@ def parse_timeline(data, *, check_files: bool = False):
                             clips=tuple(clips), hidden=hidden))
     timeline = Timeline(title=str(data.get("title") or "YourCut timeline"),
                         profile=profile, tracks=tuple(tracks))
-    _require(timeline.total_frames > 0, "timeline has no clips / zero duration")
+    _require(0 < timeline.total_frames <= _MAX_TOTAL_FRAMES,
+             "timeline duration is zero or beyond the frame cap")
     return timeline, loss
 
 
@@ -385,16 +502,72 @@ def _producer_id(clip: Clip, index: int, used: set) -> str:
     return pid
 
 
-def timeline_to_mlt_xml(data, *, check_files: bool = False):
+def _validate_timeline_resources(timeline: Timeline, root,
+                                 require_root: bool) -> Timeline:
+    """Re-validate a Timeline object (it may not come from parse_timeline,
+    so its resources cannot be trusted) and confine file paths to root."""
+    tracks = []
+    for track in timeline.tracks:
+        clips = []
+        for clip in track.clips:
+            _require(all(isinstance(v, int) and not isinstance(v, bool)
+                         and v >= 0 for v in
+                         (clip.start_frame, clip.in_frame, clip.out_frame))
+                     and clip.out_frame >= clip.in_frame,
+                     f"clip {clip.id!r}: invalid frame range")
+            _require(isinstance(clip.gain_db, (int, float))
+                     and math.isfinite(float(clip.gain_db)),
+                     f"clip {clip.id!r}: gain_db must be finite")
+            gain = min(max(float(clip.gain_db), GAIN_MIN_DB), GAIN_MAX_DB)
+            if clip.source_kind == "file":
+                resource = validate_file_resource(
+                    clip.resource, f"clip {clip.id!r} resource", root,
+                    require_root=require_root)
+            elif clip.source_kind == "color":
+                _require(isinstance(clip.resource, str) and
+                         (_HEX_COLOR.match(clip.resource)
+                          or clip.resource.lower() in _NAMED_COLORS),
+                         f"clip {clip.id!r}: invalid color resource")
+                resource = clip.resource
+            elif clip.source_kind == "tone":
+                try:
+                    freq = float(clip.resource)
+                except (TypeError, ValueError):
+                    freq = -1.0
+                _require(20 <= freq <= 20000,
+                         f"clip {clip.id!r}: invalid tone frequency")
+                resource = clip.resource
+            elif clip.source_kind in ("silence", "placeholder"):
+                _require(clip.resource == "black",
+                         f"clip {clip.id!r}: placeholder resource must be black")
+                resource = clip.resource
+            else:
+                raise ValueError(
+                    f"clip {clip.id!r}: unknown source kind "
+                    f"{clip.source_kind!r}")
+            clips.append(replace(clip, resource=resource, gain_db=gain))
+        tracks.append(replace(track, clips=tuple(clips)))
+    return replace(timeline, tracks=tuple(tracks))
+
+
+def timeline_to_mlt_xml(data, *, check_files: bool = False, assets_root=None,
+                        require_assets_root: bool = False):
     """Timeline dict (or parsed Timeline) -> (mlt_xml_str, LossReport).
 
     Deterministic: same input, byte-identical output. Positions are integer
-    frame numbers (exact, no timecode rounding).
+    frame numbers (exact, no timecode rounding). File resources: protocols
+    always refused; confined to ``assets_root`` when given; root mandatory
+    for file clips when ``require_assets_root`` (rendering).
     """
+    root = _resolve_assets_root(assets_root)
     if isinstance(data, Timeline):
         timeline, loss = data, LossReport()
     else:
-        timeline, loss = parse_timeline(data, check_files=check_files)
+        timeline, loss = parse_timeline(
+            data, check_files=check_files, assets_root=root,
+            require_assets_root=require_assets_root)
+    timeline = _validate_timeline_resources(
+        timeline, root, require_assets_root)
     p, total = timeline.profile, timeline.total_frames
     aspect = Fraction(p.width, p.height)
 
@@ -513,53 +686,237 @@ def timeline_to_mlt_xml(data, *, check_files: bool = False):
     return '<?xml version="1.0" standalone="no"?>\n' + xml + "\n", loss
 
 
-def write_mlt(data, mlt_path, *, loss_path=None, check_files: bool = False):
-    """Write .mlt XML (and optionally the loss report JSON). Returns report."""
-    xml, loss = timeline_to_mlt_xml(data, check_files=check_files)
-    Path(mlt_path).write_text(xml, encoding="utf-8")
+def write_mlt(data, mlt_path, *, loss_path=None, check_files: bool = False,
+              assets_root=None, overwrite: bool = False):
+    """Write .mlt XML (and optionally the loss report JSON). Returns report.
+
+    Everything is validated and both targets are checked (existing file,
+    symlink) before anything is written; no silent overwrite by default.
+    """
+    xml, loss = timeline_to_mlt_xml(data, check_files=check_files,
+                                    assets_root=assets_root)
+    validate_mlt_xml(xml, assets_root=assets_root)
+    targets = [(mlt_path, xml, "mlt output")]
     if loss_path is not None:
-        Path(loss_path).write_text(loss.to_json(), encoding="utf-8")
+        _require(Path(loss_path).resolve() != Path(mlt_path).resolve(),
+                 "loss_path must differ from mlt_path")
+        targets.append((loss_path, loss.to_json(), "loss report"))
+    for path, _text, label in targets:
+        _check_write_target(path, overwrite, label)
+    for path, text, label in targets:
+        _write_text_guarded(path, text, overwrite, label)
     return loss
 
 
 # ------------------------------------------------------------- XML checking
-def validate_mlt_xml(xml: str) -> dict:
-    """Structural validation usable without melt: well-formed XML, profile,
-    every entry/track reference resolves, in<=out, playlists cover the
-    tractor duration. Raises ValueError on any problem."""
+# Closed world for XML that melt will open: only the elements, attributes
+# and MLT services this interchange generates (plus the avformat alias).
+# Anything else -- <consumer>, xml/frei0r/avfilter services, a root=
+# attribute rebasing relative paths, path-bearing properties -- is refused
+# rather than guessed at.
+_XML_ATTRS = {
+    "mlt": {"LC_NUMERIC", "version", "producer", "title"},
+    "profile": {"description", "width", "height", "progressive",
+                "sample_aspect_num", "sample_aspect_den",
+                "display_aspect_num", "display_aspect_den",
+                "frame_rate_num", "frame_rate_den", "colorspace"},
+    "producer": {"id", "in", "out", "title"},
+    "playlist": {"id", "title"},
+    "tractor": {"id", "in", "out", "title"},
+    "entry": {"producer", "in", "out"},
+    "blank": {"length"},
+    "track": {"producer", "hide"},
+    "filter": {"id", "in", "out"},
+    "transition": {"id", "in", "out"},
+    "property": {"name"},
+}
+_PRODUCER_SERVICES = {"avformat", "avformat-novalidate", "color", "tone"}
+_PRODUCER_PROPS = {"length", "eof", "resource", "mlt_service",
+                   "frequency", "audio_index"}
+_FILTER_SERVICES = {"volume"}
+_TRANSITION_SERVICES = {"mix", "composite"}
+_PATH_PROP_HINTS = ("file", "path", "url", "uri", "href", "font", "lut",
+                    "watermark", "image", "root", "src")
+
+
+def _xml_int(el, attr: str, minimum: int = 0) -> int:
+    raw = el.get(attr)
     try:
-        root = ET.fromstring(xml)
+        value = int(raw)
+    except (TypeError, ValueError):
+        raise ValueError(
+            f"<{el.tag}> attribute {attr!r} must be an integer") from None
+    _require(value >= minimum,
+             f"<{el.tag}> attribute {attr!r} must be >= {minimum}")
+    return value
+
+
+def _element_props(el) -> dict:
+    props = {}
+    for child in el:
+        if child.tag != "property":
+            continue
+        name = child.get("name") or ""
+        _require(name and name not in props,
+                 f"<{el.tag}> has a missing/duplicate property name")
+        props[name] = child.text or ""
+        if name.startswith("yourcut:"):
+            continue  # inert metadata written by this interchange
+        lowered = name.lower()
+        _require(not any(hint in lowered for hint in _PATH_PROP_HINTS),
+                 f"path-bearing property {name!r} is refused")
+        _require("://" not in props[name],
+                 f"property {name!r} carries a URL; refused")
+    return props
+
+
+def validate_mlt_xml(xml, assets_root=None, *, require_assets_root=False,
+                     relative_base=None) -> dict:
+    """Validate MLT XML before melt opens it: size cap, no DOCTYPE/entities,
+    closed element/attribute/service lists, every entry/track reference
+    resolves, in<=out, playlists cover the tractor duration, and every
+    producer resource is protocol-free and (with ``assets_root``) confined
+    inside it after symlink resolution; ``require_assets_root`` makes the
+    root mandatory for file producers. Relative file resources resolve
+    against ``relative_base`` (the .mlt file's directory when rendering).
+    Raises ValueError on any problem."""
+    size = len(xml.encode("utf-8")) if isinstance(xml, str) else len(xml)
+    _require(size <= _MAX_XML_BYTES,
+             f"MLT XML exceeds {_MAX_XML_BYTES} bytes; refused")
+    _require((b"\x00" not in xml) if isinstance(xml, bytes)
+             else ("\x00" not in xml), "NUL bytes in MLT XML are refused")
+    lowered = xml.lower()
+    _require((b"<!doctype" not in lowered and b"<!entity" not in lowered)
+             if isinstance(xml, bytes) else
+             ("<!doctype" not in lowered and "<!entity" not in lowered),
+             "DOCTYPE/ENTITY declarations are refused")
+    try:
+        root_el = ET.fromstring(xml)
     except ET.ParseError as exc:
         raise ValueError(f"MLT XML is not well-formed: {exc}") from exc
-    _require(root.tag == "mlt", "root element must be <mlt>")
-    profile = root.find("profile")
+    root = _resolve_assets_root(assets_root)
+    _require(root_el.tag == "mlt", "root element must be <mlt>")
+    for el in root_el.iter():
+        _require(isinstance(el.tag, str) and el.tag in _XML_ATTRS,
+                 f"element <{el.tag}> is not in the closed MLT subset")
+        _require(set(el.attrib) <= _XML_ATTRS[el.tag],
+                 f"<{el.tag}> carries refused attributes: "
+                 f"{sorted(set(el.attrib) - _XML_ATTRS[el.tag])}")
+    profile = root_el.find("profile")
     _require(profile is not None, "missing <profile>")
     for attr in ("width", "height", "frame_rate_num", "frame_rate_den"):
-        _require(profile.get(attr, "").isdigit() and int(profile.get(attr)) > 0,
-                 f"profile {attr} must be a positive integer")
-    producers = {el.get("id") for el in root.findall("producer")}
-    playlists = {el.get("id"): el for el in root.findall("playlist")}
+        _xml_int(profile, attr, minimum=1)
+    _require(int(profile.get("width")) <= 7680
+             and int(profile.get("height")) <= 4320,
+             "profile exceeds 7680x4320")
+    fps = int(profile.get("frame_rate_num")) / \
+        int(profile.get("frame_rate_den"))
+    _require(1 <= fps <= 120, "profile fps must be within 1..120")
+    for attr in ("sample_aspect_num", "sample_aspect_den",
+                 "display_aspect_num", "display_aspect_den", "progressive",
+                 "colorspace"):
+        if profile.get(attr) is not None:
+            _require(_xml_int(profile, attr) <= 10000,
+                     f"profile attribute {attr!r} is out of range")
+
+    producer_els = root_el.findall("producer")
+    producers = set()
+    for prod in producer_els:
+        pid = prod.get("id")
+        _require(pid and pid not in producers,
+                 "producer ids must be present and unique")
+        producers.add(pid)
+        if prod.get("in") is not None or prod.get("out") is not None:
+            _require(_xml_int(prod, "in") <= _xml_int(prod, "out")
+                     <= _MAX_TOTAL_FRAMES,
+                     "producer frame range is invalid or beyond the cap")
+        props = _element_props(prod)
+        # Closed producer properties: anything else (e.g. format=hls
+        # forcing a demuxer, or arbitrary avformat options) is refused,
+        # not passed through to melt.
+        _require(all(name in _PRODUCER_PROPS or name.startswith("yourcut:")
+                     for name in props),
+                 f"producer {pid!r} carries refused properties: "
+                 f"{sorted(set(props) - _PRODUCER_PROPS)}")
+        service = props.get("mlt_service")
+        _require(service in _PRODUCER_SERVICES,
+                 f"producer {pid!r} service {service!r} is refused; "
+                 f"closed list: {sorted(_PRODUCER_SERVICES)}")
+        resource = props.get("resource")
+        _require(resource is not None and resource != "",
+                 f"producer {pid!r} has no resource")
+        if service in ("avformat", "avformat-novalidate"):
+            validate_file_resource(
+                resource, f"producer {pid!r} resource", root,
+                require_root=require_assets_root,
+                relative_base=relative_base)
+        elif service == "color":
+            _require(_HEX_COLOR.match(resource)
+                     or resource.lower() in _NAMED_COLORS,
+                     f"producer {pid!r} color resource is invalid")
+        else:  # tone
+            for key in ("resource", "frequency"):
+                if key in props:
+                    try:
+                        freq = float(props[key])
+                    except ValueError:
+                        freq = -1.0
+                    _require(20 <= freq <= 20000,
+                             f"producer {pid!r} tone frequency is invalid")
+    _prop_allowlist = {
+        "filter": {"mlt_service", "window", "max_gain", "level"},
+        "transition": {"mlt_service", "a_track", "b_track",
+                       "always_active", "sum", "distort", "fill"},
+    }
+    for tag, allowed in (("filter", _FILTER_SERVICES),
+                         ("transition", _TRANSITION_SERVICES)):
+        for el in root_el.iter(tag):
+            props = _element_props(el)
+            _require(set(props) <= _prop_allowlist[tag],
+                     f"{tag} carries refused properties: "
+                     f"{sorted(set(props) - _prop_allowlist[tag])}")
+            service = props.get("mlt_service")
+            _require(service in allowed,
+                     f"{tag} service {service!r} is refused; "
+                     f"closed list: {sorted(allowed)}")
+    parents = {child: el for el in root_el.iter() for child in el}
+    for el in root_el.iter("property"):
+        parent = parents.get(el)
+        _require(parent is not None and parent.tag in
+                 ("producer", "playlist", "tractor", "filter",
+                  "transition"),
+                 "property element in a refused position")
+        if parent.tag in ("playlist", "tractor"):
+            _require((el.get("name") or "").startswith("yourcut:"),
+                     f"<{parent.tag}> property {el.get('name')!r} refused")
+
+    playlists = {el.get("id"): el for el in root_el.findall("playlist")}
     _require(producers and playlists, "need at least one producer and playlist")
-    tractor = root.find("tractor[@id='timeline']")
+    _require(None not in playlists and len(playlists) ==
+             len(root_el.findall("playlist")), "playlist ids must be unique")
+    tractor = root_el.find("tractor[@id='timeline']")
     _require(tractor is not None, "missing tractor#timeline")
-    _require(root.get("producer") == "timeline",
+    _require(root_el.get("producer") == "timeline",
              "root producer attribute must point at the timeline tractor")
-    total = int(tractor.get("out")) - int(tractor.get("in")) + 1
-    _require(total > 0, "tractor duration must be positive")
+    total = _xml_int(tractor, "out") - _xml_int(tractor, "in") + 1
+    _require(0 < total <= _MAX_TOTAL_FRAMES,
+             "tractor duration is zero or beyond the frame cap")
     entries = 0
     for playlist in playlists.values():
+        _element_props(playlist)
         covered = 0
         for child in playlist:
             if child.tag == "blank":
-                covered += int(child.get("length"))
+                covered += _xml_int(child, "length")
             elif child.tag == "entry":
                 entries += 1
                 _require(child.get("producer") in producers,
                          f"entry references unknown producer "
                          f"{child.get('producer')!r}")
-                _require(int(child.get("in")) <= int(child.get("out")),
-                         "entry in must be <= out")
-                covered += int(child.get("out")) - int(child.get("in")) + 1
+                entry_in, entry_out = _xml_int(child, "in"), \
+                    _xml_int(child, "out")
+                _require(entry_in <= entry_out, "entry in must be <= out")
+                covered += entry_out - entry_in + 1
         _require(covered == total,
                  f"playlist {playlist.get('id')!r} covers {covered} frames, "
                  f"tractor is {total}")

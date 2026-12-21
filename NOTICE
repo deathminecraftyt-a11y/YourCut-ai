@@ -10,3 +10,17 @@ screen), indicate their modifications, and must never be sold, even after
 modification or reuse of the code in whole or in part. See LICENSE.
 
 Third-party engines keep their own licenses.
+
+---
+
+Third-party base (Apache License 2.0, chosen from MIT OR Apache-2.0):
+YourCut AI by Quantum is based on FilmCraft, EffectCraft and SoundCraft
+from the ArtCraft project (storytold), imported 2026-12-21 at revisions
+recorded in craft/*/UPSTREAM.md and modified for YourCut (identity,
+Quantum royal style, AI core). Their original code remains under
+MIT OR Apache-2.0; full texts and upstream notices are reproduced in
+LICENSES/ (Apache-2.0.txt, MIT-*.txt, LICENSES/craft/*-NOTICE.txt,
+LICENSES/craft/*-ATTRIBUTION.md) and in each craft/*/NOTICE.
+Modifications are listed in docs/MODIFICATIONS-CRAFT.md.
+ArtCraft names and logos are trademarks of their owners and are not
+used as YourCut branding; attribution here is factual only.

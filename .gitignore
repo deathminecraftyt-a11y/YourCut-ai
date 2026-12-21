@@ -36,3 +36,10 @@ models/
 .DS_Store
 Thumbs.db
 *.log
+__pycache__/
+*.pyc
+.envrc
+*.keystore
+*.jks
+.npmrc
+.netrc

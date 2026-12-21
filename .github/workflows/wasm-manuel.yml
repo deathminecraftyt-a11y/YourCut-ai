@@ -89,7 +89,7 @@ jobs:
             cp "${{ matrix.dir }}/target/wasm32-unknown-unknown/release/${{ matrix.package }}.wasm" dist/ 2>/dev/null \
               || cp "${{ matrix.dir }}/target/wasm32-unknown-unknown/release/"*.wasm dist/
           fi
-          (cd dist && find . -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS && cat SHA256SUMS)
+          (cd dist && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS && cat SHA256SUMS)
           ls -la dist
 
       - name: Publier l'artefact

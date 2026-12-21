@@ -289,6 +289,9 @@ fn refuse_agent_settings(cmd: &str, key: &str) -> Result<()> {
         return Err(bad(cmd, "the agent settings (`integrations`) are changed only in Settings ▸ AI Integrations, by the person using FilmCraft"));
     }
     // The saved suite theme selection is the theme store's own copy, which only the interface writes.
+    if crate::settings::is_background_asset_key(key) {
+        return Err(bad(cmd, "the background asset (`appearance.background.asset`) is written only by the background import in Settings; choose a background kind instead"));
+    }
     if crate::settings::is_last_suite_key(key) {
         return Err(bad(cmd, "the saved theme selection (`appearance.lastSuite`) is written only by the interface; choose a theme with View ▸ Appearance"));
     }

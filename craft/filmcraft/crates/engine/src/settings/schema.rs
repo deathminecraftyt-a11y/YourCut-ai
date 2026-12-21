@@ -139,6 +139,10 @@ const PROJECT_OPEN: &[(&str, &str)] = &[("openNewTab", "Open new tab"), ("openNe
 
 const THEMES: &[(&str, &str)] = &[("darkest", "Darkest"), ("dark", "Dark"), ("light", "Light")];
 
+/// Fond d'interface YourCut (Settings ▸ Appearance ▸ Fond).
+pub const BACKGROUND_KINDS: &[(&str, &str)] =
+    &[("royal", "Royal Blue"), ("color", "Colour"), ("photo", "Photo"), ("video", "Video"), ("trend", "Trend")];
+
 pub const APPEARANCE_MODES: &[(&str, &str)] = &[("auto", "Sync with system"), ("dark", "Dark"), ("light", "Light")];
 
 pub const UI_SCALES: &[(&str, &str)] = &[
@@ -240,24 +244,40 @@ pub(super) static CATEGORIES: &[Category] = &[
                     ("en", "English"),
                     // Alphabetical by the language's own name after English; Cyrillic, then
                     // Devanagari, then CJK names follow the Latin ones. Edit ▸ Language lists them the same way.
+                    #[cfg(feature = "all-languages")]
                     ("id", "Bahasa Indonesia"),
+                    #[cfg(feature = "all-languages")]
                     ("bs", "Bosanski"),
+                    #[cfg(feature = "all-languages")]
                     ("cs", "Čeština"),
+                    #[cfg(feature = "all-languages")]
                     ("de", "Deutsch"),
+                    #[cfg(feature = "all-languages")]
                     ("es", "Español"),
                     ("fr", "Français"),
+                    #[cfg(feature = "all-languages")]
                     ("it", "Italiano"),
+                    #[cfg(feature = "all-languages")]
                     ("pl", "Polski"),
+                    #[cfg(feature = "all-languages")]
                     ("pt-br", "Português (Brasil)"),
+                    #[cfg(feature = "all-languages")]
                     ("sv", "Svenska"),
+                    #[cfg(feature = "all-languages")]
                     ("tr", "Türkçe"),
+                    #[cfg(feature = "all-languages")]
                     ("ru", "Русский"),
+                    #[cfg(feature = "all-languages")]
                     ("uk", "Українська"),
+                    #[cfg(feature = "all-languages")]
                     ("hi", "हिन्दी"),
+                    #[cfg(feature = "all-languages")]
                     ("ja", "日本語"),
+                    #[cfg(feature = "all-languages")]
                     ("zh-cn", "简体中文"),
-                    #[cfg(not(target_arch = "wasm32"))]
+                    #[cfg(all(feature = "all-languages", not(target_arch = "wasm32")))]
                     ("zh-tw", "繁體中文（台灣）"),
+                    #[cfg(feature = "all-languages")]
                     ("ko", "한국어"),
                 ]),
                 true,
@@ -307,6 +327,17 @@ pub(super) static CATEGORIES: &[Category] = &[
             f("appearance.highlightColor", "Highlight Color", Kind::Color, true),
             f("appearance.uiScale", "UI Scale", Kind::Choice(UI_SCALES), true),
             b("appearance.animations", "Animate zoom, scrolling and menus", true),
+            // Fond modifiable YourCut : la section custom dessine les vignettes, l'import et le
+            // retour au bleu royal ; les champs ci-dessous gardent validation et prefs.schema.
+            // `appearance.background.asset` n'est pas un champ : seul l'import l'écrit.
+            Row::Custom("background"),
+            f("appearance.background.kind", "Background", Kind::Choice(BACKGROUND_KINDS), true),
+            f("appearance.background.color", "Background Colour", Kind::Color, true),
+            f("appearance.background.colorEnd", "Gradient End Colour", Kind::Color, true),
+            f("appearance.background.blur", "Background Blur", float(0.0, 40.0, 0, ""), true),
+            f("appearance.background.veil", "Readability Veil", float(0.45, 0.85, 2, ""), true),
+            f("appearance.background.trendIntensity", "Trend Intensity", float(0.0, 1.0, 2, ""), true),
+            b("appearance.background.pauseOnBattery", "Pause Background on Battery Saver", true),
         ],
     },
     Category {
@@ -676,6 +707,9 @@ pub fn validate(key: &str, v: &Value) -> std::result::Result<(), String> {
         }
         return Ok(());
     }
+    if key == "appearance.background.colorEnd" && v.as_str() == Some("") {
+        return Ok(());
+    }
     let kind = match field(key) {
         Some(f) => f.kind,
         None if is_unit_key(key) => Kind::Choice(DURATION_UNITS),
@@ -730,7 +764,14 @@ pub fn sanitize(v: &mut Value, defaults: &Value) {
         let def = path.iter().try_fold(defaults, |v, k| v.get(*k)).cloned().unwrap_or(Value::Null);
         match f.kind {
             Kind::Choice(_) | Kind::Color if validate(f.key, slot).is_err() => {
-                *slot = def;
+                // YourCut ships FR+EN by default: a stored language from a
+                // fuller build must survive sanitize (it falls back to
+                // English text) instead of being silently reset.
+                let keep_language = f.key == "general.interfaceLanguage"
+                    && slot.as_str().is_some_and(|c| matches!(c, "system" | "en" | "fr" | "es" | "de" | "it" | "pt" | "pt-BR" | "nl" | "pl" | "ru" | "uk" | "tr" | "ar" | "hi" | "ja" | "ko" | "zh" | "zh-tw" | "zh-Hans"));
+                if !keep_language {
+                    *slot = def;
+                }
             }
             Kind::Int { min, max, .. } => match slot.as_f64().filter(|x| x.is_finite()) {
                 Some(x) => *slot = json!(x.round().clamp(min, max) as u64),

@@ -1,3 +1,6 @@
+// Helpers for the all-languages trials are unused in the default FR+EN build.
+#![cfg_attr(not(feature = "all-languages"), allow(dead_code))]
+
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use craft::i18n::Lang;
@@ -56,6 +59,23 @@ fn catalogs_are_well_formed() {
     let (_, unusable) = craft::i18n::I18n::new(EMBEDDED, &offered);
     assert!(unusable.is_empty(), "{unusable:#?}");
     assert_eq!(I18N.languages().len(), EMBEDDED.len() + 1, "every embedded catalog and English are usable");
+}
+
+/// YourCut phase 1: the default build embeds and offers French and English only; a saved or
+/// system language outside that pair falls back to English (the stored preference is kept, and
+/// the `all-languages` feature brings every catalog back).
+#[cfg(not(feature = "all-languages"))]
+#[test]
+fn default_build_offers_french_and_english_only() {
+    assert_eq!(LANGUAGES, &[("en", "English"), ("fr", "Français")]);
+    assert_eq!(EMBEDDED.len(), 1);
+    assert_eq!(EMBEDDED[0].0, "fr");
+    assert!(code_lang("fr").is_some());
+    for code in ["es", "de", "zh-cn", "ja", "pt-br"] {
+        assert!(code_lang(code).is_none(), "{code} is not offered");
+        assert_eq!(lang_for_pref(code, &[]), Lang::EN, "{code} falls back to English");
+    }
+    assert_eq!(lang_for_pref("system", &["es-ES".into(), "fr-FR".into()]), code_lang("fr").unwrap());
 }
 
 /// A renamed feature label has to read differently from every other label in the same catalog:
@@ -189,6 +209,7 @@ fn with_build_fonts() -> egui::Context {
 /// Chinese is refused (the interface stays as it was, the preference too) when the installed fonts
 /// cannot draw it, and a saved Chinese preference falls back to English; where the build's fonts
 /// draw it, it switches and persists like the other languages.
+#[cfg(feature = "all-languages")]
 #[test]
 fn chinese_switches_and_persists_or_is_refused_without_a_font() {
     let _english = English::hold();
@@ -219,6 +240,7 @@ fn chinese_switches_and_persists_or_is_refused_without_a_font() {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
+#[cfg(feature = "all-languages")]
 #[test]
 fn traditional_chinese_menu_and_preferences_report_the_same_font_fallback() {
     let _english = English::hold();
@@ -241,6 +263,7 @@ fn traditional_chinese_menu_and_preferences_report_the_same_font_fallback() {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
+#[cfg(feature = "all-languages")]
 #[test]
 fn traditional_chinese_startup_fallback_replaces_existing_fonts() {
     let _english = English::hold();
@@ -269,6 +292,7 @@ fn traditional_chinese_startup_fallback_replaces_existing_fonts() {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
+#[cfg(feature = "all-languages")]
 #[test]
 fn traditional_chinese_switches_and_persists_when_the_fonts_can_draw_it() {
     let _english = English::hold();
@@ -309,6 +333,7 @@ fn craft_chinese_face() -> Option<Vec<u8>> {
 /// Chinese on the web, where the face is not embedded: the first choice asks the host for it and
 /// leaves the interface as it was; the fetched face switches and saves the language; a later
 /// reinstall keeps the face and asks nothing more.
+#[cfg(feature = "all-languages")]
 #[test]
 fn a_web_chinese_font_is_requested_then_applies_and_survives_a_reinstall() {
     let _english = English::hold();
@@ -339,6 +364,7 @@ fn a_web_chinese_font_is_requested_then_applies_and_survives_a_reinstall() {
 
 /// A fetch that fails, or a font that does not parse, keeps the language and says so;
 /// a later choice supersedes a request still in flight, so its late answer changes nothing.
+#[cfg(feature = "all-languages")]
 #[test]
 fn a_failed_or_superseded_web_font_keeps_the_language() {
     let _english = English::hold();
@@ -368,6 +394,7 @@ fn a_failed_or_superseded_web_font_keeps_the_language() {
 }
 
 /// A saved Chinese preference asks for the face at launch, as the first choice does.
+#[cfg(feature = "all-languages")]
 #[test]
 fn a_saved_chinese_preference_requests_the_face_at_launch() {
     let _english = English::hold();
@@ -389,6 +416,7 @@ fn a_saved_chinese_preference_requests_the_face_at_launch() {
 /// installed while the download is pending, so the interface never draws with only the
 /// framework's bare fonts (a failed download would leave them in place).
 #[cfg(not(target_arch = "wasm32"))]
+#[cfg(feature = "all-languages")]
 #[test]
 fn a_saved_web_chinese_preference_installs_the_english_stack_while_the_face_downloads() {
     let _english = English::hold();
@@ -741,6 +769,7 @@ fn switch_and_check(app: &mut App, ctx: &egui::Context, name: &str, code: &str, 
     assert_restart_keeps(app, code);
 }
 
+#[cfg(feature = "all-languages")]
 #[test]
 fn language_commands_switch_and_persist_without_a_document() {
     let _english = English::hold();
@@ -782,6 +811,7 @@ fn language_commands_switch_and_persist_without_a_document() {
 /// preferred first) to the first language the interface offers, each offered code from a tag of its
 /// own (Bosnian, Brazilian Portuguese and Simplified Chinese included), and an explicit choice
 /// ignores the tags.
+#[cfg(feature = "all-languages")]
 #[test]
 fn system_language_preference_uses_the_host_languages() {
     let tags = |list: &[&str]| list.iter().map(|t| (*t).to_string()).collect::<Vec<_>>();
@@ -834,6 +864,7 @@ fn system_language_preference_uses_the_host_languages() {
 /// Edit ▸ Language ▸ Automatic, a `system` preference and launch read the host's own tags through one
 /// resolver, which takes a Simplified Chinese tag of no catalog region as the Simplified Chinese catalog
 /// before it tries the next tag; an explicit language ignores the host's.
+#[cfg(feature = "all-languages")]
 #[test]
 fn the_system_language_comes_from_the_host_tags_everywhere() {
     let host = |tags: &'static [&'static str]| crate::HostHooks {
@@ -869,6 +900,7 @@ fn the_system_language_comes_from_the_host_tags_everywhere() {
     switch(&mut app, &ctx, "app.language.english");
 }
 
+#[cfg(feature = "all-languages")]
 #[test]
 fn hindi_requires_devanagari_and_switches_to_its_catalog() {
     let _english = English::hold();
@@ -908,6 +940,7 @@ fn hindi_requires_devanagari_and_switches_to_its_catalog() {
     assert_eq!(app.ui.status, "Opened the project");
 }
 
+#[cfg(feature = "all-languages")]
 #[test]
 fn failed_hindi_preference_write_keeps_its_status() {
     let _english = English::hold();
@@ -953,6 +986,7 @@ fn failed_hindi_preference_write_keeps_its_status() {
 
 /// Japanese is refused, and the interface stays English, while no installed face draws it (no
 /// craft Japanese face, no system face); where the build's fonts draw it, it switches.
+#[cfg(feature = "all-languages")]
 #[test]
 fn japanese_needs_an_installed_font() {
     let _english = English::hold();
@@ -1038,6 +1072,7 @@ fn every_latin_and_cyrillic_catalog_renders_with_the_bundled_fonts() {
 
 /// The language tag the accessibility tree gets is BCP 47 as the protocol spells it: the region in
 /// capitals, every tag non-empty ASCII.
+#[cfg(feature = "all-languages")]
 #[test]
 fn accesskit_tags_use_protocol_spelling() {
     let tag = |code: &str| bcp47(code_lang(code).unwrap_or_else(|| panic!("{code} is offered")));
@@ -1053,6 +1088,7 @@ fn accesskit_tags_use_protocol_spelling() {
 }
 
 /// The language shown is the thread's: another thread (another trial) still draws in English.
+#[cfg(feature = "all-languages")]
 #[test]
 fn the_current_language_is_per_thread() {
     let _english = English::hold();
@@ -1086,6 +1122,7 @@ fn searches_match_translated_labels_and_english_names() {
 }
 
 /// Turkish casing keeps the dotted and dotless i apart, and a search folds them either way.
+#[cfg(feature = "all-languages")]
 #[test]
 fn turkish_casing_and_search_folding() {
     let _english = English::hold();

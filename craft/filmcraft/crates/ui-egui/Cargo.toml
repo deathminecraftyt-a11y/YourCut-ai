@@ -9,6 +9,10 @@ rust-version.workspace = true
 [lints]
 workspace = true
 
+[features]
+# Embed and offer every interface language; off (default) = FR+EN only (YourCut phase 1).
+all-languages = ["filmcraft-engine/all-languages"]
+
 [dependencies]
 craft-preview-policy = { workspace = true }
 # The framework, through its one facade at the workspace's one rev: each feature is a framework

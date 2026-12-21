@@ -1,8 +1,8 @@
 asset:        filmcraft.icns
-title:        FilmCraft app icon, macOS .icns
-author:       Brandon Thomas (FilmCraft owner), for the FilmCraft project
-source:       original work (drawn by the owner in ArtCraft, then vectorised)
-license:      MIT OR Apache-2.0
+title:        YourCut AI by Quantum app icon (Y Nova Cut, blanc sur noir), page Montage
+author:       Nlox (YourCut AI by Quantum)
+source:       original work, master assets/logo/yourcut-logo-noir-blanc.svg du depot YourCut-ai, derive par redimensionnement
+license:      YourCut AI by Quantum permanent licence (voir LICENSE a la racine du depot YourCut-ai)
 license-file: assets/app-icon/LICENSE.txt
-added:        2026-10-02 by Claude (agent) for Brandon Thomas
-notes:        Built from resvg renders of filmcraft.svg (Apple icon grid) with iconutil by packaging/icons.sh.
+added:        2026-12-21 by Muse (agent vague1 tache7) for Nlox
+notes:        Remplace l'icone Craft amont (marque non open source). Mention obligatoire dans le logiciel seulement, aucune dans les videos exportees.

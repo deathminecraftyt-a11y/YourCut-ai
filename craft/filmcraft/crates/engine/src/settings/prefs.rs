@@ -98,6 +98,8 @@ pub struct AppearancePrefs {
     /// "Animate zoom, scrolling and menus" (#2325): off, the Timeline zooms and scrolls in one
     /// step and menus, collapsing sections and tooltips appear without a fade.
     pub animations: bool,
+    /// Fond d'interface modifiable (YourCut) ; voir [`BackgroundPrefs`].
+    pub background: BackgroundPrefs,
     /// The app's saved copy of the suite theme store's accepted selection (`theme_store::Accepted`),
     /// which the store opens over; `Null` until the store accepts a first selection. Opaque here: the
     /// interface reads and writes it whole and saves the file itself, never through `prefs.set`, which
@@ -118,6 +120,7 @@ impl Default for AppearancePrefs {
             highlight_color: DEFAULT_HIGHLIGHT.into(),
             ui_scale: "auto".into(),
             animations: true,
+            background: BackgroundPrefs::default(),
             last_suite: serde_json::Value::Null,
         }
     }
@@ -171,6 +174,109 @@ impl AppearancePrefs {
     }
 }
 
+/// Settings ▸ Appearance ▸ Fond (YourCut) : fond d'interface modifiable
+/// comme les autres apps Quantum. Le fond vit derrière les panneaux ;
+/// moniteur et scopes restent neutres opaques (rendu : lot suivant).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct BackgroundPrefs {
+    /// `royal` (défaut) | `color` | `photo` | `video` | `trend`
+    pub kind: String,
+    /// Couleur unie ou départ de dégradé (`#rrggbb`), kind = color.
+    pub color: String,
+    /// Fin de dégradé (`#rrggbb`) ; vide = couleur unie.
+    pub color_end: String,
+    /// Nom du fichier copié dans `backgrounds/` (hash SHA-256 + extension),
+    /// jamais un chemin libre. Écrit seulement par l'import.
+    pub asset: String,
+    /// Flou du fond photo/vidéo, 0..=40 (pré-calculé, pas par frame).
+    pub blur: f32,
+    /// Voile de lisibilité, 0.45..=0.85 (défaut 0.45). Le minimum 0.45
+    /// est mesuré : en dessous, le texte secondaire échoue WCAG AA sur
+    /// les pires fonds (photo blanche/noire).
+    pub veil: f32,
+    /// Intensité du trend tactile, 0..=1 (défaut 0.6).
+    pub trend_intensity: f32,
+    /// Pause vidéo/trend en économie de batterie (défaut true).
+    pub pause_on_battery: bool,
+}
+
+impl Default for BackgroundPrefs {
+    fn default() -> Self {
+        Self {
+            kind: "royal".into(),
+            color: "#1D4ED8".into(),
+            color_end: String::new(),
+            asset: String::new(),
+            blur: 18.0,
+            veil: 0.45,
+            trend_intensity: 0.6,
+            pause_on_battery: true,
+        }
+    }
+}
+
+/// Extensions d'asset de fond acceptées à l'import.
+pub const BACKGROUND_PHOTO_EXTS: &[&str] = &["jpg", "jpeg", "png", "webp"];
+pub const BACKGROUND_VIDEO_EXTS: &[&str] = &["mp4", "mov", "webm", "mkv"];
+
+fn valid_hex_color(s: &str) -> bool {
+    s.len() == 7 && s.starts_with('#') && s[1..].chars().all(|c| c.is_ascii_hexdigit())
+}
+
+/// Un nom d'asset valide : `<64 hex minuscules>.<ext acceptée>`, rien
+/// d'autre — aucun séparateur, aucun `..`, aucun chemin absolu.
+pub fn valid_background_asset(name: &str) -> bool {
+    let Some((stem, ext)) = name.rsplit_once('.') else { return false };
+    stem.len() == 64
+        && stem.chars().all(|c| c.is_ascii_digit() || ('a'..='f').contains(&c))
+        && BACKGROUND_PHOTO_EXTS.iter().chain(BACKGROUND_VIDEO_EXTS).any(|e| *e == ext)
+}
+
+impl BackgroundPrefs {
+    /// Valeurs ramenées dans les bornes ; kind inconnu → royal, asset
+    /// qui n'est pas un nom par hash → effacé (repli royal au rendu).
+    pub fn sanitized(mut self) -> Self {
+        if !matches!(self.kind.as_str(), "royal" | "color" | "photo" | "video" | "trend") {
+            self.kind = "royal".into();
+        }
+        if !valid_hex_color(&self.color) {
+            self.color = "#1D4ED8".into();
+        }
+        if !self.color_end.is_empty() && !valid_hex_color(&self.color_end) {
+            self.color_end = String::new();
+        }
+        if !self.asset.is_empty() && !valid_background_asset(&self.asset) {
+            self.asset = String::new();
+        }
+        self.blur = if self.blur.is_finite() { self.blur.clamp(0.0, 40.0) } else { 18.0 };
+        self.veil = if self.veil.is_finite() { self.veil.clamp(0.45, 0.85) } else { 0.45 };
+        self.trend_intensity = if self.trend_intensity.is_finite() { self.trend_intensity.clamp(0.0, 1.0) } else { 0.6 };
+        self
+    }
+
+    /// Le fond animé (vidéo/trend) doit-il bouger ? Fonction pure,
+    /// testée sur chaque déclencheur de pause.
+    pub fn should_animate(&self, animations: bool, focused: bool, exporting: bool, monitor_playing: bool, battery_saver: bool) -> bool {
+        matches!(self.kind.as_str(), "video" | "trend")
+            && animations
+            && focused
+            && !exporting
+            && !monitor_playing
+            && !(battery_saver && self.pause_on_battery)
+    }
+}
+
+/// The preference key of [`BackgroundPrefs::asset`], written only by the
+/// background import (never by `prefs.set`: no free file name from an agent).
+pub const BACKGROUND_ASSET_KEY: &str = "appearance.background.asset";
+
+pub fn is_background_asset_key(key: &str) -> bool {
+    // Both the dotted key and the slash/JSON-pointer forms name the same
+    // preference; the guard must recognise every spelling.
+    matches!(key, BACKGROUND_ASSET_KEY | "appearance/background/asset" | "/appearance/background/asset")
+}
+
 /// The preference key of [`AppearancePrefs::last_suite`].
 pub const LAST_SUITE_KEY: &str = "appearance.lastSuite";
 
@@ -180,7 +286,8 @@ pub fn is_last_suite_key(key: &str) -> bool {
     key.strip_prefix(LAST_SUITE_KEY).is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
 }
 
-pub const DEFAULT_HIGHLIGHT: &str = "#2f6bdf";
+/// YourCut AI by Quantum's royal blue accent (`quantum.royal` theme).
+pub const DEFAULT_HIGHLIGHT: &str = "#1d4ed8";
 
 /// Settings ▸ Audio Hardware (the cpal output on desktop).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

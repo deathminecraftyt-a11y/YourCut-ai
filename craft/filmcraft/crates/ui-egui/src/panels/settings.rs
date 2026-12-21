@@ -119,6 +119,8 @@ const APPEARANCE_KEYS: &[&str] = &[
     "appearance.accessibleContrast",
     // Motion is the suite's choice, edited on the Appearance page.
     "appearance.animations",
+    // Drawn as the background kind tiles by the custom section below.
+    "appearance.background.kind",
 ];
 
 /// Open the dialog on a category page.
@@ -201,6 +203,11 @@ pub fn patch(app: &mut FilmcraftApp, p: &Value) -> Result<(), String> {
         && m.keys().any(|k| ptr(k).split('/').nth(1) == Some(AGENTS))
     {
         return Err(tl!("Only you can change AI Integrations: control input can't set its values.").to_string());
+    }
+    if let Some(m) = p.get("values").and_then(Value::as_object)
+        && m.keys().any(|k| settings::is_background_asset_key(k))
+    {
+        return Err(tl!("The background asset is written only by the background import.").to_string());
     }
     if let Some(page) = p.get("page").and_then(Value::as_str) {
         d.page = settings::category(page).ok_or_else(|| format!("unknown settings category `{page}`"))?.id.into();
@@ -619,6 +626,95 @@ impl<'a> SettingsModel<'a> {
         changed
     }
 
+
+    /// Settings ▸ Appearance ▸ Fond (YourCut) : vignettes des 5 fonds,
+    /// import photo/vidéo par hash, retour au bleu royal en un toucher.
+    /// Les champs couleur/flou/voile/intensité/pause sont les lignes
+    /// génériques du schéma juste après ; OK applique, Annuler revient.
+    fn background_section(&mut self, ui: &mut Ui) -> bool {
+        let mut changed = false;
+        let kind = choice_text(get(&self.draft.values, "appearance.background.kind"));
+        let kind = if kind.is_empty() { "royal".to_string() } else { kind };
+        text_line(ui, tl!("Background"));
+        ui.horizontal_wrapped(|ui| {
+            for (value, label) in settings::BACKGROUND_KINDS {
+                let selected = kind == *value;
+                if ui.add_sized([84.0, 48.0], egui::Button::selectable(selected, t(label))).clicked() && !selected {
+                    put(&mut self.draft.values, "appearance.background.kind", json!(value));
+                    changed = true;
+                }
+            }
+        });
+        text_line(
+            ui,
+            tl!("The background stays behind the panels. The monitors and scopes keep a neutral background so colours stay true."),
+        );
+        if kind == "color" {
+            ui.horizontal_wrapped(|ui| {
+                for (label, hex) in [("Royal", "#1D4ED8"), ("Sapphire", "#3730A3"), ("Slate", "#0F4C81"), ("Ocean", "#0369A1")] {
+                    if ui.add_sized([84.0, 48.0], egui::Button::new(t(label))).clicked() {
+                        put(&mut self.draft.values, "appearance.background.color", json!(hex));
+                        changed = true;
+                    }
+                }
+            });
+            let gradient = !choice_text(get(&self.draft.values, "appearance.background.colorEnd")).is_empty();
+            let label = if gradient { tl!("Solid Colour") } else { tl!("Gradient") };
+            if Button::new(UiLabel::from(label.to_string())).automation_key("settings.appearance.background.gradient").show(ui).clicked() {
+                let end = if gradient { String::new() } else { choice_text(get(&self.draft.values, "appearance.background.color")) };
+                put(&mut self.draft.values, "appearance.background.colorEnd", json!(end));
+                changed = true;
+            }
+        }
+        if matches!(kind.as_str(), "photo" | "video") {
+            let asset = choice_text(get(&self.draft.values, "appearance.background.asset"));
+            if asset.is_empty() {
+                text_line(ui, tl!("No background file chosen yet."));
+            } else {
+                text_line(ui, &tlf!("Background file: {asset}", asset = asset));
+            }
+            let label = if kind == "photo" { tl!("Choose a Photo…") } else { tl!("Choose a Video…") };
+            if Button::new(UiLabel::from(label.to_string())).automation_key("settings.appearance.background.import").show(ui).clicked() {
+                let exts: &[&str] = if kind == "photo" { settings::BACKGROUND_PHOTO_EXTS } else { settings::BACKGROUND_VIDEO_EXTS };
+                let kind = kind.clone();
+                self.app.pick_ui(
+                    PickRequest::open("background").title(label.to_string()).filter(label.to_string(), exts),
+                    move |app, picked| {
+                        let Some(path) = picked.first_path() else { return };
+                        let result = app.session.import_background(&path, &kind);
+                        if let Some(d) = app.ui.settings.as_mut() {
+                            match result {
+                                Ok(asset) => {
+                                    put(&mut d.values, "appearance.background.kind", json!(kind));
+                                    // The draft only: OK writes it through `set_background_asset`.
+                                    if let Some(slot) = d.values.pointer_mut("/appearance/background/asset") {
+                                        *slot = json!(asset);
+                                    }
+                                    d.message = tl!("Background imported. Click OK to apply it.").to_string();
+                                }
+                                Err(e) => d.message = e,
+                            }
+                        }
+                    },
+                );
+            }
+        }
+        if kind != "royal"
+            && Button::new(UiLabel::from(tl!("Back to Royal Blue").to_string()))
+                .automation_key("settings.appearance.background.royal")
+                .show(ui)
+                .clicked()
+        {
+            put(&mut self.draft.values, "appearance.background.kind", json!("royal"));
+            changed = true;
+        }
+        if !self.draft.message.is_empty() {
+            let message = self.draft.message.clone();
+            text_line(ui, &message);
+        }
+        changed
+    }
+
     fn path_row(&mut self, ui: &mut Ui, f: &Field) -> bool {
         let current = choice_text(get(&self.draft.values, f.key));
         let mut shown = current.clone();
@@ -737,7 +833,7 @@ impl<'a> SettingsModel<'a> {
                     ui,
                     &tlf!("Decoded frames held for the monitors and thumbnails: {used} of {budget}.", used = mb(used as u64), budget = mb(budget as u64)),
                 );
-                text_line(ui, tl!("FilmCraft keeps the rest of the RAM free for other applications."));
+                text_line(ui, tl!("YourCut AI keeps the rest of the RAM free for other applications."));
             }
             "mediaCacheInfo" => {
                 if self.draft.cache_info.is_null() {
@@ -831,6 +927,7 @@ impl PreferencesModel for SettingsModel<'_> {
             "labelColors" => self.label_colors(ui),
             "labelPresets" => self.label_presets(ui),
             "appearanceModes" => self.appearance(ui),
+            "background" => self.background_section(ui),
             "agents" => self.agents_page(ui),
             "speechModelInfo" => self.speech_model_info(ui),
             "memoryInfo" | "mediaCacheInfo" | "outputMapping" | "autoSaveStatus" => {
@@ -932,7 +1029,7 @@ impl SettingsModel<'_> {
             text_line(
                 ui,
                 tl!(
-                    "This Nightly window can't take AI agents. Use the stable FilmCraft for them, or plain filmcraft-cli mcp --headless, which works without a window."
+                    "This Nightly window can't take AI agents. Use the stable YourCut AI for them, or plain filmcraft-cli mcp --headless, which works without a window."
                 ),
             );
         } else if !mcp_flag {
@@ -957,7 +1054,7 @@ impl SettingsModel<'_> {
             if status.launch_flags {
                 text_line(ui, words.managed.as_str());
             } else if let Some(problem) = &status.problem {
-                text_line(ui, &words.problem(problem, "FilmCraft"));
+                text_line(ui, &words.problem(problem, "YourCut AI by Quantum"));
             } else if let Some(port) = status.port {
                 text_line(ui, &words.listening.fill(&[("port", &port.to_string())]));
             }
@@ -1007,13 +1104,19 @@ fn save(app: &mut FilmcraftApp, d: &mut SettingsDraft) -> Result<(), String> {
     // shows: the trash can on the card (`home.hideDemoProject`), `prefs.set` and a reset of all settings change it.
     changes.retain(|key, _| !settings::is_last_suite_key(key) && key != "general.hideDemoProject");
     person_only_agent_settings(app, d, &mut changes)?;
+    // The background asset is written only by the import path, never by `prefs.set`.
+    let background_asset = changes.remove(settings::BACKGROUND_ASSET_KEY).and_then(|v| v.as_str().map(str::to_string));
     let saved = apply_agent_settings(app, &d.values, &mut changes).and_then(|()| {
         if !changes.is_empty() {
-            app.session.execute("prefs.set", json!({ "values": changes })).map(drop).map_err(|e| e.to_string())
+            app.session.execute("prefs.set", json!({ "values": changes })).map(drop).map_err(|e| e.to_string())?;
         } else if d.save_pending {
-            app.session.set_prefs(app.session.prefs.clone()).map_err(|e| format!("saving preferences: {e}"))
-        } else {
-            Ok(())
+            app.session.set_prefs(app.session.prefs.clone()).map_err(|e| format!("saving preferences: {e}"))?;
+        }
+        match &background_asset {
+            Some(asset) if *asset != app.session.prefs.appearance.background.asset => {
+                app.session.set_background_asset(asset).map_err(|e| format!("saving preferences: {e}"))
+            }
+            _ => Ok(()),
         }
     });
     d.save_pending = saved.is_err();

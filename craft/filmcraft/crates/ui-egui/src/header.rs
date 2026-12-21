@@ -6,16 +6,13 @@ use std::cell::RefCell;
 
 use craft::behavior::{DisplayOrder, IconId, ItemSource, SelectionChange};
 use craft::menu::MenuBarUi;
-use craft::theme::variant::Tone;
-use craft::theme::{CustomVariant, Emphasis, RadiusStep, Tokens, VariantLook};
-use craft::ui::buttons::button::ButtonStyleKey;
-use craft::ui::buttons::{Button, IconButton};
+use craft::ui::buttons::IconButton;
 use craft::ui::contract::{BodyCx, CollectionEvent, PopupKind, Props as _, Show as _, ShowCollection as _, ShowContainer as _, Sizing, clicked};
 use craft::ui::patterns::dock::{SwitcherActions, SwitcherKind, WorkspaceSwitcher};
 use craft::ui::runtime::commands::CommandRef;
 use craft::ui::runtime::env::with_env;
 use craft::ui::shell::{Title, TitleBar, TitleCentre};
-use craft::ui::style::{GlyphRole, TypeRole, Variant};
+use craft::ui::style::{GlyphRole, TypeRole};
 use craft::ui::tabs::{Tab, TabKind, TabStrip, TextTabLook};
 
 use crate::FilmcraftApp;
@@ -60,19 +57,12 @@ fn mode_key(mode: Mode) -> &'static str {
     }
 }
 
-/// Production's Discord button: the solid accent face as a full pill, apart from the app's squarer buttons.
-const DISCORD_PILL: CustomVariant = CustomVariant::new::<ButtonStyleKey>("filmcraft.discord-pill", discord_pill);
-
-fn discord_pill(tokens: &Tokens) -> VariantLook {
-    VariantLook::of(Emphasis::Solid, Tone::Accent, tokens).radius(RadiusStep::Full)
-}
-
 /// Draws the header in the title slot: Home, the mode tabs and the menus at the start, the
-/// document title in the gap, then Discord, the workspace switcher with its commands (Reset to
+/// document title in the gap, then the workspace switcher with its commands (Reset to
 /// Saved Layout, Save Changes to this Workspace, Save as New Workspace…, Edit Workspaces…) and the
 /// quick actions at the end. A move band and the window's caption buttons are the title bar's.
 ///
-/// With no project open (the launch screen) the bar keeps every control, Progress only while a job runs: Discord,
+/// With no project open (the launch screen) the bar keeps every control, Progress only while a job runs:
 /// switching workspaces (their Reset, Save and Edit commands act on a project's layout), Appearance Mode and Full
 /// screen work, and the mode tabs, Quick Export, Search and Volume, which act on a project, show disabled with a
 /// tooltip that says to open or create one. On Home no mode tab is the shown one.
@@ -152,16 +142,6 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, _cx: &mut BodyCx<'_>) {
             let mut guard = app.borrow_mut();
             let app: &mut FilmcraftApp = &mut guard;
             let ctx = ui.ctx().clone();
-            // Community: a labelled Discord button, always one click away (Home's footer has it too).
-            let discord = Button::new("Discord")
-                .icon(IconId::new("chat"))
-                .variant(Variant::Custom(DISCORD_PILL))
-                .tooltip(tl!("Join the ArtCraft Discord (discord.gg/artcraft)").to_string())
-                .automation_key("header.discord")
-                .show(ui);
-            if clicked(&discord) {
-                crate::links::open(app, &ctx, crate::links::DISCORD);
-            }
             let rows: Vec<CommandRef> = WORKSPACE_ACTIONS.iter().map(|action| CommandRef::new(format!("window.workspace.{action}"))).collect();
             // The workspace lays out the editor's panels; picked on Home, it is the layout the editor opens in.
             let switched = WorkspaceSwitcher::new(&app.workspaces)

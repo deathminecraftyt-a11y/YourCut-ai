@@ -44,7 +44,7 @@ const SOURCE_CARD_ASPECT: f32 = 16.0 / 9.0;
 /// A glyph card's glyph is this share of its picture's height, so it stands near the Demo project's poster in size.
 const SOURCE_GLYPH_SHARE: f32 = 0.7;
 
-/// The community footer: the ArtCraft wordmark, the Discord call to action and the other links on one centred line.
+/// The project footer: the YourCut wordmark and the project links on one centred line.
 /// Where the line does not fit at its links' gap it keeps one line at the tight gap rather than wrapping. Returns the
 /// link clicked.
 fn footer(ui: &mut egui::Ui, wordmark: &'static [u8], wide_id: egui::Id) -> Option<&'static str> {
@@ -56,12 +56,12 @@ fn footer(ui: &mut egui::Ui, wordmark: &'static [u8], wide_id: egui::Id) -> Opti
     Stack::new().fill_width().pad(Pad::Roomy).pad_edges(PadEdges::Block).show(ui, |ui, _| {
         Row::new().fill_width().align(RowAlign::Center).show(ui, |ui, _| {
             let line = Row::new().gap(gap).show(ui, |ui, _| {
-                Picture::svg("ArtCraft", wordmark).show(ui);
-                Text::new(tl!("Community")).shade(Shade::Muted).show(ui);
-                for (i, (id, label, url)) in crate::links::ALL.iter().take(4).enumerate() {
-                    let text = if i == 0 { tl!("Join us on Discord") } else { crate::i18n::t(label) };
-                    let icon = ["chat", "globe", "globe", "code"][i];
-                    // The Discord call to action filled with the accent, the other links plain text with glyphs.
+                Picture::svg("YourCut AI by Quantum", wordmark).show(ui);
+                Text::new(tl!("YourCut AI by Quantum")).shade(Shade::Muted).show(ui);
+                for (i, (id, label, url)) in crate::links::ALL.iter().enumerate() {
+                    let text = crate::i18n::t(label);
+                    let icon = ["code", "code"][i];
+                    // The source link filled with the accent, the issue link plain text with a glyph.
                     let variant = if i == 0 { Variant::PRIMARY } else { Variant::GHOST };
                     let button = Button::new(text)
                         .icon(IconSpec::svg(IconId::new(icon)))

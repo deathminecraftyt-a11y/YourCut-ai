@@ -11,7 +11,14 @@
 #[cfg(not(target_arch = "wasm32"))]
 pub const UPDATE_APP: craft::update::app::App = craft::update::app::App {
     icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.filmcraft.png")),
-    accent: Some([0x8b, 0x5c, 0xf6]),
+    name: "YourCut AI — Montage",
+    tagline: "Montage vidéo IA",
+    repo: "deathminecraftyt-a11y/YourCut-ai",
+    former_ids: &[],
+    former_names: &[],
+    developer: "Quantum",
+    bundle_id_override: Some("io.github.deathminecraftyt_a11y.YourCut.Montage"),
+    accent: Some([0x1d, 0x4e, 0xd8]),
     ..craft::update::suite::FILMCRAFT
 };
 

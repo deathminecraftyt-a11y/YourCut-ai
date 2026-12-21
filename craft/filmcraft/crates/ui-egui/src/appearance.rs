@@ -39,10 +39,32 @@ use crate::FilmcraftApp;
 /// FilmCraft's id in a theme's per-app pins (`apps.filmcraft`).
 pub const APP_ID: &str = "filmcraft";
 
-/// The suite theme FilmCraft's Darkest look pins: FilmCraft Dark.
-const STUDIO: &str = "craft.studio";
-/// The suite theme FilmCraft's Dark (Medium) and Light looks pin.
-const PRO: &str = "craft.pro";
+/// YourCut AI by Quantum's own theme (page Montage): royal blue
+/// (`#1D4ED8` light / `#3B82F6` dark), glass surfaces as pre-composited
+/// opaque values (the suite format refuses alpha on `surface.*` and egui
+/// has no backdrop blur; the real translucency and customisable
+/// background land with the craft-libs fork). The definition is embedded
+/// in the app ([`quantum_theme`]) because it is not a suite built-in yet,
+/// so the default look resolves without a library import.
+pub const QUANTUM: &str = "quantum.royal";
+
+/// The embedded `quantum.royal` theme definition, parsed once; a parse
+/// failure is logged and the suite default takes over (`quantum_theme_parses`
+/// fails CI on one).
+static QUANTUM_THEME: LazyLock<Option<Arc<craft::theme::ThemeDef>>> = LazyLock::new(|| {
+    match craft::theme::format::parse(include_bytes!("quantum-royal.json")) {
+        Ok(file) => Some(Arc::new(file.theme)),
+        Err(errors) => {
+            log::warn!("the embedded quantum.royal theme is invalid: {errors:?}");
+            None
+        }
+    }
+});
+
+/// The embedded YourCut theme, when it parsed.
+pub fn quantum_theme() -> Option<Arc<craft::theme::ThemeDef>> {
+    QUANTUM_THEME.clone()
+}
 
 /// The egui family the medium-weight labels draw with.
 const MEDIUM: &str = "medium";
@@ -71,12 +93,12 @@ fn theme_id(id: &str) -> ThemeId {
     ThemeId::parse(id).unwrap_or_else(|_| ThemeId::suite_default())
 }
 
-/// What FilmCraft shows for every field the suite has not chosen: FilmCraft Dark in dark mode,
-/// the light look in light mode, dark mode, the compact sizes and the creative component set (the
-/// defaults of the old `darkTheme`, `lightTheme` and `appearanceMode`).
+/// What YourCut Montage shows for every field the suite has not chosen: the
+/// `quantum.royal` theme in both modes, dark mode, the compact sizes and the
+/// creative component set.
 fn defaults() -> AppDefaults {
     AppDefaults {
-        theme: ThemePair { light: theme_id(PRO), dark: theme_id(STUDIO) },
+        theme: ThemePair { light: theme_id(QUANTUM), dark: theme_id(QUANTUM) },
         mode: ModeChoice::Dark,
         size: Size::Compact,
         sizes: (**SIZES).clone(),
@@ -446,7 +468,8 @@ pub fn covers_language(ctx: &egui::Context, code: &str) -> bool {
 /// saved name (`appearance.darkTheme`, `appearance.lightTheme`, `appearance.favoriteThemes`) and the
 /// English label. View ▸ Appearance and Settings ▸ Appearance list this table; [`theme_for`] gives
 /// each name's suite theme and mode.
-pub const COLOR_THEMES: [(&str, &str, &str); 3] = [("dark", "darkest", "Darkest"), ("medium", "dark", "Dark"), ("light", "light", "Light")];
+pub const COLOR_THEMES: [(&str, &str, &str); 3] =
+    [("dark", "darkest", "Quantum sombre"), ("medium", "dark", "Quantum"), ("light", "light", "Quantum clair")];
 
 /// The saved Color Theme name a theme's given name stands for: a [`COLOR_THEMES`] command suffix
 /// (`dark`, `medium`, `light`, as the control channel's `ui.set {theme}` and `view.theme.<suffix>`
@@ -464,10 +487,11 @@ pub fn saved_theme_name(name: &str) -> Option<&'static str> {
 /// The suite theme and mode a saved Color Theme name of [`COLOR_THEMES`] stands for; any other
 /// value is the default Color Theme, `darkest`.
 pub fn theme_for(saved: &str) -> (ThemeId, Mode) {
+    // Every saved look is the Quantum royal theme now; only the mode
+    // differs, and the saved names stay readable for old preferences.
     match saved {
-        "dark" => (theme_id(PRO), Mode::Dark),
-        "light" => (theme_id(PRO), Mode::Light),
-        _ => (theme_id(STUDIO), Mode::Dark),
+        "light" => (theme_id(QUANTUM), Mode::Light),
+        _ => (theme_id(QUANTUM), Mode::Dark),
     }
 }
 
@@ -524,11 +548,11 @@ fn seed_change(prefs: &AppearancePrefs) -> SelectionChange {
     };
     let dark = match theme_for(&prefs.dark_theme) {
         (id, Mode::Dark) => id,
-        _ => theme_id(STUDIO),
+        _ => theme_id(QUANTUM),
     };
     let light = match theme_for(&prefs.light_theme) {
         (id, Mode::Light) => id,
-        _ => theme_id(PRO),
+        _ => theme_id(QUANTUM),
     };
     let contrast = if prefs.accessible_contrast { ContrastChoice::High } else { ContrastChoice::Standard };
     let change =
@@ -539,7 +563,17 @@ fn seed_change(prefs: &AppearancePrefs) -> SelectionChange {
 /// The root values `app`'s window installs each frame ([`root_env`] of the suite's accepted selection and the
 /// saved highlight), before its scale and library theme.
 pub fn app_root_env(app: &FilmcraftApp, system: &SystemState) -> RootEnv {
-    root_env(app.theme.accepted(), system, &app.session.prefs.appearance.highlight_color)
+    let env = root_env(app.theme.accepted(), system, &app.session.prefs.appearance.highlight_color);
+    // `quantum.royal` is embedded in the app, not a suite built-in: hand its
+    // definition to the root so the default look resolves. A copy the user
+    // imported into the suite library still wins in `framework`, which
+    // applies the store's theme after this one.
+    if env.theme_id().as_str() == QUANTUM
+        && let Some(theme) = quantum_theme()
+    {
+        return env.library_theme(theme);
+    }
+    env
 }
 
 /// The suite selection of the default appearance prefs, motion following the system: what Settings ▸ Appearance's
@@ -611,7 +645,9 @@ mod tests {
     fn control_theme_names_are_productions() {
         assert_eq!(theme_for(saved_theme_name("dark").unwrap_or_default()), theme_for("darkest"));
         assert_eq!(theme_for(saved_theme_name("Gray").unwrap_or_default()), theme_for("dark"));
-        assert_ne!(theme_for("darkest"), theme_for("dark"), "the two dark looks differ");
+        // Every saved look is quantum.royal now; light alone changes the mode.
+        assert_eq!(theme_for("darkest"), (theme_id(QUANTUM), Mode::Dark));
+        assert_eq!(theme_for("light"), (theme_id(QUANTUM), Mode::Light));
         assert_eq!(saved_theme_name("sepia"), None);
     }
 
@@ -849,14 +885,29 @@ mod tests {
         assert!(sizes.as_ref().is_ok_and(|s| !s.is_empty()), "{sizes:?}");
     }
 
-    /// The tokens of `theme` in `mode` with FilmCraft's pins, resolved as the window resolves them.
+    /// The embedded quantum.royal definition parses and carries its id, and
+    /// the defaults pin it in both modes.
+    #[test]
+    fn quantum_theme_parses_and_is_the_default() {
+        let theme = quantum_theme().expect("the embedded quantum.royal theme parses");
+        assert_eq!(theme.id.as_str(), QUANTUM);
+        let defaults = defaults();
+        assert_eq!(defaults.theme.light.as_str(), QUANTUM);
+        assert_eq!(defaults.theme.dark.as_str(), QUANTUM);
+    }
+
+    /// The tokens of `theme` in `mode` with the app's pins, resolved as the window resolves them.
     fn tokens(theme: &str, mode: Mode) -> craft::theme::Tokens {
         use craft::theme::{AppId, Appearance, Contrast, TextSize, builtins, resolve};
-        let app = AppId::parse(APP_ID).expect("FilmCraft's app id has the id form");
-        let themes = builtins();
+        let app = AppId::parse(APP_ID).expect("the app id has the id form");
         let system = craft::ui::runtime::env::system_appearance(&egui::Context::default());
         let env = root_env(&chosen(theme, mode), &system, DEFAULT_HIGHLIGHT);
-        let def = themes.iter().find(|def| &def.id == env.theme_id()).unwrap_or_else(|| panic!("{theme} is a built-in theme"));
+        let embedded = quantum_theme();
+        let def = builtins()
+            .iter()
+            .find(|def| &def.id == env.theme_id())
+            .or_else(|| embedded.as_deref().filter(|def| &def.id == env.theme_id()))
+            .unwrap_or_else(|| panic!("{theme} is a built-in or embedded theme"));
         let appearance = Appearance { mode, contrast: Contrast::Standard, size: Size::Compact, text_size: TextSize::default(), reduced_motion: false };
         resolve(def, appearance, Some(&app)).tokens
     }
@@ -865,7 +916,7 @@ mod tests {
     /// look, not a dark line apart from them (row 1837).
     #[test]
     fn a_dragged_guide_takes_the_guide_colour_in_every_look() {
-        for (look, theme, mode) in [("Light", PRO, Mode::Light), ("Darkest", STUDIO, Mode::Dark), ("Dark", PRO, Mode::Dark)] {
+        for (look, theme, mode) in [("Quantum clair", QUANTUM, Mode::Light), ("Quantum sombre", QUANTUM, Mode::Dark)] {
             let overlay = tokens(theme, mode).color.overlay;
             assert_eq!(overlay.guide_drag, overlay.guide, "{look}'s dragged guide is drawn as its guides are");
         }
@@ -877,8 +928,8 @@ mod tests {
     #[test]
     fn light_theme_has_light_chrome_and_plot_surfaces() {
         use craft::theme::{Tokens, relative_luminance};
-        let light = tokens(PRO, Mode::Light);
-        let darks = [("Darkest", tokens(STUDIO, Mode::Dark)), ("Dark", tokens(PRO, Mode::Dark))];
+        let light = tokens(QUANTUM, Mode::Light);
+        let darks = [("Quantum sombre", tokens(QUANTUM, Mode::Dark))];
         let surfaces = |t: &Tokens| {
             let c = &t.color;
             [
@@ -905,7 +956,7 @@ mod tests {
     /// accepted, so an old preferences file opens the store with no choice.
     #[test]
     fn the_saved_copy_reads_back_as_the_accepted_selection() {
-        let accepted = Accepted { revision: 4, library_revision: 2, ..chosen(PRO, Mode::Light) };
+        let accepted = Accepted { revision: 4, library_revision: 2, ..chosen(QUANTUM, Mode::Light) };
         let saved = serde_json::to_value(&accepted).expect("a selection serializes");
         assert_eq!(saved_accepted(&saved), accepted);
         for damaged in [serde_json::Value::Null, serde_json::json!("pro"), serde_json::json!({"suite": 3})] {

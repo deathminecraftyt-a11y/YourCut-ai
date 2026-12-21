@@ -11,6 +11,9 @@ workspace = true
 
 [features]
 default = []
+# YourCut phase 1 ships FR+EN only; every other interface language (catalogs kept in the repo)
+# returns with this feature, forwarded by filmcraft-ui-egui/all-languages.
+all-languages = []
 # Speech-to-text with Whisper (candle, CPU). Off by default and in wasm builds.
 whisper = ["craft-asr/candle"]
 # Speech-model downloads over HTTPS.
@@ -41,6 +44,7 @@ filmcraft-captions = { workspace = true }
 craft-asr = { workspace = true }
 filmcraft-tts = { workspace = true }
 serde = { workspace = true }
+sha2 = "0.10"
 serde_json = { workspace = true }
 thiserror = { workspace = true }
 log = { workspace = true }

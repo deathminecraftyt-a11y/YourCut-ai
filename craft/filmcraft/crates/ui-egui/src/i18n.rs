@@ -24,54 +24,88 @@ use std::sync::{Arc, LazyLock};
 use craft::i18n::{Embedded, I18n, Lang};
 use craft::ui::fonts::I18nScripts;
 
-/// The languages the interface offers, in menu order: English, then by each language's own name
+/// The languages the interface offers, in menu order: English and French in the default
+/// YourCut build (phase 1); every other catalog stays in the repo and returns with the
+/// `all-languages` feature, then by each language's own name
 /// (Latin, Cyrillic, Devanagari, then CJK names). The saved code (`general.interfaceLanguage`, `UiState::language`)
 /// and the name shown in its own language; Edit ▸ Language and Settings ▸ Interface Language both
 /// list this table.
 pub const LANGUAGES: &[(&str, &str)] = &[
     ("en", "English"),
+    #[cfg(feature = "all-languages")]
     ("id", "Bahasa Indonesia"),
+    #[cfg(feature = "all-languages")]
     ("bs", "Bosanski"),
+    #[cfg(feature = "all-languages")]
     ("cs", "Čeština"),
+    #[cfg(feature = "all-languages")]
     ("de", "Deutsch"),
+    #[cfg(feature = "all-languages")]
     ("es", "Español"),
     ("fr", "Français"),
+    #[cfg(feature = "all-languages")]
     ("it", "Italiano"),
+    #[cfg(feature = "all-languages")]
     ("pl", "Polski"),
+    #[cfg(feature = "all-languages")]
     ("pt-br", "Português (Brasil)"),
+    #[cfg(feature = "all-languages")]
     ("sv", "Svenska"),
+    #[cfg(feature = "all-languages")]
     ("tr", "Türkçe"),
+    #[cfg(feature = "all-languages")]
     ("ru", "Русский"),
+    #[cfg(feature = "all-languages")]
     ("uk", "Українська"),
+    #[cfg(feature = "all-languages")]
     ("hi", "हिन्दी"),
+    #[cfg(feature = "all-languages")]
     ("ja", "日本語"),
+    #[cfg(feature = "all-languages")]
     ("zh-cn", "简体中文"),
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(all(feature = "all-languages", not(target_arch = "wasm32")))]
     ("zh-tw", "繁體中文（台灣）"),
+    #[cfg(feature = "all-languages")]
     ("ko", "한국어"),
 ];
 
 /// The catalogs, one per offered language other than English, as the app's column of craft-i18n's
 /// embedded catalogs (no shared catalog yet).
 pub static EMBEDDED: &Embedded = &[
+    #[cfg(feature = "all-languages")]
     ("bs", "", include_str!("i18n/bs.tsv")),
+    #[cfg(feature = "all-languages")]
     ("cs", "", include_str!("i18n/cs.tsv")),
+    #[cfg(feature = "all-languages")]
     ("de", "", include_str!("i18n/de.tsv")),
+    #[cfg(feature = "all-languages")]
     ("es", "", include_str!("i18n/es.tsv")),
     ("fr", "", include_str!("i18n/fr.tsv")),
+    #[cfg(feature = "all-languages")]
     ("hi", "", include_str!("i18n/hi.tsv")),
+    #[cfg(feature = "all-languages")]
     ("id", "", include_str!("i18n/id.tsv")),
+    #[cfg(feature = "all-languages")]
     ("it", "", include_str!("i18n/it.tsv")),
+    #[cfg(feature = "all-languages")]
     ("ja", "", include_str!("i18n/ja.tsv")),
+    #[cfg(feature = "all-languages")]
     ("ko", "", include_str!("i18n/ko.tsv")),
+    #[cfg(feature = "all-languages")]
     ("pl", "", include_str!("i18n/pl.tsv")),
+    #[cfg(feature = "all-languages")]
     ("pt-br", "", include_str!("i18n/pt-br.tsv")),
+    #[cfg(feature = "all-languages")]
     ("ru", "", include_str!("i18n/ru.tsv")),
+    #[cfg(feature = "all-languages")]
     ("sv", "", include_str!("i18n/sv.tsv")),
+    #[cfg(feature = "all-languages")]
     ("tr", "", include_str!("i18n/tr.tsv")),
+    #[cfg(feature = "all-languages")]
     ("uk", "", include_str!("i18n/uk.tsv")),
+    #[cfg(feature = "all-languages")]
     ("zh-cn", "", include_str!("i18n/zh-cn.tsv")),
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(all(feature = "all-languages", not(target_arch = "wasm32")))]
     ("zh-tw", "", include_str!("i18n/zh-tw.tsv")),
 ];
 

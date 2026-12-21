@@ -22,6 +22,7 @@ use serde_json::{Value, json};
 use crate::commands::{CommandSpec, always, bad, bool_p, str_p};
 use crate::{EngineError, Result, Session};
 
+mod background;
 mod commands;
 mod labels;
 mod media_cache;
@@ -34,12 +35,14 @@ pub use labels::{
     is_builtin_label_preset, is_shipped_label_name, label_id, label_preset_name_error, parse_hex,
 };
 pub use media_cache::{CUSTOM_CACHE_FOLDER, cache_usage, clean, enforce_policy, media_cache_dir, previews_root};
+pub use background::{BACKGROUNDS_DIR, background_asset_path};
 pub use prefs::{
-    AppearancePrefs, AudioHardwarePrefs, ColorPrefs, DEFAULT_HIGHLIGHT, GeneralPrefs, GraphicsPrefs, LAST_SUITE_KEY, MediaAnalysisPrefs, MediaCachePrefs,
-    MemoryPrefs, PluginPrefs, TimelinePrefs, is_last_suite_key, timebase_rate,
+    AppearancePrefs, AudioHardwarePrefs, BACKGROUND_ASSET_KEY, BACKGROUND_PHOTO_EXTS, BACKGROUND_VIDEO_EXTS, BackgroundPrefs, ColorPrefs, DEFAULT_HIGHLIGHT,
+    GeneralPrefs, GraphicsPrefs, LAST_SUITE_KEY, MediaAnalysisPrefs, MediaCachePrefs, MemoryPrefs, PluginPrefs, TimelinePrefs, is_background_asset_key,
+    is_last_suite_key, timebase_rate, valid_background_asset,
 };
 pub use schema::{
-    APPEARANCE_MODES, Category, Columns, DARK_THEMES, DURATION_UNITS, DeviceList, Field, Kind, LIGHT_THEMES, Row, UI_SCALES, categories, category, field,
+    APPEARANCE_MODES, BACKGROUND_KINDS, Category, Columns, DARK_THEMES, DURATION_UNITS, DeviceList, Field, Kind, LIGHT_THEMES, Row, UI_SCALES, categories, category, field,
     fields, is_unit_key, migrate, sanitize, validate,
 };
 

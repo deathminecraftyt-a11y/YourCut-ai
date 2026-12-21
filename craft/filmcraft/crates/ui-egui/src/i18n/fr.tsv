@@ -3789,3 +3789,23 @@
 	{added} added to the export queue	{added} ajoutés à la file d'attente d'exportation
 	{added} added to the export queue, {skipped} skipped: {details}	{added} ajoutés à la file d'attente d'exportation, {skipped} ignorés : {details}
 	bin must be a Project bin id, not {value}	Le chutier doit être un identifiant de chutier du projet, et non {value}
+	Royal Blue	Bleu royal
+	Photo	Photo
+	Trend	Trend tactile
+	Background Colour	Couleur du fond
+	Gradient End Colour	Fin de dégradé
+	Background Blur	Flou du fond
+	Readability Veil	Voile de lisibilité
+	Trend Intensity	Intensité trend
+	Pause Background on Battery Saver	Pause du fond en économie de batterie
+	The background stays behind the panels. The monitors and scopes keep a neutral background so colours stay true.	Le fond reste derrière les panneaux. Le moniteur et les scopes gardent un fond neutre pour juger les couleurs.
+	No background file chosen yet.	Aucun fichier de fond choisi pour l'instant.
+	Choose a Photo…	Choisir une photo…
+	Choose a Video…	Choisir une vidéo…
+	Back to Royal Blue	Revenir au bleu royal
+	Background imported. Click OK to apply it.	Fond importé. Clique OK pour l'appliquer.
+	The background asset is written only by the background import.	L'asset de fond n'est écrit que par l'import de fond.
+	Solid Colour	Couleur unie
+	Sapphire	Saphir
+	Slate	Ardoise
+	Ocean	Océan

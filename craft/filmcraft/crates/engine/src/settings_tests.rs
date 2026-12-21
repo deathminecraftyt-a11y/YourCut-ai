@@ -39,6 +39,7 @@ fn playback_start_wait_defaults_for_older_preferences_and_round_trips() {
     assert_eq!(session.prefs.playback.start_wait(), 0.5);
 }
 
+#[cfg(feature = "all-languages")]
 #[test]
 fn interface_language_persists_and_rejects_hostile_values() {
     let dir = tmp_dir("interface-language");
@@ -104,6 +105,7 @@ fn interface_language_persists_and_rejects_hostile_values() {
 }
 
 /// Hindi is stored as `hi`. A region tag or a different case is not a preference value.
+#[cfg(feature = "all-languages")]
 #[test]
 fn hindi_interface_language_persists_as_the_bare_code() {
     let dir = tmp_dir("interface-language-hi");
@@ -114,6 +116,26 @@ fn hindi_interface_language_persists_as_the_bare_code() {
     }
     set(&mut s, "general.interfaceLanguage", json!("hi"));
     assert_eq!(Preferences::load(&path).general.interface_language, "hi");
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// YourCut phase 1: without `all-languages`, only system/en/fr are accepted interface
+/// languages; a stored code from another build still loads (it falls back to English in the UI).
+#[cfg(not(feature = "all-languages"))]
+#[test]
+fn interface_language_defaults_to_french_and_english_only() {
+    let dir = tmp_dir("interface-language-fr-en");
+    let path = dir.join("preferences.json");
+    let mut s = Session { prefs_path: Some(path.clone()), ..Session::default() };
+    for code in ["system", "en", "fr"] {
+        set(&mut s, "general.interfaceLanguage", json!(code));
+        assert_eq!(Preferences::load(&path).general.interface_language, code);
+    }
+    for code in ["es", "de", "zh-cn", "xx", "fr-FR"] {
+        assert!(s.execute("prefs.set", json!({"key": "general.interfaceLanguage", "value": code})).is_err(), "{code}");
+    }
+    std::fs::write(&path, r#"{"general":{"interfaceLanguage":"es"}}"#).unwrap();
+    assert_eq!(Preferences::load(&path).general.interface_language, "es", "stored code is kept");
     std::fs::remove_dir_all(dir).unwrap();
 }
 
@@ -1474,4 +1496,99 @@ fn a_failed_agent_settings_save_changes_nothing() {
     mine.read_root = dir.join("in").to_string_lossy().into_owned();
     assert!(s.set_agent_settings(mine).is_err());
     assert_eq!(s.prefs.integrations, before);
+}
+
+#[test]
+fn background_prefs_default_is_royal_and_old_files_load() {
+    assert_eq!(settings::BackgroundPrefs::default().kind, "royal");
+    let old = Preferences::from_value(json!({"appearance": {"colorTheme": "darkest"}}));
+    assert_eq!(old.appearance.background, settings::BackgroundPrefs::default());
+}
+
+#[test]
+fn background_prefs_roundtrip_all_kinds() {
+    for kind in ["royal", "color", "photo", "video", "trend"] {
+        let mut s = Session::default();
+        set(&mut s, "appearance.background.kind", json!(kind));
+        set(&mut s, "appearance.background.color", json!("#3730A3"));
+        set(&mut s, "appearance.background.colorEnd", json!("#0369A1"));
+        set(&mut s, "appearance.background.blur", json!(12.0));
+        set(&mut s, "appearance.background.veil", json!(0.6));
+        set(&mut s, "appearance.background.trendIntensity", json!(0.25));
+        set(&mut s, "appearance.background.pauseOnBattery", json!(false));
+        let restored = Preferences::from_value(s.prefs.to_value());
+        assert_eq!(restored.appearance.background, s.prefs.appearance.background, "{kind}");
+        assert_eq!(restored.appearance.background.kind, kind);
+    }
+    // empty gradient end = solid colour, accepted
+    let mut s = Session::default();
+    set(&mut s, "appearance.background.colorEnd", json!(""));
+    assert_eq!(s.prefs.appearance.background.color_end, "");
+}
+
+#[test]
+fn background_prefs_clamps_out_of_range_and_hostile_values() {
+    let p = Preferences::from_value(json!({"appearance": {"background": {
+        "kind": "nimporte", "color": "blue", "colorEnd": "../x", "asset": "../../etc/passwd",
+        "blur": 999.0, "veil": 0.1, "trendIntensity": 7.0
+    }}}));
+    let b = &p.appearance.background;
+    assert_eq!(b.kind, "royal");
+    assert_eq!(b.color, "#1D4ED8");
+    assert_eq!(b.color_end, "");
+    assert_eq!(b.asset, "", "a path is never kept as a background asset");
+    assert_eq!(b.blur, 40.0);
+    assert_eq!(b.veil, 0.45, "veil minimum is the measured AA floor");
+    assert_eq!(b.trend_intensity, 1.0);
+    let mut s = Session::default();
+    assert!(s.execute("prefs.set", json!({"key": "appearance.background.kind", "value": "nimporte"})).is_err());
+    assert!(s.execute("prefs.set", json!({"key": "appearance.background.asset", "value": "x.png"})).is_err(), "asset is import-only");
+}
+
+#[test]
+fn background_asset_name_is_hash_not_path() {
+    let good = format!("{}.png", "a".repeat(64));
+    assert!(settings::valid_background_asset(&good));
+    for bad in ["../x.png", "/tmp/x.png", "x.png", &format!("{}.exe", "a".repeat(64)), &format!("{}.png", "A".repeat(64))] {
+        assert!(!settings::valid_background_asset(bad), "{bad}");
+    }
+    let dir = Path::new("/data/backgrounds");
+    assert_eq!(settings::background_asset_path(dir, &good), Some(dir.join(&good)));
+    assert_eq!(settings::background_asset_path(dir, "../secret.png"), None);
+}
+
+#[test]
+fn background_import_copies_by_hash_and_refuses_bad_files() {
+    let dir = tmp_dir("background-import");
+    let prefs = dir.join("preferences.json");
+    let s = Session { prefs_path: Some(prefs), ..Session::default() };
+    let src = dir.join("ma photo.png");
+    std::fs::write(&src, b"fake-png-bytes").unwrap();
+    let asset = s.import_background(&src, "photo").unwrap();
+    assert!(settings::valid_background_asset(&asset));
+    assert!(dir.join("backgrounds").join(&asset).exists());
+    // same file again: same name, no duplicate
+    assert_eq!(s.import_background(&src, "photo").unwrap(), asset);
+    assert_eq!(std::fs::read_dir(dir.join("backgrounds")).unwrap().count(), 1);
+    // wrong kind / extension refused, current background kept (nothing written)
+    assert!(s.import_background(&src, "video").is_err());
+    let txt = dir.join("notes.txt");
+    std::fs::write(&txt, b"x").unwrap();
+    assert!(s.import_background(&txt, "photo").is_err());
+}
+
+#[test]
+fn background_should_animate_pauses() {
+    let mut b = settings::BackgroundPrefs::default();
+    b.kind = "video".into();
+    assert!(b.should_animate(true, true, false, false, false));
+    assert!(!b.should_animate(false, true, false, false, false), "reduced motion");
+    assert!(!b.should_animate(true, false, false, false, false), "no focus");
+    assert!(!b.should_animate(true, true, true, false, false), "exporting");
+    assert!(!b.should_animate(true, true, false, true, false), "monitor playing");
+    assert!(!b.should_animate(true, true, false, false, true), "battery saver");
+    b.pause_on_battery = false;
+    assert!(b.should_animate(true, true, false, false, true));
+    b.kind = "photo".into();
+    assert!(!b.should_animate(true, true, false, false, false), "photo never animates");
 }

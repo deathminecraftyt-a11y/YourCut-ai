@@ -1,0 +1,52 @@
+# Configuration gitleaks YourCut AI by Quantum.
+#
+# Règles par défaut gitleaks intégralement conservées ([extend]
+# useDefault) : ce fichier n'ajoute qu'une allowlist étroite pour la
+# seule règle generic-api-key, après triage des 20 findings du run
+# 50927161721 (2026-12-21). Tous étaient des faux positifs confirmés
+# ligne par ligne, aucun secret réel :
+#   - raccourcis clavier de test ("keys": "Cmd+Alt+Shift+F7"…,
+#     "key": "Shift+ArrowLeft") dans les tests Craft ;
+#   - noms de fichiers fixtures .aep contenant le mot "keys" ;
+#   - constantes publiques : base FNV-1a 64 bits (puppet.rs) et
+#     clé de cache de test 0x0123… (disk_cache.rs) ;
+#   - jetons/secrets de test explicites (0123456789abcdef répété,
+#     jeton-test-…, test-secret-…) et clés d'idempotence d'exemple
+#     (exemple-yourcut-apply-1, tache08b-split) dans les tests et
+#     la documentation.
+#
+# Pourquoi des regex sur la valeur plutôt que des fingerprints
+# .gitleaksignore : un fingerprint contient le numéro de ligne, donc
+# tout déplacement de code réarmerait l'alerte à chaque push
+# (notifications « run failed » en boucle). Ces motifs ne couvrent
+# que les valeurs de test ci-dessus ; toute autre valeur assignée à
+# une clé/token reste bloquante, dans l'arbre comme dans
+# l'historique Git scanné chaque semaine.
+#
+# Ne jamais élargir cette liste sans triage ligne par ligne : un
+# vrai secret se révoque d'abord, il ne s'allowlist pas.
+
+title = "YourCut AI by Quantum"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Faux positifs generic-api-key confirmés le 2026-12-21 : raccourcis clavier, fixtures, constantes publiques, jetons de test"
+targetRules = ["generic-api-key"]
+regexes = [
+  # Raccourcis clavier (tests Craft scripts/ui)
+  '''^(Cmd|Ctrl|Alt|Shift)(\+(Cmd|Ctrl|Alt|Shift|Arrow(Left|Right|Up|Down)|F[0-9]+|[A-Za-z0-9]))+$''',
+  # Noms de fixtures AEP contenant "keys"
+  '''^[0-9]+-stretch-[0-9]+-keys-.*\.aep$''',
+  # Constante FNV-1a 64 bits publique (puppet.rs)
+  '''cbf2_9ce4_8422_2325''',
+  # Clé de cache de test séquentielle (disk_cache.rs)
+  '''0123_4567_89ab_cdef_0011_2233_4455_6677''',
+  # Jeton de test séquentiel répété (bridge.rs)
+  '''^0123456789abcdef$''',
+  # Jetons/secrets de test explicites (web tests, patch MCP)
+  '''^(jeton-test|test-secret)-[0-9a-f-]+$''',
+  # Clés d'idempotence d'exemple (doc MCP, script QA tâche 08)
+  '''^(exemple-yourcut-apply-1|tache08b-split)$''',
+]

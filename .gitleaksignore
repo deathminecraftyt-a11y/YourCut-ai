@@ -1,0 +1,7 @@
+# Fingerprints de faux positifs confirmés, scan historique uniquement.
+# 2026-12-21 : empreinte PGP (40 hex) de la clé publique de release
+# FilmCraft amont, citée dans sa documentation importée puis retirée
+# de l'arbre au nettoyage. Matériel public, aucun secret. Triage
+# ligne par ligne fait avant ajout ; ne jamais ajouter ici un vrai
+# secret (révoquer d'abord).
+3e16876815dc3b2e09a9aa5e842081b72296e88f:craft/filmcraft/docs/nightly-release-preparation.md:generic-api-key:77

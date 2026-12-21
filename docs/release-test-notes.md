@@ -1,17 +1,22 @@
 # YourCut AI by Quantum — notes de pré-release de TEST (alpha)
 
-> **Statut : préparation, rien n'est publié.** Ce fichier est le modèle des
-> notes à coller dans la première pré-release GitHub de test. Il ne crée
-> aucune release, aucun tag et aucun commit. Remplacer tous les
-> `<…>` par les valeurs réelles du run avant publication, et ne cocher
-> que ce qui a été réellement vérifié (skill evidence-based-completion).
+> **Statut : modèle, à ne JAMAIS publier tel quel.** La pré-release
+> `v0.1.0-test` (publiée le 2026-12-21) a reçu ce modèle brut,
+> placeholders `<…>` compris : c'est le défaut que ce fichier et le
+> générateur ci-dessous corrigent. Générer les notes réelles avec
+> `scripts/release-notes.py` (empreintes SHA256 réelles par plateforme,
+> plateforme sans empreinte dite absente, refus si un placeholder
+> subsiste), puis valider avec `scripts/release-notes.py --check <fichier>`
+> avant toute publication. Ne cocher que ce qui a été réellement
+> vérifié (skill evidence-based-completion).
+> Notes corrigées de la v0.1.0-test : `docs/release-notes-v0.1.0-test.md`
+> (Linux + macOS + Windows MSI + Shorts, lancement réel non vérifié).
 
-État constaté à la préparation (2026-12-21) : `main` = `ee6a4e8`,
-aucun tag, aucune GitHub Release, `python3 packaging/validate.py` vert.
 Le workflow `.github/workflows/release-test.yml` est **manuel uniquement**
 (`workflow_dispatch`, version `X.Y.Z` numérique) et ne publie **aucune**
 release : il produit des artefacts Actions éphémères (14 jours). Publier
-une pré-release GitHub reste une étape séparée, manuelle, après vérification.
+ou corriger une pré-release GitHub reste une étape séparée, manuelle,
+après vérification.
 
 ---
 
@@ -113,6 +118,8 @@ depuis cette page, et signaler le problème.
 
 ## Checklist avant de publier la pré-release (ne pas coller)
 
+- [ ] Notes générées par `scripts/release-notes.py` et validées par
+      `scripts/release-notes.py --check` (aucun placeholder `<…>`).
 - [ ] Version `X.Y.Z` numérique choisie, workflow « Release test »
       déclenché manuellement sur le commit visé.
 - [ ] Run terminé : noter l'URL du run et le SHA complet construit.
@@ -129,10 +136,28 @@ depuis cette page, et signaler le problème.
       publique et revérifier son empreinte (preuve de la surface réelle).
 - [ ] Mettre à jour `docs/progress.md` avec run, empreintes et limites.
 
-## Non vérifié à la préparation de ce fichier
+Porte MSI (2026-12-21) : `scripts/release-notes.py --check` refuse
+désormais tout asset `.msi` annoncé sans empreinte SHA256 appariée
+(ligne `<64 hex>  <asset>.msi` recopiée depuis l'asset réel), sans
+avertissement SmartScreen, sans mention de l'absence de certificat
+Authenticode et sans commande `Get-FileHash` ; même principe pour
+le DMG (Gatekeeper + notarisation) et le tarball. Le MSI réel a été
+ajouté à la pré-release le 2026-12-21 (run 50809869740 vert, asset
+77 766 656 octets, empreinte recopiée depuis le digest GitHub et le
+`SHA256SUMS` publié) et les notes corrigées l'annoncent désormais.
+Règle permanente : jamais annoncer un MSI de mémoire, seulement avec
+l'empreinte recopiée depuis l'asset publié.
 
-Aucun run du workflow « Release test » n'a été constaté, aucun
-installeur produit, aucune empreinte réelle, aucun lancement GUI sur
-appareil, aucune release publiée. `packaging/validate.py` vert et les
-scripts de packaging présents sont des indices, pas des preuves
-d'installeur fonctionnel.
+## Non vérifié (état au 2026-12-21, correction des notes)
+
+La pré-release `v0.1.0-test` existe (alpha, non signée) avec tarball
+Linux, DMG macOS, MSI Windows, Shorts MP4 et `SHA256SUMS` ; les
+empreintes des notes corrigées viennent des digests GitHub des assets,
+croisés avec le contenu du `SHA256SUMS` publié (MSI : run 50809869740,
+commit 1709a719e73be2a49dd67ceb7f538b074afbe290). Restent non vérifiés :
+installation/lancement du MSI sur un vrai Windows, lancement GUI sur
+appareil réel, commit exact de build des assets Linux/macOS et leurs
+runs CI d'origine (non renseignés plutôt qu'inventés),
+et la correction du corps de la pré-release sur GitHub (étape séparée,
+non faite ici). `packaging/validate.py` vert et les scripts présents
+sont des indices, pas des preuves d'installeur fonctionnel.

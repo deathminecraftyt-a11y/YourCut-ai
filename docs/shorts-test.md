@@ -1,47 +1,62 @@
-# Shorts de test YourCut AI — fiche de publication (préparation T6c)
+# Short de test YourCut AI — métadonnées honnêtes (tâche 13c)
 
-Préparée le 2026-12-21 ~02:20 CET. **Rien n'a été publié, aucun commit
-fait par cette tâche.** Fiche prête à copier-coller le jour où Nlox
-donne le feu vert de publication.
+Mise à jour le 2026-12-21 (suite des tâches 13 et 13b, voir
+`docs/plan-concret/tache-13-short.md` et `tache-13b-qa-short.md`).
+**Rien n'a été publié, aucun upload, aucun commentaire.** Cette fiche
+prépare les métadonnées ; elle ne vaut pas autorisation de publier.
 
-## Fichier à publier
+## Règle d'honnêteté (à ne pas enfreindre)
 
-- Chemin local (non commité, `.cache/`) :
-  `.cache/shorts-phase0/out/yourcut-shorts-phase0.mp4`
-- SHA256 (recalculé le 2026-12-21, identique à
-  `.cache/shorts-phase0/out/preuve-shorts/sha256.txt`) :
+- La vidéo v2 de préparation a été reconstruite avec **ffmpeg**, hors
+  chaîne MCP. Elle ne prouve donc pas que YourCut a monté ce Short :
+  aucune métadonnée ne doit l'affirmer pour ce fichier.
+- YourCut AI est **source-available** (vente du logiciel interdite,
+  voir la licence du dépôt) ; seuls FilmCraft, EffectCraft et
+  SoundCraft sont la « base open source » (Apache-2.0). Ne jamais
+  présenter YourCut lui-même comme open source, ni en hashtag.
+- La variante A ci-dessous n'est utilisable que pour un futur fichier
+  réellement monté par une IA via les outils `yourcut.*` du MCP
+  Quantum unique, journal à l'appui. Pour tout autre fichier, seule
+  la variante B est honnête — et son upload n'est pas recommandé :
+  le Short officiel attend le re-montage MCP.
 
-  ```
-  9d409f3230fc114a9607ce77ae49ee80641af63d0b2aeafac337b80e9d4f2776
-  ```
+## Fichiers concernés (aucun n'est le Short officiel)
 
-- ffprobe frais : 1080×1920 (9:16), H.264, 30 fps, durée 23,21 s,
-  29 426 317 octets, ~10,1 Mb/s ; audio AAC 48 kHz stéréo.
-- Loudness mesurée (`preuve-shorts/loudnorm.txt`) : −14,18 LUFS
-  intégrés, true peak −3,15 dBTP — dans la cible Shorts (−14 LUFS).
-- Voix : Kokoro locale `ff_siwis` (synthétique, voir notes).
-- Script parlé (`.cache/shorts-phase0/captions/script.txt`) :
-  « Et si ton logiciel de montage travaillait pour toi ? YourCut AI,
-  par Quantum : un montage complet, pensé d'abord pour les
-  intelligences artificielles. Tu décris, l'IA coupe, titre,
-  sous-titre et mixe. Chaque action est journalisée, annulable,
-  vérifiée. FilmCraft, EffectCraft, SoundCraft : la base open
-  source, le style Quantum. YourCut AI. Le montage, enfin, qui
-  t'obéit. »
+| Fichier | Statut | SHA256 |
+|---|---|---|
+| `.cache/shorts-phase0/out/yourcut-shorts-phase0.mp4` (v1, 29 426 317 octets, 23,21 s) | Remplacée : letterbox canyon, titres doublant les captions, SRT fautif jusqu'à 25,30 s. Ne pas publier. | `9d409f3230fc114a9607ce77ae49ee80641af63d0b2aeafac337b80e9d4f2776` |
+| `.cache/short-officiel-prep/yourcut-short-prep-v2.mp4` (v2 ffmpeg, 8 593 650 octets, 23,233 s, 1080×1920, H.264 30 fps, AAC) | Référence de rendu cible, QA locale faite (tâche 13b : −14,18 LUFS, true peak −3,15 dBTP, captions 29/29 en zones sûres). Pas publiable comme Short officiel. | `6501d0f4bf1f56081003c442a14d919cb8e0f2ec46b64dfe92be029053e84aed` |
+| Futur montage MCP officiel | À produire via `yourcut.*` après déploiement dans le MCP Quantum unique, puis re-QA complète. Nouveau fichier = nouveau hash = nouvelle approbation. | À calculer à l'export |
 
-## Titre (proposé, ≤ 100 caractères)
+Voix : Kokoro locale `ff_siwis` (synthétique, déclaration YouTube à
+cocher). Script parlé : « Et si ton logiciel de montage travaillait
+pour toi ? YourCut AI, par Quantum : un montage complet, pensé
+d'abord pour les intelligences artificielles. Tu décris, l'IA coupe,
+titre, sous-titre et mixe. Chaque action est journalisée, annulable,
+vérifiée. FilmCraft, EffectCraft, SoundCraft : la base open source,
+le style Quantum. YourCut AI. Le montage, enfin, qui t'obéit. »
+Assets CC0/domaine public (détail dans `tache-13-short.md`).
+
+## Titre (à approuver, ≤ 100 caractères)
+
+Proposition (62 caractères) :
 
 ```
 Et si ton logiciel de montage travaillait pour toi ? 🎬 #Shorts
 ```
 
-Variante courte si le titre doit porter la marque :
+Variante marque (43 caractères) :
 
 ```
 YourCut AI : le montage qui t'obéit #Shorts
 ```
 
-## Description (proposée, prête à coller)
+## Description — variante A (officielle, conditionnelle)
+
+Utilisable **uniquement** si le fichier uploadé a réellement été
+monté par une IA via YourCut AI dans le MCP Quantum unique (journal
+conservé, re-QA faite sur ce hash). Sinon, cette variante est fausse
+et interdite.
 
 ```
 YourCut AI, par Quantum : un montage complet pensé d'abord pour les
@@ -51,54 +66,86 @@ et mixe — chaque action est journalisée, annulable et vérifiée.
 FilmCraft, EffectCraft, SoundCraft : la base open source, le style
 Quantum.
 
-⚠️ Vidéo de test : voix synthétique générée localement (Kokoro),
-montage réalisé avec YourCut AI lui-même.
+Montage de ce Short réalisé par une IA via YourCut AI (MCP Quantum).
+Voix synthétique générée localement (Kokoro).
 
-#Shorts #YourCutAI #Quantum #MontageVideo #IA #OpenSource
+#Shorts #YourCutAI #Quantum #MontageVideo #IA
 ```
+
+Commentaire épinglé associé (même condition) : « Ce Short a été monté
+par une IA avec YourCut AI, via le MCP Quantum : elle a décrit, coupé,
+titré, sous-titré et mixé, chaque action journalisée. 🎬 »
+
+## Description — variante B (honnête pour la v2, non recommandée)
+
+Seule variante vraie si la v2 ffmpeg était un jour uploadée telle
+quelle. Recommandation des tâches 13/13b : ne pas l'uploader comme
+Short officiel ; attendre le re-montage MCP et la variante A.
+
+```
+YourCut AI, par Quantum : un montage complet pensé d'abord pour les
+intelligences artificielles. Tu décris, l'IA coupe, titre, sous-titre
+et mixe — chaque action est journalisée, annulable et vérifiée.
+
+FilmCraft, EffectCraft, SoundCraft : la base open source, le style
+Quantum.
+
+⚠️ Vidéo de test de préparation : voix synthétique générée localement
+(Kokoro), montage de préparation, version officielle à venir.
+
+#Shorts #YourCutAI #Quantum #MontageVideo #IA
+```
+
+Aucun commentaire épinglé « monté par une IA » avec cette variante.
 
 ## Hashtags
 
-`#Shorts #YourCutAI #Quantum #MontageVideo #IA #OpenSource`
+`#Shorts #YourCutAI #Quantum #MontageVideo #IA`
 
-(6 hashtags : YouTube n'affiche que les 3 premiers au-dessus du titre ;
-`#Shorts` en premier pour la classification.)
+5 hashtags ; YouTube affiche les 3 premiers au-dessus du titre.
+Aucun hashtag suggérant que YourCut est open source (voir règle
+d'honnêteté ci-dessus).
 
-## Réglages de publication recommandés (à valider par Nlox)
+## Réglages recommandés (à valider par Nlox)
 
-- Visibilité : **non répertoriée d'abord** (test), passage en public
-  seulement après visionnage de Nlox sur son téléphone.
+- Visibilité : **non répertoriée d'abord**, public seulement après
+  visionnage de Nlox sur son téléphone.
 - Audience : « Non, ce n'est pas conçu pour les enfants ».
-- Contenu modifié/synthétique : cocher la déclaration YouTube
-  (voix synthétique Kokoro) — à confirmer dans l'interface au moment
-  de l'upload, le libellé exact n'a pas été vérifié ici.
-- Langue : français. Sous-titres : brûlés dans la vidéo ; fichier
-  `.cache/shorts-phase0/captions/captions-finales.srt` disponible si
-  un upload de sous-titres séparé est voulu (voir écart ci-dessous).
+- Contenu modifié/synthétique : cocher la déclaration YouTube (voix
+  Kokoro) — libellé exact à confirmer dans YouTube Studio le jour J.
+- Langue : français. Catégorie proposée : Sciences et technologies.
+- Sous-titres : brûlés dans la vidéo ; piste séparée possible avec
+  `.cache/short-officiel-prep/captions-v2.srt` (corrigé, dernier cue
+  21,40–22,41 s). Ne jamais uploader l'ancien SRT fautif (25,30 s).
+- Miniature : première frame = logo Y Nova Cut sur noir ; choix final
+  à l'upload.
 
-## Notes / écarts relevés (evidence-based-completion)
+## Approbation par hash (obligatoire avant tout upload)
 
-- ⚠️ **Écart captions/durée** : le SRT final court jusqu'à 25,30 s
-  alors que le MP4 dure 23,21 s. Les sous-titres brûlés peuvent donc
-  être décalés en fin de vidéo, ou le SRT correspond à une voix plus
-  lente. À vérifier en visionnant avant publication ; ne pas uploader
-  ce SRT tel quel sans contrôle.
-- ⚠️ **QA visionnée non refaite** : `preuve-shorts/verdict-a-remplir.md`
-  est encore vierge (PRÊT / À CORRIGER non tranché, visionnage
-  téléphone + bureau + sans son + son seul non consigné). Le bilan
-  `docs/BILAN-RESTE-A-FAIRE.md` (tâche 15) dit la même chose.
-- L'artefact vit dans `.cache/` : non commité, perdu si le cache est
-  nettoyé. Le SHA256 ci-dessus permet de prouver qu'un fichier
-  retrouvé est bien celui-ci.
-- Autorisation de contexte : `docs/progress.md` consigne l'accord de
-  Nlox du 2026-12-21 01:28 (« Tu peux publier pour test si tu veux a
-  chaque fois »). Cette fiche ne publie rien : la décision et l'upload
-  restent à l'agent parent / à Nlox.
+Aucun upload sans approbation explicite de Nlox portant sur le
+**hash exact** du fichier qui partira. Toute modification du fichier
+(nouveau hash), du titre, de la description ou de la variante annule
+l'approbation et exige une nouvelle validation. Silence = refus.
+
+À remplir et faire valider le jour J :
+
+- [ ] SHA256 du fichier uploadé : `______________________________`
+      (recalculé juste avant l'upload, identique au fichier visionné)
+- [ ] Provenance prouvée : montage via `yourcut.*` du MCP Quantum
+      unique, journal conservé (variante A) — ou variante B assumée
+- [ ] Titre exact approuvé ; description et variante (A ou B) approuvées
+- [ ] Chaîne de destination confirmée ; visibilité et horaire décidés
+- [ ] Visionnage entier par Nlox sur ce hash : téléphone + bureau +
+      sans son + son seul ; lisibilité des captions sur son appareil
+- [ ] Déclaration voix synthétique cochée ; audience non-enfants
+- [ ] Anti-doublon SHA256 contre les Shorts déjà publiés/programmés
+      (routines Koba / Nlox Animation) fait juste avant l'upload
 
 ## Non vérifié (explicite)
 
-- Rendu et lisibilité des sous-titres sur l'appareil réel de Nlox.
-- Synchronisation voix/sous-titres en fin de vidéo (écart SRT ci-dessus).
-- Aucune publication réelle, aucun lien YouTube, aucun test d'upload.
-- Libellés exacts des réglages YouTube Studio (déclaration contenu
-  synthétique) non revérifiés dans l'interface.
+- Rendu et lisibilité des captions sur l'appareil réel de Nlox ;
+  écoute humaine de la v2 (mesures seulement, tâche 13b).
+- Chaîne cible, horaire, libellés exacts YouTube Studio au jour J.
+- Anti-doublon contre les files de publication existantes.
+- Le montage MCP officiel n'existe pas encore : déploiement
+  `yourcut.*` dans le MCP Quantum unique toujours en attente.

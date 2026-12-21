@@ -3,10 +3,10 @@
     "id": 819,
     "domain": "16. Formats vidéo et compatibilité",
     "name": "Ratio 16:9.",
-    "status": "disponible_prouvee_ia",
-    "evidence": "yourcut/core/bundle.py new_project defaut 1920x1080; yourcut/mcp/server.py yourcut.project_create width/height; yourcut/templates/catalogue.py landscape_16_9 + zone sure README; Exec 2026-12-21: python3 -m unittest yourcut.catalogue.agent_094.test_formats -> Ran 13 tests OK; yourcut.export.tests.test_export+yourcut.core.tests.test_bundle -> Ran 33 tests OK; cd yourcut/templates && python3 -m unittest test_catalogue -> Ran 6 tests OK",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/bundle.py new_project defaut 1920x1080; yourcut/mcp/server.py yourcut.project_create width/height; yourcut/templates/catalogue.py landscape_16_9 + zone sure README; Exec 2026-12-21: python3 -m unittest yourcut.catalogue.agent_094.test_formats -> Ran 13 tests OK; yourcut.export.tests.test_export+yourcut.core.tests.test_bundle -> Ran 33 tests OK; cd yourcut/templates && python3 -m unittest test_catalogue -> Ran 6 tests OK ; QA 2026-12-21 (qa-prouvees-ia.md) : rétrogradé, aucun appel IA 1920x1080 asserté",
     "ai_tool": "yourcut.project_create (width=1920,height=1080)",
-    "next_action": "Preset nomme 16:9 explicite + QA UI; rendu non branche (render_create _NOT_WIRED)",
+    "next_action": "Test trivial : project_create(width=1920,height=1080) via MCP + project_get assertant settings 16:9, alors re-promouvoir",
     "created_files": [
       "yourcut/catalogue/agent_094/spec.json",
       "yourcut/catalogue/agent_094/formats.py",

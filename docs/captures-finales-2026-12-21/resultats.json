@@ -1,0 +1,158 @@
+{
+  "checks": [
+    {
+      "name": "telephone-390 thème clair initial",
+      "ok": true,
+      "detail": "{\"theme\":\"light\",\"lang\":\"fr\",\"title\":\"YourCut AI by Quantum — Projets démo\",\"overflowX\":false,\"cut\":[],\"brand\":\"YourCut AI by Quantum\",\"navLabels\":[\"Projets\",\"Montage\",\"Modèles\",\"Quantum\",\"À propos\"],\"bodyBg\":\"rgb(232, 239, 252)\",\"bodyColor\":\"rgb(15, 23, 42)\",\"savedTheme\":null}"
+    },
+    {
+      "name": "telephone-390 français actif (lang)",
+      "ok": true,
+      "detail": "fr"
+    },
+    {
+      "name": "telephone-390 identité YourCut",
+      "ok": true,
+      "detail": "YourCut AI by Quantum | YourCut AI by Quantum — Projets démo"
+    },
+    {
+      "name": "telephone-390 nav française",
+      "ok": true,
+      "detail": "Projets,Montage,Modèles,Quantum,À propos"
+    },
+    {
+      "name": "telephone-390 clair sans débordement",
+      "ok": true,
+      "detail": "overflowX=false cut="
+    },
+    {
+      "name": "telephone-390 Montage clair ouvert",
+      "ok": true,
+      "detail": "Montage theme=light"
+    },
+    {
+      "name": "telephone-390 Montage clair sans débordement",
+      "ok": true,
+      "detail": "overflowX=false cut="
+    },
+    {
+      "name": "telephone-390 clic thème -> sombre + mémorisé",
+      "ok": true,
+      "detail": "{\"theme\":\"dark\",\"saved\":\"dark\"}"
+    },
+    {
+      "name": "telephone-390 Modèles sombre sans débordement",
+      "ok": true,
+      "detail": "overflowX=false cut="
+    },
+    {
+      "name": "telephone-390 thème sombre persistant après rechargement",
+      "ok": true,
+      "detail": "dark"
+    },
+    {
+      "name": "telephone-390 clic thème -> clair + mémorisé",
+      "ok": true,
+      "detail": "{\"theme\":\"light\",\"saved\":\"light\"}"
+    },
+    {
+      "name": "telephone-390 libellé français Bandeaux bas",
+      "ok": true,
+      "detail": "Bandeaux bas"
+    },
+    {
+      "name": "bureau-1280 thème clair initial",
+      "ok": true,
+      "detail": "{\"theme\":\"light\",\"lang\":\"fr\",\"title\":\"YourCut AI by Quantum — Projets démo\",\"overflowX\":false,\"cut\":[],\"brand\":\"YourCut AI by Quantum\",\"navLabels\":[\"Projets\",\"Montage\",\"Modèles\",\"Quantum\",\"À propos\"],\"bodyBg\":\"rgb(232, 239, 252)\",\"bodyColor\":\"rgb(15, 23, 42)\",\"savedTheme\":null}"
+    },
+    {
+      "name": "bureau-1280 français actif (lang)",
+      "ok": true,
+      "detail": "fr"
+    },
+    {
+      "name": "bureau-1280 identité YourCut",
+      "ok": true,
+      "detail": "YourCut AI by Quantum | YourCut AI by Quantum — Projets démo"
+    },
+    {
+      "name": "bureau-1280 nav française",
+      "ok": true,
+      "detail": "Projets,Montage,Modèles,Quantum,À propos"
+    },
+    {
+      "name": "bureau-1280 clair sans débordement",
+      "ok": true,
+      "detail": "overflowX=false cut="
+    },
+    {
+      "name": "bureau-1280 Montage clair ouvert",
+      "ok": true,
+      "detail": "Montage theme=light"
+    },
+    {
+      "name": "bureau-1280 Montage clair sans débordement",
+      "ok": true,
+      "detail": "overflowX=false cut="
+    },
+    {
+      "name": "bureau-1280 clic thème -> sombre + mémorisé",
+      "ok": true,
+      "detail": "{\"theme\":\"dark\",\"saved\":\"dark\"}"
+    },
+    {
+      "name": "bureau-1280 Modèles sombre sans débordement",
+      "ok": true,
+      "detail": "overflowX=false cut="
+    },
+    {
+      "name": "bureau-1280 thème sombre persistant après rechargement",
+      "ok": true,
+      "detail": "dark"
+    },
+    {
+      "name": "bureau-1280 clic thème -> clair + mémorisé",
+      "ok": true,
+      "detail": "{\"theme\":\"light\",\"saved\":\"light\"}"
+    },
+    {
+      "name": "bureau-1280 libellé français Bandeaux bas",
+      "ok": true,
+      "detail": "Bandeaux bas"
+    },
+    {
+      "name": "aucune erreur console",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "aucune erreur page",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "aucune réponse HTTP >=400",
+      "ok": true,
+      "detail": "0"
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "netBad": [],
+  "shots": [
+    "telephone-390-projets-clair.png",
+    "telephone-390-montage-clair.png",
+    "telephone-390-montage-sombre.png",
+    "telephone-390-projets-sombre.png",
+    "telephone-390-modeles-sombre.png",
+    "telephone-390-apropos-clair.png",
+    "telephone-390-modeles-clair.png",
+    "bureau-1280-projets-clair.png",
+    "bureau-1280-montage-clair.png",
+    "bureau-1280-montage-sombre.png",
+    "bureau-1280-projets-sombre.png",
+    "bureau-1280-modeles-sombre.png",
+    "bureau-1280-apropos-clair.png",
+    "bureau-1280-modeles-clair.png"
+  ]
+}

@@ -406,3 +406,44 @@ Non vérifié ici : comportement des binaires compilés, API exacte de
 retrait de route rmcp 3.5, contenu réel du catalogue YourCut (hors
 zone), portes CLI/GUI (§8). Ce document est un plan, pas une preuve
 de fermeture.
+
+## 10. Implémentation P1 (2026-12-21) — gate opt-in local
+
+Décision appliquée (remplace le « profil compilé sans flag/env » du §0/§3
+pour ce lot) : les outils bruts et équivalents sont **désactivés par
+défaut** dans les trois MCP Craft, retirés de `tools/list` **et**
+rejetés à `tools/call`, sauf opt-in explicite **local** du propriétaire
+qui lance le serveur : `YOURCUT_CRAFT_RAW_COMMANDS=1` (valeur exacte
+`1`, lue à la construction du serveur/backend) ou
+`with_raw_commands(true)` pour le processus embarquant/tests. Un client
+MCP ne peut ni poser la variable ni appeler le builder.
+
+| App | Outils gatés | Gate |
+|---|---|---|
+| FilmCraft | `command_run`, `command_batch`, `ui_click/drag/key/type`, `ui_control` | routes retirées du `ToolRouter` + rejet dans `call_tool` avant la branche long-export |
+| EffectCraft | `execute_command`, `command_run`, `batch`, `command_batch`, `run_script`, `control`, `script_ui`, `ui_click/drag/key/type/set` | `tools::available(bridge, raw)` (list+call) + rejet dans `tools::run` (couvre CLI one-shot et long job via `guarded`) |
+| SoundCraft | `execute`, `batch`, `ui_set`, `menu_invoke`, `click`, `drag`, `key` | filtre `list()` + rejet en tête de `call_tool` |
+
+Instructions MCP : variante lecture seule sans opt-in (ne promet ni
+`command_run` ni pilotage fenêtre). Outils typés d'inspection/rendu
+inchangés.
+
+Jamais via Quantum : le MCP Quantum unique n'expose que l'allowlist
+sémantique `yourcut.*` (approbation du plan exact) ; `yourcut/mcp/
+guard.py` refuse `command_run`/`command_batch` et alias en défense en
+profondeur, et ni le packaging ni le relais ne posent
+`YOURCUT_CRAFT_RAW_COMMANDS` (à vérifier à chaque release :
+`grep -r YOURCUT_CRAFT_RAW_COMMANDS packaging/ scripts/` doit rester
+vide hors tests/docs).
+
+Limites connues (reste, §8 toujours valable) : l'opt-in env peut être
+posé par tout processus local qui lance le binaire — c'est un choix
+propriétaire local documenté, pas une frontière contre une IA locale
+ayant déjà l'exécution de code ; les outils typés mutants
+(`set_property`, `media_import`, `save_project`, `bounce_mix`…)
+restent disponibles sans approbation YourCut ; les API bibliothèque
+(`FilmcraftMcp::run`, `Backend::exec/control`, canal de contrôle GUI)
+ne sont pas gatées par ce lot ; les tests CLI EffectCraft qui exercent
+le brut en sous-processus doivent poser l'opt-in dans leur harnais
+(fichier en cours de modification par une autre équipe au 2026-12-21,
+non touché ici).

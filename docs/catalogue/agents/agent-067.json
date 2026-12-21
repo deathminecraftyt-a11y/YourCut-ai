@@ -59,10 +59,10 @@
     "id": 585,
     "domain": "11. Sous-titres, transcription et traduction",
     "name": "Contrôle de la durée d'affichage.",
-    "status": "disponible_prouvee_ia",
-    "evidence": "yourcut.captions_update set start_ms/end_ms (yourcut/mcp/server.py, refus end<=start) + caption.set (yourcut/core/operations.py); tests yourcut/mcp/tests/test_agent_loop.py (caption créée/relue via captions_get, end_ticks) et captions_job hold_s/quantification frames/test_chunk_times_land_on_30fps_grid",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut.captions_update set start_ms/end_ms (yourcut/mcp/server.py, refus end<=start) + caption.set (yourcut/core/operations.py); tests yourcut/mcp/tests/test_agent_loop.py (caption créée/relue via captions_get, end_ticks) et captions_job hold_s/quantification frames/test_chunk_times_land_on_30fps_grid ; compteur honnête strict 2026-12-21 : rétrogradé, test_agent_loop 3 échecs approval_unverified/12 re-prouvés, appel MCP direct non prouvé dans l'état actuel",
     "ai_tool": "yourcut.captions_update",
-    "next_action": "Ajouter rapport CPS/min/max (logic.py:check_durations) en lecture",
+    "next_action": "Recâbler l'approbation authentifiée puis test_agent_loop au vert avec appel MCP direct prouvé pour cet outil, alors re-promouvoir",
     "created_files": [
       "yourcut/catalogue/agent_067/spec.json",
       "yourcut/catalogue/agent_067/logic.py",

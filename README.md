@@ -33,9 +33,11 @@ Ce que cela veut dire concrètement :
   ne sont pas encore branchées** : elles sont refusées proprement plutôt
   que simulées. Le branchement au MCP Quantum unique est prévu, pas annoncé
   comme disponible.
-- Il n'y a **aucune capture d'écran dans ce README pour l'instant** :
-  nous publierons de vraies captures des écrans réels, pas des maquettes
-  présentées comme le produit.
+- Les captures ci-dessous sont de **vraies captures Linux** de la
+  pré-release de test v0.1.0-test (QA du 2026-12-21, Ubuntu 24.04 en
+  VM Xvfb, rendu logiciel) — pas des maquettes. Le **thème clair
+  Montage n'y est pas appliqué** (bug constaté, captures d'échec
+  conservées telles quelles) et l'interface est encore en anglais.
 - Les moteurs externes (FFmpeg, Blender, MLT, OBS…) restent des processus
   séparés, optionnels selon le module, et tous ne sont pas encore prouvés
   de bout en bout dans YourCut.
@@ -93,14 +95,21 @@ Interface humaine Quantum          Agent IA
 - Moteurs séparés en préparation : détection de plans, silences, voix
   (consentement bloquant pour le clonage), Blender, MLT, OBS.
 - Identité et packaging : logo Y Nova Cut, noms visibles `yourcut-*`,
-  définitions Linux/macOS/Windows et tarball Linux depuis les artefacts CI.
+  définitions Linux/macOS/Windows. **Tarball Linux x86_64 de la
+  pré-release de test v0.1.0-test prouvé installé et lancé** sur
+  Ubuntu 24.04 (voir [`docs/installation-linux.md`](docs/installation-linux.md)
+  et le rapport [`docs/captures-linux/RAPPORT-QA-LINUX.md`](docs/captures-linux/RAPPORT-QA-LINUX.md)) ;
+  non signé, empreinte SHA256 à vérifier.
 
 **En cours / pas encore prouvé :**
 
 - Écritures IA approuvées de bout en bout et branchement au MCP Quantum
   unique (un seul compte, une seule page d'auth pour tout Quantum).
 - Interface tablette/téléphone prouvée sur appareil réel.
-- Installeurs Linux/Windows/macOS (non signés au début) avec sommes SHA256.
+- Installeurs Windows/macOS recommandés et paquets Linux
+  (.deb/.rpm/Flatpak) : définitions présentes, **pas encore prouvés
+  comme installation publique** ; seul le tarball Linux de test
+  ci-dessus l'est. Tous non signés au début, sommes SHA256.
 - Une vraie vidéo Shorts montée de bout en bout par l'IA, vérifiée
   visuellement, comme preuve du MVP.
 
@@ -116,11 +125,31 @@ favicon dans [`assets/logo/`](assets/logo/).
   <img src="assets/logo/yourcut-logo-noir.svg" alt="YourCut — Y Nova Cut noir" width="96">
 </p>
 
-**Captures d'écran : à venir.** Elles montreront les vrais écrans
-Montage, Effets et Audio côte à côte — même langage visuel partout,
-états vides, erreurs et hors-ligne compris — dès qu'ils seront stables
-sur un vrai appareil. Aucune image de maquette ne sera présentée comme
-une capture du produit.
+**Captures réelles (Linux, v0.1.0-test, 2026-12-21)** — VM Ubuntu
+24.04, Xvfb 1600×1000, rendu logiciel llvmpipe, thème sombre bleu
+royal. Lancement et affichage prouvés ; clics non exercés, audio réel
+et GPU réel non vérifiés. Aucune maquette n'est présentée comme une
+capture du produit.
+
+![Montage : projet QA ouvert, titre sur V2, V1 et A1 coupés](docs/captures-linux/01-montage-projet-qa.png)
+
+![Effets : écran d'accueil « Welcome to YourCut Effets »](docs/captures-linux/04-effets.png)
+
+![Audio : démo « Midnight Groove », 9 pistes](docs/captures-linux/05-audio-demo.png)
+
+Le thème clair Montage est en échec constaté (capture
+pixel-identique au sombre) : les captures `02` et `03` du dossier
+[`docs/captures-linux/`](docs/captures-linux/) sont conservées
+renommées `ECHEC`, pas maquillées en réussite. Captures clair/sombre
+multi-écrans sur appareil réel : toujours à venir.
+
+## Essayer sur Linux (alpha de test)
+
+Tarball x86_64 non signé de la pré-release v0.1.0-test, installation
+utilisateur sans sudo, empreinte SHA256 à vérifier avant tout :
+guide honnête, bugs connus et limites dans
+[`docs/installation-linux.md`](docs/installation-linux.md).
+Windows/macOS : pas encore d'installeur public recommandé.
 
 ## Tester depuis les sources
 
@@ -201,24 +230,33 @@ YourCut AI by Quantum est **source-available** sous licence permanente
 - **Utilisez-le gratuitement**, y compris commercialement.
 - **Monétisez vos vidéos** : elles sont à vous, sans filigrane et sans
   crédit obligatoire dans les vidéos exportées.
-- **Étudiez, modifiez et redistribuez** le logiciel gratuitement.
-- Toute version modifiée et redistribuée doit garder, **dans le logiciel**
-  (README, NOTICE, mentions de licence, écran À propos), le crédit :
-  **« Based on YourCut AI by Quantum, created by Nlox »**.
+- **Étudiez, modifiez et redistribuez** le logiciel gratuitement, en
+  source ou en binaire, hébergement gratuit compris.
+- Toute copie redistribuée ou mise à disposition, modifiée ou non, doit
+  garder, **dans le logiciel**, en au moins un lieu raisonnablement
+  visible (écran À propos, mentions de licence, NOTICE ou README), le
+  crédit exact : « Based on YourCut AI by Quantum, created by Nlox ».
+  Aucun crédit n'est exigé dans les vidéos exportées.
 - **Vendre le logiciel est interdit pour toujours** — y compris une
   version modifiée, renommée, un fork, ou tout produit/service payant qui
-  utilise ce code en tout ou partie. Modifier le code ne donne jamais le
-  droit de le vendre. Cette interdiction ne concerne ni vos vidéos, ni
-  vos prestations de montage réalisées avec YourCut.
+  contient ou incorpore du matériel YourCut (code, documentation,
+  templates, assets originaux) en tout ou partie. Modifier le code ne
+  donne jamais le droit de le vendre. Cette interdiction ne concerne ni
+  vos vidéos, ni vos prestations de montage réalisées avec YourCut.
 
-La base Craft (FilmCraft, EffectCraft, SoundCraft) reste sous MIT ou
-Apache-2.0, au choix, avec ses notices reproduites dans
-[`LICENSES/`](LICENSES/) ; les modifications sont listées dans
+La base Craft d'origine (FilmCraft, EffectCraft, SoundCraft, craft-libs)
+reste sous MIT ou Apache-2.0, au choix, réutilisable et même vendable par
+d'autres sans matériel YourCut, avec ses notices reproduites dans
+[`LICENSES/`](LICENSES/) (trou connu : la notice craft-libs y manque
+encore, voir [`LICENSES/README.md`](LICENSES/README.md)) ; les
+modifications sont listées dans
 [`docs/MODIFICATIONS-CRAFT.md`](docs/MODIFICATIONS-CRAFT.md). Les moteurs
-externes appelés en processus séparés (FFmpeg, MLT, Blender, Natron,
-Ardour, OBS, Whisper…) gardent chacun leur propre licence.
+externes (FFmpeg, MLT, Blender, Natron, Ardour, OBS, modèles de
+reconnaissance vocale…) gardent chacun leur propre licence, qu'ils
+soient appelés en processus séparés, distribués à côté ou téléchargés
+au premier lancement.
 
 ## Attribution
 
-Based on **YourCut AI by Quantum, created by Nlox**.
+Based on YourCut AI by Quantum, created by Nlox.
 Projet original : https://github.com/deathminecraftyt-a11y/YourCut-ai

@@ -1,0 +1,146 @@
+[
+  {
+    "id": 317,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Remplacement d'arrière-plan.",
+    "status": "codee_non_prouvee",
+    "evidence": "Briques codées: crates/segment+sam2 (Roto Brush) et pile de calques crates/project/src/layer.rs + crates/render; aucun workflow/outils yourcut.* dédié remplacement de fond trouvé (grep background replace: aucun), aucun rendu bout-en-bout exécuté. Logique plan créée+testée agent_037 (8 tests OK).",
+    "ai_tool": "yourcut.composite.replace_background",
+    "next_action": "Brancher yourcut.composite.replace_background sur segment+render, prouver sur clip réel avec poids installés.",
+    "created_files": [
+      "yourcut/catalogue/agent_037/spec.json",
+      "yourcut/catalogue/agent_037/compositing.py",
+      "yourcut/catalogue/agent_037/test_compositing.py",
+      "yourcut/catalogue/agent_037/__init__.py",
+      "docs/catalogue/agents/agent-037.json"
+    ]
+  },
+  {
+    "id": 318,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Détourage de cheveux.",
+    "status": "a_creer",
+    "evidence": "Aucun modèle de matting cheveux dans le dépôt (grep hair/matting/rembg/u2net/birefnet/modnet: aucun modèle; segment/README.md ne liste que MobileSAM/SAM2/MediaPipe visage, masques grossiers).",
+    "ai_tool": "yourcut.matte.hair",
+    "next_action": "Choisir un modèle matting cheveux open-source, vérifier licence des poids, intégrer derrière MaskModel, tester bord cheveux.",
+    "created_files": [
+      "yourcut/catalogue/agent_037/spec.json",
+      "yourcut/catalogue/agent_037/compositing.py",
+      "yourcut/catalogue/agent_037/test_compositing.py",
+      "yourcut/catalogue/agent_037/__init__.py",
+      "docs/catalogue/agents/agent-037.json"
+    ]
+  },
+  {
+    "id": 319,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Détourage de personnes.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/crates/segment/README.md: MaskModel Roto Brush (MobileSAM/SAM2, prompts), poids jamais bundlés (téléchargement SHA-256); pas de détecteur classe personne automatique ni preuve exécutée ici (tests poids skippés sans fichiers).",
+    "ai_tool": "yourcut.matte.person",
+    "next_action": "Exposer yourcut.matte.person, installer poids vérifiés, prouver détourage personne sur clip réel.",
+    "created_files": [
+      "yourcut/catalogue/agent_037/spec.json",
+      "yourcut/catalogue/agent_037/compositing.py",
+      "yourcut/catalogue/agent_037/test_compositing.py",
+      "yourcut/catalogue/agent_037/__init__.py",
+      "docs/catalogue/agents/agent-037.json"
+    ]
+  },
+  {
+    "id": 320,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Détourage d'objets.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/crates/sam2/Cargo.toml+src/track.rs: SAM2.1 tracker d'objet Roto Brush; segment/README.md poids non bundlés; tests référence exigent les poids (skippés sans). Non exécuté ici.",
+    "ai_tool": "yourcut.matte.object",
+    "next_action": "Exposer yourcut.matte.object, prouver suivi d'objet avec poids SAM2 installés.",
+    "created_files": [
+      "yourcut/catalogue/agent_037/spec.json",
+      "yourcut/catalogue/agent_037/compositing.py",
+      "yourcut/catalogue/agent_037/test_compositing.py",
+      "yourcut/catalogue/agent_037/__init__.py",
+      "docs/catalogue/agents/agent-037.json"
+    ]
+  },
+  {
+    "id": 321,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Compositing multicouche.",
+    "status": "codee_non_prouvee",
+    "evidence": "docs/parite/effets.md: pile de calques bas->haut (crates/project/src/layer.rs blend_mode, crates/render); GUI/fidélité non prouvées (parite: GUI non lancée). Math alpha_over/stack créée+testée agent_037 (8 tests OK), pas un rendu produit.",
+    "ai_tool": "yourcut.composite.stack",
+    "next_action": "Brancher yourcut.composite.stack, rendre une comp multicouche réelle et capturer (QA navigateur/app).",
+    "created_files": [
+      "yourcut/catalogue/agent_037/spec.json",
+      "yourcut/catalogue/agent_037/compositing.py",
+      "yourcut/catalogue/agent_037/test_compositing.py",
+      "yourcut/catalogue/agent_037/__init__.py",
+      "docs/catalogue/agents/agent-037.json"
+    ]
+  },
+  {
+    "id": 322,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Précomposition.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/crates/engine/src/cmd/app_more.rs: file.replaceWithPrecomp codé; aucun outil yourcut.* exposé, non exécuté ici.",
+    "ai_tool": "yourcut.composite.precompose",
+    "next_action": "Exposer yourcut.composite.precompose via adaptateur Craft, test bout-en-bout création+rendu précomp.",
+    "created_files": [
+      "yourcut/catalogue/agent_037/spec.json",
+      "yourcut/catalogue/agent_037/compositing.py",
+      "yourcut/catalogue/agent_037/test_compositing.py",
+      "yourcut/catalogue/agent_037/__init__.py",
+      "docs/catalogue/agents/agent-037.json"
+    ]
+  },
+  {
+    "id": 323,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Compositions imbriquées.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/crates/render/src/tests/nested.rs: tests comps imbriquées (preserve rate/resolution, fin de comp) présents mais non exécutés ici; flatten/cycle/opacité effective créés+testés agent_037.",
+    "ai_tool": "yourcut.composite.nest",
+    "next_action": "Exécuter cargo test nested, exposer yourcut.composite.nest avec refus de cycle.",
+    "created_files": [
+      "yourcut/catalogue/agent_037/spec.json",
+      "yourcut/catalogue/agent_037/compositing.py",
+      "yourcut/catalogue/agent_037/test_compositing.py",
+      "yourcut/catalogue/agent_037/__init__.py",
+      "docs/catalogue/agents/agent-037.json"
+    ]
+  },
+  {
+    "id": 324,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Gestion de l'alpha.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/qa/alpha_mire.py + tests: exécuté ici, 8 tests OK (57s) — prouve la mire straight/premultiplied/bord noir, pas la gestion alpha complète du moteur ni un outil IA exposé. premultiply/unpremultiply agent_037 testés.",
+    "ai_tool": "yourcut.alpha.inspect",
+    "next_action": "Exposer yourcut.alpha.inspect (lecture) puis conversion moteur, prouver sur export réel Effets->Montage.",
+    "created_files": [
+      "yourcut/catalogue/agent_037/spec.json",
+      "yourcut/catalogue/agent_037/compositing.py",
+      "yourcut/catalogue/agent_037/test_compositing.py",
+      "yourcut/catalogue/agent_037/__init__.py",
+      "docs/catalogue/agents/agent-037.json"
+    ]
+  },
+  {
+    "id": 325,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Transparence.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/mcp/server.py: propriété opacity énumérée; yourcut/core/read_tools.py effet opacity; layer.rs blend_mode. Aucune preuve bout-en-bout exécutée ici; alpha_over avec opacity testé agent_037.",
+    "ai_tool": "yourcut.layer.set_transparency",
+    "next_action": "Prouver yourcut.layer.set_transparency sur calque réel (rendu avant/après capturé).",
+    "created_files": [
+      "yourcut/catalogue/agent_037/spec.json",
+      "yourcut/catalogue/agent_037/compositing.py",
+      "yourcut/catalogue/agent_037/test_compositing.py",
+      "yourcut/catalogue/agent_037/__init__.py",
+      "docs/catalogue/agents/agent-037.json"
+    ]
+  }
+]

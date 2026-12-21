@@ -1,0 +1,135 @@
+[
+  {
+    "id": 414,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Apparition progressive.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/templates/README.md (entrées ressort décalées, reduced_motion fade-only; aucun moteur de rendu ne les consomme) + nouveau text_animation.progressive_reveal, 6 tests unittest OK exécutés localement, pas de rendu bout en bout",
+    "ai_tool": "yourcut.text_progressive_reveal",
+    "next_action": "Brancher le plan au moteur de rendu séparé et prouver par capture/vidéo téléphone.",
+    "created_files": [
+      "yourcut/catalogue/agent_048/spec.json",
+      "yourcut/catalogue/agent_048/text_animation.py",
+      "yourcut/catalogue/agent_048/test_text_animation.py",
+      "yourcut/catalogue/agent_048/README.md"
+    ]
+  },
+  {
+    "id": 415,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Effet machine à écrire.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune préexistante (grep typewriter/karaoke sans résultat dans yourcut/, docs/parite, docs/connexion) ; nouveau text_animation.typewriter testé unitairement, rendu non branché",
+    "ai_tool": "yourcut.text_typewriter",
+    "next_action": "Brancher au rendu séparé, prouver curseur/rythme sur vidéo.",
+    "created_files": [
+      "yourcut/catalogue/agent_048/spec.json",
+      "yourcut/catalogue/agent_048/text_animation.py",
+      "yourcut/catalogue/agent_048/test_text_animation.py",
+      "yourcut/catalogue/agent_048/README.md"
+    ]
+  },
+  {
+    "id": 416,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Effet karaoké.",
+    "status": "codee_non_prouvee",
+    "evidence": "timings mot à mot prouvés par yourcut/captions (README preuve 2026-12-21) mais aucun surlignage karaoké préexistant ; nouveau text_animation.karaoke testé unitairement, rendu non branché",
+    "ai_tool": "yourcut.text_karaoke",
+    "next_action": "Brancher surlignage au rendu, QA lisibilité téléphone.",
+    "created_files": [
+      "yourcut/catalogue/agent_048/spec.json",
+      "yourcut/catalogue/agent_048/text_animation.py",
+      "yourcut/catalogue/agent_048/test_text_animation.py",
+      "yourcut/catalogue/agent_048/README.md"
+    ]
+  },
+  {
+    "id": 417,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Animation de mots.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/templates (stagger validé: validate_templates.py, test_catalogue.py) + captions pop 1,06 (yourcut/captions/README.md), aucun rendu mot par mot ; nouveau text_animation.word_animation testé",
+    "ai_tool": "yourcut.text_word_animation",
+    "next_action": "Brancher au rendu séparé et prouver en vidéo.",
+    "created_files": [
+      "yourcut/catalogue/agent_048/spec.json",
+      "yourcut/catalogue/agent_048/text_animation.py",
+      "yourcut/catalogue/agent_048/test_text_animation.py",
+      "yourcut/catalogue/agent_048/README.md"
+    ]
+  },
+  {
+    "id": 418,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Modèles de titres.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/templates/ : 6 modèles JSON royaux + index/schema/catalogue.py + validate_templates.py + test_templates/test_catalogue, vue Modèles PWA ; README limites honnêtes: aucun moteur de rendu ne les consomme, aucune vidéo produite",
+    "ai_tool": "yourcut.title_template_apply",
+    "next_action": "Consommation par EffectCraft/Remotion/ffmpeg séparé + preuve vidéo; exposer yourcut.title_template_apply au MCP.",
+    "created_files": [
+      "yourcut/catalogue/agent_048/spec.json",
+      "yourcut/catalogue/agent_048/text_animation.py",
+      "yourcut/catalogue/agent_048/test_text_animation.py",
+      "yourcut/catalogue/agent_048/README.md"
+    ]
+  },
+  {
+    "id": 419,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Bibliothèque de typographies.",
+    "status": "a_creer",
+    "evidence": "aucune bibliothèque: seuls font_stack système Inter/repli et font_bundled=false dans yourcut/templates/*.json et README (police dépend de la machine de rendu)",
+    "ai_tool": "yourcut.font_library_list",
+    "next_action": "Créer catalogue de polices libres (OFL/Apache) vérifiées licence+hash, font_id seulement, aucun téléchargement libre par l'IA.",
+    "created_files": [
+      "yourcut/catalogue/agent_048/spec.json",
+      "yourcut/catalogue/agent_048/README.md"
+    ]
+  },
+  {
+    "id": 420,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Préréglages personnalisés.",
+    "status": "codee_non_prouvee",
+    "evidence": "générique seulement: asset kind=preset testé (yourcut/core/tests/test_assets.py), presets d'export ffmpeg ; aucun préréglage texte ; nouveau validate_text_preset (schéma fermé) testé unitairement, stockage projet non branché",
+    "ai_tool": "yourcut.text_preset_save",
+    "next_action": "Brancher sauvegarde/rechargement dans le projet + outil MCP, prouver aller-retour.",
+    "created_files": [
+      "yourcut/catalogue/agent_048/spec.json",
+      "yourcut/catalogue/agent_048/text_animation.py",
+      "yourcut/catalogue/agent_048/test_text_animation.py",
+      "yourcut/catalogue/agent_048/README.md"
+    ]
+  },
+  {
+    "id": 421,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Synchronisation du texte avec la voix.",
+    "status": "moteur_separe",
+    "evidence": "yourcut/captions/README.md + captions_job.py: moteur séparé faster-whisper MIT (venv dédié, jamais lié au cœur), preuve 2026-12-21 voix Kokoro 22,29s -> 53 mots, 29 captions, zéro warning; words.json/captions.json, recalage offset/échelle; MCP n'expose que captions_update manuel (yourcut/mcp/server.py)",
+    "ai_tool": "yourcut.text_sync_voice",
+    "next_action": "Exposer yourcut.text_sync_voice au MCP vers le job séparé (asset_id), prouver bout en bout IA.",
+    "created_files": [
+      "yourcut/catalogue/agent_048/spec.json",
+      "yourcut/catalogue/agent_048/text_animation.py",
+      "yourcut/catalogue/agent_048/test_text_animation.py",
+      "yourcut/catalogue/agent_048/README.md"
+    ]
+  },
+  {
+    "id": 422,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Positionnement automatique.",
+    "status": "codee_non_prouvee",
+    "evidence": "zones sûres codées/validées yourcut/templates (safe_zone par format, validateur anti zone évitée, lower-thirds portrait relevés) + zone sûre captions QA ; aucune détection visage/sujet ; nouveau text_animation.auto_position testé unitairement",
+    "ai_tool": "yourcut.text_auto_position",
+    "next_action": "Brancher au rendu; détection visage/sujet via moteur séparé avant de prétendre un positionnement intelligent.",
+    "created_files": [
+      "yourcut/catalogue/agent_048/spec.json",
+      "yourcut/catalogue/agent_048/text_animation.py",
+      "yourcut/catalogue/agent_048/test_text_animation.py",
+      "yourcut/catalogue/agent_048/README.md"
+    ]
+  }
+]

@@ -1,0 +1,137 @@
+[
+  {
+    "id": 1127,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Synchronisation par timecode LTC.",
+    "status": "a_creer",
+    "evidence": "aucune capture/décodage LTC: seuls labels TC (yourcut/mcp/previews.py _timecode_label) et formatage TC EDL (yourcut/export/interchange.py _timecode); logique pure agent_129 parse/format SMPTE drop-frame + ltc_offset (offset+dérive ppm, needs_resync), unittest 9/9, round-trip DF balayé 0..300k OK; signal LTC audio réel non décodé",
+    "ai_tool": "yourcut.timecode_ltc_sync",
+    "next_action": "Décodeur LTC audio (piste dédiée, biphase) + branchement import asset confiné, preuve sur enregistrement LTC réel.",
+    "created_files": [
+      "yourcut/catalogue/agent_129/spec.json",
+      "yourcut/catalogue/agent_129/broadcast_sync.py",
+      "yourcut/catalogue/agent_129/test_broadcast_sync.py",
+      "docs/catalogue/agents/agent-129.json"
+    ]
+  },
+  {
+    "id": 1128,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Synchronisation par timecode externe.",
+    "status": "a_creer",
+    "evidence": "aucune sync par TC externe: OBS lit outputTimecode (yourcut/engines/obs/client.py:292) sans aligner; agent_129 sync_external place les clips par source_tc relatif, chevauchements signalés, testé 9/9, non branché",
+    "ai_tool": "yourcut.timecode_external_sync",
+    "next_action": "Brancher sur métadonnées TC des assets importés (probe), plan approuvé avant déplacement timeline.",
+    "created_files": [
+      "yourcut/catalogue/agent_129/spec.json",
+      "yourcut/catalogue/agent_129/broadcast_sync.py",
+      "yourcut/catalogue/agent_129/test_broadcast_sync.py",
+      "docs/catalogue/agents/agent-129.json"
+    ]
+  },
+  {
+    "id": 1129,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Synchronisation de plusieurs enregistreurs.",
+    "status": "a_creer",
+    "evidence": "aucun multi-enregistreurs trouvé (grep recorder/enregistreur hors OBS); agent_129 sync_recorders offsets/dérives/fenêtre commune, testé 9/9, non branché",
+    "ai_tool": "yourcut.recorders_sync",
+    "next_action": "Groupement multicam/son à l'import par TC commun, correction dérive mesurée (pas supposée), UI groupe.",
+    "created_files": [
+      "yourcut/catalogue/agent_129/spec.json",
+      "yourcut/catalogue/agent_129/broadcast_sync.py",
+      "yourcut/catalogue/agent_129/test_broadcast_sync.py",
+      "docs/catalogue/agents/agent-129.json"
+    ]
+  },
+  {
+    "id": 1130,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des prises.",
+    "status": "a_creer",
+    "evidence": "aucun modèle de prise (seul nom d'asset 'prise1' yourcut/export/tests/test_export.py:52); agent_129 Take (scene/shot/take_no/status ok|circled|reject/rating/pic), validation testée, non persisté",
+    "ai_tool": "yourcut.takes_manage",
+    "next_action": "Persister prises dans le bundle (métadonnées asset), import nommage scène/plan/prise, UI circled/reject.",
+    "created_files": [
+      "yourcut/catalogue/agent_129/spec.json",
+      "yourcut/catalogue/agent_129/broadcast_sync.py",
+      "yourcut/catalogue/agent_129/test_broadcast_sync.py",
+      "docs/catalogue/agents/agent-129.json"
+    ]
+  },
+  {
+    "id": 1131,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Sélection des meilleures prises.",
+    "status": "a_creer",
+    "evidence": "aucune sélection existante; agent_129 select_best_takes score explicite circled>rating>pic sain -12..-3dBFS, reject jamais choisi, groupes sans prise rapportés, testé 9/9",
+    "ai_tool": "yourcut.takes_select_best",
+    "next_action": "Brancher mesures réelles (pic/loudness skill video-sound-design, netteté) + validation humaine avant montage auto.",
+    "created_files": [
+      "yourcut/catalogue/agent_129/spec.json",
+      "yourcut/catalogue/agent_129/broadcast_sync.py",
+      "yourcut/catalogue/agent_129/test_broadcast_sync.py",
+      "docs/catalogue/agents/agent-129.json"
+    ]
+  },
+  {
+    "id": 1132,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des versions de montage.",
+    "status": "codee_non_prouvee",
+    "evidence": "briques réelles: yourcut/core/snapshots.py (snapshots nommés hashés, restore=nouvelle révision) + yourcut/core/tests/test_snapshots.py + MCP yourcut.project_snapshot branché (server.py _ACTION_TOOLS); pas de notion version de montage (label/parent/comparaison) ni UI; agent_129 compare_versions en appui",
+    "ai_tool": "yourcut.edit_versions_manage",
+    "next_action": "Couche versions nommées sur snapshots (parent, note, verrou), liste/restauration via MCP+UI, preuve bout en bout.",
+    "created_files": [
+      "yourcut/catalogue/agent_129/spec.json",
+      "yourcut/catalogue/agent_129/broadcast_sync.py",
+      "yourcut/catalogue/agent_129/test_broadcast_sync.py",
+      "docs/catalogue/agents/agent-129.json"
+    ]
+  },
+  {
+    "id": 1133,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Comparaison de versions.",
+    "status": "codee_non_prouvee",
+    "evidence": "diff générique réel yourcut/core/plan.py diff_states (plan_preview) mais aucune comparaison de deux versions/snapshots exposée; agent_129 compare_versions added/removed/changed delta_frames+asset_changed, testé 9/9, non branché",
+    "ai_tool": "yourcut.edit_versions_compare",
+    "next_action": "Exposer lecture seule diff de 2 snapshots (clips déplacés/trimmés), vue côte à côte, test MCP réel.",
+    "created_files": [
+      "yourcut/catalogue/agent_129/spec.json",
+      "yourcut/catalogue/agent_129/broadcast_sync.py",
+      "yourcut/catalogue/agent_129/test_broadcast_sync.py",
+      "docs/catalogue/agents/agent-129.json"
+    ]
+  },
+  {
+    "id": 1134,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Conformation depuis EDL.",
+    "status": "a_creer",
+    "evidence": "export EDL CMX3600 réel (yourcut/export/interchange.py export_edl, rapport pertes) + parseur catalogue agent_007 parse_edl non branché; aucune conformation (relink médias online); agent_129 conform_edl match reel/name/id + handles + unmatched rapportés, testé 9/9",
+    "ai_tool": "yourcut.conform_edl",
+    "next_action": "Relink vers assets du projet + création timeline conformée sous plan approuvé, preuve round-trip EDL export->conform.",
+    "created_files": [
+      "yourcut/catalogue/agent_129/spec.json",
+      "yourcut/catalogue/agent_129/broadcast_sync.py",
+      "yourcut/catalogue/agent_129/test_broadcast_sync.py",
+      "docs/catalogue/agents/agent-129.json"
+    ]
+  },
+  {
+    "id": 1135,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Conformation depuis XML.",
+    "status": "a_creer",
+    "evidence": "export FCPXML réel (yourcut/export/interchange.py) déclaré MCP yourcut.export_interchange non branché (server.py _NOT_WIRED); aucun import/conformation XML (agent_007 sniff seulement); agent_129 conform_xml xmeml/FCPXML simplifié, DTD/XXE refusés, taille bornée, testé 9/9",
+    "ai_tool": "yourcut.conform_xml",
+    "next_action": "Parseur FCPXML/xmeml complet (ressources, effets perdus rapportés), relink + timeline conformée approuvée, preuve sur XML Resolve/Premiere réel.",
+    "created_files": [
+      "yourcut/catalogue/agent_129/spec.json",
+      "yourcut/catalogue/agent_129/broadcast_sync.py",
+      "yourcut/catalogue/agent_129/test_broadcast_sync.py",
+      "docs/catalogue/agents/agent-129.json"
+    ]
+  }
+]

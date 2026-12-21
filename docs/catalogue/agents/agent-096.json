@@ -1,0 +1,122 @@
+[
+  {
+    "id": 837,
+    "domain": "17. Exportation et rendu",
+    "name": "Exportation d'images fixes.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/mcp/previews.py:466-511 _extract_frame/preview_frame PNG + yourcut.preview_frame lecture (core/read_tools.py:770, tests test_read_tools.py:232 refs seulement); filmcraft file.exportFrame catalogue + format png|jpeg|tiff; aucun export pleine resolution formate via outil IA d'ecriture",
+    "ai_tool": "yourcut.export_still",
+    "next_action": "Brancher yourcut.export_still (plan agent_096) sur FilmCraft exportFrame confine, preuve image pleine resolution + QA telephone",
+    "created_files": [
+      "yourcut/catalogue/agent_096/spec.json",
+      "yourcut/catalogue/agent_096/export_plan.py",
+      "yourcut/catalogue/agent_096/test_export_plan.py",
+      "docs/catalogue/agents/agent-096.json"
+    ]
+  },
+  {
+    "id": 838,
+    "domain": "17. Exportation et rendu",
+    "name": "Exportation de séquences d'images.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/export/src/format.rs:38-60 Png/Tiff/Bmp/Jpeg/Tga/Dpx/ExrSequence, run.rs:271 image_sequence_path, export_tests.rs preset PNG Sequence; aucun outil IA yourcut.* sequence",
+    "ai_tool": "yourcut.export_image_sequence",
+    "next_action": "Brancher sur FilmCraft crates/export, preuve sequence numerotee complete (compte/hash) sur timeline test",
+    "created_files": [
+      "yourcut/catalogue/agent_096/spec.json",
+      "yourcut/catalogue/agent_096/export_plan.py",
+      "yourcut/catalogue/agent_096/test_export_plan.py",
+      "docs/catalogue/agents/agent-096.json"
+    ]
+  },
+  {
+    "id": 839,
+    "domain": "17. Exportation et rendu",
+    "name": "Exportation de sous-titres séparés.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/captions/captions_job.py:462-471 ecrit captions.srt/.vtt (test_captions_job.py:56), export/presets.py sidecar_srt; yourcut.export_interchange enum srt|vtt declare mais _NOT_WIRED mcp/server.py:529 (refus write_not_available)",
+    "ai_tool": "yourcut.export_subtitles",
+    "next_action": "Brancher export_interchange srt/vtt (ou export_subtitles) sur captions_job, preuve fichier sidecar relu par lecteur externe",
+    "created_files": [
+      "yourcut/catalogue/agent_096/spec.json",
+      "yourcut/catalogue/agent_096/export_plan.py",
+      "yourcut/catalogue/agent_096/test_export_plan.py",
+      "docs/catalogue/agents/agent-096.json"
+    ]
+  },
+  {
+    "id": 840,
+    "domain": "17. Exportation et rendu",
+    "name": "Exportation de pistes audio séparées.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/soundcraft file.bounce_stems/export_selected_tracks_as_session (automation/tests/it/automation_roots.rs:267-306), filmcraft export wav|aiff|flac|mp3 (engine commands.rs:2269); aucun outil IA yourcut.* par piste, bounce_mix deny semantique core",
+    "ai_tool": "yourcut.export_audio_tracks",
+    "next_action": "Brancher yourcut.export_audio_tracks sur SoundCraft bounce confine, preuve un fichier par piste (duree/echantillonnage verifies)",
+    "created_files": [
+      "yourcut/catalogue/agent_096/spec.json",
+      "yourcut/catalogue/agent_096/export_plan.py",
+      "yourcut/catalogue/agent_096/test_export_plan.py",
+      "docs/catalogue/agents/agent-096.json"
+    ]
+  },
+  {
+    "id": 841,
+    "domain": "17. Exportation et rendu",
+    "name": "Exportation de stems.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/soundcraft/crates/automation/tests/it/automation_roots.rs:267,306 file.bounce_stems cree dossier stems; aucun outil IA stems; separation IA Demucs seulement roadmap-parite.md:122 (moteur separe, non code)",
+    "ai_tool": "yourcut.export_stems",
+    "next_action": "Brancher yourcut.export_stems sur bounce_stems, preuve stems dialogue/musique/fx relus; Demucs reste moteur separe a creer",
+    "created_files": [
+      "yourcut/catalogue/agent_096/spec.json",
+      "yourcut/catalogue/agent_096/export_plan.py",
+      "yourcut/catalogue/agent_096/test_export_plan.py",
+      "docs/catalogue/agents/agent-096.json"
+    ]
+  },
+  {
+    "id": 842,
+    "domain": "17. Exportation et rendu",
+    "name": "Exportation de séquences XML.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/export/interchange.py:415-529 export_fcpxml 1.11 + rapport pertes, engines/mlt/interchange.py:533 timeline_to_mlt_xml, filmcraft interchange xml.rs/fcpxml.rs; export_interchange _NOT_WIRED mcp/server.py:529, ouverture Premiere/Resolve/FCP non verifiee (export/README)",
+    "ai_tool": "yourcut.export_interchange",
+    "next_action": "Brancher export_interchange fcpxml, preuve ouverture/round-trip dans un lecteur tiers + rapport de pertes montre",
+    "created_files": [
+      "yourcut/catalogue/agent_096/spec.json",
+      "yourcut/catalogue/agent_096/export_plan.py",
+      "yourcut/catalogue/agent_096/test_export_plan.py",
+      "docs/catalogue/agents/agent-096.json"
+    ]
+  },
+  {
+    "id": 843,
+    "domain": "17. Exportation et rendu",
+    "name": "Exportation AAF.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/interchange/src/aaf.rs:61 export() code; yourcut/export refuse aaf (tests/test_export.py:170, formats otio|edl|fcpxml), audit etape10:62,149 AAF non execute/jamais ouvert Media Composer",
+    "ai_tool": "yourcut.export_interchange",
+    "next_action": "Exposer format=aaf via FilmCraft interchange confine, preuve ouverture AAF dans outil tiers + pertes rapportees",
+    "created_files": [
+      "yourcut/catalogue/agent_096/spec.json",
+      "yourcut/catalogue/agent_096/export_plan.py",
+      "yourcut/catalogue/agent_096/test_export_plan.py",
+      "docs/catalogue/agents/agent-096.json"
+    ]
+  },
+  {
+    "id": 844,
+    "domain": "17. Exportation et rendu",
+    "name": "Exportation EDL.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/export/interchange.py:346-401 export_edl CMX3600 une piste video + rapport pertes, test_export.py:131 vert (13/13 relances par cet agent); export_interchange _NOT_WIRED mcp/server.py:529, ouverture tiers non verifiee",
+    "ai_tool": "yourcut.export_interchange",
+    "next_action": "Brancher export_interchange edl, preuve EDL relu par outil tiers et pertes (piste unique/transitions) affichees",
+    "created_files": [
+      "yourcut/catalogue/agent_096/spec.json",
+      "yourcut/catalogue/agent_096/export_plan.py",
+      "yourcut/catalogue/agent_096/test_export_plan.py",
+      "docs/catalogue/agents/agent-096.json"
+    ]
+  }
+]

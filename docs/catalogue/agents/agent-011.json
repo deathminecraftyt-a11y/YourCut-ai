@@ -1,0 +1,114 @@
+[
+  {
+    "id": 89,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Recherche par date.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/assets.py:665 imported_at ISO-8601 et list_assets:702 sans filtre date; yourcut/core/read_tools.py:474 asset_list filtre kind seulement; agent_011/media_search.py search_by_date + 8 tests unittest OK, non branché MCP",
+    "ai_tool": "yourcut.media_search_by_date",
+    "next_action": "Brancher au registre/read_tools avec project_id+IDOR, test MCP bout en bout",
+    "created_files": [
+      "yourcut/catalogue/agent_011/spec.json",
+      "yourcut/catalogue/agent_011/media_search.py",
+      "yourcut/catalogue/agent_011/test_media_search.py"
+    ]
+  },
+  {
+    "id": 90,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Recherche par résolution.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/read_tools.py:492 asset_probe probe stocké; yourcut/core/tests/test_read_tools.py:49 probe width=1920 et :172 vérifié; aucun filtre résolution; agent_011 search_by_resolution testé, non branché MCP",
+    "ai_tool": "yourcut.media_search_by_resolution",
+    "next_action": "Brancher sur probe persisté pour tous les assets, test MCP bout en bout",
+    "created_files": [
+      "yourcut/catalogue/agent_011/spec.json",
+      "yourcut/catalogue/agent_011/media_search.py",
+      "yourcut/catalogue/agent_011/test_media_search.py"
+    ]
+  },
+  {
+    "id": 91,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Recherche par couleur dominante.",
+    "status": "a_creer",
+    "evidence": "aucune extraction/index dominant_rgb trouvée (grep ciblé yourcut/craft/docs); agent_011 search_by_dominant_color testé sur champ indexé seulement",
+    "ai_tool": "yourcut.media_search_by_dominant_color",
+    "next_action": "Créer indexation couleur via échantillonnage FFmpeg moteur séparé (asset_id, job isolé), puis brancher",
+    "created_files": [
+      "yourcut/catalogue/agent_011/spec.json",
+      "yourcut/catalogue/agent_011/media_search.py",
+      "yourcut/catalogue/agent_011/test_media_search.py"
+    ]
+  },
+  {
+    "id": 92,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Recherche par personne.",
+    "status": "moteur_separe",
+    "evidence": "aucune détection/étiquette personne trouvée (grep face/person yourcut/engines, docs/parite); agent_011 search_by_person sur person_id consenti testé, aucune biométrie",
+    "ai_tool": "yourcut.media_search_by_person",
+    "next_action": "Étiquettes manuelles consenties d'abord; détection de présence éventuelle en sidecar séparé sans identification faciale ni gabarit",
+    "created_files": [
+      "yourcut/catalogue/agent_011/spec.json",
+      "yourcut/catalogue/agent_011/media_search.py",
+      "yourcut/catalogue/agent_011/test_media_search.py"
+    ]
+  },
+  {
+    "id": 93,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Recherche par contenu visuel grâce à l'IA.",
+    "status": "moteur_separe",
+    "evidence": "aucun embedding/CLIP/étiquetage visuel trouvé; yourcut/core/semantic.py = règles outils Craft, pas recherche visuelle; agent_011 search_by_visual_content sur tags testé",
+    "ai_tool": "yourcut.media_search_by_visual_content",
+    "next_action": "Choisir modèle local libre (licence poids), sidecar séparé, index tags/embeddings, évaluer sur jeu réel",
+    "created_files": [
+      "yourcut/catalogue/agent_011/spec.json",
+      "yourcut/catalogue/agent_011/media_search.py",
+      "yourcut/catalogue/agent_011/test_media_search.py"
+    ]
+  },
+  {
+    "id": 94,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Recherche par mots prononcés.",
+    "status": "moteur_separe",
+    "evidence": "yourcut/captions/captions_job.py faster-whisper moteur séparé, README transcription CPU prouvée; docs/parite/ia.md:98-103 transcription prouvée mais pas d'outil MCP ni index de recherche; agent_011 search_by_spoken_words sur cues testé",
+    "ai_tool": "yourcut.media_search_by_spoken_words",
+    "next_action": "Indexer les cues par asset_id depuis captions, brancher l'outil, test bout en bout sur voix réelle",
+    "created_files": [
+      "yourcut/catalogue/agent_011/spec.json",
+      "yourcut/catalogue/agent_011/media_search.py",
+      "yourcut/catalogue/agent_011/test_media_search.py"
+    ]
+  },
+  {
+    "id": 95,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Recherche par scène.",
+    "status": "moteur_separe",
+    "evidence": "yourcut/engines/scenes/README.md PySceneDetect BSD-3 sidecar + repli FFmpeg, tests test_scenes_engine.py; PySceneDetect absent sur machine Muse, aucun outil recherche par scène; agent_011 search_by_scene testé",
+    "ai_tool": "yourcut.media_search_by_scene",
+    "next_action": "Installer/prouver PySceneDetect en env dédié ou valider repli FFmpeg, indexer scenes.json par asset_id, brancher",
+    "created_files": [
+      "yourcut/catalogue/agent_011/spec.json",
+      "yourcut/catalogue/agent_011/media_search.py",
+      "yourcut/catalogue/agent_011/test_media_search.py"
+    ]
+  },
+  {
+    "id": 96,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Classement par dossiers.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucun folder_id dans Asset (yourcut/core/assets.py:327-340) ni classement trouvé; agent_011 assign_folder/search_by_folder testés, non persistés ni branchés MCP",
+    "ai_tool": "yourcut.media_folder_assign + yourcut.media_search_by_folder",
+    "next_action": "Persister folder_id au registre (migration), écriture approuvée/journalisée/annulable, UI dossiers, test MCP",
+    "created_files": [
+      "yourcut/catalogue/agent_011/spec.json",
+      "yourcut/catalogue/agent_011/media_search.py",
+      "yourcut/catalogue/agent_011/test_media_search.py"
+    ]
+  }
+]

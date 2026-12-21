@@ -1,0 +1,137 @@
+[
+ {
+  "id": 467,
+  "domain": "9. Étalonnage et correction colorimétrique",
+  "name": "Contrôle de gamut.",
+  "status": "codee_non_prouvee",
+  "evidence": "craft/filmcraft/crates/color/src/spaces.rs:19-117 Gamut+gamut_matrix, transform gamut compression; scope CIE absent (docs/parite/couleur-export.md:246); agent_054 gamut_check testé 8/8 local, non intégré MCP",
+  "ai_tool": "yourcut.color_gamut_check",
+  "next_action": "Exposer scopes.read+gamut_check dans semantic.toml, prouver sur clip réel",
+  "created_files": [
+   "yourcut/catalogue/agent_054/spec.json",
+   "yourcut/catalogue/agent_054/scopes_logic.py",
+   "yourcut/catalogue/agent_054/test_scopes_logic.py",
+   "docs/catalogue/agents/agent-054.json"
+  ]
+ },
+ {
+  "id": 468,
+  "domain": "9. Étalonnage et correction colorimétrique",
+  "name": "Histogramme.",
+  "status": "codee_non_prouvee",
+  "evidence": "craft/filmcraft/crates/scopes/src/lib.rs:49-76 ScopeKind::Histogram 256 bins RGBY, tests.rs 16 tests (non exécutés ici); scopes.read absent semantic.toml (couleur-export.md:305-308); agent_054 histogram testé",
+  "ai_tool": "yourcut.scope_histogram",
+  "next_action": "Brancher scopes.read au MCP, capture panneau sur clip réel (browser-qa)",
+  "created_files": [
+   "yourcut/catalogue/agent_054/spec.json",
+   "yourcut/catalogue/agent_054/scopes_logic.py",
+   "yourcut/catalogue/agent_054/test_scopes_logic.py",
+   "docs/catalogue/agents/agent-054.json"
+  ]
+ },
+ {
+  "id": 469,
+  "domain": "9. Étalonnage et correction colorimétrique",
+  "name": "Waveform.",
+  "status": "codee_non_prouvee",
+  "evidence": "craft/filmcraft/crates/scopes/src/lib.rs Waveform RGB/Luma/YC; catalogue-filmcraft.json scopes.read waveformType; non exposé IA, GUI non prouvée",
+  "ai_tool": "yourcut.scope_waveform",
+  "next_action": "Brancher scopes.read, vérifier valeurs vs clip étalon",
+  "created_files": [
+   "yourcut/catalogue/agent_054/spec.json",
+   "yourcut/catalogue/agent_054/scopes_logic.py",
+   "yourcut/catalogue/agent_054/test_scopes_logic.py",
+   "docs/catalogue/agents/agent-054.json"
+  ]
+ },
+ {
+  "id": 470,
+  "domain": "9. Étalonnage et correction colorimétrique",
+  "name": "Vectorscope.",
+  "status": "codee_non_prouvee",
+  "evidence": "craft/filmcraft/crates/scopes/src/lib.rs VectorscopeYuv/Hls cibles 75/100% ligne peau (couleur-export.md:112-114); non exposé IA",
+  "ai_tool": "yourcut.scope_vectorscope",
+  "next_action": "Brancher scopes.read, test barres couleur",
+  "created_files": [
+   "yourcut/catalogue/agent_054/spec.json",
+   "yourcut/catalogue/agent_054/scopes_logic.py",
+   "yourcut/catalogue/agent_054/test_scopes_logic.py",
+   "docs/catalogue/agents/agent-054.json"
+  ]
+ },
+ {
+  "id": 471,
+  "domain": "9. Étalonnage et correction colorimétrique",
+  "name": "Parade RGB.",
+  "status": "codee_non_prouvee",
+  "evidence": "craft/filmcraft/crates/scopes/src/lib.rs Parade rgb/yuv/rgbWhite; tests.rs colour_bars_parade_levels; non exposé IA/GUI non prouvée",
+  "ai_tool": "yourcut.scope_parade",
+  "next_action": "Brancher scopes.read, capture parade sur clip réel",
+  "created_files": [
+   "yourcut/catalogue/agent_054/spec.json",
+   "yourcut/catalogue/agent_054/scopes_logic.py",
+   "yourcut/catalogue/agent_054/test_scopes_logic.py",
+   "docs/catalogue/agents/agent-054.json"
+  ]
+ },
+ {
+  "id": 472,
+  "domain": "9. Étalonnage et correction colorimétrique",
+  "name": "Monitoring HDR.",
+  "status": "materiel_cloud_licence",
+  "evidence": "WorkingSpace Rec2100 PQ/HLG + scopes axe PQ cd/m2 codés, mais displayColorManagement wired:false (crates/engine/src/settings/schema.rs:426; montage.md:83) et écran HDR/EDR requis",
+  "ai_tool": "yourcut.hdr_monitoring_status",
+  "next_action": "Brancher display color management/EDR, prouver sur écran HDR de Nlox",
+  "created_files": [
+   "yourcut/catalogue/agent_054/spec.json",
+   "yourcut/catalogue/agent_054/scopes_logic.py",
+   "yourcut/catalogue/agent_054/test_scopes_logic.py",
+   "docs/catalogue/agents/agent-054.json"
+  ]
+ },
+ {
+  "id": 473,
+  "domain": "9. Étalonnage et correction colorimétrique",
+  "name": "Calibration d'écran.",
+  "status": "materiel_cloud_licence",
+  "evidence": "aucune: 0 occurrence icc/calibration/display_lut dans craft/filmcraft/crates (grep agent54); couleur-export.md:248-252 monitoring externe absent; sonde matérielle requise",
+  "ai_tool": "yourcut.display_calibration_plan",
+  "next_action": "Décision Nlox: sonde + profils ICC + LUT d'affichage, sinon hors périmètre",
+  "created_files": [
+   "yourcut/catalogue/agent_054/spec.json",
+   "yourcut/catalogue/agent_054/scopes_logic.py",
+   "yourcut/catalogue/agent_054/test_scopes_logic.py",
+   "docs/catalogue/agents/agent-054.json"
+  ]
+ },
+ {
+  "id": 474,
+  "domain": "9. Étalonnage et correction colorimétrique",
+  "name": "Corrections sélectives.",
+  "status": "codee_non_prouvee",
+  "evidence": "HSL Secondary panneau lumetri.rs:200-234 + render effects.rs:1614 hsl; yourcut.color_update= lumetri.setSection seulement (couleur-export.md:300-304); agent_054 selective_correction testé",
+  "ai_tool": "yourcut.color_selective_correction",
+  "next_action": "Exposer paramètres HSL fins typés au MCP avec diff approuvé, prouver avant/après scopes",
+  "created_files": [
+   "yourcut/catalogue/agent_054/spec.json",
+   "yourcut/catalogue/agent_054/scopes_logic.py",
+   "yourcut/catalogue/agent_054/test_scopes_logic.py",
+   "docs/catalogue/agents/agent-054.json"
+  ]
+ },
+ {
+  "id": 475,
+  "domain": "9. Étalonnage et correction colorimétrique",
+  "name": "Réduction du bruit chromatique.",
+  "status": "codee_non_prouvee",
+  "evidence": "aucun denoise chromatique dédié: hsl_denoise=masque (render/effects.rs:1591-1636), denoise audio/vr seulement; agent_054 chroma_denoise CbCr créé+testé 8/8, non intégré render/MCP",
+  "ai_tool": "yourcut.color_chroma_denoise",
+  "next_action": "Porter en effet render temporel, mesurer PSNR/chroma sur clip bruité réel",
+  "created_files": [
+   "yourcut/catalogue/agent_054/spec.json",
+   "yourcut/catalogue/agent_054/scopes_logic.py",
+   "yourcut/catalogue/agent_054/test_scopes_logic.py",
+   "docs/catalogue/agents/agent-054.json"
+  ]
+ }
+]

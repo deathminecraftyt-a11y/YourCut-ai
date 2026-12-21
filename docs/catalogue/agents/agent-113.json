@@ -1,0 +1,128 @@
+[
+  {
+    "id": 986,
+    "domain": "20. Performance et optimisation",
+    "name": "Proxies adaptatifs.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/proxies.rs (presets 1/4-1/2, create/attach/toggle, export pleine resolution); yourcut/core/semantic.toml yourcut.asset_proxy_create->media.createProxies; yourcut/engines/ffmpeg/presets.py proxy-540p. Aucun choix adaptatif automatique trouve; logique de choix creee+testee agent_113 (13 tests OK) mais non branchee.",
+    "ai_tool": "yourcut.perf_proxy_plan",
+    "next_action": "Brancher choose_proxy() sur asset sonde + dropRate perf.stats, puis creer via yourcut.asset_proxy_create approuve; prouver sur media 4K reel.",
+    "created_files": [
+      "yourcut/catalogue/agent_113/spec.json",
+      "yourcut/catalogue/agent_113/performance.py",
+      "yourcut/catalogue/agent_113/test_performance.py"
+    ]
+  },
+  {
+    "id": 987,
+    "domain": "20. Performance et optimisation",
+    "name": "Lecture fluide.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/ui-egui/src/perf.rs (shown/dropped/dropRate, resolution, draft); docs/parite/perf-montage.md: lecture GUI/frames perdues NON verifiee, rendu logiciel sous temps reel sur VM partagee. Fluidite non prouvee, surtout pas sur appareil Nlox.",
+    "ai_tool": "yourcut.perf_playback_report",
+    "next_action": "Exposer perf.stats en outil semantique lecture seule; banc lecture GUI sur appareil reel avec dropRate mesure.",
+    "created_files": [
+      "yourcut/catalogue/agent_113/spec.json",
+      "yourcut/catalogue/agent_113/performance.py",
+      "yourcut/catalogue/agent_113/test_performance.py"
+    ]
+  },
+  {
+    "id": 988,
+    "domain": "20. Performance et optimisation",
+    "name": "Réduction automatique de qualité en lecture.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/settings/schema.rs:602 playback.draftDecode; multicam.rs autoAdjustQuality (grille multicam seulement); codecs draft demi-resolution. Pas de controleur general base sur frames perdues; controleur hysteresis cree+teste agent_113, non branche.",
+    "ai_tool": "yourcut.perf_playback_quality_auto",
+    "next_action": "Brancher step_playback_quality() sur le meter de lecture (fenetres >=60 frames), opt-in approuve, capture avant/apres.",
+    "created_files": [
+      "yourcut/catalogue/agent_113/spec.json",
+      "yourcut/catalogue/agent_113/performance.py",
+      "yourcut/catalogue/agent_113/test_performance.py"
+    ]
+  },
+  {
+    "id": 989,
+    "domain": "20. Performance et optimisation",
+    "name": "Optimisation des séquences complexes.",
+    "status": "a_creer",
+    "evidence": "Aucun optimiseur de sequence trouve (grep render cache/proxy mode: docs/parite/couleur-export.md:290 0 occurrence cote effets; infra caches/budgets dans perf.rs seulement). Score+recommandations crees+testes agent_113, aucune mutation appliquee.",
+    "ai_tool": "yourcut.perf_sequence_complexity",
+    "next_action": "Alimenter sequence_complexity() depuis l'inspection reelle de sequence; appliquer recommandations une par une avec approbation (proxies, pre-rendu, nest).",
+    "created_files": [
+      "yourcut/catalogue/agent_113/spec.json",
+      "yourcut/catalogue/agent_113/performance.py",
+      "yourcut/catalogue/agent_113/test_performance.py"
+    ]
+  },
+  {
+    "id": 990,
+    "domain": "20. Performance et optimisation",
+    "name": "Détection des goulots d'étranglement.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/perf.rs perf.stats (decodeMs, stages export setup/render/encode/convert/wait, cacheHitRate) + test unitaire dans le fichier (non execute ici); docs/parite/perf-montage.md identifie la conversion demi-resolution (~55-60%). Pas d'outil IA semantique ni de diagnostic; diagnose_bottleneck() cree+teste agent_113.",
+    "ai_tool": "yourcut.perf_bottleneck_diagnose",
+    "next_action": "Exposer perf.stats en lecture seule semantique (jamais command_run brut) + diagnostic sur deux lectures differees.",
+    "created_files": [
+      "yourcut/catalogue/agent_113/spec.json",
+      "yourcut/catalogue/agent_113/performance.py",
+      "yourcut/catalogue/agent_113/test_performance.py"
+    ]
+  },
+  {
+    "id": 991,
+    "domain": "20. Performance et optimisation",
+    "name": "Surveillance CPU.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/ui-egui/src/perf.rs process.cpuS (cumulatif seulement, pas de %); perf.rs decode.h264Threads. Pas de surveillance %/par coeur; snapshot rusage stdlib cree+teste agent_113.",
+    "ai_tool": "yourcut.perf_cpu_snapshot",
+    "next_action": "Deux echantillons cpuS espaces pour un vrai %; afficher dans panneau perf style Quantum glass.",
+    "created_files": [
+      "yourcut/catalogue/agent_113/spec.json",
+      "yourcut/catalogue/agent_113/performance.py",
+      "yourcut/catalogue/agent_113/test_performance.py"
+    ]
+  },
+  {
+    "id": 992,
+    "domain": "20. Performance et optimisation",
+    "name": "Surveillance GPU.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/ui-egui/src/perf.rs gpu{submitMs,planeUploads,readbacks,uploadedBytes,residentNv12Layers,transitions/adjustments GPU vs CPU}; aucune utilisation GPU %. GPU absent sur cette VM (perf-montage.md).",
+    "ai_tool": "yourcut.perf_gpu_snapshot",
+    "next_action": "Sonde utilisation par plateforme (driver) derriere le meme outil; valider sur GPU reel, sinon null explicite.",
+    "created_files": [
+      "yourcut/catalogue/agent_113/spec.json",
+      "yourcut/catalogue/agent_113/performance.py",
+      "yourcut/catalogue/agent_113/test_performance.py"
+    ]
+  },
+  {
+    "id": 993,
+    "domain": "20. Performance et optimisation",
+    "name": "Surveillance RAM.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/perf.rs cacheMB/cacheBudgetMB/animatedCacheMB/planePoolMB; ui-egui perf.rs frames.cache imageMB/planMB. Pas de RSS processus ni RAM systeme; peak RSS stdlib cree+teste agent_113.",
+    "ai_tool": "yourcut.perf_ram_snapshot",
+    "next_action": "Ajouter RSS courant (pas seulement pic) par plateforme + RAM systeme, relier aux budgets de cache.",
+    "created_files": [
+      "yourcut/catalogue/agent_113/spec.json",
+      "yourcut/catalogue/agent_113/performance.py",
+      "yourcut/catalogue/agent_113/test_performance.py"
+    ]
+  },
+  {
+    "id": 994,
+    "domain": "20. Performance et optimisation",
+    "name": "Surveillance VRAM.",
+    "status": "materiel_cloud_licence",
+    "evidence": "Aucune mesure VRAM trouvee: seulement residentNv12Layers/uploadedBytes (ui-egui perf.rs) et un commentaire d'incident 6,5 Go VRAM (codecs gop.rs). wgpu n'expose pas de compteur VRAM utilise portable; exige sonde driver/GPU reel, absent ici.",
+    "ai_tool": "yourcut.perf_vram_snapshot",
+    "next_action": "Sonde VRAM par plateforme (NVML/Metal/DXGI) sur materiel reel; en attendant retourner null+raison, jamais un chiffre invente.",
+    "created_files": [
+      "yourcut/catalogue/agent_113/spec.json",
+      "yourcut/catalogue/agent_113/performance.py",
+      "yourcut/catalogue/agent_113/test_performance.py"
+    ]
+  }
+]

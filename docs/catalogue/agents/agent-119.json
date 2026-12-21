@@ -1,0 +1,146 @@
+[
+  {
+    "id": 1039,
+    "domain": "22. Interface et ergonomie",
+    "name": "Raccourcis affichés.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/catalog.py:582,633,821-829 champ shortcut; yourcut/core/test_catalog.py:56-57,168-174; mais shortcuts.* interdit aux IA (yourcut/core/semantic.py:69) et aucun affichage UI trouve; logique agent_119 testee (5 tests OK), integration UI non prouvee",
+    "ai_tool": "yourcut.ui.shortcuts_list",
+    "next_action": "Brancher la logique agent_119 dans l'UI web/desktop, capture telephone/bureau + test bout en bout, puis exposer l'outil IA en lecture/ecriture selon approbation spec.json",
+    "created_files": [
+      "yourcut/catalogue/agent_119/__init__.py",
+      "yourcut/catalogue/agent_119/ui_ergonomics.py",
+      "yourcut/catalogue/agent_119/test_ui_ergonomics.py",
+      "yourcut/catalogue/agent_119/spec.json",
+      "docs/catalogue/agents/agent-119.json"
+    ]
+  },
+  {
+    "id": 1040,
+    "domain": "22. Interface et ergonomie",
+    "name": "Infobulles.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/web/index.html:41,372 attributs title= partiels + aria-labels; yourcut/web/tests/test_web.py:107-116; couverture infobulles incomplete, non prouvee bout en bout; logique agent_119 testee",
+    "ai_tool": "yourcut.ui.tooltips_list",
+    "next_action": "Brancher la logique agent_119 dans l'UI web/desktop, capture telephone/bureau + test bout en bout, puis exposer l'outil IA en lecture/ecriture selon approbation spec.json",
+    "created_files": [
+      "yourcut/catalogue/agent_119/__init__.py",
+      "yourcut/catalogue/agent_119/ui_ergonomics.py",
+      "yourcut/catalogue/agent_119/test_ui_ergonomics.py",
+      "yourcut/catalogue/agent_119/spec.json",
+      "docs/catalogue/agents/agent-119.json"
+    ]
+  },
+  {
+    "id": 1041,
+    "domain": "22. Interface et ergonomie",
+    "name": "Tutoriels intégrés.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune (grep tutorial/tutoriel sans resultat hors catalogue); logique Guide agent_119 testee, contenu tutoriels + UI a creer",
+    "ai_tool": "yourcut.ui.tutorial_start",
+    "next_action": "Brancher la logique agent_119 dans l'UI web/desktop, capture telephone/bureau + test bout en bout, puis exposer l'outil IA en lecture/ecriture selon approbation spec.json",
+    "created_files": [
+      "yourcut/catalogue/agent_119/__init__.py",
+      "yourcut/catalogue/agent_119/ui_ergonomics.py",
+      "yourcut/catalogue/agent_119/test_ui_ergonomics.py",
+      "yourcut/catalogue/agent_119/spec.json",
+      "docs/catalogue/agents/agent-119.json"
+    ]
+  },
+  {
+    "id": 1042,
+    "domain": "22. Interface et ergonomie",
+    "name": "Assistant de prise en main.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/web/index.html:210-260 carte accueil premier lancement (boutons compte disabled, local actif); non prouve bout en bout; logique Onboarding agent_119 testee",
+    "ai_tool": "yourcut.ui.onboarding_state",
+    "next_action": "Brancher la logique agent_119 dans l'UI web/desktop, capture telephone/bureau + test bout en bout, puis exposer l'outil IA en lecture/ecriture selon approbation spec.json",
+    "created_files": [
+      "yourcut/catalogue/agent_119/__init__.py",
+      "yourcut/catalogue/agent_119/ui_ergonomics.py",
+      "yourcut/catalogue/agent_119/test_ui_ergonomics.py",
+      "yourcut/catalogue/agent_119/spec.json",
+      "docs/catalogue/agents/agent-119.json"
+    ]
+  },
+  {
+    "id": 1043,
+    "domain": "22. Interface et ergonomie",
+    "name": "Guides interactifs.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune (grep walkthrough/guide interactif sans resultat); logique Guide agent_119 testee, ancrage UI a creer",
+    "ai_tool": "yourcut.ui.guide_advance",
+    "next_action": "Brancher la logique agent_119 dans l'UI web/desktop, capture telephone/bureau + test bout en bout, puis exposer l'outil IA en lecture/ecriture selon approbation spec.json",
+    "created_files": [
+      "yourcut/catalogue/agent_119/__init__.py",
+      "yourcut/catalogue/agent_119/ui_ergonomics.py",
+      "yourcut/catalogue/agent_119/test_ui_ergonomics.py",
+      "yourcut/catalogue/agent_119/spec.json",
+      "docs/catalogue/agents/agent-119.json"
+    ]
+  },
+  {
+    "id": 1044,
+    "domain": "22. Interface et ergonomie",
+    "name": "Historique des projets récents.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/web/index.html:86 vue projets + demo-projects.json, mais aucun historique/recents (grep recent sans resultat); logique RecentProjects agent_119 testee, persistance a brancher",
+    "ai_tool": "yourcut.projects.recent_list",
+    "next_action": "Brancher la logique agent_119 dans l'UI web/desktop, capture telephone/bureau + test bout en bout, puis exposer l'outil IA en lecture/ecriture selon approbation spec.json",
+    "created_files": [
+      "yourcut/catalogue/agent_119/__init__.py",
+      "yourcut/catalogue/agent_119/ui_ergonomics.py",
+      "yourcut/catalogue/agent_119/test_ui_ergonomics.py",
+      "yourcut/catalogue/agent_119/spec.json",
+      "docs/catalogue/agents/agent-119.json"
+    ]
+  },
+  {
+    "id": 1045,
+    "domain": "22. Interface et ergonomie",
+    "name": "Favoris.",
+    "status": "codee_non_prouvee",
+    "evidence": "docs/parite/couleur-export.md:140 mention favoris presets seulement, aucun code; logique Favorites agent_119 testee, UI/persistance a brancher",
+    "ai_tool": "yourcut.ui.favorite_toggle",
+    "next_action": "Brancher la logique agent_119 dans l'UI web/desktop, capture telephone/bureau + test bout en bout, puis exposer l'outil IA en lecture/ecriture selon approbation spec.json",
+    "created_files": [
+      "yourcut/catalogue/agent_119/__init__.py",
+      "yourcut/catalogue/agent_119/ui_ergonomics.py",
+      "yourcut/catalogue/agent_119/test_ui_ergonomics.py",
+      "yourcut/catalogue/agent_119/spec.json",
+      "docs/catalogue/agents/agent-119.json"
+    ]
+  },
+  {
+    "id": 1046,
+    "domain": "22. Interface et ergonomie",
+    "name": "Panneaux repliables.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune (grep collapsible/repliable sans resultat); logique CollapsiblePanels agent_119 testee, UI a brancher",
+    "ai_tool": "yourcut.ui.panel_set_collapsed",
+    "next_action": "Brancher la logique agent_119 dans l'UI web/desktop, capture telephone/bureau + test bout en bout, puis exposer l'outil IA en lecture/ecriture selon approbation spec.json",
+    "created_files": [
+      "yourcut/catalogue/agent_119/__init__.py",
+      "yourcut/catalogue/agent_119/ui_ergonomics.py",
+      "yourcut/catalogue/agent_119/test_ui_ergonomics.py",
+      "yourcut/catalogue/agent_119/spec.json",
+      "docs/catalogue/agents/agent-119.json"
+    ]
+  },
+  {
+    "id": 1047,
+    "domain": "22. Interface et ergonomie",
+    "name": "Zoom de l'interface.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune (grep ui_zoom/ui_scale/zoom interface sans resultat); logique clamp_ui_zoom agent_119 testee, application CSS a brancher",
+    "ai_tool": "yourcut.ui.zoom_set",
+    "next_action": "Brancher la logique agent_119 dans l'UI web/desktop, capture telephone/bureau + test bout en bout, puis exposer l'outil IA en lecture/ecriture selon approbation spec.json",
+    "created_files": [
+      "yourcut/catalogue/agent_119/__init__.py",
+      "yourcut/catalogue/agent_119/ui_ergonomics.py",
+      "yourcut/catalogue/agent_119/test_ui_ergonomics.py",
+      "yourcut/catalogue/agent_119/spec.json",
+      "docs/catalogue/agents/agent-119.json"
+    ]
+  }
+]

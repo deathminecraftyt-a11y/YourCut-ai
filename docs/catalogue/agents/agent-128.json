@@ -1,0 +1,137 @@
+[
+  {
+    "id": 1118,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Montage de reportages.",
+    "status": "codee_non_prouvee",
+    "evidence": "Timeline générique MCP yourcut.timeline_apply_operations/clip_split/clip_trim (yourcut/mcp/server.py:304-319, listés non branchés :515) + bandeau lower-third-alpha Blender (yourcut/engines/blender/templates.py:39) + captions faster-whisper prouvées phase 0 (yourcut/captions/README.md); aucun modèle reportage (interview/voix off/ambiance/droits) ni preuve bout en bout; agent_128 template_plan('reportage') testé 7/7, non branché",
+    "ai_tool": "yourcut.broadcast_template_apply",
+    "next_action": "Brancher modèle reportage sur timeline réelle, prouver export avec bandeaux+captions zone sûre (skill captions) et loudness broadcast.",
+    "created_files": [
+      "yourcut/catalogue/agent_128/spec.json",
+      "yourcut/catalogue/agent_128/broadcast.py",
+      "yourcut/catalogue/agent_128/test_broadcast.py",
+      "docs/catalogue/agents/agent-128.json"
+    ]
+  },
+  {
+    "id": 1119,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Montage de retransmissions sportives.",
+    "status": "a_creer",
+    "evidence": "aucun scorebug/replay sportif trouvé (grep scorebug/replay yourcut/*.py: seuls replay idempotence core); timeline générique seule; agent_128 template_plan('sport') testé, non branché; droits de retransmission = licence externe",
+    "ai_tool": "yourcut.broadcast_template_apply",
+    "next_action": "Modèle sport: scorebug synchronisé, marqueurs replay/ralenti, multi-angles; vérifier droits avant tout import de flux.",
+    "created_files": [
+      "yourcut/catalogue/agent_128/spec.json",
+      "yourcut/catalogue/agent_128/broadcast.py",
+      "yourcut/catalogue/agent_128/test_broadcast.py",
+      "docs/catalogue/agents/agent-128.json"
+    ]
+  },
+  {
+    "id": 1120,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Montage de spectacles.",
+    "status": "a_creer",
+    "evidence": "aucun modèle spectacle/multicam scène trouvé; captions + timeline génériques seuls; agent_128 template_plan('spectacle') testé, non branché",
+    "ai_tool": "yourcut.broadcast_template_apply",
+    "next_action": "Modèle spectacle: plan large+rapprochés synchronisés, audio scène/public séparés, preuve sur captation réelle.",
+    "created_files": [
+      "yourcut/catalogue/agent_128/spec.json",
+      "yourcut/catalogue/agent_128/broadcast.py",
+      "yourcut/catalogue/agent_128/test_broadcast.py",
+      "docs/catalogue/agents/agent-128.json"
+    ]
+  },
+  {
+    "id": 1121,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Montage de podcasts vidéo.",
+    "status": "codee_non_prouvee",
+    "evidence": "Preset QA podcast-audio -16 LUFS (yourcut/qa/presets/podcast-audio.json) + captions prouvées + timeline générique; aucune coupe auto par locuteur/diarisation ni modèle hôte/invité branché; agent_128 template_plan('podcast_video') testé, non branché",
+    "ai_tool": "yourcut.podcast_video_edit",
+    "next_action": "Coupe par locuteur (diarisation), suppression silences, modèle 2 caméras+micros, export prouvé avec captions.",
+    "created_files": [
+      "yourcut/catalogue/agent_128/spec.json",
+      "yourcut/catalogue/agent_128/broadcast.py",
+      "yourcut/catalogue/agent_128/test_broadcast.py",
+      "docs/catalogue/agents/agent-128.json"
+    ]
+  },
+  {
+    "id": 1122,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Montage de films multicaméras.",
+    "status": "a_creer",
+    "evidence": "Seules étiquettes de référence clip.createMulticam/multicam.cut* dans yourcut/catalogues/catalogue-filmcraft.json (catalogue, pas implémentation); aucun angle-switching core/MCP; agent_128 multicam_cut_plan (couverture sans trou, angle trop long signalé) testé, non branché",
+    "ai_tool": "yourcut.multicam_cut",
+    "next_action": "Séquence source multicam (angles synchronisés 1126), coupe par angle via MCP approuvé, flatten, preuve export.",
+    "created_files": [
+      "yourcut/catalogue/agent_128/spec.json",
+      "yourcut/catalogue/agent_128/broadcast.py",
+      "yourcut/catalogue/agent_128/test_broadcast.py",
+      "docs/catalogue/agents/agent-128.json"
+    ]
+  },
+  {
+    "id": 1123,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des rushes.",
+    "status": "codee_non_prouvee",
+    "evidence": "Registre d'assets confiné yourcut/core/assets.py AssetRegistry/asset_list/asset_probe, mais aucune métadonnée scène/prise/caméra/timecode ni selects/bins trouvés; agent_128 organize_rushes (groupes scène/caméra, manques, doublons hash, selects rating>=4/cerclés) testé, non branché",
+    "ai_tool": "yourcut.rushes_organize",
+    "next_action": "Schéma métadonnées rushes (scène/prise/caméra/TC/rating) sur AssetRegistry + bins/selects UI et MCP lecture.",
+    "created_files": [
+      "yourcut/catalogue/agent_128/spec.json",
+      "yourcut/catalogue/agent_128/broadcast.py",
+      "yourcut/catalogue/agent_128/test_broadcast.py",
+      "docs/catalogue/agents/agent-128.json"
+    ]
+  },
+  {
+    "id": 1124,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des journaux de tournage.",
+    "status": "a_creer",
+    "evidence": "aucun journal de tournage trouvé (grep journal = journal d'opérations core, pas tournage); agent_128 shooting_log (prises cerclées, trous/double numérotation par scène) testé, non branché",
+    "ai_tool": "yourcut.shooting_log_import",
+    "next_action": "Import journal (CSV/app scripte), liaison scène/prise->rushes 1123, rapport de continuité.",
+    "created_files": [
+      "yourcut/catalogue/agent_128/spec.json",
+      "yourcut/catalogue/agent_128/broadcast.py",
+      "yourcut/catalogue/agent_128/test_broadcast.py",
+      "docs/catalogue/agents/agent-128.json"
+    ]
+  },
+  {
+    "id": 1125,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des scripts de tournage.",
+    "status": "a_creer",
+    "evidence": "aucun dépouillement de scénario trouvé; captions_job aligne un script de voix (yourcut/captions/README.md) mais pas scènes INT/EXT; agent_128 script_breakdown (en-tête INT/EXT-lieu, durée dialogue estimée) testé, non branché",
+    "ai_tool": "yourcut.script_breakdown",
+    "next_action": "Import Fountain/FDX, dépouillement lieux/personnages/accessoires, liaison scènes->rushes/journal.",
+    "created_files": [
+      "yourcut/catalogue/agent_128/spec.json",
+      "yourcut/catalogue/agent_128/broadcast.py",
+      "yourcut/catalogue/agent_128/test_broadcast.py",
+      "docs/catalogue/agents/agent-128.json"
+    ]
+  },
+  {
+    "id": 1126,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Synchronisation des rushes.",
+    "status": "a_creer",
+    "evidence": "aucune sync timecode/forme d'onde des rushes core/MCP trouvée; seul recalage offset/échelle des captions (yourcut/captions/README.md) prouvé; agent_128 sync_rushes (offset TC ou pic clap, dérive durée/fps signalée, méthodes mixtes refusées en silence) testé, non branché",
+    "ai_tool": "yourcut.rushes_sync",
+    "next_action": "Extraire TC (ffprobe) + corrélation forme d'onde/clap réelle, appliquer offsets timeline, preuve sur rushes 2 caméras + audio séparé.",
+    "created_files": [
+      "yourcut/catalogue/agent_128/spec.json",
+      "yourcut/catalogue/agent_128/broadcast.py",
+      "yourcut/catalogue/agent_128/test_broadcast.py",
+      "docs/catalogue/agents/agent-128.json"
+    ]
+  }
+]

@@ -1,0 +1,146 @@
+[
+  {
+    "id": 696,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Bordures de film.",
+    "status": "a_creer",
+    "evidence": "aucune avant ce checkpoint: grep letterbox/pillarbox vide dans craft/filmcraft+effectcraft (.rs) et yourcut/*.py; logique créée agent_080/cinema_libraries.py film_borders(), 5 tests unittest OK local, rendu pixel non intégré",
+    "ai_tool": "yourcut.film_borders_set",
+    "next_action": "Brancher film_borders() au rendu FilmCraft + capture avant/après prouvée",
+    "created_files": [
+      "yourcut/catalogue/agent_080/spec.json",
+      "yourcut/catalogue/agent_080/cinema_libraries.py",
+      "yourcut/catalogue/agent_080/test_cinema_libraries.py",
+      "yourcut/catalogue/agent_080/__init__.py",
+      "docs/catalogue/agents/agent-080.json"
+    ]
+  },
+  {
+    "id": 697,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Gestion des ratios cinématographiques.",
+    "status": "a_creer",
+    "evidence": "aucune avant: grep aspect_ratio vide dans craft/filmcraft/crates; table CINEMATIC_RATIOS créée agent_080, tests OK, aucun réglage projet/séquence branché",
+    "ai_tool": "yourcut.cinematic_ratio_set",
+    "next_action": "Ajouter ratio au modèle projet FilmCraft + UI/IA + export vérifié",
+    "created_files": [
+      "yourcut/catalogue/agent_080/spec.json",
+      "yourcut/catalogue/agent_080/cinema_libraries.py",
+      "yourcut/catalogue/agent_080/test_cinema_libraries.py",
+      "yourcut/catalogue/agent_080/__init__.py",
+      "docs/catalogue/agents/agent-080.json"
+    ]
+  },
+  {
+    "id": 698,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Anamorphose et désanamorphose.",
+    "status": "a_creer",
+    "evidence": "aucune avant: grep anamorph/desqueeze vide craft .rs; desqueeze()/squeeze_for_display() créés agent_080, tests OK, resampling rendu non intégré",
+    "ai_tool": "yourcut.anamorphic_desqueeze_set",
+    "next_action": "Brancher desqueeze au pipeline média/rendu + clip anamorphique réel vérifié",
+    "created_files": [
+      "yourcut/catalogue/agent_080/spec.json",
+      "yourcut/catalogue/agent_080/cinema_libraries.py",
+      "yourcut/catalogue/agent_080/test_cinema_libraries.py",
+      "yourcut/catalogue/agent_080/__init__.py",
+      "docs/catalogue/agents/agent-080.json"
+    ]
+  },
+  {
+    "id": 699,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Gestion des métadonnées caméra.",
+    "status": "a_creer",
+    "evidence": "aucune avant: grep camera metadata/exif vide craft/filmcraft+yourcut/core; normalize_camera_metadata() (champs fermés) créé agent_080, tests OK, lecture conteneur réelle non branchée",
+    "ai_tool": "yourcut.camera_metadata_read",
+    "next_action": "Lire métadonnées réelles via filmcraft media (asset_id) + fixture caméra vérifiée",
+    "created_files": [
+      "yourcut/catalogue/agent_080/spec.json",
+      "yourcut/catalogue/agent_080/cinema_libraries.py",
+      "yourcut/catalogue/agent_080/test_cinema_libraries.py",
+      "yourcut/catalogue/agent_080/__init__.py",
+      "docs/catalogue/agents/agent-080.json"
+    ]
+  },
+  {
+    "id": 700,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Simulation de différents profils caméra.",
+    "status": "a_creer",
+    "evidence": "aucune simulation prouvée; profils génériques originaux CAMERA_PROFILES créés agent_080 (aucune LUT de marque), tests OK, application couleur/grain non rendue",
+    "ai_tool": "yourcut.camera_profile_apply",
+    "next_action": "Appliquer profils via filmcraft color + comparaison image prouvée; ne pas utiliser de LUT propriétaires",
+    "created_files": [
+      "yourcut/catalogue/agent_080/spec.json",
+      "yourcut/catalogue/agent_080/cinema_libraries.py",
+      "yourcut/catalogue/agent_080/test_cinema_libraries.py",
+      "yourcut/catalogue/agent_080/__init__.py",
+      "docs/catalogue/agents/agent-080.json"
+    ]
+  },
+  {
+    "id": 701,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de titres.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/templates/index.json + title-royal-center.json + title-royal-chapter.json (+lower-thirds/outros), yourcut/templates/test_catalogue.py; docs/parite/effets.md:70 '6 templates Quantum'; exposition IA bibliothèque non prouvée bout en bout",
+    "ai_tool": "yourcut.title_library_list",
+    "next_action": "Exposer title_library_list/apply via MCP approuvé + rendu titre réel prouvé",
+    "created_files": [
+      "yourcut/catalogue/agent_080/spec.json",
+      "yourcut/catalogue/agent_080/cinema_libraries.py",
+      "yourcut/catalogue/agent_080/test_cinema_libraries.py",
+      "yourcut/catalogue/agent_080/__init__.py",
+      "docs/catalogue/agents/agent-080.json"
+    ]
+  },
+  {
+    "id": 702,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de transitions.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/render/src/transitions.rs + crates/project/src/vtransition.rs; yourcut/mcp/server.py yourcut.transition_set + scopes.py; catalogue listable par IA non prouvé",
+    "ai_tool": "yourcut.transition_library_list",
+    "next_action": "Lister les kinds réels depuis transitions.rs via IA + transition rendue prouvée",
+    "created_files": [
+      "yourcut/catalogue/agent_080/spec.json",
+      "yourcut/catalogue/agent_080/cinema_libraries.py",
+      "yourcut/catalogue/agent_080/test_cinema_libraries.py",
+      "yourcut/catalogue/agent_080/__init__.py",
+      "docs/catalogue/agents/agent-080.json"
+    ]
+  },
+  {
+    "id": 703,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de filtres.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/crates/effects + craft/filmcraft/crates/render/src/effects.rs; yourcut/mcp/server.py yourcut.effect_add; bibliothèque filtrable par IA non prouvée",
+    "ai_tool": "yourcut.filter_library_list",
+    "next_action": "Catalogue filtres typé depuis les effets réels + application IA prouvée sur clip",
+    "created_files": [
+      "yourcut/catalogue/agent_080/spec.json",
+      "yourcut/catalogue/agent_080/cinema_libraries.py",
+      "yourcut/catalogue/agent_080/test_cinema_libraries.py",
+      "yourcut/catalogue/agent_080/__init__.py",
+      "docs/catalogue/agents/agent-080.json"
+    ]
+  },
+  {
+    "id": 704,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de LUT.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/color/src/lut.rs + crates/render/src/luts.rs; docs/parite/couleur-export.md:72-86 lut.import/list/remove/export et LUT intégrées, mais :303-306 IA ne peut pas encore importer/appliquer une LUT",
+    "ai_tool": "yourcut.lut_library_list",
+    "next_action": "Brancher lut.list/import/apply IA (asset_id, approbation) + étalonnage prouvé avant/après",
+    "created_files": [
+      "yourcut/catalogue/agent_080/spec.json",
+      "yourcut/catalogue/agent_080/cinema_libraries.py",
+      "yourcut/catalogue/agent_080/test_cinema_libraries.py",
+      "yourcut/catalogue/agent_080/__init__.py",
+      "docs/catalogue/agents/agent-080.json"
+    ]
+  }
+]

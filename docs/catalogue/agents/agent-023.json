@@ -1,0 +1,146 @@
+[
+  {
+    "id": 194,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Courbes de vitesse.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/project/src/effect.rs:539 time_remap; yourcut/export/interchange.py:255 LinearTimeWarp speed constant; yourcut/engines/mlt/interchange.py:281 speed_not_applied; aucun outil IA courbe prouve; logique pure agent_023 testee 6/6",
+    "ai_tool": "yourcut.clip_speed_curve_set",
+    "next_action": "Brancher points sur time_remap FilmCraft + test IA bout-en-bout rendu",
+    "created_files": [
+      "yourcut/catalogue/agent_023/spec.json",
+      "yourcut/catalogue/agent_023/timeline_ops.py",
+      "yourcut/catalogue/agent_023/test_timeline_ops.py",
+      "yourcut/catalogue/agent_023/__init__.py",
+      "docs/catalogue/agents/agent-023.json"
+    ]
+  },
+  {
+    "id": 195,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Arrêt sur image.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/project/src/track.rs:95 frame_hold; engine clip_ops/video_options.rs:21; tests Rust presents non executes ici; pas d'outil IA prouve",
+    "ai_tool": "yourcut.clip_freeze_frame",
+    "next_action": "Exposer frame_hold en MCP + preuve rendu IA",
+    "created_files": [
+      "yourcut/catalogue/agent_023/spec.json",
+      "yourcut/catalogue/agent_023/timeline_ops.py",
+      "yourcut/catalogue/agent_023/test_timeline_ops.py",
+      "yourcut/catalogue/agent_023/__init__.py",
+      "docs/catalogue/agents/agent-023.json"
+    ]
+  },
+  {
+    "id": 196,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Lecture inversée.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/render/src/tests.rs:628 a_reversed_clip_shows_exactly_its_source_range; interchange reverse; pas d'outil IA prouve",
+    "ai_tool": "yourcut.clip_reverse_set",
+    "next_action": "Exposer reverse en MCP + preuve rendu IA",
+    "created_files": [
+      "yourcut/catalogue/agent_023/spec.json",
+      "yourcut/catalogue/agent_023/timeline_ops.py",
+      "yourcut/catalogue/agent_023/test_timeline_ops.py",
+      "yourcut/catalogue/agent_023/__init__.py",
+      "docs/catalogue/agents/agent-023.json"
+    ]
+  },
+  {
+    "id": 197,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Boucle de lecture.",
+    "status": "a_creer",
+    "evidence": "aucune boucle playback trouvee (grep yourcut/mcp+core: seulement poll_loop/agent_loop); plan pur loop_plan cree+teste agent_023",
+    "ai_tool": "yourcut.playback_loop_set",
+    "next_action": "Implementer boucle lecteur + UI + test IA",
+    "created_files": [
+      "yourcut/catalogue/agent_023/spec.json",
+      "yourcut/catalogue/agent_023/timeline_ops.py",
+      "yourcut/catalogue/agent_023/test_timeline_ops.py",
+      "yourcut/catalogue/agent_023/__init__.py",
+      "docs/catalogue/agents/agent-023.json"
+    ]
+  },
+  {
+    "id": 198,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Gel d'une image.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/clip_ops/video_options.rs insert_frame_hold_segment; clip_ops_tests.rs:867; pas d'outil IA prouve",
+    "ai_tool": "yourcut.clip_frame_hold_insert",
+    "next_action": "Exposer insertion segment gel + preuve IA",
+    "created_files": [
+      "yourcut/catalogue/agent_023/spec.json",
+      "yourcut/catalogue/agent_023/timeline_ops.py",
+      "yourcut/catalogue/agent_023/test_timeline_ops.py",
+      "yourcut/catalogue/agent_023/__init__.py",
+      "docs/catalogue/agents/agent-023.json"
+    ]
+  },
+  {
+    "id": 199,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Répétition d'un clip.",
+    "status": "a_creer",
+    "evidence": "aucune operation duplicate/repeat clip dans yourcut/core ni mcp (grep); plan pur repeat_plan cree+teste agent_023",
+    "ai_tool": "yourcut.clip_repeat",
+    "next_action": "Implementer duplication timeline transactionnelle + test IA",
+    "created_files": [
+      "yourcut/catalogue/agent_023/spec.json",
+      "yourcut/catalogue/agent_023/timeline_ops.py",
+      "yourcut/catalogue/agent_023/test_timeline_ops.py",
+      "yourcut/catalogue/agent_023/__init__.py",
+      "docs/catalogue/agents/agent-023.json"
+    ]
+  },
+  {
+    "id": 200,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Création de transitions entre clips.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/mcp/server.py:335 yourcut.transition_set; core/semantic.toml:162; docs/parite/ia.md:74 ecart transition; engines/mlt/interchange.py:286 unsupported_transition; filmcraft vtransition.rs + transitions_ui.rs; non prouve IA bout-en-bout",
+    "ai_tool": "yourcut.transition_set",
+    "next_action": "Prouver transition_set IA sur vrai projet + rendu",
+    "created_files": [
+      "yourcut/catalogue/agent_023/spec.json",
+      "yourcut/catalogue/agent_023/timeline_ops.py",
+      "yourcut/catalogue/agent_023/test_timeline_ops.py",
+      "yourcut/catalogue/agent_023/__init__.py",
+      "docs/catalogue/agents/agent-023.json"
+    ]
+  },
+  {
+    "id": 201,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Déplacement horizontal.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft motion position Vec2 (project/src/tests.rs:151, graphic.rs:134 position Point); aucun outil IA offset_x prouve; offset_plan teste",
+    "ai_tool": "yourcut.clip_offset_x_set",
+    "next_action": "Exposer motion.position.x borne canvas + preuve IA",
+    "created_files": [
+      "yourcut/catalogue/agent_023/spec.json",
+      "yourcut/catalogue/agent_023/timeline_ops.py",
+      "yourcut/catalogue/agent_023/test_timeline_ops.py",
+      "yourcut/catalogue/agent_023/__init__.py",
+      "docs/catalogue/agents/agent-023.json"
+    ]
+  },
+  {
+    "id": 202,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Déplacement vertical.",
+    "status": "codee_non_prouvee",
+    "evidence": "meme preuve motion.position.y que 201; aucun outil IA offset_y prouve; offset_plan teste",
+    "ai_tool": "yourcut.clip_offset_y_set",
+    "next_action": "Exposer motion.position.y borne canvas + preuve IA",
+    "created_files": [
+      "yourcut/catalogue/agent_023/spec.json",
+      "yourcut/catalogue/agent_023/timeline_ops.py",
+      "yourcut/catalogue/agent_023/test_timeline_ops.py",
+      "yourcut/catalogue/agent_023/__init__.py",
+      "docs/catalogue/agents/agent-023.json"
+    ]
+  }
+]

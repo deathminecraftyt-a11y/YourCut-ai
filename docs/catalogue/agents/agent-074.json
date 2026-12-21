@@ -1,0 +1,137 @@
+[
+  {
+    "id": 643,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Remplissage génératif.",
+    "status": "moteur_separe",
+    "evidence": "docs/parite/montage.md:91 aucun generative/object removal, moteurs séparés vague 9 GPU externe; aucune preuve exécutée",
+    "ai_tool": "yourcut.ai.generative_fill",
+    "next_action": "Brancher modèle inpainting licence-vérifié en processus GPU séparé, job asset_id, avant/après mesuré",
+    "created_files": [
+      "yourcut/catalogue/agent_074/spec.json",
+      "yourcut/catalogue/agent_074/ai_enhance_plan.py",
+      "yourcut/catalogue/agent_074/test_ai_enhance_plan.py",
+      "docs/catalogue/agents/agent-074.json"
+    ]
+  },
+  {
+    "id": 644,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Remplacement d'arrière-plan.",
+    "status": "moteur_separe",
+    "evidence": "yourcut/catalogue/agent_037/compositing.py plan_background_replace (plan seulement, autre zone); craft/effectcraft/docs/preferences.md roto.model segmentation; aucun outil yourcut.* ni matte IA prouvé bout en bout",
+    "ai_tool": "yourcut.ai.background_replace",
+    "next_action": "Brancher modèle matting/segmentation séparé puis composite FilmCraft, test matte sur clip réel",
+    "created_files": [
+      "yourcut/catalogue/agent_074/spec.json",
+      "yourcut/catalogue/agent_074/ai_enhance_plan.py",
+      "yourcut/catalogue/agent_074/test_ai_enhance_plan.py",
+      "docs/catalogue/agents/agent-074.json"
+    ]
+  },
+  {
+    "id": 645,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Upscaling vidéo.",
+    "status": "moteur_separe",
+    "evidence": "docs/parite/montage.md:91 aucun upscale type Super Scale; craft/effectcraft/docs/effects.md:137 ec.distort.upscale non-IA Implemented; aucun modèle SR prouvé",
+    "ai_tool": "yourcut.ai.video_upscale",
+    "next_action": "Brancher modèle super-résolution séparé (licence/GPU), comparer PSNR/détail vs ec.distort.upscale",
+    "created_files": [
+      "yourcut/catalogue/agent_074/spec.json",
+      "yourcut/catalogue/agent_074/ai_enhance_plan.py",
+      "yourcut/catalogue/agent_074/test_ai_enhance_plan.py",
+      "docs/catalogue/agents/agent-074.json"
+    ]
+  },
+  {
+    "id": 646,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Amélioration de la netteté.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/docs/effects.md:61 ec.blur.sharpen Implemented; yourcut/catalogue/agent_028/filters.py sharpen_kernel (autre zone); pas de preuve IA yourcut.* bout en bout",
+    "ai_tool": "yourcut.ai.sharpen",
+    "next_action": "Exposer ec.blur.sharpen via yourcut.ai.sharpen et prouver rendu avant/après",
+    "created_files": [
+      "yourcut/catalogue/agent_074/spec.json",
+      "yourcut/catalogue/agent_074/ai_enhance_plan.py",
+      "yourcut/catalogue/agent_074/test_ai_enhance_plan.py",
+      "docs/catalogue/agents/agent-074.json"
+    ]
+  },
+  {
+    "id": 647,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Restauration de vidéos anciennes.",
+    "status": "moteur_separe",
+    "evidence": "aucune restauration vidéo ancienne IA trouvée (grep); pièces non-IA: ec.noise.dustscratches/removegrain effects.md:271,280; dialogue audio yourcut/engines/ffmpeg/dialogue.py hors sujet vidéo",
+    "ai_tool": "yourcut.ai.old_video_restore",
+    "next_action": "Orchestrer pipeline restauration (dust/denoise/stabilisation) + modèle séparé, fixture vidéo ancienne synthétique",
+    "created_files": [
+      "yourcut/catalogue/agent_074/spec.json",
+      "yourcut/catalogue/agent_074/ai_enhance_plan.py",
+      "yourcut/catalogue/agent_074/test_ai_enhance_plan.py",
+      "docs/catalogue/agents/agent-074.json"
+    ]
+  },
+  {
+    "id": 648,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Colorisation de vidéos en noir et blanc.",
+    "status": "moteur_separe",
+    "evidence": "aucune: grep coloriz/deoldify 0 moteur (seul view.channel colorized craft/effectcraft/docs/control-protocol.md:262)",
+    "ai_tool": "yourcut.ai.colorize_bw",
+    "next_action": "Brancher modèle colorisation séparé licence-vérifié, fixture N&B, contrôle luma préservée",
+    "created_files": [
+      "yourcut/catalogue/agent_074/spec.json",
+      "yourcut/catalogue/agent_074/ai_enhance_plan.py",
+      "yourcut/catalogue/agent_074/test_ai_enhance_plan.py",
+      "docs/catalogue/agents/agent-074.json"
+    ]
+  },
+  {
+    "id": 649,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Interpolation d'images.",
+    "status": "codee_non_prouvee",
+    "evidence": "docs/parite/montage.md:49-51 optical flow réel craft/filmcraft crates/render/src/flow.rs + frame blending; non exposé/prouvé via yourcut.*",
+    "ai_tool": "yourcut.ai.frame_interpolate",
+    "next_action": "Exposer optical flow FilmCraft via yourcut.* et prouver fps cible sur clip réel",
+    "created_files": [
+      "yourcut/catalogue/agent_074/spec.json",
+      "yourcut/catalogue/agent_074/ai_enhance_plan.py",
+      "yourcut/catalogue/agent_074/test_ai_enhance_plan.py",
+      "docs/catalogue/agents/agent-074.json"
+    ]
+  },
+  {
+    "id": 650,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Génération d'images intermédiaires.",
+    "status": "codee_non_prouvee",
+    "evidence": "même moteur optical flow que 649 (docs/parite/montage.md:49-51); génération IA type RIFE absente, non prouvée via yourcut.*",
+    "ai_tool": "yourcut.ai.inbetween_generate",
+    "next_action": "Exposer génération d'intermédiaires (timestamps agent_074) sur optical flow, puis modèle RIFE séparé si qualité insuffisante",
+    "created_files": [
+      "yourcut/catalogue/agent_074/spec.json",
+      "yourcut/catalogue/agent_074/ai_enhance_plan.py",
+      "yourcut/catalogue/agent_074/test_ai_enhance_plan.py",
+      "docs/catalogue/agents/agent-074.json"
+    ]
+  },
+  {
+    "id": 651,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Réduction intelligente du bruit.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/docs/effects.md:280 ec.noise.removegrain Implemented, :227 ec.vr.denoise; yourcut/catalogue/agent_054/scopes_logic.py chroma_denoise (autre zone); pas de débruitage IA prouvé bout en bout",
+    "ai_tool": "yourcut.ai.smart_denoise",
+    "next_action": "Exposer removegrain via yourcut.* et mesurer SNR/détail; modèle IA séparé seulement si insuffisant",
+    "created_files": [
+      "yourcut/catalogue/agent_074/spec.json",
+      "yourcut/catalogue/agent_074/ai_enhance_plan.py",
+      "yourcut/catalogue/agent_074/test_ai_enhance_plan.py",
+      "docs/catalogue/agents/agent-074.json"
+    ]
+  }
+]

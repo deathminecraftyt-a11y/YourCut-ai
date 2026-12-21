@@ -1,0 +1,114 @@
+[
+  {
+    "id": 969,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Permissions par projet.",
+    "status": "a_creer",
+    "evidence": "aucune RBAC/équipe dans yourcut/ (grep permission|team|role: bundle/confinement seulement); nouveau core.ProjectPermissions testé 4/4 local, non branché",
+    "ai_tool": "yourcut.project.permissions_set",
+    "next_action": "Brancher persistance bundle + outil MCP, test bout en bout multi-membres",
+    "created_files": [
+      "yourcut/catalogue/agent_111/spec.json",
+      "yourcut/catalogue/agent_111/core.py",
+      "yourcut/catalogue/agent_111/test_core.py"
+    ]
+  },
+  {
+    "id": 970,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Gestion des équipes.",
+    "status": "materiel_cloud_licence",
+    "evidence": "aucune gestion d'équipe; identités/invitations réelles exigent compte Quantum/cloud",
+    "ai_tool": "yourcut.team.members_list",
+    "next_action": "Décision compte/auth Quantum unique puis invitations; modèle local prêt (969)",
+    "created_files": [
+      "yourcut/catalogue/agent_111/spec.json",
+      "yourcut/catalogue/agent_111/core.py",
+      "yourcut/catalogue/agent_111/test_core.py"
+    ]
+  },
+  {
+    "id": 971,
+    "domain": "20. Performance et optimisation",
+    "name": "Accélération GPU.",
+    "status": "materiel_cloud_licence",
+    "evidence": "docs/parite/perf-montage.md: encodeur 'software', pas de GPU sur VM; engines/blender/engine.py:240 'GPU render not tested'; repli nvenc/qsv codé encoders.py",
+    "ai_tool": "yourcut.perf.capabilities",
+    "next_action": "Prouver sur appareil GPU réel (Nlox), bench avant/après",
+    "created_files": [
+      "yourcut/catalogue/agent_111/spec.json",
+      "yourcut/catalogue/agent_111/core.py",
+      "yourcut/catalogue/agent_111/test_core.py"
+    ]
+  },
+  {
+    "id": 972,
+    "domain": "20. Performance et optimisation",
+    "name": "Accélération CPU.",
+    "status": "codee_non_prouvee",
+    "evidence": "engines/ffmpeg/presets.py (crf/encoder_preset fermés) + encodage logiciel exécuté docs/parite/perf-montage.md; aucun réglage threads/SIMD exposé ni bench d'accélération CPU",
+    "ai_tool": "yourcut.perf.plan",
+    "next_action": "Exposer preset via perf_plan, benchmarker threads/preset hors contention",
+    "created_files": [
+      "yourcut/catalogue/agent_111/spec.json",
+      "yourcut/catalogue/agent_111/core.py",
+      "yourcut/catalogue/agent_111/test_core.py"
+    ]
+  },
+  {
+    "id": 973,
+    "domain": "20. Performance et optimisation",
+    "name": "Utilisation de plusieurs cœurs.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/mcp/jobs.py:176-187 ThreadPoolExecutor max_workers 1..8 (défaut 2), tests mcp/tests/test_agent_loop.py; parallélisme rendu non prouvé (threads/GIL, VM 1,5 CPU)",
+    "ai_tool": "yourcut.perf.plan",
+    "next_action": "Mesurer speedup jobs parallèles sur machine dédiée; envisager processus pour rendu",
+    "created_files": [
+      "yourcut/catalogue/agent_111/spec.json",
+      "yourcut/catalogue/agent_111/core.py",
+      "yourcut/catalogue/agent_111/test_core.py"
+    ]
+  },
+  {
+    "id": 974,
+    "domain": "20. Performance et optimisation",
+    "name": "Décodage matériel.",
+    "status": "materiel_cloud_licence",
+    "evidence": "aucun hwaccel/cuvid dans yourcut/ ni docs/parite (grep vide); décodage logiciel mesuré perf-montage.md (bench-decode); décodeur matériel requis",
+    "ai_tool": "yourcut.perf.capabilities",
+    "next_action": "Coder route hwaccel fermée + prouver sur GPU réel",
+    "created_files": [
+      "yourcut/catalogue/agent_111/spec.json",
+      "yourcut/catalogue/agent_111/core.py",
+      "yourcut/catalogue/agent_111/test_core.py"
+    ]
+  },
+  {
+    "id": 975,
+    "domain": "20. Performance et optimisation",
+    "name": "Encodage matériel.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/engines/ffmpeg/encoders.py:21-22 hevc/av1 nvenc/qsv/videotoolbox en repli + retry si GPU inutilisable; tests unitaires engines/ffmpeg/tests/test_encoders_hevc_av1.py; jamais exécuté sur GPU",
+    "ai_tool": "yourcut.export.preset_route",
+    "next_action": "Export réel nvenc/qsv/videotoolbox sur appareil de Nlox, ffprobe + fps",
+    "created_files": [
+      "yourcut/catalogue/agent_111/spec.json",
+      "yourcut/catalogue/agent_111/core.py",
+      "yourcut/catalogue/agent_111/test_core.py"
+    ]
+  },
+  {
+    "id": 976,
+    "domain": "20. Performance et optimisation",
+    "name": "Gestion de la mémoire.",
+    "status": "codee_non_prouvee",
+    "evidence": "partiel: mcp/jobs.py max_retained=100 purge, encoders.py lru_cache(maxsize=8); aucun budget RAM/cache frames; incidents pression mémoire perf-montage.md; nouveau perf_plan.frame_cache testé",
+    "ai_tool": "yourcut.perf.plan",
+    "next_action": "Brancher budget cache frames + erreur explicite OOM, test sous limite cgroup",
+    "created_files": [
+      "yourcut/catalogue/agent_111/spec.json",
+      "yourcut/catalogue/agent_111/core.py",
+      "yourcut/catalogue/agent_111/test_core.py"
+    ]
+  }
+]

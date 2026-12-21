@@ -1,0 +1,130 @@
+[
+  {
+    "id": 45,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des GIF.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/media/src/lib.rs STILL_EXTENSIONS contient gif; craft/filmcraft/crates/engine/src/animated_image_tests.rs animated_gif_imports_as_a_clip_and_reopens; yourcut/core/assets.py:207 sniff GIF87a/GIF89a; MAIS yourcut/mcp/server.py _NOT_WIRED yourcut.asset_import=write_not_available, donc non prouvee cote IA",
+    "ai_tool": "yourcut.asset_import",
+    "next_action": "Brancher yourcut.asset_import (approbation enhanced, asset_id) sur file.import FilmCraft puis preuve IA bout en bout GIF anime (frames+alpha).",
+    "created_files": [
+      "yourcut/catalogue/agent_006/__init__.py",
+      "yourcut/catalogue/agent_006/import_formats.py",
+      "yourcut/catalogue/agent_006/test_import_formats.py",
+      "yourcut/catalogue/agent_006/spec.json",
+      "docs/catalogue/agents/agent-006.json"
+    ]
+  },
+  {
+    "id": 46,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des animations.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/media/src/lib.rs:390-391 APNG/GIF/WebP animes jouent comme movies; craft/filmcraft/crates/media/src/animated/tests.rs tests APNG/GIF/WebP; asset_import IA non branche (yourcut/mcp/server.py _NOT_WIRED)",
+    "ai_tool": "yourcut.asset_import",
+    "next_action": "Brancher asset_import IA et prouver APNG+WebP anime+GIF via l'outil IA, pas seulement tests Rust.",
+    "created_files": [
+      "yourcut/catalogue/agent_006/__init__.py",
+      "yourcut/catalogue/agent_006/import_formats.py",
+      "yourcut/catalogue/agent_006/test_import_formats.py",
+      "yourcut/catalogue/agent_006/spec.json",
+      "docs/catalogue/agents/agent-006.json"
+    ]
+  },
+  {
+    "id": 47,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des fichiers RAW.",
+    "status": "codee_non_prouvee",
+    "evidence": "RAW code seulement en DNG/CinemaDNG: craft/filmcraft/crates/media/src/still/dng.rs (developpement DNG, sequence CinemaDNG), raw.rs/raw_settings_tests.rs; aucun CR2/CR3/NEF/ARW trouve; asset_import IA non branche",
+    "ai_tool": "yourcut.asset_import",
+    "next_action": "Brancher asset_import IA, prouver DNG+CinemaDNG; decider explicitement des RAW proprietaires (CR2/NEF/ARW) hors promesse actuelle.",
+    "created_files": [
+      "yourcut/catalogue/agent_006/__init__.py",
+      "yourcut/catalogue/agent_006/import_formats.py",
+      "yourcut/catalogue/agent_006/test_import_formats.py",
+      "yourcut/catalogue/agent_006/spec.json",
+      "docs/catalogue/agents/agent-006.json"
+    ]
+  },
+  {
+    "id": 48,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des séquences d'images.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/commands.rs import_image_sequence/file.import image_sequence; image_sequence_tests.rs (trous, DNG); automation server media_import image_sequence; aucun outil IA sequence branche (asset_import write_not_available)",
+    "ai_tool": "yourcut.media_import_image_sequence",
+    "next_action": "Exposer l'outil IA propose (asset_id de sequence deposee, fps typé, rapport trous) branche sur file.import image_sequence, preuve IA.",
+    "created_files": [
+      "yourcut/catalogue/agent_006/__init__.py",
+      "yourcut/catalogue/agent_006/import_formats.py",
+      "yourcut/catalogue/agent_006/test_import_formats.py",
+      "yourcut/catalogue/agent_006/spec.json",
+      "docs/catalogue/agents/agent-006.json"
+    ]
+  },
+  {
+    "id": 49,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des fichiers SVG.",
+    "status": "a_creer",
+    "evidence": "aucune: svg absent de STILL_EXTENSIONS (craft/filmcraft/crates/media/src/lib.rs) et de sniff_content (yourcut/core/assets.py); seuls favicons/icones SVG trouves",
+    "ai_tool": "yourcut.asset_import",
+    "next_action": "Creer rasteriseur SVG sur (refus script/href externe deja code agent_006) + sniff SVG dans le registre + branchement IA, preuve rendu a taille cible.",
+    "created_files": [
+      "yourcut/catalogue/agent_006/__init__.py",
+      "yourcut/catalogue/agent_006/import_formats.py",
+      "yourcut/catalogue/agent_006/test_import_formats.py",
+      "yourcut/catalogue/agent_006/spec.json",
+      "docs/catalogue/agents/agent-006.json"
+    ]
+  },
+  {
+    "id": 50,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des fichiers PSD.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/media/src/still/psd.rs decode PSD composite aplati; still/psd/tests.rs; psd dans STILL_EXTENSIONS; sniff registre yourcut/core/assets.py sans PSD et asset_import IA non branche",
+    "ai_tool": "yourcut.asset_import",
+    "next_action": "Ajouter sniff PSD au registre d'assets, brancher asset_import IA, prouver import PSD (composite, alpha) via IA; calques separes non promis.",
+    "created_files": [
+      "yourcut/catalogue/agent_006/__init__.py",
+      "yourcut/catalogue/agent_006/import_formats.py",
+      "yourcut/catalogue/agent_006/test_import_formats.py",
+      "yourcut/catalogue/agent_006/spec.json",
+      "docs/catalogue/agents/agent-006.json"
+    ]
+  },
+  {
+    "id": 51,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des fichiers Illustrator.",
+    "status": "a_creer",
+    "evidence": "aucune import Illustrator dans FilmCraft (ai absent de STILL_EXTENSIONS); seul craft/effectcraft/crates/aep reference .ai/PDF place dans un .aep, sans decodeur d'import media",
+    "ai_tool": "yourcut.asset_import",
+    "next_action": "Creer import .ai PDF (rasterisation page bornee, jamais execution PostScript EPS) + sniff %PDF contexte Illustrator, preuve IA.",
+    "created_files": [
+      "yourcut/catalogue/agent_006/__init__.py",
+      "yourcut/catalogue/agent_006/import_formats.py",
+      "yourcut/catalogue/agent_006/test_import_formats.py",
+      "yourcut/catalogue/agent_006/spec.json",
+      "docs/catalogue/agents/agent-006.json"
+    ]
+  },
+  {
+    "id": 52,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des fichiers XML.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/interchange.rs EXTENSIONS xml/fcpxml/otio/edl et import() file.import; media_browser PROJECT_EXTENSIONS; cote yourcut seulement export XML/FCPXML (yourcut/export/interchange.py), aucun outil IA d'import XML branche",
+    "ai_tool": "yourcut.interchange_import",
+    "next_action": "Exposer l'outil IA propose (asset_id, format enum, rapport de pertes) branche sur interchange import FilmCraft, preuve IA FCP7 XML+FCPXML.",
+    "created_files": [
+      "yourcut/catalogue/agent_006/__init__.py",
+      "yourcut/catalogue/agent_006/import_formats.py",
+      "yourcut/catalogue/agent_006/test_import_formats.py",
+      "yourcut/catalogue/agent_006/spec.json",
+      "docs/catalogue/agents/agent-006.json"
+    ]
+  }
+]

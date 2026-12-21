@@ -1,0 +1,130 @@
+[
+  {
+    "id": 353,
+    "domain": "7. Animation et motion design",
+    "name": "Animation de rotation.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/mcp/server.py yourcut.keyframe_set enum rotation mais _NOT_WIRED (aucun kind keyframe catalogue); craft/effectcraft transform/rotation,rotationX/Y (crates/project/src/build.rs, engine cmd/align.rs); yourcut/core/semantic.toml yourcut.motion_apply->effectcraft add_keyframe; logique pure creee: yourcut/catalogue/agent_041/animation.py, test execute 2026-12-21 python3 -m unittest yourcut.catalogue.agent_041.test_animation -> Ran 6 tests OK (contrat seulement, pas rendu IA bout en bout)",
+    "ai_tool": "yourcut.animation_rotation_set",
+    "next_action": "Brancher yourcut.keyframe_set/motion_apply sur EffectCraft add_keyframe (kind catalogue manquant), puis preuve rendu/capture + test IA bout en bout; ne pas deployer MCP dans ce checkpoint",
+    "created_files": [
+      "yourcut/catalogue/agent_041/spec.json",
+      "yourcut/catalogue/agent_041/animation.py",
+      "yourcut/catalogue/agent_041/test_animation.py",
+      "yourcut/catalogue/agent_041/__init__.py",
+      "docs/catalogue/agents/agent-041.json"
+    ]
+  },
+  {
+    "id": 354,
+    "domain": "7. Animation et motion design",
+    "name": "Animation d'échelle.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/mcp/server.py keyframe_set enum scale _NOT_WIRED; craft/effectcraft transform/scale vec3 (project/build.rs, engine/cmd/align.rs); logique pure creee: yourcut/catalogue/agent_041/animation.py, test execute 2026-12-21 python3 -m unittest yourcut.catalogue.agent_041.test_animation -> Ran 6 tests OK (contrat seulement, pas rendu IA bout en bout)",
+    "ai_tool": "yourcut.animation_scale_set",
+    "next_action": "Brancher yourcut.keyframe_set/motion_apply sur EffectCraft add_keyframe (kind catalogue manquant), puis preuve rendu/capture + test IA bout en bout; ne pas deployer MCP dans ce checkpoint",
+    "created_files": [
+      "yourcut/catalogue/agent_041/spec.json",
+      "yourcut/catalogue/agent_041/animation.py",
+      "yourcut/catalogue/agent_041/test_animation.py",
+      "yourcut/catalogue/agent_041/__init__.py",
+      "docs/catalogue/agents/agent-041.json"
+    ]
+  },
+  {
+    "id": 355,
+    "domain": "7. Animation et motion design",
+    "name": "Animation d'opacité.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/mcp/server.py keyframe_set enum opacity _NOT_WIRED; craft/effectcraft transform/opacity (apps/effectcraft-cli/tests/it/cli.rs set/get 25, engine frame_export opacity/100); yourcut/engines/mlt opacity_not_applied (interchange); logique pure creee: yourcut/catalogue/agent_041/animation.py, test execute 2026-12-21 python3 -m unittest yourcut.catalogue.agent_041.test_animation -> Ran 6 tests OK (contrat seulement, pas rendu IA bout en bout)",
+    "ai_tool": "yourcut.animation_opacity_set",
+    "next_action": "Brancher yourcut.keyframe_set/motion_apply sur EffectCraft add_keyframe (kind catalogue manquant), puis preuve rendu/capture + test IA bout en bout; ne pas deployer MCP dans ce checkpoint",
+    "created_files": [
+      "yourcut/catalogue/agent_041/spec.json",
+      "yourcut/catalogue/agent_041/animation.py",
+      "yourcut/catalogue/agent_041/test_animation.py",
+      "yourcut/catalogue/agent_041/__init__.py",
+      "docs/catalogue/agents/agent-041.json"
+    ]
+  },
+  {
+    "id": 356,
+    "domain": "7. Animation et motion design",
+    "name": "Animation de couleur.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/crates/keyframe Value::Color interpolation test colors_and_paths_interpolate (tests.rs:493); yourcut/mcp/server.py yourcut.color_update branche mais intensity seule, pas keyframes couleur; keyframe_set sans propriete color; logique pure creee: yourcut/catalogue/agent_041/animation.py, test execute 2026-12-21 python3 -m unittest yourcut.catalogue.agent_041.test_animation -> Ran 6 tests OK (contrat seulement, pas rendu IA bout en bout)",
+    "ai_tool": "yourcut.animation_color_set",
+    "next_action": "Brancher yourcut.keyframe_set/motion_apply sur EffectCraft add_keyframe (kind catalogue manquant), puis preuve rendu/capture + test IA bout en bout; ne pas deployer MCP dans ce checkpoint",
+    "created_files": [
+      "yourcut/catalogue/agent_041/spec.json",
+      "yourcut/catalogue/agent_041/animation.py",
+      "yourcut/catalogue/agent_041/test_animation.py",
+      "yourcut/catalogue/agent_041/__init__.py",
+      "docs/catalogue/agents/agent-041.json"
+    ]
+  },
+  {
+    "id": 357,
+    "domain": "7. Animation et motion design",
+    "name": "Animation de masques.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/crates/project/src/build.rs mask(): path/feather/opacity/expansion keyframables, MaskMode; aucun outil IA masque dans yourcut/mcp/server.py; logique pure creee: yourcut/catalogue/agent_041/animation.py, test execute 2026-12-21 python3 -m unittest yourcut.catalogue.agent_041.test_animation -> Ran 6 tests OK (contrat seulement, pas rendu IA bout en bout)",
+    "ai_tool": "yourcut.animation_mask_set",
+    "next_action": "Brancher yourcut.keyframe_set/motion_apply sur EffectCraft add_keyframe (kind catalogue manquant), puis preuve rendu/capture + test IA bout en bout; ne pas deployer MCP dans ce checkpoint",
+    "created_files": [
+      "yourcut/catalogue/agent_041/spec.json",
+      "yourcut/catalogue/agent_041/animation.py",
+      "yourcut/catalogue/agent_041/test_animation.py",
+      "yourcut/catalogue/agent_041/__init__.py",
+      "docs/catalogue/agents/agent-041.json"
+    ]
+  },
+  {
+    "id": 358,
+    "domain": "7. Animation et motion design",
+    "name": "Animation de caméra.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft camera layers: crates/aep/src/export/camlight.rs plan_camera (zoom/focus/aperture, keys cameraOptions rapportees non ecrites), engine/cmd/camera_cmds.rs, rig3d.rs; aucun outil IA camera yourcut; logique pure creee: yourcut/catalogue/agent_041/animation.py, test execute 2026-12-21 python3 -m unittest yourcut.catalogue.agent_041.test_animation -> Ran 6 tests OK (contrat seulement, pas rendu IA bout en bout)",
+    "ai_tool": "yourcut.animation_camera_set",
+    "next_action": "Brancher yourcut.keyframe_set/motion_apply sur EffectCraft add_keyframe (kind catalogue manquant), puis preuve rendu/capture + test IA bout en bout; ne pas deployer MCP dans ce checkpoint",
+    "created_files": [
+      "yourcut/catalogue/agent_041/spec.json",
+      "yourcut/catalogue/agent_041/animation.py",
+      "yourcut/catalogue/agent_041/test_animation.py",
+      "yourcut/catalogue/agent_041/__init__.py",
+      "docs/catalogue/agents/agent-041.json"
+    ]
+  },
+  {
+    "id": 359,
+    "domain": "7. Animation et motion design",
+    "name": "Animation de lumière.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft light layers: aep/export/camlight.rs plan_light (intensity/color/coneAngle keys rapportees valeur statique ecrite), project/build.rs camera/light; aucun outil IA lumiere yourcut; logique pure creee: yourcut/catalogue/agent_041/animation.py, test execute 2026-12-21 python3 -m unittest yourcut.catalogue.agent_041.test_animation -> Ran 6 tests OK (contrat seulement, pas rendu IA bout en bout)",
+    "ai_tool": "yourcut.animation_light_set",
+    "next_action": "Brancher yourcut.keyframe_set/motion_apply sur EffectCraft add_keyframe (kind catalogue manquant), puis preuve rendu/capture + test IA bout en bout; ne pas deployer MCP dans ce checkpoint",
+    "created_files": [
+      "yourcut/catalogue/agent_041/spec.json",
+      "yourcut/catalogue/agent_041/animation.py",
+      "yourcut/catalogue/agent_041/test_animation.py",
+      "yourcut/catalogue/agent_041/__init__.py",
+      "docs/catalogue/agents/agent-041.json"
+    ]
+  },
+  {
+    "id": 360,
+    "domain": "7. Animation et motion design",
+    "name": "Animation de profondeur.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft transform position vec3 3D (project/build.rs three_d_only, comp Classic3D/Advanced3D, depth primitive Cube); keyframe_set yourcut sans z/depth, _NOT_WIRED; logique pure creee: yourcut/catalogue/agent_041/animation.py, test execute 2026-12-21 python3 -m unittest yourcut.catalogue.agent_041.test_animation -> Ran 6 tests OK (contrat seulement, pas rendu IA bout en bout)",
+    "ai_tool": "yourcut.animation_depth_set",
+    "next_action": "Brancher yourcut.keyframe_set/motion_apply sur EffectCraft add_keyframe (kind catalogue manquant), puis preuve rendu/capture + test IA bout en bout; ne pas deployer MCP dans ce checkpoint",
+    "created_files": [
+      "yourcut/catalogue/agent_041/spec.json",
+      "yourcut/catalogue/agent_041/animation.py",
+      "yourcut/catalogue/agent_041/test_animation.py",
+      "yourcut/catalogue/agent_041/__init__.py",
+      "docs/catalogue/agents/agent-041.json"
+    ]
+  }
+]

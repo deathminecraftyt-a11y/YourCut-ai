@@ -1,0 +1,128 @@
+[
+  {
+    "id": 581,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Modification des polices.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/captions/captions_job.py --font/DEFAULT_FONT Inter-Bold, style fixe 3.2% (export()); craft/filmcraft/crates/captions/README.md track style font size/colour/outline, Inter SemiBold; MAIS yourcut.captions_update (yourcut/mcp/server.py) n'expose que start_ms/end_ms/text, aucune modification police par IA prouvée",
+    "ai_tool": "yourcut.captions_style_update",
+    "next_action": "Brancher captions_style_update (plan) sur style de piste + capture avant/après",
+    "created_files": [
+      "yourcut/catalogue/agent_067/spec.json",
+      "yourcut/catalogue/agent_067/logic.py",
+      "yourcut/catalogue/agent_067/test_logic.py"
+    ]
+  },
+  {
+    "id": 582,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Modification de la position.",
+    "status": "codee_non_prouvee",
+    "evidence": "captions_job.py anchor_y_pct=71.5 fixe + zone sûre Shorts; filmcraft captions burn anchor top/middle/bottom+margin, WebVTT line:% override (README); aucun paramètre position dans captions_update",
+    "ai_tool": "yourcut.captions_position_update",
+    "next_action": "Brancher captions_position_update + preview zone sûre",
+    "created_files": [
+      "yourcut/catalogue/agent_067/spec.json",
+      "yourcut/catalogue/agent_067/logic.py",
+      "yourcut/catalogue/agent_067/test_logic.py"
+    ]
+  },
+  {
+    "id": 583,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Gestion des lignes.",
+    "status": "codee_non_prouvee",
+    "evidence": "captions_job.py:chunk (max_words=3, fits largeur 68%, breaks ponctuation/pause, test_chunk_safe_zone_and_no_glue_ending) et filmcraft burn wrap 90%; pas d'outil IA lignes ni max_lines explicite",
+    "ai_tool": "yourcut.captions_lines_update",
+    "next_action": "Brancher captions_lines_update sur chunk/wrap",
+    "created_files": [
+      "yourcut/catalogue/agent_067/spec.json",
+      "yourcut/catalogue/agent_067/logic.py",
+      "yourcut/catalogue/agent_067/test_logic.py"
+    ]
+  },
+  {
+    "id": 584,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Gestion des limites de caractères.",
+    "status": "codee_non_prouvee",
+    "evidence": "Limite indirecte seulement: max_words=3 + largeur encre max 68% (captions_job.py chunk/fits, README preuve max 67.9%); aucun max_chars_per_line/total dans le code existant",
+    "ai_tool": "yourcut.captions_char_limits_check",
+    "next_action": "Ajouter contrôle explicite via logic.py:check_char_limits (créé+testé ici) puis outil lecture",
+    "created_files": [
+      "yourcut/catalogue/agent_067/spec.json",
+      "yourcut/catalogue/agent_067/logic.py",
+      "yourcut/catalogue/agent_067/test_logic.py"
+    ]
+  },
+  {
+    "id": 585,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Contrôle de la durée d'affichage.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "yourcut.captions_update set start_ms/end_ms (yourcut/mcp/server.py, refus end<=start) + caption.set (yourcut/core/operations.py); tests yourcut/mcp/tests/test_agent_loop.py (caption créée/relue via captions_get, end_ticks) et captions_job hold_s/quantification frames/test_chunk_times_land_on_30fps_grid",
+    "ai_tool": "yourcut.captions_update",
+    "next_action": "Ajouter rapport CPS/min/max (logic.py:check_durations) en lecture",
+    "created_files": [
+      "yourcut/catalogue/agent_067/spec.json",
+      "yourcut/catalogue/agent_067/logic.py",
+      "yourcut/catalogue/agent_067/test_logic.py"
+    ]
+  },
+  {
+    "id": 586,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Détection des erreurs linguistiques.",
+    "status": "a_creer",
+    "evidence": "Aucun moteur orthographe/grammaire: seul align_script restaure l'orthographe du script fourni (captions_job.py) et QA glue_endings; grep spell/grammar/hunspell/languagetool sans résultat pertinent dans yourcut/",
+    "ai_tool": "yourcut.captions_linguistic_check",
+    "next_action": "Intégrer logic.py:linguistic_errors (heuristiques créées+testées); dictionnaire licencié ou moteur séparé pour vraie correction",
+    "created_files": [
+      "yourcut/catalogue/agent_067/spec.json",
+      "yourcut/catalogue/agent_067/logic.py",
+      "yourcut/catalogue/agent_067/test_logic.py"
+    ]
+  },
+  {
+    "id": 587,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Export SRT.",
+    "status": "codee_non_prouvee",
+    "evidence": "captions_job.py:export écrit captions.srt, test_exports_srt_vtt_json, README preuve phase 0 2026-12-21 (29 captions); MAIS yourcut.export_interchange format srt marqué NOT_WIRED dans yourcut/mcp/server.py, pas prouvé bout en bout via IA",
+    "ai_tool": "yourcut.captions_export",
+    "next_action": "Brancher export_interchange srt sur captions_job/logic et prouver asset retourné",
+    "created_files": [
+      "yourcut/catalogue/agent_067/spec.json",
+      "yourcut/catalogue/agent_067/logic.py",
+      "yourcut/catalogue/agent_067/test_logic.py"
+    ]
+  },
+  {
+    "id": 588,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Export VTT.",
+    "status": "codee_non_prouvee",
+    "evidence": "captions_job.py:export écrit captions.vtt (WEBVTT), test_exports_srt_vtt_json; filmcraft captions lit/écrit WebVTT; export_interchange vtt NOT_WIRED (server.py)",
+    "ai_tool": "yourcut.captions_export",
+    "next_action": "Brancher export_interchange vtt (+line:% position) et prouver via IA",
+    "created_files": [
+      "yourcut/catalogue/agent_067/spec.json",
+      "yourcut/catalogue/agent_067/logic.py",
+      "yourcut/catalogue/agent_067/test_logic.py"
+    ]
+  },
+  {
+    "id": 589,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Export ASS.",
+    "status": "a_creer",
+    "evidence": "Aucun export ASS trouvé (grep substation/.ass: seul sanitize_caption_text retire les overrides ASS dans captions_job.py); filmcraft captions: SRT/VTT/SCC/MCC/STL/TTML, pas ASS",
+    "ai_tool": "yourcut.captions_export",
+    "next_action": "Intégrer logic.py:export_ass (créé+testé ici, 6 tests OK) dans captions_export format=ass",
+    "created_files": [
+      "yourcut/catalogue/agent_067/spec.json",
+      "yourcut/catalogue/agent_067/logic.py",
+      "yourcut/catalogue/agent_067/test_logic.py"
+    ]
+  }
+]

@@ -1,0 +1,137 @@
+[
+  {
+    "id": 722,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de polices.",
+    "status": "a_creer",
+    "evidence": "yourcut/core/bundle.py: _ASSET_KINDS contient 'police' seulement; aucune bibliothèque/registre de polices trouvé (grep yourcut/core,mcp); templates déclarent 'aucune police embarquée'",
+    "ai_tool": "yourcut.library.fonts.list",
+    "next_action": "Brancher registre agent_083 (kind=font) au MCP + catalogue OFL/CC0 vérifié licence",
+    "created_files": [
+      "yourcut/catalogue/agent_083/spec.json",
+      "yourcut/catalogue/agent_083/graphic_library.py",
+      "yourcut/catalogue/agent_083/test_graphic_library.py",
+      "yourcut/catalogue/agent_083/__init__.py"
+    ]
+  },
+  {
+    "id": 723,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de modèles 3D.",
+    "status": "a_creer",
+    "evidence": "yourcut/engines/blender/{templates.py,bpy_templates/} = templates de titres 3D, pas de bibliothèque de modèles; rendu Blender = processus séparé",
+    "ai_tool": "yourcut.library.models3d.list",
+    "next_action": "Registre model3d agent_083 + assets CC0; rendu via moteur Blender séparé",
+    "created_files": [
+      "yourcut/catalogue/agent_083/spec.json",
+      "yourcut/catalogue/agent_083/graphic_library.py",
+      "yourcut/catalogue/agent_083/test_graphic_library.py",
+      "yourcut/catalogue/agent_083/__init__.py"
+    ]
+  },
+  {
+    "id": 724,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de personnages.",
+    "status": "a_creer",
+    "evidence": "aucune (grep character/personnage yourcut/core,mcp,docs/parite,docs/connexion : rien)",
+    "ai_tool": "yourcut.library.characters.list",
+    "next_action": "Registre character agent_083; personnages originaux/licence claire uniquement",
+    "created_files": [
+      "yourcut/catalogue/agent_083/spec.json",
+      "yourcut/catalogue/agent_083/graphic_library.py",
+      "yourcut/catalogue/agent_083/test_graphic_library.py",
+      "yourcut/catalogue/agent_083/__init__.py"
+    ]
+  },
+  {
+    "id": 725,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de scènes animées.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/templates/ 6 templates motion + validate_templates.py exécuté 2026-12-21: 'OK — 6 templates valides'; pas de bibliothèque de scènes ni rendu bout en bout prouvé",
+    "ai_tool": "yourcut.library.animated_scenes.list",
+    "next_action": "Indexer templates comme animated_scene, prouver rendu+aperçu connecté",
+    "created_files": [
+      "yourcut/catalogue/agent_083/spec.json",
+      "yourcut/catalogue/agent_083/graphic_library.py",
+      "yourcut/catalogue/agent_083/test_graphic_library.py",
+      "yourcut/catalogue/agent_083/__init__.py"
+    ]
+  },
+  {
+    "id": 726,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Création de templates personnalisés.",
+    "status": "a_creer",
+    "evidence": "yourcut/core/catalog.py:159 file.saveastemplate interdit (chemin libre); aucun outil de création; module local agent_083 create_template testé 4/4 non branché MCP",
+    "ai_tool": "yourcut.templates.create",
+    "next_action": "Exposer yourcut.templates.create (asset_id, approbation contenu exact)",
+    "created_files": [
+      "yourcut/catalogue/agent_083/spec.json",
+      "yourcut/catalogue/agent_083/graphic_library.py",
+      "yourcut/catalogue/agent_083/test_graphic_library.py",
+      "yourcut/catalogue/agent_083/__init__.py"
+    ]
+  },
+  {
+    "id": 727,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Modification de templates.",
+    "status": "a_creer",
+    "evidence": "aucun outil d'édition trouvé; module local agent_083 edit_template versionné testé, non branché",
+    "ai_tool": "yourcut.templates.edit",
+    "next_action": "Exposer yourcut.templates.edit avec versionnement+undo (design-premium)",
+    "created_files": [
+      "yourcut/catalogue/agent_083/spec.json",
+      "yourcut/catalogue/agent_083/graphic_library.py",
+      "yourcut/catalogue/agent_083/test_graphic_library.py",
+      "yourcut/catalogue/agent_083/__init__.py"
+    ]
+  },
+  {
+    "id": 728,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Partage de templates.",
+    "status": "materiel_cloud_licence",
+    "evidence": "aucun partage codé; partage public exige compte/cloud Quantum + revue licence des assets; export pack local possible (agent_083)",
+    "ai_tool": "yourcut.templates.share",
+    "next_action": "Décision Nlox: partage via compte Quantum + modération licence; en attendant pack local",
+    "created_files": [
+      "yourcut/catalogue/agent_083/spec.json",
+      "yourcut/catalogue/agent_083/graphic_library.py",
+      "yourcut/catalogue/agent_083/test_graphic_library.py",
+      "yourcut/catalogue/agent_083/__init__.py"
+    ]
+  },
+  {
+    "id": 729,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Importation de packs graphiques.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/assets.py import_asset + sniff/validation/licence (kind template l.66-79) codés; import de pack graphique complet non branché/prouvé; import_pack agent_083 testé local",
+    "ai_tool": "yourcut.graphic_packs.import",
+    "next_action": "Brancher yourcut.graphic_packs.import sur assets.py, test bout en bout",
+    "created_files": [
+      "yourcut/catalogue/agent_083/spec.json",
+      "yourcut/catalogue/agent_083/graphic_library.py",
+      "yourcut/catalogue/agent_083/test_graphic_library.py",
+      "yourcut/catalogue/agent_083/__init__.py"
+    ]
+  },
+  {
+    "id": 730,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Exportation de packs graphiques.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/bundle.py bundle projet+sha256 codé; export pack graphique non branché; export_pack agent_083 (SHA-256) testé local",
+    "ai_tool": "yourcut.graphic_packs.export",
+    "next_action": "Brancher yourcut.graphic_packs.export, vérifier réimport",
+    "created_files": [
+      "yourcut/catalogue/agent_083/spec.json",
+      "yourcut/catalogue/agent_083/graphic_library.py",
+      "yourcut/catalogue/agent_083/test_graphic_library.py",
+      "yourcut/catalogue/agent_083/__init__.py"
+    ]
+  }
+]

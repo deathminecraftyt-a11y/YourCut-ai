@@ -1,0 +1,114 @@
+[
+  {
+    "id": 1013,
+    "domain": "21. Automatisation et scripting",
+    "name": "Automatisation de la transcription.",
+    "status": "moteur_separe",
+    "evidence": "yourcut/captions/captions_job.py transcribe() faster-whisper; yourcut/captions/README.md environnement prouve 2026-12-21, moteur separe jamais lie au coeur; yourcut.captions_get en lecture (yourcut/core/read_tools.py). Declenchement automatique a l'import non prouve.",
+    "ai_tool": "yourcut.automation_transcribe",
+    "next_action": "Brancher declencheur asset_imported -> job faster-whisper separe, preuve e2e IA",
+    "created_files": [
+      "yourcut/catalogue/agent_116/spec.json",
+      "yourcut/catalogue/agent_116/automation.py",
+      "yourcut/catalogue/agent_116/test_automation.py"
+    ]
+  },
+  {
+    "id": 1014,
+    "domain": "21. Automatisation et scripting",
+    "name": "Automatisation de l'organisation des médias.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/assets.py import/list/probe codes; organize_plan() cree zone agent_116 + test OK; aucun classement automatique branche UI/MCP",
+    "ai_tool": "yourcut.automation_organize_plan",
+    "next_action": "Brancher plan d'organisation sur asset_list, approbation avant deplacement",
+    "created_files": [
+      "yourcut/catalogue/agent_116/spec.json",
+      "yourcut/catalogue/agent_116/automation.py",
+      "yourcut/catalogue/agent_116/test_automation.py"
+    ]
+  },
+  {
+    "id": 1015,
+    "domain": "21. Automatisation et scripting",
+    "name": "Automatisation des publications.",
+    "status": "materiel_cloud_licence",
+    "evidence": "yourcut/export/publish.py publish_preview/publish codes; publication reelle exige compte plateforme/OAuth cloud; publish_queue() planifiee seulement, approbation requise",
+    "ai_tool": "yourcut.automation_publish_enqueue",
+    "next_action": "Connecteur plateforme avec compte de Nlox, approbation par publication",
+    "created_files": [
+      "yourcut/catalogue/agent_116/spec.json",
+      "yourcut/catalogue/agent_116/automation.py",
+      "yourcut/catalogue/agent_116/test_automation.py"
+    ]
+  },
+  {
+    "id": 1016,
+    "domain": "21. Automatisation et scripting",
+    "name": "Automatisation des sauvegardes.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/snapshots.py snapshots adresses par contenu + yourcut/core/tests/test_snapshots.py; backup_retention() cree + test OK; planification automatique non branchee",
+    "ai_tool": "yourcut.automation_backup_policy",
+    "next_action": "Planificateur snapshot periodique + retention approuvee",
+    "created_files": [
+      "yourcut/catalogue/agent_116/spec.json",
+      "yourcut/catalogue/agent_116/automation.py",
+      "yourcut/catalogue/agent_116/test_automation.py"
+    ]
+  },
+  {
+    "id": 1017,
+    "domain": "21. Automatisation et scripting",
+    "name": "Automatisation des tâches répétitives.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune preuve preexistante trouvee (grep yourcut/); next_runs()+workflow_order() crees zone agent_116, tests OK; non branches",
+    "ai_tool": "yourcut.automation_recurring_create",
+    "next_action": "Brancher recurrence sur workflows valides, journal d'execution",
+    "created_files": [
+      "yourcut/catalogue/agent_116/spec.json",
+      "yourcut/catalogue/agent_116/automation.py",
+      "yourcut/catalogue/agent_116/test_automation.py"
+    ]
+  },
+  {
+    "id": 1018,
+    "domain": "21. Automatisation et scripting",
+    "name": "Déclencheurs d'événements.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune preuve preexistante trouvee (grep yourcut/); trigger_matches() cree + test OK; aucun bus d'evenements branche",
+    "ai_tool": "yourcut.automation_trigger_create",
+    "next_action": "Bus d'evenements projet (import/export/schedule) vers workflows",
+    "created_files": [
+      "yourcut/catalogue/agent_116/spec.json",
+      "yourcut/catalogue/agent_116/automation.py",
+      "yourcut/catalogue/agent_116/test_automation.py"
+    ]
+  },
+  {
+    "id": 1019,
+    "domain": "21. Automatisation et scripting",
+    "name": "Traitement par lots.",
+    "status": "codee_non_prouvee",
+    "evidence": "batch_plan() cree (dedup, chunks, cle idempotence) + test OK; execution lot par lot non branchee au moteur",
+    "ai_tool": "yourcut.automation_batch_plan",
+    "next_action": "Executer les lots via file de jobs avec reprise/idempotence prouvee",
+    "created_files": [
+      "yourcut/catalogue/agent_116/spec.json",
+      "yourcut/catalogue/agent_116/automation.py",
+      "yourcut/catalogue/agent_116/test_automation.py"
+    ]
+  },
+  {
+    "id": 1020,
+    "domain": "21. Automatisation et scripting",
+    "name": "Workflows personnalisés.",
+    "status": "codee_non_prouvee",
+    "evidence": "workflow_order() DAG + detection cycle cree + tests OK; editeur/persistance workflows absents",
+    "ai_tool": "yourcut.automation_workflow_validate",
+    "next_action": "Persistance workflow projet + editeur + execution approuvee",
+    "created_files": [
+      "yourcut/catalogue/agent_116/spec.json",
+      "yourcut/catalogue/agent_116/automation.py",
+      "yourcut/catalogue/agent_116/test_automation.py"
+    ]
+  }
+]

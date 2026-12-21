@@ -1,0 +1,137 @@
+[
+  {
+    "id": 625,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Reconnaissance des personnes.",
+    "status": "moteur_separe",
+    "evidence": "aucune (grep yourcut/docs: aucun moteur reconnaissance personnes; faceDetection catalogue FilmCraft seulement, non prouvé)",
+    "ai_tool": "yourcut.ai_people_recognize",
+    "next_action": "Choisir moteur local licence permissive, profils enrôlés avec consentement explicite, revue vie privée/RGPD, puis brancher et prouver sur média consenti",
+    "created_files": [
+      "yourcut/catalogue/agent_072/spec.json",
+      "yourcut/catalogue/agent_072/analysis_logic.py",
+      "yourcut/catalogue/agent_072/test_analysis_logic.py",
+      "docs/catalogue/agents/agent-072.json"
+    ]
+  },
+  {
+    "id": 626,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Détection des émotions apparentes.",
+    "status": "moteur_separe",
+    "evidence": "aucune (aucun code émotion trouvé)",
+    "ai_tool": "yourcut.ai_emotion_detect",
+    "next_action": "Choisir modèle local d'expressions, étiqueter 'émotion apparente' avec confiance, valider biais/erreurs avant exposition",
+    "created_files": [
+      "yourcut/catalogue/agent_072/spec.json",
+      "yourcut/catalogue/agent_072/analysis_logic.py",
+      "yourcut/catalogue/agent_072/test_analysis_logic.py",
+      "docs/catalogue/agents/agent-072.json"
+    ]
+  },
+  {
+    "id": 627,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Détection des objets.",
+    "status": "moteur_separe",
+    "evidence": "aucune (aucun détecteur d'objets trouvé)",
+    "ai_tool": "yourcut.ai_objects_detect",
+    "next_action": "Choisir détecteur local + licence poids, sidecar typé asset_id, test bout en bout sur clip connu",
+    "created_files": [
+      "yourcut/catalogue/agent_072/spec.json",
+      "yourcut/catalogue/agent_072/analysis_logic.py",
+      "yourcut/catalogue/agent_072/test_analysis_logic.py",
+      "docs/catalogue/agents/agent-072.json"
+    ]
+  },
+  {
+    "id": 628,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Détection des mouvements.",
+    "status": "a_creer",
+    "evidence": "partielle: yourcut/engines/scenes (ffmpeg scene/PySceneDetect séparé) + analysis_logic.motion_segments créé/testé (6 tests OK, logique seule, pas bout en bout)",
+    "ai_tool": "yourcut.ai_motion_detect",
+    "next_action": "Brancher stats frame-diff ffmpeg/scènes vers motion_segments, exposer outil MCP, prouver sur clip réel",
+    "created_files": [
+      "yourcut/catalogue/agent_072/spec.json",
+      "yourcut/catalogue/agent_072/analysis_logic.py",
+      "yourcut/catalogue/agent_072/test_analysis_logic.py",
+      "docs/catalogue/agents/agent-072.json"
+    ]
+  },
+  {
+    "id": 629,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Détection des actions.",
+    "status": "moteur_separe",
+    "evidence": "aucune (aucun code actions trouvé)",
+    "ai_tool": "yourcut.ai_actions_detect",
+    "next_action": "Choisir modèle d'actions local licence vérifiée, sidecar typé, test bout en bout",
+    "created_files": [
+      "yourcut/catalogue/agent_072/spec.json",
+      "yourcut/catalogue/agent_072/analysis_logic.py",
+      "yourcut/catalogue/agent_072/test_analysis_logic.py",
+      "docs/catalogue/agents/agent-072.json"
+    ]
+  },
+  {
+    "id": 630,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Recherche vidéo en langage naturel.",
+    "status": "a_creer",
+    "evidence": "partielle: yourcut/captions/captions_job.py (faster-whisper séparé, transcription) + analysis_logic.search_segments créé/testé; pas d'index/recherche branchée bout en bout",
+    "ai_tool": "yourcut.ai_video_search",
+    "next_action": "Indexer transcripts/tags par asset, brancher search_segments à l'outil MCP, ajouter embeddings séparés en re-ranking si besoin",
+    "created_files": [
+      "yourcut/catalogue/agent_072/spec.json",
+      "yourcut/catalogue/agent_072/analysis_logic.py",
+      "yourcut/catalogue/agent_072/test_analysis_logic.py",
+      "docs/catalogue/agents/agent-072.json"
+    ]
+  },
+  {
+    "id": 631,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Recherche audio en langage naturel.",
+    "status": "a_creer",
+    "evidence": "partielle: yourcut/captions/captions_job.py (faster-whisper) + search_segments media_kind=audio créé/testé; non branché bout en bout",
+    "ai_tool": "yourcut.ai_audio_search",
+    "next_action": "Indexer transcripts faster-whisper, brancher search_segments audio à l'outil MCP, prouver sur audio réel",
+    "created_files": [
+      "yourcut/catalogue/agent_072/spec.json",
+      "yourcut/catalogue/agent_072/analysis_logic.py",
+      "yourcut/catalogue/agent_072/test_analysis_logic.py",
+      "docs/catalogue/agents/agent-072.json"
+    ]
+  },
+  {
+    "id": 632,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Classement intelligent des médias.",
+    "status": "a_creer",
+    "evidence": "aucune avant ce checkpoint; analysis_logic.sort_media créé/testé (logique seule)",
+    "ai_tool": "yourcut.ai_media_sort",
+    "next_action": "Alimenter signaux qualité/pertinence/récence réels, brancher sort_media, valider classement sur bibliothèque réelle",
+    "created_files": [
+      "yourcut/catalogue/agent_072/spec.json",
+      "yourcut/catalogue/agent_072/analysis_logic.py",
+      "yourcut/catalogue/agent_072/test_analysis_logic.py",
+      "docs/catalogue/agents/agent-072.json"
+    ]
+  },
+  {
+    "id": 633,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Résumé automatique d'une vidéo.",
+    "status": "a_creer",
+    "evidence": "aucune avant ce checkpoint; analysis_logic.summarize_segments extractif créé/testé (logique seule)",
+    "ai_tool": "yourcut.ai_video_summarize",
+    "next_action": "Brancher segments transcript réels, exposer résumé extractif; réécriture générative seulement via moteur LLM séparé approuvé",
+    "created_files": [
+      "yourcut/catalogue/agent_072/spec.json",
+      "yourcut/catalogue/agent_072/analysis_logic.py",
+      "yourcut/catalogue/agent_072/test_analysis_logic.py",
+      "docs/catalogue/agents/agent-072.json"
+    ]
+  }
+]

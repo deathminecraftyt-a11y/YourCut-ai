@@ -1,0 +1,137 @@
+[
+  {
+    "id": 564,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Synchronisation manuelle.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/docs/captions.md captions.setTimes/move/trim; yourcut/captions/captions_job.py retime_words offset/échelle + test_captions_job.py (18 tests); yourcut/mcp/server.py yourcut.captions_update. Non prouvé bout en bout via IA (docs/parite/ia.md P1-3: surface IA captions incomplète). Logique resync_cues créée+testée agent_065.",
+    "ai_tool": "yourcut.captions_resync",
+    "next_action": "Brancher yourcut.captions_resync sur captions.setTimes avec plan_preview, prouver sur piste réelle.",
+    "created_files": [
+      "yourcut/catalogue/agent_065/spec.json",
+      "yourcut/catalogue/agent_065/transcript_tools.py",
+      "yourcut/catalogue/agent_065/test_transcript_tools.py",
+      "docs/catalogue/agents/agent-065.json"
+    ]
+  },
+  {
+    "id": 565,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Correction des transcriptions.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/captions/captions_job.py align_script (orthographe du script restaurée, timings Whisper gardés) + test_align_*; craft/filmcraft/docs/captions.md captions.setText; transcript.set remplace une transcription. Pas d'outil IA d'édition mot à mot prouvé. correct_transcript créé+testé agent_065.",
+    "ai_tool": "yourcut.transcript_correct",
+    "next_action": "Exposer yourcut.transcript_correct (indices de mots) avec diff avant/après approuvé.",
+    "created_files": [
+      "yourcut/catalogue/agent_065/spec.json",
+      "yourcut/catalogue/agent_065/transcript_tools.py",
+      "yourcut/catalogue/agent_065/test_transcript_tools.py",
+      "docs/catalogue/agents/agent-065.json"
+    ]
+  },
+  {
+    "id": 566,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Édition par texte.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/docs/transcripts.md: transcript.extract/lift/removeFillers/removePauses/select; crates/edit/src/transcript.rs+tests.rs. Aucun outil yourcut.* sémantique correspondant (semantic.toml: captions_get/captions_update/transcript_generate seulement); docs/parite/ia.md: montage par le texte à brancher. text_edit_plan créé+testé agent_065.",
+    "ai_tool": "yourcut.transcript_text_edit",
+    "next_action": "Brancher yourcut.transcript_text_edit sur extract/lift, prouver coupe vidéo + captions resynchronisées.",
+    "created_files": [
+      "yourcut/catalogue/agent_065/spec.json",
+      "yourcut/catalogue/agent_065/transcript_tools.py",
+      "yourcut/catalogue/agent_065/test_transcript_tools.py",
+      "docs/catalogue/agents/agent-065.json"
+    ]
+  },
+  {
+    "id": 567,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Montage directement depuis la transcription.",
+    "status": "codee_non_prouvee",
+    "evidence": "Même base FilmCraft que 566 (sequence_words, select In/Out, extract/lift) ; docs/parite/montage.md: montage par le texte listé, docs/parite/ia.md ligne 7 roadmap. Non exposé/prouvé côté IA YourCut.",
+    "ai_tool": "yourcut.transcript_montage_plan",
+    "next_action": "yourcut.transcript_montage_plan: sélection de plages de mots -> plan de coupes approuvé puis appliqué.",
+    "created_files": [
+      "yourcut/catalogue/agent_065/spec.json",
+      "yourcut/catalogue/agent_065/transcript_tools.py",
+      "yourcut/catalogue/agent_065/test_transcript_tools.py",
+      "docs/catalogue/agents/agent-065.json"
+    ]
+  },
+  {
+    "id": 568,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Recherche d'une phrase dans une vidéo.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/docs/transcripts.md transcript.search (séquence/projet, casse/ponctuation ignorées); yourcut/core/semantic.toml captions_get promet transcript.search mais yourcut/core/read_tools.py captions_get n'a aucun paramètre query (lecture/filtre language seulement, test_captions_get). search_phrase créé+testé agent_065 (accents/casse/ponctuation).",
+    "ai_tool": "yourcut.transcript_search",
+    "next_action": "Ajouter query à l'outil IA ou yourcut.transcript_search, prouver retour start/end sur projet réel.",
+    "created_files": [
+      "yourcut/catalogue/agent_065/spec.json",
+      "yourcut/catalogue/agent_065/transcript_tools.py",
+      "yourcut/catalogue/agent_065/test_transcript_tools.py",
+      "docs/catalogue/agents/agent-065.json"
+    ]
+  },
+  {
+    "id": 569,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Génération de sous-titres.",
+    "status": "moteur_separe",
+    "evidence": "yourcut/captions/README.md: moteur séparé faster-whisper MIT jamais lié au cœur, preuve Shorts phase 0 2026-12-21 (53 mots, 29 captions, SRT/VTT/JSON, zéro warning); craft/filmcraft transcript.createCaptions. Pas d'outil MCP de génération branché (docs/parite/ia.md P0-2/P1-3: jobs IA absents).",
+    "ai_tool": "yourcut.captions_generate",
+    "next_action": "Modèle de jobs MCP confiné lançant captions_job par asset_id, import captions dans le bundle.",
+    "created_files": [
+      "yourcut/catalogue/agent_065/spec.json",
+      "yourcut/catalogue/agent_065/transcript_tools.py",
+      "yourcut/catalogue/agent_065/test_transcript_tools.py",
+      "docs/catalogue/agents/agent-065.json"
+    ]
+  },
+  {
+    "id": 570,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Sous-titres automatiques.",
+    "status": "moteur_separe",
+    "evidence": "yourcut/captions/captions_job.py transcribe (faster-whisper small int8 CPU prouvé ~11,5 s pour 22,29 s de voix, README); craft/filmcraft/docs/transcripts.md transcript.generate modèles Whisper multilingues MIT. Génération automatique = moteur séparé + modèle provisionné; surface IA transcript_generate déclarée semantic.toml mais non prouvée bout en bout.",
+    "ai_tool": "yourcut.captions_auto",
+    "next_action": "Brancher yourcut.captions_auto via jobs, modèle déjà provisionné, preuve MCP sur voix réelle.",
+    "created_files": [
+      "yourcut/catalogue/agent_065/spec.json",
+      "yourcut/catalogue/agent_065/transcript_tools.py",
+      "yourcut/catalogue/agent_065/test_transcript_tools.py",
+      "docs/catalogue/agents/agent-065.json"
+    ]
+  },
+  {
+    "id": 571,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Sous-titres multilingues.",
+    "status": "codee_non_prouvee",
+    "evidence": "Pistes par langue: craft/filmcraft/docs/captions.md CaptionTrack.language + captions.newTrack/setTrack language; yourcut/core/read_tools.py captions_get filtre language (testé); modèles Whisper multilingues (transcripts.md). Aucune chaîne de production multi-pistes prouvée; validate_multilingual_tracks créé+testé agent_065.",
+    "ai_tool": "yourcut.captions_multilingual_list",
+    "next_action": "Prouver 2 pistes (fr+en) dans un bundle, lecture IA par langue, export SRT par piste.",
+    "created_files": [
+      "yourcut/catalogue/agent_065/spec.json",
+      "yourcut/catalogue/agent_065/transcript_tools.py",
+      "yourcut/catalogue/agent_065/test_transcript_tools.py",
+      "docs/catalogue/agents/agent-065.json"
+    ]
+  },
+  {
+    "id": 572,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Traduction automatique.",
+    "status": "a_creer",
+    "evidence": "aucune: grep traduc/translat/argos/nllb/marian dans yourcut/captions,core,mcp = aucun moteur; docs/parite/montage.md: pas de traduction de captions; docs/parite/ia.md: pas de traduction des captions. apply_translation (préservation timings) créé+testé agent_065, moteur absent.",
+    "ai_tool": "yourcut.captions_translate",
+    "next_action": "Choisir moteur libre séparé (Argos MIT / NLLB licence à vérifier), job confiné, QA timings/lecture, aucune API payante.",
+    "created_files": [
+      "yourcut/catalogue/agent_065/spec.json",
+      "yourcut/catalogue/agent_065/transcript_tools.py",
+      "yourcut/catalogue/agent_065/test_transcript_tools.py",
+      "docs/catalogue/agents/agent-065.json"
+    ]
+  }
+]

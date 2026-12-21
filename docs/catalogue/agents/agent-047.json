@@ -1,0 +1,146 @@
+[
+  {
+    "id": 405,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Contours.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/docs/architecture.md:58 (text engine strokes); craft/filmcraft/docs/graphics.md:159 (Appearance: fill, two strokes); yourcut/captions/captions_job.py:450 (outline #000000); yourcut/catalogues/catalogue-filmcraft.json (captions outline/outlineColor). Aucune preuve IA bout en bout citee.",
+    "ai_tool": "yourcut.text.set_stroke",
+    "next_action": "Brancher yourcut.text.set_stroke sur FilmCraft Appearance, test rendu golden + appel IA.",
+    "created_files": [
+      "yourcut/catalogue/agent_047/__init__.py",
+      "yourcut/catalogue/agent_047/text_effects.py",
+      "yourcut/catalogue/agent_047/test_text_effects.py",
+      "yourcut/catalogue/agent_047/spec.json",
+      "docs/catalogue/agents/agent-047.json"
+    ]
+  },
+  {
+    "id": 406,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Ombres portées.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/captions/captions_job.py:289 (hard shadow offset pris en compte); craft/effectcraft/crates/aep/tests/fixtures/CASES.md:62,375 (Drop Shadow import/params). Pas de preuve rendu IA bout en bout.",
+    "ai_tool": "yourcut.text.set_shadow",
+    "next_action": "Exposer drop shadow FilmCraft/EffectCraft via outil type, golden frame.",
+    "created_files": [
+      "yourcut/catalogue/agent_047/__init__.py",
+      "yourcut/catalogue/agent_047/text_effects.py",
+      "yourcut/catalogue/agent_047/test_text_effects.py",
+      "yourcut/catalogue/agent_047/spec.json",
+      "docs/catalogue/agents/agent-047.json"
+    ]
+  },
+  {
+    "id": 407,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Reflets.",
+    "status": "a_creer",
+    "evidence": "aucune (grep reflet/reflection: uniquement reverb audio craft/filmcraft/crates/audio-dsp/README.md:81-82, hors sujet). Prototype logique cree ce checkpoint: reflection_plan teste unitairement.",
+    "ai_tool": "yourcut.text.set_reflection",
+    "next_action": "Implementer rendu reflet (copie retournee + masque degrade) dans moteur, puis golden.",
+    "created_files": [
+      "yourcut/catalogue/agent_047/__init__.py",
+      "yourcut/catalogue/agent_047/text_effects.py",
+      "yourcut/catalogue/agent_047/test_text_effects.py",
+      "yourcut/catalogue/agent_047/spec.json",
+      "docs/catalogue/agents/agent-047.json"
+    ]
+  },
+  {
+    "id": 408,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Effets lumineux.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/crates/aep/tests/fixtures/CASES.md:215-219,375 (Glow/Outer Glow/Inner Glow params); craft/filmcraft/ATTRIBUTION.md:103 (golden vfx_glows). Pas specifique texte ni prouve via IA.",
+    "ai_tool": "yourcut.text.set_glow",
+    "next_action": "Restreindre glow au calque texte, golden + outil IA.",
+    "created_files": [
+      "yourcut/catalogue/agent_047/__init__.py",
+      "yourcut/catalogue/agent_047/text_effects.py",
+      "yourcut/catalogue/agent_047/test_text_effects.py",
+      "yourcut/catalogue/agent_047/spec.json",
+      "docs/catalogue/agents/agent-047.json"
+    ]
+  },
+  {
+    "id": 409,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Déformation des caractères.",
+    "status": "a_creer",
+    "evidence": "Partiel seulement: craft/effectcraft/crates/aep/tests/fixtures/CASES.md:301,595 (scale/skew par caractere via animator). Aucun warp texte (arc/vague/bulge) trouve. Prototype warp_plan cree et teste unitairement.",
+    "ai_tool": "yourcut.text.warp_characters",
+    "next_action": "Appliquer transforms par glyphe du prototype dans le renderer texte, golden.",
+    "created_files": [
+      "yourcut/catalogue/agent_047/__init__.py",
+      "yourcut/catalogue/agent_047/text_effects.py",
+      "yourcut/catalogue/agent_047/test_text_effects.py",
+      "yourcut/catalogue/agent_047/spec.json",
+      "docs/catalogue/agents/agent-047.json"
+    ]
+  },
+  {
+    "id": 410,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Texte sur trajectoire.",
+    "status": "a_creer",
+    "evidence": "aucune (grep text-on-path/trajectoire: rien; craft/filmcraft/docs/graphics.md:300 note paths=polygones). Prototype path_layout (longueur d'arc) cree et teste.",
+    "ai_tool": "yourcut.text.set_on_path",
+    "next_action": "Brancher path_layout au shaping FilmCraft (rotation tangente), golden courbe Bezier.",
+    "created_files": [
+      "yourcut/catalogue/agent_047/__init__.py",
+      "yourcut/catalogue/agent_047/text_effects.py",
+      "yourcut/catalogue/agent_047/test_text_effects.py",
+      "yourcut/catalogue/agent_047/spec.json",
+      "docs/catalogue/agents/agent-047.json"
+    ]
+  },
+  {
+    "id": 411,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Texte courbé.",
+    "status": "a_creer",
+    "evidence": "aucune (grep curved/arc text: rien). Prototype curved_layout cree et teste unitairement.",
+    "ai_tool": "yourcut.text.set_curved",
+    "next_action": "Cas particulier trajectoire circulaire: integrer au renderer, golden.",
+    "created_files": [
+      "yourcut/catalogue/agent_047/__init__.py",
+      "yourcut/catalogue/agent_047/text_effects.py",
+      "yourcut/catalogue/agent_047/test_text_effects.py",
+      "yourcut/catalogue/agent_047/spec.json",
+      "docs/catalogue/agents/agent-047.json"
+    ]
+  },
+  {
+    "id": 412,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Texte animé mot par mot.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/captions/captions_job.py:60-83 (word_timestamps), 163-190 (words_from_windows), chunk/pop 2-3 mots. Animation titre generaliste mot-a-mot non prouvee bout en bout via IA.",
+    "ai_tool": "yourcut.text.animate_words",
+    "next_action": "Generaliser le timing captions aux titres, preuve video courte via IA.",
+    "created_files": [
+      "yourcut/catalogue/agent_047/__init__.py",
+      "yourcut/catalogue/agent_047/text_effects.py",
+      "yourcut/catalogue/agent_047/test_text_effects.py",
+      "yourcut/catalogue/agent_047/spec.json",
+      "docs/catalogue/agents/agent-047.json"
+    ]
+  },
+  {
+    "id": 413,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Texte animé lettre par lettre.",
+    "status": "a_creer",
+    "evidence": "Partiel: craft/filmcraft/docs/graphics.md:166 (per-character styles, statique). Aucun stagger lettre trouve. Prototype stagger_schedule(unit=letter) cree et teste.",
+    "ai_tool": "yourcut.text.animate_letters",
+    "next_action": "Animer opacite/transform par glyphe selon schedule, golden sequence.",
+    "created_files": [
+      "yourcut/catalogue/agent_047/__init__.py",
+      "yourcut/catalogue/agent_047/text_effects.py",
+      "yourcut/catalogue/agent_047/test_text_effects.py",
+      "yourcut/catalogue/agent_047/spec.json",
+      "docs/catalogue/agents/agent-047.json"
+    ]
+  }
+]

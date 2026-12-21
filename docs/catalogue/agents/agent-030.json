@@ -1,0 +1,137 @@
+[
+  {
+    "id": 256,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Fumée.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/docs/effects.md: ec.sim.ccparticlesystems2 + ec.noise.turbulent (recette composée, aucun effet fumée dédié au registre); docs/parite/effets.md: rendu/GUI non vérifiés; aucun wrapper yourcut.* ni test bout-en-bout IA trouvé (grep yourcut/); preset agent_030 testé unitairement (3 tests OK) sans rendu",
+    "ai_tool": "yourcut.effects.add_smoke",
+    "next_action": "Brancher le preset au moteur EffectCraft, rendre une composition de test par effet, capture QA (browser-qa-audit) + revue sécurité des paramètres (vibe-coding-security-audit), puis reclasser disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_030/spec.json",
+      "yourcut/catalogue/agent_030/weather_fx.py",
+      "yourcut/catalogue/agent_030/test_weather_fx.py",
+      "yourcut/catalogue/agent_030/__init__.py"
+    ]
+  },
+  {
+    "id": 257,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Feu.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/docs/effects.md: ec.sim.ccparticlesystems2 + ec.noise.fractal + ec.distort.turbulentdisplace (recette composée); docs/parite/effets.md: rendu/GUI non vérifiés; aucun wrapper yourcut.* ni test bout-en-bout IA trouvé (grep yourcut/); preset agent_030 testé unitairement (3 tests OK) sans rendu",
+    "ai_tool": "yourcut.effects.add_fire",
+    "next_action": "Brancher le preset au moteur EffectCraft, rendre une composition de test par effet, capture QA (browser-qa-audit) + revue sécurité des paramètres (vibe-coding-security-audit), puis reclasser disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_030/spec.json",
+      "yourcut/catalogue/agent_030/weather_fx.py",
+      "yourcut/catalogue/agent_030/test_weather_fx.py",
+      "yourcut/catalogue/agent_030/__init__.py"
+    ]
+  },
+  {
+    "id": 258,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Étincelles.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/docs/effects.md: ec.sim.ccparticlesystems2 + ec.generate.vegas (recette composée); docs/parite/effets.md: rendu/GUI non vérifiés; aucun wrapper yourcut.* ni test bout-en-bout IA trouvé (grep yourcut/); preset agent_030 testé unitairement (3 tests OK) sans rendu",
+    "ai_tool": "yourcut.effects.add_sparks",
+    "next_action": "Brancher le preset au moteur EffectCraft, rendre une composition de test par effet, capture QA (browser-qa-audit) + revue sécurité des paramètres (vibe-coding-security-audit), puis reclasser disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_030/spec.json",
+      "yourcut/catalogue/agent_030/weather_fx.py",
+      "yourcut/catalogue/agent_030/test_weather_fx.py",
+      "yourcut/catalogue/agent_030/__init__.py"
+    ]
+  },
+  {
+    "id": 259,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Pluie.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/docs/effects.md: ec.sim.ccrainfall (Rainfall, 19 params, GPU, Implemented); docs/parite/effets.md: rendu/GUI non vérifiés; aucun wrapper yourcut.* ni test bout-en-bout IA trouvé (grep yourcut/); preset agent_030 testé unitairement (3 tests OK) sans rendu",
+    "ai_tool": "yourcut.effects.add_rain",
+    "next_action": "Brancher le preset au moteur EffectCraft, rendre une composition de test par effet, capture QA (browser-qa-audit) + revue sécurité des paramètres (vibe-coding-security-audit), puis reclasser disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_030/spec.json",
+      "yourcut/catalogue/agent_030/weather_fx.py",
+      "yourcut/catalogue/agent_030/test_weather_fx.py",
+      "yourcut/catalogue/agent_030/__init__.py"
+    ]
+  },
+  {
+    "id": 260,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Neige.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/docs/effects.md: ec.sim.ccsnowfall (Snowfall, 26 params, GPU, Implemented); docs/parite/effets.md: rendu/GUI non vérifiés; aucun wrapper yourcut.* ni test bout-en-bout IA trouvé (grep yourcut/); preset agent_030 testé unitairement (3 tests OK) sans rendu",
+    "ai_tool": "yourcut.effects.add_snow",
+    "next_action": "Brancher le preset au moteur EffectCraft, rendre une composition de test par effet, capture QA (browser-qa-audit) + revue sécurité des paramètres (vibe-coding-security-audit), puis reclasser disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_030/spec.json",
+      "yourcut/catalogue/agent_030/weather_fx.py",
+      "yourcut/catalogue/agent_030/test_weather_fx.py",
+      "yourcut/catalogue/agent_030/__init__.py"
+    ]
+  },
+  {
+    "id": 261,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Brouillard.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/docs/effects.md: ec.3d.fog3d (Fog 3D, 8 params, GPU, Implemented ; brouillard de profondeur, pas nappe 2D) + ec.noise.fractal; docs/parite/effets.md: rendu/GUI non vérifiés; aucun wrapper yourcut.* ni test bout-en-bout IA trouvé (grep yourcut/); preset agent_030 testé unitairement (3 tests OK) sans rendu",
+    "ai_tool": "yourcut.effects.add_fog",
+    "next_action": "Brancher le preset au moteur EffectCraft, rendre une composition de test par effet, capture QA (browser-qa-audit) + revue sécurité des paramètres (vibe-coding-security-audit), puis reclasser disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_030/spec.json",
+      "yourcut/catalogue/agent_030/weather_fx.py",
+      "yourcut/catalogue/agent_030/test_weather_fx.py",
+      "yourcut/catalogue/agent_030/__init__.py"
+    ]
+  },
+  {
+    "id": 262,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Éclairs.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/docs/effects.md: ec.generate.advancedlightning (24 params, GPU, Implemented); docs/parite/effets.md: rendu/GUI non vérifiés; aucun wrapper yourcut.* ni test bout-en-bout IA trouvé (grep yourcut/); preset agent_030 testé unitairement (3 tests OK) sans rendu",
+    "ai_tool": "yourcut.effects.add_lightning",
+    "next_action": "Brancher le preset au moteur EffectCraft, rendre une composition de test par effet, capture QA (browser-qa-audit) + revue sécurité des paramètres (vibe-coding-security-audit), puis reclasser disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_030/spec.json",
+      "yourcut/catalogue/agent_030/weather_fx.py",
+      "yourcut/catalogue/agent_030/test_weather_fx.py",
+      "yourcut/catalogue/agent_030/__init__.py"
+    ]
+  },
+  {
+    "id": 263,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Ondulations.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/docs/effects.md: ec.sim.ccdrizzle (Water Ripples) + ec.distort.ripple (Ripple); docs/parite/effets.md: rendu/GUI non vérifiés; aucun wrapper yourcut.* ni test bout-en-bout IA trouvé (grep yourcut/); preset agent_030 testé unitairement (3 tests OK) sans rendu",
+    "ai_tool": "yourcut.effects.add_ripples",
+    "next_action": "Brancher le preset au moteur EffectCraft, rendre une composition de test par effet, capture QA (browser-qa-audit) + revue sécurité des paramètres (vibe-coding-security-audit), puis reclasser disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_030/spec.json",
+      "yourcut/catalogue/agent_030/weather_fx.py",
+      "yourcut/catalogue/agent_030/test_weather_fx.py",
+      "yourcut/catalogue/agent_030/__init__.py"
+    ]
+  },
+  {
+    "id": 264,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Déformation liquide.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/docs/effects.md: ec.sim.ccmrmercury (Liquid Particles) + ec.distort.ccblobbylize + ec.distort.turbulentdisplace; docs/parite/effets.md: rendu/GUI non vérifiés; aucun wrapper yourcut.* ni test bout-en-bout IA trouvé (grep yourcut/); preset agent_030 testé unitairement (3 tests OK) sans rendu",
+    "ai_tool": "yourcut.effects.add_liquid",
+    "next_action": "Brancher le preset au moteur EffectCraft, rendre une composition de test par effet, capture QA (browser-qa-audit) + revue sécurité des paramètres (vibe-coding-security-audit), puis reclasser disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_030/spec.json",
+      "yourcut/catalogue/agent_030/weather_fx.py",
+      "yourcut/catalogue/agent_030/test_weather_fx.py",
+      "yourcut/catalogue/agent_030/__init__.py"
+    ]
+  }
+]

@@ -1,0 +1,137 @@
+[
+  {
+    "id": 845,
+    "domain": "17. Exportation et rendu",
+    "name": "Exportation de projets complets.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/bundle.py:623 create_bundle/640 load_bundle/684 save_bundle (documents/media/history/previews); yourcut/export/interchange.py OTIO/EDL/FCPXML via yourcut.export_interchange declare mais NON branche (yourcut/mcp/server.py:528-529 _NOT_WIRED); aucun export archive projet complet prouve bout en bout",
+    "ai_tool": "yourcut.project_export",
+    "next_action": "Brancher yourcut.project_export (bundle+manifest asset_ids) hors _NOT_WIRED, preuve reimport bundle exporte hash identique",
+    "created_files": [
+      "yourcut/catalogue/agent_097/spec.json",
+      "yourcut/catalogue/agent_097/export_profile.py",
+      "yourcut/catalogue/agent_097/test_export_profile.py",
+      "docs/catalogue/agents/agent-97.json"
+    ]
+  },
+  {
+    "id": 846,
+    "domain": "17. Exportation et rendu",
+    "name": "Exportation de médias consolidés.",
+    "status": "a_creer",
+    "evidence": "aucune: grep consolid dans yourcut/*.py = 0 (seulement docs/parite/montage.md:65 collect+consolidate souhaite); aucun outil IA; logique plan (handles/fusion chevauchements) ajoutee agent_097 seulement",
+    "ai_tool": "yourcut.media_consolidate_export",
+    "next_action": "Creer moteur consolidation (trim+handles, relink) puis outil IA, preuve media consolide reimportable",
+    "created_files": [
+      "yourcut/catalogue/agent_097/spec.json",
+      "yourcut/catalogue/agent_097/export_profile.py",
+      "yourcut/catalogue/agent_097/test_export_profile.py",
+      "docs/catalogue/agents/agent-97.json"
+    ]
+  },
+  {
+    "id": 847,
+    "domain": "17. Exportation et rendu",
+    "name": "Profils d'export prédéfinis.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/export/presets.py 7 presets livraison catalogue ferme + yourcut/engines/ffmpeg/presets.py:27-62 11 presets; choix via yourcut.render_create preset_id declare yourcut/mcp/server.py:429 mais _NOT_WIRED l.528; non prouve via IA/surface",
+    "ai_tool": "yourcut.export_preset_list",
+    "next_action": "Brancher render_create sur presets, preuve export par preset + QA ffprobe (browser-qa-audit surface export)",
+    "created_files": [
+      "yourcut/catalogue/agent_097/spec.json",
+      "yourcut/catalogue/agent_097/export_profile.py",
+      "yourcut/catalogue/agent_097/test_export_profile.py",
+      "docs/catalogue/agents/agent-97.json"
+    ]
+  },
+  {
+    "id": 848,
+    "domain": "17. Exportation et rendu",
+    "name": "Profils personnalisés.",
+    "status": "a_creer",
+    "evidence": "catalogues fermes explicites: yourcut/export/presets.py 'Aucun parametre libre' + engines/ffmpeg/presets.py:1 'No free-form parameters reach FFmpeg'; aucun profil custom persiste; validation pure ajoutee agent_097",
+    "ai_tool": "yourcut.export_profile_create",
+    "next_action": "Persister profils custom valides (compat codec/conteneur) puis brancher rendu, preuve profil cree+exporte",
+    "created_files": [
+      "yourcut/catalogue/agent_097/spec.json",
+      "yourcut/catalogue/agent_097/export_profile.py",
+      "yourcut/catalogue/agent_097/test_export_profile.py",
+      "docs/catalogue/agents/agent-97.json"
+    ]
+  },
+  {
+    "id": 849,
+    "domain": "17. Exportation et rendu",
+    "name": "Choix du codec.",
+    "status": "codee_non_prouvee",
+    "evidence": "codecs figes par preset: h264/hevc/av1/prores_422_hq (export/presets.py), libx264/libx265/libsvtav1 (engines/ffmpeg/presets.py:28-56), tests yourcut/engines/ffmpeg/tests/test_encoders_hevc_av1.py non executes par cet agent; pas de choix codec libre via IA",
+    "ai_tool": "yourcut.export_codec_set",
+    "next_action": "Exposer choix codec borne par conteneur dans render_create branche, preuve ffprobe par codec",
+    "created_files": [
+      "yourcut/catalogue/agent_097/spec.json",
+      "yourcut/catalogue/agent_097/export_profile.py",
+      "yourcut/catalogue/agent_097/test_export_profile.py",
+      "docs/catalogue/agents/agent-97.json"
+    ]
+  },
+  {
+    "id": 850,
+    "domain": "17. Exportation et rendu",
+    "name": "Choix du conteneur.",
+    "status": "codee_non_prouvee",
+    "evidence": "conteneurs figes par preset mp4/mov/mkv/wav (export/presets.py container, engines/ffmpeg/presets.py extension); aucun choix conteneur independant via IA, render_create non branche",
+    "ai_tool": "yourcut.export_container_set",
+    "next_action": "Exposer choix conteneur compatible codec, preuve ffprobe format par conteneur",
+    "created_files": [
+      "yourcut/catalogue/agent_097/spec.json",
+      "yourcut/catalogue/agent_097/export_profile.py",
+      "yourcut/catalogue/agent_097/test_export_profile.py",
+      "docs/catalogue/agents/agent-97.json"
+    ]
+  },
+  {
+    "id": 851,
+    "domain": "17. Exportation et rendu",
+    "name": "Choix de la résolution.",
+    "status": "codee_non_prouvee",
+    "evidence": "width/height figes par preset (1080x1920..3840x2160) + schema yourcut.render_create width/height 16..16384 yourcut/mcp/server.py:437-438 mais _NOT_WIRED; engine scale/pad engines/ffmpeg/engine.py:108-111; non prouve via IA",
+    "ai_tool": "yourcut.export_resolution_set",
+    "next_action": "Brancher width/height (pairs 4:2:0) sur rendu, preuve ffprobe dimensions demandees",
+    "created_files": [
+      "yourcut/catalogue/agent_097/spec.json",
+      "yourcut/catalogue/agent_097/export_profile.py",
+      "yourcut/catalogue/agent_097/test_export_profile.py",
+      "docs/catalogue/agents/agent-97.json"
+    ]
+  },
+  {
+    "id": 852,
+    "domain": "17. Exportation et rendu",
+    "name": "Choix du FPS.",
+    "status": "codee_non_prouvee",
+    "evidence": "fps=30 fige presets ffmpeg + fps_policy='sequence' imposee export/presets.py (jamais force en silence); schema render_create fps_num/fps_den server.py:439-440 non branche; aucun choix FPS libre prouve",
+    "ai_tool": "yourcut.export_fps_set",
+    "next_action": "Brancher fps rationnel borne (24000/1001..120) en respectant fps_policy, preuve ffprobe avg_frame_rate",
+    "created_files": [
+      "yourcut/catalogue/agent_097/spec.json",
+      "yourcut/catalogue/agent_097/export_profile.py",
+      "yourcut/catalogue/agent_097/test_export_profile.py",
+      "docs/catalogue/agents/agent-97.json"
+    ]
+  },
+  {
+    "id": 853,
+    "domain": "17. Exportation et rendu",
+    "name": "Choix du débit binaire.",
+    "status": "codee_non_prouvee",
+    "evidence": "video_bitrate_mbps/audio_bitrate_kbps figes par preset export/presets.py; moteur CRF + -b:a audio seulement engines/ffmpeg/engine.py:121-122, pas de debit video libre; aucun outil IA debit",
+    "ai_tool": "yourcut.export_bitrate_set",
+    "next_action": "Ajouter debit video borne (ou CRF expose) au rendu branche, preuve taille/debit ffprobe vs demande",
+    "created_files": [
+      "yourcut/catalogue/agent_097/spec.json",
+      "yourcut/catalogue/agent_097/export_profile.py",
+      "yourcut/catalogue/agent_097/test_export_profile.py",
+      "docs/catalogue/agents/agent-97.json"
+    ]
+  }
+]

@@ -1,0 +1,137 @@
+[
+  {
+    "id": 71,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Glisser-déposer des fichiers.",
+    "status": "a_creer",
+    "evidence": "aucune pour le dépôt de fichiers: aucun drag/drop fichier dans yourcut/web/app.js|index.html; craft/filmcraft drop = transitions timeline (transition_drop_ui.rs). classify_drop créé+testé (8 tests agent_009 OK) mais UI absente",
+    "ai_tool": "yourcut.media_drop_classify",
+    "next_action": "Brancher ondrop UI web/desktop -> dépôt confiné -> media_drop_classify -> asset_import_batch, capture réelle",
+    "created_files": [
+      "yourcut/catalogue/agent_009/spec.json",
+      "yourcut/catalogue/agent_009/media_import_logic.py",
+      "yourcut/catalogue/agent_009/test_media_import_logic.py",
+      "yourcut/catalogue/agent_009/__init__.py"
+    ]
+  },
+  {
+    "id": 72,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importation par lots.",
+    "status": "codee_non_prouvee",
+    "evidence": "import unitaire prouvé: yourcut/core/assets.py import_asset + tests test_assets OK (35 tests test_assets+test_read_tools exécutés 2026-12-21); lot absent (yourcut/mcp/server.py: lots/batch non acceptés). plan_batch_import créé+testé unitaire, non branché MCP",
+    "ai_tool": "yourcut.asset_import_batch",
+    "next_action": "Brancher yourcut.asset_import_batch sur AssetRegistry, test e2e lot mixte dédup/quota",
+    "created_files": [
+      "yourcut/catalogue/agent_009/spec.json",
+      "yourcut/catalogue/agent_009/media_import_logic.py",
+      "yourcut/catalogue/agent_009/test_media_import_logic.py",
+      "yourcut/catalogue/agent_009/__init__.py"
+    ]
+  },
+  {
+    "id": 73,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Détection automatique des fichiers.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "yourcut/core/assets.py sniff_content magic-bytes (extension ignorée, exécutables rejetés) + yourcut/core/read_tools.py asset_list/asset_probe; 35 tests test_assets+test_read_tools exécutés OK 2026-12-21",
+    "ai_tool": "yourcut.asset_probe",
+    "next_action": "Aucune pour type/kind; sondage profond = id 79",
+    "created_files": [
+      "yourcut/catalogue/agent_009/spec.json",
+      "yourcut/catalogue/agent_009/media_import_logic.py",
+      "yourcut/catalogue/agent_009/test_media_import_logic.py",
+      "yourcut/catalogue/agent_009/__init__.py"
+    ]
+  },
+  {
+    "id": 74,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Détection des fichiers manquants.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "yourcut/core/read_tools.py qa_report clip_asset_missing/asset_offline + asset_probe offline; test_qa_stored_and_bundle_checks et test_asset_list_and_probe dans les 35 tests OK 2026-12-21; detect_missing ajouté+testé",
+    "ai_tool": "yourcut.media_missing_report",
+    "next_action": "Exposer rapport dédié media_missing_report si l'IA doit éviter qa_report complet",
+    "created_files": [
+      "yourcut/catalogue/agent_009/spec.json",
+      "yourcut/catalogue/agent_009/media_import_logic.py",
+      "yourcut/catalogue/agent_009/test_media_import_logic.py",
+      "yourcut/catalogue/agent_009/__init__.py"
+    ]
+  },
+  {
+    "id": 75,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Relier des médias manquants.",
+    "status": "codee_non_prouvee",
+    "evidence": "docs/parite/montage.md: relink/offline FilmCraft; mais yourcut/core/assets.py: stockage referenced non implémenté, aucun outil IA relink. propose_relink créé+testé (hash auto, ambigu jamais auto), non branché",
+    "ai_tool": "yourcut.media_relink",
+    "next_action": "Implémenter referenced/relink noyau + outil yourcut.media_relink approuvé, test e2e média déplacé",
+    "created_files": [
+      "yourcut/catalogue/agent_009/spec.json",
+      "yourcut/catalogue/agent_009/media_import_logic.py",
+      "yourcut/catalogue/agent_009/test_media_import_logic.py",
+      "yourcut/catalogue/agent_009/__init__.py"
+    ]
+  },
+  {
+    "id": 76,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Conversion automatique des médias incompatibles.",
+    "status": "moteur_separe",
+    "evidence": "yourcut/engines/ffmpeg (JobKind.PROXY proxy-540p) + semantic.toml yourcut.asset_proxy_create, mais docs/parite/ia.md: asset_proxy_create absent du serveur; conversion = ffmpeg processus séparé. compatibility() créé+testé",
+    "ai_tool": "yourcut.media_convert",
+    "next_action": "Brancher media_convert/proxy sur moteur ffmpeg en job approuvé, preuve fichier mkv->mp4",
+    "created_files": [
+      "yourcut/catalogue/agent_009/spec.json",
+      "yourcut/catalogue/agent_009/media_import_logic.py",
+      "yourcut/catalogue/agent_009/test_media_import_logic.py",
+      "yourcut/catalogue/agent_009/__init__.py"
+    ]
+  },
+  {
+    "id": 77,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Création automatique de miniatures.",
+    "status": "moteur_separe",
+    "evidence": "yourcut/mcp/previews.py extraction frames ffmpeg/ffprobe processus séparés + read_tools preview_frame/preview_contact_sheet (refs); tests yourcut/mcp/tests/test_previews.py présents non relancés ici. thumbnail_timestamps créé+testé",
+    "ai_tool": "yourcut.media_thumbnail_create",
+    "next_action": "Brancher media_thumbnail_create à l'import, relancer test_previews + capture miniature réelle",
+    "created_files": [
+      "yourcut/catalogue/agent_009/spec.json",
+      "yourcut/catalogue/agent_009/media_import_logic.py",
+      "yourcut/catalogue/agent_009/test_media_import_logic.py",
+      "yourcut/catalogue/agent_009/__init__.py"
+    ]
+  },
+  {
+    "id": 78,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Génération de formes d'onde audio.",
+    "status": "codee_non_prouvee",
+    "evidence": "lecture seule prouvée: read_tools audio_waveform lit peaks stockés, jamais de décodage (waveform_unavailable sinon), test_waveform dans 35 tests OK; génération absente (aucun waveform dans engines/ffmpeg ni previews.py). waveform_peaks min/max/RMS/dBFS créé+testé",
+    "ai_tool": "yourcut.audio_waveform_generate",
+    "next_action": "Décoder PCM via moteur ffmpeg séparé puis waveform_peaks, stocker peaks, test sur WAV réel",
+    "created_files": [
+      "yourcut/catalogue/agent_009/spec.json",
+      "yourcut/catalogue/agent_009/media_import_logic.py",
+      "yourcut/catalogue/agent_009/test_media_import_logic.py",
+      "yourcut/catalogue/agent_009/__init__.py"
+    ]
+  },
+  {
+    "id": 79,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Analyse des métadonnées.",
+    "status": "moteur_separe",
+    "evidence": "yourcut/mcp/previews.py ffprobe (processus séparé) width/height/fps/duration; assets.py: sondage profond ffprobe non implémenté au noyau, asset_probe ne rend que probe stocké. metadata_summary liste blanche créé+testé",
+    "ai_tool": "yourcut.media_metadata_analyze",
+    "next_action": "Brancher media_metadata_analyze ffprobe -> probe stocké asset_probe, test e2e codec/durée",
+    "created_files": [
+      "yourcut/catalogue/agent_009/spec.json",
+      "yourcut/catalogue/agent_009/media_import_logic.py",
+      "yourcut/catalogue/agent_009/test_media_import_logic.py",
+      "yourcut/catalogue/agent_009/__init__.py"
+    ]
+  }
+]

@@ -1,0 +1,130 @@
+[
+  {
+    "id": 661,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Agent coloriste.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/mcp/server.py yourcut.color_update (l.409) + LUT asset core/assets.py; aucun agent coloriste autonome ni preuve bout-en-bout",
+    "ai_tool": "yourcut.agent_coloriste_plan",
+    "next_action": "Brancher analyse image/histogramme -> plan color_update approuve, prouver sur clip reel",
+    "created_files": [
+      "yourcut/catalogue/agent_076/__init__.py",
+      "yourcut/catalogue/agent_076/agents.py",
+      "yourcut/catalogue/agent_076/test_agents.py",
+      "yourcut/catalogue/agent_076/spec.json",
+      "docs/catalogue/agents/agent-076.json"
+    ]
+  },
+  {
+    "id": 662,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Agent sound designer.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut.audio_mix_update (server.py l.388), engines/ffmpeg/ducking.py + tests/test_ducking_loudness.py; pas d'agent SFX/musique branche",
+    "ai_tool": "yourcut.agent_sound_design_plan",
+    "next_action": "Brancher SFX synthetiques (skill video-sound-design) + ducking/loudness en plan approuve",
+    "created_files": [
+      "yourcut/catalogue/agent_076/__init__.py",
+      "yourcut/catalogue/agent_076/agents.py",
+      "yourcut/catalogue/agent_076/test_agents.py",
+      "yourcut/catalogue/agent_076/spec.json",
+      "docs/catalogue/agents/agent-076.json"
+    ]
+  },
+  {
+    "id": 663,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Agent sous-titres.",
+    "status": "moteur_separe",
+    "evidence": "yourcut/captions/ (faster-whisper MIT, moteur separe, env prouve 2026-12-21 README) + captions_update server.py l.395; non branche comme agent MCP (docs/parite/ia.md)",
+    "ai_tool": "yourcut.agent_captions_plan",
+    "next_action": "Job captions separe declenche via plan approuve, sortie captions_update",
+    "created_files": [
+      "yourcut/catalogue/agent_076/__init__.py",
+      "yourcut/catalogue/agent_076/agents.py",
+      "yourcut/catalogue/agent_076/test_agents.py",
+      "yourcut/catalogue/agent_076/spec.json",
+      "docs/catalogue/agents/agent-076.json"
+    ]
+  },
+  {
+    "id": 664,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Agent de vérification.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut.qa_report (read_tools), yourcut/qa/, mcp/previews.py champ unverified obligatoire; docs/parite/ia.md QA 15 tests anciens, pas d'agent verificateur e2e",
+    "ai_tool": "yourcut.agent_verification_report",
+    "next_action": "Agreger qa_report+previews+checks en rapport agent, prouver sur projet reel",
+    "created_files": [
+      "yourcut/catalogue/agent_076/__init__.py",
+      "yourcut/catalogue/agent_076/agents.py",
+      "yourcut/catalogue/agent_076/test_agents.py",
+      "yourcut/catalogue/agent_076/spec.json",
+      "docs/catalogue/agents/agent-076.json"
+    ]
+  },
+  {
+    "id": 665,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Orchestration de plusieurs agents.",
+    "status": "a_creer",
+    "evidence": "aucune orchestration multi-agents trouvee (agent_loop.py = boucle mono-agent plan->approbation->apply); cree agents.orchestrate tri topologique teste 5/5 dans agent_076",
+    "ai_tool": "yourcut.agents_orchestrate",
+    "next_action": "Brancher orchestrate au serveur MCP (hors zone) avec approbation par tache d'ecriture",
+    "created_files": [
+      "yourcut/catalogue/agent_076/__init__.py",
+      "yourcut/catalogue/agent_076/agents.py",
+      "yourcut/catalogue/agent_076/test_agents.py",
+      "yourcut/catalogue/agent_076/spec.json",
+      "docs/catalogue/agents/agent-076.json"
+    ]
+  },
+  {
+    "id": 666,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Validation humaine des modifications.",
+    "status": "codee_non_prouvee",
+    "evidence": "mcp/approve.py CLI locale hors MCP + agent_loop.ApprovalInbox (approbateur distinct, usage unique, lie plan_hash); tests test_agent_loop existants mais execution ciblee non concluante dans le delai ce checkpoint",
+    "ai_tool": "yourcut.approval_status",
+    "next_action": "Re-executer test_agent_loop complet + preuve GUI/CLI sur plan reel",
+    "created_files": [
+      "yourcut/catalogue/agent_076/__init__.py",
+      "yourcut/catalogue/agent_076/agents.py",
+      "yourcut/catalogue/agent_076/test_agents.py",
+      "yourcut/catalogue/agent_076/spec.json",
+      "docs/catalogue/agents/agent-076.json"
+    ]
+  },
+  {
+    "id": 667,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Historique des actions IA.",
+    "status": "codee_non_prouvee",
+    "evidence": "core/journal.py append-only chaine hash + core/read_tools.py history_list l.558 + history_undo/redo server.py; pas de vue historique IA dediee prouvee",
+    "ai_tool": "yourcut.history_list",
+    "next_action": "Exposer filtre actor=agent + preuve lecture journal reel",
+    "created_files": [
+      "yourcut/catalogue/agent_076/__init__.py",
+      "yourcut/catalogue/agent_076/agents.py",
+      "yourcut/catalogue/agent_076/test_agents.py",
+      "yourcut/catalogue/agent_076/spec.json",
+      "docs/catalogue/agents/agent-076.json"
+    ]
+  },
+  {
+    "id": 668,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Comparaison avant/après IA.",
+    "status": "codee_non_prouvee",
+    "evidence": "mcp/previews.py paires avant/apres (max 12, spec etape8-qa-apercus) + test_previews.py; execution ciblee non concluante ce checkpoint; diff logique cree agents.diff_before_after teste",
+    "ai_tool": "yourcut.before_after_compare",
+    "next_action": "Prouver paires avant/apres sur plan IA reel + diff documentaire",
+    "created_files": [
+      "yourcut/catalogue/agent_076/__init__.py",
+      "yourcut/catalogue/agent_076/agents.py",
+      "yourcut/catalogue/agent_076/test_agents.py",
+      "yourcut/catalogue/agent_076/spec.json",
+      "docs/catalogue/agents/agent-076.json"
+    ]
+  }
+]

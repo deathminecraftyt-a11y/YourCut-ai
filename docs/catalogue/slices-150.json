@@ -1,0 +1,7652 @@
+[
+ {
+  "agent": 1,
+  "skill": "evidence-based-completion",
+  "skill2": "browser-qa-audit",
+  "features": [
+   {
+    "id": 1,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Créer un projet vidéo."
+   },
+   {
+    "id": 2,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Ouvrir un projet existant."
+   },
+   {
+    "id": 3,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Enregistrer manuellement."
+   },
+   {
+    "id": 4,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Enregistrement automatique."
+   },
+   {
+    "id": 5,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Sauvegarde en arrière-plan."
+   },
+   {
+    "id": 6,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Restauration après fermeture inattendue."
+   },
+   {
+    "id": 7,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Historique des versions du projet."
+   },
+   {
+    "id": 8,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Duplication de projets."
+   }
+  ]
+ },
+ {
+  "agent": 2,
+  "skill": "critic-loop",
+  "skill2": "video-creator-ai",
+  "features": [
+   {
+    "id": 9,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Suppression et archivage."
+   },
+   {
+    "id": 10,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Modèles de projets prédéfinis."
+   },
+   {
+    "id": 11,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Création de projets personnalisés."
+   },
+   {
+    "id": 12,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Importation de projets existants."
+   },
+   {
+    "id": 13,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Exportation de projets."
+   },
+   {
+    "id": 14,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Gestion de plusieurs projets simultanément."
+   },
+   {
+    "id": 15,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Ouverture de plusieurs fenêtres."
+   },
+   {
+    "id": 16,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Gestion des espaces de travail."
+   },
+   {
+    "id": 17,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Espaces de travail personnalisables."
+   }
+  ]
+ },
+ {
+  "agent": 3,
+  "skill": "root-cause-debugger",
+  "skill2": "captions",
+  "features": [
+   {
+    "id": 18,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Disposition personnalisée des panneaux."
+   },
+   {
+    "id": 19,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Panneaux redimensionnables."
+   },
+   {
+    "id": 20,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Panneaux détachables."
+   },
+   {
+    "id": 21,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Mode plein écran."
+   },
+   {
+    "id": 22,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Mode cinéma."
+   },
+   {
+    "id": 23,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Mode montage compact."
+   },
+   {
+    "id": 24,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Mode montage professionnel."
+   },
+   {
+    "id": 25,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Historique des actions."
+   },
+   {
+    "id": 26,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Annulation et rétablissement illimités selon les ressources."
+   }
+  ]
+ },
+ {
+  "agent": 4,
+  "skill": "design-premium",
+  "skill2": "video-sound-design",
+  "features": [
+   {
+    "id": 27,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Raccourcis clavier personnalisables."
+   },
+   {
+    "id": 28,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Profils d'utilisation."
+   },
+   {
+    "id": 29,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Préférences par projet."
+   },
+   {
+    "id": 30,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Préférences globales."
+   },
+   {
+    "id": 31,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Sauvegardes locales."
+   },
+   {
+    "id": 32,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Sauvegardes externes."
+   },
+   {
+    "id": 33,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Sauvegardes cloud."
+   },
+   {
+    "id": 34,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Verrouillage d'un projet."
+   },
+   {
+    "id": 35,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Informations détaillées sur le projet."
+   }
+  ]
+ },
+ {
+  "agent": 5,
+  "skill": "quantum-royal-glass-style",
+  "skill2": "motion-design-premium",
+  "features": [
+   {
+    "id": 36,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Gestion des métadonnées."
+   },
+   {
+    "id": 37,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Notes de production."
+   },
+   {
+    "id": 38,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Journal des modifications."
+   },
+   {
+    "id": 39,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Modèles de séquences."
+   },
+   {
+    "id": 40,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Importation et exportation de paramètres."
+   },
+   {
+    "id": 41,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des vidéos."
+   },
+   {
+    "id": 42,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer plusieurs vidéos simultanément."
+   },
+   {
+    "id": 43,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des images."
+   },
+   {
+    "id": 44,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des fichiers audio."
+   }
+  ]
+ },
+ {
+  "agent": 6,
+  "skill": "browser-qa-audit",
+  "skill2": "vibe-coding-security-audit",
+  "features": [
+   {
+    "id": 45,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des GIF."
+   },
+   {
+    "id": 46,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des animations."
+   },
+   {
+    "id": 47,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des fichiers RAW."
+   },
+   {
+    "id": 48,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des séquences d'images."
+   },
+   {
+    "id": 49,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des fichiers SVG."
+   },
+   {
+    "id": 50,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des fichiers PSD."
+   },
+   {
+    "id": 51,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des fichiers Illustrator."
+   },
+   {
+    "id": 52,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des fichiers XML."
+   }
+  ]
+ },
+ {
+  "agent": 7,
+  "skill": "video-creator-ai",
+  "skill2": "in-this-town-qa-video",
+  "features": [
+   {
+    "id": 53,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des fichiers AAF."
+   },
+   {
+    "id": 54,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des fichiers EDL."
+   },
+   {
+    "id": 55,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des projets d'autres logiciels."
+   },
+   {
+    "id": 56,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des sous-titres SRT."
+   },
+   {
+    "id": 57,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des sous-titres VTT."
+   },
+   {
+    "id": 58,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des fichiers ASS."
+   },
+   {
+    "id": 59,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des fichiers de transcription."
+   },
+   {
+    "id": 60,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des LUT."
+   },
+   {
+    "id": 61,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des polices."
+   }
+  ]
+ },
+ {
+  "agent": 8,
+  "skill": "captions",
+  "skill2": "evidence-based-completion",
+  "features": [
+   {
+    "id": 62,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des effets et plugins."
+   },
+   {
+    "id": 63,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des transitions."
+   },
+   {
+    "id": 64,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des modèles graphiques."
+   },
+   {
+    "id": 65,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des fichiers 3D."
+   },
+   {
+    "id": 66,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer depuis un téléphone."
+   },
+   {
+    "id": 67,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer depuis une caméra."
+   },
+   {
+    "id": 68,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer depuis un disque externe."
+   },
+   {
+    "id": 69,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer depuis le cloud."
+   },
+   {
+    "id": 70,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer depuis une URL."
+   }
+  ]
+ },
+ {
+  "agent": 9,
+  "skill": "video-sound-design",
+  "skill2": "critic-loop",
+  "features": [
+   {
+    "id": 71,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Glisser-déposer des fichiers."
+   },
+   {
+    "id": 72,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importation par lots."
+   },
+   {
+    "id": 73,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Détection automatique des fichiers."
+   },
+   {
+    "id": 74,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Détection des fichiers manquants."
+   },
+   {
+    "id": 75,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Relier des médias manquants."
+   },
+   {
+    "id": 76,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Conversion automatique des médias incompatibles."
+   },
+   {
+    "id": 77,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Création automatique de miniatures."
+   },
+   {
+    "id": 78,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Génération de formes d'onde audio."
+   },
+   {
+    "id": 79,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Analyse des métadonnées."
+   }
+  ]
+ },
+ {
+  "agent": 10,
+  "skill": "motion-design-premium",
+  "skill2": "root-cause-debugger",
+  "features": [
+   {
+    "id": 80,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Détection de la résolution."
+   },
+   {
+    "id": 81,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Détection du nombre d'images par seconde."
+   },
+   {
+    "id": 82,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Détection du codec."
+   },
+   {
+    "id": 83,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Détection de la durée."
+   },
+   {
+    "id": 84,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Détection de l'orientation."
+   },
+   {
+    "id": 85,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Détection des canaux audio."
+   },
+   {
+    "id": 86,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Détection des fichiers dupliqués."
+   },
+   {
+    "id": 87,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Recherche par nom."
+   },
+   {
+    "id": 88,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Recherche par type."
+   }
+  ]
+ },
+ {
+  "agent": 11,
+  "skill": "vibe-coding-security-audit",
+  "skill2": "design-premium",
+  "features": [
+   {
+    "id": 89,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Recherche par date."
+   },
+   {
+    "id": 90,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Recherche par résolution."
+   },
+   {
+    "id": 91,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Recherche par couleur dominante."
+   },
+   {
+    "id": 92,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Recherche par personne."
+   },
+   {
+    "id": 93,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Recherche par contenu visuel grâce à l'IA."
+   },
+   {
+    "id": 94,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Recherche par mots prononcés."
+   },
+   {
+    "id": 95,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Recherche par scène."
+   },
+   {
+    "id": 96,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Classement par dossiers."
+   }
+  ]
+ },
+ {
+  "agent": 12,
+  "skill": "in-this-town-qa-video",
+  "skill2": "quantum-royal-glass-style",
+  "features": [
+   {
+    "id": 97,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Classement par collections."
+   },
+   {
+    "id": 98,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Étiquettes personnalisées."
+   },
+   {
+    "id": 99,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Favoris."
+   },
+   {
+    "id": 100,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Notes sur chaque média."
+   },
+   {
+    "id": 101,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Évaluation par étoiles."
+   },
+   {
+    "id": 102,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Tri personnalisé."
+   },
+   {
+    "id": 103,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Filtres combinés."
+   },
+   {
+    "id": 104,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Prévisualisation avant importation."
+   },
+   {
+    "id": 105,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Prévisualisation image par image."
+   }
+  ]
+ },
+ {
+  "agent": 13,
+  "skill": "evidence-based-completion",
+  "skill2": "browser-qa-audit",
+  "features": [
+   {
+    "id": 106,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Lecture audio directe."
+   },
+   {
+    "id": 107,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Gestion des proxies."
+   },
+   {
+    "id": 108,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Création de proxies automatiques."
+   },
+   {
+    "id": 109,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Remplacement des proxies par les originaux."
+   },
+   {
+    "id": 110,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Gestion des médias hors ligne."
+   },
+   {
+    "id": 111,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Gestion des fichiers utilisés et inutilisés."
+   },
+   {
+    "id": 112,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Nettoyage des médias temporaires."
+   },
+   {
+    "id": 113,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Consolidation des médias."
+   },
+   {
+    "id": 114,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Collecte de tous les médias d'un projet."
+   }
+  ]
+ },
+ {
+  "agent": 14,
+  "skill": "critic-loop",
+  "skill2": "video-creator-ai",
+  "features": [
+   {
+    "id": 115,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Calcul de l'espace disque utilisé."
+   },
+   {
+    "id": 116,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Timeline multipiste."
+   },
+   {
+    "id": 117,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Pistes vidéo illimitées selon les capacités du système."
+   },
+   {
+    "id": 118,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Pistes audio multiples."
+   },
+   {
+    "id": 119,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Pistes d'images."
+   },
+   {
+    "id": 120,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Pistes de texte."
+   },
+   {
+    "id": 121,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Pistes de sous-titres."
+   },
+   {
+    "id": 122,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Pistes d'effets."
+   },
+   {
+    "id": 123,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Pistes de réglage."
+   }
+  ]
+ },
+ {
+  "agent": 15,
+  "skill": "root-cause-debugger",
+  "skill2": "captions",
+  "features": [
+   {
+    "id": 124,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Pistes de masques."
+   },
+   {
+    "id": 125,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Pistes de composition."
+   },
+   {
+    "id": 126,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Timeline magnétique."
+   },
+   {
+    "id": 127,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Timeline classique."
+   },
+   {
+    "id": 128,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Timeline multicouche."
+   },
+   {
+    "id": 129,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Timeline imbriquée."
+   },
+   {
+    "id": 130,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Séquences imbriquées."
+   },
+   {
+    "id": 131,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Séquences multiples dans un projet."
+   },
+   {
+    "id": 132,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Séquences de résolutions différentes."
+   }
+  ]
+ },
+ {
+  "agent": 16,
+  "skill": "design-premium",
+  "skill2": "video-sound-design",
+  "features": [
+   {
+    "id": 133,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Séquences de fréquences différentes."
+   },
+   {
+    "id": 134,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Glisser-déposer des médias."
+   },
+   {
+    "id": 135,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Déplacer les clips."
+   },
+   {
+    "id": 136,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Couper les clips."
+   },
+   {
+    "id": 137,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Diviser les clips."
+   },
+   {
+    "id": 138,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Rogner les clips."
+   },
+   {
+    "id": 139,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Raccourcir les clips."
+   },
+   {
+    "id": 140,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Allonger les clips."
+   }
+  ]
+ },
+ {
+  "agent": 17,
+  "skill": "quantum-royal-glass-style",
+  "skill2": "motion-design-premium",
+  "features": [
+   {
+    "id": 141,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Découpage précis à l'image."
+   },
+   {
+    "id": 142,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Découpage au timecode."
+   },
+   {
+    "id": 143,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Montage Ripple."
+   },
+   {
+    "id": 144,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Montage Roll."
+   },
+   {
+    "id": 145,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Montage Slip."
+   },
+   {
+    "id": 146,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Montage Slide."
+   },
+   {
+    "id": 147,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Montage par insertion."
+   },
+   {
+    "id": 148,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Montage par remplacement."
+   },
+   {
+    "id": 149,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Montage par écrasement."
+   }
+  ]
+ },
+ {
+  "agent": 18,
+  "skill": "browser-qa-audit",
+  "skill2": "vibe-coding-security-audit",
+  "features": [
+   {
+    "id": 150,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Déplacement magnétique."
+   },
+   {
+    "id": 151,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Aimantation des clips."
+   },
+   {
+    "id": 152,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Verrouillage des pistes."
+   },
+   {
+    "id": 153,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Désactivation des pistes."
+   },
+   {
+    "id": 154,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Masquage des pistes."
+   },
+   {
+    "id": 155,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Liaison audio-vidéo."
+   },
+   {
+    "id": 156,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Déliaison audio-vidéo."
+   },
+   {
+    "id": 157,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Synchronisation audio-vidéo."
+   },
+   {
+    "id": 158,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Synchronisation par timecode."
+   }
+  ]
+ },
+ {
+  "agent": 19,
+  "skill": "video-creator-ai",
+  "skill2": "in-this-town-qa-video",
+  "features": [
+   {
+    "id": 159,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Synchronisation par forme d'onde."
+   },
+   {
+    "id": 160,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Synchronisation multicaméra."
+   },
+   {
+    "id": 161,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Montage multicaméra."
+   },
+   {
+    "id": 162,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Changement d'angle pendant le montage."
+   },
+   {
+    "id": 163,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Prévisualisation de plusieurs angles."
+   },
+   {
+    "id": 164,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Modification individuelle des angles."
+   },
+   {
+    "id": 165,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Groupes de clips."
+   },
+   {
+    "id": 166,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Clips composés."
+   },
+   {
+    "id": 167,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Marqueurs."
+   }
+  ]
+ },
+ {
+  "agent": 20,
+  "skill": "captions",
+  "skill2": "evidence-based-completion",
+  "features": [
+   {
+    "id": 168,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Marqueurs colorés."
+   },
+   {
+    "id": 169,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Marqueurs avec commentaires."
+   },
+   {
+    "id": 170,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Marqueurs de chapitre."
+   },
+   {
+    "id": 171,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Marqueurs de synchronisation."
+   },
+   {
+    "id": 172,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Repères d'entrée et de sortie."
+   },
+   {
+    "id": 173,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Navigation image par image."
+   },
+   {
+    "id": 174,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Navigation par raccourcis."
+   },
+   {
+    "id": 175,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Zoom de timeline."
+   },
+   {
+    "id": 176,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Défilement horizontal."
+   }
+  ]
+ },
+ {
+  "agent": 21,
+  "skill": "video-sound-design",
+  "skill2": "critic-loop",
+  "features": [
+   {
+    "id": 177,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Défilement vertical."
+   },
+   {
+    "id": 178,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Ajustement automatique de la timeline."
+   },
+   {
+    "id": 179,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Affichage des miniatures."
+   },
+   {
+    "id": 180,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Affichage des formes d'onde."
+   },
+   {
+    "id": 181,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Affichage du timecode."
+   },
+   {
+    "id": 182,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Affichage des informations de clip."
+   },
+   {
+    "id": 183,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Détection des espaces vides."
+   },
+   {
+    "id": 184,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Suppression automatique des espaces vides."
+   }
+  ]
+ },
+ {
+  "agent": 22,
+  "skill": "motion-design-premium",
+  "skill2": "root-cause-debugger",
+  "features": [
+   {
+    "id": 185,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Détection des chevauchements."
+   },
+   {
+    "id": 186,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Détection des clips hors synchronisation."
+   },
+   {
+    "id": 187,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Sélection multiple."
+   },
+   {
+    "id": 188,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Édition groupée."
+   },
+   {
+    "id": 189,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Copier-coller des propriétés."
+   },
+   {
+    "id": 190,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Copier-coller des effets."
+   },
+   {
+    "id": 191,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Remplacement d'un média sans perdre ses réglages."
+   },
+   {
+    "id": 192,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Ralentissement et accélération."
+   },
+   {
+    "id": 193,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Vitesse variable."
+   }
+  ]
+ },
+ {
+  "agent": 23,
+  "skill": "vibe-coding-security-audit",
+  "skill2": "design-premium",
+  "features": [
+   {
+    "id": 194,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Courbes de vitesse."
+   },
+   {
+    "id": 195,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Arrêt sur image."
+   },
+   {
+    "id": 196,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Lecture inversée."
+   },
+   {
+    "id": 197,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Boucle de lecture."
+   },
+   {
+    "id": 198,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Gel d'une image."
+   },
+   {
+    "id": 199,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Répétition d'un clip."
+   },
+   {
+    "id": 200,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Création de transitions entre clips."
+   },
+   {
+    "id": 201,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Déplacement horizontal."
+   },
+   {
+    "id": 202,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Déplacement vertical."
+   }
+  ]
+ },
+ {
+  "agent": 24,
+  "skill": "in-this-town-qa-video",
+  "skill2": "quantum-royal-glass-style",
+  "features": [
+   {
+    "id": 203,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Rotation."
+   },
+   {
+    "id": 204,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Mise à l'échelle."
+   },
+   {
+    "id": 205,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Recadrage."
+   },
+   {
+    "id": 206,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Zoom."
+   },
+   {
+    "id": 207,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Zoom progressif."
+   },
+   {
+    "id": 208,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Positionnement précis."
+   },
+   {
+    "id": 209,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Ancrage personnalisé."
+   },
+   {
+    "id": 210,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Modification du point de pivot."
+   },
+   {
+    "id": 211,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Retourner horizontalement."
+   }
+  ]
+ },
+ {
+  "agent": 25,
+  "skill": "evidence-based-completion",
+  "skill2": "browser-qa-audit",
+  "features": [
+   {
+    "id": 212,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Retourner verticalement."
+   },
+   {
+    "id": 213,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Déformation."
+   },
+   {
+    "id": 214,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Perspective."
+   },
+   {
+    "id": 215,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Correction de perspective."
+   },
+   {
+    "id": 216,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Transformation 2D."
+   },
+   {
+    "id": 217,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Transformation 3D."
+   },
+   {
+    "id": 218,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Réglage de l'opacité."
+   },
+   {
+    "id": 219,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Modes de fusion."
+   },
+   {
+    "id": 220,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Incrustation d'image dans l'image."
+   }
+  ]
+ },
+ {
+  "agent": 26,
+  "skill": "critic-loop",
+  "skill2": "video-creator-ai",
+  "features": [
+   {
+    "id": 221,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Écran partagé."
+   },
+   {
+    "id": 222,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Comparaison avant/après."
+   },
+   {
+    "id": 223,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Stabilisation vidéo."
+   },
+   {
+    "id": 224,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Correction de l'obturateur roulant."
+   },
+   {
+    "id": 225,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Correction de la distorsion optique."
+   },
+   {
+    "id": 226,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Correction de l'objectif."
+   },
+   {
+    "id": 227,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Correction du fisheye."
+   },
+   {
+    "id": 228,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Recadrage intelligent."
+   }
+  ]
+ },
+ {
+  "agent": 27,
+  "skill": "root-cause-debugger",
+  "skill2": "captions",
+  "features": [
+   {
+    "id": 229,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Adaptation automatique au format vertical."
+   },
+   {
+    "id": 230,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Adaptation automatique au format carré."
+   },
+   {
+    "id": 231,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Adaptation automatique au format horizontal."
+   },
+   {
+    "id": 232,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Repositionnement intelligent du sujet."
+   },
+   {
+    "id": 233,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Suivi automatique du sujet."
+   },
+   {
+    "id": 234,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Bibliothèque d'effets."
+   },
+   {
+    "id": 235,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Effets personnalisés."
+   },
+   {
+    "id": 236,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Filtres vidéo."
+   },
+   {
+    "id": 237,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Filtres photographiques."
+   }
+  ]
+ },
+ {
+  "agent": 28,
+  "skill": "design-premium",
+  "skill2": "video-sound-design",
+  "features": [
+   {
+    "id": 238,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Filtres cinématographiques."
+   },
+   {
+    "id": 239,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Flou gaussien."
+   },
+   {
+    "id": 240,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Flou directionnel."
+   },
+   {
+    "id": 241,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Flou radial."
+   },
+   {
+    "id": 242,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Flou de mouvement."
+   },
+   {
+    "id": 243,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Flou de profondeur."
+   },
+   {
+    "id": 244,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Netteté."
+   },
+   {
+    "id": 245,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Réduction du bruit vidéo."
+   },
+   {
+    "id": 246,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Grain cinématographique."
+   }
+  ]
+ },
+ {
+  "agent": 29,
+  "skill": "quantum-royal-glass-style",
+  "skill2": "motion-design-premium",
+  "features": [
+   {
+    "id": 247,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Bruit numérique."
+   },
+   {
+    "id": 248,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Distorsion."
+   },
+   {
+    "id": 249,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Aberration chromatique."
+   },
+   {
+    "id": 250,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Vignettage."
+   },
+   {
+    "id": 251,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Glow."
+   },
+   {
+    "id": 252,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Bloom."
+   },
+   {
+    "id": 253,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Lens flare."
+   },
+   {
+    "id": 254,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Effets de lumière."
+   },
+   {
+    "id": 255,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Effets de particules."
+   }
+  ]
+ },
+ {
+  "agent": 30,
+  "skill": "browser-qa-audit",
+  "skill2": "vibe-coding-security-audit",
+  "features": [
+   {
+    "id": 256,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Fumée."
+   },
+   {
+    "id": 257,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Feu."
+   },
+   {
+    "id": 258,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Étincelles."
+   },
+   {
+    "id": 259,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Pluie."
+   },
+   {
+    "id": 260,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Neige."
+   },
+   {
+    "id": 261,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Brouillard."
+   },
+   {
+    "id": 262,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Éclairs."
+   },
+   {
+    "id": 263,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Ondulations."
+   },
+   {
+    "id": 264,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Déformation liquide."
+   }
+  ]
+ },
+ {
+  "agent": 31,
+  "skill": "video-creator-ai",
+  "skill2": "in-this-town-qa-video",
+  "features": [
+   {
+    "id": 265,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Glitch."
+   },
+   {
+    "id": 266,
+    "domain": "5. Effets visuels et filtres",
+    "name": "VHS."
+   },
+   {
+    "id": 267,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Rétro."
+   },
+   {
+    "id": 268,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Pixelisation."
+   },
+   {
+    "id": 269,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Mosaïque."
+   },
+   {
+    "id": 270,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Déformation de visage."
+   },
+   {
+    "id": 271,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Effets de vitesse."
+   },
+   {
+    "id": 272,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Effets de distorsion temporelle."
+   }
+  ]
+ },
+ {
+  "agent": 32,
+  "skill": "captions",
+  "skill2": "evidence-based-completion",
+  "features": [
+   {
+    "id": 273,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Effets de duplication."
+   },
+   {
+    "id": 274,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Écho visuel."
+   },
+   {
+    "id": 275,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Effets de miroir."
+   },
+   {
+    "id": 276,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Effets de réflexion."
+   },
+   {
+    "id": 277,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Effets de profondeur."
+   },
+   {
+    "id": 278,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Effets de caméra."
+   },
+   {
+    "id": 279,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Effets de mouvement."
+   },
+   {
+    "id": 280,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Effets de transition."
+   },
+   {
+    "id": 281,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Effets personnalisés en chaîne."
+   }
+  ]
+ },
+ {
+  "agent": 33,
+  "skill": "video-sound-design",
+  "skill2": "critic-loop",
+  "features": [
+   {
+    "id": 282,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Empilement de plusieurs effets."
+   },
+   {
+    "id": 283,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Ordre des effets personnalisable."
+   },
+   {
+    "id": 284,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Activation et désactivation individuelle."
+   },
+   {
+    "id": 285,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Prévisualisation des effets."
+   },
+   {
+    "id": 286,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Sauvegarde des préréglages."
+   },
+   {
+    "id": 287,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Application d'un effet à plusieurs clips."
+   },
+   {
+    "id": 288,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Animation des paramètres d'effets."
+   },
+   {
+    "id": 289,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Contrôle des effets par images clés."
+   },
+   {
+    "id": 290,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Plugins tiers."
+   }
+  ]
+ },
+ {
+  "agent": 34,
+  "skill": "motion-design-premium",
+  "skill2": "root-cause-debugger",
+  "features": [
+   {
+    "id": 291,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Plugins VST vidéo et extensions compatibles."
+   },
+   {
+    "id": 292,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Packs d'effets professionnels."
+   },
+   {
+    "id": 293,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Rendu accéléré par GPU."
+   },
+   {
+    "id": 294,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Masques rectangulaires."
+   },
+   {
+    "id": 295,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Masques circulaires."
+   },
+   {
+    "id": 296,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Masques elliptiques."
+   },
+   {
+    "id": 297,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Masques polygonaux."
+   },
+   {
+    "id": 298,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Masques dessinés à main levée."
+   },
+   {
+    "id": 299,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Masques Bézier."
+   }
+  ]
+ },
+ {
+  "agent": 35,
+  "skill": "vibe-coding-security-audit",
+  "skill2": "design-premium",
+  "features": [
+   {
+    "id": 300,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Masques animés."
+   },
+   {
+    "id": 301,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Masques multiples."
+   },
+   {
+    "id": 302,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Masques avec contours progressifs."
+   },
+   {
+    "id": 303,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Inversion de masque."
+   },
+   {
+    "id": 304,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Suivi de masque."
+   },
+   {
+    "id": 305,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Suivi de visage."
+   },
+   {
+    "id": 306,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Suivi d'objet."
+   },
+   {
+    "id": 307,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Suivi de mouvement."
+   },
+   {
+    "id": 308,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Rotoscopie manuelle."
+   }
+  ]
+ },
+ {
+  "agent": 36,
+  "skill": "in-this-town-qa-video",
+  "skill2": "quantum-royal-glass-style",
+  "features": [
+   {
+    "id": 309,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Rotoscopie assistée par IA."
+   },
+   {
+    "id": 310,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Suppression d'arrière-plan."
+   },
+   {
+    "id": 311,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Fond vert."
+   },
+   {
+    "id": 312,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Fond bleu."
+   },
+   {
+    "id": 313,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Chroma Key."
+   },
+   {
+    "id": 314,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Luma Key."
+   },
+   {
+    "id": 315,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Incrustation par couleur."
+   },
+   {
+    "id": 316,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Suppression d'une couleur."
+   }
+  ]
+ },
+ {
+  "agent": 37,
+  "skill": "evidence-based-completion",
+  "skill2": "browser-qa-audit",
+  "features": [
+   {
+    "id": 317,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Remplacement d'arrière-plan."
+   },
+   {
+    "id": 318,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Détourage de cheveux."
+   },
+   {
+    "id": 319,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Détourage de personnes."
+   },
+   {
+    "id": 320,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Détourage d'objets."
+   },
+   {
+    "id": 321,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Compositing multicouche."
+   },
+   {
+    "id": 322,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Précomposition."
+   },
+   {
+    "id": 323,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Compositions imbriquées."
+   },
+   {
+    "id": 324,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Gestion de l'alpha."
+   },
+   {
+    "id": 325,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Transparence."
+   }
+  ]
+ },
+ {
+  "agent": 38,
+  "skill": "critic-loop",
+  "skill2": "video-creator-ai",
+  "features": [
+   {
+    "id": 326,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Canal alpha."
+   },
+   {
+    "id": 327,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Compositing par nœuds."
+   },
+   {
+    "id": 328,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Compositing par calques."
+   },
+   {
+    "id": 329,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Fusion de plusieurs vidéos."
+   },
+   {
+    "id": 330,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Remplacement d'éléments dans une scène."
+   },
+   {
+    "id": 331,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Suppression d'objets."
+   },
+   {
+    "id": 332,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Ajout d'objets dans une scène."
+   },
+   {
+    "id": 333,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Incrustation d'éléments 3D."
+   },
+   {
+    "id": 334,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Suivi de caméra 3D."
+   }
+  ]
+ },
+ {
+  "agent": 39,
+  "skill": "root-cause-debugger",
+  "skill2": "captions",
+  "features": [
+   {
+    "id": 335,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Reconstruction de profondeur."
+   },
+   {
+    "id": 336,
+    "domain": "7. Animation et motion design",
+    "name": "Animation de texte."
+   },
+   {
+    "id": 337,
+    "domain": "7. Animation et motion design",
+    "name": "Animation d'images."
+   },
+   {
+    "id": 338,
+    "domain": "7. Animation et motion design",
+    "name": "Animation de vidéos."
+   },
+   {
+    "id": 339,
+    "domain": "7. Animation et motion design",
+    "name": "Animation de formes."
+   },
+   {
+    "id": 340,
+    "domain": "7. Animation et motion design",
+    "name": "Animation de logos."
+   },
+   {
+    "id": 341,
+    "domain": "7. Animation et motion design",
+    "name": "Animation de personnages."
+   },
+   {
+    "id": 342,
+    "domain": "7. Animation et motion design",
+    "name": "Animation 2D."
+   },
+   {
+    "id": 343,
+    "domain": "7. Animation et motion design",
+    "name": "Animation 3D."
+   }
+  ]
+ },
+ {
+  "agent": 40,
+  "skill": "design-premium",
+  "skill2": "video-sound-design",
+  "features": [
+   {
+    "id": 344,
+    "domain": "7. Animation et motion design",
+    "name": "Images clés."
+   },
+   {
+    "id": 345,
+    "domain": "7. Animation et motion design",
+    "name": "Courbes d'animation."
+   },
+   {
+    "id": 346,
+    "domain": "7. Animation et motion design",
+    "name": "Interpolation linéaire."
+   },
+   {
+    "id": 347,
+    "domain": "7. Animation et motion design",
+    "name": "Interpolation Bézier."
+   },
+   {
+    "id": 348,
+    "domain": "7. Animation et motion design",
+    "name": "Ease In."
+   },
+   {
+    "id": 349,
+    "domain": "7. Animation et motion design",
+    "name": "Ease Out."
+   },
+   {
+    "id": 350,
+    "domain": "7. Animation et motion design",
+    "name": "Ease In/Out."
+   },
+   {
+    "id": 351,
+    "domain": "7. Animation et motion design",
+    "name": "Contrôle des trajectoires."
+   },
+   {
+    "id": 352,
+    "domain": "7. Animation et motion design",
+    "name": "Animation de position."
+   }
+  ]
+ },
+ {
+  "agent": 41,
+  "skill": "quantum-royal-glass-style",
+  "skill2": "motion-design-premium",
+  "features": [
+   {
+    "id": 353,
+    "domain": "7. Animation et motion design",
+    "name": "Animation de rotation."
+   },
+   {
+    "id": 354,
+    "domain": "7. Animation et motion design",
+    "name": "Animation d'échelle."
+   },
+   {
+    "id": 355,
+    "domain": "7. Animation et motion design",
+    "name": "Animation d'opacité."
+   },
+   {
+    "id": 356,
+    "domain": "7. Animation et motion design",
+    "name": "Animation de couleur."
+   },
+   {
+    "id": 357,
+    "domain": "7. Animation et motion design",
+    "name": "Animation de masques."
+   },
+   {
+    "id": 358,
+    "domain": "7. Animation et motion design",
+    "name": "Animation de caméra."
+   },
+   {
+    "id": 359,
+    "domain": "7. Animation et motion design",
+    "name": "Animation de lumière."
+   },
+   {
+    "id": 360,
+    "domain": "7. Animation et motion design",
+    "name": "Animation de profondeur."
+   }
+  ]
+ },
+ {
+  "agent": 42,
+  "skill": "browser-qa-audit",
+  "skill2": "vibe-coding-security-audit",
+  "features": [
+   {
+    "id": 361,
+    "domain": "7. Animation et motion design",
+    "name": "Animation procédurale."
+   },
+   {
+    "id": 362,
+    "domain": "7. Animation et motion design",
+    "name": "Expressions mathématiques."
+   },
+   {
+    "id": 363,
+    "domain": "7. Animation et motion design",
+    "name": "Scripts d'animation."
+   },
+   {
+    "id": 364,
+    "domain": "7. Animation et motion design",
+    "name": "Systèmes de particules."
+   },
+   {
+    "id": 365,
+    "domain": "7. Animation et motion design",
+    "name": "Simulation physique."
+   },
+   {
+    "id": 366,
+    "domain": "7. Animation et motion design",
+    "name": "Gravité."
+   },
+   {
+    "id": 367,
+    "domain": "7. Animation et motion design",
+    "name": "Collision."
+   },
+   {
+    "id": 368,
+    "domain": "7. Animation et motion design",
+    "name": "Ressorts."
+   },
+   {
+    "id": 369,
+    "domain": "7. Animation et motion design",
+    "name": "Déformation de personnages."
+   }
+  ]
+ },
+ {
+  "agent": 43,
+  "skill": "video-creator-ai",
+  "skill2": "in-this-town-qa-video",
+  "features": [
+   {
+    "id": 370,
+    "domain": "7. Animation et motion design",
+    "name": "Rigging."
+   },
+   {
+    "id": 371,
+    "domain": "7. Animation et motion design",
+    "name": "Squelettes 2D."
+   },
+   {
+    "id": 372,
+    "domain": "7. Animation et motion design",
+    "name": "Squelettes 3D."
+   },
+   {
+    "id": 373,
+    "domain": "7. Animation et motion design",
+    "name": "Animation par chemin."
+   },
+   {
+    "id": 374,
+    "domain": "7. Animation et motion design",
+    "name": "Animation par texte."
+   },
+   {
+    "id": 375,
+    "domain": "7. Animation et motion design",
+    "name": "Titres animés."
+   },
+   {
+    "id": 376,
+    "domain": "7. Animation et motion design",
+    "name": "Génériques animés."
+   },
+   {
+    "id": 377,
+    "domain": "7. Animation et motion design",
+    "name": "Lower thirds."
+   },
+   {
+    "id": 378,
+    "domain": "7. Animation et motion design",
+    "name": "Infographies animées."
+   }
+  ]
+ },
+ {
+  "agent": 44,
+  "skill": "captions",
+  "skill2": "evidence-based-completion",
+  "features": [
+   {
+    "id": 379,
+    "domain": "7. Animation et motion design",
+    "name": "Visualisations de données."
+   },
+   {
+    "id": 380,
+    "domain": "7. Animation et motion design",
+    "name": "Templates de motion design."
+   },
+   {
+    "id": 381,
+    "domain": "7. Animation et motion design",
+    "name": "Importation de projets After Effects."
+   },
+   {
+    "id": 382,
+    "domain": "7. Animation et motion design",
+    "name": "Liaison dynamique avec des applications externes."
+   },
+   {
+    "id": 383,
+    "domain": "7. Animation et motion design",
+    "name": "Bibliothèque d'animations."
+   },
+   {
+    "id": 384,
+    "domain": "7. Animation et motion design",
+    "name": "Prévisualisation en temps réel."
+   },
+   {
+    "id": 385,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Ajouter du texte libre."
+   },
+   {
+    "id": 386,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Ajouter des titres."
+   },
+   {
+    "id": 387,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Ajouter des sous-titres manuels."
+   }
+  ]
+ },
+ {
+  "agent": 45,
+  "skill": "video-sound-design",
+  "skill2": "critic-loop",
+  "features": [
+   {
+    "id": 388,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Ajouter des génériques."
+   },
+   {
+    "id": 389,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Ajouter des crédits."
+   },
+   {
+    "id": 390,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Ajouter des bandeaux."
+   },
+   {
+    "id": 391,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Ajouter des annotations."
+   },
+   {
+    "id": 392,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Ajouter des bulles de dialogue."
+   },
+   {
+    "id": 393,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Ajouter des légendes."
+   },
+   {
+    "id": 394,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Ajouter des textes 2D."
+   },
+   {
+    "id": 395,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Ajouter des textes 3D."
+   },
+   {
+    "id": 396,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Choisir les polices."
+   }
+  ]
+ },
+ {
+  "agent": 46,
+  "skill": "motion-design-premium",
+  "skill2": "root-cause-debugger",
+  "features": [
+   {
+    "id": 397,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Importer des polices."
+   },
+   {
+    "id": 398,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Modifier la taille."
+   },
+   {
+    "id": 399,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Modifier la graisse."
+   },
+   {
+    "id": 400,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Modifier l'espacement des lettres."
+   },
+   {
+    "id": 401,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Modifier l'espacement des lignes."
+   },
+   {
+    "id": 402,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Modifier l'alignement."
+   },
+   {
+    "id": 403,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Modifier la couleur."
+   },
+   {
+    "id": 404,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Dégradés de texte."
+   }
+  ]
+ },
+ {
+  "agent": 47,
+  "skill": "vibe-coding-security-audit",
+  "skill2": "design-premium",
+  "features": [
+   {
+    "id": 405,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Contours."
+   },
+   {
+    "id": 406,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Ombres portées."
+   },
+   {
+    "id": 407,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Reflets."
+   },
+   {
+    "id": 408,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Effets lumineux."
+   },
+   {
+    "id": 409,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Déformation des caractères."
+   },
+   {
+    "id": 410,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Texte sur trajectoire."
+   },
+   {
+    "id": 411,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Texte courbé."
+   },
+   {
+    "id": 412,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Texte animé mot par mot."
+   },
+   {
+    "id": 413,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Texte animé lettre par lettre."
+   }
+  ]
+ },
+ {
+  "agent": 48,
+  "skill": "in-this-town-qa-video",
+  "skill2": "quantum-royal-glass-style",
+  "features": [
+   {
+    "id": 414,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Apparition progressive."
+   },
+   {
+    "id": 415,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Effet machine à écrire."
+   },
+   {
+    "id": 416,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Effet karaoké."
+   },
+   {
+    "id": 417,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Animation de mots."
+   },
+   {
+    "id": 418,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Modèles de titres."
+   },
+   {
+    "id": 419,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Bibliothèque de typographies."
+   },
+   {
+    "id": 420,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Préréglages personnalisés."
+   },
+   {
+    "id": 421,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Synchronisation du texte avec la voix."
+   },
+   {
+    "id": 422,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Positionnement automatique."
+   }
+  ]
+ },
+ {
+  "agent": 49,
+  "skill": "evidence-based-completion",
+  "skill2": "browser-qa-audit",
+  "features": [
+   {
+    "id": 423,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Adaptation automatique à la zone de sécurité."
+   },
+   {
+    "id": 424,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Traduction des titres."
+   },
+   {
+    "id": 425,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Vérification orthographique."
+   },
+   {
+    "id": 426,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Correction automatique des couleurs."
+   },
+   {
+    "id": 427,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Correction manuelle."
+   },
+   {
+    "id": 428,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Balance des blancs."
+   },
+   {
+    "id": 429,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Exposition."
+   },
+   {
+    "id": 430,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Contraste."
+   },
+   {
+    "id": 431,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Luminosité."
+   }
+  ]
+ },
+ {
+  "agent": 50,
+  "skill": "critic-loop",
+  "skill2": "video-creator-ai",
+  "features": [
+   {
+    "id": 432,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Saturation."
+   },
+   {
+    "id": 433,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Vibrance."
+   },
+   {
+    "id": 434,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Température."
+   },
+   {
+    "id": 435,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Teinte."
+   },
+   {
+    "id": 436,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Tons foncés."
+   },
+   {
+    "id": 437,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Tons moyens."
+   },
+   {
+    "id": 438,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Tons clairs."
+   },
+   {
+    "id": 439,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Courbes RGB."
+   },
+   {
+    "id": 440,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Courbes de luminance."
+   }
+  ]
+ },
+ {
+  "agent": 51,
+  "skill": "root-cause-debugger",
+  "skill2": "captions",
+  "features": [
+   {
+    "id": 441,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Roues chromatiques."
+   },
+   {
+    "id": 442,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Correction primaire."
+   },
+   {
+    "id": 443,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Correction secondaire."
+   },
+   {
+    "id": 444,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Sélection par couleur."
+   },
+   {
+    "id": 445,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Sélection par plage de luminance."
+   },
+   {
+    "id": 446,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Correction de peau."
+   },
+   {
+    "id": 447,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Détection de tons chair."
+   },
+   {
+    "id": 448,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Isolation d'une couleur."
+   }
+  ]
+ },
+ {
+  "agent": 52,
+  "skill": "design-premium",
+  "skill2": "video-sound-design",
+  "features": [
+   {
+    "id": 449,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Remplacement d'une couleur."
+   },
+   {
+    "id": 450,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Color grading par nœuds."
+   },
+   {
+    "id": 451,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Color grading par calques."
+   },
+   {
+    "id": 452,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "LUT 3D."
+   },
+   {
+    "id": 453,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "LUT personnalisées."
+   },
+   {
+    "id": 454,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Création de LUT."
+   },
+   {
+    "id": 455,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Application de LUT."
+   },
+   {
+    "id": 456,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Comparaison de LUT."
+   },
+   {
+    "id": 457,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Correspondance de couleurs entre plans."
+   }
+  ]
+ },
+ {
+  "agent": 53,
+  "skill": "quantum-royal-glass-style",
+  "skill2": "motion-design-premium",
+  "features": [
+   {
+    "id": 458,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Harmonisation de plans."
+   },
+   {
+    "id": 459,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Correspondance automatique des caméras."
+   },
+   {
+    "id": 460,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Gestion colorimétrique ACES."
+   },
+   {
+    "id": 461,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Gestion colorimétrique avancée."
+   },
+   {
+    "id": 462,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Espaces colorimétriques personnalisés."
+   },
+   {
+    "id": 463,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "HDR."
+   },
+   {
+    "id": 464,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "SDR."
+   },
+   {
+    "id": 465,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Tone Mapping."
+   },
+   {
+    "id": 466,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Gestion de Gamma."
+   }
+  ]
+ },
+ {
+  "agent": 54,
+  "skill": "browser-qa-audit",
+  "skill2": "vibe-coding-security-audit",
+  "features": [
+   {
+    "id": 467,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Contrôle de gamut."
+   },
+   {
+    "id": 468,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Histogramme."
+   },
+   {
+    "id": 469,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Waveform."
+   },
+   {
+    "id": 470,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Vectorscope."
+   },
+   {
+    "id": 471,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Parade RGB."
+   },
+   {
+    "id": 472,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Monitoring HDR."
+   },
+   {
+    "id": 473,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Calibration d'écran."
+   },
+   {
+    "id": 474,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Corrections sélectives."
+   },
+   {
+    "id": 475,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Réduction du bruit chromatique."
+   }
+  ]
+ },
+ {
+  "agent": 55,
+  "skill": "video-creator-ai",
+  "skill2": "in-this-town-qa-video",
+  "features": [
+   {
+    "id": 476,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Réduction du bruit temporel."
+   },
+   {
+    "id": 477,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Netteté sélective."
+   },
+   {
+    "id": 478,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Masques colorimétriques."
+   },
+   {
+    "id": 479,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Suivi des corrections."
+   },
+   {
+    "id": 480,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Versions d'étalonnage."
+   },
+   {
+    "id": 481,
+    "domain": "10. Montage et traitement audio",
+    "name": "Importation audio."
+   },
+   {
+    "id": 482,
+    "domain": "10. Montage et traitement audio",
+    "name": "Enregistrement vocal."
+   },
+   {
+    "id": 483,
+    "domain": "10. Montage et traitement audio",
+    "name": "Enregistrement direct depuis un microphone."
+   },
+   {
+    "id": 484,
+    "domain": "10. Montage et traitement audio",
+    "name": "Enregistrement multipiste."
+   }
+  ]
+ },
+ {
+  "agent": 56,
+  "skill": "captions",
+  "skill2": "evidence-based-completion",
+  "features": [
+   {
+    "id": 485,
+    "domain": "10. Montage et traitement audio",
+    "name": "Montage audio multipiste."
+   },
+   {
+    "id": 486,
+    "domain": "10. Montage et traitement audio",
+    "name": "Découpage audio."
+   },
+   {
+    "id": 487,
+    "domain": "10. Montage et traitement audio",
+    "name": "Déplacement audio."
+   },
+   {
+    "id": 488,
+    "domain": "10. Montage et traitement audio",
+    "name": "Rognage audio."
+   },
+   {
+    "id": 489,
+    "domain": "10. Montage et traitement audio",
+    "name": "Fusion de pistes."
+   },
+   {
+    "id": 490,
+    "domain": "10. Montage et traitement audio",
+    "name": "Séparation des pistes."
+   },
+   {
+    "id": 491,
+    "domain": "10. Montage et traitement audio",
+    "name": "Synchronisation audio-vidéo."
+   },
+   {
+    "id": 492,
+    "domain": "10. Montage et traitement audio",
+    "name": "Formes d'onde."
+   }
+  ]
+ },
+ {
+  "agent": 57,
+  "skill": "video-sound-design",
+  "skill2": "critic-loop",
+  "features": [
+   {
+    "id": 493,
+    "domain": "10. Montage et traitement audio",
+    "name": "Spectrogramme."
+   },
+   {
+    "id": 494,
+    "domain": "10. Montage et traitement audio",
+    "name": "Réglage du volume."
+   },
+   {
+    "id": 495,
+    "domain": "10. Montage et traitement audio",
+    "name": "Gain audio."
+   },
+   {
+    "id": 496,
+    "domain": "10. Montage et traitement audio",
+    "name": "Panoramique gauche/droite."
+   },
+   {
+    "id": 497,
+    "domain": "10. Montage et traitement audio",
+    "name": "Balance stéréo."
+   },
+   {
+    "id": 498,
+    "domain": "10. Montage et traitement audio",
+    "name": "Contrôle du son surround."
+   },
+   {
+    "id": 499,
+    "domain": "10. Montage et traitement audio",
+    "name": "Mixage multicanal."
+   },
+   {
+    "id": 500,
+    "domain": "10. Montage et traitement audio",
+    "name": "Automation du volume."
+   },
+   {
+    "id": 501,
+    "domain": "10. Montage et traitement audio",
+    "name": "Automation du panoramique."
+   }
+  ]
+ },
+ {
+  "agent": 58,
+  "skill": "motion-design-premium",
+  "skill2": "root-cause-debugger",
+  "features": [
+   {
+    "id": 502,
+    "domain": "10. Montage et traitement audio",
+    "name": "Keyframes audio."
+   },
+   {
+    "id": 503,
+    "domain": "10. Montage et traitement audio",
+    "name": "Fondu entrant."
+   },
+   {
+    "id": 504,
+    "domain": "10. Montage et traitement audio",
+    "name": "Fondu sortant."
+   },
+   {
+    "id": 505,
+    "domain": "10. Montage et traitement audio",
+    "name": "Crossfade."
+   },
+   {
+    "id": 506,
+    "domain": "10. Montage et traitement audio",
+    "name": "Égaliseur."
+   },
+   {
+    "id": 507,
+    "domain": "10. Montage et traitement audio",
+    "name": "Compression."
+   },
+   {
+    "id": 508,
+    "domain": "10. Montage et traitement audio",
+    "name": "Limiteur."
+   },
+   {
+    "id": 509,
+    "domain": "10. Montage et traitement audio",
+    "name": "Expander."
+   },
+   {
+    "id": 510,
+    "domain": "10. Montage et traitement audio",
+    "name": "Gate."
+   }
+  ]
+ },
+ {
+  "agent": 59,
+  "skill": "vibe-coding-security-audit",
+  "skill2": "design-premium",
+  "features": [
+   {
+    "id": 511,
+    "domain": "10. Montage et traitement audio",
+    "name": "Réverbération."
+   },
+   {
+    "id": 512,
+    "domain": "10. Montage et traitement audio",
+    "name": "Delay."
+   },
+   {
+    "id": 513,
+    "domain": "10. Montage et traitement audio",
+    "name": "Echo."
+   },
+   {
+    "id": 514,
+    "domain": "10. Montage et traitement audio",
+    "name": "Chorus."
+   },
+   {
+    "id": 515,
+    "domain": "10. Montage et traitement audio",
+    "name": "Flanger."
+   },
+   {
+    "id": 516,
+    "domain": "10. Montage et traitement audio",
+    "name": "Phaser."
+   },
+   {
+    "id": 517,
+    "domain": "10. Montage et traitement audio",
+    "name": "Distorsion audio."
+   },
+   {
+    "id": 518,
+    "domain": "10. Montage et traitement audio",
+    "name": "Pitch shifting."
+   },
+   {
+    "id": 519,
+    "domain": "10. Montage et traitement audio",
+    "name": "Correction de tonalité."
+   }
+  ]
+ },
+ {
+  "agent": 60,
+  "skill": "in-this-town-qa-video",
+  "skill2": "quantum-royal-glass-style",
+  "features": [
+   {
+    "id": 520,
+    "domain": "10. Montage et traitement audio",
+    "name": "Time stretching."
+   },
+   {
+    "id": 521,
+    "domain": "10. Montage et traitement audio",
+    "name": "Réduction du bruit."
+   },
+   {
+    "id": 522,
+    "domain": "10. Montage et traitement audio",
+    "name": "Suppression du souffle."
+   },
+   {
+    "id": 523,
+    "domain": "10. Montage et traitement audio",
+    "name": "Suppression des clics."
+   },
+   {
+    "id": 524,
+    "domain": "10. Montage et traitement audio",
+    "name": "Suppression des bruits de fond."
+   },
+   {
+    "id": 525,
+    "domain": "10. Montage et traitement audio",
+    "name": "Suppression des résonances."
+   },
+   {
+    "id": 526,
+    "domain": "10. Montage et traitement audio",
+    "name": "Nettoyage de dialogue."
+   },
+   {
+    "id": 527,
+    "domain": "10. Montage et traitement audio",
+    "name": "Amélioration de la voix."
+   },
+   {
+    "id": 528,
+    "domain": "10. Montage et traitement audio",
+    "name": "Normalisation audio."
+   }
+  ]
+ },
+ {
+  "agent": 61,
+  "skill": "evidence-based-completion",
+  "skill2": "browser-qa-audit",
+  "features": [
+   {
+    "id": 529,
+    "domain": "10. Montage et traitement audio",
+    "name": "Normalisation LUFS."
+   },
+   {
+    "id": 530,
+    "domain": "10. Montage et traitement audio",
+    "name": "Contrôle des crêtes."
+   },
+   {
+    "id": 531,
+    "domain": "10. Montage et traitement audio",
+    "name": "Détection du clipping."
+   },
+   {
+    "id": 532,
+    "domain": "10. Montage et traitement audio",
+    "name": "Séparation voix/musique."
+   },
+   {
+    "id": 533,
+    "domain": "10. Montage et traitement audio",
+    "name": "Séparation des instruments."
+   },
+   {
+    "id": 534,
+    "domain": "10. Montage et traitement audio",
+    "name": "Extraction de la voix."
+   },
+   {
+    "id": 535,
+    "domain": "10. Montage et traitement audio",
+    "name": "Extraction de la musique."
+   },
+   {
+    "id": 536,
+    "domain": "10. Montage et traitement audio",
+    "name": "Extraction des effets sonores."
+   }
+  ]
+ },
+ {
+  "agent": 62,
+  "skill": "critic-loop",
+  "skill2": "video-creator-ai",
+  "features": [
+   {
+    "id": 537,
+    "domain": "10. Montage et traitement audio",
+    "name": "Ducking automatique."
+   },
+   {
+    "id": 538,
+    "domain": "10. Montage et traitement audio",
+    "name": "Synchronisation de la musique."
+   },
+   {
+    "id": 539,
+    "domain": "10. Montage et traitement audio",
+    "name": "Détection du rythme."
+   },
+   {
+    "id": 540,
+    "domain": "10. Montage et traitement audio",
+    "name": "Détection des battements."
+   },
+   {
+    "id": 541,
+    "domain": "10. Montage et traitement audio",
+    "name": "Montage au rythme."
+   },
+   {
+    "id": 542,
+    "domain": "10. Montage et traitement audio",
+    "name": "Bibliothèque de sons."
+   },
+   {
+    "id": 543,
+    "domain": "10. Montage et traitement audio",
+    "name": "Bibliothèque musicale."
+   },
+   {
+    "id": 544,
+    "domain": "10. Montage et traitement audio",
+    "name": "Mixage final."
+   },
+   {
+    "id": 545,
+    "domain": "10. Montage et traitement audio",
+    "name": "Mastering audio."
+   }
+  ]
+ },
+ {
+  "agent": 63,
+  "skill": "root-cause-debugger",
+  "skill2": "captions",
+  "features": [
+   {
+    "id": 546,
+    "domain": "10. Montage et traitement audio",
+    "name": "Export de pistes séparées."
+   },
+   {
+    "id": 547,
+    "domain": "10. Montage et traitement audio",
+    "name": "Export de stems."
+   },
+   {
+    "id": 548,
+    "domain": "10. Montage et traitement audio",
+    "name": "Audio mono."
+   },
+   {
+    "id": 549,
+    "domain": "10. Montage et traitement audio",
+    "name": "Audio stéréo."
+   },
+   {
+    "id": 550,
+    "domain": "10. Montage et traitement audio",
+    "name": "Audio multicanal."
+   },
+   {
+    "id": 551,
+    "domain": "10. Montage et traitement audio",
+    "name": "Monitoring audio."
+   },
+   {
+    "id": 552,
+    "domain": "10. Montage et traitement audio",
+    "name": "VU-mètres."
+   },
+   {
+    "id": 553,
+    "domain": "10. Montage et traitement audio",
+    "name": "Mesure LUFS."
+   },
+   {
+    "id": 554,
+    "domain": "10. Montage et traitement audio",
+    "name": "Plugins VST."
+   }
+  ]
+ },
+ {
+  "agent": 64,
+  "skill": "design-premium",
+  "skill2": "video-sound-design",
+  "features": [
+   {
+    "id": 555,
+    "domain": "10. Montage et traitement audio",
+    "name": "Plugins Audio Units."
+   },
+   {
+    "id": 556,
+    "domain": "10. Montage et traitement audio",
+    "name": "Plugins AAX selon compatibilité."
+   },
+   {
+    "id": 557,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Transcription automatique."
+   },
+   {
+    "id": 558,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Transcription manuelle."
+   },
+   {
+    "id": 559,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Reconnaissance vocale."
+   },
+   {
+    "id": 560,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Identification des locuteurs."
+   },
+   {
+    "id": 561,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Séparation des intervenants."
+   },
+   {
+    "id": 562,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Détection des changements de locuteur."
+   },
+   {
+    "id": 563,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Synchronisation automatique."
+   }
+  ]
+ },
+ {
+  "agent": 65,
+  "skill": "quantum-royal-glass-style",
+  "skill2": "motion-design-premium",
+  "features": [
+   {
+    "id": 564,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Synchronisation manuelle."
+   },
+   {
+    "id": 565,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Correction des transcriptions."
+   },
+   {
+    "id": 566,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Édition par texte."
+   },
+   {
+    "id": 567,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Montage directement depuis la transcription."
+   },
+   {
+    "id": 568,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Recherche d'une phrase dans une vidéo."
+   },
+   {
+    "id": 569,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Génération de sous-titres."
+   },
+   {
+    "id": 570,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Sous-titres automatiques."
+   },
+   {
+    "id": 571,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Sous-titres multilingues."
+   },
+   {
+    "id": 572,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Traduction automatique."
+   }
+  ]
+ },
+ {
+  "agent": 66,
+  "skill": "browser-qa-audit",
+  "skill2": "vibe-coding-security-audit",
+  "features": [
+   {
+    "id": 573,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Traduction manuelle."
+   },
+   {
+    "id": 574,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Sous-titres mot par mot."
+   },
+   {
+    "id": 575,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Sous-titres par phrase."
+   },
+   {
+    "id": 576,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Sous-titres dynamiques."
+   },
+   {
+    "id": 577,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Sous-titres animés."
+   },
+   {
+    "id": 578,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Mise en évidence des mots."
+   },
+   {
+    "id": 579,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Effets karaoké."
+   },
+   {
+    "id": 580,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Modification des couleurs."
+   }
+  ]
+ },
+ {
+  "agent": 67,
+  "skill": "video-creator-ai",
+  "skill2": "in-this-town-qa-video",
+  "features": [
+   {
+    "id": 581,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Modification des polices."
+   },
+   {
+    "id": 582,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Modification de la position."
+   },
+   {
+    "id": 583,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Gestion des lignes."
+   },
+   {
+    "id": 584,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Gestion des limites de caractères."
+   },
+   {
+    "id": 585,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Contrôle de la durée d'affichage."
+   },
+   {
+    "id": 586,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Détection des erreurs linguistiques."
+   },
+   {
+    "id": 587,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Export SRT."
+   },
+   {
+    "id": 588,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Export VTT."
+   },
+   {
+    "id": 589,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Export ASS."
+   }
+  ]
+ },
+ {
+  "agent": 68,
+  "skill": "captions",
+  "skill2": "evidence-based-completion",
+  "features": [
+   {
+    "id": 590,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Export de sous-titres intégrés."
+   },
+   {
+    "id": 591,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Sous-titres incrustés dans la vidéo."
+   },
+   {
+    "id": 592,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Sous-titres activables séparément."
+   },
+   {
+    "id": 593,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Assistant IA de montage."
+   },
+   {
+    "id": 594,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Génération de vidéos depuis un texte."
+   },
+   {
+    "id": 595,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Génération de vidéos depuis une image."
+   },
+   {
+    "id": 596,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Génération de vidéos depuis une vidéo."
+   },
+   {
+    "id": 597,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Génération de séquences complémentaires."
+   },
+   {
+    "id": 598,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Extension d'une vidéo."
+   }
+  ]
+ },
+ {
+  "agent": 69,
+  "skill": "video-sound-design",
+  "skill2": "critic-loop",
+  "features": [
+   {
+    "id": 599,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Création de plans de coupe."
+   },
+   {
+    "id": 600,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Génération d'images."
+   },
+   {
+    "id": 601,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Génération d'animations."
+   },
+   {
+    "id": 602,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Génération de musique."
+   },
+   {
+    "id": 603,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Génération de bruitages."
+   },
+   {
+    "id": 604,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Génération de voix."
+   },
+   {
+    "id": 605,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Génération de narrations."
+   },
+   {
+    "id": 606,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Clonage vocal avec autorisation."
+   },
+   {
+    "id": 607,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Traduction vocale."
+   }
+  ]
+ },
+ {
+  "agent": 70,
+  "skill": "motion-design-premium",
+  "skill2": "root-cause-debugger",
+  "features": [
+   {
+    "id": 608,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Doublage automatique."
+   },
+   {
+    "id": 609,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Synchronisation labiale."
+   },
+   {
+    "id": 610,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Génération de scripts."
+   },
+   {
+    "id": 611,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Génération de scénarios."
+   },
+   {
+    "id": 612,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Génération de storyboards."
+   },
+   {
+    "id": 613,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Création automatique d'un montage."
+   },
+   {
+    "id": 614,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Montage à partir d'un prompt."
+   },
+   {
+    "id": 615,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Montage à partir d'un script."
+   },
+   {
+    "id": 616,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Montage à partir d'une transcription."
+   }
+  ]
+ },
+ {
+  "agent": 71,
+  "skill": "vibe-coding-security-audit",
+  "skill2": "design-premium",
+  "features": [
+   {
+    "id": 617,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Sélection automatique des meilleurs plans."
+   },
+   {
+    "id": 618,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Détection des moments intéressants."
+   },
+   {
+    "id": 619,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Détection des silences."
+   },
+   {
+    "id": 620,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Suppression automatique des silences."
+   },
+   {
+    "id": 621,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Détection des hésitations."
+   },
+   {
+    "id": 622,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Détection des répétitions."
+   },
+   {
+    "id": 623,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Détection des scènes."
+   },
+   {
+    "id": 624,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Détection des visages."
+   }
+  ]
+ },
+ {
+  "agent": 72,
+  "skill": "in-this-town-qa-video",
+  "skill2": "quantum-royal-glass-style",
+  "features": [
+   {
+    "id": 625,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Reconnaissance des personnes."
+   },
+   {
+    "id": 626,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Détection des émotions apparentes."
+   },
+   {
+    "id": 627,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Détection des objets."
+   },
+   {
+    "id": 628,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Détection des mouvements."
+   },
+   {
+    "id": 629,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Détection des actions."
+   },
+   {
+    "id": 630,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Recherche vidéo en langage naturel."
+   },
+   {
+    "id": 631,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Recherche audio en langage naturel."
+   },
+   {
+    "id": 632,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Classement intelligent des médias."
+   },
+   {
+    "id": 633,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Résumé automatique d'une vidéo."
+   }
+  ]
+ },
+ {
+  "agent": 73,
+  "skill": "evidence-based-completion",
+  "skill2": "browser-qa-audit",
+  "features": [
+   {
+    "id": 634,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Extraction des moments forts."
+   },
+   {
+    "id": 635,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Création automatique de Shorts."
+   },
+   {
+    "id": 636,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Création automatique de Reels."
+   },
+   {
+    "id": 637,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Création automatique de TikToks."
+   },
+   {
+    "id": 638,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Recadrage intelligent."
+   },
+   {
+    "id": 639,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Suivi automatique des sujets."
+   },
+   {
+    "id": 640,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Détourage automatique."
+   },
+   {
+    "id": 641,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Rotoscopie IA."
+   },
+   {
+    "id": 642,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Suppression intelligente d'objets."
+   }
+  ]
+ },
+ {
+  "agent": 74,
+  "skill": "critic-loop",
+  "skill2": "video-creator-ai",
+  "features": [
+   {
+    "id": 643,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Remplissage génératif."
+   },
+   {
+    "id": 644,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Remplacement d'arrière-plan."
+   },
+   {
+    "id": 645,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Upscaling vidéo."
+   },
+   {
+    "id": 646,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Amélioration de la netteté."
+   },
+   {
+    "id": 647,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Restauration de vidéos anciennes."
+   },
+   {
+    "id": 648,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Colorisation de vidéos en noir et blanc."
+   },
+   {
+    "id": 649,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Interpolation d'images."
+   },
+   {
+    "id": 650,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Génération d'images intermédiaires."
+   },
+   {
+    "id": 651,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Réduction intelligente du bruit."
+   }
+  ]
+ },
+ {
+  "agent": 75,
+  "skill": "root-cause-debugger",
+  "skill2": "captions",
+  "features": [
+   {
+    "id": 652,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Amélioration de la voix."
+   },
+   {
+    "id": 653,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Séparation des sources audio."
+   },
+   {
+    "id": 654,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Correction automatique des couleurs."
+   },
+   {
+    "id": 655,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Correspondance automatique des plans."
+   },
+   {
+    "id": 656,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Détection des problèmes de montage."
+   },
+   {
+    "id": 657,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Contrôle qualité par IA."
+   },
+   {
+    "id": 658,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Suggestions d'amélioration."
+   },
+   {
+    "id": 659,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Agent réalisateur."
+   },
+   {
+    "id": 660,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Agent monteur."
+   }
+  ]
+ },
+ {
+  "agent": 76,
+  "skill": "design-premium",
+  "skill2": "video-sound-design",
+  "features": [
+   {
+    "id": 661,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Agent coloriste."
+   },
+   {
+    "id": 662,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Agent sound designer."
+   },
+   {
+    "id": 663,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Agent sous-titres."
+   },
+   {
+    "id": 664,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Agent de vérification."
+   },
+   {
+    "id": 665,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Orchestration de plusieurs agents."
+   },
+   {
+    "id": 666,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Validation humaine des modifications."
+   },
+   {
+    "id": 667,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Historique des actions IA."
+   },
+   {
+    "id": 668,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Comparaison avant/après IA."
+   }
+  ]
+ },
+ {
+  "agent": 77,
+  "skill": "quantum-royal-glass-style",
+  "skill2": "motion-design-premium",
+  "features": [
+   {
+    "id": 669,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Simulation de profondeur de champ."
+   },
+   {
+    "id": 670,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Flou d'arrière-plan."
+   },
+   {
+    "id": 671,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Flou d'avant-plan."
+   },
+   {
+    "id": 672,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Simulation d'objectif anamorphique."
+   },
+   {
+    "id": 673,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Simulation de caméra à l'épaule."
+   },
+   {
+    "id": 674,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Simulation de caméra à main levée."
+   },
+   {
+    "id": 675,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Simulation de travelling."
+   },
+   {
+    "id": 676,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Simulation de zoom optique."
+   },
+   {
+    "id": 677,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Simulation de zoom numérique."
+   }
+  ]
+ },
+ {
+  "agent": 78,
+  "skill": "browser-qa-audit",
+  "skill2": "vibe-coding-security-audit",
+  "features": [
+   {
+    "id": 678,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Simulation de caméra drone."
+   },
+   {
+    "id": 679,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Simulation de caméra subjective."
+   },
+   {
+    "id": 680,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Simulation de mouvement panoramique."
+   },
+   {
+    "id": 681,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Simulation de tilt."
+   },
+   {
+    "id": 682,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Simulation de dolly zoom."
+   },
+   {
+    "id": 683,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Effets de ralenti cinématographique."
+   },
+   {
+    "id": 684,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Effets de time-lapse."
+   },
+   {
+    "id": 685,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Effets de hyperlapse."
+   },
+   {
+    "id": 686,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Stabilisation avancée."
+   }
+  ]
+ },
+ {
+  "agent": 79,
+  "skill": "video-creator-ai",
+  "skill2": "in-this-town-qa-video",
+  "features": [
+   {
+    "id": 687,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Correction du flou de mouvement."
+   },
+   {
+    "id": 688,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Simulation de pellicule."
+   },
+   {
+    "id": 689,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Simulation de différents capteurs."
+   },
+   {
+    "id": 690,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Simulation de différents objectifs."
+   },
+   {
+    "id": 691,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Grain de pellicule personnalisable."
+   },
+   {
+    "id": 692,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Halation."
+   },
+   {
+    "id": 693,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Bloom cinématographique."
+   },
+   {
+    "id": 694,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Fuites de lumière."
+   },
+   {
+    "id": 695,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Scintillement de pellicule."
+   }
+  ]
+ },
+ {
+  "agent": 80,
+  "skill": "captions",
+  "skill2": "evidence-based-completion",
+  "features": [
+   {
+    "id": 696,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Bordures de film."
+   },
+   {
+    "id": 697,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Gestion des ratios cinématographiques."
+   },
+   {
+    "id": 698,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Anamorphose et désanamorphose."
+   },
+   {
+    "id": 699,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Gestion des métadonnées caméra."
+   },
+   {
+    "id": 700,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Simulation de différents profils caméra."
+   },
+   {
+    "id": 701,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de titres."
+   },
+   {
+    "id": 702,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de transitions."
+   },
+   {
+    "id": 703,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de filtres."
+   },
+   {
+    "id": 704,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de LUT."
+   }
+  ]
+ },
+ {
+  "agent": 81,
+  "skill": "video-sound-design",
+  "skill2": "critic-loop",
+  "features": [
+   {
+    "id": 705,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de modèles vidéo."
+   },
+   {
+    "id": 706,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de compositions."
+   },
+   {
+    "id": 707,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de génériques."
+   },
+   {
+    "id": 708,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de logos."
+   },
+   {
+    "id": 709,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de formes."
+   },
+   {
+    "id": 710,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque d'icônes."
+   },
+   {
+    "id": 711,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de stickers."
+   },
+   {
+    "id": 712,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque d'emojis."
+   }
+  ]
+ },
+ {
+  "agent": 82,
+  "skill": "motion-design-premium",
+  "skill2": "root-cause-debugger",
+  "features": [
+   {
+    "id": 713,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque d'illustrations."
+   },
+   {
+    "id": 714,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de textures."
+   },
+   {
+    "id": 715,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de fonds."
+   },
+   {
+    "id": 716,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de cadres."
+   },
+   {
+    "id": 717,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de masques."
+   },
+   {
+    "id": 718,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de particules."
+   },
+   {
+    "id": 719,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de bruitages."
+   },
+   {
+    "id": 720,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de musiques."
+   },
+   {
+    "id": 721,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de voix."
+   }
+  ]
+ },
+ {
+  "agent": 83,
+  "skill": "vibe-coding-security-audit",
+  "skill2": "design-premium",
+  "features": [
+   {
+    "id": 722,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de polices."
+   },
+   {
+    "id": 723,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de modèles 3D."
+   },
+   {
+    "id": 724,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de personnages."
+   },
+   {
+    "id": 725,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de scènes animées."
+   },
+   {
+    "id": 726,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Création de templates personnalisés."
+   },
+   {
+    "id": 727,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Modification de templates."
+   },
+   {
+    "id": 728,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Partage de templates."
+   },
+   {
+    "id": 729,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Importation de packs graphiques."
+   },
+   {
+    "id": 730,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Exportation de packs graphiques."
+   }
+  ]
+ },
+ {
+  "agent": 84,
+  "skill": "in-this-town-qa-video",
+  "skill2": "quantum-royal-glass-style",
+  "features": [
+   {
+    "id": 731,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Gestion des licences des ressources."
+   },
+   {
+    "id": 732,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Gestion des crédits et attributions."
+   },
+   {
+    "id": 733,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Recherche de ressources."
+   },
+   {
+    "id": 734,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Prévisualisation des ressources."
+   },
+   {
+    "id": 735,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Favoris et collections."
+   },
+   {
+    "id": 736,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Importation de modèles 3D."
+   },
+   {
+    "id": 737,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Visualisation de modèles 3D."
+   },
+   {
+    "id": 738,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Rotation de modèles 3D."
+   },
+   {
+    "id": 739,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Positionnement 3D."
+   }
+  ]
+ },
+ {
+  "agent": 85,
+  "skill": "evidence-based-completion",
+  "skill2": "browser-qa-audit",
+  "features": [
+   {
+    "id": 740,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Mise à l'échelle 3D."
+   },
+   {
+    "id": 741,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Gestion des matériaux."
+   },
+   {
+    "id": 742,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Gestion des textures."
+   },
+   {
+    "id": 743,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Gestion des lumières."
+   },
+   {
+    "id": 744,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Gestion des caméras 3D."
+   },
+   {
+    "id": 745,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Ombres dynamiques."
+   },
+   {
+    "id": 746,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Reflets."
+   },
+   {
+    "id": 747,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Réfraction."
+   },
+   {
+    "id": 748,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Profondeur de champ 3D."
+   }
+  ]
+ },
+ {
+  "agent": 86,
+  "skill": "critic-loop",
+  "skill2": "video-creator-ai",
+  "features": [
+   {
+    "id": 749,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Animation de caméra 3D."
+   },
+   {
+    "id": 750,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Animation d'objets 3D."
+   },
+   {
+    "id": 751,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Animation de personnages 3D."
+   },
+   {
+    "id": 752,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Rigging 3D."
+   },
+   {
+    "id": 753,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Systèmes de particules 3D."
+   },
+   {
+    "id": 754,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Simulation de fluides."
+   },
+   {
+    "id": 755,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Simulation de fumée."
+   },
+   {
+    "id": 756,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Simulation de feu."
+   }
+  ]
+ },
+ {
+  "agent": 87,
+  "skill": "root-cause-debugger",
+  "skill2": "captions",
+  "features": [
+   {
+    "id": 757,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Simulation de tissus."
+   },
+   {
+    "id": 758,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Simulation de cheveux."
+   },
+   {
+    "id": 759,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Simulation de collisions."
+   },
+   {
+    "id": 760,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Suivi de caméra."
+   },
+   {
+    "id": 761,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Reconstruction de scène."
+   },
+   {
+    "id": 762,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Projection de textures."
+   },
+   {
+    "id": 763,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Projection de vidéos sur objets."
+   },
+   {
+    "id": 764,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Compositing 3D."
+   },
+   {
+    "id": 765,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Importation de scènes externes."
+   }
+  ]
+ },
+ {
+  "agent": 88,
+  "skill": "design-premium",
+  "skill2": "video-sound-design",
+  "features": [
+   {
+    "id": 766,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Rendu 3D."
+   },
+   {
+    "id": 767,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Rendu par GPU."
+   },
+   {
+    "id": 768,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Rendu par CPU."
+   },
+   {
+    "id": 769,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Rendu distribué."
+   },
+   {
+    "id": 770,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Prévisualisation 3D en temps réel."
+   },
+   {
+    "id": 771,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "H.264."
+   },
+   {
+    "id": 772,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "H.265 / HEVC."
+   },
+   {
+    "id": 773,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "AV1."
+   },
+   {
+    "id": 774,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "ProRes."
+   }
+  ]
+ },
+ {
+  "agent": 89,
+  "skill": "quantum-royal-glass-style",
+  "skill2": "motion-design-premium",
+  "features": [
+   {
+    "id": 775,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "ProRes RAW."
+   },
+   {
+    "id": 776,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "DNxHD."
+   },
+   {
+    "id": 777,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "DNxHR."
+   },
+   {
+    "id": 778,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "CineForm."
+   },
+   {
+    "id": 779,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "MPEG-2."
+   },
+   {
+    "id": 780,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "MPEG-4."
+   },
+   {
+    "id": 781,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "WebM."
+   },
+   {
+    "id": 782,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "VP8."
+   },
+   {
+    "id": 783,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "VP9."
+   }
+  ]
+ },
+ {
+  "agent": 90,
+  "skill": "browser-qa-audit",
+  "skill2": "vibe-coding-security-audit",
+  "features": [
+   {
+    "id": 784,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Motion JPEG."
+   },
+   {
+    "id": 785,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "GIF."
+   },
+   {
+    "id": 786,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "APNG."
+   },
+   {
+    "id": 787,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "TIFF."
+   },
+   {
+    "id": 788,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "PNG."
+   },
+   {
+    "id": 789,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "JPEG."
+   },
+   {
+    "id": 790,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "EXR."
+   },
+   {
+    "id": 791,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "OpenEXR."
+   },
+   {
+    "id": 792,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "WAV."
+   }
+  ]
+ },
+ {
+  "agent": 91,
+  "skill": "video-creator-ai",
+  "skill2": "in-this-town-qa-video",
+  "features": [
+   {
+    "id": 793,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "MP3."
+   },
+   {
+    "id": 794,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "AAC."
+   },
+   {
+    "id": 795,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "FLAC."
+   },
+   {
+    "id": 796,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "AIFF."
+   },
+   {
+    "id": 797,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "OGG."
+   },
+   {
+    "id": 798,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Opus."
+   },
+   {
+    "id": 799,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "PCM."
+   },
+   {
+    "id": 800,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "AC-3."
+   }
+  ]
+ },
+ {
+  "agent": 92,
+  "skill": "captions",
+  "skill2": "evidence-based-completion",
+  "features": [
+   {
+    "id": 801,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "E-AC-3."
+   },
+   {
+    "id": 802,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Dolby Atmos selon le moteur et les licences."
+   },
+   {
+    "id": 803,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Importation de fichiers haute résolution."
+   },
+   {
+    "id": 804,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Export 720p."
+   },
+   {
+    "id": 805,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Export 1080p."
+   },
+   {
+    "id": 806,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Export 1440p."
+   },
+   {
+    "id": 807,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Export 4K."
+   },
+   {
+    "id": 808,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Export 5K."
+   },
+   {
+    "id": 809,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Export 6K."
+   }
+  ]
+ },
+ {
+  "agent": 93,
+  "skill": "video-sound-design",
+  "skill2": "critic-loop",
+  "features": [
+   {
+    "id": 810,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Export 8K."
+   },
+   {
+    "id": 811,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Export de résolutions personnalisées."
+   },
+   {
+    "id": 812,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Fréquences de 24 FPS."
+   },
+   {
+    "id": 813,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Fréquences de 25 FPS."
+   },
+   {
+    "id": 814,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Fréquences de 30 FPS."
+   },
+   {
+    "id": 815,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Fréquences de 50 FPS."
+   },
+   {
+    "id": 816,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Fréquences de 60 FPS."
+   },
+   {
+    "id": 817,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Fréquences de 120 FPS."
+   },
+   {
+    "id": 818,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Fréquences personnalisées."
+   }
+  ]
+ },
+ {
+  "agent": 94,
+  "skill": "motion-design-premium",
+  "skill2": "root-cause-debugger",
+  "features": [
+   {
+    "id": 819,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Ratio 16:9."
+   },
+   {
+    "id": 820,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Ratio 9:16."
+   },
+   {
+    "id": 821,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Ratio 1:1."
+   },
+   {
+    "id": 822,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Ratio 4:5."
+   },
+   {
+    "id": 823,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Ratio 21:9."
+   },
+   {
+    "id": 824,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Ratios personnalisés."
+   },
+   {
+    "id": 825,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Vidéo à fréquence d'images variable."
+   },
+   {
+    "id": 826,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Vidéo à fréquence constante."
+   },
+   {
+    "id": 827,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Gestion du timecode."
+   }
+  ]
+ },
+ {
+  "agent": 95,
+  "skill": "vibe-coding-security-audit",
+  "skill2": "design-premium",
+  "features": [
+   {
+    "id": 828,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Gestion des métadonnées."
+   },
+   {
+    "id": 829,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Gestion des espaces colorimétriques."
+   },
+   {
+    "id": 830,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Gestion des fichiers HDR."
+   },
+   {
+    "id": 831,
+    "domain": "17. Exportation et rendu",
+    "name": "Exportation MP4."
+   },
+   {
+    "id": 832,
+    "domain": "17. Exportation et rendu",
+    "name": "Exportation MOV."
+   },
+   {
+    "id": 833,
+    "domain": "17. Exportation et rendu",
+    "name": "Exportation MKV."
+   },
+   {
+    "id": 834,
+    "domain": "17. Exportation et rendu",
+    "name": "Exportation WebM."
+   },
+   {
+    "id": 835,
+    "domain": "17. Exportation et rendu",
+    "name": "Exportation GIF."
+   },
+   {
+    "id": 836,
+    "domain": "17. Exportation et rendu",
+    "name": "Exportation audio seule."
+   }
+  ]
+ },
+ {
+  "agent": 96,
+  "skill": "in-this-town-qa-video",
+  "skill2": "quantum-royal-glass-style",
+  "features": [
+   {
+    "id": 837,
+    "domain": "17. Exportation et rendu",
+    "name": "Exportation d'images fixes."
+   },
+   {
+    "id": 838,
+    "domain": "17. Exportation et rendu",
+    "name": "Exportation de séquences d'images."
+   },
+   {
+    "id": 839,
+    "domain": "17. Exportation et rendu",
+    "name": "Exportation de sous-titres séparés."
+   },
+   {
+    "id": 840,
+    "domain": "17. Exportation et rendu",
+    "name": "Exportation de pistes audio séparées."
+   },
+   {
+    "id": 841,
+    "domain": "17. Exportation et rendu",
+    "name": "Exportation de stems."
+   },
+   {
+    "id": 842,
+    "domain": "17. Exportation et rendu",
+    "name": "Exportation de séquences XML."
+   },
+   {
+    "id": 843,
+    "domain": "17. Exportation et rendu",
+    "name": "Exportation AAF."
+   },
+   {
+    "id": 844,
+    "domain": "17. Exportation et rendu",
+    "name": "Exportation EDL."
+   }
+  ]
+ },
+ {
+  "agent": 97,
+  "skill": "evidence-based-completion",
+  "skill2": "browser-qa-audit",
+  "features": [
+   {
+    "id": 845,
+    "domain": "17. Exportation et rendu",
+    "name": "Exportation de projets complets."
+   },
+   {
+    "id": 846,
+    "domain": "17. Exportation et rendu",
+    "name": "Exportation de médias consolidés."
+   },
+   {
+    "id": 847,
+    "domain": "17. Exportation et rendu",
+    "name": "Profils d'export prédéfinis."
+   },
+   {
+    "id": 848,
+    "domain": "17. Exportation et rendu",
+    "name": "Profils personnalisés."
+   },
+   {
+    "id": 849,
+    "domain": "17. Exportation et rendu",
+    "name": "Choix du codec."
+   },
+   {
+    "id": 850,
+    "domain": "17. Exportation et rendu",
+    "name": "Choix du conteneur."
+   },
+   {
+    "id": 851,
+    "domain": "17. Exportation et rendu",
+    "name": "Choix de la résolution."
+   },
+   {
+    "id": 852,
+    "domain": "17. Exportation et rendu",
+    "name": "Choix du FPS."
+   },
+   {
+    "id": 853,
+    "domain": "17. Exportation et rendu",
+    "name": "Choix du débit binaire."
+   }
+  ]
+ },
+ {
+  "agent": 98,
+  "skill": "critic-loop",
+  "skill2": "video-creator-ai",
+  "features": [
+   {
+    "id": 854,
+    "domain": "17. Exportation et rendu",
+    "name": "Débit constant."
+   },
+   {
+    "id": 855,
+    "domain": "17. Exportation et rendu",
+    "name": "Débit variable."
+   },
+   {
+    "id": 856,
+    "domain": "17. Exportation et rendu",
+    "name": "Contrôle de la qualité."
+   },
+   {
+    "id": 857,
+    "domain": "17. Exportation et rendu",
+    "name": "Encodage matériel."
+   },
+   {
+    "id": 858,
+    "domain": "17. Exportation et rendu",
+    "name": "Encodage logiciel."
+   },
+   {
+    "id": 859,
+    "domain": "17. Exportation et rendu",
+    "name": "Encodage GPU."
+   },
+   {
+    "id": 860,
+    "domain": "17. Exportation et rendu",
+    "name": "Encodage CPU."
+   },
+   {
+    "id": 861,
+    "domain": "17. Exportation et rendu",
+    "name": "Encodage multipasse."
+   },
+   {
+    "id": 862,
+    "domain": "17. Exportation et rendu",
+    "name": "Encodage audio."
+   }
+  ]
+ },
+ {
+  "agent": 99,
+  "skill": "root-cause-debugger",
+  "skill2": "captions",
+  "features": [
+   {
+    "id": 863,
+    "domain": "17. Exportation et rendu",
+    "name": "Contrôle de la fréquence audio."
+   },
+   {
+    "id": 864,
+    "domain": "17. Exportation et rendu",
+    "name": "Contrôle de la profondeur de couleur."
+   },
+   {
+    "id": 865,
+    "domain": "17. Exportation et rendu",
+    "name": "Gestion du HDR à l'export."
+   },
+   {
+    "id": 866,
+    "domain": "17. Exportation et rendu",
+    "name": "Gestion des métadonnées de sortie."
+   },
+   {
+    "id": 867,
+    "domain": "17. Exportation et rendu",
+    "name": "File d'attente de rendu."
+   },
+   {
+    "id": 868,
+    "domain": "17. Exportation et rendu",
+    "name": "Rendu de plusieurs projets."
+   },
+   {
+    "id": 869,
+    "domain": "17. Exportation et rendu",
+    "name": "Rendu de plusieurs séquences."
+   },
+   {
+    "id": 870,
+    "domain": "17. Exportation et rendu",
+    "name": "Rendu par lots."
+   },
+   {
+    "id": 871,
+    "domain": "17. Exportation et rendu",
+    "name": "Rendu en arrière-plan."
+   }
+  ]
+ },
+ {
+  "agent": 100,
+  "skill": "design-premium",
+  "skill2": "video-sound-design",
+  "features": [
+   {
+    "id": 872,
+    "domain": "17. Exportation et rendu",
+    "name": "Rendu partiel."
+   },
+   {
+    "id": 873,
+    "domain": "17. Exportation et rendu",
+    "name": "Rendu de zones sélectionnées."
+   },
+   {
+    "id": 874,
+    "domain": "17. Exportation et rendu",
+    "name": "Reprise d'un rendu interrompu."
+   },
+   {
+    "id": 875,
+    "domain": "17. Exportation et rendu",
+    "name": "Annulation d'un rendu."
+   },
+   {
+    "id": 876,
+    "domain": "17. Exportation et rendu",
+    "name": "Priorité des tâches."
+   },
+   {
+    "id": 877,
+    "domain": "17. Exportation et rendu",
+    "name": "Estimation du temps restant."
+   },
+   {
+    "id": 878,
+    "domain": "17. Exportation et rendu",
+    "name": "Estimation de l'espace nécessaire."
+   },
+   {
+    "id": 879,
+    "domain": "17. Exportation et rendu",
+    "name": "Historique des rendus."
+   },
+   {
+    "id": 880,
+    "domain": "17. Exportation et rendu",
+    "name": "Vérification du fichier final."
+   }
+  ]
+ },
+ {
+  "agent": 101,
+  "skill": "quantum-royal-glass-style",
+  "skill2": "motion-design-premium",
+  "features": [
+   {
+    "id": 881,
+    "domain": "17. Exportation et rendu",
+    "name": "Détection des erreurs d'encodage."
+   },
+   {
+    "id": 882,
+    "domain": "17. Exportation et rendu",
+    "name": "Lecture du fichier exporté."
+   },
+   {
+    "id": 883,
+    "domain": "17. Exportation et rendu",
+    "name": "Comparaison avec la timeline."
+   },
+   {
+    "id": 884,
+    "domain": "17. Exportation et rendu",
+    "name": "Export avec filigrane."
+   },
+   {
+    "id": 885,
+    "domain": "17. Exportation et rendu",
+    "name": "Export sans filigrane."
+   },
+   {
+    "id": 886,
+    "domain": "17. Exportation et rendu",
+    "name": "Export de plusieurs ratios simultanément."
+   },
+   {
+    "id": 887,
+    "domain": "17. Exportation et rendu",
+    "name": "Export de plusieurs langues simultanément."
+   },
+   {
+    "id": 888,
+    "domain": "17. Exportation et rendu",
+    "name": "Export de plusieurs versions."
+   }
+  ]
+ },
+ {
+  "agent": 102,
+  "skill": "browser-qa-audit",
+  "skill2": "vibe-coding-security-audit",
+  "features": [
+   {
+    "id": 889,
+    "domain": "17. Exportation et rendu",
+    "name": "Export automatisé."
+   },
+   {
+    "id": 890,
+    "domain": "17. Exportation et rendu",
+    "name": "Publication après validation manuelle."
+   },
+   {
+    "id": 891,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Publication YouTube."
+   },
+   {
+    "id": 892,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Publication YouTube Shorts."
+   },
+   {
+    "id": 893,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Publication TikTok."
+   },
+   {
+    "id": 894,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Publication Instagram."
+   },
+   {
+    "id": 895,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Publication Instagram Reels."
+   },
+   {
+    "id": 896,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Publication Facebook."
+   },
+   {
+    "id": 897,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Publication Facebook Reels."
+   }
+  ]
+ },
+ {
+  "agent": 103,
+  "skill": "video-creator-ai",
+  "skill2": "in-this-town-qa-video",
+  "features": [
+   {
+    "id": 898,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Publication X."
+   },
+   {
+    "id": 899,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Publication LinkedIn."
+   },
+   {
+    "id": 900,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Publication sur d'autres plateformes compatibles."
+   },
+   {
+    "id": 901,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Connexion OAuth."
+   },
+   {
+    "id": 902,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Gestion des comptes connectés."
+   },
+   {
+    "id": 903,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Gestion des chaînes."
+   },
+   {
+    "id": 904,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Génération de titres."
+   },
+   {
+    "id": 905,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Génération de descriptions."
+   },
+   {
+    "id": 906,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Génération de hashtags."
+   }
+  ]
+ },
+ {
+  "agent": 104,
+  "skill": "captions",
+  "skill2": "evidence-based-completion",
+  "features": [
+   {
+    "id": 907,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Génération de mots-clés."
+   },
+   {
+    "id": 908,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Génération de tags."
+   },
+   {
+    "id": 909,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Génération de chapitres."
+   },
+   {
+    "id": 910,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Génération de miniatures."
+   },
+   {
+    "id": 911,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Édition des miniatures."
+   },
+   {
+    "id": 912,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Prévisualisation des publications."
+   },
+   {
+    "id": 913,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Programmation des publications."
+   },
+   {
+    "id": 914,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Calendrier éditorial."
+   },
+   {
+    "id": 915,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "File d'attente de publications."
+   }
+  ]
+ },
+ {
+  "agent": 105,
+  "skill": "video-sound-design",
+  "skill2": "critic-loop",
+  "features": [
+   {
+    "id": 916,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Historique de publication."
+   },
+   {
+    "id": 917,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Gestion des erreurs de publication."
+   },
+   {
+    "id": 918,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Réessai après échec."
+   },
+   {
+    "id": 919,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Publication de plusieurs formats."
+   },
+   {
+    "id": 920,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Adaptation aux limites de chaque plateforme."
+   },
+   {
+    "id": 921,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Vérification des dimensions."
+   },
+   {
+    "id": 922,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Vérification de la durée."
+   },
+   {
+    "id": 923,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Vérification des codecs."
+   },
+   {
+    "id": 924,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Vérification des droits musicaux."
+   }
+  ]
+ },
+ {
+  "agent": 106,
+  "skill": "motion-design-premium",
+  "skill2": "root-cause-debugger",
+  "features": [
+   {
+    "id": 925,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Gestion des Content Credentials."
+   },
+   {
+    "id": 926,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Export des métadonnées sociales."
+   },
+   {
+    "id": 927,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Création de plusieurs miniatures pour un même contenu."
+   },
+   {
+    "id": 928,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Génération de variantes de titres."
+   },
+   {
+    "id": 929,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Suivi des publications."
+   },
+   {
+    "id": 930,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Analyse des performances via API autorisée."
+   },
+   {
+    "id": 931,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Partage de projets."
+   },
+   {
+    "id": 932,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Invitations de collaborateurs."
+   }
+  ]
+ },
+ {
+  "agent": 107,
+  "skill": "vibe-coding-security-audit",
+  "skill2": "design-premium",
+  "features": [
+   {
+    "id": 933,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Comptes utilisateurs."
+   },
+   {
+    "id": 934,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Gestion des rôles."
+   },
+   {
+    "id": 935,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Administrateur."
+   },
+   {
+    "id": 936,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Éditeur."
+   },
+   {
+    "id": 937,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Monteur."
+   },
+   {
+    "id": 938,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Coloriste."
+   },
+   {
+    "id": 939,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Ingénieur du son."
+   },
+   {
+    "id": 940,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Lecteur seul."
+   },
+   {
+    "id": 941,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Commentaires sur un projet."
+   }
+  ]
+ },
+ {
+  "agent": 108,
+  "skill": "in-this-town-qa-video",
+  "skill2": "quantum-royal-glass-style",
+  "features": [
+   {
+    "id": 942,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Commentaires sur un clip."
+   },
+   {
+    "id": 943,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Commentaires à un timecode précis."
+   },
+   {
+    "id": 944,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Annotations sur l'image."
+   },
+   {
+    "id": 945,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Validation des modifications."
+   },
+   {
+    "id": 946,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Validation des exports."
+   },
+   {
+    "id": 947,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Historique des contributions."
+   },
+   {
+    "id": 948,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Identification des auteurs."
+   },
+   {
+    "id": 949,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Verrouillage des clips."
+   },
+   {
+    "id": 950,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Verrouillage des pistes."
+   }
+  ]
+ },
+ {
+  "agent": 109,
+  "skill": "evidence-based-completion",
+  "skill2": "browser-qa-audit",
+  "features": [
+   {
+    "id": 951,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Verrouillage des séquences."
+   },
+   {
+    "id": 952,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Montage simultané."
+   },
+   {
+    "id": 953,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Synchronisation des modifications."
+   },
+   {
+    "id": 954,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Résolution des conflits."
+   },
+   {
+    "id": 955,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Versions partagées."
+   },
+   {
+    "id": 956,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Partage de médias."
+   },
+   {
+    "id": 957,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Partage de bibliothèques."
+   },
+   {
+    "id": 958,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Espaces de travail communs."
+   },
+   {
+    "id": 959,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Notifications."
+   }
+  ]
+ },
+ {
+  "agent": 110,
+  "skill": "critic-loop",
+  "skill2": "video-creator-ai",
+  "features": [
+   {
+    "id": 960,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Discussions internes."
+   },
+   {
+    "id": 961,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Gestion des tâches."
+   },
+   {
+    "id": 962,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Attribution de tâches."
+   },
+   {
+    "id": 963,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Suivi de progression."
+   },
+   {
+    "id": 964,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Gestion des délais."
+   },
+   {
+    "id": 965,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Révision collaborative."
+   },
+   {
+    "id": 966,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Historique des validations."
+   },
+   {
+    "id": 967,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Partage de liens de prévisualisation."
+   },
+   {
+    "id": 968,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Accès sécurisé."
+   }
+  ]
+ },
+ {
+  "agent": 111,
+  "skill": "root-cause-debugger",
+  "skill2": "captions",
+  "features": [
+   {
+    "id": 969,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Permissions par projet."
+   },
+   {
+    "id": 970,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Gestion des équipes."
+   },
+   {
+    "id": 971,
+    "domain": "20. Performance et optimisation",
+    "name": "Accélération GPU."
+   },
+   {
+    "id": 972,
+    "domain": "20. Performance et optimisation",
+    "name": "Accélération CPU."
+   },
+   {
+    "id": 973,
+    "domain": "20. Performance et optimisation",
+    "name": "Utilisation de plusieurs cœurs."
+   },
+   {
+    "id": 974,
+    "domain": "20. Performance et optimisation",
+    "name": "Décodage matériel."
+   },
+   {
+    "id": 975,
+    "domain": "20. Performance et optimisation",
+    "name": "Encodage matériel."
+   },
+   {
+    "id": 976,
+    "domain": "20. Performance et optimisation",
+    "name": "Gestion de la mémoire."
+   }
+  ]
+ },
+ {
+  "agent": 112,
+  "skill": "design-premium",
+  "skill2": "video-sound-design",
+  "features": [
+   {
+    "id": 977,
+    "domain": "20. Performance et optimisation",
+    "name": "Gestion de la VRAM."
+   },
+   {
+    "id": 978,
+    "domain": "20. Performance et optimisation",
+    "name": "Gestion du cache."
+   },
+   {
+    "id": 979,
+    "domain": "20. Performance et optimisation",
+    "name": "Cache intelligent."
+   },
+   {
+    "id": 980,
+    "domain": "20. Performance et optimisation",
+    "name": "Cache automatique."
+   },
+   {
+    "id": 981,
+    "domain": "20. Performance et optimisation",
+    "name": "Cache manuel."
+   },
+   {
+    "id": 982,
+    "domain": "20. Performance et optimisation",
+    "name": "Nettoyage du cache."
+   },
+   {
+    "id": 983,
+    "domain": "20. Performance et optimisation",
+    "name": "Rendu en arrière-plan."
+   },
+   {
+    "id": 984,
+    "domain": "20. Performance et optimisation",
+    "name": "Prévisualisation basse résolution."
+   },
+   {
+    "id": 985,
+    "domain": "20. Performance et optimisation",
+    "name": "Prévisualisation haute résolution."
+   }
+  ]
+ },
+ {
+  "agent": 113,
+  "skill": "quantum-royal-glass-style",
+  "skill2": "motion-design-premium",
+  "features": [
+   {
+    "id": 986,
+    "domain": "20. Performance et optimisation",
+    "name": "Proxies adaptatifs."
+   },
+   {
+    "id": 987,
+    "domain": "20. Performance et optimisation",
+    "name": "Lecture fluide."
+   },
+   {
+    "id": 988,
+    "domain": "20. Performance et optimisation",
+    "name": "Réduction automatique de qualité en lecture."
+   },
+   {
+    "id": 989,
+    "domain": "20. Performance et optimisation",
+    "name": "Optimisation des séquences complexes."
+   },
+   {
+    "id": 990,
+    "domain": "20. Performance et optimisation",
+    "name": "Détection des goulots d'étranglement."
+   },
+   {
+    "id": 991,
+    "domain": "20. Performance et optimisation",
+    "name": "Surveillance CPU."
+   },
+   {
+    "id": 992,
+    "domain": "20. Performance et optimisation",
+    "name": "Surveillance GPU."
+   },
+   {
+    "id": 993,
+    "domain": "20. Performance et optimisation",
+    "name": "Surveillance RAM."
+   },
+   {
+    "id": 994,
+    "domain": "20. Performance et optimisation",
+    "name": "Surveillance VRAM."
+   }
+  ]
+ },
+ {
+  "agent": 114,
+  "skill": "browser-qa-audit",
+  "skill2": "vibe-coding-security-audit",
+  "features": [
+   {
+    "id": 995,
+    "domain": "20. Performance et optimisation",
+    "name": "Surveillance du disque."
+   },
+   {
+    "id": 996,
+    "domain": "20. Performance et optimisation",
+    "name": "Surveillance du réseau."
+   },
+   {
+    "id": 997,
+    "domain": "20. Performance et optimisation",
+    "name": "Gestion des tâches prioritaires."
+   },
+   {
+    "id": 998,
+    "domain": "20. Performance et optimisation",
+    "name": "Traitement parallèle."
+   },
+   {
+    "id": 999,
+    "domain": "20. Performance et optimisation",
+    "name": "Rendu distribué."
+   },
+   {
+    "id": 1000,
+    "domain": "20. Performance et optimisation",
+    "name": "Reprise après plantage."
+   },
+   {
+    "id": 1001,
+    "domain": "21. Automatisation et scripting",
+    "name": "Macros personnalisées."
+   },
+   {
+    "id": 1002,
+    "domain": "21. Automatisation et scripting",
+    "name": "Raccourcis personnalisés."
+   },
+   {
+    "id": 1003,
+    "domain": "21. Automatisation et scripting",
+    "name": "Actions automatisées."
+   }
+  ]
+ },
+ {
+  "agent": 115,
+  "skill": "video-creator-ai",
+  "skill2": "in-this-town-qa-video",
+  "features": [
+   {
+    "id": 1004,
+    "domain": "21. Automatisation et scripting",
+    "name": "Scripts Python."
+   },
+   {
+    "id": 1005,
+    "domain": "21. Automatisation et scripting",
+    "name": "Scripts JavaScript."
+   },
+   {
+    "id": 1006,
+    "domain": "21. Automatisation et scripting",
+    "name": "API de contrôle."
+   },
+   {
+    "id": 1007,
+    "domain": "21. Automatisation et scripting",
+    "name": "API de gestion des projets."
+   },
+   {
+    "id": 1008,
+    "domain": "21. Automatisation et scripting",
+    "name": "API d'importation."
+   },
+   {
+    "id": 1009,
+    "domain": "21. Automatisation et scripting",
+    "name": "API d'exportation."
+   },
+   {
+    "id": 1010,
+    "domain": "21. Automatisation et scripting",
+    "name": "Automatisation des rendus."
+   },
+   {
+    "id": 1011,
+    "domain": "21. Automatisation et scripting",
+    "name": "Automatisation des conversions."
+   },
+   {
+    "id": 1012,
+    "domain": "21. Automatisation et scripting",
+    "name": "Automatisation des sous-titres."
+   }
+  ]
+ },
+ {
+  "agent": 116,
+  "skill": "captions",
+  "skill2": "evidence-based-completion",
+  "features": [
+   {
+    "id": 1013,
+    "domain": "21. Automatisation et scripting",
+    "name": "Automatisation de la transcription."
+   },
+   {
+    "id": 1014,
+    "domain": "21. Automatisation et scripting",
+    "name": "Automatisation de l'organisation des médias."
+   },
+   {
+    "id": 1015,
+    "domain": "21. Automatisation et scripting",
+    "name": "Automatisation des publications."
+   },
+   {
+    "id": 1016,
+    "domain": "21. Automatisation et scripting",
+    "name": "Automatisation des sauvegardes."
+   },
+   {
+    "id": 1017,
+    "domain": "21. Automatisation et scripting",
+    "name": "Automatisation des tâches répétitives."
+   },
+   {
+    "id": 1018,
+    "domain": "21. Automatisation et scripting",
+    "name": "Déclencheurs d'événements."
+   },
+   {
+    "id": 1019,
+    "domain": "21. Automatisation et scripting",
+    "name": "Traitement par lots."
+   },
+   {
+    "id": 1020,
+    "domain": "21. Automatisation et scripting",
+    "name": "Workflows personnalisés."
+   }
+  ]
+ },
+ {
+  "agent": 117,
+  "skill": "video-sound-design",
+  "skill2": "critic-loop",
+  "features": [
+   {
+    "id": 1021,
+    "domain": "21. Automatisation et scripting",
+    "name": "Plugins personnalisés."
+   },
+   {
+    "id": 1022,
+    "domain": "21. Automatisation et scripting",
+    "name": "Extensions tierces."
+   },
+   {
+    "id": 1023,
+    "domain": "21. Automatisation et scripting",
+    "name": "Gestion des plugins."
+   },
+   {
+    "id": 1024,
+    "domain": "21. Automatisation et scripting",
+    "name": "Compatibilité avec les scripts externes."
+   },
+   {
+    "id": 1025,
+    "domain": "21. Automatisation et scripting",
+    "name": "Journal d'exécution des automatisations."
+   },
+   {
+    "id": 1026,
+    "domain": "22. Interface et ergonomie",
+    "name": "Interface claire."
+   },
+   {
+    "id": 1027,
+    "domain": "22. Interface et ergonomie",
+    "name": "Interface sombre."
+   },
+   {
+    "id": 1028,
+    "domain": "22. Interface et ergonomie",
+    "name": "Thèmes personnalisables."
+   },
+   {
+    "id": 1029,
+    "domain": "22. Interface et ergonomie",
+    "name": "Couleurs personnalisées."
+   }
+  ]
+ },
+ {
+  "agent": 118,
+  "skill": "motion-design-premium",
+  "skill2": "root-cause-debugger",
+  "features": [
+   {
+    "id": 1030,
+    "domain": "22. Interface et ergonomie",
+    "name": "Taille des panneaux."
+   },
+   {
+    "id": 1031,
+    "domain": "22. Interface et ergonomie",
+    "name": "Organisation des fenêtres."
+   },
+   {
+    "id": 1032,
+    "domain": "22. Interface et ergonomie",
+    "name": "Navigation par onglets."
+   },
+   {
+    "id": 1033,
+    "domain": "22. Interface et ergonomie",
+    "name": "Recherche globale."
+   },
+   {
+    "id": 1034,
+    "domain": "22. Interface et ergonomie",
+    "name": "Recherche dans les paramètres."
+   },
+   {
+    "id": 1035,
+    "domain": "22. Interface et ergonomie",
+    "name": "Menus contextuels."
+   },
+   {
+    "id": 1036,
+    "domain": "22. Interface et ergonomie",
+    "name": "Glisser-déposer."
+   },
+   {
+    "id": 1037,
+    "domain": "22. Interface et ergonomie",
+    "name": "Barre d'outils personnalisable."
+   },
+   {
+    "id": 1038,
+    "domain": "22. Interface et ergonomie",
+    "name": "Boutons personnalisables."
+   }
+  ]
+ },
+ {
+  "agent": 119,
+  "skill": "vibe-coding-security-audit",
+  "skill2": "design-premium",
+  "features": [
+   {
+    "id": 1039,
+    "domain": "22. Interface et ergonomie",
+    "name": "Raccourcis affichés."
+   },
+   {
+    "id": 1040,
+    "domain": "22. Interface et ergonomie",
+    "name": "Infobulles."
+   },
+   {
+    "id": 1041,
+    "domain": "22. Interface et ergonomie",
+    "name": "Tutoriels intégrés."
+   },
+   {
+    "id": 1042,
+    "domain": "22. Interface et ergonomie",
+    "name": "Assistant de prise en main."
+   },
+   {
+    "id": 1043,
+    "domain": "22. Interface et ergonomie",
+    "name": "Guides interactifs."
+   },
+   {
+    "id": 1044,
+    "domain": "22. Interface et ergonomie",
+    "name": "Historique des projets récents."
+   },
+   {
+    "id": 1045,
+    "domain": "22. Interface et ergonomie",
+    "name": "Favoris."
+   },
+   {
+    "id": 1046,
+    "domain": "22. Interface et ergonomie",
+    "name": "Panneaux repliables."
+   },
+   {
+    "id": 1047,
+    "domain": "22. Interface et ergonomie",
+    "name": "Zoom de l'interface."
+   }
+  ]
+ },
+ {
+  "agent": 120,
+  "skill": "in-this-town-qa-video",
+  "skill2": "quantum-royal-glass-style",
+  "features": [
+   {
+    "id": 1048,
+    "domain": "22. Interface et ergonomie",
+    "name": "Mode tactile."
+   },
+   {
+    "id": 1049,
+    "domain": "22. Interface et ergonomie",
+    "name": "Navigation clavier."
+   },
+   {
+    "id": 1050,
+    "domain": "22. Interface et ergonomie",
+    "name": "Interface multilingue."
+   },
+   {
+    "id": 1051,
+    "domain": "22. Interface et ergonomie",
+    "name": "Sauvegarde de la disposition."
+   },
+   {
+    "id": 1052,
+    "domain": "22. Interface et ergonomie",
+    "name": "Restauration de la disposition."
+   },
+   {
+    "id": 1053,
+    "domain": "22. Interface et ergonomie",
+    "name": "Interface multi-écrans."
+   },
+   {
+    "id": 1054,
+    "domain": "22. Interface et ergonomie",
+    "name": "Prise en charge des écrans haute densité."
+   },
+   {
+    "id": 1055,
+    "domain": "22. Interface et ergonomie",
+    "name": "Notifications personnalisables."
+   },
+   {
+    "id": 1056,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Connexion sécurisée."
+   }
+  ]
+ },
+ {
+  "agent": 121,
+  "skill": "evidence-based-completion",
+  "skill2": "browser-qa-audit",
+  "features": [
+   {
+    "id": 1057,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Authentification à deux facteurs."
+   },
+   {
+    "id": 1058,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Gestion des sessions."
+   },
+   {
+    "id": 1059,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Déconnexion à distance."
+   },
+   {
+    "id": 1060,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Permissions par utilisateur."
+   },
+   {
+    "id": 1061,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Permissions par projet."
+   },
+   {
+    "id": 1062,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Chiffrement des données."
+   },
+   {
+    "id": 1063,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Chiffrement des sauvegardes."
+   },
+   {
+    "id": 1064,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Stockage local."
+   }
+  ]
+ },
+ {
+  "agent": 122,
+  "skill": "critic-loop",
+  "skill2": "video-creator-ai",
+  "features": [
+   {
+    "id": 1065,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Stockage cloud facultatif."
+   },
+   {
+    "id": 1066,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Contrôle des transferts."
+   },
+   {
+    "id": 1067,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Suppression sécurisée."
+   },
+   {
+    "id": 1068,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Historique d'accès."
+   },
+   {
+    "id": 1069,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Journal d'audit."
+   },
+   {
+    "id": 1070,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Protection des clés API."
+   },
+   {
+    "id": 1071,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Gestion des secrets."
+   },
+   {
+    "id": 1072,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Protection contre les fichiers malveillants."
+   },
+   {
+    "id": 1073,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Vérification des extensions."
+   }
+  ]
+ },
+ {
+  "agent": 123,
+  "skill": "root-cause-debugger",
+  "skill2": "captions",
+  "features": [
+   {
+    "id": 1074,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Vérification des fichiers importés."
+   },
+   {
+    "id": 1075,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Isolation des projets."
+   },
+   {
+    "id": 1076,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Contrôle des liens partagés."
+   },
+   {
+    "id": 1077,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Expiration des liens."
+   },
+   {
+    "id": 1078,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Révocation des accès."
+   },
+   {
+    "id": 1079,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Protection des médias privés."
+   },
+   {
+    "id": 1080,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Gestion de la propriété intellectuelle."
+   },
+   {
+    "id": 1081,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Navigation au clavier."
+   },
+   {
+    "id": 1082,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité lecteurs d'écran."
+   }
+  ]
+ },
+ {
+  "agent": 124,
+  "skill": "design-premium",
+  "skill2": "video-sound-design",
+  "features": [
+   {
+    "id": 1083,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Contraste élevé."
+   },
+   {
+    "id": 1084,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Taille de texte réglable."
+   },
+   {
+    "id": 1085,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Réduction des animations."
+   },
+   {
+    "id": 1086,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Zones tactiles adaptées."
+   },
+   {
+    "id": 1087,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Contrôles accessibles."
+   },
+   {
+    "id": 1088,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Sous-titrage accessible."
+   },
+   {
+    "id": 1089,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité Windows."
+   },
+   {
+    "id": 1090,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité macOS."
+   },
+   {
+    "id": 1091,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité Linux."
+   }
+  ]
+ },
+ {
+  "agent": 125,
+  "skill": "quantum-royal-glass-style",
+  "skill2": "motion-design-premium",
+  "features": [
+   {
+    "id": 1092,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité Android."
+   },
+   {
+    "id": 1093,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité iPadOS."
+   },
+   {
+    "id": 1094,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité avec les tablettes."
+   },
+   {
+    "id": 1095,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité avec les écrans tactiles."
+   },
+   {
+    "id": 1096,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité avec les souris."
+   },
+   {
+    "id": 1097,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité avec les tablettes graphiques."
+   },
+   {
+    "id": 1098,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité avec les surfaces de contrôle."
+   },
+   {
+    "id": 1099,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité avec les claviers de montage."
+   },
+   {
+    "id": 1100,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité avec les moniteurs externes."
+   }
+  ]
+ },
+ {
+  "agent": 126,
+  "skill": "browser-qa-audit",
+  "skill2": "vibe-coding-security-audit",
+  "features": [
+   {
+    "id": 1101,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité avec les cartes d'acquisition."
+   },
+   {
+    "id": 1102,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité avec les caméras professionnelles."
+   },
+   {
+    "id": 1103,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité avec les microphones USB."
+   },
+   {
+    "id": 1104,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité avec les interfaces audio."
+   },
+   {
+    "id": 1105,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité avec les disques réseau."
+   },
+   {
+    "id": 1106,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité avec les systèmes NAS."
+   },
+   {
+    "id": 1107,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité avec les GPU NVIDIA."
+   },
+   {
+    "id": 1108,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité avec les GPU AMD."
+   }
+  ]
+ },
+ {
+  "agent": 127,
+  "skill": "video-creator-ai",
+  "skill2": "in-this-town-qa-video",
+  "features": [
+   {
+    "id": 1109,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité avec les GPU Intel."
+   },
+   {
+    "id": 1110,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité ARM64."
+   },
+   {
+    "id": 1111,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Montage de longs métrages."
+   },
+   {
+    "id": 1112,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Montage de documentaires."
+   },
+   {
+    "id": 1113,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Montage de séries."
+   },
+   {
+    "id": 1114,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Montage publicitaire."
+   },
+   {
+    "id": 1115,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Montage de clips musicaux."
+   },
+   {
+    "id": 1116,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Montage d'émissions télévisées."
+   },
+   {
+    "id": 1117,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Montage de journaux télévisés."
+   }
+  ]
+ },
+ {
+  "agent": 128,
+  "skill": "captions",
+  "skill2": "evidence-based-completion",
+  "features": [
+   {
+    "id": 1118,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Montage de reportages."
+   },
+   {
+    "id": 1119,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Montage de retransmissions sportives."
+   },
+   {
+    "id": 1120,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Montage de spectacles."
+   },
+   {
+    "id": 1121,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Montage de podcasts vidéo."
+   },
+   {
+    "id": 1122,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Montage de films multicaméras."
+   },
+   {
+    "id": 1123,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des rushes."
+   },
+   {
+    "id": 1124,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des journaux de tournage."
+   },
+   {
+    "id": 1125,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des scripts de tournage."
+   },
+   {
+    "id": 1126,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Synchronisation des rushes."
+   }
+  ]
+ },
+ {
+  "agent": 129,
+  "skill": "video-sound-design",
+  "skill2": "critic-loop",
+  "features": [
+   {
+    "id": 1127,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Synchronisation par timecode LTC."
+   },
+   {
+    "id": 1128,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Synchronisation par timecode externe."
+   },
+   {
+    "id": 1129,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Synchronisation de plusieurs enregistreurs."
+   },
+   {
+    "id": 1130,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des prises."
+   },
+   {
+    "id": 1131,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Sélection des meilleures prises."
+   },
+   {
+    "id": 1132,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des versions de montage."
+   },
+   {
+    "id": 1133,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Comparaison de versions."
+   },
+   {
+    "id": 1134,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Conformation depuis EDL."
+   },
+   {
+    "id": 1135,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Conformation depuis XML."
+   }
+  ]
+ },
+ {
+  "agent": 130,
+  "skill": "motion-design-premium",
+  "skill2": "root-cause-debugger",
+  "features": [
+   {
+    "id": 1136,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Conformation depuis AAF."
+   },
+   {
+    "id": 1137,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des médias originaux."
+   },
+   {
+    "id": 1138,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des proxies."
+   },
+   {
+    "id": 1139,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des médias haute résolution."
+   },
+   {
+    "id": 1140,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des archives."
+   },
+   {
+    "id": 1141,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des bandes et supports."
+   },
+   {
+    "id": 1142,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des métadonnées de production."
+   },
+   {
+    "id": 1143,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des métadonnées techniques."
+   },
+   {
+    "id": 1144,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des métadonnées éditoriales."
+   }
+  ]
+ },
+ {
+  "agent": 131,
+  "skill": "vibe-coding-security-audit",
+  "skill2": "design-premium",
+  "features": [
+   {
+    "id": 1145,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Export DCP pour le cinéma."
+   },
+   {
+    "id": 1146,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Export IMF."
+   },
+   {
+    "id": 1147,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Export de masters broadcast."
+   },
+   {
+    "id": 1148,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Export de masters HDR."
+   },
+   {
+    "id": 1149,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Export de masters SDR."
+   },
+   {
+    "id": 1150,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Export de versions internationales."
+   },
+   {
+    "id": 1151,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des normes de diffusion."
+   },
+   {
+    "id": 1152,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Vérification des niveaux vidéo."
+   }
+  ]
+ },
+ {
+  "agent": 132,
+  "skill": "in-this-town-qa-video",
+  "skill2": "quantum-royal-glass-style",
+  "features": [
+   {
+    "id": 1153,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Vérification des niveaux audio."
+   },
+   {
+    "id": 1154,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Vérification de la conformité technique."
+   },
+   {
+    "id": 1155,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Détection des images noires."
+   },
+   {
+    "id": 1156,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Détection des images figées."
+   },
+   {
+    "id": 1157,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Détection des silences."
+   },
+   {
+    "id": 1158,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Détection des coupures audio."
+   },
+   {
+    "id": 1159,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Détection des erreurs de synchronisation."
+   },
+   {
+    "id": 1160,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Vérification des plages de couleurs légales."
+   },
+   {
+    "id": 1161,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Contrôle de la diffusion."
+   }
+  ]
+ },
+ {
+  "agent": 133,
+  "skill": "evidence-based-completion",
+  "skill2": "browser-qa-audit",
+  "features": [
+   {
+    "id": 1162,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Sortie vidéo vers moniteur de référence."
+   },
+   {
+    "id": 1163,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Sortie vidéo vers matériel SDI."
+   },
+   {
+    "id": 1164,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Sortie vidéo vers matériel HDMI."
+   },
+   {
+    "id": 1165,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des LUT de monitoring."
+   },
+   {
+    "id": 1166,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des métadonnées HDR10."
+   },
+   {
+    "id": 1167,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des métadonnées Dolby Vision selon licences."
+   },
+   {
+    "id": 1168,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des sous-titres broadcast."
+   },
+   {
+    "id": 1169,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des pistes audio internationales."
+   },
+   {
+    "id": 1170,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des versions censurées et non censurées."
+   }
+  ]
+ },
+ {
+  "agent": 134,
+  "skill": "critic-loop",
+  "skill2": "video-creator-ai",
+  "features": [
+   {
+    "id": 1171,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Importation de vidéos 360°."
+   },
+   {
+    "id": 1172,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Prévisualisation sphérique."
+   },
+   {
+    "id": 1173,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Montage de vidéos 360°."
+   },
+   {
+    "id": 1174,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Correction de l'assemblage des caméras."
+   },
+   {
+    "id": 1175,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Assemblage de plusieurs images caméra."
+   },
+   {
+    "id": 1176,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Correction des coutures."
+   },
+   {
+    "id": 1177,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Stabilisation 360°."
+   },
+   {
+    "id": 1178,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Recentrage de l'horizon."
+   },
+   {
+    "id": 1179,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Orientation de la vue."
+   }
+  ]
+ },
+ {
+  "agent": 135,
+  "skill": "root-cause-debugger",
+  "skill2": "captions",
+  "features": [
+   {
+    "id": 1180,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Animation de la caméra virtuelle."
+   },
+   {
+    "id": 1181,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Titres 360°."
+   },
+   {
+    "id": 1182,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Effets 360°."
+   },
+   {
+    "id": 1183,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Incrustation dans un environnement 360°."
+   },
+   {
+    "id": 1184,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Audio spatial."
+   },
+   {
+    "id": 1185,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Audio ambisonique."
+   },
+   {
+    "id": 1186,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Vidéo stéréoscopique."
+   },
+   {
+    "id": 1187,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Vidéo 3D."
+   },
+   {
+    "id": 1188,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Gestion de la profondeur stéréoscopique."
+   }
+  ]
+ },
+ {
+  "agent": 136,
+  "skill": "design-premium",
+  "skill2": "video-sound-design",
+  "features": [
+   {
+    "id": 1189,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Export pour casques VR."
+   },
+   {
+    "id": 1190,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Prévisualisation dans un casque VR."
+   },
+   {
+    "id": 1191,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Projection équirectangulaire."
+   },
+   {
+    "id": 1192,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Conversion entre projections."
+   },
+   {
+    "id": 1193,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Gestion de la vidéo immersive."
+   },
+   {
+    "id": 1194,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Correction des déformations."
+   },
+   {
+    "id": 1195,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Export de métadonnées spatiales."
+   },
+   {
+    "id": 1196,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Catalogue global des médias."
+   }
+  ]
+ },
+ {
+  "agent": 137,
+  "skill": "quantum-royal-glass-style",
+  "skill2": "motion-design-premium",
+  "features": [
+   {
+    "id": 1197,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Base de données des ressources."
+   },
+   {
+    "id": 1198,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Identification unique de chaque fichier."
+   },
+   {
+    "id": 1199,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Recherche par empreinte numérique."
+   },
+   {
+    "id": 1200,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Détection des médias identiques."
+   },
+   {
+    "id": 1201,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Gestion des médias partagés."
+   },
+   {
+    "id": 1202,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Gestion des bibliothèques centralisées."
+   },
+   {
+    "id": 1203,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Gestion de plusieurs volumes de stockage."
+   },
+   {
+    "id": 1204,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Déplacement automatique des médias."
+   },
+   {
+    "id": 1205,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Relocalisation des médias."
+   }
+  ]
+ },
+ {
+  "agent": 138,
+  "skill": "browser-qa-audit",
+  "skill2": "vibe-coding-security-audit",
+  "features": [
+   {
+    "id": 1206,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Archivage de projets terminés."
+   },
+   {
+    "id": 1207,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Réouverture d'archives."
+   },
+   {
+    "id": 1208,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Restauration des médias archivés."
+   },
+   {
+    "id": 1209,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Compression des archives."
+   },
+   {
+    "id": 1210,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Vérification d'intégrité par hash."
+   },
+   {
+    "id": 1211,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Contrôle des fichiers corrompus."
+   },
+   {
+    "id": 1212,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Contrôle de l'espace de stockage."
+   },
+   {
+    "id": 1213,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Gestion des quotas."
+   },
+   {
+    "id": 1214,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Gestion du cycle de vie des médias."
+   }
+  ]
+ },
+ {
+  "agent": 139,
+  "skill": "video-creator-ai",
+  "skill2": "in-this-town-qa-video",
+  "features": [
+   {
+    "id": 1215,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Suppression des ressources inutilisées."
+   },
+   {
+    "id": 1216,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Historique de localisation des fichiers."
+   },
+   {
+    "id": 1217,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Synchronisation des bibliothèques."
+   },
+   {
+    "id": 1218,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Gestion de plusieurs bibliothèques."
+   },
+   {
+    "id": 1219,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Sauvegarde incrémentale."
+   },
+   {
+    "id": 1220,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Sauvegarde différentielle."
+   },
+   {
+    "id": 1221,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Restauration sélective."
+   },
+   {
+    "id": 1222,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Migration des projets."
+   },
+   {
+    "id": 1223,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Transfert de projets entre ordinateurs."
+   }
+  ]
+ },
+ {
+  "agent": 140,
+  "skill": "captions",
+  "skill2": "evidence-based-completion",
+  "features": [
+   {
+    "id": 1224,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Collecte automatique des dépendances."
+   },
+   {
+    "id": 1225,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Rapport de dépendances manquantes."
+   },
+   {
+    "id": 1226,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Vérification automatique du montage."
+   },
+   {
+    "id": 1227,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Détection des clips trop courts."
+   },
+   {
+    "id": 1228,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Détection des clips trop longs."
+   },
+   {
+    "id": 1229,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Détection des plans répétés."
+   },
+   {
+    "id": 1230,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Détection des transitions brutales."
+   },
+   {
+    "id": 1231,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Détection des sauts visuels."
+   },
+   {
+    "id": 1232,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Détection des problèmes de continuité."
+   }
+  ]
+ },
+ {
+  "agent": 141,
+  "skill": "video-sound-design",
+  "skill2": "critic-loop",
+  "features": [
+   {
+    "id": 1233,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Détection des changements de luminosité."
+   },
+   {
+    "id": 1234,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Détection des variations de couleur."
+   },
+   {
+    "id": 1235,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Détection des problèmes de netteté."
+   },
+   {
+    "id": 1236,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Détection des plans flous."
+   },
+   {
+    "id": 1237,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Détection des erreurs de cadrage."
+   },
+   {
+    "id": 1238,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Détection des sujets coupés."
+   },
+   {
+    "id": 1239,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Détection des textes illisibles."
+   },
+   {
+    "id": 1240,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Détection des sous-titres mal synchronisés."
+   }
+  ]
+ },
+ {
+  "agent": 142,
+  "skill": "motion-design-premium",
+  "skill2": "root-cause-debugger",
+  "features": [
+   {
+    "id": 1241,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Détection des sous-titres hors écran."
+   },
+   {
+    "id": 1242,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Détection des erreurs audio."
+   },
+   {
+    "id": 1243,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Détection des niveaux audio trop élevés."
+   },
+   {
+    "id": 1244,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Détection des niveaux audio trop faibles."
+   },
+   {
+    "id": 1245,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Détection de la saturation."
+   },
+   {
+    "id": 1246,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Détection des bruits parasites."
+   },
+   {
+    "id": 1247,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Détection des pistes manquantes."
+   },
+   {
+    "id": 1248,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Détection des images manquantes."
+   },
+   {
+    "id": 1249,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Détection des erreurs de codec."
+   }
+  ]
+ },
+ {
+  "agent": 143,
+  "skill": "vibe-coding-security-audit",
+  "skill2": "design-premium",
+  "features": [
+   {
+    "id": 1250,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Détection des erreurs de durée."
+   },
+   {
+    "id": 1251,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Rapport qualité exportable."
+   },
+   {
+    "id": 1252,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Classement des anomalies par gravité."
+   },
+   {
+    "id": 1253,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Suggestions de corrections."
+   },
+   {
+    "id": 1254,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Corrections automatiques réversibles."
+   },
+   {
+    "id": 1255,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Comparaison avec un fichier de référence."
+   },
+   {
+    "id": 1256,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Contrôle qualité avant export."
+   },
+   {
+    "id": 1257,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Contrôle qualité après export."
+   },
+   {
+    "id": 1258,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Validation humaine obligatoire des corrections importantes."
+   }
+  ]
+ },
+ {
+  "agent": 144,
+  "skill": "in-this-town-qa-video",
+  "skill2": "quantum-royal-glass-style",
+  "features": [
+   {
+    "id": 1259,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Tableau de bord des projets."
+   },
+   {
+    "id": 1260,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Gestion des productions en cours."
+   },
+   {
+    "id": 1261,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Gestion des productions terminées."
+   },
+   {
+    "id": 1262,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Gestion des idées de vidéos."
+   },
+   {
+    "id": 1263,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Gestion des scripts."
+   },
+   {
+    "id": 1264,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Gestion des storyboards."
+   },
+   {
+    "id": 1265,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Gestion des scènes."
+   },
+   {
+    "id": 1266,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Gestion des plans."
+   },
+   {
+    "id": 1267,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Gestion des personnages."
+   }
+  ]
+ },
+ {
+  "agent": 145,
+  "skill": "evidence-based-completion",
+  "skill2": "browser-qa-audit",
+  "features": [
+   {
+    "id": 1268,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Gestion des lieux."
+   },
+   {
+    "id": 1269,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Gestion des ressources nécessaires."
+   },
+   {
+    "id": 1270,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Gestion des tâches de production."
+   },
+   {
+    "id": 1271,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Liste de vérification avant montage."
+   },
+   {
+    "id": 1272,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Liste de vérification avant publication."
+   },
+   {
+    "id": 1273,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Modèles de workflows."
+   },
+   {
+    "id": 1274,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Réutilisation des projets."
+   },
+   {
+    "id": 1275,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Réutilisation des intros."
+   },
+   {
+    "id": 1276,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Réutilisation des outros."
+   }
+  ]
+ },
+ {
+  "agent": 146,
+  "skill": "critic-loop",
+  "skill2": "video-creator-ai",
+  "features": [
+   {
+    "id": 1277,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Réutilisation des transitions."
+   },
+   {
+    "id": 1278,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Réutilisation des animations."
+   },
+   {
+    "id": 1279,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Réutilisation des paramètres d'export."
+   },
+   {
+    "id": 1280,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Génération de rapports de production."
+   },
+   {
+    "id": 1281,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Suivi du temps de montage."
+   },
+   {
+    "id": 1282,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Estimation du temps de rendu."
+   },
+   {
+    "id": 1283,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Suivi des coûts externes."
+   },
+   {
+    "id": 1284,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Suivi des crédits IA."
+   }
+  ]
+ },
+ {
+  "agent": 147,
+  "skill": "root-cause-debugger",
+  "skill2": "captions",
+  "features": [
+   {
+    "id": 1285,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Gestion des licences."
+   },
+   {
+    "id": 1286,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Gestion des droits d'utilisation."
+   },
+   {
+    "id": 1287,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Gestion des autorisations de publication."
+   },
+   {
+    "id": 1288,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Gestion des versions linguistiques."
+   },
+   {
+    "id": 1289,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Gestion des productions en série."
+   },
+   {
+    "id": 1290,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Duplication d'une production avec remplacement automatique des médias."
+   },
+   {
+    "id": 1291,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec Photoshop."
+   },
+   {
+    "id": 1292,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec Illustrator."
+   },
+   {
+    "id": 1293,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec After Effects."
+   }
+  ]
+ },
+ {
+  "agent": 148,
+  "skill": "design-premium",
+  "skill2": "video-sound-design",
+  "features": [
+   {
+    "id": 1294,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec Audition."
+   },
+   {
+    "id": 1295,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec Media Encoder."
+   },
+   {
+    "id": 1296,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec DaVinci Fusion."
+   },
+   {
+    "id": 1297,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec DaVinci Fairlight."
+   },
+   {
+    "id": 1298,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec Pro Tools."
+   },
+   {
+    "id": 1299,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec Logic Pro."
+   },
+   {
+    "id": 1300,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec Blender."
+   },
+   {
+    "id": 1301,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec Cinema 4D."
+   },
+   {
+    "id": 1302,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec Unreal Engine."
+   }
+  ]
+ },
+ {
+  "agent": 149,
+  "skill": "quantum-royal-glass-style",
+  "skill2": "motion-design-premium",
+  "features": [
+   {
+    "id": 1303,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec des générateurs IA."
+   },
+   {
+    "id": 1304,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec des fournisseurs de voix IA."
+   },
+   {
+    "id": 1305,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec des fournisseurs de transcription."
+   },
+   {
+    "id": 1306,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec des banques de musiques."
+   },
+   {
+    "id": 1307,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec des banques de vidéos."
+   },
+   {
+    "id": 1308,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec des banques d'images."
+   },
+   {
+    "id": 1309,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec des services de stockage."
+   },
+   {
+    "id": 1310,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec des services de publication."
+   },
+   {
+    "id": 1311,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec des outils de gestion de projet."
+   }
+  ]
+ },
+ {
+  "agent": 150,
+  "skill": "browser-qa-audit",
+  "skill2": "vibe-coding-security-audit",
+  "features": [
+   {
+    "id": 1312,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec des outils de collaboration."
+   },
+   {
+    "id": 1313,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec des systèmes de gestion d'actifs."
+   },
+   {
+    "id": 1314,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec des systèmes de gestion de production."
+   },
+   {
+    "id": 1315,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Importation et exportation via API."
+   },
+   {
+    "id": 1316,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Échange de projets entre logiciels."
+   },
+   {
+    "id": 1317,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Gestion des dépendances externes."
+   },
+   {
+    "id": 1318,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Synchronisation des bibliothèques externes."
+   },
+   {
+    "id": 1319,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Marketplace de plugins."
+   },
+   {
+    "id": 1320,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Marketplace de templates."
+   }
+  ]
+ }
+]

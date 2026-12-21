@@ -1,0 +1,130 @@
+[
+  {
+    "id": 1,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Créer un projet vidéo.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "yourcut/mcp/server.py yourcut.project_create; yourcut/mcp/agent_loop.py project_create; yourcut/mcp/tests/test_agent_loop.py::test_snapshot_and_project_create_via_approval; Exec 2026-12-21: python3 -m unittest yourcut.mcp.tests.test_agent_loop yourcut.core.tests.test_read_tools yourcut.core.tests.test_snapshots yourcut.core.tests.test_crash_concurrence -> Ran 71 tests OK; new pure-logic: yourcut.catalogue.agent_001.test_project_lifecycle -> Ran 5 tests OK",
+    "ai_tool": "yourcut.project_create",
+    "next_action": "Brancher UI navigateur QA (browser-qa-audit) sur surface reelle; MCP non deploye dans ce checkpoint",
+    "created_files": [
+      "yourcut/catalogue/agent_001/spec.json",
+      "yourcut/catalogue/agent_001/project_lifecycle.py",
+      "yourcut/catalogue/agent_001/test_project_lifecycle.py",
+      "yourcut/catalogue/agent_001/__init__.py",
+      "docs/catalogue/agents/agent-001.json"
+    ]
+  },
+  {
+    "id": 2,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Ouvrir un projet existant.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "yourcut/core/read_tools.py yourcut.project_get/project_list; yourcut/core/tests/test_read_tools.py; Exec 2026-12-21: python3 -m unittest yourcut.mcp.tests.test_agent_loop yourcut.core.tests.test_read_tools yourcut.core.tests.test_snapshots yourcut.core.tests.test_crash_concurrence -> Ran 71 tests OK; new pure-logic: yourcut.catalogue.agent_001.test_project_lifecycle -> Ran 5 tests OK. Ouverture IA = lecture bundle par project_id, pas preuve UI.",
+    "ai_tool": "yourcut.project_open (alias propose de yourcut.project_get)",
+    "next_action": "Ajouter alias project_open explicite + QA UI ouverture",
+    "created_files": [
+      "yourcut/catalogue/agent_001/spec.json",
+      "yourcut/catalogue/agent_001/project_lifecycle.py",
+      "yourcut/catalogue/agent_001/test_project_lifecycle.py",
+      "yourcut/catalogue/agent_001/__init__.py",
+      "docs/catalogue/agents/agent-001.json"
+    ]
+  },
+  {
+    "id": 3,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Enregistrer manuellement.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/commands.rs file.save/file.saveAs; craft/filmcraft/crates/engine/src/file_tests.rs; aucun outil IA yourcut.project_save trouve; tests Rust non executes ici",
+    "ai_tool": "yourcut.project_save",
+    "next_action": "Exposer outil IA type avec approbation+expected_revision, executer test bout en bout",
+    "created_files": [
+      "yourcut/catalogue/agent_001/spec.json",
+      "yourcut/catalogue/agent_001/project_lifecycle.py",
+      "yourcut/catalogue/agent_001/test_project_lifecycle.py",
+      "yourcut/catalogue/agent_001/__init__.py",
+      "docs/catalogue/agents/agent-001.json"
+    ]
+  },
+  {
+    "id": 4,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Enregistrement automatique.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/autosave.rs AutoSavePrefs/autosave_interval; autosave_tests.rs; docs/parite/montage.md:66 autosave; aucun outil IA configure; Rust non execute ici; logique autosave_due creee+testee (5 tests OK)",
+    "ai_tool": "yourcut.project_autosave_configure",
+    "next_action": "Brancher prefs FilmCraft a l'outil IA et prouver declenchement temporise",
+    "created_files": [
+      "yourcut/catalogue/agent_001/spec.json",
+      "yourcut/catalogue/agent_001/project_lifecycle.py",
+      "yourcut/catalogue/agent_001/test_project_lifecycle.py",
+      "yourcut/catalogue/agent_001/__init__.py",
+      "docs/catalogue/agents/agent-001.json"
+    ]
+  },
+  {
+    "id": 5,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Sauvegarde en arrière-plan.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/autosave.rs thread filmcraft-autosave/worker; aucun statut IA expose; non execute ici",
+    "ai_tool": "yourcut.project_background_save_status",
+    "next_action": "Exposer statut worker (dernier save, erreur) en lecture IA",
+    "created_files": [
+      "yourcut/catalogue/agent_001/spec.json",
+      "yourcut/catalogue/agent_001/project_lifecycle.py",
+      "yourcut/catalogue/agent_001/test_project_lifecycle.py",
+      "yourcut/catalogue/agent_001/__init__.py",
+      "docs/catalogue/agents/agent-001.json"
+    ]
+  },
+  {
+    "id": 6,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Restauration après fermeture inattendue.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/journal.py _read_and_recover; yourcut/core/tests/test_crash_concurrence.py; yourcut/mcp/agent_loop.py reconciliation crash journal/bundle; craft/filmcraft autosave.rs recovery_candidates; Exec 2026-12-21: python3 -m unittest yourcut.mcp.tests.test_agent_loop yourcut.core.tests.test_read_tools yourcut.core.tests.test_snapshots yourcut.core.tests.test_crash_concurrence -> Ran 71 tests OK; new pure-logic: yourcut.catalogue.agent_001.test_project_lifecycle -> Ran 5 tests OK; mais aucun outil IA yourcut.project_recover explicite",
+    "ai_tool": "yourcut.project_recover",
+    "next_action": "Exposer candidats+restauration approuvee, tester crash simule bout en bout IA",
+    "created_files": [
+      "yourcut/catalogue/agent_001/spec.json",
+      "yourcut/catalogue/agent_001/project_lifecycle.py",
+      "yourcut/catalogue/agent_001/test_project_lifecycle.py",
+      "yourcut/catalogue/agent_001/__init__.py",
+      "docs/catalogue/agents/agent-001.json"
+    ]
+  },
+  {
+    "id": 7,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Historique des versions du projet.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/snapshots.py list_snapshots/create_snapshot/restore; yourcut/core/tests/test_snapshots.py; yourcut.project_snapshot prouve dans agent_loop; Exec 2026-12-21: python3 -m unittest yourcut.mcp.tests.test_agent_loop yourcut.core.tests.test_read_tools yourcut.core.tests.test_snapshots yourcut.core.tests.test_crash_concurrence -> Ran 71 tests OK; new pure-logic: yourcut.catalogue.agent_001.test_project_lifecycle -> Ran 5 tests OK; mais pas d'outil IA versions_list",
+    "ai_tool": "yourcut.project_versions_list",
+    "next_action": "Exposer liste versions/snapshots IA en lecture, QA historique UI",
+    "created_files": [
+      "yourcut/catalogue/agent_001/spec.json",
+      "yourcut/catalogue/agent_001/project_lifecycle.py",
+      "yourcut/catalogue/agent_001/test_project_lifecycle.py",
+      "yourcut/catalogue/agent_001/__init__.py",
+      "docs/catalogue/agents/agent-001.json"
+    ]
+  },
+  {
+    "id": 8,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Duplication de projets.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/commands.rs file.saveCopy; file_tests.rs saved_file_is_versioned_and_save_copy_keeps_state; aucun yourcut.project_duplicate; logique duplicate_name creee+testee (5 tests OK); Rust non execute ici",
+    "ai_tool": "yourcut.project_duplicate",
+    "next_action": "Implementer duplication bundle par project_id (nouvel id, idempotence, approbation) + test",
+    "created_files": [
+      "yourcut/catalogue/agent_001/spec.json",
+      "yourcut/catalogue/agent_001/project_lifecycle.py",
+      "yourcut/catalogue/agent_001/test_project_lifecycle.py",
+      "yourcut/catalogue/agent_001/__init__.py",
+      "docs/catalogue/agents/agent-001.json"
+    ]
+  }
+]

@@ -1,0 +1,146 @@
+[
+  {
+    "id": 828,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Gestion des métadonnées.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/engines/ffmpeg/engine.py:102 -map_metadata -1/-map_chapters -1 (strip par défaut, idem ducking.py:202 dialogue.py:227); ffprobe format/streams engine.py:50; aucune édition/écriture de métadonnées utilisateur trouvée",
+    "ai_tool": "yourcut.media.metadata.manage",
+    "next_action": "Exposer lecture + strip/keep_safe/write allowlist (agent_095.sanitize_metadata, jamais GPS/appareil/secret) via outil IA, prouver ffprobe avant/après sur asset de test, puis disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_095/spec.json",
+      "yourcut/catalogue/agent_095/export_plan.py",
+      "yourcut/catalogue/agent_095/test_export_plan.py",
+      "yourcut/catalogue/agent_095/__init__.py",
+      "yourcut/catalogue/agent_095/README.md"
+    ]
+  },
+  {
+    "id": 829,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Gestion des espaces colorimétriques.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/color/src/lib.rs ColorInfo/Primaries/Transfer/Matrix/Range + spaces.rs/transform.rs; codecs stream_color.rs/hw_frame.rs (BT.2020/PQ/VP9/AV1), mkv.rs Colour; yourcut/engines/mlt/interchange.py:565 colorspace 709 figé; pas de preuve IA ni tags d'export vérifiés",
+    "ai_tool": "yourcut.color.colorspace.manage",
+    "next_action": "Prouver import Rec.709/P3/BT.2020 + interprétation affichée et tags d'export ffprobe (primaries/trc/matrix/range) via outil IA, gérer le 709 figé MLT, puis disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_095/spec.json",
+      "yourcut/catalogue/agent_095/export_plan.py",
+      "yourcut/catalogue/agent_095/test_export_plan.py",
+      "yourcut/catalogue/agent_095/__init__.py",
+      "yourcut/catalogue/agent_095/README.md"
+    ]
+  },
+  {
+    "id": 830,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Gestion des fichiers HDR.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/color/src/lib.rs:27-54 HdrMetadata (ST2086/MaxCLL/MaxFALL, peak_nits); codecs/mp4.rs:180 mdcv/clli, mkv.rs:427 Colour/MasteringMetadata, engine/color.rs:445 hdrMetadata; dolby_vision.rs base layer seulement, métadonnées DV non appliquées; aucun preset d'export HDR10/HLG prouvé",
+    "ai_tool": "yourcut.color.hdr.manage",
+    "next_action": "Créer preset export HDR10 PQ/HLG 10 bits (moteur séparé) + aperçu tone-mappé obligatoire, prouver ffprobe mdcv/clli sur clip synthétique HDR, documenter limite Dolby Vision, puis disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_095/spec.json",
+      "yourcut/catalogue/agent_095/export_plan.py",
+      "yourcut/catalogue/agent_095/test_export_plan.py",
+      "yourcut/catalogue/agent_095/__init__.py",
+      "yourcut/catalogue/agent_095/README.md"
+    ]
+  },
+  {
+    "id": 831,
+    "domain": "17. Exportation et rendu",
+    "name": "Exportation MP4.",
+    "status": "moteur_separe",
+    "evidence": "yourcut/engines/ffmpeg/presets.py presets mp4 h264/hevc/av1 + engine QA ffprobe; yourcut/engines/mlt/runner.py:53 mp4-h264, README preuve MP4 synthétique 20392 o h264/aac ffprobe; yourcut/export/presets.py 5 presets mp4 livraison; FFmpeg/MLT processus séparés (GPL)",
+    "ai_tool": "yourcut.export.mp4",
+    "next_action": "Brancher yourcut.export.mp4 sur preset fermé + approbation + QA ffprobe/hash, prouver bout en bout via outil IA, puis disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_095/spec.json",
+      "yourcut/catalogue/agent_095/export_plan.py",
+      "yourcut/catalogue/agent_095/test_export_plan.py",
+      "yourcut/catalogue/agent_095/__init__.py",
+      "yourcut/catalogue/agent_095/README.md"
+    ]
+  },
+  {
+    "id": 832,
+    "domain": "17. Exportation et rendu",
+    "name": "Exportation MOV.",
+    "status": "a_creer",
+    "evidence": "yourcut/export/presets.py:111 yourcut-master-prores container=mov prores_422_hq/PCM24 déclaré seulement; export/README encodage réel non vérifié; aucun preset mov dans engines/ffmpeg/presets.py ni engines/mlt/runner.py (seul tag hvc1 mp4/mov encoders.py:83)",
+    "ai_tool": "yourcut.export.mov",
+    "next_action": "Créer route moteur séparé MOV ProRes 422 HQ/4444 (+alpha si 4444) preset fermé, QA ffprobe codec/pcm, prouver via outil IA, puis disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_095/spec.json",
+      "yourcut/catalogue/agent_095/export_plan.py",
+      "yourcut/catalogue/agent_095/test_export_plan.py",
+      "yourcut/catalogue/agent_095/__init__.py",
+      "yourcut/catalogue/agent_095/README.md"
+    ]
+  },
+  {
+    "id": 833,
+    "domain": "17. Exportation et rendu",
+    "name": "Exportation MKV.",
+    "status": "moteur_separe",
+    "evidence": "yourcut/engines/ffmpeg/presets.py:34 av1-libre mkv libsvtav1/libopus; tests/test_encoders_hevc_av1.py route mkv; codecs/mkv.rs lecture Matroska/Colour HDR; FFmpeg processus séparé",
+    "ai_tool": "yourcut.export.mkv",
+    "next_action": "Prouver export MKV AV1/Opus bout en bout via outil IA (ffprobe codecs/durée, métadonnées strip), ajouter choix hevc/h264 si voulu, puis disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_095/spec.json",
+      "yourcut/catalogue/agent_095/export_plan.py",
+      "yourcut/catalogue/agent_095/test_export_plan.py",
+      "yourcut/catalogue/agent_095/__init__.py",
+      "yourcut/catalogue/agent_095/README.md"
+    ]
+  },
+  {
+    "id": 834,
+    "domain": "17. Exportation et rendu",
+    "name": "Exportation WebM.",
+    "status": "moteur_separe",
+    "evidence": "yourcut/engines/mlt/runner.py:56 webm-vp9 libvpx-vp9/libopus preset fermé; mlt/README preset webm-vp9 rendu réel non vérifié; codecs/webm_alpha.rs lecture alpha; MLT processus séparé",
+    "ai_tool": "yourcut.export.webm",
+    "next_action": "Prouver rendu webm-vp9 réel (melt présent) + ffprobe vp9/opus via outil IA, décider alpha WebM, puis disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_095/spec.json",
+      "yourcut/catalogue/agent_095/export_plan.py",
+      "yourcut/catalogue/agent_095/test_export_plan.py",
+      "yourcut/catalogue/agent_095/__init__.py",
+      "yourcut/catalogue/agent_095/README.md"
+    ]
+  },
+  {
+    "id": 835,
+    "domain": "17. Exportation et rendu",
+    "name": "Exportation GIF.",
+    "status": "a_creer",
+    "evidence": "aucun export GIF trouvé (grep palettegen/gif: seul sniff import image/gif yourcut/core/assets.py:208); aucun preset gif ffmpeg/mlt/export",
+    "ai_tool": "yourcut.export.gif",
+    "next_action": "Créer export GIF moteur séparé palette 2 passes, caps 960px/30fps/30s + boucle (agent_095.export_plan), aperçu taille/poids avant envoi, prouver via outil IA, puis disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_095/spec.json",
+      "yourcut/catalogue/agent_095/export_plan.py",
+      "yourcut/catalogue/agent_095/test_export_plan.py",
+      "yourcut/catalogue/agent_095/__init__.py",
+      "yourcut/catalogue/agent_095/README.md"
+    ]
+  },
+  {
+    "id": 836,
+    "domain": "17. Exportation et rendu",
+    "name": "Exportation audio seule.",
+    "status": "moteur_separe",
+    "evidence": "yourcut/engines/ffmpeg/presets.py:59 audio-wav pcm_s16le + engine.py:138 JobKind.AUDIO={audio-wav}; mlt/runner.py wav vn=1/pcm_s16le (rendu wav non vérifié README); ducking.py:256 -vn; seuls WAV prouvés/déclarés, pas mp3/aac/flac/opus en preset",
+    "ai_tool": "yourcut.export.audio_only",
+    "next_action": "Prouver audio-wav via outil IA (ffprobe aucune piste vidéo, loudness), ajouter presets fermés mp3/m4a/flac/opus, puis disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_095/spec.json",
+      "yourcut/catalogue/agent_095/export_plan.py",
+      "yourcut/catalogue/agent_095/test_export_plan.py",
+      "yourcut/catalogue/agent_095/__init__.py",
+      "yourcut/catalogue/agent_095/README.md"
+    ]
+  }
+]

@@ -1,0 +1,146 @@
+[
+  {
+    "id": 141,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Découpage précis à l'image.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/mcp/server.py yourcut.clip_split at_ms + yourcut/core/operations.py clip.split; catalogue-filmcraft timeline.razor {time:ticks}; précision frame non exposée/prouvée bout en bout IA; réf. logique testée localement: yourcut/catalogue/agent_017/test_edit_ops.py (9 tests OK, non branchée MCP)",
+    "ai_tool": "yourcut.clip_split_frame",
+    "next_action": "Brancher l'outil typé spec.json dans yourcut/mcp (plan approuvé) vers filmcraft:timeline.razor, puis test bout en bout réel + capture avant statut disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_017/spec.json",
+      "yourcut/catalogue/agent_017/edit_ops.py",
+      "yourcut/catalogue/agent_017/test_edit_ops.py",
+      "yourcut/catalogue/agent_017/__init__.py",
+      "docs/catalogue/agents/agent-017.json"
+    ]
+  },
+  {
+    "id": 142,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Découpage au timecode.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/catalogues/catalogue-filmcraft.json timeline.place sourceIn/duration {timecode}; aucun paramètre timecode typé dans yourcut/mcp/server.py; réf. logique testée localement: yourcut/catalogue/agent_017/test_edit_ops.py (9 tests OK, non branchée MCP)",
+    "ai_tool": "yourcut.clip_split_timecode",
+    "next_action": "Brancher l'outil typé spec.json dans yourcut/mcp (plan approuvé) vers filmcraft:timeline.razor (timecode->frame côté serveur, fps séquence), puis test bout en bout réel + capture avant statut disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_017/spec.json",
+      "yourcut/catalogue/agent_017/edit_ops.py",
+      "yourcut/catalogue/agent_017/test_edit_ops.py",
+      "yourcut/catalogue/agent_017/__init__.py",
+      "docs/catalogue/agents/agent-017.json"
+    ]
+  },
+  {
+    "id": 143,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Montage Ripple.",
+    "status": "codee_non_prouvee",
+    "evidence": "catalogue-filmcraft timeline.trim mode=regular|ripple + edit.rippleDelete; docs/parite/montage.md:37-39; yourcut.clip_trim serveur ne porte que start_ms/duration_ms (pas mode ripple); réf. logique testée localement: yourcut/catalogue/agent_017/test_edit_ops.py (9 tests OK, non branchée MCP)",
+    "ai_tool": "yourcut.clip_ripple_trim",
+    "next_action": "Brancher l'outil typé spec.json dans yourcut/mcp (plan approuvé) vers filmcraft:timeline.trim mode=ripple, puis test bout en bout réel + capture avant statut disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_017/spec.json",
+      "yourcut/catalogue/agent_017/edit_ops.py",
+      "yourcut/catalogue/agent_017/test_edit_ops.py",
+      "yourcut/catalogue/agent_017/__init__.py",
+      "docs/catalogue/agents/agent-017.json"
+    ]
+  },
+  {
+    "id": 144,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Montage Roll.",
+    "status": "codee_non_prouvee",
+    "evidence": "catalogue-filmcraft timeline.roll {left,right,deltaFrames}; yourcut/core/semantic.toml yourcut.clip_trim->timeline.roll; non implémenté dans server.py _operations_for; réf. logique testée localement: yourcut/catalogue/agent_017/test_edit_ops.py (9 tests OK, non branchée MCP)",
+    "ai_tool": "yourcut.clip_roll",
+    "next_action": "Brancher l'outil typé spec.json dans yourcut/mcp (plan approuvé) vers filmcraft:timeline.roll, puis test bout en bout réel + capture avant statut disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_017/spec.json",
+      "yourcut/catalogue/agent_017/edit_ops.py",
+      "yourcut/catalogue/agent_017/test_edit_ops.py",
+      "yourcut/catalogue/agent_017/__init__.py",
+      "docs/catalogue/agents/agent-017.json"
+    ]
+  },
+  {
+    "id": 145,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Montage Slip.",
+    "status": "codee_non_prouvee",
+    "evidence": "catalogue-filmcraft timeline.slip {clip,deltaFrames}; semantic.toml clip_trim->timeline.slip; non implémenté dans server.py; réf. logique testée localement: yourcut/catalogue/agent_017/test_edit_ops.py (9 tests OK, non branchée MCP)",
+    "ai_tool": "yourcut.clip_slip",
+    "next_action": "Brancher l'outil typé spec.json dans yourcut/mcp (plan approuvé) vers filmcraft:timeline.slip, puis test bout en bout réel + capture avant statut disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_017/spec.json",
+      "yourcut/catalogue/agent_017/edit_ops.py",
+      "yourcut/catalogue/agent_017/test_edit_ops.py",
+      "yourcut/catalogue/agent_017/__init__.py",
+      "docs/catalogue/agents/agent-017.json"
+    ]
+  },
+  {
+    "id": 146,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Montage Slide.",
+    "status": "codee_non_prouvee",
+    "evidence": "catalogue-filmcraft timeline.slide {clip,deltaFrames}; semantic.toml clip_trim->timeline.slide; non implémenté dans server.py; réf. logique testée localement: yourcut/catalogue/agent_017/test_edit_ops.py (9 tests OK, non branchée MCP)",
+    "ai_tool": "yourcut.clip_slide",
+    "next_action": "Brancher l'outil typé spec.json dans yourcut/mcp (plan approuvé) vers filmcraft:timeline.slide, puis test bout en bout réel + capture avant statut disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_017/spec.json",
+      "yourcut/catalogue/agent_017/edit_ops.py",
+      "yourcut/catalogue/agent_017/test_edit_ops.py",
+      "yourcut/catalogue/agent_017/__init__.py",
+      "docs/catalogue/agents/agent-017.json"
+    ]
+  },
+  {
+    "id": 147,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Montage par insertion.",
+    "status": "codee_non_prouvee",
+    "evidence": "catalogue-filmcraft timeline.place insert:bool + source.insert; semantic.toml timeline_apply_operations->timeline.place; pas d'outil insert typé serveur; réf. logique testée localement: yourcut/catalogue/agent_017/test_edit_ops.py (9 tests OK, non branchée MCP)",
+    "ai_tool": "yourcut.clip_insert",
+    "next_action": "Brancher l'outil typé spec.json dans yourcut/mcp (plan approuvé) vers filmcraft:timeline.place insert=true / source.insert, puis test bout en bout réel + capture avant statut disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_017/spec.json",
+      "yourcut/catalogue/agent_017/edit_ops.py",
+      "yourcut/catalogue/agent_017/test_edit_ops.py",
+      "yourcut/catalogue/agent_017/__init__.py",
+      "docs/catalogue/agents/agent-017.json"
+    ]
+  },
+  {
+    "id": 148,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Montage par remplacement.",
+    "status": "codee_non_prouvee",
+    "evidence": "catalogue-filmcraft clip.replaceFromBin {clips,item,keepSourceIn}; absent de semantic.toml/rules curées et de server.py; réf. logique testée localement: yourcut/catalogue/agent_017/test_edit_ops.py (9 tests OK, non branchée MCP)",
+    "ai_tool": "yourcut.clip_replace",
+    "next_action": "Brancher l'outil typé spec.json dans yourcut/mcp (plan approuvé) vers filmcraft:clip.replaceFromBin, puis test bout en bout réel + capture avant statut disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_017/spec.json",
+      "yourcut/catalogue/agent_017/edit_ops.py",
+      "yourcut/catalogue/agent_017/test_edit_ops.py",
+      "yourcut/catalogue/agent_017/__init__.py",
+      "docs/catalogue/agents/agent-017.json"
+    ]
+  },
+  {
+    "id": 149,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Montage par écrasement.",
+    "status": "codee_non_prouvee",
+    "evidence": "catalogue-filmcraft source.overwrite {matchSequence}; absent de semantic.toml/rules curées et de server.py; réf. logique testée localement: yourcut/catalogue/agent_017/test_edit_ops.py (9 tests OK, non branchée MCP)",
+    "ai_tool": "yourcut.clip_overwrite",
+    "next_action": "Brancher l'outil typé spec.json dans yourcut/mcp (plan approuvé) vers filmcraft:source.overwrite / timeline.place insert=false, puis test bout en bout réel + capture avant statut disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_017/spec.json",
+      "yourcut/catalogue/agent_017/edit_ops.py",
+      "yourcut/catalogue/agent_017/test_edit_ops.py",
+      "yourcut/catalogue/agent_017/__init__.py",
+      "docs/catalogue/agents/agent-017.json"
+    ]
+  }
+]

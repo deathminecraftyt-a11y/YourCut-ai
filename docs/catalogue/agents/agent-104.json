@@ -1,0 +1,137 @@
+[
+ {
+  "id": 907,
+  "domain": "18. Publication et réseaux sociaux",
+  "name": "Génération de mots-clés.",
+  "status": "codee_non_prouvee",
+  "evidence": "Aucune génération avant (grep yourcut/ hors catalogue: aucun keyword); source dispo yourcut/captions/captions_job.py transcription. Créé agent_104.generate_keywords (titre x3+transcription, stopwords FR/EN, bigrams) testé; non branché MCP/UI, qualité IA non prouvée ; 10 tests unittest OK le 2026-12-21",
+  "ai_tool": "yourcut.publish.keywords",
+  "next_action": "Brancher MCP lecture+UI Quantum, prouver sur transcription réelle relue par Nlox.",
+  "created_files": [
+   "yourcut/catalogue/agent_104/spec.json",
+   "yourcut/catalogue/agent_104/publish_meta.py",
+   "yourcut/catalogue/agent_104/test_publish_meta.py",
+   "yourcut/catalogue/agent_104/__init__.py"
+  ]
+ },
+ {
+  "id": 908,
+  "domain": "18. Publication et réseaux sociaux",
+  "name": "Génération de tags.",
+  "status": "codee_non_prouvee",
+  "evidence": "yourcut/export/publish.py PublishRequest.hashtags stocke seulement, ne génère pas. Créé generate_tags (plafond 500 car., hashtags sans espace) testé; non branché MCP/plateforme ; 10 tests unittest OK le 2026-12-21",
+  "ai_tool": "yourcut.publish.tags",
+  "next_action": "Brancher MCP+aperçu publication, prouver tags acceptés par une plateforme réelle après approbation.",
+  "created_files": [
+   "yourcut/catalogue/agent_104/spec.json",
+   "yourcut/catalogue/agent_104/publish_meta.py",
+   "yourcut/catalogue/agent_104/test_publish_meta.py",
+   "yourcut/catalogue/agent_104/__init__.py"
+  ]
+ },
+ {
+  "id": 909,
+  "domain": "18. Publication et réseaux sociaux",
+  "name": "Génération de chapitres.",
+  "status": "codee_non_prouvee",
+  "evidence": "Aucun chapitre avant (ffmpeg -map_chapters -1 les retire). Créé generate_chapters (0:00 forcé, >=10s, youtube_valid>=3, bloc description) testé; marqueurs timeline non branchés ; 10 tests unittest OK le 2026-12-21",
+  "ai_tool": "yourcut.publish.chapters",
+  "next_action": "Alimenter depuis marqueurs/segments timeline+captions, prouver bloc collé dans une description réelle.",
+  "created_files": [
+   "yourcut/catalogue/agent_104/spec.json",
+   "yourcut/catalogue/agent_104/publish_meta.py",
+   "yourcut/catalogue/agent_104/test_publish_meta.py",
+   "yourcut/catalogue/agent_104/__init__.py"
+  ]
+ },
+ {
+  "id": 910,
+  "domain": "18. Publication et réseaux sociaux",
+  "name": "Génération de miniatures.",
+  "status": "moteur_separe",
+  "evidence": "Aucun générateur miniature; yourcut/mcp/previews.py extrait des frames, skill captions impose safe-zone Shorts. Créé plan_thumbnail (dimensions plateforme, <=6 mots, rendered=False) testé; aucun rendu image ; 10 tests unittest OK le 2026-12-21",
+  "ai_tool": "yourcut.publish.thumbnail_generate",
+  "next_action": "Brancher moteur image/frame séparé (asset_id), prouver miniature rendue+capturée clair/sombre.",
+  "created_files": [
+   "yourcut/catalogue/agent_104/spec.json",
+   "yourcut/catalogue/agent_104/publish_meta.py",
+   "yourcut/catalogue/agent_104/test_publish_meta.py",
+   "yourcut/catalogue/agent_104/__init__.py"
+  ]
+ },
+ {
+  "id": 911,
+  "domain": "18. Publication et réseaux sociaux",
+  "name": "Édition des miniatures.",
+  "status": "codee_non_prouvee",
+  "evidence": "Aucun éditeur miniature avant. Créé edit_thumbnail déclaratif (titre/crop normalisé/luminosité validés) testé; pas d'UI ni rendu ; 10 tests unittest OK le 2026-12-21",
+  "ai_tool": "yourcut.publish.thumbnail_edit",
+  "next_action": "UI Quantum + rendu moteur séparé, prouver avant/après sur miniature réelle.",
+  "created_files": [
+   "yourcut/catalogue/agent_104/spec.json",
+   "yourcut/catalogue/agent_104/publish_meta.py",
+   "yourcut/catalogue/agent_104/test_publish_meta.py",
+   "yourcut/catalogue/agent_104/__init__.py"
+  ]
+ },
+ {
+  "id": 912,
+  "domain": "18. Publication et réseaux sociaux",
+  "name": "Prévisualisation des publications.",
+  "status": "codee_non_prouvee",
+  "evidence": "yourcut/export/publish.py publish_preview fige hash/titre/description/hashtags/visibilité + approbation exacte. Créé preview_publication (contrôles titre/desc/tags/chapitres/miniature) testé; pas de carte UI prouvée ; 10 tests unittest OK le 2026-12-21",
+  "ai_tool": "yourcut.publish.preview",
+  "next_action": "Carte UI style Quantum liée au hash publish_preview, capture téléphone avant disponible_prouvee_ia.",
+  "created_files": [
+   "yourcut/catalogue/agent_104/spec.json",
+   "yourcut/catalogue/agent_104/publish_meta.py",
+   "yourcut/catalogue/agent_104/test_publish_meta.py",
+   "yourcut/catalogue/agent_104/__init__.py"
+  ]
+ },
+ {
+  "id": 913,
+  "domain": "18. Publication et réseaux sociaux",
+  "name": "Programmation des publications.",
+  "status": "codee_non_prouvee",
+  "evidence": "Aucune programmation avant; publish.py exige approbation, publisher injecté absent=refus. Créé schedule_publication (futur+fuseau obligatoires, awaiting_approval) testé; API compte plateforme absente ; 10 tests unittest OK le 2026-12-21",
+  "ai_tool": "yourcut.publish.schedule",
+  "next_action": "Brancher API plateforme/compte connecté + approbation exacte, prouver 1 publication programmée réelle.",
+  "created_files": [
+   "yourcut/catalogue/agent_104/spec.json",
+   "yourcut/catalogue/agent_104/publish_meta.py",
+   "yourcut/catalogue/agent_104/test_publish_meta.py",
+   "yourcut/catalogue/agent_104/__init__.py"
+  ]
+ },
+ {
+  "id": 914,
+  "domain": "18. Publication et réseaux sociaux",
+  "name": "Calendrier éditorial.",
+  "status": "codee_non_prouvee",
+  "evidence": "Aucun calendrier avant. Créé editorial_calendar (groupé/jour UTC, conflits même plateforme+heure) testé; persistance/UI absentes ; 10 tests unittest OK le 2026-12-21",
+  "ai_tool": "yourcut.publish.calendar",
+  "next_action": "Persister les plans, UI calendrier Quantum, prouver conflit affiché sur données réelles.",
+  "created_files": [
+   "yourcut/catalogue/agent_104/spec.json",
+   "yourcut/catalogue/agent_104/publish_meta.py",
+   "yourcut/catalogue/agent_104/test_publish_meta.py",
+   "yourcut/catalogue/agent_104/__init__.py"
+  ]
+ },
+ {
+  "id": 915,
+  "domain": "18. Publication et réseaux sociaux",
+  "name": "File d'attente de publications.",
+  "status": "codee_non_prouvee",
+  "evidence": "Aucune file publication avant (files moteur distinctes). Créé publication_queue (due/upcoming/blocked_approval, auto_publish=False) testé; aucun worker/envoi ; 10 tests unittest OK le 2026-12-21",
+  "ai_tool": "yourcut.publish.queue",
+  "next_action": "Worker borné relisant approbation+hash avant envoi API, prouver file réelle sans doublon.",
+  "created_files": [
+   "yourcut/catalogue/agent_104/spec.json",
+   "yourcut/catalogue/agent_104/publish_meta.py",
+   "yourcut/catalogue/agent_104/test_publish_meta.py",
+   "yourcut/catalogue/agent_104/__init__.py"
+  ]
+ }
+]

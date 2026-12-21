@@ -1,0 +1,137 @@
+[
+  {
+    "id": 1074,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Vérification des fichiers importés.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/assets.py (magic bytes, exécutables rejetés, limites, copie hash) + yourcut/core/tests/test_assets.py + yourcut/collab/import_bundle.py (quarantaine zip) ; yourcut.asset_import déclaré yourcut/mcp/server.py:290 mais listé non branché :522 ; logique pure agent_123/security_policy.py sniff_import, unittest 5/5 OK local",
+    "ai_tool": "yourcut.asset_verify_import",
+    "next_action": "Brancher yourcut.asset_import confiné derrière approbation, prouver bout en bout IA (import refusé exécutable + accepté par contenu).",
+    "created_files": [
+      "yourcut/catalogue/agent_123/spec.json",
+      "yourcut/catalogue/agent_123/security_policy.py",
+      "yourcut/catalogue/agent_123/test_security_policy.py",
+      "docs/catalogue/agents/agent-123.json"
+    ]
+  },
+  {
+    "id": 1075,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Isolation des projets.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/confinement.py + assets.py (asset autre projet refus générique, pas d'oracle) + yourcut/core/tests/test_securite.py test_t02_asset_autre_projet_idor_sans_oracle + test_confinement.py ; aucun outil IA d'isolation dédié prouvé bout en bout ; agent_123 authorize_asset testé",
+    "ai_tool": "yourcut.project_isolation_check",
+    "next_action": "Exposer lecture seule l'appartenance asset_id->project_id, test IDOR via MCP réel.",
+    "created_files": [
+      "yourcut/catalogue/agent_123/spec.json",
+      "yourcut/catalogue/agent_123/security_policy.py",
+      "yourcut/catalogue/agent_123/test_security_policy.py",
+      "docs/catalogue/agents/agent-123.json"
+    ]
+  },
+  {
+    "id": 1076,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Contrôle des liens partagés.",
+    "status": "a_creer",
+    "evidence": "aucune: aucun système de lien partagé trouvé (grep share/link yourcut/collab: seul import_bundle quarantaine; yourcut/connexion = appairage services, pas liens projet) ; logique pure créée agent_123 create_share_link/check (scope view|comment|edit, hash jeton seul), unittest 5/5 OK, non branchée, hébergement cloud/compte restant",
+    "ai_tool": "yourcut.share_link_create",
+    "next_action": "Service d'hébergement de liens (compte Quantum, hébergement) + UI contrôle scope; ne jamais exposer le jeton en clair après création.",
+    "created_files": [
+      "yourcut/catalogue/agent_123/spec.json",
+      "yourcut/catalogue/agent_123/security_policy.py",
+      "yourcut/catalogue/agent_123/test_security_policy.py",
+      "docs/catalogue/agents/agent-123.json"
+    ]
+  },
+  {
+    "id": 1077,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Expiration des liens.",
+    "status": "a_creer",
+    "evidence": "aucune pour liens partagés; modèles d'expiration existants: yourcut/core/plan.py (10 min), yourcut/connexion/modele.py (session/octroi expire_le), voice consent expires_at ; agent_123: expiration obligatoire, lien expiré refusé, testé unittest 5/5",
+    "ai_tool": "yourcut.share_link_create (expires_at obligatoire)",
+    "next_action": "Brancher expiration au service de liens + purge/notifications; interdire lien perpétuel par défaut.",
+    "created_files": [
+      "yourcut/catalogue/agent_123/spec.json",
+      "yourcut/catalogue/agent_123/security_policy.py",
+      "yourcut/catalogue/agent_123/test_security_policy.py",
+      "docs/catalogue/agents/agent-123.json"
+    ]
+  },
+  {
+    "id": 1078,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Révocation des accès.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/assets.py:710 revoke + confinement.py:843 revoke_asset + tests test_assets.py test_revocation/test_confinement.py; yourcut/connexion/modele.py revoquer_service/revoquer_tout ; révocation de lien partagé absente avant agent_123 ShareLink.revoke (testé, non branché); aucun outil IA revoke prouvé",
+    "ai_tool": "yourcut.access_revoke",
+    "next_action": "Outil IA approuvé révoquant asset/lien/octroi, preuve MCP que l'accès révoqué est refusé sans oracle.",
+    "created_files": [
+      "yourcut/catalogue/agent_123/spec.json",
+      "yourcut/catalogue/agent_123/security_policy.py",
+      "yourcut/catalogue/agent_123/test_security_policy.py",
+      "docs/catalogue/agents/agent-123.json"
+    ]
+  },
+  {
+    "id": 1079,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Protection des médias privés.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/assets.py:413-480 (0o700 dossiers, 0o600 fichiers, asset_id opaque, aucun chemin exposé) + test_assets.py test_permissions_owner_only (POSIX) ; pas de chiffrement au repos ni preuve IA bout en bout trouvés",
+    "ai_tool": "yourcut.asset_privacy_status",
+    "next_action": "Prouver via MCP qu'aucun chemin/URL publique ne fuit; décider chiffrement au repos.",
+    "created_files": [
+      "yourcut/catalogue/agent_123/spec.json",
+      "yourcut/catalogue/agent_123/security_policy.py",
+      "yourcut/catalogue/agent_123/test_security_policy.py",
+      "docs/catalogue/agents/agent-123.json"
+    ]
+  },
+  {
+    "id": 1080,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Gestion de la propriété intellectuelle.",
+    "status": "a_creer",
+    "evidence": "partiel seulement: champ rights dans yourcut/core/bundle.py:417 et read_tools.py:485, consentement voix yourcut/engines/voice/consent.py, docs licence; aucune gestion PI (registre droits/attribution/blocage export) trouvée ; agent_123 check_rights fail-closed créé+testé, non branché",
+    "ai_tool": "yourcut.asset_rights_check",
+    "next_action": "Registre droits par asset_id + blocage export commercial sans droits + génération attributions; relecture juridique licence YourCut par Nlox.",
+    "created_files": [
+      "yourcut/catalogue/agent_123/spec.json",
+      "yourcut/catalogue/agent_123/security_policy.py",
+      "yourcut/catalogue/agent_123/test_security_policy.py",
+      "docs/catalogue/agents/agent-123.json"
+    ]
+  },
+  {
+    "id": 1081,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Navigation au clavier.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/web/index.html (skip link, boutons natifs, tabindex main) + styles.css:89-91 :focus-visible + craft/filmcraft/docs/keyboard.md (presets, tests Rust cités non exécutés ici); aucun keydown/raccourci montage dans yourcut/web, shortcuts.* interdit IA (core/catalog.py); agent_123 audit_a11y_html testé",
+    "ai_tool": "yourcut.a11y_audit",
+    "next_action": "Audit clavier réel navigateur (ordre tabulation timeline/panneaux, focus visible captures), raccourcis montage web.",
+    "created_files": [
+      "yourcut/catalogue/agent_123/spec.json",
+      "yourcut/catalogue/agent_123/security_policy.py",
+      "yourcut/catalogue/agent_123/test_security_policy.py",
+      "docs/catalogue/agents/agent-123.json"
+    ]
+  },
+  {
+    "id": 1082,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité lecteurs d'écran.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/web/index.html aria-label/aria-pressed/aria-live/aria-labelledby nombreux + app.js setAttribute aria-* ; aucun test lecteur d'écran (NVDA/VoiceOver/TalkBack) trouvé, timeline canvas/tracks sans alternative textuelle prouvée ; agent_123 audit_a11y_html (noms boutons, alt, lang) testé",
+    "ai_tool": "yourcut.a11y_audit",
+    "next_action": "Test lecteur d'écran réel + alternative textuelle timeline/clips; corriger noms accessibles manquants.",
+    "created_files": [
+      "yourcut/catalogue/agent_123/spec.json",
+      "yourcut/catalogue/agent_123/security_policy.py",
+      "yourcut/catalogue/agent_123/test_security_policy.py",
+      "docs/catalogue/agents/agent-123.json"
+    ]
+  }
+]

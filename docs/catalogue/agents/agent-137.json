@@ -1,0 +1,137 @@
+[
+  {
+    "id": 1197,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Base de données des ressources.",
+    "status": "codee_non_prouvee",
+    "evidence": "core/assets.py AssetRegistry: registry.json atomique + assets/<sha256>.<ext>, list_assets/get/revoke, quota projet; test_assets 20/20 OK ce jour. Pas de SGBD/requête/index au-delà de la liste par projet ; agent_137 logique pure testée 4/4, non branchée",
+    "ai_tool": "yourcut.media_db_query",
+    "next_action": "Index requêtable (kind/empreinte/bibliothèque/date) branché au registre, preuve import réel multi-projets.",
+    "created_files": [
+      "yourcut/catalogue/agent_137/spec.json",
+      "yourcut/catalogue/agent_137/media_index.py",
+      "yourcut/catalogue/agent_137/test_media_index.py",
+      "docs/catalogue/agents/agent-137.json"
+    ]
+  },
+  {
+    "id": 1198,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Identification unique de chaque fichier.",
+    "status": "codee_non_prouvee",
+    "evidence": "assets.py asset_id opaque 192 bits aléatoires, refus générique autre projet/révoqué; bundle.py new_id + claim_id anti-doublon d'id dans validate_document; test_assets 20/20 ; agent_137 logique pure testée 4/4, non branchée",
+    "ai_tool": "yourcut.media_id_get",
+    "next_action": "Garantir unicité inter-projets/volumes et stabilité après relocalisation, test collision forcée.",
+    "created_files": [
+      "yourcut/catalogue/agent_137/spec.json",
+      "yourcut/catalogue/agent_137/media_index.py",
+      "yourcut/catalogue/agent_137/test_media_index.py",
+      "docs/catalogue/agents/agent-137.json"
+    ]
+  },
+  {
+    "id": 1199,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Recherche par empreinte numérique.",
+    "status": "a_creer",
+    "evidence": "sha256 stocké et revérifié (assets.py, read_tools asset_probe hash_verified) mais aucune API/outil de recherche par empreinte trouvé (grep core/mcp: asset_list/asset_probe/asset_import seulement) ; agent_137 logique pure testée 4/4, non branchée",
+    "ai_tool": "yourcut.media_search_fingerprint",
+    "next_action": "Brancher search_by_fingerprint (exact/préfixe) sur le registre, scope lecture, preuve MCP.",
+    "created_files": [
+      "yourcut/catalogue/agent_137/spec.json",
+      "yourcut/catalogue/agent_137/media_index.py",
+      "yourcut/catalogue/agent_137/test_media_index.py",
+      "docs/catalogue/agents/agent-137.json"
+    ]
+  },
+  {
+    "id": 1200,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Détection des médias identiques.",
+    "status": "codee_non_prouvee",
+    "evidence": "assets.py _register_locked: même projet+sha256+kind non révoqué = enregistrement existant réutilisé (dédup copie par hash); test_persistance_et_dedup dans test_assets 20/20. Ni inter-projets, ni perceptuel (ré-encodage) ; agent_137 logique pure testée 4/4, non branchée",
+    "ai_tool": "yourcut.media_duplicates_list",
+    "next_action": "Rapport doublons inter-projets/volumes + empreinte perceptuelle optionnelle, action fusion approuvée.",
+    "created_files": [
+      "yourcut/catalogue/agent_137/spec.json",
+      "yourcut/catalogue/agent_137/media_index.py",
+      "yourcut/catalogue/agent_137/test_media_index.py",
+      "docs/catalogue/agents/agent-137.json"
+    ]
+  },
+  {
+    "id": 1201,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Gestion des médias partagés.",
+    "status": "a_creer",
+    "evidence": "Isolation stricte par projet et revoke seulement; collab/import_bundle = bundle partagé en quarantaine, pas de partage média ni ACL/rôles ; agent_137 logique pure testée 4/4, non branchée",
+    "ai_tool": "yourcut.media_share_set",
+    "next_action": "ACL propriétaire/partagés (lecture/écriture), révocation, journal; ne jamais exposer de chemin.",
+    "created_files": [
+      "yourcut/catalogue/agent_137/spec.json",
+      "yourcut/catalogue/agent_137/media_index.py",
+      "yourcut/catalogue/agent_137/test_media_index.py",
+      "docs/catalogue/agents/agent-137.json"
+    ]
+  },
+  {
+    "id": 1202,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Gestion des bibliothèques centralisées.",
+    "status": "a_creer",
+    "evidence": "Un seul registre racine possible mais aucune entité bibliothèque/catalogue central multi-projets ni UI (grep) ; agent_137 logique pure testée 4/4, non branchée",
+    "ai_tool": "yourcut.media_library_list",
+    "next_action": "Bibliothèques nommées centralisées référençant les assets par id/empreinte, panneau Quantum bleu royal.",
+    "created_files": [
+      "yourcut/catalogue/agent_137/spec.json",
+      "yourcut/catalogue/agent_137/media_index.py",
+      "yourcut/catalogue/agent_137/test_media_index.py",
+      "docs/catalogue/agents/agent-137.json"
+    ]
+  },
+  {
+    "id": 1203,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Gestion de plusieurs volumes de stockage.",
+    "status": "a_creer",
+    "evidence": "AssetRegistry = une racine unique + quota projet; aucun registre de volumes/capacité/en-ligne (grep volume = audio seulement) ; agent_137 logique pure testée 4/4, non branchée",
+    "ai_tool": "yourcut.media_volume_list",
+    "next_action": "Registre volumes (capacité, libre, en ligne), choix de volume à l'import, volumes hors ligne tolérés.",
+    "created_files": [
+      "yourcut/catalogue/agent_137/spec.json",
+      "yourcut/catalogue/agent_137/media_index.py",
+      "yourcut/catalogue/agent_137/test_media_index.py",
+      "docs/catalogue/agents/agent-137.json"
+    ]
+  },
+  {
+    "id": 1204,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Déplacement automatique des médias.",
+    "status": "a_creer",
+    "evidence": "Copie atomique à l'import seulement; aucune politique de déplacement/équilibrage (grep move/rename hors migrations) ; agent_137 logique pure testée 4/4, non branchée",
+    "ai_tool": "yourcut.media_auto_move_plan",
+    "next_action": "Plan sec approuvé puis exécution atomique vérifiée par hash, épinglés/partagés exclus, journal.",
+    "created_files": [
+      "yourcut/catalogue/agent_137/spec.json",
+      "yourcut/catalogue/agent_137/media_index.py",
+      "yourcut/catalogue/agent_137/test_media_index.py",
+      "docs/catalogue/agents/agent-137.json"
+    ]
+  },
+  {
+    "id": 1205,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Relocalisation des médias.",
+    "status": "a_creer",
+    "evidence": "Détection hors ligne existe (read_tools asset_offline/asset_probe) mais assets.py dit explicitement stockage referenced non implémenté; aucun relink ; agent_137 logique pure testée 4/4, non branchée",
+    "ai_tool": "yourcut.media_relocalise",
+    "next_action": "Relocalisation par empreinte exacte sur candidats approuvés, ambiguïté refusée, preuve média déplacé réel.",
+    "created_files": [
+      "yourcut/catalogue/agent_137/spec.json",
+      "yourcut/catalogue/agent_137/media_index.py",
+      "yourcut/catalogue/agent_137/test_media_index.py",
+      "docs/catalogue/agents/agent-137.json"
+    ]
+  }
+]

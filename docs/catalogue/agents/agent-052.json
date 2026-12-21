@@ -1,0 +1,146 @@
+[
+  {
+    "id": 449,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Remplacement d'une couleur.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft HSL Secondary (clé teinte, hue shift) docs/parite/couleur-export.md:49-53; non exposé IA (semantic.toml: seul yourcut.color_update->lumetri.setSection); logique pure testée yourcut/catalogue/agent_052/color_grade.py:replace_color (7 tests OK)",
+    "ai_tool": "yourcut.color_replace",
+    "next_action": "Exposer HSL Secondary typé dans semantic.toml + preuve rendu avant/après",
+    "created_files": [
+      "yourcut/catalogue/agent_052/spec.json",
+      "yourcut/catalogue/agent_052/color_grade.py",
+      "yourcut/catalogue/agent_052/test_color_grade.py",
+      "yourcut/catalogue/agent_052/__init__.py",
+      "docs/catalogue/agents/agent-052.json"
+    ]
+  },
+  {
+    "id": 450,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Color grading par nœuds.",
+    "status": "a_creer",
+    "evidence": "docs/parite/couleur-export.md:170-179 graphe de nœuds absent (0 occurrence); validation DAG pure testée agent_052:validate_node_graph",
+    "ai_tool": "yourcut.color_nodes_set",
+    "next_action": "Concevoir graphe nœuds série/parallèle dans FilmCraft (moteur+UI), puis outil IA",
+    "created_files": [
+      "yourcut/catalogue/agent_052/spec.json",
+      "yourcut/catalogue/agent_052/color_grade.py",
+      "yourcut/catalogue/agent_052/test_color_grade.py",
+      "yourcut/catalogue/agent_052/__init__.py",
+      "docs/catalogue/agents/agent-052.json"
+    ]
+  },
+  {
+    "id": 451,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Color grading par calques.",
+    "status": "codee_non_prouvee",
+    "evidence": "Calques d'ajustement + clip maître: docs/parite/couleur-export.md:63-65, crates/render/src/adjustment_tests.rs; non exposé IA; validation pile testée agent_052:validate_layer_stack",
+    "ai_tool": "yourcut.color_layers_set",
+    "next_action": "Exposer calques d'ajustement typés à l'IA + preuve rendu",
+    "created_files": [
+      "yourcut/catalogue/agent_052/spec.json",
+      "yourcut/catalogue/agent_052/color_grade.py",
+      "yourcut/catalogue/agent_052/test_color_grade.py",
+      "yourcut/catalogue/agent_052/__init__.py",
+      "docs/catalogue/agents/agent-052.json"
+    ]
+  },
+  {
+    "id": 452,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "LUT 3D.",
+    "status": "codee_non_prouvee",
+    "evidence": "LUT .cube 1D/3D + .3dl parse/write, interpolation tétraédrique: craft/filmcraft/crates/color/README.md:13,154, crates/color/src/lut.rs (docs/parite/couleur-export.md:72-77); lut.* absent de semantic.toml (0 occurrence); parse/apply trilinéaire pur testé agent_052:Lut3D",
+    "ai_tool": "yourcut.lut_apply",
+    "next_action": "Exposer lut.* dans semantic.toml (asset_id) + preuve IA bout en bout",
+    "created_files": [
+      "yourcut/catalogue/agent_052/spec.json",
+      "yourcut/catalogue/agent_052/color_grade.py",
+      "yourcut/catalogue/agent_052/test_color_grade.py",
+      "yourcut/catalogue/agent_052/__init__.py",
+      "docs/catalogue/agents/agent-052.json"
+    ]
+  },
+  {
+    "id": 453,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "LUT personnalisées.",
+    "status": "codee_non_prouvee",
+    "evidence": "Bibliothèque projet lut.import/list/remove/export, lib:<id>/builtin:<id>: docs/parite/couleur-export.md:78-80; asset kind lut yourcut/core/assets.py:65,77,254; non exposé semantic.toml",
+    "ai_tool": "yourcut.lut_import",
+    "next_action": "Brancher lut.import/list sur asset_id approuvé + preuve",
+    "created_files": [
+      "yourcut/catalogue/agent_052/spec.json",
+      "yourcut/catalogue/agent_052/color_grade.py",
+      "yourcut/catalogue/agent_052/test_color_grade.py",
+      "yourcut/catalogue/agent_052/__init__.py",
+      "docs/catalogue/agents/agent-052.json"
+    ]
+  },
+  {
+    "id": 454,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Création de LUT.",
+    "status": "codee_non_prouvee",
+    "evidence": "Export grade en .cube taille 33: lumetri.exportCube docs/parite/couleur-export.md:84-85, craft/filmcraft/docs/control-protocol.md:225; création depuis transformée testée agent_052:Lut3D.from_transform/to_cube; non exposé IA",
+    "ai_tool": "yourcut.lut_create",
+    "next_action": "Exposer exportCube typé (asset de sortie) + preuve fichier relu",
+    "created_files": [
+      "yourcut/catalogue/agent_052/spec.json",
+      "yourcut/catalogue/agent_052/color_grade.py",
+      "yourcut/catalogue/agent_052/test_color_grade.py",
+      "yourcut/catalogue/agent_052/__init__.py",
+      "docs/catalogue/agents/agent-052.json"
+    ]
+  },
+  {
+    "id": 455,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Application de LUT.",
+    "status": "codee_non_prouvee",
+    "evidence": "Input LUT / Look LUT + intensité, sélecteur UI: docs/parite/couleur-export.md:43-46,86-87; lumetri.setInputLut/setLook control-protocol.md:222-223; apply pur testé agent_052; non exposé IA",
+    "ai_tool": "yourcut.lut_apply",
+    "next_action": "Exposer setInputLut/setLook par asset_id + preuve rendu",
+    "created_files": [
+      "yourcut/catalogue/agent_052/spec.json",
+      "yourcut/catalogue/agent_052/color_grade.py",
+      "yourcut/catalogue/agent_052/test_color_grade.py",
+      "yourcut/catalogue/agent_052/__init__.py",
+      "docs/catalogue/agents/agent-052.json"
+    ]
+  },
+  {
+    "id": 456,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Comparaison de LUT.",
+    "status": "a_creer",
+    "evidence": "Aucune comparaison de LUT trouvée (vignettes presets seulement, docs/parite/couleur-export.md:58-61); comparaison chiffrée pure créée+testée agent_052:compare_luts (mean/max delta)",
+    "ai_tool": "yourcut.lut_compare",
+    "next_action": "Brancher compare_luts sur bibliothèque LUT + vignettes côte à côte UI/IA",
+    "created_files": [
+      "yourcut/catalogue/agent_052/spec.json",
+      "yourcut/catalogue/agent_052/color_grade.py",
+      "yourcut/catalogue/agent_052/test_color_grade.py",
+      "yourcut/catalogue/agent_052/__init__.py",
+      "docs/catalogue/agents/agent-052.json"
+    ]
+  },
+  {
+    "id": 457,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Correspondance de couleurs entre plans.",
+    "status": "codee_non_prouvee",
+    "evidence": "Color Match lumetri.applyMatch + face detection: docs/parite/couleur-export.md:54-57, control-protocol.md:224; non exposé IA (couleur-export.md:305); gain/offset pur testé agent_052:shot_match",
+    "ai_tool": "yourcut.color_match_shots",
+    "next_action": "Exposer applyMatch typé (clip+référence) + preuve scopes avant/après",
+    "created_files": [
+      "yourcut/catalogue/agent_052/spec.json",
+      "yourcut/catalogue/agent_052/color_grade.py",
+      "yourcut/catalogue/agent_052/test_color_grade.py",
+      "yourcut/catalogue/agent_052/__init__.py",
+      "docs/catalogue/agents/agent-052.json"
+    ]
+  }
+]

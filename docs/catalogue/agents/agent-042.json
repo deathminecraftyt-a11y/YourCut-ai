@@ -1,0 +1,146 @@
+[
+  {
+    "id": 361,
+    "domain": "7. Animation et motion design",
+    "name": "Animation procédurale.",
+    "status": "codee_non_prouvee",
+    "evidence": "Aucune preuve preexistante ciblee (grep yourcut/*.py hors catalogue + docs/parite,docs/connexion: aucun resultat pertinent); cree: yourcut/catalogue/agent_042/animation.py; test execute: python3 -m unittest test_animation -v => 8 tests OK (logique pure seulement, non integre MCP/render/UI, donc non prouvee bout en bout)",
+    "ai_tool": "yourcut.animation.procedural",
+    "next_action": "Integrer au MCP yourcut.* + moteur de rendu/timeline, audit navigateur reel (skill browser-qa-audit) et revue securite (vibe-coding-security-audit) avant statut disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_042/__init__.py",
+      "yourcut/catalogue/agent_042/animation.py",
+      "yourcut/catalogue/agent_042/test_animation.py",
+      "yourcut/catalogue/agent_042/spec.json",
+      "docs/catalogue/agents/agent-042.json"
+    ]
+  },
+  {
+    "id": 362,
+    "domain": "7. Animation et motion design",
+    "name": "Expressions mathématiques.",
+    "status": "codee_non_prouvee",
+    "evidence": "Aucune preuve preexistante ciblee (grep yourcut/*.py hors catalogue + docs/parite,docs/connexion: aucun resultat pertinent); cree: yourcut/catalogue/agent_042/animation.py; test execute: python3 -m unittest test_animation -v => 8 tests OK (logique pure seulement, non integre MCP/render/UI, donc non prouvee bout en bout)",
+    "ai_tool": "yourcut.animation.expression",
+    "next_action": "Integrer au MCP yourcut.* + moteur de rendu/timeline, audit navigateur reel (skill browser-qa-audit) et revue securite (vibe-coding-security-audit) avant statut disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_042/__init__.py",
+      "yourcut/catalogue/agent_042/animation.py",
+      "yourcut/catalogue/agent_042/test_animation.py",
+      "yourcut/catalogue/agent_042/spec.json",
+      "docs/catalogue/agents/agent-042.json"
+    ]
+  },
+  {
+    "id": 363,
+    "domain": "7. Animation et motion design",
+    "name": "Scripts d'animation.",
+    "status": "codee_non_prouvee",
+    "evidence": "Aucune preuve preexistante ciblee (grep yourcut/*.py hors catalogue + docs/parite,docs/connexion: aucun resultat pertinent); cree: yourcut/catalogue/agent_042/animation.py; test execute: python3 -m unittest test_animation -v => 8 tests OK (logique pure seulement, non integre MCP/render/UI, donc non prouvee bout en bout)",
+    "ai_tool": "yourcut.animation.script",
+    "next_action": "Integrer au MCP yourcut.* + moteur de rendu/timeline, audit navigateur reel (skill browser-qa-audit) et revue securite (vibe-coding-security-audit) avant statut disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_042/__init__.py",
+      "yourcut/catalogue/agent_042/animation.py",
+      "yourcut/catalogue/agent_042/test_animation.py",
+      "yourcut/catalogue/agent_042/spec.json",
+      "docs/catalogue/agents/agent-042.json"
+    ]
+  },
+  {
+    "id": 364,
+    "domain": "7. Animation et motion design",
+    "name": "Systèmes de particules.",
+    "status": "codee_non_prouvee",
+    "evidence": "Aucune preuve preexistante ciblee (grep yourcut/*.py hors catalogue + docs/parite,docs/connexion: aucun resultat pertinent); cree: yourcut/catalogue/agent_042/animation.py; test execute: python3 -m unittest test_animation -v => 8 tests OK (logique pure seulement, non integre MCP/render/UI, donc non prouvee bout en bout)",
+    "ai_tool": "yourcut.animation.particles",
+    "next_action": "Integrer au MCP yourcut.* + moteur de rendu/timeline, audit navigateur reel (skill browser-qa-audit) et revue securite (vibe-coding-security-audit) avant statut disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_042/__init__.py",
+      "yourcut/catalogue/agent_042/animation.py",
+      "yourcut/catalogue/agent_042/test_animation.py",
+      "yourcut/catalogue/agent_042/spec.json",
+      "docs/catalogue/agents/agent-042.json"
+    ]
+  },
+  {
+    "id": 365,
+    "domain": "7. Animation et motion design",
+    "name": "Simulation physique.",
+    "status": "codee_non_prouvee",
+    "evidence": "Aucune preuve preexistante ciblee (grep yourcut/*.py hors catalogue + docs/parite,docs/connexion: aucun resultat pertinent); cree: yourcut/catalogue/agent_042/animation.py; test execute: python3 -m unittest test_animation -v => 8 tests OK (logique pure seulement, non integre MCP/render/UI, donc non prouvee bout en bout)",
+    "ai_tool": "yourcut.animation.physics_simulate",
+    "next_action": "Integrer au MCP yourcut.* + moteur de rendu/timeline, audit navigateur reel (skill browser-qa-audit) et revue securite (vibe-coding-security-audit) avant statut disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_042/__init__.py",
+      "yourcut/catalogue/agent_042/animation.py",
+      "yourcut/catalogue/agent_042/test_animation.py",
+      "yourcut/catalogue/agent_042/spec.json",
+      "docs/catalogue/agents/agent-042.json"
+    ]
+  },
+  {
+    "id": 366,
+    "domain": "7. Animation et motion design",
+    "name": "Gravité.",
+    "status": "codee_non_prouvee",
+    "evidence": "Aucune preuve preexistante ciblee (grep yourcut/*.py hors catalogue + docs/parite,docs/connexion: aucun resultat pertinent); cree: yourcut/catalogue/agent_042/animation.py; test execute: python3 -m unittest test_animation -v => 8 tests OK (logique pure seulement, non integre MCP/render/UI, donc non prouvee bout en bout)",
+    "ai_tool": "yourcut.animation.gravity",
+    "next_action": "Integrer au MCP yourcut.* + moteur de rendu/timeline, audit navigateur reel (skill browser-qa-audit) et revue securite (vibe-coding-security-audit) avant statut disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_042/__init__.py",
+      "yourcut/catalogue/agent_042/animation.py",
+      "yourcut/catalogue/agent_042/test_animation.py",
+      "yourcut/catalogue/agent_042/spec.json",
+      "docs/catalogue/agents/agent-042.json"
+    ]
+  },
+  {
+    "id": 367,
+    "domain": "7. Animation et motion design",
+    "name": "Collision.",
+    "status": "codee_non_prouvee",
+    "evidence": "Aucune preuve preexistante ciblee (grep yourcut/*.py hors catalogue + docs/parite,docs/connexion: aucun resultat pertinent); cree: yourcut/catalogue/agent_042/animation.py; test execute: python3 -m unittest test_animation -v => 8 tests OK (logique pure seulement, non integre MCP/render/UI, donc non prouvee bout en bout)",
+    "ai_tool": "yourcut.animation.collision",
+    "next_action": "Integrer au MCP yourcut.* + moteur de rendu/timeline, audit navigateur reel (skill browser-qa-audit) et revue securite (vibe-coding-security-audit) avant statut disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_042/__init__.py",
+      "yourcut/catalogue/agent_042/animation.py",
+      "yourcut/catalogue/agent_042/test_animation.py",
+      "yourcut/catalogue/agent_042/spec.json",
+      "docs/catalogue/agents/agent-042.json"
+    ]
+  },
+  {
+    "id": 368,
+    "domain": "7. Animation et motion design",
+    "name": "Ressorts.",
+    "status": "codee_non_prouvee",
+    "evidence": "Aucune preuve preexistante ciblee (grep yourcut/*.py hors catalogue + docs/parite,docs/connexion: aucun resultat pertinent); cree: yourcut/catalogue/agent_042/animation.py; test execute: python3 -m unittest test_animation -v => 8 tests OK (logique pure seulement, non integre MCP/render/UI, donc non prouvee bout en bout)",
+    "ai_tool": "yourcut.animation.spring",
+    "next_action": "Integrer au MCP yourcut.* + moteur de rendu/timeline, audit navigateur reel (skill browser-qa-audit) et revue securite (vibe-coding-security-audit) avant statut disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_042/__init__.py",
+      "yourcut/catalogue/agent_042/animation.py",
+      "yourcut/catalogue/agent_042/test_animation.py",
+      "yourcut/catalogue/agent_042/spec.json",
+      "docs/catalogue/agents/agent-042.json"
+    ]
+  },
+  {
+    "id": 369,
+    "domain": "7. Animation et motion design",
+    "name": "Déformation de personnages.",
+    "status": "codee_non_prouvee",
+    "evidence": "Aucune preuve preexistante ciblee (grep yourcut/*.py hors catalogue + docs/parite,docs/connexion: aucun resultat pertinent); cree: yourcut/catalogue/agent_042/animation.py; test execute: python3 -m unittest test_animation -v => 8 tests OK (logique pure seulement, non integre MCP/render/UI, donc non prouvee bout en bout)",
+    "ai_tool": "yourcut.animation.deform_character",
+    "next_action": "Integrer au MCP yourcut.* + moteur de rendu/timeline, audit navigateur reel (skill browser-qa-audit) et revue securite (vibe-coding-security-audit) avant statut disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_042/__init__.py",
+      "yourcut/catalogue/agent_042/animation.py",
+      "yourcut/catalogue/agent_042/test_animation.py",
+      "yourcut/catalogue/agent_042/spec.json",
+      "docs/catalogue/agents/agent-042.json"
+    ]
+  }
+]

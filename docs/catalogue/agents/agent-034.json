@@ -1,0 +1,146 @@
+[
+  {
+    "id": 291,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Plugins VST vidéo et extensions compatibles.",
+    "status": "moteur_separe",
+    "evidence": "docs/parite/effets.md:116-125 plugins AE .aex incompatibles, route hôte OpenFX processus séparé; craft/effectcraft/docs/plugins.md WASM sandboxé ABI; yourcut/catalogue/agent_008/import_policy.py .vst3/binaire refusé en processus",
+    "ai_tool": "yourcut.plugins.list_compatible",
+    "next_action": "Prouver hôte OpenFX séparé sandboxé avec plugin libre réel; ne jamais charger .aex/.vst binaire en processus",
+    "created_files": [
+      "yourcut/catalogue/agent_034/spec.json",
+      "yourcut/catalogue/agent_034/masks.py",
+      "yourcut/catalogue/agent_034/test_masks.py",
+      "yourcut/catalogue/agent_034/README.md",
+      "docs/catalogue/agents/agent-034.json"
+    ]
+  },
+  {
+    "id": 292,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Packs d'effets professionnels.",
+    "status": "a_creer",
+    "evidence": "docs/parite/effets.md:49-58 presets/templates EffectCraft et 308 effets existent, mais aucun pack professionnel Quantum curaté/prouvé; yourcut/templates/ descriptions non rendues (effets.md P0)",
+    "ai_tool": "yourcut.effects.apply_pack",
+    "next_action": "Créer packs Quantum libres (presets JSON versionnés, licence vérifiée, aperçus rendus) puis prouver application via MCP",
+    "created_files": [
+      "yourcut/catalogue/agent_034/spec.json",
+      "yourcut/catalogue/agent_034/masks.py",
+      "yourcut/catalogue/agent_034/test_masks.py",
+      "yourcut/catalogue/agent_034/README.md",
+      "docs/catalogue/agents/agent-034.json"
+    ]
+  },
+  {
+    "id": 293,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Rendu accéléré par GPU.",
+    "status": "materiel_cloud_licence",
+    "evidence": "docs/parite/effets.md:27,129 280/308 effets GPU déclarés; yourcut/engines/ffmpeg/README.md:34-57 NVENC/QSV/VideoToolbox listés mais aucun GPU sur cette machine, non vérifié; yourcut/engines/ffmpeg/encoders.py fallback",
+    "ai_tool": "yourcut.render.export",
+    "next_action": "Tester sur machine avec GPU réel (NVENC/QSV/VideoToolbox + EffectCraft), mesurer vs CPU, capture/preuve; fallback CPU conservé",
+    "created_files": [
+      "yourcut/catalogue/agent_034/spec.json",
+      "yourcut/catalogue/agent_034/masks.py",
+      "yourcut/catalogue/agent_034/test_masks.py",
+      "yourcut/catalogue/agent_034/README.md",
+      "docs/catalogue/agents/agent-034.json"
+    ]
+  },
+  {
+    "id": 294,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Masques rectangulaires.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/docs/agents.md:436 layer.addMask shape rect|ellipse|rounded; craft/filmcraft/docs/architecture.md §5.3 masks.add cornerRadius; docs/parite/couleur-export.md masques rectangle; agent_034/test_masks.py 3 tests OK (logique pure seulement)",
+    "ai_tool": "yourcut.masks.add_rectangle",
+    "next_action": "Prouver bout en bout via MCP FilmCraft/EffectCraft: ajouter, feather/expansion, rendu capturé",
+    "created_files": [
+      "yourcut/catalogue/agent_034/spec.json",
+      "yourcut/catalogue/agent_034/masks.py",
+      "yourcut/catalogue/agent_034/test_masks.py",
+      "yourcut/catalogue/agent_034/README.md",
+      "docs/catalogue/agents/agent-034.json"
+    ]
+  },
+  {
+    "id": 295,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Masques circulaires.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/docs/architecture.md §5.3 ellipse=4 sommets lisses (cercle=rx=ry); craft/effectcraft/docs/agents.md:436 ellipse; agent_034 masks circle testé en logique pure",
+    "ai_tool": "yourcut.masks.add_circle",
+    "next_action": "Prouver cercle rx=ry bout en bout via MCP + rendu; exposer preset cercle distinct de l'ellipse si absent UI",
+    "created_files": [
+      "yourcut/catalogue/agent_034/spec.json",
+      "yourcut/catalogue/agent_034/masks.py",
+      "yourcut/catalogue/agent_034/test_masks.py",
+      "yourcut/catalogue/agent_034/README.md",
+      "docs/catalogue/agents/agent-034.json"
+    ]
+  },
+  {
+    "id": 296,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Masques elliptiques.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/docs/agents.md:436 layer.addMask ellipse; craft/filmcraft/docs/architecture.md §5.3; docs/parite/couleur-export.md masques ellipse; agent_034 test logique pure OK",
+    "ai_tool": "yourcut.masks.add_ellipse",
+    "next_action": "Prouver bout en bout via MCP + rendu capturé (feather/modes)",
+    "created_files": [
+      "yourcut/catalogue/agent_034/spec.json",
+      "yourcut/catalogue/agent_034/masks.py",
+      "yourcut/catalogue/agent_034/test_masks.py",
+      "yourcut/catalogue/agent_034/README.md",
+      "docs/catalogue/agents/agent-034.json"
+    ]
+  },
+  {
+    "id": 297,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Masques polygonaux.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/docs/architecture.md §5.3 polygone 4 points sommets anguleux, pen sommets arbitraires; docs/parite/couleur-export.md masques polygone crates/engine/src/masks.rs; agent_034 test logique pure OK",
+    "ai_tool": "yourcut.masks.add_polygon",
+    "next_action": "Prouver bout en bout via MCP + rendu; vérifier >4 sommets et modes add/subtract",
+    "created_files": [
+      "yourcut/catalogue/agent_034/spec.json",
+      "yourcut/catalogue/agent_034/masks.py",
+      "yourcut/catalogue/agent_034/test_masks.py",
+      "yourcut/catalogue/agent_034/README.md",
+      "docs/catalogue/agents/agent-034.json"
+    ]
+  },
+  {
+    "id": 298,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Masques dessinés à main levée.",
+    "status": "a_creer",
+    "evidence": "aucune preuve d'outil main levée (trait libre + simplification) dans yourcut/docs/craft cherchés; seul pen Bézier arbitraire (filmcraft architecture §5.3); agent_034 simplify_freehand Douglas-Peucker créé+testé logique pure",
+    "ai_tool": "yourcut.masks.add_freehand",
+    "next_action": "Brancher capture trait UI -> simplify_freehand -> masks.add, prouver rendu MCP",
+    "created_files": [
+      "yourcut/catalogue/agent_034/spec.json",
+      "yourcut/catalogue/agent_034/masks.py",
+      "yourcut/catalogue/agent_034/test_masks.py",
+      "yourcut/catalogue/agent_034/README.md",
+      "docs/catalogue/agents/agent-034.json"
+    ]
+  },
+  {
+    "id": 299,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Masques Bézier.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/docs/architecture.md §5.3 MaskPath cubique Bézier fermé, handles drag, keyframes; docs/parite/couleur-export.md masques bézier; agent_034 flatten/contains Bézier testés logique pure",
+    "ai_tool": "yourcut.masks.add_bezier",
+    "next_action": "Prouver bout en bout via MCP: vertices/handles, animation keyframe, rendu capturé",
+    "created_files": [
+      "yourcut/catalogue/agent_034/spec.json",
+      "yourcut/catalogue/agent_034/masks.py",
+      "yourcut/catalogue/agent_034/test_masks.py",
+      "yourcut/catalogue/agent_034/README.md",
+      "docs/catalogue/agents/agent-034.json"
+    ]
+  }
+]

@@ -1,0 +1,114 @@
+[
+  {
+    "id": 397,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Importer des polices.",
+    "status": "a_creer",
+    "evidence": "craft/filmcraft/crates/engine/src/graphics.rs:1278 fonts.list (scan systeme+familles, pas d'import); yourcut/core/bundle.py:66 asset kind 'police'; craft/filmcraft/assets/fonts/ polices OFL embarquees; aucun outil d'import par asset_id trouve",
+    "ai_tool": "yourcut.text.font_import",
+    "next_action": "Brancher yourcut.text.font_import sur bundle+scan filmcraft_text, verifier licence, test e2e rendu titre avec police importee",
+    "created_files": [
+      "yourcut/catalogue/agent_046/spec.json",
+      "yourcut/catalogue/agent_046/typography.py",
+      "yourcut/catalogue/agent_046/test_typography.py"
+    ]
+  },
+  {
+    "id": 398,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Modifier la taille.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/graphics.rs:1146 graphics.setProps props size; yourcut/templates/title-royal-center.json font_size_px_1080; aucune preuve IA bout en bout citee",
+    "ai_tool": "yourcut.text.set_size",
+    "next_action": "Exposer yourcut.text.set_size via MCP, capture avant/apres",
+    "created_files": [
+      "yourcut/catalogue/agent_046/spec.json",
+      "yourcut/catalogue/agent_046/typography.py",
+      "yourcut/catalogue/agent_046/test_typography.py"
+    ]
+  },
+  {
+    "id": 399,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Modifier la graisse.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/graphics.rs:1146 graphics.setProps props font_style (Bold...); templates font_weight 500-800; pas de preuve IA e2e",
+    "ai_tool": "yourcut.text.set_weight",
+    "next_action": "Exposer yourcut.text.set_weight (mapping poids->style teste localement), capture",
+    "created_files": [
+      "yourcut/catalogue/agent_046/spec.json",
+      "yourcut/catalogue/agent_046/typography.py",
+      "yourcut/catalogue/agent_046/test_typography.py"
+    ]
+  },
+  {
+    "id": 400,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Modifier l'espacement des lettres.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/graphics.rs:1146 graphics.setProps props tracking; craft/filmcraft/crates/project/src/graphic.rs:165 tracking; templates letter_spacing_em",
+    "ai_tool": "yourcut.text.set_letter_spacing",
+    "next_action": "Exposer yourcut.text.set_letter_spacing, capture",
+    "created_files": [
+      "yourcut/catalogue/agent_046/spec.json",
+      "yourcut/catalogue/agent_046/typography.py",
+      "yourcut/catalogue/agent_046/test_typography.py"
+    ]
+  },
+  {
+    "id": 401,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Modifier l'espacement des lignes.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/graphics.rs:1146 graphics.setProps props leading; graphic.rs:168 leading; templates line_height; caption.rs line_spacing",
+    "ai_tool": "yourcut.text.set_line_height",
+    "next_action": "Exposer yourcut.text.set_line_height, capture multiligne",
+    "created_files": [
+      "yourcut/catalogue/agent_046/spec.json",
+      "yourcut/catalogue/agent_046/typography.py",
+      "yourcut/catalogue/agent_046/test_typography.py"
+    ]
+  },
+  {
+    "id": 402,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Modifier l'alignement.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/graphics.rs:1146 graphics.setProps props align center; graphic ALIGN_OPTS graphics.rs:227; caption.rs CaptionAlign",
+    "ai_tool": "yourcut.text.set_alignment",
+    "next_action": "Exposer yourcut.text.set_alignment, captures left/center/right",
+    "created_files": [
+      "yourcut/catalogue/agent_046/spec.json",
+      "yourcut/catalogue/agent_046/typography.py",
+      "yourcut/catalogue/agent_046/test_typography.py"
+    ]
+  },
+  {
+    "id": 403,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Modifier la couleur.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/graphics.rs:1146 graphics.setProps props fill_color; graphics.rs:202 fillColor->fill_color",
+    "ai_tool": "yourcut.text.set_color",
+    "next_action": "Exposer yourcut.text.set_color, capture",
+    "created_files": [
+      "yourcut/catalogue/agent_046/spec.json",
+      "yourcut/catalogue/agent_046/typography.py",
+      "yourcut/catalogue/agent_046/test_typography.py"
+    ]
+  },
+  {
+    "id": 404,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Dégradés de texte.",
+    "status": "codee_non_prouvee",
+    "evidence": "graphic.rs:104 gradient_start, :451 gradient; graphics.rs:204-207 gradientStart/End/Angle/Offset; pas de preuve rendu texte degrade citee",
+    "ai_tool": "yourcut.text.set_gradient",
+    "next_action": "Exposer yourcut.text.set_gradient, prouver par capture rendu (verifier que le degrade s'applique au remplissage texte, pas seulement forme)",
+    "created_files": [
+      "yourcut/catalogue/agent_046/spec.json",
+      "yourcut/catalogue/agent_046/typography.py",
+      "yourcut/catalogue/agent_046/test_typography.py"
+    ]
+  }
+]

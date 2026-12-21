@@ -1,0 +1,128 @@
+[
+  {
+    "id": 537,
+    "domain": "10. Montage et traitement audio",
+    "name": "Ducking automatique.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/engines/ffmpeg/ducking.py + tests/test_ducking_loudness.py (sortie réelle) + README.md:62-90 (mesures LUFS/RMS); docs/parite/audio.md:23-41 SoundCraft automation.ducking hors UI sans sidechain; aucun outil IA ducking exposé (yourcut.audio_mix=track.volume)",
+    "ai_tool": "yourcut.audio_ducking",
+    "next_action": "Exposer DuckingMixer en outil IA typé + test MCP bout en bout",
+    "created_files": [
+      "yourcut/catalogue/agent_062/spec.json",
+      "yourcut/catalogue/agent_062/audio_rhythm.py",
+      "yourcut/catalogue/agent_062/test_audio_rhythm.py"
+    ]
+  },
+  {
+    "id": 538,
+    "domain": "10. Montage et traitement audio",
+    "name": "Synchronisation de la musique.",
+    "status": "a_creer",
+    "evidence": "aucune (transport tempo SoundCraft crates/au-host seulement); planificateur créé agent_062.sync_music testé",
+    "ai_tool": "yourcut.audio_music_sync",
+    "next_action": "Brancher sync_music sur atempo/elastic + preuve rendu",
+    "created_files": [
+      "yourcut/catalogue/agent_062/spec.json",
+      "yourcut/catalogue/agent_062/audio_rhythm.py",
+      "yourcut/catalogue/agent_062/test_audio_rhythm.py"
+    ]
+  },
+  {
+    "id": 539,
+    "domain": "10. Montage et traitement audio",
+    "name": "Détection du rythme.",
+    "status": "a_creer",
+    "evidence": "aucune détection DSP (event.tempo = réglage manuel, craft/soundcraft automation tests); agent_062.detect_rhythm sur onsets testé (120 BPM)",
+    "ai_tool": "yourcut.audio_rhythm_detect",
+    "next_action": "Moteur onset DSP séparé (licence à vérifier) alimentant detect_rhythm",
+    "created_files": [
+      "yourcut/catalogue/agent_062/spec.json",
+      "yourcut/catalogue/agent_062/audio_rhythm.py",
+      "yourcut/catalogue/agent_062/test_audio_rhythm.py"
+    ]
+  },
+  {
+    "id": 540,
+    "domain": "10. Montage et traitement audio",
+    "name": "Détection des battements.",
+    "status": "a_creer",
+    "evidence": "aucune; agent_062.beat_grid testé",
+    "ai_tool": "yourcut.audio_beat_detect",
+    "next_action": "Idem 539 + offset/downbeat mesurés sur audio réel",
+    "created_files": [
+      "yourcut/catalogue/agent_062/spec.json",
+      "yourcut/catalogue/agent_062/audio_rhythm.py",
+      "yourcut/catalogue/agent_062/test_audio_rhythm.py"
+    ]
+  },
+  {
+    "id": 541,
+    "domain": "10. Montage et traitement audio",
+    "name": "Montage au rythme.",
+    "status": "a_creer",
+    "evidence": "yourcut/web/demo-projects.json démo statique seulement; agent_062.cuts_on_beats testé",
+    "ai_tool": "yourcut.edit_cuts_on_beats",
+    "next_action": "Appliquer les coupes à la timeline FilmCraft via MCP + capture",
+    "created_files": [
+      "yourcut/catalogue/agent_062/spec.json",
+      "yourcut/catalogue/agent_062/audio_rhythm.py",
+      "yourcut/catalogue/agent_062/test_audio_rhythm.py"
+    ]
+  },
+  {
+    "id": 542,
+    "domain": "10. Montage et traitement audio",
+    "name": "Bibliothèque de sons.",
+    "status": "a_creer",
+    "evidence": "docs/parite/audio.md:181-189 absente, sampler sans bibliothèque; agent_062.library_search avec gate licence testé",
+    "ai_tool": "yourcut.library_sounds_search",
+    "next_action": "Provisionner banque SFX libre (CC0) + métadonnées, aucun achat sans accord",
+    "created_files": [
+      "yourcut/catalogue/agent_062/spec.json",
+      "yourcut/catalogue/agent_062/audio_rhythm.py",
+      "yourcut/catalogue/agent_062/test_audio_rhythm.py"
+    ]
+  },
+  {
+    "id": 543,
+    "domain": "10. Montage et traitement audio",
+    "name": "Bibliothèque musicale.",
+    "status": "materiel_cloud_licence",
+    "evidence": "aucune; contenu musical = droits/licence ou compte requis; gate licence agent_062.library_search testé",
+    "ai_tool": "yourcut.library_music_search",
+    "next_action": "Choisir source musicale licenciée/gratuite validée par Nlox, puis catalogue",
+    "created_files": [
+      "yourcut/catalogue/agent_062/spec.json",
+      "yourcut/catalogue/agent_062/audio_rhythm.py",
+      "yourcut/catalogue/agent_062/test_audio_rhythm.py"
+    ]
+  },
+  {
+    "id": 544,
+    "domain": "10. Montage et traitement audio",
+    "name": "Mixage final.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/mcp/tests/test_craft_adapter.py yourcut.audio_mix/audio_levels; semantic.toml mixer.*; ducking mix mesuré; pas de mix final IA bout en bout prouvé; agent_062.mix_plan testé",
+    "ai_tool": "yourcut.audio_final_mix",
+    "next_action": "Outil final_mix bout en bout + QA LUFS/true-peak sur rendu",
+    "created_files": [
+      "yourcut/catalogue/agent_062/spec.json",
+      "yourcut/catalogue/agent_062/audio_rhythm.py",
+      "yourcut/catalogue/agent_062/test_audio_rhythm.py"
+    ]
+  },
+  {
+    "id": 545,
+    "domain": "10. Montage et traitement audio",
+    "name": "Mastering audio.",
+    "status": "codee_non_prouvee",
+    "evidence": "loudnorm 2 passes prouvé: engines/ffmpeg/ducking.py+engine.py, tests LUFS -14±1.5, qa/analyze.py; chaîne mastering EQ/comp/limiter non câblée; agent_062.mastering_plan testé",
+    "ai_tool": "yourcut.audio_mastering",
+    "next_action": "Câbler EQ/comp/limiter SoundCraft + preuve avant/après",
+    "created_files": [
+      "yourcut/catalogue/agent_062/spec.json",
+      "yourcut/catalogue/agent_062/audio_rhythm.py",
+      "yourcut/catalogue/agent_062/test_audio_rhythm.py"
+    ]
+  }
+]

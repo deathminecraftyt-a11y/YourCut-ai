@@ -1,0 +1,122 @@
+[
+  {
+    "id": 485,
+    "domain": "10. Montage et traitement audio",
+    "name": "Montage audio multipiste.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/soundcraft/crates/engine/src/cmd/track.rs track.new (1-128 pistes); docs/parite/audio.md DAW playlists/comping (cargo absent, tests non relances); yourcut/core/operations.py clip.add/move",
+    "ai_tool": "yourcut.audio_multitrack_update",
+    "next_action": "Executer test bout en bout MCP->SoundCraft multipiste et capturer.",
+    "created_files": [
+      "yourcut/catalogue/agent_056/audio_edit_plan.py",
+      "yourcut/catalogue/agent_056/test_audio_edit_plan.py",
+      "yourcut/catalogue/agent_056/spec.json",
+      "docs/catalogue/agents/agent-056.json"
+    ]
+  },
+  {
+    "id": 486,
+    "domain": "10. Montage et traitement audio",
+    "name": "Découpage audio.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/operations.py:120 clip.split + tests/test_operations.py:129; craft/soundcraft edit.separate (cmd/edit.rs:104); yourcut/mcp/server.py:1043 mapping clip.split; agent_056 test split OK (4 tests)",
+    "ai_tool": "yourcut.audio_clip_split",
+    "next_action": "Prouver via MCP reel sur asset audio, verifier les deux clips rendus.",
+    "created_files": [
+      "yourcut/catalogue/agent_056/audio_edit_plan.py",
+      "yourcut/catalogue/agent_056/test_audio_edit_plan.py",
+      "yourcut/catalogue/agent_056/spec.json",
+      "docs/catalogue/agents/agent-056.json"
+    ]
+  },
+  {
+    "id": 487,
+    "domain": "10. Montage et traitement audio",
+    "name": "Déplacement audio.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/operations.py:125 clip.move + test_operations.py:222; yourcut/mcp/server.py:1057; soundcraft cmd/clip.rs move_clips; agent_056 test move OK",
+    "ai_tool": "yourcut.audio_clip_move",
+    "next_action": "Prouver deplacement inter-pistes via MCP + rendu.",
+    "created_files": [
+      "yourcut/catalogue/agent_056/audio_edit_plan.py",
+      "yourcut/catalogue/agent_056/test_audio_edit_plan.py",
+      "yourcut/catalogue/agent_056/spec.json",
+      "docs/catalogue/agents/agent-056.json"
+    ]
+  },
+  {
+    "id": 488,
+    "domain": "10. Montage et traitement audio",
+    "name": "Rognage audio.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/operations.py:122 clip.trim; yourcut/mcp/server.py:1055; craft/soundcraft/crates/engine/tests/it/trim_to_selection.rs; agent_056 test trim OK",
+    "ai_tool": "yourcut.audio_clip_trim",
+    "next_action": "Prouver trim MCP avec source_in/duree rendus.",
+    "created_files": [
+      "yourcut/catalogue/agent_056/audio_edit_plan.py",
+      "yourcut/catalogue/agent_056/test_audio_edit_plan.py",
+      "yourcut/catalogue/agent_056/spec.json",
+      "docs/catalogue/agents/agent-056.json"
+    ]
+  },
+  {
+    "id": 489,
+    "domain": "10. Montage et traitement audio",
+    "name": "Fusion de pistes.",
+    "status": "a_creer",
+    "evidence": "Aucun track.merge trouve; partiel: soundcraft edit.consolidate (cmd/edit.rs:207, par piste) et bounce mix/stems (crates/engine/src/io.rs:960); agent_056 merge_tracks_plan+test OK (plan seulement)",
+    "ai_tool": "yourcut.audio_tracks_merge",
+    "next_action": "Brancher merge_tracks_plan sur consolidate/bounce, tester chevauchements.",
+    "created_files": [
+      "yourcut/catalogue/agent_056/audio_edit_plan.py",
+      "yourcut/catalogue/agent_056/test_audio_edit_plan.py",
+      "yourcut/catalogue/agent_056/spec.json",
+      "docs/catalogue/agents/agent-056.json"
+    ]
+  },
+  {
+    "id": 490,
+    "domain": "10. Montage et traitement audio",
+    "name": "Séparation des pistes.",
+    "status": "codee_non_prouvee",
+    "evidence": "soundcraft track.split_into_mono (cmd/track.rs:99) et bounce_stems (io.rs:960); docs/parite/audio.md P5: separation stems voix/musique absente (modele moteur separe requis); agent_056 separate_track_plan+test OK",
+    "ai_tool": "yourcut.audio_track_separate",
+    "next_action": "Prouver split mono; choisir modele stems libre + licence avant stems IA.",
+    "created_files": [
+      "yourcut/catalogue/agent_056/audio_edit_plan.py",
+      "yourcut/catalogue/agent_056/test_audio_edit_plan.py",
+      "yourcut/catalogue/agent_056/spec.json",
+      "docs/catalogue/agents/agent-056.json"
+    ]
+  },
+  {
+    "id": 491,
+    "domain": "10. Montage et traitement audio",
+    "name": "Synchronisation audio-vidéo.",
+    "status": "codee_non_prouvee",
+    "evidence": "soundcraft clip.identify_sync_point/remove_sync_point (cmd/clip.rs:122-133) + tests; aucun alignement automatique trouve; agent_056 sync_offset_s correlation+test OK (plan)",
+    "ai_tool": "yourcut.audio_video_sync",
+    "next_action": "Brancher auto_correlate sur enveloppes reelles, prouver offset sur paire A/V.",
+    "created_files": [
+      "yourcut/catalogue/agent_056/audio_edit_plan.py",
+      "yourcut/catalogue/agent_056/test_audio_edit_plan.py",
+      "yourcut/catalogue/agent_056/spec.json",
+      "docs/catalogue/agents/agent-056.json"
+    ]
+  },
+  {
+    "id": 492,
+    "domain": "10. Montage et traitement audio",
+    "name": "Formes d'onde.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/read_tools.py:819 audio_waveform (peaks stockes seulement, 'jamais de decodage en lecture' l.1103) + mcp/tests/test_server.py:27 yourcut.audio_waveform; docs/parite/montage.md:93 waveforms a l'import wired:false; soundcraft track.view waveform (cmd/track.rs:154); agent_056 waveform_peaks+test OK",
+    "ai_tool": "yourcut.audio_waveform",
+    "next_action": "Generer peaks a l'import (wired) puis prouver lecture MCP sur asset reel.",
+    "created_files": [
+      "yourcut/catalogue/agent_056/audio_edit_plan.py",
+      "yourcut/catalogue/agent_056/test_audio_edit_plan.py",
+      "yourcut/catalogue/agent_056/spec.json",
+      "docs/catalogue/agents/agent-056.json"
+    ]
+  }
+]

@@ -1,0 +1,128 @@
+[
+  {
+    "id": 273,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Effets de duplication.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/crates/effects/src/display_names.rs:52,68 CC RepeTile/CC Tiler; distort2.rs:957 ec.distort.cctiler + tests l.1140 (non exécutés ici)",
+    "ai_tool": "yourcut.effect_duplicate",
+    "next_action": "Brancher outil IA type via craft_adapter, executer test bout-en-bout + capture avant statut prouvee",
+    "created_files": [
+      "yourcut/catalogue/agent_032/spec.json",
+      "yourcut/catalogue/agent_032/effects_plan.py",
+      "yourcut/catalogue/agent_032/test_effects_plan.py"
+    ]
+  },
+  {
+    "id": 274,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Écho visuel.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/crates/effects/src/time_fx.rs:34-48 ec.time.echo (echoTime/numberOfEchoes/echoOperator), impl l.274",
+    "ai_tool": "yourcut.effect_visual_echo",
+    "next_action": "Brancher outil IA type via craft_adapter, executer test bout-en-bout + capture avant statut prouvee",
+    "created_files": [
+      "yourcut/catalogue/agent_032/spec.json",
+      "yourcut/catalogue/agent_032/effects_plan.py",
+      "yourcut/catalogue/agent_032/test_effects_plan.py"
+    ]
+  },
+  {
+    "id": 275,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Effets de miroir.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/crates/effects/src/distort.rs:489 ec.distort.mirror; display_names.rs:31 CC Kaleida",
+    "ai_tool": "yourcut.effect_mirror",
+    "next_action": "Brancher outil IA type via craft_adapter, executer test bout-en-bout + capture avant statut prouvee",
+    "created_files": [
+      "yourcut/catalogue/agent_032/spec.json",
+      "yourcut/catalogue/agent_032/effects_plan.py",
+      "yourcut/catalogue/agent_032/test_effects_plan.py"
+    ]
+  },
+  {
+    "id": 276,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Effets de réflexion.",
+    "status": "a_creer",
+    "evidence": "aucune: seul catalog.rs:128 backgroundReflection/influence (CC Rainfall), pas d'effet réflexion dédié",
+    "ai_tool": "yourcut.effect_reflection",
+    "next_action": "Creer effet reflexion dedie dans EffectCraft + brancher outil IA, test rendu capture",
+    "created_files": [
+      "yourcut/catalogue/agent_032/spec.json",
+      "yourcut/catalogue/agent_032/effects_plan.py",
+      "yourcut/catalogue/agent_032/test_effects_plan.py"
+    ]
+  },
+  {
+    "id": 277,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Effets de profondeur.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/crates/effects/src/channel3d.rs:40-41 ec.3d.depthmatte/depthoffield; blur2.rs:727 ec.blur.cameralens",
+    "ai_tool": "yourcut.effect_depth",
+    "next_action": "Brancher outil IA type via craft_adapter, executer test bout-en-bout + capture avant statut prouvee",
+    "created_files": [
+      "yourcut/catalogue/agent_032/spec.json",
+      "yourcut/catalogue/agent_032/effects_plan.py",
+      "yourcut/catalogue/agent_032/test_effects_plan.py"
+    ]
+  },
+  {
+    "id": 278,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Effets de caméra.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/crates/effects/src/camera_tracker.rs:33 ec.perspective.cameratracker; blur3.rs:256 ec.blur.camerashakedeblur; docs/parite/effets.md:40,43",
+    "ai_tool": "yourcut.effect_camera",
+    "next_action": "Brancher outil IA type via craft_adapter, executer test bout-en-bout + capture avant statut prouvee",
+    "created_files": [
+      "yourcut/catalogue/agent_032/spec.json",
+      "yourcut/catalogue/agent_032/effects_plan.py",
+      "yourcut/catalogue/agent_032/test_effects_plan.py"
+    ]
+  },
+  {
+    "id": 279,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Effets de mouvement.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/crates/effects/src/display_names.rs:20-21 CC Flo Motion/CC Force Motion Blur; distort4.rs:559",
+    "ai_tool": "yourcut.effect_motion",
+    "next_action": "Brancher outil IA type via craft_adapter, executer test bout-en-bout + capture avant statut prouvee",
+    "created_files": [
+      "yourcut/catalogue/agent_032/spec.json",
+      "yourcut/catalogue/agent_032/effects_plan.py",
+      "yourcut/catalogue/agent_032/test_effects_plan.py"
+    ]
+  },
+  {
+    "id": 280,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Effets de transition.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/crates/effects/src/transition.rs + transition2.rs (identity at 0% l.4); display_names.rs:23,25,29,30 ec.transition.*",
+    "ai_tool": "yourcut.effect_transition",
+    "next_action": "Brancher outil IA type via craft_adapter, executer test bout-en-bout + capture avant statut prouvee",
+    "created_files": [
+      "yourcut/catalogue/agent_032/spec.json",
+      "yourcut/catalogue/agent_032/effects_plan.py",
+      "yourcut/catalogue/agent_032/test_effects_plan.py"
+    ]
+  },
+  {
+    "id": 281,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Effets personnalisés en chaîne.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/crates/engine/src/analysis/frames_key.rs:154 effect stack par calque; aucun outil IA chaîne/préréglage prouvé dans yourcut/mcp/server.py",
+    "ai_tool": "yourcut.effect_chain_apply",
+    "next_action": "Brancher outil IA type via craft_adapter, executer test bout-en-bout + capture avant statut prouvee",
+    "created_files": [
+      "yourcut/catalogue/agent_032/spec.json",
+      "yourcut/catalogue/agent_032/effects_plan.py",
+      "yourcut/catalogue/agent_032/test_effects_plan.py"
+    ]
+  }
+]

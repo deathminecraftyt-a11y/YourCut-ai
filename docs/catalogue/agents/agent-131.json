@@ -1,0 +1,122 @@
+[
+  {
+    "id": 1145,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Export DCP pour le cinéma.",
+    "status": "moteur_separe",
+    "evidence": "aucun DCP/JPEG2000-XYZ/CPL/PKL/KDM dans yourcut/+craft/ (grep); logique pure agent_131 plan_dcp (conteneurs DCI 2K/4K, fps, 48/96kHz, KDM=bloqueur coffre) unittest 8/8, non branchée",
+    "ai_tool": "yourcut.delivery_dcp_plan",
+    "next_action": "Moteur séparé DCP (libre, licence vérifiée) + validation CPL/PKL + KDM via coffre; preuve salle/validateur, approbation export.",
+    "created_files": [
+      "yourcut/catalogue/agent_131/spec.json",
+      "yourcut/catalogue/agent_131/delivery_profiles.py",
+      "yourcut/catalogue/agent_131/test_delivery_profiles.py",
+      "docs/catalogue/agents/agent-131.json"
+    ]
+  },
+  {
+    "id": 1146,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Export IMF.",
+    "status": "moteur_separe",
+    "evidence": "aucun IMF/App#2e/App#5/CPL dans yourcut/+craft/ (grep); MXF lecture seule craft/filmcraft/crates/codecs/src/mxf.rs; plan_imf agent_131 testé 8/8, non branché",
+    "ai_tool": "yourcut.delivery_imf_plan",
+    "next_action": "Moteur séparé IMF (MXF JPEG2000, CPL OV/Supplemental, validation Photon-like libre); preuve package validé.",
+    "created_files": [
+      "yourcut/catalogue/agent_131/spec.json",
+      "yourcut/catalogue/agent_131/delivery_profiles.py",
+      "yourcut/catalogue/agent_131/test_delivery_profiles.py",
+      "docs/catalogue/agents/agent-131.json"
+    ]
+  },
+  {
+    "id": 1147,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Export de masters broadcast.",
+    "status": "codee_non_prouvee",
+    "evidence": "partiel: preset yourcut-master-prores yourcut/export/presets.py:111-117, MXF/DNxHR catalogue yourcut/catalogues/catalogue-filmcraft.json, loudness broadcast-ebu-r128 -23 LUFS craft/soundcraft/crates/engine/src/io.rs:544-545; aucun preset broadcast/QC AS-11 ni outil IA prouvé; plan_broadcast agent_131 testé",
+    "ai_tool": "yourcut.delivery_broadcast_export",
+    "next_action": "Preset MXF OP1a DNxHR/ProRes + QC (loudness/niveaux/timecode) branché render_create approuvé, preuve ffprobe+rapport QC.",
+    "created_files": [
+      "yourcut/catalogue/agent_131/spec.json",
+      "yourcut/catalogue/agent_131/delivery_profiles.py",
+      "yourcut/catalogue/agent_131/test_delivery_profiles.py",
+      "docs/catalogue/agents/agent-131.json"
+    ]
+  },
+  {
+    "id": 1148,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Export de masters HDR.",
+    "status": "codee_non_prouvee",
+    "evidence": "lecture HDR en code: Transfer Pq/Hlg craft/filmcraft/apps/filmcraft-web/src/webcodecs/pixels.rs:33-34, HdrMetadata mdcv/clli craft/filmcraft/crates/codecs/src/mp4.rs:180-186 et mkv.rs:427-433, workingSpace rec2100-pq/hlg catalogue-filmcraft.json; bundle défaut rec709 yourcut/core/bundle.py:600, aucun preset master HDR/écriture métadonnées prouvés; plan_hdr agent_131 testé",
+    "ai_tool": "yourcut.delivery_hdr_master_export",
+    "next_action": "Preset HDR PQ/HLG Rec2020 10-bit + écriture MaxCLL/MaxFALL/mdcv, preuve probe + lecture écran HDR.",
+    "created_files": [
+      "yourcut/catalogue/agent_131/spec.json",
+      "yourcut/catalogue/agent_131/delivery_profiles.py",
+      "yourcut/catalogue/agent_131/test_delivery_profiles.py",
+      "docs/catalogue/agents/agent-131.json"
+    ]
+  },
+  {
+    "id": 1149,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Export de masters SDR.",
+    "status": "codee_non_prouvee",
+    "evidence": "base SDR: color rec709 par défaut yourcut/core/bundle.py:600, 7 presets SDR/ProRes yourcut/export/presets.py, render_create déclaré non branché yourcut/mcp/server.py:430; aucun preset master SDR dédié ni tone-map HDR->SDR prouvé; plan_sdr agent_131 (tone_map obligatoire) testé",
+    "ai_tool": "yourcut.delivery_sdr_master_export",
+    "next_action": "Preset master SDR Rec709 (ProRes/DNxHR) + tone-mapping HDR explicite, preuve export IA bout en bout + QA niveaux.",
+    "created_files": [
+      "yourcut/catalogue/agent_131/spec.json",
+      "yourcut/catalogue/agent_131/delivery_profiles.py",
+      "yourcut/catalogue/agent_131/test_delivery_profiles.py",
+      "docs/catalogue/agents/agent-131.json"
+    ]
+  },
+  {
+    "id": 1150,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Export de versions internationales.",
+    "status": "codee_non_prouvee",
+    "evidence": "partiel: captions par langue yourcut/captions/captions_job.py:50,79,189 (fr défaut), sidecar SRT presets.py, export_interchange SRT/VTT mcp/server.py:443; aucun orchestrateur multi-locales/doublage/M&E; plan_international agent_131 (locale unique, doublage=>M&E) testé",
+    "ai_tool": "yourcut.delivery_international_versions",
+    "next_action": "Orchestrateur versions (captions/dub/M&E par locale, droits territoire), preuve 2 locales exportées+QA.",
+    "created_files": [
+      "yourcut/catalogue/agent_131/spec.json",
+      "yourcut/catalogue/agent_131/delivery_profiles.py",
+      "yourcut/catalogue/agent_131/test_delivery_profiles.py",
+      "docs/catalogue/agents/agent-131.json"
+    ]
+  },
+  {
+    "id": 1151,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des normes de diffusion.",
+    "status": "codee_non_prouvee",
+    "evidence": "partiel: EBU R128 -23±0,5/TP-1 craft/soundcraft/crates/engine/src/io.rs:544-545 + bounce tests, QA loudness presets -14/-16 yourcut/qa/presets/*.json + analyze.py:222-251; aucun registre normes (ATSC/ARIB/AS-11) ni outil IA; check_standard agent_131 testé",
+    "ai_tool": "yourcut.delivery_standard_check",
+    "next_action": "Registre normes versionné branché QA/export (lecture seule), verdict par norme sur vrai fichier, preuve MCP.",
+    "created_files": [
+      "yourcut/catalogue/agent_131/spec.json",
+      "yourcut/catalogue/agent_131/delivery_profiles.py",
+      "yourcut/catalogue/agent_131/test_delivery_profiles.py",
+      "docs/catalogue/agents/agent-131.json"
+    ]
+  },
+  {
+    "id": 1152,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Vérification des niveaux vidéo.",
+    "status": "a_creer",
+    "evidence": "aucune: QA yourcut/qa/analyze.py couvre noir/gel/silence/loudness/format, aucun signalstats/niveaux légaux/gamut (grep); check_video_levels agent_131 (limited range 8/10/12-bit, excursions ≤0,1%) créé+testé 8/8, non branché",
+    "ai_tool": "yourcut.qa_video_levels",
+    "next_action": "Brancher mesure signalstats bornée (sans shell libre) au QA, seuils par norme, preuve fichier illégal détecté + légal accepté.",
+    "created_files": [
+      "yourcut/catalogue/agent_131/spec.json",
+      "yourcut/catalogue/agent_131/delivery_profiles.py",
+      "yourcut/catalogue/agent_131/test_delivery_profiles.py",
+      "docs/catalogue/agents/agent-131.json"
+    ]
+  }
+]

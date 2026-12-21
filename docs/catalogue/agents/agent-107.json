@@ -1,0 +1,126 @@
+[
+  {
+    "id": 933,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Comptes utilisateurs.",
+    "status": "materiel_cloud_licence",
+    "evidence": "yourcut/connexion/ prototype local fail-closed (modele.py, README: aucun réseau réel, vrai backend Quantum à brancher, jetons au coffre); comptes réels exigent serveur/compte cloud. docs/roadmap-parite.md:174 collab multi-utilisateur vague 11 XL",
+    "ai_tool": "yourcut.collab.account_status",
+    "next_action": "Brancher vrai backend Quantum (OAuth navigateur système, sessions signées serveur, hachage argon2/bcrypt, inscription sur invitation, reset jeton usage unique) puis prouver bout en bout; aucun secret via IA",
+    "created_files": [
+      "yourcut/catalogue/agent_107/spec.json"
+    ]
+  },
+  {
+    "id": 934,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Gestion des rôles.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune preuve rôles/commentaires dans yourcut/ avant checkpoint (grep ciblé); docs/parite/montage.md:111 collaboration absente FilmCraft, collab sandboxée = yourcut/collab/import_bundle.py (import zip seulement); créé ce checkpoint: yourcut/catalogue/agent_107/collab_roles.py + test_collab_roles.py 7 tests unittest OK exécutés localement, NON intégré app/MCP",
+    "ai_tool": "yourcut.collab.role_assign",
+    "next_action": "Intégrer collab_roles.py au noyau+MCP yourcut.* avec vérification rôle côté serveur à chaque requête, persistance projet, UI Quantum; prouver par tests IDOR + capture avant disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_107/spec.json",
+      "yourcut/catalogue/agent_107/collab_roles.py",
+      "yourcut/catalogue/agent_107/test_collab_roles.py"
+    ]
+  },
+  {
+    "id": 935,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Administrateur.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune preuve rôles/commentaires dans yourcut/ avant checkpoint (grep ciblé); docs/parite/montage.md:111 collaboration absente FilmCraft, collab sandboxée = yourcut/collab/import_bundle.py (import zip seulement); créé ce checkpoint: yourcut/catalogue/agent_107/collab_roles.py + test_collab_roles.py 7 tests unittest OK exécutés localement, NON intégré app/MCP",
+    "ai_tool": "yourcut.collab.role_check",
+    "next_action": "Intégrer collab_roles.py au noyau+MCP yourcut.* avec vérification rôle côté serveur à chaque requête, persistance projet, UI Quantum; prouver par tests IDOR + capture avant disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_107/spec.json",
+      "yourcut/catalogue/agent_107/collab_roles.py",
+      "yourcut/catalogue/agent_107/test_collab_roles.py"
+    ]
+  },
+  {
+    "id": 936,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Éditeur.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune preuve rôles/commentaires dans yourcut/ avant checkpoint (grep ciblé); docs/parite/montage.md:111 collaboration absente FilmCraft, collab sandboxée = yourcut/collab/import_bundle.py (import zip seulement); créé ce checkpoint: yourcut/catalogue/agent_107/collab_roles.py + test_collab_roles.py 7 tests unittest OK exécutés localement, NON intégré app/MCP",
+    "ai_tool": "yourcut.collab.role_check",
+    "next_action": "Intégrer collab_roles.py au noyau+MCP yourcut.* avec vérification rôle côté serveur à chaque requête, persistance projet, UI Quantum; prouver par tests IDOR + capture avant disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_107/spec.json",
+      "yourcut/catalogue/agent_107/collab_roles.py",
+      "yourcut/catalogue/agent_107/test_collab_roles.py"
+    ]
+  },
+  {
+    "id": 937,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Monteur.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune preuve rôles/commentaires dans yourcut/ avant checkpoint (grep ciblé); docs/parite/montage.md:111 collaboration absente FilmCraft, collab sandboxée = yourcut/collab/import_bundle.py (import zip seulement); créé ce checkpoint: yourcut/catalogue/agent_107/collab_roles.py + test_collab_roles.py 7 tests unittest OK exécutés localement, NON intégré app/MCP",
+    "ai_tool": "yourcut.collab.role_check",
+    "next_action": "Intégrer collab_roles.py au noyau+MCP yourcut.* avec vérification rôle côté serveur à chaque requête, persistance projet, UI Quantum; prouver par tests IDOR + capture avant disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_107/spec.json",
+      "yourcut/catalogue/agent_107/collab_roles.py",
+      "yourcut/catalogue/agent_107/test_collab_roles.py"
+    ]
+  },
+  {
+    "id": 938,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Coloriste.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune preuve rôles/commentaires dans yourcut/ avant checkpoint (grep ciblé); docs/parite/montage.md:111 collaboration absente FilmCraft, collab sandboxée = yourcut/collab/import_bundle.py (import zip seulement); créé ce checkpoint: yourcut/catalogue/agent_107/collab_roles.py + test_collab_roles.py 7 tests unittest OK exécutés localement, NON intégré app/MCP",
+    "ai_tool": "yourcut.collab.role_check",
+    "next_action": "Intégrer collab_roles.py au noyau+MCP yourcut.* avec vérification rôle côté serveur à chaque requête, persistance projet, UI Quantum; prouver par tests IDOR + capture avant disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_107/spec.json",
+      "yourcut/catalogue/agent_107/collab_roles.py",
+      "yourcut/catalogue/agent_107/test_collab_roles.py"
+    ]
+  },
+  {
+    "id": 939,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Ingénieur du son.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune preuve rôles/commentaires dans yourcut/ avant checkpoint (grep ciblé); docs/parite/montage.md:111 collaboration absente FilmCraft, collab sandboxée = yourcut/collab/import_bundle.py (import zip seulement); créé ce checkpoint: yourcut/catalogue/agent_107/collab_roles.py + test_collab_roles.py 7 tests unittest OK exécutés localement, NON intégré app/MCP",
+    "ai_tool": "yourcut.collab.role_check",
+    "next_action": "Intégrer collab_roles.py au noyau+MCP yourcut.* avec vérification rôle côté serveur à chaque requête, persistance projet, UI Quantum; prouver par tests IDOR + capture avant disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_107/spec.json",
+      "yourcut/catalogue/agent_107/collab_roles.py",
+      "yourcut/catalogue/agent_107/test_collab_roles.py"
+    ]
+  },
+  {
+    "id": 940,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Lecteur seul.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune preuve rôles/commentaires dans yourcut/ avant checkpoint (grep ciblé); docs/parite/montage.md:111 collaboration absente FilmCraft, collab sandboxée = yourcut/collab/import_bundle.py (import zip seulement); créé ce checkpoint: yourcut/catalogue/agent_107/collab_roles.py + test_collab_roles.py 7 tests unittest OK exécutés localement, NON intégré app/MCP",
+    "ai_tool": "yourcut.collab.role_check",
+    "next_action": "Intégrer collab_roles.py au noyau+MCP yourcut.* avec vérification rôle côté serveur à chaque requête, persistance projet, UI Quantum; prouver par tests IDOR + capture avant disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_107/spec.json",
+      "yourcut/catalogue/agent_107/collab_roles.py",
+      "yourcut/catalogue/agent_107/test_collab_roles.py"
+    ]
+  },
+  {
+    "id": 941,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Commentaires sur un projet.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune preuve rôles/commentaires dans yourcut/ avant checkpoint (grep ciblé); docs/parite/montage.md:111 collaboration absente FilmCraft, collab sandboxée = yourcut/collab/import_bundle.py (import zip seulement); créé ce checkpoint: yourcut/catalogue/agent_107/collab_roles.py + test_collab_roles.py 7 tests unittest OK exécutés localement, NON intégré app/MCP",
+    "ai_tool": "yourcut.collab.comment_create",
+    "next_action": "Intégrer collab_roles.py au noyau+MCP yourcut.* avec vérification rôle côté serveur à chaque requête, persistance projet, UI Quantum; prouver par tests IDOR + capture avant disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_107/spec.json",
+      "yourcut/catalogue/agent_107/collab_roles.py",
+      "yourcut/catalogue/agent_107/test_collab_roles.py"
+    ]
+  }
+]

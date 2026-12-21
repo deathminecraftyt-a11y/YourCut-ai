@@ -1,0 +1,137 @@
+[
+  {
+    "id": 669,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Simulation de profondeur de champ.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/crates/render/src/three_d/adv/dof.rs depth_of_field()+tests unitaires dans le fichier; craft/effectcraft/crates/gpu/src/fx_depth.rs; aucun outil yourcut.* expose, non execute ici",
+    "ai_tool": "yourcut.camera.depth_of_field",
+    "next_action": "Exposer via MCP yourcut.* avec depth_asset_id, rendre un clip temoin et capturer avant/apres.",
+    "created_files": [
+      "yourcut/catalogue/agent_077/spec.json",
+      "yourcut/catalogue/agent_077/camera_sim_plan.py",
+      "yourcut/catalogue/agent_077/test_camera_sim_plan.py",
+      "docs/catalogue/agents/agent-077.json"
+    ]
+  },
+  {
+    "id": 670,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Flou d'arrière-plan.",
+    "status": "a_creer",
+    "evidence": "Partiel: yourcut/core/operations.py:55 effect blur; craft/filmcraft bokeh_blur; aucune segmentation/depth map branchee au flou d'arriere-plan",
+    "ai_tool": "yourcut.camera.background_blur",
+    "next_action": "Brancher une source masque/profondeur (asset_id), composer flou masque, preuve rendu.",
+    "created_files": [
+      "yourcut/catalogue/agent_077/spec.json",
+      "yourcut/catalogue/agent_077/camera_sim_plan.py",
+      "yourcut/catalogue/agent_077/test_camera_sim_plan.py",
+      "docs/catalogue/agents/agent-077.json"
+    ]
+  },
+  {
+    "id": 671,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Flou d'avant-plan.",
+    "status": "a_creer",
+    "evidence": "Partiel: idem 670 (blur/bokeh codes); aucun masque avant-plan branche",
+    "ai_tool": "yourcut.camera.foreground_blur",
+    "next_action": "Idem 670 cote avant-plan, verifier les bords du masque sur rendu temoin.",
+    "created_files": [
+      "yourcut/catalogue/agent_077/spec.json",
+      "yourcut/catalogue/agent_077/camera_sim_plan.py",
+      "yourcut/catalogue/agent_077/test_camera_sim_plan.py",
+      "docs/catalogue/agents/agent-077.json"
+    ]
+  },
+  {
+    "id": 672,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Simulation d'objectif anamorphique.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/project/src/effect/vfx.rs:1136 lens_type Anamorphic; craft/filmcraft/crates/render/src/vfx/lights.rs:388 streak horizontal anamorphique; desqueeze/bokeh ovale non codes, non execute ici",
+    "ai_tool": "yourcut.camera.anamorphic",
+    "next_action": "Ajouter desqueeze + bokeh ovale, exposer MCP, rendu temoin flare.",
+    "created_files": [
+      "yourcut/catalogue/agent_077/spec.json",
+      "yourcut/catalogue/agent_077/camera_sim_plan.py",
+      "yourcut/catalogue/agent_077/test_camera_sim_plan.py",
+      "docs/catalogue/agents/agent-077.json"
+    ]
+  },
+  {
+    "id": 673,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Simulation de caméra à l'épaule.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/project/src/effect/vfx.rs:702 camera_shake; craft/filmcraft/crates/render/src/vfx.rs:568 dispatch; preset epaule distinct non code, non execute ici",
+    "ai_tool": "yourcut.camera.shoulder",
+    "next_action": "Mapper preset epaule sur camera_shake, exposer MCP, rendu temoin.",
+    "created_files": [
+      "yourcut/catalogue/agent_077/spec.json",
+      "yourcut/catalogue/agent_077/camera_sim_plan.py",
+      "yourcut/catalogue/agent_077/test_camera_sim_plan.py",
+      "docs/catalogue/agents/agent-077.json"
+    ]
+  },
+  {
+    "id": 674,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Simulation de caméra à main levée.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft camera_shake (vfx.rs:702 projet, render vfx.rs:568); aucun outil yourcut.* expose, non execute ici",
+    "ai_tool": "yourcut.camera.handheld",
+    "next_action": "Exposer MCP avec overscan anti-bords, rendu temoin.",
+    "created_files": [
+      "yourcut/catalogue/agent_077/spec.json",
+      "yourcut/catalogue/agent_077/camera_sim_plan.py",
+      "yourcut/catalogue/agent_077/test_camera_sim_plan.py",
+      "docs/catalogue/agents/agent-077.json"
+    ]
+  },
+  {
+    "id": 675,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Simulation de travelling.",
+    "status": "a_creer",
+    "evidence": "Partiel: craft/effectcraft/crates/render/src/three_d/camera.rs:774 dolly (comp 3D seulement); aucun travelling 2D sur clip expose",
+    "ai_tool": "yourcut.camera.travelling",
+    "next_action": "Brancher keyframes scale/pan au rendu clip, preuve video temoin.",
+    "created_files": [
+      "yourcut/catalogue/agent_077/spec.json",
+      "yourcut/catalogue/agent_077/camera_sim_plan.py",
+      "yourcut/catalogue/agent_077/test_camera_sim_plan.py",
+      "docs/catalogue/agents/agent-077.json"
+    ]
+  },
+  {
+    "id": 676,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Simulation de zoom optique.",
+    "status": "a_creer",
+    "evidence": "Partiel: yourcut/core/operations.py:55 zoom generique; aucune distinction optique (marge resolution) codee",
+    "ai_tool": "yourcut.camera.optical_zoom",
+    "next_action": "Brancher crop haute resolution, avertir si marge insuffisante, rendu temoin.",
+    "created_files": [
+      "yourcut/catalogue/agent_077/spec.json",
+      "yourcut/catalogue/agent_077/camera_sim_plan.py",
+      "yourcut/catalogue/agent_077/test_camera_sim_plan.py",
+      "docs/catalogue/agents/agent-077.json"
+    ]
+  },
+  {
+    "id": 677,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Simulation de zoom numérique.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/operations.py:55 effect zoom + yourcut/core/tests/test_operations.py:235; pas de rendu bout-en-bout prouve ici, upscale non chiffre",
+    "ai_tool": "yourcut.camera.digital_zoom",
+    "next_action": "Exposer MCP avec effective_resolution_loss, rendu temoin.",
+    "created_files": [
+      "yourcut/catalogue/agent_077/spec.json",
+      "yourcut/catalogue/agent_077/camera_sim_plan.py",
+      "yourcut/catalogue/agent_077/test_camera_sim_plan.py",
+      "docs/catalogue/agents/agent-077.json"
+    ]
+  }
+]

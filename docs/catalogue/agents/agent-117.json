@@ -1,0 +1,173 @@
+[
+  {
+    "id": 1021,
+    "domain": "21. Automatisation et scripting",
+    "name": "Plugins personnalisés.",
+    "status": "moteur_separe",
+    "evidence": "plugins/index.json packages=[]; yourcut/core/catalog.py:175,185 bannit plugin/loadplugin; aucun chargement de code. plugin_registry.validate_manifest créé+testé (liste blanche, asset_id seul, désactivé par défaut), non branché.",
+    "ai_tool": "yourcut.plugin_register",
+    "next_action": "Moteur séparé sandboxé (WASM/helper-host) + approbation d'activation, preuve e2e IA",
+    "created_files": [
+      "yourcut/catalogue/agent_117/spec.json",
+      "yourcut/catalogue/agent_117/README.md",
+      "yourcut/catalogue/agent_117/__init__.py",
+      "yourcut/catalogue/agent_117/plugin_registry.py",
+      "yourcut/catalogue/agent_117/script_compat.py",
+      "yourcut/catalogue/agent_117/automation_log.py",
+      "yourcut/catalogue/agent_117/theme_tokens.py",
+      "yourcut/catalogue/agent_117/test_agent_117.py"
+    ]
+  },
+  {
+    "id": 1022,
+    "domain": "21. Automatisation et scripting",
+    "name": "Extensions tierces.",
+    "status": "moteur_separe",
+    "evidence": "même preuve que 1021 + docs/licence-relecture.md:304 (templates/plugins tiers); origin=third_party validé+testé; aucune signature/licence vérifiée, aucun import réel.",
+    "ai_tool": "yourcut.plugin_import_third_party",
+    "next_action": "Import asset_id + audit licence/signature, sandbox séparée, approbation, jamais en processus",
+    "created_files": [
+      "yourcut/catalogue/agent_117/spec.json",
+      "yourcut/catalogue/agent_117/README.md",
+      "yourcut/catalogue/agent_117/__init__.py",
+      "yourcut/catalogue/agent_117/plugin_registry.py",
+      "yourcut/catalogue/agent_117/script_compat.py",
+      "yourcut/catalogue/agent_117/automation_log.py",
+      "yourcut/catalogue/agent_117/theme_tokens.py",
+      "yourcut/catalogue/agent_117/test_agent_117.py"
+    ]
+  },
+  {
+    "id": 1023,
+    "domain": "21. Automatisation et scripting",
+    "name": "Gestion des plugins.",
+    "status": "codee_non_prouvee",
+    "evidence": "PluginRegistry register/list/set_enabled/remove créé+testé (11 tests zone OK); plugins/index.json vide, aucun outil yourcut.plugin_* dans yourcut/mcp/{server,scopes}.py, aucune UI.",
+    "ai_tool": "yourcut.plugin_list / yourcut.plugin_set_enabled",
+    "next_action": "Brancher registre persistant + UI/MCP, approbation activation/suppression, preuve IA",
+    "created_files": [
+      "yourcut/catalogue/agent_117/spec.json",
+      "yourcut/catalogue/agent_117/README.md",
+      "yourcut/catalogue/agent_117/__init__.py",
+      "yourcut/catalogue/agent_117/plugin_registry.py",
+      "yourcut/catalogue/agent_117/script_compat.py",
+      "yourcut/catalogue/agent_117/automation_log.py",
+      "yourcut/catalogue/agent_117/theme_tokens.py",
+      "yourcut/catalogue/agent_117/test_agent_117.py"
+    ]
+  },
+  {
+    "id": 1024,
+    "domain": "21. Automatisation et scripting",
+    "name": "Compatibilité avec les scripts externes.",
+    "status": "moteur_separe",
+    "evidence": "yourcut/mcp/guard.py interdit script/shell/run_script; script_compat.classify_external_script créé+testé: .py/.js/.jsx/.json -> conversion recette typée approuvée, shell/exécutable refusé, execute=False toujours.",
+    "ai_tool": "yourcut.script_recipe_convert",
+    "next_action": "Convertisseur séparé script->recette du catalogue fermé + relecture/approbation, preuve e2e",
+    "created_files": [
+      "yourcut/catalogue/agent_117/spec.json",
+      "yourcut/catalogue/agent_117/README.md",
+      "yourcut/catalogue/agent_117/__init__.py",
+      "yourcut/catalogue/agent_117/plugin_registry.py",
+      "yourcut/catalogue/agent_117/script_compat.py",
+      "yourcut/catalogue/agent_117/automation_log.py",
+      "yourcut/catalogue/agent_117/theme_tokens.py",
+      "yourcut/catalogue/agent_117/test_agent_117.py"
+    ]
+  },
+  {
+    "id": 1025,
+    "domain": "21. Automatisation et scripting",
+    "name": "Journal d'exécution des automatisations.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/journal.py (chaîné hash) + yourcut.history_list (yourcut/core/read_tools.py:558) existent; automation_log summarize/filter créé+testé; pas de vue automatisations dédiée ni preuve IA bout-en-bout.",
+    "ai_tool": "yourcut.automation_log_list",
+    "next_action": "Exposer filtre tool/status sur history_list, vue journal UI, preuve sur projet réel",
+    "created_files": [
+      "yourcut/catalogue/agent_117/spec.json",
+      "yourcut/catalogue/agent_117/README.md",
+      "yourcut/catalogue/agent_117/__init__.py",
+      "yourcut/catalogue/agent_117/plugin_registry.py",
+      "yourcut/catalogue/agent_117/script_compat.py",
+      "yourcut/catalogue/agent_117/automation_log.py",
+      "yourcut/catalogue/agent_117/theme_tokens.py",
+      "yourcut/catalogue/agent_117/test_agent_117.py"
+    ]
+  },
+  {
+    "id": 1026,
+    "domain": "22. Interface et ergonomie",
+    "name": "Interface claire.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/web/index.html:2 data-theme=light, app.js:362-382 applyTheme+persisté, yourcut/theme/quantum.royal.json light (#1d4ed8); test_web theme OK rejoué; pas d'outil IA ni capture navigateur dans ce checkpoint.",
+    "ai_tool": "yourcut.theme_set",
+    "next_action": "Exposer theme_set typé + capture clair multi-écrans prouvée",
+    "created_files": [
+      "yourcut/catalogue/agent_117/spec.json",
+      "yourcut/catalogue/agent_117/README.md",
+      "yourcut/catalogue/agent_117/__init__.py",
+      "yourcut/catalogue/agent_117/plugin_registry.py",
+      "yourcut/catalogue/agent_117/script_compat.py",
+      "yourcut/catalogue/agent_117/automation_log.py",
+      "yourcut/catalogue/agent_117/theme_tokens.py",
+      "yourcut/catalogue/agent_117/test_agent_117.py"
+    ]
+  },
+  {
+    "id": 1027,
+    "domain": "22. Interface et ergonomie",
+    "name": "Interface sombre.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/web/styles.css:38 [data-theme=dark], app.js:374-382 (prefers-color-scheme + bouton), quantum.royal.json dark (#3b82f6); contraste réel validé par theme_tokens (test OK); pas d'outil IA/capture ici.",
+    "ai_tool": "yourcut.theme_set",
+    "next_action": "Exposer theme_set typé + capture sombre multi-écrans prouvée",
+    "created_files": [
+      "yourcut/catalogue/agent_117/spec.json",
+      "yourcut/catalogue/agent_117/README.md",
+      "yourcut/catalogue/agent_117/__init__.py",
+      "yourcut/catalogue/agent_117/plugin_registry.py",
+      "yourcut/catalogue/agent_117/script_compat.py",
+      "yourcut/catalogue/agent_117/automation_log.py",
+      "yourcut/catalogue/agent_117/theme_tokens.py",
+      "yourcut/catalogue/agent_117/test_agent_117.py"
+    ]
+  },
+  {
+    "id": 1028,
+    "domain": "22. Interface et ergonomie",
+    "name": "Thèmes personnalisables.",
+    "status": "codee_non_prouvee",
+    "evidence": "presets seulement: data-accent royal/saphir/ardoise/ocean + data-glass subtle/balanced/crystal (styles.css:543-553, app.js:1187-1188 persistés); aucun thème libre importable/exportable, pas d'outil IA.",
+    "ai_tool": "yourcut.theme_customize",
+    "next_action": "Thème libre validé theme_tokens + import/export JSON + outil IA, capture prouvée",
+    "created_files": [
+      "yourcut/catalogue/agent_117/spec.json",
+      "yourcut/catalogue/agent_117/README.md",
+      "yourcut/catalogue/agent_117/__init__.py",
+      "yourcut/catalogue/agent_117/plugin_registry.py",
+      "yourcut/catalogue/agent_117/script_compat.py",
+      "yourcut/catalogue/agent_117/automation_log.py",
+      "yourcut/catalogue/agent_117/theme_tokens.py",
+      "yourcut/catalogue/agent_117/test_agent_117.py"
+    ]
+  },
+  {
+    "id": 1029,
+    "domain": "22. Interface et ergonomie",
+    "name": "Couleurs personnalisées.",
+    "status": "a_creer",
+    "evidence": "aucune couleur libre dans l'app (4 accents prédéfinis seulement, styles.css:548-553); theme_tokens.customize créé+testé (hex, non-mutation, contraste WCAG>=4.5, refus illisible), non intégré.",
+    "ai_tool": "yourcut.color_set",
+    "next_action": "Sélecteur couleur libre branché sur customize, persistance, garde contraste, capture",
+    "created_files": [
+      "yourcut/catalogue/agent_117/spec.json",
+      "yourcut/catalogue/agent_117/README.md",
+      "yourcut/catalogue/agent_117/__init__.py",
+      "yourcut/catalogue/agent_117/plugin_registry.py",
+      "yourcut/catalogue/agent_117/script_compat.py",
+      "yourcut/catalogue/agent_117/automation_log.py",
+      "yourcut/catalogue/agent_117/theme_tokens.py",
+      "yourcut/catalogue/agent_117/test_agent_117.py"
+    ]
+  }
+]

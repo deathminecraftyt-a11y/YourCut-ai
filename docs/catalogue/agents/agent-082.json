@@ -1,0 +1,128 @@
+[
+  {
+    "id": 713,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque d'illustrations.",
+    "status": "a_creer",
+    "evidence": "aucune bibliothèque d'illustrations dans yourcut/ (grep ciblé) ; templates motion seulement (yourcut/templates/index.json, external_assets=false)",
+    "ai_tool": "yourcut.library.illustrations",
+    "next_action": "Brancher registre agent_082 + import CC0/CC-BY avec attribution, puis rendu dans FilmCraft/EffectCraft et capture.",
+    "created_files": [
+      "yourcut/catalogue/agent_082/spec.json",
+      "yourcut/catalogue/agent_082/library.py",
+      "yourcut/catalogue/agent_082/test_library.py"
+    ]
+  },
+  {
+    "id": 714,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de textures.",
+    "status": "a_creer",
+    "evidence": "aucune bibliothèque de textures dans yourcut/ (grep ciblé)",
+    "ai_tool": "yourcut.library.textures",
+    "next_action": "Rendre les paramètres procéduraux agent_082 en overlay EffectCraft, prouver par capture avant/après.",
+    "created_files": [
+      "yourcut/catalogue/agent_082/spec.json",
+      "yourcut/catalogue/agent_082/library.py",
+      "yourcut/catalogue/agent_082/test_library.py"
+    ]
+  },
+  {
+    "id": 715,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de fonds.",
+    "status": "a_creer",
+    "evidence": "aucune bibliothèque de fonds ; seul yourcut/theme/quantum.royal.json (thème, pas une bibliothèque)",
+    "ai_tool": "yourcut.library.backgrounds",
+    "next_action": "Exposer fonds SVG procéduraux agent_082 + fonds CC0 importés, appliquer à une piste et capturer.",
+    "created_files": [
+      "yourcut/catalogue/agent_082/spec.json",
+      "yourcut/catalogue/agent_082/library.py",
+      "yourcut/catalogue/agent_082/test_library.py"
+    ]
+  },
+  {
+    "id": 716,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de cadres.",
+    "status": "a_creer",
+    "evidence": "aucune bibliothèque de cadres dans yourcut/ (grep ciblé)",
+    "ai_tool": "yourcut.library.frames",
+    "next_action": "Appliquer cadre SVG agent_082 en overlay, prouver aux formats 16:9 et 9:16.",
+    "created_files": [
+      "yourcut/catalogue/agent_082/spec.json",
+      "yourcut/catalogue/agent_082/library.py",
+      "yourcut/catalogue/agent_082/test_library.py"
+    ]
+  },
+  {
+    "id": 717,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de masques.",
+    "status": "a_creer",
+    "evidence": "aucune bibliothèque de masques dans yourcut/ (grep ciblé)",
+    "ai_tool": "yourcut.library.masks",
+    "next_action": "Brancher masques SVG agent_082 sur le compositing EffectCraft (alpha), test pixel.",
+    "created_files": [
+      "yourcut/catalogue/agent_082/spec.json",
+      "yourcut/catalogue/agent_082/library.py",
+      "yourcut/catalogue/agent_082/test_library.py"
+    ]
+  },
+  {
+    "id": 718,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de particules.",
+    "status": "a_creer",
+    "evidence": "aucun système/bibliothèque de particules dans yourcut/ (grep ciblé)",
+    "ai_tool": "yourcut.library.particles",
+    "next_action": "Implémenter émetteur EffectCraft consommant procedural_params, prouver par rendu image.",
+    "created_files": [
+      "yourcut/catalogue/agent_082/spec.json",
+      "yourcut/catalogue/agent_082/library.py",
+      "yourcut/catalogue/agent_082/test_library.py"
+    ]
+  },
+  {
+    "id": 719,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de bruitages.",
+    "status": "a_creer",
+    "evidence": "docs/parite/audio.md:181-189,210 : bibliothèque de sons absente, sampler sans bibliothèque",
+    "ai_tool": "yourcut.library.sfx",
+    "next_action": "Étendre presets synthétisés agent_082 + banque CC0 cherchable, placer sur timeline SoundCraft et écouter/exporter.",
+    "created_files": [
+      "yourcut/catalogue/agent_082/spec.json",
+      "yourcut/catalogue/agent_082/library.py",
+      "yourcut/catalogue/agent_082/test_library.py"
+    ]
+  },
+  {
+    "id": 720,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de musiques.",
+    "status": "materiel_cloud_licence",
+    "evidence": "aucune bibliothèque de musiques ; aucun contenu musical licencié embarqué, droits requis par piste",
+    "ai_tool": "yourcut.library.music",
+    "next_action": "Décision Nlox : sources CC0/CC-BY uniquement ou bibliothèque YouTube via compte ; aucun achat, registre agent_082 prêt à recevoir les entrées licenciées.",
+    "created_files": [
+      "yourcut/catalogue/agent_082/spec.json",
+      "yourcut/catalogue/agent_082/library.py",
+      "yourcut/catalogue/agent_082/test_library.py"
+    ]
+  },
+  {
+    "id": 721,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de voix.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/engines/voice/catalog.py (voix Kokoro prédéfinies, poids jamais embarqués/téléchargés) + yourcut/engines/voice/tests/test_voice_engine.py ; synthèse bout en bout non prouvée ici",
+    "ai_tool": "yourcut.library.voices",
+    "next_action": "Prouver synthèse avec poids fournis par l'hôte (licence upstream), consentement yourcut/engines/voice/consent.py, échantillon FR écouté.",
+    "created_files": [
+      "yourcut/catalogue/agent_082/spec.json",
+      "yourcut/catalogue/agent_082/library.py",
+      "yourcut/catalogue/agent_082/test_library.py"
+    ]
+  }
+]

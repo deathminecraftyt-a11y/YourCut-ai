@@ -1,0 +1,146 @@
+[
+  {
+    "id": 370,
+    "domain": "7. Animation et motion design",
+    "name": "Rigging.",
+    "status": "codee_non_prouvee",
+    "evidence": "Logique pure créée/complétée yourcut/catalogue/agent_043/motion.py; test exécuté: python3 -m unittest test_motion -v => 9 tests OK. Non intégré MCP/rendu/UI, vidéo non regardée (QA in-this-town-qa-video non satisfaite), donc non prouvée bout en bout. Aucune preuve préexistante ciblée hors catalogue (grep yourcut/*.py: rigging/squelette/chemin/texte/infographie sans résultat pertinent).",
+    "ai_tool": "yourcut.animation.rig_validate",
+    "next_action": "Intégrer au MCP yourcut.* + moteur de rendu/timeline, rendre un échantillon, QA vidéo entière + lisibilité téléphone (in-this-town-qa-video) avant statut disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_043/__init__.py",
+      "yourcut/catalogue/agent_043/motion.py",
+      "yourcut/catalogue/agent_043/test_motion.py",
+      "yourcut/catalogue/agent_043/spec.json",
+      "docs/catalogue/agents/agent-43.json"
+    ]
+  },
+  {
+    "id": 371,
+    "domain": "7. Animation et motion design",
+    "name": "Squelettes 2D.",
+    "status": "codee_non_prouvee",
+    "evidence": "Logique pure créée/complétée yourcut/catalogue/agent_043/motion.py; test exécuté: python3 -m unittest test_motion -v => 9 tests OK. Non intégré MCP/rendu/UI, vidéo non regardée (QA in-this-town-qa-video non satisfaite), donc non prouvée bout en bout. Aucune preuve préexistante ciblée hors catalogue (grep yourcut/*.py: rigging/squelette/chemin/texte/infographie sans résultat pertinent).",
+    "ai_tool": "yourcut.animation.skeleton_2d_fk",
+    "next_action": "Intégrer au MCP yourcut.* + moteur de rendu/timeline, rendre un échantillon, QA vidéo entière + lisibilité téléphone (in-this-town-qa-video) avant statut disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_043/__init__.py",
+      "yourcut/catalogue/agent_043/motion.py",
+      "yourcut/catalogue/agent_043/test_motion.py",
+      "yourcut/catalogue/agent_043/spec.json",
+      "docs/catalogue/agents/agent-43.json"
+    ]
+  },
+  {
+    "id": 372,
+    "domain": "7. Animation et motion design",
+    "name": "Squelettes 3D.",
+    "status": "codee_non_prouvee",
+    "evidence": "Logique pure créée/complétée yourcut/catalogue/agent_043/motion.py; test exécuté: python3 -m unittest test_motion -v => 9 tests OK. Non intégré MCP/rendu/UI, vidéo non regardée (QA in-this-town-qa-video non satisfaite), donc non prouvée bout en bout. Aucune preuve préexistante ciblée hors catalogue (grep yourcut/*.py: rigging/squelette/chemin/texte/infographie sans résultat pertinent).",
+    "ai_tool": "yourcut.animation.skeleton_3d_fk",
+    "next_action": "Intégrer au MCP yourcut.* + moteur de rendu/timeline, rendre un échantillon, QA vidéo entière + lisibilité téléphone (in-this-town-qa-video) avant statut disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_043/__init__.py",
+      "yourcut/catalogue/agent_043/motion.py",
+      "yourcut/catalogue/agent_043/test_motion.py",
+      "yourcut/catalogue/agent_043/spec.json",
+      "docs/catalogue/agents/agent-43.json"
+    ]
+  },
+  {
+    "id": 373,
+    "domain": "7. Animation et motion design",
+    "name": "Animation par chemin.",
+    "status": "codee_non_prouvee",
+    "evidence": "Logique pure créée/complétée yourcut/catalogue/agent_043/motion.py; test exécuté: python3 -m unittest test_motion -v => 9 tests OK. Non intégré MCP/rendu/UI, vidéo non regardée (QA in-this-town-qa-video non satisfaite), donc non prouvée bout en bout. Aucune preuve préexistante ciblée hors catalogue (grep yourcut/*.py: rigging/squelette/chemin/texte/infographie sans résultat pertinent).",
+    "ai_tool": "yourcut.animation.path_follow",
+    "next_action": "Intégrer au MCP yourcut.* + moteur de rendu/timeline, rendre un échantillon, QA vidéo entière + lisibilité téléphone (in-this-town-qa-video) avant statut disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_043/__init__.py",
+      "yourcut/catalogue/agent_043/motion.py",
+      "yourcut/catalogue/agent_043/test_motion.py",
+      "yourcut/catalogue/agent_043/spec.json",
+      "docs/catalogue/agents/agent-43.json"
+    ]
+  },
+  {
+    "id": 374,
+    "domain": "7. Animation et motion design",
+    "name": "Animation par texte.",
+    "status": "codee_non_prouvee",
+    "evidence": "Logique pure créée/complétée yourcut/catalogue/agent_043/motion.py; test exécuté: python3 -m unittest test_motion -v => 9 tests OK. Non intégré MCP/rendu/UI, vidéo non regardée (QA in-this-town-qa-video non satisfaite), donc non prouvée bout en bout. Aucune preuve préexistante ciblée hors catalogue (grep yourcut/*.py: rigging/squelette/chemin/texte/infographie sans résultat pertinent).",
+    "ai_tool": "yourcut.animation.text_stagger",
+    "next_action": "Intégrer au MCP yourcut.* + moteur de rendu/timeline, rendre un échantillon, QA vidéo entière + lisibilité téléphone (in-this-town-qa-video) avant statut disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_043/__init__.py",
+      "yourcut/catalogue/agent_043/motion.py",
+      "yourcut/catalogue/agent_043/test_motion.py",
+      "yourcut/catalogue/agent_043/spec.json",
+      "docs/catalogue/agents/agent-43.json"
+    ]
+  },
+  {
+    "id": 375,
+    "domain": "7. Animation et motion design",
+    "name": "Titres animés.",
+    "status": "codee_non_prouvee",
+    "evidence": "Logique pure créée/complétée yourcut/catalogue/agent_043/motion.py; test exécuté: python3 -m unittest test_motion -v => 9 tests OK. Non intégré MCP/rendu/UI, vidéo non regardée (QA in-this-town-qa-video non satisfaite), donc non prouvée bout en bout. Préexistant: templates yourcut/templates/ + yourcut/engines/blender/ (test_templates+test_catalogue: 14 tests OK), mais aucun outil MCP dédié trouvé (grep yourcut/mcp).",
+    "ai_tool": "yourcut.animation.title_animated",
+    "next_action": "Intégrer au MCP yourcut.* + moteur de rendu/timeline, rendre un échantillon, QA vidéo entière + lisibilité téléphone (in-this-town-qa-video) avant statut disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_043/__init__.py",
+      "yourcut/catalogue/agent_043/motion.py",
+      "yourcut/catalogue/agent_043/test_motion.py",
+      "yourcut/catalogue/agent_043/spec.json",
+      "docs/catalogue/agents/agent-43.json"
+    ]
+  },
+  {
+    "id": 376,
+    "domain": "7. Animation et motion design",
+    "name": "Génériques animés.",
+    "status": "codee_non_prouvee",
+    "evidence": "Logique pure créée/complétée yourcut/catalogue/agent_043/motion.py; test exécuté: python3 -m unittest test_motion -v => 9 tests OK. Non intégré MCP/rendu/UI, vidéo non regardée (QA in-this-town-qa-video non satisfaite), donc non prouvée bout en bout. Préexistant: templates yourcut/templates/ + yourcut/engines/blender/ (test_templates+test_catalogue: 14 tests OK), mais aucun outil MCP dédié trouvé (grep yourcut/mcp).",
+    "ai_tool": "yourcut.animation.credits_scroll",
+    "next_action": "Intégrer au MCP yourcut.* + moteur de rendu/timeline, rendre un échantillon, QA vidéo entière + lisibilité téléphone (in-this-town-qa-video) avant statut disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_043/__init__.py",
+      "yourcut/catalogue/agent_043/motion.py",
+      "yourcut/catalogue/agent_043/test_motion.py",
+      "yourcut/catalogue/agent_043/spec.json",
+      "docs/catalogue/agents/agent-43.json"
+    ]
+  },
+  {
+    "id": 377,
+    "domain": "7. Animation et motion design",
+    "name": "Lower thirds.",
+    "status": "codee_non_prouvee",
+    "evidence": "Logique pure créée/complétée yourcut/catalogue/agent_043/motion.py; test exécuté: python3 -m unittest test_motion -v => 9 tests OK. Non intégré MCP/rendu/UI, vidéo non regardée (QA in-this-town-qa-video non satisfaite), donc non prouvée bout en bout. Préexistant: templates yourcut/templates/ + yourcut/engines/blender/ (test_templates+test_catalogue: 14 tests OK), mais aucun outil MCP dédié trouvé (grep yourcut/mcp).",
+    "ai_tool": "yourcut.animation.lower_third",
+    "next_action": "Intégrer au MCP yourcut.* + moteur de rendu/timeline, rendre un échantillon, QA vidéo entière + lisibilité téléphone (in-this-town-qa-video) avant statut disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_043/__init__.py",
+      "yourcut/catalogue/agent_043/motion.py",
+      "yourcut/catalogue/agent_043/test_motion.py",
+      "yourcut/catalogue/agent_043/spec.json",
+      "docs/catalogue/agents/agent-43.json"
+    ]
+  },
+  {
+    "id": 378,
+    "domain": "7. Animation et motion design",
+    "name": "Infographies animées.",
+    "status": "codee_non_prouvee",
+    "evidence": "Logique pure créée/complétée yourcut/catalogue/agent_043/motion.py; test exécuté: python3 -m unittest test_motion -v => 9 tests OK. Non intégré MCP/rendu/UI, vidéo non regardée (QA in-this-town-qa-video non satisfaite), donc non prouvée bout en bout. Aucune preuve préexistante ciblée hors catalogue (grep yourcut/*.py: rigging/squelette/chemin/texte/infographie sans résultat pertinent).",
+    "ai_tool": "yourcut.animation.infographic",
+    "next_action": "Intégrer au MCP yourcut.* + moteur de rendu/timeline, rendre un échantillon, QA vidéo entière + lisibilité téléphone (in-this-town-qa-video) avant statut disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_043/__init__.py",
+      "yourcut/catalogue/agent_043/motion.py",
+      "yourcut/catalogue/agent_043/test_motion.py",
+      "yourcut/catalogue/agent_043/spec.json",
+      "docs/catalogue/agents/agent-43.json"
+    ]
+  }
+]

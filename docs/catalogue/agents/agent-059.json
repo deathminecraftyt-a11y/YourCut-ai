@@ -1,0 +1,146 @@
+[
+  {
+    "id": 511,
+    "domain": "10. Montage et traitement audio",
+    "name": "Réverbération.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/soundcraft/crates/dsp/src/plugins/reverb.rs:51 room_reverb, :63 plate_reverb; docs/parite/audio.md:77 reverbs room/plate; yourcut/catalogues/regles-curees-minimales.json: soundcraft defaut ferme integral (aucune regle) => non prouve via IA/MCP",
+    "ai_tool": "yourcut.audio.reverb.apply",
+    "next_action": "Exposer mix.insert soundcraft en regle curee + test IA bout-en-bout avec rendu/undo; convolution IR reste absente (parite P9)",
+    "created_files": [
+      "yourcut/catalogue/agent_059/spec.json",
+      "yourcut/catalogue/agent_059/audio_fx.py",
+      "yourcut/catalogue/agent_059/test_audio_fx.py",
+      "yourcut/catalogue/agent_059/__init__.py",
+      "docs/catalogue/agents/agent-059.json"
+    ]
+  },
+  {
+    "id": 512,
+    "domain": "10. Montage et traitement audio",
+    "name": "Delay.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/soundcraft/crates/dsp/src/plugins/modulation.rs:29 mod_delay; craft/soundcraft/crates/automation/tests/it/agent_tasks.rs:117 mix.insert mod_delay (test Rust, non execute ici); yourcut/catalogues/regles-curees-minimales.json: soundcraft defaut ferme integral (aucune regle) => non prouve via IA/MCP",
+    "ai_tool": "yourcut.audio.delay.apply",
+    "next_action": "Regle curee + preuve IA bout-en-bout (insert, parametres, bounce)",
+    "created_files": [
+      "yourcut/catalogue/agent_059/spec.json",
+      "yourcut/catalogue/agent_059/audio_fx.py",
+      "yourcut/catalogue/agent_059/test_audio_fx.py",
+      "yourcut/catalogue/agent_059/__init__.py",
+      "docs/catalogue/agents/agent-059.json"
+    ]
+  },
+  {
+    "id": 513,
+    "domain": "10. Montage et traitement audio",
+    "name": "Echo.",
+    "status": "a_creer",
+    "evidence": "aucun plugin echo dedie trouve; base craft/soundcraft/crates/dsp/src/plugins/modulation.rs:29 mod_delay; plan_echo/taps cree dans agent_059",
+    "ai_tool": "yourcut.audio.echo.apply",
+    "next_action": "Creer preset echo nomme sur mod_delay + test rendu IA",
+    "created_files": [
+      "yourcut/catalogue/agent_059/spec.json",
+      "yourcut/catalogue/agent_059/audio_fx.py",
+      "yourcut/catalogue/agent_059/test_audio_fx.py",
+      "yourcut/catalogue/agent_059/__init__.py",
+      "docs/catalogue/agents/agent-059.json"
+    ]
+  },
+  {
+    "id": 514,
+    "domain": "10. Montage et traitement audio",
+    "name": "Chorus.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/soundcraft/crates/dsp/src/plugins/modulation.rs:161 chorus; docs/parite/audio.md:77; yourcut/catalogues/regles-curees-minimales.json: soundcraft defaut ferme integral (aucune regle) => non prouve via IA/MCP",
+    "ai_tool": "yourcut.audio.chorus.apply",
+    "next_action": "Regle curee + preuve IA bout-en-bout",
+    "created_files": [
+      "yourcut/catalogue/agent_059/spec.json",
+      "yourcut/catalogue/agent_059/audio_fx.py",
+      "yourcut/catalogue/agent_059/test_audio_fx.py",
+      "yourcut/catalogue/agent_059/__init__.py",
+      "docs/catalogue/agents/agent-059.json"
+    ]
+  },
+  {
+    "id": 515,
+    "domain": "10. Montage et traitement audio",
+    "name": "Flanger.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/soundcraft/crates/dsp/src/plugins/modulation.rs:179 flanger; docs/parite/audio.md:77; yourcut/catalogues/regles-curees-minimales.json: soundcraft defaut ferme integral (aucune regle) => non prouve via IA/MCP",
+    "ai_tool": "yourcut.audio.flanger.apply",
+    "next_action": "Regle curee + preuve IA bout-en-bout",
+    "created_files": [
+      "yourcut/catalogue/agent_059/spec.json",
+      "yourcut/catalogue/agent_059/audio_fx.py",
+      "yourcut/catalogue/agent_059/test_audio_fx.py",
+      "yourcut/catalogue/agent_059/__init__.py",
+      "docs/catalogue/agents/agent-059.json"
+    ]
+  },
+  {
+    "id": 516,
+    "domain": "10. Montage et traitement audio",
+    "name": "Phaser.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/soundcraft/crates/dsp/src/plugins/modulation.rs:347 phaser; docs/parite/audio.md:77; yourcut/catalogues/regles-curees-minimales.json: soundcraft defaut ferme integral (aucune regle) => non prouve via IA/MCP",
+    "ai_tool": "yourcut.audio.phaser.apply",
+    "next_action": "Regle curee + preuve IA bout-en-bout",
+    "created_files": [
+      "yourcut/catalogue/agent_059/spec.json",
+      "yourcut/catalogue/agent_059/audio_fx.py",
+      "yourcut/catalogue/agent_059/test_audio_fx.py",
+      "yourcut/catalogue/agent_059/__init__.py",
+      "docs/catalogue/agents/agent-059.json"
+    ]
+  },
+  {
+    "id": 517,
+    "domain": "10. Montage et traitement audio",
+    "name": "Distorsion audio.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/soundcraft/crates/dsp/src/plugins/harmonic.rs:18 saturator tanh drive 0-36dB (distorsion douce, pas de hard-clip dedie); yourcut/catalogues/regles-curees-minimales.json: soundcraft defaut ferme integral (aucune regle) => non prouve via IA/MCP",
+    "ai_tool": "yourcut.audio.distortion.apply",
+    "next_action": "Confirmer couverture distorsion vs saturation; ajouter modes si besoin + preuve IA",
+    "created_files": [
+      "yourcut/catalogue/agent_059/spec.json",
+      "yourcut/catalogue/agent_059/audio_fx.py",
+      "yourcut/catalogue/agent_059/test_audio_fx.py",
+      "yourcut/catalogue/agent_059/__init__.py",
+      "docs/catalogue/agents/agent-059.json"
+    ]
+  },
+  {
+    "id": 518,
+    "domain": "10. Montage et traitement audio",
+    "name": "Pitch shifting.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/soundcraft/crates/dsp/src/plugins/pitch.rs:17 pitch_shifter; docs/parite/audio.md:69,77; yourcut/catalogues/regles-curees-minimales.json: soundcraft defaut ferme integral (aucune regle) => non prouve via IA/MCP",
+    "ai_tool": "yourcut.audio.pitch_shift.apply",
+    "next_action": "Regle curee + preuve IA bout-en-bout (semitones, qualite)",
+    "created_files": [
+      "yourcut/catalogue/agent_059/spec.json",
+      "yourcut/catalogue/agent_059/audio_fx.py",
+      "yourcut/catalogue/agent_059/test_audio_fx.py",
+      "yourcut/catalogue/agent_059/__init__.py",
+      "docs/catalogue/agents/agent-059.json"
+    ]
+  },
+  {
+    "id": 519,
+    "domain": "10. Montage et traitement audio",
+    "name": "Correction de tonalité.",
+    "status": "a_creer",
+    "evidence": "docs/parite/audio.md:123-131 P4 placeholder, pas de correction note a note, pitch_detect existe, effort M-L; plan cents cree dans agent_059",
+    "ai_tool": "yourcut.audio.pitch_correction.apply",
+    "next_action": "Implementer detection+shift par segment facon Fairlight sans ARA, puis test voix reelle",
+    "created_files": [
+      "yourcut/catalogue/agent_059/spec.json",
+      "yourcut/catalogue/agent_059/audio_fx.py",
+      "yourcut/catalogue/agent_059/test_audio_fx.py",
+      "yourcut/catalogue/agent_059/__init__.py",
+      "docs/catalogue/agents/agent-059.json"
+    ]
+  }
+]

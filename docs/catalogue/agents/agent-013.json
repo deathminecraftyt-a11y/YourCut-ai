@@ -1,0 +1,128 @@
+[
+  {
+    "id": 106,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Lecture audio directe.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/ui-egui/src/app/playback.rs (sortie cpal, tts_preview) + audio_recovery_tests.rs; MAIS yourcut/web/app.js:688-732 lecture simulée requestAnimationFrame sans élément audio; aucun outil yourcut.* de lecture; non testé sur appareil/son réel",
+    "ai_tool": "yourcut.asset_audio_play",
+    "next_action": "Brancher l'outil typé sur le moteur desktop/navigateur, QA navigateur réel (skill browser-qa-audit) + test appareil avec son",
+    "created_files": [
+      "yourcut/catalogue/agent_013/spec.json",
+      "yourcut/catalogue/agent_013/media_planner.py",
+      "yourcut/catalogue/agent_013/test_media_planner.py"
+    ]
+  },
+  {
+    "id": 107,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Gestion des proxies.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/proxies.rs (1207 l.) + proxies_tests.rs (3362 l., create/attach/toggle); catalogue media.attachProxies/detachProxies/toggleProxies/proxyPresets; MAIS detachProxies bloqué niveau 0 (yourcut/core/catalog.py:164), seul asset_proxy_create exposé en sémantique, aucun e2e IA exécuté",
+    "ai_tool": "yourcut.asset_proxy_status + yourcut.asset_proxy_toggle",
+    "next_action": "Exposer status/toggle confinés asset_id, prouver e2e IA sur projet réel",
+    "created_files": [
+      "yourcut/catalogue/agent_013/spec.json",
+      "yourcut/catalogue/agent_013/media_planner.py",
+      "yourcut/catalogue/agent_013/test_media_planner.py"
+    ]
+  },
+  {
+    "id": 108,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Création de proxies automatiques.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/semantic.toml:293 yourcut.asset_proxy_create -> media.createProxies (approval enhanced); yourcut/engines/ffmpeg presets proxy-540p + JobKind.PROXY; test moteur ingest_copies_and_creates_proxies_on_import (proxies_tests.rs:303); non exécuté bout en bout via IA dans ce checkpoint",
+    "ai_tool": "yourcut.asset_proxy_create (auto_on_import)",
+    "next_action": "Prouver création auto à l'import via IA sur média réel, mesurer coût/temps",
+    "created_files": [
+      "yourcut/catalogue/agent_013/spec.json",
+      "yourcut/catalogue/agent_013/media_planner.py",
+      "yourcut/catalogue/agent_013/test_media_planner.py"
+    ]
+  },
+  {
+    "id": 109,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Remplacement des proxies par les originaux.",
+    "status": "codee_non_prouvee",
+    "evidence": "catalogue media.toggleProxies + media.reconnectFullRes; test attach_checks_duration_and_export_ignores_proxies (proxies_tests.rs:122); aucun outil sémantique yourcut.* de bascule; plan_proxy_toggle créé et testé localement (6 tests OK) mais pas branché au moteur",
+    "ai_tool": "yourcut.asset_proxy_toggle (mode=original)",
+    "next_action": "Brancher toggle confiné, prouver export pleine résolution après bascule",
+    "created_files": [
+      "yourcut/catalogue/agent_013/spec.json",
+      "yourcut/catalogue/agent_013/media_planner.py",
+      "yourcut/catalogue/agent_013/test_media_planner.py"
+    ]
+  },
+  {
+    "id": 110,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Gestion des médias hors ligne.",
+    "status": "codee_non_prouvee",
+    "evidence": "Détection prouvée: yourcut/core/read_tools.py asset_probe/asset_list, test_read_tools 15 tests OK exécutés 2026-12-21 (offline online=false, code asset_offline); MAIS gestion active bloquée niveau 0: media.relink/autoRelink/makeOffline/offlineAll (catalog.py:162-164, rules.toml:71-72)",
+    "ai_tool": "yourcut.asset_offline_report",
+    "next_action": "Débloquer relink confiné asset_id (jamais chemin libre) avec approbation renforcée, puis e2e",
+    "created_files": [
+      "yourcut/catalogue/agent_013/spec.json",
+      "yourcut/catalogue/agent_013/media_planner.py",
+      "yourcut/catalogue/agent_013/test_media_planner.py"
+    ]
+  },
+  {
+    "id": 111,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Gestion des fichiers utilisés et inutilisés.",
+    "status": "a_creer",
+    "evidence": "aucune preuve IA: seul edit.removeUnused au catalogue FilmCraft et excludeUnused de file.projectManager; aucun rapport d'usage yourcut.*; classify_usage créé+testé localement dans la zone agent_013 (planificateur, pas encore branché)",
+    "ai_tool": "yourcut.asset_usage_report",
+    "next_action": "Brancher classify_usage sur asset_list+timeline réels; suppression des inutilisés seulement approbation renforcée un par un",
+    "created_files": [
+      "yourcut/catalogue/agent_013/spec.json",
+      "yourcut/catalogue/agent_013/media_planner.py",
+      "yourcut/catalogue/agent_013/test_media_planner.py"
+    ]
+  },
+  {
+    "id": 112,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Nettoyage des médias temporaires.",
+    "status": "a_creer",
+    "evidence": "mediaCache.clean existe au catalogue mais bloqué niveau 0 (catalog.py:153, rules.toml:60, paramètre all interdit); aucun outil IA; plan_temp_cleanup dry-run créé+testé localement (jamais référencé, jamais suppression directe)",
+    "ai_tool": "yourcut.media_temp_cleanup_plan",
+    "next_action": "Brancher le plan dry-run sur le cache réel; exécution suppression hors IA ou approbation renforcée par lot nommé",
+    "created_files": [
+      "yourcut/catalogue/agent_013/spec.json",
+      "yourcut/catalogue/agent_013/media_planner.py",
+      "yourcut/catalogue/agent_013/test_media_planner.py"
+    ]
+  },
+  {
+    "id": 113,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Consolidation des médias.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/project_manager.rs + project_manager_tests.rs (190 l.); docs/parite/montage.md:65 collect+consolidate&transcode handles; MAIS file.projectManager bloqué niveau 0 (catalog.py:156) et destination=chemin libre incompatible asset_id; plan_collect(consolidate) créé+testé localement",
+    "ai_tool": "yourcut.project_consolidate_plan",
+    "next_action": "Exposer exécution confinée (destination = dossier projet géré serveur), prouver e2e avec handles",
+    "created_files": [
+      "yourcut/catalogue/agent_013/spec.json",
+      "yourcut/catalogue/agent_013/media_planner.py",
+      "yourcut/catalogue/agent_013/test_media_planner.py"
+    ]
+  },
+  {
+    "id": 114,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Collecte de tous les médias d'un projet.",
+    "status": "codee_non_prouvee",
+    "evidence": "file.projectManager mode=collect au catalogue (excludeUnused, includeProxies, dryRun); project_manager.rs; bloqué niveau 0 comme 113; plan_collect(collect) créé+testé localement (déduplication hash, bloqueurs hors ligne)",
+    "ai_tool": "yourcut.project_collect_plan",
+    "next_action": "Même déblocage confiné que 113, prouver collecte complète + manifeste vérifié par hash",
+    "created_files": [
+      "yourcut/catalogue/agent_013/spec.json",
+      "yourcut/catalogue/agent_013/media_planner.py",
+      "yourcut/catalogue/agent_013/test_media_planner.py"
+    ]
+  }
+]

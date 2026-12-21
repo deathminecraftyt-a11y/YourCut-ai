@@ -1,0 +1,137 @@
+[
+  {
+    "id": 458,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Harmonisation de plans.",
+    "status": "a_creer",
+    "evidence": "aucune harmonisation/shot-match trouvée (grep harmonis/shot-match: 0 résultat hors catalogue); logique stats créée+testée yourcut/catalogue/agent_053/color_pipeline.py:harmonise_gain_offset",
+    "ai_tool": "yourcut.color.harmonise_shots",
+    "next_action": "Brancher l'extraction de statistiques par plan (asset_id) du moteur FilmCraft puis appliquer gain/offset comme nœud d'étalonnage réversible, avec aperçu avant/après.",
+    "created_files": [
+      "yourcut/catalogue/agent_053/spec.json",
+      "yourcut/catalogue/agent_053/color_pipeline.py",
+      "yourcut/catalogue/agent_053/test_color_pipeline.py",
+      "docs/catalogue/agents/agent-053.json"
+    ]
+  },
+  {
+    "id": 459,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Correspondance automatique des caméras.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/color/src/log.rs (courbes log Sony/Panasonic/Canon/ARRI/Apple/DJI/Fuji) + craft/filmcraft/crates/color/src/spaces.rs ColorSpace (19 espaces caméra) ; non exposé en outil IA, non testé bout en bout ici",
+    "ai_tool": "yourcut.color.match_cameras",
+    "next_action": "Exposer Interpret Footage (ColorSpace) via MCP typé, détecter la caméra depuis les métadonnées asset, prouver sur clips réels multi-caméras.",
+    "created_files": [
+      "yourcut/catalogue/agent_053/spec.json",
+      "yourcut/catalogue/agent_053/color_pipeline.py",
+      "yourcut/catalogue/agent_053/test_color_pipeline.py",
+      "docs/catalogue/agents/agent-053.json"
+    ]
+  },
+  {
+    "id": 460,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Gestion colorimétrique ACES.",
+    "status": "a_creer",
+    "evidence": "aucun pipeline ACES: seule mention 'ACEScg' en chaîne dans yourcut/core/test_migrations.py:44 et compression gamut 'after the ACES Reference Gamut' craft/filmcraft/crates/color/src/transform.rs:28 ; matrices AP0/AP1 dérivées+testées yourcut/catalogue/agent_053/color_pipeline.py",
+    "ai_tool": "yourcut.color.set_aces_pipeline",
+    "next_action": "Implémenter IDT/ODT ACES (AP0/AP1, adaptation D60<->D65 Bradford, RRT/ODT) dans filmcraft-color ou via OpenColorIO en moteur séparé, puis tests de référence ACES.",
+    "created_files": [
+      "yourcut/catalogue/agent_053/spec.json",
+      "yourcut/catalogue/agent_053/color_pipeline.py",
+      "yourcut/catalogue/agent_053/test_color_pipeline.py",
+      "docs/catalogue/agents/agent-053.json"
+    ]
+  },
+  {
+    "id": 461,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Gestion colorimétrique avancée.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/color/src/spaces.rs ColorPipeline/WorkingSpace + craft/filmcraft/crates/color/src/transform.rs InputTransform/OutputTransform/gamut compression + craft/filmcraft/crates/color/README.md ; non exposé IA, non exécuté ici",
+    "ai_tool": "yourcut.color.set_pipeline",
+    "next_action": "Exposer ColorPipeline (working/wide_gamut/auto_tone_map) en outil MCP typé et prouver un aller-retour import->export colorimétrique.",
+    "created_files": [
+      "yourcut/catalogue/agent_053/spec.json",
+      "yourcut/catalogue/agent_053/color_pipeline.py",
+      "yourcut/catalogue/agent_053/test_color_pipeline.py",
+      "docs/catalogue/agents/agent-053.json"
+    ]
+  },
+  {
+    "id": 462,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Espaces colorimétriques personnalisés.",
+    "status": "a_creer",
+    "evidence": "WorkingSpace = enum fermé 3 valeurs craft/filmcraft/crates/color/src/spaces.rs:323-331, aucun espace personnalisé ; dérivation RP177 créée+testée yourcut/catalogue/agent_053/color_pipeline.py:rgb_to_xyz_matrix",
+    "ai_tool": "yourcut.color.define_custom_space",
+    "next_action": "Ajouter un type CustomSpace (primaires xy + blanc) sérialisable au projet, validé (triangle non dégénéré), utilisable comme source/working/output.",
+    "created_files": [
+      "yourcut/catalogue/agent_053/spec.json",
+      "yourcut/catalogue/agent_053/color_pipeline.py",
+      "yourcut/catalogue/agent_053/test_color_pipeline.py",
+      "docs/catalogue/agents/agent-053.json"
+    ]
+  },
+  {
+    "id": 463,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "HDR.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/color/src/lib.rs PQ ST2084/HLG, craft/filmcraft/crates/color/src/grade.rs GradeSpace Rec2100Pq/Hlg + tests Rust présents (non exécutés ici), README HDR 203 cd/m2 BT.2408 ; PQ pur testé yourcut/catalogue/agent_053/color_pipeline.py:pq_encode/decode",
+    "ai_tool": "yourcut.color.set_hdr",
+    "next_action": "Prouver export PQ/HLG 10-bit avec métadonnées (MaxCLL/mastering) et lecture sur écran HDR réel ; exposer peak_nits typé.",
+    "created_files": [
+      "yourcut/catalogue/agent_053/spec.json",
+      "yourcut/catalogue/agent_053/color_pipeline.py",
+      "yourcut/catalogue/agent_053/test_color_pipeline.py",
+      "docs/catalogue/agents/agent-053.json"
+    ]
+  },
+  {
+    "id": 464,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "SDR.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/color/src/spaces.rs WorkingSpace::Rec709 + HlgSdr, craft/filmcraft/crates/color/src/transform.rs HLG->SDR/BT.2390 PQ->SDR, README ; non exposé IA ni prouvé bout en bout ici",
+    "ai_tool": "yourcut.color.set_sdr_delivery",
+    "next_action": "Prouver une livraison SDR Rec.709 depuis sources HDR/log (auto tone map) avec contrôle scopes/capture.",
+    "created_files": [
+      "yourcut/catalogue/agent_053/spec.json",
+      "yourcut/catalogue/agent_053/color_pipeline.py",
+      "yourcut/catalogue/agent_053/test_color_pipeline.py",
+      "docs/catalogue/agents/agent-053.json"
+    ]
+  },
+  {
+    "id": 465,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Tone Mapping.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/color/src/spaces.rs:407 auto_tone_map + craft/filmcraft/crates/color/src/transform.rs (BT.2390, BT.2446 A, HLG OOTF) ; Reinhard/ACES filmic purs créés+testés yourcut/catalogue/agent_053/color_pipeline.py",
+    "ai_tool": "yourcut.color.set_tone_mapping",
+    "next_action": "Exposer le choix d'opérateur (auto/bt2390/bt2446/aces/reinhard + white point) en outil typé et comparer sur mire HDR.",
+    "created_files": [
+      "yourcut/catalogue/agent_053/spec.json",
+      "yourcut/catalogue/agent_053/color_pipeline.py",
+      "yourcut/catalogue/agent_053/test_color_pipeline.py",
+      "docs/catalogue/agents/agent-053.json"
+    ]
+  },
+  {
+    "id": 466,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Gestion de Gamma.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/color/src/lib.rs transfer functions + gamma d'affichage 2.4 (lib.rs:123), craft/filmcraft/crates/color/src/grade.rs hlg_system_gamma ; gamma/sRGB purs créés+testés yourcut/catalogue/agent_053/color_pipeline.py",
+    "ai_tool": "yourcut.color.set_gamma",
+    "next_action": "Exposer gamma d'affichage/scène (1.8-2.6, sRGB, BT.1886) typé par séquence/moniteur et prouver sur mire.",
+    "created_files": [
+      "yourcut/catalogue/agent_053/spec.json",
+      "yourcut/catalogue/agent_053/color_pipeline.py",
+      "yourcut/catalogue/agent_053/test_color_pipeline.py",
+      "docs/catalogue/agents/agent-053.json"
+    ]
+  }
+]

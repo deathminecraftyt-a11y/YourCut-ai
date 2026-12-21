@@ -1,0 +1,137 @@
+[
+  {
+    "id": 115,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Calcul de l'espace disque utilisé.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/assets.py quota max_total_bytes_per_project + read_tools.py asset_probe size_bytes (par asset, pas d'agrégat); module créé et testé localement: tracks_disk.py:disk_usage, 5 tests unittest OK le 2026-12-21, non branché MCP",
+    "ai_tool": "yourcut.project_disk_usage",
+    "next_action": "Brancher disk_usage sur asset_list/asset_probe dans le MCP, puis test bout en bout IA.",
+    "created_files": [
+      "yourcut/catalogue/agent_014/spec.json",
+      "yourcut/catalogue/agent_014/tracks_disk.py",
+      "yourcut/catalogue/agent_014/test_tracks_disk.py",
+      "yourcut/catalogue/agent_014/__init__.py"
+    ]
+  },
+  {
+    "id": 116,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Timeline multipiste.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "yourcut/core/read_tools.py:timeline_get (pistes V1/A1 du fixture) + test exécuté: python3 -m unittest yourcut.core.tests.test_read_tools = 15 tests OK (test_timeline_get) le 2026-12-21; filmcraft Sequence video_tracks/audio_tracks/caption_tracks",
+    "ai_tool": "yourcut.timeline_get",
+    "next_action": "Exposer aussi les types de pistes (kind) dans timeline_get, pas seulement les noms.",
+    "created_files": [
+      "yourcut/catalogue/agent_014/spec.json",
+      "yourcut/catalogue/agent_014/tracks_disk.py",
+      "yourcut/catalogue/agent_014/test_tracks_disk.py",
+      "yourcut/catalogue/agent_014/__init__.py"
+    ]
+  },
+  {
+    "id": 117,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Pistes vidéo illimitées selon les capacités du système.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/sequence_tools.rs MAX_TRACKS=999 par type + sequence.addTracks; docs/parite/montage.md 'jusqu'à 999 pistes par type' — donc pas illimité; aucun wrapper yourcut.track_add typé prouvé",
+    "ai_tool": "yourcut.track_add",
+    "next_action": "Brancher track_add typé sur sequence.addTracks, documenter le plafond 999, test IA bout en bout.",
+    "created_files": [
+      "yourcut/catalogue/agent_014/spec.json",
+      "yourcut/catalogue/agent_014/tracks_disk.py",
+      "yourcut/catalogue/agent_014/test_tracks_disk.py",
+      "yourcut/catalogue/agent_014/__init__.py"
+    ]
+  },
+  {
+    "id": 118,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Pistes audio multiples.",
+    "status": "codee_non_prouvee",
+    "evidence": "filmcraft Sequence.audio_tracks (Vec, tests edit/src/transcript/tests.rs audio_tracks[1]); timeline_get lit A1; pas de création de piste audio typée yourcut.* prouvée",
+    "ai_tool": "yourcut.track_add (kind=audio)",
+    "next_action": "Idem 117, kind=audio; prouver 2+ pistes audio créées par IA puis relues.",
+    "created_files": [
+      "yourcut/catalogue/agent_014/spec.json",
+      "yourcut/catalogue/agent_014/tracks_disk.py",
+      "yourcut/catalogue/agent_014/test_tracks_disk.py",
+      "yourcut/catalogue/agent_014/__init__.py"
+    ]
+  },
+  {
+    "id": 119,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Pistes d'images.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/bundle.py _ASSET_KINDS contient image; filmcraft stills durée illimitée sur pistes vidéo (edit/src/lib.rs) — pas de type de piste image dédié",
+    "ai_tool": "yourcut.track_add (kind=image)",
+    "next_action": "Décider: piste image dédiée (kind=image du modèle agent_014) ou images sur piste vidéo documentées; brancher et prouver.",
+    "created_files": [
+      "yourcut/catalogue/agent_014/spec.json",
+      "yourcut/catalogue/agent_014/tracks_disk.py",
+      "yourcut/catalogue/agent_014/test_tracks_disk.py",
+      "yourcut/catalogue/agent_014/__init__.py"
+    ]
+  },
+  {
+    "id": 120,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Pistes de texte.",
+    "status": "codee_non_prouvee",
+    "evidence": "filmcraft ItemKind::Graphic (couches texte/forme sur piste vidéo, project/src/item.rs:305) — pas de piste texte dédiée; captions séparées",
+    "ai_tool": "yourcut.track_add (kind=text)",
+    "next_action": "Décider piste texte dédiée vs Graphic sur piste vidéo; brancher track_add kind=text et prouver.",
+    "created_files": [
+      "yourcut/catalogue/agent_014/spec.json",
+      "yourcut/catalogue/agent_014/tracks_disk.py",
+      "yourcut/catalogue/agent_014/test_tracks_disk.py",
+      "yourcut/catalogue/agent_014/__init__.py"
+    ]
+  },
+  {
+    "id": 121,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Pistes de sous-titres.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "yourcut/core/read_tools.py:captions_get + test exécuté test_captions_get dans les 15 tests OK le 2026-12-21; filmcraft caption_tracks/CaptionTrack (project/src/caption.rs); écriture caption.set codée dans yourcut/core/operations.py",
+    "ai_tool": "yourcut.captions_get",
+    "next_action": "Prouver la création d'une piste de sous-titres par IA (pas seulement lecture/cues).",
+    "created_files": [
+      "yourcut/catalogue/agent_014/spec.json",
+      "yourcut/catalogue/agent_014/tracks_disk.py",
+      "yourcut/catalogue/agent_014/test_tracks_disk.py",
+      "yourcut/catalogue/agent_014/__init__.py"
+    ]
+  },
+  {
+    "id": 122,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Pistes d'effets.",
+    "status": "a_creer",
+    "evidence": "aucune entité piste d'effets: effets par clip seulement (yourcut/core/operations.py effect.add/effect_kind); kind=effect modélisé dans tracks_disk.py mais sans rendu",
+    "ai_tool": "yourcut.effect_track_add",
+    "next_action": "Créer l'entité piste d'effets + sémantique de rendu (effets appliqués aux pistes sous-jacentes), puis outil typé.",
+    "created_files": [
+      "yourcut/catalogue/agent_014/spec.json",
+      "yourcut/catalogue/agent_014/tracks_disk.py",
+      "yourcut/catalogue/agent_014/test_tracks_disk.py",
+      "yourcut/catalogue/agent_014/__init__.py"
+    ]
+  },
+  {
+    "id": 123,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Pistes de réglage.",
+    "status": "codee_non_prouvee",
+    "evidence": "filmcraft ItemKind::AdjustmentLayer + commande file.newAdjustmentLayer (engine/src/commands.rs:1979), test sequence_extras cmd_d_on_an_adjustment_layer présent mais non exécuté ici; aucun wrapper yourcut.* prouvé",
+    "ai_tool": "yourcut.adjustment_track_add",
+    "next_action": "Brancher adjustment_track_add typé sur file.newAdjustmentLayer, exécuter le test filmcraft, prouver via IA.",
+    "created_files": [
+      "yourcut/catalogue/agent_014/spec.json",
+      "yourcut/catalogue/agent_014/tracks_disk.py",
+      "yourcut/catalogue/agent_014/test_tracks_disk.py",
+      "yourcut/catalogue/agent_014/__init__.py"
+    ]
+  }
+]

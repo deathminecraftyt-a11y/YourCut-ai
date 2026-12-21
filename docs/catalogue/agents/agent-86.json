@@ -1,0 +1,122 @@
+[
+  {
+    "id": 749,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Animation de caméra 3D.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/crates/render/src/three_d/camera.rs:204 rig_rotation,221-260 keyframed position/auto-orient; tests_orient.rs; blender templates camera statique seulement (title_3d_alpha_v1.py:123); aucun outil IA yourcut.scene3d_* (grep yourcut/mcp=0); non prouve bout en bout",
+    "ai_tool": "yourcut.scene3d_camera_animate",
+    "next_action": "Brancher yourcut.scene3d_camera_animate sur EffectCraft, rendre un travelling test et capturer debut/milieu/fin",
+    "created_files": [
+      "yourcut/catalogue/agent_086/spec.json",
+      "yourcut/catalogue/agent_086/anim3d.py",
+      "yourcut/catalogue/agent_086/test_anim3d.py",
+      "docs/catalogue/agents/agent-86.json"
+    ]
+  },
+  {
+    "id": 750,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Animation d'objets 3D.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/crates/model/src/lib.rs:520-527 Animation/duration,618-654 local_pose/instances(clip,t); yourcut/engines/blender/bpy_templates/title_3d_alpha_v1.py:148-153 keyframe_insert rotation/scale/location; aucun outil IA generique; non prouve via IA",
+    "ai_tool": "yourcut.scene3d_object_animate",
+    "next_action": "Brancher yourcut.scene3d_object_animate, preuve rendu TRS anime (sequence capturee)",
+    "created_files": [
+      "yourcut/catalogue/agent_086/spec.json",
+      "yourcut/catalogue/agent_086/anim3d.py",
+      "yourcut/catalogue/agent_086/test_anim3d.py",
+      "docs/catalogue/agents/agent-86.json"
+    ]
+  },
+  {
+    "id": 751,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Animation de personnages 3D.",
+    "status": "codee_non_prouvee",
+    "evidence": "lecture seule de clips importes: model/src/lib.rs:412-415 Skin joints/inverse-bind,453 sample,607-685 skinning instances; Cargo.toml glTF/FBX skinning+animation; aucune creation/edition d'animation personnage; non prouve via IA",
+    "ai_tool": "yourcut.scene3d_character_animate",
+    "next_action": "Brancher yourcut.scene3d_character_animate (lecture clip asset_id), preuve rendu personnage anime; edition = apres rigging 752",
+    "created_files": [
+      "yourcut/catalogue/agent_086/spec.json",
+      "yourcut/catalogue/agent_086/anim3d.py",
+      "yourcut/catalogue/agent_086/test_anim3d.py",
+      "docs/catalogue/agents/agent-86.json"
+    ]
+  },
+  {
+    "id": 752,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Rigging 3D.",
+    "status": "a_creer",
+    "evidence": "aucune creation: grep -w armature craft+yourcut/engines=0; seul l'import skin existe (model/src/lib.rs:192 joints,412 Skin); pas d'IK/weight-paint/auto-rig; Blender GPL processus separe possible mais aucun template armature",
+    "ai_tool": "yourcut.scene3d_rig_create",
+    "next_action": "Creer template Blender armature allowliste (moteur separe GPL) valide par validate_rig, puis outil IA + preuve pose",
+    "created_files": [
+      "yourcut/catalogue/agent_086/spec.json",
+      "yourcut/catalogue/agent_086/anim3d.py",
+      "yourcut/catalogue/agent_086/test_anim3d.py",
+      "docs/catalogue/agents/agent-86.json"
+    ]
+  },
+  {
+    "id": 753,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Systèmes de particules 3D.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/crates/effects/src/sim/engine.rs:6-8 particle engine,155-166 Particle Emitter 3D Physics/Floor,372-439 stepped sim/cache; aucun outil IA particules; non execute par cet agent",
+    "ai_tool": "yourcut.scene3d_particles_emit",
+    "next_action": "Brancher yourcut.scene3d_particles_emit (seed deterministe), preuve rendu emetteur 3D",
+    "created_files": [
+      "yourcut/catalogue/agent_086/spec.json",
+      "yourcut/catalogue/agent_086/anim3d.py",
+      "yourcut/catalogue/agent_086/test_anim3d.py",
+      "docs/catalogue/agents/agent-86.json"
+    ]
+  },
+  {
+    "id": 754,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Simulation de fluides.",
+    "status": "a_creer",
+    "evidence": "aucune: grep -w fluid/mantaflow craft+yourcut/engines+docs/parite=0; weather.rs = pluie/neige sprites, pas un solveur fluide",
+    "ai_tool": "yourcut.scene3d_fluid_simulate",
+    "next_action": "Creer template Blender Mantaflow liquide allowliste (GPL separe) borne par validate_simulation, puis outil IA + preuve rendu/cache",
+    "created_files": [
+      "yourcut/catalogue/agent_086/spec.json",
+      "yourcut/catalogue/agent_086/anim3d.py",
+      "yourcut/catalogue/agent_086/test_anim3d.py",
+      "docs/catalogue/agents/agent-86.json"
+    ]
+  },
+  {
+    "id": 755,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Simulation de fumée.",
+    "status": "a_creer",
+    "evidence": "aucune: grep -w smoke = seulement fixture de test aep (smoke.json), aucun solveur volumetrique; pas de template Blender fumee",
+    "ai_tool": "yourcut.scene3d_smoke_simulate",
+    "next_action": "Creer template Blender Mantaflow fumee allowliste (GPL separe), puis outil IA + preuve rendu volumetrique",
+    "created_files": [
+      "yourcut/catalogue/agent_086/spec.json",
+      "yourcut/catalogue/agent_086/anim3d.py",
+      "yourcut/catalogue/agent_086/test_anim3d.py",
+      "docs/catalogue/agents/agent-86.json"
+    ]
+  },
+  {
+    "id": 756,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Simulation de feu.",
+    "status": "a_creer",
+    "evidence": "aucune: grep -w fire/flame/combustion effects+engines = 1 commentaire de test sans rapport; aucun solveur feu ni template Blender",
+    "ai_tool": "yourcut.scene3d_fire_simulate",
+    "next_action": "Creer template Blender Mantaflow feu allowliste (GPL separe), puis outil IA + preuve rendu flammes/fumee",
+    "created_files": [
+      "yourcut/catalogue/agent_086/spec.json",
+      "yourcut/catalogue/agent_086/anim3d.py",
+      "yourcut/catalogue/agent_086/test_anim3d.py",
+      "docs/catalogue/agents/agent-86.json"
+    ]
+  }
+]

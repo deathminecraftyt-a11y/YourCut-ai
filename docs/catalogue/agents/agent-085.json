@@ -1,0 +1,137 @@
+[
+  {
+    "id": 740,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Mise à l'échelle 3D.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/engines/blender/bpy_templates/title_3d_alpha_v1.py:88,144-152 group.scale keyframes; docs/parite/effets.md:40 3D; aucun outil IA generique yourcut.scene3d_* dans yourcut/mcp/tests/test_server.py; non execute bout en bout",
+    "ai_tool": "yourcut.scene3d_object_scale",
+    "next_action": "Brancher yourcut.scene3d_object_scale sur EffectCraft, rendre une scene test et capturer avant/apres",
+    "created_files": [
+      "yourcut/catalogue/agent_085/spec.json",
+      "yourcut/catalogue/agent_085/scene3d.py",
+      "yourcut/catalogue/agent_085/test_scene3d.py",
+      "docs/catalogue/agents/agent-085.json"
+    ]
+  },
+  {
+    "id": 741,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Gestion des matériaux.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/engines/blender/bpy_templates/title_3d_alpha_v1.py:57-64 make_material Principled BSDF metallic/roughness; craft/effectcraft/crates/render/src/three_d/adv/raster.rs:90-91 materials; non prouve via IA",
+    "ai_tool": "yourcut.scene3d_material_set",
+    "next_action": "Brancher yourcut.scene3d_material_set, preuve rendu metal/roughness",
+    "created_files": [
+      "yourcut/catalogue/agent_085/spec.json",
+      "yourcut/catalogue/agent_085/scene3d.py",
+      "yourcut/catalogue/agent_085/test_scene3d.py",
+      "docs/catalogue/agents/agent-085.json"
+    ]
+  },
+  {
+    "id": 742,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Gestion des textures.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/crates/render/src/three_d/adv/raster.rs:344 alpha_tex/s.textures, mat.tex_base; aucun outil IA texture; non prouve bout en bout",
+    "ai_tool": "yourcut.scene3d_texture_bind",
+    "next_action": "Brancher yourcut.scene3d_texture_bind asset_id, preuve rendu texture par slot",
+    "created_files": [
+      "yourcut/catalogue/agent_085/spec.json",
+      "yourcut/catalogue/agent_085/scene3d.py",
+      "yourcut/catalogue/agent_085/test_scene3d.py",
+      "docs/catalogue/agents/agent-085.json"
+    ]
+  },
+  {
+    "id": 743,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Gestion des lumières.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/crates/render/src/three_d/light.rs; yourcut/engines/blender/bpy_templates/title_3d_alpha_v1.py:129-136 AREA lights; docs/parite/effets.md:40 cameras/lumieres; non prouve via IA",
+    "ai_tool": "yourcut.scene3d_light_set",
+    "next_action": "Brancher yourcut.scene3d_light_set, preuve rendu par type de lumiere",
+    "created_files": [
+      "yourcut/catalogue/agent_085/spec.json",
+      "yourcut/catalogue/agent_085/scene3d.py",
+      "yourcut/catalogue/agent_085/test_scene3d.py",
+      "docs/catalogue/agents/agent-085.json"
+    ]
+  },
+  {
+    "id": 744,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Gestion des caméras 3D.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/crates/render/src/three_d/camera.rs; crates/engine/src/cmd/camera_cmds.rs; title_3d_alpha_v1.py:120-125 camera lens 42; non prouve via IA",
+    "ai_tool": "yourcut.scene3d_camera_set",
+    "next_action": "Brancher yourcut.scene3d_camera_set, preuve rendu multi-cameras",
+    "created_files": [
+      "yourcut/catalogue/agent_085/spec.json",
+      "yourcut/catalogue/agent_085/scene3d.py",
+      "yourcut/catalogue/agent_085/test_scene3d.py",
+      "docs/catalogue/agents/agent-085.json"
+    ]
+  },
+  {
+    "id": 745,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Ombres dynamiques.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/crates/render/src/three_d/adv/raster.rs:327-573 shadow maps/shadow_raster/shadow_maps; non execute/prouve sur surface",
+    "ai_tool": "yourcut.scene3d_shadows_set",
+    "next_action": "Brancher yourcut.scene3d_shadows_set, preuve ombres dynamiques animees (capture sequence)",
+    "created_files": [
+      "yourcut/catalogue/agent_085/spec.json",
+      "yourcut/catalogue/agent_085/scene3d.py",
+      "yourcut/catalogue/agent_085/test_scene3d.py",
+      "docs/catalogue/agents/agent-085.json"
+    ]
+  },
+  {
+    "id": 746,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Reflets.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/crates/render/src/three_d/adv/shade.rs:85 reflected fraction (speculaire BRDF seulement); aucune preuve de sondes/planaires de reflet; non prouve",
+    "ai_tool": "yourcut.scene3d_reflections_set",
+    "next_action": "Completer reflets environnement/planaires puis brancher l'outil et prouver sur surface reflechissante",
+    "created_files": [
+      "yourcut/catalogue/agent_085/spec.json",
+      "yourcut/catalogue/agent_085/scene3d.py",
+      "yourcut/catalogue/agent_085/test_scene3d.py",
+      "docs/catalogue/agents/agent-085.json"
+    ]
+  },
+  {
+    "id": 747,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Réfraction.",
+    "status": "a_creer",
+    "evidence": "aucune: grep refract/ior dans craft/effectcraft/crates/render/src/three_d/ = 0 (light_transmission light.rs:140 n'est pas une refraction); Blender Cycles GPL processus separe possible (yourcut/engines/blender/README.md) mais aucun template refraction",
+    "ai_tool": "yourcut.scene3d_refraction_set",
+    "next_action": "Creer template Blender Cycles refraction allowliste (moteur separe GPL) ou passe refraction EffectCraft, puis outil IA + preuve rendu verre",
+    "created_files": [
+      "yourcut/catalogue/agent_085/spec.json",
+      "yourcut/catalogue/agent_085/scene3d.py",
+      "yourcut/catalogue/agent_085/test_scene3d.py",
+      "docs/catalogue/agents/agent-085.json"
+    ]
+  },
+  {
+    "id": 748,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Profondeur de champ 3D.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/crates/render/src/three_d/adv/dof.rs:23 depth_of_field + tests unitaires dans le fichier (l.62-120) non executes par cet agent; aucun outil IA DOF",
+    "ai_tool": "yourcut.scene3d_dof_set",
+    "next_action": "Executer tests adv/dof.rs, brancher yourcut.scene3d_dof_set, preuve rendu focus/aperture",
+    "created_files": [
+      "yourcut/catalogue/agent_085/spec.json",
+      "yourcut/catalogue/agent_085/scene3d.py",
+      "yourcut/catalogue/agent_085/test_scene3d.py",
+      "docs/catalogue/agents/agent-085.json"
+    ]
+  }
+]

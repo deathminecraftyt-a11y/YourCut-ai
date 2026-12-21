@@ -1,0 +1,146 @@
+[
+  {
+    "id": 687,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Correction du flou de mouvement.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/crates/effects/src/blur3.rs:128 camera_shake_deblur ec.blur.camerashakedeblur, tests blur3.rs:340+ (non executes ici, aucun outil IA prouve)",
+    "ai_tool": "yourcut.camera.motion_deblur",
+    "next_action": "Brancher outil IA sur ec.blur.camerashakedeblur, test bout en bout sur asset reel + capture QA",
+    "created_files": [
+      "yourcut/catalogue/agent_079/spec.json",
+      "yourcut/catalogue/agent_079/film_look.py",
+      "yourcut/catalogue/agent_079/test_film_look.py",
+      "yourcut/catalogue/agent_079/__init__.py",
+      "docs/catalogue/agents/agent-079.json"
+    ]
+  },
+  {
+    "id": 688,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Simulation de pellicule.",
+    "status": "a_creer",
+    "evidence": "aucune simulation pellicule trouvee; composants noise/light_leaks/wonder_glow seulement; docs/parite/couleur-export.md:232-235 mention grain/halation fin de chaine",
+    "ai_tool": "yourcut.camera.film_simulation",
+    "next_action": "Creer composition stock (grain+halation+courbe) profils originaux, puis test rendu",
+    "created_files": [
+      "yourcut/catalogue/agent_079/spec.json",
+      "yourcut/catalogue/agent_079/film_look.py",
+      "yourcut/catalogue/agent_079/test_film_look.py",
+      "yourcut/catalogue/agent_079/__init__.py",
+      "docs/catalogue/agents/agent-079.json"
+    ]
+  },
+  {
+    "id": 689,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Simulation de différents capteurs.",
+    "status": "a_creer",
+    "evidence": "aucune (grep sensor/capteur sans profil capteur dans craft)",
+    "ai_tool": "yourcut.camera.sensor_simulation",
+    "next_action": "Creer profils capteur (crop, bruit ISO, rolling shutter) + rendu",
+    "created_files": [
+      "yourcut/catalogue/agent_079/spec.json",
+      "yourcut/catalogue/agent_079/film_look.py",
+      "yourcut/catalogue/agent_079/test_film_look.py",
+      "yourcut/catalogue/agent_079/__init__.py",
+      "docs/catalogue/agents/agent-079.json"
+    ]
+  },
+  {
+    "id": 690,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Simulation de différents objectifs.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/project/src/effect/vfx.rs:1136 lens_type 50-300/35/105/anamorphic (flare seulement), lens_distortion effect.rs:897, bokeh_blur vfx.rs:259; pas de simulation objectif complete",
+    "ai_tool": "yourcut.camera.lens_simulation",
+    "next_action": "Composer flare+distorsion+vignette+bokeh par profil objectif, test IA bout en bout",
+    "created_files": [
+      "yourcut/catalogue/agent_079/spec.json",
+      "yourcut/catalogue/agent_079/film_look.py",
+      "yourcut/catalogue/agent_079/test_film_look.py",
+      "yourcut/catalogue/agent_079/__init__.py",
+      "docs/catalogue/agents/agent-079.json"
+    ]
+  },
+  {
+    "id": 691,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Grain de pellicule personnalisable.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/project/src/effect.rs:854 noise amount/color/clip; vfx.rs:1146 grain_size; render/src/vfx/color.rs:345 rendu noise",
+    "ai_tool": "yourcut.camera.film_grain",
+    "next_action": "Exposer outil IA sur noise, verifier rendu grain taille/couleur/seed",
+    "created_files": [
+      "yourcut/catalogue/agent_079/spec.json",
+      "yourcut/catalogue/agent_079/film_look.py",
+      "yourcut/catalogue/agent_079/test_film_look.py",
+      "yourcut/catalogue/agent_079/__init__.py",
+      "docs/catalogue/agents/agent-079.json"
+    ]
+  },
+  {
+    "id": 692,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Halation.",
+    "status": "a_creer",
+    "evidence": "aucun code halation; docs/parite/couleur-export.md:232-235 mention seulement",
+    "ai_tool": "yourcut.camera.halation",
+    "next_action": "Implementer halation (seuil hautes lumieres, flou teinte chaud) dans FilmCraft + test",
+    "created_files": [
+      "yourcut/catalogue/agent_079/spec.json",
+      "yourcut/catalogue/agent_079/film_look.py",
+      "yourcut/catalogue/agent_079/test_film_look.py",
+      "yourcut/catalogue/agent_079/__init__.py",
+      "docs/catalogue/agents/agent-079.json"
+    ]
+  },
+  {
+    "id": 693,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Bloom cinématographique.",
+    "status": "codee_non_prouvee",
+    "evidence": "pas d'effet bloom dedie; wonder_glow vfx.rs:603 threshold/radius/intensity + render/src/vfx/lights.rs:336, echo_glow/vr_glow equivalents",
+    "ai_tool": "yourcut.camera.cinematic_bloom",
+    "next_action": "Mapper bloom sur wonder_glow (ou effet dedie), test IA + capture",
+    "created_files": [
+      "yourcut/catalogue/agent_079/spec.json",
+      "yourcut/catalogue/agent_079/film_look.py",
+      "yourcut/catalogue/agent_079/test_film_look.py",
+      "yourcut/catalogue/agent_079/__init__.py",
+      "docs/catalogue/agents/agent-079.json"
+    ]
+  },
+  {
+    "id": 694,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Fuites de lumière.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/project/src/effect/vfx.rs:564 light_leaks; render/src/vfx/lights.rs:172; test render/src/vfx/tests.rs:287 (non execute ici)",
+    "ai_tool": "yourcut.camera.light_leaks",
+    "next_action": "Exposer outil IA light_leaks, test bout en bout",
+    "created_files": [
+      "yourcut/catalogue/agent_079/spec.json",
+      "yourcut/catalogue/agent_079/film_look.py",
+      "yourcut/catalogue/agent_079/test_film_look.py",
+      "yourcut/catalogue/agent_079/__init__.py",
+      "docs/catalogue/agents/agent-079.json"
+    ]
+  },
+  {
+    "id": 695,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Scintillement de pellicule.",
+    "status": "codee_non_prouvee",
+    "evidence": "transition flicker craft/filmcraft/crates/project/src/vtransition.rs:242 + render transitions/grunge.rs:85 + tests engine/tests.rs:985; pas d'effet scintillement pellicule sur clip; reduce_interlace_flicker est l'inverse",
+    "ai_tool": "yourcut.camera.film_flicker",
+    "next_action": "Creer effet clip scintillement (gain deterministe par seed, cf. film_look) ou mapper transition, test rendu",
+    "created_files": [
+      "yourcut/catalogue/agent_079/spec.json",
+      "yourcut/catalogue/agent_079/film_look.py",
+      "yourcut/catalogue/agent_079/test_film_look.py",
+      "yourcut/catalogue/agent_079/__init__.py",
+      "docs/catalogue/agents/agent-079.json"
+    ]
+  }
+]

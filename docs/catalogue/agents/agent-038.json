@@ -1,0 +1,146 @@
+[
+  {
+    "id": 326,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Canal alpha.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/qa/alpha_mire.py + yourcut/qa/tests/test_alpha_mire.py (mire straight/premultiplied, overlay FFmpeg); yourcut/engines/blender alpha PNG tests; docs/parite/montage.md export ProRes 4444 alpha; MAIS yourcut/qa/README.md: passation reelle fork WebM/ProRes4444 non verifiee, aucun outil IA alpha expose",
+    "ai_tool": "yourcut.alpha_inspect",
+    "next_action": "Exposer alpha_inspect + prouver passation alpha video reelle Effets->Montage sur capture",
+    "created_files": [
+      "yourcut/catalogue/agent_038/spec.json",
+      "yourcut/catalogue/agent_038/compositing_plan.py",
+      "yourcut/catalogue/agent_038/test_compositing_plan.py",
+      "yourcut/catalogue/agent_038/__init__.py",
+      "docs/catalogue/agents/agent-038.json"
+    ]
+  },
+  {
+    "id": 327,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Compositing par nœuds.",
+    "status": "moteur_separe",
+    "evidence": "docs/parite/effets.md P1: pas de compositing nodal, Flowchart lecture seule (crates/ui-egui/src/panels/flowchart.rs), recommandation moteur nodal separe type Natron via helper-host; nouveau validate_node_graph (DAG) teste en logique pure seulement",
+    "ai_tool": "yourcut.composite_node_graph_apply",
+    "next_action": "Brancher moteur nodal separe (GPL, processus helper-host) derriere le plan DAG valide; ne pas doubler le modele calques",
+    "created_files": [
+      "yourcut/catalogue/agent_038/spec.json",
+      "yourcut/catalogue/agent_038/compositing_plan.py",
+      "yourcut/catalogue/agent_038/test_compositing_plan.py",
+      "yourcut/catalogue/agent_038/__init__.py",
+      "docs/catalogue/agents/agent-038.json"
+    ]
+  },
+  {
+    "id": 328,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Compositing par calques.",
+    "status": "codee_non_prouvee",
+    "evidence": "docs/parite/effets.md: pile de calques bas->haut craft/effectcraft/crates/project/src/layer.rs + crates/render; fidelite/perf reelle non prouvee (aucune comp reelle rendue/mesuree); nouveau validate_layer_stack teste",
+    "ai_tool": "yourcut.composite_layer_stack_set",
+    "next_action": "Rendre+mesurer une comp calques reelle (capture/MAE) puis exposer l'outil IA",
+    "created_files": [
+      "yourcut/catalogue/agent_038/spec.json",
+      "yourcut/catalogue/agent_038/compositing_plan.py",
+      "yourcut/catalogue/agent_038/test_compositing_plan.py",
+      "yourcut/catalogue/agent_038/__init__.py",
+      "docs/catalogue/agents/agent-038.json"
+    ]
+  },
+  {
+    "id": 329,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Fusion de plusieurs vidéos.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/qa/alpha_mire.py overlay FFmpeg composite; docs/parite/montage.md multicam/pistes jusqu'a 999, clips fusionnes; pas de preuve bout-en-bout outil IA fusion multi-videos sur surface reelle",
+    "ai_tool": "yourcut.video_merge_overlay",
+    "next_action": "Prouver fusion 2+ videos (overlay/PiP) via outil IA avec capture et controle alpha",
+    "created_files": [
+      "yourcut/catalogue/agent_038/spec.json",
+      "yourcut/catalogue/agent_038/compositing_plan.py",
+      "yourcut/catalogue/agent_038/test_compositing_plan.py",
+      "yourcut/catalogue/agent_038/__init__.py",
+      "docs/catalogue/agents/agent-038.json"
+    ]
+  },
+  {
+    "id": 330,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Remplacement d'éléments dans une scène.",
+    "status": "moteur_separe",
+    "evidence": "docs/parite/montage.md P1#5: aucun generative/object removal/content-aware dans FilmCraft, moteurs separes prevus vague 9 GPU externe; SAM2/matte existent (docs/parite/effets.md crates/sam2) mais pas le remplacement generatif",
+    "ai_tool": "yourcut.scene_element_replace",
+    "next_action": "Moteur separe inpainting/generatif GPU, masque SAM2 en entree, approbation plan+confirmation",
+    "created_files": [
+      "yourcut/catalogue/agent_038/spec.json",
+      "yourcut/catalogue/agent_038/compositing_plan.py",
+      "yourcut/catalogue/agent_038/test_compositing_plan.py",
+      "yourcut/catalogue/agent_038/__init__.py",
+      "docs/catalogue/agents/agent-038.json"
+    ]
+  },
+  {
+    "id": 331,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Suppression d'objets.",
+    "status": "moteur_separe",
+    "evidence": "docs/parite/montage.md P1#5 explicite: object removal absent, 0 fichier moteur/rendu, processus separes GPU externe",
+    "ai_tool": "yourcut.object_remove",
+    "next_action": "Moteur separe object-removal, preuve sur video reelle avant statut prouve",
+    "created_files": [
+      "yourcut/catalogue/agent_038/spec.json",
+      "yourcut/catalogue/agent_038/compositing_plan.py",
+      "yourcut/catalogue/agent_038/test_compositing_plan.py",
+      "yourcut/catalogue/agent_038/__init__.py",
+      "docs/catalogue/agents/agent-038.json"
+    ]
+  },
+  {
+    "id": 332,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Ajout d'objets dans une scène.",
+    "status": "moteur_separe",
+    "evidence": "Aucune insertion generative trouvee (grep yourcut/docs: 0); matte SAM2/Object Matte codes (docs/parite/effets.md) utilisables en entree, generation+relighting = moteur GPU separe",
+    "ai_tool": "yourcut.object_insert",
+    "next_action": "Moteur separe generatif + composite calques; coherence lumiere/ombre a prouver",
+    "created_files": [
+      "yourcut/catalogue/agent_038/spec.json",
+      "yourcut/catalogue/agent_038/compositing_plan.py",
+      "yourcut/catalogue/agent_038/test_compositing_plan.py",
+      "yourcut/catalogue/agent_038/__init__.py",
+      "docs/catalogue/agents/agent-038.json"
+    ]
+  },
+  {
+    "id": 333,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Incrustation d'éléments 3D.",
+    "status": "codee_non_prouvee",
+    "evidence": "docs/parite/effets.md: 3D cameras/lumieres, glTF/OBJ/STL/FBX crates/render/src/three_d; yourcut/engines/blender templates alpha; aucune incrustation 3D dans scene reelle rendue/capturee",
+    "ai_tool": "yourcut.element_3d_insert",
+    "next_action": "Rendre element 3D incruste sur plan reel (tracking+ombre) et capturer",
+    "created_files": [
+      "yourcut/catalogue/agent_038/spec.json",
+      "yourcut/catalogue/agent_038/compositing_plan.py",
+      "yourcut/catalogue/agent_038/test_compositing_plan.py",
+      "yourcut/catalogue/agent_038/__init__.py",
+      "docs/catalogue/agents/agent-038.json"
+    ]
+  },
+  {
+    "id": 334,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Suivi de caméra 3D.",
+    "status": "codee_non_prouvee",
+    "evidence": "docs/parite/effets.md: camera tracker + planar/point tracking craft/effectcraft/crates/track; qualite tracking sur video reelle non verifiee (effets.md limites)",
+    "ai_tool": "yourcut.camera_track_3d",
+    "next_action": "Mesurer erreur de reprojection sur video reelle de reference puis exposer l'outil",
+    "created_files": [
+      "yourcut/catalogue/agent_038/spec.json",
+      "yourcut/catalogue/agent_038/compositing_plan.py",
+      "yourcut/catalogue/agent_038/test_compositing_plan.py",
+      "yourcut/catalogue/agent_038/__init__.py",
+      "docs/catalogue/agents/agent-038.json"
+    ]
+  }
+]

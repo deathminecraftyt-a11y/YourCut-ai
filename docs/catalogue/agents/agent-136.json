@@ -1,0 +1,122 @@
+[
+  {
+    "id": 1189,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Export pour casques VR.",
+    "status": "a_creer",
+    "evidence": "grep yourcut/+mcp/+web/ equirect/immersive/spherical/v360: aucun code (seul docs/audit-craft/etape1:100-102 décrit l'upstream FilmCraft Immersive Video VR, absent du dépôt); agent_136 logique pure testée 4/4 OK, non branchée",
+    "ai_tool": "yourcut.vr_export_plan",
+    "next_action": "Brancher plan_vr_export au moteur export FFmpeg + preset Quest/YouTube360, prouver fichier lu en casque/lecteur 360.",
+    "created_files": [
+      "yourcut/catalogue/agent_136/spec.json",
+      "yourcut/catalogue/agent_136/immersive.py",
+      "yourcut/catalogue/agent_136/test_immersive.py",
+      "docs/catalogue/agents/agent-136.json"
+    ]
+  },
+  {
+    "id": 1190,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Prévisualisation dans un casque VR.",
+    "status": "a_creer",
+    "evidence": "grep yourcut/+mcp/+web/ equirect/immersive/spherical/v360: aucun code (seul docs/audit-craft/etape1:100-102 décrit l'upstream FilmCraft Immersive Video VR, absent du dépôt); agent_136 logique pure testée 4/4 OK, non branchée",
+    "ai_tool": "yourcut.vr_preview",
+    "next_action": "WebXR réel + repli plat draggable preview_plan, test casque/appareil, jamais écran noir.",
+    "created_files": [
+      "yourcut/catalogue/agent_136/spec.json",
+      "yourcut/catalogue/agent_136/immersive.py",
+      "yourcut/catalogue/agent_136/test_immersive.py",
+      "docs/catalogue/agents/agent-136.json"
+    ]
+  },
+  {
+    "id": 1191,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Projection équirectangulaire.",
+    "status": "a_creer",
+    "evidence": "grep yourcut/+mcp/+web/ equirect/immersive/spherical/v360: aucun code (seul docs/audit-craft/etape1:100-102 décrit l'upstream FilmCraft Immersive Video VR, absent du dépôt); agent_136 logique pure testée 4/4 OK, non branchée",
+    "ai_tool": "yourcut.vr_validate_equirect",
+    "next_action": "Validation à l'import/export (ratio/layout), avertissement UI design-premium, test média 360 réel.",
+    "created_files": [
+      "yourcut/catalogue/agent_136/spec.json",
+      "yourcut/catalogue/agent_136/immersive.py",
+      "yourcut/catalogue/agent_136/test_immersive.py",
+      "docs/catalogue/agents/agent-136.json"
+    ]
+  },
+  {
+    "id": 1192,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Conversion entre projections.",
+    "status": "a_creer",
+    "evidence": "grep yourcut/+mcp/+web/ equirect/immersive/spherical/v360: aucun code (seul docs/audit-craft/etape1:100-102 décrit l'upstream FilmCraft Immersive Video VR, absent du dépôt); agent_136 logique pure testée 4/4 OK, non branchée",
+    "ai_tool": "yourcut.vr_convert_projection",
+    "next_action": "Exécuter filtre v360 planifié via moteur FFmpeg, comparer image avant/après, audio spatial préservé.",
+    "created_files": [
+      "yourcut/catalogue/agent_136/spec.json",
+      "yourcut/catalogue/agent_136/immersive.py",
+      "yourcut/catalogue/agent_136/test_immersive.py",
+      "docs/catalogue/agents/agent-136.json"
+    ]
+  },
+  {
+    "id": 1193,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Gestion de la vidéo immersive.",
+    "status": "a_creer",
+    "evidence": "grep yourcut/+mcp/+web/ equirect/immersive/spherical/v360: aucun code (seul docs/audit-craft/etape1:100-102 décrit l'upstream FilmCraft Immersive Video VR, absent du dépôt); agent_136 logique pure testée 4/4 OK, non branchée",
+    "ai_tool": "yourcut.vr_manage",
+    "next_action": "Modèle média immersif (projection/layout/FOV) dans projet+timeline, UI sphère draggable.",
+    "created_files": [
+      "yourcut/catalogue/agent_136/spec.json",
+      "yourcut/catalogue/agent_136/immersive.py",
+      "yourcut/catalogue/agent_136/test_immersive.py",
+      "docs/catalogue/agents/agent-136.json"
+    ]
+  },
+  {
+    "id": 1194,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Correction des déformations.",
+    "status": "a_creer",
+    "evidence": "grep yourcut/+mcp/+web/ equirect/immersive/spherical/v360: aucun code (seul docs/audit-craft/etape1:100-102 décrit l'upstream FilmCraft Immersive Video VR, absent du dépôt); agent_136 logique pure testée 4/4 OK, non branchée",
+    "ai_tool": "yourcut.vr_correct",
+    "next_action": "Brancher correction_plan yaw/pitch/roll au rendu v360, aperçu horizon temps réel.",
+    "created_files": [
+      "yourcut/catalogue/agent_136/spec.json",
+      "yourcut/catalogue/agent_136/immersive.py",
+      "yourcut/catalogue/agent_136/test_immersive.py",
+      "docs/catalogue/agents/agent-136.json"
+    ]
+  },
+  {
+    "id": 1195,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Export de métadonnées spatiales.",
+    "status": "a_creer",
+    "evidence": "grep yourcut/+mcp/+web/ equirect/immersive/spherical/v360: aucun code (seul docs/audit-craft/etape1:100-102 décrit l'upstream FilmCraft Immersive Video VR, absent du dépôt); agent_136 logique pure testée 4/4 OK, non branchée",
+    "ai_tool": "yourcut.vr_spatial_metadata",
+    "next_action": "Injecter XML GSpherical généré dans MP4 (exiftool/ffmpeg), vérifier reconnaissance YouTube/lecteur 360.",
+    "created_files": [
+      "yourcut/catalogue/agent_136/spec.json",
+      "yourcut/catalogue/agent_136/immersive.py",
+      "yourcut/catalogue/agent_136/test_immersive.py",
+      "docs/catalogue/agents/agent-136.json"
+    ]
+  },
+  {
+    "id": 1196,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Catalogue global des médias.",
+    "status": "a_creer",
+    "evidence": "grep yourcut/+mcp/+web/ equirect/immersive/spherical/v360: aucun code (seul docs/audit-craft/etape1:100-102 décrit l'upstream FilmCraft Immersive Video VR, absent du dépôt); agent_136 logique pure testée 4/4 OK, non branchée; yourcut/core/catalog.py = catalogue de commandes Craft, pas de médias",
+    "ai_tool": "yourcut.media_catalogue",
+    "next_action": "Persister index build/search_catalogue (hash, tags, projets) hors projet, UI recherche, scan dossiers consenti.",
+    "created_files": [
+      "yourcut/catalogue/agent_136/spec.json",
+      "yourcut/catalogue/agent_136/immersive.py",
+      "yourcut/catalogue/agent_136/test_immersive.py",
+      "docs/catalogue/agents/agent-136.json"
+    ]
+  }
+]

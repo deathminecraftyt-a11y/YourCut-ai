@@ -1,0 +1,146 @@
+[
+  {
+    "id": 731,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Gestion des licences des ressources.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/assets.py:298,338,666 champ licence valide/stocke; agent_084 licence_report + test OK (7 tests) mais aucun outil IA/MCP branche ni gestion complete",
+    "ai_tool": "yourcut.assets_licence_report",
+    "next_action": "Brancher au registre/MCP, persistance auteur/source, test e2e IA",
+    "created_files": [
+      "yourcut/catalogue/agent_084/__init__.py",
+      "yourcut/catalogue/agent_084/resources_3d.py",
+      "yourcut/catalogue/agent_084/test_resources_3d.py",
+      "yourcut/catalogue/agent_084/spec.json",
+      "docs/catalogue/agents/agent-084.json"
+    ]
+  },
+  {
+    "id": 732,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Gestion des crédits et attributions.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune attribution dans yourcut/ (grep); agent_084 attribution_lines + test OK, non integre",
+    "ai_tool": "yourcut.assets_attributions",
+    "next_action": "Persister auteur/source, generation credits approuvee, e2e",
+    "created_files": [
+      "yourcut/catalogue/agent_084/__init__.py",
+      "yourcut/catalogue/agent_084/resources_3d.py",
+      "yourcut/catalogue/agent_084/test_resources_3d.py",
+      "yourcut/catalogue/agent_084/spec.json",
+      "docs/catalogue/agents/agent-084.json"
+    ]
+  },
+  {
+    "id": 733,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Recherche de ressources.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/assets.py:702 list_assets (projet seulement, pas de query); catalogue-filmcraft.json mediaBrowser; agent_084 search_resources + test OK",
+    "ai_tool": "yourcut.assets_search",
+    "next_action": "Indexer metadonnees reelles, brancher MCP, e2e",
+    "created_files": [
+      "yourcut/catalogue/agent_084/__init__.py",
+      "yourcut/catalogue/agent_084/resources_3d.py",
+      "yourcut/catalogue/agent_084/test_resources_3d.py",
+      "yourcut/catalogue/agent_084/spec.json",
+      "docs/catalogue/agents/agent-084.json"
+    ]
+  },
+  {
+    "id": 734,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Prévisualisation des ressources.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/read_tools.py:770 preview_frame timeline + yourcut/mcp/previews.py:487; pas d'apercu par asset prouve; agent_084 preview_descriptor + test OK",
+    "ai_tool": "yourcut.assets_preview",
+    "next_action": "Rendu vignette asset via moteur, capture QA telephone, e2e IA",
+    "created_files": [
+      "yourcut/catalogue/agent_084/__init__.py",
+      "yourcut/catalogue/agent_084/resources_3d.py",
+      "yourcut/catalogue/agent_084/test_resources_3d.py",
+      "yourcut/catalogue/agent_084/spec.json",
+      "docs/catalogue/agents/agent-084.json"
+    ]
+  },
+  {
+    "id": 735,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Favoris et collections.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucun favori asset dans yourcut/ (seulement presets catalogue-filmcraft.json); agent_084 Collections + test OK, sans persistance",
+    "ai_tool": "yourcut.assets_favorites_collections",
+    "next_action": "Persistance registre, UI royal glass, e2e",
+    "created_files": [
+      "yourcut/catalogue/agent_084/__init__.py",
+      "yourcut/catalogue/agent_084/resources_3d.py",
+      "yourcut/catalogue/agent_084/test_resources_3d.py",
+      "yourcut/catalogue/agent_084/spec.json",
+      "docs/catalogue/agents/agent-084.json"
+    ]
+  },
+  {
+    "id": 736,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Importation de modèles 3D.",
+    "status": "moteur_separe",
+    "evidence": "yourcut/core/assets.py KINDS sans model3d; yourcut/engines/blender/engine.py Blender GPL processus separe, templates titre seulement; agent_084 sniff_model3d + test OK",
+    "ai_tool": "yourcut.model3d_import",
+    "next_action": "Ajouter kind model3d + template Blender import glTF/OBJ allowliste, preuve rendu",
+    "created_files": [
+      "yourcut/catalogue/agent_084/__init__.py",
+      "yourcut/catalogue/agent_084/resources_3d.py",
+      "yourcut/catalogue/agent_084/test_resources_3d.py",
+      "yourcut/catalogue/agent_084/spec.json",
+      "docs/catalogue/agents/agent-084.json"
+    ]
+  },
+  {
+    "id": 737,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Visualisation de modèles 3D.",
+    "status": "moteur_separe",
+    "evidence": "yourcut/engines/blender/ (GPL, separe) templates title_3d/lower_third seulement, aucune visualisation de modele importe",
+    "ai_tool": "yourcut.model3d_preview",
+    "next_action": "Template Blender preview modele + capture, GPU selon scene",
+    "created_files": [
+      "yourcut/catalogue/agent_084/__init__.py",
+      "yourcut/catalogue/agent_084/resources_3d.py",
+      "yourcut/catalogue/agent_084/test_resources_3d.py",
+      "yourcut/catalogue/agent_084/spec.json",
+      "docs/catalogue/agents/agent-084.json"
+    ]
+  },
+  {
+    "id": 738,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Rotation de modèles 3D.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune rotation modele dans yourcut/; agent_084 rotate_xyz + test OK (90deg), rendu non branche",
+    "ai_tool": "yourcut.model3d_rotate",
+    "next_action": "Appliquer via template Blender, preuve image avant/apres",
+    "created_files": [
+      "yourcut/catalogue/agent_084/__init__.py",
+      "yourcut/catalogue/agent_084/resources_3d.py",
+      "yourcut/catalogue/agent_084/test_resources_3d.py",
+      "yourcut/catalogue/agent_084/spec.json",
+      "docs/catalogue/agents/agent-084.json"
+    ]
+  },
+  {
+    "id": 739,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Positionnement 3D.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucun positionnement 3D modele dans yourcut/; agent_084 place + test OK, rendu non branche",
+    "ai_tool": "yourcut.model3d_place",
+    "next_action": "Appliquer via template Blender, preuve image avant/apres",
+    "created_files": [
+      "yourcut/catalogue/agent_084/__init__.py",
+      "yourcut/catalogue/agent_084/resources_3d.py",
+      "yourcut/catalogue/agent_084/test_resources_3d.py",
+      "yourcut/catalogue/agent_084/spec.json",
+      "docs/catalogue/agents/agent-084.json"
+    ]
+  }
+]

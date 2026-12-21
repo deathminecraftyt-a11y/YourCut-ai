@@ -1,0 +1,137 @@
+[
+  {
+    "id": 238,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Filtres cinématographiques.",
+    "status": "codee_non_prouvee",
+    "evidence": "docs/parite/couleur-export.md:58 presets Cinematic/Film; craft/effectcraft/docs/effects.md:122 ec.color.photofilter Implemented",
+    "ai_tool": "yourcut.effect.cinematic_filter_apply",
+    "next_action": "Prouver preview+rendu via outil IA sur clip test, capture avant/après.",
+    "created_files": [
+      "yourcut/catalogue/agent_028/__init__.py",
+      "yourcut/catalogue/agent_028/filters.py",
+      "yourcut/catalogue/agent_028/test_filters.py",
+      "yourcut/catalogue/agent_028/spec.json"
+    ]
+  },
+  {
+    "id": 239,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Flou gaussien.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/docs/effects.md:59 ec.blur.gaussian Implemented GPU; yourcut/catalogues/catalogue-filmcraft.json:4006 gaussian_blur; yourcut/core/operations.py:55 effect blur générique",
+    "ai_tool": "yourcut.effect.gaussian_blur_apply",
+    "next_action": "Brancher plan agent_028 à EffectCraft, test e2e rendu + capture.",
+    "created_files": [
+      "yourcut/catalogue/agent_028/__init__.py",
+      "yourcut/catalogue/agent_028/filters.py",
+      "yourcut/catalogue/agent_028/test_filters.py",
+      "yourcut/catalogue/agent_028/spec.json"
+    ]
+  },
+  {
+    "id": 240,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Flou directionnel.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/docs/effects.md:56 ec.blur.directional Implemented GPU",
+    "ai_tool": "yourcut.effect.directional_blur_apply",
+    "next_action": "Test e2e angle/longueur + capture.",
+    "created_files": [
+      "yourcut/catalogue/agent_028/__init__.py",
+      "yourcut/catalogue/agent_028/filters.py",
+      "yourcut/catalogue/agent_028/test_filters.py",
+      "yourcut/catalogue/agent_028/spec.json"
+    ]
+  },
+  {
+    "id": 241,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Flou radial.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/docs/effects.md:60 ec.blur.radial Implemented; :58 Fast Radial, :64 Variable Radial",
+    "ai_tool": "yourcut.effect.radial_blur_apply",
+    "next_action": "Test e2e centre/force + capture.",
+    "created_files": [
+      "yourcut/catalogue/agent_028/__init__.py",
+      "yourcut/catalogue/agent_028/filters.py",
+      "yourcut/catalogue/agent_028/test_filters.py",
+      "yourcut/catalogue/agent_028/spec.json"
+    ]
+  },
+  {
+    "id": 242,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Flou de mouvement.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/docs/effects.md:383 ec.time.pixelmotionblur et :386 Temporal Motion Blur Implemented GPU",
+    "ai_tool": "yourcut.effect.motion_blur_apply",
+    "next_action": "Test e2e sur clip en mouvement, vérifier artefacts temporels.",
+    "created_files": [
+      "yourcut/catalogue/agent_028/__init__.py",
+      "yourcut/catalogue/agent_028/filters.py",
+      "yourcut/catalogue/agent_028/test_filters.py",
+      "yourcut/catalogue/agent_028/spec.json"
+    ]
+  },
+  {
+    "id": 243,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Flou de profondeur.",
+    "status": "a_creer",
+    "evidence": "craft/effectcraft/docs/effects.md:51 ec.blur.cameralens Implemented, mais aucune preuve de pipeline carte de profondeur dans yourcut/ (grep ciblé sans résultat)",
+    "ai_tool": "yourcut.effect.depth_blur_apply",
+    "next_action": "Créer ingestion depth_asset_id + focus plane, puis test e2e; ne pas confondre avec Camera Lens Blur sans profondeur.",
+    "created_files": [
+      "yourcut/catalogue/agent_028/__init__.py",
+      "yourcut/catalogue/agent_028/filters.py",
+      "yourcut/catalogue/agent_028/test_filters.py",
+      "yourcut/catalogue/agent_028/spec.json"
+    ]
+  },
+  {
+    "id": 244,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Netteté.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/docs/effects.md:61 ec.blur.sharpen et :63 Unsharp Mask Implemented; docs/parite/couleur-export.md:46 sharpen",
+    "ai_tool": "yourcut.effect.sharpen_apply",
+    "next_action": "Test e2e anti-halo + capture.",
+    "created_files": [
+      "yourcut/catalogue/agent_028/__init__.py",
+      "yourcut/catalogue/agent_028/filters.py",
+      "yourcut/catalogue/agent_028/test_filters.py",
+      "yourcut/catalogue/agent_028/spec.json"
+    ]
+  },
+  {
+    "id": 245,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Réduction du bruit vidéo.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/docs/effects.md:280 ec.noise.removegrain Implemented, :227 VR De-Noise; docs/parite/couleur-export.md:233 noise reduction comme effet",
+    "ai_tool": "yourcut.effect.video_denoise_apply",
+    "next_action": "Test e2e clip bruité, mesure PSNR/détail préservé.",
+    "created_files": [
+      "yourcut/catalogue/agent_028/__init__.py",
+      "yourcut/catalogue/agent_028/filters.py",
+      "yourcut/catalogue/agent_028/test_filters.py",
+      "yourcut/catalogue/agent_028/spec.json"
+    ]
+  },
+  {
+    "id": 246,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Grain cinématographique.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/docs/effects.md:269 ec.noise.addgrain Implemented GPU; docs/parite/couleur-export.md:233-235 film grain/halation; fixture craft/effectcraft/crates/engine/src/tests/fixtures/grain-0.24.json",
+    "ai_tool": "yourcut.effect.film_grain_apply",
+    "next_action": "Test e2e seed reproductible + capture, grain animé par frame.",
+    "created_files": [
+      "yourcut/catalogue/agent_028/__init__.py",
+      "yourcut/catalogue/agent_028/filters.py",
+      "yourcut/catalogue/agent_028/test_filters.py",
+      "yourcut/catalogue/agent_028/spec.json"
+    ]
+  }
+]

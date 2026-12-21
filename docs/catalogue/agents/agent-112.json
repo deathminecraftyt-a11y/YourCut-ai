@@ -1,0 +1,128 @@
+[
+  {
+    "id": 977,
+    "domain": "20. Performance et optimisation",
+    "name": "Gestion de la VRAM.",
+    "status": "materiel_cloud_licence",
+    "evidence": "aucun vram dans yourcut/ (grep vide), GPU non testé (agent-111/971); nouveau core.vram_plan testé: repli software honnête si vram_mb=null, budget 80%, jamais de GPU inventé",
+    "ai_tool": "yourcut.perf.vram_plan",
+    "next_action": "Probe VRAM réelle (processus séparé, appareil GPU de Nlox) puis brancher vram_plan, bench preview",
+    "created_files": [
+      "yourcut/catalogue/agent_112/spec.json",
+      "yourcut/catalogue/agent_112/core.py",
+      "yourcut/catalogue/agent_112/test_core.py"
+    ]
+  },
+  {
+    "id": 978,
+    "domain": "20. Performance et optimisation",
+    "name": "Gestion du cache.",
+    "status": "a_creer",
+    "evidence": "fragments seulement: lru_cache encoders.py:63, dossiers .cache, racine cache confinée (test_confinement); aucun inventaire/budget unifié; nouveau core.cache_status testé, non branché",
+    "ai_tool": "yourcut.cache.status",
+    "next_action": "Brancher inventaire confiné (proxy/frame/audio/waveform/render) + budget persistant, test bout en bout",
+    "created_files": [
+      "yourcut/catalogue/agent_112/spec.json",
+      "yourcut/catalogue/agent_112/core.py",
+      "yourcut/catalogue/agent_112/test_core.py"
+    ]
+  },
+  {
+    "id": 979,
+    "domain": "20. Performance et optimisation",
+    "name": "Cache intelligent.",
+    "status": "a_creer",
+    "evidence": "aucune éviction pondérée existante; nouveau core.plan_eviction smart testé (waveform/audio d'abord, render en dernier, épinglés protégés), non branché",
+    "ai_tool": "yourcut.cache.plan",
+    "next_action": "Brancher plan smart sur inventaire réel, mesurer hit-rate/régénérations évitées",
+    "created_files": [
+      "yourcut/catalogue/agent_112/spec.json",
+      "yourcut/catalogue/agent_112/core.py",
+      "yourcut/catalogue/agent_112/test_core.py"
+    ]
+  },
+  {
+    "id": 980,
+    "domain": "20. Performance et optimisation",
+    "name": "Cache automatique.",
+    "status": "a_creer",
+    "evidence": "aucun déclencheur auto (seuil/période) dans yourcut/; nouveau core.plan_eviction auto=LRU testé, activation non branchée",
+    "ai_tool": "yourcut.cache.plan",
+    "next_action": "Déclencheur seuil budget + approbation d'activation, journal des évictions annulable",
+    "created_files": [
+      "yourcut/catalogue/agent_112/spec.json",
+      "yourcut/catalogue/agent_112/core.py",
+      "yourcut/catalogue/agent_112/test_core.py"
+    ]
+  },
+  {
+    "id": 981,
+    "domain": "20. Performance et optimisation",
+    "name": "Cache manuel.",
+    "status": "a_creer",
+    "evidence": "aucun mode manuel/épinglage exposé; nouveau core.plan_eviction manual testé (zéro éviction auto, overflow rapporté), non branché",
+    "ai_tool": "yourcut.cache.plan",
+    "next_action": "UI/outil épingler-désépingler + mode manuel persistant, test sur appareil",
+    "created_files": [
+      "yourcut/catalogue/agent_112/spec.json",
+      "yourcut/catalogue/agent_112/core.py",
+      "yourcut/catalogue/agent_112/test_core.py"
+    ]
+  },
+  {
+    "id": 982,
+    "domain": "20. Performance et optimisation",
+    "name": "Nettoyage du cache.",
+    "status": "a_creer",
+    "evidence": "mediaCache.clean explicitement interdit niveau 0 (core/rules.toml:60, jamais débloqué par approbation); nouveau core.clean_plan dry-run testé (épinglés protégés, executed=false), suppression confinée non branchée",
+    "ai_tool": "yourcut.cache.clean_plan",
+    "next_action": "Suppression confinée post-approbation exacte du plan + corbeille/annulation, jamais la commande brute",
+    "created_files": [
+      "yourcut/catalogue/agent_112/spec.json",
+      "yourcut/catalogue/agent_112/core.py",
+      "yourcut/catalogue/agent_112/test_core.py"
+    ]
+  },
+  {
+    "id": 983,
+    "domain": "20. Performance et optimisation",
+    "name": "Rendu en arrière-plan.",
+    "status": "codee_non_prouvee",
+    "evidence": "mcp/jobs.py JobManager ThreadPool 1..8 workers, statuts queued/running/cancelled; seul kind qa_report enregistré (server.py:688), aucun kind rendu prouvé en arrière-plan; nouveau core.background_render_plan testé (réserve 1 slot premier plan)",
+    "ai_tool": "yourcut.render.background",
+    "next_action": "Enregistrer kind render + progression/annulation, prouver rendu pendant édition sur appareil réel",
+    "created_files": [
+      "yourcut/catalogue/agent_112/spec.json",
+      "yourcut/catalogue/agent_112/core.py",
+      "yourcut/catalogue/agent_112/test_core.py"
+    ]
+  },
+  {
+    "id": 984,
+    "domain": "20. Performance et optimisation",
+    "name": "Prévisualisation basse résolution.",
+    "status": "codee_non_prouvee",
+    "evidence": "preset proxy-540p 960x540 (engines/ffmpeg/presets.py:57) + blender preview-320x180 + preview_frame sur aperçus stockés (core/read_tools.py:770); lecture timeline basse résolution live non prouvée; nouveau core.preview_plan low testé",
+    "ai_tool": "yourcut.preview.plan",
+    "next_action": "Brancher proxy auto à l'import + bascule preview, mesurer fps lecture sur téléphone/tablette",
+    "created_files": [
+      "yourcut/catalogue/agent_112/spec.json",
+      "yourcut/catalogue/agent_112/core.py",
+      "yourcut/catalogue/agent_112/test_core.py"
+    ]
+  },
+  {
+    "id": 985,
+    "domain": "20. Performance et optimisation",
+    "name": "Prévisualisation haute résolution.",
+    "status": "codee_non_prouvee",
+    "evidence": "presets 1080p/4K + blender 1080p + preview_frame stocké; aucune lecture pleine résolution prouvée (VRAM/GPU inconnus); nouveau core.preview_plan high testé (natif plafonné 3840x2160)",
+    "ai_tool": "yourcut.preview.plan",
+    "next_action": "Lecture native prouvée sur appareil GPU réel, repli auto low si VRAM insuffisante (977)",
+    "created_files": [
+      "yourcut/catalogue/agent_112/spec.json",
+      "yourcut/catalogue/agent_112/core.py",
+      "yourcut/catalogue/agent_112/test_core.py"
+    ]
+  }
+]

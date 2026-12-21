@@ -1,0 +1,137 @@
+[
+  {
+    "id": 766,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Rendu 3D.",
+    "status": "moteur_separe",
+    "evidence": "yourcut/engines/blender/ (processus séparé GPL, templates title-3d-alpha/lower-third-alpha épinglés SHA-256, README) ; planificateur agent_088 créé, 10 tests OK",
+    "ai_tool": "yourcut.render_3d_create",
+    "next_action": "Exposer MCP sur BlenderEngine existant, preuve rendu réel sur appareil de Nlox",
+    "created_files": [
+      "yourcut/catalogue/agent_088/spec.json",
+      "yourcut/catalogue/agent_088/__init__.py",
+      "yourcut/catalogue/agent_088/render_codec_planner.py",
+      "yourcut/catalogue/agent_088/test_render_codec_planner.py"
+    ]
+  },
+  {
+    "id": 767,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Rendu par GPU.",
+    "status": "materiel_cloud_licence",
+    "evidence": "EEVEE exige GPU/GL absent en headless (engines/blender/README) ; encodeurs matériels nvenc/qsv/videotoolbox en repli codés engines/ffmpeg/encoders.py, aucun GPU sur cette VM, non prouvé ; repli CPU planifié agent_088",
+    "ai_tool": "yourcut.render_gpu_create",
+    "next_action": "Tester sur machine GPU réelle (EEVEE + nvenc), mesurer gain vs CPU, garder repli CPU automatique",
+    "created_files": [
+      "yourcut/catalogue/agent_088/spec.json",
+      "yourcut/catalogue/agent_088/__init__.py",
+      "yourcut/catalogue/agent_088/render_codec_planner.py",
+      "yourcut/catalogue/agent_088/test_render_codec_planner.py"
+    ]
+  },
+  {
+    "id": 768,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Rendu par CPU.",
+    "status": "codee_non_prouvee",
+    "evidence": "Cycles CPU codé (bpy_templates title_3d_alpha_v1.py:158, README) et encodage CPU prouvé (libx264/x265/svtav1, tests réels OK 2026-12-21) ; rendu 3D réel non relancé dans cette tranche",
+    "ai_tool": "yourcut.render_cpu_create",
+    "next_action": "Lancer test_blender_engine réel 320x180 (Blender 4.0.2 présent), publier durée/frames",
+    "created_files": [
+      "yourcut/catalogue/agent_088/spec.json",
+      "yourcut/catalogue/agent_088/__init__.py",
+      "yourcut/catalogue/agent_088/render_codec_planner.py",
+      "yourcut/catalogue/agent_088/test_render_codec_planner.py"
+    ]
+  },
+  {
+    "id": 769,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Rendu distribué.",
+    "status": "a_creer",
+    "evidence": "aucune ferme/file distribuée dans yourcut/ (grep) ; créé split_frames déterministe couverture exacte sans doublon + plan workers>=2, tests OK",
+    "ai_tool": "yourcut.render_distributed_create",
+    "next_action": "File de jobs multi-nœuds, hash par frame avant assemblage, reprise sur nœud perdu",
+    "created_files": [
+      "yourcut/catalogue/agent_088/spec.json",
+      "yourcut/catalogue/agent_088/__init__.py",
+      "yourcut/catalogue/agent_088/render_codec_planner.py",
+      "yourcut/catalogue/agent_088/test_render_codec_planner.py"
+    ]
+  },
+  {
+    "id": 770,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Prévisualisation 3D en temps réel.",
+    "status": "a_creer",
+    "evidence": "seule résolution preview-320x180 existe (engines/blender/types.py:24), pas de viewport temps réel ; créé plan preview proxy <=640x360 avec avertissement non-master, tests OK",
+    "ai_tool": "yourcut.render_preview_3d",
+    "next_action": "Viewport EEVEE/WebGL interactif, feedback immédiat + reduced-motion (design-premium), preuve fps sur appareil",
+    "created_files": [
+      "yourcut/catalogue/agent_088/spec.json",
+      "yourcut/catalogue/agent_088/__init__.py",
+      "yourcut/catalogue/agent_088/render_codec_planner.py",
+      "yourcut/catalogue/agent_088/test_render_codec_planner.py"
+    ]
+  },
+  {
+    "id": 771,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "H.264.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "presets libx264 (shorts/youtube-1080p/4k, engines/ffmpeg/presets.py) ; encodage réel + probe h264 prouvés par tests existants, relancés OK 2026-12-21 (8 tests)",
+    "ai_tool": "yourcut.export_h264",
+    "next_action": "Ajouter replis h264_nvenc/qsv au routage (aujourd'hui libx264 seul dans encoders.py)",
+    "created_files": [
+      "yourcut/catalogue/agent_088/spec.json",
+      "yourcut/catalogue/agent_088/__init__.py",
+      "yourcut/catalogue/agent_088/render_codec_planner.py",
+      "yourcut/catalogue/agent_088/test_render_codec_planner.py"
+    ]
+  },
+  {
+    "id": 772,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "H.265 / HEVC.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "presets hevc-1080p/4k/shorts libx265 + tag hvc1 MP4 ; test réel relancé OK 2026-12-21 : libx265, probe hevc, loudness -14,05 LUFS",
+    "ai_tool": "yourcut.export_hevc",
+    "next_action": "Note brevets HEVC dans l'UI d'export ; tester hevc_nvenc/videotoolbox sur matériel réel",
+    "created_files": [
+      "yourcut/catalogue/agent_088/spec.json",
+      "yourcut/catalogue/agent_088/__init__.py",
+      "yourcut/catalogue/agent_088/render_codec_planner.py",
+      "yourcut/catalogue/agent_088/test_render_codec_planner.py"
+    ]
+  },
+  {
+    "id": 773,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "AV1.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "presets av1-libre/shorts/4k libsvtav1, replis libaom/rav1e/nvenc/qsv ; test réel relancé OK 2026-12-21 : libsvtav1, probe av1, loudness -14,05 LUFS",
+    "ai_tool": "yourcut.export_av1",
+    "next_action": "Mesurer temps d'encodage long format, proposer preset rapide par défaut sur mobile",
+    "created_files": [
+      "yourcut/catalogue/agent_088/spec.json",
+      "yourcut/catalogue/agent_088/__init__.py",
+      "yourcut/catalogue/agent_088/render_codec_planner.py",
+      "yourcut/catalogue/agent_088/test_render_codec_planner.py"
+    ]
+  },
+  {
+    "id": 774,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "ProRes.",
+    "status": "a_creer",
+    "evidence": "aucun preset/route ProRes (encoders.py: h264/hevc/av1 seulement) ; prores_ks/prores_aw présents dans FFmpeg local, docs/parite/couleur-export.md vague 8 ; créé plan master MOV+PCM sans normalisation loudness, tests OK",
+    "ai_tool": "yourcut.export_prores",
+    "next_action": "Ajouter famille prores à encoders.py+presets (422 HQ/4444 alpha), QA probe prores, mention marque Apple non certifié",
+    "created_files": [
+      "yourcut/catalogue/agent_088/spec.json",
+      "yourcut/catalogue/agent_088/__init__.py",
+      "yourcut/catalogue/agent_088/render_codec_planner.py",
+      "yourcut/catalogue/agent_088/test_render_codec_planner.py"
+    ]
+  }
+]

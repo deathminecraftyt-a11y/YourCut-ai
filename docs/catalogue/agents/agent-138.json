@@ -1,0 +1,137 @@
+[
+ {
+  "id": 1206,
+  "domain": "27. Gestion avancée des médias et archivage",
+  "name": "Archivage de projets terminés.",
+  "status": "a_creer",
+  "evidence": "Aucun export archive en prod (grep zipfile/tarfile: tests sécu seulement, archives rejetées à l'import assets.py:18); bundle dossier create_bundle/load_bundle + backup migration existent, pas d'archivage projet terminé; agent_138 lifecycle_transition archive gardée (finished+hash) testée 7/7",
+  "ai_tool": "yourcut.project_archive",
+  "next_action": "Format archive + manifeste hashé, écriture atomique, approbation; preuve aller-retour réel + audit UI navigateur.",
+  "created_files": [
+   "yourcut/catalogue/agent_138/spec.json",
+   "yourcut/catalogue/agent_138/archive_lifecycle.py",
+   "yourcut/catalogue/agent_138/test_archive_lifecycle.py",
+   "docs/catalogue/agents/agent-138.json"
+  ]
+ },
+ {
+  "id": 1207,
+  "domain": "27. Gestion avancée des médias et archivage",
+  "name": "Réouverture d'archives.",
+  "status": "codee_non_prouvee",
+  "evidence": "load_bundle bundle.py:640 rouvre un bundle dossier (validation hostile), aucune réouverture d'archive compressée; extraction confinée seulement testée en refus (test_securite T8 zip-slip); agent_138 safe_archive_member/manifest_check testés",
+  "ai_tool": "yourcut.archive_open",
+  "next_action": "Extraction confinée (zip-slip/liens refusés), hash avant ouverture, preuve archive réelle piégée + saine.",
+  "created_files": [
+   "yourcut/catalogue/agent_138/spec.json",
+   "yourcut/catalogue/agent_138/archive_lifecycle.py",
+   "yourcut/catalogue/agent_138/test_archive_lifecycle.py",
+   "docs/catalogue/agents/agent-138.json"
+  ]
+ },
+ {
+  "id": 1208,
+  "domain": "27. Gestion avancée des médias et archivage",
+  "name": "Restauration des médias archivés.",
+  "status": "codee_non_prouvee",
+  "evidence": "snapshots.restore + migrations.recover_bundle + copie assets par hash existent, aucune restauration de médias depuis archive; agent_138 restore_media exige hash_ok, testé",
+  "ai_tool": "yourcut.archive_restore",
+  "next_action": "Restauration sélective sans écrasement silencieux, conflit explicite, preuve médias réels restaurés hash identique.",
+  "created_files": [
+   "yourcut/catalogue/agent_138/spec.json",
+   "yourcut/catalogue/agent_138/archive_lifecycle.py",
+   "yourcut/catalogue/agent_138/test_archive_lifecycle.py",
+   "docs/catalogue/agents/agent-138.json"
+  ]
+ },
+ {
+  "id": 1209,
+  "domain": "27. Gestion avancée des médias et archivage",
+  "name": "Compression des archives.",
+  "status": "a_creer",
+  "evidence": "Aucune compression archive en prod (sidechaincompress audio et zlib.decompress blender sans rapport); agent_138 compression_plan store (mp4/jpg déjà compressés) vs deflate testé",
+  "ai_tool": "yourcut.archive_compress",
+  "next_action": "Écriture zip/tar réelle selon plan, gain mesuré, limites anti zip-bomb (taille décompressée/ratio).",
+  "created_files": [
+   "yourcut/catalogue/agent_138/spec.json",
+   "yourcut/catalogue/agent_138/archive_lifecycle.py",
+   "yourcut/catalogue/agent_138/test_archive_lifecycle.py",
+   "docs/catalogue/agents/agent-138.json"
+  ]
+ },
+ {
+  "id": 1210,
+  "domain": "27. Gestion avancée des médias et archivage",
+  "name": "Vérification d'intégrité par hash.",
+  "status": "codee_non_prouvee",
+  "evidence": "verify_documents bundle.py:765 (ok/missing/hash_mismatch/outside_bundle), read_tools bundle_integrity + hash asset, snapshots.verify, assets hash revérifié à résolution; non prouvé via outil IA/MCP dédié; agent_138 verify_hash testé",
+  "ai_tool": "yourcut.integrity_verify",
+  "next_action": "Exposer lecture seule via MCP, preuve projet réel sain + altéré, aucun chemin exposé.",
+  "created_files": [
+   "yourcut/catalogue/agent_138/spec.json",
+   "yourcut/catalogue/agent_138/archive_lifecycle.py",
+   "yourcut/catalogue/agent_138/test_archive_lifecycle.py",
+   "docs/catalogue/agents/agent-138.json"
+  ]
+ },
+ {
+  "id": 1211,
+  "domain": "27. Gestion avancée des médias et archivage",
+  "name": "Contrôle des fichiers corrompus.",
+  "status": "codee_non_prouvee",
+  "evidence": "qa/analyze.py unreadable ffprobe + file_sha256, snapshots corrupt refus restore/GC, journal hash-chain, registry_corrupt; pas de contrôle médias archivés unifié; agent_138 classify_corruption fail-closed testé",
+  "ai_tool": "yourcut.media_health",
+  "next_action": "Scan unifié hash+probe, rapport par asset_id opaque, preuve fichiers corrompus réels, aucune réparation muette.",
+  "created_files": [
+   "yourcut/catalogue/agent_138/spec.json",
+   "yourcut/catalogue/agent_138/archive_lifecycle.py",
+   "yourcut/catalogue/agent_138/test_archive_lifecycle.py",
+   "docs/catalogue/agents/agent-138.json"
+  ]
+ },
+ {
+  "id": 1212,
+  "domain": "27. Gestion avancée des médias et archivage",
+  "name": "Contrôle de l'espace de stockage.",
+  "status": "a_creer",
+  "evidence": "Aucun disk_usage/statvfs/espace libre (grep vide hors catalogue); seuls quota projet et limites par kind assets.py; agent_138 storage_status (warn 80%/insufficient) testé",
+  "ai_tool": "yourcut.storage_status",
+  "next_action": "Mesure espace libre réel avant import/rendu/archive, alerte UI, preuve disque quasi plein simulé.",
+  "created_files": [
+   "yourcut/catalogue/agent_138/spec.json",
+   "yourcut/catalogue/agent_138/archive_lifecycle.py",
+   "yourcut/catalogue/agent_138/test_archive_lifecycle.py",
+   "docs/catalogue/agents/agent-138.json"
+  ]
+ },
+ {
+  "id": 1213,
+  "domain": "27. Gestion avancée des médias et archivage",
+  "name": "Gestion des quotas.",
+  "status": "codee_non_prouvee",
+  "evidence": "assets.py:407/585 quota optionnel par projet, quota_exceeded, test_assets test_quota_projet; pas de config UI/MCP ni quota archive/global prouvés; agent_138 storage_status quota testé",
+  "ai_tool": "yourcut.quota_status",
+  "next_action": "Quota configurable approuvé, état lecture seule IA, preuve dépassement réel sans écriture partielle.",
+  "created_files": [
+   "yourcut/catalogue/agent_138/spec.json",
+   "yourcut/catalogue/agent_138/archive_lifecycle.py",
+   "yourcut/catalogue/agent_138/test_archive_lifecycle.py",
+   "docs/catalogue/agents/agent-138.json"
+  ]
+ },
+ {
+  "id": 1214,
+  "domain": "27. Gestion avancée des médias et archivage",
+  "name": "Gestion du cycle de vie des médias.",
+  "status": "codee_non_prouvee",
+  "evidence": "Primitives: assets.revoke, snapshots.gc dry-run/rétention 7j/keep_recent, purge tombstones plan.py; aucune politique cycle de vie (archive→rétention→purge) unifiée; agent_138 transitions gardées testées",
+  "ai_tool": "yourcut.media_lifecycle",
+  "next_action": "Politique explicite approuvée par Nlox, purge jamais sans approbation+rétention+archive vérifiée, journal d'audit.",
+  "created_files": [
+   "yourcut/catalogue/agent_138/spec.json",
+   "yourcut/catalogue/agent_138/archive_lifecycle.py",
+   "yourcut/catalogue/agent_138/test_archive_lifecycle.py",
+   "docs/catalogue/agents/agent-138.json"
+  ]
+ }
+]

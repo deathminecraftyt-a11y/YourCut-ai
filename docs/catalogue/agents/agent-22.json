@@ -1,0 +1,128 @@
+[
+  {
+    "id": 185,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Détection des chevauchements.",
+    "status": "codee_non_prouvee",
+    "evidence": "Aucun détecteur IA trouvé (grep yourcut/core+mcp : seul caption_overlap read_tools.py:682). Logique pure agent_022 detect_overlaps testée (adjacents OK, paires non adjacentes).",
+    "ai_tool": "yourcut.timeline_overlaps_detect",
+    "next_action": "Brancher l'outil proposé au catalogue/MCP YourCut puis prouver bout en bout (test IA sur projet de test) avant tout statut disponible_prouvee_ia.",
+    "created_files": [
+      "yourcut/catalogue/agent_022/spec.json",
+      "yourcut/catalogue/agent_022/timeline_group_speed.py",
+      "yourcut/catalogue/agent_022/test_timeline_group_speed.py"
+    ]
+  },
+  {
+    "id": 186,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Détection des clips hors synchronisation.",
+    "status": "codee_non_prouvee",
+    "evidence": "Aucun outil sync IA trouvé (grep 0 ; multicam sync = craft, docs/parite/montage.md:44-46, non exposé IA). detect_out_of_sync testé (drift vs ancre + tolérance).",
+    "ai_tool": "yourcut.timeline_sync_detect",
+    "next_action": "Brancher l'outil proposé au catalogue/MCP YourCut puis prouver bout en bout (test IA sur projet de test) avant tout statut disponible_prouvee_ia.",
+    "created_files": [
+      "yourcut/catalogue/agent_022/spec.json",
+      "yourcut/catalogue/agent_022/timeline_group_speed.py",
+      "yourcut/catalogue/agent_022/test_timeline_group_speed.py"
+    ]
+  },
+  {
+    "id": 187,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Sélection multiple.",
+    "status": "codee_non_prouvee",
+    "evidence": "Sélection marquee/gap craft seulement (docs/parite/montage.md:40), pas d'outil IA. multi_select testé (ids/pistes/asset/plage).",
+    "ai_tool": "yourcut.timeline_multi_select",
+    "next_action": "Brancher l'outil proposé au catalogue/MCP YourCut puis prouver bout en bout (test IA sur projet de test) avant tout statut disponible_prouvee_ia.",
+    "created_files": [
+      "yourcut/catalogue/agent_022/spec.json",
+      "yourcut/catalogue/agent_022/timeline_group_speed.py",
+      "yourcut/catalogue/agent_022/test_timeline_group_speed.py"
+    ]
+  },
+  {
+    "id": 188,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Édition groupée.",
+    "status": "codee_non_prouvee",
+    "evidence": "Aucune édition groupée IA trouvée ; yourcut.timeline_apply_operations existe (mcp/server.py:304) sans sémantique groupe prouvée. group_edit atomique testé (refus chevauchement, entrée intacte).",
+    "ai_tool": "yourcut.timeline_group_edit",
+    "next_action": "Brancher avec approbation explicite du plan exact, exécuter sur projet de test, vérifier résultat + undo, puis seulement prouver IA.",
+    "created_files": [
+      "yourcut/catalogue/agent_022/spec.json",
+      "yourcut/catalogue/agent_022/timeline_group_speed.py",
+      "yourcut/catalogue/agent_022/test_timeline_group_speed.py"
+    ]
+  },
+  {
+    "id": 189,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Copier-coller des propriétés.",
+    "status": "codee_non_prouvee",
+    "evidence": "Aucun copier-coller propriétés IA trouvé (grep 0). copy_properties whitelist + copie profonde testé.",
+    "ai_tool": "yourcut.clip_properties_copy",
+    "next_action": "Brancher avec approbation explicite du plan exact, exécuter sur projet de test, vérifier résultat + undo, puis seulement prouver IA.",
+    "created_files": [
+      "yourcut/catalogue/agent_022/spec.json",
+      "yourcut/catalogue/agent_022/timeline_group_speed.py",
+      "yourcut/catalogue/agent_022/test_timeline_group_speed.py"
+    ]
+  },
+  {
+    "id": 190,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Copier-coller des effets.",
+    "status": "codee_non_prouvee",
+    "evidence": "Aucun copier-coller effets IA trouvé (grep 0). copy_effects replace/append, ids re-suffixés, copie profonde testée.",
+    "ai_tool": "yourcut.clip_effects_copy",
+    "next_action": "Brancher avec approbation explicite du plan exact, exécuter sur projet de test, vérifier résultat + undo, puis seulement prouver IA.",
+    "created_files": [
+      "yourcut/catalogue/agent_022/spec.json",
+      "yourcut/catalogue/agent_022/timeline_group_speed.py",
+      "yourcut/catalogue/agent_022/test_timeline_group_speed.py"
+    ]
+  },
+  {
+    "id": 191,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Remplacement d'un média sans perdre ses réglages.",
+    "status": "codee_non_prouvee",
+    "evidence": "Nom media.replaceFootage au catalogue seulement (core/catalog.py:162, rules.toml:71), aucune implémentation IA prouvée. replace_media testé (réglages préservés, refus média trop court).",
+    "ai_tool": "yourcut.clip_media_replace",
+    "next_action": "Brancher avec approbation explicite du plan exact, exécuter sur projet de test, vérifier résultat + undo, puis seulement prouver IA.",
+    "created_files": [
+      "yourcut/catalogue/agent_022/spec.json",
+      "yourcut/catalogue/agent_022/timeline_group_speed.py",
+      "yourcut/catalogue/agent_022/test_timeline_group_speed.py"
+    ]
+  },
+  {
+    "id": 192,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Ralentissement et accélération.",
+    "status": "codee_non_prouvee",
+    "evidence": "speed validé au bundle (core/bundle.py:455-462) et speed/duration craft (docs/parite/montage.md:48), pas d'outil IA prouvé. set_speed rationnel testé (x0.5→durée x2, x2→/2, refus chevauchement).",
+    "ai_tool": "yourcut.clip_speed_set",
+    "next_action": "Brancher avec approbation explicite du plan exact, exécuter sur projet de test, vérifier résultat + undo, puis seulement prouver IA.",
+    "created_files": [
+      "yourcut/catalogue/agent_022/spec.json",
+      "yourcut/catalogue/agent_022/timeline_group_speed.py",
+      "yourcut/catalogue/agent_022/test_timeline_group_speed.py"
+    ]
+  },
+  {
+    "id": 193,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Vitesse variable.",
+    "status": "codee_non_prouvee",
+    "evidence": "Time remapping craft (docs/parite/montage.md:48-49), pas d'outil IA prouvé. variable_speed_map + source_time_at testés ; rampe non linéaire (ease) conseillée côté UI (motion-design-premium : jamais d'animation linéaire).",
+    "ai_tool": "yourcut.clip_speed_variable",
+    "next_action": "Brancher avec approbation explicite du plan exact, exécuter sur projet de test, vérifier résultat + undo, puis seulement prouver IA.",
+    "created_files": [
+      "yourcut/catalogue/agent_022/spec.json",
+      "yourcut/catalogue/agent_022/timeline_group_speed.py",
+      "yourcut/catalogue/agent_022/test_timeline_group_speed.py"
+    ]
+  }
+]

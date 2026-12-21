@@ -1,0 +1,146 @@
+[
+  {
+    "id": 1259,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Tableau de bord des projets.",
+    "status": "codee_non_prouvee",
+    "evidence": "grille web lecture seule sur démo statique (yourcut/web/demo-projects.json readonly, app.js filterProjects/renderProjects, index.html view-projects) + lecture MCP yourcut.project_list/project_get (yourcut/core/read_tools.py:401, résumés sans statut) ; aucune agrégation réelle branchée à l'UI, style Quantum visé non prouvé sur données réelles ; logique pure agent_144 (dashboard/filter_productions/validate_transition porte QA/validate_hierarchy), unittest 13/13 OK local, non branchée",
+    "ai_tool": "yourcut.creator_dashboard",
+    "next_action": "Brancher le dashboard sur project_list réel (compteurs par statut/entités, style bleu royal translucide #1D4ED8/#3B82F6 WCAG AA+), prouver sur bundles réels téléphone/bureau, lister le non-vérifié.",
+    "created_files": [
+      "yourcut/catalogue/agent_144/__init__.py",
+      "yourcut/catalogue/agent_144/production_board.py",
+      "yourcut/catalogue/agent_144/test_production_board.py",
+      "yourcut/catalogue/agent_144/spec.json",
+      "docs/catalogue/agents/agent-144.json"
+    ]
+  },
+  {
+    "id": 1260,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Gestion des productions en cours.",
+    "status": "codee_non_prouvee",
+    "evidence": "filtre démo draft/pret statique (demo-projects.json status, app.js filterProjects) mais bundle sans champ statut (yourcut/core/bundle.py new_project: documents/assets/timelines/effects/captions, aucun status) et aucune écriture de statut MCP ; logique pure agent_144 (dashboard/filter_productions/validate_transition porte QA/validate_hierarchy), unittest 13/13 OK local, non branchée",
+    "ai_tool": "yourcut.productions_en_cours",
+    "next_action": "Ajouter statut production au schéma bundle (migration), écriture MCP sous approbation, filtre en_cours réel ; prouver création->en_cours sur bundle réel.",
+    "created_files": [
+      "yourcut/catalogue/agent_144/__init__.py",
+      "yourcut/catalogue/agent_144/production_board.py",
+      "yourcut/catalogue/agent_144/test_production_board.py",
+      "yourcut/catalogue/agent_144/spec.json",
+      "docs/catalogue/agents/agent-144.json"
+    ]
+  },
+  {
+    "id": 1261,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Gestion des productions terminées.",
+    "status": "codee_non_prouvee",
+    "evidence": "statut démo 'pret/Prêt à exporter' statique seulement, aucun statut terminee dans bundle/MCP, aucune porte QA branchée (QA existante yourcut/qa/ non reliée au statut) ; logique pure agent_144 (dashboard/filter_productions/validate_transition porte QA/validate_hierarchy), unittest 13/13 OK local, non branchée avec porte QA visionnage intégral/audio/pas de noir/format",
+    "ai_tool": "yourcut.productions_terminees",
+    "next_action": "Statut terminee conditionné à la porte QA (visionnage intégral, audio, aucun plan noir, format vérifié, non-vérifié listé), archive/réouverture ; prouver refus sans QA et passage avec preuves.",
+    "created_files": [
+      "yourcut/catalogue/agent_144/__init__.py",
+      "yourcut/catalogue/agent_144/production_board.py",
+      "yourcut/catalogue/agent_144/test_production_board.py",
+      "yourcut/catalogue/agent_144/spec.json",
+      "docs/catalogue/agents/agent-144.json"
+    ]
+  },
+  {
+    "id": 1262,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Gestion des idées de vidéos.",
+    "status": "a_creer",
+    "evidence": "aucune entité idée dans yourcut/ hors catalogue (grep idee/idea: rien de dédié) ; substrat générique documents du bundle non typé ; logique pure agent_144 (dashboard/filter_productions/validate_transition porte QA/validate_hierarchy), unittest 13/13 OK local, non branchée",
+    "ai_tool": "yourcut.idees_videos",
+    "next_action": "Entité idée typée (titre, accroche, statut idee->production), CRUD MCP sous approbation, conversion en production ; prouver sur idées réelles.",
+    "created_files": [
+      "yourcut/catalogue/agent_144/__init__.py",
+      "yourcut/catalogue/agent_144/production_board.py",
+      "yourcut/catalogue/agent_144/test_production_board.py",
+      "yourcut/catalogue/agent_144/spec.json",
+      "docs/catalogue/agents/agent-144.json"
+    ]
+  },
+  {
+    "id": 1263,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Gestion des scripts.",
+    "status": "a_creer",
+    "evidence": "aucune entité script éditoriale (seul alignement captions script-words yourcut/captions/captions_job.py:94) ; documents bundle non typés ; logique pure agent_144 (dashboard/filter_productions/validate_transition porte QA/validate_hierarchy), unittest 13/13 OK local, non branchée",
+    "ai_tool": "yourcut.scripts",
+    "next_action": "Entité script versionnée liée production/scènes, dialogues par personnage, export sidecar ; prouver aller-retour script->captions sans perte.",
+    "created_files": [
+      "yourcut/catalogue/agent_144/__init__.py",
+      "yourcut/catalogue/agent_144/production_board.py",
+      "yourcut/catalogue/agent_144/test_production_board.py",
+      "yourcut/catalogue/agent_144/spec.json",
+      "docs/catalogue/agents/agent-144.json"
+    ]
+  },
+  {
+    "id": 1264,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Gestion des storyboards.",
+    "status": "a_creer",
+    "evidence": "storyboard seulement en docs d'audit/parité (docs/audit-craft/etape2, docs/parite/effets.md planche contact à brancher), aucune entité ni rendu storyboard dans yourcut/ ; logique pure agent_144 (dashboard/filter_productions/validate_transition porte QA/validate_hierarchy), unittest 13/13 OK local, non branchée",
+    "ai_tool": "yourcut.storyboards",
+    "next_action": "Entité storyboard référençant scène/plan/personnages, planche contact rendue avant montage, QA lisibilité téléphone ; prouver sur production réelle.",
+    "created_files": [
+      "yourcut/catalogue/agent_144/__init__.py",
+      "yourcut/catalogue/agent_144/production_board.py",
+      "yourcut/catalogue/agent_144/test_production_board.py",
+      "yourcut/catalogue/agent_144/spec.json",
+      "docs/catalogue/agents/agent-144.json"
+    ]
+  },
+  {
+    "id": 1265,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Gestion des scènes.",
+    "status": "codee_non_prouvee",
+    "evidence": "moteur détection scènes codé (yourcut/engines/scenes/ PySceneDetect sidecar + repli ffmpeg scene, build_scenes, tests test_scenes_engine.py) mais aucune gestion éditoriale CRUD/ordre/script_id des scènes ; logique pure agent_144 (dashboard/filter_productions/validate_transition porte QA/validate_hierarchy), unittest 13/13 OK local, non branchée",
+    "ai_tool": "yourcut.scenes_gestion",
+    "next_action": "Entité scène éditoriale alimentée par la détection, édition/ordre sous approbation, lien script/plans ; prouver détection->scènes éditables sur clip réel.",
+    "created_files": [
+      "yourcut/catalogue/agent_144/__init__.py",
+      "yourcut/catalogue/agent_144/production_board.py",
+      "yourcut/catalogue/agent_144/test_production_board.py",
+      "yourcut/catalogue/agent_144/spec.json",
+      "docs/catalogue/agents/agent-144.json"
+    ]
+  },
+  {
+    "id": 1266,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Gestion des plans.",
+    "status": "codee_non_prouvee",
+    "evidence": "plans = clips timeline lisibles (read_tools timeline_get clips triés piste/start_ticks, opérations timeline) mais aucune entité plan éditoriale (bornes, personnages, chevauchement) ; logique pure agent_144 (dashboard/filter_productions/validate_transition porte QA/validate_hierarchy), unittest 13/13 OK local, non branchée",
+    "ai_tool": "yourcut.plans_gestion",
+    "next_action": "Entité plan liée scène/personnages/bornes sans chevauchement, synchronisée timeline ; prouver édition plan->timeline sur projet réel.",
+    "created_files": [
+      "yourcut/catalogue/agent_144/__init__.py",
+      "yourcut/catalogue/agent_144/production_board.py",
+      "yourcut/catalogue/agent_144/test_production_board.py",
+      "yourcut/catalogue/agent_144/spec.json",
+      "docs/catalogue/agents/agent-144.json"
+    ]
+  },
+  {
+    "id": 1267,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Gestion des personnages.",
+    "status": "a_creer",
+    "evidence": "aucune entité personnage dans yourcut/ hors catalogue (grep personnage/character: seulement Character Style catalogue FilmCraft et alignement captions) ; logique pure agent_144 (dashboard/filter_productions/validate_transition porte QA/validate_hierarchy), unittest 13/13 OK local, non branchée",
+    "ai_tool": "yourcut.personnages",
+    "next_action": "Entité personnage (nom, rôle, voix, références visuelles) réutilisable entre productions, référencée plans/storyboards ; prouver cohérence personnage sur 2 productions.",
+    "created_files": [
+      "yourcut/catalogue/agent_144/__init__.py",
+      "yourcut/catalogue/agent_144/production_board.py",
+      "yourcut/catalogue/agent_144/test_production_board.py",
+      "yourcut/catalogue/agent_144/spec.json",
+      "docs/catalogue/agents/agent-144.json"
+    ]
+  }
+]

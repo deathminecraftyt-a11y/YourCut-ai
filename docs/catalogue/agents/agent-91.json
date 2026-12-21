@@ -1,0 +1,130 @@
+[
+  {
+    "id": 793,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "MP3.",
+    "status": "codee_non_prouvee",
+    "evidence": "import/decode: craft/filmcraft/crates/codecs/src/audio.rs:264,579-580 decode mp3, :898 ext mp3; craft/soundcraft/crates/automation/src/mcp.rs:126 import_audio MP3; yourcut/core/assets.py:197 sniff mp3; export: craft/filmcraft/crates/engine/src/commands.rs:2269 format=...|mp3|... (aucun outil IA yourcut.* prouve bout en bout)",
+    "ai_tool": "yourcut.audio.mp3",
+    "next_action": "Brancher yourcut.audio.mp3 sur export FilmCraft, test IA import+export asset reel + ffprobe QA (codec/duree/loudness)",
+    "created_files": [
+      "yourcut/catalogue/agent_091/spec.json",
+      "yourcut/catalogue/agent_091/audio_formats.py",
+      "yourcut/catalogue/agent_091/test_audio_formats.py",
+      "yourcut/catalogue/agent_091/__init__.py",
+      "docs/catalogue/agents/agent-91.json"
+    ]
+  },
+  {
+    "id": 794,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "AAC.",
+    "status": "codee_non_prouvee",
+    "evidence": "export: yourcut/export/presets.py:80-122 presets AAC 96-320k/48kHz; yourcut/engines/ffmpeg/presets.py:29-58 aac; filmcraft commands.rs:2269 format=aac audioCodec=aac; sniff yourcut/core/assets.py:200 ADTS aac; QA presets yourcut/qa/presets/shorts-1080x1920-30.json audio_codec=aac (outil IA non prouve)",
+    "ai_tool": "yourcut.audio.aac",
+    "next_action": "Brancher yourcut.audio.aac (conteneur mp4/m4a/adts explicite), test IA bout en bout + ffprobe/loudness -14 LUFS",
+    "created_files": [
+      "yourcut/catalogue/agent_091/spec.json",
+      "yourcut/catalogue/agent_091/audio_formats.py",
+      "yourcut/catalogue/agent_091/test_audio_formats.py",
+      "yourcut/catalogue/agent_091/__init__.py",
+      "docs/catalogue/agents/agent-91.json"
+    ]
+  },
+  {
+    "id": 795,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "FLAC.",
+    "status": "codee_non_prouvee",
+    "evidence": "export: filmcraft commands.rs:2269 format=flac audioCodec=flac flacLevel 0..8, export/src/settings.rs:914; soundcraft crates/engine/src/cmd/file.rs:110-111 bounce wav|aiff|flac; import mcp.rs:126 FLAC; sniff assets.py:190 fLaC (outil IA non prouve)",
+    "ai_tool": "yourcut.audio.flac",
+    "next_action": "Brancher yourcut.audio.flac (level/bit_depth), test IA round-trip sans perte (hash PCM decode) + ffprobe",
+    "created_files": [
+      "yourcut/catalogue/agent_091/spec.json",
+      "yourcut/catalogue/agent_091/audio_formats.py",
+      "yourcut/catalogue/agent_091/test_audio_formats.py",
+      "yourcut/catalogue/agent_091/__init__.py",
+      "docs/catalogue/agents/agent-91.json"
+    ]
+  },
+  {
+    "id": 796,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "AIFF.",
+    "status": "codee_non_prouvee",
+    "evidence": "export: soundcraft file.rs:110-111 bounce_mix/stems format=aiff bit_depth 16|24|32f; filmcraft commands.rs:2269 format=aiff; import soundcraft mcp.rs:126 AIFF, filmcraft audio.rs:898 aif/aiff/aifc; absence: yourcut/core/assets.py ne sniff pas FORM/AIFF (outil IA non prouve)",
+    "ai_tool": "yourcut.audio.aiff",
+    "next_action": "Ajouter sniff FORM/AIFF a assets.py puis brancher yourcut.audio.aiff, test IA import+export + ffprobe",
+    "created_files": [
+      "yourcut/catalogue/agent_091/spec.json",
+      "yourcut/catalogue/agent_091/audio_formats.py",
+      "yourcut/catalogue/agent_091/test_audio_formats.py",
+      "yourcut/catalogue/agent_091/__init__.py",
+      "docs/catalogue/agents/agent-91.json"
+    ]
+  },
+  {
+    "id": 797,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "OGG.",
+    "status": "moteur_separe",
+    "evidence": "import/decode seulement en natif: filmcraft codecs/src/lib.rs:11,187 Ogg Opus/Vorbis, audio.rs:749-898; soundcraft mcp.rs:126 import OGG; sniff assets.py:187-188 OggS; aucun export OGG natif/preset yourcut trouve (grep ogg yourcut/export+engines=0) -> export FFmpeg libvorbis moteur separe",
+    "ai_tool": "yourcut.audio.ogg",
+    "next_action": "Decider codec par defaut (vorbis propose), brancher export via moteur FFmpeg separe, test IA ogg vorbis+opus + ffprobe",
+    "created_files": [
+      "yourcut/catalogue/agent_091/spec.json",
+      "yourcut/catalogue/agent_091/audio_formats.py",
+      "yourcut/catalogue/agent_091/test_audio_formats.py",
+      "yourcut/catalogue/agent_091/__init__.py",
+      "docs/catalogue/agents/agent-91.json"
+    ]
+  },
+  {
+    "id": 798,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Opus.",
+    "status": "moteur_separe",
+    "evidence": "decode natif: filmcraft audio.rs:91-103 decodeur Opus 48kHz, mkv.rs:4-10 A_OPUS, mp4.rs:3-5 dOps; export seulement moteur separe: yourcut/engines/ffmpeg/presets.py:35 av1-libre libopus 160k mkv, engines/mlt/runner.py:57 libopus; aucun encode Opus natif Craft",
+    "ai_tool": "yourcut.audio.opus",
+    "next_action": "Brancher yourcut.audio.opus sur preset FFmpeg (48kHz impose), test IA export mkv/webm/ogg + ffprobe, verifier pre-skip",
+    "created_files": [
+      "yourcut/catalogue/agent_091/spec.json",
+      "yourcut/catalogue/agent_091/audio_formats.py",
+      "yourcut/catalogue/agent_091/test_audio_formats.py",
+      "yourcut/catalogue/agent_091/__init__.py",
+      "docs/catalogue/agents/agent-91.json"
+    ]
+  },
+  {
+    "id": 799,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "PCM.",
+    "status": "codee_non_prouvee",
+    "evidence": "export: yourcut/export/presets.py:37-39,116-120 master pcm_s24le 24bit/48kHz; engines/ffmpeg/presets.py:60-61 audio-wav pcm_s16le; filmcraft commands.rs:2269 audioCodec=pcm; soundcraft PCM WAV/AIFF stream crates/mix/src/stream.rs:815 (outil IA non prouve)",
+    "ai_tool": "yourcut.audio.pcm",
+    "next_action": "Brancher yourcut.audio.pcm (wav/mov, 16/24/32), test IA master + ffprobe bit_depth/rate, QA loudness sans normalisation",
+    "created_files": [
+      "yourcut/catalogue/agent_091/spec.json",
+      "yourcut/catalogue/agent_091/audio_formats.py",
+      "yourcut/catalogue/agent_091/test_audio_formats.py",
+      "yourcut/catalogue/agent_091/__init__.py",
+      "docs/catalogue/agents/agent-91.json"
+    ]
+  },
+  {
+    "id": 800,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "AC-3.",
+    "status": "moteur_separe",
+    "evidence": "decode natif seulement: filmcraft audio.rs:96-97,252-265 decodeur AC-3/E-AC-3, :496 AC3_DECODER=true, mkv.rs:516; test fixture filmcraft-cli workflows.rs:51-61 piste ac3; aucun encode AC-3 natif ni preset yourcut (grep ac3 yourcut/export+engines=0) -> FFmpeg ac3 moteur separe, licence Dolby a verifier",
+    "ai_tool": "yourcut.audio.ac3",
+    "next_action": "Verifier licence/route FFmpeg ac3, brancher yourcut.audio.ac3 (<=5.1, 128-640k) en moteur separe, test IA decode+encode + ffprobe",
+    "created_files": [
+      "yourcut/catalogue/agent_091/spec.json",
+      "yourcut/catalogue/agent_091/audio_formats.py",
+      "yourcut/catalogue/agent_091/test_audio_formats.py",
+      "yourcut/catalogue/agent_091/__init__.py",
+      "docs/catalogue/agents/agent-91.json"
+    ]
+  }
+]

@@ -1,0 +1,137 @@
+[
+  {
+    "id": 300,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Masques animés.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/project/src/mask.rs (MaskPath Bezier, keyframable path/feather/opacity/expansion, inverted, MaskMode 7 modes, TrackMethod); craft/filmcraft/crates/render/src/mask.rs; tests presents non executes ici: craft/filmcraft/crates/engine/src/masks_tests.rs, crates/ui-egui/tests/it/masks_ui.rs; docs/parite/montage.md:56 masques suivis masks.track. Aucun outil yourcut.* masque trouve dans yourcut/*.py (grep) -> non prouvee IA.",
+    "ai_tool": "yourcut.mask.animate",
+    "next_action": "Exposer yourcut.mask.animate vers FilmCraft, test IA bout en bout + capture.",
+    "created_files": [
+      "yourcut/catalogue/agent_035/spec.json",
+      "yourcut/catalogue/agent_035/mask_model.py",
+      "yourcut/catalogue/agent_035/test_mask_model.py",
+      "docs/catalogue/agents/agent-035.json"
+    ]
+  },
+  {
+    "id": 301,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Masques multiples.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/project/src/mask.rs (MaskPath Bezier, keyframable path/feather/opacity/expansion, inverted, MaskMode 7 modes, TrackMethod); craft/filmcraft/crates/render/src/mask.rs; tests presents non executes ici: craft/filmcraft/crates/engine/src/masks_tests.rs, crates/ui-egui/tests/it/masks_ui.rs; docs/parite/montage.md:56 masques suivis masks.track. Aucun outil yourcut.* masque trouve dans yourcut/*.py (grep) -> non prouvee IA.",
+    "ai_tool": "yourcut.mask.stack",
+    "next_action": "Exposer yourcut.mask.stack, prouver combine add/subtract/intersect en rendu.",
+    "created_files": [
+      "yourcut/catalogue/agent_035/spec.json",
+      "yourcut/catalogue/agent_035/mask_model.py",
+      "yourcut/catalogue/agent_035/test_mask_model.py",
+      "docs/catalogue/agents/agent-035.json"
+    ]
+  },
+  {
+    "id": 302,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Masques avec contours progressifs.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/project/src/mask.rs (MaskPath Bezier, keyframable path/feather/opacity/expansion, inverted, MaskMode 7 modes, TrackMethod); craft/filmcraft/crates/render/src/mask.rs; tests presents non executes ici: craft/filmcraft/crates/engine/src/masks_tests.rs, crates/ui-egui/tests/it/masks_ui.rs; docs/parite/montage.md:56 masques suivis masks.track. Aucun outil yourcut.* masque trouve dans yourcut/*.py (grep) -> non prouvee IA. feather defaut 10px, expansion.",
+    "ai_tool": "yourcut.mask.set_feather",
+    "next_action": "Exposer set_feather, capture avant/apres feather.",
+    "created_files": [
+      "yourcut/catalogue/agent_035/spec.json",
+      "yourcut/catalogue/agent_035/mask_model.py",
+      "yourcut/catalogue/agent_035/test_mask_model.py",
+      "docs/catalogue/agents/agent-035.json"
+    ]
+  },
+  {
+    "id": 303,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Inversion de masque.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/project/src/mask.rs (MaskPath Bezier, keyframable path/feather/opacity/expansion, inverted, MaskMode 7 modes, TrackMethod); craft/filmcraft/crates/render/src/mask.rs; tests presents non executes ici: craft/filmcraft/crates/engine/src/masks_tests.rs, crates/ui-egui/tests/it/masks_ui.rs; docs/parite/montage.md:56 masques suivis masks.track. Aucun outil yourcut.* masque trouve dans yourcut/*.py (grep) -> non prouvee IA. Mask.inverted + test unitaire present ligne ~535.",
+    "ai_tool": "yourcut.mask.set_inverted",
+    "next_action": "Exposer set_inverted, test IA.",
+    "created_files": [
+      "yourcut/catalogue/agent_035/spec.json",
+      "yourcut/catalogue/agent_035/mask_model.py",
+      "yourcut/catalogue/agent_035/test_mask_model.py",
+      "docs/catalogue/agents/agent-035.json"
+    ]
+  },
+  {
+    "id": 304,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Suivi de masque.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/project/src/mask.rs (MaskPath Bezier, keyframable path/feather/opacity/expansion, inverted, MaskMode 7 modes, TrackMethod); craft/filmcraft/crates/render/src/mask.rs; tests presents non executes ici: craft/filmcraft/crates/engine/src/masks_tests.rs, crates/ui-egui/tests/it/masks_ui.rs; docs/parite/montage.md:56 masques suivis masks.track. Aucun outil yourcut.* masque trouve dans yourcut/*.py (grep) -> non prouvee IA. masks.track job forward/backward (panels/save_prompts.rs).",
+    "ai_tool": "yourcut.mask.track",
+    "next_action": "Exposer mask.track avec job/progression/annulation, prouver sur clip reel.",
+    "created_files": [
+      "yourcut/catalogue/agent_035/spec.json",
+      "yourcut/catalogue/agent_035/mask_model.py",
+      "yourcut/catalogue/agent_035/test_mask_model.py",
+      "docs/catalogue/agents/agent-035.json"
+    ]
+  },
+  {
+    "id": 305,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Suivi de visage.",
+    "status": "a_creer",
+    "evidence": "aucune: grep face_track/face_detect/detect sur craft+yourcut sans resultat pertinent; docs/parite/montage.md:91 magic mask absent, moteurs separes roadmap.",
+    "ai_tool": "yourcut.track.face",
+    "next_action": "Choisir modele detection visage licence-verifiee en processus separe, puis yourcut.track.face.",
+    "created_files": [
+      "yourcut/catalogue/agent_035/spec.json",
+      "yourcut/catalogue/agent_035/mask_model.py",
+      "yourcut/catalogue/agent_035/test_mask_model.py",
+      "docs/catalogue/agents/agent-035.json"
+    ]
+  },
+  {
+    "id": 306,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Suivi d'objet.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft tracker: crates/ui-egui/tests/it/ui_tracker.rs (track.motion, track.setPoint, track.status, points feature/search/attach) present non execute ici; filmcraft masks.track. Aucun outil yourcut.* expose.",
+    "ai_tool": "yourcut.track.object",
+    "next_action": "Brancher yourcut.track.object sur tracker EffectCraft/FilmCraft, prouver sur clip.",
+    "created_files": [
+      "yourcut/catalogue/agent_035/spec.json",
+      "yourcut/catalogue/agent_035/mask_model.py",
+      "yourcut/catalogue/agent_035/test_mask_model.py",
+      "docs/catalogue/agents/agent-035.json"
+    ]
+  },
+  {
+    "id": 307,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Suivi de mouvement.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft track.motion/track.status, ui_tracker.rs present non execute ici. Aucun outil yourcut.* expose.",
+    "ai_tool": "yourcut.track.motion",
+    "next_action": "Brancher yourcut.track.motion, prouver trajectoire exportee.",
+    "created_files": [
+      "yourcut/catalogue/agent_035/spec.json",
+      "yourcut/catalogue/agent_035/mask_model.py",
+      "yourcut/catalogue/agent_035/test_mask_model.py",
+      "docs/catalogue/agents/agent-035.json"
+    ]
+  },
+  {
+    "id": 308,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Rotoscopie manuelle.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/project/src/mask.rs (MaskPath Bezier, keyframable path/feather/opacity/expansion, inverted, MaskMode 7 modes, TrackMethod); craft/filmcraft/crates/render/src/mask.rs; tests presents non executes ici: craft/filmcraft/crates/engine/src/masks_tests.rs, crates/ui-egui/tests/it/masks_ui.rs; docs/parite/montage.md:56 masques suivis masks.track. Aucun outil yourcut.* masque trouve dans yourcut/*.py (grep) -> non prouvee IA. free-draw Bezier (pen_tool) + keyframes = roto manuelle; effectcraft roto brush model (roto_model_guard.rs) distinct.",
+    "ai_tool": "yourcut.mask.roto_manual",
+    "next_action": "Exposer roto_manual (keyframes vertices), prouver sequence roto IA.",
+    "created_files": [
+      "yourcut/catalogue/agent_035/spec.json",
+      "yourcut/catalogue/agent_035/mask_model.py",
+      "yourcut/catalogue/agent_035/test_mask_model.py",
+      "docs/catalogue/agents/agent-035.json"
+    ]
+  }
+]

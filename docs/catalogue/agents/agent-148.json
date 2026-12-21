@@ -1,0 +1,137 @@
+[
+  {
+    "id": 1294,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec Audition.",
+    "status": "codee_non_prouvee",
+    "evidence": "substrat échange: yourcut/export/interchange.py OTIO/EDL CMX3600/FCPXML 1.11 + rapport de pertes obligatoire, README export: ouverture Premiere/Resolve/Final Cut NON vérifiée; yourcut.mcp export_interchange déclaré mais _NOT_WIRED (server.py:529); audio: preset ffmpeg audio-wav, ducking WAV final -14 LUFS (yourcut/engines/ffmpeg/ducking.py), presets livraison 48kHz (yourcut/export/presets.py); grep audition/fairlight/fusion/pro tools/logic/cinema 4d/unreal/media encoder hors catalogue: aucune intégration dédiée, aucun AAF/OMF; agent_148 logique fermée testée 10/10, non branchée",
+    "ai_tool": "yourcut.integration_audition_handoff",
+    "next_action": "Remise stems WAV 48kHz + EDL avec rapport de pertes montré; prouver ouverture réelle dans Audition (licence Adobe de l'utilisateur), évaluer AAF/OMF; feedback/annulation et repli app absente (design-premium), stems séparés LUFS mesuré (video-sound-design).",
+    "created_files": [
+      "yourcut/catalogue/agent_148/spec.json",
+      "yourcut/catalogue/agent_148/integrations.py",
+      "yourcut/catalogue/agent_148/test_integrations.py",
+      "docs/catalogue/agents/agent-148.json"
+    ]
+  },
+  {
+    "id": 1295,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec Media Encoder.",
+    "status": "a_creer",
+    "evidence": "substrat échange: yourcut/export/interchange.py OTIO/EDL CMX3600/FCPXML 1.11 + rapport de pertes obligatoire, README export: ouverture Premiere/Resolve/Final Cut NON vérifiée; yourcut.mcp export_interchange déclaré mais _NOT_WIRED (server.py:529); audio: preset ffmpeg audio-wav, ducking WAV final -14 LUFS (yourcut/engines/ffmpeg/ducking.py), presets livraison 48kHz (yourcut/export/presets.py); grep audition/fairlight/fusion/pro tools/logic/cinema 4d/unreal/media encoder hors catalogue: aucune intégration dédiée, aucun AAF/OMF; agent_148 logique fermée testée 10/10, non branchée",
+    "ai_tool": "yourcut.integration_media_encoder_queue",
+    "next_action": "Presets livraison YourCut existent (youtube/shorts/master ProRes) mais aucun preset .epr/watch-folder/file AME ni Dynamic Link: créer export de preset + dossier surveillé approuvé, prouver dans AME réel (licence Adobe), sinon file de rendu FFmpeg native équivalente.",
+    "created_files": [
+      "yourcut/catalogue/agent_148/spec.json",
+      "yourcut/catalogue/agent_148/integrations.py",
+      "yourcut/catalogue/agent_148/test_integrations.py",
+      "docs/catalogue/agents/agent-148.json"
+    ]
+  },
+  {
+    "id": 1296,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec DaVinci Fusion.",
+    "status": "codee_non_prouvee",
+    "evidence": "substrat échange: yourcut/export/interchange.py OTIO/EDL CMX3600/FCPXML 1.11 + rapport de pertes obligatoire, README export: ouverture Premiere/Resolve/Final Cut NON vérifiée; yourcut.mcp export_interchange déclaré mais _NOT_WIRED (server.py:529); audio: preset ffmpeg audio-wav, ducking WAV final -14 LUFS (yourcut/engines/ffmpeg/ducking.py), presets livraison 48kHz (yourcut/export/presets.py); grep audition/fairlight/fusion/pro tools/logic/cinema 4d/unreal/media encoder hors catalogue: aucune intégration dédiée, aucun AAF/OMF; agent_148 logique fermée testée 10/10, non branchée",
+    "ai_tool": "yourcut.integration_fusion_handoff",
+    "next_action": "OTIO/EDL/FCPXML vers Resolve/Fusion codés, jamais ouverts dans Resolve: prouver import réel + round-trip, rapport de pertes EDL/FCPXML toujours montré; pas de plugin Fusion natif annoncé.",
+    "created_files": [
+      "yourcut/catalogue/agent_148/spec.json",
+      "yourcut/catalogue/agent_148/integrations.py",
+      "yourcut/catalogue/agent_148/test_integrations.py",
+      "docs/catalogue/agents/agent-148.json"
+    ]
+  },
+  {
+    "id": 1297,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec DaVinci Fairlight.",
+    "status": "codee_non_prouvee",
+    "evidence": "substrat échange: yourcut/export/interchange.py OTIO/EDL CMX3600/FCPXML 1.11 + rapport de pertes obligatoire, README export: ouverture Premiere/Resolve/Final Cut NON vérifiée; yourcut.mcp export_interchange déclaré mais _NOT_WIRED (server.py:529); audio: preset ffmpeg audio-wav, ducking WAV final -14 LUFS (yourcut/engines/ffmpeg/ducking.py), presets livraison 48kHz (yourcut/export/presets.py); grep audition/fairlight/fusion/pro tools/logic/cinema 4d/unreal/media encoder hors catalogue: aucune intégration dédiée, aucun AAF/OMF; agent_148 logique fermée testée 10/10, non branchée",
+    "ai_tool": "yourcut.integration_fairlight_handoff",
+    "next_action": "OTIO/EDL + stems WAV 48kHz vers Resolve/Fairlight codés, non ouverts dans Resolve: prouver import réel pistes audio, gains/ducking préservés ou pertes listées; stems séparés et LUFS mesuré (video-sound-design).",
+    "created_files": [
+      "yourcut/catalogue/agent_148/spec.json",
+      "yourcut/catalogue/agent_148/integrations.py",
+      "yourcut/catalogue/agent_148/test_integrations.py",
+      "docs/catalogue/agents/agent-148.json"
+    ]
+  },
+  {
+    "id": 1298,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec Pro Tools.",
+    "status": "a_creer",
+    "evidence": "substrat échange: yourcut/export/interchange.py OTIO/EDL CMX3600/FCPXML 1.11 + rapport de pertes obligatoire, README export: ouverture Premiere/Resolve/Final Cut NON vérifiée; yourcut.mcp export_interchange déclaré mais _NOT_WIRED (server.py:529); audio: preset ffmpeg audio-wav, ducking WAV final -14 LUFS (yourcut/engines/ffmpeg/ducking.py), presets livraison 48kHz (yourcut/export/presets.py); grep audition/fairlight/fusion/pro tools/logic/cinema 4d/unreal/media encoder hors catalogue: aucune intégration dédiée, aucun AAF/OMF; agent_148 logique fermée testée 10/10, non branchée",
+    "ai_tool": "yourcut.integration_pro_tools_handoff",
+    "next_action": "Aucun AAF/OMF (format attendu Pro Tools): créer export AAF ou remise stems WAV 48kHz horodatés documentée, prouver dans Pro Tools réel (licence Avid); ne pas annoncer compatible avant preuve.",
+    "created_files": [
+      "yourcut/catalogue/agent_148/spec.json",
+      "yourcut/catalogue/agent_148/integrations.py",
+      "yourcut/catalogue/agent_148/test_integrations.py",
+      "docs/catalogue/agents/agent-148.json"
+    ]
+  },
+  {
+    "id": 1299,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec Logic Pro.",
+    "status": "a_creer",
+    "evidence": "substrat échange: yourcut/export/interchange.py OTIO/EDL CMX3600/FCPXML 1.11 + rapport de pertes obligatoire, README export: ouverture Premiere/Resolve/Final Cut NON vérifiée; yourcut.mcp export_interchange déclaré mais _NOT_WIRED (server.py:529); audio: preset ffmpeg audio-wav, ducking WAV final -14 LUFS (yourcut/engines/ffmpeg/ducking.py), presets livraison 48kHz (yourcut/export/presets.py); grep audition/fairlight/fusion/pro tools/logic/cinema 4d/unreal/media encoder hors catalogue: aucune intégration dédiée, aucun AAF/OMF; agent_148 logique fermée testée 10/10, non branchée",
+    "ai_tool": "yourcut.integration_logic_pro_handoff",
+    "next_action": "Aucun AAF/XML Logic, macOS uniquement: remise stems WAV 48kHz + tempo/marqueurs à créer, prouver dans Logic réel sur Mac (licence Apple); machine locale Linux, non testable ici.",
+    "created_files": [
+      "yourcut/catalogue/agent_148/spec.json",
+      "yourcut/catalogue/agent_148/integrations.py",
+      "yourcut/catalogue/agent_148/test_integrations.py",
+      "docs/catalogue/agents/agent-148.json"
+    ]
+  },
+  {
+    "id": 1300,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec Blender.",
+    "status": "moteur_separe",
+    "evidence": "moteur réel: yourcut/engines/blender/ BlenderEngine processus séparé GPL (jamais lié/importé/copié), templates allowlistés title-3d-alpha/lower-third-alpha, --disable-autoexec, QA PNG RGBA alpha, find_blender env/PATH/~/workspace/tools/blender (Blender 4.0.2 présent localement, --version vérifié); tests test_blender_engine.py réel skipUnless binaire; non branché MCP (grep blender yourcut/mcp: rien); agent_148 testé 10/10",
+    "ai_tool": "yourcut.integration_blender_render",
+    "next_action": "Brancher BlenderEngine au MCP (approbation explicite), élargir templates allowlistés seulement; prouver rendu titre alpha bout en bout dans la timeline; GPL: toujours processus séparé, jamais importé/copié.",
+    "created_files": [
+      "yourcut/catalogue/agent_148/spec.json",
+      "yourcut/catalogue/agent_148/integrations.py",
+      "yourcut/catalogue/agent_148/test_integrations.py",
+      "docs/catalogue/agents/agent-148.json"
+    ]
+  },
+  {
+    "id": 1301,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec Cinema 4D.",
+    "status": "a_creer",
+    "evidence": "substrat échange: yourcut/export/interchange.py OTIO/EDL CMX3600/FCPXML 1.11 + rapport de pertes obligatoire, README export: ouverture Premiere/Resolve/Final Cut NON vérifiée; yourcut.mcp export_interchange déclaré mais _NOT_WIRED (server.py:529); audio: preset ffmpeg audio-wav, ducking WAV final -14 LUFS (yourcut/engines/ffmpeg/ducking.py), presets livraison 48kHz (yourcut/export/presets.py); grep audition/fairlight/fusion/pro tools/logic/cinema 4d/unreal/media encoder hors catalogue: aucune intégration dédiée, aucun AAF/OMF; agent_148 logique fermée testée 10/10, non branchée",
+    "ai_tool": "yourcut.integration_cinema4d_handoff",
+    "next_action": "Aucun export Alembic/FBX/USD ni plugin C4D: créer remise séquence alpha + caméra (Alembic/USD) approuvée, prouver dans Cinema 4D réel (licence Maxon); repli Blender moteur séparé en attendant.",
+    "created_files": [
+      "yourcut/catalogue/agent_148/spec.json",
+      "yourcut/catalogue/agent_148/integrations.py",
+      "yourcut/catalogue/agent_148/test_integrations.py",
+      "docs/catalogue/agents/agent-148.json"
+    ]
+  },
+  {
+    "id": 1302,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec Unreal Engine.",
+    "status": "a_creer",
+    "evidence": "substrat échange: yourcut/export/interchange.py OTIO/EDL CMX3600/FCPXML 1.11 + rapport de pertes obligatoire, README export: ouverture Premiere/Resolve/Final Cut NON vérifiée; yourcut.mcp export_interchange déclaré mais _NOT_WIRED (server.py:529); audio: preset ffmpeg audio-wav, ducking WAV final -14 LUFS (yourcut/engines/ffmpeg/ducking.py), presets livraison 48kHz (yourcut/export/presets.py); grep audition/fairlight/fusion/pro tools/logic/cinema 4d/unreal/media encoder hors catalogue: aucune intégration dédiée, aucun AAF/OMF; agent_148 logique fermée testée 10/10, non branchée",
+    "ai_tool": "yourcut.integration_unreal_handoff",
+    "next_action": "Aucun plugin Unreal ni export USD/Sequencer: créer remise USD + séquence alpha approuvée, prouver import réel dans Unreal (licence Epic propre); repli Blender en attendant.",
+    "created_files": [
+      "yourcut/catalogue/agent_148/spec.json",
+      "yourcut/catalogue/agent_148/integrations.py",
+      "yourcut/catalogue/agent_148/test_integrations.py",
+      "docs/catalogue/agents/agent-148.json"
+    ]
+  }
+]

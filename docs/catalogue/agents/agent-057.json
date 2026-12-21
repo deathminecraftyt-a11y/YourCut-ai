@@ -1,0 +1,137 @@
+[
+  {
+    "id": 493,
+    "domain": "10. Montage et traitement audio",
+    "name": "Spectrogramme.",
+    "status": "a_creer",
+    "evidence": "Aucun spectrogramme trouve (grep spectrogram/spectrographe: 0 dans yourcut+soundcraft crates); brique FFT presente: craft/soundcraft/crates/dsp/src/spectrum.rs (analyseurs/EQ) + offline.rs FFT; agent_057 spectrogram() STFT Hann+dB + test pic bin OK (contrat de donnees seulement)",
+    "ai_tool": "yourcut.audio_spectrogram",
+    "next_action": "Brancher spectrogram() sur dsp spectrum FFT + asset decode, exposer lecture MCP, verifier pic sur sinus reel.",
+    "created_files": [
+      "yourcut/catalogue/agent_057/audio_mix_plan.py",
+      "yourcut/catalogue/agent_057/test_audio_mix_plan.py",
+      "yourcut/catalogue/agent_057/spec.json",
+      "docs/catalogue/agents/agent-057.json"
+    ]
+  },
+  {
+    "id": 494,
+    "domain": "10. Montage et traitement audio",
+    "name": "Réglage du volume.",
+    "status": "codee_non_prouvee",
+    "evidence": "soundcraft mix.volume {db:-144..12|delta_db} (crates/engine/src/cmd/mix.rs:14); MCP yourcut.audio_mix_update ne regle que le gain clip (mcp/server.py:388,1083), pas le fader piste; agent_057 volume_plan+test OK; cargo absent, tests Rust non relances",
+    "ai_tool": "yourcut.audio_track_volume",
+    "next_action": "Exposer mix.volume en MCP type, prouver fader piste bout en bout + mesure LUFS bounce.",
+    "created_files": [
+      "yourcut/catalogue/agent_057/audio_mix_plan.py",
+      "yourcut/catalogue/agent_057/test_audio_mix_plan.py",
+      "yourcut/catalogue/agent_057/spec.json",
+      "docs/catalogue/agents/agent-057.json"
+    ]
+  },
+  {
+    "id": 495,
+    "domain": "10. Montage et traitement audio",
+    "name": "Gain audio.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/operations.py:129,280 audio.set_gain clamp -60..+12 + mcp/server.py:389,1084 audio_mix_update; INCOHERENCE critic-loop: core/read_tools.py:244 annonce audio_gain -60..+24 (rejete >+12 par core); agent_057 clip_gain_plan+test OK",
+    "ai_tool": "yourcut.audio_clip_gain",
+    "next_action": "Aligner read_tools sur -60..+12 (ou core sur +24), prouver gain MCP sur asset + rendu mesure.",
+    "created_files": [
+      "yourcut/catalogue/agent_057/audio_mix_plan.py",
+      "yourcut/catalogue/agent_057/test_audio_mix_plan.py",
+      "yourcut/catalogue/agent_057/spec.json",
+      "docs/catalogue/agents/agent-057.json"
+    ]
+  },
+  {
+    "id": 496,
+    "domain": "10. Montage et traitement audio",
+    "name": "Panoramique gauche/droite.",
+    "status": "codee_non_prouvee",
+    "evidence": "soundcraft mix.pan {pan:-1..1, index 0|1 requis si stereo} (cmd/mix.rs:15,474-491) + test stereo mix/tests.rs:458; aucun pan core/MCP trouve; agent_057 pan_gains equal-power + pan_plan index + test OK",
+    "ai_tool": "yourcut.audio_track_pan",
+    "next_action": "Exposer mix.pan en MCP (index stereo obligatoire), prouver L/R mesures sur rendu.",
+    "created_files": [
+      "yourcut/catalogue/agent_057/audio_mix_plan.py",
+      "yourcut/catalogue/agent_057/test_audio_mix_plan.py",
+      "yourcut/catalogue/agent_057/spec.json",
+      "docs/catalogue/agents/agent-057.json"
+    ]
+  },
+  {
+    "id": 497,
+    "domain": "10. Montage et traitement audio",
+    "name": "Balance stéréo.",
+    "status": "a_creer",
+    "evidence": "Aucune balance trouvee (grep balance: 0 dans soundcraft mix/engine mix.rs, yourcut core, mcp/server.py); mix.pan est un panoramique par canal, pas une balance (attenuation seule, centre sans -3 dB); agent_057 balance_gains+test OK (plan seulement)",
+    "ai_tool": "yourcut.audio_stereo_balance",
+    "next_action": "Implementer balance dans soundcraft/core (distincte du pan), tester centre=1.0/1.0 et extremes.",
+    "created_files": [
+      "yourcut/catalogue/agent_057/audio_mix_plan.py",
+      "yourcut/catalogue/agent_057/test_audio_mix_plan.py",
+      "yourcut/catalogue/agent_057/spec.json",
+      "docs/catalogue/agents/agent-057.json"
+    ]
+  },
+  {
+    "id": 498,
+    "domain": "10. Montage et traitement audio",
+    "name": "Contrôle du son surround.",
+    "status": "codee_non_prouvee",
+    "evidence": "soundcraft mix.surround_pan {x,y,z,divergence,center,lfe_db} + mix.send_surround_pan + setup.main_format (crates/engine/src/cmd/surround.rs:10-35); docs/parite/audio.md:73 panner XYZ/divergence/centre/LFE; aucun outil MCP surround; agent_057 surround_plan clamp+poids+test OK (poids plan, pas VBAP)",
+    "ai_tool": "yourcut.audio_surround_pan",
+    "next_action": "Exposer mix.surround_pan en MCP type, prouver sur session 5.1 + bounce canaux verifies.",
+    "created_files": [
+      "yourcut/catalogue/agent_057/audio_mix_plan.py",
+      "yourcut/catalogue/agent_057/test_audio_mix_plan.py",
+      "yourcut/catalogue/agent_057/spec.json",
+      "docs/catalogue/agents/agent-057.json"
+    ]
+  },
+  {
+    "id": 499,
+    "domain": "10. Montage et traitement audio",
+    "name": "Mixage multicanal.",
+    "status": "codee_non_prouvee",
+    "evidence": "Formats mono->9.1.6+ambisonics, aux/bus, sends pre/post pan surround, fold-down stereo ITU (docs/parite/audio.md:71-74; surround.rs setup.main_format stereo..9.1.6); limite parite l.156-161: pas de routage objet ADM/Atmos; agent_057 LAYOUTS+fold_down_51+test OK",
+    "ai_tool": "yourcut.audio_multichannel_mix",
+    "next_action": "Exposer format+routage en MCP, prouver mix 5.1 bounce + fold-down mesure; ADM/Atmos = chantier separe.",
+    "created_files": [
+      "yourcut/catalogue/agent_057/audio_mix_plan.py",
+      "yourcut/catalogue/agent_057/test_audio_mix_plan.py",
+      "yourcut/catalogue/agent_057/spec.json",
+      "docs/catalogue/agents/agent-057.json"
+    ]
+  },
+  {
+    "id": 500,
+    "domain": "10. Montage et traitement audio",
+    "name": "Automation du volume.",
+    "status": "codee_non_prouvee",
+    "evidence": "soundcraft automation.set_point param=volume|pan|mute|send_a_level|plugin (cmd/mix.rs:186-194), write_range/clear/thin, automation.ducking -10 dB defaut ecrit automation volume editable (cmd/mix/ducking.rs, docs/parite/audio.md:25-27, sans sidechain ni UI); agent_057 automation_lane+ducking_volume_lane+test OK",
+    "ai_tool": "yourcut.audio_volume_automation",
+    "next_action": "Exposer lane volume+ducking en MCP, prouver courbe rendue (mesure LUFS par segment).",
+    "created_files": [
+      "yourcut/catalogue/agent_057/audio_mix_plan.py",
+      "yourcut/catalogue/agent_057/test_audio_mix_plan.py",
+      "yourcut/catalogue/agent_057/spec.json",
+      "docs/catalogue/agents/agent-057.json"
+    ]
+  },
+  {
+    "id": 501,
+    "domain": "10. Montage et traitement audio",
+    "name": "Automation du panoramique.",
+    "status": "codee_non_prouvee",
+    "evidence": "automation.set_point param=pan (cmd/mix.rs:186-194), AutoParam::Pan (mix.rs:1272), edit.clear_pan_automation/copy_pan_automation (cmd/edit.rs:36, edit_more.rs:53-72); aucun outil MCP pan automation; agent_057 lane pan clamp -1..1 + interpolation + test OK",
+    "ai_tool": "yourcut.audio_pan_automation",
+    "next_action": "Exposer lane pan en MCP (index canal stereo), prouver trajectoire L/R mesuree sur rendu.",
+    "created_files": [
+      "yourcut/catalogue/agent_057/audio_mix_plan.py",
+      "yourcut/catalogue/agent_057/test_audio_mix_plan.py",
+      "yourcut/catalogue/agent_057/spec.json",
+      "docs/catalogue/agents/agent-057.json"
+    ]
+  }
+]

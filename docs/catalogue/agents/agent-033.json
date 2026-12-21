@@ -1,0 +1,137 @@
+[
+  {
+    "id": 282,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Empilement de plusieurs effets.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/bundle.py clip.effects liste d'ids; yourcut/core/operations.py effect.add; yourcut/mcp/tests/test_server.py yourcut.effect_add; aucun rendu empilé prouvé IA",
+    "ai_tool": "yourcut.effect_stack_add",
+    "next_action": "Brancher effect_stack au rendu et prouver 2 effets empilés en preview",
+    "created_files": [
+      "yourcut/catalogue/agent_033/spec.json",
+      "yourcut/catalogue/agent_033/effect_stack.py",
+      "yourcut/catalogue/agent_033/test_effect_stack.py",
+      "docs/catalogue/agents/agent-033.json"
+    ]
+  },
+  {
+    "id": 283,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Ordre des effets personnalisable.",
+    "status": "a_creer",
+    "evidence": "aucune opération reorder dans yourcut/core/operations.py (add/remove seulement); logique créée+testée agent_033/effect_stack.py reorder",
+    "ai_tool": "yourcut.effect_stack_reorder",
+    "next_action": "Ajouter opération effect.reorder + outil MCP",
+    "created_files": [
+      "yourcut/catalogue/agent_033/spec.json",
+      "yourcut/catalogue/agent_033/effect_stack.py",
+      "yourcut/catalogue/agent_033/test_effect_stack.py",
+      "docs/catalogue/agents/agent-033.json"
+    ]
+  },
+  {
+    "id": 284,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Activation et désactivation individuelle.",
+    "status": "a_creer",
+    "evidence": "aucun champ enabled dans operations.py/bundle.py; logique créée+testée set_enabled/active",
+    "ai_tool": "yourcut.effect_set_enabled",
+    "next_action": "Ajouter enabled au schéma bundle + respect au rendu",
+    "created_files": [
+      "yourcut/catalogue/agent_033/spec.json",
+      "yourcut/catalogue/agent_033/effect_stack.py",
+      "yourcut/catalogue/agent_033/test_effect_stack.py",
+      "docs/catalogue/agents/agent-033.json"
+    ]
+  },
+  {
+    "id": 285,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Prévisualisation des effets.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/mcp/previews.py preview_frame/contact_sheet (ffmpeg); yourcut.preview_frame listé test_server.py; pas de preview d'effet isolé prouvée",
+    "ai_tool": "yourcut.effect_preview_frame",
+    "next_action": "Prouver preview avant/après effet sur clip réel",
+    "created_files": [
+      "yourcut/catalogue/agent_033/spec.json",
+      "yourcut/catalogue/agent_033/effect_stack.py",
+      "yourcut/catalogue/agent_033/test_effect_stack.py",
+      "docs/catalogue/agents/agent-033.json"
+    ]
+  },
+  {
+    "id": 286,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Sauvegarde des préréglages.",
+    "status": "a_creer",
+    "evidence": "yourcut/core/assets.py kind=preset (test_assets.py) mais aucun preset d'effets; logique to_preset/from_preset testée agent_033",
+    "ai_tool": "yourcut.effect_preset_save",
+    "next_action": "Persister preset via asset_id + outil save/load",
+    "created_files": [
+      "yourcut/catalogue/agent_033/spec.json",
+      "yourcut/catalogue/agent_033/effect_stack.py",
+      "yourcut/catalogue/agent_033/test_effect_stack.py",
+      "docs/catalogue/agents/agent-033.json"
+    ]
+  },
+  {
+    "id": 287,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Application d'un effet à plusieurs clips.",
+    "status": "a_creer",
+    "evidence": "aucune application multi-clips dans core; logique apply_preset_to_clips testée agent_033",
+    "ai_tool": "yourcut.effect_preset_apply",
+    "next_action": "Outil preset_apply transactionnel multi-clips",
+    "created_files": [
+      "yourcut/catalogue/agent_033/spec.json",
+      "yourcut/catalogue/agent_033/effect_stack.py",
+      "yourcut/catalogue/agent_033/test_effect_stack.py",
+      "docs/catalogue/agents/agent-033.json"
+    ]
+  },
+  {
+    "id": 288,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Animation des paramètres d'effets.",
+    "status": "codee_non_prouvee",
+    "evidence": "bundle.py params.keyframes validés (ticks triés); docs/parite/effets.md keyframes EffectCraft; sample_keyframes testé agent_033; pas d'animation rendue prouvée IA",
+    "ai_tool": "yourcut.effect_param_animate",
+    "next_action": "Prouver paramètre animé au rendu via yourcut.keyframe_set",
+    "created_files": [
+      "yourcut/catalogue/agent_033/spec.json",
+      "yourcut/catalogue/agent_033/effect_stack.py",
+      "yourcut/catalogue/agent_033/test_effect_stack.py",
+      "docs/catalogue/agents/agent-033.json"
+    ]
+  },
+  {
+    "id": 289,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Contrôle des effets par images clés.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut.keyframe_set listé yourcut/mcp/tests/test_server.py; bundle.py validation keyframes; docs/parite/effets.md graph editor EffectCraft non vérifié GUI",
+    "ai_tool": "yourcut.keyframe_set",
+    "next_action": "Test e2e keyframe_set + preview aux ticks",
+    "created_files": [
+      "yourcut/catalogue/agent_033/spec.json",
+      "yourcut/catalogue/agent_033/effect_stack.py",
+      "yourcut/catalogue/agent_033/test_effect_stack.py",
+      "docs/catalogue/agents/agent-033.json"
+    ]
+  },
+  {
+    "id": 290,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Plugins tiers.",
+    "status": "moteur_separe",
+    "evidence": "docs/parite/effets.md: plugins WASM sandboxés ABI1/2 + helper-host processus séparé; AE .aex/OpenFX incompatibles (craft/effectcraft/docs/plugins.md cité)",
+    "ai_tool": "yourcut.plugin_list",
+    "next_action": "Hôte plugin séparé sandboxé, jamais code tiers in-process",
+    "created_files": [
+      "yourcut/catalogue/agent_033/spec.json",
+      "yourcut/catalogue/agent_033/effect_stack.py",
+      "yourcut/catalogue/agent_033/test_effect_stack.py",
+      "docs/catalogue/agents/agent-033.json"
+    ]
+  }
+]

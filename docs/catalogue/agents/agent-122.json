@@ -1,0 +1,128 @@
+[
+  {
+    "id": 1065,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Stockage cloud facultatif.",
+    "status": "materiel_cloud_licence",
+    "evidence": "aucune preuve cloud dans yourcut/connexion|quantum_connection (grep 2026-12-21); politique opt-in créée agent_122/security.py:cloud_policy + test",
+    "ai_tool": "yourcut.security.cloud_configure",
+    "next_action": "Brancher un fournisseur cloud au compte de l'utilisateur, chiffrement client, puis test bout en bout.",
+    "created_files": [
+      "yourcut/catalogue/agent_122/security.py",
+      "yourcut/catalogue/agent_122/test_security.py",
+      "yourcut/catalogue/agent_122/spec.json"
+    ]
+  },
+  {
+    "id": 1066,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Contrôle des transferts.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/confinement.py + catalog.py (approbations); politique créée agent_122/security.py:transfer_policy + test exécuté",
+    "ai_tool": "yourcut.security.transfer_check",
+    "next_action": "Intégrer transfer_policy aux chemins import/export réels et prouver via outil IA.",
+    "created_files": [
+      "yourcut/catalogue/agent_122/security.py",
+      "yourcut/catalogue/agent_122/test_security.py",
+      "yourcut/catalogue/agent_122/spec.json"
+    ]
+  },
+  {
+    "id": 1067,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Suppression sécurisée.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune suppression sécurisée préexistante trouvée (grep shred/secure_delete); créée agent_122/security.py:secure_delete_file + test exécuté (caveat SSD)",
+    "ai_tool": "yourcut.security.secure_delete",
+    "next_action": "Brancher au noyau via asset_id, confirmation UI, test appareil réel.",
+    "created_files": [
+      "yourcut/catalogue/agent_122/security.py",
+      "yourcut/catalogue/agent_122/test_security.py",
+      "yourcut/catalogue/agent_122/spec.json"
+    ]
+  },
+  {
+    "id": 1068,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Historique d'accès.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/journal.py (append-only chaîné hash) + agent_122 AuditChain.access_history + test exécuté",
+    "ai_tool": "yourcut.security.access_history",
+    "next_action": "Exposer en lecture MCP et prouver sur projet réel.",
+    "created_files": [
+      "yourcut/catalogue/agent_122/security.py",
+      "yourcut/catalogue/agent_122/test_security.py",
+      "yourcut/catalogue/agent_122/spec.json"
+    ]
+  },
+  {
+    "id": 1069,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Journal d'audit.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/journal.py + yourcut/core/tests/test_journal.py présents (non exécutés ici); AuditChain.verify testé en agent_122",
+    "ai_tool": "yourcut.security.audit_list",
+    "next_action": "Exécuter test_journal, exposer yourcut.security.audit_list, preuve IA bout en bout.",
+    "created_files": [
+      "yourcut/catalogue/agent_122/security.py",
+      "yourcut/catalogue/agent_122/test_security.py",
+      "yourcut/catalogue/agent_122/spec.json"
+    ]
+  },
+  {
+    "id": 1070,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Protection des clés API.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/bundle.py rejette api_key (test_bundle.py:190), read_tools expurge (test_read_tools.py:52); redact_secrets créé+testé agent_122",
+    "ai_tool": "yourcut.security.api_key_status",
+    "next_action": "Coffre de clés + statut sans valeur prouvé via MCP.",
+    "created_files": [
+      "yourcut/catalogue/agent_122/security.py",
+      "yourcut/catalogue/agent_122/test_security.py",
+      "yourcut/catalogue/agent_122/spec.json"
+    ]
+  },
+  {
+    "id": 1071,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Gestion des secrets.",
+    "status": "a_creer",
+    "evidence": "aucun keyring/vault dans yourcut/ (grep); seule la validation de références + expurgation créées agent_122/security.py",
+    "ai_tool": "yourcut.security.secret_reference_set",
+    "next_action": "Implémenter keyring OS/Secure Vault, rotation, révocation; jamais de valeur brute.",
+    "created_files": [
+      "yourcut/catalogue/agent_122/security.py",
+      "yourcut/catalogue/agent_122/test_security.py",
+      "yourcut/catalogue/agent_122/spec.json"
+    ]
+  },
+  {
+    "id": 1072,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Protection contre les fichiers malveillants.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/assets.py: magic bytes, exécutables/archives rejetés quelle que soit l'extension + test_assets.py; scan_malicious créé+testé agent_122",
+    "ai_tool": "yourcut.security.scan_asset",
+    "next_action": "Sondage profond ffprobe + antivirus en moteur séparé optionnel, preuve import hostile via IA.",
+    "created_files": [
+      "yourcut/catalogue/agent_122/security.py",
+      "yourcut/catalogue/agent_122/test_security.py",
+      "yourcut/catalogue/agent_122/spec.json"
+    ]
+  },
+  {
+    "id": 1073,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Vérification des extensions.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/assets.py extension canonique par contenu, bundle.py extension moteur; verify_extension créé+testé agent_122",
+    "ai_tool": "yourcut.security.verify_extension",
+    "next_action": "Brancher verify_extension à l'import réel et prouver via outil IA.",
+    "created_files": [
+      "yourcut/catalogue/agent_122/security.py",
+      "yourcut/catalogue/agent_122/test_security.py",
+      "yourcut/catalogue/agent_122/spec.json"
+    ]
+  }
+]

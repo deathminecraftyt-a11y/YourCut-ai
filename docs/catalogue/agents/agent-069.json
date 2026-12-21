@@ -1,0 +1,131 @@
+[
+  {
+    "id": 599,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Création de plans de coupe.",
+    "status": "a_creer",
+    "evidence": "aucune creation de plans de coupe trouvee; docs/parite/ia.md P1-5: B-roll/stock absent de l'auto-edit. Prototype planner seul: yourcut/catalogue/agent_069/generation.py cutaway_plan + test OK (4 tests).",
+    "ai_tool": "yourcut.cutaway_plan",
+    "next_action": "Brancher planner a la timeline, source = asset/stock approuve ou generation externe BYOK, appliquer apres approbation.",
+    "created_files": [
+      "yourcut/catalogue/agent_069/spec.json",
+      "yourcut/catalogue/agent_069/generation.py",
+      "yourcut/catalogue/agent_069/test_generation.py",
+      "yourcut/catalogue/agent_069/README.md",
+      "docs/catalogue/agents/agent-069.json"
+    ]
+  },
+  {
+    "id": 600,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Génération d'images.",
+    "status": "materiel_cloud_licence",
+    "evidence": "aucun moteur image (grep stable-diffusion/comfy/flux/sdxl: 0 dans yourcut); docs/parite/ia.md: generation image/video/musique type OpenChatCut a decider, moteurs separes BYOK, jamais copier AGPL.",
+    "ai_tool": "yourcut.image_generate",
+    "next_action": "Decision Nlox moteur BYOK local GPU ou cloud + licence modele, puis job asset_id confiné.",
+    "created_files": [
+      "yourcut/catalogue/agent_069/spec.json",
+      "docs/catalogue/agents/agent-069.json"
+    ]
+  },
+  {
+    "id": 601,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Génération d'animations.",
+    "status": "materiel_cloud_licence",
+    "evidence": "aucun moteur d'animation IA; yourcut/engines/blender existe (processus separe) mais pas de generation d'animation IA prouvee; docs/parite/ia.md meme decision BYOK en attente.",
+    "ai_tool": "yourcut.animation_generate",
+    "next_action": "Choisir moteur video BYOK GPU/cloud ou templates Blender separes, preuve sur clip reel.",
+    "created_files": [
+      "yourcut/catalogue/agent_069/spec.json",
+      "docs/catalogue/agents/agent-069.json"
+    ]
+  },
+  {
+    "id": 602,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Génération de musique.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/soundcraft/README.md synths/MIDI integres; skill video-sound-design (mus.py 11 styles) hors depot. Prototype agent_069 synthesize_music WAV deterministe, test unitaire OK, non integre MCP/timeline.",
+    "ai_tool": "yourcut.music_generate",
+    "next_action": "Exposer yourcut.music_generate, poser sur timeline apres approbation, mesurer LUFS, ecoute Nlox.",
+    "created_files": [
+      "yourcut/catalogue/agent_069/spec.json",
+      "yourcut/catalogue/agent_069/generation.py",
+      "yourcut/catalogue/agent_069/test_generation.py",
+      "yourcut/catalogue/agent_069/README.md",
+      "docs/catalogue/agents/agent-069.json"
+    ]
+  },
+  {
+    "id": 603,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Génération de bruitages.",
+    "status": "codee_non_prouvee",
+    "evidence": "docs/parite/audio.md chantier 9: bibliotheque SFX cherchable (skill sound-design) a faire M. Prototype agent_069 synthesize_sfx 5 types WAV, test OK, non integre.",
+    "ai_tool": "yourcut.sfx_generate",
+    "next_action": "Porter catalogue 58 effets du skill, outil MCP, placement sync evenements, mesure loudness.",
+    "created_files": [
+      "yourcut/catalogue/agent_069/spec.json",
+      "yourcut/catalogue/agent_069/generation.py",
+      "yourcut/catalogue/agent_069/test_generation.py",
+      "yourcut/catalogue/agent_069/README.md",
+      "docs/catalogue/agents/agent-069.json"
+    ]
+  },
+  {
+    "id": 604,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Génération de voix.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/engines/voice/README.md+engine.py/catalog.py: Kokoro voix predefinies, aucun poids bundle, runner hote injecte; docs/parite/ia.md P1-4: aucun runner branche, rien ne se genere sans poids externes. Tests = runner factice.",
+    "ai_tool": "yourcut.voice_generate",
+    "next_action": "Provisionnement guide des poids, runner reel, voice_catalog + apercu, preuve voix FR ecoutee.",
+    "created_files": [
+      "yourcut/catalogue/agent_069/spec.json",
+      "docs/catalogue/agents/agent-069.json"
+    ]
+  },
+  {
+    "id": 605,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Génération de narrations.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/tts/README.md + docs/architecture.md 5.1.2a tts.create/render/preview, voix formant integrees, Kokoro 336Mo a telecharger apres confirmation; yourcut/catalogues regles tts.create/render=garde. Pas de preuve IA yourcut bout en bout executee ici.",
+    "ai_tool": "yourcut.narration_generate",
+    "next_action": "Brancher outil IA garde sur tts.render, generer narration reelle, poser timeline + ducking + divulgation.",
+    "created_files": [
+      "yourcut/catalogue/agent_069/spec.json",
+      "docs/catalogue/agents/agent-069.json"
+    ]
+  },
+  {
+    "id": 606,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Clonage vocal avec autorisation.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/engines/voice/consent.py+consent.schema.json+README.md: Pocket TTS clonage uniquement consentement JSON complet lie SHA-256, bloque sinon; tests runner factice, poids utilisateur, runner separe non branche.",
+    "ai_tool": "yourcut.voice_clone",
+    "next_action": "Runner Pocket reel avec consentement signe de Nlox, divulgation voix IA export, preuve ecoutee; jamais sans autorisation.",
+    "created_files": [
+      "yourcut/catalogue/agent_069/spec.json",
+      "docs/catalogue/agents/agent-069.json"
+    ]
+  },
+  {
+    "id": 607,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Traduction vocale.",
+    "status": "a_creer",
+    "evidence": "aucune traduction vocale/doublage: docs/parite/ia.md P1-4 'pas de doublage/traduction', docs/parite/montage.md pas de chaine captions traduction/doublage. Prototype planner agent_069 voice_translation_plan (consentement exige si preservation voix), test OK.",
+    "ai_tool": "yourcut.voice_translate",
+    "next_action": "Construire chaine STT->MT->TTS alignee, consentement si voix preservee, preuve sur clip reel.",
+    "created_files": [
+      "yourcut/catalogue/agent_069/spec.json",
+      "yourcut/catalogue/agent_069/generation.py",
+      "yourcut/catalogue/agent_069/test_generation.py",
+      "yourcut/catalogue/agent_069/README.md",
+      "docs/catalogue/agents/agent-069.json"
+    ]
+  }
+]

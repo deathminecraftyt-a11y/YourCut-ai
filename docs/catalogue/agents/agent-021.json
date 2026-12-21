@@ -1,0 +1,114 @@
+[
+  {
+    "id": 177,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Défilement vertical.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/ui-egui/src/app/prefs.rs:185-192 v_scroll/a_scroll par séquence; frame.rs:270 Hand scroll; aucune preuve IA exécutée. Logique pure agent_021 testée (9 tests OK).",
+    "ai_tool": "yourcut.timeline_scroll_vertical",
+    "next_action": "Brancher l'outil proposé au catalogue/MCP YourCut puis prouver bout en bout (test IA + capture timeline) avant tout statut disponible_prouvee_ia.",
+    "created_files": [
+      "yourcut/catalogue/agent_021/spec.json",
+      "yourcut/catalogue/agent_021/timeline_view.py",
+      "yourcut/catalogue/agent_021/test_timeline_view.py"
+    ]
+  },
+  {
+    "id": 178,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Ajustement automatique de la timeline.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/shortcut_presets.rs:178,392 view.zoomToSequence; pas d'outil IA ni preuve exécutée. Calcul fit agent_021 testé.",
+    "ai_tool": "yourcut.timeline_fit",
+    "next_action": "Brancher l'outil proposé au catalogue/MCP YourCut puis prouver bout en bout (test IA + capture timeline) avant tout statut disponible_prouvee_ia.",
+    "created_files": [
+      "yourcut/catalogue/agent_021/spec.json",
+      "yourcut/catalogue/agent_021/timeline_view.py",
+      "yourcut/catalogue/agent_021/test_timeline_view.py"
+    ]
+  },
+  {
+    "id": 179,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Affichage des miniatures.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/ui-egui/src/app/textures.rs:82-88 thumbnail() tuiles timeline; yourcut/web miniatures = templates seulement (app.js:481). Pas de preuve IA. Plan agent_021 testé.",
+    "ai_tool": "yourcut.timeline_thumbnails",
+    "next_action": "Brancher l'outil proposé au catalogue/MCP YourCut puis prouver bout en bout (test IA + capture timeline) avant tout statut disponible_prouvee_ia.",
+    "created_files": [
+      "yourcut/catalogue/agent_021/spec.json",
+      "yourcut/catalogue/agent_021/timeline_view.py",
+      "yourcut/catalogue/agent_021/test_timeline_view.py"
+    ]
+  },
+  {
+    "id": 180,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Affichage des formes d'onde.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/read_tools.py:819 waveform() peaks + yourcut.audio_waveform, test yourcut/core/tests/test_read_tools.py:247 (non exécuté ici); filmcraft Audio Waveform (i18n). Affichage timeline non prouvé IA. Downsample agent_021 testé.",
+    "ai_tool": "yourcut.timeline_waveform",
+    "next_action": "Brancher l'outil proposé au catalogue/MCP YourCut puis prouver bout en bout (test IA + capture timeline) avant tout statut disponible_prouvee_ia.",
+    "created_files": [
+      "yourcut/catalogue/agent_021/spec.json",
+      "yourcut/catalogue/agent_021/timeline_view.py",
+      "yourcut/catalogue/agent_021/test_timeline_view.py"
+    ]
+  },
+  {
+    "id": 181,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Affichage du timecode.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/ui-egui/src/app/window.rs:149 PanelKind::Timecode; yourcut/web/index.html timecode courant/total. Pas de preuve IA. Format agent_021 testé.",
+    "ai_tool": "yourcut.timeline_timecode",
+    "next_action": "Brancher l'outil proposé au catalogue/MCP YourCut puis prouver bout en bout (test IA + capture timeline) avant tout statut disponible_prouvee_ia.",
+    "created_files": [
+      "yourcut/catalogue/agent_021/spec.json",
+      "yourcut/catalogue/agent_021/timeline_view.py",
+      "yourcut/catalogue/agent_021/test_timeline_view.py"
+    ]
+  },
+  {
+    "id": 182,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Affichage des informations de clip.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft Properties panel (window.rs:134-149); aucun clip_info IA trouvé (grep 0). Résumé typé agent_021 testé.",
+    "ai_tool": "yourcut.clip_info",
+    "next_action": "Brancher l'outil proposé au catalogue/MCP YourCut puis prouver bout en bout (test IA + capture timeline) avant tout statut disponible_prouvee_ia.",
+    "created_files": [
+      "yourcut/catalogue/agent_021/spec.json",
+      "yourcut/catalogue/agent_021/timeline_view.py",
+      "yourcut/catalogue/agent_021/test_timeline_view.py"
+    ]
+  },
+  {
+    "id": 183,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Détection des espaces vides.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/commands.rs:3607 timeline.selectGap, 5487-5500 gap_selection; docs/parite/montage.md:39 sélection gap. Liste auto de tous les gaps non exposée IA. Détection agent_021 testée.",
+    "ai_tool": "yourcut.timeline_gaps_detect",
+    "next_action": "Brancher l'outil proposé au catalogue/MCP YourCut puis prouver bout en bout (test IA + capture timeline) avant tout statut disponible_prouvee_ia.",
+    "created_files": [
+      "yourcut/catalogue/agent_021/spec.json",
+      "yourcut/catalogue/agent_021/timeline_view.py",
+      "yourcut/catalogue/agent_021/test_timeline_view.py"
+    ]
+  },
+  {
+    "id": 184,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Suppression automatique des espaces vides.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/commands.rs:2970 sequence.closeGap, 5510 ripple_delete_gap; sequence_extras/tests.rs:319 simplify closeGaps; docs/parite/montage.md:39 close gap. Mutation non prouvée via IA. Plan agent_021 testé, approbation requise.",
+    "ai_tool": "yourcut.timeline_gaps_close",
+    "next_action": "Brancher avec approbation explicite du plan exact, exécuter via FilmCraft sur projet de test, vérifier clips déplacés + undo, puis seulement prouver IA.",
+    "created_files": [
+      "yourcut/catalogue/agent_021/spec.json",
+      "yourcut/catalogue/agent_021/timeline_view.py",
+      "yourcut/catalogue/agent_021/test_timeline_view.py"
+    ]
+  }
+]

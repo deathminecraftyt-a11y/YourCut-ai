@@ -1,0 +1,137 @@
+[
+  {
+    "id": 1136,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Conformation depuis AAF.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/aaf_omf.rs file.importAaf/exportAaf + aaf_omf_tests.rs (Rust cités, non exécutés ici); catalogue-filmcraft: file.importAaf=interdit IA, media.relink/autorelink interdits core/catalog.py; aucune conformation (matching tape/TC/handles) avant agent_130 plan_aaf_conform (matched/missing/ambiguous/drift), unittest 9/9 OK local, non branché MCP",
+    "ai_tool": "yourcut.aaf_conform_plan",
+    "next_action": "Brancher plan de conformation sur AAF importé confiné (asset_id), approbation avant relink, prouver sur AAF réel d'un autre logiciel (Avid/Premiere) avec rapport missing/ambiguous.",
+    "created_files": [
+      "yourcut/catalogue/agent_130/spec.json",
+      "yourcut/catalogue/agent_130/broadcast_media.py",
+      "yourcut/catalogue/agent_130/test_broadcast_media.py",
+      "docs/catalogue/agents/agent-130.json"
+    ]
+  },
+  {
+    "id": 1137,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des médias originaux.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/assets.py AssetRegistry (copie par sha256, revérification hash, révocation, aucun chemin exposé) + tests core/tests/test_assets.py; FilmCraft media.status/findMissing; yourcut.asset_import déclaré mcp/server.py:290 mais non branché :522; agent_130 validate_media_tier(original sans parent)",
+    "ai_tool": "yourcut.media_originals_status",
+    "next_action": "Exposer statut originaux lecture seule (online/hash/tier) via MCP, prouver import->statut bout en bout IA.",
+    "created_files": [
+      "yourcut/catalogue/agent_130/spec.json",
+      "yourcut/catalogue/agent_130/broadcast_media.py",
+      "yourcut/catalogue/agent_130/test_broadcast_media.py",
+      "docs/catalogue/agents/agent-130.json"
+    ]
+  },
+  {
+    "id": 1138,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des proxies.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft proxies.rs media.createProxies/attachProxies/toggleProxies/proxyPresets (create=garde, detach=interdit catalogue) + yourcut/engines/ffmpeg preset proxy-540p JobKind.PROXY + agent_013 plan_proxy_toggle; aucun outil MCP proxy branché/prouvé; agent_130 plan_tier_switch",
+    "ai_tool": "yourcut.media_proxy_manage",
+    "next_action": "Brancher create/toggle confinés par asset_id (preset fermé, coût approuvé), prouver lecture proxy puis retour original avant export.",
+    "created_files": [
+      "yourcut/catalogue/agent_130/spec.json",
+      "yourcut/catalogue/agent_130/broadcast_media.py",
+      "yourcut/catalogue/agent_130/test_broadcast_media.py",
+      "docs/catalogue/agents/agent-130.json"
+    ]
+  },
+  {
+    "id": 1139,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des médias haute résolution.",
+    "status": "codee_non_prouvee",
+    "evidence": "FilmCraft media.reconnectFullRes (interne) + toggleProxies retour pleine résolution + agent_013; aucun palier hires distinct (4K/8K, online/offline) ni garde export avant agent_130 plan_tier_switch(mode=hires/export, jamais proxy); non branché MCP",
+    "ai_tool": "yourcut.media_hires_manage",
+    "next_action": "Palier hires persistant lié à l'original, reconnect confiné approuvé, preuve export depuis hires et refus si offline.",
+    "created_files": [
+      "yourcut/catalogue/agent_130/spec.json",
+      "yourcut/catalogue/agent_130/broadcast_media.py",
+      "yourcut/catalogue/agent_130/test_broadcast_media.py",
+      "docs/catalogue/agents/agent-130.json"
+    ]
+  },
+  {
+    "id": 1140,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des archives.",
+    "status": "a_creer",
+    "evidence": "partiel seulement: core/snapshots.py + bundle.py (projet, pas médias), collab/import_bundle.py quarantaine, agent_002 plan_archive_or_delete projet; aucun manifeste d'archive médias/rétention/vérification avant agent_130 build_archive_manifest/verify_archive (déterministe, missing!=corrupt, testé), stockage non branché",
+    "ai_tool": "yourcut.archive_manage",
+    "next_action": "Stockage archive (disque froid/cloud) + manifeste persistant + vérification périodique; interdire suppression originaux sans archive complète vérifiée.",
+    "created_files": [
+      "yourcut/catalogue/agent_130/spec.json",
+      "yourcut/catalogue/agent_130/broadcast_media.py",
+      "yourcut/catalogue/agent_130/test_broadcast_media.py",
+      "docs/catalogue/agents/agent-130.json"
+    ]
+  },
+  {
+    "id": 1141,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des bandes et supports.",
+    "status": "a_creer",
+    "evidence": "seul tapeName en métadonnée (clip.editOffline/file.newOfflineFile/metadata.set Tape Name catalogue FilmCraft); aucun registre de supports (LTO/disques, localisation, capacité, dernière vérification) avant agent_130 validate_support (location_code opaque, aucun chemin), non persisté",
+    "ai_tool": "yourcut.support_registry",
+    "next_action": "Registre persistant des supports lié aux manifestes d'archive, rappel de vérification, scan étiquette/code-barres côté humain.",
+    "created_files": [
+      "yourcut/catalogue/agent_130/spec.json",
+      "yourcut/catalogue/agent_130/broadcast_media.py",
+      "yourcut/catalogue/agent_130/test_broadcast_media.py",
+      "docs/catalogue/agents/agent-130.json"
+    ]
+  },
+  {
+    "id": 1142,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des métadonnées de production.",
+    "status": "codee_non_prouvee",
+    "evidence": "FilmCraft metadata.get/set (Client, Description…) + agent_005 normalize_metadata/ProductionNotes (mémoire, non persisté); aucun schéma production typé/persisté ni outil MCP avant agent_130 validate_metadata(production)",
+    "ai_tool": "yourcut.metadata_production",
+    "next_action": "Schéma production persisté par asset/projet, écriture approuvée pour client/droits, recherche par production.",
+    "created_files": [
+      "yourcut/catalogue/agent_130/spec.json",
+      "yourcut/catalogue/agent_130/broadcast_media.py",
+      "yourcut/catalogue/agent_130/test_broadcast_media.py",
+      "docs/catalogue/agents/agent-130.json"
+    ]
+  },
+  {
+    "id": 1143,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des métadonnées techniques.",
+    "status": "codee_non_prouvee",
+    "evidence": "ffprobe via mcp/previews.py + agent_009 metadata_summary (liste blanche) + core/assets.py sniff; FilmCraft metadata.get; aucun schéma technique typé lecture seule avant agent_130 validate_metadata(technical, actor=probe/engine seulement); non prouvé MCP",
+    "ai_tool": "yourcut.metadata_technical",
+    "next_action": "Brancher probe confiné -> métadonnées techniques lecture seule par asset_id, prouver codec/fps/dimensions sur média réel.",
+    "created_files": [
+      "yourcut/catalogue/agent_130/spec.json",
+      "yourcut/catalogue/agent_130/broadcast_media.py",
+      "yourcut/catalogue/agent_130/test_broadcast_media.py",
+      "docs/catalogue/agents/agent-130.json"
+    ]
+  },
+  {
+    "id": 1144,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des métadonnées éditoriales.",
+    "status": "codee_non_prouvee",
+    "evidence": "FilmCraft metadata.set (Scene/Shot/Log Note/Comment) + clip.editOffline/updateMetadata + agent_005; aucun schéma éditorial typé (rating/keywords) ni outil MCP avant agent_130 validate_metadata(editorial)",
+    "ai_tool": "yourcut.metadata_editorial",
+    "next_action": "Écriture éditoriale via plan approuvé + recherche/filtre par scène/plan/rating, prouver aller-retour MCP.",
+    "created_files": [
+      "yourcut/catalogue/agent_130/spec.json",
+      "yourcut/catalogue/agent_130/broadcast_media.py",
+      "yourcut/catalogue/agent_130/test_broadcast_media.py",
+      "docs/catalogue/agents/agent-130.json"
+    ]
+  }
+]

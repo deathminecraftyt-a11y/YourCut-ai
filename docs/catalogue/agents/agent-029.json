@@ -1,0 +1,146 @@
+[
+  {
+    "id": 247,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Bruit numérique.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/docs/effects.md:276 ec.noise.noise Implemented GPU; docs/parite/effets.md:99 parite declarative, GUI non verifiee",
+    "ai_tool": "yourcut.effects.noise.apply",
+    "next_action": "Prouver bout en bout via outil IA sur asset de test + capture avant/apres (GPU), puis disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_029/spec.json",
+      "yourcut/catalogue/agent_029/effects.py",
+      "yourcut/catalogue/agent_029/test_effects.py",
+      "yourcut/catalogue/agent_029/__init__.py",
+      "yourcut/catalogue/agent_029/README.md"
+    ]
+  },
+  {
+    "id": 248,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Distorsion.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/docs/effects.md:130-172 section Distort Implemented GPU (ec.distort.*); docs/parite/effets.md:99 non rendu/mesure",
+    "ai_tool": "yourcut.effects.distortion.apply",
+    "next_action": "Prouver bout en bout via outil IA sur asset de test + capture avant/apres (GPU), puis disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_029/spec.json",
+      "yourcut/catalogue/agent_029/effects.py",
+      "yourcut/catalogue/agent_029/test_effects.py",
+      "yourcut/catalogue/agent_029/__init__.py",
+      "yourcut/catalogue/agent_029/README.md"
+    ]
+  },
+  {
+    "id": 249,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Aberration chromatique.",
+    "status": "a_creer",
+    "evidence": "seule variante VR: craft/effectcraft/docs/effects.md:224 ec.vr.chromaticaberrations; aucun effet chromatique generique trouve",
+    "ai_tool": "yourcut.effects.chromatic_aberration.apply",
+    "next_action": "Creer effet generique dans EffectCraft (shader RGB offset / seuil+flou+addition pour bloom), tester, exposer via MCP",
+    "created_files": [
+      "yourcut/catalogue/agent_029/spec.json",
+      "yourcut/catalogue/agent_029/effects.py",
+      "yourcut/catalogue/agent_029/test_effects.py",
+      "yourcut/catalogue/agent_029/__init__.py",
+      "yourcut/catalogue/agent_029/README.md"
+    ]
+  },
+  {
+    "id": 250,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Vignettage.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/docs/effects.md:369 ec.stylize.ccvignette Implemented GPU; yourcut/catalogues/catalogue-filmcraft.json section vignette; parite declarative",
+    "ai_tool": "yourcut.effects.vignette.apply",
+    "next_action": "Prouver bout en bout via outil IA sur asset de test + capture avant/apres (GPU), puis disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_029/spec.json",
+      "yourcut/catalogue/agent_029/effects.py",
+      "yourcut/catalogue/agent_029/test_effects.py",
+      "yourcut/catalogue/agent_029/__init__.py",
+      "yourcut/catalogue/agent_029/README.md"
+    ]
+  },
+  {
+    "id": 251,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Glow.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/docs/effects.md:355 ec.stylize.glow Implemented GPU; docs/parite/effets.md:99 non prouve",
+    "ai_tool": "yourcut.effects.glow.apply",
+    "next_action": "Prouver bout en bout via outil IA sur asset de test + capture avant/apres (GPU), puis disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_029/spec.json",
+      "yourcut/catalogue/agent_029/effects.py",
+      "yourcut/catalogue/agent_029/test_effects.py",
+      "yourcut/catalogue/agent_029/__init__.py",
+      "yourcut/catalogue/agent_029/README.md"
+    ]
+  },
+  {
+    "id": 252,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Bloom.",
+    "status": "a_creer",
+    "evidence": "aucune entree bloom dans craft/effectcraft/docs/effects.md (glow ec.stylize.glow proche mais distinct)",
+    "ai_tool": "yourcut.effects.bloom.apply",
+    "next_action": "Creer effet generique dans EffectCraft (shader RGB offset / seuil+flou+addition pour bloom), tester, exposer via MCP",
+    "created_files": [
+      "yourcut/catalogue/agent_029/spec.json",
+      "yourcut/catalogue/agent_029/effects.py",
+      "yourcut/catalogue/agent_029/test_effects.py",
+      "yourcut/catalogue/agent_029/__init__.py",
+      "yourcut/catalogue/agent_029/README.md"
+    ]
+  },
+  {
+    "id": 253,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Lens flare.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/docs/effects.md:206 ec.generate.lensflare Implemented GPU; parite declarative",
+    "ai_tool": "yourcut.effects.lens_flare.apply",
+    "next_action": "Prouver bout en bout via outil IA sur asset de test + capture avant/apres (GPU), puis disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_029/spec.json",
+      "yourcut/catalogue/agent_029/effects.py",
+      "yourcut/catalogue/agent_029/test_effects.py",
+      "yourcut/catalogue/agent_029/__init__.py",
+      "yourcut/catalogue/agent_029/README.md"
+    ]
+  },
+  {
+    "id": 254,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Effets de lumière.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/docs/effects.md:193,207,208,211,366 advancedlightning/lightrays/lightsweep/lightburst/strobe Implemented GPU; parite declarative",
+    "ai_tool": "yourcut.effects.light_effects.apply",
+    "next_action": "Prouver bout en bout via outil IA sur asset de test + capture avant/apres (GPU), puis disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_029/spec.json",
+      "yourcut/catalogue/agent_029/effects.py",
+      "yourcut/catalogue/agent_029/test_effects.py",
+      "yourcut/catalogue/agent_029/__init__.py",
+      "yourcut/catalogue/agent_029/README.md"
+    ]
+  },
+  {
+    "id": 255,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Effets de particules.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/docs/effects.md:327-330 ec.sim.ccparticlesystems2 Implemented, ccparticleworld Partial; docs/parite/effets.md:136-137 partiel declare",
+    "ai_tool": "yourcut.effects.particles.apply",
+    "next_action": "Prouver bout en bout via outil IA sur asset de test + capture avant/apres (GPU), puis disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_029/spec.json",
+      "yourcut/catalogue/agent_029/effects.py",
+      "yourcut/catalogue/agent_029/test_effects.py",
+      "yourcut/catalogue/agent_029/__init__.py",
+      "yourcut/catalogue/agent_029/README.md"
+    ]
+  }
+]

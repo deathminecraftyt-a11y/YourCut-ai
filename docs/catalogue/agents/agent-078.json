@@ -1,0 +1,137 @@
+[
+  {
+    "id": 678,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Simulation de caméra drone.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune implementation preexistante (grep drone: seul agent_077 camera_sim_plan adjacent); cree ce checkpoint: yourcut/catalogue/agent_078/camera_move_plan.py drone_plan + test OK (7 tests)",
+    "ai_tool": "yourcut.camera.drone_sim",
+    "next_action": "Brancher keyframes au moteur transform, QA navigateur (controles exerces+captures) puis rendu temoin.",
+    "created_files": [
+      "yourcut/catalogue/agent_078/camera_move_plan.py",
+      "yourcut/catalogue/agent_078/test_camera_move_plan.py",
+      "yourcut/catalogue/agent_078/spec.json",
+      "docs/catalogue/agents/agent-078.json"
+    ]
+  },
+  {
+    "id": 679,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Simulation de caméra subjective.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune preexistante; cree pov_plan + test OK",
+    "ai_tool": "yourcut.camera.pov_sim",
+    "next_action": "Brancher keyframes, QA navigateur, rendu temoin.",
+    "created_files": [
+      "yourcut/catalogue/agent_078/camera_move_plan.py",
+      "yourcut/catalogue/agent_078/test_camera_move_plan.py",
+      "yourcut/catalogue/agent_078/spec.json",
+      "docs/catalogue/agents/agent-078.json"
+    ]
+  },
+  {
+    "id": 680,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Simulation de mouvement panoramique.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune preexistante; cree pan_plan (controle marge crop) + test OK",
+    "ai_tool": "yourcut.camera.pan_sim",
+    "next_action": "Brancher crop glissant, verifier marge, QA navigateur.",
+    "created_files": [
+      "yourcut/catalogue/agent_078/camera_move_plan.py",
+      "yourcut/catalogue/agent_078/test_camera_move_plan.py",
+      "yourcut/catalogue/agent_078/spec.json",
+      "docs/catalogue/agents/agent-078.json"
+    ]
+  },
+  {
+    "id": 681,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Simulation de tilt.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune preexistante; cree tilt_plan + test OK",
+    "ai_tool": "yourcut.camera.tilt_sim",
+    "next_action": "Brancher crop glissant vertical, QA navigateur.",
+    "created_files": [
+      "yourcut/catalogue/agent_078/camera_move_plan.py",
+      "yourcut/catalogue/agent_078/test_camera_move_plan.py",
+      "yourcut/catalogue/agent_078/spec.json",
+      "docs/catalogue/agents/agent-078.json"
+    ]
+  },
+  {
+    "id": 682,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Simulation de dolly zoom.",
+    "status": "codee_non_prouvee",
+    "evidence": "mention adjacente agent_077/camera_sim_plan.py:135 'effectcraft dolly en comp 3D'; cree dolly_zoom_plan (sujet constant prouve par test) + test OK; rendu non prouve",
+    "ai_tool": "yourcut.camera.dolly_zoom",
+    "next_action": "Brancher sur comp depth/segmentation; approximation 2D seule insuffisante.",
+    "created_files": [
+      "yourcut/catalogue/agent_078/camera_move_plan.py",
+      "yourcut/catalogue/agent_078/test_camera_move_plan.py",
+      "yourcut/catalogue/agent_078/spec.json",
+      "docs/catalogue/agents/agent-078.json"
+    ]
+  },
+  {
+    "id": 683,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Effets de ralenti cinématographique.",
+    "status": "codee_non_prouvee",
+    "evidence": "adjacent agent_022/timeline_group_speed.py (vitesse timeline); cree slow_motion_plan + test OK; rendu FFmpeg non prouve",
+    "ai_tool": "yourcut.retime.slow_motion",
+    "next_action": "Brancher moteur FFmpeg type (aucun shell libre), rendu temoin mesure.",
+    "created_files": [
+      "yourcut/catalogue/agent_078/camera_move_plan.py",
+      "yourcut/catalogue/agent_078/test_camera_move_plan.py",
+      "yourcut/catalogue/agent_078/spec.json",
+      "docs/catalogue/agents/agent-078.json"
+    ]
+  },
+  {
+    "id": 684,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Effets de time-lapse.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune preexistante; cree timelapse_plan + test OK",
+    "ai_tool": "yourcut.retime.timelapse",
+    "next_action": "Brancher moteur FFmpeg type, rendu temoin.",
+    "created_files": [
+      "yourcut/catalogue/agent_078/camera_move_plan.py",
+      "yourcut/catalogue/agent_078/test_camera_move_plan.py",
+      "yourcut/catalogue/agent_078/spec.json",
+      "docs/catalogue/agents/agent-078.json"
+    ]
+  },
+  {
+    "id": 685,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Effets de hyperlapse.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune preexistante; cree hyperlapse_plan + test OK",
+    "ai_tool": "yourcut.retime.hyperlapse",
+    "next_action": "Brancher select+alignement+stabilisation 686, rendu temoin.",
+    "created_files": [
+      "yourcut/catalogue/agent_078/camera_move_plan.py",
+      "yourcut/catalogue/agent_078/test_camera_move_plan.py",
+      "yourcut/catalogue/agent_078/spec.json",
+      "docs/catalogue/agents/agent-078.json"
+    ]
+  },
+  {
+    "id": 686,
+    "domain": "13. Effets de caméra et traitement cinématographique",
+    "name": "Stabilisation avancée.",
+    "status": "moteur_separe",
+    "evidence": "docs/parite/montage.md:56,142 cite stabilisation comme ecart; cree stabilization_plan (plan vidstab) + test OK; moteur GPL separe non branche",
+    "ai_tool": "yourcut.camera.stabilize_advanced",
+    "next_action": "Invoquer vidstabdetect/transform en processus separe via asset_id, valider licence GPL et rendu avant/apres.",
+    "created_files": [
+      "yourcut/catalogue/agent_078/camera_move_plan.py",
+      "yourcut/catalogue/agent_078/test_camera_move_plan.py",
+      "yourcut/catalogue/agent_078/spec.json",
+      "docs/catalogue/agents/agent-078.json"
+    ]
+  }
+]

@@ -1,0 +1,122 @@
+[
+  {
+    "id": 573,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Traduction manuelle.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/semantic.toml yourcut.captions_update (captions.setText); yourcut/core/operations.py caption.set; aucune piste de traduction ni preuve bout en bout",
+    "ai_tool": "yourcut.captions_translate_manual",
+    "next_action": "Brancher manual_translation() (agent_066) sur une piste cible par langue + approbation plan, puis preuve IA bout en bout",
+    "created_files": [
+      "yourcut/catalogue/agent_066/spec.json",
+      "yourcut/catalogue/agent_066/subtitle_styles.py",
+      "yourcut/catalogue/agent_066/test_subtitle_styles.py",
+      "docs/catalogue/agents/agent-066.json"
+    ]
+  },
+  {
+    "id": 574,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Sous-titres mot par mot.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/captions/captions_job.py words.json mot à mot + README preuve phase 0 (53 mots); chunk par défaut 2-3 mots, mode 1 mot non exposé IA ni rendu prouvé",
+    "ai_tool": "yourcut.captions_group",
+    "next_action": "Exposer mode=word via captions_group, rendu FilmCraft/FFmpeg, capture QA",
+    "created_files": [
+      "yourcut/catalogue/agent_066/spec.json",
+      "yourcut/catalogue/agent_066/subtitle_styles.py",
+      "yourcut/catalogue/agent_066/test_subtitle_styles.py",
+      "docs/catalogue/agents/agent-066.json"
+    ]
+  },
+  {
+    "id": 575,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Sous-titres par phrase.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/captions/captions_job.py chunk() coupures phrase/virgule/pause + test_captions_job.py; regroupement phrase entière non exposé IA",
+    "ai_tool": "yourcut.captions_group",
+    "next_action": "Exposer mode=phrase (by_phrase agent_066), preuve IA + rendu",
+    "created_files": [
+      "yourcut/catalogue/agent_066/spec.json",
+      "yourcut/catalogue/agent_066/subtitle_styles.py",
+      "yourcut/catalogue/agent_066/test_subtitle_styles.py",
+      "docs/catalogue/agents/agent-066.json"
+    ]
+  },
+  {
+    "id": 576,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Sous-titres dynamiques.",
+    "status": "a_creer",
+    "evidence": "aucune logique dynamique trouvée (grep dynamic caption vide); seul style pop_frames=5 codé en dur dans captions_job.py export()",
+    "ai_tool": "yourcut.captions_dynamic",
+    "next_action": "Intégrer dynamic_plan() agent_066 au moteur de rendu séparé, QA navigateur/rendu",
+    "created_files": [
+      "yourcut/catalogue/agent_066/spec.json",
+      "yourcut/catalogue/agent_066/subtitle_styles.py",
+      "yourcut/catalogue/agent_066/test_subtitle_styles.py",
+      "docs/catalogue/agents/agent-066.json"
+    ]
+  },
+  {
+    "id": 577,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Sous-titres animés.",
+    "status": "a_creer",
+    "evidence": "aucun moteur d'animation de sous-titres; pop_frames=5 statique dans captions_job.py export()",
+    "ai_tool": "yourcut.captions_animate",
+    "next_action": "Intégrer animated_plan() keyframes typées au rendu, capture avant/après",
+    "created_files": [
+      "yourcut/catalogue/agent_066/spec.json",
+      "yourcut/catalogue/agent_066/subtitle_styles.py",
+      "yourcut/catalogue/agent_066/test_subtitle_styles.py",
+      "docs/catalogue/agents/agent-066.json"
+    ]
+  },
+  {
+    "id": 578,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Mise en évidence des mots.",
+    "status": "codee_non_prouvee",
+    "evidence": "key_word_color #3B82F6 dans le style exporté captions_job.py export(); aucune logique de mise en évidence ni rendu prouvé",
+    "ai_tool": "yourcut.captions_highlight",
+    "next_action": "Brancher dynamic_plan() highlight sur le rendu, preuve visuelle",
+    "created_files": [
+      "yourcut/catalogue/agent_066/spec.json",
+      "yourcut/catalogue/agent_066/subtitle_styles.py",
+      "yourcut/catalogue/agent_066/test_subtitle_styles.py",
+      "docs/catalogue/agents/agent-066.json"
+    ]
+  },
+  {
+    "id": 579,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Effets karaoké.",
+    "status": "a_creer",
+    "evidence": "aucune occurrence karaoké/karaoke dans yourcut/ (grep ciblé)",
+    "ai_tool": "yourcut.captions_karaoke",
+    "next_action": "Intégrer karaoke_plan() agent_066 au rendu ASS/FFmpeg séparé, preuve visuelle",
+    "created_files": [
+      "yourcut/catalogue/agent_066/spec.json",
+      "yourcut/catalogue/agent_066/subtitle_styles.py",
+      "yourcut/catalogue/agent_066/test_subtitle_styles.py",
+      "docs/catalogue/agents/agent-066.json"
+    ]
+  },
+  {
+    "id": 580,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Modification des couleurs.",
+    "status": "codee_non_prouvee",
+    "evidence": "couleurs codées en dur color/outline/key_word_color captions_job.py export(); captions.setStyle ne prend que style_id (yourcut/core/rules.toml), pas de paramètre couleur IA",
+    "ai_tool": "yourcut.captions_set_colors",
+    "next_action": "Ajouter paramètres couleur typés validés (color_style agent_066) à captions_update, preuve IA",
+    "created_files": [
+      "yourcut/catalogue/agent_066/spec.json",
+      "yourcut/catalogue/agent_066/subtitle_styles.py",
+      "yourcut/catalogue/agent_066/test_subtitle_styles.py",
+      "docs/catalogue/agents/agent-066.json"
+    ]
+  }
+]

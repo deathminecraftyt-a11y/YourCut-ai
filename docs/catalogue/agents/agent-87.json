@@ -1,0 +1,146 @@
+[
+  {
+    "id": 757,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Simulation de tissus.",
+    "status": "moteur_separe",
+    "evidence": "Grep 2026-12-21 yourcut/+craft/+docs/ (cloth/hair/collision/camera-track/reconstruction/projection/compositing/gltf/usd/fbx): aucun moteur dedie; seul yourcut/engines/blender/ (processus separe, --disable-autoexec, templates allowlistes SHA256: title-3d-alpha + lower-third-alpha uniquement, templates.py) + rendus reels Blender 4.0.2 executes ce jour; logique pure creee agent_087/sim3d.py, tests: python3 -m unittest yourcut.catalogue.agent_087.test_sim3d -> Ran 8 tests OK. Skills: root-cause-debugger (hypotheses eliminees, diagnose()) + captions (safe-zone bande 71.5%/rail droit 16% vs overlays 3D/projetes, caption_safe_zone_ok).",
+    "ai_tool": "yourcut.sim3d_cloth",
+    "next_action": "Ajouter template bpy cloth allowliste (hash+ audit AST) au moteur Blender separe, parametres bornes via validate_sim, prouver rendu reel + stabilite substeps",
+    "created_files": [
+      "yourcut/catalogue/agent_087/sim3d.py",
+      "yourcut/catalogue/agent_087/test_sim3d.py",
+      "yourcut/catalogue/agent_087/__init__.py",
+      "yourcut/catalogue/agent_087/spec.json",
+      "docs/catalogue/agents/agent-87.json"
+    ]
+  },
+  {
+    "id": 758,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Simulation de cheveux.",
+    "status": "moteur_separe",
+    "evidence": "Grep 2026-12-21 yourcut/+craft/+docs/ (cloth/hair/collision/camera-track/reconstruction/projection/compositing/gltf/usd/fbx): aucun moteur dedie; seul yourcut/engines/blender/ (processus separe, --disable-autoexec, templates allowlistes SHA256: title-3d-alpha + lower-third-alpha uniquement, templates.py) + rendus reels Blender 4.0.2 executes ce jour; logique pure creee agent_087/sim3d.py, tests: python3 -m unittest yourcut.catalogue.agent_087.test_sim3d -> Ran 8 tests OK. Skills: root-cause-debugger (hypotheses eliminees, diagnose()) + captions (safe-zone bande 71.5%/rail droit 16% vs overlays 3D/projetes, caption_safe_zone_ok).",
+    "ai_tool": "yourcut.sim3d_hair",
+    "next_action": "Idem template hair/particles allowliste; budget particles deja borne (<=200k), prouver rendu reel",
+    "created_files": [
+      "yourcut/catalogue/agent_087/sim3d.py",
+      "yourcut/catalogue/agent_087/test_sim3d.py",
+      "yourcut/catalogue/agent_087/__init__.py",
+      "yourcut/catalogue/agent_087/spec.json",
+      "docs/catalogue/agents/agent-87.json"
+    ]
+  },
+  {
+    "id": 759,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Simulation de collisions.",
+    "status": "moteur_separe",
+    "evidence": "Grep 2026-12-21 yourcut/+craft/+docs/ (cloth/hair/collision/camera-track/reconstruction/projection/compositing/gltf/usd/fbx): aucun moteur dedie; seul yourcut/engines/blender/ (processus separe, --disable-autoexec, templates allowlistes SHA256: title-3d-alpha + lower-third-alpha uniquement, templates.py) + rendus reels Blender 4.0.2 executes ce jour; logique pure creee agent_087/sim3d.py, tests: python3 -m unittest yourcut.catalogue.agent_087.test_sim3d -> Ran 8 tests OK. Skills: root-cause-debugger (hypotheses eliminees, diagnose()) + captions (safe-zone bande 71.5%/rail droit 16% vs overlays 3D/projetes, caption_safe_zone_ok).",
+    "ai_tool": "yourcut.sim3d_collisions",
+    "next_action": "Template rigid-body/collision allowliste; pre-check AABB (aabb_collisions teste) avant lancement moteur",
+    "created_files": [
+      "yourcut/catalogue/agent_087/sim3d.py",
+      "yourcut/catalogue/agent_087/test_sim3d.py",
+      "yourcut/catalogue/agent_087/__init__.py",
+      "yourcut/catalogue/agent_087/spec.json",
+      "docs/catalogue/agents/agent-87.json"
+    ]
+  },
+  {
+    "id": 760,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Suivi de caméra.",
+    "status": "a_creer",
+    "evidence": "Grep 2026-12-21 yourcut/+craft/+docs/ (cloth/hair/collision/camera-track/reconstruction/projection/compositing/gltf/usd/fbx): aucun moteur dedie; seul yourcut/engines/blender/ (processus separe, --disable-autoexec, templates allowlistes SHA256: title-3d-alpha + lower-third-alpha uniquement, templates.py) + rendus reels Blender 4.0.2 executes ce jour; logique pure creee agent_087/sim3d.py, tests: python3 -m unittest yourcut.catalogue.agent_087.test_sim3d -> Ran 8 tests OK. Skills: root-cause-debugger (hypotheses eliminees, diagnose()) + captions (safe-zone bande 71.5%/rail droit 16% vs overlays 3D/projetes, caption_safe_zone_ok).",
+    "ai_tool": "yourcut.track_camera",
+    "next_action": "Aucun tracker: engines/scenes = detection de coupes, pas suivi camera. Choisir moteur separe libre (ex. COLMAP/OpenCV, licence a verifier), brancher camera_track_quality (mediane <=1px, ratio>=0.8) comme porte d'acceptation",
+    "created_files": [
+      "yourcut/catalogue/agent_087/sim3d.py",
+      "yourcut/catalogue/agent_087/test_sim3d.py",
+      "yourcut/catalogue/agent_087/__init__.py",
+      "yourcut/catalogue/agent_087/spec.json",
+      "docs/catalogue/agents/agent-87.json"
+    ]
+  },
+  {
+    "id": 761,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Reconstruction de scène.",
+    "status": "a_creer",
+    "evidence": "Grep 2026-12-21 yourcut/+craft/+docs/ (cloth/hair/collision/camera-track/reconstruction/projection/compositing/gltf/usd/fbx): aucun moteur dedie; seul yourcut/engines/blender/ (processus separe, --disable-autoexec, templates allowlistes SHA256: title-3d-alpha + lower-third-alpha uniquement, templates.py) + rendus reels Blender 4.0.2 executes ce jour; logique pure creee agent_087/sim3d.py, tests: python3 -m unittest yourcut.catalogue.agent_087.test_sim3d -> Ran 8 tests OK. Skills: root-cause-debugger (hypotheses eliminees, diagnose()) + captions (safe-zone bande 71.5%/rail droit 16% vs overlays 3D/projetes, caption_safe_zone_ok).",
+    "ai_tool": "yourcut.reconstruct_scene",
+    "next_action": "Depend de 760; aucun SfM/MVS present. Moteur separe a choisir+licence, sortie scene allowlistee (765), prouver sur clip reel",
+    "created_files": [
+      "yourcut/catalogue/agent_087/sim3d.py",
+      "yourcut/catalogue/agent_087/test_sim3d.py",
+      "yourcut/catalogue/agent_087/__init__.py",
+      "yourcut/catalogue/agent_087/spec.json",
+      "docs/catalogue/agents/agent-87.json"
+    ]
+  },
+  {
+    "id": 762,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Projection de textures.",
+    "status": "moteur_separe",
+    "evidence": "Grep 2026-12-21 yourcut/+craft/+docs/ (cloth/hair/collision/camera-track/reconstruction/projection/compositing/gltf/usd/fbx): aucun moteur dedie; seul yourcut/engines/blender/ (processus separe, --disable-autoexec, templates allowlistes SHA256: title-3d-alpha + lower-third-alpha uniquement, templates.py) + rendus reels Blender 4.0.2 executes ce jour; logique pure creee agent_087/sim3d.py, tests: python3 -m unittest yourcut.catalogue.agent_087.test_sim3d -> Ran 8 tests OK. Skills: root-cause-debugger (hypotheses eliminees, diagnose()) + captions (safe-zone bande 71.5%/rail droit 16% vs overlays 3D/projetes, caption_safe_zone_ok).",
+    "ai_tool": "yourcut.project_texture",
+    "next_action": "Template bpy UV-projection allowliste; validate_projection (UV non degeneres) deja teste; verifier safe-zone captions sur le composite",
+    "created_files": [
+      "yourcut/catalogue/agent_087/sim3d.py",
+      "yourcut/catalogue/agent_087/test_sim3d.py",
+      "yourcut/catalogue/agent_087/__init__.py",
+      "yourcut/catalogue/agent_087/spec.json",
+      "docs/catalogue/agents/agent-87.json"
+    ]
+  },
+  {
+    "id": 763,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Projection de vidéos sur objets.",
+    "status": "moteur_separe",
+    "evidence": "Grep 2026-12-21 yourcut/+craft/+docs/ (cloth/hair/collision/camera-track/reconstruction/projection/compositing/gltf/usd/fbx): aucun moteur dedie; seul yourcut/engines/blender/ (processus separe, --disable-autoexec, templates allowlistes SHA256: title-3d-alpha + lower-third-alpha uniquement, templates.py) + rendus reels Blender 4.0.2 executes ce jour; logique pure creee agent_087/sim3d.py, tests: python3 -m unittest yourcut.catalogue.agent_087.test_sim3d -> Ran 8 tests OK. Skills: root-cause-debugger (hypotheses eliminees, diagnose()) + captions (safe-zone bande 71.5%/rail droit 16% vs overlays 3D/projetes, caption_safe_zone_ok).",
+    "ai_tool": "yourcut.project_video",
+    "next_action": "Template bpy video-texture allowliste; memes gardes UV/opacity/blend + caption_safe_zone_ok testes",
+    "created_files": [
+      "yourcut/catalogue/agent_087/sim3d.py",
+      "yourcut/catalogue/agent_087/test_sim3d.py",
+      "yourcut/catalogue/agent_087/__init__.py",
+      "yourcut/catalogue/agent_087/spec.json",
+      "docs/catalogue/agents/agent-87.json"
+    ]
+  },
+  {
+    "id": 764,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Compositing 3D.",
+    "status": "moteur_separe",
+    "evidence": "Grep 2026-12-21 yourcut/+craft/+docs/ (cloth/hair/collision/camera-track/reconstruction/projection/compositing/gltf/usd/fbx): aucun moteur dedie; seul yourcut/engines/blender/ (processus separe, --disable-autoexec, templates allowlistes SHA256: title-3d-alpha + lower-third-alpha uniquement, templates.py) + rendus reels Blender 4.0.2 executes ce jour; logique pure creee agent_087/sim3d.py, tests: python3 -m unittest yourcut.catalogue.agent_087.test_sim3d -> Ran 8 tests OK. Skills: root-cause-debugger (hypotheses eliminees, diagnose()) + captions (safe-zone bande 71.5%/rail droit 16% vs overlays 3D/projetes, caption_safe_zone_ok).",
+    "ai_tool": "yourcut.composite_3d",
+    "next_action": "Partiel: rendus alpha Blender prouves (title/lower-third) mais pas de compositeur general. Template compositor allowliste; validate_compositing exige alpha declare par couche (anti-frange)",
+    "created_files": [
+      "yourcut/catalogue/agent_087/sim3d.py",
+      "yourcut/catalogue/agent_087/test_sim3d.py",
+      "yourcut/catalogue/agent_087/__init__.py",
+      "yourcut/catalogue/agent_087/spec.json",
+      "docs/catalogue/agents/agent-87.json"
+    ]
+  },
+  {
+    "id": 765,
+    "domain": "15. Création 3D et effets avancés",
+    "name": "Importation de scènes externes.",
+    "status": "moteur_separe",
+    "evidence": "Grep 2026-12-21 yourcut/+craft/+docs/ (cloth/hair/collision/camera-track/reconstruction/projection/compositing/gltf/usd/fbx): aucun moteur dedie; seul yourcut/engines/blender/ (processus separe, --disable-autoexec, templates allowlistes SHA256: title-3d-alpha + lower-third-alpha uniquement, templates.py) + rendus reels Blender 4.0.2 executes ce jour; logique pure creee agent_087/sim3d.py, tests: python3 -m unittest yourcut.catalogue.agent_087.test_sim3d -> Ran 8 tests OK. Skills: root-cause-debugger (hypotheses eliminees, diagnose()) + captions (safe-zone bande 71.5%/rail droit 16% vs overlays 3D/projetes, caption_safe_zone_ok).",
+    "ai_tool": "yourcut.import_scene",
+    "next_action": "Import actuellement impossible par design (templates interdisent .blend, aucun import). validate_scene_import teste: allowlist gltf/glb/usd/obj/fbx, .blend/scripts/traversee refuses; ajouter template import sandboxe --disable-autoexec puis prouver",
+    "created_files": [
+      "yourcut/catalogue/agent_087/sim3d.py",
+      "yourcut/catalogue/agent_087/test_sim3d.py",
+      "yourcut/catalogue/agent_087/__init__.py",
+      "yourcut/catalogue/agent_087/spec.json",
+      "docs/catalogue/agents/agent-87.json"
+    ]
+  }
+]

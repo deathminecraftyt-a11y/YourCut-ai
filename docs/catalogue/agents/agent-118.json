@@ -1,0 +1,128 @@
+[
+  {
+    "id": 1030,
+    "domain": "22. Interface et ergonomie",
+    "name": "Taille des panneaux.",
+    "status": "a_creer",
+    "evidence": "aucune dans l'app: aucun resize/splitter dans yourcut/web/{index.html,app.js,styles.css} (grep); logique créée+testée yourcut/catalogue/agent_118/ui_layout.py PanelLayout (6 tests OK) non intégrée",
+    "ai_tool": "yourcut.ui_panel_resize",
+    "next_action": "Intégrer splitters accessibles (clavier/tactile) branchés sur PanelLayout, persister le layout, capture multi-écrans",
+    "created_files": [
+      "yourcut/catalogue/agent_118/spec.json",
+      "yourcut/catalogue/agent_118/ui_layout.py",
+      "yourcut/catalogue/agent_118/test_ui_layout.py"
+    ]
+  },
+  {
+    "id": 1031,
+    "domain": "22. Interface et ergonomie",
+    "name": "Organisation des fenêtres.",
+    "status": "a_creer",
+    "evidence": "partiel: vues fixes yourcut/web/index.html:57-82,86-422; aucune fenêtre flottante/dock; logique WindowOrganisation créée+testée, non intégrée",
+    "ai_tool": "yourcut.ui_window_organise",
+    "next_action": "Brancher groupes d'onglets/dock/flottant sur WindowOrganisation dans l'UI montage, prouver par capture",
+    "created_files": [
+      "yourcut/catalogue/agent_118/spec.json",
+      "yourcut/catalogue/agent_118/ui_layout.py",
+      "yourcut/catalogue/agent_118/test_ui_layout.py"
+    ]
+  },
+  {
+    "id": 1032,
+    "domain": "22. Interface et ergonomie",
+    "name": "Navigation par onglets.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/web/index.html:59-80 nav-item data-view; yourcut/web/app.js:387-406 showView; pas d'outil IA yourcut.* ni preuve bout-en-bout IA",
+    "ai_tool": "yourcut.ui_tab_activate",
+    "next_action": "Exposer yourcut.ui_tab_activate typé, test navigateur réel + capture",
+    "created_files": [
+      "yourcut/catalogue/agent_118/spec.json",
+      "yourcut/catalogue/agent_118/ui_layout.py",
+      "yourcut/catalogue/agent_118/test_ui_layout.py"
+    ]
+  },
+  {
+    "id": 1033,
+    "domain": "22. Interface et ergonomie",
+    "name": "Recherche globale.",
+    "status": "codee_non_prouvee",
+    "evidence": "recherche projets seulement: yourcut/web/index.html:95-113 search-input, app.js:41 filterProjects,458; pas globale (assets/templates/paramètres), pas d'outil IA",
+    "ai_tool": "yourcut.ui_global_search",
+    "next_action": "Étendre à l'index global ui_layout.search, exposer yourcut.ui_global_search, prouver sur projet réel",
+    "created_files": [
+      "yourcut/catalogue/agent_118/spec.json",
+      "yourcut/catalogue/agent_118/ui_layout.py",
+      "yourcut/catalogue/agent_118/test_ui_layout.py"
+    ]
+  },
+  {
+    "id": 1034,
+    "domain": "22. Interface et ergonomie",
+    "name": "Recherche dans les paramètres.",
+    "status": "a_creer",
+    "evidence": "aucune: pas d'écran paramètres cherchable dans yourcut/web (grep settings/préférence: app.js:832 seulement); logique search créée+testée",
+    "ai_tool": "yourcut.ui_settings_search",
+    "next_action": "Créer registre de paramètres typé + écran cherchable branché sur ui_layout.search",
+    "created_files": [
+      "yourcut/catalogue/agent_118/spec.json",
+      "yourcut/catalogue/agent_118/ui_layout.py",
+      "yourcut/catalogue/agent_118/test_ui_layout.py"
+    ]
+  },
+  {
+    "id": 1035,
+    "domain": "22. Interface et ergonomie",
+    "name": "Menus contextuels.",
+    "status": "a_creer",
+    "evidence": "aucune: aucun contextmenu dans yourcut/web ni craft/filmcraft/apps (grep); logique context_menu créée+testée; ui_click interdit (yourcut/mcp/tests/test_guard.py:44)",
+    "ai_tool": "yourcut.ui_context_menu",
+    "next_action": "Menus contextuels accessibles par contexte, actions typées avec approbation pour destructif",
+    "created_files": [
+      "yourcut/catalogue/agent_118/spec.json",
+      "yourcut/catalogue/agent_118/ui_layout.py",
+      "yourcut/catalogue/agent_118/test_ui_layout.py"
+    ]
+  },
+  {
+    "id": 1036,
+    "domain": "22. Interface et ergonomie",
+    "name": "Glisser-déposer.",
+    "status": "a_creer",
+    "evidence": "aucune: aucun dragstart/dragover/drop/dataTransfer dans yourcut/web ni craft/filmcraft/apps (grep); validate_drop créé+testé (asset_id seulement)",
+    "ai_tool": "yourcut.ui_drop_validate",
+    "next_action": "Drag-drop tactile/souris + alternative clavier, validation validate_drop avant application",
+    "created_files": [
+      "yourcut/catalogue/agent_118/spec.json",
+      "yourcut/catalogue/agent_118/ui_layout.py",
+      "yourcut/catalogue/agent_118/test_ui_layout.py"
+    ]
+  },
+  {
+    "id": 1037,
+    "domain": "22. Interface et ergonomie",
+    "name": "Barre d'outils personnalisable.",
+    "status": "a_creer",
+    "evidence": "toolbar fixe yourcut/web/index.html:95,175, styles.css:262; aucune personnalisation; Toolbar créée+testée, non intégrée",
+    "ai_tool": "yourcut.ui_toolbar_customise",
+    "next_action": "Éditeur de barre d'outils branché sur Toolbar, persistance par utilisateur",
+    "created_files": [
+      "yourcut/catalogue/agent_118/spec.json",
+      "yourcut/catalogue/agent_118/ui_layout.py",
+      "yourcut/catalogue/agent_118/test_ui_layout.py"
+    ]
+  },
+  {
+    "id": 1038,
+    "domain": "22. Interface et ergonomie",
+    "name": "Boutons personnalisables.",
+    "status": "a_creer",
+    "evidence": "aucune personnalisation de boutons dans yourcut/web (grep customiz/personnalis vide); move_button créé+testé",
+    "ai_tool": "yourcut.ui_button_customise",
+    "next_action": "Réordonnage/ajout/retrait de boutons connus uniquement, persistance, capture",
+    "created_files": [
+      "yourcut/catalogue/agent_118/spec.json",
+      "yourcut/catalogue/agent_118/ui_layout.py",
+      "yourcut/catalogue/agent_118/test_ui_layout.py"
+    ]
+  }
+]

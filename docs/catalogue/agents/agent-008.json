@@ -1,0 +1,137 @@
+[
+  {
+    "id": 62,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des effets et plugins.",
+    "status": "moteur_separe",
+    "evidence": "plugins/index.json packages=[]; yourcut/core/catalog.py bannit plugin/loadplugin; yourcut/core/assets.py rejette executables/archives, kind preset JSON seulement; craft/soundcraft/crates/clap-host/src/plugin.rs et au-host/src/plugin.rs existent non branches IA. Test local agent_008: binaire plugin refuse (10 tests OK).",
+    "ai_tool": "yourcut.effect_preset_import",
+    "next_action": "Preset JSON via asset_import branche; plugin binaire seulement moteur separe sandboxe apres audit licence/signature, jamais en processus.",
+    "created_files": [
+      "yourcut/catalogue/agent_008/__init__.py",
+      "yourcut/catalogue/agent_008/import_policy.py",
+      "yourcut/catalogue/agent_008/test_import_policy.py",
+      "yourcut/catalogue/agent_008/spec.json"
+    ]
+  },
+  {
+    "id": 63,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des transitions.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/read_tools.py yourcut.transition_catalog + yourcut/mcp/server.py yourcut.transition_set codes; assets kind preset; aucun import de pack transition externe prouve bout en bout IA.",
+    "ai_tool": "yourcut.transition_import",
+    "next_action": "Brancher import preset JSON -> catalogue, test e2e IA avec transition importee appliquee et rendue.",
+    "created_files": [
+      "yourcut/catalogue/agent_008/__init__.py",
+      "yourcut/catalogue/agent_008/import_policy.py",
+      "yourcut/catalogue/agent_008/test_import_policy.py",
+      "yourcut/catalogue/agent_008/spec.json"
+    ]
+  },
+  {
+    "id": 64,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des modèles graphiques.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/templates/ 6 templates + validate_templates.py + catalogue.py + test_templates.py; assets kind template JSON; docs/parite/effets.md decision .mogrt ouverte; import externe IA non prouve.",
+    "ai_tool": "yourcut.graphic_template_import",
+    "next_action": "Brancher import template JSON valide par schema, refuser .mogrt, test e2e IA import->apercu.",
+    "created_files": [
+      "yourcut/catalogue/agent_008/__init__.py",
+      "yourcut/catalogue/agent_008/import_policy.py",
+      "yourcut/catalogue/agent_008/test_import_policy.py",
+      "yourcut/catalogue/agent_008/spec.json"
+    ]
+  },
+  {
+    "id": 65,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des fichiers 3D.",
+    "status": "moteur_separe",
+    "evidence": "yourcut/core/assets.py KINDS sans model_3d (glb/gltf/obj/usd absents du sniff); yourcut/engines/blender/engine.py Blender GPL processus separe templates allowlistees seulement; docs/parite/effets.md pas d USD.",
+    "ai_tool": "yourcut.model3d_import",
+    "next_action": "Ajouter kind model_3d sonde par contenu, rendu Blender separe, preuve avec glb reel importe/rendu.",
+    "created_files": [
+      "yourcut/catalogue/agent_008/__init__.py",
+      "yourcut/catalogue/agent_008/import_policy.py",
+      "yourcut/catalogue/agent_008/test_import_policy.py",
+      "yourcut/catalogue/agent_008/spec.json"
+    ]
+  },
+  {
+    "id": 66,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer depuis un téléphone.",
+    "status": "materiel_cloud_licence",
+    "evidence": "aucune: aucun import telephone/device dans yourcut/ (grep phone/camera sans resultat pertinent); import local generique seulement yourcut/core/assets.py.",
+    "ai_tool": "yourcut.device_import_request",
+    "next_action": "Selecteur OS/transfert utilisateur sur appareil reel, consentement, puis asset_id; tester sur telephone physique.",
+    "created_files": [
+      "yourcut/catalogue/agent_008/__init__.py",
+      "yourcut/catalogue/agent_008/import_policy.py",
+      "yourcut/catalogue/agent_008/test_import_policy.py",
+      "yourcut/catalogue/agent_008/spec.json"
+    ]
+  },
+  {
+    "id": 67,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer depuis une caméra.",
+    "status": "materiel_cloud_licence",
+    "evidence": "aucune: aucun import camera/carte dans yourcut/; materiel et lecteur requis.",
+    "ai_tool": "yourcut.device_import_request",
+    "next_action": "Selecteur OS/lecteur carte, formats camera (ProRes/RAW a borner), test appareil reel.",
+    "created_files": [
+      "yourcut/catalogue/agent_008/__init__.py",
+      "yourcut/catalogue/agent_008/import_policy.py",
+      "yourcut/catalogue/agent_008/test_import_policy.py",
+      "yourcut/catalogue/agent_008/spec.json"
+    ]
+  },
+  {
+    "id": 68,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer depuis un disque externe.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/assets.py AssetRegistry.import_asset copie par hash asset_id opaque + yourcut/core/tests/test_assets.py; docs/connexion/securite-qa.md asset_import MCP non branche (write_not_available), donc non prouve IA bout en bout.",
+    "ai_tool": "yourcut.asset_import",
+    "next_action": "Brancher asset_import MCP sur selecteur utilisateur (disque externe inclus), preuve IA import->timeline.",
+    "created_files": [
+      "yourcut/catalogue/agent_008/__init__.py",
+      "yourcut/catalogue/agent_008/import_policy.py",
+      "yourcut/catalogue/agent_008/test_import_policy.py",
+      "yourcut/catalogue/agent_008/spec.json"
+    ]
+  },
+  {
+    "id": 69,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer depuis le cloud.",
+    "status": "materiel_cloud_licence",
+    "evidence": "aucune: aucun connecteur cloud import dans yourcut/; compte et consentement fournisseur requis.",
+    "ai_tool": "yourcut.cloud_import_request",
+    "next_action": "Connecteur cloud autorise par l utilisateur, remote_file_id seulement, aucun secret, puis asset_registry.",
+    "created_files": [
+      "yourcut/catalogue/agent_008/__init__.py",
+      "yourcut/catalogue/agent_008/import_policy.py",
+      "yourcut/catalogue/agent_008/test_import_policy.py",
+      "yourcut/catalogue/agent_008/spec.json"
+    ]
+  },
+  {
+    "id": 70,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer depuis une URL.",
+    "status": "a_creer",
+    "evidence": "aucun fetch URL dans yourcut/ (connexion sans reseau, scan AST test_accueil_securite); cree ici: import_policy.validate_import_url anti-SSRF pure logique, 10 tests unittest OK executes localement, aucun telechargement.",
+    "ai_tool": "yourcut.url_import_request",
+    "next_action": "Fetch moteur separe: DNS epingle/IP privee refusee, taille bornee, expected_sha256, sniff contenu, preuve e2e.",
+    "created_files": [
+      "yourcut/catalogue/agent_008/__init__.py",
+      "yourcut/catalogue/agent_008/import_policy.py",
+      "yourcut/catalogue/agent_008/test_import_policy.py",
+      "yourcut/catalogue/agent_008/spec.json"
+    ]
+  }
+]

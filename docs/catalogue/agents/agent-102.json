@@ -1,0 +1,137 @@
+[
+ {
+  "id": 889,
+  "domain": "17. Exportation et rendu",
+  "name": "Export automatisé.",
+  "status": "codee_non_prouvee",
+  "evidence": "yourcut/mcp/server.py:429-443 yourcut.render_create/export_interchange declares mais _NOT_WIRED_NOTE:253-254 moteur non branche (write_not_available). Cree: agent_102.plan_automated_export (declencheurs, etapes render>qa>apercu, jamais auto-publish) teste OK; aucun declenchement reel prouve.",
+  "ai_tool": "yourcut.export.render_batch",
+  "next_action": "Brancher render_create au moteur FFmpeg + declencheurs, prouver un export automatise reel avec QA, sans publication.",
+  "created_files": [
+   "yourcut/catalogue/agent_102/spec.json",
+   "yourcut/catalogue/agent_102/publish_plan.py",
+   "yourcut/catalogue/agent_102/test_publish_plan.py",
+   "yourcut/catalogue/agent_102/__init__.py"
+  ]
+ },
+ {
+  "id": 890,
+  "domain": "17. Exportation et rendu",
+  "name": "Publication après validation manuelle.",
+  "status": "codee_non_prouvee",
+  "evidence": "Flux generique yourcut/export/publish.py (publish_preview/approve/publish, publisher injecte, aucun connecteur reel, aucun outil MCP publish dans yourcut/mcp/scopes.py); tests export relances 2026-12-21: 13 OK (publisher factice). Logique agent_102 testee: 6 tests OK. approve() exige preuve HMAC/verificateur, hash exact, usage unique, journal; agent_102.gate_publication teste. Pas d'UI de validation ni publication reelle prouvee.",
+  "ai_tool": "yourcut.publish.approve",
+  "next_action": "Brancher UI validation (apercu exact, style Quantum) + outil MCP approbation renforcee, prouver refus/accord sur contenu reel.",
+  "created_files": [
+   "yourcut/catalogue/agent_102/spec.json",
+   "yourcut/catalogue/agent_102/publish_plan.py",
+   "yourcut/catalogue/agent_102/test_publish_plan.py",
+   "yourcut/catalogue/agent_102/__init__.py"
+  ]
+ },
+ {
+  "id": 891,
+  "domain": "18. Publication et réseaux sociaux",
+  "name": "Publication YouTube.",
+  "status": "codee_non_prouvee",
+  "evidence": "Presets yourcut-youtube-1080p/4k (yourcut/export/presets.py). Flux generique yourcut/export/publish.py (publish_preview/approve/publish, publisher injecte, aucun connecteur reel, aucun outil MCP publish dans yourcut/mcp/scopes.py); tests export relances 2026-12-21: 13 OK (publisher factice). Logique agent_102 testee: 6 tests OK.",
+  "ai_tool": "yourcut.publish.youtube",
+  "next_action": "Connecteur YouTube officiel OAuth via coffre (jamais secret en clair), upload prive de test approuve, verifier URL/id retourne.",
+  "created_files": [
+   "yourcut/catalogue/agent_102/spec.json",
+   "yourcut/catalogue/agent_102/publish_plan.py",
+   "yourcut/catalogue/agent_102/test_publish_plan.py",
+   "yourcut/catalogue/agent_102/__init__.py"
+  ]
+ },
+ {
+  "id": 892,
+  "domain": "18. Publication et réseaux sociaux",
+  "name": "Publication YouTube Shorts.",
+  "status": "codee_non_prouvee",
+  "evidence": "Preset yourcut-shorts 1080x1920 safe-zones (presets.py); agent_102 valide vertical 9:16. Flux generique yourcut/export/publish.py (publish_preview/approve/publish, publisher injecte, aucun connecteur reel, aucun outil MCP publish dans yourcut/mcp/scopes.py); tests export relances 2026-12-21: 13 OK (publisher factice). Logique agent_102 testee: 6 tests OK.",
+  "ai_tool": "yourcut.publish.youtube_shorts",
+  "next_action": "Meme connecteur YouTube officiel, prouver un Short prive approuve + QA safe-zones.",
+  "created_files": [
+   "yourcut/catalogue/agent_102/spec.json",
+   "yourcut/catalogue/agent_102/publish_plan.py",
+   "yourcut/catalogue/agent_102/test_publish_plan.py",
+   "yourcut/catalogue/agent_102/__init__.py"
+  ]
+ },
+ {
+  "id": 893,
+  "domain": "18. Publication et réseaux sociaux",
+  "name": "Publication TikTok.",
+  "status": "codee_non_prouvee",
+  "evidence": "Preset yourcut-tiktok 1080x1920 (presets.py); agent_102 valide vertical. Flux generique yourcut/export/publish.py (publish_preview/approve/publish, publisher injecte, aucun connecteur reel, aucun outil MCP publish dans yourcut/mcp/scopes.py); tests export relances 2026-12-21: 13 OK (publisher factice). Logique agent_102 testee: 6 tests OK.",
+  "ai_tool": "yourcut.publish.tiktok",
+  "next_action": "Connecteur TikTok officiel OAuth via coffre, brouillon/prive de test approuve; verifier limites officielles a jour.",
+  "created_files": [
+   "yourcut/catalogue/agent_102/spec.json",
+   "yourcut/catalogue/agent_102/publish_plan.py",
+   "yourcut/catalogue/agent_102/test_publish_plan.py",
+   "yourcut/catalogue/agent_102/__init__.py"
+  ]
+ },
+ {
+  "id": 894,
+  "domain": "18. Publication et réseaux sociaux",
+  "name": "Publication Instagram.",
+  "status": "a_creer",
+  "evidence": "Aucun preset Instagram fil (seul yourcut-reels); agent_102 marque preset_manquant et bloque. Flux generique yourcut/export/publish.py (publish_preview/approve/publish, publisher injecte, aucun connecteur reel, aucun outil MCP publish dans yourcut/mcp/scopes.py); tests export relances 2026-12-21: 13 OK (publisher factice). Logique agent_102 testee: 6 tests OK.",
+  "ai_tool": "yourcut.publish.instagram",
+  "next_action": "Creer preset Instagram fil (ratio/codec) puis connecteur Meta officiel OAuth via coffre, test approuve.",
+  "created_files": [
+   "yourcut/catalogue/agent_102/spec.json",
+   "yourcut/catalogue/agent_102/publish_plan.py",
+   "yourcut/catalogue/agent_102/test_publish_plan.py",
+   "yourcut/catalogue/agent_102/__init__.py"
+  ]
+ },
+ {
+  "id": 895,
+  "domain": "18. Publication et réseaux sociaux",
+  "name": "Publication Instagram Reels.",
+  "status": "codee_non_prouvee",
+  "evidence": "Preset yourcut-reels 1080x1920 (presets.py); agent_102 valide vertical. Flux generique yourcut/export/publish.py (publish_preview/approve/publish, publisher injecte, aucun connecteur reel, aucun outil MCP publish dans yourcut/mcp/scopes.py); tests export relances 2026-12-21: 13 OK (publisher factice). Logique agent_102 testee: 6 tests OK.",
+  "ai_tool": "yourcut.publish.instagram_reels",
+  "next_action": "Connecteur Meta/Instagram officiel OAuth via coffre, Reel de test approuve, verifier retour.",
+  "created_files": [
+   "yourcut/catalogue/agent_102/spec.json",
+   "yourcut/catalogue/agent_102/publish_plan.py",
+   "yourcut/catalogue/agent_102/test_publish_plan.py",
+   "yourcut/catalogue/agent_102/__init__.py"
+  ]
+ },
+ {
+  "id": 896,
+  "domain": "18. Publication et réseaux sociaux",
+  "name": "Publication Facebook.",
+  "status": "a_creer",
+  "evidence": "Aucun preset Facebook code; agent_102 marque preset_manquant et bloque. Flux generique yourcut/export/publish.py (publish_preview/approve/publish, publisher injecte, aucun connecteur reel, aucun outil MCP publish dans yourcut/mcp/scopes.py); tests export relances 2026-12-21: 13 OK (publisher factice). Logique agent_102 testee: 6 tests OK.",
+  "ai_tool": "yourcut.publish.facebook",
+  "next_action": "Creer preset Facebook puis connecteur Meta officiel OAuth via coffre, test approuve.",
+  "created_files": [
+   "yourcut/catalogue/agent_102/spec.json",
+   "yourcut/catalogue/agent_102/publish_plan.py",
+   "yourcut/catalogue/agent_102/test_publish_plan.py",
+   "yourcut/catalogue/agent_102/__init__.py"
+  ]
+ },
+ {
+  "id": 897,
+  "domain": "18. Publication et réseaux sociaux",
+  "name": "Publication Facebook Reels.",
+  "status": "a_creer",
+  "evidence": "Aucun preset Facebook Reels code; agent_102 marque preset_manquant et bloque. Flux generique yourcut/export/publish.py (publish_preview/approve/publish, publisher injecte, aucun connecteur reel, aucun outil MCP publish dans yourcut/mcp/scopes.py); tests export relances 2026-12-21: 13 OK (publisher factice). Logique agent_102 testee: 6 tests OK.",
+  "ai_tool": "yourcut.publish.facebook_reels",
+  "next_action": "Creer preset Facebook Reels 9:16 puis connecteur Meta officiel, test approuve.",
+  "created_files": [
+   "yourcut/catalogue/agent_102/spec.json",
+   "yourcut/catalogue/agent_102/publish_plan.py",
+   "yourcut/catalogue/agent_102/test_publish_plan.py",
+   "yourcut/catalogue/agent_102/__init__.py"
+  ]
+ }
+]

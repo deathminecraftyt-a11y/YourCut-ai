@@ -1,0 +1,146 @@
+[
+  {
+    "id": 995,
+    "domain": "20. Performance et optimisation",
+    "name": "Surveillance du disque.",
+    "status": "a_creer",
+    "evidence": "partiel: yourcut/catalogue/agent_014/tracks_disk.py disk_usage (projet seulement, autre agent); yourcut/core/catalog.py scratchDisks niveau 0 interdit; aucune surveillance disque hote",
+    "ai_tool": "yourcut.system_disk_status",
+    "next_action": "Brancher mesure confinee du noyau + seuils perf_automation.disk_status, test e2e IA",
+    "created_files": [
+      "yourcut/catalogue/agent_114/__init__.py",
+      "yourcut/catalogue/agent_114/perf_automation.py",
+      "yourcut/catalogue/agent_114/test_perf_automation.py",
+      "yourcut/catalogue/agent_114/spec.json",
+      "docs/catalogue/agents/agent-114.json"
+    ]
+  },
+  {
+    "id": 996,
+    "domain": "20. Performance et optimisation",
+    "name": "Surveillance du réseau.",
+    "status": "a_creer",
+    "evidence": "aucune (grep reseau/bandwidth: seuls ping OBS yourcut/engines/obs/_ws.py, sans rapport)",
+    "ai_tool": "yourcut.system_network_status",
+    "next_action": "Brancher compteurs OS confines + network_status, QA navigateur/app",
+    "created_files": [
+      "yourcut/catalogue/agent_114/__init__.py",
+      "yourcut/catalogue/agent_114/perf_automation.py",
+      "yourcut/catalogue/agent_114/test_perf_automation.py",
+      "yourcut/catalogue/agent_114/spec.json",
+      "docs/catalogue/agents/agent-114.json"
+    ]
+  },
+  {
+    "id": 997,
+    "domain": "20. Performance et optimisation",
+    "name": "Gestion des tâches prioritaires.",
+    "status": "a_creer",
+    "evidence": "yourcut/mcp/jobs.py JobManager ThreadPoolExecutor sans champ priority (FIFO); priorite seulement previews.py moments",
+    "ai_tool": "yourcut.jobs_set_priority",
+    "next_action": "Ajouter priority/seq/depends_on a JobManager selon order_tasks + tests concurrence",
+    "created_files": [
+      "yourcut/catalogue/agent_114/__init__.py",
+      "yourcut/catalogue/agent_114/perf_automation.py",
+      "yourcut/catalogue/agent_114/test_perf_automation.py",
+      "yourcut/catalogue/agent_114/spec.json",
+      "docs/catalogue/agents/agent-114.json"
+    ]
+  },
+  {
+    "id": 998,
+    "domain": "20. Performance et optimisation",
+    "name": "Traitement parallèle.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/mcp/jobs.py:43,186 ThreadPoolExecutor max_workers 1..8; docs/parite/ia.md jobs; aucune preuve e2e IA citee dans ce checkpoint",
+    "ai_tool": "yourcut.jobs_parallel_plan",
+    "next_action": "Prouver via MCP: 2 jobs paralleles, annulation, plafond respecte",
+    "created_files": [
+      "yourcut/catalogue/agent_114/__init__.py",
+      "yourcut/catalogue/agent_114/perf_automation.py",
+      "yourcut/catalogue/agent_114/test_perf_automation.py",
+      "yourcut/catalogue/agent_114/spec.json",
+      "docs/catalogue/agents/agent-114.json"
+    ]
+  },
+  {
+    "id": 999,
+    "domain": "20. Performance et optimisation",
+    "name": "Rendu distribué.",
+    "status": "materiel_cloud_licence",
+    "evidence": "aucune (aucun worker distant/render farm; graphics.distribute catalogue filmcraft = alignement couches)",
+    "ai_tool": "yourcut.render_distributed_plan",
+    "next_action": "Decision Nlox cloud/workers/compte avant tout code d execution; plan seul cree",
+    "created_files": [
+      "yourcut/catalogue/agent_114/__init__.py",
+      "yourcut/catalogue/agent_114/perf_automation.py",
+      "yourcut/catalogue/agent_114/test_perf_automation.py",
+      "yourcut/catalogue/agent_114/spec.json",
+      "docs/catalogue/agents/agent-114.json"
+    ]
+  },
+  {
+    "id": 1000,
+    "domain": "20. Performance et optimisation",
+    "name": "Reprise après plantage.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/apps/filmcraft-web/src/recovery.rs auto-save/crash OPFS; yourcut/core/snapshots.py ecriture atomique; yourcut/core/idempotence.py reprise journal; test_crash_concurrence.py spec autonome; pas de preuve IA bout en bout",
+    "ai_tool": "yourcut.project_recovery_status",
+    "next_action": "Test crash reel (kill pendant save/job) + outil IA de diagnostic/reprise approuvee",
+    "created_files": [
+      "yourcut/catalogue/agent_114/__init__.py",
+      "yourcut/catalogue/agent_114/perf_automation.py",
+      "yourcut/catalogue/agent_114/test_perf_automation.py",
+      "yourcut/catalogue/agent_114/spec.json",
+      "docs/catalogue/agents/agent-114.json"
+    ]
+  },
+  {
+    "id": 1001,
+    "domain": "21. Automatisation et scripting",
+    "name": "Macros personnalisées.",
+    "status": "a_creer",
+    "evidence": "aucune macro; yourcut/core/semantic.py+rules.toml: script.* interdit dur; substrat yourcut/core/operations.py ops typees",
+    "ai_tool": "yourcut.macro_define",
+    "next_action": "Persister macros validees (validate_macro) et executer via plan approuve, jamais script libre",
+    "created_files": [
+      "yourcut/catalogue/agent_114/__init__.py",
+      "yourcut/catalogue/agent_114/perf_automation.py",
+      "yourcut/catalogue/agent_114/test_perf_automation.py",
+      "yourcut/catalogue/agent_114/spec.json",
+      "docs/catalogue/agents/agent-114.json"
+    ]
+  },
+  {
+    "id": 1002,
+    "domain": "21. Automatisation et scripting",
+    "name": "Raccourcis personnalisés.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/catalogues/catalogue-filmcraft.json shortcut/defaultShortcut; yourcut/core/catalog.py raccourcis personnels non figes; shortcuts.* interdit a l IA (semantic.py); aucune personnalisation prouvee",
+    "ai_tool": "yourcut.shortcuts_validate",
+    "next_action": "UI reglages + validation conflits + persistance, QA tailles ecran (skill browser-qa)",
+    "created_files": [
+      "yourcut/catalogue/agent_114/__init__.py",
+      "yourcut/catalogue/agent_114/perf_automation.py",
+      "yourcut/catalogue/agent_114/test_perf_automation.py",
+      "yourcut/catalogue/agent_114/spec.json",
+      "docs/catalogue/agents/agent-114.json"
+    ]
+  },
+  {
+    "id": 1003,
+    "domain": "21. Automatisation et scripting",
+    "name": "Actions automatisées.",
+    "status": "a_creer",
+    "evidence": "substrat: yourcut/core/operations.py, plan approuve, mcp/jobs.py; aucune regle declencheur->action trouvee",
+    "ai_tool": "yourcut.automation_rule_define",
+    "next_action": "Persister regles typees, declenchement propose a approbation, journal",
+    "created_files": [
+      "yourcut/catalogue/agent_114/__init__.py",
+      "yourcut/catalogue/agent_114/perf_automation.py",
+      "yourcut/catalogue/agent_114/test_perf_automation.py",
+      "yourcut/catalogue/agent_114/spec.json",
+      "docs/catalogue/agents/agent-114.json"
+    ]
+  }
+]

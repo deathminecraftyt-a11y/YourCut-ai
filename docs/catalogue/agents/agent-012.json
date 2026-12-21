@@ -1,0 +1,146 @@
+[
+  {
+    "id": 97,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Classement par collections.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune dans Asset (yourcut/core/assets.py:327 champs sans collection); FilmCraft bins partiel craft/filmcraft/docs/testing.md; cree media_meta.MediaLibrary.add_to_collection + test OK 3/3",
+    "ai_tool": "yourcut.media_collection_set",
+    "next_action": "Persister dans registre projet, brancher MCP plan_preview+approbation, UI royal-glass, test e2e IA",
+    "created_files": [
+      "yourcut/catalogue/agent_012/__init__.py",
+      "yourcut/catalogue/agent_012/media_meta.py",
+      "yourcut/catalogue/agent_012/test_media_meta.py",
+      "yourcut/catalogue/agent_012/spec.json",
+      "docs/catalogue/agents/agent-012.json"
+    ]
+  },
+  {
+    "id": 98,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Étiquettes personnalisées.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune dans Asset (assets.py:327); cree set_tags normalise + test OK",
+    "ai_tool": "yourcut.media_tags_set",
+    "next_action": "Persistance+MCP+UI+e2e",
+    "created_files": [
+      "yourcut/catalogue/agent_012/__init__.py",
+      "yourcut/catalogue/agent_012/media_meta.py",
+      "yourcut/catalogue/agent_012/test_media_meta.py",
+      "yourcut/catalogue/agent_012/spec.json",
+      "docs/catalogue/agents/agent-012.json"
+    ]
+  },
+  {
+    "id": 99,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Favoris.",
+    "status": "codee_non_prouvee",
+    "evidence": "favoris dossiers/presets seulement (craft/filmcraft/docs/testing.md Media Browser Favorites; docs/parite/couleur-export.md:140 presets), pas media; cree set_favorite + test OK",
+    "ai_tool": "yourcut.media_favorite_set",
+    "next_action": "Persistance+MCP+UI+e2e",
+    "created_files": [
+      "yourcut/catalogue/agent_012/__init__.py",
+      "yourcut/catalogue/agent_012/media_meta.py",
+      "yourcut/catalogue/agent_012/test_media_meta.py",
+      "yourcut/catalogue/agent_012/spec.json",
+      "docs/catalogue/agents/agent-012.json"
+    ]
+  },
+  {
+    "id": 100,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Notes sur chaque média.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune dans Asset; cree set_note <=2000 + test OK",
+    "ai_tool": "yourcut.media_note_set",
+    "next_action": "Persistance+MCP+UI+e2e, jamais note dans export",
+    "created_files": [
+      "yourcut/catalogue/agent_012/__init__.py",
+      "yourcut/catalogue/agent_012/media_meta.py",
+      "yourcut/catalogue/agent_012/test_media_meta.py",
+      "yourcut/catalogue/agent_012/spec.json",
+      "docs/catalogue/agents/agent-012.json"
+    ]
+  },
+  {
+    "id": 101,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Évaluation par étoiles.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune (etoile themes EffectCraft hors media); cree set_rating 0..5 + test OK",
+    "ai_tool": "yourcut.media_rating_set",
+    "next_action": "Persistance+MCP+UI+e2e",
+    "created_files": [
+      "yourcut/catalogue/agent_012/__init__.py",
+      "yourcut/catalogue/agent_012/media_meta.py",
+      "yourcut/catalogue/agent_012/test_media_meta.py",
+      "yourcut/catalogue/agent_012/spec.json",
+      "docs/catalogue/agents/agent-012.json"
+    ]
+  },
+  {
+    "id": 102,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Tri personnalisé.",
+    "status": "codee_non_prouvee",
+    "evidence": "tri colonnes/view presets FilmCraft (craft/filmcraft/docs/testing.md) non expose IA; cree set_custom_order/sort + test OK",
+    "ai_tool": "yourcut.media_custom_order_set",
+    "next_action": "Persistance ordre+MCP+UI drag royal-glass+e2e",
+    "created_files": [
+      "yourcut/catalogue/agent_012/__init__.py",
+      "yourcut/catalogue/agent_012/media_meta.py",
+      "yourcut/catalogue/agent_012/test_media_meta.py",
+      "yourcut/catalogue/agent_012/spec.json",
+      "docs/catalogue/agents/agent-012.json"
+    ]
+  },
+  {
+    "id": 103,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Filtres combinés.",
+    "status": "codee_non_prouvee",
+    "evidence": "list_assets sans filtre compose (assets.py:702 project/revoked seulement); cree filter AND/OR + test OK",
+    "ai_tool": "yourcut.media_filter",
+    "next_action": "Brancher lecture MCP sur registre reel + pagination + e2e",
+    "created_files": [
+      "yourcut/catalogue/agent_012/__init__.py",
+      "yourcut/catalogue/agent_012/media_meta.py",
+      "yourcut/catalogue/agent_012/test_media_meta.py",
+      "yourcut/catalogue/agent_012/spec.json",
+      "docs/catalogue/agents/agent-012.json"
+    ]
+  },
+  {
+    "id": 104,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Prévisualisation avant importation.",
+    "status": "moteur_separe",
+    "evidence": "yourcut/mcp/previews.py Previews.preview_frame FFmpeg/ffprobe processus separes, mais apres import/chemin interne; avant import exige staged_asset_id+approbation import, aucun chemin IA",
+    "ai_tool": "yourcut.media_preview_before_import",
+    "next_action": "Staging approuve asset_id temporaire, vignette+probe via previews.py, unverified QA, test reel",
+    "created_files": [
+      "yourcut/catalogue/agent_012/__init__.py",
+      "yourcut/catalogue/agent_012/media_meta.py",
+      "yourcut/catalogue/agent_012/test_media_meta.py",
+      "yourcut/catalogue/agent_012/spec.json",
+      "docs/catalogue/agents/agent-012.json"
+    ]
+  },
+  {
+    "id": 105,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Prévisualisation image par image.",
+    "status": "moteur_separe",
+    "evidence": "previews.py preview_frame instant exact + frame_step() math 30000/1001 testee; decodage image par image = FFmpeg processus separe, non branche asset_id",
+    "ai_tool": "yourcut.media_frame_step_preview",
+    "next_action": "Brancher asset_id->resolve_for_engine interne->preview_frame, cache bornes, test video reelle",
+    "created_files": [
+      "yourcut/catalogue/agent_012/__init__.py",
+      "yourcut/catalogue/agent_012/media_meta.py",
+      "yourcut/catalogue/agent_012/test_media_meta.py",
+      "yourcut/catalogue/agent_012/spec.json",
+      "docs/catalogue/agents/agent-012.json"
+    ]
+  }
+]

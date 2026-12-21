@@ -1,0 +1,137 @@
+[
+  {
+    "id": 608,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Doublage automatique.",
+    "status": "moteur_separe",
+    "evidence": "docs/parite/ia.md:126 pas de doublage/traduction; :193 parite XL a faire; yourcut/engines/voice/ (TTS consentie) sans traduction ni alignement; validation job creee agent_070 (8 tests OK)",
+    "ai_tool": "yourcut.ai_dubbing_create",
+    "next_action": "Brancher transcription+traduction+TTS en processus separe, consentement voix, preuve sur video reelle",
+    "created_files": [
+      "yourcut/catalogue/agent_070/spec.json",
+      "yourcut/catalogue/agent_070/__init__.py",
+      "yourcut/catalogue/agent_070/ai_edit_planner.py",
+      "yourcut/catalogue/agent_070/test_ai_edit_planner.py"
+    ]
+  },
+  {
+    "id": 609,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Synchronisation labiale.",
+    "status": "materiel_cloud_licence",
+    "evidence": "aucune (grep lip/labiale: rien dans yourcut/craft); modele GPU requis; validation job creee agent_070",
+    "ai_tool": "yourcut.ai_lipsync_create",
+    "next_action": "Choisir modele lip-sync libre, GPU/cloud, processus separe, preuve visage reel + licence",
+    "created_files": [
+      "yourcut/catalogue/agent_070/spec.json",
+      "yourcut/catalogue/agent_070/__init__.py",
+      "yourcut/catalogue/agent_070/ai_edit_planner.py",
+      "yourcut/catalogue/agent_070/test_ai_edit_planner.py"
+    ]
+  },
+  {
+    "id": 610,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Génération de scripts.",
+    "status": "a_creer",
+    "evidence": "aucune generation de script dans yourcut/ avant agent_070; cree script_outline beats temporises, 8 tests unittest OK",
+    "ai_tool": "yourcut.ai_script_generate",
+    "next_action": "Brancher texte IA appelante sur le plan, exposer MCP, preuve script relu",
+    "created_files": [
+      "yourcut/catalogue/agent_070/spec.json",
+      "yourcut/catalogue/agent_070/__init__.py",
+      "yourcut/catalogue/agent_070/ai_edit_planner.py",
+      "yourcut/catalogue/agent_070/test_ai_edit_planner.py"
+    ]
+  },
+  {
+    "id": 611,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Génération de scénarios.",
+    "status": "a_creer",
+    "evidence": "aucune; cree scenario_structure actes validee, tests OK",
+    "ai_tool": "yourcut.ai_scenario_generate",
+    "next_action": "Exposer MCP + gabarits par genre, preuve scenario complet",
+    "created_files": [
+      "yourcut/catalogue/agent_070/spec.json",
+      "yourcut/catalogue/agent_070/__init__.py",
+      "yourcut/catalogue/agent_070/ai_edit_planner.py",
+      "yourcut/catalogue/agent_070/test_ai_edit_planner.py"
+    ]
+  },
+  {
+    "id": 612,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Génération de storyboards.",
+    "status": "a_creer",
+    "evidence": "skill motion-design-premium (processus storyboard, hors YourCut); aucune dans yourcut/; cree storyboard_from_scenes panneaux+image_prompt, tests OK",
+    "ai_tool": "yourcut.ai_storyboard_generate",
+    "next_action": "Rendu images panneaux via moteur separe, validation visuelle, exposer MCP",
+    "created_files": [
+      "yourcut/catalogue/agent_070/spec.json",
+      "yourcut/catalogue/agent_070/__init__.py",
+      "yourcut/catalogue/agent_070/ai_edit_planner.py",
+      "yourcut/catalogue/agent_070/test_ai_edit_planner.py"
+    ]
+  },
+  {
+    "id": 613,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Création automatique d'un montage.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/pipeline/engine.py+types.py (auto_edit scenes/silences/captions, proposition pending_approval) + pipeline/tests/test_pipeline.py; docs/parite/ia.md:131-146 pas d'auto-edit assemblage/beat-sync, aucune application timeline prouvee bout en bout",
+    "ai_tool": "yourcut.ai_auto_edit_create",
+    "next_action": "Ripple-delete + application lot approuve, preuve video reelle duree avant/apres (docs/parite/ia.md:190)",
+    "created_files": [
+      "yourcut/catalogue/agent_070/spec.json",
+      "yourcut/catalogue/agent_070/__init__.py",
+      "yourcut/catalogue/agent_070/ai_edit_planner.py",
+      "yourcut/catalogue/agent_070/test_ai_edit_planner.py"
+    ]
+  },
+  {
+    "id": 614,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Montage à partir d'un prompt.",
+    "status": "a_creer",
+    "evidence": "aucune (pas d'outil prompt->montage dans yourcut/mcp/server.py); cree plan_from_prompt borne asset_id, tests OK",
+    "ai_tool": "yourcut.ai_edit_from_prompt",
+    "next_action": "Mapper plan vers operations core + plan_preview MCP, preuve prompt reel",
+    "created_files": [
+      "yourcut/catalogue/agent_070/spec.json",
+      "yourcut/catalogue/agent_070/__init__.py",
+      "yourcut/catalogue/agent_070/ai_edit_planner.py",
+      "yourcut/catalogue/agent_070/test_ai_edit_planner.py"
+    ]
+  },
+  {
+    "id": 615,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Montage à partir d'un script.",
+    "status": "a_creer",
+    "evidence": "docs/parite/ia.md:144 script->montage manquant; cree plan_from_script horodate/locuteurs, tests OK",
+    "ai_tool": "yourcut.ai_edit_from_script",
+    "next_action": "Alignement script-voix + operations core, preuve script reel",
+    "created_files": [
+      "yourcut/catalogue/agent_070/spec.json",
+      "yourcut/catalogue/agent_070/__init__.py",
+      "yourcut/catalogue/agent_070/ai_edit_planner.py",
+      "yourcut/catalogue/agent_070/test_ai_edit_planner.py"
+    ]
+  },
+  {
+    "id": 616,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Montage à partir d'une transcription.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/pipeline/types.py WordTiming + engine.py remap_words/build_keep_segments + yourcut/captions/captions_job.py; docs/parite/ia.md:192 montage par le texte a faire, :103 pas d'outil MCP transcription; cree plan_from_transcript teste",
+    "ai_tool": "yourcut.ai_edit_from_transcript",
+    "next_action": "Outil MCP transcript + suppression mots coupe video + captions resync, preuve reelle",
+    "created_files": [
+      "yourcut/catalogue/agent_070/spec.json",
+      "yourcut/catalogue/agent_070/__init__.py",
+      "yourcut/catalogue/agent_070/ai_edit_planner.py",
+      "yourcut/catalogue/agent_070/test_ai_edit_planner.py"
+    ]
+  }
+]

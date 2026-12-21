@@ -1,0 +1,146 @@
+[
+  {
+    "id": 18,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Disposition personnalisée des panneaux.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/ui-egui/src/dock.rs; app/window.rs (workspaces, layout restauré, workspaces.json); aucun outil yourcut.workspace_* dans yourcut/core/semantic.toml; modèle pur créé+testé agent_003",
+    "ai_tool": "yourcut.workspace_layout_get/set (proposé)",
+    "next_action": "Brancher spec sur dock FilmCraft, exposer MCP, capture UI avant/après.",
+    "created_files": [
+      "yourcut/catalogue/agent_003/spec.json",
+      "yourcut/catalogue/agent_003/workspace_layout.py",
+      "yourcut/catalogue/agent_003/test_workspace_layout.py",
+      "yourcut/catalogue/agent_003/__init__.py",
+      "docs/catalogue/agents/agent-003.json"
+    ]
+  },
+  {
+    "id": 19,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Panneaux redimensionnables.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/automation/src/server.rs:552 (resize panels); dock.rs; aucun outil IA dédié; bornes testées dans agent_003",
+    "ai_tool": "yourcut.workspace_panel_resize (proposé)",
+    "next_action": "Exposer resize typé borné + QA drag réel multi-écrans.",
+    "created_files": [
+      "yourcut/catalogue/agent_003/spec.json",
+      "yourcut/catalogue/agent_003/workspace_layout.py",
+      "yourcut/catalogue/agent_003/test_workspace_layout.py",
+      "yourcut/catalogue/agent_003/__init__.py",
+      "docs/catalogue/agents/agent-003.json"
+    ]
+  },
+  {
+    "id": 20,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Panneaux détachables.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/ui-egui/src/app/window.rs:120-163 (floating/refloat, Action::float); i18n Undock Panel; aucun outil IA; règle dernier panneau testée agent_003",
+    "ai_tool": "yourcut.workspace_panel_detach (proposé)",
+    "next_action": "Exposer detach/dock typé + QA fenêtre flottante réelle.",
+    "created_files": [
+      "yourcut/catalogue/agent_003/spec.json",
+      "yourcut/catalogue/agent_003/workspace_layout.py",
+      "yourcut/catalogue/agent_003/test_workspace_layout.py",
+      "yourcut/catalogue/agent_003/__init__.py",
+      "docs/catalogue/agents/agent-003.json"
+    ]
+  },
+  {
+    "id": 21,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Mode plein écran.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/ui-egui/src/app/frame.rs:93,138 (fullscreen_program/ScreenMode::FullScreen); engine shortcut_presets view.fullScreenProgram; aucun outil IA",
+    "ai_tool": "yourcut.workspace_mode_set mode=fullscreen (proposé)",
+    "next_action": "Exposer + vérifier sur appareil réel (sortie Esc).",
+    "created_files": [
+      "yourcut/catalogue/agent_003/spec.json",
+      "yourcut/catalogue/agent_003/workspace_layout.py",
+      "yourcut/catalogue/agent_003/test_workspace_layout.py",
+      "yourcut/catalogue/agent_003/__init__.py",
+      "docs/catalogue/agents/agent-003.json"
+    ]
+  },
+  {
+    "id": 22,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Mode cinéma.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/ui-egui/src/app/keys.rs:14-21 (Esc exits cinema mode, cinema_was_fullscreen); frame.rs monitor only; aucun outil IA; preset cinéma testé agent_003",
+    "ai_tool": "yourcut.workspace_mode_set mode=cinema (proposé)",
+    "next_action": "Exposer + capture cinéma vs plein écran.",
+    "created_files": [
+      "yourcut/catalogue/agent_003/spec.json",
+      "yourcut/catalogue/agent_003/workspace_layout.py",
+      "yourcut/catalogue/agent_003/test_workspace_layout.py",
+      "yourcut/catalogue/agent_003/__init__.py",
+      "docs/catalogue/agents/agent-003.json"
+    ]
+  },
+  {
+    "id": 23,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Mode montage compact.",
+    "status": "a_creer",
+    "evidence": "aucune densité compacte montage trouvée (grep compact: seulement responsive web <600px yourcut/web/index.html:55 et templates); preset compact créé+testé en logique pure agent_003, non branché UI",
+    "ai_tool": "yourcut.workspace_mode_set mode=compact (proposé)",
+    "next_action": "Implémenter densité compacte UI FilmCraft/web depuis preset, captures 390px.",
+    "created_files": [
+      "yourcut/catalogue/agent_003/spec.json",
+      "yourcut/catalogue/agent_003/workspace_layout.py",
+      "yourcut/catalogue/agent_003/test_workspace_layout.py",
+      "yourcut/catalogue/agent_003/__init__.py",
+      "docs/catalogue/agents/agent-003.json"
+    ]
+  },
+  {
+    "id": 24,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Mode montage professionnel.",
+    "status": "a_creer",
+    "evidence": "aucun mode professionnel nommé (state.rs Mode=Home/Edit seulement); preset professional créé+testé en logique pure agent_003, non branché UI",
+    "ai_tool": "yourcut.workspace_mode_set mode=professional (proposé)",
+    "next_action": "Définir panneaux pro par défaut, brancher UI, capture.",
+    "created_files": [
+      "yourcut/catalogue/agent_003/spec.json",
+      "yourcut/catalogue/agent_003/workspace_layout.py",
+      "yourcut/catalogue/agent_003/test_workspace_layout.py",
+      "yourcut/catalogue/agent_003/__init__.py",
+      "docs/catalogue/agents/agent-003.json"
+    ]
+  },
+  {
+    "id": 25,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Historique des actions.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "yourcut/core/read_tools.py:558 history_list; semantic.toml yourcut.history_list; test exécuté 2026-12-21: test_history_merges_journal_dedup ok (suite operations+history 18 tests OK)",
+    "ai_tool": "yourcut.history_list (existant)",
+    "next_action": "Aucun; garder test de non-régression.",
+    "created_files": [
+      "yourcut/catalogue/agent_003/spec.json",
+      "yourcut/catalogue/agent_003/workspace_layout.py",
+      "yourcut/catalogue/agent_003/test_workspace_layout.py",
+      "yourcut/catalogue/agent_003/__init__.py",
+      "docs/catalogue/agents/agent-003.json"
+    ]
+  },
+  {
+    "id": 26,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Annulation et rétablissement illimités selon les ressources.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/operations.py AtomicHistory graphe branchant sans plafond de nœuds (MAX_OPERATIONS=1000/lot seulement); semantic history_undo/redo; tests operations exécutés OK mais illimité/ressources (mémoire, purge, stress) non prouvés",
+    "ai_tool": "yourcut.history_undo / yourcut.history_redo (existants)",
+    "next_action": "Politique ressources explicite (plafond mémoire/disque, compaction snapshots) + test de stress longue session.",
+    "created_files": [
+      "yourcut/catalogue/agent_003/spec.json",
+      "yourcut/catalogue/agent_003/workspace_layout.py",
+      "yourcut/catalogue/agent_003/test_workspace_layout.py",
+      "yourcut/catalogue/agent_003/__init__.py",
+      "docs/catalogue/agents/agent-003.json"
+    ]
+  }
+]

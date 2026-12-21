@@ -1,0 +1,130 @@
+[
+  {
+    "id": 617,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Sélection automatique des meilleurs plans.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune selection preexistante (grep best_shot/meilleurs plans: aucun); cree score_shots/select_best_shots logique pure, test agent_071 OK (3 tests); metadonnees amont (nettete/mouvement/visages) non branchees, aucun outil MCP",
+    "ai_tool": "yourcut.ai_select_best_shots",
+    "next_action": "Brancher metadonnees scenes/visages reelles + outil MCP + QA media reel",
+    "created_files": [
+      "yourcut/catalogue/agent_071/spec.json",
+      "yourcut/catalogue/agent_071/analysis.py",
+      "yourcut/catalogue/agent_071/test_analysis.py",
+      "yourcut/catalogue/agent_071/__init__.py",
+      "docs/catalogue/agents/agent-071.json"
+    ]
+  },
+  {
+    "id": 618,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Détection des moments intéressants.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/mcp/previews.py select_moments = selection de moments fournis pour apercu, pas detection; cree detect_interesting_moments (scoring), test OK; non branche media/MCP",
+    "ai_tool": "yourcut.ai_detect_interesting_moments",
+    "next_action": "Alimenter par scenes/audio reels, valider sur rushes, exposer MCP lecture",
+    "created_files": [
+      "yourcut/catalogue/agent_071/spec.json",
+      "yourcut/catalogue/agent_071/analysis.py",
+      "yourcut/catalogue/agent_071/test_analysis.py",
+      "yourcut/catalogue/agent_071/__init__.py",
+      "docs/catalogue/agents/agent-071.json"
+    ]
+  },
+  {
+    "id": 619,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Détection des silences.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/engines/silences/{engine,types,README}.py ffmpeg silencedetect processus separe; exec 2026-12-21: unittest silences Ran 11 tests OK; aucun outil MCP silences (grep yourcut/mcp: aucun)",
+    "ai_tool": "yourcut.ai_detect_silences",
+    "next_action": "Exposer outil MCP lecture asset_id + test IA bout en bout",
+    "created_files": [
+      "yourcut/catalogue/agent_071/spec.json",
+      "yourcut/catalogue/agent_071/analysis.py",
+      "yourcut/catalogue/agent_071/test_analysis.py",
+      "yourcut/catalogue/agent_071/__init__.py",
+      "docs/catalogue/agents/agent-071.json"
+    ]
+  },
+  {
+    "id": 620,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Suppression automatique des silences.",
+    "status": "codee_non_prouvee",
+    "evidence": "silences propose seulement (pending_approval, applied=false, jamais applique); yourcut/pipeline/engine.py build_keep_segments consomme keep_segments; tests silences 11 OK; application IA approuvee non prouvee bout en bout",
+    "ai_tool": "yourcut.ai_propose_silence_removal",
+    "next_action": "Brancher proposition->plan approuve->rendu+undo, prouver via IA, feedback/annulation UI (design-premium)",
+    "created_files": [
+      "yourcut/catalogue/agent_071/spec.json",
+      "yourcut/catalogue/agent_071/analysis.py",
+      "yourcut/catalogue/agent_071/test_analysis.py",
+      "yourcut/catalogue/agent_071/__init__.py",
+      "docs/catalogue/agents/agent-071.json"
+    ]
+  },
+  {
+    "id": 621,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Détection des hésitations.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune detection hesitations preexistante; ASR separe yourcut/captions (faster-whisper MIT, README); cree detect_hesitations fillers/pauses sur mots transcrits, test OK; non integre captions/MCP",
+    "ai_tool": "yourcut.ai_detect_hesitations",
+    "next_action": "Brancher words.json captions -> outil MCP, valider faux positifs sur voix reelle",
+    "created_files": [
+      "yourcut/catalogue/agent_071/spec.json",
+      "yourcut/catalogue/agent_071/analysis.py",
+      "yourcut/catalogue/agent_071/test_analysis.py",
+      "yourcut/catalogue/agent_071/__init__.py",
+      "docs/catalogue/agents/agent-071.json"
+    ]
+  },
+  {
+    "id": 622,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Détection des répétitions.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune detection repetitions preexistante; cree detect_repetitions n-grammes sur transcription ASR separe, test OK; non integre/MCP",
+    "ai_tool": "yourcut.ai_detect_repetitions",
+    "next_action": "Brancher transcription reelle + seuil similarite prises, QA",
+    "created_files": [
+      "yourcut/catalogue/agent_071/spec.json",
+      "yourcut/catalogue/agent_071/analysis.py",
+      "yourcut/catalogue/agent_071/test_analysis.py",
+      "yourcut/catalogue/agent_071/__init__.py",
+      "docs/catalogue/agents/agent-071.json"
+    ]
+  },
+  {
+    "id": 623,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Détection des scènes.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/engines/scenes/{engine,worker,README}.py PySceneDetect BSD-3 sidecar, repli ffmpeg; exec: unittest scenes Ran 11 tests OK (ffmpeg reel, PySceneDetect absent, faux worker); aucun outil MCP scenes",
+    "ai_tool": "yourcut.ai_detect_scenes",
+    "next_action": "Installer PySceneDetect env dedie+notices, exposer MCP, prouver IA",
+    "created_files": [
+      "yourcut/catalogue/agent_071/spec.json",
+      "yourcut/catalogue/agent_071/analysis.py",
+      "yourcut/catalogue/agent_071/test_analysis.py",
+      "yourcut/catalogue/agent_071/__init__.py",
+      "docs/catalogue/agents/agent-071.json"
+    ]
+  },
+  {
+    "id": 624,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Détection des visages.",
+    "status": "moteur_separe",
+    "evidence": "aucune detection visages: yourcut/mcp/previews.py:74 'Visages/texte hors boites fournies: aucune detection automatique'; modele externe requis en processus isole, licence a verifier; pas d identification biometrique",
+    "ai_tool": "yourcut.ai_detect_faces",
+    "next_action": "Choisir moteur libre (MediaPipe/OpenCV) sidecar, verifier licence/poids, boites seulement, consentement",
+    "created_files": [
+      "yourcut/catalogue/agent_071/spec.json",
+      "yourcut/catalogue/agent_071/analysis.py",
+      "yourcut/catalogue/agent_071/test_analysis.py",
+      "yourcut/catalogue/agent_071/__init__.py",
+      "docs/catalogue/agents/agent-071.json"
+    ]
+  }
+]

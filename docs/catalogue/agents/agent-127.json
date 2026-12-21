@@ -1,0 +1,137 @@
+[
+  {
+    "id": 1109,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité avec les GPU Intel.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/engines/ffmpeg/encoders.py CANDIDATES: hevc_qsv/av1_qsv en repli après logiciel (libx265/libsvtav1), traduction -global_quality, retry si démarrage échoue, VAAPI/AMF exclus volontairement (hwupload), aucun h264_qsv, aucun décodage hwaccel/détection Arc; tests yourcut/engines/ffmpeg/tests/test_encoders_hevc_av1.py (routage simulé); aucun GPU Intel réel testé; agent_127 assess_intel_gpu miroir testé 12/12",
+    "ai_tool": "yourcut.hardware_intel_gpu_check",
+    "next_action": "Tester sur GPU Intel réel (UHD/Iris/Arc): encodage QSV HEVC/AV1 bout en bout + repli logiciel prouvé; décider h264_qsv et décodage QuickSync; exposer statut lecture seule via MCP.",
+    "created_files": [
+      "yourcut/catalogue/agent_127/spec.json",
+      "yourcut/catalogue/agent_127/pro_profiles.py",
+      "yourcut/catalogue/agent_127/test_pro_profiles.py",
+      "docs/catalogue/agents/agent-127.json"
+    ]
+  },
+  {
+    "id": 1110,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité ARM64.",
+    "status": "codee_non_prouvee",
+    "evidence": "packaging/macos/build-dmg.sh --arch arm64|x86_64 + .github/workflows/release-test.yml matrice macos arm64 mais linux/windows x86_64 seulement; packaging/README linux-x86_64, MSI windows-x86_64; SoundCraft amont publie arm64 (craft/soundcraft/README.md) mais pas YourCut assemblé; aucun appareil ARM64 réel testé (machine locale x86_64 Linux); agent_127 assess_arm64 testé 12/12",
+    "ai_tool": "yourcut.hardware_arm64_check",
+    "next_action": "Builds+tests linux aarch64 et windows arm64 en CI, essai réel Apple Silicon/Snapdragon, publier matrice arch par OS; ne pas annoncer ARM64 global avant preuve appareil.",
+    "created_files": [
+      "yourcut/catalogue/agent_127/spec.json",
+      "yourcut/catalogue/agent_127/pro_profiles.py",
+      "yourcut/catalogue/agent_127/test_pro_profiles.py",
+      "docs/catalogue/agents/agent-127.json"
+    ]
+  },
+  {
+    "id": 1111,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Montage de longs métrages.",
+    "status": "a_creer",
+    "evidence": "substrat générique seul: timeline/operations (yourcut/core/operations.py), presets fermés youtube/shorts/master ProRes -14 LUFS ou sans normalisation (yourcut/export/presets.py, yourcut/engines/ffmpeg/presets.py), templates titre/lower-third/outro (yourcut/templates/), QA ffprobe/noir/gel/silence/LUFS (yourcut/qa/analyze.py), MCP project_create/timeline_apply_operations déclarés (render_create non branché server.py:528); aucun profil/template par genre trouvé (grep documentaire/publicité/clip/journal/broadcast yourcut/*.py hors catalogue: rien de dédié); logique pure agent_127 GENRE_PROFILES+validate_genre_plan, unittest 12/12 OK local, non branchée",
+    "ai_tool": "yourcut.genre_profile_long_metrage",
+    "next_action": "Profil long métrage branché: séquences multi-actes, proxy 540p existant pour montage long, master ProRes, sous-titres sidecar, QA visionnage intégral (skill video-creator-ai); prouver sur projet >40 min réel (perf timeline/rendu).",
+    "created_files": [
+      "yourcut/catalogue/agent_127/spec.json",
+      "yourcut/catalogue/agent_127/pro_profiles.py",
+      "yourcut/catalogue/agent_127/test_pro_profiles.py",
+      "docs/catalogue/agents/agent-127.json"
+    ]
+  },
+  {
+    "id": 1112,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Montage de documentaires.",
+    "status": "a_creer",
+    "evidence": "substrat générique seul: timeline/operations (yourcut/core/operations.py), presets fermés youtube/shorts/master ProRes -14 LUFS ou sans normalisation (yourcut/export/presets.py, yourcut/engines/ffmpeg/presets.py), templates titre/lower-third/outro (yourcut/templates/), QA ffprobe/noir/gel/silence/LUFS (yourcut/qa/analyze.py), MCP project_create/timeline_apply_operations déclarés (render_create non branché server.py:528); aucun profil/template par genre trouvé (grep documentaire/publicité/clip/journal/broadcast yourcut/*.py hors catalogue: rien de dédié); logique pure agent_127 GENRE_PROFILES+validate_genre_plan, unittest 12/12 OK local, non branchée",
+    "ai_tool": "yourcut.genre_profile_documentaire",
+    "next_action": "Profil documentaire: chapitres, citations sources/archives, voix off non débordante, loudness -23; prouver sur documentaire réel avec sources citées.",
+    "created_files": [
+      "yourcut/catalogue/agent_127/spec.json",
+      "yourcut/catalogue/agent_127/pro_profiles.py",
+      "yourcut/catalogue/agent_127/test_pro_profiles.py",
+      "docs/catalogue/agents/agent-127.json"
+    ]
+  },
+  {
+    "id": 1113,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Montage de séries.",
+    "status": "a_creer",
+    "evidence": "substrat générique seul: timeline/operations (yourcut/core/operations.py), presets fermés youtube/shorts/master ProRes -14 LUFS ou sans normalisation (yourcut/export/presets.py, yourcut/engines/ffmpeg/presets.py), templates titre/lower-third/outro (yourcut/templates/), QA ffprobe/noir/gel/silence/LUFS (yourcut/qa/analyze.py), MCP project_create/timeline_apply_operations déclarés (render_create non branché server.py:528); aucun profil/template par genre trouvé (grep documentaire/publicité/clip/journal/broadcast yourcut/*.py hors catalogue: rien de dédié); logique pure agent_127 GENRE_PROFILES+validate_genre_plan, unittest 12/12 OK local, non branchée",
+    "ai_tool": "yourcut.genre_profile_serie",
+    "next_action": "Profil série: numérotation saison/épisode, previously/récap, cohérence inter-épisodes, gabarit générique réutilisable; prouver sur 2 épisodes d'une même série.",
+    "created_files": [
+      "yourcut/catalogue/agent_127/spec.json",
+      "yourcut/catalogue/agent_127/pro_profiles.py",
+      "yourcut/catalogue/agent_127/test_pro_profiles.py",
+      "docs/catalogue/agents/agent-127.json"
+    ]
+  },
+  {
+    "id": 1114,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Montage publicitaire.",
+    "status": "a_creer",
+    "evidence": "substrat générique seul: timeline/operations (yourcut/core/operations.py), presets fermés youtube/shorts/master ProRes -14 LUFS ou sans normalisation (yourcut/export/presets.py, yourcut/engines/ffmpeg/presets.py), templates titre/lower-third/outro (yourcut/templates/), QA ffprobe/noir/gel/silence/LUFS (yourcut/qa/analyze.py), MCP project_create/timeline_apply_operations déclarés (render_create non branché server.py:528); aucun profil/template par genre trouvé (grep documentaire/publicité/clip/journal/broadcast yourcut/*.py hors catalogue: rien de dédié); logique pure agent_127 GENRE_PROFILES+validate_genre_plan, unittest 12/12 OK local, non branchée",
+    "ai_tool": "yourcut.genre_profile_publicite",
+    "next_action": "Profil pub: durées exactes 5-120 s, déclinaisons 16:9/9:16/1:1 depuis un master, safe zones, loudness broadcast -23 vs en ligne -14, logo/CTA; prouver déclinaisons d'une même pub.",
+    "created_files": [
+      "yourcut/catalogue/agent_127/spec.json",
+      "yourcut/catalogue/agent_127/pro_profiles.py",
+      "yourcut/catalogue/agent_127/test_pro_profiles.py",
+      "docs/catalogue/agents/agent-127.json"
+    ]
+  },
+  {
+    "id": 1115,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Montage de clips musicaux.",
+    "status": "a_creer",
+    "evidence": "substrat générique seul: timeline/operations (yourcut/core/operations.py), presets fermés youtube/shorts/master ProRes -14 LUFS ou sans normalisation (yourcut/export/presets.py, yourcut/engines/ffmpeg/presets.py), templates titre/lower-third/outro (yourcut/templates/), QA ffprobe/noir/gel/silence/LUFS (yourcut/qa/analyze.py), MCP project_create/timeline_apply_operations déclarés (render_create non branché server.py:528); aucun profil/template par genre trouvé (grep documentaire/publicité/clip/journal/broadcast yourcut/*.py hors catalogue: rien de dédié); logique pure agent_127 GENRE_PROFILES+validate_genre_plan, unittest 12/12 OK local, non branchée",
+    "ai_tool": "yourcut.genre_profile_clip_musical",
+    "next_action": "Profil clip: calage beat/tempo, structure couplets/refrains, droits musique vérifiés, -14 LUFS; moteur beat-sync à créer/prouver sur clip réel.",
+    "created_files": [
+      "yourcut/catalogue/agent_127/spec.json",
+      "yourcut/catalogue/agent_127/pro_profiles.py",
+      "yourcut/catalogue/agent_127/test_pro_profiles.py",
+      "docs/catalogue/agents/agent-127.json"
+    ]
+  },
+  {
+    "id": 1116,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Montage d'émissions télévisées.",
+    "status": "a_creer",
+    "evidence": "substrat générique seul: timeline/operations (yourcut/core/operations.py), presets fermés youtube/shorts/master ProRes -14 LUFS ou sans normalisation (yourcut/export/presets.py, yourcut/engines/ffmpeg/presets.py), templates titre/lower-third/outro (yourcut/templates/), QA ffprobe/noir/gel/silence/LUFS (yourcut/qa/analyze.py), MCP project_create/timeline_apply_operations déclarés (render_create non branché server.py:528); aucun profil/template par genre trouvé (grep documentaire/publicité/clip/journal/broadcast yourcut/*.py hors catalogue: rien de dédié); logique pure agent_127 GENRE_PROFILES+validate_genre_plan, unittest 12/12 OK local, non branchée",
+    "ai_tool": "yourcut.genre_profile_emission_tv",
+    "next_action": "Profil émission: plateau/magnétos, lower-thirds existants à brancher, 25/50 fps, EBU R128 -23 LUFS, livraison master; aucun preset broadcast MXF/DNx — décider format de livraison chaîne.",
+    "created_files": [
+      "yourcut/catalogue/agent_127/spec.json",
+      "yourcut/catalogue/agent_127/pro_profiles.py",
+      "yourcut/catalogue/agent_127/test_pro_profiles.py",
+      "docs/catalogue/agents/agent-127.json"
+    ]
+  },
+  {
+    "id": 1117,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Montage de journaux télévisés.",
+    "status": "a_creer",
+    "evidence": "substrat générique seul: timeline/operations (yourcut/core/operations.py), presets fermés youtube/shorts/master ProRes -14 LUFS ou sans normalisation (yourcut/export/presets.py, yourcut/engines/ffmpeg/presets.py), templates titre/lower-third/outro (yourcut/templates/), QA ffprobe/noir/gel/silence/LUFS (yourcut/qa/analyze.py), MCP project_create/timeline_apply_operations déclarés (render_create non branché server.py:528); aucun profil/template par genre trouvé (grep documentaire/publicité/clip/journal/broadcast yourcut/*.py hors catalogue: rien de dédié); logique pure agent_127 GENRE_PROFILES+validate_genre_plan, unittest 12/12 OK local, non branchée",
+    "ai_tool": "yourcut.genre_profile_journal_tv",
+    "next_action": "Profil journal: conducteur titres/sujets/météo, lower-thirds, durée exacte du créneau, -23 LUFS, sources citées; prouver sur JT complet monté par IA via MCP.",
+    "created_files": [
+      "yourcut/catalogue/agent_127/spec.json",
+      "yourcut/catalogue/agent_127/pro_profiles.py",
+      "yourcut/catalogue/agent_127/test_pro_profiles.py",
+      "docs/catalogue/agents/agent-127.json"
+    ]
+  }
+]

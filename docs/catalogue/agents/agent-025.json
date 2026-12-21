@@ -1,0 +1,137 @@
+[
+ {
+  "id": 212,
+  "domain": "4. Transformation et manipulation de l'image",
+  "name": "Retourner verticalement.",
+  "status": "codee_non_prouvee",
+  "evidence": "craft/filmcraft/crates/project/src/effect.rs:874 vertical_flip; render gpufx.rs:501 FxOp::VFlip, preview.rs:430; test flip_and_crop (horizontal) effects.rs:1198 non exécuté ici; aucun outil IA dédié prouvé bout en bout",
+  "ai_tool": "yourcut.transform_flip",
+  "next_action": "Brancher flip_plan -> yourcut.effect_add, rendre 1 frame avant/après et capturer (browser-qa-audit).",
+  "created_files": [
+   "yourcut/catalogue/agent_025/transform_plan.py",
+   "yourcut/catalogue/agent_025/test_transform_plan.py",
+   "yourcut/catalogue/agent_025/spec.json",
+   "docs/catalogue/agents/agent-025.json"
+  ]
+ },
+ {
+  "id": 213,
+  "domain": "4. Transformation et manipulation de l'image",
+  "name": "Déformation.",
+  "status": "codee_non_prouvee",
+  "evidence": "craft/filmcraft/crates/render/src/effects.rs:242 twirl,254 wave_warp,266 lens_distortion, warp() 597; pas de mesh warp générique trouvé, non prouvé IA",
+  "ai_tool": "yourcut.transform_warp",
+  "next_action": "Exposer twirl/wave/lens via effect_add; créer mesh warp si exigé; preuve frame rendue.",
+  "created_files": [
+   "yourcut/catalogue/agent_025/transform_plan.py",
+   "yourcut/catalogue/agent_025/test_transform_plan.py",
+   "yourcut/catalogue/agent_025/spec.json",
+   "docs/catalogue/agents/agent-025.json"
+  ]
+ },
+ {
+  "id": 214,
+  "domain": "4. Transformation et manipulation de l'image",
+  "name": "Perspective.",
+  "status": "codee_non_prouvee",
+  "evidence": "craft/filmcraft/crates/render/src/vfx/distort.rs:51 corner_pin, test corner_pin_maps_corners vfx/tests.rs:411 non exécuté ici; basic_3d perspective effects.rs:288",
+  "ai_tool": "yourcut.transform_perspective",
+  "next_action": "Brancher perspective_plan (homographie validée, tests agent_025 OK) -> corner_pin; capture avant/après.",
+  "created_files": [
+   "yourcut/catalogue/agent_025/transform_plan.py",
+   "yourcut/catalogue/agent_025/test_transform_plan.py",
+   "yourcut/catalogue/agent_025/spec.json",
+   "docs/catalogue/agents/agent-025.json"
+  ]
+ },
+ {
+  "id": 215,
+  "domain": "4. Transformation et manipulation de l'image",
+  "name": "Correction de perspective.",
+  "status": "a_creer",
+  "evidence": "aucune correction automatique trouvée (grep lens_correction/keystone/straighten: rien dans project/effect ni catalog EffectCraft); corner_pin manuel existe (distort.rs:51); plan inverse créé agent_025",
+  "ai_tool": "yourcut.transform_perspective_correct",
+  "next_action": "Créer détection de coins/horizon (moteur interne, pas GPL copié) puis appliquer perspective_correction_plan; valider sur mire.",
+  "created_files": [
+   "yourcut/catalogue/agent_025/transform_plan.py",
+   "yourcut/catalogue/agent_025/test_transform_plan.py",
+   "yourcut/catalogue/agent_025/spec.json",
+   "docs/catalogue/agents/agent-025.json"
+  ]
+ },
+ {
+  "id": 216,
+  "domain": "4. Transformation et manipulation de l'image",
+  "name": "Transformation 2D.",
+  "status": "codee_non_prouvee",
+  "evidence": "craft/filmcraft/crates/project/src/effect.rs:515-518 scale/rotation, 877 transform; golden transform_opacity.png (ATTRIBUTION.md:93) = capture moteur, pas preuve IA bout en bout",
+  "ai_tool": "yourcut.transform_2d",
+  "next_action": "Exposer transform2d_plan via effect_update+keyframe_set; QA navigateur téléphone/bureau.",
+  "created_files": [
+   "yourcut/catalogue/agent_025/transform_plan.py",
+   "yourcut/catalogue/agent_025/test_transform_plan.py",
+   "yourcut/catalogue/agent_025/spec.json",
+   "docs/catalogue/agents/agent-025.json"
+  ]
+ },
+ {
+  "id": 217,
+  "domain": "4. Transformation et manipulation de l'image",
+  "name": "Transformation 3D.",
+  "status": "codee_non_prouvee",
+  "evidence": "craft/filmcraft/crates/render/src/effects.rs basic_3d (swivel/tilt/perspective), vfx/distort.rs rotate_3d rot_x/y/z+perspective:192; EffectCraft transform/rotationX/Y (effectcraft-cli main.rs:1697); non prouvé IA",
+  "ai_tool": "yourcut.transform_3d",
+  "next_action": "Choisir moteur (FilmCraft basic_3d vs EffectCraft couche 3D), brancher transform3d_plan, capture 3 angles.",
+  "created_files": [
+   "yourcut/catalogue/agent_025/transform_plan.py",
+   "yourcut/catalogue/agent_025/test_transform_plan.py",
+   "yourcut/catalogue/agent_025/spec.json",
+   "docs/catalogue/agents/agent-025.json"
+  ]
+ },
+ {
+  "id": 218,
+  "domain": "4. Transformation et manipulation de l'image",
+  "name": "Réglage de l'opacité.",
+  "status": "codee_non_prouvee",
+  "evidence": "craft/filmcraft/crates/project/src/effect.rs:528-532 opacity 0-100%; golden transform_opacity.png/mask_opacity.png; pas de preuve IA exécutée ici",
+  "ai_tool": "yourcut.transform_opacity",
+  "next_action": "Brancher opacity_plan -> effect_update; vérifier persistance après rechargement (browser-qa-audit).",
+  "created_files": [
+   "yourcut/catalogue/agent_025/transform_plan.py",
+   "yourcut/catalogue/agent_025/test_transform_plan.py",
+   "yourcut/catalogue/agent_025/spec.json",
+   "docs/catalogue/agents/agent-025.json"
+  ]
+ },
+ {
+  "id": 219,
+  "domain": "4. Transformation et manipulation de l'image",
+  "name": "Modes de fusion.",
+  "status": "codee_non_prouvee",
+  "evidence": "craft/filmcraft/crates/render/src/blend.rs:1-44 Blend 27 modes Premiere/W3C; golden blend_modes.png (ATTRIBUTION.md:80); BLEND_MODES effect.rs:388; non prouvé via IA",
+  "ai_tool": "yourcut.transform_blend_mode",
+  "next_action": "Brancher blend_plan; rendre grille des 27 modes et comparer au golden.",
+  "created_files": [
+   "yourcut/catalogue/agent_025/transform_plan.py",
+   "yourcut/catalogue/agent_025/test_transform_plan.py",
+   "yourcut/catalogue/agent_025/spec.json",
+   "docs/catalogue/agents/agent-025.json"
+  ]
+ },
+ {
+  "id": 220,
+  "domain": "4. Transformation et manipulation de l'image",
+  "name": "Incrustation d'image dans l'image.",
+  "status": "codee_non_prouvee",
+  "evidence": "Composition multi-pistes + transform scale/position (effect.rs:515) et overlay FFmpeg QA yourcut/qa/alpha_mire.py:158; aucun preset PiP dédié trouvé; layout créé agent_025",
+  "ai_tool": "yourcut.transform_pip",
+  "next_action": "Créer preset PiP (piste supérieure + pip_plan + bordure/ombre optionnelles), preuve frame composée.",
+  "created_files": [
+   "yourcut/catalogue/agent_025/transform_plan.py",
+   "yourcut/catalogue/agent_025/test_transform_plan.py",
+   "yourcut/catalogue/agent_025/spec.json",
+   "docs/catalogue/agents/agent-025.json"
+  ]
+ }
+]

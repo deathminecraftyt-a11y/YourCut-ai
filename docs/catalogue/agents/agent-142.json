@@ -1,0 +1,137 @@
+[
+  {
+    "id": 1241,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Détection des sous-titres hors écran.",
+    "status": "codee_non_prouvee",
+    "evidence": "captions_job.py chunk(): safe_zone (reach<=68%, top>=8%, bottom<=75%) + warnings hors safe-zone Shorts, 18 tests captions; pas de contrôle bbox générique ni OCR des sous-titres incrustés au rendu; agent_142 qc_detect.py (subtitle_offscreen/audio_errors/level_too_high/level_too_low/saturation/parasitic_noise/missing_tracks/missing_images/codec_errors/qc_report), unittest 10/10 OK local, non branché MCP/UI, aucun média réel lu par ce module",
+    "ai_tool": "yourcut.qc_subtitle_offscreen",
+    "next_action": "Brancher qc_detect sur les cues du projet + QA rendu incrusté (échantillon frames) avant annonce.",
+    "created_files": [
+      "yourcut/catalogue/agent_142/spec.json",
+      "yourcut/catalogue/agent_142/qc_detect.py",
+      "yourcut/catalogue/agent_142/test_qc_detect.py",
+      "docs/catalogue/agents/agent-142.json"
+    ]
+  },
+  {
+    "id": 1242,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Détection des erreurs audio.",
+    "status": "codee_non_prouvee",
+    "evidence": "qa/analyze.py: unreadable, audio_missing, audio_format (sample_rate/channels), decode_error (décodage complet ffmpeg), tests synthétiques test_corrupt_fail/test_wrong_format_fail; agent_142 qc_detect.py (subtitle_offscreen/audio_errors/level_too_high/level_too_low/saturation/parasitic_noise/missing_tracks/missing_images/codec_errors/qc_report), unittest 10/10 OK local, non branché MCP/UI, aucun média réel lu par ce module",
+    "ai_tool": "yourcut.qa_report",
+    "next_action": "Exposer analyze() en outil MCP d'exécution (qa_report ne lit que rapports stockés/bundle) + test média réel.",
+    "created_files": [
+      "yourcut/catalogue/agent_142/spec.json",
+      "yourcut/catalogue/agent_142/qc_detect.py",
+      "yourcut/catalogue/agent_142/test_qc_detect.py",
+      "docs/catalogue/agents/agent-142.json"
+    ]
+  },
+  {
+    "id": 1243,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Détection des niveaux audio trop élevés.",
+    "status": "codee_non_prouvee",
+    "evidence": "qa/analyze.py loudnorm: loudness_off_target (cible -14 LUFS preset shorts, tol 1/fail 2 LU, gain proposé) + true_peak (max -1 dBTP, fail >=0), test_clip_true_peak_fail; agent_142 qc_detect.py (subtitle_offscreen/audio_errors/level_too_high/level_too_low/saturation/parasitic_noise/missing_tracks/missing_images/codec_errors/qc_report), unittest 10/10 OK local, non branché MCP/UI, aucun média réel lu par ce module",
+    "ai_tool": "yourcut.qa_report",
+    "next_action": "Idem 1242: exécution MCP + seuils par preset plateforme.",
+    "created_files": [
+      "yourcut/catalogue/agent_142/spec.json",
+      "yourcut/catalogue/agent_142/qc_detect.py",
+      "yourcut/catalogue/agent_142/test_qc_detect.py",
+      "docs/catalogue/agents/agent-142.json"
+    ]
+  },
+  {
+    "id": 1244,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Détection des niveaux audio trop faibles.",
+    "status": "codee_non_prouvee",
+    "evidence": "qa/analyze.py: loudness -inf=piste muette fail, écart sous cible warn, silencedetect (silence/leading_silence, piste entièrement silencieuse fail), test_freeze_silence; agent_142 qc_detect.py (subtitle_offscreen/audio_errors/level_too_high/level_too_low/saturation/parasitic_noise/missing_tracks/missing_images/codec_errors/qc_report), unittest 10/10 OK local, non branché MCP/UI, aucun média réel lu par ce module",
+    "ai_tool": "yourcut.qa_report",
+    "next_action": "Idem 1242; distinguer silence intentionnel déclaré dans l'outil.",
+    "created_files": [
+      "yourcut/catalogue/agent_142/spec.json",
+      "yourcut/catalogue/agent_142/qc_detect.py",
+      "yourcut/catalogue/agent_142/test_qc_detect.py",
+      "docs/catalogue/agents/agent-142.json"
+    ]
+  },
+  {
+    "id": 1245,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Détection de la saturation.",
+    "status": "codee_non_prouvee",
+    "evidence": "qa/analyze.py passe astats séparée de loudnorm: clipping fail si Peak>=0 dB, true_peak fail >=0 dBTP, test_clip_true_peak_fail; ratio d'échantillons clippés nouveau dans qc_detect; agent_142 qc_detect.py (subtitle_offscreen/audio_errors/level_too_high/level_too_low/saturation/parasitic_noise/missing_tracks/missing_images/codec_errors/qc_report), unittest 10/10 OK local, non branché MCP/UI, aucun média réel lu par ce module",
+    "ai_tool": "yourcut.qa_report",
+    "next_action": "Mesurer clipped_samples réel (astats) et brancher MCP.",
+    "created_files": [
+      "yourcut/catalogue/agent_142/spec.json",
+      "yourcut/catalogue/agent_142/qc_detect.py",
+      "yourcut/catalogue/agent_142/test_qc_detect.py",
+      "docs/catalogue/agents/agent-142.json"
+    ]
+  },
+  {
+    "id": 1246,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Détection des bruits parasites.",
+    "status": "codee_non_prouvee",
+    "evidence": "engines/ffmpeg/dialogue.py mesure RMS fenêtre bruit + bande ronflement 50/60Hz et réduit (bandreject/afftdn), tests dialogue_restoration; aucune détection/alerte QC seuillée (SNR/hum) avant qc_detect.parasitic_noise; agent_142 qc_detect.py (subtitle_offscreen/audio_errors/level_too_high/level_too_low/saturation/parasitic_noise/missing_tracks/missing_images/codec_errors/qc_report), unittest 10/10 OK local, non branché MCP/UI, aucun média réel lu par ce module",
+    "ai_tool": "yourcut.qc_noise_detect",
+    "next_action": "Brancher mesures dialogue.py (noise floor/hum) dans qa/analyze + valider seuils SNR sur voix réelle.",
+    "created_files": [
+      "yourcut/catalogue/agent_142/spec.json",
+      "yourcut/catalogue/agent_142/qc_detect.py",
+      "yourcut/catalogue/agent_142/test_qc_detect.py",
+      "docs/catalogue/agents/agent-142.json"
+    ]
+  },
+  {
+    "id": 1247,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Détection des pistes manquantes.",
+    "status": "codee_non_prouvee",
+    "evidence": "qa/analyze.py: audio_missing fail si codec audio attendu absent, résolution/codec vidéo absents fail; read_tools _bundle_qa_checks intégrité bundle; comptage générique video/audio/subtitle nouveau; agent_142 qc_detect.py (subtitle_offscreen/audio_errors/level_too_high/level_too_low/saturation/parasitic_noise/missing_tracks/missing_images/codec_errors/qc_report), unittest 10/10 OK local, non branché MCP/UI, aucun média réel lu par ce module",
+    "ai_tool": "yourcut.qa_report",
+    "next_action": "Déclarer pistes attendues par preset/projet (dont sous-titres) et comparer au ffprobe complet.",
+    "created_files": [
+      "yourcut/catalogue/agent_142/spec.json",
+      "yourcut/catalogue/agent_142/qc_detect.py",
+      "yourcut/catalogue/agent_142/test_qc_detect.py",
+      "docs/catalogue/agents/agent-142.json"
+    ]
+  },
+  {
+    "id": 1248,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Détection des images manquantes.",
+    "status": "codee_non_prouvee",
+    "evidence": "read_tools _bundle_qa_checks: clip_asset_missing fail, asset_offline warn (tous assets, pas spécifique image); qa/analyze blackdetect/freeze sur rendu; distinction image/offline nouvelle; agent_142 qc_detect.py (subtitle_offscreen/audio_errors/level_too_high/level_too_low/saturation/parasitic_noise/missing_tracks/missing_images/codec_errors/qc_report), unittest 10/10 OK local, non branché MCP/UI, aucun média réel lu par ce module",
+    "ai_tool": "yourcut.qa_report",
+    "next_action": "Filtrer kind=image dans bundle QA + vérifier fichiers sur disque, pas seulement références.",
+    "created_files": [
+      "yourcut/catalogue/agent_142/spec.json",
+      "yourcut/catalogue/agent_142/qc_detect.py",
+      "yourcut/catalogue/agent_142/test_qc_detect.py",
+      "docs/catalogue/agents/agent-142.json"
+    ]
+  },
+  {
+    "id": 1249,
+    "domain": "28. Gestion de la qualité et contrôle automatique",
+    "name": "Détection des erreurs de codec.",
+    "status": "codee_non_prouvee",
+    "evidence": "qa/analyze.py ffprobe: codec_mismatch vidéo/audio vs preset (h264/aac shorts), unreadable, decode_error décodage complet, test_wrong_format_fail/test_corrupt_fail; liste codecs supportés nouvelle; agent_142 qc_detect.py (subtitle_offscreen/audio_errors/level_too_high/level_too_low/saturation/parasitic_noise/missing_tracks/missing_images/codec_errors/qc_report), unittest 10/10 OK local, non branché MCP/UI, aucun média réel lu par ce module",
+    "ai_tool": "yourcut.qa_report",
+    "next_action": "Exposer analyze() MCP + matrice codecs par plateforme d'export.",
+    "created_files": [
+      "yourcut/catalogue/agent_142/spec.json",
+      "yourcut/catalogue/agent_142/qc_detect.py",
+      "yourcut/catalogue/agent_142/test_qc_detect.py",
+      "docs/catalogue/agents/agent-142.json"
+    ]
+  }
+]

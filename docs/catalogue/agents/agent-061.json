@@ -1,0 +1,114 @@
+[
+  {
+    "id": 529,
+    "domain": "10. Montage et traitement audio",
+    "name": "Normalisation LUFS.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/engines/ffmpeg/engine.py loudnorm 2 passes; ducking.py:233-251; tests test_ducking_loudness.py/test_ffmpeg_engine.py presents non relances; docs/parite/audio.md loudness au bounce SoundCraft, cargo absent/non verifie; aucun outil IA yourcut.* expose (grep yourcut/mcp)",
+    "ai_tool": "yourcut.audio_normalize_lufs",
+    "next_action": "Exposer yourcut.audio_normalize_lufs, relancer tests FFmpeg + mesure LUFS sortie",
+    "created_files": [
+      "yourcut/catalogue/agent_061/spec.json",
+      "yourcut/catalogue/agent_061/audio_levels.py",
+      "yourcut/catalogue/agent_061/test_audio_levels.py"
+    ]
+  },
+  {
+    "id": 530,
+    "domain": "10. Montage et traitement audio",
+    "name": "Contrôle des crêtes.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/engines/ffmpeg/dialogue.py alimiter ceiling 0.89 + QA peak; ducking true_peak_dbtp; yourcut/qa/analyze.py true_peak; docs/parite/audio.md true peak 4x SoundCraft; tests presents non relances",
+    "ai_tool": "yourcut.audio_peak_control",
+    "next_action": "Exposer outil, prouver plafond sur rendu reel",
+    "created_files": [
+      "yourcut/catalogue/agent_061/spec.json",
+      "yourcut/catalogue/agent_061/audio_levels.py",
+      "yourcut/catalogue/agent_061/test_audio_levels.py"
+    ]
+  },
+  {
+    "id": 531,
+    "domain": "10. Montage et traitement audio",
+    "name": "Détection du clipping.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/qa/analyze.py:257-265 check clipping passe astats separee; yourcut/qa/tests/test_synthetic.py test_clip_true_peak_fail present non relance; logique pure agent_061 testee 6/6",
+    "ai_tool": "yourcut.audio_detect_clipping",
+    "next_action": "Relancer test_synthetic, exposer outil lecture seule",
+    "created_files": [
+      "yourcut/catalogue/agent_061/spec.json",
+      "yourcut/catalogue/agent_061/audio_levels.py",
+      "yourcut/catalogue/agent_061/test_audio_levels.py"
+    ]
+  },
+  {
+    "id": 532,
+    "domain": "10. Montage et traitement audio",
+    "name": "Séparation voix/musique.",
+    "status": "moteur_separe",
+    "evidence": "aucune: grep demucs/spleeter/stem = 0 code; docs/parite/audio.md P5 aucune separation de stems",
+    "ai_tool": "yourcut.audio_separate_voice_music",
+    "next_action": "Moteur separe type Demucs (licence/poids verifies), job type asset_id, preuve sur mix reel",
+    "created_files": [
+      "yourcut/catalogue/agent_061/spec.json",
+      "yourcut/catalogue/agent_061/audio_levels.py",
+      "yourcut/catalogue/agent_061/test_audio_levels.py"
+    ]
+  },
+  {
+    "id": 533,
+    "domain": "10. Montage et traitement audio",
+    "name": "Séparation des instruments.",
+    "status": "moteur_separe",
+    "evidence": "aucune: idem 532",
+    "ai_tool": "yourcut.audio_separate_instruments",
+    "next_action": "Moteur separe 4 stems, preuve qualite par stem",
+    "created_files": [
+      "yourcut/catalogue/agent_061/spec.json",
+      "yourcut/catalogue/agent_061/audio_levels.py",
+      "yourcut/catalogue/agent_061/test_audio_levels.py"
+    ]
+  },
+  {
+    "id": 534,
+    "domain": "10. Montage et traitement audio",
+    "name": "Extraction de la voix.",
+    "status": "moteur_separe",
+    "evidence": "aucune: docs/parite/audio.md P5 isolation de voix: rien",
+    "ai_tool": "yourcut.audio_extract_voice",
+    "next_action": "Meme moteur 2 stems, sortie vocals",
+    "created_files": [
+      "yourcut/catalogue/agent_061/spec.json",
+      "yourcut/catalogue/agent_061/audio_levels.py",
+      "yourcut/catalogue/agent_061/test_audio_levels.py"
+    ]
+  },
+  {
+    "id": 535,
+    "domain": "10. Montage et traitement audio",
+    "name": "Extraction de la musique.",
+    "status": "moteur_separe",
+    "evidence": "aucune: idem 532",
+    "ai_tool": "yourcut.audio_extract_music",
+    "next_action": "Meme moteur 2 stems, sortie music/no_vocals",
+    "created_files": [
+      "yourcut/catalogue/agent_061/spec.json",
+      "yourcut/catalogue/agent_061/audio_levels.py",
+      "yourcut/catalogue/agent_061/test_audio_levels.py"
+    ]
+  },
+  {
+    "id": 536,
+    "domain": "10. Montage et traitement audio",
+    "name": "Extraction des effets sonores.",
+    "status": "moteur_separe",
+    "evidence": "aucune: idem 532; sfx = residu other, qualite non garantie",
+    "ai_tool": "yourcut.audio_extract_sfx",
+    "next_action": "Moteur separe, etiqueter experimental, preuve ecoute/mesure",
+    "created_files": [
+      "yourcut/catalogue/agent_061/spec.json",
+      "yourcut/catalogue/agent_061/audio_levels.py",
+      "yourcut/catalogue/agent_061/test_audio_levels.py"
+    ]
+  }
+]

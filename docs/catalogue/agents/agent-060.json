@@ -1,0 +1,137 @@
+[
+  {
+    "id": 520,
+    "domain": "10. Montage et traitement audio",
+    "name": "Time stretching.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/soundcraft/crates/engine/src/cmd/audiosuite.rs time_stretch+tests internes; docs/parite/audio.md: cargo absent, tests non relances; aucun outil yourcut.* expose",
+    "ai_tool": "yourcut.audio.time_stretch",
+    "next_action": "Exposer yourcut.audio.time_stretch et relancer tests SoundCraft/ffmpeg bout en bout",
+    "created_files": [
+      "yourcut/catalogue/agent_060/spec.json",
+      "yourcut/catalogue/agent_060/audio_cleanup_plan.py",
+      "yourcut/catalogue/agent_060/test_audio_cleanup_plan.py",
+      "docs/catalogue/agents/agent-060.json"
+    ]
+  },
+  {
+    "id": 521,
+    "domain": "10. Montage et traitement audio",
+    "name": "Réduction du bruit.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/engines/ffmpeg/dialogue.py afftdn; README mesure synthetique bruit -21,49->-30,04 dB (-8,55 dB), tests/test_dialogue_restoration.py; non expose en outil IA yourcut.*",
+    "ai_tool": "yourcut.audio.noise_reduce",
+    "next_action": "Exposer yourcut.audio.noise_reduce, test IA bout en bout sur dialogue reel",
+    "created_files": [
+      "yourcut/catalogue/agent_060/spec.json",
+      "yourcut/catalogue/agent_060/audio_cleanup_plan.py",
+      "yourcut/catalogue/agent_060/test_audio_cleanup_plan.py",
+      "docs/catalogue/agents/agent-060.json"
+    ]
+  },
+  {
+    "id": 522,
+    "domain": "10. Montage et traitement audio",
+    "name": "Suppression du souffle.",
+    "status": "a_creer",
+    "evidence": "aucune (grep breath/souffle/debreath: rien; silences/expander-gate SoundCraft adjacents seulement); plan agate cree agent_060",
+    "ai_tool": "yourcut.audio.debreath",
+    "next_action": "Implementer moteur agate + detection respirations, QA consonnes",
+    "created_files": [
+      "yourcut/catalogue/agent_060/spec.json",
+      "yourcut/catalogue/agent_060/audio_cleanup_plan.py",
+      "yourcut/catalogue/agent_060/test_audio_cleanup_plan.py",
+      "docs/catalogue/agents/agent-060.json"
+    ]
+  },
+  {
+    "id": 523,
+    "domain": "10. Montage et traitement audio",
+    "name": "Suppression des clics.",
+    "status": "codee_non_prouvee",
+    "evidence": "dialogue.py adeclick; README pic de clic -0,50->-23,43 dB (-22,93 dB) synthetique; non expose yourcut.*",
+    "ai_tool": "yourcut.audio.declick",
+    "next_action": "Exposer yourcut.audio.declick, test IA bout en bout",
+    "created_files": [
+      "yourcut/catalogue/agent_060/spec.json",
+      "yourcut/catalogue/agent_060/audio_cleanup_plan.py",
+      "yourcut/catalogue/agent_060/test_audio_cleanup_plan.py",
+      "docs/catalogue/agents/agent-060.json"
+    ]
+  },
+  {
+    "id": 524,
+    "domain": "10. Montage et traitement audio",
+    "name": "Suppression des bruits de fond.",
+    "status": "codee_non_prouvee",
+    "evidence": "dialogue.py highpass+bandreject hum+afftdn; README bande 50Hz -44,18 dB, bruit -8,55 dB synthetique; separation fond/voix IA (type DeepFilterNet) absente",
+    "ai_tool": "yourcut.audio.background_noise_remove",
+    "next_action": "Exposer outil, evaluer moteur separe si qualite insuffisante sur fond non stationnaire",
+    "created_files": [
+      "yourcut/catalogue/agent_060/spec.json",
+      "yourcut/catalogue/agent_060/audio_cleanup_plan.py",
+      "yourcut/catalogue/agent_060/test_audio_cleanup_plan.py",
+      "docs/catalogue/agents/agent-060.json"
+    ]
+  },
+  {
+    "id": 525,
+    "domain": "10. Montage et traitement audio",
+    "name": "Suppression des résonances.",
+    "status": "a_creer",
+    "evidence": "aucune dereverb/resonance (grep: rien); seuls notchs hum 50/150/250 dialogue.py; plan notch borne cree agent_060",
+    "ai_tool": "yourcut.audio.resonance_suppress",
+    "next_action": "Detection pics spectraux + notchs dynamiques, test synthetique resonance",
+    "created_files": [
+      "yourcut/catalogue/agent_060/spec.json",
+      "yourcut/catalogue/agent_060/audio_cleanup_plan.py",
+      "yourcut/catalogue/agent_060/test_audio_cleanup_plan.py",
+      "docs/catalogue/agents/agent-060.json"
+    ]
+  },
+  {
+    "id": 526,
+    "domain": "10. Montage et traitement audio",
+    "name": "Nettoyage de dialogue.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/engines/ffmpeg/dialogue.py DialogueRestorer complet + tests + mesures README; qualite perceptuelle dialogue reel non verifiee, non expose yourcut.*",
+    "ai_tool": "yourcut.audio.dialogue_clean",
+    "next_action": "Exposer yourcut.audio.dialogue_clean, QA ecoute dialogue reel",
+    "created_files": [
+      "yourcut/catalogue/agent_060/spec.json",
+      "yourcut/catalogue/agent_060/audio_cleanup_plan.py",
+      "yourcut/catalogue/agent_060/test_audio_cleanup_plan.py",
+      "docs/catalogue/agents/agent-060.json"
+    ]
+  },
+  {
+    "id": 527,
+    "domain": "10. Montage et traitement audio",
+    "name": "Amélioration de la voix.",
+    "status": "codee_non_prouvee",
+    "evidence": "dialogue.py leveler statique mesure: RMS voix -31,89->-18,84 dB (README); de-esseur/de-rustle absents (README non verifie)",
+    "ai_tool": "yourcut.audio.voice_enhance",
+    "next_action": "Exposer voice_enhance, ajouter de-esseur, QA perceptuelle",
+    "created_files": [
+      "yourcut/catalogue/agent_060/spec.json",
+      "yourcut/catalogue/agent_060/audio_cleanup_plan.py",
+      "yourcut/catalogue/agent_060/test_audio_cleanup_plan.py",
+      "docs/catalogue/agents/agent-060.json"
+    ]
+  },
+  {
+    "id": 528,
+    "domain": "10. Montage et traitement audio",
+    "name": "Normalisation audio.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "yourcut/core/read_tools.py loudness_normalize (catalogue IA, target_lufs -40..-6); engines/ffmpeg loudnorm 2 passes mesure -14 LUFS/-1 dBTP (engine.py, ducking.py, README, tests ducking_loudness)",
+    "ai_tool": "yourcut.audio.normalize",
+    "next_action": "Test IA bout en bout confirme sur asset reel; preset dialogue-gated optionnel",
+    "created_files": [
+      "yourcut/catalogue/agent_060/spec.json",
+      "yourcut/catalogue/agent_060/audio_cleanup_plan.py",
+      "yourcut/catalogue/agent_060/test_audio_cleanup_plan.py",
+      "docs/catalogue/agents/agent-060.json"
+    ]
+  }
+]

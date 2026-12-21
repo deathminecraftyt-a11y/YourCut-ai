@@ -1,0 +1,114 @@
+[
+  {
+    "id": 441,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Roues chromatiques.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/project/src/effect.rs:711-717 wheel_shadows/midtones/highlights + lightness; render effects.rs:1480-1535 roues lift/gamma/gain; panneau panels/lumetri.rs:218-220; limites docs/parite/couleur-export.md:220-225 (pas Offset/log/HDR); validation locale agent_051 test_color_select 6/6 OK; IA: yourcut.color_update (existant mais intensity seule mcp/server.py:409-415; extension sections proposee, non branchee)",
+    "ai_tool": "yourcut.color_update sections.wheels (propose)",
+    "next_action": "Etendre yourcut.color_update aux sections lumetri (setter parametres, plan approuve) puis prouver IA->rendu avant/apres sur clip reel; executer tests Rust color/effects; MCP deploye seulement en derniere etape. Ajouter roues Offset/log si parite Resolve visee.",
+    "created_files": [
+      "yourcut/catalogue/agent_051/spec.json",
+      "yourcut/catalogue/agent_051/color_select.py",
+      "yourcut/catalogue/agent_051/test_color_select.py"
+    ]
+  },
+  {
+    "id": 442,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Correction primaire.",
+    "status": "codee_non_prouvee",
+    "evidence": "effect.rs:668-683 basic_on + temperature/tint/exposure/contrast/highlights/shadows/whites/blacks/saturation; docs/parite/couleur-export.md:43-50 Basic Correction complete; setSection basic engine/color.rs set_section (on/off seulement); validation locale 6/6 OK; IA: yourcut.color_update (existant mais intensity seule mcp/server.py:409-415; extension sections proposee, non branchee)",
+    "ai_tool": "yourcut.color_update sections.basic (propose)",
+    "next_action": "Etendre yourcut.color_update aux sections lumetri (setter parametres, plan approuve) puis prouver IA->rendu avant/apres sur clip reel; executer tests Rust color/effects; MCP deploye seulement en derniere etape.",
+    "created_files": [
+      "yourcut/catalogue/agent_051/spec.json",
+      "yourcut/catalogue/agent_051/color_select.py",
+      "yourcut/catalogue/agent_051/test_color_select.py"
+    ]
+  },
+  {
+    "id": 443,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Correction secondaire.",
+    "status": "codee_non_prouvee",
+    "evidence": "effect.rs:718-734 HSL Secondary complet (hue/range/sat_min/luma/soft/show_mask/denoise/blur/clean black-white/matte finesse/temp/tint/sat/hue_shift); render effects.rs:1603+ hsl_secondary; docs/parite:48-50; validation locale 6/6 OK; IA: yourcut.color_update (existant mais intensity seule mcp/server.py:409-415; extension sections proposee, non branchee)",
+    "ai_tool": "yourcut.color_update sections.hsl (propose)",
+    "next_action": "Etendre yourcut.color_update aux sections lumetri (setter parametres, plan approuve) puis prouver IA->rendu avant/apres sur clip reel; executer tests Rust color/effects; MCP deploye seulement en derniere etape.",
+    "created_files": [
+      "yourcut/catalogue/agent_051/spec.json",
+      "yourcut/catalogue/agent_051/color_select.py",
+      "yourcut/catalogue/agent_051/test_color_select.py"
+    ]
+  },
+  {
+    "id": 444,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Sélection par couleur.",
+    "status": "codee_non_prouvee",
+    "evidence": "cle teinte+saturation effects.rs hsl_key (miroir teste agent_051: rouge>0.9, bleu=0); limites docs/parite/couleur-export.md:211-217: pas de pipette, pas de qualifier 3D, curseurs seulement; validation locale 6/6 OK; IA: yourcut.color_update (existant mais intensity seule mcp/server.py:409-415; extension sections proposee, non branchee)",
+    "ai_tool": "yourcut.color_update sections.hsl hue/sat (propose); yourcut.color_pick (a creer, pipette)",
+    "next_action": "Etendre yourcut.color_update aux sections lumetri (setter parametres, plan approuve) puis prouver IA->rendu avant/apres sur clip reel; executer tests Rust color/effects; MCP deploye seulement en derniere etape. Ajouter pipette de selection (echantillon -> hsl_hue/range) et qualifier 3D si vise.",
+    "created_files": [
+      "yourcut/catalogue/agent_051/spec.json",
+      "yourcut/catalogue/agent_051/color_select.py",
+      "yourcut/catalogue/agent_051/test_color_select.py"
+    ]
+  },
+  {
+    "id": 445,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Sélection par plage de luminance.",
+    "status": "codee_non_prouvee",
+    "evidence": "hsl_luma_min/max effect.rs:722-723 dans la cle HSL (effects.rs hsl_key); pas de mode luminance seule (docs/parite:211-214, hue_range max 180 donc teinte toujours restrictive); luma_range_key propose+teste agent_051; validation locale 6/6 OK; IA: yourcut.color_update (existant mais intensity seule mcp/server.py:409-415; extension sections proposee, non branchee)",
+    "ai_tool": "yourcut.color_update sections.hsl luma (propose); mode luma-only a creer moteur",
+    "next_action": "Ajouter mode luminance seule au moteur (ou hue_range 360) + branchement IA ci-dessus; prouver masque sur clip reel.",
+    "created_files": [
+      "yourcut/catalogue/agent_051/spec.json",
+      "yourcut/catalogue/agent_051/color_select.py",
+      "yourcut/catalogue/agent_051/test_color_select.py"
+    ]
+  },
+  {
+    "id": 446,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Correction de peau.",
+    "status": "a_creer",
+    "evidence": "aucun outil peau dedie (grep skin/peau: seulement protection applyMatch color_match.rs:9-12 et preset HSL possible); skin_correction_preset propose+teste agent_051 (hsl_hue 25) non branche, non valide sur plan reel; IA: aucun",
+    "ai_tool": "yourcut.color_skin_correct (propose, preset HSL Secondary)",
+    "next_action": "Valider preset sur plans reels multi-teintes de peau, brancher via color_update sections.hsl approuve, prouver avant/apres + scopes; ne pas confondre avec protection applyMatch.",
+    "created_files": [
+      "yourcut/catalogue/agent_051/spec.json",
+      "yourcut/catalogue/agent_051/color_select.py",
+      "yourcut/catalogue/agent_051/test_color_select.py"
+    ]
+  },
+  {
+    "id": 447,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Détection de tons chair.",
+    "status": "codee_non_prouvee",
+    "evidence": "render color_match.rs:52-68 skin_weight Oklab (teinte 20-75, chroma 0.02-0.2, L 0.25-0.92), tests color_match.rs:385-386,434-465; utilise seulement dans lumetri.applyMatch faceDetection engine/color.rs:521,540; aucune detection/rapport autonome expose IA; miroir teste agent_051 6/6 OK",
+    "ai_tool": "yourcut.color_skin_detect (propose, lecture: part peau + teinte moyenne)",
+    "next_action": "Exposer lecture skin stats (asset_id, sans chemin) depuis color_match::stats, prouver sur clip reel; garder limite: heuristique couleur, pas detection de visage ML.",
+    "created_files": [
+      "yourcut/catalogue/agent_051/spec.json",
+      "yourcut/catalogue/agent_051/color_select.py",
+      "yourcut/catalogue/agent_051/test_color_select.py"
+    ]
+  },
+  {
+    "id": 448,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Isolation d'une couleur.",
+    "status": "codee_non_prouvee",
+    "evidence": "hsl_show_mask effect.rs:725 (Off/Color/Gray/Color/Black/White/Black), render effects.rs hsl_secondary show_mask 1-3, panneau lumetri.rs:242-250; c'est une vue d'isolation/masque, pas une isolation finale (desat hors cle) en un geste; validation locale 6/6 OK; IA: yourcut.color_update (existant mais intensity seule mcp/server.py:409-415; extension sections proposee, non branchee)",
+    "ai_tool": "yourcut.color_update sections.hsl+hsl_show_mask (propose); isolation finale a creer",
+    "next_action": "Etendre yourcut.color_update aux sections lumetri (setter parametres, plan approuve) puis prouver IA->rendu avant/apres sur clip reel; executer tests Rust color/effects; MCP deploye seulement en derniere etape. Ajouter mode isolation finale (sat hors cle -> 0) distinct du show_mask.",
+    "created_files": [
+      "yourcut/catalogue/agent_051/spec.json",
+      "yourcut/catalogue/agent_051/color_select.py",
+      "yourcut/catalogue/agent_051/test_color_select.py"
+    ]
+  }
+]

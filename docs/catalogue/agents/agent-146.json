@@ -1,0 +1,122 @@
+[
+  {
+    "id": 1277,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Réutilisation des transitions.",
+    "status": "a_creer",
+    "evidence": "aucun preset transition reutilisable hors catalogue (grep transition: aucun module); reuse_transition valide type/duree/easing, copie profonde anti-alias, doublons refuses; agent_146 productivity.py, unittest 9/9 OK local, non branche MCP/UI/persistance",
+    "ai_tool": "yourcut.preset_reuse",
+    "next_action": "Brancher bibliotheque de presets + appliquer a la timeline, prouver sur 2 clips reels.",
+    "created_files": [
+      "yourcut/catalogue/agent_146/spec.json",
+      "yourcut/catalogue/agent_146/productivity.py",
+      "yourcut/catalogue/agent_146/test_productivity.py",
+      "docs/catalogue/agents/agent-146.json"
+    ]
+  },
+  {
+    "id": 1278,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Réutilisation des animations.",
+    "status": "a_creer",
+    "evidence": "aucun preset animation/keyframes reutilisable hors catalogue; reuse_animation property whitelist, keyframes t strictement croissants; agent_146 productivity.py, unittest 9/9 OK local, non branche MCP/UI/persistance",
+    "ai_tool": "yourcut.preset_reuse",
+    "next_action": "Brancher presets animation timeline/UI, prouver rendu avant/apres.",
+    "created_files": [
+      "yourcut/catalogue/agent_146/spec.json",
+      "yourcut/catalogue/agent_146/productivity.py",
+      "yourcut/catalogue/agent_146/test_productivity.py",
+      "docs/catalogue/agents/agent-146.json"
+    ]
+  },
+  {
+    "id": 1279,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Réutilisation des paramètres d'export.",
+    "status": "codee_non_prouvee",
+    "evidence": "catalogues fermes existants reutilisables par id: yourcut/export/presets.py (7 presets livraison) + engines/ffmpeg/presets.py get_preset; parametres utilisateur libres non persistables; reuse_export_params valide bornes/container; agent_146 productivity.py, unittest 9/9 OK local, non branche MCP/UI/persistance",
+    "ai_tool": "yourcut.export_preset_reuse",
+    "next_action": "Persister presets utilisateur nommes (sans contourner catalogue ferme securite) + UI/MCP, prouver export reel.",
+    "created_files": [
+      "yourcut/catalogue/agent_146/spec.json",
+      "yourcut/catalogue/agent_146/productivity.py",
+      "yourcut/catalogue/agent_146/test_productivity.py",
+      "docs/catalogue/agents/agent-146.json"
+    ]
+  },
+  {
+    "id": 1280,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Génération de rapports de production.",
+    "status": "codee_non_prouvee",
+    "evidence": "rapport QA existe (yourcut/qa/analyze.py analyze -> pass/warn/fail, hash, loudness) mais pas rapport production agrege; production_report by_kind/by_status, unverified explicite, complete=False si failed/unverified/vide; agent_146 productivity.py, unittest 9/9 OK local, non branche MCP/UI/persistance",
+    "ai_tool": "yourcut.production_report",
+    "next_action": "Agreger journal projet reel (exports/QA/couts) en rapport exportable, prouver sur production reelle.",
+    "created_files": [
+      "yourcut/catalogue/agent_146/spec.json",
+      "yourcut/catalogue/agent_146/productivity.py",
+      "yourcut/catalogue/agent_146/test_productivity.py",
+      "docs/catalogue/agents/agent-146.json"
+    ]
+  },
+  {
+    "id": 1281,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Suivi du temps de montage.",
+    "status": "a_creer",
+    "evidence": "aucun suivi sessions/temps montage; editing_time fusion chevauchements, ecart > idle_gap non compte actif; agent_146 productivity.py, unittest 9/9 OK local, non branche MCP/UI/persistance",
+    "ai_tool": "yourcut.editing_time",
+    "next_action": "Instrumenter sessions reelles (opt-in, vie privee) + persistance, prouver sur session reelle.",
+    "created_files": [
+      "yourcut/catalogue/agent_146/spec.json",
+      "yourcut/catalogue/agent_146/productivity.py",
+      "yourcut/catalogue/agent_146/test_productivity.py",
+      "docs/catalogue/agents/agent-146.json"
+    ]
+  },
+  {
+    "id": 1282,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Estimation du temps de rendu.",
+    "status": "a_creer",
+    "evidence": "aucune estimation rendu; render_estimate frames/complexite, mediane echantillons mesures (outliers ecartes), sans echantillon heuristique confidence=heuristic_unverified + fourchette; agent_146 productivity.py, unittest 9/9 OK local, non branche MCP/UI/persistance",
+    "ai_tool": "yourcut.render_estimate",
+    "next_action": "Mesurer fps traitement reel par preset/machine, calibrer, prouver ecart estimation vs rendu reel.",
+    "created_files": [
+      "yourcut/catalogue/agent_146/spec.json",
+      "yourcut/catalogue/agent_146/productivity.py",
+      "yourcut/catalogue/agent_146/test_productivity.py",
+      "docs/catalogue/agents/agent-146.json"
+    ]
+  },
+  {
+    "id": 1283,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Suivi des coûts externes.",
+    "status": "a_creer",
+    "evidence": "aucun suivi couts; external_costs totaux par devise sans conversion implicite, budget/over_budget; agent_146 productivity.py, unittest 9/9 OK local, non branche MCP/UI/persistance",
+    "ai_tool": "yourcut.cost_tracking",
+    "next_action": "Saisie/import factures reelles + persistance; taux change explicite seulement, jamais invente.",
+    "created_files": [
+      "yourcut/catalogue/agent_146/spec.json",
+      "yourcut/catalogue/agent_146/productivity.py",
+      "yourcut/catalogue/agent_146/test_productivity.py",
+      "docs/catalogue/agents/agent-146.json"
+    ]
+  },
+  {
+    "id": 1284,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Suivi des crédits IA.",
+    "status": "a_creer",
+    "evidence": "aucun registre credits IA (skill video-creator-ai: compter avant de depenser, manuel); ai_credit_ledger solde jamais negatif (refus), txn id unique anti-double-depense, seuil bas; aucun solde fournisseur lu; agent_146 productivity.py, unittest 9/9 OK local, non branche MCP/UI/persistance",
+    "ai_tool": "yourcut.ai_credit_ledger",
+    "next_action": "Brancher lecture soldes fournisseurs autorises + reservation avant depense, prouver sans secret dans le code.",
+    "created_files": [
+      "yourcut/catalogue/agent_146/spec.json",
+      "yourcut/catalogue/agent_146/productivity.py",
+      "yourcut/catalogue/agent_146/test_productivity.py",
+      "docs/catalogue/agents/agent-146.json"
+    ]
+  }
+]

@@ -1,0 +1,137 @@
+[
+  {
+    "id": 1162,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Sortie vidéo vers moniteur de référence.",
+    "status": "materiel_cloud_licence",
+    "evidence": "transmit absent: docs/parite/montage.md:110-112 (préférence grisée, aucun DeckLink/AJA); multicam.rs:22,1197 transmit stored only; monitoring EDR non branché schema.rs:427 wired:false (montage.md:83); agent_133 output_route_plan exige transmit+calibré+clean feed ; unittest agent_133 7/7 OK, logique non branchée UI/MCP/matériel",
+    "ai_tool": "yourcut.broadcast_reference_monitor_set",
+    "next_action": "Choisir matériel transmit, pilote par plateforme, sortie propre calibrée, preuve sur moniteur de référence réel (browser-qa: aucun contrôle inerte).",
+    "created_files": [
+      "yourcut/catalogue/agent_133/spec.json",
+      "yourcut/catalogue/agent_133/broadcast.py",
+      "yourcut/catalogue/agent_133/test_broadcast.py",
+      "docs/catalogue/agents/agent-133.json"
+    ]
+  },
+  {
+    "id": 1163,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Sortie vidéo vers matériel SDI.",
+    "status": "materiel_cloud_licence",
+    "evidence": "0 occurrence SDI/DeckLink/AJA moteur (grep craft/yourcut, montage.md:112); aucun pilote; agent_133 route sdi bloquée sans device+driver+clean feed ; unittest agent_133 7/7 OK, logique non branchée UI/MCP/matériel",
+    "ai_tool": "yourcut.broadcast_sdi_output_set",
+    "next_action": "SDK/pilote carte SDI (licence à vérifier), énumération appareils, formats 1080p/4K, test matériel réel.",
+    "created_files": [
+      "yourcut/catalogue/agent_133/spec.json",
+      "yourcut/catalogue/agent_133/broadcast.py",
+      "yourcut/catalogue/agent_133/test_broadcast.py",
+      "docs/catalogue/agents/agent-133.json"
+    ]
+  },
+  {
+    "id": 1164,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Sortie vidéo vers matériel HDMI.",
+    "status": "materiel_cloud_licence",
+    "evidence": "0 occurrence HDMI moteur; aperçu écran OS != clean feed broadcast; transmit absent (montage.md:112); agent_133 route hdmi bloquée sans device+driver+clean feed ; unittest agent_133 7/7 OK, logique non branchée UI/MCP/matériel",
+    "ai_tool": "yourcut.broadcast_hdmi_output_set",
+    "next_action": "Sortie HDMI propre via carte/pilote ou plein écran 2e écran étiqueté non-broadcast, preuve sur écran externe.",
+    "created_files": [
+      "yourcut/catalogue/agent_133/spec.json",
+      "yourcut/catalogue/agent_133/broadcast.py",
+      "yourcut/catalogue/agent_133/test_broadcast.py",
+      "docs/catalogue/agents/agent-133.json"
+    ]
+  },
+  {
+    "id": 1165,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des LUT de monitoring.",
+    "status": "a_creer",
+    "evidence": "LUT grade existantes: lut.import/list/export/remove (catalogue-filmcraft.json:10340-10431), assets.py:65,220 .cube; mais aucune LUT monitoring/display distincte trouvée, EDR monitoring wired:false; agent_133 monitoring_lut_plan display-only, refus bake export ; unittest agent_133 7/7 OK, logique non branchée UI/MCP/matériel",
+    "ai_tool": "yourcut.broadcast_monitoring_lut_set",
+    "next_action": "LUT par cible monitoring (référence/programme/SDI/HDMI), bypass, persistance, jamais gravée export, captures avant/après.",
+    "created_files": [
+      "yourcut/catalogue/agent_133/spec.json",
+      "yourcut/catalogue/agent_133/broadcast.py",
+      "yourcut/catalogue/agent_133/test_broadcast.py",
+      "docs/catalogue/agents/agent-133.json"
+    ]
+  },
+  {
+    "id": 1166,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des métadonnées HDR10.",
+    "status": "codee_non_prouvee",
+    "evidence": "export HDR10 statique mdcv/clli format.rs:450-472 mais valeurs fixes BT.2020/D65 1000/0,0001, MaxCLL/MaxFALL=0 inconnu; HEVC Main10 conditionnel sinon tone-map SDR (couleur-export.md:275-281); aucun preset HDR IA (presets.py 7 presets); agent_133 hdr10_metadata signale 0=non mesuré ; unittest agent_133 7/7 OK, logique non branchée UI/MCP/matériel",
+    "ai_tool": "yourcut.broadcast_hdr10_metadata_set",
+    "next_action": "Mesurer MaxCLL/MaxFALL réels, mastering réglable, preset HDR IA, preuve ffprobe sur export HEVC réel.",
+    "created_files": [
+      "yourcut/catalogue/agent_133/spec.json",
+      "yourcut/catalogue/agent_133/broadcast.py",
+      "yourcut/catalogue/agent_133/test_broadcast.py",
+      "docs/catalogue/agents/agent-133.json"
+    ]
+  },
+  {
+    "id": 1167,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des métadonnées Dolby Vision selon licences.",
+    "status": "materiel_cloud_licence",
+    "evidence": "lecture résumé seulement: dolby_vision.rs:1-13 métadonnées non appliquées, profil 5 refusé import, aucun encodage DV (couleur-export.md:282-283, montage.md:102); agent_133 dolby_vision_gate refuse apply/encode sans licence ; unittest agent_133 7/7 OK, logique non branchée UI/MCP/matériel",
+    "ai_tool": "yourcut.broadcast_dolby_vision_metadata",
+    "next_action": "Vérifier licence Dolby, décider périmètre (lecture/trim pass/encodage), ne rien promettre avant accord licence.",
+    "created_files": [
+      "yourcut/catalogue/agent_133/spec.json",
+      "yourcut/catalogue/agent_133/broadcast.py",
+      "yourcut/catalogue/agent_133/test_broadcast.py",
+      "docs/catalogue/agents/agent-133.json"
+    ]
+  },
+  {
+    "id": 1168,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des sous-titres broadcast.",
+    "status": "codee_non_prouvee",
+    "evidence": "FilmCraft captions SCC=CEA-608/MCC=CEA-708/STL=EBU Teletext/TTML (crates/captions/src/lib.rs:3,31-33, tests lib.rs:92-107, engine captions/tests.rs:538,917); mais CEA embarquées non lues (montage.md:91), couche IA SRT/VTT seulement (captions_job.py:462-471); agent_133 broadcast_caption_plan ; unittest agent_133 7/7 OK, logique non branchée UI/MCP/matériel",
+    "ai_tool": "yourcut.broadcast_captions_export",
+    "next_action": "Exposer SCC/MCC/STL/TTML à l'IA, lecture CEA embarquée, validation diffuseur (caractères/timing/drop-frame), export prouvé.",
+    "created_files": [
+      "yourcut/catalogue/agent_133/spec.json",
+      "yourcut/catalogue/agent_133/broadcast.py",
+      "yourcut/catalogue/agent_133/test_broadcast.py",
+      "docs/catalogue/agents/agent-133.json"
+    ]
+  },
+  {
+    "id": 1169,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des pistes audio internationales.",
+    "status": "a_creer",
+    "evidence": "pistes audio multiples génériques mais aucun rôle/langue M&E/doublage trouvé (grep); stems/M&E une passe = manque docs/parite/audio.md:167, canaux 1/2/6 (couleur-export.md:266); agent_133 intl_audio_manifest exige full_mix+M&E si dub, 48kHz ; unittest agent_133 7/7 OK, logique non branchée UI/MCP/matériel",
+    "ai_tool": "yourcut.broadcast_intl_audio_manifest",
+    "next_action": "Modèle rôle+langue par piste (full/M&E/dialogue/dub), export multi-pistes, loudness par version, test manifeste.",
+    "created_files": [
+      "yourcut/catalogue/agent_133/spec.json",
+      "yourcut/catalogue/agent_133/broadcast.py",
+      "yourcut/catalogue/agent_133/test_broadcast.py",
+      "docs/catalogue/agents/agent-133.json"
+    ]
+  },
+  {
+    "id": 1170,
+    "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+    "name": "Gestion des versions censurées et non censurées.",
+    "status": "a_creer",
+    "evidence": "aucune variante censurée/version de timeline trouvée (grep; montage.md:128 versions de timeline absentes); duplication séquence générique seulement; agent_133 version_variant_plan coupes bornées+motif, original préservé ; unittest agent_133 7/7 OK, logique non branchée UI/MCP/matériel",
+    "ai_tool": "yourcut.broadcast_version_variant_create",
+    "next_action": "Variantes liées à la timeline maître, diff coupes/motifs, sous-titres/audio resynchronisés, exports des deux versions prouvés.",
+    "created_files": [
+      "yourcut/catalogue/agent_133/spec.json",
+      "yourcut/catalogue/agent_133/broadcast.py",
+      "yourcut/catalogue/agent_133/test_broadcast.py",
+      "docs/catalogue/agents/agent-133.json"
+    ]
+  }
+]

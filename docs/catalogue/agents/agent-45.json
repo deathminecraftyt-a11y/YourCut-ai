@@ -1,0 +1,119 @@
+[
+  {
+    "id": 388,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Ajouter des génériques.",
+    "status": "codee_non_prouvee",
+    "evidence": "templates/outro-royal-credits.json; graphics.newText craft/filmcraft/crates/engine/src/graphics.rs:1039; défilement scroll non prouvé au rendu; logique generique_roll testée agent_045",
+    "ai_tool": "yourcut.text.add_credits_roll",
+    "next_action": "Brancher sur newText+keyframes position, capture défilement e2e",
+    "created_files": [
+      "yourcut/catalogue/agent_045/text_overlays.py",
+      "yourcut/catalogue/agent_045/test_text_overlays.py"
+    ]
+  },
+  {
+    "id": 389,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Ajouter des crédits.",
+    "status": "codee_non_prouvee",
+    "evidence": "templates/outro-royal-credits.json (crédits centrés); graphics.newText:1039; pas de preuve IA e2e",
+    "ai_tool": "yourcut.text.add_credits",
+    "next_action": "Exposer via MCP, capture rendu",
+    "created_files": [
+      "yourcut/catalogue/agent_045/text_overlays.py",
+      "yourcut/catalogue/agent_045/test_text_overlays.py"
+    ]
+  },
+  {
+    "id": 390,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Ajouter des bandeaux.",
+    "status": "codee_non_prouvee",
+    "evidence": "templates/lower-third-royal-glass.json + lower-third-royal-pill.json; graphics.newText:1039; pas de preuve IA e2e",
+    "ai_tool": "yourcut.text.add_lower_third",
+    "next_action": "Exposer via MCP, capture avant/après",
+    "created_files": [
+      "yourcut/catalogue/agent_045/text_overlays.py",
+      "yourcut/catalogue/agent_045/test_text_overlays.py"
+    ]
+  },
+  {
+    "id": 391,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Ajouter des annotations.",
+    "status": "a_creer",
+    "evidence": "aucun outil annotation/flèche ancrée trouvé; seul texte générique graphics.newText:1039; spec agent_045 exige anchor_asset_id",
+    "ai_tool": "yourcut.text.add_annotation",
+    "next_action": "Créer annotation ancrée (texte+flèche vers asset_id) sur filmcraft_text, test rendu",
+    "created_files": [
+      "yourcut/catalogue/agent_045/text_overlays.py",
+      "yourcut/catalogue/agent_045/test_text_overlays.py"
+    ]
+  },
+  {
+    "id": 392,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Ajouter des bulles de dialogue.",
+    "status": "a_creer",
+    "evidence": "aucune bulle dédiée; composable ellipse+texte (graphics.newEllipse/newText) sans queue ni ancrage; spec agent_045 exige anchor_asset_id",
+    "ai_tool": "yourcut.text.add_speech_bubble",
+    "next_action": "Créer bulle (forme+queue+texte ancrés), test rendu; synchro pop optionnelle skill video-sound-design",
+    "created_files": [
+      "yourcut/catalogue/agent_045/text_overlays.py",
+      "yourcut/catalogue/agent_045/test_text_overlays.py"
+    ]
+  },
+  {
+    "id": 393,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Ajouter des légendes.",
+    "status": "codee_non_prouvee",
+    "evidence": "graphics.newText box:1039 (texte paragraphe) utilisable en légende; aucun preset légende dédié ni preuve e2e",
+    "ai_tool": "yourcut.text.add_caption",
+    "next_action": "Preset légende (bas, fond lisible) + capture",
+    "created_files": [
+      "yourcut/catalogue/agent_045/text_overlays.py",
+      "yourcut/catalogue/agent_045/test_text_overlays.py"
+    ]
+  },
+  {
+    "id": 394,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Ajouter des textes 2D.",
+    "status": "codee_non_prouvee",
+    "evidence": "graphics.newText:1039, graphics.setText:1122, templates/title-royal-*.json; pas de preuve IA bout en bout citée",
+    "ai_tool": "yourcut.text.add_text_2d",
+    "next_action": "Exposer via MCP, capture rendu",
+    "created_files": [
+      "yourcut/catalogue/agent_045/text_overlays.py",
+      "yourcut/catalogue/agent_045/test_text_overlays.py"
+    ]
+  },
+  {
+    "id": 395,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Ajouter des textes 3D.",
+    "status": "a_creer",
+    "evidence": "aucune extrusion/3D texte dans filmcraft (graphic.rs sans 3D); spec agent_045 route engine=separate_3d, moteur séparé non branché",
+    "ai_tool": "yourcut.text.add_text_3d",
+    "next_action": "Brancher moteur 3D séparé (licence vérifiée), prouver par capture; ne pas copier de code GPL",
+    "created_files": [
+      "yourcut/catalogue/agent_045/text_overlays.py",
+      "yourcut/catalogue/agent_045/test_text_overlays.py"
+    ]
+  },
+  {
+    "id": 396,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Choisir les polices.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/assets/fonts/ Inter/JetBrainsMono/NotoSerif + OFL-*.txt vérifiés; param font graphics.newText:1039; liste blanche testée agent_045",
+    "ai_tool": "yourcut.text.choose_font",
+    "next_action": "Exposer liste blanche via MCP, capture chaque famille",
+    "created_files": [
+      "yourcut/catalogue/agent_045/text_overlays.py",
+      "yourcut/catalogue/agent_045/test_text_overlays.py"
+    ]
+  }
+]

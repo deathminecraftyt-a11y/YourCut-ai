@@ -1,0 +1,122 @@
+[
+  {
+    "id": 221,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Écran partagé.",
+    "status": "a_creer",
+    "evidence": "aucune preuve d'outil ecran partage: seuls grille multicam moniteur (craft/filmcraft/crates/engine/src/multicam.rs:192) et preset PiP (craft/filmcraft/crates/engine/src/presets.rs:653) ; planificateur cree+teste localement (7 tests OK)",
+    "ai_tool": "yourcut.layout.split_screen",
+    "next_action": "Brancher le plan geometry.split_screen_layout sur motion/crop FilmCraft par panneau, rendu de preuve 2 et 4 panneaux, puis exposer l'outil IA.",
+    "created_files": [
+      "yourcut/catalogue/agent_026/spec.json",
+      "yourcut/catalogue/agent_026/geometry.py",
+      "yourcut/catalogue/agent_026/test_geometry.py",
+      "docs/catalogue/agents/agent-026.json"
+    ]
+  },
+  {
+    "id": 222,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Comparaison avant/après.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/mcp/previews.py:629 before_after_pairs + yourcut/mcp/tests/test_previews.py:108 (tests presents, non relances ici) ; template avant/apres absent selon docs/parite/effets.md:77,174 ; pas de wipe timeline prouve",
+    "ai_tool": "yourcut.compare.before_after",
+    "next_action": "Relancer test_previews, ajouter wipe timeline (geometry.before_after_wipe) + labels, capture de preuve, exposer l'outil IA.",
+    "created_files": [
+      "yourcut/catalogue/agent_026/spec.json",
+      "yourcut/catalogue/agent_026/geometry.py",
+      "yourcut/catalogue/agent_026/test_geometry.py",
+      "docs/catalogue/agents/agent-026.json"
+    ]
+  },
+  {
+    "id": 223,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Stabilisation vidéo.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/render/src/vfx/temporal.rs:736 warp_stabilizer + tests craft/filmcraft/crates/render/src/vfx/tests.rs:1469 ; docs/parite/montage.md:142 qualite visuelle non mesuree ; aucun outil yourcut.* dans yourcut/mcp",
+    "ai_tool": "yourcut.video.stabilize",
+    "next_action": "Exposer l'outil IA typé, stabiliser un rush reel tremble, mesurer avant/apres, preuve appareil.",
+    "created_files": [
+      "yourcut/catalogue/agent_026/spec.json",
+      "yourcut/catalogue/agent_026/geometry.py",
+      "yourcut/catalogue/agent_026/test_geometry.py",
+      "docs/catalogue/agents/agent-026.json"
+    ]
+  },
+  {
+    "id": 224,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Correction de l'obturateur roulant.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/docs/effects.md Rolling Shutter Repair ec.distort.rollingshutterrepair Implemented + craft/effectcraft/crates/effects/src/distort4.rs:597,764 tests ; aucun outil yourcut.*",
+    "ai_tool": "yourcut.video.rolling_shutter_repair",
+    "next_action": "Exposer l'outil IA, tester sur rush a obturateur roulant reel, capture avant/apres.",
+    "created_files": [
+      "yourcut/catalogue/agent_026/spec.json",
+      "yourcut/catalogue/agent_026/geometry.py",
+      "yourcut/catalogue/agent_026/test_geometry.py",
+      "docs/catalogue/agents/agent-026.json"
+    ]
+  },
+  {
+    "id": 225,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Correction de la distorsion optique.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/docs/effects.md Lens Distortion ec.distort.cclens Implemented + craft/effectcraft/crates/effects/src/distort2.rs:628,926,1278 ; aucun outil yourcut.*",
+    "ai_tool": "yourcut.lens.distortion_correct",
+    "next_action": "Exposer k1/k2/k3 typés, grille de calibration de preuve, capture avant/apres.",
+    "created_files": [
+      "yourcut/catalogue/agent_026/spec.json",
+      "yourcut/catalogue/agent_026/geometry.py",
+      "yourcut/catalogue/agent_026/test_geometry.py",
+      "docs/catalogue/agents/agent-026.json"
+    ]
+  },
+  {
+    "id": 226,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Correction de l'objectif.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/docs/effects.md Optics Compensation ec.distort.opticscompensation Implemented + distort2.rs:853,1068 ; aucune base de profils objectif trouvee dans yourcut/ ni craft/",
+    "ai_tool": "yourcut.lens.profile_correct",
+    "next_action": "Creer/choisir une base de profils libre verifiee licence, brancher profile_id, preuve sur photo/video d'objectif connu.",
+    "created_files": [
+      "yourcut/catalogue/agent_026/spec.json",
+      "yourcut/catalogue/agent_026/geometry.py",
+      "yourcut/catalogue/agent_026/test_geometry.py",
+      "docs/catalogue/agents/agent-026.json"
+    ]
+  },
+  {
+    "id": 227,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Correction du fisheye.",
+    "status": "codee_non_prouvee",
+    "evidence": "ec.distort.opticscompensation fieldOfView/optimalPixels (distort2.rs:1069,1440) + mention WarpFisheye craft/filmcraft/crates/dng/README.md:74 ; aucun outil yourcut.* dedie",
+    "ai_tool": "yourcut.lens.defisheye",
+    "next_action": "Exposer fov_deg/strength, preuve sur rush fisheye reel (action cam), verifier bords/recadrage.",
+    "created_files": [
+      "yourcut/catalogue/agent_026/spec.json",
+      "yourcut/catalogue/agent_026/geometry.py",
+      "yourcut/catalogue/agent_026/test_geometry.py",
+      "docs/catalogue/agents/agent-026.json"
+    ]
+  },
+  {
+    "id": 228,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Recadrage intelligent.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/render/src/vfx/temporal.rs:151 auto_reframe saillance + tests.rs:1796 auto_reframe_follows_the_subject ; crop catalogue yourcut/core/read_tools.py:227 ; docs/parite/montage.md:142 qualite non mesuree ; aucun outil yourcut.*",
+    "ai_tool": "yourcut.crop.smart_reframe",
+    "next_action": "Exposer l'outil IA (16:9->9:16), preuve suivi sujet sur rush reel, comparaison qualite.",
+    "created_files": [
+      "yourcut/catalogue/agent_026/spec.json",
+      "yourcut/catalogue/agent_026/geometry.py",
+      "yourcut/catalogue/agent_026/test_geometry.py",
+      "docs/catalogue/agents/agent-026.json"
+    ]
+  }
+]

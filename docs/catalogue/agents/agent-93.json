@@ -1,0 +1,137 @@
+[
+  {
+    "id": 810,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Export 8K.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/tests.rs:184-185 sequence 7680x4320 supportee; yourcut/engines/mlt/interchange.py:413 plafond 7680x4320; aucun preset 8K dans presets.py (max 4K); yourcut/mcp/server.py:429-442 yourcut.render_create (width/height 16..16384, fps_num/den 1..1000) mais _NOT_WIRED_NOTE l.253-254: moteur non branche, refus write_not_available; yourcut/export/presets.py catalogue ferme 7 presets, max 3840x2160 (l.86), fps_policy='sequence' l.44-50",
+    "ai_tool": "yourcut.render_create",
+    "next_action": "Ajouter preset 8K (7680x4320, codec/bitrate a valider) OU brancher render_create sur FilmCraft export, rendre 1s 8K et ffprobe width/height",
+    "created_files": [
+      "yourcut/catalogue/agent_093/spec.json",
+      "yourcut/catalogue/agent_093/export_profile.py",
+      "yourcut/catalogue/agent_093/test_export_profile.py",
+      "docs/catalogue/agents/agent-93.json"
+    ]
+  },
+  {
+    "id": 811,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Export de résolutions personnalisées.",
+    "status": "codee_non_prouvee",
+    "evidence": "bundle settings width/height entiers>0 (yourcut/core/bundle.py:336-338), render_create accepte 16..16384; aucun preset personnalise (catalogue ferme presets.py:130-135); yourcut/mcp/server.py:429-442 yourcut.render_create (width/height 16..16384, fps_num/den 1..1000) mais _NOT_WIRED_NOTE l.253-254: moteur non branche, refus write_not_available; yourcut/export/presets.py catalogue ferme 7 presets, max 3840x2160 (l.86), fps_policy='sequence' l.44-50",
+    "ai_tool": "yourcut.render_create",
+    "next_action": "Brancher render_create (dimensions libres deja au schema) sur FilmCraft, prouver un export 2000x1000 ffprobe; garder rejet dimensions impaires h264",
+    "created_files": [
+      "yourcut/catalogue/agent_093/spec.json",
+      "yourcut/catalogue/agent_093/export_profile.py",
+      "yourcut/catalogue/agent_093/test_export_profile.py",
+      "docs/catalogue/agents/agent-93.json"
+    ]
+  },
+  {
+    "id": 812,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Fréquences de 24 FPS.",
+    "status": "codee_non_prouvee",
+    "evidence": "sequence fps rationnel bundle.py:339-342 conserve par fps_policy='sequence' presets.py:44-50; render_create fps_num=24 dans les bornes; sync audio 48kHz exacte (2000 echantillons/image, test agent_093); yourcut/mcp/server.py:429-442 yourcut.render_create (width/height 16..16384, fps_num/den 1..1000) mais _NOT_WIRED_NOTE l.253-254: moteur non branche, refus write_not_available; yourcut/export/presets.py catalogue ferme 7 presets, max 3840x2160 (l.86), fps_policy='sequence' l.44-50",
+    "ai_tool": "yourcut.render_create",
+    "next_action": "Brancher render_create sur FilmCraft, exporter une sequence 24 fps et prouver avg_frame_rate ffprobe + duree audio alignee",
+    "created_files": [
+      "yourcut/catalogue/agent_093/spec.json",
+      "yourcut/catalogue/agent_093/export_profile.py",
+      "yourcut/catalogue/agent_093/test_export_profile.py",
+      "docs/catalogue/agents/agent-93.json"
+    ]
+  },
+  {
+    "id": 813,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Fréquences de 25 FPS.",
+    "status": "codee_non_prouvee",
+    "evidence": "sequence fps rationnel bundle.py:339-342 conserve par fps_policy='sequence' presets.py:44-50; render_create fps_num=25 dans les bornes; sync audio 48kHz exacte (1920 echantillons/image, test agent_093); yourcut/mcp/server.py:429-442 yourcut.render_create (width/height 16..16384, fps_num/den 1..1000) mais _NOT_WIRED_NOTE l.253-254: moteur non branche, refus write_not_available; yourcut/export/presets.py catalogue ferme 7 presets, max 3840x2160 (l.86), fps_policy='sequence' l.44-50",
+    "ai_tool": "yourcut.render_create",
+    "next_action": "Brancher render_create sur FilmCraft, exporter une sequence 25 fps et prouver avg_frame_rate ffprobe + duree audio alignee",
+    "created_files": [
+      "yourcut/catalogue/agent_093/spec.json",
+      "yourcut/catalogue/agent_093/export_profile.py",
+      "yourcut/catalogue/agent_093/test_export_profile.py",
+      "docs/catalogue/agents/agent-93.json"
+    ]
+  },
+  {
+    "id": 814,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Fréquences de 30 FPS.",
+    "status": "codee_non_prouvee",
+    "evidence": "sequence fps rationnel bundle.py:339-342 conserve par fps_policy='sequence' presets.py:44-50; render_create fps_num=30 dans les bornes; sync audio 48kHz exacte (1600 echantillons/image, test agent_093); yourcut/mcp/server.py:429-442 yourcut.render_create (width/height 16..16384, fps_num/den 1..1000) mais _NOT_WIRED_NOTE l.253-254: moteur non branche, refus write_not_available; yourcut/export/presets.py catalogue ferme 7 presets, max 3840x2160 (l.86), fps_policy='sequence' l.44-50",
+    "ai_tool": "yourcut.render_create",
+    "next_action": "Brancher render_create sur FilmCraft, exporter une sequence 30 fps et prouver avg_frame_rate ffprobe + duree audio alignee",
+    "created_files": [
+      "yourcut/catalogue/agent_093/spec.json",
+      "yourcut/catalogue/agent_093/export_profile.py",
+      "yourcut/catalogue/agent_093/test_export_profile.py",
+      "docs/catalogue/agents/agent-93.json"
+    ]
+  },
+  {
+    "id": 815,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Fréquences de 50 FPS.",
+    "status": "codee_non_prouvee",
+    "evidence": "sequence fps rationnel bundle.py:339-342 conserve par fps_policy='sequence' presets.py:44-50; render_create fps_num=50 dans les bornes; sync audio 48kHz exacte (960 echantillons/image, test agent_093); yourcut/mcp/server.py:429-442 yourcut.render_create (width/height 16..16384, fps_num/den 1..1000) mais _NOT_WIRED_NOTE l.253-254: moteur non branche, refus write_not_available; yourcut/export/presets.py catalogue ferme 7 presets, max 3840x2160 (l.86), fps_policy='sequence' l.44-50",
+    "ai_tool": "yourcut.render_create",
+    "next_action": "Brancher render_create sur FilmCraft, exporter une sequence 50 fps et prouver avg_frame_rate ffprobe + duree audio alignee",
+    "created_files": [
+      "yourcut/catalogue/agent_093/spec.json",
+      "yourcut/catalogue/agent_093/export_profile.py",
+      "yourcut/catalogue/agent_093/test_export_profile.py",
+      "docs/catalogue/agents/agent-93.json"
+    ]
+  },
+  {
+    "id": 816,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Fréquences de 60 FPS.",
+    "status": "codee_non_prouvee",
+    "evidence": "sequence fps rationnel bundle.py:339-342 conserve par fps_policy='sequence' presets.py:44-50; render_create fps_num=60 dans les bornes; sync audio 48kHz exacte (800 echantillons/image, test agent_093); yourcut/mcp/server.py:429-442 yourcut.render_create (width/height 16..16384, fps_num/den 1..1000) mais _NOT_WIRED_NOTE l.253-254: moteur non branche, refus write_not_available; yourcut/export/presets.py catalogue ferme 7 presets, max 3840x2160 (l.86), fps_policy='sequence' l.44-50",
+    "ai_tool": "yourcut.render_create",
+    "next_action": "Brancher render_create sur FilmCraft, exporter une sequence 60 fps et prouver avg_frame_rate ffprobe + duree audio alignee",
+    "created_files": [
+      "yourcut/catalogue/agent_093/spec.json",
+      "yourcut/catalogue/agent_093/export_profile.py",
+      "yourcut/catalogue/agent_093/test_export_profile.py",
+      "docs/catalogue/agents/agent-93.json"
+    ]
+  },
+  {
+    "id": 817,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Fréquences de 120 FPS.",
+    "status": "codee_non_prouvee",
+    "evidence": "sequence fps rationnel bundle.py:339-342 conserve par fps_policy='sequence' presets.py:44-50; render_create fps_num=120 dans les bornes; sync audio 48kHz exacte (400 echantillons/image, test agent_093); yourcut/mcp/server.py:429-442 yourcut.render_create (width/height 16..16384, fps_num/den 1..1000) mais _NOT_WIRED_NOTE l.253-254: moteur non branche, refus write_not_available; yourcut/export/presets.py catalogue ferme 7 presets, max 3840x2160 (l.86), fps_policy='sequence' l.44-50",
+    "ai_tool": "yourcut.render_create",
+    "next_action": "Brancher render_create sur FilmCraft, exporter une sequence 120 fps et prouver avg_frame_rate ffprobe + duree audio alignee",
+    "created_files": [
+      "yourcut/catalogue/agent_093/spec.json",
+      "yourcut/catalogue/agent_093/export_profile.py",
+      "yourcut/catalogue/agent_093/test_export_profile.py",
+      "docs/catalogue/agents/agent-93.json"
+    ]
+  },
+  {
+    "id": 818,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Fréquences personnalisées.",
+    "status": "codee_non_prouvee",
+    "evidence": "fps rationnel exact bundle.py:339-342 + frames_to_ticks l.147-156; MAIS plafond schema 1000 rend 24000/1001 (23.976) inexprimable dans render_create (trouve en test agent_093); yourcut/mcp/server.py:429-442 yourcut.render_create (width/height 16..16384, fps_num/den 1..1000) mais _NOT_WIRED_NOTE l.253-254: moteur non branche, refus write_not_available; yourcut/export/presets.py catalogue ferme 7 presets, max 3840x2160 (l.86), fps_policy='sequence' l.44-50",
+    "ai_tool": "yourcut.render_create",
+    "next_action": "Relever plafond fps_num/fps_den du schema render_create (>24000) pour 23.976/29.97/59.94, brancher moteur, prouver export 24000/1001 + sync audio",
+    "created_files": [
+      "yourcut/catalogue/agent_093/spec.json",
+      "yourcut/catalogue/agent_093/export_profile.py",
+      "yourcut/catalogue/agent_093/test_export_profile.py",
+      "docs/catalogue/agents/agent-93.json"
+    ]
+  }
+]

@@ -1,0 +1,137 @@
+[
+ {
+  "id": 916,
+  "domain": "18. Publication et réseaux sociaux",
+  "name": "Historique de publication.",
+  "status": "codee_non_prouvee",
+  "evidence": "Journal publish.preview/approved/started/done/failed dans yourcut/export/publish.py (publish_preview l.258, approve l.285, publish l.325) + tests TestPublishApprovedOnly 7 OK le 2026-12-21; aucun outil MCP publish (grep yourcut/mcp/server.py: 0), pas d'UI historique. Cree: agent_105.summarize_history (filtre publish.*, retire proof/nonce/file_path) teste OK.",
+  "ai_tool": "yourcut.publish.history",
+  "next_action": "Exposer yourcut.publish.history lecture seule sur le journal + UI historique style Quantum, prouver sur journal reel.",
+  "created_files": [
+   "yourcut/catalogue/agent_105/spec.json",
+   "yourcut/catalogue/agent_105/publish_checks.py",
+   "yourcut/catalogue/agent_105/test_publish_checks.py",
+   "yourcut/catalogue/agent_105/__init__.py"
+  ]
+ },
+ {
+  "id": 917,
+  "domain": "18. Publication et réseaux sociaux",
+  "name": "Gestion des erreurs de publication.",
+  "status": "codee_non_prouvee",
+  "evidence": "PublishError codes stables + publish.failed journalise (publish.py l.59, l.414-428); aucun classement/action utilisateur ni outil IA. Cree: agent_105.classify_publish_error (categorie, retryable, action FR, secrets masques) teste OK.",
+  "ai_tool": "yourcut.publish.errors",
+  "next_action": "Brancher le classifieur aux erreurs MCP/UI et prouver chaque code sur connecteur factice puis reel.",
+  "created_files": [
+   "yourcut/catalogue/agent_105/spec.json",
+   "yourcut/catalogue/agent_105/publish_checks.py",
+   "yourcut/catalogue/agent_105/test_publish_checks.py",
+   "yourcut/catalogue/agent_105/__init__.py"
+  ]
+ },
+ {
+  "id": 918,
+  "domain": "18. Publication et réseaux sociaux",
+  "name": "Réessai après échec.",
+  "status": "codee_non_prouvee",
+  "evidence": "publish() autorise un renvoi seulement si started==failed, refuse already_published/outcome_unknown (publish.py l.381-392); aucune politique backoff/plafond ni outil retry. Cree: agent_105.plan_retry (backoff 30s x2 plafonne 900s, max 3, anti-doublon) teste OK.",
+  "ai_tool": "yourcut.publish.retry",
+  "next_action": "Brancher retry sur le meme plan approuve (re-approbation si expire >1h), prouver echec->succes sans doublon.",
+  "created_files": [
+   "yourcut/catalogue/agent_105/spec.json",
+   "yourcut/catalogue/agent_105/publish_checks.py",
+   "yourcut/catalogue/agent_105/test_publish_checks.py",
+   "yourcut/catalogue/agent_105/__init__.py"
+  ]
+ },
+ {
+  "id": 919,
+  "domain": "18. Publication et réseaux sociaux",
+  "name": "Publication de plusieurs formats.",
+  "status": "codee_non_prouvee",
+  "evidence": "7 presets plateforme dans yourcut/export/presets.py (youtube 1080p/4k, shorts, tiktok, reels, master, apercu) mais PublishRequest/publish = 1 plateforme/1 fichier. Cree: agent_105.plan_multi_format (dedup, preset par cible, approbation par cible) teste OK.",
+  "ai_tool": "yourcut.publish.multi_format",
+  "next_action": "Orchestrer rendus+plans par cible, approbation contenu exact par cible, preuve multi-plateformes.",
+  "created_files": [
+   "yourcut/catalogue/agent_105/spec.json",
+   "yourcut/catalogue/agent_105/publish_checks.py",
+   "yourcut/catalogue/agent_105/test_publish_checks.py",
+   "yourcut/catalogue/agent_105/__init__.py"
+  ]
+ },
+ {
+  "id": 920,
+  "domain": "18. Publication et réseaux sociaux",
+  "name": "Adaptation aux limites de chaque plateforme.",
+  "status": "a_creer",
+  "evidence": "Aucune table de limites plateforme avant (presets = dimensions/codecs seulement, pas titre/duree/poids/hashtags). Cree: agent_105.PLATFORM_LIMITS + check_platform_limits teste OK; valeurs = defauts prudents NON verifies contre doc officielle 2026.",
+  "ai_tool": "yourcut.publish.check_limits",
+  "next_action": "Verifier chaque limite contre la doc officielle (YouTube/TikTok/Instagram/Facebook), versionner la table, brancher en pre-vol avant apercu.",
+  "created_files": [
+   "yourcut/catalogue/agent_105/spec.json",
+   "yourcut/catalogue/agent_105/publish_checks.py",
+   "yourcut/catalogue/agent_105/test_publish_checks.py",
+   "yourcut/catalogue/agent_105/__init__.py"
+  ]
+ },
+ {
+  "id": 921,
+  "domain": "18. Publication et réseaux sociaux",
+  "name": "Vérification des dimensions.",
+  "status": "codee_non_prouvee",
+  "evidence": "yourcut/qa/analyze.py l.149-153 compare width/height au preset QA; pas de controle ratio/max par plateforme ni outil IA. Cree: agent_105.check_dimensions (pair, max, ratio) teste OK.",
+  "ai_tool": "yourcut.publish.check_limits",
+  "next_action": "Brancher probe QA reel -> check_dimensions par plateforme dans le pre-vol publication.",
+  "created_files": [
+   "yourcut/catalogue/agent_105/spec.json",
+   "yourcut/catalogue/agent_105/publish_checks.py",
+   "yourcut/catalogue/agent_105/test_publish_checks.py",
+   "yourcut/catalogue/agent_105/__init__.py"
+  ]
+ },
+ {
+  "id": 922,
+  "domain": "18. Publication et réseaux sociaux",
+  "name": "Vérification de la durée.",
+  "status": "codee_non_prouvee",
+  "evidence": "yourcut/qa/analyze.py l.141-148 duration_mismatch vs duree attendue; aucun plafond plateforme (Shorts/Reels). Cree: agent_105.check_duration (min/max par plateforme) teste OK.",
+  "ai_tool": "yourcut.publish.check_limits",
+  "next_action": "Brancher probe QA reel -> check_duration, avertir avant rendu si format incompatible.",
+  "created_files": [
+   "yourcut/catalogue/agent_105/spec.json",
+   "yourcut/catalogue/agent_105/publish_checks.py",
+   "yourcut/catalogue/agent_105/test_publish_checks.py",
+   "yourcut/catalogue/agent_105/__init__.py"
+  ]
+ },
+ {
+  "id": 923,
+  "domain": "18. Publication et réseaux sociaux",
+  "name": "Vérification des codecs.",
+  "status": "codee_non_prouvee",
+  "evidence": "yourcut/qa/analyze.py l.156-163 codec_mismatch video/audio vs preset; presets h264/aac (master prores/pcm); aucune matrice codec/conteneur par plateforme. Cree: agent_105.check_codecs teste OK (ex. ProRes refuse TikTok).",
+  "ai_tool": "yourcut.publish.check_limits",
+  "next_action": "Brancher probe QA reel -> check_codecs + proposition de reencodage via preset plateforme.",
+  "created_files": [
+   "yourcut/catalogue/agent_105/spec.json",
+   "yourcut/catalogue/agent_105/publish_checks.py",
+   "yourcut/catalogue/agent_105/test_publish_checks.py",
+   "yourcut/catalogue/agent_105/__init__.py"
+  ]
+ },
+ {
+  "id": 924,
+  "domain": "18. Publication et réseaux sociaux",
+  "name": "Vérification des droits musicaux.",
+  "status": "materiel_cloud_licence",
+  "evidence": "Aucun registre de droits/licences musicales (grep droits musicaux/Content ID: 0 code; seulement regle docs/audit-craft etape9: musique libre de droits). Cree: agent_105.check_music_rights (licence/source/attribution/expiration, bloque inconnu; musique synthetisee originale type skill video-sound-design acceptee sur declaration) teste OK; ne garantit pas l'absence de revendication Content ID, qui exige compte/plateforme.",
+  "ai_tool": "yourcut.publish.check_music_rights",
+  "next_action": "Decision Nlox: sources musicales autorisees + registre de licences par piste; brancher le controle en pre-vol, jamais promettre zero revendication.",
+  "created_files": [
+   "yourcut/catalogue/agent_105/spec.json",
+   "yourcut/catalogue/agent_105/publish_checks.py",
+   "yourcut/catalogue/agent_105/test_publish_checks.py",
+   "yourcut/catalogue/agent_105/__init__.py"
+  ]
+ }
+]

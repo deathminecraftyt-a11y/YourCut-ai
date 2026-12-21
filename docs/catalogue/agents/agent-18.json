@@ -1,0 +1,146 @@
+[
+  {
+    "id": 150,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Déplacement magnétique.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/catalogues/catalogue-filmcraft.json:18790 sequence.snap {on:bool}; aucun outil snap dans yourcut/mcp/server.py (grep snap: 0); logique pure testée localement: yourcut/catalogue/agent_018/test_timeline_ops.py (12 tests OK, non branchée MCP)",
+    "ai_tool": "yourcut.timeline_snap_set",
+    "next_action": "Brancher vers filmcraft, brancher l'outil typé spec.json dans yourcut/mcp (plan approuvé), puis QA navigateur réel (contrôle exercé, effet visible, persistance après rechargement, console/réseau) avant disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_018/spec.json",
+      "yourcut/catalogue/agent_018/timeline_ops.py",
+      "yourcut/catalogue/agent_018/test_timeline_ops.py",
+      "yourcut/catalogue/agent_018/__init__.py",
+      "docs/catalogue/agents/agent-18.json"
+    ]
+  },
+  {
+    "id": 151,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Aimantation des clips.",
+    "status": "codee_non_prouvee",
+    "evidence": "sequence.snap catalogue-filmcraft.json:18790 + yourcut/core/operations.py:125,268 clip.move sans aimantation; logique pure testée localement: yourcut/catalogue/agent_018/test_timeline_ops.py (12 tests OK, non branchée MCP)",
+    "ai_tool": "yourcut.clip_move_snapped",
+    "next_action": "Brancher vers filmcraft, brancher l'outil typé spec.json dans yourcut/mcp (plan approuvé), puis QA navigateur réel (contrôle exercé, effet visible, persistance après rechargement, console/réseau) avant disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_018/spec.json",
+      "yourcut/catalogue/agent_018/timeline_ops.py",
+      "yourcut/catalogue/agent_018/test_timeline_ops.py",
+      "yourcut/catalogue/agent_018/__init__.py",
+      "docs/catalogue/agents/agent-18.json"
+    ]
+  },
+  {
+    "id": 152,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Verrouillage des pistes.",
+    "status": "codee_non_prouvee",
+    "evidence": "catalogue-filmcraft.json:20114 timeline.setTrack {locked,syncLock}; core/operations.py: aucune garde locked (grep); logique pure testée localement: yourcut/catalogue/agent_018/test_timeline_ops.py (12 tests OK, non branchée MCP)",
+    "ai_tool": "yourcut.track_lock_set",
+    "next_action": "Brancher vers filmcraft, brancher l'outil typé spec.json dans yourcut/mcp (plan approuvé), puis QA navigateur réel (contrôle exercé, effet visible, persistance après rechargement, console/réseau) avant disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_018/spec.json",
+      "yourcut/catalogue/agent_018/timeline_ops.py",
+      "yourcut/catalogue/agent_018/test_timeline_ops.py",
+      "yourcut/catalogue/agent_018/__init__.py",
+      "docs/catalogue/agents/agent-18.json"
+    ]
+  },
+  {
+    "id": 153,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Désactivation des pistes.",
+    "status": "codee_non_prouvee",
+    "evidence": "catalogue-filmcraft.json:20114 timeline.setTrack {enabled,muted,solo}; aucun outil MCP track; logique pure testée localement: yourcut/catalogue/agent_018/test_timeline_ops.py (12 tests OK, non branchée MCP)",
+    "ai_tool": "yourcut.track_enabled_set",
+    "next_action": "Brancher vers filmcraft, brancher l'outil typé spec.json dans yourcut/mcp (plan approuvé), puis QA navigateur réel (contrôle exercé, effet visible, persistance après rechargement, console/réseau) avant disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_018/spec.json",
+      "yourcut/catalogue/agent_018/timeline_ops.py",
+      "yourcut/catalogue/agent_018/test_timeline_ops.py",
+      "yourcut/catalogue/agent_018/__init__.py",
+      "docs/catalogue/agents/agent-18.json"
+    ]
+  },
+  {
+    "id": 154,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Masquage des pistes.",
+    "status": "a_creer",
+    "evidence": "timeline.setTrack catalogue-filmcraft.json:20114 sans champ hidden/visible; seul captions.hideAll:345 (sous-titres); logique pure testée localement: yourcut/catalogue/agent_018/test_timeline_ops.py (12 tests OK, non branchée MCP)",
+    "ai_tool": "yourcut.track_hidden_set",
+    "next_action": "Créer le champ/opération manquant côté moteur+UI, puis brancher l'outil typé spec.json dans yourcut/mcp (plan approuvé), puis QA navigateur réel (contrôle exercé, effet visible, persistance après rechargement, console/réseau) avant disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_018/spec.json",
+      "yourcut/catalogue/agent_018/timeline_ops.py",
+      "yourcut/catalogue/agent_018/test_timeline_ops.py",
+      "yourcut/catalogue/agent_018/__init__.py",
+      "docs/catalogue/agents/agent-18.json"
+    ]
+  },
+  {
+    "id": 155,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Liaison audio-vidéo.",
+    "status": "codee_non_prouvee",
+    "evidence": "catalogue-filmcraft.json:1565 clip.link {clips:[id]}; aucun outil MCP link; logique pure testée localement: yourcut/catalogue/agent_018/test_timeline_ops.py (12 tests OK, non branchée MCP)",
+    "ai_tool": "yourcut.clip_link",
+    "next_action": "Brancher vers filmcraft, brancher l'outil typé spec.json dans yourcut/mcp (plan approuvé), puis QA navigateur réel (contrôle exercé, effet visible, persistance après rechargement, console/réseau) avant disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_018/spec.json",
+      "yourcut/catalogue/agent_018/timeline_ops.py",
+      "yourcut/catalogue/agent_018/test_timeline_ops.py",
+      "yourcut/catalogue/agent_018/__init__.py",
+      "docs/catalogue/agents/agent-18.json"
+    ]
+  },
+  {
+    "id": 156,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Déliaison audio-vidéo.",
+    "status": "a_creer",
+    "evidence": "grep clip.unlink catalogue-filmcraft.json: absent (seul clip.link:1565); logique pure testée localement: yourcut/catalogue/agent_018/test_timeline_ops.py (12 tests OK, non branchée MCP)",
+    "ai_tool": "yourcut.clip_unlink",
+    "next_action": "Créer le champ/opération manquant côté moteur+UI, puis brancher l'outil typé spec.json dans yourcut/mcp (plan approuvé), puis QA navigateur réel (contrôle exercé, effet visible, persistance après rechargement, console/réseau) avant disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_018/spec.json",
+      "yourcut/catalogue/agent_018/timeline_ops.py",
+      "yourcut/catalogue/agent_018/test_timeline_ops.py",
+      "yourcut/catalogue/agent_018/__init__.py",
+      "docs/catalogue/agents/agent-18.json"
+    ]
+  },
+  {
+    "id": 157,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Synchronisation audio-vidéo.",
+    "status": "codee_non_prouvee",
+    "evidence": "catalogue-filmcraft.json:2357 clip.synchronize {method:in|out|timecode|marker|audio,reference}; aucun outil MCP sync; logique pure testée localement: yourcut/catalogue/agent_018/test_timeline_ops.py (12 tests OK, non branchée MCP)",
+    "ai_tool": "yourcut.clip_synchronize",
+    "next_action": "Brancher vers filmcraft, brancher l'outil typé spec.json dans yourcut/mcp (plan approuvé), puis QA navigateur réel (contrôle exercé, effet visible, persistance après rechargement, console/réseau) avant disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_018/spec.json",
+      "yourcut/catalogue/agent_018/timeline_ops.py",
+      "yourcut/catalogue/agent_018/test_timeline_ops.py",
+      "yourcut/catalogue/agent_018/__init__.py",
+      "docs/catalogue/agents/agent-18.json"
+    ]
+  },
+  {
+    "id": 158,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Synchronisation par timecode.",
+    "status": "codee_non_prouvee",
+    "evidence": "catalogue-filmcraft.json:2357 clip.synchronize method=timecode {ignoreHours,offset:frames}; timecode MCP seulement affichage yourcut/mcp/previews.py:342; logique pure testée localement: yourcut/catalogue/agent_018/test_timeline_ops.py (12 tests OK, non branchée MCP)",
+    "ai_tool": "yourcut.clip_synchronize_timecode",
+    "next_action": "Brancher vers filmcraft, brancher l'outil typé spec.json dans yourcut/mcp (plan approuvé), puis QA navigateur réel (contrôle exercé, effet visible, persistance après rechargement, console/réseau) avant disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_018/spec.json",
+      "yourcut/catalogue/agent_018/timeline_ops.py",
+      "yourcut/catalogue/agent_018/test_timeline_ops.py",
+      "yourcut/catalogue/agent_018/__init__.py",
+      "docs/catalogue/agents/agent-18.json"
+    ]
+  }
+]

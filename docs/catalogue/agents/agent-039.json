@@ -1,0 +1,128 @@
+[
+  {
+    "id": 335,
+    "domain": "6. Masques, incrustation et composition",
+    "name": "Reconstruction de profondeur.",
+    "status": "moteur_separe",
+    "evidence": "aucune (grep depth/profondeur sans resultat dans yourcut/ et docs/parite)",
+    "ai_tool": "yourcut.depth.reconstruct",
+    "next_action": "Choisir un modele a licence compatible, moteur separe ONNX, prouver sur clip reel avec coherence temporelle.",
+    "created_files": [
+      "yourcut/catalogue/agent_039/spec.json",
+      "yourcut/catalogue/agent_039/animation_plan.py",
+      "yourcut/catalogue/agent_039/test_animation_plan.py"
+    ]
+  },
+  {
+    "id": 336,
+    "domain": "7. Animation et motion design",
+    "name": "Animation de texte.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/templates/ (title/lower-third JSON + catalogue.py), yourcut/captions/captions_job.py, yourcut/engines/blender/bpy_templates/title_3d_alpha_v1.py; preset text_pop cree+teste ici (planification seule)",
+    "ai_tool": "yourcut.animation.text",
+    "next_action": "Brancher le planificateur au rendu, capture/video de preuve bout en bout.",
+    "created_files": [
+      "yourcut/catalogue/agent_039/spec.json",
+      "yourcut/catalogue/agent_039/animation_plan.py",
+      "yourcut/catalogue/agent_039/test_animation_plan.py"
+    ]
+  },
+  {
+    "id": 337,
+    "domain": "7. Animation et motion design",
+    "name": "Animation d'images.",
+    "status": "a_creer",
+    "evidence": "aucune preuve de rendu; preset ken_burns cree+teste ici (planification seule)",
+    "ai_tool": "yourcut.animation.image",
+    "next_action": "Rendu transform FFmpeg/MLT + preuve video.",
+    "created_files": [
+      "yourcut/catalogue/agent_039/spec.json",
+      "yourcut/catalogue/agent_039/animation_plan.py",
+      "yourcut/catalogue/agent_039/test_animation_plan.py"
+    ]
+  },
+  {
+    "id": 338,
+    "domain": "7. Animation et motion design",
+    "name": "Animation de vidéos.",
+    "status": "a_creer",
+    "evidence": "aucune preuve de rendu; planificateur keyframes cree+teste ici",
+    "ai_tool": "yourcut.animation.video",
+    "next_action": "Rendu transform/opacity sur clip + preuve video.",
+    "created_files": [
+      "yourcut/catalogue/agent_039/spec.json",
+      "yourcut/catalogue/agent_039/animation_plan.py",
+      "yourcut/catalogue/agent_039/test_animation_plan.py"
+    ]
+  },
+  {
+    "id": 339,
+    "domain": "7. Animation et motion design",
+    "name": "Animation de formes.",
+    "status": "a_creer",
+    "evidence": "aucune (pas de shape layer trouve); preset shape_morph cree+teste ici (parametre 0..1 seul)",
+    "ai_tool": "yourcut.animation.shape",
+    "next_action": "Moteur formes SVG/path + morph reel + preuve.",
+    "created_files": [
+      "yourcut/catalogue/agent_039/spec.json",
+      "yourcut/catalogue/agent_039/animation_plan.py",
+      "yourcut/catalogue/agent_039/test_animation_plan.py"
+    ]
+  },
+  {
+    "id": 340,
+    "domain": "7. Animation et motion design",
+    "name": "Animation de logos.",
+    "status": "a_creer",
+    "evidence": "templates outro/title existants mais aucun logo reveal; preset logo_reveal cree+teste ici",
+    "ai_tool": "yourcut.animation.logo",
+    "next_action": "Rendu reveal sur asset logo reel + preuve.",
+    "created_files": [
+      "yourcut/catalogue/agent_039/spec.json",
+      "yourcut/catalogue/agent_039/animation_plan.py",
+      "yourcut/catalogue/agent_039/test_animation_plan.py"
+    ]
+  },
+  {
+    "id": 341,
+    "domain": "7. Animation et motion design",
+    "name": "Animation de personnages.",
+    "status": "moteur_separe",
+    "evidence": "aucune (pas de rigging/skeleton trouve); validation job creee ici",
+    "ai_tool": "yourcut.animation.character",
+    "next_action": "Choisir runtime rig (Blender separe ou 2D), prouver un clip.",
+    "created_files": [
+      "yourcut/catalogue/agent_039/spec.json",
+      "yourcut/catalogue/agent_039/animation_plan.py",
+      "yourcut/catalogue/agent_039/test_animation_plan.py"
+    ]
+  },
+  {
+    "id": 342,
+    "domain": "7. Animation et motion design",
+    "name": "Animation 2D.",
+    "status": "a_creer",
+    "evidence": "planificateur keyframes/easing cree+teste ici (5 tests OK), aucun rendu 2D prouve",
+    "ai_tool": "yourcut.animation.2d",
+    "next_action": "Brancher rendu 2D (FFmpeg/MLT/canvas) + preuve video.",
+    "created_files": [
+      "yourcut/catalogue/agent_039/spec.json",
+      "yourcut/catalogue/agent_039/animation_plan.py",
+      "yourcut/catalogue/agent_039/test_animation_plan.py"
+    ]
+  },
+  {
+    "id": 343,
+    "domain": "7. Animation et motion design",
+    "name": "Animation 3D.",
+    "status": "moteur_separe",
+    "evidence": "yourcut/engines/blender/ (engine.py, bpy_templates/title_3d_alpha_v1.py, lower_third_alpha_v1.py, processus separe Cycles CPU) — non execute ici",
+    "ai_tool": "yourcut.animation.3d",
+    "next_action": "Executer un template Blender reel, verifier sequence alpha, puis generaliser scenes.",
+    "created_files": [
+      "yourcut/catalogue/agent_039/spec.json",
+      "yourcut/catalogue/agent_039/animation_plan.py",
+      "yourcut/catalogue/agent_039/test_animation_plan.py"
+    ]
+  }
+]

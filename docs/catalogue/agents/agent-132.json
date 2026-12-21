@@ -1,0 +1,146 @@
+[
+ {
+  "id": 1153,
+  "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+  "name": "Vérification des niveaux audio.",
+  "status": "codee_non_prouvee",
+  "evidence": "yourcut/qa/analyze.py mesure LUFS/true-peak (loudnorm) + écrêtage (astats), presets shorts -14/podcast -16 seulement, aucun profil broadcast EBU R128 -23/ATSC -24; yourcut.qa_report (core/read_tools.py:618) ne lance pas analyze.py, lit rapports stockés/contrôles bundle; logique agent_132.audio_levels (profils, gain borné TP) testée 12/12, non branchée",
+  "ai_tool": "yourcut.qa_report",
+  "next_action": "Ajouter profils broadcast aux presets QA, brancher analyze.py+audio_levels dans qa_report (job), prouver sur fichier réel -23 LUFS et fichier hors cible",
+  "created_files": [
+   "yourcut/catalogue/agent_132/spec.json",
+   "yourcut/catalogue/agent_132/broadcast_qc.py",
+   "yourcut/catalogue/agent_132/test_broadcast_qc.py",
+   "yourcut/catalogue/agent_132/__init__.py",
+   "docs/catalogue/agents/agent-132.json"
+  ]
+ },
+ {
+  "id": 1154,
+  "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+  "name": "Vérification de la conformité technique.",
+  "status": "codee_non_prouvee",
+  "evidence": "analyze.py: ffprobe (résolution/fps/codecs/sample_rate/canaux), décodage complet, hash; 2 presets seulement (shorts/podcast), aucun profil broadcast (MXF, timecode, color_space, loudness R128); qa_report MCP = bundle seulement; agent_132.technical_conformity testé, non branché",
+  "ai_tool": "yourcut.qa_report",
+  "next_action": "Définir profils broadcast versionnés, brancher conformité dans qa_report, prouver pass/fail sur fichiers réels conformes et non conformes",
+  "created_files": [
+   "yourcut/catalogue/agent_132/spec.json",
+   "yourcut/catalogue/agent_132/broadcast_qc.py",
+   "yourcut/catalogue/agent_132/test_broadcast_qc.py",
+   "yourcut/catalogue/agent_132/__init__.py",
+   "docs/catalogue/agents/agent-132.json"
+  ]
+ },
+ {
+  "id": 1155,
+  "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+  "name": "Détection des images noires.",
+  "status": "codee_non_prouvee",
+  "evidence": "analyze.py blackdetect (pix_th/min_duration preset, intentionnel déclaré, fail bords/>=2s) + tests synthétiques yourcut/qa/tests/test_synthetic.py; non exposé en analyse réelle via qa_report (rapports stockés seulement); agent_132.classify_intervals(black) testé",
+  "ai_tool": "yourcut.qa_report",
+  "next_action": "Brancher blackdetect dans le job qa_report sur le rendu du bundle, prouver intervalles sur vidéo réelle avec noir involontaire et fondu intentionnel",
+  "created_files": [
+   "yourcut/catalogue/agent_132/spec.json",
+   "yourcut/catalogue/agent_132/broadcast_qc.py",
+   "yourcut/catalogue/agent_132/test_broadcast_qc.py",
+   "yourcut/catalogue/agent_132/__init__.py",
+   "docs/catalogue/agents/agent-132.json"
+  ]
+ },
+ {
+  "id": 1156,
+  "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+  "name": "Détection des images figées.",
+  "status": "codee_non_prouvee",
+  "evidence": "analyze.py freezedetect (noise_db/min_duration preset, warn, intentionnel); même limite qa_report bundle/stocké, aucune analyse MCP du rendu; agent_132.classify_intervals(freeze) testé",
+  "ai_tool": "yourcut.qa_report",
+  "next_action": "Brancher freezedetect dans qa_report, prouver sur gel réel vs plan fixe intentionnel déclaré",
+  "created_files": [
+   "yourcut/catalogue/agent_132/spec.json",
+   "yourcut/catalogue/agent_132/broadcast_qc.py",
+   "yourcut/catalogue/agent_132/test_broadcast_qc.py",
+   "yourcut/catalogue/agent_132/__init__.py",
+   "docs/catalogue/agents/agent-132.json"
+  ]
+ },
+ {
+  "id": 1157,
+  "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+  "name": "Détection des silences.",
+  "status": "codee_non_prouvee",
+  "evidence": "analyze.py silencedetect (noise -50dB/0.8s preset, silence total=fail, initial warn) + moteur silences séparé; qa_report MCP ne mesure pas le rendu; agent_132.classify_intervals(silence) testé",
+  "ai_tool": "yourcut.qa_report",
+  "next_action": "Brancher silencedetect dans qa_report, prouver sur silence réel et pause intentionnelle",
+  "created_files": [
+   "yourcut/catalogue/agent_132/spec.json",
+   "yourcut/catalogue/agent_132/broadcast_qc.py",
+   "yourcut/catalogue/agent_132/test_broadcast_qc.py",
+   "yourcut/catalogue/agent_132/__init__.py",
+   "docs/catalogue/agents/agent-132.json"
+  ]
+ },
+ {
+  "id": 1158,
+  "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+  "name": "Détection des coupures audio.",
+  "status": "a_creer",
+  "evidence": "Aucune détection de coupures courtes/discontinuités dans yourcut/qa (silencedetect min 0.8s rate les dropouts <0.5s; grep dropout/discontinu vide); seule la logique agent_132.audio_dropouts (fenêtres RMS, chute>=30dB, entourée de signal) est créée/testée, aucune mesure moteur",
+  "ai_tool": "yourcut.qa_report",
+  "next_action": "Mesurer fenêtres RMS courtes (astats par fenêtre) dans analyze.py, brancher audio_dropouts, prouver sur dropout synthétique 0.2s et fichier sain",
+  "created_files": [
+   "yourcut/catalogue/agent_132/spec.json",
+   "yourcut/catalogue/agent_132/broadcast_qc.py",
+   "yourcut/catalogue/agent_132/test_broadcast_qc.py",
+   "yourcut/catalogue/agent_132/__init__.py",
+   "docs/catalogue/agents/agent-132.json"
+  ]
+ },
+ {
+  "id": 1159,
+  "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+  "name": "Détection des erreurs de synchronisation.",
+  "status": "a_creer",
+  "evidence": "Aucune mesure offset/dérive A/V dans le dépôt (grep sync/drift QA vide); seule la logique agent_132.sync_error (seuils 40/80ms, dérive projetée, correction proposée; convention offset>0=audio en retard) est créée/testée",
+  "ai_tool": "yourcut.qa_report",
+  "next_action": "Mesurer offset A/V (corrélation onset audio/événement image ou timecodes), brancher sync_error, prouver sur fichiers décalés +100ms et dérive",
+  "created_files": [
+   "yourcut/catalogue/agent_132/spec.json",
+   "yourcut/catalogue/agent_132/broadcast_qc.py",
+   "yourcut/catalogue/agent_132/test_broadcast_qc.py",
+   "yourcut/catalogue/agent_132/__init__.py",
+   "docs/catalogue/agents/agent-132.json"
+  ]
+ },
+ {
+  "id": 1160,
+  "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+  "name": "Vérification des plages de couleurs légales.",
+  "status": "a_creer",
+  "evidence": "Aucun contrôle legal range/signalstats dans yourcut/qa (grep vide), probe ne lit pas color_range/space; seule la logique agent_132.legal_color_ranges (% pixels hors plage limited/full, seuils warn/fail) est créée/testée, aucune mesure image",
+  "ai_tool": "yourcut.qa_report",
+  "next_action": "Mesurer % hors plage (signalstats/histogramme YUV) + lire color_range ffprobe, brancher, prouver sur mire hors plage et fichier légal",
+  "created_files": [
+   "yourcut/catalogue/agent_132/spec.json",
+   "yourcut/catalogue/agent_132/broadcast_qc.py",
+   "yourcut/catalogue/agent_132/test_broadcast_qc.py",
+   "yourcut/catalogue/agent_132/__init__.py",
+   "docs/catalogue/agents/agent-132.json"
+  ]
+ },
+ {
+  "id": 1161,
+  "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
+  "name": "Contrôle de la diffusion.",
+  "status": "a_creer",
+  "evidence": "Aucune porte go/no-go diffusion ni contrôle playout dans le dépôt; qa_report rend un rapport sans bloquer publication/diffusion; seule la logique agent_132.broadcast_gate (bloque fail/absent, warn=accord humain, jamais d'envoi auto) est créée/testée",
+  "ai_tool": "yourcut.broadcast_gate",
+  "next_action": "Brancher broadcast_gate sur les rapports QA réels du bundle, bloquer export/diffusion si fail, prouver bout en bout; envoi réel seulement sur accord explicite de Nlox",
+  "created_files": [
+   "yourcut/catalogue/agent_132/spec.json",
+   "yourcut/catalogue/agent_132/broadcast_qc.py",
+   "yourcut/catalogue/agent_132/test_broadcast_qc.py",
+   "yourcut/catalogue/agent_132/__init__.py",
+   "docs/catalogue/agents/agent-132.json"
+  ]
+ }
+]

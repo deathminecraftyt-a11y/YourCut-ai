@@ -1,0 +1,137 @@
+[
+  {
+    "id": 1180,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Animation de la caméra virtuelle.",
+    "status": "a_creer",
+    "evidence": "grep yourcut/ (hors catalogue): aucun v360/equirect/ambisonic/spherique; ffmpeg local: filtres v360+stereo3d presents (-h verifie) mais non appeles par yourcut/engines/ffmpeg; agent_135 logique pure testee, non branchee; unittest agent_135 5/5 OK; yourcut.keyframe_set existe mais refuse (server.py:525, aucun kind keyframe catalogue)",
+    "ai_tool": "yourcut.immersive_camera_keyframe",
+    "next_action": "Brancher keyframes yaw/pitch/fov au rendu v360 (flat->equirect inverse), preview navigateur, preuve export.",
+    "created_files": [
+      "yourcut/catalogue/agent_135/spec.json",
+      "yourcut/catalogue/agent_135/immersive.py",
+      "yourcut/catalogue/agent_135/test_immersive.py",
+      "docs/catalogue/agents/agent-135.json"
+    ]
+  },
+  {
+    "id": 1181,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Titres 360°.",
+    "status": "a_creer",
+    "evidence": "grep yourcut/ (hors catalogue): aucun v360/equirect/ambisonic/spherique; ffmpeg local: filtres v360+stereo3d presents (-h verifie) mais non appeles par yourcut/engines/ffmpeg; agent_135 logique pure testee, non branchee; unittest agent_135 5/5 OK; titres 2D/captions existent (yourcut/captions) sans placement spherique",
+    "ai_tool": "yourcut.immersive_title_place",
+    "next_action": "Rendu titre equirect seam-safe (wrap), lisibilite poles, capture casque/navigateur; appliquer regles captions (ancre, taille).",
+    "created_files": [
+      "yourcut/catalogue/agent_135/spec.json",
+      "yourcut/catalogue/agent_135/immersive.py",
+      "yourcut/catalogue/agent_135/test_immersive.py",
+      "docs/catalogue/agents/agent-135.json"
+    ]
+  },
+  {
+    "id": 1182,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Effets 360°.",
+    "status": "a_creer",
+    "evidence": "grep yourcut/ (hors catalogue): aucun v360/equirect/ambisonic/spherique; ffmpeg local: filtres v360+stereo3d presents (-h verifie) mais non appeles par yourcut/engines/ffmpeg; agent_135 logique pure testee, non branchee; unittest agent_135 5/5 OK",
+    "ai_tool": "yourcut.immersive_effect_validate",
+    "next_action": "Effets wrap-aware reels (blur/sharpen/stabilize) via moteur separe, test couture sur media 360 reel.",
+    "created_files": [
+      "yourcut/catalogue/agent_135/spec.json",
+      "yourcut/catalogue/agent_135/immersive.py",
+      "yourcut/catalogue/agent_135/test_immersive.py",
+      "docs/catalogue/agents/agent-135.json"
+    ]
+  },
+  {
+    "id": 1183,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Incrustation dans un environnement 360°.",
+    "status": "a_creer",
+    "evidence": "grep yourcut/ (hors catalogue): aucun v360/equirect/ambisonic/spherique; ffmpeg local: filtres v360+stereo3d presents (-h verifie) mais non appeles par yourcut/engines/ffmpeg; agent_135 logique pure testee, non branchee; unittest agent_135 5/5 OK",
+    "ai_tool": "yourcut.immersive_overlay_place",
+    "next_action": "Composite alpha sur equirect avec deformation spherique, preuve visuelle couture/poles.",
+    "created_files": [
+      "yourcut/catalogue/agent_135/spec.json",
+      "yourcut/catalogue/agent_135/immersive.py",
+      "yourcut/catalogue/agent_135/test_immersive.py",
+      "docs/catalogue/agents/agent-135.json"
+    ]
+  },
+  {
+    "id": 1184,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Audio spatial.",
+    "status": "a_creer",
+    "evidence": "grep yourcut/ (hors catalogue): aucun v360/equirect/ambisonic/spherique; ffmpeg local: filtres v360+stereo3d presents (-h verifie) mais non appeles par yourcut/engines/ffmpeg; agent_135 logique pure testee, non branchee; unittest agent_135 5/5 OK; audio stereo/5.1 seulement (core/catalog mix Stereo|Mono|5.1|Adaptive)",
+    "ai_tool": "yourcut.audio_spatial_pan",
+    "next_action": "HRTF/binaural reel (derriere), suivi orientation tete, preuve ecoute/export.",
+    "created_files": [
+      "yourcut/catalogue/agent_135/spec.json",
+      "yourcut/catalogue/agent_135/immersive.py",
+      "yourcut/catalogue/agent_135/test_immersive.py",
+      "docs/catalogue/agents/agent-135.json"
+    ]
+  },
+  {
+    "id": 1185,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Audio ambisonique.",
+    "status": "a_creer",
+    "evidence": "grep yourcut/ (hors catalogue): aucun v360/equirect/ambisonic/spherique; ffmpeg local: filtres v360+stereo3d presents (-h verifie) mais non appeles par yourcut/engines/ffmpeg; agent_135 logique pure testee, non branchee; unittest agent_135 5/5 OK",
+    "ai_tool": "yourcut.audio_ambisonic_encode",
+    "next_action": "Encodage FOA/HOA multicanal + metadonnees spatiales export (YouTube VR), validation canaux.",
+    "created_files": [
+      "yourcut/catalogue/agent_135/spec.json",
+      "yourcut/catalogue/agent_135/immersive.py",
+      "yourcut/catalogue/agent_135/test_immersive.py",
+      "docs/catalogue/agents/agent-135.json"
+    ]
+  },
+  {
+    "id": 1186,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Vidéo stéréoscopique.",
+    "status": "a_creer",
+    "evidence": "grep yourcut/ (hors catalogue): aucun v360/equirect/ambisonic/spherique; ffmpeg local: filtres v360+stereo3d presents (-h verifie) mais non appeles par yourcut/engines/ffmpeg; agent_135 logique pure testee, non branchee; unittest agent_135 5/5 OK; aucun layout sbs/tb dans core/export (audioLayout stereo seul)",
+    "ai_tool": "yourcut.stereo_plan",
+    "next_action": "Rendu sbs/tb reel via stereo3d/framepack, metadonnees, lecture casque prouvee.",
+    "created_files": [
+      "yourcut/catalogue/agent_135/spec.json",
+      "yourcut/catalogue/agent_135/immersive.py",
+      "yourcut/catalogue/agent_135/test_immersive.py",
+      "docs/catalogue/agents/agent-135.json"
+    ]
+  },
+  {
+    "id": 1187,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Vidéo 3D.",
+    "status": "a_creer",
+    "evidence": "grep yourcut/ (hors catalogue): aucun v360/equirect/ambisonic/spherique; ffmpeg local: filtres v360+stereo3d presents (-h verifie) mais non appeles par yourcut/engines/ffmpeg; agent_135 logique pure testee, non branchee; unittest agent_135 5/5 OK",
+    "ai_tool": "yourcut.stereo3d_convert",
+    "next_action": "Conversion anaglyph/sbs prouvee sur media reel, choix formats sortie.",
+    "created_files": [
+      "yourcut/catalogue/agent_135/spec.json",
+      "yourcut/catalogue/agent_135/immersive.py",
+      "yourcut/catalogue/agent_135/test_immersive.py",
+      "docs/catalogue/agents/agent-135.json"
+    ]
+  },
+  {
+    "id": 1188,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Gestion de la profondeur stéréoscopique.",
+    "status": "a_creer",
+    "evidence": "grep yourcut/ (hors catalogue): aucun v360/equirect/ambisonic/spherique; ffmpeg local: filtres v360+stereo3d presents (-h verifie) mais non appeles par yourcut/engines/ffmpeg; agent_135 logique pure testee, non branchee; unittest agent_135 5/5 OK",
+    "ai_tool": "yourcut.stereo_depth_check",
+    "next_action": "Ajustement disparite/convergence au rendu, controle confort sur sequence reelle.",
+    "created_files": [
+      "yourcut/catalogue/agent_135/spec.json",
+      "yourcut/catalogue/agent_135/immersive.py",
+      "yourcut/catalogue/agent_135/test_immersive.py",
+      "docs/catalogue/agents/agent-135.json"
+    ]
+  }
+]

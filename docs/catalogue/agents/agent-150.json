@@ -1,0 +1,146 @@
+[
+  {
+    "id": 1312,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec des outils de collaboration.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/collab/import_bundle.py import_shared_bundle (quarantaine zip bornee, rapport unverified) + tests collab 3/3 OK executes; aucune integration outil externe (Slack/Drive/Frame.io) ni outil MCP collab; plan_collab_share (roles/expiration/approbation editeur) logique pure agent_150 ecosystem_integrations testee 9/9 OK (2026-12-21), non branchee",
+    "ai_tool": "yourcut.collab_share_plan (propose)",
+    "next_action": "Connecteur externe choisi par Nlox (compte par lui, aucun achat), brancher plan+quarantaine, QA navigateur reelle (browser-qa-audit)",
+    "created_files": [
+      "yourcut/catalogue/agent_150/spec.json",
+      "yourcut/catalogue/agent_150/ecosystem_integrations.py",
+      "yourcut/catalogue/agent_150/test_ecosystem_integrations.py",
+      "yourcut/catalogue/agent_150/__init__.py",
+      "docs/catalogue/agents/agent-150.json"
+    ]
+  },
+  {
+    "id": 1313,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec des systèmes de gestion d'actifs.",
+    "status": "a_creer",
+    "evidence": "aucun DAM externe: seul registre interne yourcut/core/assets.py (sniff/approbation); plan_asset_sync trois-voies par sha256 (upload/download/conflits) logique pure agent_150 ecosystem_integrations testee 9/9 OK (2026-12-21), non branchee",
+    "ai_tool": "yourcut.dam_sync_plan (propose)",
+    "next_action": "Choisir DAM gratuit/open source, transport par asset_id+hash, resolution conflits approuvee, preuve aller-retour",
+    "created_files": [
+      "yourcut/catalogue/agent_150/spec.json",
+      "yourcut/catalogue/agent_150/ecosystem_integrations.py",
+      "yourcut/catalogue/agent_150/test_ecosystem_integrations.py",
+      "yourcut/catalogue/agent_150/__init__.py",
+      "docs/catalogue/agents/agent-150.json"
+    ]
+  },
+  {
+    "id": 1314,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec des systèmes de gestion de production.",
+    "status": "a_creer",
+    "evidence": "aucun systeme de gestion de production dans yourcut/ (grep); plan_production_sync (mapping statuts, anti-doublon) logique pure agent_150 ecosystem_integrations testee 9/9 OK (2026-12-21), non branchee",
+    "ai_tool": "yourcut.production_sync (propose)",
+    "next_action": "Connecteur production (outil choisi par Nlox), mapping champs+statuts reel, preuve sync bidirectionnelle",
+    "created_files": [
+      "yourcut/catalogue/agent_150/spec.json",
+      "yourcut/catalogue/agent_150/ecosystem_integrations.py",
+      "yourcut/catalogue/agent_150/test_ecosystem_integrations.py",
+      "yourcut/catalogue/agent_150/__init__.py",
+      "docs/catalogue/agents/agent-150.json"
+    ]
+  },
+  {
+    "id": 1315,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Importation et exportation via API.",
+    "status": "codee_non_prouvee",
+    "evidence": "API MCP locale yourcut/mcp/server.py mais export_interchange dans _NOT_WIRED (refus explicite), aucune API publique import/export; validate_api_exchange (direction/format/idempotence, pertes annoncees) logique pure agent_150 ecosystem_integrations testee 9/9 OK (2026-12-21), non branchee",
+    "ai_tool": "yourcut.api_exchange (propose); existant yourcut.export_interchange",
+    "next_action": "Brancher export_interchange puis import symetrique derriere approbation, audit securite API (auth, rate-limit: vibe-coding-security-audit)",
+    "created_files": [
+      "yourcut/catalogue/agent_150/spec.json",
+      "yourcut/catalogue/agent_150/ecosystem_integrations.py",
+      "yourcut/catalogue/agent_150/test_ecosystem_integrations.py",
+      "yourcut/catalogue/agent_150/__init__.py",
+      "docs/catalogue/agents/agent-150.json"
+    ]
+  },
+  {
+    "id": 1316,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Échange de projets entre logiciels.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/export/interchange.py export_otio/edl/fcpxml avec rapport de pertes; import via collab quarantaine/FilmCraft; MCP non branche (_NOT_WIRED); plan_project_exchange logique pure agent_150 ecosystem_integrations testee 9/9 OK (2026-12-21), non branchee",
+    "ai_tool": "yourcut.project_exchange (propose)",
+    "next_action": "Brancher import+export MCP, relink medias par asset_id, test aller-retour OTIO/EDL/FCPXML avec pertes verifiees",
+    "created_files": [
+      "yourcut/catalogue/agent_150/spec.json",
+      "yourcut/catalogue/agent_150/ecosystem_integrations.py",
+      "yourcut/catalogue/agent_150/test_ecosystem_integrations.py",
+      "yourcut/catalogue/agent_150/__init__.py",
+      "docs/catalogue/agents/agent-150.json"
+    ]
+  },
+  {
+    "id": 1317,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Gestion des dépendances externes.",
+    "status": "codee_non_prouvee",
+    "evidence": "THIRD-PARTY.md inventaire Cargo.lock genere par scripts/licences.sh, licences transitives explicitement non verifiees paquet par paquet (exceptions MPL-2.0 notees); audit_dependencies (pin exact+hash+licence permissive) logique pure agent_150 ecosystem_integrations testee 9/9 OK (2026-12-21), non branchee",
+    "ai_tool": "yourcut.dependencies_audit (propose)",
+    "next_action": "Executer cargo deny complet sur 3 apps, brancher audit en CI, traiter exceptions MPL-2.0",
+    "created_files": [
+      "yourcut/catalogue/agent_150/spec.json",
+      "yourcut/catalogue/agent_150/ecosystem_integrations.py",
+      "yourcut/catalogue/agent_150/test_ecosystem_integrations.py",
+      "yourcut/catalogue/agent_150/__init__.py",
+      "docs/catalogue/agents/agent-150.json"
+    ]
+  },
+  {
+    "id": 1318,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Synchronisation des bibliothèques externes.",
+    "status": "a_creer",
+    "evidence": "aucune synchro bibliotheques externes: seul catalogue local yourcut/templates/catalogue.py (index.json local, aucune URL); plan_library_sync (semver, downgrade refuse) logique pure agent_150 ecosystem_integrations testee 9/9 OK (2026-12-21), non branchee",
+    "ai_tool": "yourcut.library_sync_plan (propose)",
+    "next_action": "Source bibliotheque signee+hashee, sync approuvee sans downgrade silencieux, QA UI catalogue",
+    "created_files": [
+      "yourcut/catalogue/agent_150/spec.json",
+      "yourcut/catalogue/agent_150/ecosystem_integrations.py",
+      "yourcut/catalogue/agent_150/test_ecosystem_integrations.py",
+      "yourcut/catalogue/agent_150/__init__.py",
+      "docs/catalogue/agents/agent-150.json"
+    ]
+  },
+  {
+    "id": 1319,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Marketplace de plugins.",
+    "status": "materiel_cloud_licence",
+    "evidence": "plugins/index.json packages=[] vide; plugin binaire en processus banni (catalog.py, agent 8); aucune marketplace/hebergement/signature; validate_plugin_listing (signe+hash+licence permissive+sandbox processus separe) logique pure agent_150 ecosystem_integrations testee 9/9 OK (2026-12-21), non branchee",
+    "ai_tool": "yourcut.marketplace_plugin_list/install (proposes, bloques)",
+    "next_action": "Decision Nlox: hebergement marketplace + signature editeurs + licence/paiement; jamais d'execution en processus, audit securite avant ouverture",
+    "created_files": [
+      "yourcut/catalogue/agent_150/spec.json",
+      "yourcut/catalogue/agent_150/ecosystem_integrations.py",
+      "yourcut/catalogue/agent_150/test_ecosystem_integrations.py",
+      "yourcut/catalogue/agent_150/__init__.py",
+      "docs/catalogue/agents/agent-150.json"
+    ]
+  },
+  {
+    "id": 1320,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Marketplace de templates.",
+    "status": "a_creer",
+    "evidence": "templates locaux seulement: yourcut/templates/ 6 JSON valides + catalogue web genere, aucune marketplace; validate_template_listing (declaratif, aucun script/ref externe, schema v1) logique pure agent_150 ecosystem_integrations testee 9/9 OK (2026-12-21), non branchee",
+    "ai_tool": "yourcut.marketplace_template_list/install (proposes)",
+    "next_action": "Catalogue distant signe (lecture seule d'abord), installation approuvee par template_id+hash, QA navigateur vue Modeles",
+    "created_files": [
+      "yourcut/catalogue/agent_150/spec.json",
+      "yourcut/catalogue/agent_150/ecosystem_integrations.py",
+      "yourcut/catalogue/agent_150/test_ecosystem_integrations.py",
+      "yourcut/catalogue/agent_150/__init__.py",
+      "docs/catalogue/agents/agent-150.json"
+    ]
+  }
+]

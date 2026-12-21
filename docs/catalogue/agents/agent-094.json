@@ -1,0 +1,146 @@
+[
+  {
+    "id": 819,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Ratio 16:9.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "yourcut/core/bundle.py new_project defaut 1920x1080; yourcut/mcp/server.py yourcut.project_create width/height; yourcut/templates/catalogue.py landscape_16_9 + zone sure README; Exec 2026-12-21: python3 -m unittest yourcut.catalogue.agent_094.test_formats -> Ran 13 tests OK; yourcut.export.tests.test_export+yourcut.core.tests.test_bundle -> Ran 33 tests OK; cd yourcut/templates && python3 -m unittest test_catalogue -> Ran 6 tests OK",
+    "ai_tool": "yourcut.project_create (width=1920,height=1080)",
+    "next_action": "Preset nomme 16:9 explicite + QA UI; rendu non branche (render_create _NOT_WIRED)",
+    "created_files": [
+      "yourcut/catalogue/agent_094/spec.json",
+      "yourcut/catalogue/agent_094/formats.py",
+      "yourcut/catalogue/agent_094/test_formats.py",
+      "yourcut/catalogue/agent_094/__init__.py",
+      "docs/catalogue/agents/agent-094.json"
+    ]
+  },
+  {
+    "id": 820,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Ratio 9:16.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/templates/catalogue.py portrait_9_16, zone sure 9:16 README (rail droit, legende bas), test_catalogue 6 OK; dimensions 1080x1920 acceptables par schema project_create mais aucun preset IA ni creation verticale prouvee bout en bout; Exec 2026-12-21: python3 -m unittest yourcut.catalogue.agent_094.test_formats -> Ran 13 tests OK; yourcut.export.tests.test_export+yourcut.core.tests.test_bundle -> Ran 33 tests OK; cd yourcut/templates && python3 -m unittest test_catalogue -> Ran 6 tests OK",
+    "ai_tool": "yourcut.project_create (width=1080,height=1920) / preset propose yourcut.format_preset",
+    "next_action": "Ajouter preset 9:16 nomme, prouver creation+preview verticale (safe-zone) par outil IA",
+    "created_files": [
+      "yourcut/catalogue/agent_094/spec.json",
+      "yourcut/catalogue/agent_094/formats.py",
+      "yourcut/catalogue/agent_094/test_formats.py",
+      "yourcut/catalogue/agent_094/__init__.py",
+      "docs/catalogue/agents/agent-094.json"
+    ]
+  },
+  {
+    "id": 821,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Ratio 1:1.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/templates/catalogue.py square_1_1, zone sure 1:1 README, test_catalogue 6 OK; 1080x1080 via schema generique, pas de preset IA prouve; Exec 2026-12-21: python3 -m unittest yourcut.catalogue.agent_094.test_formats -> Ran 13 tests OK; yourcut.export.tests.test_export+yourcut.core.tests.test_bundle -> Ran 33 tests OK; cd yourcut/templates && python3 -m unittest test_catalogue -> Ran 6 tests OK",
+    "ai_tool": "yourcut.project_create (width=1080,height=1080) / preset propose yourcut.format_preset",
+    "next_action": "Ajouter preset 1:1 nomme + preuve creation/preview IA",
+    "created_files": [
+      "yourcut/catalogue/agent_094/spec.json",
+      "yourcut/catalogue/agent_094/formats.py",
+      "yourcut/catalogue/agent_094/test_formats.py",
+      "yourcut/catalogue/agent_094/__init__.py",
+      "docs/catalogue/agents/agent-094.json"
+    ]
+  },
+  {
+    "id": 822,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Ratio 4:5.",
+    "status": "codee_non_prouvee",
+    "evidence": "Aucune mention 4:5 dans yourcut/ (grep); seulement dimensions generiques 1080x1350 via schema width/height 16..16384; pas de zone sure motion (safe_zone_known=False, logique agent_094 testee); Exec 2026-12-21: python3 -m unittest yourcut.catalogue.agent_094.test_formats -> Ran 13 tests OK; yourcut.export.tests.test_export+yourcut.core.tests.test_bundle -> Ran 33 tests OK; cd yourcut/templates && python3 -m unittest test_catalogue -> Ran 6 tests OK",
+    "ai_tool": "yourcut.project_create (width=1080,height=1350) / preset propose yourcut.format_preset",
+    "next_action": "Preset 4:5 + definir zone sure (feed portrait) avant tout claim motion",
+    "created_files": [
+      "yourcut/catalogue/agent_094/spec.json",
+      "yourcut/catalogue/agent_094/formats.py",
+      "yourcut/catalogue/agent_094/test_formats.py",
+      "yourcut/catalogue/agent_094/__init__.py",
+      "docs/catalogue/agents/agent-094.json"
+    ]
+  },
+  {
+    "id": 823,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Ratio 21:9.",
+    "status": "codee_non_prouvee",
+    "evidence": "Aucune mention 21:9 dans yourcut/ (grep); 2520x1080 via dimensions generiques; piege prouve par test: 21:9 se reduit en 7:3, canonisation par fraction dans formats.py; pas de zone sure; Exec 2026-12-21: python3 -m unittest yourcut.catalogue.agent_094.test_formats -> Ran 13 tests OK; yourcut.export.tests.test_export+yourcut.core.tests.test_bundle -> Ran 33 tests OK; cd yourcut/templates && python3 -m unittest test_catalogue -> Ran 6 tests OK",
+    "ai_tool": "yourcut.project_create (width=2520,height=1080) / preset propose yourcut.format_preset",
+    "next_action": "Preset 21:9 canonique (ne pas confondre 2560x1080=64:27) + zone sure cinema",
+    "created_files": [
+      "yourcut/catalogue/agent_094/spec.json",
+      "yourcut/catalogue/agent_094/formats.py",
+      "yourcut/catalogue/agent_094/test_formats.py",
+      "yourcut/catalogue/agent_094/__init__.py",
+      "docs/catalogue/agents/agent-094.json"
+    ]
+  },
+  {
+    "id": 824,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Ratios personnalisés.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/mcp/server.py project_create et render_create: width/height entiers 16..16384, fps_num/den; mais render_create porte _NOT_WIRED_NOTE (moteur non branche) et aucune validation ratio/pair/exact cote produit; logique dimensions_for_ratio (refus inexact/impair/hors bornes) testee en zone agent_094 seulement; Exec 2026-12-21: python3 -m unittest yourcut.catalogue.agent_094.test_formats -> Ran 13 tests OK; yourcut.export.tests.test_export+yourcut.core.tests.test_bundle -> Ran 33 tests OK; cd yourcut/templates && python3 -m unittest test_catalogue -> Ran 6 tests OK",
+    "ai_tool": "yourcut.project_create / yourcut.render_create (width,height libres)",
+    "next_action": "Brancher validation formats.py dans project_create/render_create, brancher moteur rendu, prouver un ratio custom bout en bout",
+    "created_files": [
+      "yourcut/catalogue/agent_094/spec.json",
+      "yourcut/catalogue/agent_094/formats.py",
+      "yourcut/catalogue/agent_094/test_formats.py",
+      "yourcut/catalogue/agent_094/__init__.py",
+      "docs/catalogue/agents/agent-094.json"
+    ]
+  },
+  {
+    "id": 825,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Vidéo à fréquence d'images variable.",
+    "status": "a_creer",
+    "evidence": "Cause racine: probe ne lit que avg_frame_rate (yourcut/mcp/previews.py:381, yourcut/qa/analyze.py:112, engines/ffmpeg/engine.py:58), jamais r_frame_rate ni deltas PTS -> VFR indiscernable d'un CFR de meme moyenne; aucun vsync/fps_mode dans yourcut/ (grep); classify_frame_rate agent_094 = specification testee, non branchee; Exec 2026-12-21: python3 -m unittest yourcut.catalogue.agent_094.test_formats -> Ran 13 tests OK; yourcut.export.tests.test_export+yourcut.core.tests.test_bundle -> Ran 33 tests OK; cd yourcut/templates && python3 -m unittest test_catalogue -> Ran 6 tests OK",
+    "ai_tool": "yourcut.asset_probe (a etendre: r_frame_rate + verdict vfr/cfr) propose",
+    "next_action": "Etendre probe (r_frame_rate, deltas PTS), exposer verdict VFR + plan normalisation CFR approuve, tester sur fichier VFR reel",
+    "created_files": [
+      "yourcut/catalogue/agent_094/spec.json",
+      "yourcut/catalogue/agent_094/formats.py",
+      "yourcut/catalogue/agent_094/test_formats.py",
+      "yourcut/catalogue/agent_094/__init__.py",
+      "docs/catalogue/agents/agent-094.json"
+    ]
+  },
+  {
+    "id": 826,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Vidéo à fréquence constante.",
+    "status": "codee_non_prouvee",
+    "evidence": "fps rationnel exact cote projet: bundle.py frames_to_ticks + settings.fps {num,den} valide, defaut 30/1; mais aucune enforcement CFR a l'export (pas de -fps_mode cfr, render_create non branche); plan cfr_normalization_plan agent_094 non execute; Exec 2026-12-21: python3 -m unittest yourcut.catalogue.agent_094.test_formats -> Ran 13 tests OK; yourcut.export.tests.test_export+yourcut.core.tests.test_bundle -> Ran 33 tests OK; cd yourcut/templates && python3 -m unittest test_catalogue -> Ran 6 tests OK",
+    "ai_tool": "yourcut.render_create (fps_num/fps_den) / propose yourcut.render_cfr_normalize",
+    "next_action": "Brancher rendu avec -fps_mode cfr + verification ffprobe avg==r_frame_rate sur sortie reelle",
+    "created_files": [
+      "yourcut/catalogue/agent_094/spec.json",
+      "yourcut/catalogue/agent_094/formats.py",
+      "yourcut/catalogue/agent_094/test_formats.py",
+      "yourcut/catalogue/agent_094/__init__.py",
+      "docs/catalogue/agents/agent-094.json"
+    ]
+  },
+  {
+    "id": 827,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Gestion du timecode.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/export/interchange.py _timecode EDL CMX3600 'FCM: NON-DROP FRAME', fps arrondi round(float(fps)): derive prouvee par test agent_094 (1h reelle a 30000/1001 etiquetee 00:59:56:12, ~3,6s/h); previews.py _timecode_label = mm:ss.s seulement; timecode complet seulement cote SoundCraft Rust (setup.current_timecode, non execute ici); aucun outil IA timecode, pas de drop-frame produit; format/parse DF 29,97+59,94 testes en zone agent_094; Exec 2026-12-21: python3 -m unittest yourcut.catalogue.agent_094.test_formats -> Ran 13 tests OK; yourcut.export.tests.test_export+yourcut.core.tests.test_bundle -> Ran 33 tests OK; cd yourcut/templates && python3 -m unittest test_catalogue -> Ran 6 tests OK",
+    "ai_tool": "yourcut.export_interchange (edl) / propose yourcut.timecode_convert",
+    "next_action": "Brancher drop-frame dans export EDL (FCM DROP FRAME a 29,97/59,94), timecode de depart projet, outil IA conversion, test aller-retour EDL",
+    "created_files": [
+      "yourcut/catalogue/agent_094/spec.json",
+      "yourcut/catalogue/agent_094/formats.py",
+      "yourcut/catalogue/agent_094/test_formats.py",
+      "yourcut/catalogue/agent_094/__init__.py",
+      "docs/catalogue/agents/agent-094.json"
+    ]
+  }
+]

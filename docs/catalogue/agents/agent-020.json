@@ -1,0 +1,146 @@
+[
+  {
+    "id": 168,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Marqueurs colorés.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/automation/src/server.rs:435 sequence JSON inclut markers; yourcut/core/semantic.toml:326 yourcut.marker_delete + rules.toml:442 markers.delete; docs/parite/ia.md:82 marker_delete absent cote IA; aucune couleur prouvee bout en bout | logique pure creee: yourcut/catalogue/agent_020/markers_navigation.py, unittest 3/3 OK (local, non branche MCP/UI)",
+    "ai_tool": "yourcut.marker_add",
+    "next_action": "Brancher marker_add(color) sur FilmCraft, test MCP reel + capture timeline",
+    "created_files": [
+      "yourcut/catalogue/agent_020/__init__.py",
+      "yourcut/catalogue/agent_020/markers_navigation.py",
+      "yourcut/catalogue/agent_020/test_markers_navigation.py",
+      "yourcut/catalogue/agent_020/spec.json",
+      "docs/catalogue/agents/agent-020.json"
+    ]
+  },
+  {
+    "id": 169,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Marqueurs avec commentaires.",
+    "status": "codee_non_prouvee",
+    "evidence": "meme preuve marqueurs FilmCraft ci-dessus; aucun champ commentaire expose/prouve cote IA | logique pure creee: yourcut/catalogue/agent_020/markers_navigation.py, unittest 3/3 OK (local, non branche MCP/UI)",
+    "ai_tool": "yourcut.marker_add",
+    "next_action": "Exposer comment (kind=comment), round-trip projet + test",
+    "created_files": [
+      "yourcut/catalogue/agent_020/__init__.py",
+      "yourcut/catalogue/agent_020/markers_navigation.py",
+      "yourcut/catalogue/agent_020/test_markers_navigation.py",
+      "yourcut/catalogue/agent_020/spec.json",
+      "docs/catalogue/agents/agent-020.json"
+    ]
+  },
+  {
+    "id": 170,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Marqueurs de chapitre.",
+    "status": "codee_non_prouvee",
+    "evidence": "marqueurs sequence FilmCraft (server.rs:435); yourcut/export/interchange.py markers OTIO captions seulement; ffmpeg -map_chapters -1 (chapitres supprimes a l'export); aucun chapitre prouve | logique pure creee: yourcut/catalogue/agent_020/markers_navigation.py, unittest 3/3 OK (local, non branche MCP/UI)",
+    "ai_tool": "yourcut.marker_chapters_list",
+    "next_action": "kind=chapter + export chapitres (MP4/YouTube) prouve par ffprobe",
+    "created_files": [
+      "yourcut/catalogue/agent_020/__init__.py",
+      "yourcut/catalogue/agent_020/markers_navigation.py",
+      "yourcut/catalogue/agent_020/test_markers_navigation.py",
+      "yourcut/catalogue/agent_020/spec.json",
+      "docs/catalogue/agents/agent-020.json"
+    ]
+  },
+  {
+    "id": 171,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Marqueurs de synchronisation.",
+    "status": "codee_non_prouvee",
+    "evidence": "docs/parite/montage.md:45 sync marqueurs mentionne; catalogue-filmcraft method=marker; aucun outil sync IA prouve | logique pure creee: yourcut/catalogue/agent_020/markers_navigation.py, unittest 3/3 OK (local, non branche MCP/UI)",
+    "ai_tool": "yourcut.marker_nearest_sync",
+    "next_action": "Brancher sync marker + alignement asset_id, test sur 2 clips",
+    "created_files": [
+      "yourcut/catalogue/agent_020/__init__.py",
+      "yourcut/catalogue/agent_020/markers_navigation.py",
+      "yourcut/catalogue/agent_020/test_markers_navigation.py",
+      "yourcut/catalogue/agent_020/spec.json",
+      "docs/catalogue/agents/agent-020.json"
+    ]
+  },
+  {
+    "id": 172,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Repères d'entrée et de sortie.",
+    "status": "codee_non_prouvee",
+    "evidence": "server.rs:435 sequence in/out; yourcut/web/app.js scrub/playhead (lecture seule demo); aucun set in/out IA prouve | logique pure creee: yourcut/catalogue/agent_020/markers_navigation.py, unittest 3/3 OK (local, non branche MCP/UI)",
+    "ai_tool": "yourcut.timeline_in_out_set",
+    "next_action": "Brancher in/out FilmCraft, verifier export borne",
+    "created_files": [
+      "yourcut/catalogue/agent_020/__init__.py",
+      "yourcut/catalogue/agent_020/markers_navigation.py",
+      "yourcut/catalogue/agent_020/test_markers_navigation.py",
+      "yourcut/catalogue/agent_020/spec.json",
+      "docs/catalogue/agents/agent-020.json"
+    ]
+  },
+  {
+    "id": 173,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Navigation image par image.",
+    "status": "a_creer",
+    "evidence": "yourcut/web/app.js: scrub continu 0..1000, aucun pas image par image trouve | logique pure creee: yourcut/catalogue/agent_020/markers_navigation.py, unittest 3/3 OK (local, non branche MCP/UI)",
+    "ai_tool": "yourcut.playhead_step",
+    "next_action": "UI+outil step +-1/+-10 frames sur grille fps, capture",
+    "created_files": [
+      "yourcut/catalogue/agent_020/__init__.py",
+      "yourcut/catalogue/agent_020/markers_navigation.py",
+      "yourcut/catalogue/agent_020/test_markers_navigation.py",
+      "yourcut/catalogue/agent_020/spec.json",
+      "docs/catalogue/agents/agent-020.json"
+    ]
+  },
+  {
+    "id": 174,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Navigation par raccourcis.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/catalogues/catalogue-filmcraft.json shortcuts par commande; yourcut/core/semantic.py shortcuts.* interdit cote IA; navigation clavier timeline non prouvee | logique pure creee: yourcut/catalogue/agent_020/markers_navigation.py, unittest 3/3 OK (local, non branche MCP/UI)",
+    "ai_tool": "yourcut.playhead_shortcut",
+    "next_action": "Mapping ferme Arrow/Home/End/i/o/m cote UI, test clavier reel",
+    "created_files": [
+      "yourcut/catalogue/agent_020/__init__.py",
+      "yourcut/catalogue/agent_020/markers_navigation.py",
+      "yourcut/catalogue/agent_020/test_markers_navigation.py",
+      "yourcut/catalogue/agent_020/spec.json",
+      "docs/catalogue/agents/agent-020.json"
+    ]
+  },
+  {
+    "id": 175,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Zoom de timeline.",
+    "status": "a_creer",
+    "evidence": "aucune preuve zoom timeline dans yourcut/web/app.js ni docs/parite (grep zoom) | logique pure creee: yourcut/catalogue/agent_020/markers_navigation.py, unittest 3/3 OK (local, non branche MCP/UI)",
+    "ai_tool": "yourcut.timeline_zoom_set",
+    "next_action": "Zoom px/s borne 1..1000 (logique agent_020 testee), UI a brancher",
+    "created_files": [
+      "yourcut/catalogue/agent_020/__init__.py",
+      "yourcut/catalogue/agent_020/markers_navigation.py",
+      "yourcut/catalogue/agent_020/test_markers_navigation.py",
+      "yourcut/catalogue/agent_020/spec.json",
+      "docs/catalogue/agents/agent-020.json"
+    ]
+  },
+  {
+    "id": 176,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Défilement horizontal.",
+    "status": "a_creer",
+    "evidence": "aucune preuve defilement horizontal timeline; web/app.js lanes en % sans scroll | logique pure creee: yourcut/catalogue/agent_020/markers_navigation.py, unittest 3/3 OK (local, non branche MCP/UI)",
+    "ai_tool": "yourcut.timeline_scroll_set",
+    "next_action": "Scroll borne centre playhead (logique testee), UI a brancher",
+    "created_files": [
+      "yourcut/catalogue/agent_020/__init__.py",
+      "yourcut/catalogue/agent_020/markers_navigation.py",
+      "yourcut/catalogue/agent_020/test_markers_navigation.py",
+      "yourcut/catalogue/agent_020/spec.json",
+      "docs/catalogue/agents/agent-020.json"
+    ]
+  }
+]

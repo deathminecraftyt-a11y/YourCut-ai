@@ -1,0 +1,128 @@
+[
+  {
+    "id": 652,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Amélioration de la voix.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/engines/ffmpeg/dialogue.py (restauration: highpass, notches 50/60Hz, adeclick, afftdn, leveler) + tests/test_dialogue_restoration.py (5 tests); non exposé dans yourcut/mcp/server.py ni scopes.py (grep dialogue: aucun résultat)",
+    "ai_tool": "yourcut.voice_enhance",
+    "next_action": "Exposer dialogue.py en outil MCP typé asset_id, test bout-en-bout IA sur asset réel, approbation écriture",
+    "created_files": [
+      "yourcut/catalogue/agent_075/spec.json",
+      "yourcut/catalogue/agent_075/ai_assist.py",
+      "yourcut/catalogue/agent_075/test_ai_assist.py"
+    ]
+  },
+  {
+    "id": 653,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Séparation des sources audio.",
+    "status": "moteur_separe",
+    "evidence": "aucune (grep demucs/separat/stem dans yourcut/: aucun moteur de séparation)",
+    "ai_tool": "yourcut.audio_separate_sources",
+    "next_action": "Intégrer un moteur séparé type Demucs (MIT) en processus isolé, modèle local, jamais de code GPL copié",
+    "created_files": [
+      "yourcut/catalogue/agent_075/spec.json",
+      "yourcut/catalogue/agent_075/ai_assist.py",
+      "yourcut/catalogue/agent_075/test_ai_assist.py"
+    ]
+  },
+  {
+    "id": 654,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Correction automatique des couleurs.",
+    "status": "a_creer",
+    "evidence": "yourcut.color_update manuel seulement (mcp/server.py, scopes.py); aucune analyse auto trouvée; logique créée+testée en zone agent_075 (8/8 unittest)",
+    "ai_tool": "yourcut.color_auto",
+    "next_action": "Mesurer les stats RGB via ffmpeg signalstats (asset_id), brancher ai_assist.auto_color_correction, appliquer via color_update après approbation",
+    "created_files": [
+      "yourcut/catalogue/agent_075/spec.json",
+      "yourcut/catalogue/agent_075/ai_assist.py",
+      "yourcut/catalogue/agent_075/test_ai_assist.py"
+    ]
+  },
+  {
+    "id": 655,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Correspondance automatique des plans.",
+    "status": "a_creer",
+    "evidence": "aucune correspondance de plans trouvée dans yourcut/; logique créée+testée en zone agent_075",
+    "ai_tool": "yourcut.color_shot_match",
+    "next_action": "Mesurer stats source+référence, brancher ai_assist.shot_match, prévisualiser avant approbation",
+    "created_files": [
+      "yourcut/catalogue/agent_075/spec.json",
+      "yourcut/catalogue/agent_075/ai_assist.py",
+      "yourcut/catalogue/agent_075/test_ai_assist.py"
+    ]
+  },
+  {
+    "id": 656,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Détection des problèmes de montage.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/qa/analyze.py (noirs, gels, silences, LUFS sur rendu) + qa/tests/test_synthetic.py (7 tests, seuils synthétiques annoncés); détection timeline créée+testée en zone agent_075; pas de preuve bout-en-bout IA exécutée ici",
+    "ai_tool": "yourcut.edit_issues_detect",
+    "next_action": "Fusionner détection timeline + QA rendu dans un outil lecture seule, prouver sur projet réel",
+    "created_files": [
+      "yourcut/catalogue/agent_075/spec.json",
+      "yourcut/catalogue/agent_075/ai_assist.py",
+      "yourcut/catalogue/agent_075/test_ai_assist.py"
+    ]
+  },
+  {
+    "id": 657,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Contrôle qualité par IA.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut.qa_report exposé (mcp/server.py: job qa_report) + yourcut/qa/analyze.py + presets + tests synthétiques; run unittest local sans sortie exploitable, non revendiqué prouvé",
+    "ai_tool": "yourcut.qa_report",
+    "next_action": "Exécuter qa_report bout-en-bout via MCP sur un rendu réel et consigner la preuve",
+    "created_files": [
+      "yourcut/catalogue/agent_075/spec.json",
+      "yourcut/catalogue/agent_075/ai_assist.py",
+      "yourcut/catalogue/agent_075/test_ai_assist.py"
+    ]
+  },
+  {
+    "id": 658,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Suggestions d'amélioration.",
+    "status": "a_creer",
+    "evidence": "aucun moteur de suggestions trouvé; logique créée+testée en zone agent_075",
+    "ai_tool": "yourcut.improvement_suggestions",
+    "next_action": "Brancher sur edit_issues_detect + qa_report, lecture seule",
+    "created_files": [
+      "yourcut/catalogue/agent_075/spec.json",
+      "yourcut/catalogue/agent_075/ai_assist.py",
+      "yourcut/catalogue/agent_075/test_ai_assist.py"
+    ]
+  },
+  {
+    "id": 659,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Agent réalisateur.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/mcp/agent_loop.py (plan->approbation humaine hors MCP->apply, journalisé/idempotent) + tests test_agent_loop.py; pas d'agent réalisateur (brief/découpage) distinct",
+    "ai_tool": "yourcut.director_agent_plan",
+    "next_action": "Définir le rôle réalisateur (brief, structure, rythme) au-dessus d'agent_loop, plans validés par validate_agent_plan, approbation inchangée",
+    "created_files": [
+      "yourcut/catalogue/agent_075/spec.json",
+      "yourcut/catalogue/agent_075/ai_assist.py",
+      "yourcut/catalogue/agent_075/test_ai_assist.py"
+    ]
+  },
+  {
+    "id": 660,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Agent monteur.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/mcp/agent_loop.py + plan_preview/approve; pas d'agent monteur autonome distinct prouvé bout-en-bout",
+    "ai_tool": "yourcut.editor_agent_plan",
+    "next_action": "Définir le rôle monteur (coupes/rythme via outils typés), boucle plan/approbation existante, preuve sur projet réel",
+    "created_files": [
+      "yourcut/catalogue/agent_075/spec.json",
+      "yourcut/catalogue/agent_075/ai_assist.py",
+      "yourcut/catalogue/agent_075/test_ai_assist.py"
+    ]
+  }
+]

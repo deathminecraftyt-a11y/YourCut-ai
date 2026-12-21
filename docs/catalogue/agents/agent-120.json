@@ -1,0 +1,137 @@
+[
+  {
+    "id": 1048,
+    "domain": "22. Interface et ergonomie",
+    "name": "Mode tactile.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/web/styles.css:3 cibles tactiles >=48px; aucun test appareil tactile cite; logique audit creee agent_120 (5 tests OK)",
+    "ai_tool": "yourcut.ui_touch_audit",
+    "next_action": "QA tactile reel telephone/tablette (skill in-this-town-qa-video: lisible en petit), gestes timeline",
+    "created_files": [
+      "yourcut/catalogue/agent_120/spec.json",
+      "yourcut/catalogue/agent_120/ui_prefs.py",
+      "yourcut/catalogue/agent_120/test_ui_prefs.py",
+      "docs/catalogue/agents/agent-120.json"
+    ]
+  },
+  {
+    "id": 1049,
+    "domain": "22. Interface et ergonomie",
+    "name": "Navigation clavier.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/web/styles.css --focus clair/sombre; yourcut/catalogue/agent_004/workspace_prefs.py validation raccourcis/conflits; aucun keydown dans yourcut/web/app.js",
+    "ai_tool": "yourcut.ui_focus_order",
+    "next_action": "Brancher navigation clavier complete (focus visible WCAG, pieges modales, raccourcis timeline) + QA clavier seul",
+    "created_files": [
+      "yourcut/catalogue/agent_120/spec.json",
+      "yourcut/catalogue/agent_120/ui_prefs.py",
+      "yourcut/catalogue/agent_120/test_ui_prefs.py",
+      "docs/catalogue/agents/agent-120.json"
+    ]
+  },
+  {
+    "id": 1050,
+    "domain": "22. Interface et ergonomie",
+    "name": "Interface multilingue.",
+    "status": "a_creer",
+    "evidence": "yourcut/web/index.html:2 lang=fr seul; aucune i18n/gettext; pref ui.language typee agent_004; repli locale cree agent_120",
+    "ai_tool": "yourcut.ui_locale_set",
+    "next_action": "Extraire chaines, traductions FR/EN/NL minimum, RTL/pluriels, QA captures par langue",
+    "created_files": [
+      "yourcut/catalogue/agent_120/spec.json",
+      "yourcut/catalogue/agent_120/ui_prefs.py",
+      "yourcut/catalogue/agent_120/test_ui_prefs.py",
+      "docs/catalogue/agents/agent-120.json"
+    ]
+  },
+  {
+    "id": 1051,
+    "domain": "22. Interface et ergonomie",
+    "name": "Sauvegarde de la disposition.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/web/app.js localStorage theme/accueil seulement (l.370,837), pas disposition; serialize_layout+hash cree/teste agent_120",
+    "ai_tool": "yourcut.ui_layout_save",
+    "next_action": "Persister par profil/projet derriere approbation, versionnement/migration",
+    "created_files": [
+      "yourcut/catalogue/agent_120/spec.json",
+      "yourcut/catalogue/agent_120/ui_prefs.py",
+      "yourcut/catalogue/agent_120/test_ui_prefs.py",
+      "docs/catalogue/agents/agent-120.json"
+    ]
+  },
+  {
+    "id": 1052,
+    "domain": "22. Interface et ergonomie",
+    "name": "Restauration de la disposition.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune restauration disposition existante; restore_layout (hash, repli ecran) cree/teste agent_120",
+    "ai_tool": "yourcut.ui_layout_restore",
+    "next_action": "Brancher restauration au demarrage + repli si panneau/ecran absent, QA",
+    "created_files": [
+      "yourcut/catalogue/agent_120/spec.json",
+      "yourcut/catalogue/agent_120/ui_prefs.py",
+      "yourcut/catalogue/agent_120/test_ui_prefs.py",
+      "docs/catalogue/agents/agent-120.json"
+    ]
+  },
+  {
+    "id": 1053,
+    "domain": "22. Interface et ergonomie",
+    "name": "Interface multi-écrans.",
+    "status": "materiel_cloud_licence",
+    "evidence": "aucune preuve multi-ecrans (grep window/screen/display vide dans yourcut/web); repli ecran logique teste agent_120; preuve exige 2e moniteur reel",
+    "ai_tool": "yourcut.ui_screens_list",
+    "next_action": "Implementation fenetres natives + QA sur materiel multi-ecrans reel",
+    "created_files": [
+      "yourcut/catalogue/agent_120/spec.json",
+      "yourcut/catalogue/agent_120/ui_prefs.py",
+      "yourcut/catalogue/agent_120/test_ui_prefs.py",
+      "docs/catalogue/agents/agent-120.json"
+    ]
+  },
+  {
+    "id": 1054,
+    "domain": "22. Interface et ergonomie",
+    "name": "Prise en charge des écrans haute densité.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/web/index.html apple-touch-icon/responsive; aucun devicePixelRatio; hidpi_scale cree/teste agent_120",
+    "ai_tool": "yourcut.ui_display_scale",
+    "next_action": "Rendu canvas/timeline en DPR reel, captures 1x/2x/3x, verifier netteté",
+    "created_files": [
+      "yourcut/catalogue/agent_120/spec.json",
+      "yourcut/catalogue/agent_120/ui_prefs.py",
+      "yourcut/catalogue/agent_120/test_ui_prefs.py",
+      "docs/catalogue/agents/agent-120.json"
+    ]
+  },
+  {
+    "id": 1055,
+    "domain": "22. Interface et ergonomie",
+    "name": "Notifications personnalisables.",
+    "status": "a_creer",
+    "evidence": "aucune Notification API dans yourcut/web/app.js (service-worker present sans notifications); validation prefs creee agent_120",
+    "ai_tool": "yourcut.ui_notifications_set",
+    "next_action": "Canal notification OS/web avec consentement, quiet hours, QA permission refusee",
+    "created_files": [
+      "yourcut/catalogue/agent_120/spec.json",
+      "yourcut/catalogue/agent_120/ui_prefs.py",
+      "yourcut/catalogue/agent_120/test_ui_prefs.py",
+      "docs/catalogue/agents/agent-120.json"
+    ]
+  },
+  {
+    "id": 1056,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Connexion sécurisée.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/connexion/ + tests test_connexion/test_accueil_securite; docs/connexion/securite-qa.md: OAuth PKCE, coffre, scopes testes localement MAIS aucune preuve live bout en bout, revocation serveur absente, MCP non deploye",
+    "ai_tool": "yourcut.connection_status",
+    "next_action": "Deploiement final MCP, revocation serveur yourcut.device_revoke, preuve live compte+appareil reels",
+    "created_files": [
+      "yourcut/catalogue/agent_120/spec.json",
+      "yourcut/catalogue/agent_120/ui_prefs.py",
+      "yourcut/catalogue/agent_120/test_ui_prefs.py",
+      "docs/catalogue/agents/agent-120.json"
+    ]
+  }
+]

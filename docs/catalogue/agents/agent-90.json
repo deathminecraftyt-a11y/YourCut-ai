@@ -1,0 +1,146 @@
+[
+  {
+    "id": 784,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Motion JPEG.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/export/src/format.rs Format::Mjpeg (QuickTime Motion-JPEG+PCM, from_name mjpeg/motionjpeg/jpeg); decodeur craft/filmcraft/crates/codecs/src/video.rs MjpegDecoder + mjpeg_tests.rs/avi_tests.rs mjpeg_and_pcm; catalogue-filmcraft.json export format mjpeg; MAIS sniff Python yourcut/core/assets.py ne voit que conteneur mov/avi (codec inconnu), aucun preset yourcut.render_create mjpeg (presets fermes yourcut/engines/ffmpeg/presets.py), render_create non branche (_NOT_WIRED_NOTE yourcut/mcp/server.py:429). Exec 2026-12-21: python3 -m unittest yourcut.catalogue.agent_090.test_image_audio_formats yourcut.core.tests.test_assets -> Ran 26 tests OK (6 nouveaux + 20 assets); Rust FilmCraft non execute ici; aucune QA navigateur reelle (browser-qa-audit non prouve)",
+    "ai_tool": "yourcut.format_export (format=mjpeg, propose)",
+    "next_action": "Brancher export FilmCraft derriere outil IA type+approbation, probe codec a l'import (ffprobe couche moteur), QA navigateur dialogue export tel/tablette/bureau + console/reseau",
+    "created_files": [
+      "yourcut/catalogue/agent_090/spec.json",
+      "yourcut/catalogue/agent_090/image_audio_formats.py",
+      "yourcut/catalogue/agent_090/test_image_audio_formats.py",
+      "yourcut/catalogue/agent_090/__init__.py",
+      "docs/catalogue/agents/agent-90.json"
+    ]
+  },
+  {
+    "id": 785,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "GIF.",
+    "status": "codee_non_prouvee",
+    "evidence": "Import: yourcut/core/assets.py sniff GIF87a/GIF89a -> gif/image; decode anime craft/filmcraft/crates/media/src/animated.rs Format::Gif + tests; export craft/filmcraft/crates/export/src/format.rs Format::Gif + run.rs + tests.rs export gif; aucun preset IA gif, render_create non branche. Securite pt15: magic pas extension, limite image 64MiB, mais dimensions/pixels non bornes au sniff (bombe decompression) -> cap ajoute en logique agent_090. Exec 2026-12-21: python3 -m unittest yourcut.catalogue.agent_090.test_image_audio_formats yourcut.core.tests.test_assets -> Ran 26 tests OK (6 nouveaux + 20 assets); Rust FilmCraft non execute ici; aucune QA navigateur reelle (browser-qa-audit non prouve)",
+    "ai_tool": "yourcut.format_export (format=gif, propose); yourcut.asset_import existant",
+    "next_action": "Outil IA export gif borne (fps/dimensions/pixels), test bout en bout import->export, QA navigateur apercu anime + tailles reelles",
+    "created_files": [
+      "yourcut/catalogue/agent_090/spec.json",
+      "yourcut/catalogue/agent_090/image_audio_formats.py",
+      "yourcut/catalogue/agent_090/test_image_audio_formats.py",
+      "yourcut/catalogue/agent_090/__init__.py",
+      "docs/catalogue/agents/agent-90.json"
+    ]
+  },
+  {
+    "id": 786,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "APNG.",
+    "status": "codee_non_prouvee",
+    "evidence": "Decode seulement: craft/filmcraft/crates/media/src/animated.rs Format::Apng (is_apng, frames+timing, tests apng_plays_every_frame...); AUCUN Format::Apng dans export/src/format.rs (pas d'encodeur); sniff Python classe APNG comme png (pas de detection acTL) -> logique agent_090 ajoute detection acTL bornee. Exec 2026-12-21: python3 -m unittest yourcut.catalogue.agent_090.test_image_audio_formats yourcut.core.tests.test_assets -> Ran 26 tests OK (6 nouveaux + 20 assets); Rust FilmCraft non execute ici; aucune QA navigateur reelle (browser-qa-audit non prouve)",
+    "ai_tool": "yourcut.format_export (format=apng, bloque: pas d'encodeur)",
+    "next_action": "Decider encodeur APNG (moteur separe ou FilmCraft) ou marquer import-only; ajouter acTL au sniff assets.py; QA navigateur lecture animee",
+    "created_files": [
+      "yourcut/catalogue/agent_090/spec.json",
+      "yourcut/catalogue/agent_090/image_audio_formats.py",
+      "yourcut/catalogue/agent_090/test_image_audio_formats.py",
+      "yourcut/catalogue/agent_090/__init__.py",
+      "docs/catalogue/agents/agent-90.json"
+    ]
+  },
+  {
+    "id": 787,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "TIFF.",
+    "status": "codee_non_prouvee",
+    "evidence": "Import sniff II*/MM -> tiff/tif/image (assets.py); export sequence craft/filmcraft/crates/export/src/format.rs TiffSequence + still.rs StillFormat::Tiff 8/16 bits + tests; aucun preset/outil IA tiff. Risque pt15: TIFF multi-pages/compression = surface decode large, borner pages/pixels cote moteur. Exec 2026-12-21: python3 -m unittest yourcut.catalogue.agent_090.test_image_audio_formats yourcut.core.tests.test_assets -> Ran 26 tests OK (6 nouveaux + 20 assets); Rust FilmCraft non execute ici; aucune QA navigateur reelle (browser-qa-audit non prouve)",
+    "ai_tool": "yourcut.format_export (format=tiff, propose)",
+    "next_action": "Outil IA sequence TIFF borne, prouver import 16 bits + export sequence, QA navigateur",
+    "created_files": [
+      "yourcut/catalogue/agent_090/spec.json",
+      "yourcut/catalogue/agent_090/image_audio_formats.py",
+      "yourcut/catalogue/agent_090/test_image_audio_formats.py",
+      "yourcut/catalogue/agent_090/__init__.py",
+      "docs/catalogue/agents/agent-90.json"
+    ]
+  },
+  {
+    "id": 788,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "PNG.",
+    "status": "codee_non_prouvee",
+    "evidence": "Import sniff PNG -> png/image, tests yourcut/core/tests/test_assets.py (extension mensongere ignoree, IDOR, quotas); export PngSequence + still.rs Png 8/16 bits; cli export --format png teste en Rust (non execute ici); aucun preset IA png. Exec 2026-12-21: python3 -m unittest yourcut.catalogue.agent_090.test_image_audio_formats yourcut.core.tests.test_assets -> Ran 26 tests OK (6 nouveaux + 20 assets); Rust FilmCraft non execute ici; aucune QA navigateur reelle (browser-qa-audit non prouve)",
+    "ai_tool": "yourcut.format_export (format=png, propose); yourcut.asset_import existant",
+    "next_action": "Outil IA sequence PNG + still frame, test bout en bout, QA navigateur dialogue export",
+    "created_files": [
+      "yourcut/catalogue/agent_090/spec.json",
+      "yourcut/catalogue/agent_090/image_audio_formats.py",
+      "yourcut/catalogue/agent_090/test_image_audio_formats.py",
+      "yourcut/catalogue/agent_090/__init__.py",
+      "docs/catalogue/agents/agent-90.json"
+    ]
+  },
+  {
+    "id": 789,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "JPEG.",
+    "status": "codee_non_prouvee",
+    "evidence": "Import sniff FFD8FF -> jpeg/jpg/image (assets.py); export JpegSequence (jpg) + still.rs Jpeg; PIEGE: FilmCraft Format::from_name('jpeg')=Mjpeg, seuls jpg/jpegsequence donnent les stills -> couche IA agent_090 impose jpeg=fixe, mjpeg explicite. Aucun preset IA. Exec 2026-12-21: python3 -m unittest yourcut.catalogue.agent_090.test_image_audio_formats yourcut.core.tests.test_assets -> Ran 26 tests OK (6 nouveaux + 20 assets); Rust FilmCraft non execute ici; aucune QA navigateur reelle (browser-qa-audit non prouve)",
+    "ai_tool": "yourcut.format_export (format=jpeg, propose)",
+    "next_action": "Outil IA jpeg sans exposer l'alias piege, qualite bornee 1-100, QA navigateur",
+    "created_files": [
+      "yourcut/catalogue/agent_090/spec.json",
+      "yourcut/catalogue/agent_090/image_audio_formats.py",
+      "yourcut/catalogue/agent_090/test_image_audio_formats.py",
+      "yourcut/catalogue/agent_090/__init__.py",
+      "docs/catalogue/agents/agent-90.json"
+    ]
+  },
+  {
+    "id": 790,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "EXR.",
+    "status": "codee_non_prouvee",
+    "evidence": "Export sequence OpenEXR half-float: export/src/format.rs ExrSequence + exrCompression none/rle/zips/zip (catalogue-filmcraft.json); MAIS absent du sniff Python assets.py (magic 76 2f 31 01 non reconnu) -> import IA refuse aujourd'hui; logique agent_090 reconnait le magic. Aucun preset IA. Exec 2026-12-21: python3 -m unittest yourcut.catalogue.agent_090.test_image_audio_formats yourcut.core.tests.test_assets -> Ran 26 tests OK (6 nouveaux + 20 assets); Rust FilmCraft non execute ici; aucune QA navigateur reelle (browser-qa-audit non prouve)",
+    "ai_tool": "yourcut.format_export (format=exr, propose)",
+    "next_action": "Ajouter EXR a la liste blanche sniff assets.py (kind image, limite taille, cap pixels), outil IA export, QA navigateur",
+    "created_files": [
+      "yourcut/catalogue/agent_090/spec.json",
+      "yourcut/catalogue/agent_090/image_audio_formats.py",
+      "yourcut/catalogue/agent_090/test_image_audio_formats.py",
+      "yourcut/catalogue/agent_090/__init__.py",
+      "docs/catalogue/agents/agent-90.json"
+    ]
+  },
+  {
+    "id": 791,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "OpenEXR.",
+    "status": "codee_non_prouvee",
+    "evidence": "Meme format que 790 EXR (doublon catalogue): from_name exr/openexr -> ExrSequence, label OpenEXR; id canonique unique exr en logique agent_090, deux feature_ids conserves. Memes manques: sniff Python absent, pas d'outil IA. Exec 2026-12-21: python3 -m unittest yourcut.catalogue.agent_090.test_image_audio_formats yourcut.core.tests.test_assets -> Ran 26 tests OK (6 nouveaux + 20 assets); Rust FilmCraft non execute ici; aucune QA navigateur reelle (browser-qa-audit non prouve)",
+    "ai_tool": "yourcut.format_export (format=openexr, propose, alias exr)",
+    "next_action": "Fusionner 790/791 cote matrice ou garder alias documente; memes actions que 790",
+    "created_files": [
+      "yourcut/catalogue/agent_090/spec.json",
+      "yourcut/catalogue/agent_090/image_audio_formats.py",
+      "yourcut/catalogue/agent_090/test_image_audio_formats.py",
+      "yourcut/catalogue/agent_090/__init__.py",
+      "docs/catalogue/agents/agent-90.json"
+    ]
+  },
+  {
+    "id": 792,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "WAV.",
+    "status": "codee_non_prouvee",
+    "evidence": "Le plus avance: import sniff RIFF/WAVE -> wav/audio (assets.py, test_sniff_unitaire); export FilmCraft Format::Wav + preset ferme ffmpeg audio-wav pcm_s16le (yourcut/engines/ffmpeg/presets.py:59, engine.py JobKind.AUDIO) + ducking/dialogue/voice WAV verifies; MAIS yourcut.render_create non branche (_NOT_WIRED_NOTE) donc pas disponible_prouvee_ia. Exec 2026-12-21: python3 -m unittest yourcut.catalogue.agent_090.test_image_audio_formats yourcut.core.tests.test_assets -> Ran 26 tests OK (6 nouveaux + 20 assets); Rust FilmCraft non execute ici; aucune QA navigateur reelle (browser-qa-audit non prouve)",
+    "ai_tool": "yourcut.render_create (preset_id=audio-wav, existant non branche)",
+    "next_action": "Brancher render_create au moteur ffmpeg, prouver rendu WAV via MCP avec approbation, QA navigateur",
+    "created_files": [
+      "yourcut/catalogue/agent_090/spec.json",
+      "yourcut/catalogue/agent_090/image_audio_formats.py",
+      "yourcut/catalogue/agent_090/test_image_audio_formats.py",
+      "yourcut/catalogue/agent_090/__init__.py",
+      "docs/catalogue/agents/agent-90.json"
+    ]
+  }
+]

@@ -1,0 +1,130 @@
+[
+  {
+    "id": 265,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Glitch.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/docs/effects.md:228 ec.vr.digitalglitch Implemented (VR seulement, pas de glitch 2D générique ni outil yourcut.* prouvé); planificateur agent_031 testé 7/7",
+    "ai_tool": "yourcut.effect_glitch_apply",
+    "next_action": "Brancher ec.vr.digitalglitch (ou créer glitch 2D) derrière l'outil, rendre clip test + capture QA",
+    "created_files": [
+      "yourcut/catalogue/agent_031/__init__.py",
+      "yourcut/catalogue/agent_031/effect_presets.py",
+      "yourcut/catalogue/agent_031/test_effect_presets.py",
+      "yourcut/catalogue/agent_031/spec.json",
+      "docs/catalogue/agents/agent-031.json"
+    ]
+  },
+  {
+    "id": 266,
+    "domain": "5. Effets visuels et filtres",
+    "name": "VHS.",
+    "status": "a_creer",
+    "evidence": "aucune (grep vhs: 0 résultat yourcut/craft/docs; composants noise/grain ec.noise.* Implemented effects.md:265-281); planificateur preset agent_031",
+    "ai_tool": "yourcut.effect_vhs_apply",
+    "next_action": "Créer preset VHS (grain+chroma shift+tracking+scanlines) sur EffectCraft, test rendu",
+    "created_files": [
+      "yourcut/catalogue/agent_031/__init__.py",
+      "yourcut/catalogue/agent_031/effect_presets.py",
+      "yourcut/catalogue/agent_031/test_effect_presets.py",
+      "yourcut/catalogue/agent_031/spec.json",
+      "docs/catalogue/agents/agent-031.json"
+    ]
+  },
+  {
+    "id": 267,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Rétro.",
+    "status": "a_creer",
+    "evidence": "aucune (grep rétro/retro: seuls rétrograder; composants posterize ec.stylize.posterize effects.md:362, addgrain:269); planificateur agent_031",
+    "ai_tool": "yourcut.effect_retro_apply",
+    "next_action": "Créer preset rétro (posterize+grain+vignette+palette), test rendu",
+    "created_files": [
+      "yourcut/catalogue/agent_031/__init__.py",
+      "yourcut/catalogue/agent_031/effect_presets.py",
+      "yourcut/catalogue/agent_031/test_effect_presets.py",
+      "yourcut/catalogue/agent_031/spec.json",
+      "docs/catalogue/agents/agent-031.json"
+    ]
+  },
+  {
+    "id": 268,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Pixelisation.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/docs/effects.md:358 ec.stylize.mosaic Implemented (blocs pixels = pixelisation; pas d'outil IA prouvé); block_px validé agent_031",
+    "ai_tool": "yourcut.effect_pixelate_apply",
+    "next_action": "Exposer mosaic en pixelate via outil IA, rendu avant/après + QA téléphone",
+    "created_files": [
+      "yourcut/catalogue/agent_031/__init__.py",
+      "yourcut/catalogue/agent_031/effect_presets.py",
+      "yourcut/catalogue/agent_031/test_effect_presets.py",
+      "yourcut/catalogue/agent_031/spec.json",
+      "docs/catalogue/agents/agent-031.json"
+    ]
+  },
+  {
+    "id": 269,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Mosaïque.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/docs/effects.md:358 ec.stylize.mosaic Implemented; presets hexMosaic/mosaicFadeIn craft/effectcraft/crates/engine/presets/; pas d'outil IA prouvé",
+    "ai_tool": "yourcut.effect_mosaic_apply",
+    "next_action": "Exposer via outil IA, rendu test + capture",
+    "created_files": [
+      "yourcut/catalogue/agent_031/__init__.py",
+      "yourcut/catalogue/agent_031/effect_presets.py",
+      "yourcut/catalogue/agent_031/test_effect_presets.py",
+      "yourcut/catalogue/agent_031/spec.json",
+      "docs/catalogue/agents/agent-031.json"
+    ]
+  },
+  {
+    "id": 270,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Déformation de visage.",
+    "status": "codee_non_prouvee",
+    "evidence": "Composants Implemented: ec.distort.bulge/liquify/warp effects.md:135,144,170 + ec.utility.facetrackpoints:421; aucun effet visage dédié ni preuve IA; consentement requis",
+    "ai_tool": "yourcut.effect_face_warp_apply",
+    "next_action": "Composer bulge+face tracking, test sur visage consenti, garde confidentialité",
+    "created_files": [
+      "yourcut/catalogue/agent_031/__init__.py",
+      "yourcut/catalogue/agent_031/effect_presets.py",
+      "yourcut/catalogue/agent_031/test_effect_presets.py",
+      "yourcut/catalogue/agent_031/spec.json",
+      "docs/catalogue/agents/agent-031.json"
+    ]
+  },
+  {
+    "id": 271,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Effets de vitesse.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/docs/effects.md:389 ec.time.timewarp Implemented; yourcut/export/interchange.py:258 LinearTimeWarp OTIO; courbe/durée calculées+testées agent_031; pas de preuve IA bout en bout",
+    "ai_tool": "yourcut.effect_speed_apply",
+    "next_action": "Brancher timewarp, vérifier durée/audio (pitch) sur clip réel",
+    "created_files": [
+      "yourcut/catalogue/agent_031/__init__.py",
+      "yourcut/catalogue/agent_031/effect_presets.py",
+      "yourcut/catalogue/agent_031/test_effect_presets.py",
+      "yourcut/catalogue/agent_031/spec.json",
+      "docs/catalogue/agents/agent-031.json"
+    ]
+  },
+  {
+    "id": 272,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Effets de distorsion temporelle.",
+    "status": "codee_non_prouvee",
+    "evidence": "ec.time.timewarp effects.md:389 + ec.time.posterizetime:384 Implemented; fixtures AEP timewarp craft/effectcraft/crates/aep/tests/fixtures/CASES.md:245-249; inversion courbe testée agent_031; pas de preuve IA",
+    "ai_tool": "yourcut.effect_time_warp_apply",
+    "next_action": "Brancher méthodes whole_frames/frame_mix/pixel_motion, QA saccades/artefacts",
+    "created_files": [
+      "yourcut/catalogue/agent_031/__init__.py",
+      "yourcut/catalogue/agent_031/effect_presets.py",
+      "yourcut/catalogue/agent_031/test_effect_presets.py",
+      "yourcut/catalogue/agent_031/spec.json",
+      "docs/catalogue/agents/agent-031.json"
+    ]
+  }
+]

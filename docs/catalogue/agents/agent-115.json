@@ -1,0 +1,146 @@
+[
+  {
+    "id": 1004,
+    "domain": "21. Automatisation et scripting",
+    "name": "Scripts Python.",
+    "status": "a_creer",
+    "evidence": "aucune exécution Python libre: bloquée par yourcut/mcp/guard.py (script/shell/command_run interdits); créé+testé yourcut/catalogue/agent_115/automation_recipes.py (4 tests OK)",
+    "ai_tool": "yourcut.automation_recipe_validate / yourcut.automation_recipe_run",
+    "next_action": "Brancher recipe_run sur le chemin d'écriture approuvé du MCP; ne jamais exposer exec Python.",
+    "created_files": [
+      "yourcut/catalogue/agent_115/spec.json",
+      "yourcut/catalogue/agent_115/automation_recipes.py",
+      "yourcut/catalogue/agent_115/test_automation_recipes.py",
+      "yourcut/catalogue/agent_115/__init__.py",
+      "yourcut/catalogue/agent_115/README.md"
+    ]
+  },
+  {
+    "id": 1005,
+    "domain": "21. Automatisation et scripting",
+    "name": "Scripts JavaScript.",
+    "status": "moteur_separe",
+    "evidence": "craft/effectcraft/docs/agents.md run_script JS modèle AE + docs/parite/effets.md expressions crates/expr, .jsx; non exposé dans yourcut/mcp/server.py (garde anti-script)",
+    "ai_tool": "yourcut.script_recipe_import",
+    "next_action": "Convertir .jsx en recette typée via EffectCraft séparé, approbation, preuve bout en bout.",
+    "created_files": [
+      "yourcut/catalogue/agent_115/spec.json",
+      "yourcut/catalogue/agent_115/automation_recipes.py",
+      "yourcut/catalogue/agent_115/test_automation_recipes.py",
+      "yourcut/catalogue/agent_115/__init__.py",
+      "yourcut/catalogue/agent_115/README.md"
+    ]
+  },
+  {
+    "id": 1006,
+    "domain": "21. Automatisation et scripting",
+    "name": "API de contrôle.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/mcp/server.py (outils typés), guard.py, scopes.py, jobs.py, tests yourcut/mcp/tests/test_server.py; MCP local non déployé, pas de preuve e2e IA dans ce checkpoint",
+    "ai_tool": "yourcut.job_start / yourcut.job_status / yourcut.job_cancel",
+    "next_action": "Prouver tools/list+appel lecture+écriture approuvée via client MCP réel, puis déployer dans le MCP Quantum unique en dernière étape.",
+    "created_files": [
+      "yourcut/catalogue/agent_115/spec.json",
+      "yourcut/catalogue/agent_115/automation_recipes.py",
+      "yourcut/catalogue/agent_115/test_automation_recipes.py",
+      "yourcut/catalogue/agent_115/__init__.py",
+      "yourcut/catalogue/agent_115/README.md"
+    ]
+  },
+  {
+    "id": 1007,
+    "domain": "21. Automatisation et scripting",
+    "name": "API de gestion des projets.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/mcp/server.py project_create (_ACTION_TOOLS), project_list/get/snapshot déclarés; tests test_server.py présents, non rejoués bout en bout ici",
+    "ai_tool": "yourcut.project_create / yourcut.project_list / yourcut.project_get / yourcut.project_snapshot",
+    "next_action": "Test e2e créer-lister-snapshot-relire avec approbation et journal.",
+    "created_files": [
+      "yourcut/catalogue/agent_115/spec.json",
+      "yourcut/catalogue/agent_115/automation_recipes.py",
+      "yourcut/catalogue/agent_115/test_automation_recipes.py",
+      "yourcut/catalogue/agent_115/__init__.py",
+      "yourcut/catalogue/agent_115/README.md"
+    ]
+  },
+  {
+    "id": 1008,
+    "domain": "21. Automatisation et scripting",
+    "name": "API d'importation.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/mcp/server.py asset_import déclaré mais _NOT_WIRED='l'import d'asset confiné'; asset_list/probe déclarés",
+    "ai_tool": "yourcut.asset_import / yourcut.asset_probe",
+    "next_action": "Brancher l'import confiné asset_id (confinement yourcut/core) + test média réel.",
+    "created_files": [
+      "yourcut/catalogue/agent_115/spec.json",
+      "yourcut/catalogue/agent_115/automation_recipes.py",
+      "yourcut/catalogue/agent_115/test_automation_recipes.py",
+      "yourcut/catalogue/agent_115/__init__.py",
+      "yourcut/catalogue/agent_115/README.md"
+    ]
+  },
+  {
+    "id": 1009,
+    "domain": "21. Automatisation et scripting",
+    "name": "API d'exportation.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/mcp/server.py export_interchange _NOT_WIRED; yourcut/export/presets.py (7 presets fermés), interchange.py, tests/test_export.py",
+    "ai_tool": "yourcut.export_interchange",
+    "next_action": "Brancher export sur presets fermés + QA ffprobe/loudness, preuve fichier produit.",
+    "created_files": [
+      "yourcut/catalogue/agent_115/spec.json",
+      "yourcut/catalogue/agent_115/automation_recipes.py",
+      "yourcut/catalogue/agent_115/test_automation_recipes.py",
+      "yourcut/catalogue/agent_115/__init__.py",
+      "yourcut/catalogue/agent_115/README.md"
+    ]
+  },
+  {
+    "id": 1010,
+    "domain": "21. Automatisation et scripting",
+    "name": "Automatisation des rendus.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/mcp/server.py render_create _NOT_WIRED='moteur de rendu non branché'; jobs.py/job_start codés; expansion lot créée agent_115",
+    "ai_tool": "yourcut.render_create / yourcut.render_status",
+    "next_action": "Brancher moteur de rendu Craft/FFmpeg à la file de jobs, rendu réel chronométré + QA.",
+    "created_files": [
+      "yourcut/catalogue/agent_115/spec.json",
+      "yourcut/catalogue/agent_115/automation_recipes.py",
+      "yourcut/catalogue/agent_115/test_automation_recipes.py",
+      "yourcut/catalogue/agent_115/__init__.py",
+      "yourcut/catalogue/agent_115/README.md"
+    ]
+  },
+  {
+    "id": 1011,
+    "domain": "21. Automatisation et scripting",
+    "name": "Automatisation des conversions.",
+    "status": "moteur_separe",
+    "evidence": "yourcut/engines/ffmpeg/encoders.py (FFmpeg externe, candidats fermés), yourcut/export/presets.py; aucun outil lot MCP; expand_batch créé+testé agent_115",
+    "ai_tool": "yourcut.conversion_batch_create",
+    "next_action": "Brancher conversion_batch sur FFmpeg séparé, presets fermés, QA par fichier.",
+    "created_files": [
+      "yourcut/catalogue/agent_115/spec.json",
+      "yourcut/catalogue/agent_115/automation_recipes.py",
+      "yourcut/catalogue/agent_115/test_automation_recipes.py",
+      "yourcut/catalogue/agent_115/__init__.py",
+      "yourcut/catalogue/agent_115/README.md"
+    ]
+  },
+  {
+    "id": 1012,
+    "domain": "21. Automatisation et scripting",
+    "name": "Automatisation des sous-titres.",
+    "status": "moteur_separe",
+    "evidence": "yourcut/captions/captions_job.py faster-whisper processus séparé, yourcut/pipeline/engine.py, captions_update dans _PLAN_TOOLS server.py; docs/parite/ia.md: pas d'outil MCP de transcription",
+    "ai_tool": "yourcut.subtitles_automate / yourcut.captions_get / yourcut.captions_update",
+    "next_action": "Exposer subtitles_automate confiné, transcription voix réelle via MCP, captions relues en images, SRT/VTT.",
+    "created_files": [
+      "yourcut/catalogue/agent_115/spec.json",
+      "yourcut/catalogue/agent_115/automation_recipes.py",
+      "yourcut/catalogue/agent_115/test_automation_recipes.py",
+      "yourcut/catalogue/agent_115/__init__.py",
+      "yourcut/catalogue/agent_115/README.md"
+    ]
+  }
+]

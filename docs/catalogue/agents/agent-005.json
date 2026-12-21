@@ -1,0 +1,146 @@
+[
+  {
+    "id": 36,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Gestion des métadonnées.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/assets.py Asset.to_public_dict + yourcut/core/read_tools.py asset_list/asset_probe (lecture métadonnées); aucune écriture metadata générique prouvée bout-en-bout IA; agent_005 normalize_metadata testé localement (7 tests OK)",
+    "ai_tool": "yourcut.metadata_update",
+    "next_action": "Brancher yourcut.metadata_update sur bundle/registre avec plan approuvé, test e2e MCP",
+    "created_files": [
+      "yourcut/catalogue/agent_005/__init__.py",
+      "yourcut/catalogue/agent_005/core.py",
+      "yourcut/catalogue/agent_005/test_agent_005.py",
+      "yourcut/catalogue/agent_005/spec.json",
+      "docs/catalogue/agents/agent-005.json"
+    ]
+  },
+  {
+    "id": 37,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Notes de production.",
+    "status": "a_creer",
+    "evidence": "aucune (grep notes de production: aucun résultat dans yourcut/docs/parite/docs/connexion); créé agent_005.ProductionNotes + test OK, persistance non branchée",
+    "ai_tool": "yourcut.production_note_add",
+    "next_action": "Persister dans bundle, brancher yourcut.production_note_* + UI royal glass, test e2e",
+    "created_files": [
+      "yourcut/catalogue/agent_005/__init__.py",
+      "yourcut/catalogue/agent_005/core.py",
+      "yourcut/catalogue/agent_005/test_agent_005.py",
+      "yourcut/catalogue/agent_005/spec.json",
+      "docs/catalogue/agents/agent-005.json"
+    ]
+  },
+  {
+    "id": 38,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Journal des modifications.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/journal.py + yourcut/core/tests/test_journal.py; yourcut/core/read_tools.py history_list; yourcut/mcp/server.py history_undo/redo; non re-exécuté bout-en-bout IA dans ce checkpoint (pytest ciblé timeout sous charge parallèle)",
+    "ai_tool": "yourcut.history_list",
+    "next_action": "Exécuter test_journal+read_tools hors charge et appel MCP history_list prouvé, alors disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_005/__init__.py",
+      "yourcut/catalogue/agent_005/core.py",
+      "yourcut/catalogue/agent_005/test_agent_005.py",
+      "yourcut/catalogue/agent_005/spec.json",
+      "docs/catalogue/agents/agent-005.json"
+    ]
+  },
+  {
+    "id": 39,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Modèles de séquences.",
+    "status": "a_creer",
+    "evidence": "yourcut/templates/* = titres/lower-third seulement, pas modèles de séquences; créé agent_005 validate/instantiate_sequence_template + test OK",
+    "ai_tool": "yourcut.sequence_template_instantiate",
+    "next_action": "Brancher catalogue de templates séquence + instanciation timeline réelle",
+    "created_files": [
+      "yourcut/catalogue/agent_005/__init__.py",
+      "yourcut/catalogue/agent_005/core.py",
+      "yourcut/catalogue/agent_005/test_agent_005.py",
+      "yourcut/catalogue/agent_005/spec.json",
+      "docs/catalogue/agents/agent-005.json"
+    ]
+  },
+  {
+    "id": 40,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Importation et exportation de paramètres.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/bundle.py settings/new_project + yourcut/export/presets.py (7 presets); aucun outil import/export paramètres; créé agent_005 export/import_settings whitelist + test round-trip OK",
+    "ai_tool": "yourcut.settings_export_import",
+    "next_action": "Brancher yourcut.settings_export_import (asset preset), test e2e",
+    "created_files": [
+      "yourcut/catalogue/agent_005/__init__.py",
+      "yourcut/catalogue/agent_005/core.py",
+      "yourcut/catalogue/agent_005/test_agent_005.py",
+      "yourcut/catalogue/agent_005/spec.json",
+      "docs/catalogue/agents/agent-005.json"
+    ]
+  },
+  {
+    "id": 41,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des vidéos.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/assets.py AssetRegistry.import_asset KINDS video, sniff magic, limites; yourcut/core/tests/test_assets.py; MAIS yourcut/mcp/server.py yourcut.asset_import dans _NOT_WIRED (refus typé)",
+    "ai_tool": "yourcut.asset_import",
+    "next_action": "Brancher asset_import MCP confiné sur AssetRegistry, preuve e2e vidéo réelle",
+    "created_files": [
+      "yourcut/catalogue/agent_005/__init__.py",
+      "yourcut/catalogue/agent_005/core.py",
+      "yourcut/catalogue/agent_005/test_agent_005.py",
+      "yourcut/catalogue/agent_005/spec.json",
+      "docs/catalogue/agents/agent-005.json"
+    ]
+  },
+  {
+    "id": 42,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer plusieurs vidéos simultanément.",
+    "status": "a_creer",
+    "evidence": "aucun import batch trouvé; créé agent_005.plan_batch_import (dédup sha, 1..100) + test OK",
+    "ai_tool": "yourcut.asset_import_batch",
+    "next_action": "Brancher yourcut.asset_import_batch tout-ou-rien sur AssetRegistry, preuve multi-vidéos",
+    "created_files": [
+      "yourcut/catalogue/agent_005/__init__.py",
+      "yourcut/catalogue/agent_005/core.py",
+      "yourcut/catalogue/agent_005/test_agent_005.py",
+      "yourcut/catalogue/agent_005/spec.json",
+      "docs/catalogue/agents/agent-005.json"
+    ]
+  },
+  {
+    "id": 43,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des images.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/assets.py KINDS image + sniff + test_assets.py; MCP asset_import _NOT_WIRED comme id41",
+    "ai_tool": "yourcut.asset_import",
+    "next_action": "Brancher asset_import kind=image, preuve e2e",
+    "created_files": [
+      "yourcut/catalogue/agent_005/__init__.py",
+      "yourcut/catalogue/agent_005/core.py",
+      "yourcut/catalogue/agent_005/test_agent_005.py",
+      "yourcut/catalogue/agent_005/spec.json",
+      "docs/catalogue/agents/agent-005.json"
+    ]
+  },
+  {
+    "id": 44,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des fichiers audio.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/assets.py KINDS audio + sniff + test_assets.py; MCP asset_import _NOT_WIRED comme id41",
+    "ai_tool": "yourcut.asset_import",
+    "next_action": "Brancher asset_import kind=audio, preuve e2e",
+    "created_files": [
+      "yourcut/catalogue/agent_005/__init__.py",
+      "yourcut/catalogue/agent_005/core.py",
+      "yourcut/catalogue/agent_005/test_agent_005.py",
+      "yourcut/catalogue/agent_005/spec.json",
+      "docs/catalogue/agents/agent-005.json"
+    ]
+  }
+]

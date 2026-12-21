@@ -1,0 +1,146 @@
+[
+  {
+    "id": 379,
+    "domain": "7. Animation et motion design",
+    "name": "Visualisations de données.",
+    "status": "codee_non_prouvee",
+    "evidence": "Preexistant partiel hors zone: yourcut/captions/captions_job.py (sous-titres auto, skill captions) et templates Blender titre/lower-third, mais aucun outil IA cible pour cette fonctionnalite; cree logique pure yourcut/catalogue/agent_044/motion_text.py; test execute: cd yourcut/catalogue/agent_044 && python3 -m unittest test_motion_text -v => 14 tests OK. Non prouve bout en bout: non integre MCP/render/UI/appareil.",
+    "ai_tool": "yourcut.motion.data_visualization",
+    "next_action": "Integrer au MCP yourcut.* + timeline/rendu/UI, verifier sur surface reelle (evidence-based-completion) avant disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_044/__init__.py",
+      "yourcut/catalogue/agent_044/motion_text.py",
+      "yourcut/catalogue/agent_044/test_motion_text.py",
+      "yourcut/catalogue/agent_044/spec.json",
+      "docs/catalogue/agents/agent-44.json"
+    ]
+  },
+  {
+    "id": 380,
+    "domain": "7. Animation et motion design",
+    "name": "Templates de motion design.",
+    "status": "codee_non_prouvee",
+    "evidence": "Preexistant partiel hors zone: yourcut/captions/captions_job.py (sous-titres auto, skill captions) et templates Blender titre/lower-third, mais aucun outil IA cible pour cette fonctionnalite; cree logique pure yourcut/catalogue/agent_044/motion_text.py; test execute: cd yourcut/catalogue/agent_044 && python3 -m unittest test_motion_text -v => 14 tests OK. Non prouve bout en bout: non integre MCP/render/UI/appareil.",
+    "ai_tool": "yourcut.motion.template",
+    "next_action": "Integrer au MCP yourcut.* + timeline/rendu/UI, verifier sur surface reelle (evidence-based-completion) avant disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_044/__init__.py",
+      "yourcut/catalogue/agent_044/motion_text.py",
+      "yourcut/catalogue/agent_044/test_motion_text.py",
+      "yourcut/catalogue/agent_044/spec.json",
+      "docs/catalogue/agents/agent-44.json"
+    ]
+  },
+  {
+    "id": 381,
+    "domain": "7. Animation et motion design",
+    "name": "Importation de projets After Effects.",
+    "status": "codee_non_prouvee",
+    "evidence": "Preexistant partiel hors zone: yourcut/captions/captions_job.py (sous-titres auto, skill captions) et templates Blender titre/lower-third, mais aucun outil IA cible pour cette fonctionnalite; cree logique pure yourcut/catalogue/agent_044/motion_text.py; test execute: cd yourcut/catalogue/agent_044 && python3 -m unittest test_motion_text -v => 14 tests OK. Non prouve bout en bout: non integre MCP/render/UI/appareil. Limite: .aep proprietaire non parse, descripteur+plan seulement, scripts jamais executes.",
+    "ai_tool": "yourcut.motion.import_after_effects",
+    "next_action": "Integrer au MCP yourcut.* + timeline/rendu/UI, verifier sur surface reelle (evidence-based-completion) avant disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_044/__init__.py",
+      "yourcut/catalogue/agent_044/motion_text.py",
+      "yourcut/catalogue/agent_044/test_motion_text.py",
+      "yourcut/catalogue/agent_044/spec.json",
+      "docs/catalogue/agents/agent-44.json"
+    ]
+  },
+  {
+    "id": 382,
+    "domain": "7. Animation et motion design",
+    "name": "Liaison dynamique avec des applications externes.",
+    "status": "codee_non_prouvee",
+    "evidence": "Preexistant partiel hors zone: yourcut/captions/captions_job.py (sous-titres auto, skill captions) et templates Blender titre/lower-third, mais aucun outil IA cible pour cette fonctionnalite; cree logique pure yourcut/catalogue/agent_044/motion_text.py; test execute: cd yourcut/catalogue/agent_044 && python3 -m unittest test_motion_text -v => 14 tests OK. Non prouve bout en bout: non integre MCP/render/UI/appareil. Limite: descripteur/detection de revision seulement, aucune app externe lancee.",
+    "ai_tool": "yourcut.motion.dynamic_link",
+    "next_action": "Integrer au MCP yourcut.* + timeline/rendu/UI, verifier sur surface reelle (evidence-based-completion) avant disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_044/__init__.py",
+      "yourcut/catalogue/agent_044/motion_text.py",
+      "yourcut/catalogue/agent_044/test_motion_text.py",
+      "yourcut/catalogue/agent_044/spec.json",
+      "docs/catalogue/agents/agent-44.json"
+    ]
+  },
+  {
+    "id": 383,
+    "domain": "7. Animation et motion design",
+    "name": "Bibliothèque d'animations.",
+    "status": "codee_non_prouvee",
+    "evidence": "Preexistant partiel hors zone: yourcut/captions/captions_job.py (sous-titres auto, skill captions) et templates Blender titre/lower-third, mais aucun outil IA cible pour cette fonctionnalite; cree logique pure yourcut/catalogue/agent_044/motion_text.py; test execute: cd yourcut/catalogue/agent_044 && python3 -m unittest test_motion_text -v => 14 tests OK. Non prouve bout en bout: non integre MCP/render/UI/appareil.",
+    "ai_tool": "yourcut.motion.animation_library",
+    "next_action": "Integrer au MCP yourcut.* + timeline/rendu/UI, verifier sur surface reelle (evidence-based-completion) avant disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_044/__init__.py",
+      "yourcut/catalogue/agent_044/motion_text.py",
+      "yourcut/catalogue/agent_044/test_motion_text.py",
+      "yourcut/catalogue/agent_044/spec.json",
+      "docs/catalogue/agents/agent-44.json"
+    ]
+  },
+  {
+    "id": 384,
+    "domain": "7. Animation et motion design",
+    "name": "Prévisualisation en temps réel.",
+    "status": "codee_non_prouvee",
+    "evidence": "Preexistant partiel hors zone: yourcut/captions/captions_job.py (sous-titres auto, skill captions) et templates Blender titre/lower-third, mais aucun outil IA cible pour cette fonctionnalite; cree logique pure yourcut/catalogue/agent_044/motion_text.py; test execute: cd yourcut/catalogue/agent_044 && python3 -m unittest test_motion_text -v => 14 tests OK. Non prouve bout en bout: non integre MCP/render/UI/appareil. Limite: plan de preview+cache_key seulement, pas un moteur temps reel.",
+    "ai_tool": "yourcut.motion.realtime_preview",
+    "next_action": "Integrer au MCP yourcut.* + timeline/rendu/UI, verifier sur surface reelle (evidence-based-completion) avant disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_044/__init__.py",
+      "yourcut/catalogue/agent_044/motion_text.py",
+      "yourcut/catalogue/agent_044/test_motion_text.py",
+      "yourcut/catalogue/agent_044/spec.json",
+      "docs/catalogue/agents/agent-44.json"
+    ]
+  },
+  {
+    "id": 385,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Ajouter du texte libre.",
+    "status": "codee_non_prouvee",
+    "evidence": "Preexistant partiel hors zone: yourcut/captions/captions_job.py (sous-titres auto, skill captions) et templates Blender titre/lower-third, mais aucun outil IA cible pour cette fonctionnalite; cree logique pure yourcut/catalogue/agent_044/motion_text.py; test execute: cd yourcut/catalogue/agent_044 && python3 -m unittest test_motion_text -v => 14 tests OK. Non prouve bout en bout: non integre MCP/render/UI/appareil.",
+    "ai_tool": "yourcut.text.free_text",
+    "next_action": "Integrer au MCP yourcut.* + timeline/rendu/UI, verifier sur surface reelle (evidence-based-completion) avant disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_044/__init__.py",
+      "yourcut/catalogue/agent_044/motion_text.py",
+      "yourcut/catalogue/agent_044/test_motion_text.py",
+      "yourcut/catalogue/agent_044/spec.json",
+      "docs/catalogue/agents/agent-44.json"
+    ]
+  },
+  {
+    "id": 386,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Ajouter des titres.",
+    "status": "codee_non_prouvee",
+    "evidence": "Preexistant partiel hors zone: yourcut/captions/captions_job.py (sous-titres auto, skill captions) et templates Blender titre/lower-third, mais aucun outil IA cible pour cette fonctionnalite; cree logique pure yourcut/catalogue/agent_044/motion_text.py; test execute: cd yourcut/catalogue/agent_044 && python3 -m unittest test_motion_text -v => 14 tests OK. Non prouve bout en bout: non integre MCP/render/UI/appareil.",
+    "ai_tool": "yourcut.text.title",
+    "next_action": "Integrer au MCP yourcut.* + timeline/rendu/UI, verifier sur surface reelle (evidence-based-completion) avant disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_044/__init__.py",
+      "yourcut/catalogue/agent_044/motion_text.py",
+      "yourcut/catalogue/agent_044/test_motion_text.py",
+      "yourcut/catalogue/agent_044/spec.json",
+      "docs/catalogue/agents/agent-44.json"
+    ]
+  },
+  {
+    "id": 387,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Ajouter des sous-titres manuels.",
+    "status": "codee_non_prouvee",
+    "evidence": "Preexistant partiel hors zone: yourcut/captions/captions_job.py (sous-titres auto, skill captions) et templates Blender titre/lower-third, mais aucun outil IA cible pour cette fonctionnalite; cree logique pure yourcut/catalogue/agent_044/motion_text.py; test execute: cd yourcut/catalogue/agent_044 && python3 -m unittest test_motion_text -v => 14 tests OK. Non prouve bout en bout: non integre MCP/render/UI/appareil. Skill captions: y=71.5%, taille 3.2%, largeur max 68%, safe zone Shorts, non brule (SRT/VTT).",
+    "ai_tool": "yourcut.text.manual_subtitles",
+    "next_action": "Integrer au MCP yourcut.* + timeline/rendu/UI, verifier sur surface reelle (evidence-based-completion) avant disponible_prouvee_ia",
+    "created_files": [
+      "yourcut/catalogue/agent_044/__init__.py",
+      "yourcut/catalogue/agent_044/motion_text.py",
+      "yourcut/catalogue/agent_044/test_motion_text.py",
+      "yourcut/catalogue/agent_044/spec.json",
+      "docs/catalogue/agents/agent-44.json"
+    ]
+  }
+]

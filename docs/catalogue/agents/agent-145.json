@@ -1,0 +1,137 @@
+[
+  {
+    "id": 1268,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Gestion des lieux.",
+    "status": "a_creer",
+    "evidence": "aucun code lieux/permis/conflits hors catalogue (grep); logique pure conflits+permis, adresse precise refusee; agent_145/productivity.py plan_locations/plan_resources/plan_tasks/checklist/instantiate_workflow/reuse_plan, unittest 10/10 OK local, non branche MCP/UI/persistance",
+    "ai_tool": "yourcut.production_locations",
+    "next_action": "Persister lieux dans bundle + UI calendrier, prouver conflit/permis en UI reelle.",
+    "created_files": [
+      "yourcut/catalogue/agent_145/spec.json",
+      "yourcut/catalogue/agent_145/productivity.py",
+      "yourcut/catalogue/agent_145/test_productivity.py",
+      "docs/catalogue/agents/agent-145.json"
+    ]
+  },
+  {
+    "id": 1269,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Gestion des ressources nécessaires.",
+    "status": "a_creer",
+    "evidence": "aucun inventaire ressources production (assets media != ressources); logique pure manques exacts; agent_145/productivity.py plan_locations/plan_resources/plan_tasks/checklist/instantiate_workflow/reuse_plan, unittest 10/10 OK local, non branche MCP/UI/persistance",
+    "ai_tool": "yourcut.production_resources",
+    "next_action": "Brancher inventaire persistant + alertes manque avant tournage.",
+    "created_files": [
+      "yourcut/catalogue/agent_145/spec.json",
+      "yourcut/catalogue/agent_145/productivity.py",
+      "yourcut/catalogue/agent_145/test_productivity.py",
+      "docs/catalogue/agents/agent-145.json"
+    ]
+  },
+  {
+    "id": 1270,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Gestion des tâches de production.",
+    "status": "a_creer",
+    "evidence": "aucun gestionnaire taches production (jobs MCP = rendu); logique pure DAG/cycle/bloquees/retard; agent_145/productivity.py plan_locations/plan_resources/plan_tasks/checklist/instantiate_workflow/reuse_plan, unittest 10/10 OK local, non branche MCP/UI/persistance",
+    "ai_tool": "yourcut.production_tasks",
+    "next_action": "Persister taches+dependances, UI kanban, rappels; prouver sur projet reel.",
+    "created_files": [
+      "yourcut/catalogue/agent_145/spec.json",
+      "yourcut/catalogue/agent_145/productivity.py",
+      "yourcut/catalogue/agent_145/test_productivity.py",
+      "docs/catalogue/agents/agent-145.json"
+    ]
+  },
+  {
+    "id": 1271,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Liste de vérification avant montage.",
+    "status": "a_creer",
+    "evidence": "aucune checklist pre-montage existante; logique pure: pret seulement avec preuve par point (evidence-based); agent_145/productivity.py plan_locations/plan_resources/plan_tasks/checklist/instantiate_workflow/reuse_plan, unittest 10/10 OK local, non branche MCP/UI/persistance",
+    "ai_tool": "yourcut.checklist",
+    "next_action": "UI checklist bloquante avant montage + preuves liees aux assets/droits reels.",
+    "created_files": [
+      "yourcut/catalogue/agent_145/spec.json",
+      "yourcut/catalogue/agent_145/productivity.py",
+      "yourcut/catalogue/agent_145/test_productivity.py",
+      "docs/catalogue/agents/agent-145.json"
+    ]
+  },
+  {
+    "id": 1272,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Liste de vérification avant publication.",
+    "status": "codee_non_prouvee",
+    "evidence": "partiel: yourcut/qa/analyze.py QA export reel (ffprobe/loudness) mais aucune checklist publication complete ni audit controles/tailles (browser-qa-audit); logique pure checklist+preuves; agent_145/productivity.py plan_locations/plan_resources/plan_tasks/checklist/instantiate_workflow/reuse_plan, unittest 10/10 OK local, non branche MCP/UI/persistance",
+    "ai_tool": "yourcut.checklist",
+    "next_action": "Brancher QA+sous-titres+droits+audit navigateur reel 390/768/bureau, bloquer publication si manquant.",
+    "created_files": [
+      "yourcut/catalogue/agent_145/spec.json",
+      "yourcut/catalogue/agent_145/productivity.py",
+      "yourcut/catalogue/agent_145/test_productivity.py",
+      "docs/catalogue/agents/agent-145.json"
+    ]
+  },
+  {
+    "id": 1273,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Modèles de workflows.",
+    "status": "a_creer",
+    "evidence": "templates motion/blender existants != workflows production; aucun modele d'etapes; logique pure instantiation bornee, actions whitelist, approbation export/publish; agent_145/productivity.py plan_locations/plan_resources/plan_tasks/checklist/instantiate_workflow/reuse_plan, unittest 10/10 OK local, non branche MCP/UI/persistance",
+    "ai_tool": "yourcut.workflow_template_apply",
+    "next_action": "Catalogue workflows persistant + execution etape par etape approuvee, prouver un workflow complet.",
+    "created_files": [
+      "yourcut/catalogue/agent_145/spec.json",
+      "yourcut/catalogue/agent_145/productivity.py",
+      "yourcut/catalogue/agent_145/test_productivity.py",
+      "docs/catalogue/agents/agent-145.json"
+    ]
+  },
+  {
+    "id": 1274,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Réutilisation des projets.",
+    "status": "a_creer",
+    "evidence": "bundle create/load/save existe (yourcut/core/bundle.py) mais aucune duplication/reuse projet; logique pure copie nouveaux ids, secrets/chemins retires, source jamais ecrasee; agent_145/productivity.py plan_locations/plan_resources/plan_tasks/checklist/instantiate_workflow/reuse_plan, unittest 10/10 OK local, non branche MCP/UI/persistance",
+    "ai_tool": "yourcut.project_duplicate",
+    "next_action": "Duplication bundle reelle confinee + remapping assets, prouver projet copie ouvrable/rendable.",
+    "created_files": [
+      "yourcut/catalogue/agent_145/spec.json",
+      "yourcut/catalogue/agent_145/productivity.py",
+      "yourcut/catalogue/agent_145/test_productivity.py",
+      "docs/catalogue/agents/agent-145.json"
+    ]
+  },
+  {
+    "id": 1275,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Réutilisation des intros.",
+    "status": "a_creer",
+    "evidence": "aucun template intro au catalogue (yourcut/templates/index.json: titres/lower-thirds/outros seulement); logique pure reuse+avertissement explicite; agent_145/productivity.py plan_locations/plan_resources/plan_tasks/checklist/instantiate_workflow/reuse_plan, unittest 10/10 OK local, non branche MCP/UI/persistance",
+    "ai_tool": "yourcut.template_reuse",
+    "next_action": "Creer/valider templates intro royal + application timeline, capture reelle.",
+    "created_files": [
+      "yourcut/catalogue/agent_145/spec.json",
+      "yourcut/catalogue/agent_145/productivity.py",
+      "yourcut/catalogue/agent_145/test_productivity.py",
+      "docs/catalogue/agents/agent-145.json"
+    ]
+  },
+  {
+    "id": 1276,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Réutilisation des outros.",
+    "status": "codee_non_prouvee",
+    "evidence": "templates outro-royal-cta/credits existent + catalogue web (yourcut/templates/) mais reuse cross-projet/adaptation format non prouvee; logique pure reuse; agent_145/productivity.py plan_locations/plan_resources/plan_tasks/checklist/instantiate_workflow/reuse_plan, unittest 10/10 OK local, non branche MCP/UI/persistance",
+    "ai_tool": "yourcut.template_reuse",
+    "next_action": "Appliquer outro d'un projet a un autre (16:9/9:16), rendu+capture verifies.",
+    "created_files": [
+      "yourcut/catalogue/agent_145/spec.json",
+      "yourcut/catalogue/agent_145/productivity.py",
+      "yourcut/catalogue/agent_145/test_productivity.py",
+      "docs/catalogue/agents/agent-145.json"
+    ]
+  }
+]

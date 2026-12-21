@@ -1,0 +1,137 @@
+[
+  {
+    "id": 159,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Synchronisation par forme d'onde.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/multicam.rs:5 clip.synchronize audio; multicam_tests.rs:137 audio_sync_multicam_sample_accurate (test present, non exécuté ici); aucun outil yourcut.* dans yourcut/core/semantic.toml; planificateur local testé yourcut/catalogue/agent_019/test_multicam_plan.py 4/4 OK",
+    "ai_tool": "yourcut.sync_waveform",
+    "next_action": "Brancher l'outil sémantique typé (asset_id seulement, approbation write) sur filmcraft:clip.synchronize/clip.createMulticam method=audio, puis prouver bout en bout IA: appel réel + inspect timeline + capture/test exécuté; ne pas exposer de command_run brut.",
+    "created_files": [
+      "yourcut/catalogue/agent_019/spec.json",
+      "yourcut/catalogue/agent_019/multicam_plan.py",
+      "yourcut/catalogue/agent_019/test_multicam_plan.py",
+      "docs/catalogue/agents/agent-019.json"
+    ]
+  },
+  {
+    "id": 160,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Synchronisation multicaméra.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/multicam.rs clip.createMulticam; multicam_tests.rs:462 multicam_from_clips_selected_in_the_timeline (non exécuté ici); docs/parite/montage.md:44-46 multicam complet sync audio/timecode/marqueurs; aucun yourcut.* sémantique",
+    "ai_tool": "yourcut.multicam_create",
+    "next_action": "Brancher l'outil sémantique typé (asset_id seulement, approbation write) sur filmcraft:clip.createMulticam, puis prouver bout en bout IA: appel réel + inspect timeline + capture/test exécuté; ne pas exposer de command_run brut.",
+    "created_files": [
+      "yourcut/catalogue/agent_019/spec.json",
+      "yourcut/catalogue/agent_019/multicam_plan.py",
+      "yourcut/catalogue/agent_019/test_multicam_plan.py",
+      "docs/catalogue/agents/agent-019.json"
+    ]
+  },
+  {
+    "id": 161,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Montage multicaméra.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/multicam.rs multicam.cut/record; multicam_tests.rs:663 live_switch_recording_from_playback_clock, :574 multicam_clip_structure_and_render (non exécutés ici); aucun yourcut.* sémantique",
+    "ai_tool": "yourcut.multicam_edit",
+    "next_action": "Brancher l'outil sémantique typé (asset_id seulement, approbation write) sur filmcraft:multicam.cut/cutToCamera/recordStart/recordStop, puis prouver bout en bout IA: appel réel + inspect timeline + capture/test exécuté; ne pas exposer de command_run brut.",
+    "created_files": [
+      "yourcut/catalogue/agent_019/spec.json",
+      "yourcut/catalogue/agent_019/multicam_plan.py",
+      "yourcut/catalogue/agent_019/test_multicam_plan.py",
+      "docs/catalogue/agents/agent-019.json"
+    ]
+  },
+  {
+    "id": 162,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Changement d'angle pendant le montage.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/multicam.rs multicam.switchAngle; multicam_tests.rs:1033 camera_keys_cut_and_select, :1110 more_than_sixteen_angles_page_and_switch (non exécutés ici); aucun yourcut.* sémantique",
+    "ai_tool": "yourcut.multicam_switch_angle",
+    "next_action": "Brancher l'outil sémantique typé (asset_id seulement, approbation write) sur filmcraft:multicam.switchAngle/selectCamera1-9, puis prouver bout en bout IA: appel réel + inspect timeline + capture/test exécuté; ne pas exposer de command_run brut.",
+    "created_files": [
+      "yourcut/catalogue/agent_019/spec.json",
+      "yourcut/catalogue/agent_019/multicam_plan.py",
+      "yourcut/catalogue/agent_019/test_multicam_plan.py",
+      "docs/catalogue/agents/agent-019.json"
+    ]
+  },
+  {
+    "id": 163,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Prévisualisation de plusieurs angles.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/multicam.rs multicam.grid/gridLayout/showPreviewMonitor; multicam_tests.rs:1160 grid_pages_decode_only_their_angles_at_reduced_resolution (non exécuté ici, pas de capture UI); aucun yourcut.* sémantique",
+    "ai_tool": "yourcut.multicam_preview_grid",
+    "next_action": "Brancher l'outil sémantique typé (asset_id seulement, approbation read) sur filmcraft:multicam.grid/gridLayout/page, puis prouver bout en bout IA: appel réel + inspect timeline + capture/test exécuté; ne pas exposer de command_run brut.",
+    "created_files": [
+      "yourcut/catalogue/agent_019/spec.json",
+      "yourcut/catalogue/agent_019/multicam_plan.py",
+      "yourcut/catalogue/agent_019/test_multicam_plan.py",
+      "docs/catalogue/agents/agent-019.json"
+    ]
+  },
+  {
+    "id": 164,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Modification individuelle des angles.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/multicam.rs multicam.editCameras (rename/show/hide, audio mode); multicam_tests.rs:975 edit_cameras_and_save_load (non exécuté ici); édition du contenu d'un angle = ouvrir la séquence source, non exposée en yourcut.*",
+    "ai_tool": "yourcut.multicam_edit_angle",
+    "next_action": "Brancher l'outil sémantique typé (asset_id seulement, approbation write) sur filmcraft:multicam.editCameras, puis prouver bout en bout IA: appel réel + inspect timeline + capture/test exécuté; ne pas exposer de command_run brut.",
+    "created_files": [
+      "yourcut/catalogue/agent_019/spec.json",
+      "yourcut/catalogue/agent_019/multicam_plan.py",
+      "yourcut/catalogue/agent_019/test_multicam_plan.py",
+      "docs/catalogue/agents/agent-019.json"
+    ]
+  },
+  {
+    "id": 165,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Groupes de clips.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/commands.rs:2767 clip.group, :2780 clip.ungroup; individual_selection_tests.rs:134 clip.group (non exécuté ici); aucun yourcut.* sémantique",
+    "ai_tool": "yourcut.clip_group",
+    "next_action": "Brancher l'outil sémantique typé (asset_id seulement, approbation write) sur filmcraft:clip.group/clip.ungroup, puis prouver bout en bout IA: appel réel + inspect timeline + capture/test exécuté; ne pas exposer de command_run brut.",
+    "created_files": [
+      "yourcut/catalogue/agent_019/spec.json",
+      "yourcut/catalogue/agent_019/multicam_plan.py",
+      "yourcut/catalogue/agent_019/test_multicam_plan.py",
+      "docs/catalogue/agents/agent-019.json"
+    ]
+  },
+  {
+    "id": 166,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Clips composés.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/commands.rs:2817 clip.nest, :5163 nest(); nesting_tests.rs/nest_editing_tests.rs présents (non exécutés ici); aucun yourcut.* sémantique; flatten local anti-cycle testé agent_019",
+    "ai_tool": "yourcut.clip_compound_create",
+    "next_action": "Brancher l'outil sémantique typé (asset_id seulement, approbation write) sur filmcraft:clip.nest, puis prouver bout en bout IA: appel réel + inspect timeline + capture/test exécuté; ne pas exposer de command_run brut.",
+    "created_files": [
+      "yourcut/catalogue/agent_019/spec.json",
+      "yourcut/catalogue/agent_019/multicam_plan.py",
+      "yourcut/catalogue/agent_019/test_multicam_plan.py",
+      "docs/catalogue/agents/agent-019.json"
+    ]
+  },
+  {
+    "id": 167,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Marqueurs.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/commands.rs:3317 markers.add; project_tools/tests.rs:158 markers.add (non exécuté ici); seul yourcut.marker_delete existe dans yourcut/core/semantic.toml:326 + rules.toml:442, pas add/list/edit prouvés IA",
+    "ai_tool": "yourcut.marker_upsert",
+    "next_action": "Brancher l'outil sémantique typé (asset_id seulement, approbation write) sur filmcraft:markers.add/edit/delete/list, puis prouver bout en bout IA: appel réel + inspect timeline + capture/test exécuté; ne pas exposer de command_run brut.",
+    "created_files": [
+      "yourcut/catalogue/agent_019/spec.json",
+      "yourcut/catalogue/agent_019/multicam_plan.py",
+      "yourcut/catalogue/agent_019/test_multicam_plan.py",
+      "docs/catalogue/agents/agent-019.json"
+    ]
+  }
+]

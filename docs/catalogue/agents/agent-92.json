@@ -1,0 +1,146 @@
+[
+  {
+    "id": 801,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "E-AC-3.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/codecs/src/audio.rs:96-97,252-265,416-450,495-496 decodeur AC-3/E-AC-3 (AC3_DECODER=True, FixedFrames::Eac3, tests Rust lignes 1183-1192 non executes ici); craft-audio feature eac3-encode declaree mais absente des features activees (fingerprint target/); aucun preset yourcut/engines/ffmpeg/presets.py ni yourcut/export/presets.py n'utilise eac3 (aac/opus/pcm seulement); ffmpeg local: encoders/decoders eac3 presents (verifie 2026-12-21) mais non branches. Exec 2026-12-21: python3 -m unittest yourcut.catalogue.agent_092.test_formats yourcut.export.tests.test_export -> Ran 22 tests OK (9 nouveaux + 13 export existants)",
+    "ai_tool": "yourcut.render_create (preset eac3 a creer)",
+    "next_action": "Ajouter preset ferme audio eac3 (canaux/debit figes) + encode/decode roundtrip prouve ffprobe audio_codec=eac3; verifier licence/patents avant distribution",
+    "created_files": [
+      "yourcut/catalogue/agent_092/spec.json",
+      "yourcut/catalogue/agent_092/formats.py",
+      "yourcut/catalogue/agent_092/test_formats.py",
+      "yourcut/catalogue/agent_092/__init__.py",
+      "docs/catalogue/agents/agent-92.json"
+    ]
+  },
+  {
+    "id": 802,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Dolby Atmos selon le moteur et les licences.",
+    "status": "materiel_cloud_licence",
+    "evidence": "Aucun encodeur/renderer Atmos trouve: seuls formats de canaux craft/soundcraft (Atmos714 import.rs:727, Atmos916, tests multicanal) et chaines de localisation 'Dolby Atmos Plugin'; aucune licence Dolby ni moteur Atmos dans le depot. Gate licence+moteur codee/testee (audio_format_plan). Exec 2026-12-21: python3 -m unittest yourcut.catalogue.agent_092.test_formats yourcut.export.tests.test_export -> Ran 22 tests OK (9 nouveaux + 13 export existants)",
+    "ai_tool": "yourcut.render_create (preset atmos, bloque licence)",
+    "next_action": "Decision licence Dolby + moteur Atmos (separe, jamais copie GPL/AGPL); en attendant downmix 5.1/stereo explicite, jamais etiquete Atmos",
+    "created_files": [
+      "yourcut/catalogue/agent_092/spec.json",
+      "yourcut/catalogue/agent_092/formats.py",
+      "yourcut/catalogue/agent_092/test_formats.py",
+      "yourcut/catalogue/agent_092/__init__.py",
+      "docs/catalogue/agents/agent-92.json"
+    ]
+  },
+  {
+    "id": 803,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Importation de fichiers haute résolution.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/mcp/server.py yourcut.asset_import declare mais _NOT_WIRED (import confine non branche); yourcut/core/assets.py magic-bytes + probe stocke (read_tools asset_probe); aucun plafond resolution cote core trouve, mais yourcut/engines/mlt/interchange.py:413 plafond profil 7680x4320; import_assessment (tier/proxy>=4K/plafonds) codee/testee. Aucun import reel 5K/6K execute ici. Exec 2026-12-21: python3 -m unittest yourcut.catalogue.agent_092.test_formats yourcut.export.tests.test_export -> Ran 22 tests OK (9 nouveaux + 13 export existants)",
+    "ai_tool": "yourcut.asset_import",
+    "next_action": "Brancher asset_import confine, prouver import+probe 4K/6K reels (dims/codec/hash), proxy auto >=4K, refus explicite >7680x4320 sur route MLT",
+    "created_files": [
+      "yourcut/catalogue/agent_092/spec.json",
+      "yourcut/catalogue/agent_092/formats.py",
+      "yourcut/catalogue/agent_092/test_formats.py",
+      "yourcut/catalogue/agent_092/__init__.py",
+      "docs/catalogue/agents/agent-92.json"
+    ]
+  },
+  {
+    "id": 804,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Export 720p.",
+    "status": "a_creer",
+    "evidence": "Aucun preset export 1280x720: yourcut/engines/ffmpeg/presets.py (proxy-540p, 1080p, 4K...) et yourcut/export/presets.py (7 presets, aucun 720p); 720p existe seulement yourcut/engines/blender/types.py RESOLUTIONS (titres). Skill captions: clip separe meme taille/fps/frames, police 3,2% hauteur, centre 71,5%, largeur max 68%, safe-zone Shorts verifiee a chaque raster dans caption_geometry/export_plan. Exec 2026-12-21: python3 -m unittest yourcut.catalogue.agent_092.test_formats yourcut.export.tests.test_export -> Ran 22 tests OK (9 nouveaux + 13 export existants)",
+    "ai_tool": "yourcut.render_create (preset 720p a creer)",
+    "next_action": "Ajouter preset ferme 720p (h264/aac) aux deux catalogues + encode court prouve ffprobe 1280x720",
+    "created_files": [
+      "yourcut/catalogue/agent_092/spec.json",
+      "yourcut/catalogue/agent_092/formats.py",
+      "yourcut/catalogue/agent_092/test_formats.py",
+      "yourcut/catalogue/agent_092/__init__.py",
+      "docs/catalogue/agents/agent-92.json"
+    ]
+  },
+  {
+    "id": 805,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Export 1080p.",
+    "status": "codee_non_prouvee",
+    "evidence": "Presets codes: ffmpeg youtube-1080p/hevc-1080p 1920x1080, export yourcut-youtube-1080p; mais yourcut.render_create _NOT_WIRED dans yourcut/mcp/server.py, aucun encode 1080p execute dans ce lot (evidence-based: preset != preuve). Skill captions: clip separe meme taille/fps/frames, police 3,2% hauteur, centre 71,5%, largeur max 68%, safe-zone Shorts verifiee a chaque raster dans caption_geometry/export_plan. Exec 2026-12-21: python3 -m unittest yourcut.catalogue.agent_092.test_formats yourcut.export.tests.test_export -> Ran 22 tests OK (9 nouveaux + 13 export existants)",
+    "ai_tool": "yourcut.render_create",
+    "next_action": "Brancher render_create au moteur ffmpeg, encode court + ffprobe 1920x1080/codecs/hash (evidence_gate) avant tout statut prouve",
+    "created_files": [
+      "yourcut/catalogue/agent_092/spec.json",
+      "yourcut/catalogue/agent_092/formats.py",
+      "yourcut/catalogue/agent_092/test_formats.py",
+      "yourcut/catalogue/agent_092/__init__.py",
+      "docs/catalogue/agents/agent-92.json"
+    ]
+  },
+  {
+    "id": 806,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Export 1440p.",
+    "status": "a_creer",
+    "evidence": "Aucun preset 2560x1440 dans ffmpeg/presets.py ni export/presets.py (grep 1440p: 0 preset). Schema render_create autorise width/height <=16384, ce n'est pas un preset. Skill captions: clip separe meme taille/fps/frames, police 3,2% hauteur, centre 71,5%, largeur max 68%, safe-zone Shorts verifiee a chaque raster dans caption_geometry/export_plan. Exec 2026-12-21: python3 -m unittest yourcut.catalogue.agent_092.test_formats yourcut.export.tests.test_export -> Ran 22 tests OK (9 nouveaux + 13 export existants)",
+    "ai_tool": "yourcut.render_create (preset 1440p a creer)",
+    "next_action": "Ajouter preset ferme 1440p + encode court prouve ffprobe 2560x1440; avertir upscale si source <1440p",
+    "created_files": [
+      "yourcut/catalogue/agent_092/spec.json",
+      "yourcut/catalogue/agent_092/formats.py",
+      "yourcut/catalogue/agent_092/test_formats.py",
+      "yourcut/catalogue/agent_092/__init__.py",
+      "docs/catalogue/agents/agent-92.json"
+    ]
+  },
+  {
+    "id": 807,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Export 4K.",
+    "status": "codee_non_prouvee",
+    "evidence": "Presets codes: ffmpeg youtube-4k/hevc-4k/av1-4k 3840x2160, export yourcut-youtube-4k; render_create _NOT_WIRED, aucun encode 4K execute ici. Skill captions: clip separe meme taille/fps/frames, police 3,2% hauteur, centre 71,5%, largeur max 68%, safe-zone Shorts verifiee a chaque raster dans caption_geometry/export_plan. Exec 2026-12-21: python3 -m unittest yourcut.catalogue.agent_092.test_formats yourcut.export.tests.test_export -> Ran 22 tests OK (9 nouveaux + 13 export existants)",
+    "ai_tool": "yourcut.render_create",
+    "next_action": "Brancher render_create, encode 4K court (materiel/temps a mesurer) + ffprobe 3840x2160/hash; proxy/aperçu pour timeline 4K",
+    "created_files": [
+      "yourcut/catalogue/agent_092/spec.json",
+      "yourcut/catalogue/agent_092/formats.py",
+      "yourcut/catalogue/agent_092/test_formats.py",
+      "yourcut/catalogue/agent_092/__init__.py",
+      "docs/catalogue/agents/agent-92.json"
+    ]
+  },
+  {
+    "id": 808,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Export 5K.",
+    "status": "a_creer",
+    "evidence": "Aucun preset 5120x2880 dans les catalogues fermes; plafond MLT 7680x4320 compatible mais non prouve. Skill captions: clip separe meme taille/fps/frames, police 3,2% hauteur, centre 71,5%, largeur max 68%, safe-zone Shorts verifiee a chaque raster dans caption_geometry/export_plan. Exec 2026-12-21: python3 -m unittest yourcut.catalogue.agent_092.test_formats yourcut.export.tests.test_export -> Ran 22 tests OK (9 nouveaux + 13 export existants)",
+    "ai_tool": "yourcut.render_create (preset 5k a creer)",
+    "next_action": "Preset ferme 5K (codec/bitrate a valider, h264 limite niveau a verifier vs hevc/av1) + encode court ffprobe 5120x2880",
+    "created_files": [
+      "yourcut/catalogue/agent_092/spec.json",
+      "yourcut/catalogue/agent_092/formats.py",
+      "yourcut/catalogue/agent_092/test_formats.py",
+      "yourcut/catalogue/agent_092/__init__.py",
+      "docs/catalogue/agents/agent-92.json"
+    ]
+  },
+  {
+    "id": 809,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "Export 6K.",
+    "status": "a_creer",
+    "evidence": "Aucun preset 6144x3456 (raster 16:9 retenu, '6K' ambigu: dims explicites obligatoires); aucun encode 6K execute; plafond MLT 7680x4320 non depasse. Skill captions: clip separe meme taille/fps/frames, police 3,2% hauteur, centre 71,5%, largeur max 68%, safe-zone Shorts verifiee a chaque raster dans caption_geometry/export_plan. Exec 2026-12-21: python3 -m unittest yourcut.catalogue.agent_092.test_formats yourcut.export.tests.test_export -> Ran 22 tests OK (9 nouveaux + 13 export existants)",
+    "ai_tool": "yourcut.render_create (preset 6k a creer)",
+    "next_action": "Preset ferme 6K 6144x3456 + encode court ffprobe, mesurer RAM/temps, upscale source<6K signale jamais silencieux",
+    "created_files": [
+      "yourcut/catalogue/agent_092/spec.json",
+      "yourcut/catalogue/agent_092/formats.py",
+      "yourcut/catalogue/agent_092/test_formats.py",
+      "yourcut/catalogue/agent_092/__init__.py",
+      "docs/catalogue/agents/agent-92.json"
+    ]
+  }
+]

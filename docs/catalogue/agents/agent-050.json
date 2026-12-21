@@ -1,0 +1,128 @@
+[
+  {
+    "id": 432,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Saturation.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/render/src/effects.rs:741,1167 (test saturation=0); yourcut/core/read_tools.py:225; param defini craft/filmcraft/crates/project/src/effect.rs:664-740 (effet lumetri); panneau docs/parite/couleur-export.md:43-50; outil IA yourcut.color_update code (yourcut/mcp/server.py:409,1065; yourcut/core/tests/test_semantic.py:162) mais MCP non deploye et aucun test bout-en-bout IA execute dans ce checkpoint; validation locale yourcut/catalogue/agent_050/test_grade.py 5/5 OK",
+    "ai_tool": "yourcut.color_update",
+    "next_action": "Deployer le MCP YourCut (derniere etape) puis prouver bout en bout: appel IA -> lumetri.setSection -> rendu/capture avant/apres; executer les tests Rust color/effects.",
+    "created_files": [
+      "yourcut/catalogue/agent_050/spec.json",
+      "yourcut/catalogue/agent_050/grade.py",
+      "yourcut/catalogue/agent_050/test_grade.py"
+    ]
+  },
+  {
+    "id": 433,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Vibrance.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/render/src/effects.rs:742,1879; param defini craft/filmcraft/crates/project/src/effect.rs:664-740 (effet lumetri); panneau docs/parite/couleur-export.md:43-50; outil IA yourcut.color_update code (yourcut/mcp/server.py:409,1065; yourcut/core/tests/test_semantic.py:162) mais MCP non deploye et aucun test bout-en-bout IA execute dans ce checkpoint; validation locale yourcut/catalogue/agent_050/test_grade.py 5/5 OK",
+    "ai_tool": "yourcut.color_update",
+    "next_action": "Deployer le MCP YourCut (derniere etape) puis prouver bout en bout: appel IA -> lumetri.setSection -> rendu/capture avant/apres; executer les tests Rust color/effects.",
+    "created_files": [
+      "yourcut/catalogue/agent_050/spec.json",
+      "yourcut/catalogue/agent_050/grade.py",
+      "yourcut/catalogue/agent_050/test_grade.py"
+    ]
+  },
+  {
+    "id": 434,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Température.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/render/src/effects.rs:733,1861; crates/engine/src/color_tests.rs:456; param defini craft/filmcraft/crates/project/src/effect.rs:664-740 (effet lumetri); panneau docs/parite/couleur-export.md:43-50; outil IA yourcut.color_update code (yourcut/mcp/server.py:409,1065; yourcut/core/tests/test_semantic.py:162) mais MCP non deploye et aucun test bout-en-bout IA execute dans ce checkpoint; validation locale yourcut/catalogue/agent_050/test_grade.py 5/5 OK",
+    "ai_tool": "yourcut.color_update",
+    "next_action": "Deployer le MCP YourCut (derniere etape) puis prouver bout en bout: appel IA -> lumetri.setSection -> rendu/capture avant/apres; executer les tests Rust color/effects.",
+    "created_files": [
+      "yourcut/catalogue/agent_050/spec.json",
+      "yourcut/catalogue/agent_050/grade.py",
+      "yourcut/catalogue/agent_050/test_grade.py"
+    ]
+  },
+  {
+    "id": 435,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Teinte.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/render/src/effects.rs:734,1862; param defini craft/filmcraft/crates/project/src/effect.rs:664-740 (effet lumetri); panneau docs/parite/couleur-export.md:43-50; outil IA yourcut.color_update code (yourcut/mcp/server.py:409,1065; yourcut/core/tests/test_semantic.py:162) mais MCP non deploye et aucun test bout-en-bout IA execute dans ce checkpoint; validation locale yourcut/catalogue/agent_050/test_grade.py 5/5 OK",
+    "ai_tool": "yourcut.color_update",
+    "next_action": "Deployer le MCP YourCut (derniere etape) puis prouver bout en bout: appel IA -> lumetri.setSection -> rendu/capture avant/apres; executer les tests Rust color/effects.",
+    "created_files": [
+      "yourcut/catalogue/agent_050/spec.json",
+      "yourcut/catalogue/agent_050/grade.py",
+      "yourcut/catalogue/agent_050/test_grade.py"
+    ]
+  },
+  {
+    "id": 436,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Tons foncés.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/render/src/effects.rs:738,1226,1865; param defini craft/filmcraft/crates/project/src/effect.rs:664-740 (effet lumetri); panneau docs/parite/couleur-export.md:43-50; outil IA yourcut.color_update code (yourcut/mcp/server.py:409,1065; yourcut/core/tests/test_semantic.py:162) mais MCP non deploye et aucun test bout-en-bout IA execute dans ce checkpoint; validation locale yourcut/catalogue/agent_050/test_grade.py 5/5 OK",
+    "ai_tool": "yourcut.color_update",
+    "next_action": "Deployer le MCP YourCut (derniere etape) puis prouver bout en bout: appel IA -> lumetri.setSection -> rendu/capture avant/apres; executer les tests Rust color/effects.",
+    "created_files": [
+      "yourcut/catalogue/agent_050/spec.json",
+      "yourcut/catalogue/agent_050/grade.py",
+      "yourcut/catalogue/agent_050/test_grade.py"
+    ]
+  },
+  {
+    "id": 437,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Tons moyens.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/render/src/effects.rs:1480; crates/engine/src/color.rs:544-547; param defini craft/filmcraft/crates/project/src/effect.rs:664-740 (effet lumetri); panneau docs/parite/couleur-export.md:43-50; outil IA yourcut.color_update code (yourcut/mcp/server.py:409,1065; yourcut/core/tests/test_semantic.py:162) mais MCP non deploye et aucun test bout-en-bout IA execute dans ce checkpoint; validation locale yourcut/catalogue/agent_050/test_grade.py 5/5 OK",
+    "ai_tool": "yourcut.color_update",
+    "next_action": "Deployer le MCP YourCut (derniere etape) puis prouver bout en bout: appel IA -> lumetri.setSection -> rendu/capture avant/apres; executer les tests Rust color/effects.",
+    "created_files": [
+      "yourcut/catalogue/agent_050/spec.json",
+      "yourcut/catalogue/agent_050/grade.py",
+      "yourcut/catalogue/agent_050/test_grade.py"
+    ]
+  },
+  {
+    "id": 438,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Tons clairs.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/render/src/effects.rs:737,1865; param defini craft/filmcraft/crates/project/src/effect.rs:664-740 (effet lumetri); panneau docs/parite/couleur-export.md:43-50; outil IA yourcut.color_update code (yourcut/mcp/server.py:409,1065; yourcut/core/tests/test_semantic.py:162) mais MCP non deploye et aucun test bout-en-bout IA execute dans ce checkpoint; validation locale yourcut/catalogue/agent_050/test_grade.py 5/5 OK",
+    "ai_tool": "yourcut.color_update",
+    "next_action": "Deployer le MCP YourCut (derniere etape) puis prouver bout en bout: appel IA -> lumetri.setSection -> rendu/capture avant/apres; executer les tests Rust color/effects.",
+    "created_files": [
+      "yourcut/catalogue/agent_050/spec.json",
+      "yourcut/catalogue/agent_050/grade.py",
+      "yourcut/catalogue/agent_050/test_grade.py"
+    ]
+  },
+  {
+    "id": 439,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Courbes RGB.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/render/src/effects.rs:1324,1471; param defini craft/filmcraft/crates/project/src/effect.rs:664-740 (effet lumetri); panneau docs/parite/couleur-export.md:43-50; outil IA yourcut.color_update code (yourcut/mcp/server.py:409,1065; yourcut/core/tests/test_semantic.py:162) mais MCP non deploye et aucun test bout-en-bout IA execute dans ce checkpoint; validation locale yourcut/catalogue/agent_050/test_grade.py 5/5 OK",
+    "ai_tool": "yourcut.color_update",
+    "next_action": "Deployer le MCP YourCut (derniere etape) puis prouver bout en bout: appel IA -> lumetri.setSection -> rendu/capture avant/apres; executer les tests Rust color/effects.",
+    "created_files": [
+      "yourcut/catalogue/agent_050/spec.json",
+      "yourcut/catalogue/agent_050/grade.py",
+      "yourcut/catalogue/agent_050/test_grade.py"
+    ]
+  },
+  {
+    "id": 440,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Courbes de luminance.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/render/src/effects.rs:1471; crates/render/src/color_match.rs:478; param defini craft/filmcraft/crates/project/src/effect.rs:664-740 (effet lumetri); panneau docs/parite/couleur-export.md:43-50; outil IA yourcut.color_update code (yourcut/mcp/server.py:409,1065; yourcut/core/tests/test_semantic.py:162) mais MCP non deploye et aucun test bout-en-bout IA execute dans ce checkpoint; validation locale yourcut/catalogue/agent_050/test_grade.py 5/5 OK",
+    "ai_tool": "yourcut.color_update",
+    "next_action": "Deployer le MCP YourCut (derniere etape) puis prouver bout en bout: appel IA -> lumetri.setSection -> rendu/capture avant/apres; executer les tests Rust color/effects.",
+    "created_files": [
+      "yourcut/catalogue/agent_050/spec.json",
+      "yourcut/catalogue/agent_050/grade.py",
+      "yourcut/catalogue/agent_050/test_grade.py"
+    ]
+  }
+]

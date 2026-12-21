@@ -1,0 +1,146 @@
+[
+  {
+    "id": 229,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Adaptation automatique au format vertical.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/export/presets.py: yourcut-shorts/tiktok/reels 1080x1920; yourcut/export/tests/test_export.py; aucun auto-reframe sujet prouvé bout en bout; + agent_027/reframe.py testé (5 tests OK) non intégré",
+    "ai_tool": "yourcut.reframe_vertical",
+    "next_action": "Brancher plan_reframe au rendu FilmCraft/FFmpeg, prouver export 9:16 sur clip réel + zone captions",
+    "created_files": [
+      "yourcut/catalogue/agent_027/spec.json",
+      "yourcut/catalogue/agent_027/reframe.py",
+      "yourcut/catalogue/agent_027/test_reframe.py",
+      "yourcut/catalogue/agent_027/__init__.py",
+      "docs/catalogue/agents/agent-027.json"
+    ]
+  },
+  {
+    "id": 230,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Adaptation automatique au format carré.",
+    "status": "a_creer",
+    "evidence": "aucun preset carré dans yourcut/export/presets.py (7 presets, grep square/1080x1080 vide); seul social-square template EffectCraft (docs/parite/effets.md) et blender square-1080; planner agent_027 créé/testé",
+    "ai_tool": "yourcut.reframe_square",
+    "next_action": "Ajouter preset carré fermé 1080x1080 + brancher planner, prouver export",
+    "created_files": [
+      "yourcut/catalogue/agent_027/spec.json",
+      "yourcut/catalogue/agent_027/reframe.py",
+      "yourcut/catalogue/agent_027/test_reframe.py",
+      "yourcut/catalogue/agent_027/__init__.py",
+      "docs/catalogue/agents/agent-027.json"
+    ]
+  },
+  {
+    "id": 231,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Adaptation automatique au format horizontal.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/export/presets.py: yourcut-youtube-1080p 1920x1080/4K; test_export.py; adaptation auto (crop/pad sujet) non prouvée; planner agent_027 testé",
+    "ai_tool": "yourcut.reframe_horizontal",
+    "next_action": "Brancher planner au rendu, prouver conversion vertical->horizontal",
+    "created_files": [
+      "yourcut/catalogue/agent_027/spec.json",
+      "yourcut/catalogue/agent_027/reframe.py",
+      "yourcut/catalogue/agent_027/test_reframe.py",
+      "yourcut/catalogue/agent_027/__init__.py",
+      "docs/catalogue/agents/agent-027.json"
+    ]
+  },
+  {
+    "id": 232,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Repositionnement intelligent du sujet.",
+    "status": "a_creer",
+    "evidence": "aucune détection saliency/visage dans yourcut/ (grep); face track points seulement cités docs/parite/effets.md (EffectCraft); recenter sur boîte fournie créé/testé agent_027",
+    "ai_tool": "yourcut.reframe_subject_reposition",
+    "next_action": "Choisir moteur détection libre (face/saliency) processus séparé, alimenter subject_box, prouver sur clips réels",
+    "created_files": [
+      "yourcut/catalogue/agent_027/spec.json",
+      "yourcut/catalogue/agent_027/reframe.py",
+      "yourcut/catalogue/agent_027/test_reframe.py",
+      "yourcut/catalogue/agent_027/__init__.py",
+      "docs/catalogue/agents/agent-027.json"
+    ]
+  },
+  {
+    "id": 233,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Suivi automatique du sujet.",
+    "status": "codee_non_prouvee",
+    "evidence": "docs/parite/effets.md: tracking planar/point crates/track, SAM2 crates/sam2, face track; fidélité/perf non prouvée, GUI non capturée; smooth_track agent_027 testé",
+    "ai_tool": "yourcut.track_subject",
+    "next_action": "Prouver tracking sur clip réel (précision/perte), modèle SAM2/GPU à cadrer, brancher lissage",
+    "created_files": [
+      "yourcut/catalogue/agent_027/spec.json",
+      "yourcut/catalogue/agent_027/reframe.py",
+      "yourcut/catalogue/agent_027/test_reframe.py",
+      "yourcut/catalogue/agent_027/__init__.py",
+      "docs/catalogue/agents/agent-027.json"
+    ]
+  },
+  {
+    "id": 234,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Bibliothèque d'effets.",
+    "status": "codee_non_prouvee",
+    "evidence": "docs/parite/effets.md: 308 effets registre craft/effectcraft/docs/effects.md, crates/effects/src/catalog.rs; yourcut/core/semantic.toml yourcut.effect_add->filmcraft effects.apply; rendu/GUI non prouvés",
+    "ai_tool": "yourcut.effects_list",
+    "next_action": "Exposer liste fermée via MCP lecture seule, capturer GUI, rendre 10 effets de référence",
+    "created_files": [
+      "yourcut/catalogue/agent_027/spec.json",
+      "yourcut/catalogue/agent_027/reframe.py",
+      "yourcut/catalogue/agent_027/test_reframe.py",
+      "yourcut/catalogue/agent_027/__init__.py",
+      "docs/catalogue/agents/agent-027.json"
+    ]
+  },
+  {
+    "id": 235,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Effets personnalisés.",
+    "status": "codee_non_prouvee",
+    "evidence": "docs/parite/effets.md: plugins WASM sandboxés ABI1/2, presets crates/engine/presets/*.json, .ectemplate; aucun effet custom créé/prouvé par IA",
+    "ai_tool": "yourcut.effect_custom_create",
+    "next_action": "Prouver création preset custom borné (pas de code libre) + relecture dans GUI",
+    "created_files": [
+      "yourcut/catalogue/agent_027/spec.json",
+      "yourcut/catalogue/agent_027/reframe.py",
+      "yourcut/catalogue/agent_027/test_reframe.py",
+      "yourcut/catalogue/agent_027/__init__.py",
+      "docs/catalogue/agents/agent-027.json"
+    ]
+  },
+  {
+    "id": 236,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Filtres vidéo.",
+    "status": "codee_non_prouvee",
+    "evidence": "effets blur/couleur/etc. catalogue EffectCraft 308; yourcut/engines/mlt/interchange.py mapping blur/gain partiel; validate_filter agent_027 testé; rendu filtre non prouvé bout en bout",
+    "ai_tool": "yourcut.filter_video_apply",
+    "next_action": "Brancher catalogue fermé filtres vidéo au moteur, prouver avant/après sur clip",
+    "created_files": [
+      "yourcut/catalogue/agent_027/spec.json",
+      "yourcut/catalogue/agent_027/reframe.py",
+      "yourcut/catalogue/agent_027/test_reframe.py",
+      "yourcut/catalogue/agent_027/__init__.py",
+      "docs/catalogue/agents/agent-027.json"
+    ]
+  },
+  {
+    "id": 237,
+    "domain": "5. Effets visuels et filtres",
+    "name": "Filtres photographiques.",
+    "status": "codee_non_prouvee",
+    "evidence": "docs/parite/couleur-export.md: Lumetri complet, presets Cinematic/Film, LUT .cube/.3dl crates/color/src/lut.rs; semantic.toml lumetri.setSection sans preset partagé; non prouvé IA bout en bout",
+    "ai_tool": "yourcut.filter_photo_apply",
+    "next_action": "Exposer presets/LUT fermés par id, prouver étalonnage photo/vidéo avec scopes avant/après",
+    "created_files": [
+      "yourcut/catalogue/agent_027/spec.json",
+      "yourcut/catalogue/agent_027/reframe.py",
+      "yourcut/catalogue/agent_027/test_reframe.py",
+      "yourcut/catalogue/agent_027/__init__.py",
+      "docs/catalogue/agents/agent-027.json"
+    ]
+  }
+]

@@ -1,0 +1,146 @@
+[
+  {
+    "id": 27,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Raccourcis clavier personnalisables.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/docs/keyboard.md (presets personnalises, export/import JSON, tests Rust cites non executes ici); craft/effectcraft/docs/preferences.md; cote IA shortcuts.* interdit niveau0: yourcut/core/catalog.py:13,174 et yourcut/core/semantic.py:69; aucun outil yourcut.shortcuts_* dans yourcut/mcp/server.py. Logique conflits prouvee: agent_004/test_workspace_prefs.py (9 tests OK).",
+    "ai_tool": "yourcut.shortcuts_list / yourcut.shortcuts_set (proposes, spec.json)",
+    "next_action": "Brancher l'adaptateur Craft derriere approbation sans exposer shortcuts.* brut; executer les tests Rust clavier.",
+    "created_files": [
+      "yourcut/catalogue/agent_004/spec.json",
+      "yourcut/catalogue/agent_004/workspace_prefs.py",
+      "yourcut/catalogue/agent_004/test_workspace_prefs.py",
+      "yourcut/catalogue/agent_004/__init__.py",
+      "docs/catalogue/agents/agent-004.json"
+    ]
+  },
+  {
+    "id": 28,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Profils d'utilisation.",
+    "status": "a_creer",
+    "evidence": "aucune: aucun profil d'utilisation dans yourcut/ (grep profile = voix/export seulement) ni docs/parite|connexion. Validation profil prouvee: workspace_prefs.validate_profile + tests OK.",
+    "ai_tool": "yourcut.profile_list / yourcut.profile_upsert (proposes)",
+    "next_action": "Persister les profils (store utilisateur) et brancher les outils MCP.",
+    "created_files": [
+      "yourcut/catalogue/agent_004/spec.json",
+      "yourcut/catalogue/agent_004/workspace_prefs.py",
+      "yourcut/catalogue/agent_004/test_workspace_prefs.py",
+      "yourcut/catalogue/agent_004/__init__.py",
+      "docs/catalogue/agents/agent-004.json"
+    ]
+  },
+  {
+    "id": 29,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Préférences par projet.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/bundle.py:332-352 settings projet valides, new_project(settings) l.596; yourcut/core/read_tools.py project_get renvoie settings; tests bundle+read_tools executes OK (56 tests avec snapshots). Mais aucun outil d'ecriture des preferences projet apres creation.",
+    "ai_tool": "yourcut.project_preferences_get/set (proposes); lecture via yourcut.project_get existant",
+    "next_action": "Ajouter l'ecriture revisionnee des settings projet derriere approbation.",
+    "created_files": [
+      "yourcut/catalogue/agent_004/spec.json",
+      "yourcut/catalogue/agent_004/workspace_prefs.py",
+      "yourcut/catalogue/agent_004/test_workspace_prefs.py",
+      "yourcut/catalogue/agent_004/__init__.py",
+      "docs/catalogue/agents/agent-004.json"
+    ]
+  },
+  {
+    "id": 30,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Préférences globales.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/effectcraft/docs/preferences.md: prefs.json versionne, prefs.get/set/reset (non executes ici); cote YourCut prefs.* interdit niveau0 (yourcut/core/catalog.py:13,173), aucun module preferences globales dans yourcut/. Resolution en couches prouvee: workspace_prefs.resolve_preferences.",
+    "ai_tool": "yourcut.preferences_get/set (proposes)",
+    "next_action": "Adaptateur YourCut allowliste vers les prefs Craft; ne jamais exposer prefs.* brut.",
+    "created_files": [
+      "yourcut/catalogue/agent_004/spec.json",
+      "yourcut/catalogue/agent_004/workspace_prefs.py",
+      "yourcut/catalogue/agent_004/test_workspace_prefs.py",
+      "yourcut/catalogue/agent_004/__init__.py",
+      "docs/catalogue/agents/agent-004.json"
+    ]
+  },
+  {
+    "id": 31,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Sauvegardes locales.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "yourcut/core/snapshots.py (snapshots nommes adresses par contenu, restauration, GC prudent); outil yourcut.project_snapshot dans yourcut/mcp/server.py:464; EXECUTE 2026-12-21: python3 -m unittest test_snapshots+test_bundle+test_read_tools = 56 tests OK.",
+    "ai_tool": "yourcut.project_snapshot (existant)",
+    "next_action": "Rien de bloquant; ajouter listing/restauration IA si absent du MCP.",
+    "created_files": [
+      "yourcut/catalogue/agent_004/spec.json",
+      "yourcut/catalogue/agent_004/workspace_prefs.py",
+      "yourcut/catalogue/agent_004/test_workspace_prefs.py",
+      "yourcut/catalogue/agent_004/__init__.py",
+      "docs/catalogue/agents/agent-004.json"
+    ]
+  },
+  {
+    "id": 32,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Sauvegardes externes.",
+    "status": "a_creer",
+    "evidence": "aucune: grep external backup/export backup dans yourcut/*.py = 0 resultat. Plan+manifeste hache prouves: workspace_prefs.plan_backup (destination external, blocage approval_required) + tests OK.",
+    "ai_tool": "yourcut.backup_export_external (propose)",
+    "next_action": "Destination choisie par l'utilisateur (destination_id opaque), export atomique + verification hash, approbation renforcee.",
+    "created_files": [
+      "yourcut/catalogue/agent_004/spec.json",
+      "yourcut/catalogue/agent_004/workspace_prefs.py",
+      "yourcut/catalogue/agent_004/test_workspace_prefs.py",
+      "yourcut/catalogue/agent_004/__init__.py",
+      "docs/catalogue/agents/agent-004.json"
+    ]
+  },
+  {
+    "id": 33,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Sauvegardes cloud.",
+    "status": "materiel_cloud_licence",
+    "evidence": "aucune integration cloud dans yourcut/ (seule mention: snapshots.py:200 fsync stockage cloud); docs/parite/montage.md:111 collaboration/cloud absente cote FilmCraft. Compte cloud utilisateur requis.",
+    "ai_tool": "yourcut.backup_cloud_sync (propose, bloque sans compte)",
+    "next_action": "Decision Nlox: fournisseur cloud gratuit + connexion compte par lui; aucun achat.",
+    "created_files": [
+      "yourcut/catalogue/agent_004/spec.json",
+      "yourcut/catalogue/agent_004/workspace_prefs.py",
+      "yourcut/catalogue/agent_004/test_workspace_prefs.py",
+      "yourcut/catalogue/agent_004/__init__.py",
+      "docs/catalogue/agents/agent-004.json"
+    ]
+  },
+  {
+    "id": 34,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Verrouillage d'un projet.",
+    "status": "a_creer",
+    "evidence": "aucun verrou utilisateur: seuls verrous internes (yourcut/core/idempotence.py:325 threading.Lock par projet; verrou consultatif history/lock dans snapshots.py). Machine a etats prouvee: workspace_prefs.ProjectLock + tests OK (exclusive/read_only/TTL).",
+    "ai_tool": "yourcut.project_lock / yourcut.project_unlock (proposes)",
+    "next_action": "Persister le verrou dans le bundle et le faire respecter par toutes les ecritures MCP.",
+    "created_files": [
+      "yourcut/catalogue/agent_004/spec.json",
+      "yourcut/catalogue/agent_004/workspace_prefs.py",
+      "yourcut/catalogue/agent_004/test_workspace_prefs.py",
+      "yourcut/catalogue/agent_004/__init__.py",
+      "docs/catalogue/agents/agent-004.json"
+    ]
+  },
+  {
+    "id": 35,
+    "domain": "1. Gestion des projets et espace de travail",
+    "name": "Informations détaillées sur le projet.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "yourcut/core/read_tools.py:382-420 _project_summary/project_list/project_get (settings, comptes documents/assets/timelines/effects/captions, documents, history_head, generator); EXECUTE 2026-12-21: 56 tests OK dont test_read_tools. Resume sain aussi prouve: workspace_prefs.project_info_summary.",
+    "ai_tool": "yourcut.project_get / yourcut.project_list (existants)",
+    "next_action": "Enrichir si besoin (taille totale, derniere sauvegarde) sans chemins libres.",
+    "created_files": [
+      "yourcut/catalogue/agent_004/spec.json",
+      "yourcut/catalogue/agent_004/workspace_prefs.py",
+      "yourcut/catalogue/agent_004/test_workspace_prefs.py",
+      "yourcut/catalogue/agent_004/__init__.py",
+      "docs/catalogue/agents/agent-004.json"
+    ]
+  }
+]

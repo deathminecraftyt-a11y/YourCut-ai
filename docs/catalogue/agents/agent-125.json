@@ -1,0 +1,137 @@
+[
+  {
+    "id": 1092,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité Android.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/web PWA (manifest standalone, responsive, styles.css breakpoints 600/840/1150) installable en principe sur Android; packaging/ = Linux/macOS/Windows seulement, aucun APK/AAB, aucun test appareil réel; agent_125 compat.py assess/layout/display_plan/stylus/map_input_event/check_keymap, unittest 9/9 OK local, non branché MCP/UI/matériel",
+    "ai_tool": "yourcut.compatibility_check",
+    "next_action": "Tester PWA sur Android réel (installation, tactile, lecture démo) ou décider APK natif; ne pas annoncer Android natif.",
+    "created_files": [
+      "yourcut/catalogue/agent_125/spec.json",
+      "yourcut/catalogue/agent_125/compat.py",
+      "yourcut/catalogue/agent_125/test_compat.py",
+      "docs/catalogue/agents/agent-125.json"
+    ]
+  },
+  {
+    "id": 1093,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité iPadOS.",
+    "status": "codee_non_prouvee",
+    "evidence": "même PWA responsive tablette; aucun packaging iPadOS/Xcode, limites Safari PWA non vérifiées, aucun iPad réel testé; agent_125 compat.py assess/layout/display_plan/stylus/map_input_event/check_keymap, unittest 9/9 OK local, non branché MCP/UI/matériel",
+    "ai_tool": "yourcut.compatibility_check",
+    "next_action": "Tester sur iPad réel (Safari, installation écran d'accueil, tactile/stylet) avant toute annonce iPadOS.",
+    "created_files": [
+      "yourcut/catalogue/agent_125/spec.json",
+      "yourcut/catalogue/agent_125/compat.py",
+      "yourcut/catalogue/agent_125/test_compat.py",
+      "docs/catalogue/agents/agent-125.json"
+    ]
+  },
+  {
+    "id": 1094,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité avec les tablettes.",
+    "status": "codee_non_prouvee",
+    "evidence": "manifest.webmanifest annonce 'responsive téléphone, tablette et bureau', breakpoints 600/840/1150 + cibles >=48px styles.css; aucune capture/test tablette réelle; agent_125 compat.py assess/layout/display_plan/stylus/map_input_event/check_keymap, unittest 9/9 OK local, non branché MCP/UI/matériel",
+    "ai_tool": "yourcut.compatibility_check",
+    "next_action": "QA tablette réelle portrait/paysage (390/768/1024px) captures + verdict appareil.",
+    "created_files": [
+      "yourcut/catalogue/agent_125/spec.json",
+      "yourcut/catalogue/agent_125/compat.py",
+      "yourcut/catalogue/agent_125/test_compat.py",
+      "docs/catalogue/agents/agent-125.json"
+    ]
+  },
+  {
+    "id": 1095,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité avec les écrans tactiles.",
+    "status": "codee_non_prouvee",
+    "evidence": "viewport-fit=cover, cibles >=48px, reduced-motion styles.css; grep app.js: aucun handler pointer/touch dédié (boutons natifs seulement), aucun écran tactile réel testé; agent_125 compat.py assess/layout/display_plan/stylus/map_input_event/check_keymap, unittest 9/9 OK local, non branché MCP/UI/matériel",
+    "ai_tool": "yourcut.compatibility_check",
+    "next_action": "Test tactile réel (tap, scrub timeline, glisser-déposer) + handlers pointer si échec.",
+    "created_files": [
+      "yourcut/catalogue/agent_125/spec.json",
+      "yourcut/catalogue/agent_125/compat.py",
+      "yourcut/catalogue/agent_125/test_compat.py",
+      "docs/catalogue/agents/agent-125.json"
+    ]
+  },
+  {
+    "id": 1096,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité avec les souris.",
+    "status": "codee_non_prouvee",
+    "evidence": "web boutons natifs + UI native egui (craft/*/Cargo.toml egui 0.37) utilisables à la souris en principe; aucun handler wheel/mouse dédié ni QA souris (molette zoom, clic droit, drag) prouvée; agent_125 compat.py assess/layout/display_plan/stylus/map_input_event/check_keymap, unittest 9/9 OK local, non branché MCP/UI/matériel",
+    "ai_tool": "yourcut.compatibility_check",
+    "next_action": "QA souris réelle web+natif: molette, drag timeline, clic droit, hover/focus visibles.",
+    "created_files": [
+      "yourcut/catalogue/agent_125/spec.json",
+      "yourcut/catalogue/agent_125/compat.py",
+      "yourcut/catalogue/agent_125/test_compat.py",
+      "docs/catalogue/agents/agent-125.json"
+    ]
+  },
+  {
+    "id": 1097,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité avec les tablettes graphiques.",
+    "status": "a_creer",
+    "evidence": "aucun code stylet/pression/tilt (grep stylus/pressure vide hors catalogue); logique pure créée stylus_sample bornée 0..1/tilt ±90; agent_125 compat.py assess/layout/display_plan/stylus/map_input_event/check_keymap, unittest 9/9 OK local, non branché MCP/UI/matériel",
+    "ai_tool": "yourcut.input_device_map",
+    "next_action": "Brancher Pointer Events pressure/tilt (web) + équivalent natif, prouver sur tablette graphique réelle.",
+    "created_files": [
+      "yourcut/catalogue/agent_125/spec.json",
+      "yourcut/catalogue/agent_125/compat.py",
+      "yourcut/catalogue/agent_125/test_compat.py",
+      "docs/catalogue/agents/agent-125.json"
+    ]
+  },
+  {
+    "id": 1098,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité avec les surfaces de contrôle.",
+    "status": "a_creer",
+    "evidence": "aucun code MIDI/HID/surface de contrôle; logique pure map_input_event (jog/shuttle bornés, actions whitelist, aucun shell); agent_125 compat.py assess/layout/display_plan/stylus/map_input_event/check_keymap, unittest 9/9 OK local, non branché MCP/UI/matériel",
+    "ai_tool": "yourcut.input_device_map",
+    "next_action": "Pilote MIDI/HID + mapping configurable, prouver jog/shuttle/boutons sur surface réelle.",
+    "created_files": [
+      "yourcut/catalogue/agent_125/spec.json",
+      "yourcut/catalogue/agent_125/compat.py",
+      "yourcut/catalogue/agent_125/test_compat.py",
+      "docs/catalogue/agents/agent-125.json"
+    ]
+  },
+  {
+    "id": 1099,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité avec les claviers de montage.",
+    "status": "a_creer",
+    "evidence": "aucun support clavier de montage dédié (HID/profils); clavier générique = autres agents; logique pure check_keymap (conflits, whitelist); agent_125 compat.py assess/layout/display_plan/stylus/map_input_event/check_keymap, unittest 9/9 OK local, non branché MCP/UI/matériel",
+    "ai_tool": "yourcut.input_device_map",
+    "next_action": "Profils clavier de montage + détection conflits UI, test sur clavier dédié réel.",
+    "created_files": [
+      "yourcut/catalogue/agent_125/spec.json",
+      "yourcut/catalogue/agent_125/compat.py",
+      "yourcut/catalogue/agent_125/test_compat.py",
+      "docs/catalogue/agents/agent-125.json"
+    ]
+  },
+  {
+    "id": 1100,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité avec les moniteurs externes.",
+    "status": "a_creer",
+    "evidence": "aucune détection multi-écrans ni aperçu plein écran externe (grep fullscreen/display vide); fenêtre OS déplaçable != fonction; logique pure display_plan (primaire/aperçu, jamais de faux externe); agent_125 compat.py assess/layout/display_plan/stylus/map_input_event/check_keymap, unittest 9/9 OK local, non branché MCP/UI/matériel",
+    "ai_tool": "yourcut.display_plan",
+    "next_action": "Détection écrans + fenêtre aperçu externe plein écran, prouver sur 2 moniteurs réels.",
+    "created_files": [
+      "yourcut/catalogue/agent_125/spec.json",
+      "yourcut/catalogue/agent_125/compat.py",
+      "yourcut/catalogue/agent_125/test_compat.py",
+      "docs/catalogue/agents/agent-125.json"
+    ]
+  }
+]

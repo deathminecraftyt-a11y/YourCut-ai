@@ -1,0 +1,122 @@
+[
+  {
+    "id": 1057,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Authentification à deux facteurs.",
+    "status": "materiel_cloud_licence",
+    "evidence": "docs/connexion/systeme.md:40 compte Quantum (+2FA) page d'auth unique; aucun TOTP dans yourcut/ avant agent_121 (grep totp/2fa vide)",
+    "ai_tool": "yourcut.security.totp_status",
+    "next_action": "Brancher statut 2FA du compte Quantum cloud; enrôlement par l'utilisateur seul, jamais via IA",
+    "created_files": [
+      "yourcut/catalogue/agent_121/spec.json",
+      "yourcut/catalogue/agent_121/security.py",
+      "yourcut/catalogue/agent_121/test_security.py",
+      "yourcut/catalogue/agent_121/__init__.py"
+    ]
+  },
+  {
+    "id": 1058,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Gestion des sessions.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/connexion/modele.py session_expire_le/DUREE_SESSION, service.py vue_interface, tests/test_connexion.py TestExpirationSession; backend_factice seulement, docs/connexion/accueil-securite-qa.md:142 expiration non branchée",
+    "ai_tool": "yourcut.security.sessions_list",
+    "next_action": "Brancher registre sessions serveur réel + outil IA sessions_list, QA navigateur connecté",
+    "created_files": [
+      "yourcut/catalogue/agent_121/spec.json",
+      "yourcut/catalogue/agent_121/security.py",
+      "yourcut/catalogue/agent_121/test_security.py",
+      "yourcut/catalogue/agent_121/__init__.py"
+    ]
+  },
+  {
+    "id": 1059,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Déconnexion à distance.",
+    "status": "a_creer",
+    "evidence": "docs/connexion/securite-qa.md:27,51 aucun yourcut.device_revoke, déconnexion locale seulement; logique révocation créée agent_121/security.py SessionRegistry testée",
+    "ai_tool": "yourcut.security.session_revoke",
+    "next_action": "Exposer révocation serveur POST /revoke + outil session_revoke avec approbation, prouver sur 2 appareils",
+    "created_files": [
+      "yourcut/catalogue/agent_121/spec.json",
+      "yourcut/catalogue/agent_121/security.py",
+      "yourcut/catalogue/agent_121/test_security.py",
+      "yourcut/catalogue/agent_121/__init__.py"
+    ]
+  },
+  {
+    "id": 1060,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Permissions par utilisateur.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/connexion/modele.py scopes par service + a_scope, yourcut/mcp/approve.py approbation humaine; pas de rôles par utilisateur prouvés bout en bout; PermissionMatrix agent_121 testée",
+    "ai_tool": "yourcut.security.user_permissions_set",
+    "next_action": "Persister rôles par utilisateur côté serveur, appliquer à chaque outil MCP, QA",
+    "created_files": [
+      "yourcut/catalogue/agent_121/spec.json",
+      "yourcut/catalogue/agent_121/security.py",
+      "yourcut/catalogue/agent_121/test_security.py",
+      "yourcut/catalogue/agent_121/__init__.py"
+    ]
+  },
+  {
+    "id": 1061,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Permissions par projet.",
+    "status": "a_creer",
+    "evidence": "yourcut/core/confinement.py isolation/révocation par project_id seulement; aucun rôle par projet avant PermissionMatrix agent_121 (testée, non branchée)",
+    "ai_tool": "yourcut.security.project_permissions_set",
+    "next_action": "Brancher rôles par projet sur confinement/assets, tests d'accès croisé",
+    "created_files": [
+      "yourcut/catalogue/agent_121/spec.json",
+      "yourcut/catalogue/agent_121/security.py",
+      "yourcut/catalogue/agent_121/test_security.py",
+      "yourcut/catalogue/agent_121/__init__.py"
+    ]
+  },
+  {
+    "id": 1062,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Chiffrement des données.",
+    "status": "a_creer",
+    "evidence": "grep encrypt/Fernet/AES dans yourcut/: aucun chiffrement, seulement SHA-256; yourcut/connexion/README.md:45 persistance chiffrée = reste à faire",
+    "ai_tool": "yourcut.security.encryption_status",
+    "next_action": "Choisir bibliothèque auditée (age/cryptography), clé coffre OS, chiffrement au repos prouvé par test de non-lecture",
+    "created_files": [
+      "yourcut/catalogue/agent_121/spec.json",
+      "yourcut/catalogue/agent_121/security.py",
+      "yourcut/catalogue/agent_121/test_security.py",
+      "yourcut/catalogue/agent_121/__init__.py"
+    ]
+  },
+  {
+    "id": 1063,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Chiffrement des sauvegardes.",
+    "status": "a_creer",
+    "evidence": "yourcut/core/snapshots.py snapshots hash-vérifiés non chiffrés; aucun backup chiffré trouvé",
+    "ai_tool": "yourcut.security.backup_encrypt",
+    "next_action": "Enveloppe chiffrée des snapshots + restauration testée avec/sans clé",
+    "created_files": [
+      "yourcut/catalogue/agent_121/spec.json",
+      "yourcut/catalogue/agent_121/security.py",
+      "yourcut/catalogue/agent_121/test_security.py",
+      "yourcut/catalogue/agent_121/__init__.py"
+    ]
+  },
+  {
+    "id": 1064,
+    "domain": "23. Sécurité et protection des données",
+    "name": "Stockage local.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/assets.py + snapshots.py stockage local, docs/connexion/systeme.md:93 fichier état 0600; pas d'outil IA de statut stockage prouvé bout en bout",
+    "ai_tool": "yourcut.security.local_storage_status",
+    "next_action": "Exposer local_storage_status (asset_id/project_id), QA appareil réel clair/sombre",
+    "created_files": [
+      "yourcut/catalogue/agent_121/spec.json",
+      "yourcut/catalogue/agent_121/security.py",
+      "yourcut/catalogue/agent_121/test_security.py",
+      "yourcut/catalogue/agent_121/__init__.py"
+    ]
+  }
+]

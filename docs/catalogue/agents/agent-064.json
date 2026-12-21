@@ -1,0 +1,137 @@
+[
+  {
+    "id": 555,
+    "domain": "10. Montage et traitement audio",
+    "name": "Plugins Audio Units.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/soundcraft/crates/au-host/src/lib.rs (AUv2 macOS aufx/aumf/aumu, stubs hors macOS, pas d'editeurs Cocoa/AUv3); docs/parite/audio.md:193; aucun test execute ici (hote macOS requis)",
+    "ai_tool": "yourcut.audio_plugin_list",
+    "next_action": "Prouver sur macOS reel: scan + instanciation + rendu, puis exposer l'outil IA; isolation processus (crash plugin = crash app).",
+    "created_files": [
+      "yourcut/catalogue/agent_064/spec.json",
+      "yourcut/catalogue/agent_064/transcript_logic.py",
+      "yourcut/catalogue/agent_064/test_transcript_logic.py",
+      "docs/catalogue/agents/agent-064.json"
+    ]
+  },
+  {
+    "id": 556,
+    "domain": "10. Montage et traitement audio",
+    "name": "Plugins AAX selon compatibilité.",
+    "status": "materiel_cloud_licence",
+    "evidence": "docs/parite/audio.md:193 'Pas d'AAX (format Pro Tools, proprietaire)'; aucune trace AAX dans craft/soundcraft",
+    "ai_tool": "yourcut.audio_plugin_list",
+    "next_action": "Decision licence Avid/AAX SDK requise; sinon documenter non-support et proposer VST3/AU/CLAP.",
+    "created_files": [
+      "yourcut/catalogue/agent_064/spec.json",
+      "yourcut/catalogue/agent_064/transcript_logic.py",
+      "yourcut/catalogue/agent_064/test_transcript_logic.py",
+      "docs/catalogue/agents/agent-064.json"
+    ]
+  },
+  {
+    "id": 557,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Transcription automatique.",
+    "status": "moteur_separe",
+    "evidence": "yourcut/captions/README.md:3,71-73 moteur separe faster-whisper MIT, preuve 2026-12-21 voix 22,29s transcrite ~11,5s CPU, 53 mots/29 captions; yourcut/captions/captions_job.py:50; pas d'outil yourcut.transcribe expose (seuls captions_get/update)",
+    "ai_tool": "yourcut.transcribe",
+    "next_action": "Exposer yourcut.transcribe (job asset_id, approbation) branchant captions_job; preuve bout en bout via MCP.",
+    "created_files": [
+      "yourcut/catalogue/agent_064/spec.json",
+      "yourcut/catalogue/agent_064/transcript_logic.py",
+      "yourcut/catalogue/agent_064/test_transcript_logic.py",
+      "docs/catalogue/agents/agent-064.json"
+    ]
+  },
+  {
+    "id": 558,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Transcription manuelle.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/captions/captions_job.py align/from-windows (texte manuel recale) + yourcut.captions_update (yourcut/mcp/tests/test_agent_loop.py); logique manuelle creee ici: yourcut/catalogue/agent_064/transcript_logic.py normalize_manual, 6 tests OK executes; pas d'editeur manuel integre prouve",
+    "ai_tool": "yourcut.transcript_manual_set",
+    "next_action": "Brancher normalize_manual sur captions_update + UI editeur (feedback/annulation design-premium), test bout en bout.",
+    "created_files": [
+      "yourcut/catalogue/agent_064/spec.json",
+      "yourcut/catalogue/agent_064/transcript_logic.py",
+      "yourcut/catalogue/agent_064/test_transcript_logic.py",
+      "docs/catalogue/agents/agent-064.json"
+    ]
+  },
+  {
+    "id": 559,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Reconnaissance vocale.",
+    "status": "moteur_separe",
+    "evidence": "Meme moteur que 557: yourcut/captions/README.md faster-whisper MIT processus separe, preuve transcription 2026-12-21; reconnaissance = ASR du moteur, pas du coeur",
+    "ai_tool": "yourcut.speech_recognize",
+    "next_action": "Meme chantier que 557: outil IA + choix modele/langue, preuve sur voix reelle FR.",
+    "created_files": [
+      "yourcut/catalogue/agent_064/spec.json",
+      "yourcut/catalogue/agent_064/transcript_logic.py",
+      "yourcut/catalogue/agent_064/test_transcript_logic.py",
+      "docs/catalogue/agents/agent-064.json"
+    ]
+  },
+  {
+    "id": 560,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Identification des locuteurs.",
+    "status": "moteur_separe",
+    "evidence": "aucune (yourcut/pipeline/README.md:66 'locuteurs: non faits'); identification = embeddings vocaux, moteur externe requis",
+    "ai_tool": "yourcut.speaker_identify",
+    "next_action": "Choisir moteur diarisation libre (licence/poids verifies), processus separe, consentement voix; logique d'etiquetage prete (agent_064).",
+    "created_files": [
+      "yourcut/catalogue/agent_064/spec.json",
+      "yourcut/catalogue/agent_064/transcript_logic.py",
+      "yourcut/catalogue/agent_064/test_transcript_logic.py",
+      "docs/catalogue/agents/agent-064.json"
+    ]
+  },
+  {
+    "id": 561,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Séparation des intervenants.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/pipeline/README.md:66 locuteurs non faits cote moteur; separation logique creee ici: transcript_logic.separate_speakers, tests OK executes; separation audio par intervenant non codee",
+    "ai_tool": "yourcut.speaker_separate",
+    "next_action": "Alimenter separate_speakers par la diarisation (560) et creer une piste par intervenant, preuve bout en bout.",
+    "created_files": [
+      "yourcut/catalogue/agent_064/spec.json",
+      "yourcut/catalogue/agent_064/transcript_logic.py",
+      "yourcut/catalogue/agent_064/test_transcript_logic.py",
+      "docs/catalogue/agents/agent-064.json"
+    ]
+  },
+  {
+    "id": 562,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Détection des changements de locuteur.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune detection audio; detection sur segments etiquetes creee ici: transcript_logic.speaker_changes, tests OK executes",
+    "ai_tool": "yourcut.speaker_changes",
+    "next_action": "Brancher sur sortie diarisation; seuils anti-rebond; preuve sur dialogue reel 2 voix.",
+    "created_files": [
+      "yourcut/catalogue/agent_064/spec.json",
+      "yourcut/catalogue/agent_064/transcript_logic.py",
+      "yourcut/catalogue/agent_064/test_transcript_logic.py",
+      "docs/catalogue/agents/agent-064.json"
+    ]
+  },
+  {
+    "id": 563,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Synchronisation automatique.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/captions/captions_job.py align/offset/scale/quantize + test_captions_job.py: 18 tests executes OK ce jour; fit affine cree ici transcript_logic.fit_sync/apply_sync tests OK; pas d'outil IA de synchronisation expose",
+    "ai_tool": "yourcut.transcript_sync",
+    "next_action": "Exposer yourcut.transcript_sync (ancres mots ASR/script), preuve recalage voix reelle vs timeline.",
+    "created_files": [
+      "yourcut/catalogue/agent_064/spec.json",
+      "yourcut/catalogue/agent_064/transcript_logic.py",
+      "yourcut/catalogue/agent_064/test_transcript_logic.py",
+      "docs/catalogue/agents/agent-064.json"
+    ]
+  }
+]

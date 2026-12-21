@@ -1,0 +1,128 @@
+[
+ {
+  "id": 951,
+  "domain": "19. Collaboration et travail en équipe",
+  "name": "Verrouillage des séquences.",
+  "status": "codee_non_prouvee",
+  "evidence": "aucune avant: yourcut/collab/=import_bundle seul, connexion/=prototype fail-closed; cree collab_sync.py + test_collab_sync.py 9 tests unittest OK local, NON integre app/MCP/serveur; lock TTL exclusif+expiration+unlock proprietaire testes",
+  "ai_tool": "yourcut.collab_lock_sequence",
+  "next_action": "Persistance+branchement MCP/UI, verification role serveur, preuve 2 comptes",
+  "created_files": [
+   "yourcut/catalogue/agent_109/collab_sync.py",
+   "yourcut/catalogue/agent_109/test_collab_sync.py",
+   "yourcut/catalogue/agent_109/spec.json"
+  ]
+ },
+ {
+  "id": 952,
+  "domain": "19. Collaboration et travail en équipe",
+  "name": "Montage simultané.",
+  "status": "materiel_cloud_licence",
+  "evidence": "aucune avant: yourcut/collab/=import_bundle seul, connexion/=prototype fail-closed; cree collab_sync.py + test_collab_sync.py 9 tests unittest OK local, NON integre app/MCP/serveur; presence heartbeat + apply garde par version testes localement, mais montage simultane reel exige serveur de synchro temps reel Quantum (absent)",
+  "ai_tool": "yourcut.collab_presence",
+  "next_action": "Serveur synchro Quantum (WebSocket/CRDT ou OT), presence temps reel, preuve 2 comptes/appareils + audit navigateur",
+  "created_files": [
+   "yourcut/catalogue/agent_109/collab_sync.py",
+   "yourcut/catalogue/agent_109/test_collab_sync.py",
+   "yourcut/catalogue/agent_109/spec.json"
+  ]
+ },
+ {
+  "id": 953,
+  "domain": "19. Collaboration et travail en équipe",
+  "name": "Synchronisation des modifications.",
+  "status": "materiel_cloud_licence",
+  "evidence": "aucune avant: yourcut/collab/=import_bundle seul, connexion/=prototype fail-closed; cree collab_sync.py + test_collab_sync.py 9 tests unittest OK local, NON integre app/MCP/serveur; journal de changements append-only + curseur changes_since testes, transport inter-appareils absent (serveur requis)",
+  "ai_tool": "yourcut.collab_changes_since",
+  "next_action": "Transport serveur Quantum, reprise hors-ligne, idempotence reseau, preuve bout en bout",
+  "created_files": [
+   "yourcut/catalogue/agent_109/collab_sync.py",
+   "yourcut/catalogue/agent_109/test_collab_sync.py",
+   "yourcut/catalogue/agent_109/spec.json"
+  ]
+ },
+ {
+  "id": 954,
+  "domain": "19. Collaboration et travail en équipe",
+  "name": "Résolution des conflits.",
+  "status": "codee_non_prouvee",
+  "evidence": "aucune avant: yourcut/collab/=import_bundle seul, connexion/=prototype fail-closed; cree collab_sync.py + test_collab_sync.py 9 tests unittest OK local, NON integre app/MCP/serveur; detection base_version divergente + keep_current/take_mine testes (pas de fusion automatique)",
+  "ai_tool": "yourcut.collab_resolve_conflict",
+  "next_action": "UI de resolution cote a cote, fusion champ par champ, branchement MCP",
+  "created_files": [
+   "yourcut/catalogue/agent_109/collab_sync.py",
+   "yourcut/catalogue/agent_109/test_collab_sync.py",
+   "yourcut/catalogue/agent_109/spec.json"
+  ]
+ },
+ {
+  "id": 955,
+  "domain": "19. Collaboration et travail en équipe",
+  "name": "Versions partagées.",
+  "status": "codee_non_prouvee",
+  "evidence": "aucune avant: yourcut/collab/=import_bundle seul, connexion/=prototype fail-closed; cree collab_sync.py + test_collab_sync.py 9 tests unittest OK local, NON integre app/MCP/serveur; publish snapshot immuable+digest SHA-256+notification presents testes",
+  "ai_tool": "yourcut.collab_publish_shared_version",
+  "next_action": "Persistance durable+stockage medias, restauration version, UI historique",
+  "created_files": [
+   "yourcut/catalogue/agent_109/collab_sync.py",
+   "yourcut/catalogue/agent_109/test_collab_sync.py",
+   "yourcut/catalogue/agent_109/spec.json"
+  ]
+ },
+ {
+  "id": 956,
+  "domain": "19. Collaboration et travail en équipe",
+  "name": "Partage de médias.",
+  "status": "codee_non_prouvee",
+  "evidence": "aucune avant: yourcut/collab/=import_bundle seul, connexion/=prototype fail-closed; cree collab_sync.py + test_collab_sync.py 9 tests unittest OK local, NON integre app/MCP/serveur; share_item media view/edit + notification testes, aucun transfert/hebergement media reel",
+  "ai_tool": "yourcut.collab_share_media",
+  "next_action": "Hebergement/transfert media reel, droits verifies serveur, revocation UI",
+  "created_files": [
+   "yourcut/catalogue/agent_109/collab_sync.py",
+   "yourcut/catalogue/agent_109/test_collab_sync.py",
+   "yourcut/catalogue/agent_109/spec.json"
+  ]
+ },
+ {
+  "id": 957,
+  "domain": "19. Collaboration et travail en équipe",
+  "name": "Partage de bibliothèques.",
+  "status": "codee_non_prouvee",
+  "evidence": "aucune avant: yourcut/collab/=import_bundle seul, connexion/=prototype fail-closed; cree collab_sync.py + test_collab_sync.py 9 tests unittest OK local, NON integre app/MCP/serveur; share_item library view/edit testes, bibliotheque reelle non branchee",
+  "ai_tool": "yourcut.collab_share_library",
+  "next_action": "Brancher vraies bibliotheques YourCut, sync contenu, droits serveur",
+  "created_files": [
+   "yourcut/catalogue/agent_109/collab_sync.py",
+   "yourcut/catalogue/agent_109/test_collab_sync.py",
+   "yourcut/catalogue/agent_109/spec.json"
+  ]
+ },
+ {
+  "id": 958,
+  "domain": "19. Collaboration et travail en équipe",
+  "name": "Espaces de travail communs.",
+  "status": "codee_non_prouvee",
+  "evidence": "aucune avant: yourcut/collab/=import_bundle seul, connexion/=prototype fail-closed; cree collab_sync.py + test_collab_sync.py 9 tests unittest OK local, NON integre app/MCP/serveur; create/join sur invitation membre testes",
+  "ai_tool": "yourcut.collab_workspace_join",
+  "next_action": "Persistance, roles par espace (agent_107), UI Quantum, branchement MCP",
+  "created_files": [
+   "yourcut/catalogue/agent_109/collab_sync.py",
+   "yourcut/catalogue/agent_109/test_collab_sync.py",
+   "yourcut/catalogue/agent_109/spec.json"
+  ]
+ },
+ {
+  "id": 959,
+  "domain": "19. Collaboration et travail en équipe",
+  "name": "Notifications.",
+  "status": "codee_non_prouvee",
+  "evidence": "aucune avant: yourcut/collab/=import_bundle seul, connexion/=prototype fail-closed; cree collab_sync.py + test_collab_sync.py 9 tests unittest OK local, NON integre app/MCP/serveur; file in-app + unread/mark-read testes, push/email absents (cloud requis)",
+  "ai_tool": "yourcut.collab_notifications",
+  "next_action": "Push/email via serveur Quantum avec consentement, UI centre de notifications",
+  "created_files": [
+   "yourcut/catalogue/agent_109/collab_sync.py",
+   "yourcut/catalogue/agent_109/test_collab_sync.py",
+   "yourcut/catalogue/agent_109/spec.json"
+  ]
+ }
+]

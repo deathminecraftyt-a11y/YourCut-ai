@@ -1,0 +1,137 @@
+[
+  {
+    "id": 1171,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Importation de vidéos 360°.",
+    "status": "a_creer",
+    "evidence": "grep 360/equirect/spheri/immersive/stitch hors catalogue: aucun code produit (seuls 640x360, timeouts 3600, docs audit VR); ProbeReport engines/ffmpeg/types.py sans projection/métadonnée sphérique; ffmpeg local a filtre v360 (vérifié -filters) non branché; agent_134 logique pure testée unittest 4/4 OK, non branchée",
+    "ai_tool": "yourcut.immersive_import_classify",
+    "next_action": "Brancher classify_360_import sur probe ffprobe side_data sphérique (projection/stéréo) + confirmation UI si heuristique seule, test fichier 360 réel.",
+    "created_files": [
+      "yourcut/catalogue/agent_134/spec.json",
+      "yourcut/catalogue/agent_134/immersive.py",
+      "yourcut/catalogue/agent_134/test_immersive.py",
+      "docs/catalogue/agents/agent-134.json"
+    ]
+  },
+  {
+    "id": 1172,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Prévisualisation sphérique.",
+    "status": "a_creer",
+    "evidence": "grep 360/equirect/spheri/immersive/stitch hors catalogue: aucun code produit (seuls 640x360, timeouts 3600, docs audit VR); ProbeReport engines/ffmpeg/types.py sans projection/métadonnée sphérique; ffmpeg local a filtre v360 (vérifié -filters) non branché; agent_134 logique pure testée unittest 4/4 OK, non branchée",
+    "ai_tool": "yourcut.immersive_preview",
+    "next_action": "Moniteur sphérique interactif (drag yaw/pitch, fov) via plan v360 ou WebGL, captures + appareil réel.",
+    "created_files": [
+      "yourcut/catalogue/agent_134/spec.json",
+      "yourcut/catalogue/agent_134/immersive.py",
+      "yourcut/catalogue/agent_134/test_immersive.py",
+      "docs/catalogue/agents/agent-134.json"
+    ]
+  },
+  {
+    "id": 1173,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Montage de vidéos 360°.",
+    "status": "a_creer",
+    "evidence": "grep 360/equirect/spheri/immersive/stitch hors catalogue: aucun code produit (seuls 640x360, timeouts 3600, docs audit VR); ProbeReport engines/ffmpeg/types.py sans projection/métadonnée sphérique; ffmpeg local a filtre v360 (vérifié -filters) non branché; agent_134 logique pure testée unittest 4/4 OK, non branchée",
+    "ai_tool": "yourcut.immersive_edit_plan",
+    "next_action": "Timeline consciente 360: segments/effets sphériques, préservation métadonnées à l'export, e2e export+relecture.",
+    "created_files": [
+      "yourcut/catalogue/agent_134/spec.json",
+      "yourcut/catalogue/agent_134/immersive.py",
+      "yourcut/catalogue/agent_134/test_immersive.py",
+      "docs/catalogue/agents/agent-134.json"
+    ]
+  },
+  {
+    "id": 1174,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Correction de l'assemblage des caméras.",
+    "status": "a_creer",
+    "evidence": "grep 360/equirect/spheri/immersive/stitch hors catalogue: aucun code produit (seuls 640x360, timeouts 3600, docs audit VR); ProbeReport engines/ffmpeg/types.py sans projection/métadonnée sphérique; ffmpeg local a filtre v360 (vérifié -filters) non branché; agent_134 logique pure testée unittest 4/4 OK, non branchée",
+    "ai_tool": "yourcut.immersive_stitch_correct",
+    "next_action": "Calibration réelle multi-caméras (points de contrôle), appliquer offsets au stitch, preuve visuelle avant/après.",
+    "created_files": [
+      "yourcut/catalogue/agent_134/spec.json",
+      "yourcut/catalogue/agent_134/immersive.py",
+      "yourcut/catalogue/agent_134/test_immersive.py",
+      "docs/catalogue/agents/agent-134.json"
+    ]
+  },
+  {
+    "id": 1175,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Assemblage de plusieurs images caméra.",
+    "status": "a_creer",
+    "evidence": "grep 360/equirect/spheri/immersive/stitch hors catalogue: aucun code produit (seuls 640x360, timeouts 3600, docs audit VR); ProbeReport engines/ffmpeg/types.py sans projection/métadonnée sphérique; ffmpeg local a filtre v360 (vérifié -filters) non branché; agent_134 logique pure testée unittest 4/4 OK, non branchée",
+    "ai_tool": "yourcut.immersive_stitch",
+    "next_action": "Exécuter stitch dual-fisheye->equirect via moteur ffmpeg v360 sur rushes réels, QA coutures/résolution.",
+    "created_files": [
+      "yourcut/catalogue/agent_134/spec.json",
+      "yourcut/catalogue/agent_134/immersive.py",
+      "yourcut/catalogue/agent_134/test_immersive.py",
+      "docs/catalogue/agents/agent-134.json"
+    ]
+  },
+  {
+    "id": 1176,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Correction des coutures.",
+    "status": "a_creer",
+    "evidence": "grep 360/equirect/spheri/immersive/stitch hors catalogue: aucun code produit (seuls 640x360, timeouts 3600, docs audit VR); ProbeReport engines/ffmpeg/types.py sans projection/métadonnée sphérique; ffmpeg local a filtre v360 (vérifié -filters) non branché; agent_134 logique pure testée unittest 4/4 OK, non branchée",
+    "ai_tool": "yourcut.immersive_seam_check",
+    "next_action": "Fondu/égalisation exposition réels sur zone de couture, mesure avant/après sur export.",
+    "created_files": [
+      "yourcut/catalogue/agent_134/spec.json",
+      "yourcut/catalogue/agent_134/immersive.py",
+      "yourcut/catalogue/agent_134/test_immersive.py",
+      "docs/catalogue/agents/agent-134.json"
+    ]
+  },
+  {
+    "id": 1177,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Stabilisation 360°.",
+    "status": "a_creer",
+    "evidence": "grep 360/equirect/spheri/immersive/stitch hors catalogue: aucun code produit (seuls 640x360, timeouts 3600, docs audit VR); ProbeReport engines/ffmpeg/types.py sans projection/métadonnée sphérique; ffmpeg local a filtre v360 (vérifié -filters) non branché; agent_134 logique pure testée unittest 4/4 OK, non branchée",
+    "ai_tool": "yourcut.immersive_stabilize",
+    "next_action": "Stabilisation sur gyro/optique réel (échantillons orientation), rendu comparatif, bornes anti-nausée.",
+    "created_files": [
+      "yourcut/catalogue/agent_134/spec.json",
+      "yourcut/catalogue/agent_134/immersive.py",
+      "yourcut/catalogue/agent_134/test_immersive.py",
+      "docs/catalogue/agents/agent-134.json"
+    ]
+  },
+  {
+    "id": 1178,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Recentrage de l'horizon.",
+    "status": "a_creer",
+    "evidence": "grep 360/equirect/spheri/immersive/stitch hors catalogue: aucun code produit (seuls 640x360, timeouts 3600, docs audit VR); ProbeReport engines/ffmpeg/types.py sans projection/métadonnée sphérique; ffmpeg local a filtre v360 (vérifié -filters) non branché; agent_134 logique pure testée unittest 4/4 OK, non branchée",
+    "ai_tool": "yourcut.immersive_recenter_horizon",
+    "next_action": "Appliquer pitch/roll au rendu v360 + keyframes, preuve image horizon droit.",
+    "created_files": [
+      "yourcut/catalogue/agent_134/spec.json",
+      "yourcut/catalogue/agent_134/immersive.py",
+      "yourcut/catalogue/agent_134/test_immersive.py",
+      "docs/catalogue/agents/agent-134.json"
+    ]
+  },
+  {
+    "id": 1179,
+    "domain": "26. Vidéo immersive, 360° et réalité virtuelle",
+    "name": "Orientation de la vue.",
+    "status": "a_creer",
+    "evidence": "grep 360/equirect/spheri/immersive/stitch hors catalogue: aucun code produit (seuls 640x360, timeouts 3600, docs audit VR); ProbeReport engines/ffmpeg/types.py sans projection/métadonnée sphérique; ffmpeg local a filtre v360 (vérifié -filters) non branché; agent_134 logique pure testée unittest 4/4 OK, non branchée",
+    "ai_tool": "yourcut.immersive_view_orientation",
+    "next_action": "Contrôles yaw/pitch/roll UI+MCP, vue initiale exportée (métadonnée), test lecteur 360.",
+    "created_files": [
+      "yourcut/catalogue/agent_134/spec.json",
+      "yourcut/catalogue/agent_134/immersive.py",
+      "yourcut/catalogue/agent_134/test_immersive.py",
+      "docs/catalogue/agents/agent-134.json"
+    ]
+  }
+]

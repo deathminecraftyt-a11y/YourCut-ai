@@ -1,0 +1,122 @@
+[
+ {
+  "id": 1101,
+  "domain": "24. Accessibilité et compatibilité matérielle",
+  "name": "Compatibilité avec les cartes d'acquisition.",
+  "status": "codee_non_prouvee",
+  "evidence": "yourcut/engines/obs/ (client obs-websocket v5: scènes/record approuvé, aucune énumération d'entrées dans client.py) ; aucun getUserMedia/v4l2/dshow/avfoundation/decklink dans yourcut/ (grep) ; agent_126 classify_capture testé 6/6",
+  "ai_tool": "yourcut.hardware_list",
+  "next_action": "Énumération lecture seule des entrées OBS (GetInputList fermé) + preuve sur vraie carte (HDMI/SDI), latence/sync mesurées.",
+  "created_files": [
+   "yourcut/catalogue/agent_126/spec.json",
+   "yourcut/catalogue/agent_126/hardware_compat.py",
+   "yourcut/catalogue/agent_126/test_hardware_compat.py",
+   "docs/catalogue/agents/agent-126.json"
+  ]
+ },
+ {
+  "id": 1102,
+  "domain": "24. Accessibilité et compatibilité matérielle",
+  "name": "Compatibilité avec les caméras professionnelles.",
+  "status": "codee_non_prouvee",
+  "evidence": "yourcut/engines/obs/ (client obs-websocket v5: scènes/record approuvé, aucune énumération d'entrées dans client.py) ; aucun getUserMedia/v4l2/dshow/avfoundation/decklink dans yourcut/ (grep) ; agent_126 classify_capture testé 6/6; import fichier générique assets.py, aucun codec pro dédié (ProRes/BRAW/MXF absents, grep)",
+  "ai_tool": "yourcut.hardware_list",
+  "next_action": "Preuve import+lecture fichiers caméra pro réels et/ou capture via OBS; décider tethering/codecs pro.",
+  "created_files": [
+   "yourcut/catalogue/agent_126/spec.json",
+   "yourcut/catalogue/agent_126/hardware_compat.py",
+   "yourcut/catalogue/agent_126/test_hardware_compat.py",
+   "docs/catalogue/agents/agent-126.json"
+  ]
+ },
+ {
+  "id": 1103,
+  "domain": "24. Accessibilité et compatibilité matérielle",
+  "name": "Compatibilité avec les microphones USB.",
+  "status": "codee_non_prouvee",
+  "evidence": "yourcut/engines/obs/ (client obs-websocket v5: scènes/record approuvé, aucune énumération d'entrées dans client.py) ; aucun getUserMedia/v4l2/dshow/avfoundation/decklink dans yourcut/ (grep) ; agent_126 classify_capture testé 6/6",
+  "ai_tool": "yourcut.hardware_list",
+  "next_action": "Preuve enregistrement voix via micro USB réel (OBS ou getUserMedia navigateur, consentement), niveaux/échantillonnage.",
+  "created_files": [
+   "yourcut/catalogue/agent_126/spec.json",
+   "yourcut/catalogue/agent_126/hardware_compat.py",
+   "yourcut/catalogue/agent_126/test_hardware_compat.py",
+   "docs/catalogue/agents/agent-126.json"
+  ]
+ },
+ {
+  "id": 1104,
+  "domain": "24. Accessibilité et compatibilité matérielle",
+  "name": "Compatibilité avec les interfaces audio.",
+  "status": "codee_non_prouvee",
+  "evidence": "yourcut/engines/obs/ (client obs-websocket v5: scènes/record approuvé, aucune énumération d'entrées dans client.py) ; aucun getUserMedia/v4l2/dshow/avfoundation/decklink dans yourcut/ (grep) ; agent_126 classify_capture testé 6/6; aucun ASIO/CoreAudio/PulseAudio direct",
+  "ai_tool": "yourcut.hardware_list",
+  "next_action": "Preuve interface réelle multi-entrées (canaux, monitoring, latence); énumération fermée sans exposer les identifiants d'appareil.",
+  "created_files": [
+   "yourcut/catalogue/agent_126/spec.json",
+   "yourcut/catalogue/agent_126/hardware_compat.py",
+   "yourcut/catalogue/agent_126/test_hardware_compat.py",
+   "docs/catalogue/agents/agent-126.json"
+  ]
+ },
+ {
+  "id": 1105,
+  "domain": "24. Accessibilité et compatibilité matérielle",
+  "name": "Compatibilité avec les disques réseau.",
+  "status": "a_creer",
+  "evidence": "aucune gestion réseau: assets.py copie confinée locale (O_NOFOLLOW, hash), aucun UNC/SMB/NFS (grep); agent_126 classify_storage: réseau=a_creer, identifiant en URL refusé, testé",
+  "ai_tool": "yourcut.storage_probe",
+  "next_action": "Montage réseau réel: import/export, reprise coupure, atomicité rename, verrouillage; jamais d'identifiant en URL/log.",
+  "created_files": [
+   "yourcut/catalogue/agent_126/spec.json",
+   "yourcut/catalogue/agent_126/hardware_compat.py",
+   "yourcut/catalogue/agent_126/test_hardware_compat.py",
+   "docs/catalogue/agents/agent-126.json"
+  ]
+ },
+ {
+  "id": 1106,
+  "domain": "24. Accessibilité et compatibilité matérielle",
+  "name": "Compatibilité avec les systèmes NAS.",
+  "status": "a_creer",
+  "evidence": "idem 1105: aucun SMB/NFS/AFP ni découverte NAS; agent_126 classify_storage testé",
+  "ai_tool": "yourcut.storage_probe",
+  "next_action": "Preuve NAS réel (SMB+NFS): gros fichiers, latence timeline/proxy, droits; identifiants uniquement au coffre.",
+  "created_files": [
+   "yourcut/catalogue/agent_126/spec.json",
+   "yourcut/catalogue/agent_126/hardware_compat.py",
+   "yourcut/catalogue/agent_126/test_hardware_compat.py",
+   "docs/catalogue/agents/agent-126.json"
+  ]
+ },
+ {
+  "id": 1107,
+  "domain": "24. Accessibilité et compatibilité matérielle",
+  "name": "Compatibilité avec les GPU NVIDIA.",
+  "status": "codee_non_prouvee",
+  "evidence": "yourcut/engines/ffmpeg/encoders.py:22-23 hevc/av1_nvenc en repli après logiciel, _nvenc_preset:77, engine.py:191 retry si GPU inutilisable; h264 sans nvenc; aucun GPU NVIDIA prouvé ici; agent_126 classify_gpu testé",
+  "ai_tool": "yourcut.gpu_status",
+  "next_action": "Preuve sur machine NVIDIA réelle (encode hevc/av1_nvenc + QA ffprobe, gain mesuré); décider h264_nvenc.",
+  "created_files": [
+   "yourcut/catalogue/agent_126/spec.json",
+   "yourcut/catalogue/agent_126/hardware_compat.py",
+   "yourcut/catalogue/agent_126/test_hardware_compat.py",
+   "docs/catalogue/agents/agent-126.json"
+  ]
+ },
+ {
+  "id": 1108,
+  "domain": "24. Accessibilité et compatibilité matérielle",
+  "name": "Compatibilité avec les GPU AMD.",
+  "status": "a_creer",
+  "evidence": "encoders.py:8 VAAPI/AMF exclus volontairement (hwupload incompatible preset fermé), aucun candidat AMD; repli logiciel seul; agent_126 classify_gpu amd=a_creer testé",
+  "ai_tool": "yourcut.gpu_status",
+  "next_action": "Graphes hwupload fermés AMF (Windows) et VAAPI (Linux) + preuve GPU AMD réel, sinon assumer logiciel seul dans l'UI.",
+  "created_files": [
+   "yourcut/catalogue/agent_126/spec.json",
+   "yourcut/catalogue/agent_126/hardware_compat.py",
+   "yourcut/catalogue/agent_126/test_hardware_compat.py",
+   "docs/catalogue/agents/agent-126.json"
+  ]
+ }
+]

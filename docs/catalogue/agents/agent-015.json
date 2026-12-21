@@ -1,0 +1,137 @@
+[
+  {
+    "id": 124,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Pistes de masques.",
+    "status": "a_creer",
+    "evidence": "Masques par effet codés (craft/filmcraft/crates/project/src/mask.rs, effect.rs:164 masks:Vec<Mask>, render/src/mask.rs, goldens mask_*.png) mais TrackKind=Video|Audio seulement (project/src/track.rs:47-52) : aucune piste de masques. Modèle pur ajouté+testé agent_015.",
+    "ai_tool": "yourcut.timeline_mask_track_set",
+    "next_action": "Ajouter TrackKind::Mask dans FilmCraft, brancher rendu masque sur piste cible, test e2e IA.",
+    "created_files": [
+      "yourcut/catalogue/agent_015/spec.json",
+      "yourcut/catalogue/agent_015/timeline_model.py",
+      "yourcut/catalogue/agent_015/test_timeline_model.py",
+      "docs/catalogue/agents/agent-015.json"
+    ]
+  },
+  {
+    "id": 125,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Pistes de composition.",
+    "status": "codee_non_prouvee",
+    "evidence": "AdjustmentLayer codé (project/src/item.rs:299,462) + séquences imbriquées comme compositions, mais pas de type piste de composition dédié (TrackKind Video|Audio, track.rs:47-52); aucun test IA bout en bout exécuté ici.",
+    "ai_tool": "yourcut.timeline_composition_track_set",
+    "next_action": "Exposer piste composition typée au-dessus de l'adjustment layer, prouver rendu+outil IA.",
+    "created_files": [
+      "yourcut/catalogue/agent_015/spec.json",
+      "yourcut/catalogue/agent_015/timeline_model.py",
+      "yourcut/catalogue/agent_015/test_timeline_model.py",
+      "docs/catalogue/agents/agent-015.json"
+    ]
+  },
+  {
+    "id": 126,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Timeline magnétique.",
+    "status": "a_creer",
+    "evidence": "Aucune timeline magnétique (fermeture auto des trous) trouvée; seul snap_playhead (engine/src/settings/prefs.rs:492, schema.rs:642). Logique pure close_gaps+snap ajoutée et testée (5 tests OK) dans agent_015, non branchée au moteur.",
+    "ai_tool": "yourcut.timeline_magnetic_apply",
+    "next_action": "Brancher magnetic_close_gaps/snap_tick aux opérations timeline FilmCraft, test e2e.",
+    "created_files": [
+      "yourcut/catalogue/agent_015/spec.json",
+      "yourcut/catalogue/agent_015/timeline_model.py",
+      "yourcut/catalogue/agent_015/test_timeline_model.py",
+      "docs/catalogue/agents/agent-015.json"
+    ]
+  },
+  {
+    "id": 127,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Timeline classique.",
+    "status": "codee_non_prouvee",
+    "evidence": "Timeline classique codée: Sequence video_tracks/audio_tracks (project/src/sequence.rs), ops timeline.place/move/trim/razor (yourcut/core/semantic.toml, rules.toml), yourcut.timeline_get/timeline_apply_operations; tests Rust/Python présents mais non exécutés bout en bout IA dans ce checkpoint.",
+    "ai_tool": "yourcut.timeline_get",
+    "next_action": "Exécuter test IA e2e timeline_get+apply_operations sur projet réel et capturer preuve.",
+    "created_files": [
+      "yourcut/catalogue/agent_015/spec.json",
+      "yourcut/catalogue/agent_015/timeline_model.py",
+      "yourcut/catalogue/agent_015/test_timeline_model.py",
+      "docs/catalogue/agents/agent-015.json"
+    ]
+  },
+  {
+    "id": 128,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Timeline multicouche.",
+    "status": "codee_non_prouvee",
+    "evidence": "Multicouche codé: video_tracks:Vec<Track> + caption_tracks au-dessus (sequence.rs), submix_tracks; modèle agent_015 valide ordre couches/testé en pur. Rendu multicouche IA non prouvé ici.",
+    "ai_tool": "yourcut.timeline_layer_order_set",
+    "next_action": "Prouver compositing multicouche (rendu 2+ pistes) via outil IA avec capture.",
+    "created_files": [
+      "yourcut/catalogue/agent_015/spec.json",
+      "yourcut/catalogue/agent_015/timeline_model.py",
+      "yourcut/catalogue/agent_015/test_timeline_model.py",
+      "docs/catalogue/agents/agent-015.json"
+    ]
+  },
+  {
+    "id": 129,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Timeline imbriquée.",
+    "status": "codee_non_prouvee",
+    "evidence": "Timeline imbriquée codée: nested sequence clips (project/src/lib.rs:351-384 détection cycles, multicam.rs:126, interchange/tests/it/nested_sequence_markers.rs, docs/parite/montage.md:43); flatten pur testé agent_015. Pas de preuve IA e2e exécutée ici.",
+    "ai_tool": "yourcut.timeline_nested_flatten",
+    "next_action": "Test IA e2e: imbriquer, aplatir/lire, vérifier durée et cycle refusé.",
+    "created_files": [
+      "yourcut/catalogue/agent_015/spec.json",
+      "yourcut/catalogue/agent_015/timeline_model.py",
+      "yourcut/catalogue/agent_015/test_timeline_model.py",
+      "docs/catalogue/agents/agent-015.json"
+    ]
+  },
+  {
+    "id": 130,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Séquences imbriquées.",
+    "status": "codee_non_prouvee",
+    "evidence": "Séquences imbriquées codées: ItemKind::Sequence plaçable comme clip (project/src/item.rs:414,429,460), project_import/tests.rs:171 nested, aaf_omf_tests.rs setup_nested; non prouvé via outil IA ici.",
+    "ai_tool": "yourcut.sequence_nest",
+    "next_action": "Exposer sequence_nest typé (asset_id/sequence_id seulement) + test e2e anti-cycle.",
+    "created_files": [
+      "yourcut/catalogue/agent_015/spec.json",
+      "yourcut/catalogue/agent_015/timeline_model.py",
+      "yourcut/catalogue/agent_015/test_timeline_model.py",
+      "docs/catalogue/agents/agent-015.json"
+    ]
+  },
+  {
+    "id": 131,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Séquences multiples dans un projet.",
+    "status": "codee_non_prouvee",
+    "evidence": "Séquences multiples codées: Project items ItemKind::Sequence multiples (project/src/lib.rs:348), open_sequences (view.rs:67), bundle timelines[] + timeline_get par id (yourcut/core/read_tools.py:420-436); non prouvé IA e2e ici.",
+    "ai_tool": "yourcut.sequence_list",
+    "next_action": "Ajouter sequence_list/create typés, prouver 2 séquences lues/modifiées indépendamment.",
+    "created_files": [
+      "yourcut/catalogue/agent_015/spec.json",
+      "yourcut/catalogue/agent_015/timeline_model.py",
+      "yourcut/catalogue/agent_015/test_timeline_model.py",
+      "docs/catalogue/agents/agent-015.json"
+    ]
+  },
+  {
+    "id": 132,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Séquences de résolutions différentes.",
+    "status": "codee_non_prouvee",
+    "evidence": "Résolution par séquence codée: SequenceSettings width/height/frame_rate + validate_frame_size (project/src/sequence.rs), source.rs:114 taille séquence imbriquée; modèle pur multi-résolutions testé agent_015. Rendu mixte non prouvé ici.",
+    "ai_tool": "yourcut.sequence_settings_set",
+    "next_action": "Prouver projet 1920x1080+1080x1920 rendu/exporté sans déformation via IA.",
+    "created_files": [
+      "yourcut/catalogue/agent_015/spec.json",
+      "yourcut/catalogue/agent_015/timeline_model.py",
+      "yourcut/catalogue/agent_015/test_timeline_model.py",
+      "docs/catalogue/agents/agent-015.json"
+    ]
+  }
+]

@@ -1,0 +1,128 @@
+[
+  {
+    "id": 942,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Commentaires sur un clip.",
+    "status": "codee_non_prouvee",
+    "evidence": "grep ciblé hors catalogue: aucun commentaire/annotation/verrou clip-piste collab; adjacents seulement yourcut/core/journal.py (journal hash chaîné) et yourcut/mcp/approve.py (approbation locale, anti-auto-approbation), pas revue collab. Créé ce checkpoint: yourcut/catalogue/agent_108/collab_review.py + test_collab_review.py 9 tests unittest OK, NON intégré app/MCP/persistance/sync/UI",
+    "ai_tool": "yourcut.collab.comment_clip_create",
+    "next_action": "Intégrer collab_review.py au noyau+MCP yourcut.* (auth auteur serveur, persistance projet, sync/conflits, expiration verrous), UI Quantum royal glass #1D4ED8/#3B82F6 WCAG AA+; QA vidéo entière + capture téléphone avant disponible_prouvee_ia; ne jamais valider/publier sans accord explicite",
+    "created_files": [
+      "yourcut/catalogue/agent_108/spec.json",
+      "yourcut/catalogue/agent_108/collab_review.py",
+      "yourcut/catalogue/agent_108/test_collab_review.py"
+    ]
+  },
+  {
+    "id": 943,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Commentaires à un timecode précis.",
+    "status": "codee_non_prouvee",
+    "evidence": "grep ciblé hors catalogue: aucun commentaire/annotation/verrou clip-piste collab; adjacents seulement yourcut/core/journal.py (journal hash chaîné) et yourcut/mcp/approve.py (approbation locale, anti-auto-approbation), pas revue collab. Créé ce checkpoint: yourcut/catalogue/agent_108/collab_review.py + test_collab_review.py 9 tests unittest OK, NON intégré app/MCP/persistance/sync/UI",
+    "ai_tool": "yourcut.collab.comment_timecode_create",
+    "next_action": "Intégrer collab_review.py au noyau+MCP yourcut.* (auth auteur serveur, persistance projet, sync/conflits, expiration verrous), UI Quantum royal glass #1D4ED8/#3B82F6 WCAG AA+; QA vidéo entière + capture téléphone avant disponible_prouvee_ia; ne jamais valider/publier sans accord explicite",
+    "created_files": [
+      "yourcut/catalogue/agent_108/spec.json",
+      "yourcut/catalogue/agent_108/collab_review.py",
+      "yourcut/catalogue/agent_108/test_collab_review.py"
+    ]
+  },
+  {
+    "id": 944,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Annotations sur l'image.",
+    "status": "codee_non_prouvee",
+    "evidence": "grep ciblé hors catalogue: aucun commentaire/annotation/verrou clip-piste collab; adjacents seulement yourcut/core/journal.py (journal hash chaîné) et yourcut/mcp/approve.py (approbation locale, anti-auto-approbation), pas revue collab. Créé ce checkpoint: yourcut/catalogue/agent_108/collab_review.py + test_collab_review.py 9 tests unittest OK, NON intégré app/MCP/persistance/sync/UI",
+    "ai_tool": "yourcut.collab.annotation_create",
+    "next_action": "Intégrer collab_review.py au noyau+MCP yourcut.* (auth auteur serveur, persistance projet, sync/conflits, expiration verrous), UI Quantum royal glass #1D4ED8/#3B82F6 WCAG AA+; QA vidéo entière + capture téléphone avant disponible_prouvee_ia; ne jamais valider/publier sans accord explicite",
+    "created_files": [
+      "yourcut/catalogue/agent_108/spec.json",
+      "yourcut/catalogue/agent_108/collab_review.py",
+      "yourcut/catalogue/agent_108/test_collab_review.py"
+    ]
+  },
+  {
+    "id": 945,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Validation des modifications.",
+    "status": "codee_non_prouvee",
+    "evidence": "grep ciblé hors catalogue: aucun commentaire/annotation/verrou clip-piste collab; adjacents seulement yourcut/core/journal.py (journal hash chaîné) et yourcut/mcp/approve.py (approbation locale, anti-auto-approbation), pas revue collab. Créé ce checkpoint: yourcut/catalogue/agent_108/collab_review.py + test_collab_review.py 9 tests unittest OK, NON intégré app/MCP/persistance/sync/UI",
+    "ai_tool": "yourcut.collab.review_decide",
+    "next_action": "Intégrer collab_review.py au noyau+MCP yourcut.* (auth auteur serveur, persistance projet, sync/conflits, expiration verrous), UI Quantum royal glass #1D4ED8/#3B82F6 WCAG AA+; QA vidéo entière + capture téléphone avant disponible_prouvee_ia; ne jamais valider/publier sans accord explicite",
+    "created_files": [
+      "yourcut/catalogue/agent_108/spec.json",
+      "yourcut/catalogue/agent_108/collab_review.py",
+      "yourcut/catalogue/agent_108/test_collab_review.py"
+    ]
+  },
+  {
+    "id": 946,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Validation des exports.",
+    "status": "codee_non_prouvee",
+    "evidence": "grep ciblé hors catalogue: aucun commentaire/annotation/verrou clip-piste collab; adjacents seulement yourcut/core/journal.py (journal hash chaîné) et yourcut/mcp/approve.py (approbation locale, anti-auto-approbation), pas revue collab. Créé ce checkpoint: yourcut/catalogue/agent_108/collab_review.py + test_collab_review.py 9 tests unittest OK, NON intégré app/MCP/persistance/sync/UI",
+    "ai_tool": "yourcut.collab.review_decide",
+    "next_action": "Intégrer collab_review.py au noyau+MCP yourcut.* (auth auteur serveur, persistance projet, sync/conflits, expiration verrous), UI Quantum royal glass #1D4ED8/#3B82F6 WCAG AA+; QA vidéo entière + capture téléphone avant disponible_prouvee_ia; ne jamais valider/publier sans accord explicite",
+    "created_files": [
+      "yourcut/catalogue/agent_108/spec.json",
+      "yourcut/catalogue/agent_108/collab_review.py",
+      "yourcut/catalogue/agent_108/test_collab_review.py"
+    ]
+  },
+  {
+    "id": 947,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Historique des contributions.",
+    "status": "codee_non_prouvee",
+    "evidence": "grep ciblé hors catalogue: aucun commentaire/annotation/verrou clip-piste collab; adjacents seulement yourcut/core/journal.py (journal hash chaîné) et yourcut/mcp/approve.py (approbation locale, anti-auto-approbation), pas revue collab. Créé ce checkpoint: yourcut/catalogue/agent_108/collab_review.py + test_collab_review.py 9 tests unittest OK, NON intégré app/MCP/persistance/sync/UI",
+    "ai_tool": "yourcut.collab.contribution_list",
+    "next_action": "Intégrer collab_review.py au noyau+MCP yourcut.* (auth auteur serveur, persistance projet, sync/conflits, expiration verrous), UI Quantum royal glass #1D4ED8/#3B82F6 WCAG AA+; QA vidéo entière + capture téléphone avant disponible_prouvee_ia; ne jamais valider/publier sans accord explicite",
+    "created_files": [
+      "yourcut/catalogue/agent_108/spec.json",
+      "yourcut/catalogue/agent_108/collab_review.py",
+      "yourcut/catalogue/agent_108/test_collab_review.py"
+    ]
+  },
+  {
+    "id": 948,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Identification des auteurs.",
+    "status": "codee_non_prouvee",
+    "evidence": "grep ciblé hors catalogue: aucun commentaire/annotation/verrou clip-piste collab; adjacents seulement yourcut/core/journal.py (journal hash chaîné) et yourcut/mcp/approve.py (approbation locale, anti-auto-approbation), pas revue collab. Créé ce checkpoint: yourcut/catalogue/agent_108/collab_review.py + test_collab_review.py 9 tests unittest OK, NON intégré app/MCP/persistance/sync/UI",
+    "ai_tool": "yourcut.collab.author_list",
+    "next_action": "Intégrer collab_review.py au noyau+MCP yourcut.* (auth auteur serveur, persistance projet, sync/conflits, expiration verrous), UI Quantum royal glass #1D4ED8/#3B82F6 WCAG AA+; QA vidéo entière + capture téléphone avant disponible_prouvee_ia; ne jamais valider/publier sans accord explicite",
+    "created_files": [
+      "yourcut/catalogue/agent_108/spec.json",
+      "yourcut/catalogue/agent_108/collab_review.py",
+      "yourcut/catalogue/agent_108/test_collab_review.py"
+    ]
+  },
+  {
+    "id": 949,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Verrouillage des clips.",
+    "status": "codee_non_prouvee",
+    "evidence": "grep ciblé hors catalogue: aucun commentaire/annotation/verrou clip-piste collab; adjacents seulement yourcut/core/journal.py (journal hash chaîné) et yourcut/mcp/approve.py (approbation locale, anti-auto-approbation), pas revue collab. Créé ce checkpoint: yourcut/catalogue/agent_108/collab_review.py + test_collab_review.py 9 tests unittest OK, NON intégré app/MCP/persistance/sync/UI",
+    "ai_tool": "yourcut.collab.clip_lock",
+    "next_action": "Intégrer collab_review.py au noyau+MCP yourcut.* (auth auteur serveur, persistance projet, sync/conflits, expiration verrous), UI Quantum royal glass #1D4ED8/#3B82F6 WCAG AA+; QA vidéo entière + capture téléphone avant disponible_prouvee_ia; ne jamais valider/publier sans accord explicite",
+    "created_files": [
+      "yourcut/catalogue/agent_108/spec.json",
+      "yourcut/catalogue/agent_108/collab_review.py",
+      "yourcut/catalogue/agent_108/test_collab_review.py"
+    ]
+  },
+  {
+    "id": 950,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Verrouillage des pistes.",
+    "status": "codee_non_prouvee",
+    "evidence": "grep ciblé hors catalogue: aucun commentaire/annotation/verrou clip-piste collab; adjacents seulement yourcut/core/journal.py (journal hash chaîné) et yourcut/mcp/approve.py (approbation locale, anti-auto-approbation), pas revue collab. Créé ce checkpoint: yourcut/catalogue/agent_108/collab_review.py + test_collab_review.py 9 tests unittest OK, NON intégré app/MCP/persistance/sync/UI",
+    "ai_tool": "yourcut.collab.track_lock",
+    "next_action": "Intégrer collab_review.py au noyau+MCP yourcut.* (auth auteur serveur, persistance projet, sync/conflits, expiration verrous), UI Quantum royal glass #1D4ED8/#3B82F6 WCAG AA+; QA vidéo entière + capture téléphone avant disponible_prouvee_ia; ne jamais valider/publier sans accord explicite",
+    "created_files": [
+      "yourcut/catalogue/agent_108/spec.json",
+      "yourcut/catalogue/agent_108/collab_review.py",
+      "yourcut/catalogue/agent_108/test_collab_review.py"
+    ]
+  }
+]

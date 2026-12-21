@@ -1,0 +1,146 @@
+[
+  {
+    "id": 775,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "ProRes RAW.",
+    "status": "a_creer",
+    "evidence": "docs/parite/couleur-export.md:287 pas de ProRes RAW dans codecs/media/dng Craft; ffmpeg systeme: decodeur prores_raw present, aucun encodeur prores_raw (encodeurs prores/prores_aw/prores_ks seulement); aucun outil IA format_*",
+    "ai_tool": "yourcut.format_prores_raw_import",
+    "next_action": "Moteur FFmpeg separe decode-only + transcode proxy/master, outil IA asset_id, preuve import d'un echantillon ProRes RAW reel (ffprobe+capture); pas de re-export RAW",
+    "created_files": [
+      "yourcut/catalogue/agent_089/__init__.py",
+      "yourcut/catalogue/agent_089/spec.json",
+      "yourcut/catalogue/agent_089/video_codecs.py",
+      "yourcut/catalogue/agent_089/test_codecs.py",
+      "docs/catalogue/agents/agent-89.json"
+    ]
+  },
+  {
+    "id": 776,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "DNxHD.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/codecs/src/video.rs:941-1010 DnxDecoder DNxHD/DNxHR VC-3 + dnx_factory lib.rs:101; export Craft = Format::DnxHr seulement (docs/parite/couleur-export.md:130,136), profils DNxHD legacy non exposes; ffmpeg dnxhd enc/dec presents; non prouve via IA",
+    "ai_tool": "yourcut.format_dnxhd_plan",
+    "next_action": "Exposer profils DNxHD HD (ou mapper DNxHR) + outil IA, preuve import/export 1080p MXF/MOV ffprobe",
+    "created_files": [
+      "yourcut/catalogue/agent_089/__init__.py",
+      "yourcut/catalogue/agent_089/spec.json",
+      "yourcut/catalogue/agent_089/video_codecs.py",
+      "yourcut/catalogue/agent_089/test_codecs.py",
+      "docs/catalogue/agents/agent-89.json"
+    ]
+  },
+  {
+    "id": 777,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "DNxHR.",
+    "status": "codee_non_prouvee",
+    "evidence": "docs/parite/couleur-export.md:130-136 Format DNxHR + presets LB/SQ/HQ; craft/filmcraft/crates/export/src/tests.rs:329-336 dnxhr_export_roundtrip (non execute par cet agent); yourcut/catalogues/catalogue-filmcraft.json format dnxhr/dnxProfile lb|sq|hq|hqx; aucun preset YourCut master DNxHR (couleur-export.md:296) ni outil IA",
+    "ai_tool": "yourcut.format_dnxhr_export",
+    "next_action": "Preset YourCut master DNxHR + outil IA sur Format::DnxHr, executer roundtrip, preuve export HQ/HQX/444 ffprobe",
+    "created_files": [
+      "yourcut/catalogue/agent_089/__init__.py",
+      "yourcut/catalogue/agent_089/spec.json",
+      "yourcut/catalogue/agent_089/video_codecs.py",
+      "yourcut/catalogue/agent_089/test_codecs.py",
+      "docs/catalogue/agents/agent-89.json"
+    ]
+  },
+  {
+    "id": 778,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "CineForm.",
+    "status": "a_creer",
+    "evidence": "docs/parite/couleur-export.md:265 CineForm absent de l'enum Format ferme (23 formats); ffmpeg systeme cfhd enc/dec presents (moteur separe possible); aucun outil IA",
+    "ai_tool": "yourcut.format_cineform_plan",
+    "next_action": "Moteur FFmpeg separe cfhd allowliste (alpha inclus) ou codec Craft, outil IA, preuve roundtrip MOV alpha",
+    "created_files": [
+      "yourcut/catalogue/agent_089/__init__.py",
+      "yourcut/catalogue/agent_089/spec.json",
+      "yourcut/catalogue/agent_089/video_codecs.py",
+      "yourcut/catalogue/agent_089/test_codecs.py",
+      "docs/catalogue/agents/agent-89.json"
+    ]
+  },
+  {
+    "id": 779,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "MPEG-2.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/codecs/src/lib.rs:10,103 MxfSource MPEG-2 D-10/XDCAM + mpeg2_factory, MpegSource TS/PS/ES; docs/parite/couleur-export.md:265 pas d'export MPEG-2/XDCAM Craft; ffmpeg mpeg2video enc/dec presents; non prouve via IA",
+    "ai_tool": "yourcut.format_mpeg2_plan",
+    "next_action": "Outil IA import MPEG-2 + export via moteur FFmpeg separe allowliste, preuve import TS/MXF et export MPG ffprobe",
+    "created_files": [
+      "yourcut/catalogue/agent_089/__init__.py",
+      "yourcut/catalogue/agent_089/spec.json",
+      "yourcut/catalogue/agent_089/video_codecs.py",
+      "yourcut/catalogue/agent_089/test_codecs.py",
+      "docs/catalogue/agents/agent-89.json"
+    ]
+  },
+  {
+    "id": 780,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "MPEG-4.",
+    "status": "a_creer",
+    "evidence": "MPEG-4 Part 2: aucune factory mpeg4 dans BUILTIN_FACTORIES lib.rs:96-103 (h264/hevc/vp8/vp9/av1/apv/prores/dnx/mjpeg/mpeg2/raw); mp4v video.rs:1120-1125 ne vise que MPEG-1/2 esds; H.264/MPEG-4 AVC est couvert ailleurs (yourcut/export/presets.py h264) mais ce n'est pas Part 2; ffmpeg mpeg4/libxvid presents",
+    "ai_tool": "yourcut.format_mpeg4_part2_plan",
+    "next_action": "Clarifier libelle catalogue (Part 2 vs AVC), moteur FFmpeg separe Part 2 si demande reelle, preuve import MP4/AVI Part 2; ne pas confondre avec H.264",
+    "created_files": [
+      "yourcut/catalogue/agent_089/__init__.py",
+      "yourcut/catalogue/agent_089/spec.json",
+      "yourcut/catalogue/agent_089/video_codecs.py",
+      "yourcut/catalogue/agent_089/test_codecs.py",
+      "docs/catalogue/agents/agent-89.json"
+    ]
+  },
+  {
+    "id": 781,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "WebM.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/codecs/src/lib.rs:10,187 Matroska/WebM MkvSource + webm_alpha.rs; yourcut/engines/mlt/runner.py:56-57 preset webm-vp9 libvpx-vp9/libopus mais README.md:146 rendu webm-vp9 non verifie; docs/parite/couleur-export.md:265 pas d'export VP9/WebM Craft",
+    "ai_tool": "yourcut.format_webm_export",
+    "next_action": "Prouver rendu MLT webm-vp9 (ffprobe vp9/opus+alpha), outil IA export WebM, ou export Craft natif",
+    "created_files": [
+      "yourcut/catalogue/agent_089/__init__.py",
+      "yourcut/catalogue/agent_089/spec.json",
+      "yourcut/catalogue/agent_089/video_codecs.py",
+      "yourcut/catalogue/agent_089/test_codecs.py",
+      "docs/catalogue/agents/agent-89.json"
+    ]
+  },
+  {
+    "id": 782,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "VP8.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/codecs/src/lib.rs:96 vp8_factory decodeur; hw_frame.rs VP8 8-bit 420; aucun export VP8 Craft/YourCut; ffmpeg libvpx VP8 enc present; non prouve via IA",
+    "ai_tool": "yourcut.format_vp8_plan",
+    "next_action": "Outil IA import VP8 + export libvpx moteur separe si besoin legacy WebM, preuve roundtrip WebM alpha",
+    "created_files": [
+      "yourcut/catalogue/agent_089/__init__.py",
+      "yourcut/catalogue/agent_089/spec.json",
+      "yourcut/catalogue/agent_089/video_codecs.py",
+      "yourcut/catalogue/agent_089/test_codecs.py",
+      "docs/catalogue/agents/agent-89.json"
+    ]
+  },
+  {
+    "id": 783,
+    "domain": "16. Formats vidéo et compatibilité",
+    "name": "VP9.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/codecs/src/lib.rs:97 vp9_factory, hw_frame.rs profils VP9 0..3; yourcut/engines/mlt/runner.py:56-57 libvpx-vp9 preset non prouve (README.md:146); docs/parite/couleur-export.md:265 pas d'export VP9/WebM Craft; ffmpeg libvpx-vp9 present",
+    "ai_tool": "yourcut.format_vp9_export",
+    "next_action": "Prouver export MLT libvpx-vp9 profils 0/2 + alpha profil 0, outil IA, ffprobe; ou export Craft natif",
+    "created_files": [
+      "yourcut/catalogue/agent_089/__init__.py",
+      "yourcut/catalogue/agent_089/spec.json",
+      "yourcut/catalogue/agent_089/video_codecs.py",
+      "yourcut/catalogue/agent_089/test_codecs.py",
+      "docs/catalogue/agents/agent-89.json"
+    ]
+  }
+]

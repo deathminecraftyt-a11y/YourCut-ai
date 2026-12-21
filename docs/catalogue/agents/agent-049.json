@@ -1,0 +1,146 @@
+[
+  {
+    "id": 423,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Adaptation automatique à la zone de sécurité.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/captions/captions_job.py:325,373-399 (shrink+warning safe zone Shorts); yourcut/mcp/previews.py:63,149-233 check_safe_zones; tests yourcut/mcp/tests/test_previews.py:199-233 non exécutés ici; adaptation titre générique absente. Créé+testé: agent_049 clamp_to_safe_area (5 tests OK).",
+    "ai_tool": "yourcut.title_safe_area_adapt",
+    "next_action": "Brancher clamp sur les titres FilmCraft et prouver sur capture réelle téléphone/Shorts.",
+    "created_files": [
+      "yourcut/catalogue/agent_049/spec.json",
+      "yourcut/catalogue/agent_049/logic.py",
+      "yourcut/catalogue/agent_049/test_logic.py",
+      "yourcut/catalogue/agent_049/__init__.py",
+      "docs/catalogue/agents/agent-049.json"
+    ]
+  },
+  {
+    "id": 424,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Traduction des titres.",
+    "status": "a_creer",
+    "evidence": "aucune (grep traduction/translate titres: seul ctranslate2, dépendance faster-whisper, yourcut/captions/requirements-lock.txt:4)",
+    "ai_tool": "yourcut.title_translate",
+    "next_action": "Choisir modèle local libre ou fournisseur approuvé, implémenter diff+timing, tester FR->EN sur titres réels.",
+    "created_files": [
+      "yourcut/catalogue/agent_049/spec.json",
+      "yourcut/catalogue/agent_049/logic.py",
+      "yourcut/catalogue/agent_049/test_logic.py",
+      "yourcut/catalogue/agent_049/__init__.py",
+      "docs/catalogue/agents/agent-049.json"
+    ]
+  },
+  {
+    "id": 425,
+    "domain": "8. Titres, textes et typographie",
+    "name": "Vérification orthographique.",
+    "status": "a_creer",
+    "evidence": "aucune vérification orthographique; seul alignement script exact yourcut/captions/captions_job.py:92. Créé+testé: agent_049 spellcheck à dictionnaire fourni.",
+    "ai_tool": "yourcut.title_spellcheck",
+    "next_action": "Fournir dictionnaires licenciés FR/EN, brancher aux titres, prouver sur fautes réelles.",
+    "created_files": [
+      "yourcut/catalogue/agent_049/spec.json",
+      "yourcut/catalogue/agent_049/logic.py",
+      "yourcut/catalogue/agent_049/test_logic.py",
+      "yourcut/catalogue/agent_049/__init__.py",
+      "docs/catalogue/agents/agent-049.json"
+    ]
+  },
+  {
+    "id": 426,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Correction automatique des couleurs.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/color.rs:518-569 lumetri.applyMatch (Color Match, pas auto générique); docs/parite/couleur-export.md: IA sans accès preset/match, aucune GUI lancée. Créé+testé: suggestion heuristique agent_049.",
+    "ai_tool": "yourcut.colour_auto_correct",
+    "next_action": "Exposer applyMatch+suggestion dans semantic.toml sous plan, prouver avant/après scopes sur clip réel.",
+    "created_files": [
+      "yourcut/catalogue/agent_049/spec.json",
+      "yourcut/catalogue/agent_049/logic.py",
+      "yourcut/catalogue/agent_049/test_logic.py",
+      "yourcut/catalogue/agent_049/__init__.py",
+      "docs/catalogue/agents/agent-049.json"
+    ]
+  },
+  {
+    "id": 427,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Correction manuelle.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/ui-egui/src/panels/lumetri.rs (panneau complet, docs/parite/couleur-export.md); yourcut/core/semantic.toml:196-203 yourcut.color_update->lumetri.setSection; non prouvé bout en bout IA/GUI.",
+    "ai_tool": "yourcut.colour_manual_update",
+    "next_action": "Test IA bout en bout: plan approuvé, diff, capture panneau, undo.",
+    "created_files": [
+      "yourcut/catalogue/agent_049/spec.json",
+      "yourcut/catalogue/agent_049/logic.py",
+      "yourcut/catalogue/agent_049/test_logic.py",
+      "yourcut/catalogue/agent_049/__init__.py",
+      "docs/catalogue/agents/agent-049.json"
+    ]
+  },
+  {
+    "id": 428,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Balance des blancs.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/project/src/effect.rs:670 temperature Basic Correction; RAW WB crates/media/src/raw.rs (docs/parite/couleur-export.md); pas de pipette/Kelvin prouvés.",
+    "ai_tool": "yourcut.colour_white_balance",
+    "next_action": "Prouver température/teinte via color_update sur clip réel; décider Kelvin/pipette.",
+    "created_files": [
+      "yourcut/catalogue/agent_049/spec.json",
+      "yourcut/catalogue/agent_049/logic.py",
+      "yourcut/catalogue/agent_049/test_logic.py",
+      "yourcut/catalogue/agent_049/__init__.py",
+      "docs/catalogue/agents/agent-049.json"
+    ]
+  },
+  {
+    "id": 429,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Exposition.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/project/src/effect.rs:672 exposure -5..5; accès IA seulement via lumetri.setSection (semantic.toml:196-203), non exécuté ici.",
+    "ai_tool": "yourcut.colour_exposure",
+    "next_action": "Prouver exposition via outil typé + scopes avant/après.",
+    "created_files": [
+      "yourcut/catalogue/agent_049/spec.json",
+      "yourcut/catalogue/agent_049/logic.py",
+      "yourcut/catalogue/agent_049/test_logic.py",
+      "yourcut/catalogue/agent_049/__init__.py",
+      "docs/catalogue/agents/agent-049.json"
+    ]
+  },
+  {
+    "id": 430,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Contraste.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/project/src/effect.rs:673 contrast -100..100; non exécuté bout en bout.",
+    "ai_tool": "yourcut.colour_contrast",
+    "next_action": "Prouver contraste via outil typé + capture/scopes.",
+    "created_files": [
+      "yourcut/catalogue/agent_049/spec.json",
+      "yourcut/catalogue/agent_049/logic.py",
+      "yourcut/catalogue/agent_049/test_logic.py",
+      "yourcut/catalogue/agent_049/__init__.py",
+      "docs/catalogue/agents/agent-049.json"
+    ]
+  },
+  {
+    "id": 431,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Luminosité.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/project/src/effect.rs:588-591 brightness_contrast brightness/contrast -100..100; Lumetri whites/blacks effect.rs:676; non exécuté bout en bout.",
+    "ai_tool": "yourcut.colour_brightness",
+    "next_action": "Décider mapping luminosité (effet vs whites/blacks), prouver sur clip réel.",
+    "created_files": [
+      "yourcut/catalogue/agent_049/spec.json",
+      "yourcut/catalogue/agent_049/logic.py",
+      "yourcut/catalogue/agent_049/test_logic.py",
+      "yourcut/catalogue/agent_049/__init__.py",
+      "docs/catalogue/agents/agent-049.json"
+    ]
+  }
+]

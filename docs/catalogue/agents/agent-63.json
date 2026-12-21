@@ -1,0 +1,146 @@
+[
+  {
+    "id": 546,
+    "domain": "10. Montage et traitement audio",
+    "name": "Export de pistes séparées.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/soundcraft/crates/mix/src/offline.rs render_bus/render_range (rendu par bus/main, latence compensee); automation bounce_mix = mix seul; aucun outil IA yourcut.audio_export_tracks; logique pure creee+testee: python3 -m unittest yourcut.catalogue.agent_063.test_audio_export_metering -> Ran 9 tests OK (2026-12-21)",
+    "ai_tool": "yourcut.audio_export_tracks",
+    "next_action": "Exposer export par piste (plan_separate_tracks: mute/solo) via SoundCraft, prouver fichiers separes sample-alignes",
+    "created_files": [
+      "yourcut/catalogue/agent_063/spec.json",
+      "yourcut/catalogue/agent_063/audio_export_metering.py",
+      "yourcut/catalogue/agent_063/test_audio_export_metering.py",
+      "yourcut/catalogue/agent_063/__init__.py",
+      "docs/catalogue/agents/agent-63.json"
+    ]
+  },
+  {
+    "id": 547,
+    "domain": "10. Montage et traitement audio",
+    "name": "Export de stems.",
+    "status": "a_creer",
+    "evidence": "Aucun regroupement/export stems trouve; seul stem interne: yourcut/engines/ffmpeg/ducking.py music stem mesure, non exporte; logique pure creee+testee: python3 -m unittest yourcut.catalogue.agent_063.test_audio_export_metering -> Ran 9 tests OK (2026-12-21) (plan_stems anti-double-affectation, offset voix captions)",
+    "ai_tool": "yourcut.audio_export_stems",
+    "next_action": "Brancher plan_stems sur render_bus par groupe (voice/music/effects), prouver somme des stems = mix",
+    "created_files": [
+      "yourcut/catalogue/agent_063/spec.json",
+      "yourcut/catalogue/agent_063/audio_export_metering.py",
+      "yourcut/catalogue/agent_063/test_audio_export_metering.py",
+      "yourcut/catalogue/agent_063/__init__.py",
+      "docs/catalogue/agents/agent-63.json"
+    ]
+  },
+  {
+    "id": 548,
+    "domain": "10. Montage et traitement audio",
+    "name": "Audio mono.",
+    "status": "codee_non_prouvee",
+    "evidence": "mix/src/meter.rs mono strips repeat channel 0; mix stream open_streamed_mono; playback devices.rs input may ask mono; aucun outil IA layout; logique pure creee+testee: python3 -m unittest yourcut.catalogue.agent_063.test_audio_export_metering -> Ran 9 tests OK (2026-12-21)",
+    "ai_tool": "yourcut.audio_layout_set",
+    "next_action": "Exposer layout mono par piste/bus + preuve rendu 1 canal",
+    "created_files": [
+      "yourcut/catalogue/agent_063/spec.json",
+      "yourcut/catalogue/agent_063/audio_export_metering.py",
+      "yourcut/catalogue/agent_063/test_audio_export_metering.py",
+      "yourcut/catalogue/agent_063/__init__.py",
+      "docs/catalogue/agents/agent-63.json"
+    ]
+  },
+  {
+    "id": 549,
+    "domain": "10. Montage et traitement audio",
+    "name": "Audio stéréo.",
+    "status": "codee_non_prouvee",
+    "evidence": "mix/src/lib.rs main_fmt Stereo par defaut; engines/ffmpeg/ducking.py channel_layouts=stereo; aucun outil IA layout; logique pure creee+testee: python3 -m unittest yourcut.catalogue.agent_063.test_audio_export_metering -> Ran 9 tests OK (2026-12-21)",
+    "ai_tool": "yourcut.audio_layout_set",
+    "next_action": "Exposer layout stereo + preuve rendu 2 canaux L/R",
+    "created_files": [
+      "yourcut/catalogue/agent_063/spec.json",
+      "yourcut/catalogue/agent_063/audio_export_metering.py",
+      "yourcut/catalogue/agent_063/test_audio_export_metering.py",
+      "yourcut/catalogue/agent_063/__init__.py",
+      "docs/catalogue/agents/agent-63.json"
+    ]
+  },
+  {
+    "id": 550,
+    "domain": "10. Montage et traitement audio",
+    "name": "Audio multicanal.",
+    "status": "codee_non_prouvee",
+    "evidence": "mix/src/pan.rs surround pan + itu_stereo_fold BS.775 (LFE drop); ChannelFormat speakers (soundcraft_model); pas de preuve 5.1/7.1 bout-en-bout ni outil IA; logique pure creee+testee: python3 -m unittest yourcut.catalogue.agent_063.test_audio_export_metering -> Ran 9 tests OK (2026-12-21)",
+    "ai_tool": "yourcut.audio_layout_set",
+    "next_action": "Prouver rendu 5.1 (ordre SMPTE/WAV) puis 7.1, exposer layout multicanal",
+    "created_files": [
+      "yourcut/catalogue/agent_063/spec.json",
+      "yourcut/catalogue/agent_063/audio_export_metering.py",
+      "yourcut/catalogue/agent_063/test_audio_export_metering.py",
+      "yourcut/catalogue/agent_063/__init__.py",
+      "docs/catalogue/agents/agent-63.json"
+    ]
+  },
+  {
+    "id": 551,
+    "domain": "10. Montage et traitement audio",
+    "name": "Monitoring audio.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/soundcraft/crates/playback/src/devices.rs selection output/input cpal; mix live_midi monitors_armed_input; aucun appareil reel prouve ici, aucun outil IA; logique pure creee+testee: python3 -m unittest yourcut.catalogue.agent_063.test_audio_export_metering -> Ran 9 tests OK (2026-12-21) (monitoring_plan, risque larsen)",
+    "ai_tool": "yourcut.audio_monitoring_configure",
+    "next_action": "Prouver sur appareil reel (sortie+entree, latence), exposer config avec approbation",
+    "created_files": [
+      "yourcut/catalogue/agent_063/spec.json",
+      "yourcut/catalogue/agent_063/audio_export_metering.py",
+      "yourcut/catalogue/agent_063/test_audio_export_metering.py",
+      "yourcut/catalogue/agent_063/__init__.py",
+      "docs/catalogue/agents/agent-63.json"
+    ]
+  },
+  {
+    "id": 552,
+    "domain": "10. Montage et traitement audio",
+    "name": "VU-mètres.",
+    "status": "codee_non_prouvee",
+    "evidence": "mix/src/meter.rs StripMeter peak par canal + accumulate; ui-egui mix_window; mesure peak (pas VU balistique), non expose IA, Rust non execute ici; logique pure creee+testee: python3 -m unittest yourcut.catalogue.agent_063.test_audio_export_metering -> Ran 9 tests OK (2026-12-21) (vu_meter dBFS/zones, silence=no_reading)",
+    "ai_tool": "yourcut.audio_meters_read",
+    "next_action": "Exposer lecture meters IA; decider VU balistique vs peak; prouver UI temps reel",
+    "created_files": [
+      "yourcut/catalogue/agent_063/spec.json",
+      "yourcut/catalogue/agent_063/audio_export_metering.py",
+      "yourcut/catalogue/agent_063/test_audio_export_metering.py",
+      "yourcut/catalogue/agent_063/__init__.py",
+      "docs/catalogue/agents/agent-63.json"
+    ]
+  },
+  {
+    "id": 553,
+    "domain": "10. Montage et traitement audio",
+    "name": "Mesure LUFS.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "yourcut/qa/analyze.py loudnorm integrated_lufs/true_peak + suggested_gain; mcp yourcut.qa_report (server.py/scopes.py); mix/meter.rs LoudnessReading BS.1770 momentary/short/integrated (non expose IA); Exec 2026-12-21: unittest yourcut.qa.tests.test_synthetic.SyntheticQa.test_ok_pass -> ok (assert LUFS -14+-1.5); suite QA complete NON terminee (timeout 90s); logique pure creee+testee: python3 -m unittest yourcut.catalogue.agent_063.test_audio_export_metering -> Ran 9 tests OK (2026-12-21)",
+    "ai_tool": "yourcut.qa_report (existant); yourcut.audio_loudness_read (propose temps reel)",
+    "next_action": "Exposer LoudnessReading temps reel en lecture IA; terminer suite QA",
+    "created_files": [
+      "yourcut/catalogue/agent_063/spec.json",
+      "yourcut/catalogue/agent_063/audio_export_metering.py",
+      "yourcut/catalogue/agent_063/test_audio_export_metering.py",
+      "yourcut/catalogue/agent_063/__init__.py",
+      "docs/catalogue/agents/agent-63.json"
+    ]
+  },
+  {
+    "id": 554,
+    "domain": "10. Montage et traitement audio",
+    "name": "Plugins VST.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/soundcraft/crates/vst3-host/ scan VST3_PATH, ids vst3:<32 hex>, etat SCV3, editeurs natifs; aussi clap-host/au-host; limite documentee: crash plugin in-process = crash app, wasm stubs; aucun plugin tiers reel prouve ici, aucun outil IA; logique pure creee+testee: python3 -m unittest yourcut.catalogue.agent_063.test_audio_export_metering -> Ran 9 tests OK (2026-12-21) (validate_vst3_id)",
+    "ai_tool": "yourcut.audio_plugin_list / yourcut.audio_plugin_insert",
+    "next_action": "Prouver scan+insertion d'un VST3 reel par OS, isolation crash, exposer outils IA avec approbation (licences plugins tiers a l'utilisateur)",
+    "created_files": [
+      "yourcut/catalogue/agent_063/spec.json",
+      "yourcut/catalogue/agent_063/audio_export_metering.py",
+      "yourcut/catalogue/agent_063/test_audio_export_metering.py",
+      "yourcut/catalogue/agent_063/__init__.py",
+      "docs/catalogue/agents/agent-63.json"
+    ]
+  }
+]

@@ -1,0 +1,130 @@
+[
+  {
+    "id": 133,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Séquences de fréquences différentes.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/clip_ops/file.rs:28,142 settings.frame_rate par sequence; yourcut/engines/mlt/interchange.py:315-319 fps rationnel borne 1..120; aucun outil yourcut.* sequence fps dans yourcut/mcp/server.py; execute 2026-12-21: python3 -m unittest yourcut.core.tests.test_operations yourcut.mcp.tests.test_server -> 38 tests OK; agent_016 test_timeline_ops -> 5 tests OK (logique SequenceRate seulement)",
+    "ai_tool": "yourcut.sequence_create",
+    "next_action": "Cabler yourcut.sequence_create fps_num/fps_den sur FilmCraft+core, test E2E deux sequences 25 et 30000/1001",
+    "created_files": [
+      "yourcut/catalogue/agent_016/spec.json",
+      "yourcut/catalogue/agent_016/timeline_ops.py",
+      "yourcut/catalogue/agent_016/test_timeline_ops.py",
+      "yourcut/catalogue/agent_016/__init__.py",
+      "docs/catalogue/agents/agent-016.json"
+    ]
+  },
+  {
+    "id": 134,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Glisser-déposer des médias.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/ui-egui/src/app/files.rs:25,frame.rs:148 drop fichiers->import; yourcut/web/app.js timeline lecture seule (pas de drag); yourcut.asset_import marque NOT_WIRED server.py:290; drop_place agent_016 teste non cable",
+    "ai_tool": "yourcut.timeline_drop_place",
+    "next_action": "Cabler yourcut.timeline_drop_place (asset_id) sur clip.add, capture drag UI reelle",
+    "created_files": [
+      "yourcut/catalogue/agent_016/spec.json",
+      "yourcut/catalogue/agent_016/timeline_ops.py",
+      "yourcut/catalogue/agent_016/test_timeline_ops.py",
+      "yourcut/catalogue/agent_016/__init__.py",
+      "docs/catalogue/agents/agent-016.json"
+    ]
+  },
+  {
+    "id": 135,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Déplacer les clips.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "yourcut/mcp/server.py:327 yourcut.clip_move; yourcut/core/operations.py:268 _h_clip_move; execute 2026-12-21: python3 -m unittest yourcut.core.tests.test_operations yourcut.mcp.tests.test_server -> 38 tests OK; agent_016 test_timeline_ops -> 5 tests OK",
+    "ai_tool": "yourcut.clip_move",
+    "next_action": "Deployer dans MCP Quantum unique en derniere etape; ajouter anti-chevauchement agent_016 au core",
+    "created_files": [
+      "yourcut/catalogue/agent_016/spec.json",
+      "yourcut/catalogue/agent_016/timeline_ops.py",
+      "yourcut/catalogue/agent_016/test_timeline_ops.py",
+      "yourcut/catalogue/agent_016/__init__.py",
+      "docs/catalogue/agents/agent-016.json"
+    ]
+  },
+  {
+    "id": 136,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Couper les clips.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "yourcut/mcp/server.py:311 yourcut.clip_split (couper en deux); operations.py:247 _h_clip_split; execute 2026-12-21: python3 -m unittest yourcut.core.tests.test_operations yourcut.mcp.tests.test_server -> 38 tests OK; agent_016 test_timeline_ops -> 5 tests OK",
+    "ai_tool": "yourcut.clip_split",
+    "next_action": "Documenter couper-supprimer comme lot split+remove; test E2E rendu",
+    "created_files": [
+      "yourcut/catalogue/agent_016/spec.json",
+      "yourcut/catalogue/agent_016/timeline_ops.py",
+      "yourcut/catalogue/agent_016/test_timeline_ops.py",
+      "yourcut/catalogue/agent_016/__init__.py",
+      "docs/catalogue/agents/agent-016.json"
+    ]
+  },
+  {
+    "id": 137,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Diviser les clips.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "yourcut/mcp/server.py:311 yourcut.clip_split; operations.py:247-257; execute 2026-12-21: python3 -m unittest yourcut.core.tests.test_operations yourcut.mcp.tests.test_server -> 38 tests OK; agent_016 test_timeline_ops -> 5 tests OK",
+    "ai_tool": "yourcut.clip_split",
+    "next_action": "Test E2E rendu apres division",
+    "created_files": [
+      "yourcut/catalogue/agent_016/spec.json",
+      "yourcut/catalogue/agent_016/timeline_ops.py",
+      "yourcut/catalogue/agent_016/test_timeline_ops.py",
+      "yourcut/catalogue/agent_016/__init__.py",
+      "docs/catalogue/agents/agent-016.json"
+    ]
+  },
+  {
+    "id": 138,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Rogner les clips.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "yourcut/mcp/server.py:319 yourcut.clip_trim; operations.py:260 _h_clip_trim; execute 2026-12-21: python3 -m unittest yourcut.core.tests.test_operations yourcut.mcp.tests.test_server -> 38 tests OK; agent_016 test_timeline_ops -> 5 tests OK",
+    "ai_tool": "yourcut.clip_trim",
+    "next_action": "Aligner source_in sur rognage de tete (agent_016) dans le core",
+    "created_files": [
+      "yourcut/catalogue/agent_016/spec.json",
+      "yourcut/catalogue/agent_016/timeline_ops.py",
+      "yourcut/catalogue/agent_016/test_timeline_ops.py",
+      "yourcut/catalogue/agent_016/__init__.py",
+      "docs/catalogue/agents/agent-016.json"
+    ]
+  },
+  {
+    "id": 139,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Raccourcir les clips.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "yourcut/mcp/server.py:320 'Raccourcit/allonge un clip (clip.trim)'; operations.py:260; execute 2026-12-21: python3 -m unittest yourcut.core.tests.test_operations yourcut.mcp.tests.test_server -> 38 tests OK; agent_016 test_timeline_ops -> 5 tests OK",
+    "ai_tool": "yourcut.clip_trim",
+    "next_action": "Rien sauf deploiement MCP Quantum final",
+    "created_files": [
+      "yourcut/catalogue/agent_016/spec.json",
+      "yourcut/catalogue/agent_016/timeline_ops.py",
+      "yourcut/catalogue/agent_016/test_timeline_ops.py",
+      "yourcut/catalogue/agent_016/__init__.py",
+      "docs/catalogue/agents/agent-016.json"
+    ]
+  },
+  {
+    "id": 140,
+    "domain": "3. Montage vidéo et timeline",
+    "name": "Allonger les clips.",
+    "status": "codee_non_prouvee",
+    "evidence": "operations.py:260-265 clip.trim pose duration_ms sans borne source (allongement au-dela du media non refuse); agent_016.trim_clip borne par source_duration_ms teste (5 OK) mais non cable au core/MCP",
+    "ai_tool": "yourcut.clip_trim",
+    "next_action": "Cabler la borne source agent_016 dans core clip.trim + test refus au-dela source, puis reclasser",
+    "created_files": [
+      "yourcut/catalogue/agent_016/spec.json",
+      "yourcut/catalogue/agent_016/timeline_ops.py",
+      "yourcut/catalogue/agent_016/test_timeline_ops.py",
+      "yourcut/catalogue/agent_016/__init__.py",
+      "docs/catalogue/agents/agent-016.json"
+    ]
+  }
+]

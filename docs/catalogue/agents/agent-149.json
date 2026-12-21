@@ -1,0 +1,137 @@
+[
+  {
+    "id": 1303,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec des générateurs IA.",
+    "status": "materiel_cloud_licence",
+    "evidence": "substrat provenance seul: bundle ai_generations + secret interdit (yourcut/core/bundle.py:71,219,281), moteurs locaux voice/blender; aucun client HTTP/fournisseur generateur dans yourcut/ hors catalogue (grep https/urllib/requests: rien); agent_149 validate_integration_plan (storyboard valide requis, skill motion-design-premium) teste 10/10, non branche",
+    "ai_tool": "yourcut.integration_ai_generator",
+    "next_action": "Decision Nlox: fournisseur gratuit/BYOK + compte par lui, cle au coffre jamais dans le bundle; brancher derriere validate_integration_plan, prouver 1 generation reelle + ai_generations tracee; panneau bleu royal glass.",
+    "created_files": [
+      "yourcut/catalogue/agent_149/spec.json",
+      "yourcut/catalogue/agent_149/integrations.py",
+      "yourcut/catalogue/agent_149/test_integrations.py",
+      "docs/catalogue/agents/agent-149.json"
+    ]
+  },
+  {
+    "id": 1304,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec des fournisseurs de voix IA.",
+    "status": "codee_non_prouvee",
+    "evidence": "moteur local code+teste: yourcut/engines/voice/ Kokoro catalogue ferme + Pocket TTS clonage sous consentement signe (types.py, consent.py, tests/test_voice_engine.py); aucun fournisseur voix externe branche; agent_149 exige voice_consent+cost_ack en byok_cloud, 10/10",
+    "ai_tool": "yourcut.integration_voice_provider",
+    "next_action": "Brancher un fournisseur voix externe BYOK derriere consentement voix + coffre, prouver synthese reelle FR; sinon annoncer voix locale seulement.",
+    "created_files": [
+      "yourcut/catalogue/agent_149/spec.json",
+      "yourcut/catalogue/agent_149/integrations.py",
+      "yourcut/catalogue/agent_149/test_integrations.py",
+      "docs/catalogue/agents/agent-149.json"
+    ]
+  },
+  {
+    "id": 1305,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec des fournisseurs de transcription.",
+    "status": "codee_non_prouvee",
+    "evidence": "local code+teste: yourcut/captions/captions_job.py faster-whisper (mots->captions SRT/VTT/JSON, test_captions_job.py); aucun fournisseur transcription externe; agent_149 langue fermee + consentement/cout si cloud, 10/10",
+    "ai_tool": "yourcut.integration_transcription",
+    "next_action": "Prouver transcription reelle bout en bout via outil IA (modele local present), puis fournisseur externe BYOK optionnel derriere consentement d'envoi audio.",
+    "created_files": [
+      "yourcut/catalogue/agent_149/spec.json",
+      "yourcut/catalogue/agent_149/integrations.py",
+      "yourcut/catalogue/agent_149/test_integrations.py",
+      "docs/catalogue/agents/agent-149.json"
+    ]
+  },
+  {
+    "id": 1306,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec des banques de musiques.",
+    "status": "materiel_cloud_licence",
+    "evidence": "aucune banque branchee (grep pixabay/pexels/stock yourcut/ hors catalogue: rien); substrat: assets audio + champ licence (yourcut/core/assets.py:298,354), ducking musique sous voix (engines/ffmpeg/ducking.py); agent_149 exige licence_verified+licence_id, 10/10",
+    "ai_tool": "yourcut.integration_stock_music",
+    "next_action": "Choisir banque gratuite licence claire, verifier licence par asset avant import (jamais d'asset invente, skill motion-design-premium), enregistrer licence dans le registre assets.",
+    "created_files": [
+      "yourcut/catalogue/agent_149/spec.json",
+      "yourcut/catalogue/agent_149/integrations.py",
+      "yourcut/catalogue/agent_149/test_integrations.py",
+      "docs/catalogue/agents/agent-149.json"
+    ]
+  },
+  {
+    "id": 1307,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec des banques de vidéos.",
+    "status": "materiel_cloud_licence",
+    "evidence": "aucune banque branchee (meme grep: rien); substrat assets video + licence (core/assets.py), import copie hash; agent_149 licence verifiee obligatoire, 10/10",
+    "ai_tool": "yourcut.integration_stock_video",
+    "next_action": "Idem musique: banque gratuite, licence par clip verifiee et stockee, import via registre assets, preuve sur 1 clip reel.",
+    "created_files": [
+      "yourcut/catalogue/agent_149/spec.json",
+      "yourcut/catalogue/agent_149/integrations.py",
+      "yourcut/catalogue/agent_149/test_integrations.py",
+      "docs/catalogue/agents/agent-149.json"
+    ]
+  },
+  {
+    "id": 1308,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec des banques d'images.",
+    "status": "materiel_cloud_licence",
+    "evidence": "aucune banque branchee (meme grep: rien); substrat assets image + licence (core/assets.py), templates royal glass locaux (yourcut/templates/); agent_149 licence verifiee obligatoire, 10/10",
+    "ai_tool": "yourcut.integration_stock_image",
+    "next_action": "Banque d'images gratuite licence claire, verification par image, attribution stockee si requise; panneau de choix bleu royal #1D4ED8/#3B82F6 glass.",
+    "created_files": [
+      "yourcut/catalogue/agent_149/spec.json",
+      "yourcut/catalogue/agent_149/integrations.py",
+      "yourcut/catalogue/agent_149/test_integrations.py",
+      "docs/catalogue/agents/agent-149.json"
+    ]
+  },
+  {
+    "id": 1309,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec des services de stockage.",
+    "status": "materiel_cloud_licence",
+    "evidence": "aucun connecteur stockage (grep drive/dropbox/s3 yourcut/ hors catalogue: mentions fsync seulement snapshots.py:200, migrations.py:26); stockage local copie seul (assets.py storage=copied, referenced non implemente); connexion Quantum prototype sans reseau (yourcut/connexion/README.md); agent_149 consentement+cost_ack, 10/10",
+    "ai_tool": "yourcut.integration_storage",
+    "next_action": "Decision Nlox: service de stockage gratuit + compte par lui; connecteur officiel, jetons au coffre, aucun secret dans le bundle; prouver aller-retour projet reel.",
+    "created_files": [
+      "yourcut/catalogue/agent_149/spec.json",
+      "yourcut/catalogue/agent_149/integrations.py",
+      "yourcut/catalogue/agent_149/test_integrations.py",
+      "docs/catalogue/agents/agent-149.json"
+    ]
+  },
+  {
+    "id": 1310,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec des services de publication.",
+    "status": "codee_non_prouvee",
+    "evidence": "flux code+teste sans plateforme reelle: yourcut/export/publish.py preview hash SHA-256 -> approbation journalisee -> publish avec publisher injecte (absent=refus no_publisher), tests/test_export.py publisher factice seulement; aucun connecteur plateforme branche; agent_149 approval_hash+approver exiges, 10/10",
+    "ai_tool": "yourcut.integration_publish",
+    "next_action": "Brancher 1 plateforme via connecteur officiel + compte Nlox, publication reelle seulement sur son accord explicite, prouver URL/id retourne + journal publish.done.",
+    "created_files": [
+      "yourcut/catalogue/agent_149/spec.json",
+      "yourcut/catalogue/agent_149/integrations.py",
+      "yourcut/catalogue/agent_149/test_integrations.py",
+      "docs/catalogue/agents/agent-149.json"
+    ]
+  },
+  {
+    "id": 1311,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec des outils de gestion de projet.",
+    "status": "a_creer",
+    "evidence": "aucun outil gestion de projet (grep notion/trello/asana yourcut/ hors catalogue: rien); substrat journal/idempotence/snapshots locaux (core/journal.py, idempotence.py) sans synchro externe; agent_149 plan byok_cloud valide, 10/10, non branche",
+    "ai_tool": "yourcut.integration_project_mgmt",
+    "next_action": "Definir le besoin reel (taches/jalons exportes), connecteur officiel BYOK derriere consentement, synchro lecture d'abord puis ecriture approuvee.",
+    "created_files": [
+      "yourcut/catalogue/agent_149/spec.json",
+      "yourcut/catalogue/agent_149/integrations.py",
+      "yourcut/catalogue/agent_149/test_integrations.py",
+      "docs/catalogue/agents/agent-149.json"
+    ]
+  }
+]

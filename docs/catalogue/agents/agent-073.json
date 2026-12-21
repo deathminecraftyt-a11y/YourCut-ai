@@ -1,0 +1,128 @@
+[
+  {
+    "id": 634,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Extraction des moments forts.",
+    "status": "a_creer",
+    "evidence": "docs/parite/ia.md:143-144,193 aucun clipper/moments forts; entrées existantes yourcut/engines/scenes/, silences/, captions/; planificateur créé agent_073/highlights.py extract_highlights, 5 tests unittest OK exécutés localement (logique pure, pas preuve IA bout en bout)",
+    "ai_tool": "yourcut.ai_highlights_extract",
+    "next_action": "Brancher signaux réels scènes/silences/transcription au planificateur, exposer outil MCP, prouver sur vidéo réelle avec approbation",
+    "created_files": [
+      "yourcut/catalogue/agent_073/spec.json",
+      "yourcut/catalogue/agent_073/highlights.py",
+      "yourcut/catalogue/agent_073/test_highlights.py",
+      "yourcut/catalogue/agent_073/__init__.py"
+    ]
+  },
+  {
+    "id": 635,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Création automatique de Shorts.",
+    "status": "a_creer",
+    "evidence": "yourcut/export/presets.py:90-92 preset yourcut-shorts 1080x1920 et yourcut/shorts/*.sh scripts phase 0; docs/parite/ia.md:145-146 pas un pipeline IA; vertical_plan créé+testé (logique pure)",
+    "ai_tool": "yourcut.ai_shorts_create",
+    "next_action": "Chaîner highlight approuvé -> reframe -> captions -> rendu ffmpeg preset, preuve vidéo réelle + QA zones sûres",
+    "created_files": [
+      "yourcut/catalogue/agent_073/spec.json",
+      "yourcut/catalogue/agent_073/highlights.py",
+      "yourcut/catalogue/agent_073/test_highlights.py",
+      "yourcut/catalogue/agent_073/__init__.py"
+    ]
+  },
+  {
+    "id": 636,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Création automatique de Reels.",
+    "status": "a_creer",
+    "evidence": "yourcut/export/presets.py:104-106 preset yourcut-reels 1080x1920 seulement; aucune création automatique trouvée; vertical_plan reels créé+testé (logique pure)",
+    "ai_tool": "yourcut.ai_reels_create",
+    "next_action": "Même chaîne que Shorts avec zones sûres Reels, preuve rendu réel",
+    "created_files": [
+      "yourcut/catalogue/agent_073/spec.json",
+      "yourcut/catalogue/agent_073/highlights.py",
+      "yourcut/catalogue/agent_073/test_highlights.py",
+      "yourcut/catalogue/agent_073/__init__.py"
+    ]
+  },
+  {
+    "id": 637,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Création automatique de TikToks.",
+    "status": "a_creer",
+    "evidence": "yourcut/export/presets.py:97-99 preset yourcut-tiktok 1080x1920 seulement; aucune création automatique trouvée; vertical_plan tiktok créé+testé (logique pure)",
+    "ai_tool": "yourcut.ai_tiktok_create",
+    "next_action": "Même chaîne que Shorts avec zones sûres TikTok, preuve rendu réel",
+    "created_files": [
+      "yourcut/catalogue/agent_073/spec.json",
+      "yourcut/catalogue/agent_073/highlights.py",
+      "yourcut/catalogue/agent_073/test_highlights.py",
+      "yourcut/catalogue/agent_073/__init__.py"
+    ]
+  },
+  {
+    "id": 638,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Recadrage intelligent.",
+    "status": "codee_non_prouvee",
+    "evidence": "docs/parite/montage.md:57 auto-reframe par saillance craft/filmcraft/crates/render/src/vfx/temporal.rs:151; qualité non vérifiée montage.md:142; planificateur crop lissé agent_073 reframe_track créé+testé; aucune preuve IA bout en bout/capture",
+    "ai_tool": "yourcut.ai_reframe",
+    "next_action": "Prouver sur vidéo réelle (sujet mobile) via outil IA, captures avant/après, audit navigateur tailles téléphone/tablette/bureau",
+    "created_files": [
+      "yourcut/catalogue/agent_073/spec.json",
+      "yourcut/catalogue/agent_073/highlights.py",
+      "yourcut/catalogue/agent_073/test_highlights.py",
+      "yourcut/catalogue/agent_073/__init__.py"
+    ]
+  },
+  {
+    "id": 639,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Suivi automatique des sujets.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/masks.rs masks.track + masks_tests.rs (suivi de masque codé/testé unitairement); docs/parite/effets.md:218 qualité tracking sur vidéo réelle non vérifiée; détection sémantique du sujet absente",
+    "ai_tool": "yourcut.ai_subject_track",
+    "next_action": "Prouver suivi sur vidéo réelle, ajouter détection sujet moteur séparé, exposer outil IA avec approbation",
+    "created_files": [
+      "yourcut/catalogue/agent_073/spec.json",
+      "yourcut/catalogue/agent_073/highlights.py",
+      "yourcut/catalogue/agent_073/test_highlights.py",
+      "yourcut/catalogue/agent_073/__init__.py"
+    ]
+  },
+  {
+    "id": 640,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Détourage automatique.",
+    "status": "moteur_separe",
+    "evidence": "Aucun rembg/MediaPipe/segmentation trouvé (grep yourcut/engines, craft); seul Ultra Key chroma craft/filmcraft/crates/render/src/vfx/color.rs:157 (pas détourage automatique); docs/parite/montage.md:91 magic mask absent, moteurs séparés vague 9",
+    "ai_tool": "yourcut.ai_background_remove",
+    "next_action": "Intégrer moteur segmentation processus séparé licence vérifiée, aperçu alpha, preuve sur sujet réel",
+    "created_files": [
+      "yourcut/catalogue/agent_073/spec.json"
+    ]
+  },
+  {
+    "id": 641,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Rotoscopie IA.",
+    "status": "moteur_separe",
+    "evidence": "masks.track suit un masque existant (masks.rs) mais rotoscopie IA/magic mask absente docs/parite/montage.md:91, docs/parite/effets.md:43,218 non prouvée sur vidéo réelle",
+    "ai_tool": "yourcut.ai_rotoscope",
+    "next_action": "Moteur segmentation vidéo processus séparé licence vérifiée, masques éditables, preuve clip réel",
+    "created_files": [
+      "yourcut/catalogue/agent_073/spec.json"
+    ]
+  },
+  {
+    "id": 642,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Suppression intelligente d'objets.",
+    "status": "moteur_separe",
+    "evidence": "docs/parite/montage.md:91 aucun object removal/content-aware, 0 fichier moteur, XL processus séparés GPU externe; grep inpaint/object removal sans moteur",
+    "ai_tool": "yourcut.ai_object_remove",
+    "next_action": "Moteur inpainting processus séparé licence vérifiée + GPU, aperçu avant/après obligatoire, preuve clip réel",
+    "created_files": [
+      "yourcut/catalogue/agent_073/spec.json"
+    ]
+  }
+]

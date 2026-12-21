@@ -1,0 +1,137 @@
+[
+  {
+    "id": 1285,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Gestion des licences.",
+    "status": "codee_non_prouvee",
+    "evidence": "Asset.licence texte libre <=200 car. persisté (yourcut/core/assets.py:298,666), licence_note voix (engines/voice/catalog.py), license_note_fr templates, LICENSE/NOTICE + audit docs/audit-craft/etape4-licences.md; aucun registre structuré (expiration/territoire/renouvellement), aucun blocage à l'export; agent_147 assess_licence fail-closed testé 10/10, non branché",
+    "ai_tool": "yourcut.licence_registry_check",
+    "next_action": "Registre structuré par asset (licence, expiration, territoires, commercial) branché import/export, alerte avant expiration, écran licences; prouver blocage réel d'un asset expiré.",
+    "created_files": [
+      "yourcut/catalogue/agent_147/spec.json",
+      "yourcut/catalogue/agent_147/rights_and_series.py",
+      "yourcut/catalogue/agent_147/test_rights_and_series.py",
+      "docs/catalogue/agents/agent-147.json"
+    ]
+  },
+  {
+    "id": 1286,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Gestion des droits d'utilisation.",
+    "status": "codee_non_prouvee",
+    "evidence": "bundle rights=dict libre validé seulement comme objet (core/bundle.py:417), consentement voix signé avec portée purposes/languages/commercial_use + révocation (engines/voice/consent.py) mais limité au clonage; aucun contrôle droits par asset avant export/publication; agent_147 check_usage_rights testé",
+    "ai_tool": "yourcut.usage_rights_check",
+    "next_action": "Porte droits avant export/publication (purpose/langue/territoire/commercial) sur chaque asset de la timeline, rapport des bloquants; prouver refus réel.",
+    "created_files": [
+      "yourcut/catalogue/agent_147/spec.json",
+      "yourcut/catalogue/agent_147/rights_and_series.py",
+      "yourcut/catalogue/agent_147/test_rights_and_series.py",
+      "docs/catalogue/agents/agent-147.json"
+    ]
+  },
+  {
+    "id": 1287,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Gestion des autorisations de publication.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/export/publish.py complet: aperçu hash SHA-256 contenu exact, approbation HMAC/vérificateur liée au hash+expiration+nonce, journal chaîné, TTL 1h, usage unique, publisher injecté absent=refus; tests export/tests/test_export.py avec faux publisher seulement, aucun branchement MCP/plateforme réelle trouvé (grep mcp: aucun publish), porte droits absente; agent_147 check_publication ajoute droits",
+    "ai_tool": "yourcut.publication_authorization_check",
+    "next_action": "Brancher MCP + publisher réel (YouTube) derrière approbation explicite, ajouter porte droits 1286, prouver publication privée réelle puis refus hash modifié/expiré.",
+    "created_files": [
+      "yourcut/catalogue/agent_147/spec.json",
+      "yourcut/catalogue/agent_147/rights_and_series.py",
+      "yourcut/catalogue/agent_147/test_rights_and_series.py",
+      "docs/catalogue/agents/agent-147.json"
+    ]
+  },
+  {
+    "id": 1288,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Gestion des versions linguistiques.",
+    "status": "codee_non_prouvee",
+    "evidence": "captions_job.py: langue paramétrable, export séparé captions.srt/.vtt/.json style Shorts 71,5%/3,2% (skill captions, jamais brûlé), voix validate_language + consentement par langue (engines/voice/types.py,consent.py); aucune structure multi-versions par projet (pistes doublage/sous-titres par langue, statut par version), clip vert/alpha AE non produit par captions_job; agent_147 plan_language_versions testé",
+    "ai_tool": "yourcut.language_versions_plan",
+    "next_action": "Modèle versions par langue dans le bundle (audio/captions/textes/statut QA par langue), génération clip vert/alpha, prouver 2 versions fr/en du même projet sans écrasement.",
+    "created_files": [
+      "yourcut/catalogue/agent_147/spec.json",
+      "yourcut/catalogue/agent_147/rights_and_series.py",
+      "yourcut/catalogue/agent_147/test_rights_and_series.py",
+      "docs/catalogue/agents/agent-147.json"
+    ]
+  },
+  {
+    "id": 1289,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Gestion des productions en série.",
+    "status": "a_creer",
+    "evidence": "substrat seul: templates titre/lower-third/outro (yourcut/templates/), snapshots nommés (core/snapshots.py), JobManager borné (mcp/jobs.py), pipeline; aucune notion série/épisodes/gabarit partagé ni variables par épisode trouvée (grep serie/batch/duplicat yourcut/*.py hors catalogue: rien de dédié); agent_147 plan_series borné 200 testé, non branché",
+    "ai_tool": "yourcut.series_production_plan",
+    "next_action": "Objet série: gabarit partagé + variables par épisode fermées, file de rendu/QA par épisode, droits vérifiés par épisode; prouver série de 3 Shorts réels.",
+    "created_files": [
+      "yourcut/catalogue/agent_147/spec.json",
+      "yourcut/catalogue/agent_147/rights_and_series.py",
+      "yourcut/catalogue/agent_147/test_rights_and_series.py",
+      "docs/catalogue/agents/agent-147.json"
+    ]
+  },
+  {
+    "id": 1290,
+    "domain": "29. Outils de productivité pour les créateurs",
+    "name": "Duplication d'une production avec remplacement automatique des médias.",
+    "status": "a_creer",
+    "evidence": "snapshots restore/commit (core/snapshots.py) et opérations timeline existent, mais aucune duplication de projet ni remplacement de médias par correspondance (grep duplicat/clone/replace-media: rien); risques non traités: durées différentes, droits des nouveaux médias, retiming captions; agent_147 plan_duplication tout-ou-rien testé",
+    "ai_tool": "yourcut.duplicate_replace_media",
+    "next_action": "Duplication projet + mapping ancien->nouveau asset validé (durée/format/droits), retiming captions, aperçu diff avant application; prouver sur projet réel sans toucher l'original.",
+    "created_files": [
+      "yourcut/catalogue/agent_147/spec.json",
+      "yourcut/catalogue/agent_147/rights_and_series.py",
+      "yourcut/catalogue/agent_147/test_rights_and_series.py",
+      "docs/catalogue/agents/agent-147.json"
+    ]
+  },
+  {
+    "id": 1291,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec Photoshop.",
+    "status": "moteur_separe",
+    "evidence": "PSD via Craft séparé: craft/filmcraft/crates/media/src/still/psd.rs + craft/effectcraft/crates/psd (read/write/placed); PhotoCraft (copie Photoshop, docs/OBJECTIFS.md:103) non importé (craft/ = film/effect/sound seulement), aucun outil YourCut/MCP exposant calques PSD, aucun round-trip prouvé, app Photoshop/Dynamic Link = licence Adobe absente; agent_147 assess_adobe testé",
+    "ai_tool": "yourcut.photoshop_psd_bridge",
+    "next_action": "Exposer import PSD calques via moteur Craft allowlisté avec rapport de pertes, prouver round-trip PSD réel (calques/texte/smart objects) ou lister pertes; ne jamais annoncer Photoshop sans licence Adobe.",
+    "created_files": [
+      "yourcut/catalogue/agent_147/spec.json",
+      "yourcut/catalogue/agent_147/rights_and_series.py",
+      "yourcut/catalogue/agent_147/test_rights_and_series.py",
+      "docs/catalogue/agents/agent-147.json"
+    ]
+  },
+  {
+    "id": 1292,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec Illustrator.",
+    "status": "a_creer",
+    "evidence": "aucun import .ai: VectorCraft non importé (docs/OBJECTIFS.md:103, craft/ sans lui), seul substrat SVG (craft/effectcraft/crates/svg) et fixtures PDF .ai de test aep; SVG != AI (calques/effets/texte Illustrator perdus); agent_147 assess_adobe= a_creer testé",
+    "ai_tool": "yourcut.illustrator_ai_bridge",
+    "next_action": "Décider route: import .ai/PDF via moteur séparé avec rapport de pertes ou SVG documenté comme dégradé; prouver sur .ai réel multi-calques; licence Adobe pour l'app elle-même.",
+    "created_files": [
+      "yourcut/catalogue/agent_147/spec.json",
+      "yourcut/catalogue/agent_147/rights_and_series.py",
+      "yourcut/catalogue/agent_147/test_rights_and_series.py",
+      "docs/catalogue/agents/agent-147.json"
+    ]
+  },
+  {
+    "id": 1293,
+    "domain": "30. Fonctionnalités avancées de l'écosystème",
+    "name": "Intégration avec After Effects.",
+    "status": "moteur_separe",
+    "evidence": "EffectCraft copie AE importée (craft/effectcraft, crates/aep import/export, docs/OBJECTIFS.md:100), captions séparées vert/alpha pensées pour AE (skill captions, docs/audit-craft/etape9-shorts-qa.md) mais clip non produit par captions_job, interchange OTIO/EDL/FCPXML sans AE (export/interchange.py, ouverture Premiere/Resolve non prouvée); aucun Dynamic Link, aucun aep exposé via MCP YourCut, round-trip AE non prouvé",
+    "ai_tool": "yourcut.after_effects_aep_bridge",
+    "next_action": "Exposer export/import aep via EffectCraft allowlisté + clip captions vert/alpha, prouver ouverture dans After Effects réel (licence Adobe) ou limiter l'annonce à EffectCraft.",
+    "created_files": [
+      "yourcut/catalogue/agent_147/spec.json",
+      "yourcut/catalogue/agent_147/rights_and_series.py",
+      "yourcut/catalogue/agent_147/test_rights_and_series.py",
+      "docs/catalogue/agents/agent-147.json"
+    ]
+  }
+]

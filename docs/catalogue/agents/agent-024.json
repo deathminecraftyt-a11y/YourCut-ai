@@ -1,0 +1,128 @@
+[
+  {
+    "id": 203,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Rotation.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/mcp/server.py yourcut.keyframe_set property=rotation (_NOT_WIRED_NOTE, non câblé rendu); templates rotation_deg_max=0.4; créé agent_024/transform.py+test (8 tests OK) — logique seule, aucun rendu prouvé",
+    "ai_tool": "yourcut.clip_transform_rotate",
+    "next_action": "Câbler l'outil MCP au plan approuvé + appliquer la matrice affine au moteur de rendu interne, puis QA vidéo entière 1080x1920 (capture/preuve) avant disponible_prouvee_ia; contrôles UI style Quantum bleu royal",
+    "created_files": [
+      "yourcut/catalogue/agent_024/spec.json",
+      "yourcut/catalogue/agent_024/transform.py",
+      "yourcut/catalogue/agent_024/test_transform.py"
+    ]
+  },
+  {
+    "id": 204,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Mise à l'échelle.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/read_tools.py catalogue scale_position (scale 0.01..10,x,y); mcp/server.py keyframe scale non câblé; créé agent_024/transform.py+test OK — pas d'application moteur prouvée",
+    "ai_tool": "yourcut.clip_transform_scale",
+    "next_action": "Câbler l'outil MCP au plan approuvé + appliquer la matrice affine au moteur de rendu interne, puis QA vidéo entière 1080x1920 (capture/preuve) avant disponible_prouvee_ia; contrôles UI style Quantum bleu royal",
+    "created_files": [
+      "yourcut/catalogue/agent_024/spec.json",
+      "yourcut/catalogue/agent_024/transform.py",
+      "yourcut/catalogue/agent_024/test_transform.py"
+    ]
+  },
+  {
+    "id": 205,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Recadrage.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/read_tools.py catalogue crop (left/top/right/bottom); aucun filtre crop moteur trouvé dans yourcut/; créé agent_024/transform.py crop_rect+test OK",
+    "ai_tool": "yourcut.clip_transform_crop",
+    "next_action": "Câbler l'outil MCP au plan approuvé + appliquer la matrice affine au moteur de rendu interne, puis QA vidéo entière 1080x1920 (capture/preuve) avant disponible_prouvee_ia; contrôles UI style Quantum bleu royal",
+    "created_files": [
+      "yourcut/catalogue/agent_024/spec.json",
+      "yourcut/catalogue/agent_024/transform.py",
+      "yourcut/catalogue/agent_024/test_transform.py"
+    ]
+  },
+  {
+    "id": 206,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Zoom.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/operations.py _EFFECT_KINDS contient zoom + core/tests/test_operations.py effect_kind=zoom; mcp/server.py effect_add zoom; zoom visuel rendu non prouvé; créé agent_024/transform.py+test OK",
+    "ai_tool": "yourcut.clip_transform_zoom",
+    "next_action": "Câbler l'outil MCP au plan approuvé + appliquer la matrice affine au moteur de rendu interne, puis QA vidéo entière 1080x1920 (capture/preuve) avant disponible_prouvee_ia; contrôles UI style Quantum bleu royal",
+    "created_files": [
+      "yourcut/catalogue/agent_024/spec.json",
+      "yourcut/catalogue/agent_024/transform.py",
+      "yourcut/catalogue/agent_024/test_transform.py"
+    ]
+  },
+  {
+    "id": 207,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Zoom progressif.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/templates/*.json camera zoom_from=1.0 zoom_to=1.03 + validate_templates.py (1-5%/scène); keyframe interpolation déclarée non câblée; créé progressive_zoom géométrique+test OK",
+    "ai_tool": "yourcut.clip_transform_zoom_progressive",
+    "next_action": "Câbler l'outil MCP au plan approuvé + appliquer la matrice affine au moteur de rendu interne, puis QA vidéo entière 1080x1920 (capture/preuve) avant disponible_prouvee_ia; contrôles UI style Quantum bleu royal",
+    "created_files": [
+      "yourcut/catalogue/agent_024/spec.json",
+      "yourcut/catalogue/agent_024/transform.py",
+      "yourcut/catalogue/agent_024/test_transform.py"
+    ]
+  },
+  {
+    "id": 208,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Positionnement précis.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/core/read_tools.py scale_position x,y; mcp/server.py keyframe x/y non câblé; créé agent_024/transform.py position normalisée+test OK",
+    "ai_tool": "yourcut.clip_transform_position",
+    "next_action": "Câbler l'outil MCP au plan approuvé + appliquer la matrice affine au moteur de rendu interne, puis QA vidéo entière 1080x1920 (capture/preuve) avant disponible_prouvee_ia; contrôles UI style Quantum bleu royal",
+    "created_files": [
+      "yourcut/catalogue/agent_024/spec.json",
+      "yourcut/catalogue/agent_024/transform.py",
+      "yourcut/catalogue/agent_024/test_transform.py"
+    ]
+  },
+  {
+    "id": 209,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Ancrage personnalisé.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune avant: seul anchor_y_pct captions (yourcut/captions/captions_job.py) et anchor captions filmcraft, pas d'ancrage clip; créé agent_024/transform.py anchor+test OK, non intégré",
+    "ai_tool": "yourcut.clip_transform_anchor",
+    "next_action": "Câbler l'outil MCP au plan approuvé + appliquer la matrice affine au moteur de rendu interne, puis QA vidéo entière 1080x1920 (capture/preuve) avant disponible_prouvee_ia; contrôles UI style Quantum bleu royal",
+    "created_files": [
+      "yourcut/catalogue/agent_024/spec.json",
+      "yourcut/catalogue/agent_024/transform.py",
+      "yourcut/catalogue/agent_024/test_transform.py"
+    ]
+  },
+  {
+    "id": 210,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Modification du point de pivot.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune avant: grep pivot yourcut/ = 0 hors docs/parite couleur; créé agent_024/transform.py pivot+test OK, non intégré",
+    "ai_tool": "yourcut.clip_transform_pivot",
+    "next_action": "Câbler l'outil MCP au plan approuvé + appliquer la matrice affine au moteur de rendu interne, puis QA vidéo entière 1080x1920 (capture/preuve) avant disponible_prouvee_ia; contrôles UI style Quantum bleu royal",
+    "created_files": [
+      "yourcut/catalogue/agent_024/spec.json",
+      "yourcut/catalogue/agent_024/transform.py",
+      "yourcut/catalogue/agent_024/test_transform.py"
+    ]
+  },
+  {
+    "id": 211,
+    "domain": "4. Transformation et manipulation de l'image",
+    "name": "Retourner horizontalement.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune avant: grep flip/hflip yourcut/*.py = 0; créé agent_024/transform.py flip (sx négatif)+test OK, non intégré",
+    "ai_tool": "yourcut.clip_transform_flip_horizontal",
+    "next_action": "Câbler l'outil MCP au plan approuvé + appliquer la matrice affine au moteur de rendu interne, puis QA vidéo entière 1080x1920 (capture/preuve) avant disponible_prouvee_ia; contrôles UI style Quantum bleu royal",
+    "created_files": [
+      "yourcut/catalogue/agent_024/spec.json",
+      "yourcut/catalogue/agent_024/transform.py",
+      "yourcut/catalogue/agent_024/test_transform.py"
+    ]
+  }
+]

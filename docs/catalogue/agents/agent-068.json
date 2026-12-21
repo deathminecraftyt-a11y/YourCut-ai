@@ -1,0 +1,137 @@
+[
+  {
+    "id": 590,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Export de sous-titres intégrés.",
+    "status": "a_creer",
+    "evidence": "yourcut/captions/captions_job.py exporte SRT/VTT sidecar seulement; grep mov_text/codec sous-titres dans yourcut/engines+export: aucun mux; presets sidecar_srt (yourcut/export/presets.py). Plan type cree+teste localement: yourcut/catalogue/agent_068/subtitle_delivery.py delivery_plan(embedded), 7 tests OK, aucun rendu execute.",
+    "ai_tool": "yourcut.subtitles_embed",
+    "next_action": "Brancher delivery_plan embedded sur moteur ffmpeg separe confine asset_id, prouver ffprobe piste mov_text sur export reel via MCP.",
+    "created_files": [
+      "yourcut/catalogue/agent_068/spec.json",
+      "yourcut/catalogue/agent_068/subtitle_delivery.py",
+      "yourcut/catalogue/agent_068/test_subtitle_delivery.py",
+      "docs/catalogue/agents/agent-068.json"
+    ]
+  },
+  {
+    "id": 591,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Sous-titres incrustés dans la vidéo.",
+    "status": "a_creer",
+    "evidence": "Seul le drapeau preset burned_optional existe (yourcut/export/presets.py:42,96-124); aucun filtre ass/subtitles/drawtext captions dans le rendu (drawtext = timecodes previews seulement, yourcut/mcp/previews.py). ASS+plan crees/testes: agent_068 to_ass/delivery_plan(burned), 7 tests OK, aucune image rendue.",
+    "ai_tool": "yourcut.subtitles_burn",
+    "next_action": "Executer filtre ass via ffmpeg separe, capture frame prouvant lisibilite/zone sure Shorts (skill captions), avertissement irreversible.",
+    "created_files": [
+      "yourcut/catalogue/agent_068/spec.json",
+      "yourcut/catalogue/agent_068/subtitle_delivery.py",
+      "yourcut/catalogue/agent_068/test_subtitle_delivery.py",
+      "docs/catalogue/agents/agent-068.json"
+    ]
+  },
+  {
+    "id": 592,
+    "domain": "11. Sous-titres, transcription et traduction",
+    "name": "Sous-titres activables séparément.",
+    "status": "codee_non_prouvee",
+    "evidence": "Sidecars SRT/VTT codes et prouves en job local: yourcut/captions/README.md preuve 2026-12-21 (53 mots, 29 captions, zero warning, captions.srt/vtt); presets sidecar_srt. Non prouve: piste douce activable dans le fichier exporte ni via outil IA bout en bout. Plan toggleable cree/teste agent_068.",
+    "ai_tool": "yourcut.subtitles_toggleable",
+    "next_action": "Mux piste douce disposition par defaut off + sidecars, verifier activation/desactivation dans lecteur reel et via MCP.",
+    "created_files": [
+      "yourcut/catalogue/agent_068/spec.json",
+      "yourcut/catalogue/agent_068/subtitle_delivery.py",
+      "yourcut/catalogue/agent_068/test_subtitle_delivery.py",
+      "docs/catalogue/agents/agent-068.json"
+    ]
+  },
+  {
+    "id": 593,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Assistant IA de montage.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/mcp/agent_loop.py (plan->approbation humaine hors MCP->apply idempotent journalise), yourcut/mcp/server.py, tests yourcut/mcp/tests/test_agent_loop.py et test_agent_loop_security.py presents; docs/parite/ia.md signale boucle incomplete/outils non branches et MCP non deploye (derniere etape). Aucune preuve IA externe bout en bout citee ici.",
+    "ai_tool": "yourcut.assistant_montage",
+    "next_action": "Deployer MCP en derniere etape, prouver session IA reelle plan/approbation/apply sur bundle, schemas metier complets.",
+    "created_files": [
+      "yourcut/catalogue/agent_068/spec.json",
+      "yourcut/catalogue/agent_068/subtitle_delivery.py",
+      "yourcut/catalogue/agent_068/test_subtitle_delivery.py",
+      "docs/catalogue/agents/agent-068.json"
+    ]
+  },
+  {
+    "id": 594,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Génération de vidéos depuis un texte.",
+    "status": "materiel_cloud_licence",
+    "evidence": "Aucun moteur de generation video dans yourcut/engines (blender/ffmpeg/mlt/obs/scenes/silences/voice) ni outil *_generate video au serveur MCP; docs/parite/ia.md: jobs generation absents. Requiert GPU local+ poids ou compte cloud/BYOK potentiellement payant. Validation requete bornee creee/testee: agent_068 validate_generation_request (statut blocked_no_engine).",
+    "ai_tool": "yourcut.video_generate_text",
+    "next_action": "Choisir moteur: BYOK cloud avec accord cout ou modele libre GPU en processus separe; consentement, divulgation IA, provenance, puis preuve clip reel.",
+    "created_files": [
+      "yourcut/catalogue/agent_068/spec.json",
+      "yourcut/catalogue/agent_068/subtitle_delivery.py",
+      "yourcut/catalogue/agent_068/test_subtitle_delivery.py",
+      "docs/catalogue/agents/agent-068.json"
+    ]
+  },
+  {
+    "id": 595,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Génération de vidéos depuis une image.",
+    "status": "materiel_cloud_licence",
+    "evidence": "Aucun moteur de generation video dans yourcut/engines (blender/ffmpeg/mlt/obs/scenes/silences/voice) ni outil *_generate video au serveur MCP; docs/parite/ia.md: jobs generation absents. Requiert GPU local+ poids ou compte cloud/BYOK potentiellement payant. Validation requete bornee creee/testee: agent_068 validate_generation_request (statut blocked_no_engine).",
+    "ai_tool": "yourcut.video_generate_image",
+    "next_action": "Choisir moteur: BYOK cloud avec accord cout ou modele libre GPU en processus separe; consentement, divulgation IA, provenance, puis preuve clip reel.",
+    "created_files": [
+      "yourcut/catalogue/agent_068/spec.json",
+      "yourcut/catalogue/agent_068/subtitle_delivery.py",
+      "yourcut/catalogue/agent_068/test_subtitle_delivery.py",
+      "docs/catalogue/agents/agent-068.json"
+    ]
+  },
+  {
+    "id": 596,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Génération de vidéos depuis une vidéo.",
+    "status": "materiel_cloud_licence",
+    "evidence": "Aucun moteur de generation video dans yourcut/engines (blender/ffmpeg/mlt/obs/scenes/silences/voice) ni outil *_generate video au serveur MCP; docs/parite/ia.md: jobs generation absents. Requiert GPU local+ poids ou compte cloud/BYOK potentiellement payant. Validation requete bornee creee/testee: agent_068 validate_generation_request (statut blocked_no_engine).",
+    "ai_tool": "yourcut.video_generate_video",
+    "next_action": "Choisir moteur: BYOK cloud avec accord cout ou modele libre GPU en processus separe; consentement, divulgation IA, provenance, puis preuve clip reel.",
+    "created_files": [
+      "yourcut/catalogue/agent_068/spec.json",
+      "yourcut/catalogue/agent_068/subtitle_delivery.py",
+      "yourcut/catalogue/agent_068/test_subtitle_delivery.py",
+      "docs/catalogue/agents/agent-068.json"
+    ]
+  },
+  {
+    "id": 597,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Génération de séquences complémentaires.",
+    "status": "materiel_cloud_licence",
+    "evidence": "Aucun moteur de generation video dans yourcut/engines (blender/ffmpeg/mlt/obs/scenes/silences/voice) ni outil *_generate video au serveur MCP; docs/parite/ia.md: jobs generation absents. Requiert GPU local+ poids ou compte cloud/BYOK potentiellement payant. Validation requete bornee creee/testee: agent_068 validate_generation_request (statut blocked_no_engine).",
+    "ai_tool": "yourcut.video_generate_complementary",
+    "next_action": "Choisir moteur: BYOK cloud avec accord cout ou modele libre GPU en processus separe; consentement, divulgation IA, provenance, puis preuve clip reel.",
+    "created_files": [
+      "yourcut/catalogue/agent_068/spec.json",
+      "yourcut/catalogue/agent_068/subtitle_delivery.py",
+      "yourcut/catalogue/agent_068/test_subtitle_delivery.py",
+      "docs/catalogue/agents/agent-068.json"
+    ]
+  },
+  {
+    "id": 598,
+    "domain": "12. Intelligence artificielle intégrée",
+    "name": "Extension d'une vidéo.",
+    "status": "materiel_cloud_licence",
+    "evidence": "Aucun moteur de generation video dans yourcut/engines (blender/ffmpeg/mlt/obs/scenes/silences/voice) ni outil *_generate video au serveur MCP; docs/parite/ia.md: jobs generation absents. Requiert GPU local+ poids ou compte cloud/BYOK potentiellement payant. Validation requete bornee creee/testee: agent_068 validate_generation_request (statut blocked_no_engine).",
+    "ai_tool": "yourcut.video_extend",
+    "next_action": "Choisir moteur: BYOK cloud avec accord cout ou modele libre GPU en processus separe; consentement, divulgation IA, provenance, puis preuve clip reel.",
+    "created_files": [
+      "yourcut/catalogue/agent_068/spec.json",
+      "yourcut/catalogue/agent_068/subtitle_delivery.py",
+      "yourcut/catalogue/agent_068/test_subtitle_delivery.py",
+      "docs/catalogue/agents/agent-068.json"
+    ]
+  }
+]

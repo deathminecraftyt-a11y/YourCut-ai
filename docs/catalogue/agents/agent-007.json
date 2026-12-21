@@ -1,0 +1,146 @@
+[
+  {
+    "id": 53,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des fichiers AAF.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/interchange.rs:14 EXTENSIONS inclut aaf; craft/filmcraft/crates/ui-egui/tests/it/interchange_export_ui.rs:106-109 aaf::import; craft/soundcraft/crates/engine/tests/aaf_import.rs file.import_aaf; aucun outil IA YourCut branché (yourcut/mcp/server.py asset_import non câblé)",
+    "ai_tool": "yourcut.import_aaf",
+    "next_action": "Brancher yourcut.import_aaf sur FilmCraft/SoundCraft via plan approuvé, relink médias par asset_id, test bout en bout IA",
+    "created_files": [
+      "yourcut/catalogue/agent_007/spec.json",
+      "yourcut/catalogue/agent_007/import_parsers.py",
+      "yourcut/catalogue/agent_007/test_import_parsers.py",
+      "yourcut/catalogue/agent_007/README.md",
+      "docs/catalogue/agents/agent-007.json"
+    ]
+  },
+  {
+    "id": 54,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des fichiers EDL.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/interchange.rs:14 EXTENSIONS inclut edl; craft/effectcraft/docs/agents.md:994 file.importTimeline .edl; yourcut/export/interchange.py = export EDL seulement; pas d'outil IA d'import",
+    "ai_tool": "yourcut.import_edl",
+    "next_action": "Brancher import EDL (parseur agent_007 en validation) + relink reel->asset_id, rapport de pertes, test IA",
+    "created_files": [
+      "yourcut/catalogue/agent_007/spec.json",
+      "yourcut/catalogue/agent_007/import_parsers.py",
+      "yourcut/catalogue/agent_007/test_import_parsers.py",
+      "yourcut/catalogue/agent_007/README.md",
+      "docs/catalogue/agents/agent-007.json"
+    ]
+  },
+  {
+    "id": 55,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des projets d'autres logiciels.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/docs/architecture.md:63,819 interchange EDL/FCP7/FCPXML/OTIO/AAF/OMF + .prproj import; craft/filmcraft/crates/engine/src/prproj_import_tests.rs:47; formats natifs type .drp/.kdenlive non prouvés; pas d'outil IA",
+    "ai_tool": "yourcut.import_project",
+    "next_action": "Matrice formats honnête par extension, import via plan approuvé, pertes explicites, tests par format",
+    "created_files": [
+      "yourcut/catalogue/agent_007/spec.json",
+      "yourcut/catalogue/agent_007/import_parsers.py",
+      "yourcut/catalogue/agent_007/test_import_parsers.py",
+      "yourcut/catalogue/agent_007/README.md",
+      "docs/catalogue/agents/agent-007.json"
+    ]
+  },
+  {
+    "id": 56,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des sous-titres SRT.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/docs/captions.md:25 SRT import/export; craft/filmcraft/crates/engine/src/captions.rs:938 captions.import; tests captions/tests.rs:519; yourcut MCP captions_update seulement, pas d'import IA",
+    "ai_tool": "yourcut.import_captions_srt",
+    "next_action": "Exposer captions.import en outil IA asset_id + piste/langue, test IA bout en bout",
+    "created_files": [
+      "yourcut/catalogue/agent_007/spec.json",
+      "yourcut/catalogue/agent_007/import_parsers.py",
+      "yourcut/catalogue/agent_007/test_import_parsers.py",
+      "yourcut/catalogue/agent_007/README.md",
+      "docs/catalogue/agents/agent-007.json"
+    ]
+  },
+  {
+    "id": 57,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des sous-titres VTT.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/docs/captions.md:26 WebVTT import/export (cue ids/settings/speaker); craft/filmcraft/crates/engine/src/export_tests.rs:1889 captions.import input.vtt; pas d'outil IA",
+    "ai_tool": "yourcut.import_captions_vtt",
+    "next_action": "Idem SRT, préserver speaker/settings, test IA",
+    "created_files": [
+      "yourcut/catalogue/agent_007/spec.json",
+      "yourcut/catalogue/agent_007/import_parsers.py",
+      "yourcut/catalogue/agent_007/test_import_parsers.py",
+      "yourcut/catalogue/agent_007/README.md",
+      "docs/catalogue/agents/agent-007.json"
+    ]
+  },
+  {
+    "id": 58,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des fichiers ASS.",
+    "status": "a_creer",
+    "evidence": "aucune: table craft/filmcraft/docs/captions.md:23-27 = SRT/VTT/SCC seulement, pas d'ASS; prototype parseur créé agent_007/import_parsers.py parse_ass + test exécuté OK (4 tests)",
+    "ai_tool": "yourcut.import_captions_ass",
+    "next_action": "Ajouter lecteur ASS dans craft-libs/captions (styles, override tags, pertes rapportées) puis outil IA",
+    "created_files": [
+      "yourcut/catalogue/agent_007/spec.json",
+      "yourcut/catalogue/agent_007/import_parsers.py",
+      "yourcut/catalogue/agent_007/test_import_parsers.py",
+      "yourcut/catalogue/agent_007/README.md",
+      "docs/catalogue/agents/agent-007.json"
+    ]
+  },
+  {
+    "id": 59,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des fichiers de transcription.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/docs/transcripts.md transcript.set/transcript.generate (mots typés), catalogue-filmcraft.json 'Import Transcript'; pas d'import fichier txt/json/docx prouvé ni outil IA; parseur agent_007 JSON/txt horodaté testé",
+    "ai_tool": "yourcut.import_transcript",
+    "next_action": "Définir formats acceptés (JSON mots, txt horodaté), mapper sur transcript.set par item_id, test IA",
+    "created_files": [
+      "yourcut/catalogue/agent_007/spec.json",
+      "yourcut/catalogue/agent_007/import_parsers.py",
+      "yourcut/catalogue/agent_007/test_import_parsers.py",
+      "yourcut/catalogue/agent_007/README.md",
+      "docs/catalogue/agents/agent-007.json"
+    ]
+  },
+  {
+    "id": 60,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des LUT.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/engine/src/color.rs:57 lut.import {path,name?}; color_tests.rs:66,107,115; yourcut/mcp/server.py asset_import kind=lut mais non câblé; parseur .cube agent_007 testé",
+    "ai_tool": "yourcut.import_lut",
+    "next_action": "Brancher lut.import via asset_id (jamais path libre côté IA), appliquer input/look, test IA + capture",
+    "created_files": [
+      "yourcut/catalogue/agent_007/spec.json",
+      "yourcut/catalogue/agent_007/import_parsers.py",
+      "yourcut/catalogue/agent_007/test_import_parsers.py",
+      "yourcut/catalogue/agent_007/README.md",
+      "docs/catalogue/agents/agent-007.json"
+    ]
+  },
+  {
+    "id": 61,
+    "domain": "2. Importation et gestion des médias",
+    "name": "Importer des polices.",
+    "status": "a_creer",
+    "evidence": "aucun import police utilisateur trouvé: polices système/embarquées seulement (craft/filmcraft/crates/text/src/fonts.rs:19-21 Inter; graphic_templates.rs:139-148 polices de templates); yourcut asset kind=police non câblé; validateur en-tête agent_007 testé",
+    "ai_tool": "yourcut.import_font",
+    "next_action": "Import police par asset_id avec vérification licence déclarée, enregistrement add_font_data, repli manquant, test IA",
+    "created_files": [
+      "yourcut/catalogue/agent_007/spec.json",
+      "yourcut/catalogue/agent_007/import_parsers.py",
+      "yourcut/catalogue/agent_007/test_import_parsers.py",
+      "yourcut/catalogue/agent_007/README.md",
+      "docs/catalogue/agents/agent-007.json"
+    ]
+  }
+]

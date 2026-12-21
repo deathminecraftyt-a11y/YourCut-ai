@@ -1,0 +1,137 @@
+[
+  {
+    "id": 1083,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Contraste élevé.",
+    "status": "a_creer",
+    "evidence": "theme quantum.royal.json contrast_intent=standard seulement; aucun prefers-contrast/forced-colors dans yourcut/web/styles.css (grep); scripts/qa-fond.py ratios WCAG fond; agent_124 check_contrast seuil 7:1 testé 3/3, non branché ; unittest agent_124 3/3 OK",
+    "ai_tool": "yourcut.a11y_contrast_check",
+    "next_action": "Thème contraste élevé + prefers-contrast/forced-colors, audit ratios tous tokens clair/sombre captures.",
+    "created_files": [
+      "yourcut/catalogue/agent_124/spec.json",
+      "yourcut/catalogue/agent_124/accessibility.py",
+      "yourcut/catalogue/agent_124/test_accessibility.py",
+      "docs/catalogue/agents/agent-124.json"
+    ]
+  },
+  {
+    "id": 1084,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Taille de texte réglable.",
+    "status": "a_creer",
+    "evidence": "styles.css font-size fixes px (body 16px), -webkit-text-size-adjust:100% seul, aucun réglage échelle trouvé; agent_124 text_scale clamp 0.85-2.0 testé, non branché ; unittest agent_124 3/3 OK",
+    "ai_tool": "yourcut.a11y_text_scale_set",
+    "next_action": "Réglage échelle texte persisté (rem/%), test zoom 200% sans perte 390px.",
+    "created_files": [
+      "yourcut/catalogue/agent_124/spec.json",
+      "yourcut/catalogue/agent_124/accessibility.py",
+      "yourcut/catalogue/agent_124/test_accessibility.py",
+      "docs/catalogue/agents/agent-124.json"
+    ]
+  },
+  {
+    "id": 1085,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Réduction des animations.",
+    "status": "codee_non_prouvee",
+    "evidence": "styles.css:127 @media prefers-reduced-motion (orbes off, transitions 0.01ms) + index.html:412-415 toggle Animation du fond + test_web.py:150; aucune preuve navigateur/appareil; agent_124 resolve_motion testé ; unittest agent_124 3/3 OK",
+    "ai_tool": "yourcut.a11y_motion_set",
+    "next_action": "Preuve navigateur reduced-motion émulé + toggle, captures avant/après.",
+    "created_files": [
+      "yourcut/catalogue/agent_124/spec.json",
+      "yourcut/catalogue/agent_124/accessibility.py",
+      "yourcut/catalogue/agent_124/test_accessibility.py",
+      "docs/catalogue/agents/agent-124.json"
+    ]
+  },
+  {
+    "id": 1086,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Zones tactiles adaptées.",
+    "status": "codee_non_prouvee",
+    "evidence": "styles.css cibles >=48px (.btn/.chip/.nav-item:196-252) + test_web.py test_cibles_tactiles_48px; badge 32px et clips timeline 44px/min-width 6px exceptions; pas de test tactile appareil; agent_124 touch_target testé ; unittest agent_124 3/3 OK",
+    "ai_tool": "yourcut.a11y_audit",
+    "next_action": "Audit toutes cibles interactives >=48px incl. timeline, test tablette réel.",
+    "created_files": [
+      "yourcut/catalogue/agent_124/spec.json",
+      "yourcut/catalogue/agent_124/accessibility.py",
+      "yourcut/catalogue/agent_124/test_accessibility.py",
+      "docs/catalogue/agents/agent-124.json"
+    ]
+  },
+  {
+    "id": 1087,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Contrôles accessibles.",
+    "status": "codee_non_prouvee",
+    "evidence": "index.html aria-label/pressed/live, skip-link, :focus-visible styles.css:89-91, test_web.py boutons icône labellisés; aucun test lecteur d'écran/clavier complet; agent_124 audit_controls testé ; unittest agent_124 3/3 OK",
+    "ai_tool": "yourcut.a11y_audit",
+    "next_action": "Audit clavier+lecteur d'écran réel, corriger contrôles sans nom/non focusables.",
+    "created_files": [
+      "yourcut/catalogue/agent_124/spec.json",
+      "yourcut/catalogue/agent_124/accessibility.py",
+      "yourcut/catalogue/agent_124/test_accessibility.py",
+      "docs/catalogue/agents/agent-124.json"
+    ]
+  },
+  {
+    "id": 1088,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Sous-titrage accessible.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/captions/ faster-whisper, sorties SRT/VTT, zone sûre Shorts zéro warning, preuve phase0 README (53 mots/29 captions); pas de réglages accessibilité lecteur (taille/contraste/fond) prouvés; agent_124 caption_accessibility (<=20 car/s, contraste) testé ; unittest agent_124 3/3 OK",
+    "ai_tool": "yourcut.captions_accessibility_check",
+    "next_action": "Réglages sous-titres lecteur + piste VTT sélectionnable, validation vitesse/contraste sur export réel.",
+    "created_files": [
+      "yourcut/catalogue/agent_124/spec.json",
+      "yourcut/catalogue/agent_124/accessibility.py",
+      "yourcut/catalogue/agent_124/test_accessibility.py",
+      "docs/catalogue/agents/agent-124.json"
+    ]
+  },
+  {
+    "id": 1089,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité Windows.",
+    "status": "codee_non_prouvee",
+    "evidence": "packaging/windows WiX + build-installer.ps1, release-test.yml matrice windows-latest MSI non signé SmartScreen averti; aucun install/lancement Windows réel prouvé ici; agent_124 platform_support testé ; unittest agent_124 3/3 OK",
+    "ai_tool": "yourcut.platform_support",
+    "next_action": "Installer MSI sur Windows réel, lancer, prouver montage/export; signature/Authenticode décision Nlox (payant).",
+    "created_files": [
+      "yourcut/catalogue/agent_124/spec.json",
+      "yourcut/catalogue/agent_124/accessibility.py",
+      "yourcut/catalogue/agent_124/test_accessibility.py",
+      "docs/catalogue/agents/agent-124.json"
+    ]
+  },
+  {
+    "id": 1090,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité macOS.",
+    "status": "codee_non_prouvee",
+    "evidence": "packaging/macos build-dmg.sh+pad_icon, release-test.yml macos-latest DMG non signé/non notarisé Gatekeeper; aucun lancement Mac réel prouvé ici; agent_124 platform_support darwin->dmg testé ; unittest agent_124 3/3 OK",
+    "ai_tool": "yourcut.platform_support",
+    "next_action": "Tester DMG sur Mac réel (Intel+Apple Silicon), notarisation décision Nlox.",
+    "created_files": [
+      "yourcut/catalogue/agent_124/spec.json",
+      "yourcut/catalogue/agent_124/accessibility.py",
+      "yourcut/catalogue/agent_124/test_accessibility.py",
+      "docs/catalogue/agents/agent-124.json"
+    ]
+  },
+  {
+    "id": 1091,
+    "domain": "24. Accessibilité et compatibilité matérielle",
+    "name": "Compatibilité Linux.",
+    "status": "codee_non_prouvee",
+    "evidence": "packaging/linux nfpm/flatpak, scripts/stage-linux-tarball.sh, CI ubuntu-22.04 release-test.yml; preuve locale partielle seulement, distros variées non testées; agent_124 platform_support testé ; unittest agent_124 3/3 OK",
+    "ai_tool": "yourcut.platform_support",
+    "next_action": "Tester tarball/AppImage sur 2-3 distros propres, prouver lancement+export.",
+    "created_files": [
+      "yourcut/catalogue/agent_124/spec.json",
+      "yourcut/catalogue/agent_124/accessibility.py",
+      "yourcut/catalogue/agent_124/test_accessibility.py",
+      "docs/catalogue/agents/agent-124.json"
+    ]
+  }
+]

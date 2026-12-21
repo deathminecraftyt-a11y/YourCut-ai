@@ -1,0 +1,114 @@
+[
+  {
+    "id": 705,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de modèles vidéo.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/templates/ (6 templates JSON title/lower-third/outro, index.json, catalogue.py, validate_templates.py) + yourcut/web/templates-catalogue.json; tests exécutés 2026-12-21: cd yourcut/templates && python3 -m unittest test_templates test_catalogue -> 14 tests OK. Aucun outil IA yourcut.* template trouvé dans yourcut/mcp/*.py ni core (grep template: seulement file.saveastemplate bloqué dans core/catalog.py) -> pas prouvée côté IA bout en bout.",
+    "ai_tool": "yourcut.library.templates.list / .apply",
+    "next_action": "Brancher list/apply sur le MCP local, appliquer un template dans un projet de test et prouver le rendu (capture/frame) avant statut prouvée.",
+    "created_files": [
+      "yourcut/catalogue/agent_081/spec.json",
+      "yourcut/catalogue/agent_081/library.py",
+      "yourcut/catalogue/agent_081/test_library.py"
+    ]
+  },
+  {
+    "id": 706,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de compositions.",
+    "status": "a_creer",
+    "evidence": "aucune bibliothèque de compositions trouvée (grep composition dans yourcut/core/*.py et templates/README.md: rien); les templates sont des compositions figées, pas un registre réutilisable de clips groupés. Registre logique créé en zone agent_081 (library.py, catégorie composition) non intégré.",
+    "ai_tool": "yourcut.library.compositions.save / .insert",
+    "next_action": "Intégrer save/insert au modèle projet (groupe de clips sérialisable), test aller-retour save->insert.",
+    "created_files": [
+      "yourcut/catalogue/agent_081/spec.json",
+      "yourcut/catalogue/agent_081/library.py",
+      "yourcut/catalogue/agent_081/test_library.py"
+    ]
+  },
+  {
+    "id": 707,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de génériques.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/templates/outro-royal-credits.json + outro-royal-cta.json (catégorie outro, 2 templates), couverts par les 14 tests templates exécutés OK le 2026-12-21; pas de défilement générique paramétré (liste rôle/nom) ni d'outil IA dédié prouvé.",
+    "ai_tool": "yourcut.library.credits.apply",
+    "next_action": "Ajouter génération générique défilant depuis liste rôle/nom validée + outil IA, prouver par rendu d'une frame.",
+    "created_files": [
+      "yourcut/catalogue/agent_081/spec.json",
+      "yourcut/catalogue/agent_081/library.py",
+      "yourcut/catalogue/agent_081/test_library.py"
+    ]
+  },
+  {
+    "id": 708,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de logos.",
+    "status": "a_creer",
+    "evidence": "aucune: yourcut/templates/README.md dit explicitement « pas de logo, aucun asset tiers »; aucun registre logo trouvé. library.py créé: logo = asset_id du projet obligatoire, chemin/URL rejetés (testé).",
+    "ai_tool": "yourcut.library.logos.add / .place",
+    "next_action": "Intégrer au modèle projet (asset_id existant), placement coin/opacité, preuve rendu; ne jamais embarquer de logos de marques tiers.",
+    "created_files": [
+      "yourcut/catalogue/agent_081/spec.json",
+      "yourcut/catalogue/agent_081/library.py",
+      "yourcut/catalogue/agent_081/test_library.py"
+    ]
+  },
+  {
+    "id": 709,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de formes.",
+    "status": "a_creer",
+    "evidence": "Éléments kind=shape présents dans les templates (16 occurrences grep) mais aucune bibliothèque de formes réutilisable/cherchable. Créé en zone: shape_path() SVG original (cercle/rectangle/triangle/polygone/étoile) + registre, tests unittest.",
+    "ai_tool": "yourcut.library.shapes.list / .insert",
+    "next_action": "Intégrer insert au modèle projet et au moteur de rendu, prouver une forme rendue dans une frame.",
+    "created_files": [
+      "yourcut/catalogue/agent_081/spec.json",
+      "yourcut/catalogue/agent_081/library.py",
+      "yourcut/catalogue/agent_081/test_library.py"
+    ]
+  },
+  {
+    "id": 710,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque d'icônes.",
+    "status": "a_creer",
+    "evidence": "aucune bibliothèque d'icônes produit (seules les polices d'icônes egui de dépendance dans craft/*/ATTRIBUTION.md, assets non copiés). Créé en zone: 7 icônes SVG originales maison + recherche insensible aux accents, tests unittest.",
+    "ai_tool": "yourcut.library.icons.search / .insert",
+    "next_action": "Élargir le jeu d'icônes originales (ou jeu libre licence vérifiée), intégrer insert + preuve rendu.",
+    "created_files": [
+      "yourcut/catalogue/agent_081/spec.json",
+      "yourcut/catalogue/agent_081/library.py",
+      "yourcut/catalogue/agent_081/test_library.py"
+    ]
+  },
+  {
+    "id": 711,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque de stickers.",
+    "status": "a_creer",
+    "evidence": "aucune occurrence sticker dans yourcut/, craft/filmcraft|effectcraft|soundcraft, docs/parite, docs/connexion (grep). Créé en zone: registre sticker par asset_id uniquement, doublons rejetés (testé); aucun pack tiers sans licence vérifiée.",
+    "ai_tool": "yourcut.library.stickers.add / .insert",
+    "next_action": "Intégrer au modèle projet; pack de stickers originaux YourCut ou import utilisateur par asset_id, preuve rendu.",
+    "created_files": [
+      "yourcut/catalogue/agent_081/spec.json",
+      "yourcut/catalogue/agent_081/library.py",
+      "yourcut/catalogue/agent_081/test_library.py"
+    ]
+  },
+  {
+    "id": 712,
+    "domain": "14. Génération graphique et ressources créatives",
+    "name": "Bibliothèque d'emojis.",
+    "status": "codee_non_prouvee",
+    "evidence": "Police Noto Emoji (OFL-1.1) en repli monochrome via egui dans les Craft (craft/filmcraft/ATTRIBUTION.md, craft/effectcraft/ATTRIBUTION.md; aucun fichier copié dans le dépôt), mais pas de bibliothèque/sélecteur emoji produit ni rendu couleur prouvé. Créé en zone: registre codepoints Unicode validés (8 emojis de départ) + recherche, tests unittest.",
+    "ai_tool": "yourcut.library.emojis.search / .insert",
+    "next_action": "Prouver le rendu emoji (couleur si police dispo, sinon monochrome assumé) dans une frame exportée + outil IA.",
+    "created_files": [
+      "yourcut/catalogue/agent_081/spec.json",
+      "yourcut/catalogue/agent_081/library.py",
+      "yourcut/catalogue/agent_081/test_library.py"
+    ]
+  }
+]

@@ -1,0 +1,128 @@
+[
+ {
+  "id": 960,
+  "domain": "19. Collaboration et travail en équipe",
+  "name": "Discussions internes.",
+  "status": "codee_non_prouvee",
+  "evidence": "aucune avant: yourcut/collab/ = import_bundle seul; cree yourcut/catalogue/agent_110/collab_board.py post_message + test_collab_board.py 4 tests OK (local, non branche MCP/UI)",
+  "ai_tool": "yourcut.collab_post_message",
+  "next_action": "Brancher au MCP yourcut.* + UI, persistance projet, notifications",
+  "created_files": [
+   "yourcut/catalogue/agent_110/collab_board.py",
+   "yourcut/catalogue/agent_110/test_collab_board.py",
+   "yourcut/catalogue/agent_110/spec.json"
+  ]
+ },
+ {
+  "id": 961,
+  "domain": "19. Collaboration et travail en équipe",
+  "name": "Gestion des tâches.",
+  "status": "codee_non_prouvee",
+  "evidence": "aucune avant (grep tache/assign sans resultat utile); cree create_task + tests OK local",
+  "ai_tool": "yourcut.collab_create_task",
+  "next_action": "Persistance + UI tableau de taches, branchement MCP",
+  "created_files": [
+   "yourcut/catalogue/agent_110/collab_board.py",
+   "yourcut/catalogue/agent_110/test_collab_board.py",
+   "yourcut/catalogue/agent_110/spec.json"
+  ]
+ },
+ {
+  "id": 962,
+  "domain": "19. Collaboration et travail en équipe",
+  "name": "Attribution de tâches.",
+  "status": "codee_non_prouvee",
+  "evidence": "aucune avant; cree assign_task (assigne membre verifie) + tests OK local",
+  "ai_tool": "yourcut.collab_assign_task",
+  "next_action": "Annuaire membres reel (compte Quantum), notifications d'attribution",
+  "created_files": [
+   "yourcut/catalogue/agent_110/collab_board.py",
+   "yourcut/catalogue/agent_110/test_collab_board.py",
+   "yourcut/catalogue/agent_110/spec.json"
+  ]
+ },
+ {
+  "id": 963,
+  "domain": "19. Collaboration et travail en équipe",
+  "name": "Suivi de progression.",
+  "status": "codee_non_prouvee",
+  "evidence": "aucune avant; cree progress() %/par assigne + tests OK local",
+  "ai_tool": "yourcut.collab_progress",
+  "next_action": "UI progression + branchement MCP, preuve capture",
+  "created_files": [
+   "yourcut/catalogue/agent_110/collab_board.py",
+   "yourcut/catalogue/agent_110/test_collab_board.py",
+   "yourcut/catalogue/agent_110/spec.json"
+  ]
+ },
+ {
+  "id": 964,
+  "domain": "19. Collaboration et travail en équipe",
+  "name": "Gestion des délais.",
+  "status": "codee_non_prouvee",
+  "evidence": "aucune avant; cree overdue dans progress() sur due_at aware + tests OK local; rappels/notifications absents",
+  "ai_tool": "yourcut.collab_deadlines",
+  "next_action": "Rappels planifies + fuseaux horaires UI, branchement MCP",
+  "created_files": [
+   "yourcut/catalogue/agent_110/collab_board.py",
+   "yourcut/catalogue/agent_110/test_collab_board.py",
+   "yourcut/catalogue/agent_110/spec.json"
+  ]
+ },
+ {
+  "id": 965,
+  "domain": "19. Collaboration et travail en équipe",
+  "name": "Révision collaborative.",
+  "status": "codee_non_prouvee",
+  "evidence": "aucune avant; cree review() decision/note + tests OK local; revision temps reel multi-utilisateur absente (serveur requis)",
+  "ai_tool": "yourcut.collab_review",
+  "next_action": "Serveur de synchro temps reel Quantum + presence, preuve 2 comptes",
+  "created_files": [
+   "yourcut/catalogue/agent_110/collab_board.py",
+   "yourcut/catalogue/agent_110/test_collab_board.py",
+   "yourcut/catalogue/agent_110/spec.json"
+  ]
+ },
+ {
+  "id": 966,
+  "domain": "19. Collaboration et travail en équipe",
+  "name": "Historique des validations.",
+  "status": "codee_non_prouvee",
+  "evidence": "aucune avant (yourcut/core/journal.py = journal transactions, pas validations); cree validation_history append-only + tests OK local",
+  "ai_tool": "yourcut.collab_validation_history",
+  "next_action": "Persistance durable chainee (reutiliser core/journal) + export audit",
+  "created_files": [
+   "yourcut/catalogue/agent_110/collab_board.py",
+   "yourcut/catalogue/agent_110/test_collab_board.py",
+   "yourcut/catalogue/agent_110/spec.json"
+  ]
+ },
+ {
+  "id": 967,
+  "domain": "19. Collaboration et travail en équipe",
+  "name": "Partage de liens de prévisualisation.",
+  "status": "materiel_cloud_licence",
+  "evidence": "aucune; cree create/check/revoke_preview_link (empreinte SHA-256, expiration) + tests OK local, mais aucun hebergeur pour servir le lien",
+  "ai_tool": "yourcut.collab_preview_link_create",
+  "next_action": "Hebergement cloud de previsualisation (compte/serveur Quantum), page lecteur, preuve lien reel",
+  "created_files": [
+   "yourcut/catalogue/agent_110/collab_board.py",
+   "yourcut/catalogue/agent_110/test_collab_board.py",
+   "yourcut/catalogue/agent_110/spec.json"
+  ]
+ },
+ {
+  "id": 968,
+  "domain": "19. Collaboration et travail en équipe",
+  "name": "Accès sécurisé.",
+  "status": "codee_non_prouvee",
+  "evidence": "yourcut/connexion/modele.py+service.py prototype fail-closed backend_factice + tests existants; roles viewer..admin ajoutes dans collab_board + tests OK; compte Quantum reel non prouve",
+  "ai_tool": "yourcut.collab_access_check",
+  "next_action": "Backend Quantum reel (remplacer backend_factice), preuve connexion bout en bout sur appareil",
+  "created_files": [
+   "yourcut/catalogue/agent_110/collab_board.py",
+   "yourcut/catalogue/agent_110/test_collab_board.py",
+   "yourcut/catalogue/agent_110/spec.json"
+  ]
+ }
+]

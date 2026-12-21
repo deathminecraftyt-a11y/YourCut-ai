@@ -1,0 +1,146 @@
+[
+  {
+    "id": 854,
+    "domain": "17. Exportation et rendu",
+    "name": "Débit constant.",
+    "status": "codee_non_prouvee",
+    "evidence": "craft/filmcraft/crates/export/src/settings.rs BitrateMode::Cbr; encoders.rs:637 RateControl::Cbr; settings_tests.rs two_pass_and_cbr_h264; commands.rs bitrateMode cbr|vbr1Pass|vbr2Pass|crf|cqp + bitrateKbps; yourcut/export/presets.py video_bitrate_mbps fixe par preset (16/45/12/10/8/2); Rust non execute ici; yourcut/mcp/server.py yourcut.render_create preset_id seul + _NOT_WIRED_NOTE (moteur non branche, refus) donc aucune preuve IA bout en bout; logique pure agent_098: python3 -m unittest yourcut.catalogue.agent_098.test_encoding_plan -> Ran 7 tests OK",
+    "ai_tool": "yourcut.export_encoding_plan (bitrate_mode=cbr)",
+    "next_action": "Brancher render_create au moteur + exposer bitrate_mode/bitrate_kbps types, prouver CBR reel (debit ffprobe ~constant) via outil IA approuve",
+    "created_files": [
+      "yourcut/catalogue/agent_098/spec.json",
+      "yourcut/catalogue/agent_098/encoding_plan.py",
+      "yourcut/catalogue/agent_098/test_encoding_plan.py",
+      "yourcut/catalogue/agent_098/__init__.py",
+      "docs/catalogue/agents/agent-98.json"
+    ]
+  },
+  {
+    "id": 855,
+    "domain": "17. Exportation et rendu",
+    "name": "Débit variable.",
+    "status": "codee_non_prouvee",
+    "evidence": "settings.rs BitrateMode::Vbr1Pass (defaut)/Vbr2Pass; export/presets.rs FilmCraft Vbr1Pass; commands.rs bitrateMode; cote FFmpeg YourCut: CRF = debit variable pilote qualite (encoders.py _quality_args); Rust non execute; Exec 2026-12-21: python3 -m unittest yourcut.engines.ffmpeg.tests.test_encoders_hevc_av1 yourcut.export.tests.test_export -> Ran 21 tests OK (reel: hevc libx265 307286o, av1 libsvtav1, loudness -14.05); yourcut/mcp/server.py yourcut.render_create preset_id seul + _NOT_WIRED_NOTE (moteur non branche, refus) donc aucune preuve IA bout en bout; logique pure agent_098: python3 -m unittest yourcut.catalogue.agent_098.test_encoding_plan -> Ran 7 tests OK",
+    "ai_tool": "yourcut.export_encoding_plan (bitrate_mode=vbr1Pass)",
+    "next_action": "Brancher render_create, exposer VBR 1 passe + debit cible/max, prouver variation de debit sur clip reel via IA",
+    "created_files": [
+      "yourcut/catalogue/agent_098/spec.json",
+      "yourcut/catalogue/agent_098/encoding_plan.py",
+      "yourcut/catalogue/agent_098/test_encoding_plan.py",
+      "yourcut/catalogue/agent_098/__init__.py",
+      "docs/catalogue/agents/agent-98.json"
+    ]
+  },
+  {
+    "id": 856,
+    "domain": "17. Exportation et rendu",
+    "name": "Contrôle de la qualité.",
+    "status": "codee_non_prouvee",
+    "evidence": "settings.rs Crf 0..51 (defaut 23)/Cqp qp; format.rs crf/qp/multipass; commands.rs quality 0..100 + crf; yourcut/engines/ffmpeg/presets.py crf par preset (18/24/30...) traduit -crf/-cq/-global_quality/-q:v selon encodeur (encoders.py); Exec 2026-12-21: python3 -m unittest yourcut.engines.ffmpeg.tests.test_encoders_hevc_av1 yourcut.export.tests.test_export -> Ran 21 tests OK (reel: hevc libx265 307286o, av1 libsvtav1, loudness -14.05); yourcut/mcp/server.py yourcut.render_create preset_id seul + _NOT_WIRED_NOTE (moteur non branche, refus) donc aucune preuve IA bout en bout; logique pure agent_098: python3 -m unittest yourcut.catalogue.agent_098.test_encoding_plan -> Ran 7 tests OK",
+    "ai_tool": "yourcut.export_encoding_plan (bitrate_mode=crf|cqp, crf)",
+    "next_action": "Exposer crf/qp borne 0..51 dans l'outil IA (jamais avec debit cible), prouver 2 qualites -> tailles/PSNR differents sur meme clip",
+    "created_files": [
+      "yourcut/catalogue/agent_098/spec.json",
+      "yourcut/catalogue/agent_098/encoding_plan.py",
+      "yourcut/catalogue/agent_098/test_encoding_plan.py",
+      "yourcut/catalogue/agent_098/__init__.py",
+      "docs/catalogue/agents/agent-98.json"
+    ]
+  },
+  {
+    "id": 857,
+    "domain": "17. Exportation et rendu",
+    "name": "Encodage matériel.",
+    "status": "materiel_cloud_licence",
+    "evidence": "settings.rs HardwareEncoding::Auto (VideoToolbox macOS, NVENC Windows), Off par defaut (determinisme); export_tests.rs hardwareEncoding auto/off/bool, 'gpu' rejete; ffmpeg encoders.py fallback hevc/av1 nvenc/qsv/videotoolbox, VAAPI/AMF exclus; aucun encodeur materiel prouve sur cette machine (logiciel utilise); yourcut/mcp/server.py yourcut.render_create preset_id seul + _NOT_WIRED_NOTE (moteur non branche, refus) donc aucune preuve IA bout en bout; logique pure agent_098: python3 -m unittest yourcut.catalogue.agent_098.test_encoding_plan -> Ran 7 tests OK",
+    "ai_tool": "yourcut.export_encoders_list + yourcut.export_encoding_plan (preference=hardware)",
+    "next_action": "Sonder la machine reelle (encodeur present != GPU utilisable), prouver un encodage materiel sur appareil NVIDIA/Apple/QSV, fallback explicite sinon",
+    "created_files": [
+      "yourcut/catalogue/agent_098/spec.json",
+      "yourcut/catalogue/agent_098/encoding_plan.py",
+      "yourcut/catalogue/agent_098/test_encoding_plan.py",
+      "yourcut/catalogue/agent_098/__init__.py",
+      "docs/catalogue/agents/agent-98.json"
+    ]
+  },
+  {
+    "id": 858,
+    "domain": "17. Exportation et rendu",
+    "name": "Encodage logiciel.",
+    "status": "codee_non_prouvee",
+    "evidence": "encoders.py CANDIDATES logiciel d'abord (libx264/libx265/libsvtav1/libaom-av1/librav1e), table fermee; FilmCraft encodeur H.264 integre (hardware Off defaut); Exec 2026-12-21: python3 -m unittest yourcut.engines.ffmpeg.tests.test_encoders_hevc_av1 yourcut.export.tests.test_export -> Ran 21 tests OK (reel: hevc libx265 307286o, av1 libsvtav1, loudness -14.05) mais via moteur, pas via outil IA; yourcut/mcp/server.py yourcut.render_create preset_id seul + _NOT_WIRED_NOTE (moteur non branche, refus) donc aucune preuve IA bout en bout; logique pure agent_098: python3 -m unittest yourcut.catalogue.agent_098.test_encoding_plan -> Ran 7 tests OK",
+    "ai_tool": "yourcut.export_encoding_plan (preference=software)",
+    "next_action": "Brancher render_create (preset logiciel deterministe) et prouver l'export IA bout en bout + hash reproductible",
+    "created_files": [
+      "yourcut/catalogue/agent_098/spec.json",
+      "yourcut/catalogue/agent_098/encoding_plan.py",
+      "yourcut/catalogue/agent_098/test_encoding_plan.py",
+      "yourcut/catalogue/agent_098/__init__.py",
+      "docs/catalogue/agents/agent-98.json"
+    ]
+  },
+  {
+    "id": 859,
+    "domain": "17. Exportation et rendu",
+    "name": "Encodage GPU.",
+    "status": "materiel_cloud_licence",
+    "evidence": "encoders.py hevc_nvenc/av1_nvenc/hevc_qsv/av1_qsv/hevc_videotoolbox en fallback seulement, retry si echec demarrage (engine.py); settings.rs GpuRendering (composition GPU, distinct de l'encodage) Off defaut, non mesure Windows/macOS; aucun GPU prouve ici; yourcut/mcp/server.py yourcut.render_create preset_id seul + _NOT_WIRED_NOTE (moteur non branche, refus) donc aucune preuve IA bout en bout; logique pure agent_098: python3 -m unittest yourcut.catalogue.agent_098.test_encoding_plan -> Ran 7 tests OK",
+    "ai_tool": "yourcut.export_encoding_plan (preference=gpu)",
+    "next_action": "Prouver sur GPU reel (NVENC/QSV/VideoToolbox), mesurer vitesse/qualite vs CPU, garder fallback logiciel annonce; VAAPI/AMF restent exclus (hwupload)",
+    "created_files": [
+      "yourcut/catalogue/agent_098/spec.json",
+      "yourcut/catalogue/agent_098/encoding_plan.py",
+      "yourcut/catalogue/agent_098/test_encoding_plan.py",
+      "yourcut/catalogue/agent_098/__init__.py",
+      "docs/catalogue/agents/agent-98.json"
+    ]
+  },
+  {
+    "id": 860,
+    "domain": "17. Exportation et rendu",
+    "name": "Encodage CPU.",
+    "status": "codee_non_prouvee",
+    "evidence": "Encodeurs logiciels = CPU: libx264/libx265/libsvtav1 (encoders.py, presets.py); GpuRendering::Off = rendu CPU de reference byte-reproductible (settings.rs); Exec 2026-12-21: python3 -m unittest yourcut.engines.ffmpeg.tests.test_encoders_hevc_av1 yourcut.export.tests.test_export -> Ran 21 tests OK (reel: hevc libx265 307286o, av1 libsvtav1, loudness -14.05); yourcut/mcp/server.py yourcut.render_create preset_id seul + _NOT_WIRED_NOTE (moteur non branche, refus) donc aucune preuve IA bout en bout; logique pure agent_098: python3 -m unittest yourcut.catalogue.agent_098.test_encoding_plan -> Ran 7 tests OK",
+    "ai_tool": "yourcut.export_encoding_plan (preference=cpu)",
+    "next_action": "Brancher render_create CPU par defaut, prouver export IA + determinisme (2 runs, meme hash)",
+    "created_files": [
+      "yourcut/catalogue/agent_098/spec.json",
+      "yourcut/catalogue/agent_098/encoding_plan.py",
+      "yourcut/catalogue/agent_098/test_encoding_plan.py",
+      "yourcut/catalogue/agent_098/__init__.py",
+      "docs/catalogue/agents/agent-98.json"
+    ]
+  },
+  {
+    "id": 861,
+    "domain": "17. Exportation et rendu",
+    "name": "Encodage multipasse.",
+    "status": "codee_non_prouvee",
+    "evidence": "settings.rs Vbr2Pass; job.rs:353 two_pass H.264 uniquement (analyse puis encodage, progression x2); format.rs:585-588 Vbr2Pass rejete HEVC/AV1; format.rs multipass bool; presets.rs Vbr2Pass 1080p/4K; determinism_tests.rs rendering_ahead_in_a_two_pass_export; Rust non execute ici; yourcut/mcp/server.py yourcut.render_create preset_id seul + _NOT_WIRED_NOTE (moteur non branche, refus) donc aucune preuve IA bout en bout; logique pure agent_098: python3 -m unittest yourcut.catalogue.agent_098.test_encoding_plan -> Ran 7 tests OK",
+    "ai_tool": "yourcut.export_encoding_plan (bitrate_mode=vbr2Pass)",
+    "next_action": "Exposer vbr2Pass H.264 seul dans l'outil IA, prouver 2 passes reelles + gain qualite/taille vs 1 passe a debit egal",
+    "created_files": [
+      "yourcut/catalogue/agent_098/spec.json",
+      "yourcut/catalogue/agent_098/encoding_plan.py",
+      "yourcut/catalogue/agent_098/test_encoding_plan.py",
+      "yourcut/catalogue/agent_098/__init__.py",
+      "docs/catalogue/agents/agent-98.json"
+    ]
+  },
+  {
+    "id": 862,
+    "domain": "17. Exportation et rendu",
+    "name": "Encodage audio.",
+    "status": "codee_non_prouvee",
+    "evidence": "commands.rs audioCodec auto|aac|pcm|flac + flacLevel; export aac_out.rs/audio_out.rs/pcm.rs; yourcut/export/presets.py aac 96..320kbps / pcm_s24le 48kHz; engines/ffmpeg presets aac/libopus + engine.py -c:a/-b:a, probe audio_codec QA; Exec 2026-12-21: python3 -m unittest yourcut.engines.ffmpeg.tests.test_encoders_hevc_av1 yourcut.export.tests.test_export -> Ran 21 tests OK (reel: hevc libx265 307286o, av1 libsvtav1, loudness -14.05); yourcut/mcp/server.py yourcut.render_create preset_id seul + _NOT_WIRED_NOTE (moteur non branche, refus) donc aucune preuve IA bout en bout; logique pure agent_098: python3 -m unittest yourcut.catalogue.agent_098.test_encoding_plan -> Ran 7 tests OK",
+    "ai_tool": "yourcut.export_encoding_plan (audio_codec, audio_bitrate_kbps)",
+    "next_action": "Exposer codec/debit/frequence audio types (PCM/FLAC sans debit), prouver via IA ffprobe codec+debit+loudness de la sortie",
+    "created_files": [
+      "yourcut/catalogue/agent_098/spec.json",
+      "yourcut/catalogue/agent_098/encoding_plan.py",
+      "yourcut/catalogue/agent_098/test_encoding_plan.py",
+      "yourcut/catalogue/agent_098/__init__.py",
+      "docs/catalogue/agents/agent-98.json"
+    ]
+  }
+]

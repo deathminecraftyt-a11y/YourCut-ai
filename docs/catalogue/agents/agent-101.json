@@ -1,0 +1,122 @@
+[
+ {
+  "id": 881,
+  "domain": "17. Exportation et rendu",
+  "name": "Détection des erreurs d'encodage.",
+  "status": "codee_non_prouvee",
+  "evidence": "yourcut/qa/analyze.py:170-174 decode_error + yourcut/qa/tests/test_synthetic.py (cas corrompu, README QA); classifieur agent_101.classify_encoding_errors teste (5 tests OK le 2026-12-21); aucun outil MCP QA expose (grep yourcut/mcp sans export./qa.)",
+  "ai_tool": "yourcut.export.verify_encoding",
+  "next_action": "Exposer l'outil MCP lecture seule et prouver sur un export reel corrompu/sain.",
+  "created_files": [
+   "yourcut/catalogue/agent_101/spec.json",
+   "yourcut/catalogue/agent_101/batch_plan.py",
+   "yourcut/catalogue/agent_101/test_batch_plan.py",
+   "yourcut/catalogue/agent_101/__init__.py"
+  ]
+ },
+ {
+  "id": 882,
+  "domain": "17. Exportation et rendu",
+  "name": "Lecture du fichier exporté.",
+  "status": "codee_non_prouvee",
+  "evidence": "yourcut/qa/analyze.py:110-119 ffprobe lit le fichier, frames debut/milieu/fin prevues (presets qa_required); yourcut/mcp/previews.py aperçus; pas de lecteur video UI prouve",
+  "ai_tool": "yourcut.export.preview",
+  "next_action": "Brancher lecteur/apercu UI style Quantum et prouver lecture d'un export reel.",
+  "created_files": [
+   "yourcut/catalogue/agent_101/spec.json",
+   "yourcut/catalogue/agent_101/batch_plan.py",
+   "yourcut/catalogue/agent_101/test_batch_plan.py",
+   "yourcut/catalogue/agent_101/__init__.py"
+  ]
+ },
+ {
+  "id": 883,
+  "domain": "17. Exportation et rendu",
+  "name": "Comparaison avec la timeline.",
+  "status": "codee_non_prouvee",
+  "evidence": "Avant: seule duree attendue dans yourcut/qa/analyze.py. Cree: agent_101.compare_export_to_timeline (duree/dimensions/fps/pistes/langues) teste OK; non branche au probe reel ni MCP",
+  "ai_tool": "yourcut.export.compare_timeline",
+  "next_action": "Brancher au probe QA reel + outil MCP, prouver ecart detecte sur export reel.",
+  "created_files": [
+   "yourcut/catalogue/agent_101/spec.json",
+   "yourcut/catalogue/agent_101/batch_plan.py",
+   "yourcut/catalogue/agent_101/test_batch_plan.py",
+   "yourcut/catalogue/agent_101/__init__.py"
+  ]
+ },
+ {
+  "id": 884,
+  "domain": "17. Exportation et rendu",
+  "name": "Export avec filigrane.",
+  "status": "a_creer",
+  "evidence": "Aucun overlay filigrane code; yourcut/export/presets.py:51-52 interdit le filigrane impose (licence: rien dans les videos). Plan agent_101 accepte watermark_asset_id utilisateur seulement, rendu non code",
+  "ai_tool": "yourcut.export.render",
+  "next_action": "Implementer overlay FFmpeg separe opt-in utilisateur (asset_id, position, opacite), jamais impose, test rendu.",
+  "created_files": [
+   "yourcut/catalogue/agent_101/spec.json",
+   "yourcut/catalogue/agent_101/batch_plan.py",
+   "yourcut/catalogue/agent_101/test_batch_plan.py",
+   "yourcut/catalogue/agent_101/__init__.py"
+  ]
+ },
+ {
+  "id": 885,
+  "domain": "17. Exportation et rendu",
+  "name": "Export sans filigrane.",
+  "status": "codee_non_prouvee",
+  "evidence": "yourcut/export/presets.py:12,46,51-52 watermark=False force; test_export.py:87 assertFalse; suite relancee 2026-12-21: 11 tests OK; pas d'outil MCP export prouve bout en bout",
+  "ai_tool": "yourcut.export.render",
+  "next_action": "Exposer rendu MCP approuve et prouver un export reel sans filigrane + QA.",
+  "created_files": [
+   "yourcut/catalogue/agent_101/spec.json",
+   "yourcut/catalogue/agent_101/batch_plan.py",
+   "yourcut/catalogue/agent_101/test_batch_plan.py",
+   "yourcut/catalogue/agent_101/__init__.py"
+  ]
+ },
+ {
+  "id": 886,
+  "domain": "17. Exportation et rendu",
+  "name": "Export de plusieurs ratios simultanément.",
+  "status": "codee_non_prouvee",
+  "evidence": "Presets multi-ratios existants (1080p/4K/Shorts/TikTok/Reels) yourcut/export/presets.py; aucun orchestrateur batch avant. Cree: agent_101.plan_multi_export ratios testes OK; rendu simultane non execute",
+  "ai_tool": "yourcut.export.render_batch",
+  "next_action": "Brancher plan a la file moteur FFmpeg, prouver 2 ratios rendus + QA chacun.",
+  "created_files": [
+   "yourcut/catalogue/agent_101/spec.json",
+   "yourcut/catalogue/agent_101/batch_plan.py",
+   "yourcut/catalogue/agent_101/test_batch_plan.py",
+   "yourcut/catalogue/agent_101/__init__.py"
+  ]
+ },
+ {
+  "id": 887,
+  "domain": "17. Exportation et rendu",
+  "name": "Export de plusieurs langues simultanément.",
+  "status": "codee_non_prouvee",
+  "evidence": "yourcut/export/interchange.py:197,295,300 captions par langue sidecar SRT/VTT; cree: plan multi-langues agent_101 teste OK; export multi-langues simultane non execute",
+  "ai_tool": "yourcut.export.render_batch",
+  "next_action": "Brancher sidecars/burned par langue au batch, prouver fr+en simultanes.",
+  "created_files": [
+   "yourcut/catalogue/agent_101/spec.json",
+   "yourcut/catalogue/agent_101/batch_plan.py",
+   "yourcut/catalogue/agent_101/test_batch_plan.py",
+   "yourcut/catalogue/agent_101/__init__.py"
+  ]
+ },
+ {
+  "id": 888,
+  "domain": "17. Exportation et rendu",
+  "name": "Export de plusieurs versions.",
+  "status": "codee_non_prouvee",
+  "evidence": "Presets versionnes (version=1) yourcut/export/presets.py:27; cree: plan versions agent_101 job_id deterministe teste OK; rendu multi-versions non execute",
+  "ai_tool": "yourcut.export.render_batch",
+  "next_action": "Brancher versions a la file + nommage/registre, prouver v1+v2 rendus.",
+  "created_files": [
+   "yourcut/catalogue/agent_101/spec.json",
+   "yourcut/catalogue/agent_101/batch_plan.py",
+   "yourcut/catalogue/agent_101/test_batch_plan.py",
+   "yourcut/catalogue/agent_101/__init__.py"
+  ]
+ }
+]

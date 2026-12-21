@@ -1,110 +1,117 @@
-"""Génère les icônes PNG PWA depuis la géométrie des SVG maison.
+"""Génère les icônes PWA + l'ICO Windows depuis le master Y Nova Cut.
 
-Pourquoi : Chrome/Android exige des PNG 192/512 px pour proposer
-l'installation d'une PWA (les icônes SVG seules ne suffisent pas), et iOS
-ignore un apple-touch-icon en SVG. Aucun asset tiers : ce script redessine
-exactement `icon.svg` / `icon-maskable.svg` (mêmes coordonnées, même
-dégradé bleu royal) avec Pillow, en suréchantillonnage x4 pour
-l'anticrénelage. À relancer si les SVG changent :
+Master unique : ``assets/logo/yourcut-logo-noir-blanc.svg`` (Y étoilé blanc
+sur noir, viewBox 512). Ce script redessine exactement sa géométrie avec
+Pillow, en suréchantillonnage x4 pour l'anticrénelage — aucun asset tiers,
+aucun autre dessin (l'ancien Y timeline bleu royal a été retiré : une seule
+identité partout). À relancer si le master change :
 
     python3 yourcut/web/icons/generate_icons.py
 
-Produit : icon-192.png, icon-512.png, icon-maskable-192.png,
-icon-maskable-512.png, apple-touch-icon.png (180 px, plein cadre opaque
-pour le masque iOS).
+Produit, dans ce dossier :
+- icon-192.png / icon-512.png : master tel quel (coins arrondis, alpha) ;
+- icon-maskable-192.png / icon-maskable-512.png : plein cadre noir opaque,
+  signe réduit à 79 % autour du centre pour tenir dans la zone sûre
+  maskable (cercle central de 80 % du côté), pointe d'étoile incluse ;
+- apple-touch-icon.png (180 px) : même plein cadre opaque réduit, iOS
+  appliquant son propre masque (un SVG y est ignoré).
+
+Produit aussi ``assets/logo/yourcut.ico`` : 9 tailles Windows
+(16/20/24/32/40/48/64/128/256), entrées PNG (Windows Vista+), pour
+l'installeur WiX — le favicon.ico 16/32/48 reste le favicon navigateur.
+Chrome/Android exige les PNG 192/512 pour proposer l'installation PWA.
 """
 
+import io
+import struct
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[2]
 SS = 4  # suréchantillonnage
 SIZE = 512 * SS
 WHITE = (255, 255, 255, 255)
-DARK = (0x0B, 0x12, 0x22, 255)
-ROYAL = (0x1D, 0x4E, 0xD8, 255)
-# Dégradé des SVG : 0 -> #1e40af, 0.55 -> #1d4ed8, 1 -> #3b82f6 (diagonal).
-STOPS = [(0.0, (0x1E, 0x40, 0xAF)), (0.55, (0x1D, 0x4E, 0xD8)),
-         (1.0, (0x3B, 0x82, 0xF6))]
+BLACK = (0, 0, 0, 255)
+MASKABLE_SCALE = 0.79  # signe dans la zone sûre (cercle central 80 %)
+ICO_SIZES = (16, 20, 24, 32, 40, 48, 64, 128, 256)
+
+# Géométrie du master (viewBox 512) :
+#   Y    : M92 92h104l60 104 60-104h104L306 268v152H206V268L92 92z
+#   coupe: bande diagonale du masque, M64 318 448 196v52L64 370z (Y seul)
+#   étoile: M414 52l14 42 42 14-42 14-14 42-14-42-42-14 42-14z
+Y_POINTS = [(92, 92), (196, 92), (256, 196), (316, 92), (420, 92),
+            (306, 268), (306, 420), (206, 420), (206, 268)]
+CUT_POINTS = [(64, 318), (448, 196), (448, 248), (64, 370)]
+SPARK_POINTS = [(414, 52), (428, 94), (470, 108), (428, 122), (414, 164),
+                (400, 122), (358, 108), (400, 94)]
 
 
-def _lerp(a, b, t):
-    return round(a + (b - a) * t)
+def _points(points, scale=1.0):
+    """Coordonnées master -> canvas suréchantillonné, échelle au centre."""
+    return [((256 + (x - 256) * scale) * SS,
+             (256 + (y - 256) * scale) * SS) for x, y in points]
 
 
-def _gradient():
-    """Dégradé diagonal (x+y)/2 colorisé par LUT, sans numpy."""
-    vertical = Image.linear_gradient("L").resize((SIZE, SIZE))
-    horizontal = vertical.transpose(Image.ROTATE_90)
-    t = Image.blend(horizontal, vertical, 0.5)  # t = (x + y) / 2
-    channels = []
-    for channel in range(3):
-        lut = []
-        for value in range(256):
-            pos = value / 255
-            for (p0, c0), (p1, c1) in zip(STOPS, STOPS[1:]):
-                if p0 <= pos <= p1:
-                    lut.append(_lerp(c0[channel], c1[channel],
-                                     (pos - p0) / (p1 - p0)))
-                    break
-        channels.append(t.point(lut))
-    return Image.merge("RGB", channels).convert("RGBA")
-
-
-def _scaled(points):
-    return [(x * SS, y * SS) for x, y in points]
-
-
-def _rounded(draw, box, radius, **kwargs):
-    draw.rounded_rectangle([v * SS for v in box], radius=radius * SS,
-                           **kwargs)
-
-
-def _artwork(maskable):
-    """Redessine icon.svg (maskable=False) ou icon-maskable.svg."""
+def _sign(scale=1.0):
+    """Le signe blanc seul (Y coupé + étoile), fond transparent."""
+    # Y via masque : plein, puis la bande de coupe en noir dans le masque.
+    mask = Image.new("L", (SIZE, SIZE), 0)
+    draw = ImageDraw.Draw(mask)
+    draw.polygon(_points(Y_POINTS, scale), fill=255)
+    draw.polygon(_points(CUT_POINTS, scale), fill=0)
     img = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
-    gradient = _gradient()
-    if maskable:
-        img.paste(gradient, (0, 0))
-        y_points = [(150, 138), (256, 252), (362, 138), (316, 138),
-                    (256, 206), (196, 138)]
-        stem, bar, fill_w = (234, 252, 278, 338), (136, 368, 376, 398), 140
-        knob, knob_r, stroke = (276, 383), 23, 9
-    else:
-        draw = ImageDraw.Draw(img)
-        _rounded(draw, (0, 0, 512, 512), 112, fill=DARK)
-        mask = Image.new("L", (SIZE, SIZE), 0)
-        _rounded(ImageDraw.Draw(mask), (24, 24, 488, 488), 96, fill=255)
-        img.paste(gradient, (0, 0), mask)
-        y_points = [(128, 116), (256, 252), (384, 116), (330, 116),
-                    (256, 198), (182, 116)]
-        stem, bar, fill_w = (232, 252, 280, 348), (112, 384, 400, 418), 168
-        knob, knob_r, stroke = (280, 401), 26, 10
-
-    draw = ImageDraw.Draw(img)
-    draw.polygon(_scaled(y_points), fill=WHITE)
-    _rounded(draw, stem, 10, fill=WHITE)
-    # Piste de timeline : fond blanc 35 % puis progression pleine.
-    overlay = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
-    _rounded(ImageDraw.Draw(overlay), bar, (bar[3] - bar[1]) / 2,
-             fill=(255, 255, 255, round(0.35 * 255)))
-    img.alpha_composite(overlay)
-    draw = ImageDraw.Draw(img)
-    _rounded(draw, (bar[0], bar[1], bar[0] + fill_w, bar[3]),
-             (bar[3] - bar[1]) / 2, fill=WHITE)
-    # Bouton de lecture : trait SVG centré sur le rayon -> boîte élargie.
-    outer = knob_r + stroke / 2
-    draw.ellipse([(knob[0] - outer) * SS, (knob[1] - outer) * SS,
-                  (knob[0] + outer) * SS, (knob[1] + outer) * SS],
-                 fill=WHITE, outline=ROYAL, width=stroke * SS)
+    img.paste(Image.new("RGBA", (SIZE, SIZE), WHITE), (0, 0), mask)
+    ImageDraw.Draw(img).polygon(_points(SPARK_POINTS, scale), fill=WHITE)
     return img
 
 
-def _save(img, name, size):
+def _artwork(maskable):
+    """icon.svg (maskable=False) ou icon-maskable.svg, en 512*SS px."""
+    if maskable:
+        # Plein cadre opaque : le masque système rogne les bords, le signe
+        # réduit à 79 % reste dans la zone sûre.
+        img = Image.new("RGBA", (SIZE, SIZE), BLACK)
+        img.alpha_composite(_sign(MASKABLE_SCALE))
+        return img
+    img = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    ImageDraw.Draw(img).rounded_rectangle(
+        [0, 0, SIZE, SIZE], radius=112 * SS, fill=BLACK)
+    img.alpha_composite(_sign())
+    return img
+
+
+def _save(img, name, size, opaque=False):
     out = img.resize((size, size), Image.LANCZOS)
+    if opaque:
+        # RGB sans canal alpha : opacité prouvable dès l'en-tête IHDR.
+        out = out.convert("RGB")
     out.save(HERE / name, optimize=True)
     print(f"{name}: {size}x{size}")
+
+
+def _save_ico(img):
+    """assets/logo/yourcut.ico : 9 entrées PNG (16..256), coins alpha."""
+    entries = []
+    for size in ICO_SIZES:
+        buf = io.BytesIO()
+        img.resize((size, size), Image.LANCZOS).save(buf, format="PNG",
+                                                      optimize=True)
+        entries.append((size, buf.getvalue()))
+    header = struct.pack("<HHH", 0, 1, len(entries))  # réservé, ICO, nb
+    offset = len(header) + 16 * len(entries)
+    directory, payload = b"", b""
+    for size, png in entries:
+        # 256 se code 0 dans l'octet largeur/hauteur du répertoire ICO.
+        directory += struct.pack("<BBBBHHII", size % 256, size % 256,
+                                 0, 0, 1, 32, len(png), offset)
+        payload += png
+        offset += len(png)
+    path = REPO / "assets/logo/yourcut.ico"
+    path.write_bytes(header + directory + payload)
+    print(f"assets/logo/yourcut.ico: {len(entries)} tailles "
+          f"{'/'.join(str(s) for s in ICO_SIZES)}")
 
 
 def main():
@@ -112,10 +119,11 @@ def main():
     _save(icon, "icon-192.png", 192)
     _save(icon, "icon-512.png", 512)
     maskable = _artwork(maskable=True)
-    _save(maskable, "icon-maskable-192.png", 192)
-    _save(maskable, "icon-maskable-512.png", 512)
+    _save(maskable, "icon-maskable-192.png", 192, opaque=True)
+    _save(maskable, "icon-maskable-512.png", 512, opaque=True)
     # iOS applique son propre masque : plein cadre opaque, sans coins alpha.
-    _save(maskable, "apple-touch-icon.png", 180)
+    _save(maskable, "apple-touch-icon.png", 180, opaque=True)
+    _save_ico(icon)
 
 
 if __name__ == "__main__":

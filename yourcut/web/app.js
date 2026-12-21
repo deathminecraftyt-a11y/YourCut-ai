@@ -1,6 +1,9 @@
-/* YourCut AI by Quantum — PWA statique, lecture seule, aucun backend.
-   Source de données unique : demo-projects.json (fichier local).
-   Aucune donnée n'est envoyée ; le rendu utilise textContent (pas d'innerHTML
+/* YourCut AI by Quantum — PWA statique : projets démo et modèles en
+   lecture seule (sources locales demo-projects.json et
+   templates-catalogue.json, généré depuis yourcut/templates/), plus
+   l'écran Connexion Quantum (OAuth 2.1 + PKCE vers le MCP Quantum
+   unique, tokens en mémoire seule). Hors connexion Quantum explicite,
+   aucune donnée n'est envoyée. Rendu textContent (pas d'innerHTML
    pour les données) afin d'éviter toute injection depuis le JSON. */
 "use strict";
 
@@ -60,12 +63,653 @@ function clipAtTime(project, timeS) {
   return found;
 }
 
+var TEMPLATE_CATEGORIES = ["title", "lower-third", "outro"];
+
+function isValidTemplate(t) {
+  return Boolean(
+    t && typeof t === "object" &&
+    typeof t.id === "string" && /^[a-z0-9-]+$/.test(t.id) &&
+    typeof t.name_fr === "string" && t.name_fr.length > 0 &&
+    TEMPLATE_CATEGORIES.indexOf(t.category) !== -1 &&
+    t.external_assets === false &&
+    Number.isFinite(t.duration_s_default) && t.duration_s_default > 0 &&
+    Array.isArray(t.formats) && t.formats.length === 3 &&
+    Array.isArray(t.props) && t.props.length > 0 &&
+    t.props.every(function (prop) {
+      return prop && typeof prop.name === "string" &&
+        typeof prop.label_fr === "string" &&
+        typeof prop.default === "string" &&
+        Number.isFinite(prop.max_chars) && prop.max_chars > 0;
+    }) &&
+    t.motion && t.motion.entrance === "spring" &&
+    t.preview && Array.isArray(t.preview.elements) &&
+    t.preview.elements.length > 0 &&
+    t.preview.elements.every(function (e) {
+      return e && (e.kind === "text" || e.kind === "shape") && e.box &&
+        ["x", "y", "w", "h"].every(function (k) {
+          return Number.isFinite(e.box[k]) && e.box[k] >= 0 && e.box[k] <= 1;
+        }) &&
+        (e.kind !== "text" || typeof e.text === "string");
+    })
+  );
+}
+
+function filterTemplates(templates, category) {
+  return (Array.isArray(templates) ? templates : []).filter(function (t) {
+    if (!isValidTemplate(t)) return false;
+    return !category || category === "all" || t.category === category;
+  });
+}
+
+/* ----- Connexion Quantum : OAuth 2.1 + PKCE (fonctions pures) -----
+   Audit docs/connexion-quantum.md : navigateur système / page d'auth
+   Quantum unique, PKCE S256, state >= 128 bits, iss vérifié, scopes
+   lecture par défaut, jamais quantum:full, tokens en mémoire seule
+   (jamais localStorage/sessionStorage), révocation POST /revoke.
+   Le scope quantum:yourcut:* n'est PAS live côté MCP (MCP en toute
+   dernière étape) : la carte YourCut est « Bientôt », désactivée, et
+   aucun scope yourcut n'est jamais demandé par cette PWA. */
+
+/* Services connectables aujourd'hui sur le MCP Quantum unique. */
+var QUANTUM_SERVICES = ["chat", "wiki", "search", "hub", "releases"];
+var QUANTUM_SERVICE_SOON = "yourcut";
+
+/* Base codée en dur (audit P2-6) : jamais repointable par l'URL, un
+   paramètre ou un réglage. clientId reste null tant que le client
+   officiel YourCut Web n'est pas PRÉ-ENREGISTRÉ côté Quantum
+   (audit P1-3 : pas de DCR libre pour l'app officielle, usurpable).
+   Tant qu'il est null, le bouton de connexion est désactivé et rien
+   n'est envoyé : activer = poser l'identifiant pré-enregistré ici. */
+var QUANTUM_OAUTH = {
+  issuer: "https://quantum-mcp-nlox.vercel.app",
+  authorizePath: "/authorize",
+  tokenPath: "/token",
+  revokePath: "/revoke",
+  whoamiPath: "/whoami",
+  resource: "https://quantum-mcp-nlox.vercel.app/mcp",
+  clientId: null
+};
+
+function isOAuthConfigured(config) {
+  var c = config || QUANTUM_OAUTH;
+  return Boolean(c && typeof c.clientId === "string" && c.clientId.length > 0 &&
+    /^https:\/\//.test(c.issuer || ""));
+}
+
+/* Normalise un choix { "service:read": bool, ... } en scopes accordés.
+   Écrire inclut Lire. Services inconnus ET yourcut (pas encore live)
+   ignorés : jamais quantum:full, jamais quantum:yourcut:*. */
+function resolveConsent(selection) {
+  var granted = [];
+  QUANTUM_SERVICES.forEach(function (service) {
+    var read = Boolean(selection && selection[service + ":read"]);
+    var write = Boolean(selection && selection[service + ":write"]);
+    if (write) { granted.push("quantum:" + service + ":read"); granted.push("quantum:" + service + ":write"); }
+    else if (read) { granted.push("quantum:" + service + ":read"); }
+  });
+  return granted;
+}
+
+/* Scopes demandés par défaut : lecture seule des 5 services.
+   L'écriture est un opt-in explicite, service par service. */
+function defaultScopes() {
+  return QUANTUM_SERVICES.map(function (s) { return "quantum:" + s + ":read"; });
+}
+
+/* Filtre des scopes renvoyés par le serveur : seuls les scopes connus
+   des 5 services survivent (full/yourcut/inconnus écartés de l'UI). */
+function filterGrantedScopes(scopeString) {
+  var wanted = {};
+  String(scopeString || "").split(/\s+/).forEach(function (scope) {
+    var m = /^quantum:(chat|wiki|search|hub|releases):(read|write)$/.exec(scope);
+    if (m) wanted[m[1] + ":" + m[2]] = true;
+  });
+  return resolveConsent(wanted);
+}
+
+function base64UrlEncode(bytes) {
+  var binary = "";
+  for (var i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  var b64 = typeof btoa !== "undefined" ? btoa(binary)
+    : Buffer.from(bytes).toString("base64");
+  return b64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+/* Jeton aléatoire base64url depuis un CSPRNG (32 octets = 256 bits
+   pour state et code_verifier ; verifier = 43 caractères, RFC 7636). */
+function randomToken(byteLength, cryptoObj) {
+  var c = cryptoObj || (typeof crypto !== "undefined" ? crypto : null);
+  if (!c || !c.getRandomValues) throw new Error("CSPRNG indisponible");
+  var bytes = new Uint8Array(byteLength || 32);
+  c.getRandomValues(bytes);
+  return base64UrlEncode(bytes);
+}
+
+/* code_challenge S256 = base64url(SHA-256(verifier)). */
+function pkceChallenge(verifier, subtle) {
+  var s = subtle || (typeof crypto !== "undefined" ? crypto.subtle : null);
+  if (!s || !s.digest) return Promise.reject(new Error("WebCrypto indisponible"));
+  var data = new TextEncoder().encode(String(verifier));
+  return s.digest("SHA-256", data).then(function (hash) {
+    return base64UrlEncode(new Uint8Array(hash));
+  });
+}
+
+function buildAuthorizeUrl(opts) {
+  /* Issuer épinglé : aucune URL d'auth repointable, scopes connus
+     seulement (jamais quantum:full ni quantum:yourcut:* ici). */
+  if (!opts || opts.issuer !== QUANTUM_OAUTH.issuer ||
+      typeof opts.clientId !== "string" || !opts.clientId ||
+      !Array.isArray(opts.scopes) || !opts.scopes.length ||
+      opts.scopes.some(function (scope) {
+        return !/^quantum:(chat|wiki|search|hub|releases):(read|write)$/.test(scope);
+      })) throw new Error("authorize invalide");
+  var url = new URL(opts.issuer + QUANTUM_OAUTH.authorizePath);
+  url.searchParams.set("response_type", "code");
+  url.searchParams.set("client_id", opts.clientId);
+  url.searchParams.set("redirect_uri", opts.redirectUri);
+  url.searchParams.set("scope", opts.scopes.join(" "));
+  url.searchParams.set("state", opts.state);
+  url.searchParams.set("code_challenge", opts.challenge);
+  url.searchParams.set("code_challenge_method", "S256");
+  url.searchParams.set("resource", QUANTUM_OAUTH.resource);
+  /* Accueil : login_hint = e-mail saisi/config locale validé (indice
+     seulement, jamais un identifiant ni un privilège) ; screen_hint=signup
+     demande à la page d'auth unique d'ouvrir l'inscription quand
+     l'intention est « créer un compte » (indice ignorable côté
+     serveur, non vérifié tant que le client n'est pas enregistré). */
+  var loginHint = normalizeLoginHintEmail(opts.loginHint);
+  if (loginHint) url.searchParams.set("login_hint", loginHint);
+  if (opts.intent === "signup") url.searchParams.set("screen_hint", "signup");
+  return url.toString();
+}
+
+/* Lit un retour OAuth (query ou fragment). Ne renvoie que les champs
+   attendus ; l'appelant purge l'URL immédiatement après lecture. */
+function parseCallback(search, hash) {
+  var params = new URLSearchParams(String(search || "").replace(/^\?/, ""));
+  if (!params.has("code") && !params.has("error") && hash) {
+    params = new URLSearchParams(String(hash).replace(/^#/, ""));
+  }
+  if (!params.has("code") && !params.has("error")) return null;
+  return {
+    code: params.get("code"),
+    state: params.get("state"),
+    iss: params.get("iss"),
+    error: params.get("error")
+  };
+}
+
+/* Validation fail-closed du retour : state exact, iss exact si présent
+   (RFC 9207), code présent et sans erreur. Message générique sinon. */
+function validateCallback(callback, expectedState, issuer) {
+  if (!callback) return { ok: false, reason: "absent" };
+  if (callback.error) return { ok: false, reason: "refused" };
+  if (!callback.code || !expectedState || callback.state !== expectedState) {
+    return { ok: false, reason: "state" };
+  }
+  if (callback.iss && callback.iss !== issuer) return { ok: false, reason: "iss" };
+  return { ok: true, code: callback.code };
+}
+
+/* Code d'appairage XXXX-XXXX : forme seule (alphabet sans ambiguïté
+   0/O, 1/I/L), insensible à la casse, tiret/espaces ignorés.
+   Renvoie le code normalisé ou null. Ne dit rien de sa validité
+   réelle : existence/expiration/usage unique = décision serveur. */
+function normalizeLinkCode(raw) {
+  var clean = String(raw || "").toUpperCase().replace(/[^A-HJ-KM-NP-Z2-9]/g, "");
+  if (clean.length !== 8) return null;
+  return clean.slice(0, 4) + "-" + clean.slice(4, 8);
+}
+
+/* ----- Appairage appareil : contrat relais préparé (tâche 12d) -----
+   Miroir web du relais local (yourcut/mcp/relay.py +
+   relay_service.py, contrat docs/plan-concret/tache-12c-revocation.md
+   §3.2/§4) : mêmes endpoints, mêmes codes d'erreur assainis, mêmes
+   états honnêtes (already_paired avant réseau, révocation jamais
+   affirmée sans réponse serveur, pause locale ≠ révocation,
+   revocation:"not_checked" tant que le serveur n'a pas répondu).
+   Le serveur MCP Quantum unique n'expose pas encore ces endpoints
+   (YourCut en toute dernière étape) : RELAY_CONTRACT.wired vaut donc
+   false, aucun transport n'est construit et AUCUN appel réseau n'est
+   fait — les boutons répondent honnêtement « pas encore branché »,
+   le code à usage unique n'est ni envoyé ni brûlé. Activer le jour
+   du déploiement = passer wired à true dans le même lot que les
+   endpoints serveur, rien d'autre à recâbler ici.
+   Secret : le jeton d'appareil renvoyé par claim ne vit que dans la
+   fermeture de createDeviceLink (mémoire seule, jamais affiché,
+   jamais journalisé, jamais dans un stockage) ; status() n'expose
+   que des métadonnées affichables. Conséquence honnête : recharger
+   la page perd l'appairage local sans révoquer côté serveur — le
+   jour J, révoquer avant de recharger ou depuis le compte Quantum
+   (device_status/device_revoke) ; le coffre système reste la voie
+   du backend natif. Capacités annoncées par cette PWA : aucune
+   ([]) — les 46 capacités du relais sont celles du backend local
+   natif, les annoncer ici serait faux. */
+var RELAY_CONTRACT = {
+  base: QUANTUM_OAUTH.issuer,
+  claimPath: "/yourcut/pair/claim",
+  revokePath: "/yourcut/device/revoke",
+  wired: false
+};
+
+/* Codes d'erreur serveur relayables tels quels (allowlist 12c §4,
+   identique à relay._SERVER_ERROR_CODES). Tout autre code devient
+   http_error : jamais de message/chemin serveur recopié dans l'UI. */
+var RELAY_ERROR_CODES = [
+  "device_revoked", "device_not_linked", "device_paused",
+  "pairing_code_invalid", "pairing_code_expired",
+  "pairing_code_used", "pairing_rate_limited",
+  "unauthorized", "forbidden", "invalid_argument",
+  "command_not_found", "command_expired"
+];
+
+function sanitizeRelayErrorCode(code, httpStatus) {
+  if (typeof code === "string" && RELAY_ERROR_CODES.indexOf(code) !== -1) {
+    return code;
+  }
+  if (httpStatus === 401 || httpStatus === 403) return "unauthorized";
+  return "http_error";
+}
+
+/* Messages FR honnêtes par code : aucun faux succès, aucune fuite. */
+function relayErrorMessage(code) {
+  var messages = {
+    relay_not_wired: "Appairage pas encore branché : le relais YourCut " +
+      "rejoindra le MCP Quantum unique en dernière étape. Code non " +
+      "envoyé, non conservé, non brûlé.",
+    already_paired: "Cet appareil est déjà appairé : révoquez-le " +
+      "d'abord, le code saisi n'a pas été envoyé.",
+    not_paired: "Aucun appareil appairé ici : rien à faire.",
+    invalid_code: "Code incomplet : 8 caractères au format XXXX-XXXX.",
+    invalid_response: "Réponse du serveur illisible : aucun appairage " +
+      "créé ici, réessayez ou demandez un nouveau code.",
+    pairing_code_invalid: "Code refusé par Quantum (invalide). " +
+      "Demandez un nouveau code à votre IA.",
+    pairing_code_expired: "Code expiré (10 minutes). Demandez-en un " +
+      "nouveau à votre IA.",
+    pairing_code_used: "Code déjà utilisé (usage unique). Demandez-en " +
+      "un nouveau à votre IA.",
+    pairing_rate_limited: "Trop de tentatives : attendez avant de " +
+      "réessayer.",
+    device_revoked: "Appareil révoqué côté Quantum : appairage local " +
+      "effacé.",
+    device_not_linked: "Appareil inconnu côté Quantum : appairage " +
+      "local effacé.",
+    unauthorized: "Refusé par Quantum (non autorisé).",
+    forbidden: "Refusé par Quantum (interdit).",
+    network_error: "Serveur injoignable : rien n'a été confirmé.",
+    http_error: "Erreur du serveur Quantum : rien n'a été confirmé."
+  };
+  return messages[code] || messages.http_error;
+}
+
+function relayFailure(code) {
+  return { ok: false, code: code, message: relayErrorMessage(code) };
+}
+
+/* Transport fetch du contrat, construit seulement si wired. Le jeton
+   d'appareil ne part qu'en en-tête Authorization (jamais dans le
+   corps, l'URL ou un journal), redirections refusées (fetch
+   recopierait l'en-tête), credentials omis, cache no-store. */
+function buildRelayTransport(fetchFn, contract) {
+  var c = contract || RELAY_CONTRACT;
+  if (!c.wired || typeof fetchFn !== "function" ||
+      c.base !== QUANTUM_OAUTH.issuer) return null;
+  function post(path, body, deviceToken) {
+    var headers = { "Content-Type": "application/json" };
+    if (deviceToken) headers.Authorization = "Bearer " + deviceToken;
+    return fetchFn(c.base + path, {
+      method: "POST",
+      headers: headers,
+      body: JSON.stringify(body),
+      credentials: "omit",
+      cache: "no-store",
+      redirect: "error"
+    }).then(function (response) {
+      return response.text().then(function (text) {
+        var data = null;
+        try { data = text ? JSON.parse(text.slice(0, 65536)) : null; }
+        catch (e) { data = null; }
+        if (!response.ok) {
+          var raw = data && data.error && typeof data.error === "object"
+            ? data.error.code : (data && data.code);
+          var err = new Error("relay");
+          err.code = sanitizeRelayErrorCode(raw, response.status);
+          throw err;
+        }
+        return data;
+      });
+    }, function () {
+      var err = new Error("relay");
+      err.code = "network_error";
+      throw err;
+    });
+  }
+  return {
+    claim: function (code, deviceName) {
+      return post(c.claimPath, {
+        code: code, device_name: deviceName, capabilities: []
+      }, null);
+    },
+    revoke: function (deviceId, deviceToken) {
+      return post(c.revokePath, { device_id: deviceId }, deviceToken);
+    }
+  };
+}
+
+/* Machine d'état appairage (miroir RelayService) : transport
+   injectable (faux serveur en tests, fetch le jour J, null tant que
+   non branché). Toutes les méthodes renvoient des objets affichables
+   sans secret. */
+function createDeviceLink(transport) {
+  var deviceId = null;
+  var deviceName = null;
+  var deviceToken = null; /* mémoire seule, jamais exposé */
+  var paused = false;
+
+  function status() {
+    return {
+      paired: Boolean(deviceId && deviceToken),
+      device_id: deviceId,
+      device_name: deviceName,
+      paused: paused,
+      revocation: "not_checked",
+      transport_wired: Boolean(transport)
+    };
+  }
+  function wipeLocal() {
+    deviceId = null;
+    deviceName = null;
+    deviceToken = null;
+    paused = false;
+  }
+  function transportCode(err) {
+    var code = err && err.code;
+    if (code === "network_error") return code;
+    return sanitizeRelayErrorCode(code, null);
+  }
+
+  return {
+    status: status,
+
+    pair: function (rawCode, rawName) {
+      var code = normalizeLinkCode(rawCode);
+      if (!code) return Promise.resolve(relayFailure("invalid_code"));
+      /* Garde anti-orphelin (12c §2.5) : refus avant tout réseau,
+         le code à usage unique n'est pas brûlé. */
+      if (status().paired) {
+        return Promise.resolve(relayFailure("already_paired"));
+      }
+      if (!transport) {
+        return Promise.resolve(relayFailure("relay_not_wired"));
+      }
+      var name = String(rawName || "").trim().slice(0, 64) ||
+        "Cet appareil YourCut";
+      return transport.claim(code, name).then(function (data) {
+        var idOk = data && typeof data.device_id === "string" &&
+          data.device_id.length > 0 && data.device_id.length <= 128 &&
+          !/\s/.test(data.device_id);
+        var tokenOk = data && typeof data.device_token === "string" &&
+          data.device_token.length >= 16 &&
+          data.device_token.length <= 8192 &&
+          !/\s/.test(data.device_token);
+        if (!idOk || !tokenOk) return relayFailure("invalid_response");
+        deviceId = data.device_id;
+        deviceName = name;
+        deviceToken = data.device_token;
+        paused = false;
+        return { ok: true, status: "paired", device_id: deviceId,
+                 device_name: deviceName };
+      }).catch(function (err) {
+        return relayFailure(transportCode(err));
+      });
+    },
+
+    /* Pause locale (12b) : l'appairage et le jeton sont conservés,
+       aucune commande ne serait traitée ; ≠ pause serveur, ≠
+       révocation. Sans appairage : refus honnête, aucun état créé. */
+    pause: function () {
+      if (!status().paired) return relayFailure("not_paired");
+      paused = true;
+      return { ok: true, status: "paused" };
+    },
+    resume: function () {
+      if (!status().paired) return relayFailure("not_paired");
+      paused = false;
+      return { ok: true, status: "resumed" };
+    },
+
+    /* Révocation honnête (12c §2.4) : succès serveur ou déjà
+       révoqué/inconnu → effacement local ; injoignable ou refus →
+       rien n'est effacé (still_paired, réessayable), sauf
+       forceLocal explicite qui efface en déclarant toujours la
+       révocation serveur non faite. */
+    revoke: function (options) {
+      var forceLocal = Boolean(options && options.forceLocal);
+      if (!status().paired) {
+        return Promise.resolve({ ok: false, status: "unpaired",
+          code: "not_paired",
+          server_revocation: "not_performed_not_paired",
+          message: relayErrorMessage("not_paired") });
+      }
+      if (!transport) {
+        if (forceLocal) {
+          wipeLocal();
+          return Promise.resolve({ ok: true, status: "unpaired",
+            server_revocation: "not_performed",
+            message: "Appairage oublié ici seulement : révocation " +
+              "serveur non faite (relais pas encore branché)." });
+        }
+        return Promise.resolve({ ok: false, status: "still_paired",
+          code: "relay_not_wired", server_revocation: "not_performed",
+          message: relayErrorMessage("relay_not_wired") });
+      }
+      return transport.revoke(deviceId, deviceToken).then(function () {
+        wipeLocal();
+        return { ok: true, status: "revoked",
+          server_revocation: "performed",
+          message: "Appareil révoqué côté Quantum et effacé ici." };
+      }).catch(function (err) {
+        var code = transportCode(err);
+        if (code === "device_revoked" || code === "device_not_linked") {
+          wipeLocal();
+          return { ok: true, status: "unpaired",
+            server_revocation: "already_revoked",
+            message: relayErrorMessage(code) };
+        }
+        if (forceLocal) {
+          wipeLocal();
+          return { ok: true, status: "unpaired",
+            server_revocation: "not_performed",
+            message: "Appairage oublié ici seulement : révocation " +
+              "serveur non confirmée, révoquez aussi depuis votre " +
+              "compte Quantum." };
+        }
+        return { ok: false, status: "still_paired", code: code,
+          server_revocation: "not_performed",
+          message: relayErrorMessage(code) +
+            " Appairage conservé ici, réessayable." };
+      });
+    }
+  };
+}
+
+/* ----- Accueil premier lancement (fonctions pures) -----
+   Trois choix : créer un compte Quantum / se connecter (même page
+   d'auth Quantum unique, OAuth PKCE ci-dessus) ou continuer sans
+   compte en local. Aucun e-mail n'est codé en dur : le champ est
+   vide par défaut et n'est pré-rempli que depuis la configuration
+   locale de cet appareil (LOGIN_HINT_KEY, login_hint modifiable/
+   effaçable). Il ne donne AUCUN privilège local. Un rôle
+   administrateur n'est reconnu que s'il vient de la réponse
+   whoami du serveur Quantum (resolveAccountRole exige
+   authenticated === true et ignore volontairement tout e-mail,
+   la réponse /token et tout réglage local). */
+var LOGIN_HINT_KEY = "yourcut-login-hint";
+var DEFAULT_LOGIN_HINT = "";
+var WELCOME_INTENTS = ["signup", "signin", "local"];
+
+/* Valide la forme d'un e-mail de login_hint (saisi ou config
+   locale). Renvoie l'adresse normalisée (trim, minuscules) ou null
+   si vide/invalide : dans ce cas aucun login_hint n'est envoyé, la
+   page Quantum demandera l'adresse. */
+function normalizeLoginHintEmail(raw) {
+  var email = String(raw || "").trim().toLowerCase();
+  if (!email || email.length > 254) return null;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return null;
+  return email;
+}
+
+/* Pré-remplissage : config locale seulement, vide par défaut.
+   Une valeur locale invalide donne un champ vide (fail-closed). */
+function resolvePrefillEmail(storedConfigValue) {
+  return normalizeLoginHintEmail(storedConfigValue) || DEFAULT_LOGIN_HINT;
+}
+
+/* Rôle du compte : SEULE la réponse whoami du serveur fait foi
+   (authenticated === true, role exact). Un e-mail, la réponse
+   /token ou un réglage local ne produisent jamais un rôle. */
+function resolveAccountRole(whoamiPayload) {
+  var whoami = resolveWhoami(whoamiPayload);
+  return whoami ? whoami.role : null;
+}
+
+/* Whoami gardien : null si non authentifié/mal formé (fail-closed,
+   aucune session). Authentifié avec rôle inconnu = connecté sans
+   privilège (role null), aligné sur le modèle natif. */
+function resolveWhoami(whoamiPayload) {
+  if (!whoamiPayload || typeof whoamiPayload !== "object" ||
+      Array.isArray(whoamiPayload)) return null;
+  if (whoamiPayload.authenticated !== true) return null;
+  var role = whoamiPayload.role === "admin" ? "admin"
+    : (whoamiPayload.role === "user" || whoamiPayload.role === "member")
+      ? "user" : null;
+  return { authenticated: true, role: role };
+}
+
+/* Réponse /token validée strictement avant tout whoami : Bearer,
+   tokens bornés sans espace, expiration bornée, scopes accordés
+   sous-ensemble des scopes demandés (un scope en plus, full ou
+   yourcut = refus en bloc). Un rôle/e-mail dans /token est ignoré.
+   Renvoie la session provisoire ou null. */
+function validateTokenResponse(data, requestedScopes) {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+  if (String(data.token_type || "").toLowerCase() !== "bearer") return null;
+  function tokenOk(v) {
+    return typeof v === "string" && v.length >= 16 && v.length <= 8192 &&
+      !/\s/.test(v);
+  }
+  if (!tokenOk(data.access_token)) return null;
+  if (data.refresh_token != null && !tokenOk(data.refresh_token)) return null;
+  if (!Number.isFinite(data.expires_in) || data.expires_in <= 0 ||
+      data.expires_in > 86400) return null;
+  if (!Array.isArray(requestedScopes) || !requestedScopes.length) return null;
+  var scopes;
+  if (data.scope == null) scopes = requestedScopes.slice();
+  else if (typeof data.scope === "string") {
+    scopes = data.scope.split(/\s+/).filter(Boolean);
+    if (!scopes.length || scopes.some(function (scope) {
+      return requestedScopes.indexOf(scope) === -1;
+    })) return null;
+  } else return null;
+  return {
+    accessToken: data.access_token,
+    refreshToken: data.refresh_token || null,
+    scopes: scopes,
+    expiresIn: data.expires_in,
+    role: null
+  };
+}
+
+/* Premier lancement : vrai tant qu'aucun choix d'accueil n'a été
+   mémorisé localement (« local » = continuer sans compte). Toute
+   autre valeur stockée est ignorée (fail-closed vers l'accueil). */
+function isFirstLaunch(storedChoice) {
+  return storedChoice !== "local";
+}
+
+/* ----- Ajouts communautaires (miroir yourcut.community/1) -----
+   Déclaratif seulement : types fermés, aucun code/secret accepté.
+   La validation serveur/Python reste la référence. */
+var COMMUNITY_TYPES = ["effet_visuel", "effet_audio", "transition",
+  "modele", "preset", "fonctionnalite"];
+var COMMUNITY_SEED = [
+  { id: "flou-royal", type: "effet_visuel", titre: "Flou royal",
+    description: "Flou bleu royal translucide pour fonds et titres.",
+    version: "1.0.0", licence: "CC-BY-4.0",
+    auteur: { nom_affiche: "Communauté Quantum", compte_id: "quantum" } },
+  { id: "fondu-doux", type: "transition", titre: "Fondu doux",
+    description: "Fondu enchaîné lent entre deux plans.",
+    version: "1.0.0", licence: "CC0-1.0",
+    auteur: { nom_affiche: "Communauté Quantum", compte_id: "quantum" } },
+  { id: "voix-claire", type: "preset", titre: "Voix claire",
+    description: "Preset audio voix : présence et intelligibilité.",
+    version: "1.0.0", licence: "CC-BY-4.0",
+    auteur: { nom_affiche: "Communauté Quantum", compte_id: "quantum" } }
+];
+
+function validateCommunityItem(item) {
+  if (!item || typeof item !== "object") return "Ajout invalide.";
+  if (!/^[a-z0-9][a-z0-9-]{2,63}$/.test(item.id || "")) return "Identifiant invalide.";
+  if (COMMUNITY_TYPES.indexOf(item.type) === -1) return "Type inconnu.";
+  if (!item.titre || item.titre.trim().length < 3 || item.titre.length > 80)
+    return "Titre de 3 à 80 caractères.";
+  var texte = JSON.stringify(item);
+  if (/<script|javascript:|ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}|-----BEGIN/i.test(texte))
+    return "Contenu actif ou secret refusé.";
+  if (/"(code|script|shell|command|url|html|token|secret|password)"\s*:/i.test(texte))
+    return "Clé interdite : ajouts déclaratifs seulement.";
+  return null;
+}
+
+function filterCommunity(items, type) {
+  return (items || []).filter(function (i) {
+    return !type || type === "all" || i.type === type;
+  });
+}
+
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     formatDuration: formatDuration,
     isValidProject: isValidProject,
     filterProjects: filterProjects,
-    clipAtTime: clipAtTime
+    clipAtTime: clipAtTime,
+    isValidTemplate: isValidTemplate,
+    filterTemplates: filterTemplates,
+    QUANTUM_SERVICES: QUANTUM_SERVICES,
+    QUANTUM_SERVICE_SOON: QUANTUM_SERVICE_SOON,
+    QUANTUM_OAUTH: QUANTUM_OAUTH,
+    isOAuthConfigured: isOAuthConfigured,
+    resolveConsent: resolveConsent,
+    defaultScopes: defaultScopes,
+    filterGrantedScopes: filterGrantedScopes,
+    base64UrlEncode: base64UrlEncode,
+    randomToken: randomToken,
+    pkceChallenge: pkceChallenge,
+    buildAuthorizeUrl: buildAuthorizeUrl,
+    parseCallback: parseCallback,
+    validateCallback: validateCallback,
+    normalizeLinkCode: normalizeLinkCode,
+    RELAY_CONTRACT: RELAY_CONTRACT,
+    RELAY_ERROR_CODES: RELAY_ERROR_CODES,
+    sanitizeRelayErrorCode: sanitizeRelayErrorCode,
+    relayErrorMessage: relayErrorMessage,
+    buildRelayTransport: buildRelayTransport,
+    createDeviceLink: createDeviceLink,
+    LOGIN_HINT_KEY: LOGIN_HINT_KEY,
+    DEFAULT_LOGIN_HINT: DEFAULT_LOGIN_HINT,
+    WELCOME_INTENTS: WELCOME_INTENTS,
+    normalizeLoginHintEmail: normalizeLoginHintEmail,
+    resolvePrefillEmail: resolvePrefillEmail,
+    resolveAccountRole: resolveAccountRole,
+    resolveWhoami: resolveWhoami,
+    validateTokenResponse: validateTokenResponse,
+    isFirstLaunch: isFirstLaunch,
+    COMMUNITY_TYPES: COMMUNITY_TYPES,
+    COMMUNITY_SEED: COMMUNITY_SEED,
+    validateCommunityItem: validateCommunityItem,
+    filterCommunity: filterCommunity
   };
 }
 
@@ -77,6 +721,7 @@ if (typeof document !== "undefined") {
       projects: [],
       templates: [],
       filter: "all",
+      templateCategory: "all",
       query: "",
       selectedId: null,
       playing: false,
@@ -139,7 +784,7 @@ if (typeof document !== "undefined") {
         if (active) item.setAttribute("aria-current", "page");
         else item.removeAttribute("aria-current");
       });
-      ["projects", "timeline", "templates", "about"].forEach(function (view) {
+      ["projects", "timeline", "templates", "connexion", "about"].forEach(function (view) {
         var section = $("view-" + view);
         var active = view === name;
         section.hidden = !active;
@@ -181,9 +826,9 @@ if (typeof document !== "undefined") {
       meta.appendChild(el("span", null, project.resolution || ""));
       card.appendChild(meta);
 
-      var btn = el("button", "btn btn-primary", "Ouvrir la timeline");
+      var btn = el("button", "btn btn-primary", "Ouvrir le montage");
       btn.type = "button";
-      btn.setAttribute("aria-label", "Ouvrir la timeline de « " + project.title + " » (lecture seule)");
+      btn.setAttribute("aria-label", "Ouvrir le montage de « " + project.title + " » (lecture seule)");
       btn.addEventListener("click", function () {
         selectProject(project.id, true);
       });
@@ -207,10 +852,10 @@ if (typeof document !== "undefined") {
       state.query = event.target.value;
       renderProjects();
     });
-    Array.prototype.forEach.call(document.querySelectorAll(".chip"), function (chip) {
+    Array.prototype.forEach.call(document.querySelectorAll(".chip[data-filter]"), function (chip) {
       chip.addEventListener("click", function () {
         state.filter = chip.getAttribute("data-filter");
-        Array.prototype.forEach.call(document.querySelectorAll(".chip"), function (c) {
+        Array.prototype.forEach.call(document.querySelectorAll(".chip[data-filter]"), function (c) {
           var active = c === chip;
           c.classList.toggle("is-active", active);
           c.setAttribute("aria-pressed", active ? "true" : "false");
@@ -224,19 +869,95 @@ if (typeof document !== "undefined") {
       document.querySelector('.chip[data-filter="all"]').click();
     });
 
-    /* ----- Modèles ----- */
+    /* ----- Modèles Quantum Effets (catalogue généré) ----- */
+    function templatePreview(t) {
+      /* Miniature dessinée depuis les éléments réels du template
+         (boîtes normalisées 16:9, couleurs du thème bleu royal) :
+         aucun asset, aucun innerHTML, textContent uniquement. */
+      var box = el("div", "template-preview");
+      box.setAttribute("aria-hidden", "true");
+      t.preview.elements.forEach(function (e) {
+        var node = el("span", "template-preview-el kind-" + e.kind,
+          e.kind === "text" ? e.text : null);
+        node.style.left = (e.box.x * 100) + "%";
+        node.style.top = (e.box.y * 100) + "%";
+        node.style.width = (e.box.w * 100) + "%";
+        node.style.height = (e.box.h * 100) + "%";
+        if (e.kind === "shape") {
+          node.style.background = e.gradient_to
+            ? "linear-gradient(135deg," + e.fill + "," + e.gradient_to + ")"
+            : e.fill;
+          if (e.border) node.style.border = "1px solid " + e.border;
+          /* radius_px est à l'échelle 1080p : miniature ~1/6. */
+          node.style.borderRadius = Math.min(24, (e.radius_px || 0) / 6) + "px";
+        } else {
+          node.style.color = e.color;
+          node.style.fontWeight = String(e.font_weight || 500);
+          node.style.textAlign = e.align || "left";
+          node.style.textTransform = e.uppercase ? "uppercase" : "none";
+          /* Taille relative au conteneur (cqw) : 1080p -> miniature. */
+          node.style.fontSize = ((e.font_size_px_1080 || 40) / 19.2) + "cqw";
+        }
+        box.appendChild(node);
+      });
+      return box;
+    }
+
+    function templateCard(t) {
+      var card = el("article", "template-card glass");
+      card.appendChild(templatePreview(t));
+      card.appendChild(el("h2", "project-title", t.name_fr));
+      card.appendChild(el("p", null, t.category_fr + " — " + (t.description_fr || "")));
+      var meta = el("p", "project-meta-line");
+      meta.appendChild(el("span", "status-pill",
+        t.duration_s_default.toLocaleString("fr-FR") + " s @30 fps"));
+      meta.appendChild(el("span", null,
+        t.formats.map(function (f) { return f.label_fr; }).join(" · ")));
+      meta.appendChild(el("span", null, "v" + t.version));
+      card.appendChild(meta);
+      var props = el("ul", "template-props");
+      t.props.forEach(function (prop) {
+        var item = el("li");
+        item.appendChild(el("strong", null, prop.label_fr + " : "));
+        item.appendChild(el("span", null,
+          "« " + prop.default + " » (" + prop.max_chars + " car. max" +
+          (prop.required ? ", requis" : "") + ")"));
+        props.appendChild(item);
+      });
+      card.appendChild(props);
+      card.appendChild(el("p", "template-motion",
+        "Entrées ressort (damping " + t.motion.damping[0] + "–" +
+        t.motion.damping[1] + ", stiffness " + t.motion.stiffness[0] +
+        "–" + t.motion.stiffness[1] + "), décalées — aucun asset tiers."));
+      return card;
+    }
+
     function renderTemplates() {
       var grid = $("templates-grid");
       grid.textContent = "";
-      state.templates.forEach(function (t) {
-        if (!t || typeof t.name_fr !== "string") return;
-        var card = el("article", "template-card glass");
-        card.appendChild(el("div", "template-swatch", t.name_fr));
-        card.appendChild(el("h2", "project-title", t.name_fr));
-        card.appendChild(el("p", null, (t.category_fr || "Modèle") + " — " + (t.description_fr || "")));
-        grid.appendChild(card);
-      });
+      var visible = filterTemplates(state.templates, state.templateCategory);
+      visible.forEach(function (t) { grid.appendChild(templateCard(t)); });
+      $("templates-empty").hidden = visible.length !== 0;
+      $("templates-status").textContent = visible.length === 0
+        ? "Aucun modèle Quantum affiché."
+        : visible.length + (visible.length > 1 ? " modèles Quantum affichés" :
+            " modèle Quantum affiché") + " sur " + state.templates.length +
+          " — catalogue local généré depuis yourcut/templates/.";
     }
+
+    Array.prototype.forEach.call(
+      document.querySelectorAll("[data-template-category]"), function (chip) {
+        chip.addEventListener("click", function () {
+          state.templateCategory = chip.getAttribute("data-template-category");
+          Array.prototype.forEach.call(
+            document.querySelectorAll("[data-template-category]"), function (c) {
+              var active = c === chip;
+              c.classList.toggle("is-active", active);
+              c.setAttribute("aria-pressed", active ? "true" : "false");
+            });
+          renderTemplates();
+        });
+      });
 
     /* ----- Timeline ----- */
     function selectedProject() {
@@ -353,7 +1074,7 @@ if (typeof document !== "undefined") {
       var btn = $("play-btn");
       btn.setAttribute("aria-pressed", playing ? "true" : "false");
       btn.setAttribute("aria-label", playing
-        ? "Mettre l'aperçu en pause" : "Lire l'aperçu de la timeline");
+        ? "Mettre l'aperçu en pause" : "Lire l'aperçu du montage");
       $("play-icon").firstElementChild.setAttribute("d",
         playing ? "M7 5h4v14H7V5Zm6 0h4v14h-4V5Z" : "M8 5v14l11-7L8 5Z");
     }
@@ -420,9 +1141,7 @@ if (typeof document !== "undefined") {
         .then(function (data) {
           state.projects = (Array.isArray(data.projects) ? data.projects : [])
             .filter(isValidProject);
-          state.templates = Array.isArray(data.templates) ? data.templates : [];
           renderProjects();
-          renderTemplates();
           if (state.projects.length > 0) selectProject(state.projects[0].id, false);
           else renderTimeline();
         })
@@ -466,6 +1185,720 @@ if (typeof document !== "undefined") {
       });
     }
 
+    function loadTemplates() {
+      return window.fetch("templates-catalogue.json", { cache: "no-cache" })
+        .then(function (response) {
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          return response.json();
+        })
+        .then(function (data) {
+          state.templates = (Array.isArray(data.templates) ? data.templates : [])
+            .filter(isValidTemplate);
+          renderTemplates();
+        })
+        .catch(function () {
+          state.templates = [];
+          renderTemplates();
+          $("templates-status").textContent =
+            "Catalogue des modèles illisible (templates-catalogue.json). " +
+            "Régénérez-le : python3 yourcut/templates/catalogue.py";
+        });
+    }
+
+    /* ----- Connexion Quantum : OAuth 2.1 + PKCE, mémoire seule -----
+       - Aucun mot de passe ni code à coller dans l'app : redirection
+         vers la page d'auth Quantum unique (domaine affiché avant).
+       - state + code_verifier : sessionStorage le temps du retour
+         (TTL 5 min), purgés dès le callback lu. Ce ne sont pas des
+         tokens ; les TOKENS ne vivent qu'en mémoire JS (variable
+         ci-dessous), jamais dans un stockage : recharger la page
+         déconnecte, c'est voulu.
+       - Callback : URL purgée (history.replaceState) AVANT l'échange,
+         state/iss validés fail-closed, erreurs génériques.
+       - Échange et révocation : POST form-encoded, redirections
+         refusées, credentials omis, cache no-store.
+       - Client officiel pas encore pré-enregistré (clientId null) :
+         bouton désactivé, aucun appel réseau, état honnête. */
+    var PENDING_KEY = "yourcut-quantum-oauth-pending";
+    var PENDING_TTL_MS = 5 * 60 * 1000;
+    /* Accueil premier lancement : seul le choix « continuer sans
+       compte en local » est mémorisé (préférence d'affichage, aucun
+       droit, aucun e-mail, aucun token). Sans ce choix et sans lien
+       profond, l'app s'ouvre sur la vue #connexion (carte accueil). */
+    var ACCUEIL_KEY = "yourcut-accueil-choix";
+    var accueilChoice = null;
+    try { accueilChoice = window.localStorage.getItem(ACCUEIL_KEY); } catch (e) { accueilChoice = null; }
+    /* Pré-remplissage e-mail : config locale de cet appareil
+       seulement (LOGIN_HINT_KEY), vide par défaut, aucun privilège. */
+    try {
+      $("accueil-email").value = resolvePrefillEmail(
+        window.localStorage.getItem(LOGIN_HINT_KEY));
+    } catch (e) { $("accueil-email").value = DEFAULT_LOGIN_HINT; }
+    var quantumSession = null; /* {accessToken, refreshToken, scopes, expiresAt, role} mémoire seule */
+    var expiryTimer = null;
+
+    function journal(message) {
+      var list = $("connexion-journal");
+      var item = el("li", null, message);
+      list.insertBefore(item, list.firstChild);
+      while (list.children.length > 8) list.removeChild(list.lastChild);
+    }
+
+    function requestedScopes() {
+      var selection = {};
+      Array.prototype.forEach.call(
+        document.querySelectorAll("[data-consent]"), function (box) {
+          if (box.checked && !box.disabled) {
+            selection[box.getAttribute("data-consent")] = true;
+          }
+        });
+      return resolveConsent(selection);
+    }
+
+    function renderConnexion() {
+      var configured = isOAuthConfigured();
+      var granted = quantumSession ? quantumSession.scopes : [];
+      QUANTUM_SERVICES.forEach(function (service) {
+        var pill = $("svc-status-" + service);
+        var write = granted.indexOf("quantum:" + service + ":write") !== -1;
+        var read = granted.indexOf("quantum:" + service + ":read") !== -1;
+        pill.textContent = write ? "✓ Connecté · lire + écrire"
+          : read ? "✓ Connecté · lire" : "○ Non connecté";
+      });
+      $("svc-status-yourcut").textContent = "Bientôt";
+      var connected = Boolean(quantumSession);
+      var localMode = !connected && accueilChoice === "local";
+      /* Premier lancement : écran d'accueil resserré (CSS
+         body[data-welcome="1"]) pour que les trois choix tiennent
+         dans le premier écran, même sur téléphone ; le détail
+         écosystème reste dessous, accessible en défilant. */
+      document.body.dataset.welcome =
+        (!connected && isFirstLaunch(accueilChoice)) ? "1" : "0";
+      $("connexion-state").textContent = connected
+        ? "Connecté à l'écosystème Quantum"
+        : localMode ? "Sans compte · local" : "Non connecté";
+      var wanted = requestedScopes();
+      $("consent-summary").textContent = connected
+        ? "Accès accordés : " + (granted.join(", ") || "aucun") +
+          ". Session en mémoire seule : recharger la page déconnecte."
+        : wanted.length
+          ? "À la connexion, accès demandés : " + wanted.join(", ") + "."
+          : "Aucun accès coché : cochez au moins un service en lecture.";
+      $("oauth-open").disabled = !configured || wanted.length === 0;
+      $("oauth-open").textContent = connected
+        ? "Reconnecter avec ces accès" : "Se connecter à Quantum";
+      $("oauth-note").textContent = configured
+        ? "Vous allez ouvrir quantum-mcp-nlox.vercel.app dans ce navigateur " +
+          "pour vous connecter à votre compte Quantum. YourCut ne vous " +
+          "demandera jamais votre mot de passe ni un code à coller."
+        : "Connexion pas encore activée : le client officiel YourCut Web " +
+          "n'est pas encore enregistré côté Quantum (enregistrement " +
+          "préalable exigé, pas d'enregistrement libre usurpable). " +
+          "Aucun appel réseau n'est fait et vos choix d'accès ci-dessous " +
+          "sont déjà ceux qui seront demandés, en lecture par défaut.";
+      $("revoke-device").disabled = !connected;
+      /* Carte d'accueil premier lancement : même état, mêmes règles.
+         Créer/se connecter suivent l'activation OAuth (client
+         pré-enregistré + au moins un accès coché) ; le local est
+         toujours disponible. Le rôle affiché vient uniquement de
+         la réponse serveur (quantumSession.role), jamais de l'e-mail. */
+      $("accueil-state").textContent = connected
+        ? "Connecté à l'écosystème Quantum"
+        : localMode ? "Sans compte · local" : "Non connecté";
+      $("accueil-create").disabled = !configured || wanted.length === 0;
+      $("accueil-signin").disabled = !configured || wanted.length === 0;
+      $("accueil-local").textContent = localMode
+        ? "Continuer sans compte en local (actif)"
+        : "Continuer sans compte en local";
+      $("accueil-note").textContent = connected
+        ? "Session Quantum active en mémoire seule : les services de " +
+          "l'écosystème ci-dessous montrent vos accès accordés. " +
+          "Recharger la page déconnecte."
+        : configured
+          ? "« Créer un compte Quantum » et « Se connecter » ouvrent la " +
+            "page d'authentification Quantum unique dans votre navigateur " +
+            "(quantum-mcp-nlox.vercel.app) : aucun mot de passe dans " +
+            "YourCut. « Continuer sans compte » reste 100 % local."
+          : "Création de compte et connexion pas encore activées : le " +
+            "client officiel YourCut Web n'est pas encore enregistré côté " +
+            "Quantum, aucun appel réseau n'est fait. En attendant, " +
+            "« Continuer sans compte en local » fonctionne dès maintenant.";
+      $("accueil-role").textContent = connected && quantumSession.role === "admin"
+        ? "Rôle administrateur confirmé par le whoami du serveur Quantum pour " +
+          "cette session."
+        : connected
+          ? "Connecté sans rôle administrateur confirmé par le whoami serveur : " +
+            "aucun privilège d'administration dans YourCut."
+          : "Aucun privilège local : l'e-mail ne donne aucun " +
+            "droit dans YourCut. Un rôle administrateur n'existe que " +
+            "s'il est confirmé par le whoami du serveur Quantum.";
+    }
+
+    function clearSession(message) {
+      quantumSession = null;
+      if (expiryTimer) { window.clearTimeout(expiryTimer); expiryTimer = null; }
+      renderConnexion();
+      if (message) { journal(message); showSnackbar(message); }
+    }
+
+    function armExpiry() {
+      if (expiryTimer) window.clearTimeout(expiryTimer);
+      if (!quantumSession || !quantumSession.expiresAt) return;
+      var delay = Math.max(0, quantumSession.expiresAt - Date.now());
+      expiryTimer = window.setTimeout(function () {
+        clearSession("Session Quantum expirée : reconnectez-vous.");
+      }, delay);
+    }
+
+    function redirectUri() {
+      return window.location.origin + window.location.pathname;
+    }
+
+    /* intent : "signup" (créer un compte), "signin" (se connecter)
+       ou absent (bouton de la carte Accès). Même page d'auth Quantum
+       unique dans le navigateur ; l'e-mail validé part en
+       login_hint et est enregistré comme config locale de cet
+       appareil (champ vide = config effacée), jamais un privilège.
+       Un e-mail
+       saisi mais invalide bloque avec un message (fail-closed),
+       un champ vide part sans indice. */
+    function startOAuth(intent) {
+      if (!isOAuthConfigured()) return;
+      var scopes = requestedScopes();
+      if (!scopes.length) return;
+      var emailRaw = $("accueil-email").value;
+      var loginHint = normalizeLoginHintEmail(emailRaw);
+      if (String(emailRaw || "").trim() && !loginHint) {
+        $("accueil-note").textContent =
+          "Adresse e-mail invalide : corrigez-la ou effacez le champ " +
+          "pour continuer sans indice.";
+        $("accueil-email").focus();
+        showSnackbar("Adresse e-mail invalide.");
+        return;
+      }
+      /* Config locale du login_hint : e-mail validé enregistré sur
+         cet appareil seulement, champ vide = effacé. Aucun droit. */
+      try {
+        if (loginHint) window.localStorage.setItem(LOGIN_HINT_KEY, loginHint);
+        else window.localStorage.removeItem(LOGIN_HINT_KEY);
+      } catch (e) { /* config locale indisponible : champ vide au retour */ }
+      var state = randomToken(32);
+      var verifier = randomToken(32);
+      pkceChallenge(verifier).then(function (challenge) {
+        try {
+          window.sessionStorage.setItem(PENDING_KEY, JSON.stringify({
+            state: state, verifier: verifier, scopes: scopes,
+            intent: intent === "signup" ? "signup" : "signin",
+            createdAt: Date.now()
+          }));
+        } catch (e) {
+          showSnackbar("Stockage de session indisponible : connexion impossible ici.");
+          return;
+        }
+        journal((intent === "signup"
+          ? "Création de compte : redirection"
+          : "Connexion : redirection") +
+          " vers quantum-mcp-nlox.vercel.app (" +
+          scopes.length + " scope(s), lecture par défaut).");
+        window.location.assign(buildAuthorizeUrl({
+          issuer: QUANTUM_OAUTH.issuer,
+          clientId: QUANTUM_OAUTH.clientId,
+          redirectUri: redirectUri(),
+          scopes: scopes, state: state, challenge: challenge,
+          loginHint: loginHint, intent: intent
+        }));
+      }).catch(function () {
+        showSnackbar("Connexion impossible dans ce navigateur (WebCrypto absent).");
+      });
+    }
+    $("oauth-open").addEventListener("click", function () { startOAuth("signin"); });
+    $("accueil-create").addEventListener("click", function () { startOAuth("signup"); });
+    $("accueil-signin").addEventListener("click", function () { startOAuth("signin"); });
+    /* Continuer sans compte : choix local mémorisé (affichage seul,
+       aucun droit), puis projets démo locaux. La carte d'accueil
+       reste dans la vue Quantum pour se connecter plus tard. */
+    $("accueil-local").addEventListener("click", function () {
+      accueilChoice = "local";
+      try { window.localStorage.setItem(ACCUEIL_KEY, "local"); } catch (e) { /* idem */ }
+      renderConnexion();
+      journal("Mode local sans compte choisi : aucun envoi, aucun privilège.");
+      showView("projects", false);
+      showSnackbar("YourCut en local, sans compte. Connexion Quantum possible à tout moment dans la vue Quantum.");
+    });
+
+    function tokenRequest(path, fields) {
+      var body = new URLSearchParams(fields);
+      return window.fetch(QUANTUM_OAUTH.issuer + path, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: body.toString(),
+        credentials: "omit",
+        cache: "no-store",
+        redirect: "error" /* jamais suivre une redirection avec un token */
+      });
+    }
+
+    /* Whoami gardien : la session provisoire n'existe pour l'UI
+       qu'après une réponse serveur authentifiée. Échec, non-OK,
+       payload mal formé ou authenticated !== true = rejet, aucune
+       session, tokens révoqués au mieux par l'appelant. Le rôle
+       admin ne vient que de cette réponse. */
+    function fetchWhoami(session) {
+      return window.fetch(QUANTUM_OAUTH.issuer + QUANTUM_OAUTH.whoamiPath, {
+        method: "GET",
+        headers: { "Authorization": "Bearer " + session.accessToken },
+        credentials: "omit",
+        cache: "no-store",
+        redirect: "error"
+      }).then(function (response) {
+        if (!response.ok) throw new Error("whoami");
+        return response.json();
+      }).then(function (payload) {
+        var whoami = resolveWhoami(payload);
+        if (!whoami) throw new Error("whoami");
+        return whoami;
+      });
+    }
+
+    /* Révocation au mieux de tokens provisoires refusés (whoami
+       échoué) : fire-and-forget, aucun état UI créé. */
+    function revokeTokensBestEffort(session) {
+      if (!session) return;
+      [session.refreshToken, session.accessToken].filter(Boolean)
+        .forEach(function (token) {
+          tokenRequest(QUANTUM_OAUTH.revokePath, {
+            token: token, client_id: QUANTUM_OAUTH.clientId
+          }).catch(function () { /* déjà refusés localement */ });
+        });
+    }
+
+    /* Retour OAuth : purge d'abord, validation ensuite, échange enfin. */
+    function handleCallback() {
+      var callback = parseCallback(window.location.search, window.location.hash);
+      if (!callback) return;
+      /* Purge immédiate : code/state ne restent ni dans l'historique
+         visible, ni dans un Referer, ni dans un partage d'URL. */
+      window.history.replaceState(null, "", window.location.pathname + "#connexion");
+      showView("connexion", false);
+      var pending = null;
+      try {
+        pending = JSON.parse(window.sessionStorage.getItem(PENDING_KEY) || "null");
+        window.sessionStorage.removeItem(PENDING_KEY);
+      } catch (e) { pending = null; }
+      var fresh = pending && Number.isFinite(pending.createdAt) &&
+        (Date.now() - pending.createdAt) <= PENDING_TTL_MS &&
+        typeof pending.verifier === "string" &&
+        /^[A-Za-z0-9_-]{43,128}$/.test(pending.verifier) &&
+        Array.isArray(pending.scopes) && pending.scopes.length > 0 &&
+        pending.scopes.every(function (scope) {
+          return /^quantum:(chat|wiki|search|hub|releases):(read|write)$/.test(scope);
+        });
+      var verdict = validateCallback(callback,
+        fresh ? pending.state : null, QUANTUM_OAUTH.issuer);
+      if (!verdict.ok || !isOAuthConfigured()) {
+        journal("Retour de connexion refusé ou expiré : aucune session créée.");
+        showSnackbar("Connexion refusée ou expirée. Réessayez depuis cet écran.");
+        renderConnexion();
+        return;
+      }
+      var provisional = null;
+      tokenRequest(QUANTUM_OAUTH.tokenPath, {
+        grant_type: "authorization_code",
+        code: verdict.code,
+        redirect_uri: redirectUri(),
+        client_id: QUANTUM_OAUTH.clientId,
+        code_verifier: pending.verifier,
+        resource: QUANTUM_OAUTH.resource
+      }).then(function (response) {
+        if (!response.ok) throw new Error("token");
+        return response.json();
+      }).then(function (data) {
+        provisional = validateTokenResponse(data, pending.scopes);
+        if (!provisional) throw new Error("token");
+        provisional.expiresAt = Date.now() + provisional.expiresIn * 1000;
+        /* Pas encore « connecté » : whoami authentifié d'abord. */
+        return fetchWhoami(provisional);
+      }).then(function (whoami) {
+        provisional.role = whoami.role;
+        quantumSession = provisional;
+        provisional = null;
+        armExpiry();
+        renderConnexion();
+        journal("Connecté à Quantum (" + quantumSession.scopes.length +
+          " scope(s), whoami confirmé). Tokens en mémoire seule.");
+        showSnackbar("Connecté à Quantum.");
+      }).catch(function () {
+        revokeTokensBestEffort(provisional);
+        provisional = null;
+        clearSession("Connexion non confirmée par le serveur Quantum : " +
+          "aucune session créée. Réessayez depuis cet écran.");
+      });
+    }
+
+    /* Consentement : lecture cochée par défaut (HTML), écriture opt-in ;
+       cocher Écrire coche Lire, décocher Lire décoche Écrire. */
+    Array.prototype.forEach.call(
+      document.querySelectorAll("[data-consent]"), function (box) {
+        box.addEventListener("change", function () {
+          var key = box.getAttribute("data-consent");
+          var service = key.split(":")[0];
+          var readBox = document.querySelector('[data-consent="' + service + ':read"]');
+          var writeBox = document.querySelector('[data-consent="' + service + ':write"]');
+          if (box.checked && key.slice(-6) === ":write" && readBox) readBox.checked = true;
+          if (!box.checked && key.slice(-5) === ":read" && writeBox) writeBox.checked = false;
+          renderConnexion();
+        });
+      });
+    $("consent-readonly").addEventListener("click", function () {
+      Array.prototype.forEach.call(
+        document.querySelectorAll("[data-consent]"), function (box) {
+          box.checked = box.getAttribute("data-consent").slice(-5) === ":read";
+        });
+      renderConnexion();
+      journal("Accès remis en lecture seule pour les 5 services.");
+    });
+    $("consent-refuse").addEventListener("click", function () {
+      Array.prototype.forEach.call(
+        document.querySelectorAll("[data-consent]"), function (box) {
+          box.checked = false;
+        });
+      renderConnexion();
+      journal("Aucun accès coché : rien ne sera demandé.");
+    });
+
+    /* Révocation : POST /revoke (refresh puis access), effacement
+       mémoire immédiat dans tous les cas, confirmation en deux temps.
+       Hors-ligne : la session locale est coupée quand même ; la
+       révocation serveur non confirmée est dite honnêtement (les
+       tokens mémoire-seule ne permettent pas de file persistante). */
+    var revokeArmed = false;
+    var revokeLabel = $("revoke-device").textContent;
+    $("revoke-device").addEventListener("click", function () {
+      if (!quantumSession) return;
+      if (!revokeArmed) {
+        revokeArmed = true;
+        this.textContent = "Confirmer la révocation ?";
+        window.setTimeout(function () {
+          revokeArmed = false;
+          $("revoke-device").textContent = revokeLabel;
+        }, 4000);
+        return;
+      }
+      revokeArmed = false;
+      this.textContent = revokeLabel;
+      var session = quantumSession;
+      var tokens = [session.refreshToken, session.accessToken].filter(Boolean);
+      /* Effacement local immédiat, avant tout appel serveur : la
+         session ne vit plus ici même si /revoke échoue ensuite. */
+      clearSession();
+      var calls = tokens.map(function (token) {
+        return tokenRequest(QUANTUM_OAUTH.revokePath, {
+          token: token, client_id: QUANTUM_OAUTH.clientId
+        }).then(function (r) { if (!r.ok) throw new Error("revoke"); });
+      });
+      Promise.all(calls).then(function () {
+        journal("Session révoquée côté Quantum et effacée ici.");
+        showSnackbar("Session révoquée côté Quantum et effacée ici.");
+      }).catch(function () {
+        var message = "Session effacée ici ; révocation serveur non " +
+          "confirmée (réseau ?). Révoquez aussi depuis votre compte Quantum.";
+        journal(message);
+        showSnackbar(message);
+      });
+    });
+
+    /* Appairage appareil (tâche 12d) : boutons Appairer / Pause /
+       Révoquer branchés sur createDeviceLink (contrat relais 12c).
+       Transport null tant que RELAY_CONTRACT.wired est false :
+       aucun envoi, aucun faux succès, état affiché tel quel. Le
+       code saisi est effacé du champ dès la tentative (jamais
+       journalisé) ; le jeton d'appareil, le jour où le relais sera
+       branché, ne vivra qu'en mémoire dans la fermeture. */
+    var deviceLink = createDeviceLink(
+      buildRelayTransport(window.fetch && window.fetch.bind(window)));
+    var linkCodeInput = $("link-code");
+    var linkBusy = false;
+    var linkRevokeArmed = false;
+    var linkForgetVisible = false;
+
+    function renderLink(note) {
+      var s = deviceLink.status();
+      $("link-state").textContent = s.paired
+        ? (s.paused ? "⏸ Appairé · en pause locale"
+                    : "✓ Appairé (révocation non vérifiée)")
+        : "○ Non appairé";
+      $("link-device-line").textContent = s.paired
+        ? "Appareil : " + s.device_name + " · identifiant " +
+          s.device_id + " · pause locale " +
+          (s.paused ? "active" : "inactive") +
+          ". Jeton en mémoire seule : recharger la page perd " +
+          "l'appairage local sans révoquer côté serveur."
+        : "Aucun appareil appairé dans cette page. " +
+          (s.transport_wired
+            ? "Saisissez le code donné par votre IA pour appairer."
+            : "Relais préparé mais pas encore branché côté Quantum " +
+              "(dernière étape) : Appairer répondra honnêtement " +
+              "sans rien envoyer.");
+      $("link-continue").disabled = linkBusy || s.paired ||
+        !normalizeLinkCode(linkCodeInput.value);
+      $("link-pause").disabled = linkBusy || !s.paired;
+      $("link-pause").textContent = s.paused
+        ? "Reprendre le relais" : "Mettre le relais en pause";
+      $("link-pause").setAttribute("aria-pressed",
+        s.paused ? "true" : "false");
+      $("link-revoke").disabled = linkBusy || !s.paired;
+      if (!linkRevokeArmed) {
+        $("link-revoke").textContent = "Révoquer cet appareil";
+      }
+      $("link-forget").hidden = !(linkForgetVisible && s.paired);
+      $("link-forget").disabled = linkBusy;
+      if (typeof note === "string") $("link-note").textContent = note;
+    }
+
+    if (linkCodeInput) {
+      linkCodeInput.addEventListener("input", function () {
+        renderLink(linkCodeInput.value &&
+            !normalizeLinkCode(linkCodeInput.value)
+          ? "Code incomplet : 8 caractères au format XXXX-XXXX."
+          : "");
+      });
+      $("link-continue").addEventListener("click", function () {
+        var rawCode = linkCodeInput.value;
+        if (!normalizeLinkCode(rawCode) || linkBusy) return;
+        /* Hygiène secret : le champ est vidé avant tout traitement,
+           le code n'apparaît ni au journal ni au message. */
+        linkCodeInput.value = "";
+        linkBusy = true;
+        renderLink("Appairage en cours…");
+        deviceLink.pair(rawCode, $("link-device-name").value)
+          .then(function (result) {
+            linkBusy = false;
+            linkForgetVisible = false;
+            var message = result.ok
+              ? "Appareil appairé : " + result.device_name +
+                " (" + result.device_id + ")."
+              : result.message;
+            renderLink(message);
+            journal(result.ok
+              ? "Appareil appairé (" + result.device_id + ")."
+              : "Appairage non fait (" + result.code + ") : " +
+                "aucun état créé.");
+            showSnackbar(message);
+          });
+      });
+      $("link-pause").addEventListener("click", function () {
+        var s = deviceLink.status();
+        var result = s.paused ? deviceLink.resume() : deviceLink.pause();
+        var message = result.ok
+          ? (result.status === "paused"
+              ? "Relais en pause locale : appairage conservé, " +
+                "aucune commande traitée. Ce n'est pas une révocation."
+              : "Relais repris : l'appairage redevient actif ici.")
+          : result.message;
+        renderLink(message);
+        if (result.ok) journal(message);
+        showSnackbar(message);
+      });
+      $("link-revoke").addEventListener("click", function () {
+        if (linkBusy || !deviceLink.status().paired) return;
+        if (!linkRevokeArmed) {
+          linkRevokeArmed = true;
+          this.textContent = "Confirmer la révocation ?";
+          renderLink("Révoquer coupe définitivement cet appareil " +
+            "côté Quantum : un nouvel appairage sera nécessaire.");
+          window.setTimeout(function () {
+            linkRevokeArmed = false;
+            renderLink();
+          }, 4000);
+          return;
+        }
+        linkRevokeArmed = false;
+        linkBusy = true;
+        renderLink("Révocation en cours…");
+        deviceLink.revoke().then(function (result) {
+          linkBusy = false;
+          /* Échec honnête : proposer l'oubli local explicite, en
+             déclarant la révocation serveur non faite. */
+          linkForgetVisible = !result.ok &&
+            result.status === "still_paired";
+          renderLink(result.message);
+          journal(result.message);
+          showSnackbar(result.message);
+        });
+      });
+      $("link-forget").addEventListener("click", function () {
+        if (linkBusy) return;
+        linkBusy = true;
+        deviceLink.revoke({ forceLocal: true }).then(function (result) {
+          linkBusy = false;
+          linkForgetVisible = false;
+          renderLink(result.message);
+          journal(result.message);
+          showSnackbar(result.message);
+        });
+      });
+      renderLink("");
+    }
+
+    /* Fond modifiable : verre / nuance / animation, persistés. */
+    function applyBgOption(attr, value, storageKey) {
+      document.documentElement.setAttribute(attr, value);
+      Array.prototype.forEach.call(
+        document.querySelectorAll("[data-" + attr.slice(5) + "-option]"),
+        function (btn) {
+          btn.setAttribute("aria-pressed",
+            btn.getAttribute("data-" + attr.slice(5) + "-option") === value
+              ? "true" : "false");
+        });
+      try { window.localStorage.setItem(storageKey, value); } catch (e) { /* idem */ }
+    }
+    [["data-glass", "yourcut-glass", ["subtle", "balanced", "crystal"], "balanced"],
+     ["data-accent", "yourcut-accent", ["royal", "saphir", "ardoise", "ocean"], "royal"],
+     ["data-motion", "yourcut-motion", ["on", "off"], "on"]
+    ].forEach(function (spec) {
+      var attr = spec[0], key = spec[1], allowed = spec[2], fallback = spec[3];
+      var saved = null;
+      try { saved = window.localStorage.getItem(key); } catch (e) { saved = null; }
+      applyBgOption(attr, allowed.indexOf(saved) !== -1 ? saved : fallback, key);
+      Array.prototype.forEach.call(
+        document.querySelectorAll("[data-" + attr.slice(5) + "-option]"),
+        function (btn) {
+          btn.addEventListener("click", function () {
+            applyBgOption(attr, btn.getAttribute("data-" + attr.slice(5) + "-option"), key);
+            journal("Fond modifié : " + attr.slice(5) + " = " +
+              btn.getAttribute("data-" + attr.slice(5) + "-option") + ".");
+          });
+        });
+    });
+
+    /* ----- Ajouts communautaires (local, rien exécuté) ----- */
+    var communityType = "all";
+    function communityLoad(key, fallback) {
+      try {
+        var raw = window.localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) { return fallback; }
+    }
+    function communitySave(key, value) {
+      try { window.localStorage.setItem(key, JSON.stringify(value)); }
+      catch (e) { /* stockage indisponible : session seulement */ }
+    }
+    var communityMine = communityLoad("yourcut-community-mine", []);
+    var communityInstalled = communityLoad(
+      "yourcut-community-installed", {});
+    function communityItems() {
+      return COMMUNITY_SEED.concat(communityMine.filter(function (i) {
+        return !validateCommunityItem(i);
+      }));
+    }
+    function renderCommunity() {
+      var grid = $("community-grid");
+      if (!grid) return;
+      grid.textContent = "";
+      var visible = filterCommunity(communityItems(), communityType);
+      visible.forEach(function (item) {
+        var card = el("article", "template-card glass");
+        card.appendChild(el("h2", "project-title", item.titre));
+        card.appendChild(el("p", null, item.description || ""));
+        var meta = el("p", "project-meta-line");
+        meta.appendChild(el("span", "status-pill", item.type));
+        meta.appendChild(el("span", null,
+          "par " + item.auteur.nom_affiche + " · v" + item.version +
+          " · " + item.licence));
+        card.appendChild(meta);
+        var inst = communityInstalled[item.id];
+        var btn = el("button", "btn " + (inst && inst.actif
+          ? "btn-primary" : "btn-glass"),
+          !inst ? "Installer" : inst.actif ? "Actif — désactiver"
+            : "Installé — activer");
+        btn.type = "button";
+        btn.addEventListener("click", function () {
+          if (!communityInstalled[item.id])
+            communityInstalled[item.id] = { actif: false };
+          else
+            communityInstalled[item.id].actif =
+              !communityInstalled[item.id].actif;
+          communitySave("yourcut-community-installed",
+                        communityInstalled);
+          renderCommunity();
+        });
+        card.appendChild(btn);
+        grid.appendChild(card);
+      });
+      $("community-empty").hidden = visible.length !== 0;
+      var actifs = Object.keys(communityInstalled).filter(
+        function (k) { return communityInstalled[k].actif; }).length;
+      $("community-status").textContent = visible.length +
+        " ajout(s) affiché(s), " + actifs + " actif(s) sur cet " +
+        "appareil. Publication publique : via le compte Quantum, " +
+        "dès le MCP unique branché (dernière étape).";
+    }
+    Array.prototype.forEach.call(
+      document.querySelectorAll("[data-community-type]"),
+      function (chip) {
+        chip.addEventListener("click", function () {
+          communityType = chip.getAttribute("data-community-type");
+          Array.prototype.forEach.call(
+            document.querySelectorAll("[data-community-type]"),
+            function (c) {
+              var active = c === chip;
+              c.classList.toggle("is-active", active);
+              c.setAttribute("aria-pressed", active ? "true" : "false");
+            });
+          renderCommunity();
+        });
+      });
+    var communityCreate = $("community-create");
+    if (communityCreate) communityCreate.addEventListener("click",
+      function () {
+        var titre = $("community-new-title").value.trim();
+        var item = {
+          schema: "yourcut.community/1",
+          id: titre.toLowerCase().normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
+            .slice(0, 64) || "ajout",
+          type: $("community-new-type").value,
+          titre: titre,
+          description: $("community-new-desc").value.trim(),
+          version: "1.0.0", licence: "yourcut-community",
+          auteur: { nom_affiche: "Vous (cet appareil)",
+                    compte_id: "local" },
+          payload: { parametres: {} }
+        };
+        var erreur = validateCommunityItem(item);
+        if (!erreur && communityItems().some(function (i) {
+          return i.id === item.id;
+        })) erreur = "Un ajout avec cet identifiant existe déjà.";
+        if (erreur) {
+          $("community-create-status").textContent = erreur;
+          return;
+        }
+        communityMine.push(item);
+        communitySave("yourcut-community-mine", communityMine);
+        $("community-create-status").textContent =
+          "« " + titre + " » publié sur cet appareil. Publication " +
+          "publique directe : dès la connexion au compte Quantum.";
+        renderCommunity();
+      });
+    renderCommunity();
+
+    renderConnexion();
+    handleCallback();
+
+    /* Lien profond #connexion (et autres vues) pour captures/partage.
+       Sans lien profond : premier lancement (aucun choix d'accueil
+       mémorisé) = écran d'accueil dans la vue #connexion ; choix
+       local déjà fait = projets, comme avant. Un retour OAuth a déjà
+       forcé #connexion dans handleCallback ci-dessus. */
+    var hashView = window.location.hash.replace("#", "");
+    if (["projects", "timeline", "templates", "community", "connexion", "about"].indexOf(hashView) !== -1) {
+      showView(hashView, false);
+    } else if (isFirstLaunch(accueilChoice)) {
+      showView("connexion", false);
+    }
+
     loadDemo();
+    loadTemplates();
   })();
 }

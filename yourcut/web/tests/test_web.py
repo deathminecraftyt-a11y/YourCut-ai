@@ -8,11 +8,13 @@ ou directement :
 """
 
 import json
+import math
 import re
 import shutil
 import struct
 import subprocess
 import unittest
+import zlib
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -96,10 +98,12 @@ class TestHtml(unittest.TestCase):
         self.assertTrue(any(a.get("rel") == "manifest" for a in links))
         self.assertTrue(any(a.get("rel") == "stylesheet" for a in links))
 
-    def test_navigation_quatre_destinations_libellees(self):
+    def test_navigation_six_destinations_libellees(self):
         nav = re.findall(r'class="nav-item[^"]*"[^>]*data-view="(\w+)"', self.html)
-        self.assertEqual(nav, ["projects", "timeline", "templates", "about"])
-        for label in ("Projets", "Timeline", "Modèles", "À propos"):
+        self.assertEqual(nav, ["projects", "timeline", "templates",
+                               "community", "connexion", "about"])
+        for label in ("Projets", "Montage", "Modèles", "Ajouts",
+                      "Quantum", "À propos"):
             self.assertIn(label, self.doc.text)
         self.assertIn('aria-label="Navigation principale"', self.html)
         self.assertIn('aria-current="page"', self.html)
@@ -158,7 +162,8 @@ class TestDonneesDemo(unittest.TestCase):
         self.assertEqual(self.data["schema"], "yourcut.web-demo")
         self.assertTrue(self.data["readonly"])
         self.assertGreaterEqual(len(self.data["projects"]), 4)
-        self.assertGreaterEqual(len(self.data["templates"]), 4)
+        # Les templates Quantum ne vivent plus en copie démo : catalogue
+        # généré séparé (voir TestCatalogueTemplates).
 
     def test_projets_valides(self):
         ids = set()
@@ -178,6 +183,96 @@ class TestDonneesDemo(unittest.TestCase):
                     self.assertLessEqual(clip["end_s"], p["duration_s"])
         # La démo couvre téléphone vertical et format long.
         self.assertEqual(formats, {"short", "long"})
+
+
+class TestCatalogueTemplates(unittest.TestCase):
+    """Vue Modèles branchée sur le catalogue généré, pas une copie démo."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.catalogue = json.loads(read("templates-catalogue.json"))
+        cls.html = read("index.html")
+        cls.js = read("app.js")
+        cls.sw = read("service-worker.js")
+
+    def test_catalogue_six_templates_source_unique(self):
+        self.assertEqual(self.catalogue["schema"],
+                         "yourcut.templates-catalogue/1")
+        templates = self.catalogue["templates"]
+        self.assertEqual(len(templates), 6)
+        index = json.loads((WEB.parent / "templates" / "index.json")
+                           .read_text(encoding="utf-8"))
+        self.assertEqual([t["id"] for t in templates],
+                         [t["id"] for t in index["templates"]])
+        for t in templates:
+            self.assertFalse(t["external_assets"], t["id"])
+            self.assertTrue(t["props"], t["id"])
+            self.assertTrue(t["preview"]["elements"], t["id"])
+
+    def test_ui_branchee_catalogue_et_filtres(self):
+        self.assertIn('fetch("templates-catalogue.json"', self.js)
+        demo = json.loads(read("demo-projects.json"))
+        self.assertNotIn("templates", demo)  # plus de copie démo
+        for cat in ("all", "title", "lower-third", "outro"):
+            self.assertIn(f'data-template-category="{cat}"', self.html)
+        for element_id in ("templates-grid", "templates-status",
+                           "templates-empty"):
+            self.assertIn(f'id="{element_id}"', self.html)
+        # Hors-ligne : le catalogue est pré-caché par le service worker.
+        self.assertIn('"templates-catalogue.json"', self.sw)
+
+
+def decode_png_rgba(data):
+    """Décode un PNG 8 bits RGB/RGBA (stdlib) -> (w, h, bytearray RGBA).
+
+    Sert aux tests d'opacité/zone sûre des icônes : l'en-tête IHDR seul
+    ne prouve ni les coins transparents ni le plein cadre opaque.
+    """
+    assert data[:8] == b"\x89PNG\r\n\x1a\n"
+    pos, idat = 8, b""
+    width = height = ctype = None
+    while pos < len(data):
+        length, kind = struct.unpack(">I4s", data[pos:pos + 8])
+        chunk = data[pos + 8:pos + 8 + length]
+        pos += 12 + length
+        if kind == b"IHDR":
+            width, height, depth, ctype = struct.unpack(">IIBB", chunk[:10])
+            assert depth == 8 and ctype in (2, 6), (depth, ctype)
+        elif kind == b"IDAT":
+            idat += chunk
+    channels = 4 if ctype == 6 else 3
+    raw, stride = zlib.decompress(idat), width * channels
+    rows, prev, offset = [], bytearray(stride), 0
+    for _ in range(height):
+        filt = raw[offset]
+        line = bytearray(raw[offset + 1:offset + 1 + stride])
+        offset += 1 + stride
+        for i in range(stride):
+            left = line[i - channels] if i >= channels else 0
+            up, up_left = prev[i], prev[i - channels] if i >= channels else 0
+            if filt == 1:
+                line[i] = (line[i] + left) & 0xFF
+            elif filt == 2:
+                line[i] = (line[i] + up) & 0xFF
+            elif filt == 3:
+                line[i] = (line[i] + (left + up) // 2) & 0xFF
+            elif filt == 4:
+                pa = abs(up - up_left)    # |p - left|, p = left+up-up_left
+                pb = abs(left - up_left)  # |p - up|
+                pc = abs(left + up - 2 * up_left)  # |p - up_left|
+                pred = left if pa <= pb and pa <= pc else up if pb <= pc else up_left
+                line[i] = (line[i] + pred) & 0xFF
+            else:
+                assert filt == 0, filt
+        rows.append(line)
+        prev = line
+    rgba = bytearray(width * height * 4)
+    for y, line in enumerate(rows):
+        for x in range(width):
+            src, dst = x * channels, (y * width + x) * 4
+            rgba[dst:dst + 3] = line[src:src + 3]
+            rgba[dst + 3] = line[src + 3] if channels == 4 else 255
+    return width, height, rgba
 
 
 class TestManifestEtServiceWorker(unittest.TestCase):
@@ -209,6 +304,46 @@ class TestManifestEtServiceWorker(unittest.TestCase):
         data = (WEB / match.group(1)).read_bytes()
         self.assertEqual(struct.unpack(">II", data[16:24]), (180, 180))
 
+    def test_icones_master_opacite_et_zone_sure(self):
+        # Une seule identité : le master Y Nova Cut (blanc sur noir),
+        # pas l'ancien dessin dégradé. SVG any = géométrie du master,
+        # SVG maskable = même signe réduit à 79 %.
+        master_y = "M92 92h104l60 104 60-104h104L306 268v152H206V268L92 92z"
+        for name in ("icons/icon.svg", "icons/icon-maskable.svg"):
+            svg = read(name)
+            self.assertIn(master_y, svg, name)
+            self.assertNotIn("linearGradient", svg, name)
+        self.assertIn("scale(0.79)", read("icons/icon-maskable.svg"))
+        manifest = json.loads(read("manifest.webmanifest"))
+        self.assertEqual(manifest["background_color"], "#000000")
+        # any : coins transparents (arrondi du master), centre opaque.
+        for size in (192, 512):
+            w, h, px = decode_png_rgba(
+                (WEB / f"icons/icon-{size}.png").read_bytes())
+            self.assertEqual((w, h), (size, size))
+            for x, y in ((0, 0), (size - 1, 0), (0, size - 1),
+                         (size - 1, size - 1)):
+                self.assertEqual(px[(y * w + x) * 4 + 3], 0, (size, x, y))
+            self.assertEqual(px[((size // 2) * w + size // 2) * 4 + 3], 255)
+        # maskable + apple : plein cadre 100 % opaque, fond noir, et tout
+        # pixel clair (le signe) dans la zone sûre = cercle central 80 %
+        # (rayon 40 % du côté, +1 px de tolérance d'anticrénelage).
+        for name, size in (("icons/icon-maskable-192.png", 192),
+                           ("icons/icon-maskable-512.png", 512),
+                           ("icons/apple-touch-icon.png", 180)):
+            w, h, px = decode_png_rgba((WEB / name).read_bytes())
+            self.assertEqual((w, h), (size, size), name)
+            self.assertTrue(all(px[i] == 255 for i in range(3, len(px), 4)),
+                            f"{name} non opaque")
+            self.assertEqual(tuple(px[0:3]), (0, 0, 0), name)  # coin noir
+            centre, rayon = size / 2, 0.40 * size + 1
+            for y in range(h):
+                for x in range(w):
+                    if px[(y * w + x) * 4] > 200:  # blanc du signe
+                        self.assertLessEqual(
+                            math.hypot(x + 0.5 - centre, y + 0.5 - centre),
+                            rayon, f"{name} signe hors zone sûre à {(x, y)}")
+
     def test_service_worker_cache_existant(self):
         sw = read("service-worker.js")
         listed = re.findall(r'"([\w./-]+)"', sw.split("STATIC_FILES")[1].split("]")[0])
@@ -221,11 +356,16 @@ class TestManifestEtServiceWorker(unittest.TestCase):
         # Jamais de tiers : le SW ignore les origines étrangères.
         self.assertIn("url.origin !== self.location.origin", sw)
 
-    def test_aucun_backend(self):
+    def test_reseau_borne_au_local_et_a_l_auth_quantum(self):
+        # Seuls appels : les 2 JSON locaux + tokenRequest() OAuth vers
+        # la base Quantum codée en dur. Aucune autre origine, jamais.
         js = read("app.js")
         fetches = re.findall(r'fetch\(\s*"([^"]+)"', js)
-        self.assertEqual(fetches, ["demo-projects.json"])
-        self.assertNotRegex(js, r'https?://')
+        self.assertEqual(fetches, ["demo-projects.json",
+                                   "templates-catalogue.json"])
+        origines = set(re.findall(r'https://[a-z0-9.-]+', js))
+        self.assertEqual(origines, {"https://quantum-mcp-nlox.vercel.app"})
+        self.assertNotRegex(js, r'http://')
         self.assertNotIn("XMLHttpRequest", js)
         self.assertNotIn("WebSocket", js)
 
@@ -253,6 +393,263 @@ class TestSyntaxeJs(unittest.TestCase):
                 capture_output=True, text=True, timeout=30,
             )
             self.assertEqual(result.returncode, 0, f"{name} : {result.stderr}")
+
+
+class TestConnexionQuantum(unittest.TestCase):
+    """Écran Connexion Quantum (5e vue) : OAuth PKCE, scopes lecture
+    par défaut, YourCut « Bientôt » désactivé, callback purgé,
+    révocation, tokens mémoire seule, fond modifiable."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.html = read("index.html")
+        cls.css = read("styles.css")
+        cls.js = read("app.js")
+        cls.readme = read("README.md")
+
+    def test_services_et_carte_yourcut_bientot_desactivee(self):
+        self.assertIn('id="view-connexion"', self.html)
+        for service in ("chat", "wiki", "search", "hub", "releases"):
+            self.assertIn(f'data-service="{service}"', self.html)
+            self.assertIn(f'id="svc-status-{service}"', self.html)
+            self.assertIn(f"quantum:{service}:read", self.html)
+            self.assertIn(f"quantum:{service}:write", self.html)
+        for label in ("Quantum Chat", "Wiki-AI", "Quantum Search",
+                      "Hub skills", "Releases", "YourCut", "Bientôt"):
+            self.assertIn(label, self.html)
+        # YourCut : carte désactivée, cases désactivées, jamais demandée.
+        self.assertIn('class="glass service-card is-soon" data-service="yourcut" '
+                      'aria-disabled="true"', self.html)
+        self.assertIn('data-consent="yourcut:read" disabled', self.html)
+        self.assertIn('data-consent="yourcut:write" disabled', self.html)
+        self.assertIn(".service-card.is-soon", self.css)
+
+    def test_scopes_lecture_par_defaut(self):
+        # 5 cases Lire cochées, 5 Écrire décochées (+ YourCut désactivées).
+        self.assertEqual(len(re.findall(
+            r'data-consent="(?:chat|wiki|search|hub|releases):read" checked',
+            self.html)), 5)
+        self.assertEqual(len(re.findall(
+            r'data-consent="(?:chat|wiki|search|hub|releases):write">',
+            self.html)), 5)
+        self.assertIn("Lecture seule par défaut", self.html)
+        self.assertIn("defaultScopes", self.js)
+        self.assertNotIn("quantum:full", self.html)
+        # Plus de faux consentement démo ni de « Tout accepter » écriture.
+        for interdit in ("Tout accepter", "démo locale) :",
+                         "Connecté (démo)"):
+            self.assertNotIn(interdit, self.html + self.js)
+
+    def test_oauth_pkce_state_callback_purge_revocation(self):
+        for marqueur in ("code_challenge_method", '"S256"', "randomToken(32)",
+                         "validateCallback", "history.replaceState",
+                         'redirect: "error"', 'cache: "no-store"',
+                         'credentials: "omit"', "revokePath",
+                         "PENDING_TTL_MS"):
+            self.assertIn(marqueur, self.js)
+        # Client officiel pas encore pré-enregistré : fermé, honnête.
+        self.assertIn("clientId: null", self.js)
+        self.assertIn('id="oauth-open" class="btn btn-primary" '
+                      'type="button" disabled', self.html)
+        for element_id in ("oauth-open", "oauth-note", "consent-readonly",
+                           "consent-refuse", "consent-choices",
+                           "consent-summary", "revoke-device",
+                           "connexion-journal", "connexion-state"):
+            self.assertIn(f'id="{element_id}"', self.html)
+        self.assertIn("Révoquer cette session", self.html)
+
+    def test_tokens_memoire_seule(self):
+        # Aucun token dans un stockage : localStorage ne sert qu'au
+        # thème/fond, sessionStorage qu'au pending OAuth purgé.
+        for ligne in self.js.splitlines():
+            if "localStorage" in ligne and "setItem" in ligne:
+                self.assertNotRegex(ligne.lower(), r"token|quantum|consent|session")
+            if "sessionStorage" in ligne and "setItem" in ligne:
+                self.assertIn("PENDING_KEY", ligne)
+        self.assertIn("quantumSession = null", self.js)
+        self.assertIn("en mémoire seule", self.html)
+        self.assertIn("sessionStorage.removeItem(PENDING_KEY)", self.js)
+
+    def test_aucun_mot_de_passe_ni_ressource_externe_html(self):
+        self.assertNotIn('type="password"', self.html.lower())
+        self.assertIn("Aucun mot de passe", self.html)
+        self.assertIn("quantum-mcp-nlox.vercel.app", self.html)
+        self.assertNotRegex(self.html, r"https?://")
+
+    def test_correctif_chips_projets_isoles(self):
+        # Le handler projets ne doit capturer que ses propres chips,
+        # pas celles des Modèles (data-template-category).
+        self.assertIn('querySelectorAll(".chip[data-filter]")', self.js)
+        self.assertNotIn('querySelectorAll(".chip")', self.js)
+
+    def test_textes_badge_et_readme_a_jour(self):
+        self.assertIn("Démo locale · lecture seule", self.html)
+        self.assertNotIn("Sans backend", self.html + self.readme)
+        self.assertIn("cinq vues", self.readme)
+        self.assertIn("Bientôt", self.readme)
+        self.assertIn("mémoire seule", self.readme)
+        self.assertNotIn("4 vues", self.readme)
+
+    def test_appairage_saisie_honnete(self):
+        for element_id in ("link-code", "link-device-name",
+                           "link-continue", "link-scan", "link-note"):
+            self.assertIn(f'id="{element_id}"', self.html)
+        self.assertIn("Lier cet appareil (appairage)", self.html)
+        self.assertIn("ni envoyé ni conservé", self.html)
+        self.assertIn("normalizeLinkCode", self.js)
+        self.assertIn(".link-input", self.css)
+
+    def test_appairage_boutons_etat_honnete_12d(self):
+        # Tâche 12d : Appairer / Pause / Révoquer branchés sur le
+        # contrat relais préparé, état affiché, aucun faux succès.
+        for element_id in ("link-state", "link-device-line", "link-pause",
+                           "link-revoke", "link-forget"):
+            self.assertIn(f'id="{element_id}"', self.html)
+        for libelle in ("Appairer cet appareil",
+                        "Mettre le relais en pause",
+                        "Révoquer cet appareil", "Non appairé"):
+            self.assertIn(libelle, self.html)
+        # Pause/Révoquer désactivés tant que non appairé (état réel).
+        self.assertIn('id="link-pause" class="btn btn-glass" type="button" '
+                      'disabled', self.html)
+        self.assertIn('id="link-revoke" class="btn btn-glass" '
+                      'type="button" disabled', self.html)
+        self.assertIn('id="link-forget" class="btn btn-glass" '
+                      'type="button" hidden', self.html)
+        # Contrat préparé mais non branché : aucun appel réseau.
+        for marqueur in ("RELAY_CONTRACT", "wired: false",
+                         "/yourcut/pair/claim", "/yourcut/device/revoke",
+                         "createDeviceLink", "buildRelayTransport",
+                         "already_paired", "still_paired",
+                         "not_performed", "not_checked",
+                         "relay_not_wired"):
+            self.assertIn(marqueur, self.js)
+        # Aucun secret dans un stockage : le jeton d'appareil ne vit
+        # qu'en mémoire (fermeture), jamais local/sessionStorage.
+        for ligne in self.js.splitlines():
+            if "Storage" in ligne and "setItem" in ligne:
+                self.assertNotRegex(ligne.lower(), r"device|link|relay")
+        # Le code saisi est effacé du champ dès la tentative.
+        self.assertIn('linkCodeInput.value = "";', self.js)
+
+    def test_fond_modifiable(self):
+        for attr in ('data-glass="subtle"', 'data-glass="crystal"',
+                     'data-accent="saphir"', 'data-accent="ardoise"',
+                     'data-accent="ocean"', 'data-motion="off"'):
+            self.assertIn(f"html[{attr}]", self.css)
+        for option in ("subtle", "balanced", "crystal", "royal", "saphir",
+                       "ardoise", "ocean"):
+            self.assertIn(f'-option="{option}"', self.html)
+        self.assertIn("yourcut-glass", self.js)
+        self.assertIn("yourcut-accent", self.js)
+        self.assertIn("yourcut-motion", self.js)
+
+
+class TestAccueilPremierLancement(unittest.TestCase):
+    """Accueil premier lancement dans la vue #connexion : créer un
+    compte Quantum / se connecter (page d'auth unique, navigateur) /
+    continuer sans compte en local. Aucun e-mail en dur : champ vide
+    par défaut, pré-remplissage config locale seulement, aucun
+    privilège local ; admin seulement si le whoami serveur confirme."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.html = read("index.html")
+        cls.css = read("styles.css")
+        cls.js = read("app.js")
+        cls.readme = read("README.md")
+
+    def test_trois_choix_et_email_vide_par_defaut(self):
+        for element_id in ("accueil", "accueil-title", "accueil-state",
+                           "accueil-email", "accueil-email-note",
+                           "accueil-create", "accueil-signin",
+                           "accueil-local", "accueil-note", "accueil-role"):
+            self.assertIn(f'id="{element_id}"', self.html)
+        for label in ("Bienvenue dans YourCut", "Créer un compte Quantum",
+                      "Se connecter", "Continuer sans compte en local"):
+            self.assertIn(label, self.html)
+        # Aucun e-mail en dur (index/app/README) : champ vide par
+        # défaut, type e-mail (jamais mot de passe), config locale seule.
+        email_en_dur = r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"
+        for contenu in (self.html, self.js, self.readme):
+            self.assertNotRegex(contenu, email_en_dur)
+        self.assertNotIn("SUGGESTED_EMAIL", self.html + self.js + self.readme)
+        champ = re.search(r'<input id="accueil-email"[^>]*>', self.html, re.S)
+        self.assertIsNotNone(champ)
+        self.assertNotIn("value=", champ.group(0))
+        self.assertIn('type="email"', self.html)
+        self.assertNotIn('type="password"', self.html.lower())
+        self.assertIn("Vide par défaut", self.html)
+        self.assertIn("configuration locale", self.html)
+        self.assertIn('var DEFAULT_LOGIN_HINT = "";', self.js)
+        self.assertIn("resolvePrefillEmail(", self.js)
+        self.assertIn("window.localStorage.getItem(LOGIN_HINT_KEY)", self.js)
+        self.assertIn("window.localStorage.setItem(LOGIN_HINT_KEY, loginHint)",
+                      self.js)
+        self.assertIn("window.localStorage.removeItem(LOGIN_HINT_KEY)", self.js)
+        # Accueil dans la vue connexion existante, avant les services.
+        self.assertLess(self.html.index('id="view-connexion"'),
+                        self.html.index('id="accueil"'))
+        self.assertLess(self.html.index('id="accueil"'),
+                        self.html.index('id="services-grid"'))
+
+    def test_aucun_privilege_local_admin_serveur_seul(self):
+        self.assertIn("Aucun privilège local", self.html)
+        self.assertIn("<code>whoami</code> du serveur Quantum", self.html)
+        for marqueur in ("LOGIN_HINT_KEY", "normalizeLoginHintEmail",
+                         "resolvePrefillEmail", "resolveAccountRole",
+                         "isFirstLaunch", 'whoamiPath: "/whoami"',
+                         # Whoami gardien (tâche 2/13) : session
+                         # provisoire seulement, connectée après
+                         # whoami authentifié, rôle serveur seul.
+                         "fetchWhoami(provisional)",
+                         "provisional.role = whoami.role",
+                         "validateTokenResponse(data, pending.scopes)",
+                         "whoamiPayload.authenticated !== true",
+                         "role: null"):
+            self.assertIn(marqueur, self.js)
+        # Rôle jamais depuis /token, l'e-mail ou un réglage local.
+        self.assertNotIn("resolveAccountRole(data)", self.js)
+        self.assertIn("whoami", self.readme)
+        self.assertIn('"yourcut-accueil-choix"', self.js)
+        self.assertIn('window.localStorage.setItem(ACCUEIL_KEY, "local")',
+                      self.js)
+
+    def test_oauth_navigateur_page_unique_et_etat(self):
+        # Créer/se connecter passent par le même startOAuth PKCE vers
+        # la page d'auth unique ; boutons fermés tant que non activé.
+        self.assertIn('startOAuth("signup")', self.js)
+        self.assertIn('startOAuth("signin")', self.js)
+        self.assertIn('id="accueil-create" class="btn btn-primary" '
+                      'type="button" disabled', self.html)
+        self.assertIn('id="accueil-signin" class="btn btn-glass" '
+                      'type="button" disabled', self.html)
+        self.assertIn("login_hint", self.js)
+        self.assertIn("screen_hint", self.js)
+        # État connecté écosystème + mode local affichés.
+        self.assertIn("Connecté à l'écosystème Quantum", self.js)
+        self.assertIn("Sans compte · local", self.js)
+        # Premier lancement sans lien profond -> vue connexion.
+        self.assertIn("isFirstLaunch(accueilChoice)", self.js)
+        self.assertIn(".accueil-card", self.css)
+        self.assertIn(".accueil-actions", self.css)
+
+    def test_accueil_premier_ecran_et_montage_fr(self):
+        # Premier lancement resserré : data-welcome posé par le JS,
+        # chapeau dupliqué masqué en CSS (choix visibles sans défiler).
+        self.assertIn("document.body.dataset.welcome", self.js)
+        self.assertIn('body[data-welcome="1"] #view-connexion .view-head .lead',
+                      self.css)
+        # FR actif : la vue montage est libellée en français (l'id
+        # interne timeline et le lien #timeline restent inchangés).
+        self.assertIn('<h1 id="timeline-title">Montage</h1>', self.html)
+        self.assertIn("Ouvrir le montage", self.js)
+        self.assertNotIn(">Timeline<", self.html)
+        # Contraste AA des pistes en sombre (texte blanc) + ellipse.
+        sombre = self.css.split('[data-theme="dark"]', 1)[1]
+        self.assertIn("--track-video: #2563eb", sombre)
+        self.assertIn("--track-audio: #1d4ed8", sombre)
+        self.assertIn("text-overflow: ellipsis", self.css)
 
 
 if __name__ == "__main__":

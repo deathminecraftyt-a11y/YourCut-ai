@@ -1,18 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="YourCut">
-  <title>YourCut AI by Quantum</title>
-  <defs>
-    <linearGradient id="royal" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#1e40af"/>
-      <stop offset="0.55" stop-color="#1d4ed8"/>
-      <stop offset="1" stop-color="#3b82f6"/>
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" rx="112" fill="#0b1222"/>
-  <rect x="24" y="24" width="464" height="464" rx="96" fill="url(#royal)"/>
-  <!-- Y formé de deux bras de timeline qui se rejoignent en une piste -->
-  <path d="M128 116 L256 252 L384 116 L330 116 L256 198 L182 116 Z" fill="#ffffff"/>
-  <rect x="232" y="252" width="48" height="96" rx="10" fill="#ffffff"/>
-  <rect x="112" y="384" width="288" height="34" rx="17" fill="rgba(255,255,255,0.35)"/>
-  <rect x="112" y="384" width="168" height="34" rx="17" fill="#ffffff"/>
-  <circle cx="280" cy="401" r="26" fill="#ffffff" stroke="#1d4ed8" stroke-width="10"/>
+  <title>YourCut AI by Quantum — Y Nova Cut, blanc sur noir</title>
+  <!-- Master : assets/logo/yourcut-logo-noir-blanc.svg (même géométrie). -->
+  <rect width="512" height="512" rx="112" fill="#000000"/>
+  <defs><mask id="cut"><rect width="512" height="512" fill="#fff"/><path d="M64 318 448 196v52L64 370z" fill="#000"/></mask></defs>
+  <path fill="#FFFFFF" mask="url(#cut)" d="M92 92h104l60 104 60-104h104L306 268v152H206V268L92 92z"/>
+  <path fill="#FFFFFF" d="M414 52l14 42 42 14-42 14-14 42-14-42-42-14 42-14z"/>
 </svg>

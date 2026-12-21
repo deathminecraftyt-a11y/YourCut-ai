@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="YourCut AI by Quantum — PWA statique de consultation de projets démo, responsive téléphone, tablette et bureau, sans backend.">
+  <meta name="description" content="YourCut AI by Quantum — PWA de consultation de projets démo et de connexion au compte Quantum (OAuth PKCE, tokens en mémoire seule), responsive téléphone, tablette et bureau.">
   <meta name="theme-color" content="#1d4ed8">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -38,8 +38,8 @@
         </div>
       </div>
       <div class="topbar-actions">
-        <span class="badge badge-readonly" title="Aucune donnée n'est envoyée : tout est statique et local">
-          <span class="badge-dot" aria-hidden="true"></span>Sans backend
+        <span class="badge badge-readonly" title="Projets démo locaux en lecture seule ; la connexion Quantum (vue Quantum) est optionnelle et explicite">
+          <span class="badge-dot" aria-hidden="true"></span>Démo locale · lecture seule
         </span>
         <button id="install-btn" class="btn btn-glass" type="button" hidden>Installer</button>
         <button id="theme-btn" class="btn btn-glass btn-icon" type="button"
@@ -62,12 +62,21 @@
       </button>
       <button class="nav-item" type="button" data-view="timeline">
         <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3 5h18v3H3V5Zm0 5.5h11v3H3v-3Zm0 5.5h15v3H3v-3Z"/></svg>
-        <span class="nav-label">Timeline</span>
+        <span class="nav-label">Montage</span>
       </button>
       <p class="nav-section" aria-hidden="true">Bibliothèque</p>
       <button class="nav-item" type="button" data-view="templates">
         <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 4h7v7H4V4Zm9 0h7v7h-7V4ZM4 13h7v7H4v-7Zm9 0h7v7h-7v-7Z"/></svg>
         <span class="nav-label">Modèles</span>
+      </button>
+      <button class="nav-item" type="button" data-view="community">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 3v3m0 12v3M3 12h3m12 0h3M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/></svg>
+        <span class="nav-label">Ajouts</span>
+      </button>
+      <p class="nav-section" aria-hidden="true">Écosystème</p>
+      <button class="nav-item" type="button" data-view="connexion">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm0 2a8 8 0 1 1-8 8 8 8 0 0 1 8-8Zm-1.2 4.2 5 3.8-5 3.8V8.2Z"/></svg>
+        <span class="nav-label">Quantum</span>
       </button>
       <button class="nav-item" type="button" data-view="about">
         <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1 9h2v6h-2v-6Zm1-5a1.25 1.25 0 1 1 0 2.5A1.25 1.25 0 0 1 12 6Z"/></svg>
@@ -83,7 +92,7 @@
           <div>
             <h1 id="projects-title">Projets démo</h1>
             <p class="lead">Quatre montages d'exemple, lus depuis un fichier statique local.
-              Ouvrez-en un pour inspecter sa timeline — rien n'est modifiable ici.</p>
+              Ouvrez-en un pour inspecter son montage — rien n'est modifiable ici.</p>
           </div>
         </div>
 
@@ -110,11 +119,11 @@
         </p>
       </section>
 
-      <!-- ===== Vue Timeline ===== -->
+      <!-- ===== Vue Montage (id interne timeline, lien #timeline conservé) ===== -->
       <section id="view-timeline" class="view" aria-labelledby="timeline-title" hidden>
         <div class="view-head">
           <div>
-            <h1 id="timeline-title">Timeline</h1>
+            <h1 id="timeline-title">Montage</h1>
             <p class="lead" id="timeline-lead">Sélectionnez un projet démo pour voir ses pistes.</p>
           </div>
           <span class="badge badge-readonly">Lecture seule</span>
@@ -131,12 +140,12 @@
             </div>
             <div class="transport">
               <button id="play-btn" class="btn btn-primary btn-icon" type="button"
-                      aria-label="Lire l'aperçu de la timeline" aria-pressed="false" disabled>
+                      aria-label="Lire l'aperçu du montage" aria-pressed="false" disabled>
                 <svg id="play-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7L8 5Z"/></svg>
               </button>
               <span id="time-current" class="timecode">0:00</span>
               <label class="scrub-wrap">
-                <span class="visually-hidden">Position de lecture dans la timeline</span>
+                <span class="visually-hidden">Position de lecture dans le montage</span>
                 <input id="scrub" type="range" min="0" max="1000" value="0" step="1" disabled>
               </label>
               <span id="time-total" class="timecode">0:00</span>
@@ -162,10 +171,322 @@
         <div class="view-head">
           <div>
             <h1 id="templates-title">Modèles motion</h1>
-            <p class="lead">Titres et outros bleu royal livrés avec YourCut, présentés en lecture seule.</p>
+            <p class="lead">Modèles Quantum Effets bleu royal (titres, bandeaux bas, outros),
+              branchés sur le catalogue généré depuis <code>yourcut/templates/</code> :
+              aperçu dessiné depuis les éléments réels, textes éditables listés.</p>
           </div>
         </div>
+        <div class="toolbar" role="group" aria-label="Filtrer les modèles par catégorie">
+          <button class="chip is-active" type="button" data-template-category="all" aria-pressed="true">Tous</button>
+          <button class="chip" type="button" data-template-category="title" aria-pressed="false">Titres</button>
+          <button class="chip" type="button" data-template-category="lower-third" aria-pressed="false">Bandeaux bas</button>
+          <button class="chip" type="button" data-template-category="outro" aria-pressed="false">Outros</button>
+        </div>
+        <p id="templates-status" class="status-line" role="status"></p>
         <div id="templates-grid" class="templates-grid"></div>
+        <p id="templates-empty" class="empty glass" hidden>Aucun modèle dans cette catégorie.</p>
+      </section>
+
+      <!-- ===== Vue Ajouts communautaires =====
+           Catalogue déclaratif validé (yourcut.community/1) : aucun
+           code arbitraire, scan de secrets, publication directe
+           publique via le compte Quantum/MCP unique en dernière
+           étape ; ici catalogue + créations locales de cet appareil,
+           installés/actifs persistés localement, rien exécuté. -->
+      <section id="view-community" class="view" aria-labelledby="community-title" hidden>
+        <div class="view-head">
+          <div>
+            <h1 id="community-title">Ajouts communautaires</h1>
+            <p class="lead">Effets, transitions, modèles, presets et
+              fonctionnalités créés par la communauté. Ajouts
+              <strong>déclaratifs validés</strong> (aucun code exécuté,
+              secrets refusés). Publication publique directe via le
+              compte Quantum dès le MCP unique branché ; en attendant,
+              vos créations restent sur cet appareil.</p>
+          </div>
+        </div>
+        <div class="toolbar" role="group" aria-label="Filtrer les ajouts par type">
+          <button class="chip is-active" type="button" data-community-type="all" aria-pressed="true">Tous</button>
+          <button class="chip" type="button" data-community-type="effet_visuel" aria-pressed="false">Effets visuels</button>
+          <button class="chip" type="button" data-community-type="effet_audio" aria-pressed="false">Effets audio</button>
+          <button class="chip" type="button" data-community-type="transition" aria-pressed="false">Transitions</button>
+          <button class="chip" type="button" data-community-type="modele" aria-pressed="false">Modèles</button>
+          <button class="chip" type="button" data-community-type="preset" aria-pressed="false">Presets</button>
+          <button class="chip" type="button" data-community-type="fonctionnalite" aria-pressed="false">Fonctionnalités</button>
+        </div>
+        <p id="community-status" class="status-line" role="status"></p>
+        <div id="community-grid" class="templates-grid"></div>
+        <p id="community-empty" class="empty glass" hidden>Aucun ajout de ce type pour l'instant. Créez le premier ci-dessous.</p>
+        <div class="glass community-create">
+          <h2>Créer un ajout</h2>
+          <label class="link-field" for="community-new-title">Titre</label>
+          <input id="community-new-title" class="link-input" type="text" maxlength="80" autocomplete="off">
+          <label class="link-field" for="community-new-type">Type</label>
+          <select id="community-new-type" class="link-input">
+            <option value="effet_visuel">Effet visuel</option>
+            <option value="effet_audio">Effet audio</option>
+            <option value="transition">Transition</option>
+            <option value="modele">Modèle</option>
+            <option value="preset">Preset</option>
+            <option value="fonctionnalite">Fonctionnalité</option>
+          </select>
+          <label class="link-field" for="community-new-desc">Description</label>
+          <input id="community-new-desc" class="link-input" type="text" maxlength="500" autocomplete="off">
+          <button id="community-create" class="btn btn-primary" type="button">Publier sur cet appareil</button>
+          <p id="community-create-status" class="status-line" role="status"></p>
+        </div>
+      </section>
+
+      <!-- ===== Vue Connexion Quantum (écosystème MCP unique) =====
+           OAuth 2.1 + PKCE S256 vers la page d'auth Quantum unique
+           (audit docs/connexion-quantum.md) : aucun mot de passe ni
+           code à coller dans l'app, scopes lecture par défaut, tokens
+           en mémoire seule, callback purgé, révocation /revoke.
+           YourCut : scope pas encore live côté MCP (dernière étape),
+           carte « Bientôt » désactivée, jamais demandée. -->
+      <section id="view-connexion" class="view" aria-labelledby="connexion-title" hidden>
+        <div class="view-head">
+          <div>
+            <h1 id="connexion-title">Connexion Quantum</h1>
+            <p class="lead">Un seul compte Quantum pour tout l'écosystème, via le
+              MCP Quantum unique. <strong>Aucun mot de passe n'est demandé dans
+              YourCut</strong> : la connexion se fait sur la page
+              d'authentification Quantum
+              (<code>quantum-mcp-nlox.vercel.app</code>), puis vous revenez ici.
+              Les tokens restent <strong>en mémoire seule</strong> :
+              recharger la page déconnecte.</p>
+          </div>
+          <span id="connexion-state" class="badge badge-readonly" role="status">
+            <span class="badge-dot" aria-hidden="true"></span>Non connecté
+          </span>
+        </div>
+
+        <!-- ===== Accueil premier lancement (dans la vue #connexion) =====
+             Trois choix, aucun mot de passe dans l'app : créer un compte
+             Quantum ou se connecter ouvre la page d'auth Quantum unique
+             dans le navigateur (OAuth PKCE, ci-dessous) ; continuer sans
+             compte reste 100 % local. Le champ e-mail est vide par
+             défaut : il n'est pré-rempli que depuis la configuration
+             locale de cet appareil (login_hint modifiable/effaçable),
+             ne donne aucun privilège local, et un rôle administrateur
+             n'existe que s'il est confirmé par la réponse whoami du
+             serveur Quantum après connexion. -->
+        <article class="glass accueil-card" id="accueil" aria-labelledby="accueil-title">
+          <div class="accueil-head">
+            <img class="brand-logo" src="icons/icon.svg" alt="" width="48" height="48">
+            <div>
+              <h2 id="accueil-title">Bienvenue dans YourCut</h2>
+              <p>Un seul compte Quantum pour tout l'écosystème, ou YourCut
+                en local sans compte. <strong>Aucun mot de passe dans
+                YourCut</strong> : création et connexion sur la page Quantum
+                unique (<code>quantum-mcp-nlox.vercel.app</code>), puis
+                retour ici. Services détaillés ci-dessous.</p>
+            </div>
+            <span id="accueil-state" class="badge badge-readonly" role="status">Non connecté</span>
+          </div>
+
+          <label class="link-field" for="accueil-email">E-mail du compte Quantum (optionnel)</label>
+          <input id="accueil-email" class="link-input accueil-email" type="email"
+                 inputmode="email" autocomplete="email" spellcheck="false"
+                 placeholder="Adresse e-mail (optionnel)"
+                 aria-describedby="accueil-email-note">
+          <p class="status-line" id="accueil-email-note">Vide par défaut.
+            Pré-rempli seulement depuis la configuration locale de cet
+            appareil si vous y avez enregistré un indice
+            (<code>login_hint</code>) pour la page Quantum : modifiable
+            ou effaçable, aucun privilège, pas un identifiant à lui seul.</p>
+
+          <div class="accueil-actions">
+            <button id="accueil-create" class="btn btn-primary" type="button" disabled>
+              Créer un compte Quantum</button>
+            <button id="accueil-signin" class="btn btn-glass" type="button" disabled>
+              Se connecter</button>
+            <button id="accueil-local" class="btn btn-glass" type="button">
+              Continuer sans compte en local</button>
+          </div>
+          <p class="status-line" id="accueil-note" role="status"></p>
+          <p class="status-line" id="accueil-role">Aucun privilège local : cet e-mail
+            ne donne aucun droit dans YourCut. Un rôle administrateur
+            n'existe que s'il est confirmé par la réponse
+            <code>whoami</code> du serveur Quantum après la connexion.</p>
+        </article>
+
+        <h2 class="connexion-h2">Services de l'écosystème</h2>
+        <div class="services-grid" id="services-grid">
+          <article class="glass service-card" data-service="chat">
+            <div class="service-head"><h3>Quantum Chat</h3>
+              <span class="status-pill" id="svc-status-chat">○ Non connecté</span></div>
+            <p>Conversations et projets du chat Quantum.</p>
+            <p class="service-scope"><code>quantum:chat:read</code> · <code>quantum:chat:write</code></p>
+          </article>
+          <article class="glass service-card" data-service="wiki">
+            <div class="service-head"><h3>Wiki-AI</h3>
+              <span class="status-pill" id="svc-status-wiki">○ Non connecté</span></div>
+            <p>Articles et espaces de l'encyclopédie Wiki-AI.</p>
+            <p class="service-scope"><code>quantum:wiki:read</code> · <code>quantum:wiki:write</code></p>
+          </article>
+          <article class="glass service-card" data-service="search">
+            <div class="service-head"><h3>Quantum Search</h3>
+              <span class="status-pill" id="svc-status-search">○ Non connecté</span></div>
+            <p>Navigateur et synchronisation Quantum Search.</p>
+            <p class="service-scope"><code>quantum:search:read</code> · <code>quantum:search:write</code></p>
+          </article>
+          <article class="glass service-card" data-service="hub">
+            <div class="service-head"><h3>Hub skills</h3>
+              <span class="status-pill" id="svc-status-hub">○ Non connecté</span></div>
+            <p>Skills partagés du hub Quantum.</p>
+            <p class="service-scope"><code>quantum:hub:read</code> · <code>quantum:hub:write</code></p>
+          </article>
+          <article class="glass service-card" data-service="releases">
+            <div class="service-head"><h3>Releases</h3>
+              <span class="status-pill" id="svc-status-releases">○ Non connecté</span></div>
+            <p>Versions et téléchargements des logiciels Quantum.</p>
+            <p class="service-scope"><code>quantum:releases:read</code> · <code>quantum:releases:write</code></p>
+          </article>
+          <article class="glass service-card is-soon" data-service="yourcut" aria-disabled="true">
+            <div class="service-head"><h3>YourCut</h3>
+              <span class="status-pill" id="svc-status-yourcut">Bientôt</span></div>
+            <p>Montage, Effets et Audio pilotés par vos IA via le MCP.
+              Pas encore branché : ce service rejoindra le MCP Quantum
+              unique en toute dernière étape, il n'est donc ni connectable
+              ni demandé ici.</p>
+            <p class="service-scope"><code>quantum:yourcut:read</code> · <code>quantum:yourcut:write</code> (à venir)</p>
+          </article>
+        </div>
+        <p class="status-line">Un scope accordé ne vaut jamais approbation
+          d'écriture : chaque écriture par une IA exige en plus votre
+          approbation sur l'action exacte.</p>
+
+        <div class="connexion-grid">
+          <article class="glass info-card">
+            <h2>Accès demandés</h2>
+            <p><strong>Lecture seule par défaut</strong> pour les cinq
+              services. « Écrire » est un choix explicite, service par
+              service, et inclut toujours « Lire ». L'écran de
+              consentement Quantum vous montrera exactement ces accès
+              avant tout accord.</p>
+            <div class="connexion-actions" role="group" aria-label="Choix rapide des accès">
+              <button id="consent-readonly" class="btn btn-glass" type="button">Lecture seule (défaut)</button>
+              <button id="consent-refuse" class="btn btn-glass" type="button">Tout décocher</button>
+            </div>
+            <fieldset id="consent-choices" class="consent-choices">
+              <legend>Accès par service</legend>
+              <div class="consent-row" data-consent-row="chat"><span>Quantum Chat</span>
+                <label><input type="checkbox" data-consent="chat:read" checked> Lire</label>
+                <label><input type="checkbox" data-consent="chat:write"> Écrire</label></div>
+              <div class="consent-row" data-consent-row="wiki"><span>Wiki-AI</span>
+                <label><input type="checkbox" data-consent="wiki:read" checked> Lire</label>
+                <label><input type="checkbox" data-consent="wiki:write"> Écrire</label></div>
+              <div class="consent-row" data-consent-row="search"><span>Quantum Search</span>
+                <label><input type="checkbox" data-consent="search:read" checked> Lire</label>
+                <label><input type="checkbox" data-consent="search:write"> Écrire</label></div>
+              <div class="consent-row" data-consent-row="hub"><span>Hub skills</span>
+                <label><input type="checkbox" data-consent="hub:read" checked> Lire</label>
+                <label><input type="checkbox" data-consent="hub:write"> Écrire</label></div>
+              <div class="consent-row" data-consent-row="releases"><span>Releases</span>
+                <label><input type="checkbox" data-consent="releases:read" checked> Lire</label>
+                <label><input type="checkbox" data-consent="releases:write"> Écrire</label></div>
+              <div class="consent-row is-soon" data-consent-row="yourcut"><span>YourCut</span>
+                <label><input type="checkbox" data-consent="yourcut:read" disabled> Lire</label>
+                <label><input type="checkbox" data-consent="yourcut:write" disabled> Écrire</label>
+                <span class="status-pill">Bientôt</span></div>
+            </fieldset>
+            <p class="status-line" id="consent-summary" role="status"></p>
+            <div class="connexion-actions">
+              <button id="oauth-open" class="btn btn-primary" type="button" disabled>
+                Se connecter à Quantum</button>
+            </div>
+            <p class="status-line" id="oauth-note" role="status"></p>
+          </article>
+
+          <article class="glass info-card">
+            <div class="service-head"><h2>Lier cet appareil (appairage)</h2>
+              <span class="status-pill" id="link-state" role="status">○ Non appairé</span></div>
+            <p>Demandez à votre IA : « Lie mon appareil YourCut » — elle vous
+              donnera un code valable 10 minutes, à usage unique. Saisissez-le
+              ici pour lier cet appareil à votre compte Quantum. Aucun mot de
+              passe, aucun second serveur. Le relais est préparé mais
+              l'appairage distant n'est pas encore branché (MCP YourCut en
+              dernière étape) : le code saisi n'est
+              <strong>ni envoyé ni conservé</strong> pour l'instant, et le
+              champ est effacé dès la tentative. Pause = pause locale
+              (appairage conservé) ; Révoquer = coupure définitive côté
+              Quantum, jamais affirmée sans réponse du serveur.</p>
+            <p class="status-line" id="link-device-line" role="status"></p>
+            <label class="link-field" for="link-code">Code d'appairage</label>
+            <input id="link-code" class="link-input" type="text"
+                   inputmode="text" autocomplete="one-time-code"
+                   autocapitalize="characters" spellcheck="false"
+                   placeholder="XXXX-XXXX" maxlength="9"
+                   aria-describedby="link-code-note">
+            <p class="status-line" id="link-code-note">Format XXXX-XXXX,
+              sans caractères ambigus (0/O, 1/I/L). La forme seule est
+              vérifiée ici ; la validité réelle sera décidée par Quantum.</p>
+            <label class="link-field" for="link-device-name">Nom de cet appareil</label>
+            <input id="link-device-name" class="link-input" type="text"
+                   autocomplete="off" maxlength="64"
+                   placeholder="Cet appareil YourCut">
+            <div class="connexion-actions">
+              <button id="link-continue" class="btn btn-primary" type="button" disabled>
+                Appairer cet appareil</button>
+              <button id="link-pause" class="btn btn-glass" type="button" disabled
+                      aria-pressed="false">Mettre le relais en pause</button>
+              <button id="link-revoke" class="btn btn-glass" type="button" disabled>
+                Révoquer cet appareil</button>
+              <button id="link-forget" class="btn btn-glass" type="button" hidden>
+                Oublier ici seulement (révocation serveur non faite)</button>
+              <button id="link-scan" class="btn btn-glass" type="button" disabled
+                      title="Scan QR pas encore branché">Scanner le QR (bientôt)</button>
+            </div>
+            <p class="status-line">Pause et Révoquer restent désactivés tant
+              qu'aucun appareil n'est appairé dans cette page : c'est l'état
+              réel, pas un bouton cassé. Révoquer cet appareil est distinct
+              de « Révoquer cette session » ci-dessous.</p>
+            <p class="status-line" id="link-note" role="status"></p>
+          </article>
+
+          <article class="glass info-card">
+            <h2>Révocation</h2>
+            <p>Révoquer coupe immédiatement la session de cette page :
+              révocation demandée au serveur Quantum (<code>/revoke</code>)
+              et tokens effacés de la mémoire. Vos projets locaux YourCut
+              ne sont pas touchés. Vous pouvez aussi révoquer depuis
+              votre compte Quantum.</p>
+            <div class="connexion-actions">
+              <button id="revoke-device" class="btn btn-glass" type="button" disabled>
+                Révoquer cette session</button>
+            </div>
+            <h2 class="connexion-h2">Journal local</h2>
+            <ul id="connexion-journal" class="connexion-journal" aria-live="polite">
+              <li>Écran prêt — aucune session, aucun token stocké.</li>
+            </ul>
+          </article>
+
+          <article class="glass info-card">
+            <h2>Fond et verre</h2>
+            <p>Style Quantum bleu royal translucide, fond modifiable :
+              intensité du verre, nuance bleue et animation. Le thème
+              clair/sombre se règle avec le bouton en haut de l'écran.</p>
+            <div class="bg-group" role="group" aria-label="Intensité du verre">
+              <span>Verre</span>
+              <button class="btn btn-glass bg-option" type="button" data-glass-option="subtle" aria-pressed="false">Discret</button>
+              <button class="btn btn-glass bg-option" type="button" data-glass-option="balanced" aria-pressed="true">Équilibré</button>
+              <button class="btn btn-glass bg-option" type="button" data-glass-option="crystal" aria-pressed="false">Cristal</button>
+            </div>
+            <div class="bg-group" role="group" aria-label="Nuance bleue">
+              <span>Nuance</span>
+              <button class="btn btn-glass bg-option" type="button" data-accent-option="royal" aria-pressed="true">Royal</button>
+              <button class="btn btn-glass bg-option" type="button" data-accent-option="saphir" aria-pressed="false">Saphir</button>
+              <button class="btn btn-glass bg-option" type="button" data-accent-option="ardoise" aria-pressed="false">Ardoise</button>
+              <button class="btn btn-glass bg-option" type="button" data-accent-option="ocean" aria-pressed="false">Océan</button>
+            </div>
+            <div class="bg-group" role="group" aria-label="Animation du fond">
+              <span>Animation</span>
+              <button class="btn btn-glass bg-option" type="button" data-motion-option="on" aria-pressed="true">Activée</button>
+              <button class="btn btn-glass bg-option" type="button" data-motion-option="off" aria-pressed="false">Coupée</button>
+            </div>
+          </article>
+        </div>
       </section>
 
       <!-- ===== Vue À propos ===== -->
@@ -173,9 +494,12 @@
         <div class="view-head">
           <div>
             <h1 id="about-title">À propos</h1>
-            <p class="lead">Une vitrine PWA 100 % statique : aucun backend, aucun compte,
-              aucune donnée envoyée. Les projets démo vivent dans un fichier JSON local
-              et l'application fonctionne hors-ligne après la première visite.</p>
+            <p class="lead">Une vitrine PWA statique : les projets démo vivent dans un
+              fichier JSON local, en lecture seule, et l'application fonctionne
+              hors-ligne après la première visite. La vue Quantum permet en plus,
+              seulement si vous le choisissez, de connecter votre compte Quantum
+              (OAuth PKCE, tokens en mémoire seule) ; hors ce choix explicite,
+              aucune donnée n'est envoyée.</p>
           </div>
         </div>
         <div class="about-grid">
@@ -184,7 +508,7 @@
             <ul>
               <li><strong>Téléphone (&lt; 600 px)</strong> — barre de navigation du bas, libellés toujours visibles.</li>
               <li><strong>Tablette (600–839 px)</strong> — rail de navigation latéral, grille 2 colonnes.</li>
-              <li><strong>Bureau (≥ 840 px)</strong> — drawer permanent, grille 3 colonnes, timeline côte à côte.</li>
+              <li><strong>Bureau (≥ 840 px)</strong> — drawer permanent, grille 3 colonnes, montage côte à côte.</li>
             </ul>
           </article>
           <article class="glass info-card">

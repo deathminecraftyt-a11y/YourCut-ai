@@ -1,5 +1,7 @@
-/* YourCut PWA — cache statique hors-ligne. Aucun backend, aucun appel réseau
-   autre que les fichiers de ce dossier. Incrémenter CACHE_NAME à chaque
+/* YourCut PWA — cache statique hors-ligne. Seuls les fichiers de ce
+   dossier sont mis en cache : l'OAuth Quantum (autre origine, POST
+   /token et /revoke) n'est jamais intercepté ni mis en cache, et le
+   retour ?code=… est purgé de l'URL par app.js dès sa lecture. Incrémenter CACHE_NAME à chaque
    modification d'un fichier mis en cache.
 
    Stratégies :
@@ -19,12 +21,13 @@
 "use strict";
 
 var CACHE_PREFIX = "yourcut-web-";
-var CACHE_NAME = "yourcut-web-v3";
+var CACHE_NAME = "yourcut-web-v7";
 var STATIC_FILES = [
   "index.html",
   "styles.css",
   "app.js",
   "demo-projects.json",
+  "templates-catalogue.json",
   "manifest.webmanifest",
   "icons/icon.svg",
   "icons/icon-maskable.svg",

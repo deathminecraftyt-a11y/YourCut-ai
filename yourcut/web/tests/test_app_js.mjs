@@ -9,9 +9,19 @@ import { dirname, join } from "node:path";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
-const { formatDuration, isValidProject, filterProjects, clipAtTime } =
+const { formatDuration, isValidProject, filterProjects, clipAtTime,
+        isValidTemplate, filterTemplates, QUANTUM_SERVICES,
+        QUANTUM_SERVICE_SOON, QUANTUM_OAUTH, isOAuthConfigured,
+        resolveConsent, defaultScopes, filterGrantedScopes,
+        base64UrlEncode, randomToken, pkceChallenge,
+        buildAuthorizeUrl, parseCallback, validateCallback,
+        normalizeLinkCode, LOGIN_HINT_KEY, DEFAULT_LOGIN_HINT,
+        WELCOME_INTENTS, normalizeLoginHintEmail, resolvePrefillEmail,
+        resolveAccountRole, resolveWhoami, validateTokenResponse, isFirstLaunch } =
   require(join(here, "..", "app.js"));
 const demo = JSON.parse(readFileSync(join(here, "..", "demo-projects.json"), "utf8"));
+const catalogue = JSON.parse(
+  readFileSync(join(here, "..", "templates-catalogue.json"), "utf8"));
 
 test("formatDuration : secondes, minutes, heures", () => {
   assert.equal(formatDuration(0), "0:00");
@@ -52,4 +62,389 @@ test("clipAtTime : clip vidéo courant aux bornes", () => {
   assert.equal(clipAtTime(short, 10).label, "Rue piétonne");
   assert.equal(clipAtTime(short, 44.9).label, "Plan final");
   assert.equal(clipAtTime(null, 0), null);
+});
+
+test("templates Quantum : catalogue valide, filtre par catégorie", () => {
+  assert.equal(catalogue.templates.length, 6);
+  for (const t of catalogue.templates) assert.equal(isValidTemplate(t), true, t.id);
+  assert.equal(filterTemplates(catalogue.templates, "all").length, 6);
+  assert.equal(filterTemplates(catalogue.templates, "title").length, 2);
+  assert.equal(filterTemplates(catalogue.templates, "lower-third").length, 2);
+  assert.equal(filterTemplates(catalogue.templates, "outro").length, 2);
+  assert.equal(filterTemplates(catalogue.templates, "stat").length, 0);
+  assert.deepEqual(filterTemplates(null, "all"), []);
+});
+
+test("isValidTemplate : rejette asset externe, linéaire et boîte hors cadre", () => {
+  const base = catalogue.templates[0];
+  const external = structuredClone(base); external.external_assets = true;
+  assert.equal(isValidTemplate(external), false);
+  const linear = structuredClone(base); linear.motion.entrance = "linear";
+  assert.equal(isValidTemplate(linear), false);
+  const offCanvas = structuredClone(base);
+  offCanvas.preview.elements[0].box.x = 1.5;
+  assert.equal(isValidTemplate(offCanvas), false);
+  const noProps = structuredClone(base); noProps.props = [];
+  assert.equal(isValidTemplate(noProps), false);
+});
+
+test("resolveConsent : écrire inclut lire, yourcut et inconnus ignorés", () => {
+  assert.deepEqual(QUANTUM_SERVICES,
+    ["chat", "wiki", "search", "hub", "releases"]);
+  assert.equal(QUANTUM_SERVICE_SOON, "yourcut");
+  assert.deepEqual(resolveConsent({}), []);
+  assert.deepEqual(resolveConsent(null), []);
+  assert.deepEqual(resolveConsent({ "chat:read": true }), ["quantum:chat:read"]);
+  assert.deepEqual(resolveConsent({ "wiki:write": true }),
+    ["quantum:wiki:read", "quantum:wiki:write"]);
+  // YourCut pas encore live : jamais demandé, même coché de force.
+  assert.deepEqual(resolveConsent({ "yourcut:write": true }), []);
+  assert.deepEqual(resolveConsent({ "inconnu:write": true, "hub:read": true }),
+    ["quantum:hub:read"]);
+});
+
+test("scopes par défaut : lecture seule des 5 services, jamais full", () => {
+  assert.deepEqual(defaultScopes(), [
+    "quantum:chat:read", "quantum:wiki:read", "quantum:search:read",
+    "quantum:hub:read", "quantum:releases:read"]);
+  assert.ok(!defaultScopes().some((s) => s.includes("write") || s.includes("full")));
+});
+
+test("filterGrantedScopes : seuls les scopes connus survivent", () => {
+  assert.deepEqual(
+    filterGrantedScopes("quantum:chat:read quantum:full quantum:yourcut:write bidon"),
+    ["quantum:chat:read"]);
+  assert.deepEqual(filterGrantedScopes("quantum:search:write"),
+    ["quantum:search:read", "quantum:search:write"]);
+  assert.deepEqual(filterGrantedScopes(""), []);
+  assert.deepEqual(filterGrantedScopes(null), []);
+});
+
+test("OAuth non configuré tant que clientId pré-enregistré absent", () => {
+  assert.equal(QUANTUM_OAUTH.issuer, "https://quantum-mcp-nlox.vercel.app");
+  assert.equal(QUANTUM_OAUTH.clientId, null);
+  assert.equal(isOAuthConfigured(), false);
+  assert.equal(isOAuthConfigured({ ...QUANTUM_OAUTH, clientId: "yourcut-web" }), true);
+  assert.equal(isOAuthConfigured({ issuer: "http://x", clientId: "y" }), false);
+});
+
+test("PKCE S256 : vecteur RFC 7636 et verifier 43 caractères", async () => {
+  // Vecteur de l'annexe B de la RFC 7636.
+  assert.equal(
+    await pkceChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"),
+    "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM");
+  const verifier = randomToken(32);
+  assert.equal(verifier.length, 43);
+  assert.match(verifier, /^[A-Za-z0-9_-]+$/);
+  assert.notEqual(randomToken(32), randomToken(32));
+  assert.equal(base64UrlEncode(new Uint8Array([251, 255, 254])), "-__-");
+});
+
+test("buildAuthorizeUrl : PKCE S256, state, scopes, resource", () => {
+  const url = new URL(buildAuthorizeUrl({
+    issuer: QUANTUM_OAUTH.issuer, clientId: "yourcut-web",
+    redirectUri: "https://exemple.test/yourcut/",
+    scopes: defaultScopes(), state: "etat-256-bits", challenge: "defi",
+  }));
+  assert.equal(url.origin + url.pathname,
+    "https://quantum-mcp-nlox.vercel.app/authorize");
+  assert.equal(url.searchParams.get("response_type"), "code");
+  assert.equal(url.searchParams.get("code_challenge_method"), "S256");
+  assert.equal(url.searchParams.get("code_challenge"), "defi");
+  assert.equal(url.searchParams.get("state"), "etat-256-bits");
+  assert.equal(url.searchParams.get("scope"), defaultScopes().join(" "));
+  assert.equal(url.searchParams.get("resource"),
+    "https://quantum-mcp-nlox.vercel.app/mcp");
+  assert.ok(!url.searchParams.get("scope").includes("yourcut"));
+});
+
+test("callback : parse, state/iss fail-closed, erreur générique", () => {
+  const cb = parseCallback("?code=abc&state=xyz&iss=" +
+    encodeURIComponent(QUANTUM_OAUTH.issuer), "");
+  assert.deepEqual(validateCallback(cb, "xyz", QUANTUM_OAUTH.issuer),
+    { ok: true, code: "abc" });
+  assert.equal(validateCallback(cb, "autre", QUANTUM_OAUTH.issuer).ok, false);
+  assert.equal(validateCallback(cb, null, QUANTUM_OAUTH.issuer).ok, false);
+  const mauvaisIss = parseCallback("?code=abc&state=xyz&iss=https://pirate.test", "");
+  assert.equal(validateCallback(mauvaisIss, "xyz", QUANTUM_OAUTH.issuer).reason, "iss");
+  const refuse = parseCallback("?error=access_denied&state=xyz", "");
+  assert.equal(validateCallback(refuse, "xyz", QUANTUM_OAUTH.issuer).reason, "refused");
+  assert.equal(parseCallback("?autre=1", "#connexion"), null);
+  assert.equal(parseCallback("", ""), null);
+});
+
+test("normalizeLinkCode : XXXX-XXXX, ambigus et longueurs rejetés", () => {
+  assert.equal(normalizeLinkCode("abcd2345"), "ABCD-2345");
+  assert.equal(normalizeLinkCode("AB-CD 23 45"), "ABCD-2345");
+  assert.equal(normalizeLinkCode("ABCD234"), null);
+  assert.equal(normalizeLinkCode("ABCD23456"), null);
+  assert.equal(normalizeLinkCode("O0I1L234"), null);
+  assert.equal(normalizeLinkCode(""), null);
+  assert.equal(normalizeLinkCode(null), null);
+});
+
+test("accueil : aucun e-mail en dur, pré-remplissage config locale vide par défaut", () => {
+  // Adresse synthétique construite, jamais un e-mail réel en dur.
+  const exemple = ["personne", "exemple.fr"].join("@");
+  assert.equal(DEFAULT_LOGIN_HINT, "");
+  assert.equal(LOGIN_HINT_KEY, "yourcut-login-hint");
+  assert.deepEqual(WELCOME_INTENTS, ["signup", "signin", "local"]);
+  assert.equal(normalizeLoginHintEmail("  " + exemple.toUpperCase() + " "), exemple);
+  assert.equal(normalizeLoginHintEmail(""), null);
+  assert.equal(normalizeLoginHintEmail("pas-un-email"), null);
+  assert.equal(normalizeLoginHintEmail("a@b"), null);
+  assert.equal(normalizeLoginHintEmail(null), null);
+  // Pré-remplissage : config locale seulement, vide par défaut/invalide.
+  assert.equal(resolvePrefillEmail(null), "");
+  assert.equal(resolvePrefillEmail(""), "");
+  assert.equal(resolvePrefillEmail("pas-un-email"), "");
+  assert.equal(resolvePrefillEmail("  " + exemple.toUpperCase() + " "), exemple);
+  // Aucun e-mail ne produit un rôle ; whoami exige authenticated===true.
+  assert.equal(resolveAccountRole({ email: exemple }), null);
+  assert.equal(resolveAccountRole({ email: exemple, role: "admin" }), null);
+  assert.equal(resolveAccountRole({ authenticated: "true", role: "admin" }), null);
+  assert.equal(resolveAccountRole({ authenticated: false, role: "admin" }), null);
+  assert.equal(resolveAccountRole({ authenticated: true, role: "superadmin" }), null);
+  assert.equal(resolveAccountRole({ authenticated: true, role: "Admin" }), null);
+  assert.equal(resolveAccountRole(null), null);
+  // Seule la réponse whoami serveur confirme un rôle.
+  assert.equal(resolveAccountRole({ authenticated: true, role: "admin" }), "admin");
+  assert.equal(resolveAccountRole({ authenticated: true, role: "user" }), "user");
+  assert.equal(resolveAccountRole({ authenticated: true, role: "member" }), "user");
+});
+
+test("accueil : premier lancement tant que le local n'est pas choisi", () => {
+  assert.equal(isFirstLaunch(null), true);
+  assert.equal(isFirstLaunch(""), true);
+  assert.equal(isFirstLaunch("admin"), true); // valeur forgée ignorée
+  assert.equal(isFirstLaunch("local"), false);
+});
+
+test("accueil : login_hint + screen_hint seulement si valides/intention", () => {
+  const base = {
+    issuer: QUANTUM_OAUTH.issuer, clientId: "yourcut-web",
+    redirectUri: "https://exemple.test/yourcut/",
+    scopes: defaultScopes(), state: "etat", challenge: "defi",
+  };
+  const exemple = ["personne", "exemple.fr"].join("@");
+  const signup = new URL(buildAuthorizeUrl({
+    ...base, intent: "signup", loginHint: exemple }));
+  assert.equal(signup.searchParams.get("login_hint"), exemple);
+  assert.equal(signup.searchParams.get("screen_hint"), "signup");
+  const signin = new URL(buildAuthorizeUrl({
+    ...base, intent: "signin", loginHint: "invalide" }));
+  assert.equal(signin.searchParams.get("login_hint"), null);
+  assert.equal(signin.searchParams.get("screen_hint"), null);
+  const sans = new URL(buildAuthorizeUrl(base));
+  assert.equal(sans.searchParams.get("login_hint"), null);
+  assert.equal(sans.searchParams.get("screen_hint"), null);
+});
+
+test("whoami gardien : non authentifié = aucune session, rôle serveur seul", () => {
+  assert.equal(resolveWhoami(null), null);
+  assert.equal(resolveWhoami({ authenticated: false, role: "admin" }), null);
+  assert.equal(resolveWhoami({ authenticated: "true", role: "admin" }), null);
+  assert.deepEqual(resolveWhoami({ authenticated: true, role: "admin" }),
+    { authenticated: true, role: "admin" });
+  // Authentifié, rôle inconnu : connecté sans privilège (pas admin).
+  assert.deepEqual(resolveWhoami({ authenticated: true, role: "superadmin" }),
+    { authenticated: true, role: null });
+});
+
+test("validateTokenResponse : Bearer, expiration et scopes ⊆ demandés", () => {
+  const demandes = ["quantum:chat:read"];
+  const ok = validateTokenResponse({
+    access_token: "a".repeat(32), refresh_token: "r".repeat(32),
+    token_type: "Bearer", expires_in: 900, scope: "quantum:chat:read",
+    role: "admin",
+  }, demandes);
+  assert.equal(ok.scopes.join(" "), "quantum:chat:read");
+  assert.equal(ok.role, null); // rôle /token ignoré, whoami décidera
+  const base = { access_token: "a".repeat(32), token_type: "Bearer",
+    expires_in: 900, scope: "quantum:chat:read" };
+  assert.equal(validateTokenResponse(
+    { ...base, scope: "quantum:chat:read quantum:full" }, demandes), null);
+  assert.equal(validateTokenResponse(
+    { ...base, scope: "quantum:yourcut:write" }, demandes), null);
+  assert.equal(validateTokenResponse({ ...base, scope: "" }, demandes), null);
+  assert.equal(validateTokenResponse(
+    { ...base, token_type: "MAC" }, demandes), null);
+  assert.equal(validateTokenResponse(
+    { ...base, expires_in: 0 }, demandes), null);
+  assert.equal(validateTokenResponse(
+    { ...base, expires_in: 999999 }, demandes), null);
+  assert.equal(validateTokenResponse(
+    { ...base, access_token: "court" }, demandes), null);
+  // scope absent = identique au demandé (RFC 6749).
+  const { scope, ...sansScope } = base;
+  assert.deepEqual(validateTokenResponse(sansScope, demandes).scopes, demandes);
+});
+
+test("buildAuthorizeUrl : issuer épinglé et scopes connus seulement", () => {
+  const base = { clientId: "yourcut-web",
+    redirectUri: "https://exemple.test/yourcut/",
+    scopes: defaultScopes(), state: "etat", challenge: "defi" };
+  assert.throws(() => buildAuthorizeUrl(
+    { ...base, issuer: "https://pirate.test" }));
+  assert.throws(() => buildAuthorizeUrl(
+    { ...base, issuer: QUANTUM_OAUTH.issuer, scopes: ["quantum:full"] }));
+  assert.throws(() => buildAuthorizeUrl(
+    { ...base, issuer: QUANTUM_OAUTH.issuer, clientId: null }));
+});
+
+/* ----- Tâche 12d : appairage, contrat relais préparé ----- */
+const { RELAY_CONTRACT, RELAY_ERROR_CODES, sanitizeRelayErrorCode,
+        relayErrorMessage, buildRelayTransport, createDeviceLink } =
+  require(join(here, "..", "app.js"));
+
+test("12d contrat : non branché par défaut, aucun transport, base épinglée", () => {
+  assert.equal(RELAY_CONTRACT.wired, false);
+  assert.equal(RELAY_CONTRACT.base, QUANTUM_OAUTH.issuer);
+  assert.equal(RELAY_CONTRACT.claimPath, "/yourcut/pair/claim");
+  assert.equal(RELAY_CONTRACT.revokePath, "/yourcut/device/revoke");
+  let appels = 0;
+  const fetchInterdit = () => { appels++; return Promise.reject(new Error("live")); };
+  assert.equal(buildRelayTransport(fetchInterdit), null);
+  assert.equal(buildRelayTransport(fetchInterdit,
+    { ...RELAY_CONTRACT, wired: true, base: "https://pirate.test" }), null);
+  assert.equal(appels, 0);
+});
+
+test("12d codes d'erreur : allowlist 12c, le reste assaini", () => {
+  for (const code of RELAY_ERROR_CODES) {
+    assert.equal(sanitizeRelayErrorCode(code, 400), code);
+    assert.ok(relayErrorMessage(code).length > 10, code);
+  }
+  assert.equal(sanitizeRelayErrorCode("chemin/secret/serveur", 500), "http_error");
+  assert.equal(sanitizeRelayErrorCode(null, 401), "unauthorized");
+  assert.equal(sanitizeRelayErrorCode(undefined, 403), "unauthorized");
+});
+
+test("12d sans transport : appairage honnête, aucun état créé", async () => {
+  const lien = createDeviceLink(null);
+  assert.deepEqual(lien.status(), { paired: false, device_id: null,
+    device_name: null, paused: false, revocation: "not_checked",
+    transport_wired: false });
+  const r = await lien.pair("ABCD-EFGH", "Tablette");
+  assert.equal(r.ok, false);
+  assert.equal(r.code, "relay_not_wired");
+  assert.match(r.message, /non envoyé/);
+  assert.equal(lien.status().paired, false);
+  assert.equal(lien.pause().code, "not_paired");
+  const rev = await lien.revoke();
+  assert.equal(rev.server_revocation, "not_performed_not_paired");
+});
+
+test("12d faux serveur : appairage, pause/reprise, révocation, aucun secret exposé", async () => {
+  const appels = [];
+  const transport = {
+    claim: async (code, name) => { appels.push(["claim", code, name]);
+      return { device_id: "dev-test-1", device_token: "jeton-test-0123456789abcdef" }; },
+    revoke: async (id, token) => { appels.push(["revoke", id, token]); return { status: "revoked" }; },
+  };
+  const lien = createDeviceLink(transport);
+  const r = await lien.pair("abcd efgh", "Tablette");
+  assert.deepEqual(r, { ok: true, status: "paired",
+    device_id: "dev-test-1", device_name: "Tablette" });
+  assert.ok(!JSON.stringify(lien.status()).includes("jeton-test"));
+  assert.equal(lien.status().revocation, "not_checked");
+  // Ré-appairage refusé avant réseau : code non brûlé.
+  const bis = await lien.pair("JKMN-PQRS", "Autre");
+  assert.equal(bis.code, "already_paired");
+  assert.equal(appels.length, 1);
+  assert.equal(lien.pause().status, "paused");
+  assert.equal(lien.status().paused, true);
+  assert.equal(lien.resume().status, "resumed");
+  const rev = await lien.revoke();
+  assert.equal(rev.server_revocation, "performed");
+  assert.equal(lien.status().paired, false);
+  assert.deepEqual(appels[1], ["revoke", "dev-test-1", "jeton-test-0123456789abcdef"]);
+});
+
+test("12d révocation injoignable : still_paired, puis oubli local honnête", async () => {
+  const transport = {
+    claim: async () => ({ device_id: "dev-2", device_token: "jeton-test-0123456789abcdef" }),
+    revoke: async () => { const e = new Error("x"); e.code = "network_error"; throw e; },
+  };
+  const lien = createDeviceLink(transport);
+  await lien.pair("ABCD-EFGH", "PC");
+  const r = await lien.revoke();
+  assert.equal(r.ok, false);
+  assert.equal(r.status, "still_paired");
+  assert.equal(r.server_revocation, "not_performed");
+  assert.equal(lien.status().paired, true); // rien effacé
+  const oublie = await lien.revoke({ forceLocal: true });
+  assert.equal(oublie.ok, true);
+  assert.equal(oublie.server_revocation, "not_performed");
+  assert.match(oublie.message, /non confirmée/);
+  assert.equal(lien.status().paired, false);
+});
+
+test("12d déjà révoqué serveur et codes d'appairage typés sans fuite", async () => {
+  const transport = {
+    claim: async () => { const e = new Error("/chemin/secret");
+      e.code = "pairing_code_expired"; throw e; },
+    revoke: async () => { const e = new Error("x"); e.code = "device_revoked"; throw e; },
+  };
+  const lien = createDeviceLink(transport);
+  const r = await lien.pair("ABCD-EFGH", "PC");
+  assert.equal(r.code, "pairing_code_expired");
+  assert.ok(!r.message.includes("secret"));
+  assert.equal(lien.status().paired, false);
+  const lien2 = createDeviceLink({
+    claim: async () => ({ device_id: "dev-3", device_token: "jeton-test-0123456789abcdef" }),
+    revoke: transport.revoke,
+  });
+  await lien2.pair("ABCD-EFGH", "PC");
+  const rev = await lien2.revoke();
+  assert.equal(rev.server_revocation, "already_revoked");
+  assert.equal(lien2.status().paired, false);
+});
+
+test("12d réponse claim mal formée : aucun appairage créé", async () => {
+  for (const reponse of [null, {}, { device_id: "dev 1", device_token: "jeton-test-0123456789" },
+                         { device_id: "dev-1", device_token: "court" }]) {
+    const lien = createDeviceLink({ claim: async () => reponse, revoke: async () => ({}) });
+    const r = await lien.pair("ABCD-EFGH", "PC");
+    assert.equal(r.code, "invalid_response");
+    assert.equal(lien.status().paired, false);
+  }
+});
+
+test("12d transport fetch branché (faux fetch) : jeton en en-tête seul", async () => {
+  const requetes = [];
+  const fauxFetch = async (url, opts) => {
+    requetes.push([url, opts]);
+    const corps = url.endsWith("/claim")
+      ? { device_id: "dev-9", device_token: "jeton-test-0123456789abcdef" }
+      : { status: "revoked" };
+    return { ok: true, status: 200, text: async () => JSON.stringify(corps) };
+  };
+  const transport = buildRelayTransport(fauxFetch, { ...RELAY_CONTRACT, wired: true });
+  const lien = createDeviceLink(transport);
+  await lien.pair("ABCD-EFGH", "Tablette");
+  await lien.revoke();
+  const [urlClaim, optsClaim] = requetes[0];
+  assert.equal(urlClaim, QUANTUM_OAUTH.issuer + "/yourcut/pair/claim");
+  assert.deepEqual(JSON.parse(optsClaim.body),
+    { code: "ABCD-EFGH", device_name: "Tablette", capabilities: [] });
+  assert.equal(optsClaim.headers.Authorization, undefined);
+  const [urlRevoke, optsRevoke] = requetes[1];
+  assert.equal(urlRevoke, QUANTUM_OAUTH.issuer + "/yourcut/device/revoke");
+  assert.equal(optsRevoke.headers.Authorization, "Bearer jeton-test-0123456789abcdef");
+  assert.ok(!optsRevoke.body.includes("jeton-test"));
+  for (const [, opts] of requetes) {
+    assert.equal(opts.credentials, "omit");
+    assert.equal(opts.redirect, "error");
+    assert.equal(opts.cache, "no-store");
+  }
+  // Erreur serveur inconnue assainie, message serveur jamais recopié.
+  const transportErr = buildRelayTransport(async () => ({
+    ok: false, status: 500,
+    text: async () => JSON.stringify({ error: { code: "boom", message: "/secret" } }),
+  }), { ...RELAY_CONTRACT, wired: true });
+  const lienErr = createDeviceLink(transportErr);
+  const r = await lienErr.pair("ABCD-EFGH", "PC");
+  assert.equal(r.code, "http_error");
+  assert.ok(!r.message.includes("secret"));
 });

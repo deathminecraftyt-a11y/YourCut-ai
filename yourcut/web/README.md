@@ -1,10 +1,77 @@
 # YourCut Web — PWA statique (téléphone / tablette / bureau)
 
-Vitrine **100 % statique, sans backend** de YourCut AI by Quantum :
-consultation en **lecture seule** de projets démo (liste, recherche, filtres,
-timeline avec pistes et aperçu de lecture simulé, modèles motion, à propos).
-Aucun compte, aucune donnée envoyée : la seule source est
-[`demo-projects.json`](demo-projects.json), un fichier local.
+PWA statique de YourCut AI by Quantum, en **cinq vues** : consultation en
+**lecture seule** de projets démo (liste, recherche, filtres, timeline avec
+pistes et aperçu de lecture simulé), modèles motion, **Connexion Quantum**
+et à propos. Les projets démo vivent dans
+[`demo-projects.json`](demo-projects.json), un fichier local ; hors
+connexion Quantum explicite, aucune donnée n'est envoyée.
+
+## Connexion Quantum (vue Quantum)
+
+**Accueil premier lancement** (carte en tête de la vue `#connexion`,
+affichée à l'ouverture tant qu'aucun choix n'est mémorisé, sans lien
+profond) : **Créer un compte Quantum** / **Se connecter** (même page
+d'auth Quantum unique ouverte dans le navigateur, OAuth PKCE,
+`login_hint` = e-mail validé, `screen_hint=signup` pour la
+création) / **Continuer sans compte en local** (choix mémorisé en
+`localStorage`, affichage seul). **Aucun e-mail n'est codé en dur** :
+le champ est **vide par défaut** et n'est pré-rempli que depuis la
+configuration locale de cet appareil (`yourcut-login-hint` en
+`localStorage`, enregistré/effacé selon le champ au départ OAuth).
+Cet indice est modifiable/effaçable et n'est **pas un privilège** :
+aucun droit local n'en découle, et un rôle administrateur n'est
+affiché que s'il est confirmé par la réponse **`whoami`** du
+serveur Quantum (`authenticated === true` + `role` exact ; jamais
+la réponse `/token`, l'e-mail ou un réglage local — whoami en
+échec/absent = aucun rôle, fail-closed).
+L'état (connecté à l'écosystème / sans compte local / non connecté)
+est affiché sur la carte et dans le badge de la vue.
+
+Écran de connexion au compte Quantum unique via le MCP Quantum unique
+(audit : [`docs/connexion-quantum.md`](../../docs/connexion-quantum.md)) :
+
+- Services affichés : **Quantum Chat, Wiki-AI, Quantum Search, Hub skills,
+  Releases** ; carte **YourCut « Bientôt », désactivée** — le scope
+  `quantum:yourcut:*` n'est pas encore live côté MCP (branchement en toute
+  dernière étape) et n'est jamais demandé par cette PWA.
+- **OAuth 2.1 + PKCE S256** vers la page d'auth Quantum unique
+  (`quantum-mcp-nlox.vercel.app`, base codée en dur), `state` 256 bits,
+  `iss` vérifié au retour, aucun mot de passe ni code à coller dans l'app.
+- **Scopes lecture par défaut** (`quantum:<service>:read` × 5) ; l'écriture
+  est un opt-in explicite par service ; jamais `quantum:full`. Un scope
+  accordé ne vaut jamais approbation d'écriture.
+- **Callback purgé** : dès le retour lu, `code`/`state` sont retirés de
+  l'URL (`history.replaceState`) avant l'échange du code.
+- **Tokens en mémoire seule** : jamais `localStorage`/`sessionStorage`
+  (seuls `state` + `code_verifier` transitent par `sessionStorage`, TTL
+  5 min, purgés au retour) ; recharger la page déconnecte. Échange et
+  révocation en POST form-encoded, redirections refusées, `no-store`.
+- **Révocation** : bouton « Révoquer cette session » → `POST /revoke`
+  (refresh puis access) + effacement mémoire immédiat, même hors-ligne
+  (la non-confirmation serveur est alors dite honnêtement).
+- **Appairage appareil (tâche 12d)** : boutons **Appairer / Pause /
+  Révoquer cet appareil** branchés sur le contrat relais préparé
+  (miroir de `yourcut/mcp/relay_service.py`, contrat
+  `docs/plan-concret/tache-12c-revocation.md` §3.2/§4 : mêmes
+  endpoints `/yourcut/pair/claim` et `/yourcut/device/revoke`, mêmes
+  codes d'erreur assainis, `already_paired` avant réseau, révocation
+  jamais affirmée sans réponse serveur, pause locale ≠ révocation,
+  état `revocation: not_checked`). `RELAY_CONTRACT.wired` vaut
+  `false` tant que le MCP Quantum unique n'expose pas ces endpoints
+  (dernière étape) : aucun appel réseau, le code saisi est effacé du
+  champ dès la tentative et n'est ni envoyé ni conservé ; Pause et
+  Révoquer restent désactivés tant qu'aucun appareil n'est appairé
+  dans la page. Le jour du déploiement, passer `wired` à `true` dans
+  le même lot que les endpoints serveur suffit ; le jeton d'appareil
+  ne vivra alors qu'en mémoire (jamais affiché/journalisé/stocké),
+  capacités annoncées par la PWA : aucune (les 46 du relais sont
+  celles du backend natif).
+- **Pas encore activée** : le client officiel YourCut Web n'est pas encore
+  pré-enregistré côté Quantum (l'enregistrement libre DCR est refusé pour
+  l'app officielle, usurpable — audit P1-3) ; `QUANTUM_OAUTH.clientId`
+  vaut donc `null`, le bouton est désactivé et aucun appel réseau n'est
+  fait. Activer = poser l'identifiant pré-enregistré dans `app.js`.
 
 Based on **YourCut AI by Quantum, created by Nlox**.
 
@@ -21,14 +88,15 @@ python3 -m http.server 8000
 
 Sur `localhost` ou en HTTPS, la PWA est installable (manifest +
 service worker) et fonctionne hors-ligne après la première visite :
-tous les fichiers du dossier sont mis en cache, aucune origine tierce
-n'est jamais contactée.
+tous les fichiers du dossier sont mis en cache ; la seule origine tierce
+jamais contactée est celle de l'auth Quantum, uniquement lors d'une
+connexion explicite (jamais mise en cache par le service worker).
 
 ## Responsive — classes de fenêtre Material 3
 
 | Classe | Largeur | Navigation | Grille projets |
 |---|---|---|---|
-| Compact (téléphone) | < 600 px | Barre du bas, 4 destinations libellées | 1 colonne |
+| Compact (téléphone) | < 600 px | Barre du bas, 5 destinations libellées | 1 colonne |
 | Medium (tablette portrait, pliable) | 600–839 px | Rail latéral | 2 colonnes |
 | Expanded (tablette paysage, bureau) | ≥ 840 px | Drawer permanent avec sections | 3 colonnes, timeline côte à côte |
 
@@ -50,27 +118,27 @@ C'est le **même DOM** dans les trois cas : seul le CSS change
 
 | Fichier | Rôle |
 |---|---|
-| `index.html` | Coquille : top bar, navigation adaptative, 4 vues |
+| `index.html` | Coquille : top bar, navigation adaptative, 5 vues (dont Connexion Quantum) |
 | `styles.css` | Tokens royal, verre, responsive 600/840 px |
-| `app.js` | Lecture du JSON démo, rendu `textContent` (aucun `innerHTML` de données), timeline, thème, installation PWA |
+| `app.js` | Lecture du JSON démo, rendu `textContent` (aucun `innerHTML` de données), timeline, thème, installation PWA, OAuth PKCE Quantum (tokens mémoire seule) |
 | `demo-projects.json` | Projets et modèles d'exemple (lecture seule) |
 | `manifest.webmanifest` | Manifest PWA (standalone, icônes SVG + PNG 192/512 any et maskable) |
 | `service-worker.js` | Cache statique hors-ligne, origines tierces ignorées |
-| `icons/` | Icônes bleu royal : SVG + PNG 192/512 (any/maskable), `apple-touch-icon.png` 180 px, générateur `generate_icons.py` |
+| `icons/` | Icônes Y Nova Cut (master `assets/logo/`, blanc sur noir) : SVG + PNG 192/512 (any/maskable, signe réduit à 79 % en maskable), `apple-touch-icon.png` 180 px, générateur `generate_icons.py` (produit aussi `assets/logo/yourcut.ico`, 9 tailles) |
 | `tests/` | Validation HTML/CSS/JSON/JS (voir ci-dessous) |
 
 Les PNG 192/512 px (any + maskable) sont ceux qu'exigent Chrome/Android
 pour proposer l'installation ; l'`apple-touch-icon` PNG 180 px couvre iOS,
-qui ignore le SVG. Ils sont redessinés depuis la géométrie des SVG maison
-par `icons/generate_icons.py` (Pillow, aucun asset tiers) : relancer ce
-script si les SVG changent.
+qui ignore le SVG. Ils sont redessinés depuis la géométrie du master Y Nova Cut
+(`assets/logo/yourcut-logo-noir-blanc.svg`) par `icons/generate_icons.py`
+(Pillow, aucun asset tiers) : relancer ce script si le master change.
 
 ## Tests
 
 Bibliothèque standard uniquement, aucun réseau :
 
 ```sh
-python3 yourcut/web/tests/test_web.py          # HTML, CSS, JSON, manifest, SW, aucun backend
+python3 yourcut/web/tests/test_web.py          # HTML, CSS, JSON, manifest, SW, connexion Quantum
 node --test yourcut/web/tests/test_app_js.mjs  # fonctions pures de app.js (Node ≥ 18)
 ```
 

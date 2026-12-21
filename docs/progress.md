@@ -118,3 +118,5 @@ publiée · sync upstream réelle · conclusion licence/marque.
 
 ## Ordre Nlox 2026-12-21 13:12 CET
 Short de test repoussé après MCP. Ordre final: installeur Windows, release complète, captures, parité/moteurs, licence, déploiement yourcut.* MCP Quantum + retest, PUIS Short QA + publication test en dernier.
+- Règle Nlox 13:22: runs locaux d'abord, GitHub seulement Windows/macOS réel + confirmation finale; regrouper correctifs, preuve locale avant push. Appliqué: validate.py OK local, MCP 108 tests OK local, audit statique MSI (pas de pwsh/dotnet local).
+- Nlox 14:04: plus de minutes GitHub ce mois, aucun nouveau run, local d'abord, push main [skip ci]. Run installeurs 50792250403 annulé (Linux/mac success, Windows cancelled, MSI reporté). Scenes worker -P prouvé local venv 11 tests OK. Connexion Quantum: spec docs/connexion-quantum/ + prototype yourcut/connexion/ 21 tests OK.

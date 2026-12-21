@@ -114,7 +114,7 @@ class ScenesEngine:
                        max(1, round(job.min_scene_len_s * (fps or 30)))}
         try:
             proc = subprocess.run(
-                [self.python_bin, str(self.worker_path)],
+                [self.python_bin, "-P", str(self.worker_path)],
                 input=json.dumps(request), capture_output=True, text=True,
                 timeout=self.timeout_s)
         except subprocess.TimeoutExpired:

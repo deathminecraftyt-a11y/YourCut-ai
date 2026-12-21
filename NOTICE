@@ -4,12 +4,16 @@ Original project: https://github.com/deathminecraftyt-a11y/YourCut-ai
 
 Based on YourCut AI by Quantum, created by Nlox.
 
-Modified and redistributed versions must keep this notice and the credit
-above inside the software (README, NOTICE, license notices and About
-screen), indicate their modifications, and must never be sold, even after
-modification or reuse of the code in whole or in part. See LICENSE.
+Redistributed or hosted copies, modified or not, must keep this notice
+and the credit above inside the software, indicate their modifications,
+and must never be sold when they contain YourCut material, in whole or
+in part, even after modification, forking or renaming. The original
+Craft portions below remain under MIT OR Apache-2.0 and are not
+restricted by this prohibition. No credit is required in exported
+videos. See LICENSE.
 
-Third-party engines keep their own licenses.
+Third-party engines keep their own licenses; see THIRD-PARTY.md and
+LICENSES/.
 
 ---
 
@@ -20,7 +24,26 @@ recorded in craft/*/UPSTREAM.md and modified for YourCut (identity,
 Quantum royal style, AI core). Their original code remains under
 MIT OR Apache-2.0; full texts and upstream notices are reproduced in
 LICENSES/ (Apache-2.0.txt, MIT-*.txt, LICENSES/craft/*-NOTICE.txt,
-LICENSES/craft/*-ATTRIBUTION.md) and in each craft/*/NOTICE.
+LICENSES/craft/*-ATTRIBUTION.md, LICENSES/craft/craft-libs-MIT-*.txt)
+and in each craft/*/NOTICE.
 Modifications are listed in docs/MODIFICATIONS-CRAFT.md.
 ArtCraft names and logos are trademarks of their owners and are not
 used as YourCut branding; attribution here is factual only.
+
+Addendum (2026-12-21): the choice of Apache License 2.0 by this project
+for the Craft portions it reuses does not remove the MIT option on the
+original Craft code for anyone who reuses that original code. The
+upstream brand files (docs/brand/ in the original Craft repositories,
+referenced by the upstream notices reproduced in LICENSES/craft/) are
+not included in this repository and are not distributed with YourCut.
+craft-libs is used as pinned git dependencies of the three apps (see
+THIRD-PARTY.md). Its upstream ATTRIBUTION, NOTICE and MIT texts are
+reproduced per app/revision in LICENSES/craft/ as craft-libs-*-filmcraft-52b9746.*,
+craft-libs-*-effectcraft-a754ce6.* and
+craft-libs-*-soundcraft-abe14c9.* (full pinned revisions, sizes and
+sha256 in LICENSES/README.md); the Apache text for the three pinned
+revisions is LICENSES/Apache-2.0.txt, byte-identical to their upstream
+LICENSE-APACHE and therefore not duplicated. Presence in the
+repository does not by itself prove inclusion in any given
+installer/bundle; that must be verified on the actual distributed
+artefact.

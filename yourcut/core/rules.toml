@@ -1,0 +1,534 @@
+# YourCut — règles d'accès aux commandes Craft (tâche 26b, vague 3).
+#
+# Source : docs/taches20/t15-b.md (commandes dangereuses) et
+# docs/audit-craft/etape8-mcp-mapping.md (outils yourcut.*).
+#
+# Règle maîtresse : ALLOWLIST FERMÉE, DÉFAUT = REFUS.
+# - Une commande n'est appelable que si elle figure ci-dessous, par son id
+#   exact, avec ses paramètres autorisés (couple commande + paramètres).
+# - Aucun motif par préfixe en allowlist (file.*, edit.*, media.* interdits
+#   comme motifs) : les seuls préfixes sont des INTERDICTIONS (plus strictes).
+# - Toute commande nouvelle arrivant par sync upstream est refusée jusqu'à
+#   revue explicite et ajout ici.
+# - Jamais de command_run / command_batch brut, jamais d'outil ui_*.
+# - Les noms de paramètres sont ceux du côté YourCut (ids stables, secondes) ;
+#   l'adaptateur moteur les traduit vers le schéma Craft. L'existence de
+#   chaque id dans le registre du binaire compilé reste à vérifier par le
+#   catalogue généré (t15-a) avant activation en production : ce fichier
+#   autorise, il ne prouve pas que le moteur accepte l'appel.
+# - Registres EffectCraft/SoundCraft non énumérés sur binaire : seuls les
+#   ids EffectCraft cités dans etape8 sont listés ; SoundCraft reste en
+#   refus par défaut tant que son catalogue n'est pas généré et relu.
+
+[policy]
+version = 1
+default = "deny"
+raw_command_run = false
+allowlist_prefix_patterns = false
+# Paramètres que l'appelant (IA) ne peut JAMAIS fournir, même sur une
+# commande autorisée, même imbriqués dans un objet/liste.
+forbidden_caller_params = [
+  "path", "paths", "folder", "dir", "url",
+  "force", "deleteFiles", "all", "overwrite", "replace",
+  "activate", "allowOffline",
+  "command", "command_id", "script",
+]
+# Paramètres interdits même côté serveur : aucune résolution ne les débloque.
+never_params = ["force", "deleteFiles", "all", "overwrite", "allowOffline"]
+# Seuls paramètres résolus par le serveur YourCut (depuis un asset_id ou une
+# racine approuvée), jamais transmis par l'appelant, jamais renvoyés au MCP.
+server_resolved_params = ["path", "paths"]
+
+[limits]
+max_caller_params = 32
+max_string_length = 10000
+max_list_length = 100
+max_nested_depth = 4
+
+[forbidden]
+# Niveau 0 (t15-b) : jamais exposées, aucune approbation ne les débloque.
+# Les alias d'une commande exclue héritent de l'exclusion (export.quick…).
+exact = [
+  # Porte totale et contournement
+  "command_run", "command_batch", "engine.execute",
+  "ui_click", "ui_drag", "ui_key", "ui_type", "ui_control",
+  "app.quit", "file.closeProject", "file.closeAllProjects",
+  "file.closeAllOtherProjects",
+  # Destruction d'historique et de récupération
+  "history.clear", "history.deleteRedoable",
+  "file.revert", "file.discardRecovery", "file.recover",
+  "mediaCache.clean", "sequence.deleteRenderFiles",
+  "sequence.deleteRenderFilesInToOut",
+  # Réglages et auto-activation
+  "file.projectSettings.scratchDisks", "file.projectManager",
+  # Fichiers par chemin libre (hors outil sémantique confiné)
+  "file.open", "file.saveAs", "file.save", "file.saveCopy",
+  "file.saveAsTemplate", "file.importImageSequence",
+  "file.importFromMediaBrowser", "mediaBrowser.import",
+  "mediaBrowser.openInSource", "file.importAaf", "captions.import",
+  "lut.import", "presets.import", "export.presets.import",
+  "labels.importPreset", "file.reveal",
+  "media.replaceFootage", "media.linkMedia", "media.relink",
+  "media.autoRelink", "media.makeOffline", "media.offlineAll",
+  "media.detachProxies",
+  # Réseau et téléchargement
+  "transcript.downloadModel", "tts.downloadVoices",
+  # Scripts et exécution libre
+  "run_script", "execute_command",
+  # Alias / doublons de commandes cadrées ou exclues
+  "export.quick", "file.exportGraphicsTemplate",
+  "file.openDemoProject", "file.importDemoFootage",
+  "file.newProjectFromTemplate",
+]
+# Familles interdites en bloc (interdiction par préfixe = plus strict que
+# l'allowlist, donc autorisé ; l'inverse ne l'est jamais).
+prefixes = ["script.", "ui.", "ui_", "prefs.", "shortcuts."]
+
+# ---------------------------------------------------------------------------
+# Commandes allowlistées. access = read | write.
+# approval = none (lecture) | plan (écriture réversible, plan approuvé)
+#          | enhanced (import/export/suppression/coût : approbation
+#            renforcée nommant la cible exacte, cf. t15-b niveau 1).
+# allowed_params : seuls paramètres acceptés de l'appelant.
+# required_params : sous-ensemble obligatoire (cible explicite par ID,
+#                   jamais la sélection courante par défaut).
+# server_params : paramètres résolus par le serveur uniquement.
+# ---------------------------------------------------------------------------
+
+# --- Lecture ---------------------------------------------------------------
+[[command]]
+engine = "filmcraft"
+id = "sequence.inspect"
+access = "read"
+approval = "none"
+allowed_params = ["sequence_id"]
+required_params = ["sequence_id"]
+
+[[command]]
+engine = "filmcraft"
+id = "media.status"
+access = "read"
+approval = "none"
+allowed_params = ["asset_id"]
+required_params = ["asset_id"]
+
+[[command]]
+engine = "filmcraft"
+id = "mixer.inspect"
+access = "read"
+approval = "none"
+allowed_params = ["sequence_id"]
+required_params = ["sequence_id"]
+
+[[command]]
+engine = "filmcraft"
+id = "transcript.inspect"
+access = "read"
+approval = "none"
+allowed_params = ["sequence_id"]
+required_params = ["sequence_id"]
+
+[[command]]
+engine = "filmcraft"
+id = "transcript.search"
+access = "read"
+approval = "none"
+allowed_params = ["sequence_id", "query"]
+required_params = ["sequence_id", "query"]
+
+[[command]]
+engine = "filmcraft"
+id = "history.list"
+access = "read"
+approval = "none"
+allowed_params = []
+required_params = []
+
+[[command]]
+engine = "filmcraft"
+id = "export.queue.list"
+access = "read"
+approval = "none"
+allowed_params = []
+required_params = []
+
+[[command]]
+engine = "filmcraft"
+id = "tts.voices"
+access = "read"
+approval = "none"
+allowed_params = []
+required_params = []
+
+# --- Écriture réversible (plan approuvé) -----------------------------------
+[[command]]
+engine = "filmcraft"
+id = "timeline.place"
+access = "write"
+approval = "plan"
+allowed_params = ["asset_id", "track_id", "at_seconds"]
+required_params = ["asset_id", "track_id", "at_seconds"]
+
+[[command]]
+engine = "filmcraft"
+id = "timeline.move"
+access = "write"
+approval = "plan"
+allowed_params = ["clip_id", "track_id", "at_seconds"]
+required_params = ["clip_id", "track_id", "at_seconds"]
+
+[[command]]
+engine = "filmcraft"
+id = "timeline.trim"
+access = "write"
+approval = "plan"
+allowed_params = ["clip_id", "edge", "delta_seconds"]
+required_params = ["clip_id", "edge", "delta_seconds"]
+
+[[command]]
+engine = "filmcraft"
+id = "timeline.roll"
+access = "write"
+approval = "plan"
+allowed_params = ["clip_id", "delta_seconds"]
+required_params = ["clip_id", "delta_seconds"]
+
+[[command]]
+engine = "filmcraft"
+id = "timeline.slip"
+access = "write"
+approval = "plan"
+allowed_params = ["clip_id", "delta_seconds"]
+required_params = ["clip_id", "delta_seconds"]
+
+[[command]]
+engine = "filmcraft"
+id = "timeline.slide"
+access = "write"
+approval = "plan"
+allowed_params = ["clip_id", "delta_seconds"]
+required_params = ["clip_id", "delta_seconds"]
+
+[[command]]
+engine = "filmcraft"
+id = "timeline.razor"
+access = "write"
+approval = "plan"
+allowed_params = ["clip_id", "at_seconds"]
+required_params = ["clip_id", "at_seconds"]
+
+[[command]]
+engine = "filmcraft"
+id = "trim.applyDefaultTransition"
+access = "write"
+approval = "plan"
+allowed_params = ["clip_id", "transition", "duration_seconds"]
+required_params = ["clip_id", "transition", "duration_seconds"]
+
+[[command]]
+engine = "filmcraft"
+id = "effects.apply"
+access = "write"
+approval = "plan"
+allowed_params = ["clip_id", "effect_id"]
+required_params = ["clip_id", "effect_id"]
+
+[[command]]
+engine = "filmcraft"
+id = "effects.setParam"
+access = "write"
+approval = "plan"
+allowed_params = ["clip_id", "effect_id", "param", "value"]
+required_params = ["clip_id", "effect_id", "param", "value"]
+
+[[command]]
+engine = "filmcraft"
+id = "effects.addKeyframe"
+access = "write"
+approval = "plan"
+allowed_params = ["clip_id", "effect_id", "param", "at_seconds", "value"]
+required_params = ["clip_id", "effect_id", "param", "at_seconds", "value"]
+
+[[command]]
+engine = "filmcraft"
+id = "effects.setInterpolation"
+access = "write"
+approval = "plan"
+allowed_params = ["clip_id", "effect_id", "param", "at_seconds", "mode"]
+required_params = ["clip_id", "effect_id", "param", "at_seconds", "mode"]
+
+[[command]]
+engine = "filmcraft"
+id = "captions.add"
+access = "write"
+approval = "plan"
+allowed_params = ["track_id", "start_seconds", "end_seconds", "text"]
+required_params = ["track_id", "start_seconds", "end_seconds", "text"]
+
+[[command]]
+engine = "filmcraft"
+id = "captions.setText"
+access = "write"
+approval = "plan"
+allowed_params = ["caption_id", "text"]
+required_params = ["caption_id", "text"]
+
+[[command]]
+engine = "filmcraft"
+id = "captions.setTimes"
+access = "write"
+approval = "plan"
+allowed_params = ["caption_id", "start_seconds", "end_seconds"]
+required_params = ["caption_id", "start_seconds", "end_seconds"]
+
+[[command]]
+engine = "filmcraft"
+id = "captions.setStyle"
+access = "write"
+approval = "plan"
+allowed_params = ["caption_id", "style_id"]
+required_params = ["caption_id", "style_id"]
+
+[[command]]
+engine = "filmcraft"
+id = "captions.split"
+access = "write"
+approval = "plan"
+allowed_params = ["caption_id", "at_seconds"]
+required_params = ["caption_id", "at_seconds"]
+
+[[command]]
+engine = "filmcraft"
+id = "captions.merge"
+access = "write"
+approval = "plan"
+allowed_params = ["caption_ids"]
+required_params = ["caption_ids"]
+
+[[command]]
+engine = "filmcraft"
+id = "lumetri.setSection"
+access = "write"
+approval = "plan"
+allowed_params = ["clip_id", "section", "values"]
+required_params = ["clip_id", "section", "values"]
+
+[[command]]
+engine = "filmcraft"
+id = "mixer.setStrip"
+access = "write"
+approval = "plan"
+allowed_params = ["track_id", "values"]
+required_params = ["track_id", "values"]
+
+[[command]]
+engine = "filmcraft"
+id = "mixer.setValue"
+access = "write"
+approval = "plan"
+allowed_params = ["track_id", "param", "value"]
+required_params = ["track_id", "param", "value"]
+
+[[command]]
+engine = "filmcraft"
+id = "mixer.addInsert"
+access = "write"
+approval = "plan"
+allowed_params = ["track_id", "effect_id"]
+required_params = ["track_id", "effect_id"]
+
+[[command]]
+engine = "filmcraft"
+id = "mixer.addSend"
+access = "write"
+approval = "plan"
+allowed_params = ["track_id", "bus_id", "level_db"]
+required_params = ["track_id", "bus_id", "level_db"]
+
+[[command]]
+engine = "filmcraft"
+id = "edit.undo"
+access = "write"
+approval = "plan"
+allowed_params = ["expected_revision"]
+required_params = ["expected_revision"]
+
+[[command]]
+engine = "filmcraft"
+id = "edit.redo"
+access = "write"
+approval = "plan"
+allowed_params = ["expected_revision"]
+required_params = ["expected_revision"]
+
+# EffectCraft (ids cités dans etape8 ; registre binaire à vérifier, t15-a).
+[[command]]
+engine = "effectcraft"
+id = "add_effect"
+access = "write"
+approval = "plan"
+allowed_params = ["layer_id", "effect_id"]
+required_params = ["layer_id", "effect_id"]
+
+[[command]]
+engine = "effectcraft"
+id = "set_property"
+access = "write"
+approval = "plan"
+allowed_params = ["layer_id", "property", "value"]
+required_params = ["layer_id", "property", "value"]
+
+[[command]]
+engine = "effectcraft"
+id = "add_keyframe"
+access = "write"
+approval = "plan"
+allowed_params = ["layer_id", "property", "at_seconds", "value"]
+required_params = ["layer_id", "property", "at_seconds", "value"]
+
+# --- Écriture sensible (approbation renforcée, t15-b niveau 1) -------------
+[[command]]
+engine = "filmcraft"
+id = "file.newProject"
+access = "write"
+approval = "enhanced"
+allowed_params = ["name", "width", "height", "fps_num", "fps_den"]
+required_params = ["name", "width", "height", "fps_num", "fps_den"]
+server_params = ["path"]
+
+[[command]]
+engine = "filmcraft"
+id = "file.import"
+access = "write"
+approval = "enhanced"
+allowed_params = ["asset_id"]
+required_params = ["asset_id"]
+server_params = ["paths"]
+
+[[command]]
+engine = "filmcraft"
+id = "media.createProxies"
+access = "write"
+approval = "enhanced"
+allowed_params = ["asset_id"]
+required_params = ["asset_id"]
+
+[[command]]
+engine = "filmcraft"
+id = "timeline.delete"
+access = "write"
+approval = "enhanced"
+allowed_params = ["clip_id"]
+required_params = ["clip_id"]
+
+[[command]]
+engine = "filmcraft"
+id = "edit.rippleDelete"
+access = "write"
+approval = "enhanced"
+allowed_params = ["clip_id"]
+required_params = ["clip_id"]
+
+[[command]]
+engine = "filmcraft"
+id = "captions.delete"
+access = "write"
+approval = "enhanced"
+allowed_params = ["caption_id"]
+required_params = ["caption_id"]
+
+[[command]]
+engine = "filmcraft"
+id = "markers.delete"
+access = "write"
+approval = "enhanced"
+allowed_params = ["marker_id"]
+required_params = ["marker_id"]
+
+[[command]]
+engine = "filmcraft"
+id = "transcript.generate"
+access = "write"
+approval = "enhanced"
+allowed_params = ["sequence_id", "language"]
+required_params = ["sequence_id", "language"]
+
+[[command]]
+engine = "filmcraft"
+id = "tts.create"
+access = "write"
+approval = "enhanced"
+allowed_params = ["text", "voice_id"]
+required_params = ["text", "voice_id"]
+
+[[command]]
+engine = "filmcraft"
+id = "tts.render"
+access = "write"
+approval = "enhanced"
+allowed_params = ["text", "voice_id"]
+required_params = ["text", "voice_id"]
+
+[[command]]
+engine = "filmcraft"
+id = "file.exportMedia"
+access = "write"
+approval = "enhanced"
+allowed_params = ["sequence_id", "preset_id"]
+required_params = ["sequence_id", "preset_id"]
+server_params = ["path"]
+
+[[command]]
+engine = "filmcraft"
+id = "export.queue.add"
+access = "write"
+approval = "enhanced"
+allowed_params = ["sequence_id", "preset_id"]
+required_params = ["sequence_id", "preset_id"]
+server_params = ["path"]
+
+# Ne toucher que les jobs créés par YourCut : l'adaptateur vérifie que
+# job_id appartient à YourCut avant d'émettre (t15-b, export.queue.*).
+[[command]]
+engine = "filmcraft"
+id = "export.queue.start"
+access = "write"
+approval = "enhanced"
+allowed_params = ["job_id"]
+required_params = ["job_id"]
+
+[[command]]
+engine = "filmcraft"
+id = "file.exportEdl"
+access = "write"
+approval = "enhanced"
+allowed_params = ["sequence_id"]
+required_params = ["sequence_id"]
+server_params = ["path"]
+
+[[command]]
+engine = "filmcraft"
+id = "file.exportOtio"
+access = "write"
+approval = "enhanced"
+allowed_params = ["sequence_id"]
+required_params = ["sequence_id"]
+server_params = ["path"]
+
+[[command]]
+engine = "filmcraft"
+id = "file.exportFcpxml"
+access = "write"
+approval = "enhanced"
+allowed_params = ["sequence_id"]
+required_params = ["sequence_id"]
+server_params = ["path"]
+
+[[command]]
+engine = "filmcraft"
+id = "captions.export"
+access = "write"
+approval = "enhanced"
+allowed_params = ["sequence_id"]
+required_params = ["sequence_id"]
+server_params = ["path"]

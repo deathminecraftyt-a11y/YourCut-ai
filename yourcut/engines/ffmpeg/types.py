@@ -13,15 +13,19 @@ class JobKind(Enum):
     AUDIO = "audio"
 
 
+_WINDOWS_RESERVED = {"CON", "PRN", "AUX", "NUL"} | {f"COM{i}" for i in range(1, 10)} | {f"LPT{i}" for i in range(1, 10)}
+
+
 def validate_asset_id(value: str) -> str:
+    # Never echo the attacker-supplied value in the error.
     if not isinstance(value, str) or not _ASSET_ID.match(value):
-        raise ValueError(f"invalid asset_id: {value!r}")
+        raise ValueError("invalid asset_id")
     return value
 
 
 def validate_safe_name(value: str) -> str:
-    if not isinstance(value, str) or not _SAFE_NAME.match(value):
-        raise ValueError(f"invalid output_name: {value!r}")
+    if not isinstance(value, str) or not _SAFE_NAME.match(value) or value.upper() in _WINDOWS_RESERVED:
+        raise ValueError("invalid output_name")
     return value
 
 

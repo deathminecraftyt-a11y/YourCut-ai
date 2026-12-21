@@ -328,6 +328,15 @@ def srt_time(seconds: float) -> str:
     return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
 
 
+def sanitize_caption_text(text: str) -> str:
+    """Caption text is data, never markup: strip ASS overrides, control
+    characters and newlines so a cue cannot forge another cue."""
+    import re as _re
+    text = _re.sub(r"\{[^}]*\}", "", str(text))
+    text = "".join(ch if ch >= " " and ch != "\x7f" else " " for ch in text)
+    return " ".join(text.split()).replace("-->", "->")
+
+
 def export(captions: list[dict], qa: dict, source: dict, out_dir: Path,
            width: int, height: int, fps: int) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -354,12 +363,12 @@ def export(captions: list[dict], qa: dict, source: dict, out_dir: Path,
     srt = []
     for i, c in enumerate(captions, 1):
         srt.append(f"{i}\n{srt_time(c['start_s'])} --> "
-                   f"{srt_time(c['end_s'])}\n{c['text']}\n")
+                   f"{srt_time(c['end_s'])}\n{sanitize_caption_text(c['text'])}\n")
     (out_dir / "captions.srt").write_text("\n".join(srt), encoding="utf-8")
     vtt = ["WEBVTT\n"]
     for c in captions:
         vtt.append(f"{srt_time(c['start_s']).replace(',', '.')} --> "
-                   f"{srt_time(c['end_s']).replace(',', '.')}\n{c['text']}\n")
+                   f"{srt_time(c['end_s']).replace(',', '.')}\n{sanitize_caption_text(c['text'])}\n")
     (out_dir / "captions.vtt").write_text("\n".join(vtt), encoding="utf-8")
 
 

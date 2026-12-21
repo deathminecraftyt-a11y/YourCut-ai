@@ -20,21 +20,21 @@ class ValidationTests(unittest.TestCase):
     def test_path_traversal_ids_refused(self):
         for bad in ("../secret", "/etc/passwd", "a/b", ""):
             with self.assertRaises(ValueError):
-                FfmpegJob(JobKind.ENCODE, bad, "proxy-540p", "out")
+                FfmpegJob(JobKind.PROXY, bad, "proxy-540p", "out")
             with self.assertRaises(ValueError):
-                FfmpegJob(JobKind.ENCODE, "asset1", "proxy-540p", bad)
+                FfmpegJob(JobKind.PROXY, "asset1", "proxy-540p", bad)
 
     def test_unknown_asset_refused(self):
         with tempfile.TemporaryDirectory() as tmp:
             engine = FfmpegEngine(tmp, tmp, {})
-            job = FfmpegJob(JobKind.ENCODE, "ghost", "proxy-540p", "out")
+            job = FfmpegJob(JobKind.PROXY, "ghost", "proxy-540p", "out")
             with self.assertRaises(FfmpegError):
                 engine.run(job)
 
     def test_registry_escape_refused(self):
         with tempfile.TemporaryDirectory() as tmp:
             engine = FfmpegEngine(tmp, tmp, {"evil": "../outside.mp4"})
-            job = FfmpegJob(JobKind.ENCODE, "evil", "proxy-540p", "out")
+            job = FfmpegJob(JobKind.PROXY, "evil", "proxy-540p", "out")
             with self.assertRaises(FfmpegError):
                 engine.run(job)
 

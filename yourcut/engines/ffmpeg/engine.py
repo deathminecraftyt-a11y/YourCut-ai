@@ -13,7 +13,7 @@ import uuid
 from pathlib import Path
 
 from .presets import Preset, get_preset
-from .types import FfmpegJob, FfmpegResult, ProbeReport
+from .types import FfmpegJob, FfmpegResult, JobKind, ProbeReport
 
 
 class FfmpegError(RuntimeError):
@@ -35,17 +35,17 @@ class FfmpegEngine:
     # -- confinement -----------------------------------------------------
     def _resolve_asset(self, asset_id: str) -> Path:
         if asset_id not in self.registry:
-            raise FfmpegError(f"unknown asset_id: {asset_id!r}")
+            raise FfmpegError("unknown asset_id")
         path = (self.assets_root / self.registry[asset_id]).resolve()
         if not path.is_relative_to(self.assets_root):
             raise FfmpegError("asset escapes assets_root")
         if not path.is_file():
-            raise FfmpegError(f"asset file missing: {asset_id!r}")
+            raise FfmpegError("asset file missing")
         return path
 
     # -- probing ---------------------------------------------------------
     def probe(self, path: Path) -> ProbeReport:
-        out = self._run([self.ffprobe_bin, "-v", "error", "-show_format",
+        out = self._run([self.ffprobe_bin, "-v", "error", "-protocol_whitelist", "file", "-show_format",
                          "-show_streams", "-of", "json", str(path)])
         data = json.loads(out)
         video = next((s for s in data.get("streams", [])
@@ -68,7 +68,7 @@ class FfmpegEngine:
 
     def _measure_loudness(self, path: Path):
         proc = subprocess.run(
-            [self.ffmpeg_bin, "-hide_banner", "-i", str(path), "-vn",
+            [self.ffmpeg_bin, "-hide_banner", "-protocol_whitelist", "file", "-i", str(path), "-vn", "-map", "0:a:0",
              "-af", "loudnorm=print_format=json", "-f", "null", "-"],
             capture_output=True, text=True, timeout=self.timeout_s)
         match = re.search(r"\{[^{}]*\"input_i\"[^{}]*\}", proc.stderr, re.S)
@@ -89,7 +89,12 @@ class FfmpegEngine:
     def build_args(self, job: FfmpegJob, preset: Preset,
                    src: Path, dst: Path, loudnorm_filter=None):
         args = [self.ffmpeg_bin, "-hide_banner", "-nostdin", "-y",
-                "-i", str(src)]
+                "-protocol_whitelist", "file", "-i", str(src),
+                "-map_metadata", "-1", "-map_chapters", "-1"]
+        if preset.video_codec:
+            args += ["-map", "0:v:0", "-map", "0:a:0?"]
+        elif preset.audio_codec:
+            args += ["-map", "0:a:0"]
         if preset.video_codec:
             vf = (f"scale={preset.width}:{preset.height}:"
                   f"force_original_aspect_ratio=decrease,"
@@ -113,7 +118,15 @@ class FfmpegEngine:
         args.append(str(dst))
         return args
 
+    _KIND_PRESETS = {
+        JobKind.ENCODE: {"shorts-1080x1920", "youtube-1080p", "youtube-4k", "av1-libre"},
+        JobKind.PROXY: {"proxy-540p"},
+        JobKind.AUDIO: {"audio-wav"},
+    }
+
     def run(self, job: FfmpegJob) -> FfmpegResult:
+        if job.preset_id not in self._KIND_PRESETS.get(job.kind, set()):
+            raise FfmpegError("kind/preset combination not allowed")
         preset = get_preset(job.preset_id)  # closed catalogue, raises
         src = self._resolve_asset(job.input_asset_id)
         src_probe = self.probe(src)
@@ -145,20 +158,25 @@ class FfmpegEngine:
             shutil.rmtree(job_dir, ignore_errors=True)  # no partial accepted
             raise
         duration_ms = int((time.monotonic() - start) * 1000)
-
-        size = dst.stat().st_size
-        if size > self.max_output_bytes:
-            shutil.rmtree(job_dir, ignore_errors=True)
-            raise FfmpegError("output exceeds size limit")
-        probe = self.probe(dst)
-        if preset.width and (probe.width, probe.height) != (preset.width, preset.height):
-            raise FfmpegError(f"QA: dimensions {probe.width}x{probe.height} "
-                              f"!= preset {preset.width}x{preset.height}")
-        if probe.duration_s <= 0:
-            raise FfmpegError("QA: empty output")
-        loudness = true_peak = None
-        if preset.loudness_lufs is not None and probe.audio_codec:
-            loudness, true_peak = self._measure_loudness(dst)
+        try:
+            size = dst.stat().st_size
+            if size > self.max_output_bytes:
+                raise FfmpegError("output exceeds size limit")
+            probe = self.probe(dst)
+            if preset.width and (probe.width, probe.height) != (preset.width, preset.height):
+                raise FfmpegError("QA: dimensions do not match preset")
+            if probe.duration_s <= 0:
+                raise FfmpegError("QA: empty output")
+            loudness = true_peak = None
+            if preset.loudness_lufs is not None and probe.audio_codec:
+                loudness, true_peak = self._measure_loudness(dst)
+                if loudness is not None and abs(loudness - preset.loudness_lufs) > 2.0:
+                    raise FfmpegError("QA: loudness outside tolerance")
+                if true_peak is not None and preset.true_peak_dbtp is not None and true_peak > preset.true_peak_dbtp + 0.3:
+                    raise FfmpegError("QA: true peak above ceiling")
+        except Exception:
+            shutil.rmtree(job_dir, ignore_errors=True)  # QA failure: nothing kept
+            raise
         unverified.append("visual quality not compared (no VMAF)")
         return FfmpegResult(str(dst), preset.id, preset.version, probe,
                             loudness, true_peak, duration_ms, size,

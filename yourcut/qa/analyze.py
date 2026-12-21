@@ -18,19 +18,44 @@ SEVERITY = {"ok": 0, "warn": 1, "fail": 2}
 
 
 def load_preset(preset_id):
+    import re
+    if not isinstance(preset_id, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", preset_id):
+        raise QaError("identifiant de preset invalide")
     path = os.path.join(PRESET_DIR, preset_id + ".json")
-    with open(path, encoding="utf-8") as fh:
-        preset = json.load(fh)
+    if os.path.dirname(os.path.abspath(path)) != os.path.abspath(PRESET_DIR):
+        raise QaError("preset hors dossier")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            preset = json.load(fh)
+    except (OSError, ValueError) as exc:
+        raise QaError("preset illisible") from exc
     _validate_preset(preset)
+    if preset.get("id") != preset_id:
+        raise QaError("preset: id incohérent")
     return preset
 
 
 def _validate_preset(p):
-    if not (0.01 <= p["black"]["pix_th"] <= 0.9):
-        raise QaError("pix_th hors bornes")
-    for section in ("black", "freeze", "silence", "loudness"):
-        if section not in p:
+    if not isinstance(p, dict):
+        raise QaError("preset invalide")
+    for section in ("black", "freeze", "silence", "loudness", "expected"):
+        if not isinstance(p.get(section), dict):
             raise QaError(f"preset incomplet: {section}")
+
+    def num(section, key, lo, hi):
+        v = p[section].get(key)
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or v != v or v in (float("inf"), float("-inf")) or not (lo <= v <= hi):
+            raise QaError(f"preset: {section}.{key} hors bornes")
+        return v
+
+    num("black", "pix_th", 0.01, 0.9)
+    num("black", "min_duration_s", 0, 60)
+    num("freeze", "min_duration_s", 0, 60)
+    num("silence", "min_duration_s", 0, 60)
+    num("silence", "noise_db", -90, 0)
+    num("loudness", "target_lufs", -40, -5)
+    num("loudness", "tolerance_lu", 0, 10)
+    num("loudness", "true_peak_max_dbtp", -10, 0)
 
 
 def _check(checks, code, severity, detail_fr, start_s=None, end_s=None):
@@ -72,6 +97,7 @@ def analyze(render_path, preset_id="shorts-1080x1920-30",
               "checks": checks,
               "unverified": ["Visionnage complet", "Langue de la voix",
                              "Rendu sur l'appareil de Nlox"]}
+    render_path = os.path.abspath(str(render_path))
     if not os.path.isfile(render_path):
         _check(checks, "unreadable", "fail", "Fichier introuvable")
         return _finish(report)
@@ -92,9 +118,16 @@ def analyze(render_path, preset_id="shorts-1080x1920-30",
     except (ValueError, KeyError, TypeError):
         _check(checks, "unreadable", "fail", "ffprobe n'a pas pu lire le fichier")
         return _finish(report)
-    video = next((s for s in streams if s["codec_type"] == "video"), None)
-    audio = next((s for s in streams if s["codec_type"] == "audio"), None)
-    fps = Fraction(video["avg_frame_rate"]) if video else None
+    video = next((s for s in streams if isinstance(s, dict) and s.get("codec_type") == "video"), None)
+    audio = next((s for s in streams if isinstance(s, dict) and s.get("codec_type") == "audio"), None)
+    fps = None
+    if video:
+        try:
+            fps = Fraction(video.get("avg_frame_rate") or "0/1")
+            if fps <= 0:
+                fps = None
+        except (ValueError, ZeroDivisionError):
+            fps = None
     report["probe"] = {
         "duration_s": round(duration, 3),
         "width": video.get("width") if video else None,
@@ -102,7 +135,7 @@ def analyze(render_path, preset_id="shorts-1080x1920-30",
         "fps": f"{fps.numerator}/{fps.denominator}" if fps else None,
         "vcodec": video.get("codec_name") if video else None,
         "acodec": audio.get("codec_name") if audio else None,
-        "sample_rate": int(audio["sample_rate"]) if audio else None,
+        "sample_rate": int(audio["sample_rate"]) if audio and str(audio.get("sample_rate", "")).isdigit() else None,
         "channels": audio.get("channels") if audio else None,
     }
     if expected_duration_s is not None:

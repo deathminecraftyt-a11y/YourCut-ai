@@ -110,3 +110,8 @@ publiée · sync upstream réelle · conclusion licence/marque.
 - Release test v0.1.0-test: tarball Linux à jour (sha 99f7d0c3…), DMG macOS non signé (43458fa3…), Shorts MP4, SHA256SUMS.
 - Installeurs run 50727452566: Linux success, Windows/macOS en cours (validate Windows sortie visible).
 - MCP Quantum final préparé localement branche yourcut-final (cherry-pick yourcut sur 61 outils, conflits résolus, 73 outils, guide v1.7.0, tests 197/197) — push/déploiement EN DERNIER après installeurs.
+
+## Checkpoint 2026-12-21 ~10:38 CET
+- Installeurs run 50747143939: Linux success, macOS success (DMG release sha 92fb07fd…), Windows failure MSI PowerShell Count (validate.py Windows corrigé eafe0dc/7c16d33, staging OK).
+- Correctifs MSI f08ade3 (@() tableaux), cache-on-failure 56491bd, nouveau run 50771871277.
+- MCP final toujours en attente du MSI (dernier), prêt localement 73 outils guide v1.7.0 tests 197/197.

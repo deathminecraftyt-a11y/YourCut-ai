@@ -31,7 +31,7 @@ use crate::commands::{CommandSpec, always, b_p, bad, str_p};
 use crate::{PluginLoader, PluginPreviewer, Result, Session, cmd, query};
 
 /// The community catalog.
-pub const CATALOG_URL: &str = "https://raw.githubusercontent.com/storytold/effectcraft-plugins/main/index.json";
+pub const CATALOG_URL: &str = "https://raw.githubusercontent.com/deathminecraftyt-a11y/YourCut-ai/main/plugins/index.json";
 /// Guidance for the missing official catalog, also used to identify this error in frontends.
 pub const COMMUNITY_CATALOG_UNAVAILABLE: &str =
     "The community plug-in catalog is unavailable. To install a downloaded .wasm plug-in, choose Effect ▸ Install Effect Plug-in…";
@@ -340,7 +340,7 @@ pub fn parse_catalog(bytes: &[u8]) -> std::result::Result<(Catalog, Vec<String>)
     }
     let raw: Catalog = serde_json::from_slice(bytes).map_err(|e| format!("the catalog isn't valid: {e}"))?;
     if raw.schema != CATALOG_SCHEMA {
-        return Err(format!("the catalog uses format {} and this EffectCraft reads format {CATALOG_SCHEMA}: update EffectCraft", raw.schema));
+        return Err(format!("the catalog uses format {} and this EffectCraft reads format {CATALOG_SCHEMA}: update YourCut Effets", raw.schema));
     }
     let mut warnings = vec![];
     let mut seen = BTreeSet::new();
@@ -1354,7 +1354,7 @@ mod tests {
         assert_eq!(c.packages[0].versions.len(), 1);
         assert_eq!(c.packages[0].versions[0].sha256, good, "checksums are kept in lower case");
         assert_eq!(warnings.len(), 5, "{warnings:?}");
-        assert!(parse_catalog(br#"{"schema": 2, "packages": []}"#).unwrap_err().contains("update EffectCraft"));
+        assert!(parse_catalog(br#"{"schema": 2, "packages": []}"#).unwrap_err().contains("update YourCut Effets"));
         assert!(parse_catalog(b"not json").is_err());
         assert!(parse_catalog(&vec![b' '; (MAX_CATALOG + 1) as usize]).unwrap_err().contains("larger"));
     }

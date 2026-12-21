@@ -17,7 +17,7 @@ macro_rules! fe {
 pub fn specs() -> Vec<CommandSpec> {
     vec![
         // Application.
-        fe!("app.about", "About EffectCraft...", [], None, "{}", always),
+        fe!("app.about", "About YourCut AI — Effets...", [], None, "{}", always),
         fe!("layer.style.options", "Layer Style Options...", ["Layer", "Layer Styles"], None, "{layer?, style?: blendingOptions|dropShadow|…}", has_layers),
         fe!(
             "app.settings",

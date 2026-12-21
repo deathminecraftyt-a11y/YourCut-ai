@@ -106,7 +106,7 @@ fn initialize_and_list_tools() {
     let mut s = server();
     let r = rpc(&mut s, 1, "initialize", json!({"protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "t", "version": "0"}}));
     assert_eq!(r["protocolVersion"], "2025-03-26");
-    assert_eq!(r["serverInfo"]["name"], "effectcraft");
+    assert_eq!(r["serverInfo"]["name"], "yourcut-effets");
     assert!(r["capabilities"]["tools"].is_object());
     // Unknown revision: we answer with our latest.
     let r = rpc(&mut s, 2, "initialize", json!({"protocolVersion": "1999-01-01"}));
@@ -1031,7 +1031,7 @@ fn resources_match_tools_and_recover_after_parse_error() {
     assert!(bad["id"].is_null());
     assert_eq!(rpc(&mut s, 1, "ping", json!({})), json!({}));
     let list = rpc(&mut s, 2, "resources/list", json!({}));
-    for (uri, tool) in [("effectcraft://document", "doc_inspect"), ("effectcraft://commands", "command_list")] {
+    for (uri, tool) in [("yourcut://effets/document", "doc_inspect"), ("yourcut://effets/commands", "command_list")] {
         assert!(list["resources"].as_array().unwrap().iter().any(|r| r["uri"] == uri));
         let r = rpc(&mut s, 3, "resources/read", json!({"uri":uri}));
         assert_eq!(r["contents"][0]["mimeType"], "application/json");
@@ -1094,7 +1094,7 @@ fn modern_clients_get_result_type() {
         (1, "tools/list", json!({"_meta": meta})),
         (2, "resources/list", json!({"_meta": meta})),
         (3, "resources/templates/list", json!({"_meta": meta})),
-        (4, "resources/read", json!({"_meta": meta, "uri": "effectcraft://document"})),
+        (4, "resources/read", json!({"_meta": meta, "uri": "yourcut://effets/document"})),
         (5, "tools/call", json!({"_meta": meta, "name": "command_list", "arguments": {}})),
     ] {
         let r = rpc(&mut s, id, method, params);
@@ -1107,7 +1107,7 @@ fn modern_clients_get_result_type() {
     let mut s = server();
     rpc(&mut s, 1, "initialize", json!({"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}}));
     for (id, method, params) in
-        [(2, "tools/list", json!({})), (3, "resources/list", json!({})), (4, "resources/read", json!({"uri": "effectcraft://document"}))]
+        [(2, "tools/list", json!({})), (3, "resources/list", json!({})), (4, "resources/read", json!({"uri": "yourcut://effets/document"}))]
     {
         let r = rpc(&mut s, id, method, params);
         let res = r.as_object().unwrap();
@@ -2089,7 +2089,7 @@ fn stdio_batch_transcript() {
     let replies: Vec<Value> = String::from_utf8(out).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
     assert_eq!(replies.len(), 4, "{replies:?}");
     assert_eq!(replies[0]["id"], 1);
-    assert_eq!(replies[0]["result"]["serverInfo"]["name"], "effectcraft");
+    assert_eq!(replies[0]["result"]["serverInfo"]["name"], "yourcut-effets");
     assert_eq!(replies[1]["id"], Value::Null);
     assert_eq!(replies[1]["error"]["code"], -32600);
     assert_eq!(replies[2], json!([{"jsonrpc": "2.0", "id": 2, "result": {}}]));

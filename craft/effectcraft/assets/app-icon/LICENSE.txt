@@ -1,13 +1,13 @@
-EffectCraft app icon (effectcraft.svg, effectcraft-small.svg and every file derived from them in
-this directory: effectcraft-1024.png, effectcraft-macos-512.png, effectcraft.icns, effectcraft.ico,
-hicolor/), and the web favicon apps/effectcraft-web/web/favicon.svg.
+YourCut AI by Quantum app icon — Y Nova Cut (blanc sur fond noir), page Effets.
 
-Original artwork made for this project by the project owner in ArtCraft, then vectorised (no
-third-party material). Licensed like the rest of EffectCraft, under either of
+Original artwork for YourCut AI by Quantum, created for Nlox. Master:
+assets/logo/yourcut-logo-noir-blanc.svg at the YourCut-ai repository root;
+every file in this directory is derived from it by resizing/packing.
 
-  * Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
-  * MIT license (https://opensource.org/licenses/MIT)
+Licensed under the YourCut AI by Quantum permanent licence (LICENSE at the
+repository root): free use, modification and free redistribution with the
+mandatory mention inside the software; selling the software is forbidden
+forever. No mention or watermark is imposed on exported videos.
 
-at your option.
-
-Regenerate the derived files with packaging/icons.sh.
+This replaces the upstream Craft app icon, whose brand artwork is not
+open source. Upstream code notices remain in NOTICE / ATTRIBUTION.md.

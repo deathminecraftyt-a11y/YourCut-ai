@@ -1,7 +1,9 @@
 [workspace]
 resolver = "3"
 members = ["crates/*", "apps/*", "xtask"]
-default-members = ["crates/*", "apps/*"]
+# YourCut: le shell web reste membre du workspace mais hors build par
+# défaut (route tablette, build WASM manuel séparé, voir t09-a).
+default-members = ["crates/*", "apps/effectcraft", "apps/effectcraft-cli"]
 
 [workspace.package]
 version = "0.27.1"

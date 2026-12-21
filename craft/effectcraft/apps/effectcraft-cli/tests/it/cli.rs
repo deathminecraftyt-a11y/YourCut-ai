@@ -577,7 +577,7 @@ fn mcp_over_stdio() {
     assert!(out.status.success());
     let replies: Vec<Value> = String::from_utf8(out.stdout).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
     assert_eq!(replies.len(), 4, "one reply per request, none for the notification");
-    assert_eq!(replies[0]["result"]["serverInfo"]["name"], "effectcraft");
+    assert_eq!(replies[0]["result"]["serverInfo"]["name"], "yourcut-effets");
     assert!(replies[1]["result"]["tools"].as_array().unwrap().len() >= 13);
     assert_eq!(replies[2]["result"]["isError"], false, "{}", replies[2]);
     assert_eq!(replies[3]["result"]["content"][0]["type"], "image");

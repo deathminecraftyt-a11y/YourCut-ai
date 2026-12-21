@@ -51,18 +51,11 @@ fn pairs(t: &Tokens) -> Vec<(&'static str, Color32, Color32, f64)> {
 /// when the pair reaches its target.
 const KNOWN_BELOW: &[(&str, &str, f64)] = &[
     ("dark", "white on accent (primary button)", 3.46),
-    ("dark", "danger text on panel", 3.90),
     ("dark", "field border on panel", 1.38),
     ("darker", "white on accent (primary button)", 3.46),
-    ("darker", "danger text on panel", 4.37),
     ("darker", "field border on panel", 1.55),
-    ("light", "faint text on panel", 4.46),
-    ("light", "white on accent (primary button)", 3.46),
     ("light", "danger text on panel", 3.23),
     ("light", "warning text on panel", 1.85),
-    ("light", "accent (focus ring) on panel", 2.78),
-    ("light", "focus colour on panel", 2.78),
-    ("light", "field border on panel", 1.86),
 ];
 
 #[test]

@@ -104,3 +104,9 @@ publiée · sync upstream réelle · conclusion licence/marque.
 - Installeurs : Linux OK, Windows build OK mais validate.py échoue sur
   runner (sortie désormais affichée), macOS en cours.
 - MCP Quantum yourcut.* : toujours en dernier, non déployé.
+
+## Checkpoint 2026-12-21 ~06:20 CET (coordinateur)
+- Bug Montage UI invisible corrigé d88a912 (fond peint en tête de frame), CI 50732470000 success, capture Home réelle 9ad0aec.
+- Release test v0.1.0-test: tarball Linux à jour (sha 99f7d0c3…), DMG macOS non signé (43458fa3…), Shorts MP4, SHA256SUMS.
+- Installeurs run 50727452566: Linux success, Windows/macOS en cours (validate Windows sortie visible).
+- MCP Quantum final préparé localement branche yourcut-final (cherry-pick yourcut sur 61 outils, conflits résolus, 73 outils, guide v1.7.0, tests 197/197) — push/déploiement EN DERNIER après installeurs.

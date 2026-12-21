@@ -89,7 +89,65 @@ python3 -m http.server 8765 --directory yourcut/communaute
 `catalogue.json` fourni = export public des 6 exemples, régénérable
 par la commande `catalogue` ci-dessus.
 
-Tests : `python3 -m unittest yourcut.communaute.tests.test_communaute -v`
+Tests : `python3 -m unittest discover -s yourcut/communaute/tests -t . -v`
+(packs + ajouts + alias, voir ci-dessous).
+
+## Ajouts et fonctionnalités (`yourcut.community/1`)
+
+Second format du même paquet canonique (`ajouts.py` + `magasin.py`,
+ex-`yourcut/community/` — doublon tranché le 2026-12-21,
+`yourcut.community` n'est plus qu'un alias de compatibilité sans
+code propre pour la CLI/web ; l'identifiant de schéma
+`yourcut.community/1` est conservé tel quel). Espace façon Claude :
+les utilisateurs créent et publient publiquement des ajouts —
+effets visuels, effets audio, transitions, modèles, presets,
+**fonctionnalités** — parcourent le catalogue, installent et
+activent un ajout dans le logiciel. Mêmes règles (décisions Nlox) :
+
+- **Publication directe publique**, sans modération préalable ;
+  un admin peut supprimer après coup (rôle `admin` confirmé par le
+  serveur Quantum uniquement, jamais un e-mail ni un flag local).
+- **Ajouts = données déclaratives validées par schéma**, jamais du
+  code arbitraire : clés de code/URL/HTML/chemin refusées, scan de
+  secrets, paramètres bornés (nombre/booléen/choix/couleur/texte),
+  taille ≤ 64 Kio.
+- Une **fonctionnalité** compose des outils typés `yourcut.*`
+  existants (≤ 20 étapes) ; le dispatch brut Craft
+  (`command_run`, `ui_*`…) est refusé et l'exécution repasse par
+  plan → approbation humaine par hash → apply. Installer/activer
+  n'exécute rien.
+- **Approbation par hash** : `apercu` (`plan_preview`) montre le
+  contenu exact et son SHA-256 ; publier/installer exigent ce hash
+  exact. Journal chaîné par hash, révocation par l'auteur
+  (installations désactivées), versions immuables, compteur
+  honnête (magasin réel seulement, aucun gonflement du compteur de
+  fonctionnalités). Licence de chaque ajout déclarée parmi
+  CC0-1.0 / CC-BY-4.0 / MIT / Apache-2.0 / yourcut-community.
+- Local d'abord : schéma + magasin fichiers (`Catalogue`, stockage
+  sous `<root>/community/`, inchangé) et vue web « Ajouts »
+  fonctionnent en local ; CLI locale alignée :
+  `python3 -m yourcut.cli community …` et `account status` (état
+  honnête : connexion « bientôt » tant que le client OAuth n'est pas
+  pré-enregistré, continuer sans compte OK). La publication
+  publique réelle passe par le compte Quantum et le **MCP Quantum
+  unique**, en dernière étape seulement — pas de deuxième MCP,
+  rien déployé ici. À terme : `quantum yourcut community …`.
+
+### Contrat pour l'agent MCP (préparation, non déployé)
+
+Outils proposés hors cœur gelé 72 (budget collab), scopes
+`quantum:yourcut:read|write`, mêmes schémas que ce paquet :
+
+| Outil | Effet | Garde-fou |
+|---|---|---|
+| `yourcut.community_list` | parcourir (type, recherche) | lecture |
+| `yourcut.community_get` | détail + hash exact | lecture |
+| `yourcut.community_plan_preview` | valider + hash à approuver | scan secrets/code |
+| `yourcut.community_publish` | publication directe publique | compte Quantum + hash approuvé |
+| `yourcut.community_install` / `_activate` / `_deactivate` / `_uninstall` | installation locale | hash approuvé, rien exécuté |
+| `yourcut.community_revoke` | révocation auteur | compte auteur |
+| `yourcut.community_delete_admin` | suppression après publication | rôle admin serveur (whoami) |
+| `yourcut.community_journal` | journal chaîné | lecture |
 
 ## Ce qui n'est pas encore branché (honnête)
 
@@ -98,7 +156,10 @@ Tests : `python3 -m unittest yourcut.communaute.tests.test_communaute -v`
   seule page d'auth) ; pas de second compte, pas de paiement.
 - **MCP Quantum** : aucun outil `yourcut.*` ajouté au MCP unique —
   décision Nlox, c'est la toute dernière étape, quand tout est fini et
-  prouvé. L'API Python (`Registry`) est prête à y être exposée alors.
+  prouvé. Les API Python (`Registry`, `Catalogue`) et le contrat
+  `yourcut.community_*` ci-dessus sont prêts à y être exposés alors.
+- **Alias `yourcut.community`** : à supprimer quand la CLI et le web
+  (autres zones) importeront `yourcut.communaute` directement.
 - **Application dans le rendu** : installer un pack le stocke et le
   vérifie ; l'application des paramètres par Montage/Effets/Audio
   (GUI natives) reste à brancher côté Craft, type par type.

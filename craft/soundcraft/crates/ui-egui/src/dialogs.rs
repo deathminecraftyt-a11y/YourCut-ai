@@ -7,7 +7,7 @@ use craft_ui::contract::{Politeness, announce};
 use egui::{Align2, vec2};
 use serde_json::{Value, json};
 use soundcraft_engine::Engine;
-use soundcraft_engine::io::StripNames;
+use soundcraft_engine::io::{LoudnessPreset, StripNames};
 use soundcraft_model::{Clip, ClipContent, ClipId, GroupId, Session, SourceId, TrackId};
 use soundcraft_time::Samples;
 use std::sync::Arc;
@@ -50,6 +50,7 @@ pub enum Dialog {
         format: EncodeFormat,
         bit_depth: String,
         normalize: bool,
+        loudness_preset: String,
         dither: bool,
     },
     ClipGain {
@@ -544,6 +545,7 @@ impl Dialogs {
                     format: EncodeFormat::Wav,
                     bit_depth: "24".into(),
                     normalize: false,
+                    loudness_preset: "none".into(),
                     dither: false,
                 }
             }
@@ -1088,7 +1090,7 @@ pub fn show(app: &mut SoundApp, ui: &mut egui::Ui) {
                         action = Some(("track.new".into(), params));
                     }
                 }
-                Dialog::Bounce { path, format, bit_depth, normalize, dither } => {
+                Dialog::Bounce { path, format, bit_depth, normalize, loudness_preset, dither } => {
                     bounce_file_row(app, ui, path, format);
                     ui.horizontal(|ui| {
                         egui::ComboBox::from_label(crate::localization::text("Format")).selected_text(format.container().name()).show_ui(ui, |ui| {
@@ -1102,7 +1104,26 @@ pub fn show(app: &mut SoundApp, ui: &mut egui::Ui) {
                             }
                         });
                     });
-                    crate::widgets::checkbox(ui, normalize, crate::localization::text("Normalize to -0.1 dBFS"));
+                    let preset_label = LoudnessPreset::from_id(loudness_preset).map_or("No loudness preset", |preset| preset.label);
+                    egui::ComboBox::from_label(crate::localization::text("Delivery loudness"))
+                        .selected_text(crate::localization::text(preset_label))
+                        .show_ui(ui, |ui| {
+                            ui.selectable_value(loudness_preset, "none".to_string(), crate::localization::text("No loudness preset"));
+                            for preset in LoudnessPreset::ALL {
+                                ui.selectable_value(loudness_preset, preset.id.to_string(), crate::localization::text(preset.label));
+                            }
+                        })
+                        .response
+                        .on_hover_text(crate::localization::text(
+                            "Measures the mix, then applies one linear gain toward the target LUFS without exceeding -1 dBTP. No limiter is used.",
+                        ));
+                    crate::widgets::checkbox_enabled(
+                        ui,
+                        loudness_preset == "none",
+                        normalize,
+                        crate::localization::text("Normalize to -0.1 dBFS"),
+                    )
+                    .on_hover_text(crate::localization::text("Peak normalization is unavailable while a delivery loudness preset is selected."));
                     // 32-bit float keeps every sample as it is: there is nothing to dither. Disabled in place, not in a
                     // scope of its own, so a drag from Normalize still reaches it.
                     crate::widgets::checkbox_enabled(ui, bit_depth.as_str() != "32f", dither, crate::localization::text("Dither (TPDF)"))
@@ -1115,7 +1136,7 @@ pub fn show(app: &mut SoundApp, ui: &mut egui::Ui) {
                     if buttons(ui, "Bounce", enter) {
                         let p = bounce_path(path, *format);
                         bounce_params = Some(
-                            json!({"path": p.to_string_lossy(), "format": format.extension(), "bit_depth": bit_depth, "normalize": normalize, "dither": *dither && bit_depth.as_str() != "32f"}),
+                            json!({"path": p.to_string_lossy(), "format": format.extension(), "bit_depth": bit_depth, "normalize": *normalize && loudness_preset == "none", "loudness_preset": loudness_preset, "dither": *dither && bit_depth.as_str() != "32f"}),
                         );
                     }
                 }

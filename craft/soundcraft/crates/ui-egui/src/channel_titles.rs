@@ -1,7 +1,7 @@
 //! SoundCraft's native window caption, with an explicitly selected channel name.
 
 /// The OS window title beside a native menu bar, which shows neither the document nor its unsaved
-/// marker anywhere else: Stable's exact format, `"{document}{ *} — SoundCraft — {section}"`, with
+/// marker anywhere else: Stable's exact format, `"{document}{ *} — YourCut Audio — {section}"`, with
 /// only the channel's name substituted, so a Nightly window never looks like a stable one.
 pub fn os_title_with_section(app_name: &str, document: Option<(&str, bool)>, section: &str) -> String {
     let Some((name, dirty)) = document else { return app_name.into() };
@@ -9,7 +9,7 @@ pub fn os_title_with_section(app_name: &str, document: Option<(&str, bool)>, sec
 }
 
 /// The OS window title without a native menu bar. The egui menu bar already shows the unsaved
-/// marker, so Stable keeps it out of the title: `"{document} — SoundCraft"`, with only the
+/// marker, so Stable keeps it out of the title: `"{document} — YourCut Audio"`, with only the
 /// channel's name substituted.
 pub fn os_title(app_name: &str, document: Option<&str>) -> String {
     match document {
@@ -25,26 +25,26 @@ mod tests {
     /// Stable's title is user-visible and must not change when the channel's name is substituted.
     #[test]
     fn stable_caption_is_unchanged_in_both_menu_bar_states() {
-        assert_eq!(os_title("SoundCraft", None), "SoundCraft");
-        assert_eq!(os_title("SoundCraft", Some("Song")), "Song \u{2014} SoundCraft");
-        assert_eq!(os_title_with_section("SoundCraft", None, "Edit"), "SoundCraft");
-        assert_eq!(os_title_with_section("SoundCraft", Some(("Song", false)), "Edit"), "Song \u{2014} SoundCraft \u{2014} Edit");
+        assert_eq!(os_title("YourCut Audio", None), "YourCut Audio");
+        assert_eq!(os_title("YourCut Audio", Some("Song")), "Song \u{2014} YourCut Audio");
+        assert_eq!(os_title_with_section("YourCut Audio", None, "Edit"), "YourCut Audio");
+        assert_eq!(os_title_with_section("YourCut Audio", Some(("Song", false)), "Edit"), "Song \u{2014} YourCut Audio \u{2014} Edit");
         // Stable marks unsaved changes between the name and the separator, never as a prefix.
-        assert_eq!(os_title_with_section("SoundCraft", Some(("Song", true)), "Mix"), "Song * \u{2014} SoundCraft \u{2014} Mix");
+        assert_eq!(os_title_with_section("YourCut Audio", Some(("Song", true)), "Mix"), "Song * \u{2014} YourCut Audio \u{2014} Mix");
     }
 
     #[test]
     fn nightly_native_caption_keeps_channel_across_document_dirty_and_menu_bar_states() {
-        let channel = "SoundCraft Nightly";
+        let channel = "YourCut Audio (dev)";
         assert_eq!(os_title(channel, None), channel);
-        assert_eq!(os_title(channel, Some("my session.scraft")), "my session.scraft \u{2014} SoundCraft Nightly");
+        assert_eq!(os_title(channel, Some("my session.scraft")), "my session.scraft \u{2014} YourCut Audio (dev)");
         assert_eq!(
             os_title_with_section(channel, Some(("my session.scraft", false)), "Edit"),
-            "my session.scraft \u{2014} SoundCraft Nightly \u{2014} Edit"
+            "my session.scraft \u{2014} YourCut Audio (dev) \u{2014} Edit"
         );
         for section in ["Edit", "Mix"] {
             let shown = os_title_with_section(channel, Some(("my session.scraft", true)), section);
-            assert_eq!(shown, format!("my session.scraft * \u{2014} SoundCraft Nightly \u{2014} {section}"));
+            assert_eq!(shown, format!("my session.scraft * \u{2014} YourCut Audio (dev) \u{2014} {section}"));
         }
     }
 }

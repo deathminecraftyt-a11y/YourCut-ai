@@ -13,7 +13,7 @@ use craft_nightly::{AppProfileSpec, Launch, Profile, ProfileError, StartupOption
 use crate::build_flavor;
 
 const APP_ID: &str = "soundcraft";
-const DISPLAY_NAME: &str = "SoundCraft";
+const DISPLAY_NAME: &str = "YourCut Audio";
 const STABLE_DIR_NAMES: &[&str] = &["soundcraft", "SoundCraft"];
 const STABLE_PACKAGE_ID: &str = "ai.storyteller.soundcraft";
 const NIGHTLY_PACKAGE_ID: &str = "ai.storyteller.soundcraft.nightly";
@@ -150,7 +150,7 @@ mod tests {
     fn soundcraft_spec_preserves_stable_fences_and_folder_entries() {
         let spec = spec();
         assert_eq!(spec.app_id, "soundcraft");
-        assert_eq!(spec.display_name, "SoundCraft");
+        assert_eq!(spec.display_name, "YourCut Audio");
         assert_eq!(spec.stable_dir_names, &["soundcraft", "SoundCraft"]);
         assert_eq!(spec.stable_package_id, "ai.storyteller.soundcraft");
         assert_eq!(spec.nightly_package_id, "ai.storyteller.soundcraft.nightly");

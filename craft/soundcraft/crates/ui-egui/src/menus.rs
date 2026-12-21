@@ -1,8 +1,7 @@
-//! The menu bar, built from the incumbent's menu catalog so every item has its place. Items
-//! that map to a command are live; the rest are shown disabled (and listed in the parity report).
-//! A few features we do not have yet keep their catalog place as placeholders
-//! ([`catalog::PLACEHOLDERS`]): they are never interactive and say so on hover, as the Preferences
-//! placeholders do.
+//! The menu bar, built from the catalog so every item has its place. Items that map to a
+//! command are live. Placeholder leaves for features we do not have yet
+//! ([`catalog::PLACEHOLDERS`]) are not drawn at all: a visible control must work
+//! (YourCut design rule). Their catalog paths stay accepted by command dispatch.
 
 use crate::{MainWindow, SoundApp};
 use serde_json::{Value, json};
@@ -31,14 +30,14 @@ pub const UI_COMMANDS: &[(&str, &str, &str, Option<&str>)] = &[
     ("window.plugins", "Plugin Manager", "Window > Plugin Manager", None),
     ("window.plugin_browser", "Plugin Browser", "Window > Plugin Browser", None),
     ("ui.plugin_slot", "Insert Plugin", "", None),
-    ("window.clip_list", "Clip List", "Window > Clip List", None),
+    ("window.clip_list", "Clip Browser", "Window > Clip List", None),
     ("window.track_list", "Track List", "View > Other Displays > Track List", None),
-    ("window.clip_list_view", "Clip List", "View > Other Displays > Clip List", None),
+    ("window.clip_list_view", "Clip Browser", "View > Other Displays > Clip List", None),
     ("window.narrow_mix", "Narrow Mix", "View > Narrow Mix", Some("Cmd+Alt+M")),
     ("file.import_audio.cancel", "Cancel Import", "", None),
     ("window.session_info", "Session Info", "", None),
     ("window.audio_health", "Session Audio Health", "", None),
-    ("window.about", "About SoundCraft", "", None),
+    ("window.about", "About YourCut Audio", "", None),
     ("window.close", "Close Window", "Window > Close Window", Some("Cmd+W")),
     ("window.hide_floating", "Hide All Floating Windows", "Window > Hide All Floating Windows", Some("Cmd+Ctrl+W")),
     ("window.plugin", "Show Plugin Window", "", None),
@@ -57,11 +56,11 @@ pub const UI_COMMANDS: &[(&str, &str, &str, Option<&str>)] = &[
     ("window.metadata", "Metadata Inspector", "Window > Metadata Inspector", None),
     ("window.event_list", "MIDI Event List", "Window > MIDI Event List", Some("Alt+=")),
     ("window.midi_keyboard", "MIDI Keyboard", "Window > MIDI Keyboard", Some("Shift+K")),
-    ("window.workspace", "Workspace", "Window > New Workspace > Default", Some("Alt+I")),
-    ("window.workspace_presets", "Workspace", "Window > New Workspace > Track Presets", None),
-    ("window.workspace_sounds", "Workspace", "Window > New Workspace > Soundbase", None),
-    ("window.workspace_front", "Workspaces to Front", "Window > Workspaces > Bring to Front", Some("Alt+J")),
-    ("window.workspace_close", "Close All Workspaces", "Window > Workspaces > Close All Workspaces", None),
+    ("window.workspace", "Layout", "Window > New Workspace > Default", Some("Alt+I")),
+    ("window.workspace_presets", "Layout", "Window > New Workspace > Track Presets", None),
+    ("window.workspace_sounds", "Layout", "Window > New Workspace > Soundbase", None),
+    ("window.workspace_front", "Layouts to Front", "Window > Workspaces > Bring to Front", Some("Alt+J")),
+    ("window.workspace_close", "Close All Layouts", "Window > Workspaces > Close All Workspaces", None),
     ("window.configurations", "Window Configuration List", "Window > Configurations > Window Configuration List", Some("Cmd+Alt+J")),
     ("window.config_new", "New Configuration", "Window > Configurations > New Configuration...", None),
     ("window.config_update", "Update Active Configuration", "Window > Configurations > Update Active Configuration", None),
@@ -259,6 +258,10 @@ pub fn tree() -> Vec<MenuNode> {
     let mut roots: Vec<MenuNode> = Vec::new();
     let mut processors = std::collections::HashSet::new();
     for line in catalog::catalog() {
+        // Placeholder leaves (features we do not have) never reach the menu tree.
+        if catalog::is_placeholder(line) || NOT_AVAILABLE_YET.iter().any(|(p, _)| *p == line) {
+            continue;
+        }
         // Several legacy entries map to one processor. List it once per category,
         // while keeping every historical path accepted by command_for_path. A deferred leaf keeps
         // its own catalog name, so it is not folded into the processor it shares.
@@ -317,9 +320,9 @@ pub fn menu_bar(app: &mut SoundApp, ui: &mut egui::Ui) {
         ui,
         |ui| {
             egui::MenuBar::new().ui(ui, |ui| {
-                ui.menu_button(crate::localization::text("SoundCraft"), |ui| {
+                ui.menu_button(crate::localization::text("YourCut"), |ui| {
                     ui.add_enabled_ui(menu_entries_enabled, |ui| {
-                        if ui.button(crate::localization::text("About SoundCraft")).clicked() {
+                        if ui.button(crate::localization::text("About YourCut Audio")).clicked() {
                             app.ui.show_about = true;
                         }
                         if ui.add_enabled(preferences_enabled, egui::Button::new(crate::localization::text("Preferences..."))).clicked() {
@@ -617,7 +620,7 @@ fn agent_settings(app: &mut SoundApp, p: &Value) -> Result<Value, String> {
     }
     match app.agents_mut() {
         Some(agents) => agents.command(p),
-        None => Err("this window doesn't take agents: only a Stable SoundCraft window with preferences does".into()),
+        None => Err("this window doesn't take agents: only a stable YourCut Audio window with preferences does".into()),
     }
 }
 
@@ -626,7 +629,7 @@ fn agent_settings(_: &mut SoundApp, _: &Value) -> Result<Value, String> {
     Err("agents work in the desktop app, not in the browser".into())
 }
 
-/// Menu items that open a SoundCraft window when clicked (programmatic calls still run the command).
+/// Menu items that open a YourCut Audio window when clicked (programmatic calls still run the command).
 const MENU_WINDOWS: &[(&str, &str)] = &[
     ("Setup > Appearance", "window.ui_customization"),
     ("File > Import > Session Data...", "file.import_aaf"),
@@ -831,7 +834,7 @@ pub fn run_ui_command(app: &mut SoundApp, id: &str, p: &Value) -> Option<Result<
             // A Nightly launch has no in-app updater, so say where its updates come from instead of
             // reporting a check that will never run.
             if !app.update_services_allowed() {
-                let message = "SoundCraft Nightly is updated by ArtCraft Launcher; this build has no update check".to_owned();
+                let message = "This YourCut Audio build has no update check yet; nothing was downloaded".to_owned();
                 app.ui.status = message.clone();
                 return Some(Err(message));
             }
@@ -1176,7 +1179,7 @@ mod tests {
         app.set_update_services_for_test(false);
         let refused = app.run("app.checkForUpdates", json!({}));
         let message = refused.unwrap_err();
-        assert!(message.contains("ArtCraft Launcher"), "unexpected refusal: {message}");
+        assert!(message.contains("no update check"), "unexpected refusal: {message}");
         assert_eq!(app.ui.status, message);
         assert!(app.run("help.checkForUpdates", json!({})).is_err());
     }
@@ -1387,7 +1390,7 @@ mod tests {
         }
         let tree = tree();
         let offline = tree.iter().find(|node| node.path == "AudioSuite").unwrap();
-        assert_eq!(offline.label, "AudioSuite");
+        assert_eq!(offline.label, "Offline Processing");
         let dynamics = offline.children.iter().find(|node| node.path == "AudioSuite > Dynamics").unwrap();
         assert_eq!(dynamics.children.iter().filter(|node| node.label == "Compressor/Limiter").count(), 1);
         let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
@@ -1494,10 +1497,10 @@ mod tests {
         assert_eq!(soundcraft_engine::feature_names::display_label("A future descriptive feature"), "A future descriptive feature");
     }
 
-    /// A placeholder keeps the incumbent's catalog place with an honest label, and is never
-    /// interactive: `item_state` refuses it however enabled its command would be.
+    /// A placeholder leaf is not drawn in the menu at all (a visible control must work), and
+    /// `item_state` still refuses it however enabled its command would be.
     #[test]
-    fn feature_placeholders_stay_disabled_with_honest_labels() {
+    fn feature_placeholders_are_hidden_and_stay_disabled() {
         fn leaf<'a>(nodes: &'a [MenuNode], path: &str) -> Option<&'a MenuNode> {
             for node in nodes {
                 if node.path == path && node.children.is_empty() {
@@ -1519,8 +1522,8 @@ mod tests {
             ("Options > Activate HEAT", "Activate Analog Saturation"),
         ] {
             assert!(catalog::is_placeholder(path), "{path} is not listed as a placeholder");
-            let node = leaf(&tree, path).unwrap_or_else(|| panic!("placeholder missing from the menu: {path}"));
-            assert_eq!(node.label, label, "{path}");
+            assert!(leaf(&tree, path).is_none(), "placeholder must not be drawn: {path}");
+            assert_eq!(display_menu_label(path, path.rsplit(" > ").next().unwrap()), label, "{path}");
             let id = command_for_path(path, &ui_aliases());
             assert!(!item_state(&app, path, id.as_deref()).0, "{path} must stay disabled");
         }

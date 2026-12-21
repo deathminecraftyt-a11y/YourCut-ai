@@ -304,6 +304,7 @@ fn a_bypass_away_from_the_focus_is_announced() {
     assert!(said, "B changed away from the focus, so the result is announced");
 }
 
+#[cfg(feature = "all-languages")]
 #[test]
 fn a_mouse_bypass_reports_in_the_interface_language() {
     let mut h = harness(&[0, 1], &[], &[]);

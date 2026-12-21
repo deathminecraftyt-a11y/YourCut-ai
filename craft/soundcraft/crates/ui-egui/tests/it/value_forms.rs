@@ -223,6 +223,7 @@ fn alt_click_on_cancel_still_cancels() {
     assert_eq!(h.state().engine.can_undo(), undo, "nothing ran");
 }
 
+#[cfg(feature = "all-languages")]
 #[test]
 fn the_footer_buttons_follow_the_interface_language() {
     let h = harness(|app| {

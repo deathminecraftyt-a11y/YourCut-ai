@@ -3,7 +3,7 @@
 //!
 //! `cargo run -p soundcraft-playback --example midi_keys -- [seconds] [channel 1-16]`
 //!
-//! SoundCraft lists the port as "SoundCraft test keys" in Setup › Playback Engine a moment after
+//! SoundCraft lists the port as "YourCut Audio test keys" in Setup › Playback Engine a moment after
 //! this starts. Linux and macOS only (Windows has no virtual MIDI ports).
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
@@ -13,8 +13,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args().skip(1);
     let seconds: f64 = args.next().and_then(|a| a.parse().ok()).unwrap_or(10.0);
     let channel: u8 = args.next().and_then(|a| a.parse::<u8>().ok()).map_or(0, |c| c.clamp(1, 16) - 1);
-    let mut out = midir::MidiOutput::new("SoundCraft test keys")?.create_virtual("SoundCraft test keys").map_err(|e| e.to_string())?;
-    println!("virtual MIDI port \"SoundCraft test keys\" is up; playing on channel {} for {seconds} s", channel + 1);
+    let mut out = midir::MidiOutput::new("YourCut Audio test keys")?.create_virtual("YourCut Audio test keys").map_err(|e| e.to_string())?;
+    println!("virtual MIDI port \"YourCut Audio test keys\" is up; playing on channel {} for {seconds} s", channel + 1);
     // Time for a listener to notice the port and connect.
     std::thread::sleep(Duration::from_secs(4));
     let start = Instant::now();

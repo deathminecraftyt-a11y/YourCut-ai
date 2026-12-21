@@ -192,6 +192,15 @@ pub fn specs() -> Vec<CommandSpec> {
             set_point
         ),
         cmd!("automation.write_range", "Write Automation", [], None, "{track?, param, start?, end?, value}", has_selection, write_range),
+        cmd!(
+            "automation.ducking",
+            "Duck Under Voice",
+            [],
+            None,
+            "{track?, voice_track, amount_db?: 10, attack_ms?: 100, release_ms?: 400, merge_gap_ms?: 250} — writes volume automation lowering `track` under the voice track's clips",
+            has_selection,
+            ducking::ducking
+        ),
         cmd!("automation.clear", "Clear Automation", [], None, "{track?, param?, start?, end?}", has_selection, clear_lane),
         cmd!("automation.thin", "Thin", ["Edit", "Automation"], Some("Cmd+Alt+T"), "{tracks?, tolerance?: 0.1}", has_selection, |e, p| thin(
             e, p, false
@@ -1536,6 +1545,7 @@ fn copy_to_send(e: &mut Engine, p: &Value) -> Result<Value> {
     Ok(json!({}))
 }
 
+mod ducking;
 mod send_transfer;
 
 #[cfg(test)]

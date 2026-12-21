@@ -14,7 +14,7 @@ pub fn specs() -> Vec<CommandSpec> {
         "Clear Clips",
         [],
         Some("Cmd+Shift+B"),
-        "{clips?: [id], sources?: [id], with_clips?: bool} — removes clips and audio files from the session (files stay on disk); default: the Clip List selection. A file still used on the timeline needs `with_clips: true`, which removes those clips too",
+        "{clips?: [id], sources?: [id], with_clips?: bool} — removes clips and audio files from the session (files stay on disk); default: the Clip Browser selection. A file still used on the timeline needs `with_clips: true`, which removes those clips too",
         has_list_selection,
         clear
     )]
@@ -22,7 +22,7 @@ pub fn specs() -> Vec<CommandSpec> {
 
 fn has_list_selection(e: &Engine) -> std::result::Result<(), String> {
     let ed = &e.session().edit;
-    if ed.selected_clips.is_empty() && ed.selected_sources.is_empty() { Err("select clips or files in the Clip List".into()) } else { Ok(()) }
+    if ed.selected_clips.is_empty() && ed.selected_sources.is_empty() { Err("select clips or files in the Clip Browser".into()) } else { Ok(()) }
 }
 
 fn ids<'a, T: serde::Deserialize<'a>>(p: &'a Value, key: &str) -> Result<Option<T>> {
@@ -41,7 +41,7 @@ fn clear(e: &mut Engine, p: &Value) -> Result<Value> {
     }
     let files = sources.iter().map(|f| s.source(*f).ok_or_else(|| bad(CLEAR, format!("no audio file with id {f}")))).collect::<Result<Vec<_>>>()?;
     if clips.is_empty() && files.is_empty() {
-        return Err(bad(CLEAR, "nothing to clear: pass `clips` or `sources`, or select them in the Clip List"));
+        return Err(bad(CLEAR, "nothing to clear: pass `clips` or `sources`, or select them in the Clip Browser"));
     }
     if !bool_or(p, "with_clips", false)
         && let Some((f, n)) = files.iter().map(|f| (f, s.clips_using(f.id).filter(|c| !clips.contains(&c.id)).count())).find(|(_, n)| *n > 0)

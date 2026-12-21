@@ -81,7 +81,7 @@ fn restart_needed(r: &Registry, path: &Path, now: &Stamp, loaded: bool) -> Optio
     // Compared with the file as it was when its code was loaded: the last scan may have read a later copy.
     let (was, _) = r.loaded.get(path).or_else(|| r.files.get(path))?;
     (loaded && was != now).then(|| {
-        ClapError::Load(path.display().to_string(), "it changed since SoundCraft loaded it; restart SoundCraft to load the new version".into())
+        ClapError::Load(path.display().to_string(), "it changed since YourCut Audio loaded it; restart YourCut Audio to load the new version".into())
     })
 }
 

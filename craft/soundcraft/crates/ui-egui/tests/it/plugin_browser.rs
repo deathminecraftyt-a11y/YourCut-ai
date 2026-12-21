@@ -282,6 +282,7 @@ fn a_docking_reopen_forgets_the_slot_it_was_opened_for() {
     assert_eq!(h.state().plugin_browser.target, None, "a pick goes to the selected track, as opening from the menu does");
 }
 
+#[cfg(feature = "all-languages")]
 #[test]
 fn a_search_finds_the_category_as_shown_in_the_interface_language() {
     let mut h = opened(true);

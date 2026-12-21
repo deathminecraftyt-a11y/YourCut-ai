@@ -412,7 +412,7 @@ const OPERATION: &[Section] = &[
             Control::Button("Change Documentation and Settings Location"),
             Control::Button("Change Project Media Cache Location"),
             Control::Button("Change Sound Libraries Location"),
-            Control::Check("Show Sound Libraries in Workspace Locations"),
+            Control::Check("Show Sound Libraries in Layout Locations"),
         ],
     },
     Section {
@@ -438,8 +438,8 @@ const EDITING: &[Section] = &[
     Section {
         title: "Clips",
         controls: &[
-            Control::Check("Clip List Selection Follows Edit Selection"),
-            Control::Check("Edit Selection Follows Clip List Selection"),
+            Control::Check("Clip Browser Selection Follows Edit Selection"),
+            Control::Check("Edit Selection Follows Clip Browser Selection"),
             Control::Check("Auto-Name Separated Clips"),
             Control::Check("Separate Clip Operates on All Related Takes"),
             Control::Check("Send Fully Overlapped Clips to a Playlist While Editing"),
@@ -655,11 +655,11 @@ const PROCESSING: &[Section] = &[
         ],
     },
     Section {
-        title: "Elastic Audio",
+        title: "Time Stretch",
         controls: &[
             Control::Choice("Default Plugin", "Polyphonic"),
             Control::Value("Default Input Gain", "0.0 dB"),
-            Control::Check("Enable Elastic Audio on New Tracks"),
+            Control::Check("Enable Time Stretch on New Tracks"),
         ],
     },
     Section { title: "Commit", controls: &[Control::Radios("Rendered File Bit Depth", &["Always Use 32-bit", "Follow Session Settings"])] },
@@ -809,7 +809,7 @@ pub fn show(app: &mut SoundApp, ctx: &egui::Context) {
         ui.allocate_exact_size(screen.size(), egui::Sense::click_and_drag());
     });
 
-    let mut window = egui::Window::new(crate::localization::text("SoundCraft Preferences"))
+    let mut window = egui::Window::new(crate::localization::text("YourCut Audio Preferences"))
         .id(egui::Id::unique("preferences_window"))
         .open(&mut open)
         .order(egui::Order::Foreground)
@@ -987,7 +987,7 @@ fn agents_page(app: &mut SoundApp, ui: &mut egui::Ui) {
         && let Some(problem) = status.problem.as_ref().filter(|p| !matches!(p, craft_automation::agents::LinkProblem::NotAllowed))
     {
         let words = craft_ui::runtime::env::Env::of(ui).words::<craft_automation::ui::agents::AgentsWords>();
-        ui.label(RichText::new(words.problem(problem, "SoundCraft")).color(Tokens::current().text));
+        ui.label(RichText::new(words.problem(problem, "YourCut Audio")).color(Tokens::current().text));
     }
     if out.browsing.is_some() {
         // SoundCraft gives the shared page no file service: say so rather than do nothing.
@@ -1119,6 +1119,10 @@ fn section_ui_columns(ui: &mut egui::Ui, page: PreferencesPage, section: Section
 
 /// Draws an implemented control or a disabled placeholder for unavailable behavior.
 fn control_ui(ui: &mut egui::Ui, page: PreferencesPage, section: &str, index: usize, control: Control, search: &str, draft: &mut PreferencesDraft) {
+    // Placeholder preferences (no backend yet) are not drawn: a visible control must work.
+    if matches!(control, Control::Check(_) | Control::Choice(..) | Control::ChoiceOptions(..) | Control::Value(..) | Control::Button(_) | Control::Radios(..)) {
+        return;
+    }
     let t = Tokens::current();
     let hit = text_matches(&control.search_text(), search);
     let label = |text: &'static str| {
@@ -1638,7 +1642,7 @@ mod tests {
 
     /// The application menu invokes the same Preferences command as Setup.
     #[test]
-    fn soundcraft_menu_opens_preferences_through_the_same_command() {
+    fn yourcut_menu_opens_preferences_through_the_same_command() {
         let app = SoundApp::new(Engine::default(), None, crate::Services::default());
         let mut harness =
             Harness::builder().with_context_setup(crate::framework::install_headless).with_size(egui::vec2(1600.0, 1000.0)).build_ui_state(
@@ -1649,7 +1653,7 @@ mod tests {
                 app,
             );
         harness.run_steps(4);
-        harness.get_by_label("SoundCraft").click();
+        harness.get_by_label("YourCut").click();
         harness.run_steps(2);
         harness.get_by_label("Preferences...").click();
         harness.run_steps(2);
@@ -1658,7 +1662,7 @@ mod tests {
 
     /// The in-window application menu visibly disables Preferences during playback.
     #[test]
-    fn soundcraft_menu_disables_preferences_during_playback() {
+    fn yourcut_menu_disables_preferences_during_playback() {
         let mut app = SoundApp::new(Engine::default(), None, crate::Services::default());
         app.engine.transport.playing = true;
         let mut harness =
@@ -1670,7 +1674,7 @@ mod tests {
                 app,
             );
         harness.run_steps(4);
-        harness.get_by_label("SoundCraft").click();
+        harness.get_by_label("YourCut").click();
         harness.run_steps(2);
         assert!(harness.get_by_label("Preferences...").accesskit_node().is_disabled());
     }

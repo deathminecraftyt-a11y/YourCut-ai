@@ -1,11 +1,15 @@
 [package]
 name = "soundcraft-ui-egui"
-description = "SoundCraft's egui user interface: Edit and Mix windows, transport, dialogs, control channel"
+description = "YourCut Audio's egui user interface: Edit and Mix windows, transport, dialogs, control channel"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version = "1.95"
 repository.workspace = true
+
+[features]
+# Embed and offer every interface language; off (default) = FR+EN only (YourCut phase 1).
+all-languages = []
 
 [dependencies]
 craft-mime.workspace = true

@@ -3,8 +3,8 @@
 //! have describe a placeholder, which the menu draws disabled ("Not available yet.") until the
 //! behaviour exists: `catalog::PLACEHOLDERS` lists them.
 //!
-//! Names still being settled (RFC-0029) are not mapped here: the incumbent's label stays until the
-//! RFC decides, so AudioSuite, Elastic Audio, Elastic Properties and TrackPunch pass through.
+//! YourCut display names are neutral: no incumbent product vocabulary reaches the interface.
+//! Catalog paths and command ids keep their historical spelling (stable keys).
 
 pub fn display_label(label: &str) -> &str {
     match label {
@@ -19,6 +19,19 @@ pub fn display_label(label: &str) -> &str {
         "Activate HEAT" => "Activate Analog Saturation",
         "Sibelius" => "MusicXML",
         "Sibelius..." => "MusicXML...",
+        "AudioSuite" => "Offline Processing",
+        "AudioSuite Process" => "Offline Process",
+        "Elastic Audio" => "Time Stretch",
+        "Elastic Properties" => "Time Stretch Settings",
+        "Enable Elastic Audio on New Tracks" => "Enable Time Stretch on New Tracks",
+        "TrackPunch" => "Track Punch Recording",
+        "Clip List" => "Clip Browser",
+        "Workspace" => "Layout",
+        "Workspaces" => "Layouts",
+        "Workspaces to Front" => "Layouts to Front",
+        "Close All Workspaces" => "Close All Layouts",
+        "New Workspace" => "New Layout",
+        "Soundbase" => "Sound Library",
         _ => label,
     }
 }
@@ -40,17 +53,20 @@ mod tests {
             ("HEAT", "Analog Saturation"),
             ("Activate HEAT", "Activate Analog Saturation"),
             ("Sibelius...", "MusicXML..."),
+            ("AudioSuite", "Offline Processing"),
+            ("AudioSuite Process", "Offline Process"),
+            ("Elastic Audio", "Time Stretch"),
+            ("Elastic Properties", "Time Stretch Settings"),
+            ("Enable Elastic Audio on New Tracks", "Enable Time Stretch on New Tracks"),
+            ("TrackPunch", "Track Punch Recording"),
+            ("Clip List", "Clip Browser"),
+            ("Workspace", "Layout"),
+            ("Workspaces", "Layouts"),
+            ("Soundbase", "Sound Library"),
         ] {
             assert_eq!(display_label(old), new);
         }
         assert_eq!(display_label("My session"), "My session");
     }
 
-    /// Names deferred to RFC-0029 keep the incumbent's label until the RFC settles them.
-    #[test]
-    fn deferred_names_pass_through() {
-        for label in ["AudioSuite", "AudioSuite Process", "Elastic Audio", "Elastic Properties", "Enable Elastic Audio on New Tracks", "TrackPunch"] {
-            assert_eq!(display_label(label), label);
-        }
-    }
 }

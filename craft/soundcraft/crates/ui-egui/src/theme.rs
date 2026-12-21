@@ -1,4 +1,6 @@
-//! Design tokens. Colours were chosen by eye to give a dark, studio-style look; they are ours.
+//! Design tokens: Quantum Royal (bleu royal translucide, composites opaques pour les surfaces
+//! sémantiques craft-theme, vraie translucidité egui ailleurs). Meters et couleurs fonctionnelles
+//! audio inchangés. Base SoundCraft (MIT OR Apache-2.0), attribution dans NOTICE/UPSTREAM.
 
 use craft_theme::{
     Appearance, ColorToken, ColorTokens, Contrast, ContrastIntent, Mode, ModePins, ModeSeeds, Pins, Rgba, SeedOverrides, Seeds, Size, Status,
@@ -253,48 +255,48 @@ impl Tokens {
     }
 
     pub const DARK: Tokens = Tokens {
-        window_bg: Color32::from_rgb(30, 30, 30),
-        panel_bg: Color32::from_rgb(37, 37, 38),
-        panel_bg2: Color32::from_rgb(44, 44, 45),
-        toolbar_bg: Color32::from_rgb(30, 30, 31),
-        toolbar_group: Color32::from_rgb(24, 24, 25),
-        border: Color32::from_rgb(14, 14, 14),
-        border_light: Color32::from_rgb(64, 64, 66),
-        edge_light: Color32::from_rgba_premultiplied(20, 20, 20, 20),
-        text: Color32::from_rgb(214, 214, 214),
-        text_dim: Color32::from_rgb(150, 150, 152),
-        text_dark: Color32::from_rgb(16, 16, 16),
-        header_text: Color32::from_rgb(196, 196, 198),
+        window_bg: Color32::from_rgb(11, 18, 34),
+        panel_bg: Color32::from_rgb(13, 20, 38),
+        panel_bg2: Color32::from_rgb(14, 22, 40),
+        toolbar_bg: Color32::from_rgb(10, 16, 31),
+        toolbar_group: Color32::from_rgba_premultiplied(6, 10, 18, 138),
+        border: Color32::from_rgb(32, 47, 69),
+        border_light: Color32::from_rgba_premultiplied(41, 55, 71, 71),
+        edge_light: Color32::from_rgba_premultiplied(27, 31, 36, 36),
+        text: Color32::from_rgb(248, 250, 252),
+        text_dim: Color32::from_rgb(148, 163, 184),
+        text_dark: Color32::from_rgb(15, 23, 42),
+        header_text: Color32::from_rgb(226, 232, 240),
         counter_bg: Color32::from_rgb(4, 4, 4),
         counter_text: Color32::from_rgb(104, 220, 120),
         counter_label: Color32::from_rgb(200, 200, 200),
-        accent: Color32::from_rgb(64, 132, 196),
-        accent_dark: Color32::from_rgb(40, 92, 146),
-        on_selection: Color32::from_rgb(16, 16, 16),
+        accent: Color32::from_rgb(59, 130, 246),
+        accent_dark: Color32::from_rgb(29, 78, 216),
+        on_selection: Color32::from_rgb(15, 23, 42),
         mode_on: Color32::from_rgb(92, 196, 108),
         mode_on_text: Color32::from_rgb(10, 30, 12),
         mode_off_text: Color32::from_rgb(98, 196, 112),
-        button: Color32::from_rgb(58, 58, 60),
-        button_hi: Color32::from_rgb(78, 78, 80),
-        button_border: Color32::from_rgb(20, 20, 20),
-        name_field: Color32::from_rgb(208, 208, 208),
-        name_field_sel: Color32::from_rgb(232, 232, 232),
-        ruler_bg: Color32::from_rgb(40, 40, 41),
-        ruler_label_bg: Color32::from_rgb(40, 40, 41),
-        ruler_text: Color32::from_rgb(178, 178, 180),
-        ruler_tick: Color32::from_rgb(96, 96, 98),
+        button: Color32::from_rgb(20, 28, 46),
+        button_hi: Color32::from_rgb(23, 44, 84),
+        button_border: Color32::from_rgb(49, 68, 95),
+        name_field: Color32::from_rgb(219, 234, 254),
+        name_field_sel: Color32::from_rgb(191, 219, 254),
+        ruler_bg: Color32::from_rgb(11, 18, 34),
+        ruler_label_bg: Color32::from_rgb(11, 18, 34),
+        ruler_text: Color32::from_rgb(203, 213, 225),
+        ruler_tick: Color32::from_rgb(100, 116, 139),
         tempo_ruler: Color32::from_rgb(52, 128, 88),
-        meter_ruler: Color32::from_rgb(44, 108, 140),
-        marker_ruler: Color32::from_rgb(46, 46, 48),
-        playlist_bg: Color32::from_rgb(36, 36, 37),
-        playlist_alt: Color32::from_rgb(40, 40, 41),
-        grid_line: Color32::from_rgb(52, 52, 54),
-        bar_line: Color32::from_rgb(66, 66, 70),
-        selection_veil: Color32::from_rgba_premultiplied(20, 20, 20, 20),
+        meter_ruler: Color32::from_rgb(29, 78, 216),
+        marker_ruler: Color32::from_rgb(13, 20, 38),
+        playlist_bg: Color32::from_rgb(12, 20, 37),
+        playlist_alt: Color32::from_rgb(15, 23, 42),
+        grid_line: Color32::from_rgb(26, 38, 59),
+        bar_line: Color32::from_rgb(37, 52, 76),
+        selection_veil: Color32::from_rgba_premultiplied(13, 29, 54, 56),
         selection_edge: Color32::from_rgb(236, 236, 238),
         selection_edge_inner: Color32::from_rgb(16, 16, 18),
         playhead: Color32::from_rgb(232, 60, 50),
-        insertion: Color32::from_rgb(230, 230, 230),
+        insertion: Color32::from_rgb(147, 197, 253),
         playback: Color32::from_rgb(140, 140, 142),
         solo: Color32::from_rgb(222, 196, 52),
         mute: Color32::from_rgb(232, 148, 40),
@@ -308,88 +310,88 @@ impl Tokens {
         meter_yellow: Color32::from_rgb(230, 210, 60),
         meter_red: Color32::from_rgb(230, 50, 40),
         fader_track: Color32::from_rgb(12, 12, 12),
-        strip_bg: Color32::from_rgb(46, 46, 48),
-        strip_section: Color32::from_rgb(36, 36, 38),
-        slot_bg: Color32::from_rgb(28, 28, 29),
+        strip_bg: Color32::from_rgba_premultiplied(7, 11, 20, 122),
+        strip_section: Color32::from_rgba_premultiplied(8, 13, 24, 143),
+        slot_bg: Color32::from_rgb(14, 22, 40),
         automation_line: Color32::from_rgb(240, 240, 240),
-        menu_bar: Color32::from_rgb(22, 22, 23),
-        group_border: Color32::from_rgb(8, 8, 8),
+        menu_bar: Color32::from_rgba_premultiplied(6, 10, 18, 138),
+        group_border: Color32::from_rgba_premultiplied(41, 55, 71, 71),
         mode_off: Color32::from_rgb(20, 36, 22),
         mode_shuffle: Color32::from_rgb(246, 112, 102),
         mode_spot: Color32::from_rgb(236, 148, 38),
         mode_slip: Color32::from_rgb(92, 196, 108),
-        mode_grid: Color32::from_rgb(86, 162, 238),
+        mode_grid: Color32::from_rgb(59, 130, 246),
         mode_grid_relative: Color32::from_rgb(176, 134, 238),
         counter_off: Color32::from_rgb(30, 50, 32),
         counter_border: Color32::from_rgb(50, 50, 50),
         counter_rule: Color32::from_rgb(40, 40, 40),
         tool_bracket_off: Color32::from_rgb(64, 64, 66),
-        row_selected: Color32::from_rgb(52, 70, 96),
+        row_selected: Color32::from_rgb(23, 44, 84),
         visible_dot: Color32::from_rgb(200, 200, 200),
         big_counter_bg: Color32::from_rgb(0, 0, 0),
-        header_selected: Color32::from_rgb(52, 58, 66),
-        strip_selected: Color32::from_rgb(54, 58, 64),
-        marker_text: Color32::from_rgb(236, 236, 236),
-        playlist_lane: Color32::from_rgb(30, 30, 31),
-        universe_bg: Color32::from_rgb(18, 18, 19),
-        universe_view: Color32::from_rgb(255, 255, 255),
+        header_selected: Color32::from_rgba_premultiplied(13, 29, 54, 56),
+        strip_selected: Color32::from_rgba_premultiplied(13, 29, 54, 56),
+        marker_text: Color32::from_rgb(248, 250, 252),
+        playlist_lane: Color32::from_rgba_premultiplied(7, 11, 20, 89),
+        universe_bg: Color32::from_rgba_premultiplied(4, 6, 10, 179),
+        universe_view: Color32::from_rgb(147, 197, 253),
         meter_bg: Color32::from_rgb(8, 8, 8),
         meter_clip_off: Color32::from_rgb(60, 20, 20),
-        knob_bg: Color32::from_rgb(26, 26, 28),
-        knob_ring: Color32::from_rgb(150, 150, 154),
-        knob_pointer: Color32::from_rgb(230, 230, 230),
-        section_label: Color32::from_rgb(200, 200, 200),
-        slot_well: Color32::from_rgb(43, 43, 43),
-        slot_empty: Color32::from_rgb(39, 39, 39),
-        slot_face: [Color32::from_rgb(92, 92, 92), Color32::from_rgb(75, 75, 75)],
-        slot_pre_fader: Color32::from_rgb(132, 190, 231),
-        slot_bypassed: [Color32::from_rgb(66, 96, 146), Color32::from_rgb(50, 76, 120)],
-        slot_mark: Color32::from_rgb(159, 159, 159),
+        knob_bg: Color32::from_rgba_premultiplied(15, 21, 30, 128),
+        knob_ring: Color32::from_rgb(147, 197, 253),
+        knob_pointer: Color32::from_rgb(248, 250, 252),
+        section_label: Color32::from_rgb(203, 213, 225),
+        slot_well: Color32::from_rgba_premultiplied(6, 10, 18, 138),
+        slot_empty: Color32::from_rgba_premultiplied(7, 11, 20, 122),
+        slot_face: [Color32::from_rgb(30, 41, 59), Color32::from_rgb(15, 23, 42)],
+        slot_pre_fader: Color32::from_rgb(96, 165, 250),
+        slot_bypassed: [Color32::from_rgb(37, 99, 235), Color32::from_rgb(29, 78, 216)],
+        slot_mark: Color32::from_rgb(148, 163, 184),
     };
 
     pub const LIGHT: Tokens = Tokens {
-        window_bg: Color32::from_rgb(184, 186, 190),
-        panel_bg: Color32::from_rgb(204, 206, 210),
-        panel_bg2: Color32::from_rgb(216, 218, 222),
-        toolbar_bg: Color32::from_rgb(194, 196, 200),
-        toolbar_group: Color32::from_rgb(208, 210, 214),
-        border: Color32::from_rgb(100, 103, 109),
-        border_light: Color32::from_rgb(150, 153, 159),
-        edge_light: Color32::from_rgba_premultiplied(150, 150, 150, 150),
-        text: Color32::from_rgb(24, 25, 28),
-        text_dim: Color32::from_rgb(68, 70, 76),
-        text_dark: Color32::from_rgb(16, 17, 20),
-        header_text: Color32::from_rgb(30, 32, 36),
+        window_bg: Color32::from_rgb(232, 239, 252),
+        panel_bg: Color32::from_rgb(244, 247, 253),
+        panel_bg2: Color32::from_rgb(248, 250, 254),
+        toolbar_bg: Color32::from_rgb(245, 248, 253),
+        toolbar_group: Color32::from_rgba_premultiplied(148, 148, 148, 148),
+        border: Color32::from_rgb(204, 217, 247),
+        border_light: Color32::from_rgba_premultiplied(10, 27, 76, 89),
+        edge_light: Color32::from_rgba_premultiplied(173, 173, 173, 173),
+        text: Color32::from_rgb(15, 23, 42),
+        text_dim: Color32::from_rgb(71, 85, 105),
+        text_dark: Color32::from_rgb(15, 23, 42),
+        header_text: Color32::from_rgb(30, 41, 59),
         counter_bg: Color32::from_rgb(224, 226, 228),
         counter_text: Color32::from_rgb(18, 108, 40),
         counter_label: Color32::from_rgb(54, 57, 63),
-        accent: Color32::from_rgb(62, 116, 180),
-        accent_dark: Color32::from_rgb(43, 88, 145),
+        accent: Color32::from_rgb(29, 78, 216),
+        accent_dark: Color32::from_rgb(30, 64, 175),
         on_selection: Color32::from_rgb(255, 255, 255),
         mode_on: Color32::from_rgb(75, 158, 88),
         mode_on_text: Color32::from_rgb(255, 255, 255),
         mode_off_text: Color32::from_rgb(38, 106, 52),
-        button: Color32::from_rgb(214, 216, 220),
-        button_hi: Color32::from_rgb(200, 203, 208),
-        button_border: Color32::from_rgb(108, 111, 117),
-        name_field: Color32::from_rgb(236, 237, 239),
-        name_field_sel: Color32::from_rgb(224, 232, 244),
-        ruler_bg: Color32::from_rgb(198, 200, 204),
-        ruler_label_bg: Color32::from_rgb(198, 200, 204),
-        ruler_text: Color32::from_rgb(48, 50, 56),
-        ruler_tick: Color32::from_rgb(108, 111, 118),
+        button: Color32::from_rgb(249, 250, 252),
+        button_hi: Color32::from_rgb(230, 238, 253),
+        button_border: Color32::from_rgb(161, 183, 239),
+        name_field: Color32::from_rgb(255, 255, 255),
+        name_field_sel: Color32::from_rgb(219, 234, 254),
+        ruler_bg: Color32::from_rgb(232, 239, 252),
+        ruler_label_bg: Color32::from_rgb(232, 239, 252),
+        ruler_text: Color32::from_rgb(51, 65, 85),
+        ruler_tick: Color32::from_rgb(100, 116, 139),
         tempo_ruler: Color32::from_rgb(92, 156, 112),
-        meter_ruler: Color32::from_rgb(80, 144, 172),
-        marker_ruler: Color32::from_rgb(186, 189, 194),
-        playlist_bg: Color32::from_rgb(210, 212, 216),
-        playlist_alt: Color32::from_rgb(202, 204, 208),
-        grid_line: Color32::from_rgb(188, 191, 196),
-        bar_line: Color32::from_rgb(162, 166, 172),
-        selection_veil: Color32::from_rgba_premultiplied(110, 110, 110, 110),
+        meter_ruler: Color32::from_rgb(59, 130, 246),
+        marker_ruler: Color32::from_rgb(232, 239, 252),
+        playlist_bg: Color32::from_rgb(240, 245, 253),
+        playlist_alt: Color32::from_rgb(232, 239, 252),
+        grid_line: Color32::from_rgb(219, 228, 249),
+        bar_line: Color32::from_rgb(191, 205, 240),
+        selection_veil: Color32::from_rgba_premultiplied(4, 11, 30, 36),
         selection_edge: Color32::from_rgb(28, 29, 33),
         selection_edge_inner: Color32::from_rgb(250, 250, 252),
         playhead: Color32::from_rgb(210, 48, 42),
-        insertion: Color32::from_rgb(35, 36, 40),
+        insertion: Color32::from_rgb(29, 78, 216),
         playback: Color32::from_rgb(110, 113, 119),
         solo: Color32::from_rgb(178, 145, 20),
         mute: Color32::from_rgb(194, 106, 22),
@@ -403,43 +405,43 @@ impl Tokens {
         meter_yellow: Color32::from_rgb(190, 162, 20),
         meter_red: Color32::from_rgb(195, 42, 35),
         fader_track: Color32::from_rgb(120, 123, 129),
-        strip_bg: Color32::from_rgb(198, 200, 204),
-        strip_section: Color32::from_rgb(210, 212, 216),
-        slot_bg: Color32::from_rgb(194, 196, 201),
+        strip_bg: Color32::from_rgba_premultiplied(133, 133, 133, 133),
+        strip_section: Color32::from_rgba_premultiplied(143, 143, 143, 143),
+        slot_bg: Color32::from_rgb(246, 248, 253),
         automation_line: Color32::from_rgb(30, 32, 38),
-        menu_bar: Color32::from_rgb(204, 206, 210),
-        group_border: Color32::from_rgb(118, 121, 127),
+        menu_bar: Color32::from_rgba_premultiplied(148, 148, 148, 148),
+        group_border: Color32::from_rgba_premultiplied(10, 27, 76, 89),
         mode_off: Color32::from_rgb(202, 212, 204),
         mode_shuffle: Color32::from_rgb(188, 48, 42),
         mode_spot: Color32::from_rgb(176, 94, 4),
         mode_slip: Color32::from_rgb(44, 128, 62),
-        mode_grid: Color32::from_rgb(62, 116, 180),
+        mode_grid: Color32::from_rgb(29, 78, 216),
         mode_grid_relative: Color32::from_rgb(124, 82, 178),
         counter_off: Color32::from_rgb(192, 212, 198),
         counter_border: Color32::from_rgb(118, 121, 127),
         counter_rule: Color32::from_rgb(188, 191, 196),
         tool_bracket_off: Color32::from_rgb(172, 175, 181),
-        row_selected: Color32::from_rgb(174, 196, 226),
+        row_selected: Color32::from_rgb(214, 226, 248),
         visible_dot: Color32::from_rgb(86, 89, 96),
         big_counter_bg: Color32::from_rgb(224, 226, 228),
-        header_selected: Color32::from_rgb(184, 200, 224),
-        strip_selected: Color32::from_rgb(184, 200, 224),
-        marker_text: Color32::from_rgb(24, 25, 28),
-        playlist_lane: Color32::from_rgb(200, 202, 206),
-        universe_bg: Color32::from_rgb(198, 200, 204),
-        universe_view: Color32::from_rgb(40, 42, 48),
+        header_selected: Color32::from_rgba_premultiplied(4, 11, 30, 36),
+        strip_selected: Color32::from_rgba_premultiplied(4, 11, 30, 36),
+        marker_text: Color32::from_rgb(15, 23, 42),
+        playlist_lane: Color32::from_rgba_premultiplied(89, 89, 89, 89),
+        universe_bg: Color32::from_rgba_premultiplied(179, 179, 179, 179),
+        universe_view: Color32::from_rgb(29, 78, 216),
         meter_bg: Color32::from_rgb(52, 54, 58),
         meter_clip_off: Color32::from_rgb(92, 54, 54),
-        knob_bg: Color32::from_rgb(232, 233, 236),
-        knob_ring: Color32::from_rgb(116, 120, 128),
-        knob_pointer: Color32::from_rgb(30, 32, 38),
-        section_label: Color32::from_rgb(56, 58, 64),
-        slot_well: Color32::from_rgb(212, 214, 218),
-        slot_empty: Color32::from_rgb(198, 200, 205),
-        slot_face: [Color32::from_rgb(244, 245, 247), Color32::from_rgb(214, 216, 220)],
-        slot_pre_fader: Color32::from_rgb(151, 200, 237),
-        slot_bypassed: [Color32::from_rgb(190, 210, 240), Color32::from_rgb(160, 186, 228)],
-        slot_mark: Color32::from_rgb(92, 95, 102),
+        knob_bg: Color32::from_rgba_premultiplied(128, 128, 128, 128),
+        knob_ring: Color32::from_rgb(96, 165, 250),
+        knob_pointer: Color32::from_rgb(15, 23, 42),
+        section_label: Color32::from_rgb(71, 85, 105),
+        slot_well: Color32::from_rgba_premultiplied(148, 148, 148, 148),
+        slot_empty: Color32::from_rgba_premultiplied(133, 133, 133, 133),
+        slot_face: [Color32::from_rgb(255, 255, 255), Color32::from_rgb(219, 234, 254)],
+        slot_pre_fader: Color32::from_rgb(96, 165, 250),
+        slot_bypassed: [Color32::from_rgb(219, 234, 254), Color32::from_rgb(191, 219, 254)],
+        slot_mark: Color32::from_rgb(71, 85, 105),
     };
 
     /// The active palette, resolved from SoundCraft's built-in craft-theme definition.
@@ -483,12 +485,14 @@ const SEMANTIC: [(ColorToken, fn(&mut Tokens) -> &mut Color32); 16] = [
     (ColorToken::OverlayCaret, |t| &mut t.insertion),
 ];
 
-/// craft-theme tokens no `Tokens` field names, pinned to the values SoundCraft's entry in craft-theme's suite theme
-/// gave them before SoundCraft had its own theme: accent-coloured text (links, accent-ink buttons) and the text on an
+/// craft-theme tokens no `Tokens` field names, pinned to the Quantum Royal values: accent-coloured text (links, accent-ink buttons) and the text on an
 /// accent fill (key tips), which would otherwise be derived, and change.
 fn accent_ink(mode: Mode) -> [(ColorToken, Rgba); 2] {
-    let accent_text = if mode == Mode::Light { [0x3b, 0x6e, 0xab, 0xff] } else { [0xc4, 0xd9, 0xed, 0xff] };
-    [(ColorToken::AccentText, Rgba(accent_text)), (ColorToken::TextOnAccent, Rgba([0xff; 4]))]
+    // Quantum Royal: accent text #1D4ED8 (light) / #93C5FD (dark); text on accent
+    // white (light, 6.70:1) / #0F172A (dark, 4.85:1), matching `on_selection`.
+    let (accent_text, on_accent) =
+        if mode == Mode::Light { ([0x1d, 0x4e, 0xd8, 0xff], [0xff; 4]) } else { ([0x93, 0xc5, 0xfd, 0xff], [0x0f, 0x17, 0x2a, 0xff]) };
+    [(ColorToken::AccentText, Rgba(accent_text)), (ColorToken::TextOnAccent, Rgba(on_accent))]
 }
 
 /// SoundCraft's theme, built once: [`RESOLVED`] reads it, and the craft-ui runtime is handed this one allocation
@@ -527,8 +531,8 @@ pub(crate) fn builtin_theme() -> ThemeDef {
         |t: &Tokens| Status { good: to_rgba(t.meter_green), warn: to_rgba(t.meter_yellow), bad: to_rgba(t.meter_red), info: to_rgba(t.accent) };
     let light_status = status(&l);
     ThemeDef {
-        id: ThemeId::parse("soundcraft").unwrap_or_else(|_| ThemeId::suite_default()),
-        name: "SoundCraft".to_owned(),
+        id: ThemeId::parse("quantum.royal").unwrap_or_else(|_| ThemeId::suite_default()),
+        name: "Quantum Royal".to_owned(),
         version: 1,
         seeds: Seeds { neutral: to_rgba(d.panel_bg), accent: to_rgba(d.accent), status: status(&d) },
         mode_seeds: ModeSeeds {
@@ -875,20 +879,26 @@ mod tests {
     }
 
     #[test]
-    fn craft_ui_accent_ink_reads_as_it_did_in_the_suite_theme() {
-        // Before SoundCraft gave craft-ui its own theme, the runtime resolved the suite theme with SoundCraft's entry in
-        // it. Accent-coloured text and the text on an accent fill must read the same with SoundCraft's own theme.
-        let suite = craft_theme::builtins().iter().find(|t| t.id.as_str() == "craft.artcraft").expect("the suite theme is built in");
-        let app = craft_theme::AppId::parse("soundcraft").unwrap();
+    fn craft_ui_accent_ink_is_quantum_royal() {
+        // Quantum Royal identity (YourCut): accent-coloured text and the text on an accent
+        // fill are pinned to the royal values, and both keep WCAG AA contrast (4.5:1) on
+        // the panel / accent they are drawn on, in both modes.
         let ours = builtin_theme();
-        for mode in [Mode::Dark, Mode::Light] {
+        assert_eq!(ours.id.as_str(), "quantum.royal");
+        assert_eq!(ours.name, "Quantum Royal");
+        for (mode, palette, accent_text, on_accent) in [
+            (Mode::Dark, Tokens::DARK, Rgba([0x93, 0xc5, 0xfd, 0xff]), Rgba([0x0f, 0x17, 0x2a, 0xff])),
+            (Mode::Light, Tokens::LIGHT, Rgba([0x1d, 0x4e, 0xd8, 0xff]), Rgba([0xff; 4])),
+        ] {
             let appearance =
                 Appearance { mode, contrast: Contrast::Standard, size: Size::Compact, text_size: TextSize::Small, reduced_motion: false };
-            let before = craft_theme::resolve(suite, appearance, Some(&app)).tokens.color;
-            let now = craft_theme::resolve(&ours, appearance, Some(&app)).tokens.color;
-            for token in [ColorToken::AccentText, ColorToken::TextOnAccent] {
-                assert_eq!(now.get(token), before.get(token), "{token:?} in {mode:?}");
-            }
+            let colors = craft_theme::resolve(&ours, appearance, None).tokens.color;
+            assert_eq!(colors.get(ColorToken::AccentText), accent_text, "AccentText in {mode:?}");
+            assert_eq!(colors.get(ColorToken::TextOnAccent), on_accent, "TextOnAccent in {mode:?}");
+            let ink = |c: Rgba| Color32::from_rgba_unmultiplied(c.0[0], c.0[1], c.0[2], c.0[3]);
+            assert!(contrast_ratio(ink(accent_text), palette.panel_bg) >= 4.5, "accent text on panel in {mode:?}");
+            assert!(contrast_ratio(ink(on_accent), palette.accent) >= 4.5, "text on accent in {mode:?}");
+            assert_eq!(ink(on_accent), palette.on_selection, "on-accent text matches on_selection in {mode:?}");
         }
     }
 
@@ -1039,28 +1049,27 @@ mod tests {
     fn language_command_sets_reports_and_validates_the_language() {
         let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
         assert_eq!(app.run("ui.language", json!({})), Ok(json!({"language": "en"})));
-        assert_eq!(app.run("ui.language", json!({"language": "pt-BR"})), Ok(json!({"language": "pt-BR"})));
-        assert_eq!(app.ui.language, crate::localization::Language::PortugueseBrazil);
+        // YourCut ships FR+EN by default (all-languages feature for the rest).
+        assert_eq!(app.run("ui.language", json!({"language": "fr"})), Ok(json!({"language": "fr"})));
+        assert_eq!(app.ui.language, crate::localization::Language::French);
         assert!(app.run("ui.language", json!({"language": "xx"})).is_err());
-        assert_eq!(app.ui.language, crate::localization::Language::PortugueseBrazil);
+        assert_eq!(app.ui.language, crate::localization::Language::French);
         assert!(crate::menus::UI_COMMANDS.iter().any(|command| command.0 == "ui.language"));
-        assert_eq!(app.run("ui.language", json!({"language": "zh-Hans"})), Ok(json!({"language": "zh-Hans"})));
-        assert_eq!(app.ui.language, crate::localization::Language::SimplifiedChinese);
     }
 
     #[test]
     fn language_survives_state_round_trip_and_configuration_recall() {
         let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, Services::default());
-        let _ = app.run("ui.language", json!({"language": "pt-BR"}));
+        let _ = app.run("ui.language", json!({"language": "fr"}));
         let saved = serde_json::to_value(&app.ui).unwrap_or_default();
-        assert_eq!(saved["language"], "pt-BR");
+        assert_eq!(saved["language"], "fr");
         let restored: crate::UiState = serde_json::from_value(saved.clone()).unwrap_or_default();
-        assert_eq!(restored.language, crate::localization::Language::PortugueseBrazil);
+        assert_eq!(restored.language, crate::localization::Language::French);
         // Language is a global preference like the theme: a saved configuration never changes it.
         let mut snapshot = saved;
         snapshot["language"] = json!("en");
         assert_eq!(crate::panels::windows::recall_configuration(&mut app, &snapshot), Ok(()));
-        assert_eq!(app.ui.language, crate::localization::Language::PortugueseBrazil);
+        assert_eq!(app.ui.language, crate::localization::Language::French);
     }
 
     #[test]

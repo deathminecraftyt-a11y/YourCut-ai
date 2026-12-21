@@ -160,7 +160,7 @@ fn services() -> Services {
         pick_open: Some(Box::new(|purpose: &str, _exts: &[&str]| {
             let d = rfd::FileDialog::new();
             let d = match purpose {
-                "session.open" | "session.new" => d.add_filter("SoundCraft Session", &["scraft"]),
+                "session.open" | "session.new" => d.add_filter("YourCut Audio Session", &["scraft"]),
                 "file.import_aaf" => d.add_filter("AAF session data", &["aaf"]),
                 "file.import_midi" => d.add_filter("MIDI", &["mid", "midi", "smf"]),
                 _ => d.add_filter("Audio", craft_audio::DECODE_EXTENSIONS),
@@ -173,7 +173,7 @@ fn services() -> Services {
         pick_save: Some(Box::new(|purpose: &str, path: &std::path::Path| {
             let mut d = match purpose {
                 "file.bounce_mix" => rfd::FileDialog::new().add_filter("Audio", craft_audio::ENCODE_EXTENSIONS),
-                _ => rfd::FileDialog::new().add_filter("SoundCraft Session", &["scraft"]),
+                _ => rfd::FileDialog::new().add_filter("YourCut Audio Session", &["scraft"]),
             };
             if let Some(dir) = path.parent().filter(|dir| dir.is_dir()) {
                 d = d.set_directory(dir);
@@ -207,9 +207,9 @@ fn agents(ctx: &egui::Context, dir: Option<std::path::PathBuf>, control_port: Op
     let save_dir = dir.clone();
     let save: soundcraft_ui_egui::agents::SaveFn = Box::new(move |settings, connect_agents| match &save_dir {
         Some(dir) => cli::write_settings(dir, settings, connect_agents).map_err(|e| format!("couldn't save the agent settings: {e}")),
-        None => Err("SoundCraft has no settings folder, so the agent settings can't be saved".into()),
+        None => Err("YourCut Audio has no settings folder, so the agent settings can't be saved".into()),
     });
-    let app = format!("SoundCraft {}", env!("SOUNDCRAFT_BUILT_VERSION"));
+    let app = format!("YourCut Audio {}", env!("SOUNDCRAFT_BUILT_VERSION"));
     let scope_dir = dir.clone();
     let scope: soundcraft_ui_egui::agents::ScopeFn = Box::new(move |folders| agent_scope(folders, scope_dir.as_deref()));
     let agents = soundcraft_ui_egui::agents::Agents::new(dir, app, switch, connect_agents, settings, save, scope);
@@ -268,18 +268,18 @@ fn refusal_dialog(flavor: build_flavor::BuildFlavor, desktop_session: bool, maco
 /// desktop session: a Nightly build started from a file manager has no console to read. macOS keeps
 /// the console line, because a modal before its event loop never appears.
 fn report_launch_profile_error(error: &str) {
-    eprintln!("SoundCraft launch profile: {error}");
+    eprintln!("YourCut Audio launch profile: {error}");
     let desktop_session = cfg!(windows)
         || cfg!(target_os = "macos")
         || (cfg!(target_os = "linux") && ["DISPLAY", "WAYLAND_DISPLAY"].into_iter().any(|key| std::env::var_os(key).is_some_and(|v| !v.is_empty())));
     if refusal_dialog(build_flavor::COMPILED, desktop_session, cfg!(target_os = "macos")) {
         if let Err(error) = initialize_nightly_process_identity() {
-            eprintln!("SoundCraft launch profile: {error}");
+            eprintln!("YourCut Audio launch profile: {error}");
             return;
         }
         #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
         let _ = rfd::MessageDialog::new()
-            .set_title("SoundCraft Nightly")
+            .set_title("YourCut Audio (dev)")
             .set_description(error)
             .set_level(rfd::MessageLevel::Error)
             .set_buttons(rfd::MessageButtons::Ok)
@@ -296,7 +296,7 @@ fn prepare_launch() -> Option<Vec<std::ffi::OsString>> {
     // process identity, IPC or any window, even in environments without HOME/LOCALAPPDATA.
     if build_flavor::COMPILED == build_flavor::BuildFlavor::NightlyV1 && build_flavor::version_query(&argv) {
         use std::io::Write as _;
-        let _ = writeln!(std::io::stdout(), "SoundCraft {}", build_flavor::version(build_flavor::COMPILED, env!("SOUNDCRAFT_BUILT_VERSION")));
+        let _ = writeln!(std::io::stdout(), "YourCut Audio {}", build_flavor::version(build_flavor::COMPILED, env!("SOUNDCRAFT_BUILT_VERSION")));
         return None;
     }
     let early = launch_profile::prepare(argv).unwrap_or_else(|error| {
@@ -307,7 +307,7 @@ fn prepare_launch() -> Option<Vec<std::ffi::OsString>> {
     // `craft_nightly::prepare_launch` skips root validation and profile installation for version queries.
     if build_flavor::COMPILED == build_flavor::BuildFlavor::NightlyV1 && early.is_version_query() {
         use std::io::Write as _;
-        let _ = writeln!(std::io::stdout(), "SoundCraft {}", build_flavor::version(build_flavor::COMPILED, env!("SOUNDCRAFT_BUILT_VERSION")));
+        let _ = writeln!(std::io::stdout(), "YourCut Audio {}", build_flavor::version(build_flavor::COMPILED, env!("SOUNDCRAFT_BUILT_VERSION")));
         return None;
     }
     if let Err(error) = initialize_nightly_process_identity() {
@@ -353,7 +353,7 @@ fn main() -> eframe::Result {
     let env = Env::read();
     let (demo, no_audio, control_port) = (launch.demo, launch.no_audio, launch.control_port);
     let files = launch.files;
-    log::info!("SoundCraft {}", soundcraft_automation::args::long_version());
+    log::info!("YourCut Audio {}", soundcraft_automation::args::long_version());
     // The log file lives in the settings directory; opened after the arguments, so `--version`
     // leaves no file behind. Records logged until now are written to it first. Runs without
     // preferences (agents' test runs) log to standard error only, so they don't rotate away the
@@ -486,9 +486,9 @@ fn main() -> eframe::Result {
             }
             if previous_nightly_unclean || session_health_warning {
                 app.ui.status = if previous_nightly_unclean {
-                    "The previous SoundCraft Nightly session did not finish normally. You can report a problem from About. No diagnostics have been sent.".to_owned()
+                    "The previous YourCut Audio (dev) session did not finish normally. You can report a problem from About. No diagnostics have been sent.".to_owned()
                 } else {
-                    "SoundCraft Nightly could not record session health in its private profile; abnormal-exit detection is unavailable.".to_owned()
+                    "YourCut Audio (dev) could not record session health in its private profile; abnormal-exit detection is unavailable.".to_owned()
                 };
                 notice_shown_in_callback.store(previous_nightly_unclean, std::sync::atomic::Ordering::Relaxed);
             }
@@ -544,9 +544,9 @@ mod tests {
             out.textures_delta.clear();
             out.viewport_output.values().flat_map(|v| &v.commands).filter(|c| matches!(c, egui::ViewportCommand::Title(_))).count()
         };
-        assert_eq!(titles("Song — SoundCraft"), 1);
-        assert_eq!(titles("Song — SoundCraft"), 0);
-        assert_eq!(titles("Song * — SoundCraft"), 1);
+        assert_eq!(titles("Song — YourCut Audio"), 1);
+        assert_eq!(titles("Song — YourCut Audio"), 0);
+        assert_eq!(titles("Song * — YourCut Audio"), 1);
     }
 }
 

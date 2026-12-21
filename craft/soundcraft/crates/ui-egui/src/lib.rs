@@ -9,7 +9,14 @@
 #[cfg(not(target_arch = "wasm32"))]
 pub const UPDATE_APP: craft_update::app::App = craft_update::app::App {
     icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.soundcraft.png")),
-    accent: Some([0x1f, 0xa5, 0xc9]),
+    name: "YourCut AI — Audio",
+    tagline: "Audio et mixage IA",
+    repo: "deathminecraftyt-a11y/YourCut-ai",
+    former_ids: &[],
+    former_names: &[],
+    developer: "Quantum",
+    bundle_id_override: Some("io.github.deathminecraftyt_a11y.YourCut.Audio"),
+    accent: Some([0x1d, 0x4e, 0xd8]),
     ..craft_update::suite::SOUNDCRAFT
 };
 

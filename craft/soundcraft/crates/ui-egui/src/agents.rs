@@ -230,7 +230,7 @@ mod tests {
     fn agents(dir: &Path, switch: AgentSwitch, scope_for: ScopeFn) -> Agents {
         let mut settings = AgentSettings::default();
         settings.control_port = 0;
-        Agents::new(Some(dir.to_path_buf()), "SoundCraft test".into(), switch, false, settings, Box::new(|_, _| Ok(())), scope_for)
+        Agents::new(Some(dir.to_path_buf()), "YourCut Audio test".into(), switch, false, settings, Box::new(|_, _| Ok(())), scope_for)
             .with_default_folder(Some(dir.join("Agents")))
     }
 

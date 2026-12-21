@@ -51,7 +51,7 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
         "a clip on the timeline, which is removed too." => "un clip de la timeline, qui est aussi retiré.",
         "Ableton Link" => "Ableton Link",
         "About" => "À propos",
-        "About SoundCraft" => "À propos de SoundCraft",
+        "About YourCut Audio" => "À propos de YourCut Audio",
         "Activate HEAT" => "Activer HEAT",
         "Active audio end time is unknown (invalid session sample rate)" => {
             "La fin de l'audio actif est inconnue (fréquence d'échantillonnage de session invalide)"
@@ -1177,14 +1177,14 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
         "Solo Safe" => "Solo protégé",
         "Sort" => "Trier",
         "Soundbase" => "Soundbase",
-        "SoundCraft" => "SoundCraft",
-        "SoundCraft hit an internal error (see the log). Restart SoundCraft to be safe." => {
-            "SoundCraft a rencontré une erreur interne (voir le journal). Redémarrez SoundCraft par précaution."
+        "YourCut Audio" => "YourCut Audio",
+        "YourCut Audio hit an internal error (see the log). Restart YourCut Audio to be safe." => {
+            "YourCut Audio a rencontré une erreur interne (voir le journal). Redémarrez YourCut Audio par précaution."
         }
-        "SoundCraft hit an internal error (see the log). Your changes were autosaved: save them, then restart SoundCraft." => {
-            "SoundCraft a rencontré une erreur interne (voir le journal). Vos modifications ont été enregistrées automatiquement : enregistrez-les, puis redémarrez SoundCraft."
+        "YourCut Audio hit an internal error (see the log). Your changes were autosaved: save them, then restart YourCut Audio." => {
+            "YourCut Audio a rencontré une erreur interne (voir le journal). Vos modifications ont été enregistrées automatiquement : enregistrez-les, puis redémarrez YourCut Audio."
         }
-        "SoundCraft Session" => "Session SoundCraft",
+        "YourCut Audio Session" => "Session YourCut Audio",
         "SoundFlow" => "SoundFlow",
         "Space Clips…" => "Espacer les clips…",
         "Spanish" => "Espagnol",
@@ -1352,8 +1352,8 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
         "Upper Gain" => "Gain supérieur",
         "Upper Solo" => "Solo supérieur",
         "Use" => "Utiliser",
-        "Use Reconnect audio device in Setup › Playback Engine, or restart SoundCraft." => {
-            "Utilisez Reconnecter le périphérique audio dans Configuration › Moteur de lecture, ou redémarrez SoundCraft."
+        "Use Reconnect audio device in Setup › Playback Engine, or restart YourCut Audio." => {
+            "Utilisez Reconnecter le périphérique audio dans Configuration › Moteur de lecture, ou redémarrez YourCut Audio."
         }
         "Use Reconnect audio device in Setup › Playback Engine." => {
             "Utilisez Reconnecter le périphérique audio dans Configuration › Moteur de lecture."

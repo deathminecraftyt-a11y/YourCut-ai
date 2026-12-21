@@ -1,11 +1,16 @@
 //! Language selection and source-language fallback for UI strings.
 
+// YourCut phase 1 ships FR+EN: the other catalogs stay in the repo (and in unit tests, which
+// keep proving them) and return to the shipped binary with the `all-languages` feature.
+#[cfg(any(feature = "all-languages", test))]
 #[path = "../locales/es/mod.rs"]
 mod es;
 #[path = "../locales/fr/mod.rs"]
 mod fr;
+#[cfg(any(feature = "all-languages", test))]
 #[path = "../locales/pt-BR/mod.rs"]
 mod pt_br;
+#[cfg(any(feature = "all-languages", test))]
 #[path = "../locales/zh-Hans/mod.rs"]
 mod zh_hans;
 
@@ -32,8 +37,13 @@ pub enum Language {
 }
 
 impl Language {
-    /// All supported languages, in the order they are shown in the language menu.
+    /// Languages offered in the menu, in order: FR+EN in the default YourCut build, every
+    /// catalog with `all-languages`. Stored preferences naming another variant still load and
+    /// fall back to English text until the feature returns.
+    #[cfg(feature = "all-languages")]
     pub const ALL: [Self; 5] = [Self::English, Self::PortugueseBrazil, Self::French, Self::Spanish, Self::SimplifiedChinese];
+    #[cfg(not(feature = "all-languages"))]
+    pub const ALL: [Self; 2] = [Self::English, Self::French];
 
     /// Stable language tag used in preferences and control commands.
     pub const fn id(self) -> &'static str {
@@ -74,10 +84,15 @@ impl Language {
     pub fn text(self, source: &str) -> &str {
         match self {
             Self::English => source,
-            Self::PortugueseBrazil => pt_br::translate(source).unwrap_or(source),
             Self::French => fr::translate(source).unwrap_or(source),
+            #[cfg(any(feature = "all-languages", test))]
+            Self::PortugueseBrazil => pt_br::translate(source).unwrap_or(source),
+            #[cfg(any(feature = "all-languages", test))]
             Self::Spanish => es::translate(source).unwrap_or(source),
+            #[cfg(any(feature = "all-languages", test))]
             Self::SimplifiedChinese => zh_hans::translate(source).unwrap_or(source),
+            #[cfg(not(any(feature = "all-languages", test)))]
+            Self::PortugueseBrazil | Self::Spanish | Self::SimplifiedChinese => source,
         }
     }
 }
@@ -110,10 +125,15 @@ const MAX_ERROR_DEPTH: usize = 4;
 fn error_text_in(language: Language, message: &str, depth: usize) -> String {
     let templates: &[(&str, &str)] = match language {
         Language::English => &[],
-        Language::PortugueseBrazil => pt_br::ERROR_TEMPLATES,
         Language::French => fr::ERROR_TEMPLATES,
+        #[cfg(any(feature = "all-languages", test))]
+        Language::PortugueseBrazil => pt_br::ERROR_TEMPLATES,
+        #[cfg(any(feature = "all-languages", test))]
         Language::Spanish => es::ERROR_TEMPLATES,
+        #[cfg(any(feature = "all-languages", test))]
         Language::SimplifiedChinese => zh_hans::ERROR_TEMPLATES,
+        #[cfg(not(any(feature = "all-languages", test)))]
+        Language::PortugueseBrazil | Language::Spanish | Language::SimplifiedChinese => &[],
     };
     let mut best: Option<(usize, &str, Vec<(String, String)>)> = None;
     for (template, translation) in templates {
@@ -378,10 +398,20 @@ mod tests {
             let decoded: Language = serde_json::from_value(encoded).unwrap_or_default();
             assert_eq!(decoded, language);
         }
-        assert_eq!(Language::parse(" PT-br "), Some(Language::PortugueseBrazil));
         assert_eq!(Language::parse(" FR "), Some(Language::French));
         assert_eq!(Language::parse("de"), None);
-        assert_eq!(Language::parse(" ZH-hans "), Some(Language::SimplifiedChinese));
+        #[cfg(feature = "all-languages")]
+        {
+            assert_eq!(Language::parse(" PT-br "), Some(Language::PortugueseBrazil));
+            assert_eq!(Language::parse(" ZH-hans "), Some(Language::SimplifiedChinese));
+        }
+        #[cfg(not(feature = "all-languages"))]
+        {
+            // Not offered in the default FR+EN build; stored variants still deserialize.
+            assert_eq!(Language::parse(" PT-br "), None);
+            assert_eq!(Language::parse(" ZH-hans "), None);
+            assert_eq!(Language::ALL, [Language::English, Language::French]);
+        }
     }
 
     #[test]

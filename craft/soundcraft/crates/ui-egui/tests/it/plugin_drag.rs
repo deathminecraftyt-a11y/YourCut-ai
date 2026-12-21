@@ -331,7 +331,7 @@ fn a_hidden_plugin_found_by_a_scan_after_the_menu_opened_stays_hidden() {
     install_clap_fixture();
     h.get_by_label("CLAP").click();
     h.run_steps(3);
-    h.get_by_label("SoundCraft tests").click();
+    h.get_by_label("YourCut Audio tests").click();
     h.run_steps(3);
     let names: Vec<String> = h.get_all_by_role(Role::Button).filter_map(|n| n.accesskit_node().label()).collect();
     assert!(names.iter().any(|l| l == "Fixture Synth" || l.starts_with("Fixture Wide")), "the scan's plugins are listed: {names:?}");

@@ -167,6 +167,7 @@ fn a_held_enter_does_not_press_remove_until_it_is_pressed_again() {
     assert_eq!(loop_ids(&app, track).len(), looped - 2, "a new press of Enter presses Remove");
 }
 
+#[cfg(feature = "all-languages")]
 #[test]
 fn unloop_dialog_is_shown_in_brazilian_portuguese() {
     let (mut app, track, looped) = unloop_app();

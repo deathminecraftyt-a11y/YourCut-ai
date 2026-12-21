@@ -15,14 +15,14 @@ pub fn specs() -> Vec<CommandSpec> {
         "Auto Rename...",
         [],
         None,
-        "{clips?: [id], name?, number?: 0..999999999, zeros?: 0..9, suffix?}: sets the names that editing gives the clips it separates from these clips (default: the Clip List's selected clips): the piece after each cut is named `name`, then `zeros` zeros, then a number counting up from `number` (default 1), then `suffix`, in one number sequence for all of them. Without a name, the clips keep their names when they are separated",
+        "{clips?: [id], name?, number?: 0..999999999, zeros?: 0..9, suffix?}: sets the names that editing gives the clips it separates from these clips (default: the Clip Browser's selected clips): the piece after each cut is named `name`, then `zeros` zeros, then a number counting up from `number` (default 1), then `suffix`, in one number sequence for all of them. Without a name, the clips keep their names when they are separated",
         has_clip_selection,
         auto_rename
     )]
 }
 
 fn has_clip_selection(e: &Engine) -> std::result::Result<(), String> {
-    if e.session().edit.selected_clips.is_empty() { Err("select a clip in the Clip List".into()) } else { Ok(()) }
+    if e.session().edit.selected_clips.is_empty() { Err("select a clip in the Clip Browser".into()) } else { Ok(()) }
 }
 
 fn auto_rename(e: &mut Engine, p: &Value) -> Result<Value> {
@@ -32,7 +32,7 @@ fn auto_rename(e: &mut Engine, p: &Value) -> Result<Value> {
         Some(v) => BTreeSet::deserialize(v).map_err(|_| bad(AUTO_RENAME, "`clips` must be an array of ids"))?,
     };
     if clips.is_empty() {
-        return Err(bad(AUTO_RENAME, "select a clip in the Clip List, or pass `clips`"));
+        return Err(bad(AUTO_RENAME, "select a clip in the Clip Browser, or pass `clips`"));
     }
     let known: BTreeSet<ClipId> = s.all_clips().map(|c| c.id).collect();
     if let Some(c) = clips.iter().find(|c| !known.contains(c)) {

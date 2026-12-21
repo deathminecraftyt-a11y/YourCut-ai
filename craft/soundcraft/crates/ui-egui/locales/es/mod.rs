@@ -170,7 +170,7 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
         "Clip Auto Fade In/Out Length" => "Duración del fundido automático de entrada/salida de clips",
         "Clip Gain Nudge Value" => "Valor de desplazamiento de la ganancia de clip",
         "Clip Indication" => "Indicador de pico",
-        "Clip List Selection Follows Edit Selection" => "La selección de la Lista de clips sigue a la selección de edición",
+        "Clip Browser Selection Follows Edit Selection" => "La selección de la Lista de clips sigue a la selección de edición",
         "Clips/Markers" => "Clips/marcadores",
         "Cloud Storage Services" => "Servicios de almacenamiento en la nube",
         "Coalesce when Removing Members from a VCA Group" => "Combinar al quitar miembros de un grupo VCA",
@@ -246,7 +246,7 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
         "DSP Management" => "Gestión de DSP",
         "Dynamic Transport Follows Selection During Playback" => "El transporte dinámico sigue a la selección durante la reproducción",
         "Edit Insertion Follows Scrub and Shuttle" => "La inserción de edición sigue al scrub y al shuttle",
-        "Edit Selection Follows Clip List Selection" => "La selección de edición sigue a la selección de la Lista de clips",
+        "Edit Selection Follows Clip Browser Selection" => "La selección de edición sigue a la selección de la Lista de clips",
         "Edit Window Default Length" => "Duración predeterminada de la ventana Edición",
         "Edit Window Follows Banking" => "La ventana Edición sigue al cambio de banco",
         "Edit Window Follows Selection" => "La ventana Edición sigue a la selección",
@@ -256,7 +256,7 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
         "Enable DSP Mode for Record-Armed or Input-Monitored Tracks" => {
             "Activar el modo DSP en pistas habilitadas para grabar o con monitorización de entrada"
         }
-        "Enable Elastic Audio on New Tracks" => "Activar Elastic Audio en las pistas nuevas",
+        "Enable Time Stretch on New Tracks" => "Activar Elastic Audio en las pistas nuevas",
         "Enable GPU Processing" => "Activar el procesamiento por GPU",
         "Enable Session File Auto Backup" => "Activar la copia de seguridad automática del archivo de sesión",
         "Enable Track Notes Dialog" => "Activar el cuadro de diálogo de notas de pista",
@@ -335,7 +335,7 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
         "Linked Systems" => "Sistemas vinculados",
         "Live Peak" => "Pico en tiempo real",
         "Live RMS" => "RMS en tiempo real",
-        "Loading SoundCraft…" => "Cargando SoundCraft…",
+        "Loading YourCut Audio…" => "Cargando YourCut Audio…",
         "Local Waveform Cache Versions" => "Versiones de la caché local de formas de onda",
         "Lock File Extension" => "Extensión del archivo de bloqueo",
         "LoFi" => "LoFi",
@@ -518,7 +518,7 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
         "Show Marker Lane Colors in Timeline Rulers" => "Mostrar los colores de los carriles de marcadores en las reglas de la línea de tiempo",
         "Show Marker Lane Colors in Tracks" => "Mostrar los colores de los carriles de marcadores en las pistas",
         "Show Send Assignment Level Meter" => "Mostrar el medidor de nivel en la asignación de envíos",
-        "Show Sound Libraries in Workspace Locations" => "Mostrar las bibliotecas de sonidos en las ubicaciones del espacio de trabajo",
+        "Show Sound Libraries in Layout Locations" => "Mostrar las bibliotecas de sonidos en las ubicaciones del espacio de trabajo",
         "Show Target Playlists after Sending a Clip Selection" => "Mostrar las playlists de destino tras enviar una selección de clips",
         "Show Track Gain Reduction Meter" => "Mostrar el medidor de reducción de ganancia de la pista",
         "Shuttle" => "Shuttle",
@@ -531,8 +531,8 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
         "Solo for {}" => "Solo de {}",
         "Solo Independent of Linked State" => "Solo independiente del estado de vinculación",
         "Some" => "Algunos",
-        "SoundCraft failed to start: {}" => "SoundCraft no ha podido iniciarse: {}",
-        "SoundCraft Preferences" => "Preferencias de SoundCraft",
+        "YourCut Audio failed to start: {}" => "YourCut Audio no ha podido iniciarse: {}",
+        "YourCut Audio Preferences" => "Preferencias de YourCut Audio",
         "Speed Up" => "Acelerar",
         "Standard VCA Logic for Group Attributes" => "Lógica VCA estándar para atributos de grupo",
         "Start tempo (BPM)" => "Tempo inicial (BPM)",
@@ -657,7 +657,7 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
         "a clip on the timeline, which is removed too." => "un clip de la línea de tiempo, que también se quita.",
         "Ableton Link" => "Ableton Link",
         "About" => "Acerca de",
-        "About SoundCraft" => "Acerca de SoundCraft",
+        "About YourCut Audio" => "Acerca de YourCut Audio",
         "Activate HEAT" => "Activar HEAT",
         "Active audio end time is unknown (invalid session sample rate)" => {
             "Se desconoce el final del audio activo (frecuencia de muestreo de la sesión no válida)"
@@ -1789,14 +1789,14 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
         "Solo Safe" => "Bloquear solo",
         "Sort" => "Ordenar",
         "Soundbase" => "Soundbase",
-        "SoundCraft" => "SoundCraft",
-        "SoundCraft hit an internal error (see the log). Restart SoundCraft to be safe." => {
-            "SoundCraft ha sufrido un error interno (consulta el registro). Reinicia SoundCraft por seguridad."
+        "YourCut Audio" => "YourCut Audio",
+        "YourCut Audio hit an internal error (see the log). Restart YourCut Audio to be safe." => {
+            "YourCut Audio ha sufrido un error interno (consulta el registro). Reinicia YourCut Audio por seguridad."
         }
-        "SoundCraft hit an internal error (see the log). Your changes were autosaved: save them, then restart SoundCraft." => {
-            "SoundCraft ha sufrido un error interno (consulta el registro). Tus cambios se guardaron automáticamente: guárdalos y reinicia SoundCraft."
+        "YourCut Audio hit an internal error (see the log). Your changes were autosaved: save them, then restart YourCut Audio." => {
+            "YourCut Audio ha sufrido un error interno (consulta el registro). Tus cambios se guardaron automáticamente: guárdalos y reinicia YourCut Audio."
         }
-        "SoundCraft Session" => "Sesión de SoundCraft",
+        "YourCut Audio Session" => "Sesión de YourCut Audio",
         "SoundFlow" => "SoundFlow",
         "Space Clips…" => "Espaciar clips…",
         "Spanish" => "Español",
@@ -1964,8 +1964,8 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
         "Upper Gain" => "Ganancia superior",
         "Upper Solo" => "Solo superior",
         "Use" => "Usar",
-        "Use Reconnect audio device in Setup › Playback Engine, or restart SoundCraft." => {
-            "Usa Reconectar el dispositivo de audio en Configuración › Motor de reproducción o reinicia SoundCraft."
+        "Use Reconnect audio device in Setup › Playback Engine, or restart YourCut Audio." => {
+            "Usa Reconectar el dispositivo de audio en Configuración › Motor de reproducción o reinicia YourCut Audio."
         }
         "Use Reconnect audio device in Setup › Playback Engine." => {
             "Usa Reconectar el dispositivo de audio en Configuración › Motor de reproducción."
@@ -2256,11 +2256,11 @@ error_templates! {
     "no track" => "no hay pista",
     "not a MIDI clip" => "no es un clip MIDI",
     "not a MIDI or instrument track" => "no es una pista MIDI ni de instrumento",
-    "not a SoundCraft clip group file" => "no es un archivo de grupo de clips de SoundCraft",
+    "not a YourCut Audio clip group file" => "no es un archivo de grupo de clips de YourCut Audio",
     "not a clip group file: {why}" => "no es un archivo de grupo de clips: {why}",
     "not a regular file" => "no es un archivo normal",
-    "not a take SoundCraft recorded" => "no es una toma grabada por SoundCraft",
-    "not in a folder SoundCraft records into" => "no está en una carpeta en la que grabe SoundCraft",
+    "not a take YourCut Audio recorded" => "no es una toma grabada por YourCut Audio",
+    "not in a folder YourCut Audio records into" => "no está en una carpeta en la que grabe YourCut Audio",
     "nothing to clear: pass `clips` or `sources`, or select them in the Clip List" => "nada que borrar: pasa `clips` o `sources`, o selecciónalos en la Lista de clips",
     "nothing to import" => "nada que importar",
     "nothing to move into that folder" => "nada que mover a esa carpeta",
@@ -2344,7 +2344,7 @@ error_templates! {
     "{name}: file is too large to import" => "{name}: el archivo es demasiado grande para importarlo",
     "{name}: no audio" => "{name}: sin audio",
     "{name}: too long for a sample (ten minutes of 192 kHz stereo at most)" => "{name}: demasiado largo para una muestra (como máximo diez minutos en estéreo a 192 kHz)",
-    "{path}: not a SoundCraft track preset" => "{path}: no es un preset de pista de SoundCraft",
+    "{path}: not a YourCut Audio track preset" => "{path}: no es un preset de pista de YourCut Audio",
     "{path}: not a regular file" => "{path}: no es un archivo normal",
     "{path}: too large to import" => "{path}: demasiado grande para importarlo",
     "{name} (video): {why}" => "{name} (vídeo): {why}",

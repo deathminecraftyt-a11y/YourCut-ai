@@ -230,9 +230,9 @@ fn mcp_automation_root_flags_are_checked_up_front() {
     let _ = std::fs::remove_dir_all(base);
 }
 
-/// Plain `mcp` follows the ArtCraft Launcher's switch: off, a session without a window and with
+/// Plain `mcp` follows the the old launcher's switch: off, a session without a window and with
 /// no folders of its own; on (the suite's `AI-MCP` flag and the launcher's list naming
-/// `soundcraft`) with SoundCraft closed and set to work headless, a session kept to the agent
+/// `soundcraft`) with YourCut Audio closed and set to work headless, a session kept to the agent
 /// folders of the app's settings.
 #[test]
 fn plain_mcp_follows_the_launchers_switch() {
@@ -271,7 +271,7 @@ fn plain_mcp_follows_the_launchers_switch() {
     assert!(std::fs::read_dir(&agents).unwrap().next().is_some() && std::fs::read_dir(&elsewhere).unwrap().next().is_none());
 
     // Explicit roots keep every call inside them: the server is headless and never asks for the
-    // window (closed and set to `error`, a window lookup would say SoundCraft isn't running).
+    // window (closed and set to `error`, a window lookup would say YourCut Audio isn't running).
     std::fs::write(settings.join("agents.json"), serde_json::json!({"whenAppClosed": "error"}).to_string()).unwrap();
     let elsewhere_s = elsewhere.to_str().unwrap();
     let rooted = ["--automation-read-root", elsewhere_s, "--automation-write-root", elsewhere_s];
@@ -282,9 +282,9 @@ fn plain_mcp_follows_the_launchers_switch() {
     let _ = std::fs::remove_dir_all(base);
 }
 
-/// Without the suite's `AI-MCP` flag, plain `mcp` follows SoundCraft's own consent: Let AI agents use this window
+/// Without the suite's `AI-MCP` flag, plain `mcp` follows YourCut Audio's own consent: Let AI agents use this window
 /// on Preferences › AI Agents (`connectAgents`, off by default) lets agents into the open window,
-/// so with SoundCraft closed (set to say so) a call answers that it isn't running instead of
+/// so with YourCut Audio closed (set to say so) a call answers that it isn't running instead of
 /// working headless; with it off, the call works headless as `mcp` always did. A file without the
 /// setting is off too, whatever Control Port it names. With the flag the setting alone lets
 /// nothing in.
@@ -321,7 +321,7 @@ fn plain_mcp_follows_the_apps_consent_without_the_flag() {
 fn mcp_options_for_the_window() {
     let (success, stderr, replies) = mcp_session(&["--connect", "127.0.0.1:1"], &[("inspect_session", serde_json::json!({}))]);
     assert!(success && stderr.contains("deprecated"), "{stderr}");
-    assert!(text(&replies[0]).contains("cannot reach SoundCraft"), "{}", text(&replies[0]));
+    assert!(text(&replies[0]).contains("cannot reach YourCut Audio"), "{}", text(&replies[0]));
     for (args, needle) in [
         (&["mcp", "--headless", "--when-closed", "launch"][..], "--headless"),
         (&["mcp", "--when-closed", "sometimes"][..], "launch, headless or error"),

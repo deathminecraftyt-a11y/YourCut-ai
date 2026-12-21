@@ -38,7 +38,7 @@ fn write_help() -> &'static str {
     with_formats(&C, "The audio file to write; its extension picks the format ", ENCODE_EXTENSIONS, "")
 }
 
-/// soundcraft-cli: SoundCraft without a window
+/// soundcraft-cli: YourCut Audio without a window
 #[derive(Parser)]
 #[command(name = "soundcraft-cli", version = long_version(), propagate_version = true, arg_required_else_help = true)]
 pub(crate) struct Cli {
@@ -208,11 +208,11 @@ pub(crate) struct AppArgs {
 
 /// Serve MCP on stdin and stdout
 ///
-/// Plain `mcp` works in the open SoundCraft window while it lets agents in (Let AI agents use this window on
-/// Preferences › AI Agents; with the suite's AI-MCP flag, the ArtCraft Launcher's Settings › AI
-/// agents switch instead), and otherwise in an in-process engine (headless). While SoundCraft is
-/// closed and agents are let in, a call follows the choice on Preferences › AI Agents (start SoundCraft, work headless
-/// in the agent folders, or say SoundCraft isn't running) unless --when-closed overrides it. In the
+/// Plain `mcp` works in the open YourCut Audio window while it lets agents in (Let AI agents use this window on
+/// Preferences › AI Agents; with the suite's AI-MCP flag, the the old launcher's Settings › AI
+/// agents switch instead), and otherwise in an in-process engine (headless). While YourCut Audio is
+/// closed and agents are let in, a call follows the choice on Preferences › AI Agents (start YourCut Audio, work headless
+/// in the agent folders, or say YourCut Audio isn't running) unless --when-closed overrides it. In the
 /// window, files stay inside the agent folders set on that page.
 ///
 /// The automation roots confine every file the agent's commands read (open, import, presets) and
@@ -225,7 +225,7 @@ pub(crate) struct McpArgs {
     /// Always serve an in-process engine, never the open window
     #[arg(long)]
     pub(crate) headless: bool,
-    /// What a call does while SoundCraft is closed: launch (start it), headless or error; overrides
+    /// What a call does while YourCut Audio is closed: launch (start it), headless or error; overrides
     /// the choice on Preferences › AI Agents
     #[arg(long, value_name = "WHAT", value_parser = when_closed, conflicts_with = "headless")]
     pub(crate) when_closed: Option<WhenAppClosed>,

@@ -273,7 +273,7 @@ fn clips_in_clip_list_colours_only_selected_clips() {
     let before = clip_colors(&h, "Kick");
     h.state_mut().engine.session_mut().edit.selected_clips.clear();
     h.state_mut().ui.status.clear();
-    choose(&mut h, "Apply to", "Clips in Clip List");
+    choose(&mut h, "Apply to", "Clips in Clip Browser");
     click(&mut h, "Color 4, row 1");
     assert_eq!(clip_colors(&h, "Kick"), before, "with no clip selected nothing is coloured");
     assert!(!h.state().ui.status.is_empty(), "and the status bar says why");
@@ -399,7 +399,7 @@ fn clip_list_chip_skips_a_selected_clip_that_is_gone() {
     h.state_mut().engine.session_mut().find_clip_mut(clip.id).unwrap().color = Some([10, 20, 30]);
     let gone = soundcraft_model::ClipId(u64::MAX);
     assert!(h.state().engine.session().find_clip(gone).is_none(), "no clip has that id");
-    choose(&mut h, "Apply to", "Clips in Clip List");
+    choose(&mut h, "Apply to", "Clips in Clip Browser");
     h.state_mut().engine.session_mut().edit.selected_clips = vec![gone, clip.id];
     h.run_steps(2);
     assert!(h.query_by_role_and_label(Role::Image, "Current color #0A141E").is_some(), "the chip shows the clip that is still there");
@@ -500,7 +500,7 @@ fn shift_clicks_with_only_a_missing_clip_leave_the_hold_alone() {
 #[test]
 fn clip_list_with_only_a_missing_clip_leaves_the_hold_alone() {
     let (mut h, _) = palette_open_on("Keys");
-    choose(&mut h, "Apply to", "Clips in Clip List");
+    choose(&mut h, "Apply to", "Clips in Clip Browser");
     let keys_clip = h.state().engine.session().track_by_name("Keys").and_then(|t| t.clips().first().map(|c| c.id)).unwrap();
     h.state_mut().engine.session_mut().edit.selected_clips = vec![keys_clip];
     h.run_steps(2);

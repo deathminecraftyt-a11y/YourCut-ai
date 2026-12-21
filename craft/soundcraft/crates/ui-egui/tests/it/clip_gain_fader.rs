@@ -226,6 +226,7 @@ fn a_narrow_clip_gain_is_named_and_adjustable_from_the_keyboard_in_one_undo_step
     assert_eq!(h.ctx.memory(|m| m.focused()), Some(soundcraft_ui_egui::framework::session_view_id(true)));
 }
 
+#[cfg(feature = "all-languages")]
 #[test]
 fn the_clip_gain_slider_uses_the_translated_name_and_keeps_its_db_unit() {
     use soundcraft_ui_egui::localization::Language;
@@ -273,6 +274,7 @@ fn clip_gain_search_reports_why_no_dialog_opened_for_an_invalid_selection() {
     }
 }
 
+#[cfg(feature = "all-languages")]
 #[test]
 fn clip_gain_menu_invoke_refuses_invalid_selection_and_opens_for_one_audio_clip() {
     use soundcraft_ui_egui::localization::Language;

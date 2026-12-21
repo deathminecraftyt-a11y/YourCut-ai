@@ -178,7 +178,7 @@ fn task_manager(app: &mut SoundApp, ctx: &egui::Context) {
             }
         }
         ui.label(
-            egui::RichText::new(crate::localization::text("Renders and AudioSuite processes run to completion before returning."))
+            egui::RichText::new(crate::localization::text("Renders and offline processes run to completion before returning."))
                 .small()
                 .color(Tokens::current().text_dim),
         );
@@ -313,7 +313,7 @@ fn workspace(app: &mut SoundApp, ctx: &egui::Context) {
     if !open {
         return;
     }
-    egui::Window::new(crate::localization::text("Workspace"))
+    egui::Window::new(crate::localization::text("Layout"))
         .id(egui::Id::unique("Workspace"))
         .open(&mut open)
         .default_size(vec2(460.0, 420.0))

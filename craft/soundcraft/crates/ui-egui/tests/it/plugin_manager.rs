@@ -240,6 +240,7 @@ fn a_manager_restored_with_the_layout_reads_on_its_first_draw_without_taking_the
     assert_ne!(h.ctx.memory(|m| m.focused()), Some(plugin_manager::search_id()), "a restore leaves the keyboard alone");
 }
 
+#[cfg(feature = "all-languages")]
 #[test]
 fn a_search_finds_the_category_as_shown_in_the_interface_language() {
     let mut h = opened(soundcraft_engine::Engine::default());

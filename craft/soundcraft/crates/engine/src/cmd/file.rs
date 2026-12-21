@@ -107,7 +107,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 crate::io::import_video_bytes(e, &path, bytes, at)
             }
         ),
-        cmd!(noundo "file.bounce_mix", "Bounce Mix...", ["File"], Some("Cmd+Alt+B"), "{path, format?: wav|aiff|flac, bit_depth?: 16|24|32f, start?, end?, source?: main|bus name, normalize?: false, dither?: true, fold_down?: stereo}", always, bounce),
+        cmd!(noundo "file.bounce_mix", "Bounce Mix...", ["File"], Some("Cmd+Alt+B"), "{path, format?: wav|aiff|flac, bit_depth?: 16|24|32f, start?, end?, source?: main|bus name, normalize?: false, loudness_preset?: shorts-youtube|podcast|broadcast-ebu-r128, dither?: true, fold_down?: stereo}", always, bounce),
         cmd!(noundo "file.bounce_stems", "Bounce Stems...", [], None, "{dir, format?: wav|aiff|flac, bit_depth?: 16|24|32f, start?, end?, dither?: true, fold_down?: stereo}", has_tracks, |e, p| {
             let dir = str_param(p, "dir").ok_or_else(|| bad("file.bounce_stems", "`dir` required"))?.to_string();
             let r = range_param(e, "file.bounce_stems", p)?;
@@ -469,6 +469,13 @@ fn bounce(e: &mut Engine, p: &Value) -> Result<Value> {
         "peak_db": done.peak_db,
         "lufs": done.lufs,
         "true_peak_db": done.true_peak_db,
+        "loudness_preset": done.loudness_preset,
+        "target_lufs": done.target_lufs,
+        "tolerance_lu": done.tolerance_lu,
+        "true_peak_max_dbtp": done.true_peak_max_dbtp,
+        "applied_gain_db": done.applied_gain_db,
+        "limited_by_true_peak": done.limited_by_true_peak,
+        "loudness_verdict": done.loudness_verdict,
     }))
 }
 
@@ -490,9 +497,32 @@ pub fn bounce_job(e: &Engine, p: &Value) -> Result<crate::io::Bounce> {
     };
     let opts = craft_audio::EncodeOptions::new(format).with_bit_depth(bit_depth).with_dither(bool_or(p, "dither", true));
     let normalize = bool_or(p, "normalize", false);
+    let loudness_preset = match p.get("loudness_preset") {
+        None => None,
+        Some(value) => {
+            let id = value.as_str().ok_or_else(|| bad("file.bounce_mix", "`loudness_preset` must be a string"))?;
+            if id.trim().is_empty() || id.eq_ignore_ascii_case("none") {
+                None
+            } else {
+                Some(crate::io::LoudnessPreset::from_id(id).ok_or_else(|| {
+                    bad(
+                        "file.bounce_mix",
+                        format!("unknown loudness_preset `{id}` (use shorts-youtube, podcast or broadcast-ebu-r128)"),
+                    )
+                })?)
+            }
+        }
+    };
+    if normalize && loudness_preset.is_some() {
+        return Err(bad("file.bounce_mix", "`normalize` and `loudness_preset` are two different normalizations; choose one"));
+    }
     let fold = fold_down_param(p, "file.bounce_mix")?;
     let bus = bounce_bus(e, p)?;
-    crate::io::Bounce::new(e.session_arc(), std::path::Path::new(&path), r, &opts, bus, normalize, fold)
+    let bounce = crate::io::Bounce::new(e.session_arc(), std::path::Path::new(&path), r, &opts, bus, normalize, fold)?;
+    Ok(match loudness_preset {
+        Some(preset) => bounce.with_loudness_preset(preset),
+        None => bounce,
+    })
 }
 
 /// Write the score of the chosen MIDI tracks as MusicXML (or SVG when `svg`).

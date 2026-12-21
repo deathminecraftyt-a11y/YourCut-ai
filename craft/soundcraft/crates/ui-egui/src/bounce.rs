@@ -29,12 +29,18 @@ pub fn step(app: &mut SoundApp, ctx: &egui::Context) {
             return;
         }
         Ok(Some(done)) => {
-            crate::localized_format!(
-                "Bounced {} (peak {:.1} dBFS, {:.1} LUFS)",
-                job.path().file_name().unwrap_or_default().to_string_lossy(),
-                done.peak_db,
-                done.lufs
-            )
+            let name = job.path().file_name().unwrap_or_default().to_string_lossy();
+            match (done.target_lufs, done.loudness_verdict) {
+                (Some(target), Some(verdict)) => crate::localized_format!(
+                    "Bounced {name} ({lufs:.1} LUFS, target {target:.0} LUFS, {true_peak:.1} dBTP, {verdict})",
+                    name = name,
+                    lufs = done.lufs,
+                    target = target,
+                    true_peak = done.true_peak_db,
+                    verdict = verdict
+                ),
+                _ => crate::localized_format!("Bounced {} (peak {:.1} dBFS, {:.1} LUFS)", name, done.peak_db, done.lufs),
+            }
         }
         Err(e) => crate::localization::error_text(&e.to_string()),
     };

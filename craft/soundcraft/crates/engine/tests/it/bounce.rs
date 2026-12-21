@@ -2,7 +2,7 @@
 
 use craft_audio::{BitDepth, EncodeOptions};
 
-use soundcraft_engine::io::{Bounce, bounce_stems};
+use soundcraft_engine::io::{Bounce, LoudnessPreset, bounce_stems};
 use soundcraft_model::FileFormat;
 use soundcraft_time::Range;
 use std::path::PathBuf;
@@ -284,6 +284,94 @@ fn dropping_an_unfinished_bounce_cancels_it_and_keeps_the_old_file() {
     drop(bounce);
     assert_eq!(std::fs::read(&path).unwrap(), b"old");
     assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+fn tone_engine(amplitude: f32, seconds: usize) -> (soundcraft_engine::Engine, usize) {
+    let mut e = soundcraft_engine::Engine::default();
+    let sr = e.session().sample_rate.hz();
+    let frames = sr as usize * seconds;
+    let samples: Vec<f32> = (0..frames).map(|i| amplitude * (std::f32::consts::TAU * 997.0 * i as f32 / sr as f32).sin()).collect();
+    let audio = craft_audio::AudioBuffer { sample_rate: sr, channels: vec![samples.clone(), samples] };
+    let s = e.session_mut();
+    let track = s.add_track(soundcraft_model::TrackKind::Audio, soundcraft_model::ChannelFormat::Stereo, Some("Tone"));
+    let source = soundcraft_engine::io::add_source(s, "tone", audio, None, FileFormat::Wav);
+    let clip = soundcraft_model::Clip::audio(s.new_clip_id(), "tone", source, 0, 0, frames as i64);
+    soundcraft_engine::edit::place_clip(s, track, clip);
+    (e, frames)
+}
+
+#[test]
+fn delivery_loudness_presets_hit_their_targets_without_exceeding_true_peak() {
+    let (mut e, frames) = tone_engine(0.05, 3);
+    let dir = scratch("bounce-loudness-presets");
+    let mut gains = Vec::new();
+    for (preset, target) in [("shorts-youtube", -14.0), ("podcast", -16.0), ("broadcast-ebu-r128", -23.0)] {
+        let path = dir.join(format!("{preset}.wav"));
+        let r = e
+            .execute(
+                "file.bounce_mix",
+                &serde_json::json!({
+                    "path": path, "bit_depth": 24, "dither": false,
+                    "loudness_preset": preset, "start": 0, "end": frames,
+                }),
+            )
+            .unwrap();
+        let lufs = r["lufs"].as_f64().unwrap();
+        let true_peak = r["true_peak_db"].as_f64().unwrap();
+        assert!((lufs - target).abs() < 0.25, "{preset}: {lufs} LUFS, target {target}");
+        assert!(true_peak <= -0.95, "{preset}: true peak {true_peak} dBTP");
+        assert_eq!(r["loudness_preset"], preset);
+        assert_eq!(r["target_lufs"].as_f64(), Some(target));
+        assert_eq!(r["true_peak_max_dbtp"].as_f64(), Some(-1.0));
+        assert_eq!(r["limited_by_true_peak"], false);
+        assert_eq!(r["loudness_verdict"], "pass");
+        gains.push(r["applied_gain_db"].as_f64().unwrap());
+
+        // The report describes the file that was written, measured again from disk.
+        let (_, file) = craft_audio::decode(&std::fs::read(&path).unwrap(), None).unwrap();
+        let mut meter = soundcraft_dsp::meter::LoudnessMeter::new(e.session().sample_rate.hz() as f32, file.channels.len());
+        meter.process(&file.channels, file.frames());
+        assert!((f64::from(meter.integrated_lufs()) - target).abs() < 0.25, "{preset}: file {} LUFS", meter.integrated_lufs());
+        assert!(meter.true_peak_db() <= -0.95, "{preset}: file true peak {} dBTP", meter.true_peak_db());
+    }
+    assert!((gains[0] - gains[1] - 2.0).abs() < 0.05, "Shorts/podcast gains {gains:?}");
+    assert!((gains[1] - gains[2] - 7.0).abs() < 0.05, "podcast/broadcast gains {gains:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn loudness_preset_gain_is_capped_by_true_peak_and_reported() {
+    // A quiet integrated level with a hot true peak cannot be raised to -14 LUFS by linear gain
+    // alone; the bounce must cap at -1 dBTP and say so rather than limit or clip.
+    let preset = LoudnessPreset::SHORTS_YOUTUBE;
+    let (gain, limited) = preset.gain_db(-30.0, 0.0).unwrap();
+    assert_eq!(gain, -1.0);
+    assert!(limited);
+    assert_eq!(preset.verdict(-31.0, -1.0), "fail");
+    assert_eq!(preset.verdict(-14.4, -1.2), "pass");
+    assert_eq!(preset.verdict(-16.0, -1.2), "warn");
+    assert_eq!(LoudnessPreset::from_id("YouTube"), Some(preset));
+    assert_eq!(LoudnessPreset::from_id("-16"), Some(LoudnessPreset::PODCAST));
+    assert_eq!(LoudnessPreset::from_id("ebu-r128"), Some(LoudnessPreset::BROADCAST_EBU_R128));
+    assert_eq!(preset.gain_db(-144.0, -144.0), None);
+}
+
+#[test]
+fn loudness_preset_rejects_unknown_and_conflicting_normalization() {
+    let (mut e, frames) = tone_engine(0.05, 1);
+    let dir = scratch("bounce-loudness-invalid");
+    for params in [
+        serde_json::json!({"loudness_preset": "cinema"}),
+        serde_json::json!({"loudness_preset": "podcast", "normalize": true}),
+        serde_json::json!({"loudness_preset": -16}),
+    ] {
+        let path = dir.join("Mix.wav");
+        let mut p = serde_json::json!({"path": path, "start": 0, "end": frames});
+        p.as_object_mut().unwrap().extend(params.as_object().unwrap().clone());
+        assert!(e.execute("file.bounce_mix", &p).is_err(), "{p}");
+        assert!(!path.exists(), "a refused bounce wrote {path:?}");
+    }
     let _ = std::fs::remove_dir_all(&dir);
 }
 

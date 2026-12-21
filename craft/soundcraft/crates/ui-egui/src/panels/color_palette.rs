@@ -49,7 +49,7 @@ impl PaletteTarget {
         match self {
             Self::Tracks => "Tracks",
             Self::ClipsInTracks => "Clips in Tracks",
-            Self::ClipsInClipList => "Clips in Clip List",
+            Self::ClipsInClipList => "Clips in Clip Browser",
             Self::Groups => "Groups",
             Self::Markers => "Markers",
         }

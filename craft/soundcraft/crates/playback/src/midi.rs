@@ -1020,7 +1020,7 @@ mod tests {
         use midir::os::unix::VirtualOutput;
         use std::time::{Duration, Instant};
         let name = format!("soundcraft-test-{}", std::process::id());
-        let device = midir::MidiOutput::new("SoundCraft test device").ok().and_then(|o| o.create_virtual(&name).ok());
+        let device = midir::MidiOutput::new("YourCut Audio test device").ok().and_then(|o| o.create_virtual(&name).ok());
         let Some(mut device) = device else {
             eprintln!("skipped: this machine has no MIDI service to make a virtual device with");
             return;

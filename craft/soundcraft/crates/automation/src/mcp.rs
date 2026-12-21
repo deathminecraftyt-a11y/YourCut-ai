@@ -20,11 +20,11 @@ const AGENT_FOLDERS_TOOL: &str = "agent_folders";
 const AGENT_FOLDERS_DESCRIPTION: &str = "The folders this session may open and save files in.";
 const MAX_LINE_BYTES: usize = 16 * 1024 * 1024;
 
-const INSTRUCTIONS: &str = "SoundCraft is a digital audio workstation (Pro Tools-class). Everything a user can do is a \
+const INSTRUCTIONS: &str = "YourCut Audio is the audio page of YourCut AI by Quantum, a digital audio workstation. Everything a user can do is a \
 command: call `list_commands` to discover ids and their params, then `execute` (or `batch`). Positions are samples \
 (integers), `{\"seconds\": x}`, or time strings like \"bars_beats:5|1|000\" / \"0:12.500\". Tracks are referenced by id \
 or name. Verify your work with `inspect_session` (tracks, clips, mixer, automation, markers, selection). Programmatic \
-calls never open dialogs. Tools marked APP_ONLY need the open SoundCraft window (plain `soundcraft-cli mcp` while SoundCraft lets agents in: without the suite's AI-MCP flag, Let AI agents use this window and Allow Agent Control on Preferences › AI Agents; with it, the ArtCraft Launcher's Settings › AI agents switch). `agent_folders` says where files may be opened and saved.";
+calls never open dialogs. Tools marked APP_ONLY need the open YourCut Audio window (plain `soundcraft-cli mcp` while YourCut Audio lets agents in: without the suite's AI-MCP flag, Let AI agents use this window and Allow Agent Control on Preferences › AI Agents; with it, the suite Settings › AI agents switch). `agent_folders` says where files may be opened and saved.";
 
 struct SoundcraftTools<B: Backend> {
     backend: B,
@@ -43,7 +43,7 @@ pub fn tool_definitions() -> Vec<Value> {
         tool(
             "list_commands",
             "List Commands",
-            "List SoundCraft commands (id, label, menu path, shortcut, params doc, enabled).",
+            "List YourCut Audio commands (id, label, menu path, shortcut, params doc, enabled).",
             json!({"filter": {"type": "string", "description": "substring of id or label"}}),
             &[],
             Effect::ReadOnly,
@@ -123,14 +123,19 @@ pub fn tool_definitions() -> Vec<Value> {
         tool(
             "bounce_mix",
             "Bounce Mix",
-            "Render the mix to an audio file. Returns peak dBFS and integrated LUFS.",
+            "Render the mix to an audio file. Returns peak dBFS, integrated LUFS, true peak and, with loudness_preset, the delivery target, applied gain and pass/warn/fail verdict.",
             json!({
                 "path": {"type": "string"},
                 "format": {"type": "string", "enum": craft_audio::ENCODE_EXTENSIONS},
                 "bit_depth": {"type": "string"},
                 "start": {},
                 "end": {},
-                "normalize": {"type": "boolean"},
+                "normalize": {"type": "boolean", "description": "Peak-normalize to -0.1 dBFS. Cannot be combined with loudness_preset."},
+                "loudness_preset": {
+                    "type": "string",
+                    "enum": ["shorts-youtube", "podcast", "broadcast-ebu-r128"],
+                    "description": "Delivery loudness target: shorts-youtube -14 LUFS, podcast -16 LUFS, broadcast-ebu-r128 -23 LUFS; all cap true peak at -1 dBTP with one linear gain and no limiter."
+                },
                 "source": {"type": "string", "description": "Omit for the main mix. The reserved \"main\" alias is case-insensitive and selects the main mix even if a bus has that name. Any other name must match a bus."},
                 "dither": {"type": "boolean", "description": "Apply dither to integer output (default: true)."},
                 "fold_down": {"type": "string", "description": "Use stereo for a stereo fold-down or none to keep the source layout."},
@@ -349,7 +354,7 @@ impl<B: Backend> Tools for SoundcraftTools<B> {
 
 impl<B: Backend> Server<B> {
     pub fn new(backend: B) -> Self {
-        let info = Info { name: "soundcraft", title: "SoundCraft", version: env!("CARGO_PKG_VERSION"), max_line: MAX_LINE_BYTES };
+        let info = Info { name: "soundcraft", title: "YourCut Audio", version: env!("CARGO_PKG_VERSION"), max_line: MAX_LINE_BYTES };
         let options = Options { website_url: None, tool_errors_as_results: true, strict_request_ids: false };
         Self { inner: craft_mcp_server::Server::new(info, SoundcraftTools { backend }).with_options(options) }
     }
@@ -429,6 +434,8 @@ mod tests {
         assert!(source_description.contains("even if a bus has that name"));
         assert_eq!(properties["dither"]["type"], "boolean");
         assert_eq!(properties["fold_down"]["type"], "string");
+        assert_eq!(properties["loudness_preset"]["enum"], json!(["shorts-youtube", "podcast", "broadcast-ebu-r128"]));
+        assert!(properties["loudness_preset"]["description"].as_str().unwrap().contains("-23 LUFS"));
     }
 
     #[test]

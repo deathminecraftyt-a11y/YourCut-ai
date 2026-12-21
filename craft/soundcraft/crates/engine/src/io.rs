@@ -522,6 +522,69 @@ pub fn import_video_bytes(e: &mut Engine, path: &str, bytes: Vec<u8>, at: Sample
     }))
 }
 
+/// A delivery loudness target for a bounce.
+///
+/// The bounce measures the rendered mix first, then applies one linear gain in a second pass.
+/// It never limits or otherwise changes the dynamics: when reaching the integrated target would
+/// push the true peak past `true_peak_max_dbtp`, the gain is capped and the result is reported
+/// as `warn` or `fail` instead of silently clipping.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LoudnessPreset {
+    pub id: &'static str,
+    pub label: &'static str,
+    pub target_lufs: f32,
+    pub tolerance_lu: f32,
+    pub true_peak_max_dbtp: f32,
+}
+
+impl LoudnessPreset {
+    pub const SHORTS_YOUTUBE: Self =
+        Self { id: "shorts-youtube", label: "Shorts / YouTube (-14 LUFS)", target_lufs: -14.0, tolerance_lu: 1.0, true_peak_max_dbtp: -1.0 };
+    pub const PODCAST: Self = Self { id: "podcast", label: "Podcast (-16 LUFS)", target_lufs: -16.0, tolerance_lu: 1.0, true_peak_max_dbtp: -1.0 };
+    pub const BROADCAST_EBU_R128: Self =
+        Self { id: "broadcast-ebu-r128", label: "Broadcast EBU R128 (-23 LUFS)", target_lufs: -23.0, tolerance_lu: 0.5, true_peak_max_dbtp: -1.0 };
+
+    pub const ALL: [Self; 3] = [Self::SHORTS_YOUTUBE, Self::PODCAST, Self::BROADCAST_EBU_R128];
+
+    /// Resolves a preset id or a short alias (`shorts`, `youtube`, `-14`, `podcast`, `-16`,
+    /// `broadcast`, `ebu-r128`, `-23`). Matching ignores case, spaces and underscores.
+    pub fn from_id(id: &str) -> Option<Self> {
+        let key = id.trim().to_ascii_lowercase().replace([' ', '_'], "-");
+        match key.as_str() {
+            "shorts-youtube" | "shorts" | "youtube" | "-14" | "-14-lufs" => Some(Self::SHORTS_YOUTUBE),
+            "podcast" | "-16" | "-16-lufs" => Some(Self::PODCAST),
+            "broadcast-ebu-r128" | "broadcast" | "ebu-r128" | "ebu" | "-23" | "-23-lufs" => Some(Self::BROADCAST_EBU_R128),
+            _ => None,
+        }
+    }
+
+    /// The linear gain, in dB, that moves `measured_lufs` to the target without letting
+    /// `measured_true_peak_dbtp` exceed the ceiling. The boolean is true when the ceiling capped
+    /// the gain. Silence and measurements too short for gated loudness return `None`.
+    pub fn gain_db(&self, measured_lufs: f32, measured_true_peak_dbtp: f32) -> Option<(f32, bool)> {
+        if !measured_lufs.is_finite() || measured_lufs <= -70.0 || !measured_true_peak_dbtp.is_finite() {
+            return None;
+        }
+        let wanted = self.target_lufs - measured_lufs;
+        let ceiling = self.true_peak_max_dbtp - measured_true_peak_dbtp;
+        Some((wanted.min(ceiling), ceiling < wanted))
+    }
+
+    /// Delivery verdict for the levels actually written: `pass` inside the preset tolerance and
+    /// under the true-peak ceiling, `warn` within twice the tolerance, otherwise `fail`.
+    pub fn verdict(&self, lufs: f32, true_peak_dbtp: f32) -> &'static str {
+        if !lufs.is_finite() || lufs <= -70.0 || !true_peak_dbtp.is_finite() || true_peak_dbtp > self.true_peak_max_dbtp + 0.05 {
+            "fail"
+        } else if (lufs - self.target_lufs).abs() <= self.tolerance_lu {
+            "pass"
+        } else if (lufs - self.target_lufs).abs() <= self.tolerance_lu * 2.0 {
+            "warn"
+        } else {
+            "fail"
+        }
+    }
+}
+
 /// A bounce of the main mix, or of one bus, over a range, written to its file block by block so no
 /// bounce has to fit in memory, and rendered a slice at a time ([`Bounce::step`]) so a UI can show
 /// progress. The file appears at its path only once complete; a bounce that fails, or is dropped
@@ -534,7 +597,10 @@ pub struct Bounce {
     bus: Option<BusId>,
     fold: Option<ChannelFormat>,
     normalize: bool,
-    /// Measuring the peak to normalize to, the first of two passes.
+    loudness_preset: Option<LoudnessPreset>,
+    applied_gain_db: f32,
+    limited_by_true_peak: bool,
+    /// Measuring the peak or loudness to normalize to, the first of two passes.
     measuring: bool,
     render: soundcraft_mix::RangeRender,
     block: Vec<Vec<f32>>,
@@ -565,6 +631,13 @@ pub struct Bounced {
     pub peak_db: f32,
     pub lufs: f32,
     pub true_peak_db: f32,
+    pub loudness_preset: Option<&'static str>,
+    pub target_lufs: Option<f32>,
+    pub tolerance_lu: Option<f32>,
+    pub true_peak_max_dbtp: Option<f32>,
+    pub applied_gain_db: f32,
+    pub limited_by_true_peak: bool,
+    pub loudness_verdict: Option<&'static str>,
 }
 
 impl Bounce {
@@ -615,6 +688,9 @@ impl Bounce {
             bus,
             fold,
             normalize,
+            loudness_preset: None,
+            applied_gain_db: 0.0,
+            limited_by_true_peak: false,
             measuring: normalize,
             render,
             block: Vec::new(),
@@ -635,6 +711,19 @@ impl Bounce {
 
     pub fn range(&self) -> Range {
         self.range
+    }
+
+    /// Applies a delivery loudness preset. Call before the first [`Bounce::step`]: the bounce
+    /// then measures the mix in a first pass and writes it with one capped linear gain.
+    pub fn with_loudness_preset(mut self, preset: LoudnessPreset) -> Bounce {
+        self.loudness_preset = Some(preset);
+        self.normalize = true;
+        self.measuring = true;
+        self
+    }
+
+    pub fn loudness_preset(&self) -> Option<LoudnessPreset> {
+        self.loudness_preset
     }
 
     /// How far along the bounce is, from 0 to 1.
@@ -673,7 +762,9 @@ impl Bounce {
                     self.done += n;
                     if !self.measuring {
                         // The encoder clips an integer file to full scale and maps a float file's NaN to 0 and
-                        // infinities to +-1, so the report must describe what it writes.
+                        // infinities to +-1, so the written pass must describe what it writes. The measuring
+                        // pass stays unclamped: a hot mix (> 0 dBFS) must be measured as it is, or the
+                        // loudness gain would be computed on a clipped signal and the file would clip.
                         for v in self.block.iter_mut().flatten() {
                             *v = if v.is_nan() {
                                 0.0
@@ -683,17 +774,41 @@ impl Bounce {
                                 *v
                             };
                         }
+                    } else {
+                        // Measuring: keep hot samples, only sanitize NaN/infinities for the meter.
+                        for v in self.block.iter_mut().flatten() {
+                            if v.is_nan() {
+                                *v = 0.0;
+                            } else if v.is_infinite() {
+                                *v = v.signum();
+                            }
+                        }
                     }
                     self.peak = self.peak.max(soundcraft_dsp::offline::peak(&self.block));
-                    if !self.measuring {
+                    if !self.measuring || self.loudness_preset.is_some() {
                         self.meter.process(&self.block, n);
+                    }
+                    if !self.measuring {
                         if let Some(enc) = &mut self.enc {
                             enc.write(&self.block, n).map_err(|err| EngineError::Io(format!("{}: {err}", self.path.display())))?;
                         }
                     }
                 }
                 None if self.measuring => {
-                    self.gain = if self.peak > 0.0 { soundcraft_dsp::db_to_gain(-0.1) / self.peak } else { 1.0 };
+                    if let Some(preset) = self.loudness_preset {
+                        // One linear gain only: no limiter, so the mix balance and dynamics the
+                        // user made are preserved. The true-peak ceiling caps the gain and the
+                        // finished report says so through `limited_by_true_peak` and the verdict.
+                        let (gain_db, limited) =
+                            preset.gain_db(self.meter.integrated_lufs(), self.meter.true_peak_db()).unwrap_or((0.0, false));
+                        self.applied_gain_db = gain_db;
+                        self.limited_by_true_peak = limited;
+                        self.gain = soundcraft_dsp::db_to_gain(gain_db);
+                        self.meter.reset();
+                    } else {
+                        self.gain = if self.peak > 0.0 { soundcraft_dsp::db_to_gain(-0.1) / self.peak } else { 1.0 };
+                        self.applied_gain_db = soundcraft_dsp::gain_to_db(self.gain);
+                    }
                     self.peak = 0.0;
                     self.done = 0;
                     self.measuring = false;
@@ -721,11 +836,20 @@ impl Bounce {
             Some(enc) => enc.finish().map_err(|err| EngineError::Io(format!("{}: {err}", self.path.display())))?.complete(&self.part, &self.path)?,
             None => 0,
         };
+        let lufs = self.meter.integrated_lufs();
+        let true_peak_db = self.meter.true_peak_db();
         Ok(Bounced {
             bytes,
             peak_db: soundcraft_dsp::gain_to_db(self.peak),
-            lufs: self.meter.integrated_lufs(),
-            true_peak_db: self.meter.true_peak_db(),
+            lufs,
+            true_peak_db,
+            loudness_preset: self.loudness_preset.map(|p| p.id),
+            target_lufs: self.loudness_preset.map(|p| p.target_lufs),
+            tolerance_lu: self.loudness_preset.map(|p| p.tolerance_lu),
+            true_peak_max_dbtp: self.loudness_preset.map(|p| p.true_peak_max_dbtp),
+            applied_gain_db: self.applied_gain_db,
+            limited_by_true_peak: self.limited_by_true_peak,
+            loudness_verdict: self.loudness_preset.map(|p| p.verdict(lufs, true_peak_db)),
         })
     }
 }
@@ -2205,7 +2329,7 @@ fn restore_saving_backup(target: &mut std::fs::File, file: &Path) -> Result<()> 
     crate::file_access::check_read(&backup).map_err(EngineError::Io)?;
     let record = std::fs::read(&backup).map_err(|err| failed(&err))?;
     let Some((dev, ino, old, new)) = decode_saving_copy(&record) else {
-        return Err(failed(&"not a copy this SoundCraft kept while saving; move it away to save again"));
+        return Err(failed(&"not a copy this YourCut Audio kept while saving; move it away to save again"));
     };
     let drop_copy = || {
         std::fs::remove_file(&backup).map_err(|err| failed(&err))?;

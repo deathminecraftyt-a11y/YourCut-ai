@@ -63,7 +63,9 @@ _ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.\-]{0,127}$")
 _MAX_CLIPS = 500
 _MAX_DURATION_S = 7200.0
 _MAX_OUTPUT_BYTES = 8 * 1024**3
-_EFFECT_KINDS = ("fade_in", "fade_out", "blur", "zoom", "color")
+_EFFECT_KINDS = ("fade_in", "fade_out", "blur", "zoom", "color",
+                 "shake", "punch_zoom", "rotation", "velocity_curve",
+                 "flash", "whip", "reframe_fill", "text_center")
 
 # Presets de livraison rendables ici (catalogue fermé yourcut.export).
 # Alias FFmpeg historiques acceptés et mappés sur le preset de livraison.
@@ -776,8 +778,38 @@ class RenderEngine:
                     or not 0 <= intensity <= 1:
                 raise _err("invalid_bundle",
                            f"Effet {effect_id} : intensity hors [0, 1].")
-            clip_effects.append((kind, float(intensity)))
+            params = entry.get("params") if isinstance(
+                entry.get("params"), dict) else {}
+            clean_params = {}
+            for key in ("amplitude_px", "frequency_hz", "angle_deg",
+                        "speed_from", "speed_to", "opacity",
+                        "font_size"):
+                if key in params:
+                    value = params[key]
+                    if isinstance(value, bool) or not isinstance(
+                            value, (int, float)) or not math.isfinite(value):
+                        raise _err("invalid_bundle",
+                                   f"Effet {effect_id} : {key} invalide.")
+                    clean_params[key] = float(value)
+            if "text" in params:
+                text = params["text"]
+                if not isinstance(text, str) or not text.strip() \
+                        or len(text) > 80 or any(
+                            ord(c) < 32 for c in text):
+                    raise _err("invalid_bundle",
+                               f"Effet {effect_id} : texte invalide.")
+                clean_params["text"] = text.strip()
+            clip_effects.append((kind, float(intensity), clean_params))
+        source_duration = clip["duration_ticks"] / TICKS_PER_SECOND \
+            * float(speed)
+        for kind, _intensity, params in clip_effects:
+            if kind == "velocity_curve":
+                a = min(4.0, max(0.125, params.get("speed_from", 1.5)))
+                b = min(4.0, max(0.125, params.get("speed_to", 0.5)))
+                source_duration = clip["duration_ticks"] \
+                    / TICKS_PER_SECOND * (a + b) / 2
         return {
+            "source_duration_s": source_duration,
             "kind": "clip", "clip_id": clip.get("id"), "asset": asset,
             "file": path, "has_video": has_video, "has_audio": has_audio,
             "is_image": asset.get("kind") == "image",
@@ -799,7 +831,8 @@ class RenderEngine:
 
         def add_input(segment) -> int:
             nonlocal input_index
-            source_dur = segment["duration_s"] * float(segment["speed"])
+            source_dur = segment.get("source_duration_s") or (
+                segment["duration_s"] * float(segment["speed"]))
             if segment["is_image"]:
                 inputs.extend(["-loop", "1", "-framerate", fps_str,
                                "-t", f"{segment['duration_s']:.3f}",
@@ -828,14 +861,39 @@ class RenderEngine:
                 speed = float(segment["speed"])
                 if segment["has_video"] and not (
                         segment["asset"].get("kind") == "audio"):
-                    chain = [f"setpts=(PTS-STARTPTS)/{speed:.6f}",
-                             f"scale={width}:{height}"
-                             ":force_original_aspect_ratio=decrease",
-                             f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2",
-                             f"fps={fps_str}", "setsar=1"]
+                    velocity = next((pr for k, _i, pr in
+                                     segment["effects"]
+                                     if k == "velocity_curve"), None)
+                    if velocity:
+                        a = min(4.0, max(0.125, velocity.get(
+                            "speed_from", 1.5)))
+                        b = min(4.0, max(0.125, velocity.get(
+                            "speed_to", 0.5)))
+                        # s(t)=a*t+(b-a)*t^2/(2D); inverse quadratique.
+                        if abs(b - a) < 1e-6:
+                            pts = f"(PTS-STARTPTS)/{a:.6f}"
+                        else:
+                            pts = (f"TB*({-a:.6f}+sqrt(max(0\\,{a*a:.6f}"
+                                   f"+2*({b-a:.6f})/{dur:.6f}"
+                                   f"*(PTS-STARTPTS)/TB)))"
+                                   f"/(({b-a:.6f})/{dur:.6f})")
+                        chain = [f"setpts='{pts}'"]
+                    else:
+                        chain = [f"setpts=(PTS-STARTPTS)/{speed:.6f}"]
+                    if any(k == "reframe_fill" for k, _i, _p in
+                           segment["effects"]):
+                        chain += [f"scale={width}:{height}"
+                                  ":force_original_aspect_ratio=increase",
+                                  f"crop={width}:{height}"]
+                    else:
+                        chain += [f"scale={width}:{height}"
+                                  ":force_original_aspect_ratio=decrease",
+                                  f"pad={width}:{height}"
+                                  ":(ow-iw)/2:(oh-ih)/2"]
+                    chain += [f"fps={fps_str}", "setsar=1"]
                     chain.extend(self._video_effects(segment, width,
                                                      height))
-                    chain += [f"trim=duration={dur:.3f}",
+                    chain += ["setsar=1", f"trim=duration={dur:.3f}",
                               "setpts=PTS-STARTPTS", "format=yuv420p"]
                     filters.append(f"[{idx}:v]" + ",".join(chain)
                                    + f"[v{n}]")
@@ -942,7 +1000,7 @@ class RenderEngine:
     def _video_effects(segment, width, height) -> list[str]:
         chain: list[str] = []
         dur = segment["duration_s"]
-        for kind, intensity in segment["effects"]:
+        for kind, intensity, params in segment["effects"]:
             if kind == "fade_in":
                 chain.append(f"fade=t=in:st=0:d={min(dur / 2, 0.2 + intensity * 1.8):.3f}")
             elif kind == "fade_out":
@@ -960,6 +1018,66 @@ class RenderEngine:
                 chain.append(
                     f"eq=saturation={1 + intensity:.3f}"
                     f":contrast={1 + 0.2 * intensity:.3f}")
+            elif kind == "punch_zoom":
+                peak = 0.45 * intensity
+                chain.append(
+                    f"scale=w='{width}*(1+{peak:.4f}*exp(-t*7))'"
+                    f":h='{height}*(1+{peak:.4f}*exp(-t*7))'"
+                    f":eval=frame:force_divisible_by=2,crop={width}:{height},setsar=1")
+            elif kind == "shake":
+                amp = min(60.0, max(1.0, params.get(
+                    "amplitude_px", 8 + 28 * intensity)))
+                freq = min(30.0, max(1.0, params.get(
+                    "frequency_hz", 14.0)))
+                over = 1.10
+                chain.append(
+                    f"scale={int(width * over) // 2 * 2}:"
+                    f"{int(height * over) // 2 * 2}")
+                chain.append(
+                    f"crop={width}:{height}"
+                    f":x='(iw-ow)/2+{amp:.2f}*exp(-t*5)"
+                    f"*sin(2*PI*{freq:.2f}*t)'"
+                    f":y='(ih-oh)/2+{amp * 0.7:.2f}*exp(-t*5)"
+                    f"*cos(2*PI*{freq * 1.31:.2f}*t)'")
+            elif kind == "rotation":
+                angle = min(15.0, max(-15.0, params.get(
+                    "angle_deg", 6.0 if intensity >= 0.5 else -6.0)))
+                chain.append(
+                    f"scale={int(width * 1.14) // 2 * 2}:"
+                    f"{int(height * 1.14) // 2 * 2},"
+                    f"rotate=a='{angle * math.pi / 180:.6f}*exp(-t*4)'"
+                    f":ow={int(width * 1.14) // 2 * 2}"
+                    f":oh={int(height * 1.14) // 2 * 2}"
+                    f":fillcolor=black,crop={width}:{height}")
+            elif kind == "flash":
+                chain.append(
+                    "eq=brightness='0.22*exp(-t*18)':eval=frame")
+            elif kind == "whip":
+                chain.append(
+                    f"scale={int(width * 1.12) // 2 * 2}:"
+                    f"{int(height * 1.12) // 2 * 2},"
+                    f"crop={width}:{height}"
+                    ":x='(iw-ow)/2+90*exp(-t*12)':y='(ih-oh)/2',"
+                    "gblur=sigma=5")
+            elif kind == "text_center":
+                text = params.get("text", "")
+                if text:
+                    safe = text.replace("\\", "").replace("'", "")
+                    # expansion=none : % littéral (%% rejeté par
+                    # drawtext) et aucune expansion %{...} injectable.
+                    safe = safe.replace(":", "\\:")
+                    opacity = min(1.0, max(0.15, params.get(
+                        "opacity", 0.78)))
+                    size = int(min(180, max(36, params.get(
+                        "font_size", 92))))
+                    chain.append(
+                        f"drawtext=text='{safe}':expansion=none"
+                        f":fontsize={size}"
+                        f":fontcolor=white@{opacity:.2f}"
+                        ":borderw=3:bordercolor=black@0.35"
+                        ":box=1:boxcolor=black@0.38:boxborderw=34"
+                        ":x='(w-text_w)/2':y='(h-text_h)*0.46'")
+            # velocity_curve / reframe_fill : traités dans la chaîne de base.
         return chain
 
     @staticmethod
@@ -979,7 +1097,7 @@ class RenderEngine:
                   ":channel_layouts=stereo"]
         if segment["gain_db"]:
             chain.append(f"volume={segment['gain_db']:.2f}dB")
-        for kind, intensity in segment["effects"]:
+        for kind, intensity, _params in segment["effects"]:
             fade_dur = min(dur / 2, 0.2 + intensity * 1.8)
             if kind == "fade_in":
                 chain.append(f"afade=t=in:st=0:d={fade_dur:.3f}")

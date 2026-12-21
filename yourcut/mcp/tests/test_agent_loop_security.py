@@ -482,9 +482,10 @@ class AnnotationsTest(unittest.TestCase):
             self.assertTrue(by_name[name]["idempotentHint"], name)
         self.assertFalse(
             by_name["yourcut.voice_generate"]["destructiveHint"])
-        # Non branché non idempotent par nature.
-        for name in ("yourcut.asset_import",):
-            self.assertFalse(by_name[name]["idempotentHint"], name)
+        # asset_import branché (enregistrement unique, rejeu par
+        # idempotency_key comme les autres actions renforcées).
+        self.assertTrue(by_name["yourcut.asset_import"]["idempotentHint"])
+        self.assertFalse(by_name["yourcut.asset_import"]["destructiveHint"])
         for name in ("yourcut.job_status", "yourcut.job_list"):
             self.assertTrue(by_name[name]["readOnlyHint"], name)
 

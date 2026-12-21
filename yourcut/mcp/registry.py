@@ -18,12 +18,14 @@ Décisions appliquées (options recommandées approuvées par Nlox) :
 Ce module est le registre du produit (pas un prototype de catalogue) :
 :func:`valider_serveur_reel` le confronte aux specs réelles de
 ``yourcut.mcp.server`` / ``yourcut.core.read_tools``. Il ne déploie
-rien. Vagues 1+2 (tâche 6/6b/6c, 2026-12-21) : 15 des 34 canoniques
-sont branchés par les adaptateurs ``yourcut.mcp.registry_tools``
-(10 lecture + 5 écriture moteurs réels, schémas typés, un test par
-outil) et exposés dans ``tools/list`` du serveur local ; les
-écritures n'exécutent que via l'action approuvée signée (tâche 3).
-Les 19 autres restent gelés ``registered=False``, jamais listés,
+rien. Vagues 1+2+3 (tâche 6/6b/6c, 2026-12-21) : 18 des 34
+canoniques sont branchés par les adaptateurs
+``yourcut.mcp.registry_tools`` (13 lecture — dont scopes/mètres
+mesurés et publish_list lu au journal du bundle — + 5 écriture
+moteurs réels, schémas typés, un test par outil) et exposés dans
+``tools/list`` du serveur local ; les écritures n'exécutent que via
+l'action approuvée signée (tâche 3). Les 16 autres restent gelés
+``registered=False``, jamais listés,
 avec refus typé honnête. ``yourcut.*`` rejoindra le MCP Quantum
 unique en toute dernière étape.
 
@@ -42,7 +44,7 @@ from typing import Any, Iterable, Mapping, Optional
 
 __all__ = [
     "ENTREES", "ALIAS", "BUDGETS_HORS_COEUR", "PLAFOND_DUR",
-    "BRANCHES_CANONIQUES",
+    "BRANCHES_CANONIQUES", "BRANCHES_HORS_COEUR",
     "FORMULE_COEUR", "Entree", "compteur", "valider_registre",
     "valider_serveur_reel", "valider_enregistrement",
     "valider_matrice", "resoudre_alias", "main",
@@ -68,6 +70,7 @@ VERBES = frozenset({
 # Noms du plan gelés tels quels malgré un verbe hors liste.
 EXCEPTIONS_VERBE = frozenset({
     "render_estimate_size", "render_estimate_time",
+    "music_analyze",  # hors cœur I, demande Nlox 2026-12-21
 })
 
 
@@ -97,7 +100,9 @@ def _e(nom, zone, statut, scope, vague):
 
 
 # --- Base 38 : outils réels du serveur local (tools/list), gelés. ---
-# 32 branchés + 6 déclarés-non-branchés (refus typé write_not_available).
+# 33 branchés (dont asset_import, lot import 2026-12-21 : dépôt
+# confiné CLI + approbation renforcée signée) + 5 déclarés-non-
+# branchés (refus typé write_not_available).
 _BASE_READ = [
     "project_list", "project_get", "timeline_get", "asset_list",
     "asset_probe", "effect_catalog", "transition_catalog",
@@ -106,14 +111,15 @@ _BASE_READ = [
     "job_status", "job_list",
 ]
 _BASE_WRITE_BRANCHES = [
-    "plan_preview", "project_create", "timeline_apply_operations",
+    "plan_preview", "project_create", "asset_import",
+    "timeline_apply_operations",
     "clip_split", "clip_trim", "clip_move", "effect_add",
     "effect_update", "audio_mix_update", "captions_update",
     "color_update", "history_undo", "history_redo",
     "project_snapshot", "job_start", "job_cancel",
 ]
 _BASE_DECLARE_NON_BRANCHES = [
-    "asset_import", "transition_set", "keyframe_set",
+    "transition_set", "keyframe_set",
     "voice_generate", "render_create", "export_interchange",
 ]
 
@@ -167,6 +173,7 @@ _H = [
 # --- Hors cœur : noms réservés pour anti-doublon, jamais comptés
 # dans les 72, non enregistrés. I (≤4) n'a pas de noms gelés. ---
 _HORS = [
+    ("music_analyze", "hors_i", READ, "I-musique"),
     ("marketplace_item_list", "hors_k", READ, "K"),
     ("plugin_list", "hors_k", READ, "K"),
     ("system_capability_list", "hors_systeme", READ, "systeme"),
@@ -184,14 +191,16 @@ _HORS = [
     ]
 ]
 
-# Vagues 1+2 tâche 6 : canoniques branchés par registry_tools
-# (10 lecture + 5 écriture approuvée signée). Doit égaler
+# Vagues 1+2+3 tâche 6 : canoniques branchés par registry_tools
+# (13 lecture + 5 écriture approuvée signée). Doit égaler
 # registry_tools.BRANCHED (vérifié par test) ; tout ajout exige
 # adaptateur réel + schéma typé + test par outil.
+BRANCHES_HORS_COEUR = frozenset({"music_analyze"})
 BRANCHES_CANONIQUES = frozenset({
     "template_list", "preset_list", "qa_catalog_list", "qa_check",
     "qa_file_check", "render_estimate_size", "render_estimate_time",
     "export_preview", "lut_list", "lut_diff_get",
+    "color_scope_list", "audio_meter_list", "publish_list",
     "audio_ducking_create", "audio_dialogue_restore_create",
     "audio_normalize_create", "thumbnail_generate",
     "render_batch_create",
@@ -213,7 +222,7 @@ ENTREES: tuple[Entree, ...] = tuple(
     + [_e(n, "normalisation", _statut_canonique(n), s, v)
        for n, s, v in _NORMALISATION]
     + [_e(n, "h", _statut_canonique(n), s, v) for n, s, v in _H]
-    + [_e(n, z, "candidat_hors_coeur", s, v) for n, z, s, v in _HORS]
+    + [_e(n, z, "branche" if n in BRANCHES_HORS_COEUR else "candidat_hors_coeur", s, v) for n, z, s, v in _HORS]
 )
 
 # Alias de migration matrice/docs : jamais exposés au MCP, jamais un
@@ -269,8 +278,11 @@ def compteur(lignes_matrice: Optional[Iterable[Mapping]] = None) -> dict:
                             if e.statut == "branche"
                             and e.zone == "base"),
         "branche_canonique": sum(1 for e in ENTREES
-                                 if e.statut == "branche"
+                                 if e.statut == "branche" and e.coeur
                                  and e.zone != "base"),
+        "branche_hors_coeur": sum(1 for e in ENTREES
+                                  if e.statut == "branche"
+                                  and not e.coeur),
         "declare_non_branche": sum(
             1 for e in ENTREES if e.statut == "declare_non_branche"),
         "canonique_non_enregistre": sum(
@@ -314,7 +326,7 @@ def valider_registre(entrees=ENTREES, alias=ALIAS) -> list[str]:
     if sum(zones.values()) != 72:
         erreurs.append(f"coeur!=72:{sum(zones.values())}")
     hors = Counter(e.zone for e in entrees if not e.coeur)
-    caps = {"hors_k": 2, "hors_systeme": 2, "hors_collab": 13}
+    caps = {"hors_i": 4, "hors_k": 2, "hors_systeme": 2, "hors_collab": 13}
     for zone, cap in caps.items():
         if hors.get(zone, 0) > cap:
             erreurs.append(f"hors_coeur_hors_cap:{zone}={hors[zone]}>{cap}")
@@ -366,9 +378,9 @@ def valider_serveur_reel() -> list[str]:
         for spec in CANONICAL_TOOL_SPECS}
     # Parité canonique exacte (durcissement tâche 6c) : le serveur
     # expose exactement les branchés du registre, scope aligné.
-    if set(canoniques_reels) != set(BRANCHES_CANONIQUES):
+    if set(canoniques_reels) != set(BRANCHES_CANONIQUES) | set(BRANCHES_HORS_COEUR):
         erreurs_parite = [
-            f"canoniques_serveur!={sorted(BRANCHES_CANONIQUES)}:"
+            f"canoniques_serveur!={sorted(BRANCHES_CANONIQUES | BRANCHES_HORS_COEUR)}:"
             f"{sorted(canoniques_reels)}"]
     else:
         erreurs_parite = []

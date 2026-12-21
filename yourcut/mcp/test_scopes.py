@@ -22,12 +22,13 @@ def visible_names(granted, tools=ALL_TOOLS):
 
 
 class TestTable(unittest.TestCase):
-    def test_53_tools_26_read_27_write_scope(self):
-        self.assertEqual(len(TOOL_SCOPES), 53)
+    def test_57_tools_30_read_27_write_scope(self):
+        self.assertEqual(len(TOOL_SCOPES), 57)
         reads = [n for n, s in TOOL_SCOPES.items() if s == SCOPE_READ]
         writes = [n for n, s in TOOL_SCOPES.items() if s == SCOPE_WRITE]
-        # 14 lecture de base + job_status/job_list + 10 canoniques lecture
-        self.assertEqual(len(reads), 26)
+        # 14 lecture de base + job_status/job_list + 13 canoniques
+        # lecture + music_analyze hors cœur
+        self.assertEqual(len(reads), 30)
         self.assertEqual(len(writes), 27)  # 22 base + 5 canoniques écriture vague 2
 
     def test_canonical_waves_read_write_rest_unlisted(self):
@@ -37,7 +38,8 @@ class TestTable(unittest.TestCase):
                      "yourcut.render_estimate_size",
                      "yourcut.render_estimate_time",
                      "yourcut.export_preview", "yourcut.lut_list",
-                     "yourcut.lut_diff_get"):
+                     "yourcut.lut_diff_get", "yourcut.color_scope_list",
+                     "yourcut.audio_meter_list", "yourcut.publish_list"):
             self.assertEqual(required_scope(name), SCOPE_READ, name)
             self.assertEqual(TOOL_APPROVAL[name], APPROVAL_NONE, name)
         # Vague 2 écriture : scope write + approbation renforcée.
@@ -49,8 +51,8 @@ class TestTable(unittest.TestCase):
             self.assertEqual(required_scope(name), SCOPE_WRITE, name)
             self.assertEqual(TOOL_APPROVAL[name], APPROVAL_ENHANCED,
                              name)
-        # Les 19 canoniques non branchés : hors table, jamais listés.
-        for name in ("yourcut.text_update", "yourcut.color_scope_list",
+        # Les 16 canoniques non branchés : hors table, jamais listés.
+        for name in ("yourcut.text_update", "yourcut.publish_metric_get",
                      "yourcut.publish_create", "yourcut.voice_synthesize"):
             self.assertNotIn(name, TOOL_SCOPES)
             with self.assertRaises(UnknownToolError):
@@ -136,7 +138,7 @@ class TestFilterToolsList(unittest.TestCase):
 
     def test_read_only_sees_no_write(self):
         names = visible_names([SCOPE_READ])
-        self.assertEqual(len(names), 26)
+        self.assertEqual(len(names), 30)
         self.assertNotIn("yourcut.plan_preview", names)
         self.assertNotIn("yourcut.timeline_apply_operations", names)
 

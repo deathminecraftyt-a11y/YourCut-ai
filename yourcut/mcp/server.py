@@ -47,10 +47,13 @@ côté serveur). Rendu (``render_create`` : job persistant kind
 d'échange (``export_interchange`` OTIO/EDL/FCPXML/SRT/VTT + rapport
 de pertes) sont branchés, en approbation renforcée par
 ``approval_request_id`` (paramètres exacts figés dans la demande).
-Outils encore non branchés (import, transition, keyframe) :
-refus typé honnête ``write_not_available`` après validation —
-jamais un faux succès, jamais une demande d'approbation pour une
-action impossible.
+``asset_import`` est branché sur le registre confiné du noyau
+(dépôt utilisateur via la CLI locale ``yourcut import deposit``,
+puis enregistrement en approbation renforcée signée, paramètres
+exacts validés avant la demande). Outils encore non branchés
+(transition, keyframe) : refus typé honnête
+``write_not_available`` après validation — jamais un faux succès,
+jamais une demande d'approbation pour une action impossible.
 
 Registre gelé (``yourcut.mcp.registry``, cœur 72) branché ici :
 chaque spec candidate (lecture, jobs, canoniques, écriture, médias
@@ -357,11 +360,18 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
             "language": _LANGUAGE_SCHEMA,
         },
         required=["name"]),
-    _plan_spec(
+    _action_spec(
         "yourcut.asset_import",
-        "Importe un asset déjà chez l'utilisateur, par asset_id et "
-        "hash (jamais de chemin ni d'URL libre)." + _NOT_WIRED_NOTE,
-        idempotent=False,
+        "Enregistre dans le projet un asset déjà déposé par "
+        "l'utilisateur dans le registre confiné (CLI locale : "
+        "yourcut import deposit), par asset_id, kind et sha256 "
+        "exacts (jamais de chemin ni d'URL libre). Approbation "
+        "renforcée par approval_request_id : premier appel = "
+        "demande déposée avec les paramètres exacts validés "
+        "(dépôt, kind et hash vérifiés avant), réappel après "
+        "approbation humaine hors MCP = enregistrement unique "
+        "(média copié dans le bundle, visible via asset_list). "
+        "kind=police : refus typé, aucun sniff de police.",
         properties={
             "asset_id": _ID_SCHEMA,
             "kind": {"type": "string",
@@ -702,8 +712,9 @@ _PLAN_TOOLS = frozenset({
     "yourcut.captions_update", "yourcut.color_update",
 })
 # Déclarés + schémas complets, moteurs non branchés dans ce lot.
+# asset_import n'est plus ici : branché sur le registre confiné
+# (yourcut.mcp.asset_import, approbation renforcée signée).
 _NOT_WIRED = {
-    "yourcut.asset_import": "l'import d'asset confiné",
     "yourcut.transition_set": "les transitions (aucun kind "
                               "d'opération transition dans le catalogue)",
     "yourcut.keyframe_set": "les images-clés (aucun kind d'opération "
@@ -715,6 +726,7 @@ _ACTION_TOOLS = frozenset({
     "yourcut.project_create", "yourcut.history_undo",
     "yourcut.history_redo", "yourcut.project_snapshot",
     "yourcut.render_create", "yourcut.export_interchange",
+    "yourcut.asset_import",
 })
 
 _FORBIDDEN_ARG_KEYS = {
@@ -1626,6 +1638,27 @@ class McpServer:
             clean = validate_export_params(params)
             params = clean
             executor = lambda: self._render_engine.export(clean)  # noqa: E731
+        elif name == "yourcut.asset_import":
+            # Validation complète avant de déposer la demande :
+            # jamais d'approbation demandée pour un asset non
+            # déposé, un kind/hash divergent ou kind=police.
+            from yourcut.mcp.asset_import import (
+                AssetImportError, execute_import, validate_import)
+            try:
+                clean = validate_import(self.root, params)
+            except AssetImportError as exc:
+                raise _ToolRefusal(
+                    exc.code, exc.message_fr,
+                    approval_level=decision.approval_level) from None
+            params = clean
+
+            def executor() -> dict[str, Any]:
+                try:
+                    return execute_import(self.root, clean)
+                except AssetImportError as exc:
+                    raise _ToolRefusal(
+                        exc.code, exc.message_fr,
+                        approval_level=decision.approval_level) from None
         else:  # project_snapshot
             executor = lambda: loop.snapshot(  # noqa: E731
                 arguments["project_id"], arguments["label"],

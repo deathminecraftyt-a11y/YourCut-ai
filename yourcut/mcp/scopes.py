@@ -27,7 +27,7 @@ tâche 6 ; ``plan_preview`` en scope write, 27 écriture dont
 approbation renforcée signée — l'approbation des kinds sensibles est
 enforced par le gestionnaire de jobs, pas par le scope) et refuse tout
 outil ``yourcut.*`` inconnu plutôt que de le laisser passer sans scope.
-Les 19 canoniques non branchés du cœur 72 ne sont **pas** dans cette
+Les 16 canoniques non branchés du cœur 72 ne sont **pas** dans cette
 table : jamais listés ; le serveur local leur répond un refus typé
 ``tool_not_available`` (après contrôle du scope du registre).
 """
@@ -123,7 +123,7 @@ _READ_TOOLS = (
     "yourcut.preview_contact_sheet", "yourcut.audio_waveform",
     "yourcut.captions_get", "yourcut.job_status", "yourcut.job_list",
 )
-# Canoniques branchés vagues 1+2 (tâche 6, registry_tools.BRANCHED) :
+# Canoniques branchés vagues 1+2+3 (tâche 6, registry_tools.BRANCHED) :
 # lecture = approbation aucune ; écriture vague 2 = approbation
 # renforcée signée (génération/rendu, comme render_create). Tout
 # ajout exige adaptateur réel + schéma typé + test par outil +
@@ -134,6 +134,9 @@ _CANONICAL_READ_TOOLS = (
     "yourcut.qa_file_check", "yourcut.render_estimate_size",
     "yourcut.render_estimate_time", "yourcut.export_preview",
     "yourcut.lut_list", "yourcut.lut_diff_get",
+    "yourcut.color_scope_list", "yourcut.audio_meter_list",
+    "yourcut.publish_list",
+    "yourcut.music_analyze",  # hors cœur I, lecture seule
 )
 _CANONICAL_WRITE_TOOLS = (
     "yourcut.audio_ducking_create",

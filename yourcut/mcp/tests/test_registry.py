@@ -31,13 +31,14 @@ class RegistreTest(unittest.TestCase):
         self.assertEqual(c["coeur"], 72)
         self.assertEqual(c["zones"], {"base": 38, "ad": 12, "e": 19,
                                        "normalisation": 1, "h": 2})
-        # Honnêteté : 72 gelés != 72 branchés. Vagues 1+2 tâche 6 :
-        # 32 base + 15 canoniques branchés, 19 restants.
-        self.assertEqual(c["branche_reel"], 47)
-        self.assertEqual(c["branche_base"], 32)
-        self.assertEqual(c["branche_canonique"], 15)
-        self.assertEqual(c["declare_non_branche"], 6)
-        self.assertEqual(c["canonique_non_enregistre"], 19)
+        # Honnêteté : 72 gelés != 72 branchés. Vagues 1+2+3 tâche 6 :
+        # 18 canoniques branchés, 16 restants ; lot import
+        # 2026-12-21 : asset_import branché (33 base, 5 déclarés).
+        self.assertEqual(c["branche_reel"], 52)  # + music_analyze hors cœur I
+        self.assertEqual(c["branche_base"], 33)
+        self.assertEqual(c["branche_canonique"], 18)
+        self.assertEqual(c["declare_non_branche"], 5)
+        self.assertEqual(c["canonique_non_enregistre"], 16)
         self.assertLessEqual(c["total_max_possible"], c["plafond_dur"])
 
     def test_registre_coherent_sans_doublon(self):
@@ -50,15 +51,16 @@ class RegistreTest(unittest.TestCase):
 
     def test_hors_coeur_jamais_dans_les_72(self):
         hors = [e for e in ENTREES if not e.coeur]
-        self.assertEqual(len(hors), 17)  # K2 + système2 + collab13
-        self.assertTrue(all(not e.registered for e in hors))
-        self.assertTrue(all(e.statut == "candidat_hors_coeur"
-                            for e in hors))
+        self.assertEqual(len(hors), 18)  # I1 + K2 + système2 + collab13
+        # Seul music_analyze (budget I) est branché hors cœur.
+        self.assertEqual([e.nom for e in hors if e.registered],
+                         ["music_analyze"])
 
     def test_gel_enregistrement(self):
         self.assertEqual(
-            valider_enregistrement("yourcut.publish_list"), [])
+            valider_enregistrement("yourcut.publish_metric_get"), [])
         self.assertTrue(valider_enregistrement("yourcut.qa_check"))
+        self.assertTrue(valider_enregistrement("yourcut.publish_list"))
         self.assertTrue(valider_enregistrement("yourcut.project_create"))
         self.assertTrue(valider_enregistrement("yourcut.invente_get"))
         self.assertTrue(valider_enregistrement("yourcut.project_open"))
@@ -127,7 +129,7 @@ class MatriceStricteTest(unittest.TestCase):
     def test_survente_detectee(self):
         for outil in ("yourcut.render_create",      # déclaré non branché
                       "yourcut.project_open",       # alias
-                      "yourcut.publish_list",       # canonique non enregistré
+                      "yourcut.publish_metric_get",  # canonique non enregistré
                       "yourcut.invente_get"):       # inconnu
             rapport = valider_matrice([{
                 "id": 9999, "status": "disponible_prouvee_ia",

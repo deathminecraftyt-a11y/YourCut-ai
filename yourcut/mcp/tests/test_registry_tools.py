@@ -1,4 +1,4 @@
-"""Tests vagues 1+2 tâche 6 : 15 canoniques branchés, 19 refus honnêtes.
+"""Tests vagues 1+2+3 tâche 6 : 18 canoniques branchés, 16 refus honnêtes.
 
 Un test par outil branché, sur moteurs réels (catalogues du dépôt,
 bundle fixture, fichier média synthétique analysé par ffmpeg).
@@ -53,9 +53,9 @@ class RegistryToolsTest(unittest.TestCase):
     # -- cohérence registre / adaptateurs ----------------------------
 
     def test_branche_egale_registre(self):
-        self.assertEqual(set(BRANCHED), set(registry.BRANCHES_CANONIQUES))
-        self.assertEqual(len(BRANCHED), 15)
-        self.assertEqual((len(READ_BRANCHED), len(WRITE_BRANCHED)), (10, 5))
+        self.assertEqual(set(BRANCHED), set(registry.BRANCHES_CANONIQUES) | set(registry.BRANCHES_HORS_COEUR))
+        self.assertEqual(len(BRANCHED), 19)  # 18 cœur + music_analyze hors I
+        self.assertEqual((len(READ_BRANCHED), len(WRITE_BRANCHED)), (14, 5))
         specs = tool_specs()
         self.assertEqual({s["name"] for s in specs},
                          {f"yourcut.{n}" for n in BRANCHED})
@@ -74,12 +74,12 @@ class RegistryToolsTest(unittest.TestCase):
         self.assertEqual((c["coeur"], c["branche_base"],
                           c["branche_canonique"],
                           c["canonique_non_enregistre"]),
-                         (72, 32, 15, 19))
+                         (72, 33, 18, 16))
 
-    def test_19_refus_honnetes_avec_raison(self):
+    def test_16_refus_honnetes_avec_raison(self):
         restants = [e.nom for e in registry.ENTREES
                     if e.statut == "canonique"]
-        self.assertEqual(len(restants), 19)
+        self.assertEqual(len(restants), 16)
         self.assertEqual(set(restants), set(REFUSAL_REASONS))
         for nom in restants:
             with self.assertRaises(CanonicalToolError) as ctx:
@@ -476,6 +476,149 @@ class RegistryToolsWave2Test(unittest.TestCase):
         self.assertEqual(len(set(job_ids)), 2)
         for job_id in job_ids:
             self.server.jobs.cancel(job_id)
+
+
+
+@unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"),
+                     "ffmpeg/ffprobe requis")
+class RegistryToolsWave3Test(unittest.TestCase):
+    """Vague 3 lecture : scopes/mètres mesurés, publish_list journal.
+
+    Fixtures image + audio seulement (aucune vidéo produite).
+    """
+
+    def setUp(self):
+        import hashlib
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = pathlib.Path(self.tmp.name) / "root"
+        bundle = self.root / "demo.yourcut"
+        (bundle / "media").mkdir(parents=True)
+        self.bundle = bundle
+        subprocess.run(
+            ["ffmpeg", "-y", "-v", "error", "-f", "lavfi",
+             "-i", "color=c=0x2040c0:size=64x48",
+             "-frames:v", "1", str(bundle / "media" / "img.png")],
+            check=True, timeout=60)
+        subprocess.run(
+            ["ffmpeg", "-y", "-v", "error", "-f", "lavfi",
+             "-i", "sine=frequency=440:duration=2",
+             "-ar", "48000", "-ac", "2",
+             str(bundle / "media" / "voice.wav")],
+            check=True, timeout=60)
+
+        def asset(asset_id, kind, filename):
+            path = bundle / "media" / filename
+            return {"id": asset_id, "kind": kind,
+                    "sha256": hashlib.sha256(
+                        path.read_bytes()).hexdigest(),
+                    "paths": [f"media/{filename}"]}
+        doc = {
+            "format": "yourcut.project", "schema_version": 1,
+            "project_id": "yc_demo", "name": "Démo vague 3",
+            "revision": 3, "settings": {"width": 64, "height": 48},
+            "documents": [],
+            "assets": [asset("img_1", "image", "img.png"),
+                       asset("voice_1", "audio", "voice.wav")],
+            "timelines": [], "effects": [], "captions": [],
+            "history": {"head": None, "operations": []},
+            "renders": [], "previews": [],
+        }
+        (bundle / "yourcut.json").write_text(json.dumps(doc),
+                                             encoding="utf-8")
+        self.tools = CanonicalTools(self.root)
+
+    def test_color_scope_list_mesure_image(self):
+        avant = sorted(p.name for p in self.bundle.rglob("*"))
+        result = self.tools.call(
+            "yourcut.color_scope_list",
+            {"project_id": "yc_demo", "asset_id": "img_1",
+             "columns": 4})
+        # Couleur unie 0x2040c0 (conversion ffmpeg ±2) : niveaux
+        # constants, histogramme concentré, aucune alerte écrêtage.
+        self.assertAlmostEqual(result["levels"]["b"]["mean"], 192,
+                               delta=3)
+        self.assertAlmostEqual(result["levels"]["r"]["mean"], 32,
+                               delta=3)
+        self.assertEqual(result["levels"]["clipped_white_percent"], 0)
+        hist_b = result["scopes"]["histogram"]["percent"]["b"]
+        self.assertAlmostEqual(sum(hist_b), 100.0, delta=0.1)
+        self.assertEqual(max(hist_b), 100.0)
+        self.assertEqual(len(result["scopes"]["waveform"]["mean"]), 4)
+        self.assertEqual(
+            len(result["scopes"]["parade"]["r"]), 4)
+        self.assertGreater(
+            result["scopes"]["vectorscope"]["saturation_mean"], 50)
+        # Lecture seule : aucun fichier produit dans le bundle.
+        self.assertEqual(sorted(p.name for p in self.bundle.rglob("*")),
+                         avant)
+        # at_ms sur image + asset audio : refus typés.
+        with self.assertRaises(CanonicalToolError):
+            self.tools.call("yourcut.color_scope_list",
+                            {"project_id": "yc_demo",
+                             "asset_id": "img_1", "at_ms": 100})
+        with self.assertRaises(CanonicalToolError) as ctx:
+            self.tools.call("yourcut.color_scope_list",
+                            {"project_id": "yc_demo",
+                             "asset_id": "voice_1"})
+        self.assertEqual(ctx.exception.code, "asset_kind_mismatch")
+
+    def test_audio_meter_list_mesure_fenetre(self):
+        result = self.tools.call(
+            "yourcut.audio_meter_list",
+            {"project_id": "yc_demo", "asset_id": "voice_1",
+             "start_ms": 500, "duration_ms": 1000})
+        meters = {(m["name"], m["channel"]): m["value"]
+                  for m in result["meters"]}
+        # Sine 440 Hz stéréo : pic ≈ -21 dBFS, crête ≈ 3 dB.
+        self.assertAlmostEqual(meters[("peak_dbfs", "overall")],
+                               -21.07, delta=1.0)
+        self.assertAlmostEqual(
+            meters[("crest_factor_db", "overall")], 3.01, delta=0.5)
+        self.assertIn(("peak_dbfs", 1), meters)
+        self.assertIn(("peak_dbfs", 2), meters)
+        self.assertIsNotNone(result["loudness"])
+        self.assertAlmostEqual(meters[("integrated_lufs", "overall")],
+                               result["loudness"]["input_i"], places=6)
+        with self.assertRaises(CanonicalToolError):
+            self.tools.call("yourcut.audio_meter_list",
+                            {"project_id": "yc_demo",
+                             "asset_id": "voice_1", "start_ms": 999999})
+        with self.assertRaises(CanonicalToolError) as ctx:
+            self.tools.call("yourcut.audio_meter_list",
+                            {"project_id": "yc_demo",
+                             "asset_id": "img_1"})
+        self.assertEqual(ctx.exception.code, "asset_kind_mismatch")
+
+    def test_publish_list_journal_sans_secret(self):
+        # Aucun journal : liste vide honnête, rien créé.
+        empty = self.tools.call("yourcut.publish_list",
+                                {"project_id": "yc_demo"})
+        self.assertEqual((empty["total"], empty["publications"]),
+                         (0, []))
+        self.assertFalse((self.bundle / "history").exists())
+        from yourcut.core.journal import Journal
+        from yourcut.export.publish import (
+            PublishRequest, publish_preview)
+        journal = Journal(self.bundle / "history" / "journal.jsonl")
+        publish_preview(
+            self.bundle / "media" / "voice.wav",
+            PublishRequest(platform="youtube", account="nlox",
+                           title="Test vague 3", visibility="private"),
+            journal)
+        result = self.tools.call("yourcut.publish_list",
+                                 {"project_id": "yc_demo"})
+        self.assertEqual(result["total"], 1)
+        pub = result["publications"][0]
+        self.assertEqual(pub["status"], "preview")
+        self.assertEqual(pub["platform"], "youtube")
+        self.assertEqual(pub["title"], "Test vague 3")
+        self.assertNotIn("proof", pub)
+        self.assertNotIn("nonce", pub)
+        filtered = self.tools.call(
+            "yourcut.publish_list",
+            {"project_id": "yc_demo", "status": "done"})
+        self.assertEqual(filtered["total"], 0)
 
 
 if __name__ == "__main__":

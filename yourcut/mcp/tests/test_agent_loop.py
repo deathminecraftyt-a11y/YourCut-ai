@@ -394,9 +394,8 @@ class AgentLoopTest(unittest.TestCase):
         plan = {"plan_id": "x", "plan_hash": "sha256:" + "a" * 64,
                 "expected_revision": 3, "idempotency_key": "k"}
         cases = {
-            "yourcut.asset_import": {
-                "asset_id": "asset_9", "kind": "video",
-                "sha256": "a" * 64},
+            # asset_import est branché (registre confiné, approbation
+            # renforcée) : couvert par test_asset_import, plus ici.
             "yourcut.transition_set": {
                 "clip_id": "clip_1", "next_clip_id": "clip_2",
                 "transition_kind": "crossfade", "duration_ms": 500},

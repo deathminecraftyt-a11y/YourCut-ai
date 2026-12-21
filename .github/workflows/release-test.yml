@@ -112,6 +112,7 @@ jobs:
             craft/soundcraft
           key: release-test-${{ matrix.platform }}-v2
           cache-targets: true
+          cache-on-failure: true
 
       # Mêmes paquets que ci-yourcut.yml : GUI + CLI des 3 apps, --locked.
       # Noms internes CI ici ; les scripts de packaging renomment en

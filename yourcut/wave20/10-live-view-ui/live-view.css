@@ -1,0 +1,65 @@
+/* Design Premium + Quantum royal glass (#1D4ED8/#3B82F6), mobile d'abord.
+   Tokens partagés, une seule famille d'icônes (SVG trait 1.8), cibles ≥48px,
+   mouvement en petites étapes 150–300ms, reduced-motion respecté. */
+:root{
+  --royal:#1d4ed8;--royal-2:#3b82f6;--ink:#0f172a;--muted:#475569;
+  --bg:#e8effc;--panel:rgba(244,247,254,.78);--line:#c7d7f5;
+  --ok:#15803d;--warn:#b45309;--bad:#b91c1c;--radius:16px;--tap:48px;
+  --shadow:0 12px 32px rgba(29,78,216,.16);
+}
+@media (prefers-color-scheme:dark){:root{
+  --ink:#f8fafc;--muted:#cbd5e1;--bg:#060a14;--panel:rgba(13,20,38,.78);
+  --line:#1e3358;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;
+  --shadow:0 12px 32px rgba(0,0,0,.45);
+}}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,sans-serif;color:var(--ink);
+  background:radial-gradient(60rem 40rem at 15% -10%,rgba(59,130,246,.35),transparent),var(--bg)}
+.lv{max-width:1100px;margin:auto;padding:16px;display:grid;gap:16px}
+.lv-head,.lv-card{background:var(--panel);border:1px solid var(--line);
+  border-radius:var(--radius);box-shadow:var(--shadow);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:16px;
+  animation:lv-in .25s ease both}
+.lv-card:nth-child(2){animation-delay:40ms}.lv-card:nth-child(3){animation-delay:80ms}
+@keyframes lv-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.lv-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{font-size:1.35rem;margin:0}.lv-sub{color:var(--muted);margin:4px 0 0}
+.lv-badge{display:inline-flex;align-items:center;gap:8px;min-height:36px;
+  padding:6px 12px;border:1px solid var(--line);border-radius:999px;font-weight:600}
+.lv-dot{width:10px;height:10px;border-radius:50%;background:var(--muted)}
+[data-state="live"] .lv-dot{background:var(--ok);animation:lv-pulse 1.6s infinite}
+[data-state="waiting-approval"] .lv-dot,[data-state="paused"] .lv-dot,
+[data-state="reconnecting"] .lv-dot,[data-state="offline"] .lv-dot{background:var(--warn)}
+[data-state="error"] .lv-dot,[data-state="stopped"] .lv-dot{background:var(--bad)}
+@keyframes lv-pulse{50%{opacity:.35}}
+.lv-grid{display:grid;gap:16px}@media(min-width:840px){.lv-grid{grid-template-columns:1.4fr 1fr}}
+.lv-stage{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;
+  background:linear-gradient(135deg,#0b1222,#1d4ed8 140%);color:#fff}
+.lv-stage-label{position:absolute;inset:auto 12px 12px 12px;color:#dbeafe;font-size:.9rem}
+.lv-cursor{position:absolute;width:22px;height:22px;pointer-events:none;
+  transform:translate(-2px,-2px);transition:left .18s ease,top .18s ease;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
+.lv-cursor[hidden]{display:none}
+.lv-narration{font-size:1.05rem;min-height:3em;margin:0}
+.lv-journal{list-style:none;margin:0;padding:0;max-height:320px;overflow:auto;display:grid;gap:8px}
+.lv-journal li{border-left:3px solid var(--royal-2);padding:6px 10px;background:rgba(59,130,246,.08);
+  border-radius:0 10px 10px 0;animation:lv-in .2s ease both;overflow-wrap:anywhere}
+.lv-journal li[data-kind="warning"]{border-color:var(--warn)}
+.lv-journal li[data-kind="error"]{border-color:var(--bad)}
+.lv-journal li[data-kind="approval"]{border-color:var(--warn);font-weight:600}
+.lv-empty{color:var(--muted)}
+.lv-actions{display:flex;flex-wrap:wrap;gap:12px}
+button{min-height:var(--tap);min-width:var(--tap);padding:10px 18px;border-radius:14px;
+  border:1px solid var(--line);background:var(--panel);color:var(--ink);
+  font:inherit;font-weight:600;cursor:pointer;display:inline-flex;gap:8px;align-items:center;
+  transition:transform .15s ease,background .15s ease}
+button:active{transform:scale(.97)} /* feedback au toucher, pas au relâchement */
+button:focus-visible{outline:3px solid var(--royal-2);outline-offset:2px}
+button[disabled]{opacity:.45;cursor:not-allowed;transform:none}
+.btn-primary{background:var(--royal);color:#fff;border-color:var(--royal)}
+.btn-danger{background:var(--bad);color:#fff;border-color:var(--bad)}
+.lv-banner{border:1px solid var(--warn);border-radius:12px;padding:12px;font-weight:600}
+.lv-banner[hidden]{display:none}
+.lv-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}

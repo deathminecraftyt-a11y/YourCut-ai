@@ -8,6 +8,14 @@ scopes, anti-phishing. Aucun commit dans ce lot ; aucun code touché.
 
 ## Verdict honnête
 
+> **Mise à jour 2026-12-22** : le code client existe désormais
+> (`yourcut/connexion/client_natif.py`, `coffre_os.py`, `accueil.py`,
+> 95 tests OK) mais n'est branché nulle part dans le produit, aucun
+> `client_id` officiel n'est pré-enregistré, et le serveur live
+> n'expose ni scope `quantum:yourcut:*` ni `/whoami` (404) — preuves
+> dans `docs/audit-connexion-release-plateformes-2026-12-22.md`.
+> Le verdict ci-dessous date du 2026-12-21, avant ce code.
+
 **Il n'existe aujourd'hui aucun code de connexion Quantum dans
 YourCut** : `yourcut/quantum_connection/` est un dossier vide, et un
 grep `oauth|pkce|keyring|keychain|refresh_token|access_token` sur

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>YourCut — Vue live (lecture seule)</title>
+<link rel="stylesheet" href="live-view.css">
+<script src="live-view.js" defer></script>
+</head>
+<body>
+<main class="lv" id="lv" data-state="idle">
+  <header class="lv-head">
+    <div>
+      <h1>Vue live de l'appareil</h1>
+      <p class="lv-sub">Lecture seule : vous regardez l'IA monter, vous ne modifiez rien ici.
+        Seuls la pause et l'arrêt de l'appareil sont possibles.</p>
+    </div>
+    <span class="lv-badge" role="status"><span class="lv-dot" aria-hidden="true"></span>
+      <span id="state-label">En attente</span></span>
+  </header>
+
+  <p class="lv-banner" id="banner" hidden></p>
+
+  <div class="lv-grid">
+    <section class="lv-card" aria-labelledby="stage-title">
+      <h2 id="stage-title">Aperçu</h2>
+      <div class="lv-stage" id="stage" role="img"
+           aria-label="Aperçu du montage en cours, curseur de l'IA en surimpression">
+        <svg class="lv-cursor" id="cursor" hidden viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 3l14 7-6 2-2 6L5 3z" fill="#fff" stroke="#1d4ed8" stroke-width="1.8"/>
+        </svg>
+        <p class="lv-stage-label" id="cursor-label">Curseur IA : —</p>
+      </div>
+      <h2>Narration</h2>
+      <p class="lv-narration" id="narration" aria-live="polite">
+        En attente d'une session. Rien n'est envoyé ni modifié.</p>
+    </section>
+
+    <section class="lv-card" aria-labelledby="journal-title">
+      <h2 id="journal-title">Journal</h2>
+      <ul class="lv-journal" id="journal" aria-live="polite"></ul>
+      <p class="lv-empty" id="journal-empty">Aucune action pour l'instant.
+        Le journal apparaîtra ici, dans l'ordre, sans possibilité d'édition.</p>
+    </section>
+  </div>
+
+  <section class="lv-card" aria-labelledby="controls-title">
+    <h2 id="controls-title">Contrôle de l'appareil</h2>
+    <div class="lv-actions">
+      <button id="btn-pause" type="button" disabled>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+        Pause</button>
+      <button id="btn-resume" type="button" class="btn-primary" disabled>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>
+        Reprendre</button>
+      <button id="btn-stop" type="button" class="btn-danger" disabled>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+        Arrêter l'appareil</button>
+      <button id="btn-demo" type="button">Démo locale : simuler une session</button>
+    </div>
+    <p class="lv-sub" id="control-note">La pause est annulable par « Reprendre ».
+      L'arrêt termine la session : il demande confirmation.</p>
+    <div class="lv-actions" id="stop-confirm" hidden>
+      <p><strong>Arrêter définitivement cette session ?</strong>
+        Le montage déjà fait est conservé, l'IA s'arrête.</p>
+      <button id="btn-stop-yes" type="button" class="btn-danger">Oui, arrêter</button>
+      <button id="btn-stop-no" type="button">Non, continuer</button>
+    </div>
+  </section>
+</main>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const session = YourCutLiveView.createSession();
+let seq = 0, demoTimer = null;
+const BANNERS = {
+  "waiting-approval": "L'IA attend votre approbation sur l'action exacte (hors de cette vue en lecture seule).",
+  offline: "Hors-ligne : l'affichage est figé, aucune action n'est perdue côté appareil. Reconnexion automatique dès le retour du réseau.",
+  error: "Une erreur est survenue. Le journal ci-dessus reste consultable ; vous pouvez arrêter l'appareil.",
+  paused: "En pause : l'IA ne fait rien. « Reprendre » annule la pause.",
+  stopped: "Session arrêtée. Le montage déjà fait est conservé.",
+  completed: "Montage terminé. Journal consultable en lecture seule.",
+};
+function render() {
+  $("lv").dataset.state = session.state;
+  $("state-label").textContent = session.label;
+  const c = session.controls;
+  $("btn-pause").disabled = !c.canPause;
+  $("btn-resume").disabled = !c.canResume;
+  $("btn-stop").disabled = !c.canStop;
+  const banner = BANNERS[session.state];
+  $("banner").hidden = !banner;
+  $("banner").textContent = banner || "";
+  if (!c.canStop) $("stop-confirm").hidden = true;
+}
+session.on((type, p) => {
+  if (type === "state") render();
+  if (type === "journal") {
+    $("journal-empty").hidden = true;
+    const li = document.createElement("li");
+    li.dataset.kind = p.kind;
+    li.textContent = "#" + p.seq + " · " + p.text; // textContent : jamais d'HTML injecté
+    $("journal").appendChild(li);
+    li.scrollIntoView({ block: "nearest" });
+    if (p.kind === "narration") $("narration").textContent = p.text;
+  }
+  if (type === "cursor") {
+    const el = $("cursor");
+    el.hidden = !p.visible;
+    el.style.left = (p.x * 100) + "%";
+    el.style.top = (p.y * 100) + "%";
+    $("cursor-label").textContent = "Curseur IA : " + (p.label || "en mouvement");
+  }
+});
+function vibrate(pattern) { // haptique rare : stop/erreur seulement, après geste utilisateur
+  if (navigator.vibrate) navigator.vibrate(pattern);
+}
+$("btn-pause").addEventListener("click", () => {
+  if (session.requestPause().ok) session.transition("paused"); // l'hôte confirmera en vrai
+});
+$("btn-resume").addEventListener("click", () => {
+  if (session.requestResume().ok) session.transition("live");
+});
+$("btn-stop").addEventListener("click", () => { $("stop-confirm").hidden = false; $("btn-stop-no").focus(); });
+$("btn-stop-no").addEventListener("click", () => { $("stop-confirm").hidden = true; $("btn-stop").focus(); });
+$("btn-stop-yes").addEventListener("click", () => {
+  if (!session.requestStop().ok) return;
+  clearInterval(demoTimer);
+  session.transition("stopping");
+  session.transition("stopped");
+  vibrate(60);
+});
+/* Démo 100 % locale : aucun réseau, aucune écriture, données fictives étiquetées. */
+$("btn-demo").addEventListener("click", () => {
+  if (demoTimer) return;
+  if (["stopped", "completed", "error"].includes(session.state)) session.transition("connecting");
+  else if (session.state === "idle") session.transition("connecting");
+  session.transition("live");
+  const script = [
+    ["narration", "Je place le titre royal sur le premier plan."],
+    ["cursor", "Titre", .32, .28],
+    ["action", "Titre ajouté à 0:02 (démo)."],
+    ["narration", "Je cale la musique sous la voix."],
+    ["cursor", "Piste audio", .61, .74],
+    ["action", "Musique baissée de 12 dB sous la voix (démo)."],
+    ["approval", "Approbation demandée : exporter en 9:16 ?"],
+  ];
+  let i = 0;
+  demoTimer = setInterval(() => {
+    if (session.state === "paused") return;
+    if (i >= script.length) {
+      clearInterval(demoTimer); demoTimer = null;
+      if (session.state === "live") session.transition("waiting-approval");
+      return;
+    }
+    const [kind, text, x, y] = script[i++];
+    session.ingest({ seq: ++seq, kind, text, x, y });
+  }, 900);
+});
+render();
+</script>
+</body>
+</html>

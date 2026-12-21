@@ -323,7 +323,9 @@ impl Tokens {
         mode_shuffle: Color32::from_rgb(246, 112, 102),
         mode_spot: Color32::from_rgb(236, 148, 38),
         mode_slip: Color32::from_rgb(92, 196, 108),
-        mode_grid: Color32::from_rgb(59, 130, 246),
+        // #60A5FA, not the accent #3B82F6: the pressed shade of the accent
+        // drops the dark label below WCAG AA 4.5:1.
+        mode_grid: Color32::from_rgb(96, 165, 250),
         mode_grid_relative: Color32::from_rgb(176, 134, 238),
         counter_off: Color32::from_rgb(30, 50, 32),
         counter_border: Color32::from_rgb(50, 50, 50),

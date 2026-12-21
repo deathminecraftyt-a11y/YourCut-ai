@@ -54,14 +54,16 @@ C'est le **même DOM** dans les trois cas : seul le CSS change
 | `styles.css` | Tokens royal, verre, responsive 600/840 px |
 | `app.js` | Lecture du JSON démo, rendu `textContent` (aucun `innerHTML` de données), timeline, thème, installation PWA |
 | `demo-projects.json` | Projets et modèles d'exemple (lecture seule) |
-| `manifest.webmanifest` | Manifest PWA (standalone, icônes SVG any + maskable) |
+| `manifest.webmanifest` | Manifest PWA (standalone, icônes SVG + PNG 192/512 any et maskable) |
 | `service-worker.js` | Cache statique hors-ligne, origines tierces ignorées |
-| `icons/` | Icônes SVG bleu royal |
+| `icons/` | Icônes bleu royal : SVG + PNG 192/512 (any/maskable), `apple-touch-icon.png` 180 px, générateur `generate_icons.py` |
 | `tests/` | Validation HTML/CSS/JSON/JS (voir ci-dessous) |
 
-Limite connue : les icônes du manifest sont en SVG ; certains navigateurs
-exigent des PNG 192/512 px pour proposer l'installation. Ajouter ces PNG
-(à partir du logo du dépôt) avant une publication publique.
+Les PNG 192/512 px (any + maskable) sont ceux qu'exigent Chrome/Android
+pour proposer l'installation ; l'`apple-touch-icon` PNG 180 px couvre iOS,
+qui ignore le SVG. Ils sont redessinés depuis la géométrie des SVG maison
+par `icons/generate_icons.py` (Pillow, aucun asset tiers) : relancer ce
+script si les SVG changent.
 
 ## Tests
 

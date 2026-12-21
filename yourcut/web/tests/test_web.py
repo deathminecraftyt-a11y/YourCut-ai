@@ -10,6 +10,7 @@ ou directement :
 import json
 import re
 import shutil
+import struct
 import subprocess
 import unittest
 from html.parser import HTMLParser
@@ -188,6 +189,26 @@ class TestManifestEtServiceWorker(unittest.TestCase):
         for icon in manifest["icons"]:
             self.assertTrue((WEB / icon["src"]).is_file(), icon["src"])
 
+    def test_icones_png_installables(self):
+        # Chrome/Android exige des PNG 192/512 pour proposer l'installation
+        # (le SVG seul ne suffit pas) ; iOS exige un apple-touch-icon PNG.
+        manifest = json.loads(read("manifest.webmanifest"))
+        png = {(i["purpose"], i["sizes"]): i["src"]
+               for i in manifest["icons"] if i["type"] == "image/png"}
+        for purpose in ("any", "maskable"):
+            for size in (192, 512):
+                src = png[(purpose, f"{size}x{size}")]
+                data = (WEB / src).read_bytes()
+                self.assertTrue(data.startswith(b"\x89PNG\r\n\x1a\n"), src)
+                width, height = struct.unpack(">II", data[16:24])  # IHDR
+                self.assertEqual((width, height), (size, size), src)
+        html = read("index.html")
+        match = re.search(r'rel="apple-touch-icon" href="([^"]+)"', html)
+        self.assertIsNotNone(match)
+        self.assertTrue(match.group(1).endswith(".png"))
+        data = (WEB / match.group(1)).read_bytes()
+        self.assertEqual(struct.unpack(">II", data[16:24]), (180, 180))
+
     def test_service_worker_cache_existant(self):
         sw = read("service-worker.js")
         listed = re.findall(r'"([\w./-]+)"', sw.split("STATIC_FILES")[1].split("]")[0])
@@ -207,6 +228,18 @@ class TestManifestEtServiceWorker(unittest.TestCase):
         self.assertNotRegex(js, r'https?://')
         self.assertNotIn("XMLHttpRequest", js)
         self.assertNotIn("WebSocket", js)
+
+
+class TestServiceWorkerComportement(unittest.TestCase):
+    def test_cache_et_hors_ligne_node(self):
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("node absent : comportement SW non vérifié")
+        result = subprocess.run(
+            [node, "--test", str(WEB / "tests" / "test_service_worker.mjs")],
+            capture_output=True, text=True, timeout=60,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 
 class TestSyntaxeJs(unittest.TestCase):

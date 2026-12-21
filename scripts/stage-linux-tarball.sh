@@ -17,6 +17,9 @@
 #   scripts/stage-linux-tarball.sh --artifacts DIR --version X.Y.Z \
 #     [--arch x86_64|aarch64] [--out DIR] [--date YYYY-MM-DD] [--force] \
 #     [--allow-missing-sha256sums] [--require-elf]
+# --require-elf exige un en-tête ELF 64 bits little-endian complet dont
+# e_machine correspond à --arch (x86_64=62, aarch64=183) : un binaire
+# d'une autre architecture n'est jamais étiqueté à tort.
 # Aucune release n'est publiée par ce script : il produit un fichier local.
 set -euo pipefail
 umask 022
@@ -46,9 +49,10 @@ done
 [ -n "$ARTIFACTS" ] || die "--artifacts DIR est requis"
 [ -d "$ARTIFACTS" ] || die "dossier d'artefacts introuvable: $ARTIFACTS"
 [ -n "$VERSION" ] || die "--version X.Y.Z est requis (pas de version devinée)"
-# Version sûre pour un nom de fichier : ni slash, ni .., ni espace.
+# Version sûre pour un nom de fichier : ni slash, ni .., ni espace,
+# commence et finit par un alphanumérique (pas de « - » ou « 1.0. »).
 case "$VERSION" in
-  *[!0-9A-Za-z.+_-]*|.*|*..*) die "version invalide: $VERSION" ;;
+  *[!0-9A-Za-z.+_-]*|.*|*..*|[!0-9A-Za-z]*|*[!0-9A-Za-z]) die "version invalide: $VERSION" ;;
 esac
 case "$ARCH" in x86_64|aarch64) ;; *) die "arch non supportée: $ARCH (x86_64|aarch64)" ;; esac
 
@@ -58,7 +62,11 @@ if [ -z "$DATE" ] && [ -n "${SOURCE_DATE_EPOCH:-}" ]; then
 fi
 [ -n "$DATE" ] || DATE="$(date -u +%F)"
 case "$DATE" in [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;; *) die "date invalide: $DATE" ;; esac
-EPOCH="${SOURCE_DATE_EPOCH:-$(date -u -d "$DATE" +%s)}"
+# Aller-retour calendaire : 2026-13-45 ou 2026-02-30 ne doivent jamais
+# finir dans le metainfo, même si SOURCE_DATE_EPOCH fournit l'epoch.
+[ "$(date -u -d "$DATE" +%F 2>/dev/null)" = "$DATE" ] || die "date calendaire invalide: $DATE"
+EPOCH="${SOURCE_DATE_EPOCH:-$(date -u -d "$DATE" +%s 2>/dev/null)}" \
+  || die "epoch indérivable de la date: $DATE"
 case "$EPOCH" in *[!0-9]*) die "epoch invalide: $EPOCH" ;; esac
 
 command -v python3 >/dev/null || die "python3 requis"
@@ -88,6 +96,14 @@ PKG="yourcut-$VERSION-linux-$ARCH"
 mkdir -p "$OUT"
 OUT="$(cd "$OUT" && pwd)"
 TARBALL="$OUT/$PKG.tar.gz"
+# Sorties préexistantes : fichier régulier seulement, même avec --force.
+# Un lien symbolique .sha256 serait suivi par la redirection (écriture
+# dans sa cible) et un dossier avalerait le tarball temporaire via mv.
+for out_file in "$TARBALL" "$TARBALL.sha256"; do
+  if [ -L "$out_file" ] || { [ -e "$out_file" ] && [ ! -f "$out_file" ]; }; then
+    die "sortie préexistante refusée (lien ou non-régulier): $out_file"
+  fi
+done
 if { [ -e "$TARBALL" ] || [ -e "$TARBALL.sha256" ]; } && [ "$FORCE" != 1 ]; then
   die "$TARBALL existe déjà (--force pour écraser)"
 fi
@@ -117,10 +133,38 @@ verify_artifact_sum() { # $1 = chemin binaire, $2 = nom dans SHA256SUMS
     [ "$ALLOW_MISSING_SUMS" = 1 ] || die "SHA256SUMS absent à côté de $path (--allow-missing-sha256sums pour passer outre)"
     echo "AVERTISSEMENT: SHA256SUMS absent pour $name" >&2; return 0
   fi
-  expected="$(awk -v n="$name" '{f=$2; sub(/^\*/,"",f); if (f==n) print $1}' "$sums" | head -1)"
+  # Entrées acceptées : « nom », « *nom » (binaire) et « ./nom »
+  # (sha256sum ./filmcraft). Doublons contradictoires = ambigu, refusé.
+  expected="$(awk -v n="$name" '
+    { f = $2; sub(/\r$/, "", f); sub(/^\*/, "", f)
+      while (substr(f, 1, 2) == "./") f = substr(f, 3)
+      if (f == n) print tolower($1) }' "$sums" | sort -u)"
   [ -n "$expected" ] || die "$name absent de $sums"
+  [ "$(printf '%s\n' "$expected" | wc -l)" = 1 ] \
+    || die "$name en double avec des SHA256 différents dans $sums"
+  case "$expected" in *[!0-9a-f]*|'') die "SHA256 malformé pour $name dans $sums" ;; esac
+  [ "${#expected}" = 64 ] || die "SHA256 malformé pour $name dans $sums"
   actual="$(sha256sum "$path" | awk '{print $1}')"
   [ "$actual" = "$expected" ] || die "SHA256 incohérent pour $name (artefact corrompu ou remplacé)"
+}
+
+# En-tête ELF complet (20 octets min.) : magic, classe 64 bits,
+# little-endian, et e_machine == architecture étiquetée du tarball.
+verify_elf_arch() { # $1 = chemin, $2 = nom affiché
+  local path="$1" name="$2" bytes want_machine
+  case "$ARCH" in x86_64) want_machine=62 ;; aarch64) want_machine=183 ;; esac
+  bytes="$(head -c 20 "$path" | od -An -tu1 | tr -s ' ' '\n' | grep -v '^$' || true)"
+  # shellcheck disable=SC2086 # découpage voulu en octets
+  set -- $bytes
+  [ "$#" = 20 ] || die "$name: en-tête ELF tronqué ($# octets, --require-elf)"
+  [ "$1" = 127 ] && [ "$2" = 69 ] && [ "$3" = 76 ] && [ "$4" = 70 ] \
+    || die "$name n'est pas un ELF (--require-elf)"
+  [ "$5" = 2 ] || die "$name: ELF non 64 bits (EI_CLASS=$5, --require-elf)"
+  [ "$6" = 1 ] || die "$name: ELF non little-endian (EI_DATA=$6, --require-elf)"
+  # e_machine : uint16 little-endian aux octets 19-20 (indexés 1).
+  local machine=$(( ${19} + ${20} * 256 ))
+  [ "$machine" = "$want_machine" ] \
+    || die "$name: e_machine=$machine incompatible avec --arch $ARCH (attendu $want_machine)"
 }
 
 stage_binary() { # $1 = nom visible, $2 = nom interne CI
@@ -136,8 +180,7 @@ stage_binary() { # $1 = nom visible, $2 = nom interne CI
   [ -s "$src" ] || die "binaire vide: $src"
   verify_artifact_sum "$src" "$src_name"
   if [ "$REQUIRE_ELF" = 1 ]; then
-    magic="$(head -c 4 "$src" | od -An -tx1 | tr -d ' \n')"
-    [ "$magic" = "7f454c46" ] || die "$src_name n'est pas un ELF (--require-elf)"
+    verify_elf_arch "$src" "$src_name"
   fi
   install -m 0755 "$src" "$STAGE/bin/$visible"
   echo "  bin/$visible  <- $src_name (SHA256 artefact vérifié)"
@@ -188,6 +231,8 @@ for f in LICENSE NOTICE; do
 done
 [ -d "$ROOT/LICENSES" ] || die "dossier LICENSES/ manquant"
 if find "$ROOT/LICENSES" -type l | grep -q .; then die "lien symbolique dans LICENSES/ refusé"; fi
+# FIFO/device/socket : cp -R pourrait bloquer ou emballer du non-texte.
+if find "$ROOT/LICENSES" ! -type f ! -type d | grep -q .; then die "fichier spécial dans LICENSES/ refusé"; fi
 cp -R "$ROOT/LICENSES" "$STAGE/share/doc/yourcut/LICENSES"
 [ -s "$STAGE/share/doc/yourcut/LICENSES/Apache-2.0.txt" ] || die "LICENSES/Apache-2.0.txt manquant"
 licences="$(find "$STAGE/share/doc/yourcut" -type f | wc -l)"
@@ -203,7 +248,9 @@ Installation utilisateur (sans sudo) :
   cp -R share/applications share/icons share/mime share/metainfo ~/.local/share/
   update-mime-database ~/.local/share/mime 2>/dev/null || true
   update-desktop-database ~/.local/share/applications 2>/dev/null || true
+  gtk-update-icon-cache -q ~/.local/share/icons/hicolor 2>/dev/null || true
 Vérifiez que ~/.local/bin est dans votre PATH, puis lancez : yourcut-montage
+GUI : yourcut-montage, yourcut-effets, yourcut-audio.
 CLI headless : yourcut-montage-cli, yourcut-effets-cli, yourcut-audio-cli.
 Licences et notices : share/doc/yourcut/ (LICENSE, NOTICE, LICENSES/).
 Intégrité : SHA256SUMS couvre chaque fichier de cette archive.
@@ -220,11 +267,19 @@ chmod 0644 "$STAGE/SHA256SUMS"
 files="$(find "$STAGE" -type f | wc -l)"
 
 TMP_TAR="$OUT/.$PKG.tar.gz.tmp.$$"
-trap 'rm -rf "$TMP"; rm -f "$TMP_TAR"' EXIT
+TMP_SUM="$OUT/.$PKG.tar.gz.sha256.tmp.$$"
+trap 'rm -rf "$TMP"; rm -f "$TMP_TAR" "$TMP_SUM"' EXIT
 tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$EPOCH" \
   -cf - -C "$TMP" "$PKG" | gzip -n > "$TMP_TAR"
+# Sidecar préparé avant publication : tarball et .sha256 arrivent par
+# rename, jamais de redirection suivant un lien ou laissant un partiel.
+( cd "$OUT" && sha256sum "$(basename "$TMP_TAR")" \
+    | awk -v n="$PKG.tar.gz" '{print $1 "  " n}' > "$TMP_SUM" )
+chmod 0644 "$TMP_TAR" "$TMP_SUM"
 mv "$TMP_TAR" "$TARBALL"
-( cd "$OUT" && sha256sum "$PKG.tar.gz" > "$PKG.tar.gz.sha256" )
+mv "$TMP_SUM" "$TARBALL.sha256"
+( cd "$OUT" && sha256sum -c "$PKG.tar.gz.sha256" >/dev/null ) \
+  || die "SHA256 externe incohérent après publication locale"
 trap 'rm -rf "$TMP"' EXIT
 
 echo "OK tarball: $TARBALL"

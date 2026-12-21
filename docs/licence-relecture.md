@@ -402,3 +402,77 @@ déclaration.
 - L'état du code (en-têtes par fichier, notices embarquées, écran
   À propos) n'a pas été audité fichier par fichier ici ; seules les
   pièces listées au §0 ont été lues.
+
+## 7. Complément T10a — relecture du 2026-12-21 (02:32 CET)
+
+> Ajouté après relecture du présent document (404 lignes avant cet ajout)
+> et vérification ponctuelle de `LICENSE` (v1.0, 2026-12-20, carve-out
+> Craft et §3 anti-vente confirmés en tête de fichier) et de
+> `THIRD-PARTY.md`. Toujours **aucune conclusion juridique** : faits
+> datés et questions seulement. Aucun commit dans cette tâche.
+
+### 7.1 Faits nouveaux depuis la rédaction (§0–§6)
+
+- `THIRD-PARTY.md` existe désormais (2 842 lignes, généré le 2026-12-21
+  par `scripts/licences.sh --inventory-only` depuis les `Cargo.lock`
+  des 3 apps). Son en-tête dit honnêtement ce qu'il ne prouve pas :
+  le lock donne noms/versions/sources, **pas les licences** ; la preuve
+  reste `cargo deny check licenses sources` en mode complet.
+- `scripts/licences.sh` et un `deny.toml` par app existent
+  (`craft/filmcraft/`, `craft/effectcraft/`, `craft/soundcraft/` —
+  présence vérifiée, contenu non audité ici).
+- Exceptions non permissives déjà documentées dans `THIRD-PARTY.md` :
+  crates MPL-2.0 tolérées nommément (`symphonia*`, `option-ext`,
+  `webpki-roots`, `webpki-root-certs`, ces dernières aussi
+  CDLA-Permissive-2.0 selon version), jamais en allow-list globale.
+- Hors Cargo.lock, signalés dans `THIRD-PARTY.md` : polices OFL-1.1 et
+  polices embarquées egui, portage SAM 2 Apache-2.0 (poids de modèle
+  non inclus), moteurs externes en processus séparés.
+- Conséquence pour §4 porte 1 : la case « tâche 44 prouvée » reste
+  **non cochée** tant qu'une exécution complète de `scripts/licences.sh`
+  (pas `--inventory-only`) n'a pas réussi sur les 3 apps avec rapport
+  archivé. L'inventaire seul ne la coche pas.
+
+### 7.2 Questions juriste supplémentaires (absentes de §1.3/§3)
+
+- [ ] **Poids de modèles IA** (SAM 2, Whisper, futurs modèles de
+  captions/effets) : licence des poids distincte du code, redistribution
+  dans l'installeur vs téléchargement au premier lancement, usage
+  commercial des sorties, mentions à afficher dans l'app.
+- [ ] **Codecs et brevets** : export H.264/HEVC/AAC via FFmpeg —
+  question des licences de brevets (pools) selon le mode de
+  distribution (gratuit, stores, installeur embarquant FFmpeg),
+  à faire trancher sans préjuger de la réponse.
+- [ ] **Assets livrés avec l'app** : templates, presets, sons/musiques
+  de démo, catalogues, exemples de shorts — inventaire par asset avec
+  source et licence (y compris assets générés par IA : conditions du
+  générateur, droits sur les sorties), avant toute release publique.
+- [ ] **Collaboration / cloud / MCP hébergé** : si des projets
+  utilisateurs transitent par un serveur Quantum, CGU, hébergement de
+  contenus tiers, procédure de retrait sur notification, RGPD
+  (responsable/sous-traitant), conservation des journaux MCP.
+- [ ] **Déclarations stores liées à l'IA** : étiquetage de contenu
+  généré, classification d'âge, politique « IA générative » de Google
+  Play / Apple en vigueur à la soumission, en plus de la propriété
+  intellectuelle déjà listée en porte 2.
+- [ ] **Exceptions MPL-2.0/CDLA** (§7.1) : obligations concrètes en cas
+  de modification de ces crates et de distribution du binaire ;
+  faut-il les remplacer à terme ?
+- [ ] **Nom d'éditeur et titulaire** : cohérence entre « Copyright (c)
+  2026 Nlox / Quantum » (`LICENSE`), compte développeur des stores et
+  bénéficiaire d'un éventuel dépôt de marque (prolonge §1.3 point 7).
+
+### 7.3 Pièces à ajouter au dossier juriste (§3)
+
+- [ ] `THIRD-PARTY.md` + les 3 `deny.toml` + sortie datée d'une
+  exécution complète de `scripts/licences.sh` (à produire, cf. §7.1).
+- [ ] Inventaire des poids de modèles et assets livrés (§7.2), avec
+  licence par élément.
+- [ ] Captures de l'écran À propos / licences tel que servi dans l'app
+  (crédit §2, notices Craft, OFL) — preuve du rendu réel, pas du code.
+
+### 7.4 Non vérifié dans ce complément
+
+- Contenu des `deny.toml`, exécution complète de `scripts/licences.sh`,
+  écran À propos réel, inventaires modèles/assets : non vérifiés ici.
+- Aucun registre officiel de marques consulté ; §0 reste des signaux.

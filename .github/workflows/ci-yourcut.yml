@@ -13,6 +13,16 @@
 # n'annule donc plus que sur pull request, jamais sur main.
 # Test de non-régression : deux push rapprochés sur main doivent
 # laisser le premier run finir, pas l'annuler en silence.
+#
+# Structure partie par partie (checkpoints, jamais recommencer à zéro) :
+#   1. check : porte rapide fail-fast (~1-2 min : packaging + tests
+#      Python rapides). Si elle est rouge, aucun build Rust ne part.
+#   2. build : 1 job court par app, artefact uploadé dès que SON build
+#      finit, cache Cargo sauvegardé même en échec (cache-on-failure).
+# Reprise : « Re-run failed jobs » ne relance que les jobs rouges ; les
+# apps vertes et leurs artefacts sont réutilisés, un job relancé repart
+# de son cache, pas de zéro.
+# Déclencheurs : allowlist de chemins, la doc seule ne lance rien.
 name: CI YourCut
 
 on:
@@ -41,15 +51,41 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  actions-test:
-    name: Test Actions
+  # Porte rapide fail-fast : tout ce qui peut échouer en ~1 minute
+  # échoue ici, avant de payer trois builds Rust. Tests Python choisis
+  # sans dépendance externe ni binaire Craft (catalogue, migrations,
+  # scopes MCP : 91 tests, ~8 s mesurés en local le 2026-12-21).
+  check:
+    name: Check rapide (packaging + tests Python)
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Actions démarre sur ce dépôt
+        timeout-minutes: 2
         run: |
-          echo "GitHub Actions OK pour ${{ github.repository }}"
+          echo "[heartbeat $(date -u +%H:%M:%S) UTC] GitHub Actions OK pour ${{ github.repository }}"
           uname -a
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        timeout-minutes: 3
+
+      - name: Valider le packaging
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          echo "[heartbeat $(date -u +%H:%M:%S) UTC] packaging/validate.py"
+          bash scripts/validate-packaging.sh
+
+      - name: Tests Python rapides (sans dépendance externe)
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          echo "[heartbeat $(date -u +%H:%M:%S) UTC] tests Python rapides"
+          python3 -m unittest \
+            yourcut.core.test_catalog \
+            yourcut.core.test_migrations \
+            yourcut.mcp.test_scopes
 
   # Matrice par app, pas par binaire : CLI et GUI d'une même app
   # partagent presque tout le graphe de crates et le même target/.
@@ -58,12 +94,16 @@ jobs:
   # (~2,25 Go mesurés par app en amont, 3 apps ≈ 6,75 Go).
   build:
     name: Build ${{ matrix.app }} CLI+GUI (Linux x86_64)
-    needs: actions-test
+    needs: check
     runs-on: ubuntu-22.04
-    timeout-minutes: 150
+    # Réduit de 150 à 90 min : 1 app par job, cache chaud en régime
+    # normal. À froid, un timeout n'est pas un retour à zéro :
+    # cache-on-failure sauvegarde l'avancement et « Re-run failed
+    # jobs » reprend de là.
+    timeout-minutes: 90
     strategy:
       # Un échec sur une app ne tue pas les deux autres : signal
-      # complet par app à chaque run.
+      # complet par app à chaque run, checkpoints indépendants.
       fail-fast: false
       matrix:
         include:
@@ -76,11 +116,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        timeout-minutes: 5
 
       # Dépendances système GUI + CLI (faits lus dans la CI amont,
       # liste de paquets, pas copie de leur workflow).
       - name: Dépendances système (GUI + CLI)
+        timeout-minutes: 10
         run: |
+          echo "[heartbeat $(date -u +%H:%M:%S) UTC] apt ${{ matrix.app }}"
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             pkg-config libxkbcommon-dev libwayland-dev libx11-dev \
@@ -90,30 +133,47 @@ jobs:
 
       - name: Rust 1.95
         uses: dtolnay/rust-toolchain@stable
+        timeout-minutes: 10
         with:
           toolchain: 1.95.0
 
       # Une clé de cache par app, jamais partagée entre apps :
       # les revs craft-libs épinglées divergent, les artefacts
-      # ne sont pas interchangeables.
+      # ne sont pas interchangeables. cache-on-failure : même un
+      # build rouge ou timeout sauvegarde son avancement.
       - name: Cache Cargo (${{ matrix.app }})
         uses: Swatinem/rust-cache@v2
+        timeout-minutes: 20
         with:
           workspaces: ${{ matrix.dir }}
           key: ${{ matrix.app }}-linux2204-v2
           cache-targets: true
+          cache-on-failure: true
 
       # Cargo.lock versionné dans les trois apps : --locked partout,
       # pas de dérive silencieuse des dépendances.
       - name: Build CLI + GUI (release, locked)
         working-directory: ${{ matrix.dir }}
-        run: cargo build --release --locked -p ${{ matrix.app }} -p ${{ matrix.app }}-cli
+        timeout-minutes: 75
+        run: |
+          set -euo pipefail
+          echo "[heartbeat $(date -u +%H:%M:%S) UTC] build ${{ matrix.app }} démarré"
+          # Heartbeat toutes les 5 min : un build long reste visible
+          # dans le log au lieu de ressembler à un job figé.
+          ( while sleep 300; do
+              echo "[heartbeat $(date -u +%H:%M:%S) UTC] build ${{ matrix.app }} toujours en cours"
+            done ) &
+          heartbeat_pid=$!
+          trap 'kill "$heartbeat_pid" 2>/dev/null || true' EXIT
+          cargo build --release --locked -p ${{ matrix.app }} -p ${{ matrix.app }}-cli
+          echo "[heartbeat $(date -u +%H:%M:%S) UTC] build ${{ matrix.app }} terminé"
 
       # Le GUI n'est pas lancé en CI (pas d'écran) : preuve =
       # binaires produits, CLI répond, file + ldd sans bibliothèque
       # manquante. Lancement réel = preuve sur appareil, pas ici.
       - name: Artefact + SHA256 + preuve binaires
         shell: bash
+        timeout-minutes: 5
         run: |
           set -euo pipefail
           mkdir -p dist
@@ -133,8 +193,11 @@ jobs:
             exit 1
           fi
 
-      - name: Publier l'artefact ${{ matrix.app }}
+      # Checkpoint immédiat : artefact de cette app sauvegardé dès
+      # son build fini, sans attendre les autres apps.
+      - name: Publier l'artefact ${{ matrix.app }} (checkpoint)
         uses: actions/upload-artifact@v4
+        timeout-minutes: 10
         with:
           name: ${{ matrix.app }}-linux-x86_64
           path: |

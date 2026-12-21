@@ -90,7 +90,7 @@ impl Client {
 /// #499: `media_import` takes `paths` (a required array), and forwards `bin` / `image_sequence` to `file.import`.
 #[test]
 fn media_import_schema_and_params() {
-    let m = FilmcraftMcp::headless(Session::default());
+    let m = FilmcraftMcp::headless(Session::default()).with_raw_commands(true); // upstream schema test
     let def = m.tool_router.get("media_import").unwrap();
     let schema = Value::Object((*def.input_schema).clone());
     assert_eq!(schema["properties"]["paths"]["type"], "array", "{schema}");

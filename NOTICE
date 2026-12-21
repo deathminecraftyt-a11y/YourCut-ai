@@ -12,6 +12,13 @@ Craft portions below remain under MIT OR Apache-2.0 and are not
 restricted by this prohibition. No credit is required in exported
 videos. See LICENSE.
 
+Cargo metadata states the same composite license:
+"LicenseRef-YourCut-Permanent-No-Sale AND (MIT OR Apache-2.0)" with
+publish = false for every workspace crate (nothing is published to
+crates.io). The YourCut repository is
+https://github.com/deathminecraftyt-a11y/YourCut-ai; upstream Craft
+repositories are credited above and in craft/*/UPSTREAM.md only.
+
 Third-party engines keep their own licenses; see THIRD-PARTY.md and
 LICENSES/.
 

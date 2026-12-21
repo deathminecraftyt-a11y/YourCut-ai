@@ -68,9 +68,30 @@ il diverge, la non-duplication est rouverte).
 Présence dans le dépôt ne prouve pas l'embarquement dans un
 installeur/bundle livré : celui-ci reste à vérifier par canal sur
 artefact réel (listing + sha256 des fichiers extraits) avant toute
-distribution. Réserve distincte, toujours ouverte : les forks
-storytold d'egui et de CPAL restent couverts seulement en partie par
-les notices Craft ci-dessus.
+distribution.
+
+**Notices transitives MPL/CDLA et forks git copiées le 2026-12-21
+(tâche 9d, détail et hash dans
+`../docs/plan-concret/tache-09d-notices.md`).** Dans `transitives/` :
+textes MPL-2.0 tels que livrés par `symphonia*` 0.6.1,
+`option-ext` 0.2.0 et `colored` 2.2.0 (SoundCraft), texte
+CDLA-Permissive-2.0 de `webpki-roots` 1.0.12 / `webpki-root-certs`
+1.0.9 (les versions webpki au lock sont CDLA seulement, pas MPL —
+l'exception MPL des `deny.toml` est donc en trop pour elles, à
+nettoyer), et les licences des forks git storytold épinglés : egui
+(MIT + Apache-2.0 + polices embarquées Hack/Noto Emoji/Ubuntu/
+egui-icons/emoji-icon-font), cpal et winit (Apache-2.0),
+craft-ai-integrations (MIT ; son Apache est identique à
+`Apache-2.0.txt` ci-dessus), winprint (BSD-3-Clause) et
+craft-winprint-gdi (MIT ; Apache identique aussi). Le fork
+filmcraft d'EffectCraft était déjà couvert à l'identique par
+`craft/filmcraft-*` et `MIT-filmcraft.txt` (hash vérifiés).
+Réserves : `webpki-root-certs` 1.0.11 (EffectCraft/SoundCraft)
+n'existe pas dans le cache cargo local, son texte reste à vérifier
+contre le checksum du lock avant de le déclarer couvert ; les
+crates `symphonia*` 0.5.5 ne livrent aucun fichier LICENSE (seul
+`license = "MPL-2.0"` dans leur Cargo.toml), le texte MPL copié
+depuis 0.6.1 sert de texte de licence pour elles aussi.
 
 `../THIRD-PARTY.md` existe donc déjà, mais en **inventaire seul** : il
 liste noms, versions et sources des paquets, sans prouver leurs
@@ -98,6 +119,14 @@ lieu raisonnablement visible, pour toute copie redistribuée ou mise à
 disposition, modifiée ou non — et **vente interdite pour toujours**,
 même après modification, fork ou renommage, pour tout produit ou service
 contenant ou incorporant ce matériel en tout ou en partie.
+
+Métadonnées Cargo alignées le 2026-12-21 : les 3 workspaces déclarent
+`license = "LicenseRef-YourCut-Permanent-No-Sale AND (MIT OR Apache-2.0)"`
+et `publish = false` (opt-in `publish.workspace = true` dans chaque
+crate membre), repository = dépôt YourCut, descriptions sans marque
+Craft. `cargo-deny` ignore ces crates privés (`[licenses.private]`
+dans chaque `deny.toml`) et ne contrôle que les dépendances externes.
+Contrôle statique : `packaging/validate.py` (porte CI rapide).
 
 Le carve-out en tête de `../LICENSE` précise que cette interdiction vise
 le matériel YourCut et les produits qui le contiennent ou l'incorporent ;

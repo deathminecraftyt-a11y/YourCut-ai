@@ -21,7 +21,7 @@ while [ $# -gt 0 ]; do
     --root) [ $# -ge 2 ] || { echo "ERREUR: --root sans argument" >&2; exit 2; }; ROOT="$2"; shift 2 ;;
     --strict-aligned) STRICT=1; shift ;;
     --expect) [ $# -ge 2 ] || { echo "ERREUR: --expect sans argument" >&2; exit 2; }; EXPECT="$2"; shift 2 ;;
-    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    -h|--help) awk 'NR==1{next} /^#/{sub(/^# ?/,""); print; next} {exit}' "$0"; exit 0 ;;
     *) echo "ERREUR: option inconnue: $1" >&2; exit 2 ;;
   esac
 done

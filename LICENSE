@@ -1,50 +1,70 @@
 YourCut AI by Quantum License
-Version 1.0 — 2026-12-20
+Version 1.1 — 2026-12-21
 
 Copyright (c) 2026 Nlox / Quantum.
 
-This license covers only the code written for YourCut AI by Quantum
-(the "YourCut Code"). Portions derived from the Crafting Apps
+This license covers only the material created for YourCut AI by Quantum:
+its code, documentation, templates and original assets (the "YourCut
+Material"). The original portions derived from the Crafting Apps
 (FilmCraft, EffectCraft, SoundCraft, craft-libs) by the ArtCraft Team
 remain under the MIT License or the Apache License 2.0, at your option,
 as stated in their NOTICE files, reproduced in `LICENSES/` and
-`NOTICE`. Nothing in this license restricts rights granted by those
-licenses over those portions. The prohibition of sale in section 3
-applies to the YourCut Code and to any product or service that
-contains it, in whole or in part.
+`NOTICE`. Nothing in this license restricts the rights granted by those
+licenses over those original portions: they may be extracted, reused
+and sold under the MIT License or the Apache License 2.0, provided no
+YourCut Material is included. Modifications and additions made by
+Nlox / Quantum, including modifications inside Craft files, are YourCut
+Material under this license. The prohibition of sale in section 3
+applies to the YourCut Material and to any product or service that
+contains or incorporates it, in whole or in part.
 
-Other third-party engines and components called as separate processes
-(including Kdenlive, MLT, FFmpeg, Natron, Blender, Ardour, OBS and
-Whisper) remain under their own licenses and are not covered by this
-license.
+Third-party engines and components (including Kdenlive, MLT, FFmpeg,
+Natron, Blender, Ardour, OBS and speech-recognition models) are not
+covered by this license and no rights over them are granted here. When
+they are called as separate processes, distributed alongside, or
+downloaded at first run, they remain under their own licenses, listed
+in `THIRD-PARTY.md` and `LICENSES/`. The same applies to fonts, model
+weights and other third-party assets.
 
 1. Rights granted, with no time limit
 
 You may, free of charge and for an unlimited duration:
 - use the software, including for commercial purposes;
 - earn money from the videos and content produced with the software
-  (monetization, clients, advertising): that content belongs to you, and
-  no credit or watermark is required in exported videos;
-- copy, study and modify the source code;
-- redistribute the software, modified or not, free of charge.
+  (monetization, clients, advertising): as between you and the licensor,
+  that content is yours, and no credit or watermark is required in
+  exported videos. This license grants no rights over third-party
+  material included in your content (music, footage, fonts, models);
+- copy, study and modify the source code, privately or publicly;
+- redistribute the software, modified or not, in source or binary form,
+  free of charge, and host it for others free of charge, under the
+  conditions of sections 2 and 3.
 
 2. Required credit inside the software
 
-Every modified and redistributed version must keep, inside the software
-(README, NOTICE file, license notices and About screen), the following
-credit: "Based on YourCut AI by Quantum, created by Nlox", with a link to
-the original project: https://github.com/deathminecraftyt-a11y/YourCut-ai
+Every copy that is redistributed or made available to others, modified
+or not, in source or binary form, or as a hosted service, must keep the
+following credit inside the software, in at least one reasonably
+prominent place (About screen, license notices, NOTICE file or README):
+"Based on YourCut AI by Quantum, created by Nlox", with a link to the
+original project: https://github.com/deathminecraftyt-a11y/YourCut-ai
+A translation of the credit may be added, but may not replace it.
+Existing LICENSE and NOTICE files must be preserved. This credit is
+required inside the software only: no credit, watermark or notice is
+required in videos or other content exported with the software.
 
 Modifications must be indicated. Removing this credit is forbidden, as is
 implying that Quantum endorses a modified version. The names "YourCut AI"
-and "Quantum" may not be used as the brand of a modified version without
-written permission.
+and "Quantum" and the YourCut logo may not be used as the brand of a
+modified version without written permission from the licensor.
+Reasonable descriptive use (for example "compatible with YourCut AI")
+is allowed, provided it does not imply endorsement.
 
 3. Sale permanently forbidden, even after modification
 
 It is forbidden, with no time limit, to sell the software, a modified
-version, a fork, a renamed version, or any product or service that uses
-or contains the code of YourCut AI by Quantum, in whole or in part.
+version, a fork, a renamed version, or any product or service that
+contains or incorporates YourCut Material, in whole or in part.
 Forbidden acts include, without limitation: selling copies or installers,
 renting, subscriptions, paid access, and charging for hosting or support
 services whose value comes from the software. Modifying the software,
@@ -57,13 +77,25 @@ to video editing services performed using the software.
 4. Duration
 
 This license is permanent. It does not convert into a free or open-source
-license after any delay. The rights granted for a published version remain
-yours as long as its conditions are respected. If you violate these
-conditions, in particular by selling the software or removing the required
-credit, your rights under this license end immediately.
+license after any delay. The rights granted for a version published
+under this license are irrevocable for that version as long as its
+conditions are respected, even if a later version is published under
+different terms. If you violate these conditions, in particular by
+selling the software or removing the required credit, your rights under
+this license end immediately. Termination does not affect rights in
+videos and content already produced, nor the rights of recipients who
+received the software in good faith and respect this license.
 
 5. No warranty
 
 The software is provided "as is", without warranty of any kind, express or
-implied. The authors are not liable for any claim or damages arising from
-the use of the software.
+implied, to the extent permitted by applicable law. The licensor is not
+liable for any claim or damages arising from the use of the software,
+except where such liability cannot be excluded by law. Mandatory
+consumer rights are unaffected.
+
+6. General
+
+If any provision of this license is held unenforceable, the remaining
+provisions continue to apply. No failure to enforce a provision waives
+it. Headings are for readability only.

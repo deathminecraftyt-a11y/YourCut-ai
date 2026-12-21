@@ -23,8 +23,11 @@ régénérer avec le script.
 - Un même nom peut apparaître en plusieurs versions : chaque ligne du
   lock est listée, doublons compris.
 - Les crates du workspace local (sans `source` dans le lock) sont
-  exclues des tableaux : code Craft repris sous MIT OU Apache-2.0
-  (voir `LICENSES/README.md`, `NOTICE`) et code YourCut sous `LICENSE`.
+  exclues des tableaux : licence composite Cargo
+  `LicenseRef-YourCut-Permanent-No-Sale AND (MIT OR Apache-2.0)`
+  (matériel YourCut sous `LICENSE`, vente interdite ; portions Craft
+  d'origine MIT OU Apache-2.0, voir `LICENSES/README.md`, `NOTICE`),
+  `publish = false` partout : aucun crate sur crates.io.
 - Exceptions connues, **non permissives** : quelques crates MPL-2.0
   (copyleft faible au niveau fichier : `symphonia*`, `option-ext`,
   `webpki-roots`, `webpki-root-certs` — ces deux dernières aussi en
@@ -44,6 +47,28 @@ régénérer avec le script.
 - Avant chaque release : `scripts/licences.sh` vert sur les 3 apps,
   notices/attributions embarquées dans les paquets, et ce fichier
   régénéré. Un inventaire à jour sans contrôle vert ne suffit pas.
+- Ce fichier est un inventaire, pas les textes de licence des crates
+  transitives : les notices par paquet (copyright + texte, type
+  `cargo about`) restent à générer et embarquer avant une release
+  binaire publique. Ne pas présenter cet inventaire comme cette preuve.
+
+## Embarquement dans les installeurs (tous OS)
+
+Le bundle licence complet est `LICENSE` + `NOTICE` + `THIRD-PARTY.md`
++ `LICENSES/` (arbre entier). Chaque canal doit l'installer lisible
+hors-ligne après installation ; `packaging/validate.py` refuse un
+script d'installeur qui ne le mentionne pas.
+
+| Canal | Emplacement installé | Script / manifeste |
+|---|---|---|
+| Linux tarball | `share/doc/yourcut/` | `scripts/stage-linux-tarball.sh` |
+| Linux Flatpak | `/app/share/doc/yourcut/` | `packaging/flatpak/*.yml` |
+| Linux deb/rpm (nfpm) | `/usr/share/doc/yourcut/` (stage à prouver) | `packaging/linux/nfpm.yaml` |
+| macOS .app/DMG | `YourCut.app/Contents/Resources/` | `packaging/macos/build-dmg.sh` |
+| Windows MSI | dossier d'installation (+ `LICENSES/`) | `packaging/windows/build-installer.ps1` |
+
+Présence dans le script ne prouve pas présence dans l'artefact :
+chaque release doit lister le contenu réel de l'artefact publié.
 
 ## Résumé par app
 
@@ -2840,3 +2865,74 @@ régénérer avec le script.
 | zvariant | 5.15.1 | crates.io |
 | zvariant_derive | 5.15.1 | crates.io |
 | zvariant_utils | 4.2.0 | crates.io |
+
+## Python — sous-titres (`yourcut/captions/requirements-lock.txt`)
+
+Paquets épinglés pour l'environnement sous-titres installé par
+l'utilisateur. Ils ne sont **pas embarqués** par les scripts
+d'installeur actuels et leurs licences ne sont **pas vérifiées** ici :
+noms/versions seulement, comme pour Rust. Attention particulière :
+`av` (PyAV) embarque des bibliothèques FFmpeg dont la licence dépend
+du build de la wheel (LGPL ou GPL) — décision explicite requise avant
+de bundler cet environnement dans un installeur. Même règle pour tout
+autre environnement Python (scènes, voix) : inventaire + notices avant
+embarquement, jamais après.
+
+| Paquet | Version |
+|---|---|
+| anyio | 4.16.0 |
+| av | 16.1.0 |
+| click | 8.5.1 |
+| ctranslate2 | 4.9.4 |
+| faster-whisper | 1.2.1 |
+| filelock | 4.7.0 |
+| flatbuffers | 26.12.11 |
+| fsspec | 2026.9.0 |
+| h11 | 0.16.0 |
+| hf-xet | 1.8.2 |
+| httpcore2 | 2.18.1 |
+| httpx2 | 2.18.1 |
+| huggingface_hub | 2.8.0 |
+| idna | 3.22 |
+| numpy | 2.5.5 |
+| onnxruntime | 1.32.0 |
+| packaging | 26.4 |
+| pillow | 13.0.0 |
+| protobuf | 7.37.1 |
+| PyYAML | 6.0.5 |
+| tokenizers | 0.23.3 |
+| tqdm | 4.70.2 |
+| truststore | 0.10.5 |
+| typing_extensions | 4.16.0 |
+
+## Polices (OFL-1.1)
+
+Textes complets dans `LICENSES/OFL-*.txt`, embarqués avec le bundle
+licence ci-dessus ; ne pas vendre les polices seules, respecter les
+noms réservés indiqués dans chaque texte :
+
+- `LICENSES/OFL-Inter.txt`
+- `LICENSES/OFL-JetBrainsMono.txt`
+- `LICENSES/OFL-NotoSansSC.txt`
+- `LICENSES/OFL-NotoSansSymbols2.txt`
+- `LICENSES/OFL-NotoSerif.txt`
+Les polices embarquées par egui relèvent des notices amont
+(`LICENSES/craft/*-NOTICE.txt`) ; leur révision épinglée doit être
+revérifiée à chaque sync amont.
+
+## Moteurs externes — processus séparés, non embarqués
+
+FFmpeg, MLT/Kdenlive, Blender, Natron, Ardour, OBS, Whisper et
+équivalents sont appelés en processus séparés, sans code copié ni
+liaison dans le binaire YourCut, et ne sont pas embarqués par les
+installeurs actuels. Chacun garde sa licence. Toute release qui en
+embarque un doit épingler ici sa version exacte, sa licence et ses
+notices avant publication.
+
+## Modèles IA
+
+Aucun poids de modèle n'est embarqué dans les installeurs actuels ;
+le portage SAM 2 (Apache-2.0) est notifié dans
+`LICENSES/craft/effectcraft-sam2-NOTICE.txt`, poids non inclus.
+Tout modèle téléchargé ou bundlé plus tard exige licence, taille et
+empreinte épinglées ici avant distribution.

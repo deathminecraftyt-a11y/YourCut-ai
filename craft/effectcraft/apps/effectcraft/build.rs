@@ -26,7 +26,6 @@ fn main() {
         }
     };
     println!("cargo:rerun-if-changed=../../assets/app-icon/effectcraft.ico");
-    println!("cargo:rerun-if-changed=../../assets/app-icon/effectcraft-nightly.ico");
     println!("cargo:rerun-if-env-changed=EFFECTCRAFT_REQUIRE_WINRES");
     println!("cargo:rerun-if-env-changed=EFFECTCRAFT_VERSION");
     println!("cargo:rerun-if-env-changed=EFFECTCRAFT_OVERRIDE_VERSION");

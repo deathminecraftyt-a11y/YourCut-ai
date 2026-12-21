@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>YourCut AI by Quantum — Y Nova Cut, blanc transparent</title>
+  <defs><mask id="cut"><rect width="512" height="512" fill="#fff"/><path d="M64 318 448 196v52L64 370z" fill="#000"/></mask></defs>
+  <path fill="#FFFFFF" mask="url(#cut)" d="M92 92h104l60 104 60-104h104L306 268v152H206V268L92 92z"/>
+  <path fill="#FFFFFF" d="M414 52l14 42 42 14-42 14-14 42-14-42-42-14 42-14z"/>
+</svg>

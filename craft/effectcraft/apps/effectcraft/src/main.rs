@@ -62,13 +62,9 @@ const ICON_PNG: &[u8] = include_bytes!("../../../assets/app-icon/hicolor/256x256
 
 fn app_icon() -> egui::IconData {
     #[cfg(target_os = "macos")]
-    let png: &[u8] = if cfg!(effectcraft_nightly_v1) {
-        include_bytes!("../../../assets/app-icon/effectcraft-nightly-macos-512.png")
-    } else {
-        include_bytes!("../../../assets/app-icon/effectcraft-macos-512.png")
-    };
+    let png: &[u8] = include_bytes!("../../../assets/app-icon/effectcraft-macos-512.png");
     #[cfg(not(target_os = "macos"))]
-    let png: &[u8] = if cfg!(effectcraft_nightly_v1) { include_bytes!("../../../assets/app-icon/effectcraft-nightly.png") } else { ICON_PNG };
+    let png: &[u8] = ICON_PNG;
     eframe::icon_data::from_png_bytes(png).unwrap_or_default()
 }
 

@@ -45,7 +45,7 @@ if (-not (Test-Path -LiteralPath $ArtifactsDir -PathType Container)) {
     Fail "dossier d'artefacts introuvable: $ArtifactsDir"
 }
 $ArtifactsDir = (Resolve-Path -LiteralPath $ArtifactsDir).Path
-New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+New-Item -ItemType Directory -Force -Path $OutDir 
 $OutDir = (Resolve-Path -LiteralPath $OutDir).Path
 $Msi = Join-Path $OutDir "yourcut-$Version-windows-x86_64-non-signe.msi"
 if (-not $StageOnly -and (Test-Path -LiteralPath $Msi) -and -not $Force) {
@@ -55,7 +55,7 @@ if (-not $StageOnly -and (Test-Path -LiteralPath $Msi) -and -not $Force) {
 # Porte identite : ne jamais emballer un packaging incoherent.
 $Python = Get-Command python -ErrorAction SilentlyContinue
 if ($Python) {
-    & $Python.Source (Join-Path $Root "packaging\validate.py") | Out-Null
+    & $Python.Source (Join-Path $Root "packaging\validate.py") 
     if ($LASTEXITCODE -ne 0) { Fail "packaging/validate.py echoue, emballage annule" }
 } else {
     Write-Warning "python absent : packaging/validate.py non execute"
@@ -69,7 +69,7 @@ if (-not $Product) { Fail "identity.json illisible (product absent)" }
 # --- Staging : binaires renommes en noms visibles + licences ----------------
 $Stage = Join-Path $OutDir (".stage-" + $PID)
 if (Test-Path -LiteralPath $Stage) { Remove-Item -Recurse -Force -LiteralPath $Stage }
-New-Item -ItemType Directory -Force -Path $Stage | Out-Null
+New-Item -ItemType Directory -Force -Path $Stage 
 
 function Stage-Binary([string]$Visible, [string]$Internal) {
     $internalPath = Join-Path $ArtifactsDir "$Internal.exe"

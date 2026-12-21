@@ -91,3 +91,16 @@ publiée · sync upstream réelle · conclusion licence/marque.
   test = asset de la prerelease GitHub, pas YouTube sans accord clair.
 - Non vérifié : GUI natives lancées, appareil réel Nlox, juriste
   licence/marque (risque marque élevé documenté), signatures payantes.
+
+## Checkpoint 2026-12-21 03:45 CET
+- CI 3 apps verte ubuntu-22.04 (50715642888), licences cargo-deny verte,
+  packaging vert. Release test v0.1.0-test publiée (tarball Linux +
+  Shorts + SHA256SUMS) : https://github.com/deathminecraftyt-a11y/YourCut-ai/releases/tag/v0.1.0-test
+- GUI réelles lancées Xvfb : Effets et Audio capturées (docs/captures/),
+  Montage fond seul -> thème quantum.royal invalide découvert et corrigé
+  (accent.solid/border, radius complet), rebuild en cours.
+- Moteurs réels : Blender, MLT melt 7.22, PySceneDetect 0.7.4 (6 scènes
+  exactes sur Shorts), FFmpeg ducking mesuré, OBS absent (faux serveur).
+- Installeurs : Linux OK, Windows build OK mais validate.py échoue sur
+  runner (sortie désormais affichée), macOS en cours.
+- MCP Quantum yourcut.* : toujours en dernier, non déployé.

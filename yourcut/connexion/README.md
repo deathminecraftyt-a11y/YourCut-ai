@@ -1,8 +1,8 @@
-# Connexion Quantum — prototype local
+# Connexion Quantum
 
-Prototype testable de l'interface de connexion Quantum pour YourCut :
-modèle d'état, faux backend en mémoire, projection d'interface.
-**Aucun réseau réel, aucun secret, Python stdlib uniquement, fail-closed.**
+Modèle d'état + accueil natif + **client OAuth PKCE réel**
+(`client_natif.py`) pour YourCut. **Python stdlib uniquement,
+fail-closed, aucun mot de passe dans l'app, aucun e-mail livré.**
 
 ## Fichiers
 
@@ -18,7 +18,8 @@ modèle d'état, faux backend en mémoire, projection d'interface.
 - `service.py` — orchestration + `vue_interface()` : modèle d'affichage
   de l'écran « Connexion Quantum » (compte, services, scopes accordés,
   actions possibles), sans framework d'UI.
-- `tests/test_connexion.py` — tests unittest.
+- `coffre_os.py` — coffre OS du refresh token (tâche 2b, voir plus bas).
+- `tests/` — tests unittest (connexion, accueil, client natif, coffre).
 
 ## Règles fail-closed
 
@@ -40,19 +41,26 @@ python3 -m unittest yourcut.connexion.tests.test_connexion -v
 
 ## Reste à brancher (hors prototype)
 
-Vrai backend Quantum (génération aléatoire du code côté serveur,
-consentement, jetons au coffre système — jamais dans ce modèle),
-écran UI réel au style Quantum, persistance chiffrée de l'état.
+Vrai backend Quantum (client officiel, whoami/refresh live —
+voir « Non vérifié » plus bas), écrans Rust `craft/` sur le
+contrat `docs/connexion/contrat-ecrans-natifs-rust.md`.
 
 ## Accueil natif (premier lancement) — `accueil.py`
 
 Modèle d'état de l'écran d'accueil des apps natives, spec complète
 dans `docs/connexion/accueil-natif.md` : quatre états
 (`inconnu` / `non_connecte` / `connecte` / `local_sans_compte`),
-e-mail suggéré pré-rempli `nloxyt.official@gmail.com` **sans aucun
-privilège**, admin seulement si le `whoami` serveur confirme
-`role == "admin"`, OAuth dans le navigateur système (intention
-`ouvrir_navigateur_systeme`, aucun mot de passe dans l'app),
+**aucun e-mail livré en dur dans le produit** : le pré-remplissage
+ne vient que d'une config locale de l'appareil
+(`YOURCUT_PREFILL_EMAIL`, choix persisté, saisie), vide par défaut,
+**sans aucun privilège**. Admin seulement si le `whoami` serveur
+confirme `role == "admin"` (rôle serveur seulement, jamais un
+e-mail local), et `whoami` n'est accepté qu'après un flux OAuth
+complet dans le processus. OAuth 2.1 + PKCE S256 dans le navigateur
+système vers l'issuer Quantum unique épinglé (`/authorize`, state à
+usage unique, `iss` vérifié s'il est présent, client pré-enregistré
+requis en config locale sinon refus), intention
+`ouvrir_navigateur_systeme`, aucun mot de passe dans l'app,
 « Continuer sans compte » toujours disponible, persistance du choix
 seul (schéma `yourcut.connexion.accueil/1`, fichier 0600, aucun
 secret/rôle/état connecté restaurable).
@@ -60,3 +68,51 @@ secret/rôle/état connecté restaurable).
 ```sh
 python3 -m unittest yourcut.connexion.tests.test_accueil -v
 ```
+
+## Client natif réel — `client_natif.py` (tâche 2/13, 2026-12-21)
+
+Chaîne complète : intention PKCE S256 de l'accueil → navigateur
+système → retour loopback éphémère `127.0.0.1` → échange du code
+au `/token` de l'issuer épinglé (redirections refusées, réponses
+bornées 64 Kio, `token_type=Bearer`, expiration bornée, scopes
+accordés ⊆ demandés sinon refus en bloc) → **`whoami` authentifié
+gardien** : seule une réponse 200 `authenticated: true` crée la
+session et seul son `role` serveur peut donner l'admin (rôle dans
+`/token`, e-mail local, fichier restauré : ignorés). Échec whoami
+= pas de session, tokens révoqués au mieux puis effacés.
+Révocation : effacement local immédiat, puis `POST /revoke`
+(refresh puis access), résultat honnête `serveur_confirme`.
+Access token **mémoire seule** (repr expurgée, jamais journalisé
+ni en variable d'environnement). **Refresh token branché au coffre
+OS** (`coffre_os.py`, tâche 2b) : Trousseau macOS (`security`,
+secret par stdin), Credential Manager Windows (`ctypes`), Secret
+Service Linux (`secret-tool`, secret par stdin) — fail-closed,
+**aucun repli fichier/env** : coffre indisponible/en échec ou
+aucun refresh émis = session abandonnée et tokens révoqués.
+Branché par défaut dans `connecter_via_navigateur` ; sans coffre
+fourni (tests/bibliothèque), mémoire seule explicite
+(`refresh_persiste=False`). Restauration au lancement
+(`restaurer_session`) : grant `refresh_token` depuis le coffre,
+rotation ré-enregistrée, whoami gardien — le coffre seul ne
+connecte jamais ; échec = enveloppe effacée, jamais rejouée.
+Renouvellement (`renouveler`) et révocation effacent aussi le
+coffre, résultat honnête (`coffre_efface`, `serveur_confirme`).
+Enveloppe coffre JSON strict v1 (service `yourcut-quantum-oauth`,
+compte = `client_id`), interopérable avec le futur Rust — spec
+d'accroches écrans natifs : `docs/connexion/contrat-ecrans-natifs-rust.md`
+(Android Keystore = accroche Rust, pas de backend Python).
+Transport et coffre injectables : les tests ne font aucun réseau
+(sauf le loopback local du test d'écoute) et n'écrivent dans
+aucun vrai trousseau.
+
+```sh
+python3 -m unittest discover -s yourcut/connexion/tests -v
+```
+
+Non vérifié : client pré-enregistré côté Quantum (config locale
+`YOURCUT_OAUTH_CLIENT_ID` absente = refus fermé, aucun appel),
+endpoint `/whoami` réel et son payload, émission/rotation/TTL des
+refresh tokens côté serveur, scope `quantum:yourcut:*` pas encore
+live (MCP en dernière étape), coffres OS réels par plateforme
+(Windows/macOS/Linux avec Secret Service, Android Keystore via
+Rust), écrans Rust `craft/` (spec seulement, hors zone).

@@ -63,6 +63,16 @@ class Horloge:
         return T0
 
 
+def mock_env_sans_client():
+    import os
+    from unittest import mock
+    return mock.patch.dict(os.environ, {
+        "YOURCUT_OAUTH_CLIENT_ID": "",
+        "YOURCUT_OAUTH_REDIRECT_URI": "",
+        "YOURCUT_PREFILL_EMAIL": "",
+    })
+
+
 def _service(backend=None):
     return ServiceConnexion(backend=backend, horloge=Horloge())
 
@@ -169,12 +179,41 @@ class TestContinuerSansCompteLocal(unittest.TestCase):
                             for s in vue["services"]))
 
     def test_prototype_sans_module_reseau(self):
-        # « Continuer sans compte, sans envoi » : le code connexion
-        # n'importe ni socket, ni HTTP, ni client réseau.
+        # « Continuer sans compte, sans envoi » : modèle/accueil/
+        # service n'importent ni socket, ni HTTP, ni client réseau.
+        # Seul client_natif.py (tâche 2/13) fait du réseau, vers
+        # l'issuer épinglé uniquement — vérifié ci-dessous.
         interdits = {"socket", "urllib", "http", "requests", "httpx",
                      "aiohttp", "websocket", "websockets", "ftplib",
                      "smtplib", "subprocess"}
         for chemin in _sources_connexion():
+            if chemin.name == "client_natif.py":
+                source = chemin.read_text(encoding="utf-8")
+                self.assertIn('url.startswith(ISSUER + "/")', source)
+                self.assertNotIn("subprocess", source)
+                continue
+            if chemin.name == "coffre_os.py":
+                # Seul subprocess toléré : CLI du coffre OS épinglés
+                # (secret-tool/security, secret par stdin), aucun
+                # module réseau, aucun shell.
+                source = chemin.read_text(encoding="utf-8")
+                self.assertIn('"secret-tool"', source)
+                self.assertIn('"security"', source)
+                self.assertNotIn("shell=True", source)
+                arbre = ast.parse(source)
+                for noeud in ast.walk(arbre):
+                    noms = []
+                    if isinstance(noeud, ast.Import):
+                        noms = [a.name.split(".")[0]
+                                for a in noeud.names]
+                    elif isinstance(noeud, ast.ImportFrom) \
+                            and noeud.module:
+                        noms = [noeud.module.split(".")[0]]
+                    for nom in noms:
+                        self.assertNotIn(
+                            nom, interdits - {"subprocess"},
+                            f"coffre_os.py: import {nom}")
+                continue
             arbre = ast.parse(chemin.read_text(encoding="utf-8"))
             for noeud in ast.walk(arbre):
                 noms = []
@@ -241,30 +280,22 @@ class TestAucunSecretCode(unittest.TestCase):
                 self.assertNotRegex(texte, motif,
                                     f"{chemin.name}: motif {motif}")
 
-    def test_email_suggere_unique_et_sans_privilege(self):
-        # État réel (agent 2) : EMAIL_SUGGERE est codé en dur dans
-        # accueil.py. QA : un seul e-mail littéral dans tout le package,
-        # et il ne doit apparaître dans aucune condition de privilège.
-        # Risque vie privée/phishing documenté dans le rapport QA :
-        # livré à tous, il pré-remplit l'adresse de l'admin chez chaque
-        # utilisateur (à réserver au premier lancement de son appareil).
-        from yourcut.connexion.accueil import EMAIL_SUGGERE
-        trouves = {}
+    def test_aucun_email_livre_en_dur_dans_le_produit(self):
+        # Corrigé le 2026-12-21 : plus aucun e-mail d'admin (ni aucun
+        # e-mail) codé en dur dans le package connexion livré à tous.
+        # Le pré-remplissage ne vient que d'une config locale de
+        # l'appareil (env/choix persisté/saisie), sans privilège.
         for chemin in _sources_connexion():
             emails = re.findall(
                 r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}",
                 chemin.read_text(encoding="utf-8"))
-            if emails:
-                trouves[chemin.name] = emails
-        self.assertEqual(trouves, {"accueil.py": [EMAIL_SUGGERE]})
-        source = (RACINE / "yourcut" / "connexion" / "accueil.py").read_text(
-            encoding="utf-8")
-        for ligne in source.splitlines():
-            if "EMAIL_SUGGERE" in ligne and "=" not in ligne.split(
-                    "EMAIL_SUGGERE")[0][-3:]:
-                self.assertNotRegex(
-                    ligne, r"admin|role|est_admin|CONNECTE", ligne)
-
+            self.assertEqual(emails, [], f"{chemin.name}: {emails}")
+        import yourcut.connexion.accueil as accueil
+        self.assertFalse(hasattr(accueil, "EMAIL_SUGGERE"))
+        with mock_env_sans_client():
+            self.assertEqual(
+                accueil.AccueilNatif.premier_lancement().email_prefill,
+                "")
 
 class TestAccueilNatifAdversarial(unittest.TestCase):
     """Cas adversariaux sur accueil.py (agent 2), au-delà de test_accueil."""
@@ -298,22 +329,23 @@ class TestAccueilNatifAdversarial(unittest.TestCase):
         # Admin confirmé pour un AUTRE e-mail que le suggéré : le rôle
         # vient du payload serveur, pas de l'adresse pré-remplie.
         a = self._accueil()
-        a.demarrer_connexion()
-        a.recevoir_retour_oauth()
+        intention = a.demarrer_connexion(
+            client_id="yourcut-natif-test",
+            redirect_uri="http://127.0.0.1:8765/callback")
+        a.recevoir_retour_oauth(
+            state=intention["state"],
+            iss="https://quantum-mcp-nlox.vercel.app")
         a.confirmer_whoami({"authenticated": True,
                             "email": "autre@exemple.fr", "role": "admin"})
         self.assertTrue(a.est_admin)
         a.deconnecter()
         self.assertFalse(a.est_admin)
 
-    @unittest.expectedFailure
-    def test_BLOQUANT_whoami_sans_flux_navigateur_refuse(self):
-        # Écart prouvé le 2026-12-21 : confirmer_whoami() depuis INCONNU,
-        # sans demarrer_connexion()/retour OAuth, passe CONNECTE+admin.
-        # Le payload doit être lié au flux en attente (et, côté appelant,
-        # à une réponse TLS authentifiée du domaine épinglé). Quand
-        # l'agent 2 corrigera, ce test deviendra un succès inattendu :
-        # retirer alors le décorateur.
+    def test_whoami_sans_flux_navigateur_refuse(self):
+        # Corrigé le 2026-12-21 : confirmer_whoami() depuis INCONNU,
+        # sans demarrer_connexion()/retour OAuth validé, est refusé.
+        # Côté appelant, le payload doit en outre venir d'une réponse
+        # TLS authentifiée du domaine épinglé.
         from yourcut.connexion.modele import TransitionInterdite
         a = self._accueil()
         with self.assertRaises(TransitionInterdite):
@@ -321,17 +353,33 @@ class TestAccueilNatifAdversarial(unittest.TestCase):
                                 "email": "x@exemple.fr", "role": "admin"})
         self.assertFalse(a.est_admin)
 
-    @unittest.expectedFailure
-    def test_BLOQUANT_intention_oauth_pkce_complete(self):
-        # Écart prouvé : l'intention navigateur ne porte ni PKCE S256,
-        # ni state, ni redirect_uri, ni client_id/scopes, et URL_AUTH
-        # vise /mcp (ressource) plutôt que /authorize. L'appelant natif
-        # doit construire le vrai flux OAuth 2.1 + PKCE (voir rapport).
+    def test_intention_oauth_pkce_complete(self):
+        # Corrigé le 2026-12-21 : intention OAuth 2.1 + PKCE S256
+        # complète (state, redirect_uri, client_id, scopes bornés),
+        # URL /authorize sur l'issuer épinglé, verifier jamais émis.
         a = self._accueil()
-        intention = a.demarrer_connexion()
+        intention = a.demarrer_connexion(
+            client_id="yourcut-natif-test",
+            redirect_uri="http://127.0.0.1:8765/callback")
         self.assertEqual(intention.get("code_challenge_method"), "S256")
         self.assertTrue(intention.get("state"))
+        self.assertTrue(intention.get("code_challenge"))
+        self.assertNotIn("code_verifier", intention)
+        self.assertEqual(intention.get("client_id"),
+                         "yourcut-natif-test")
+        self.assertEqual(intention.get("redirect_uri"),
+                         "http://127.0.0.1:8765/callback")
         self.assertTrue(intention["url"].endswith("/authorize"))
+        self.assertIn("code_challenge_method=S256",
+                      intention["url_complete"])
+        # Sans client pré-enregistré : refus fermé, aucun flux.
+        from yourcut.connexion import DonneeInvalide
+        b = self._accueil()
+        with mock_env_sans_client():
+            with self.assertRaises(DonneeInvalide):
+                b.demarrer_connexion(
+                    redirect_uri="http://127.0.0.1:8765/callback")
+        self.assertFalse(b.en_attente_navigateur)
 
 
 if __name__ == "__main__":

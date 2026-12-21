@@ -1,0 +1,194 @@
+{
+    "$defs": {
+        "box": {
+            "description_fr": "Coordonn\u00e9es normalis\u00e9es 0\u20131 relatives au canvas du format.",
+            "properties": {
+                "h": {
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number"
+                },
+                "w": {
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number"
+                },
+                "x": {
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number"
+                },
+                "y": {
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number"
+                }
+            },
+            "required": [
+                "x",
+                "y",
+                "w",
+                "h"
+            ],
+            "type": "object"
+        }
+    },
+    "$id": "urn:yourcut:motion-template:1",
+    "description_fr": "Sch\u00e9ma descriptif v1. La validation ex\u00e9cutable de r\u00e9f\u00e9rence est validate_templates.py (zones s\u00fbres, palette, ressorts, contraste) ; ce fichier documente la forme pour les moteurs de rendu.",
+    "properties": {
+        "assets": {
+            "maxItems": 0,
+            "type": "array"
+        },
+        "category": {
+            "enum": [
+                "title",
+                "lower-third",
+                "outro"
+            ]
+        },
+        "elements": {
+            "items": {
+                "properties": {
+                    "decorative_bleed": {
+                        "description_fr": "true uniquement pour le fond/orbes qui peuvent d\u00e9border ; tout texte et panneau reste dans la zone s\u00fbre.",
+                        "type": "boolean"
+                    },
+                    "kind": {
+                        "enum": [
+                            "text",
+                            "shape"
+                        ]
+                    },
+                    "layouts": {
+                        "additionalProperties": {
+                            "$ref": "#/$defs/box"
+                        },
+                        "required": [
+                            "landscape_16_9",
+                            "portrait_9_16",
+                            "square_1_1"
+                        ],
+                        "type": "object"
+                    }
+                },
+                "required": [
+                    "id",
+                    "kind",
+                    "role",
+                    "decorative_bleed",
+                    "style",
+                    "layouts",
+                    "animation"
+                ],
+                "type": "object"
+            },
+            "minItems": 2,
+            "type": "array"
+        },
+        "external_assets": {
+            "const": false
+        },
+        "formats": {
+            "additionalProperties": {
+                "properties": {
+                    "avoid_zones": {
+                        "items": {
+                            "properties": {
+                                "name": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "name",
+                                "x",
+                                "y",
+                                "w",
+                                "h"
+                            ],
+                            "type": "object"
+                        },
+                        "type": "array"
+                    },
+                    "canvas_px": {
+                        "items": {
+                            "type": "integer"
+                        },
+                        "maxItems": 2,
+                        "minItems": 2,
+                        "type": "array"
+                    },
+                    "safe_zone": {
+                        "$ref": "#/$defs/box"
+                    }
+                },
+                "required": [
+                    "canvas_px",
+                    "safe_zone",
+                    "avoid_zones"
+                ],
+                "type": "object"
+            },
+            "required": [
+                "landscape_16_9",
+                "portrait_9_16",
+                "square_1_1"
+            ],
+            "type": "object"
+        },
+        "id": {
+            "pattern": "^[a-z0-9-]+$",
+            "type": "string"
+        },
+        "props": {
+            "items": {
+                "properties": {
+                    "max_chars": {
+                        "minimum": 1,
+                        "type": "integer"
+                    },
+                    "type": {
+                        "const": "text"
+                    }
+                },
+                "required": [
+                    "name",
+                    "type",
+                    "label_fr",
+                    "default",
+                    "max_chars",
+                    "required"
+                ],
+                "type": "object"
+            },
+            "type": "array"
+        },
+        "schema": {
+            "const": "yourcut.motion-template"
+        },
+        "schema_version": {
+            "const": 1
+        }
+    },
+    "required": [
+        "schema",
+        "schema_version",
+        "id",
+        "name_fr",
+        "category",
+        "version",
+        "external_assets",
+        "assets",
+        "theme",
+        "formats",
+        "fps_supported",
+        "duration_frames_at_30fps",
+        "camera",
+        "reduced_motion",
+        "contrast_pairs",
+        "props",
+        "elements"
+    ],
+    "title": "YourCut motion template (Quantum royal)",
+    "type": "object"
+}

@@ -36,14 +36,18 @@ use serde::Deserialize as _;
 
 use crate::FilmcraftApp;
 
+/// Le rendu du fond d'interface (royal / couleur / photo) derrière les panneaux.
+pub mod background_render;
+
 /// FilmCraft's id in a theme's per-app pins (`apps.filmcraft`).
 pub const APP_ID: &str = "filmcraft";
 
 /// YourCut AI by Quantum's own theme (page Montage): royal blue
 /// (`#1D4ED8` light / `#3B82F6` dark), glass surfaces as pre-composited
 /// opaque values (the suite format refuses alpha on `surface.*` and egui
-/// has no backdrop blur; the real translucency and customisable
-/// background land with the craft-libs fork). The definition is embedded
+/// has no backdrop blur; the customisable background is painted behind
+/// the panels by [`background_render`], the real panel translucency
+/// lands with the craft-libs fork). The definition is embedded
 /// in the app ([`quantum_theme`]) because it is not a suite built-in yet,
 /// so the default look resolves without a library import.
 pub const QUANTUM: &str = "quantum.royal";
@@ -516,7 +520,10 @@ pub fn open_store(saved: &serde_json::Value, ctx: &egui::Context, isolated: bool
 
 /// Takes a change of the `appearanceMode` preference that came after the start (a script's `prefs.set`) to the
 /// suite's mode, as production's header and theme followed that preference: Auto syncs with the system.
+/// Also paints the window background ([`background_render::paint`]) on egui's background layer: this is the
+/// one per-frame appearance hook, and the layer puts the background behind the panels whatever the call order.
 pub fn follow_mode_pref(app: &mut FilmcraftApp, ctx: &egui::Context) {
+    background_render::paint(app, ctx);
     let id = egui::Id::unique("filmcraft.appearanceModePref");
     let now = app.session.prefs.appearance.appearance_mode.clone();
     let last: Option<String> = ctx.data(|d| d.get_temp(id));

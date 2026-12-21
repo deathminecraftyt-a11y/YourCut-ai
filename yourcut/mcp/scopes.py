@@ -1,0 +1,452 @@
+"""Scopes MCP Quantum pour YourCut et modèle de consentement (tâche 31).
+
+Contrat (docs/taches20/t16-a.md lot 1,
+docs/audit-craft/etape8-mcp-scopes-guide.md §1-2) :
+
+- un seul MCP Quantum, une seule page d'auth : ``yourcut`` s'ajoute à
+  l'énumération des services existants, sans nouveau mécanisme ;
+- ``quantum:yourcut:read`` lit projets/timelines/assets/aperçus/QA,
+  ``quantum:yourcut:write`` modifie et rend et **inclut read**,
+  ``quantum:full`` inclut yourcut (et les autres services) ;
+- ``tools/list`` est filtré par scopes : sans le scope requis, un outil
+  ``yourcut.*`` n'est ni listé ni appelable (défaut = refus) ;
+- consentement : Tout accepter / Tout refuser / Choisir (par service,
+  lecture ou écriture), jamais au-delà des scopes demandés ;
+- **scope ≠ approbation** : un scope accordé, même ``quantum:full``, ne
+  vaut jamais approbation d'une écriture. Toute écriture exige en plus
+  l'approbation explicite de l'utilisateur sur le plan exact
+  (``plan_preview`` + hash, couche plan) ; import, rendu et génération
+  de voix exigent une approbation renforcée distincte. Ce module ne
+  connaît aucun champ « approuvé » qu'une IA pourrait se donner.
+
+Ce module est pur : aucun réseau, aucun compte, aucun secret. Il classe
+les 34 outils ``yourcut.*`` de l'étape 8 §2 (14 lecture, ``plan_preview``
+en scope write malgré ``readOnlyHint=true``, 19 écriture) et refuse tout
+outil ``yourcut.*`` inconnu plutôt que de le laisser passer sans scope.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from types import MappingProxyType
+from typing import Any, Iterable, Mapping, Optional
+
+__all__ = [
+    "APPROVAL_ENHANCED",
+    "APPROVAL_NONE",
+    "APPROVAL_PLAN",
+    "CONSENT_ALL",
+    "CONSENT_CHOOSE",
+    "CONSENT_LABELS_FR",
+    "CONSENT_REFUSE",
+    "SCOPE_FULL",
+    "SCOPE_READ",
+    "SCOPE_WRITE",
+    "SERVICES",
+    "TOOL_APPROVAL",
+    "TOOL_SCOPES",
+    "AccessDecision",
+    "ConsentChoice",
+    "InsufficientScope",
+    "ScopeError",
+    "UnknownToolError",
+    "authorize_tool",
+    "consent_options",
+    "expand_scopes",
+    "filter_tools_list",
+    "has_scope",
+    "parse_scope",
+    "required_scope",
+    "resolve_consent",
+    "validate_scopes",
+]
+
+SCOPE_READ = "quantum:yourcut:read"
+SCOPE_WRITE = "quantum:yourcut:write"
+SCOPE_FULL = "quantum:full"
+
+# Énumération des services du MCP Quantum (t16-a lot 1) : yourcut rejoint
+# les services existants, même page d'auth, même écran de consentement.
+SERVICES = ("hub", "releases", "chat", "wiki", "search", "ecosystem",
+            "yourcut")
+_ACCESSES = ("read", "write")
+
+_SCOPE_RE = re.compile(r"^quantum:([a-z][a-z0-9_]*):(read|write)$")
+_TOOL_RE = re.compile(r"^yourcut\.[a-z][a-z0-9_]*$")
+
+# Libellés FR de l'écran de consentement. YourCut : libellés imposés par
+# t16-a/étape 8 §1. Les autres services suivent le même gabarit.
+CONSENT_LABELS_FR: Mapping[str, Mapping[str, str]] = MappingProxyType({
+    "hub": MappingProxyType({
+        "read": "Hub Quantum — lire vos skills",
+        "write": "Hub Quantum — modifier vos skills"}),
+    "releases": MappingProxyType({
+        "read": "Releases Quantum — lire les versions",
+        "write": "Releases Quantum — publier des versions"}),
+    "chat": MappingProxyType({
+        "read": "Quantum AI — lire vos conversations",
+        "write": "Quantum AI — écrire dans vos conversations"}),
+    "wiki": MappingProxyType({
+        "read": "Wiki-AI — lire vos articles",
+        "write": "Wiki-AI — modifier vos articles"}),
+    "search": MappingProxyType({
+        "read": "Quantum Search — lire vos données de navigation",
+        "write": "Quantum Search — modifier vos données de navigation"}),
+    "ecosystem": MappingProxyType({
+        "read": "Écosystème Quantum — lire l'état des services",
+        "write": "Écosystème Quantum — modifier l'état des services"}),
+    "yourcut": MappingProxyType({
+        "read": "YourCut AI — lire vos projets de montage",
+        "write": "YourCut AI — modifier et rendre vos projets de montage"}),
+})
+
+# Niveaux d'approbation, indépendants du scope (scope ≠ approbation).
+APPROVAL_NONE = "none"          # lecture, plan_preview (dry-run)
+APPROVAL_PLAN = "plan"          # écriture : plan exact approuvé + hash
+APPROVAL_ENHANCED = "enhanced"  # approbation distincte et nommée en plus
+
+_READ_TOOLS = (
+    "yourcut.project_list", "yourcut.project_get", "yourcut.timeline_get",
+    "yourcut.asset_list", "yourcut.asset_probe", "yourcut.effect_catalog",
+    "yourcut.transition_catalog", "yourcut.history_list",
+    "yourcut.render_status", "yourcut.qa_report", "yourcut.preview_frame",
+    "yourcut.preview_contact_sheet", "yourcut.audio_waveform",
+    "yourcut.captions_get",
+)
+# plan_preview ne modifie rien mais exige write : un client lecture seule
+# ne fabrique pas de plans approuvables (précédent chat.message_draft).
+_WRITE_TOOLS = (
+    "yourcut.plan_preview", "yourcut.project_create",
+    "yourcut.asset_import", "yourcut.timeline_apply_operations",
+    "yourcut.clip_split", "yourcut.clip_trim", "yourcut.clip_move",
+    "yourcut.transition_set", "yourcut.effect_add",
+    "yourcut.effect_update", "yourcut.keyframe_set",
+    "yourcut.audio_mix_update", "yourcut.captions_update",
+    "yourcut.color_update", "yourcut.voice_generate",
+    "yourcut.render_create", "yourcut.export_interchange",
+    "yourcut.history_undo", "yourcut.history_redo",
+    "yourcut.project_snapshot",
+)
+# Approbation renforcée séparée (étape 8 §4.3) : import de fichiers,
+# rendu (envoi de médias possible), génération/clonage de voix,
+# export/publication, création de projet (aligné sur le niveau le plus
+# strict de yourcut/core/semantic.toml pour les outils communs). Un
+# « oui » au montage ne vaut pas « oui » à ces actions.
+_ENHANCED_TOOLS = frozenset({
+    "yourcut.asset_import", "yourcut.render_create",
+    "yourcut.voice_generate", "yourcut.export_interchange",
+    "yourcut.project_create",
+})
+
+TOOL_SCOPES: Mapping[str, str] = MappingProxyType({
+    **{name: SCOPE_READ for name in _READ_TOOLS},
+    **{name: SCOPE_WRITE for name in _WRITE_TOOLS},
+})
+TOOL_APPROVAL: Mapping[str, str] = MappingProxyType({
+    name: (APPROVAL_NONE if scope == SCOPE_READ
+           or name == "yourcut.plan_preview"
+           else APPROVAL_ENHANCED if name in _ENHANCED_TOOLS
+           else APPROVAL_PLAN)
+    for name, scope in TOOL_SCOPES.items()
+})
+
+
+class ScopeError(ValueError):
+    """Scope invalide ou inconnu. ``code`` est stable, sans secret."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+    def to_dict(self) -> dict[str, str]:
+        return {"code": self.code, "message": str(self)}
+
+
+class UnknownToolError(ScopeError):
+    """Outil ``yourcut.*`` absent de la table : refusé, jamais listé."""
+
+    def __init__(self, name: Any) -> None:
+        super().__init__(
+            "unknown_tool",
+            "Outil YourCut inconnu, refusé par défaut : %r" % (name,))
+        self.tool = name
+
+
+class InsufficientScope(ScopeError):
+    """Scope manquant, nommé explicitement (étape 8 §5)."""
+
+    def __init__(self, missing_scope: str, tool: Optional[str] = None) -> None:
+        where = " pour %s" % tool if tool else ""
+        super().__init__(
+            "insufficient_scope",
+            "Scope manquant%s : %s. Reconnectez-vous en accordant ce "
+            "scope ; le scope seul ne vaudra pas approbation d'écriture."
+            % (where, missing_scope))
+        self.missing_scope = missing_scope
+        self.tool = tool
+
+    def to_dict(self) -> dict[str, str]:
+        data = super().to_dict()
+        data["missing_scope"] = self.missing_scope
+        if self.tool:
+            data["tool"] = self.tool
+        return data
+
+
+def parse_scope(scope: Any) -> tuple[Optional[str], str]:
+    """Valide un scope, retourne ``(service, accès)``.
+
+    ``quantum:full`` → ``(None, "full")``. Tout le reste — service
+    inconnu, accès inconnu, joker, casse différente, type non str — est
+    refusé : pas d'interprétation bienveillante d'un scope.
+    """
+    if scope == SCOPE_FULL:
+        return None, "full"
+    if not isinstance(scope, str):
+        raise ScopeError("invalid_scope", "Scope invalide : %r" % (scope,))
+    match = _SCOPE_RE.match(scope)
+    if not match or match.group(1) not in SERVICES:
+        raise ScopeError("unknown_scope", "Scope inconnu refusé : %r"
+                         % (scope,))
+    return match.group(1), match.group(2)
+
+
+def validate_scopes(scopes: Iterable[Any]) -> frozenset:
+    """Valide et déduplique un ensemble de scopes demandés/accordés."""
+    if isinstance(scopes, (str, bytes)) or scopes is None:
+        raise ScopeError("invalid_scope",
+                         "Scopes attendus en liste, pas en chaîne unique.")
+    validated = set()
+    for scope in scopes:
+        parse_scope(scope)
+        validated.add(scope)
+    return frozenset(validated)
+
+
+def expand_scopes(granted: Iterable[Any]) -> frozenset:
+    """Scopes effectifs : write inclut read, full inclut tout.
+
+    L'expansion ne sert qu'à vérifier ; les scopes accordés d'origine
+    restent la référence pour le consentement et l'audit.
+    """
+    effective = set(validate_scopes(granted))
+    if SCOPE_FULL in effective:
+        for service in SERVICES:
+            effective.add("quantum:%s:read" % service)
+            effective.add("quantum:%s:write" % service)
+    for scope in list(effective):
+        service, access = parse_scope(scope)
+        if access == "write":
+            effective.add("quantum:%s:read" % service)
+    return frozenset(effective)
+
+
+def has_scope(granted: Iterable[Any], required: str) -> bool:
+    """Vrai si ``required`` est couvert par les scopes accordés."""
+    parse_scope(required)
+    if required == SCOPE_FULL:
+        return SCOPE_FULL in validate_scopes(granted)
+    return required in expand_scopes(granted)
+
+
+def required_scope(tool_name: Any) -> Optional[str]:
+    """Scope requis d'un outil ``yourcut.*`` ; ``None`` hors YourCut.
+
+    Un nom ``yourcut.*`` inconnu lève :class:`UnknownToolError` — un
+    nouvel outil non classé ne doit jamais apparaître sans scope.
+    """
+    if not isinstance(tool_name, str) or not tool_name.startswith("yourcut."):
+        return None
+    if not _TOOL_RE.match(tool_name) or tool_name not in TOOL_SCOPES:
+        raise UnknownToolError(tool_name)
+    return TOOL_SCOPES[tool_name]
+
+
+@dataclass(frozen=True)
+class AccessDecision:
+    """Résultat d'un contrôle de scope pour un outil YourCut.
+
+    ``approval_required`` est indépendant du scope : même avec
+    ``quantum:full``, une écriture reste soumise à l'approbation
+    explicite du plan exact (ou renforcée). ``scope_grants_approval``
+    est toujours faux, par construction.
+    """
+
+    tool: str
+    required_scope: str
+    approval_level: str
+
+    @property
+    def approval_required(self) -> bool:
+        return self.approval_level != APPROVAL_NONE
+
+    @property
+    def scope_grants_approval(self) -> bool:
+        return False
+
+
+def authorize_tool(tool_name: Any, granted: Iterable[Any]) -> AccessDecision:
+    """Autorise (côté scope) un appel d'outil YourCut, ou refuse typé.
+
+    Ne prouve ni l'approbation utilisateur, ni le plan/hash/révision :
+    ces vérifications appartiennent à la couche plan, après le scope
+    (ordre étape 8 §4.1 : scope → plan → hash → révision).
+    """
+    scope = required_scope(tool_name)
+    if scope is None:
+        raise UnknownToolError(tool_name)
+    if not has_scope(granted, scope):
+        raise InsufficientScope(scope, tool_name)
+    return AccessDecision(tool=tool_name, required_scope=scope,
+                          approval_level=TOOL_APPROVAL[tool_name])
+
+
+def filter_tools_list(tools: Iterable[Mapping[str, Any]],
+                      granted: Iterable[Any]) -> list:
+    """Filtre ``tools/list`` selon les scopes accordés.
+
+    - Outil ``yourcut.*`` connu : listé seulement si son scope de table
+      est couvert. Si le descripteur déclare un scope différent de la
+      table (tentative de rétrograder une écriture en lecture), l'outil
+      est masqué : la table fait foi, pas le descripteur.
+    - Outil ``yourcut.*`` inconnu : masqué (défaut = refus).
+    - Autre outil déclarant un ``scope`` : listé si couvert ; scope
+      déclaré invalide → masqué.
+    - Autre outil sans scope déclaré (ex. ``ecosystem.guide``) : listé,
+      son contrôle relève du serveur MCP existant, pas de ce module.
+    """
+    effective = expand_scopes(granted)
+    full = SCOPE_FULL in effective
+    visible = []
+    for tool in tools:
+        name = tool.get("name") if isinstance(tool, Mapping) else None
+        if isinstance(name, str) and name.startswith("yourcut."):
+            try:
+                scope = required_scope(name)
+            except UnknownToolError:
+                continue
+            declared = tool.get("scope")
+            if declared is not None and declared != scope:
+                continue
+            if scope in effective:
+                visible.append(tool)
+            continue
+        declared = tool.get("scope") if isinstance(tool, Mapping) else None
+        if declared is None:
+            visible.append(tool)
+            continue
+        try:
+            parse_scope(declared)
+        except ScopeError:
+            continue
+        if declared == SCOPE_FULL:
+            if full:
+                visible.append(tool)
+        elif declared in effective:
+            visible.append(tool)
+    return visible
+
+
+# --- Consentement : Tout accepter / Tout refuser / Choisir ---------------
+
+CONSENT_ALL = "all"
+CONSENT_REFUSE = "refuse"
+CONSENT_CHOOSE = "choose"
+_CONSENT_MODES = frozenset({CONSENT_ALL, CONSENT_REFUSE, CONSENT_CHOOSE})
+_SELECTIONS = frozenset({"none", "read", "write"})
+
+
+@dataclass(frozen=True)
+class ConsentChoice:
+    """Choix de l'utilisateur sur l'écran de consentement Quantum.
+
+    ``mode`` : ``all`` (Tout accepter), ``refuse`` (Tout refuser) ou
+    ``choose`` (Choisir). En mode ``choose``, ``selections`` associe un
+    service à ``none``/``read``/``write`` ; un service absent vaut
+    ``none``. Aucun mode ne peut accorder plus que demandé.
+    """
+
+    mode: str
+    selections: Mapping[str, str] = field(default_factory=dict)
+
+
+def consent_options(requested: Iterable[Any]) -> list:
+    """Modèle d'écran de consentement pour les scopes demandés.
+
+    Une entrée par service demandé (dans l'ordre de ``SERVICES``), avec
+    libellés FR et accès demandés. ``quantum:full`` demandé se déplie en
+    tous les services en écriture : l'utilisateur voit ce qu'il accorde,
+    service par service, avant de choisir Tout/Choisir/Refuser.
+    """
+    requested_set = validate_scopes(requested)
+    full = SCOPE_FULL in requested_set
+    options = []
+    for service in SERVICES:
+        read = full or "quantum:%s:read" % service in requested_set
+        write = full or "quantum:%s:write" % service in requested_set
+        if not (read or write):
+            continue
+        options.append({
+            "service": service,
+            "label_read_fr": CONSENT_LABELS_FR[service]["read"],
+            "label_write_fr": CONSENT_LABELS_FR[service]["write"],
+            "read_requested": read or write,  # write inclut read
+            "write_requested": write,
+        })
+    return options
+
+
+def resolve_consent(requested: Iterable[Any],
+                    choice: ConsentChoice) -> frozenset:
+    """Scopes accordés résultant du choix, jamais au-delà du demandé.
+
+    - ``all`` : exactement les scopes demandés (``quantum:full`` reste
+      ``quantum:full`` si c'est ce qui était demandé et accepté).
+    - ``refuse`` : aucun scope.
+    - ``choose`` : par service, au plus l'accès demandé (demander read
+      et choisir write accorde read) ; ``quantum:full`` demandé puis
+      choix par service accorde les scopes par service choisis, jamais
+      ``full`` en douce. Sélection pour un service inconnu ou non
+      demandé : refusée, pas ignorée silencieusement.
+    """
+    requested_set = validate_scopes(requested)
+    if not isinstance(choice, ConsentChoice) or choice.mode not in _CONSENT_MODES:
+        raise ScopeError("invalid_consent",
+                         "Mode de consentement invalide : %r"
+                         % (getattr(choice, "mode", choice),))
+    if choice.mode == CONSENT_REFUSE:
+        return frozenset()
+    if choice.mode == CONSENT_ALL:
+        if choice.selections:
+            raise ScopeError(
+                "invalid_consent",
+                "Tout accepter ne prend pas de sélection par service.")
+        return requested_set
+
+    options = {entry["service"]: entry
+               for entry in consent_options(requested_set)}
+    granted = set()
+    for service, selection in dict(choice.selections).items():
+        if service not in SERVICES:
+            raise ScopeError("unknown_scope",
+                             "Service inconnu au consentement : %r"
+                             % (service,))
+        if selection not in _SELECTIONS:
+            raise ScopeError("invalid_consent",
+                             "Sélection invalide pour %s : %r"
+                             % (service, selection))
+        if selection == "none":
+            continue
+        entry = options.get(service)
+        if entry is None:
+            raise ScopeError(
+                "invalid_consent",
+                "Service %s non demandé : impossible à accorder." % service)
+        if selection == "write" and entry["write_requested"]:
+            granted.add("quantum:%s:write" % service)
+        elif entry["read_requested"]:
+            # write choisi mais seul read demandé : on accorde read,
+            # jamais plus que demandé.
+            granted.add("quantum:%s:read" % service)
+    return frozenset(granted)

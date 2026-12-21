@@ -1,0 +1,605 @@
+{
+  "schema": "yourcut.motion-template",
+  "schema_version": 1,
+  "id": "title-royal-chapter",
+  "name_fr": "Titre de chapitre royal",
+  "category": "title",
+  "version": "1.0.0",
+  "description_fr": "Chapitre aligné à gauche, grand numéro en accent pâle, barre verticale.",
+  "origin": "original",
+  "external_assets": false,
+  "assets": [],
+  "license_note_fr": "Template original YourCut/Quantum : formes et typographie uniquement, aucun asset tiers, aucune image, aucun logo, aucune police embarquée.",
+  "theme": {
+    "name": "Quantum Royal Glass (dark)",
+    "source_skill": "quantum-royal-glass-style",
+    "tokens": {
+      "accent": "#1D4ED8",
+      "accent_2": "#2563EB",
+      "accent_3": "#3B82F6",
+      "accent_light": "#60A5FA",
+      "accent_pale": "#93C5FD",
+      "accent_deep": "#1E40AF",
+      "bg": "#060A14",
+      "bg_canvas": "#0B1222",
+      "ink": "#0F172A",
+      "text_primary": "#F8FAFC",
+      "text_secondary": "#CBD5E1",
+      "text_on_accent": "#FFFFFF",
+      "glass_panel": "rgba(15,23,42,0.62)",
+      "glass_border": "rgba(147,197,253,0.28)",
+      "orb_opacity": [
+        0.36,
+        0.28,
+        0.24
+      ]
+    },
+    "font_stack": "Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+    "font_bundled": false,
+    "font_note_fr": "Aucune police embarquée : pile système, repli sans-serif si Inter est absente."
+  },
+  "formats": {
+    "landscape_16_9": {
+      "canvas_px": [
+        1920,
+        1080
+      ],
+      "safe_zone": {
+        "x": 0.05,
+        "y": 0.05,
+        "w": 0.9,
+        "h": 0.9
+      },
+      "avoid_zones": [
+        {
+          "name": "caption_band_bottom",
+          "x": 0.0,
+          "y": 0.95,
+          "w": 1.0,
+          "h": 0.05
+        }
+      ]
+    },
+    "portrait_9_16": {
+      "canvas_px": [
+        1080,
+        1920
+      ],
+      "safe_zone": {
+        "x": 0.06,
+        "y": 0.1,
+        "w": 0.78,
+        "h": 0.62
+      },
+      "avoid_zones": [
+        {
+          "name": "platform_top_bar",
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 0.08
+        },
+        {
+          "name": "platform_right_rail",
+          "x": 0.86,
+          "y": 0.42,
+          "w": 0.14,
+          "h": 0.46
+        },
+        {
+          "name": "platform_bottom_caption_and_description",
+          "x": 0.0,
+          "y": 0.78,
+          "w": 1.0,
+          "h": 0.22
+        }
+      ]
+    },
+    "square_1_1": {
+      "canvas_px": [
+        1080,
+        1080
+      ],
+      "safe_zone": {
+        "x": 0.06,
+        "y": 0.06,
+        "w": 0.88,
+        "h": 0.82
+      },
+      "avoid_zones": [
+        {
+          "name": "caption_band_bottom",
+          "x": 0.0,
+          "y": 0.92,
+          "w": 1.0,
+          "h": 0.08
+        }
+      ]
+    }
+  },
+  "fps_supported": [
+    24,
+    25,
+    30,
+    60
+  ],
+  "duration_frames_at_30fps": {
+    "default": 105,
+    "min": 75,
+    "max": 120
+  },
+  "camera": {
+    "zoom_from": 1.0,
+    "zoom_to": 1.03,
+    "pan_x_px": 28,
+    "rotation_deg_max": 0.4,
+    "note_fr": "Caméra vivante perceptible, jamais de tremblement gratuit."
+  },
+  "reduced_motion": {
+    "mode": "fade-only",
+    "disable_camera": true,
+    "disable_idle": true,
+    "disable_orbs": true
+  },
+  "contrast_pairs": [
+    {
+      "text": "text_primary",
+      "on": "bg_canvas",
+      "min_ratio": 4.5
+    },
+    {
+      "text": "text_secondary",
+      "on": "bg_canvas",
+      "min_ratio": 4.5
+    },
+    {
+      "text": "accent_pale",
+      "on": "bg_canvas",
+      "min_ratio": 4.5
+    },
+    {
+      "text": "text_on_accent",
+      "on": "accent",
+      "min_ratio": 4.5
+    }
+  ],
+  "props": [
+    {
+      "name": "chapter",
+      "type": "text",
+      "label_fr": "Numéro de chapitre",
+      "default": "01",
+      "max_chars": 6,
+      "required": true
+    },
+    {
+      "name": "title",
+      "type": "text",
+      "label_fr": "Titre du chapitre",
+      "default": "Le chapitre",
+      "max_chars": 48,
+      "required": true
+    },
+    {
+      "name": "subtitle",
+      "type": "text",
+      "label_fr": "Précision",
+      "default": "Ce que l'on va voir dans cette partie",
+      "max_chars": 72,
+      "required": false
+    }
+  ],
+  "elements": [
+    {
+      "id": "background",
+      "kind": "shape",
+      "role": "background",
+      "decorative_bleed": true,
+      "style": {
+        "fill": "bg",
+        "gradient_to": "bg_canvas",
+        "orbs": [
+          "accent",
+          "accent_2",
+          "accent_light"
+        ],
+        "orb_blur_px": 82,
+        "ribbon": true
+      },
+      "layouts": {
+        "landscape_16_9": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
+        },
+        "portrait_9_16": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
+        },
+        "square_1_1": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
+        }
+      },
+      "animation": {
+        "enter": {
+          "delay_frames": 0,
+          "easing": "spring",
+          "spring": {
+            "damping": 13,
+            "stiffness": 160,
+            "mass": 1.0
+          },
+          "from": {
+            "opacity": 0.0,
+            "translate_y_px": 0,
+            "scale": 1.04
+          }
+        },
+        "idle": {
+          "bob_px": 10,
+          "period_frames": 540,
+          "phase_frames": 0
+        },
+        "exit": {
+          "start_frames_before_end": 12,
+          "easing": "spring",
+          "spring": {
+            "damping": 13,
+            "stiffness": 180,
+            "mass": 1.0
+          },
+          "to": {
+            "opacity": 0.0,
+            "translate_y_px": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "chapter",
+      "kind": "text",
+      "role": "chapter_number",
+      "decorative_bleed": false,
+      "style": {
+        "color": "accent_pale",
+        "font_weight": 800,
+        "font_size_px_1080": 160,
+        "line_height": 1.0,
+        "align": "left"
+      },
+      "layouts": {
+        "landscape_16_9": {
+          "x": 0.08,
+          "y": 0.16,
+          "w": 0.24,
+          "h": 0.24
+        },
+        "portrait_9_16": {
+          "x": 0.06,
+          "y": 0.13,
+          "w": 0.3,
+          "h": 0.13
+        },
+        "square_1_1": {
+          "x": 0.08,
+          "y": 0.14,
+          "w": 0.28,
+          "h": 0.2
+        }
+      },
+      "animation": {
+        "enter": {
+          "delay_frames": 0,
+          "easing": "spring",
+          "spring": {
+            "damping": 9,
+            "stiffness": 210,
+            "mass": 1.0
+          },
+          "from": {
+            "opacity": 0.0,
+            "translate_y_px": 90,
+            "scale": 0.6
+          }
+        },
+        "idle": {
+          "bob_px": 3,
+          "period_frames": 72,
+          "phase_frames": 0
+        },
+        "exit": {
+          "start_frames_before_end": 16,
+          "easing": "spring",
+          "spring": {
+            "damping": 13,
+            "stiffness": 200,
+            "mass": 1.0
+          },
+          "to": {
+            "opacity": 0.0,
+            "translate_y_px": -48
+          }
+        }
+      },
+      "prop": "chapter"
+    },
+    {
+      "id": "accent_bar",
+      "kind": "shape",
+      "role": "accent",
+      "decorative_bleed": false,
+      "style": {
+        "fill": "accent_3",
+        "radius_px": 999
+      },
+      "layouts": {
+        "landscape_16_9": {
+          "x": 0.08,
+          "y": 0.44,
+          "w": 0.012,
+          "h": 0.3
+        },
+        "portrait_9_16": {
+          "x": 0.06,
+          "y": 0.3,
+          "w": 0.016,
+          "h": 0.3
+        },
+        "square_1_1": {
+          "x": 0.08,
+          "y": 0.4,
+          "w": 0.014,
+          "h": 0.32
+        }
+      },
+      "animation": {
+        "enter": {
+          "delay_frames": 8,
+          "easing": "spring",
+          "spring": {
+            "damping": 10,
+            "stiffness": 200,
+            "mass": 1.0
+          },
+          "from": {
+            "opacity": 0.0,
+            "translate_y_px": 90,
+            "scale": 0.6
+          }
+        },
+        "idle": {
+          "bob_px": 2,
+          "period_frames": 72,
+          "phase_frames": 8
+        },
+        "exit": {
+          "start_frames_before_end": 16,
+          "easing": "spring",
+          "spring": {
+            "damping": 13,
+            "stiffness": 200,
+            "mass": 1.0
+          },
+          "to": {
+            "opacity": 0.0,
+            "translate_y_px": -48
+          }
+        }
+      }
+    },
+    {
+      "id": "eyebrow",
+      "kind": "text",
+      "role": "eyebrow",
+      "decorative_bleed": false,
+      "style": {
+        "color": "accent_pale",
+        "font_weight": 700,
+        "font_size_px_1080": 40,
+        "line_height": 1.2,
+        "align": "left",
+        "letter_spacing_em": 0.18,
+        "uppercase": true
+      },
+      "layouts": {
+        "landscape_16_9": {
+          "x": 0.12,
+          "y": 0.44,
+          "w": 0.5,
+          "h": 0.07
+        },
+        "portrait_9_16": {
+          "x": 0.11,
+          "y": 0.3,
+          "w": 0.66,
+          "h": 0.05
+        },
+        "square_1_1": {
+          "x": 0.13,
+          "y": 0.4,
+          "w": 0.66,
+          "h": 0.06
+        }
+      },
+      "animation": {
+        "enter": {
+          "delay_frames": 12,
+          "easing": "spring",
+          "spring": {
+            "damping": 11,
+            "stiffness": 190,
+            "mass": 1.0
+          },
+          "from": {
+            "opacity": 0.0,
+            "translate_y_px": 90,
+            "scale": 0.92
+          }
+        },
+        "idle": {
+          "bob_px": 4,
+          "period_frames": 72,
+          "phase_frames": 12
+        },
+        "exit": {
+          "start_frames_before_end": 16,
+          "easing": "spring",
+          "spring": {
+            "damping": 13,
+            "stiffness": 200,
+            "mass": 1.0
+          },
+          "to": {
+            "opacity": 0.0,
+            "translate_y_px": -48
+          }
+        }
+      },
+      "fixed_text": "CHAPITRE"
+    },
+    {
+      "id": "title",
+      "kind": "text",
+      "role": "title",
+      "decorative_bleed": false,
+      "style": {
+        "color": "text_primary",
+        "font_weight": 800,
+        "font_size_px_1080": 88,
+        "line_height": 1.05,
+        "align": "left",
+        "letter_spacing_em": -0.02
+      },
+      "layouts": {
+        "landscape_16_9": {
+          "x": 0.12,
+          "y": 0.52,
+          "w": 0.68,
+          "h": 0.18
+        },
+        "portrait_9_16": {
+          "x": 0.11,
+          "y": 0.37,
+          "w": 0.7,
+          "h": 0.15
+        },
+        "square_1_1": {
+          "x": 0.13,
+          "y": 0.48,
+          "w": 0.74,
+          "h": 0.18
+        }
+      },
+      "animation": {
+        "enter": {
+          "delay_frames": 16,
+          "easing": "spring",
+          "spring": {
+            "damping": 9,
+            "stiffness": 200,
+            "mass": 1.0
+          },
+          "from": {
+            "opacity": 0.0,
+            "translate_y_px": 110,
+            "scale": 0.7
+          }
+        },
+        "idle": {
+          "bob_px": 4,
+          "period_frames": 72,
+          "phase_frames": 16
+        },
+        "exit": {
+          "start_frames_before_end": 16,
+          "easing": "spring",
+          "spring": {
+            "damping": 13,
+            "stiffness": 200,
+            "mass": 1.0
+          },
+          "to": {
+            "opacity": 0.0,
+            "translate_y_px": -48
+          }
+        }
+      },
+      "prop": "title"
+    },
+    {
+      "id": "subtitle",
+      "kind": "text",
+      "role": "subtitle",
+      "decorative_bleed": false,
+      "style": {
+        "color": "text_secondary",
+        "font_weight": 500,
+        "font_size_px_1080": 44,
+        "line_height": 1.25,
+        "align": "left"
+      },
+      "layouts": {
+        "landscape_16_9": {
+          "x": 0.12,
+          "y": 0.72,
+          "w": 0.58,
+          "h": 0.09
+        },
+        "portrait_9_16": {
+          "x": 0.11,
+          "y": 0.54,
+          "w": 0.66,
+          "h": 0.09
+        },
+        "square_1_1": {
+          "x": 0.13,
+          "y": 0.68,
+          "w": 0.66,
+          "h": 0.09
+        }
+      },
+      "animation": {
+        "enter": {
+          "delay_frames": 26,
+          "easing": "spring",
+          "spring": {
+            "damping": 11,
+            "stiffness": 190,
+            "mass": 1.0
+          },
+          "from": {
+            "opacity": 0.0,
+            "translate_y_px": 90,
+            "scale": 0.92
+          }
+        },
+        "idle": {
+          "bob_px": 4,
+          "period_frames": 72,
+          "phase_frames": 26
+        },
+        "exit": {
+          "start_frames_before_end": 16,
+          "easing": "spring",
+          "spring": {
+            "damping": 13,
+            "stiffness": 200,
+            "mass": 1.0
+          },
+          "to": {
+            "opacity": 0.0,
+            "translate_y_px": -48
+          }
+        }
+      },
+      "prop": "subtitle"
+    }
+  ],
+  "usage_fr": "Transition de chapitre. Le sur-titre fixe « CHAPITRE » est rendu par le moteur, non éditable."
+}

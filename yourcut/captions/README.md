@@ -39,13 +39,40 @@ Sorties : `words.json` (mot à mot, probabilités, alignement),
 style, QA), `captions.srt`, `captions.vtt`. Code de sortie non nul si
 warning zone sûre ou chevauchement.
 
+## Recalage offset / échelle / durée cible + frames 30 fps
+
+Sur les trois sous-commandes (`transcribe`, `from-windows`, et `chunk`
+qui relit un `words.json` existant sans retranscrire) :
+
+```bash
+# voix de 22,29 s étalée sur un span de 30 s, démarrant à 0,5 s
+.cache/venv-captions/bin/python yourcut/captions/captions_job.py chunk \
+  sortie/words.json --out-dir sortie-recalee \
+  --offset-s 0.5 --target-duration-s 30 --source-duration-s 22.29
+# ou échelle directe (exclusive avec --target-duration-s) : --scale 1.35
+```
+
+`t' = offset + t × échelle`, échelle = durée cible / durée source
+(durée source par défaut : durée audio si connue, sinon fin du dernier
+mot ; `--source-duration-s` pour inclure le silence final). La durée
+cible est le span étalé : le dernier instant source tombe à
+`offset + durée cible`. Un offset négatif qui pousserait avant 0 est
+clampé à 0 et compté (`clamped_words`). Le recalage ne touche que
+chunk/export : `words.json` garde les timings source, et
+`captions.json` porte le bloc `retime` (offset, échelle, durées).
+
+Les in/out des captions (et des mots embarqués) sont quantifiés sur la
+grille frames `--fps` (30 par défaut) : `start_frame`/`end_frame`
+font foi, `start_s`/`end_s`, ticks et SRT/VTT en découlent, durée
+minimale une frame, aucun chevauchement créé par l'arrondi.
+
 ## Preuve Shorts phase 0 (2026-12-21)
 
 Voix Kokoro ff_siwis lente 22,29 s transcrite en ~11,5 s CPU int8,
 alignée sur le script : 53 mots, 29 captions, largeur max 67,9 %,
 zéro warning, zéro chevauchement, zéro fin sur mot de liaison.
 Sorties dans `.cache/shorts-phase0/captions/`. La voix réelle dure
-22,3 s contre 30 s de timeline : le calage sur la timeline (offset,
-vitesse ou plans resserrés) relève de la tâche export/QA.
+22,3 s contre 30 s de timeline : le calage offset/échelle/durée cible
+ci-dessus couvre ce cas (plans resserrés : autre tâche).
 
 Tests : `.cache/venv-captions/bin/python -m unittest discover -s yourcut/captions`

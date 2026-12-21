@@ -1,0 +1,50 @@
+{
+  "schema": "yourcut.motion-template-index",
+  "schema_version": 1,
+  "name_fr": "Templates motion Quantum — bleu royal",
+  "external_assets": false,
+  "templates": [
+    {
+      "id": "title-royal-center",
+      "file": "title-royal-center.json",
+      "category": "title",
+      "name_fr": "Titre royal centré",
+      "version": "1.0.0"
+    },
+    {
+      "id": "title-royal-chapter",
+      "file": "title-royal-chapter.json",
+      "category": "title",
+      "name_fr": "Titre de chapitre royal",
+      "version": "1.0.0"
+    },
+    {
+      "id": "lower-third-royal-glass",
+      "file": "lower-third-royal-glass.json",
+      "category": "lower-third",
+      "name_fr": "Lower-third verre royal",
+      "version": "1.0.0"
+    },
+    {
+      "id": "lower-third-royal-pill",
+      "file": "lower-third-royal-pill.json",
+      "category": "lower-third",
+      "name_fr": "Lower-third pilule royal",
+      "version": "1.0.0"
+    },
+    {
+      "id": "outro-royal-cta",
+      "file": "outro-royal-cta.json",
+      "category": "outro",
+      "name_fr": "Outro royal — appel à l'action",
+      "version": "1.0.0"
+    },
+    {
+      "id": "outro-royal-credits",
+      "file": "outro-royal-credits.json",
+      "category": "outro",
+      "name_fr": "Outro royal — crédits",
+      "version": "1.0.0"
+    }
+  ]
+}

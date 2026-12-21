@@ -18,14 +18,25 @@ Conséquence honnête : ces parties d'origine restent réutilisables et même
 vendables par d'autres sous MIT/Apache. La licence YourCut ne peut pas les
 relicencier ni retirer ces droits.
 
-À conserver tels quels lors de l'import, dans ce dossier :
+Textes copiés tels quels dans ce dossier (copies conformes, vérifiées
+par `cmp` le 2026-12-21, vague 1 tâche 11) :
 
-- `Apache-2.0.txt` et `MIT.txt` (textes intégraux) ;
-- `OFL-1.1.txt` pour les polices (Inter, Noto, JetBrains Mono…) ;
+- `Apache-2.0.txt` (texte intégral, identique dans les 3 apps) ;
+- `MIT-filmcraft.txt`, `MIT-effectcraft.txt`, `MIT-soundcraft.txt`
+  (un par app : la ligne de copyright diffère) ;
+- `OFL-Inter.txt`, `OFL-JetBrainsMono.txt`, `OFL-NotoSerif.txt`,
+  `OFL-NotoSansSymbols2.txt`, `OFL-NotoSansSC.txt` (SIL OFL 1.1,
+  un texte par police, en-tête de copyright propre à chacune ;
+  Noto Sans SC SoundCraft : nom réservé « Source », ne pas renommer) ;
 - `craft/filmcraft-NOTICE.txt`, `craft/effectcraft-NOTICE.txt`,
-  `craft/soundcraft-NOTICE.txt`, `craft/craft-libs-NOTICE.txt` (copies
-  conformes des NOTICE amont) et les `ATTRIBUTION.md` amont ;
+  `craft/soundcraft-NOTICE.txt`, `craft/effectcraft-sam2-NOTICE.txt`
+  et `craft/*-ATTRIBUTION.md` (copies conformes des notices amont) ;
 - les en-têtes de copyright/licence dans chaque fichier repris.
+
+Reste à ajouter : `craft/craft-libs-NOTICE.txt` quand craft-libs sera
+importé (aujourd'hui seulement en dépendance épinglée), et
+`../THIRD-PARTY.md` généré par `cargo about` avant la première release
+(jamais édité à la main).
 
 Les noms et logos ArtCraft / FilmCraft / EffectCraft / SoundCraft sont des
 marques, pas du code open source : ils sont retirés de l'interface, des

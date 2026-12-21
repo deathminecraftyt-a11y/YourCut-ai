@@ -1,1 +1,38 @@
+# Cache local YourCut (binaires officiels, clones d'audit, preuves)
 .cache/
+
+# Secrets : jamais versionnés (skill vibe-coding-security-audit, points 1-4)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_rsa.*
+id_ed25519
+id_ed25519.*
+*.token
+credentials.json
+service-account*.json
+
+# Build Rust
+target/
+**/target/
+
+# Modèles IA téléchargés à la demande : aucun poids dans le dépôt
+# (téléchargement consenti, épinglé SHA-256, notice affichée — t10-b)
+models/
+**/models/
+*.safetensors
+*.onnx
+*.gguf
+*.pt
+*.pth
+*.ckpt
+
+# Divers
+.DS_Store
+Thumbs.db
+*.log

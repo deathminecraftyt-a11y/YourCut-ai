@@ -16,6 +16,7 @@
 <key>CFBundleIconFile</key><string>YourCut</string>
 <key>LSApplicationCategoryType</key><string>public.app-category.video</string>
 <key>LSMinimumSystemVersion</key><string>11.0</string>
+<key>NSHumanReadableCopyright</key><string>Copyright © 2026 Nlox / Quantum. Based on YourCut AI by Quantum, created by Nlox.</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>CFBundleDocumentTypes</key><array><dict>
 <key>CFBundleTypeName</key><string>Projet YourCut</string>
@@ -28,7 +29,7 @@
 <key>UTTypeDescription</key><string>Projet YourCut AI by Quantum</string>
 <key>UTTypeConformsTo</key><array><string>public.json</string></array>
 <key>UTTypeTagSpecification</key><dict>
-<key>public.filename-extension</key><array><string>yourcut</string><string>fcproj</string></array>
+<key>public.filename-extension</key><array><string>yourcut</string></array>
 <key>public.mime-type</key><string>application/x-yourcut-project</string>
 </dict></dict></array>
 </dict></plist>

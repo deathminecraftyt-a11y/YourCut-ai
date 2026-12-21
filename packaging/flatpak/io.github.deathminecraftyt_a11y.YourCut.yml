@@ -1,4 +1,14 @@
-# Flatpak YourCut AI by Quantum. No upstream update channel, profile or filesystem access.
+# Flatpak YourCut AI by Quantum (alpha). No upstream update channel or profile.
+# Filesystem access is limited to the xdg media folders below (the editor
+# must open user videos/music/pictures); no home/host access. Preferring
+# portals over these grants is a pre-Flathub gate (STORES-CHECKLIST.md).
+#
+# Stage layout expected in ../stage (flat files, prepared by the release
+# staging, never hand-copied): the 3 GUI binaries + 3 private CLI helpers
+# (installed under /app/libexec/yourcut, hors PATH: raw Craft doors closed), the .desktop, MIME
+# and metainfo files, yourcut-logo.svg, and the full licence bundle
+# LICENSE + NOTICE + THIRD-PARTY.md + LICENSES/ (tree). A stage missing
+# any of them fails the build instead of shipping without notices.
 id: io.github.deathminecraftyt_a11y.YourCut
 runtime: org.freedesktop.Platform
 runtime-version: '24.08'
@@ -18,11 +28,20 @@ modules:
     buildsystem: simple
     build-commands:
       - install -Dm755 yourcut-montage /app/bin/yourcut-montage
-      - install -Dm755 yourcut-montage-cli /app/bin/yourcut-montage-cli
+      - install -Dm755 yourcut-montage-cli /app/libexec/yourcut/yourcut-montage-cli
+      - install -Dm755 yourcut-effets /app/bin/yourcut-effets
+      - install -Dm755 yourcut-effets-cli /app/libexec/yourcut/yourcut-effets-cli
+      - install -Dm755 yourcut-audio /app/bin/yourcut-audio
+      - install -Dm755 yourcut-audio-cli /app/libexec/yourcut/yourcut-audio-cli
       - install -Dm644 io.github.deathminecraftyt_a11y.YourCut.desktop /app/share/applications/io.github.deathminecraftyt_a11y.YourCut.desktop
       - install -Dm644 io.github.deathminecraftyt_a11y.YourCut.mime.xml /app/share/mime/packages/io.github.deathminecraftyt_a11y.YourCut.xml
       - install -Dm644 io.github.deathminecraftyt_a11y.YourCut.metainfo.xml /app/share/metainfo/io.github.deathminecraftyt_a11y.YourCut.metainfo.xml
       - install -Dm644 yourcut-logo.svg /app/share/icons/hicolor/scalable/apps/io.github.deathminecraftyt_a11y.YourCut.svg
+      - install -Dm644 LICENSE /app/share/doc/yourcut/LICENSE
+      - install -Dm644 NOTICE /app/share/doc/yourcut/NOTICE
+      - install -Dm644 THIRD-PARTY.md /app/share/doc/yourcut/THIRD-PARTY.md
+      - mkdir -p /app/share/doc/yourcut && cp -r LICENSES /app/share/doc/yourcut/LICENSES
+      - test -s /app/share/doc/yourcut/LICENSES/Apache-2.0.txt
     sources:
       - type: dir
         path: ../stage

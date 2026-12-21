@@ -6,7 +6,7 @@
   Entree : dossier de binaires CI (noms internes ci_binary de
   packaging/identity.json, ou deja noms visibles yourcut-*), 3 GUI + 3 CLI
   en .exe. Les binaires sont renommes en noms visibles, LICENSE / NOTICE /
-  LICENSES sont embarques, puis packaging/windows/yourcut.wxs est compile
+  THIRD-PARTY.md / LICENSES sont embarques, puis packaging/windows/yourcut.wxs est compile
   avec un fragment genere pour les modules Effets/Audio et les licences
   (le .wxs versionne ne decrit que Montage).
 
@@ -71,7 +71,7 @@ $Stage = Join-Path $OutDir (".stage-" + $PID)
 if (Test-Path -LiteralPath $Stage) { Remove-Item -Recurse -Force -LiteralPath $Stage }
 New-Item -ItemType Directory -Force -Path $Stage 
 
-function Stage-Binary([string]$Visible, [string]$Internal) {
+function Stage-Binary([string]$Visible, [string]$Internal, [string]$DestDir = "") {
     $internalPath = Join-Path $ArtifactsDir "$Internal.exe"
     $visiblePath = Join-Path $ArtifactsDir "$Visible.exe"
     $src = $null
@@ -86,24 +86,28 @@ function Stage-Binary([string]$Visible, [string]$Internal) {
     if ($bytes.Length -lt 2 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) {
         Fail "$src n'est pas un executable Windows (magic MZ absent)"
     }
-    Copy-Item -LiteralPath $src -Destination (Join-Path $Stage "$Visible.exe")
-    Write-Host "  $Visible.exe  <- $(Split-Path -Leaf $src)"
+    $dest = if ($DestDir) { Join-Path (Join-Path $Stage $DestDir) "$Visible.exe" } else { Join-Path $Stage "$Visible.exe" }
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dest) | Out-Null
+    Copy-Item -LiteralPath $src -Destination $dest
+    Write-Host "  $DestDir$Visible.exe  <- $(Split-Path -Leaf $src)"
 }
 
 Write-Host "MSI $Product $Version windows-x86_64 (NON SIGNE) depuis $ArtifactsDir"
 $extraExes = @()
+$extraHelpers = @()
 $first = $true
 foreach ($module in $Identity.modules) {
     Stage-Binary ([string]$module.binary) ([string]$module.ci_binary)
-    Stage-Binary ([string]$module.cli) (([string]$module.ci_binary) + "-cli")
+    # CLI = helper privé hors PATH (P0-2) : sous-dossier helpers\, jamais racine.
+    Stage-Binary ([string]$module.cli) (([string]$module.ci_binary) + "-cli") "helpers"
     if (-not $first) {
         $extraExes += "$($module.binary).exe"
-        $extraExes += "$($module.cli).exe"
+        $extraHelpers += "$($module.cli).exe"
     }
     $first = $false
 }
 
-foreach ($name in @("LICENSE", "NOTICE")) {
+foreach ($name in @("LICENSE", "NOTICE", "THIRD-PARTY.md")) {
     $src = Join-Path $Root $name
     if (-not (Test-Path -LiteralPath $src) -or (Get-Item -LiteralPath $src).Length -eq 0) {
         Fail "$name manquant ou vide a la racine"
@@ -129,7 +133,8 @@ N'installez que si vous avez recupere ce fichier depuis le workflow
 GitHub Actions "Release test" du depot officiel et verifie son
 empreinte SHA256 (fichier SHA256SUMS fourni a cote du MSI).
 
-Licences et notices : dossier d'installation (LICENSE, NOTICE, LICENSES/).
+Licences et notices : dossier d'installation (LICENSE, NOTICE, THIRD-PARTY.md, LICENSES/).
+Based on YourCut AI by Quantum, created by Nlox
 "@
 Set-Content -LiteralPath (Join-Path $Stage "NON-SIGNE.txt") -Value $UnsignedNote -Encoding UTF8
 Set-Content -LiteralPath (Join-Path $OutDir "NON-SIGNE.txt") -Value $UnsignedNote -Encoding UTF8
@@ -153,7 +158,10 @@ $components = @()
 foreach ($exe in $extraExes) {
     $components += New-FileComponent (Join-Path $Stage $exe) "INSTALLFOLDER"
 }
-foreach ($name in @("LICENSE", "NON-SIGNE.txt")) {
+foreach ($exe in $extraHelpers) {
+    $components += New-FileComponent (Join-Path (Join-Path $Stage "helpers") $exe) "HelpersFolder"
+}
+foreach ($name in @("LICENSE", "THIRD-PARTY.md", "NON-SIGNE.txt")) {
     $components += New-FileComponent (Join-Path $Stage $name) "INSTALLFOLDER"
 }
 # LICENSES/ recursif : arbre Directory imbrique sous INSTALLFOLDER,
@@ -209,6 +217,7 @@ $fragmentXml = @"
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <Fragment>
     <DirectoryRef Id="INSTALLFOLDER">
+      <Directory Id="HelpersFolder" Name="helpers" />
 $licensesDirXml
     </DirectoryRef>
     <ComponentGroup Id="YourCutExtraFiles">
@@ -246,8 +255,9 @@ if ($extensions -notmatch 'WixToolset\.UI\.wixext') {
     if ($LASTEXITCODE -ne 0) { Fail "ajout de l'extension WixToolset.UI.wixext echoue" }
 }
 
-$Icon = Join-Path $Root "assets\logo\favicon.ico"
-if (-not (Test-Path -LiteralPath $Icon)) { Fail "icone introuvable: assets/logo/favicon.ico" }
+# yourcut.ico : 9 tailles 16..256 (le favicon.ico 16/32/48 serait flou en grand).
+$Icon = Join-Path $Root "assets\logo\yourcut.ico"
+if (-not (Test-Path -LiteralPath $Icon)) { Fail "icone introuvable: assets/logo/yourcut.ico" }
 if (Test-Path -LiteralPath $Msi) { Remove-Item -Force -LiteralPath $Msi }
 & $Wix.Source build (Join-Path $Root "packaging\windows\yourcut.wxs") $Fragment `
     -arch x64 -ext WixToolset.UI.wixext `

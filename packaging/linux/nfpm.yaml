@@ -1,4 +1,16 @@
-# YourCut .deb/.rpm template (nfpm). package.sh stages ${STAGE} and exports VERSION/NFPM_ARCH.
+# YourCut .deb/.rpm template (nfpm, alpha). The staging step must fill
+# ${STAGE} and export VERSION/NFPM_ARCH. Required stage layout:
+#   ${STAGE}/usr/bin/   the 3 GUI binaries only (on PATH)
+#   ${STAGE}/usr/libexec/yourcut/  the 3 CLI as private helpers, hors PATH
+#                       (raw Craft doors: invoked by absolute path only)
+#   ${STAGE}/usr/share/ applications, icons, mime, metainfo, and
+#                       doc/yourcut/{LICENSE,NOTICE,THIRD-PARTY.md,LICENSES/}
+# A stage without usr/share/doc/yourcut/ must not be packaged: the licence
+# bundle is part of the product, not an optional extra. No staging script
+# for nfpm exists yet, so this layout is a contract to prove with a real
+# .deb/.rpm listing before any distribution (STORES-CHECKLIST.md).
+# maintainer has no address on purpose until the publisher identity is
+# settled; several deb/rpm channels require an identifiable maintainer.
 name: yourcut
 arch: ${NFPM_ARCH}
 platform: linux
@@ -10,13 +22,20 @@ priority: optional
 maintainer: Quantum
 vendor: Quantum
 homepage: https://github.com/deathminecraftyt-a11y/YourCut-ai
+# Summary expression only: full texts (incl. MIT alternative, OFL fonts,
+# MPL-2.0 exceptions, transitive deps) ship in /usr/share/doc/yourcut/.
 license: LicenseRef-YourCut-Permanent-No-Sale AND Apache-2.0
 description: |-
-  YourCut AI by Quantum: montage, effets et audio pilotés par IA.
-  Inclut les CLI headless et le serveur MCP local.
+  YourCut AI by Quantum (alpha): studio de montage, effets et audio
+  piloté par IA, créé par Nlox. Version alpha, pas encore stable.
+  Gratuit y compris commercialement; vente du logiciel interdite.
+  Licences et notices: /usr/share/doc/yourcut/.
 contents:
   - src: ${STAGE}/usr/bin/
     dst: /usr/bin/
+    type: tree
+  - src: ${STAGE}/usr/libexec/yourcut/
+    dst: /usr/libexec/yourcut/
     type: tree
   - src: ${STAGE}/usr/share/
     dst: /usr/share/

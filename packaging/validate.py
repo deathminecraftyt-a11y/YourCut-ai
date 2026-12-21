@@ -39,7 +39,37 @@ for size in (48, 128, 256, 512):
     png = REPO / f"assets/logo/yourcut-logo-{size}.png"
     if not png.is_file() or png.read_bytes()[:8] != b"\x89PNG\r\n\x1a\n":
         err(f"icône PNG {size} absente ou invalide")
-for rel in ["LICENSE", "NOTICE", "LICENSES/Apache-2.0.txt"]:
+# ICO Windows : 9 tailles (16..256), entrées PNG aux dimensions annoncées ;
+# l'installeur WiX doit l'utiliser, pas le favicon 16/32/48.
+ico = REPO / "assets/logo/yourcut.ico"
+if not ico.is_file():
+    err("assets/logo/yourcut.ico absent (9 tailles Windows attendues)")
+else:
+    import struct as _struct
+    data = ico.read_bytes()
+    reserved, kind, count = _struct.unpack("<HHH", data[:6])
+    sizes = []
+    for i in range(count):
+        w, h, _cc, _r, _planes, bpp, length, offset = _struct.unpack(
+            "<BBBBHHII", data[6 + i * 16:22 + i * 16])
+        entry = data[offset:offset + length]
+        ihdr = _struct.unpack(">II", entry[16:24]) \
+            if entry[:8] == b"\x89PNG\r\n\x1a\n" else (0, 0)
+        sizes.append(w or 256)
+        if (h or 256) != (w or 256) or bpp != 32 or ihdr != (w or 256, w or 256):
+            err(f"yourcut.ico entrée {w or 256} incohérente (bpp/IHDR)")
+    if reserved != 0 or kind != 1 or sizes != [16, 20, 24, 32, 40, 48, 64, 128, 256]:
+        err(f"yourcut.ico: 9 tailles 16/20/24/32/40/48/64/128/256 attendues, {sizes}")
+win = (ROOT / "windows/build-installer.ps1").read_text(errors="ignore")
+if "assets\\logo\\yourcut.ico" not in win:
+    err("build-installer.ps1 ne référence pas assets/logo/yourcut.ico")
+# macOS : marge 10 % via pad_icon.py avant iconutil (grille Dock).
+mac = (ROOT / "macos/build-dmg.sh").read_text(errors="ignore")
+if "pad_icon.py" not in mac or "--margin 0.10" not in mac:
+    err("build-dmg.sh sans marge macOS 10 % (pad_icon.py --margin 0.10)")
+if not (ROOT / "macos/pad_icon.py").is_file():
+    err("packaging/macos/pad_icon.py absent")
+for rel in ["LICENSE", "NOTICE", "THIRD-PARTY.md", "LICENSES/Apache-2.0.txt"]:
     p = REPO / rel
     if not p.is_file() or not p.read_text(errors="ignore").strip():
         err(f"{rel} manquant ou vide (requis dans tout tarball)")
@@ -70,10 +100,15 @@ for m in modules:
     scrub.append(r"(?i:\b" + re.escape(m["ci_binary"]) + r"(-cli)?\b)")
 scrub.append(r"ArtCraft")  # mention de contrôle, jamais visible produit
 SCRUB = re.compile("|".join(scrub))
-scan = [p for p in sorted(ROOT.rglob("*")) if p.is_file() and p.name != "validate.py"]
+# __pycache__/.pyc exclus : le bytecode de validate.py contient la liste
+# BANNED elle-même ; un simple py_compile/import ne doit pas faire échouer
+# la validation (ni le staging qui l'appelle).
+scan = [p for p in sorted(ROOT.rglob("*"))
+        if p.is_file() and p.name != "validate.py"
+        and "__pycache__" not in p.parts and p.suffix not in {".pyc", ".pyo"}]
 scan += sorted(SCRIPTS.glob("*.sh")) if SCRIPTS.is_dir() else []
 for path in scan:
-    if path.suffix in {".png", ".ico", ".icns"}:
+    if path.suffix in {".png", ".ico", ".icns", ".pyc", ".pyo"}:
         continue
     text = SCRUB.sub("", path.read_text(errors="ignore"))
     if BANNED.search(text):
@@ -124,18 +159,45 @@ try:
     if text("launchable") != f"{app_id}.desktop":
         err("metainfo launchable incohérent")
     provides = {b.text for b in meta.findall("./provides/binary")}
-    if not provides <= set(binaries) or not provides:
-        err("metainfo provides/binary hors binaires visibles")
+    # CLI = helpers privés hors PATH: jamais annoncés dans provides/binary.
+    if provides != set(binaries):
+        err(f"metainfo provides/binary != 3 GUI (CLI helper privé hors PATH): {sorted(provides)}")
     if identity["homepage"] not in {u.text for u in meta.findall("url")}:
         err("metainfo sans homepage identity")
+    mediatypes = {b.text for b in meta.findall("./provides/mediatype")}
+    if mediatypes != {m["type"] for m in mime_types}:
+        err("metainfo provides/mediatype != MIME identity")
+    summary = text("summary")
+    description = " ".join("".join(d.itertext()) for d in meta.findall("description"))
+    if "alpha" not in summary.lower() or "complet" in summary.lower():
+        err("metainfo summary doit dire alpha, jamais complet")
+    for needle in ["alpha", "vente du logiciel est interdite",
+                   "Based on YourCut AI by Quantum, created by Nlox",
+                   "aucun filigrane"]:
+        if needle not in description:
+            err(f"metainfo description sans: {needle}")
+    if identity["creator"] not in (meta.findtext("./developer/name") or ""):
+        err("metainfo developer sans le créateur identity")
+    rating = meta.find("content_rating")
+    if rating is not None and len(rating) == 0:
+        err("metainfo content_rating vide: le remplir ou le retirer")
+    release = meta.find("./releases/release")
+    if release is None or release.get("type") != "development":
+        err("metainfo release alpha doit être type=development")
 except Exception as e:
     err(f"metainfo invalide: {e}")
 
 # --- Flatpak / nfpm ----------------------------------------------------------
 flatpak = (ROOT / f"flatpak/{app_id}.yml").read_text()
-for needle in [f"id: {app_id}", f"command: {binaries[0]}",
-               f"/app/bin/{binaries[0]}", f"/app/bin/{modules[0]['cli']}",
-               f"{app_id}.desktop", f"{app_id}.metainfo.xml"]:
+flatpak_needles = [f"id: {app_id}", f"command: {binaries[0]}",
+                   f"{app_id}.desktop", f"{app_id}.metainfo.xml",
+                   "/app/share/doc/yourcut/LICENSE",
+                   "/app/share/doc/yourcut/NOTICE",
+                   "/app/share/doc/yourcut/THIRD-PARTY.md",
+                   "/app/share/doc/yourcut/LICENSES"]
+flatpak_needles += [f"/app/bin/{b}" for b in binaries]
+flatpak_needles += [f"/app/libexec/yourcut/{m['cli']}" for m in modules]
+for needle in flatpak_needles:
     if needle not in flatpak:
         err(f"flatpak sans {needle}")
 for forbidden in ["--filesystem=home", "--filesystem=host", "--filesystem=/",
@@ -146,11 +208,15 @@ for forbidden in ["--filesystem=home", "--filesystem=host", "--filesystem=/",
 nfpm = (linux / "nfpm.yaml").read_text()
 for needle in ["name: yourcut", f"license: {identity['license']}",
                f"homepage: {identity['homepage']}", "dst: /usr/bin/",
-               "dst: /usr/share/", "postinstall: packaging/linux/postinst.sh"]:
+               "dst: /usr/share/", "dst: /usr/libexec/yourcut/",
+               "postinstall: packaging/linux/postinst.sh"]:
     if needle not in nfpm:
         err(f"nfpm sans {needle}")
 if not (linux / "postinst.sh").is_file():
     err("postinst.sh absent")
+for needle in ["alpha", "/usr/share/doc/yourcut/", "THIRD-PARTY.md"]:
+    if needle not in nfpm:
+        err(f"nfpm sans {needle} (description/stage honnêtes)")
 
 # --- macOS plist / Windows WiX ----------------------------------------------
 plist = (ROOT / "macos/Info.plist.in").read_text()
@@ -165,6 +231,22 @@ try:
     utis = [u["UTTypeIdentifier"] for u in data.get("UTExportedTypeDeclarations", [])]
     if not utis or not all(u.startswith(app_id.rsplit(".", 1)[0] + ".") for u in utis):
         err("UTI macOS hors namespace app_id")
+    copyright_text = data.get("NSHumanReadableCopyright", "")
+    if identity["creator"] not in copyright_text or identity["publisher"] not in copyright_text:
+        err("NSHumanReadableCopyright sans créateur/éditeur identity")
+    if "Based on YourCut AI by Quantum, created by Nlox" not in copyright_text:
+        err("NSHumanReadableCopyright sans le crédit exact")
+    # Formats amont = import seulement (identity.json) : jamais revendiqués
+    # en type exporté macOS (propriété d'un format tiers).
+    exported_exts = set()
+    for uti in data.get("UTExportedTypeDeclarations", []):
+        tags = uti.get("UTTypeTagSpecification", {})
+        exported_exts |= set(tags.get("public.filename-extension", []))
+    legacy_exts = {g.removeprefix("*.") for g in identity["legacy_project_globs_import_only"]}
+    if exported_exts & legacy_exts:
+        err(f"extension legacy import-only en type exporté macOS: {sorted(exported_exts & legacy_exts)}")
+    if "yourcut" not in exported_exts:
+        err("extension yourcut absente du type exporté macOS")
 except Exception as e:
     err(f"plist invalide: {e}")
 
@@ -182,6 +264,139 @@ try:
             err(f"WiX sans {exe}")
 except Exception as e:
     err(f"WiX invalide: {e}")
+
+# --- Licence bundle in every installer (all OS) -------------------------------
+# Presence in the script is necessary, not sufficient: each release must
+# still list the real artefact contents (packaging/STORES-CHECKLIST.md).
+BUNDLE = ["LICENSE", "NOTICE", "THIRD-PARTY.md", "LICENSES"]
+for rel in ["macos/build-dmg.sh", "windows/build-installer.ps1",
+            "windows/test-build-installer.ps1", "macos/test-build-dmg.sh"]:
+    bundle_text = (ROOT / rel).read_text(errors="ignore")
+    for needle in BUNDLE:
+        if needle not in bundle_text:
+            err(f"packaging/{rel} sans {needle} (bundle licence incomplet)")
+for rel in ["stage-linux-tarball.sh", "test-stage-linux-tarball.sh",
+            "licences.sh"]:
+    bundle_text = (SCRIPTS / rel).read_text(errors="ignore")
+    for needle in BUNDLE:
+        if needle not in bundle_text:
+            err(f"scripts/{rel} sans {needle} (bundle licence incomplet)")
+third = (REPO / "THIRD-PARTY.md").read_text(errors="ignore")
+for needle in ["Embarquement dans les installeurs", "requirements-lock.txt",
+               "Polices (OFL-1.1)", "processus séparés, non embarqués"]:
+    if needle not in third:
+        err(f"THIRD-PARTY.md sans section: {needle} (régénérer licences.sh)")
+
+# --- Portes Craft brutes fermées dans le livré (P0-2) -------------------------
+# Aucun opt-in env, aucune feature upstream-raw, aucun CLI dans un bin/ :
+# les CLI sont des helpers privés hors PATH, le MCP Craft livré ne rouvre
+# command_run/batch/execute/script/control/ui_* par aucun moyen.
+for p in sorted(ROOT.rglob("*")) + sorted(SCRIPTS.glob("*")):
+    if not p.is_file() or p.name == "validate.py" or "__pycache__" in p.parts:
+        continue
+    if p.suffix in {".pyc", ".pyo", ".png", ".ico", ".icns"}:
+        continue
+    text = p.read_text(errors="ignore")
+    if "YOURCUT_CRAFT_RAW_COMMANDS" in text and "test-craft-raw-doors" not in p.name:
+        err(f"{p.relative_to(REPO)}: opt-in brut YOURCUT_CRAFT_RAW_COMMANDS dans le packaging")
+    if "upstream-raw" in text:
+        err(f"{p.relative_to(REPO)}: feature upstream-raw dans le packaging livré")
+    for m in modules:
+        for on_path in (f"/app/bin/{m['cli']}", f"bin/{m['cli']}", f"Contents/MacOS/{m['cli']}"):
+            if on_path in text:
+                err(f"{p.relative_to(REPO)}: CLI {m['cli']} sur le PATH ({on_path}), helper privé exigé")
+
+# --- Licence Cargo composite + notices craft-libs + marques (statique) -------
+# Le fork ne doit jamais annoncer « MIT OR Apache-2.0 » seul dans Cargo :
+# cela autoriserait la vente des modifications YourCut. Expression composite
+# obligatoire, publish=false partout (rien sur crates.io), repository YourCut,
+# descriptions sans marque Craft. cargo-deny ignore ces crates privés
+# ([licenses.private]) et ne contrôle que les dépendances externes.
+import tomllib
+COMPOSITE = "LicenseRef-YourCut-Permanent-No-Sale AND (MIT OR Apache-2.0)"
+notice_text = (REPO / "NOTICE").read_text(errors="ignore")
+license_text = (REPO / "LICENSE").read_text(errors="ignore")
+for needle in ["Based on YourCut AI by Quantum, created by Nlox",
+               "Sale permanently forbidden", "MIT License or the Apache License 2.0"]:
+    if needle not in license_text:
+        err(f"LICENSE sans: {needle}")
+if "Based on YourCut AI by Quantum, created by Nlox" not in notice_text:
+    err("NOTICE sans le crédit exact")
+for app in ["filmcraft", "effectcraft", "soundcraft"]:
+    ws_path = REPO / "craft" / app / "Cargo.toml"
+    try:
+        ws = tomllib.loads(ws_path.read_text())["workspace"]["package"]
+    except Exception as e:
+        err(f"craft/{app}/Cargo.toml illisible: {e}"); continue
+    if ws.get("license") != COMPOSITE:
+        err(f"craft/{app}: license Cargo != composite YourCut ({ws.get('license')!r})")
+    if ws.get("publish") is not False:
+        err(f"craft/{app}: workspace publish != false")
+    if ws.get("repository") != identity["homepage"]:
+        err(f"craft/{app}: repository Cargo != homepage YourCut")
+    deny_text = (REPO / "craft" / app / "deny.toml").read_text(errors="ignore")
+    if "[licenses.private]" not in deny_text or "ignore = true" not in deny_text:
+        err(f"craft/{app}/deny.toml sans [licenses.private] ignore=true")
+    members = sorted((REPO / "craft" / app / "crates").glob("*/Cargo.toml"))
+    members += sorted((REPO / "craft" / app / "apps").glob("*/Cargo.toml"))
+    members += [REPO / "craft" / app / "xtask" / "Cargo.toml"]
+    for mp in members:
+        if not mp.is_file():
+            err(f"{mp.relative_to(REPO)} absent"); continue
+        try:
+            pkg = tomllib.loads(mp.read_text())["package"]
+        except Exception as e:
+            err(f"{mp.relative_to(REPO)} illisible: {e}"); continue
+        lic = pkg.get("license")
+        if lic not in (COMPOSITE, {"workspace": True}):
+            err(f"{mp.relative_to(REPO)}: license non composite ({lic!r})")
+        pub = pkg.get("publish")
+        if pub not in (False, {"workspace": True}):
+            err(f"{mp.relative_to(REPO)}: publish non fermé ({pub!r})")
+        desc = re.sub(r"\.(fcproj|ecproj|scraft|vectorcraft)\b", "",
+                      pkg.get("description", ""))
+        if BANNED.search(desc) or re.search(r"vectorcraft", desc, re.I):
+            err(f"{mp.relative_to(REPO)}: marque Craft dans description")
+    # Notices craft-libs de la révision épinglée au lock (3 documents/app).
+    lock_text = (REPO / "craft" / app / "Cargo.lock").read_text(errors="ignore")
+    revs = sorted(set(re.findall(r"craft-libs\?rev=([0-9a-f]{40})", lock_text)))
+    if len(revs) != 1:
+        err(f"craft/{app}: {len(revs)} revs craft-libs au lock (1 attendue)")
+    else:
+        short = revs[0][:7]
+        for kind, ext in [("ATTRIBUTION", "md"), ("NOTICE", "txt"), ("MIT", "txt")]:
+            rel = f"LICENSES/craft/craft-libs-{kind}-{app}-{short}.{ext}"
+            p = REPO / rel
+            if not p.is_file() or not p.read_text(errors="ignore").strip():
+                err(f"{rel} absent/vide (notices craft-libs rev {short})")
+            if f"craft-libs-*-{app}-{short}" not in notice_text:
+                err(f"NOTICE sans référence craft-libs {app}-{short}")
+
+# Paquets Cargo autonomes hors membres du workspace (exemples, fixtures) :
+# même règle composite, sinon un exemple renommé YourCut annoncerait
+# « MIT OR Apache-2.0 » seul et autoriserait la vente de la modification.
+# Seule exception nommée : 2 fixtures de test amont non modifiées,
+# publish=false, jamais distribuées — leur licence d'origine est exacte.
+FIXTURES_AMONT = {
+    "craft/soundcraft/crates/clap-host/tests/fixture/Cargo.toml",
+    "craft/soundcraft/crates/vst3-host/tests/fixture/Cargo.toml",
+}
+for mp in sorted((REPO / "craft").rglob("Cargo.toml")):
+    if "target" in mp.parts:
+        continue
+    rel = str(mp.relative_to(REPO))
+    try:
+        pkg = tomllib.loads(mp.read_text(errors="ignore")).get("package")
+    except Exception as e:
+        err(f"{rel} illisible: {e}"); continue
+    if not pkg:
+        continue
+    lic = pkg.get("license")
+    if rel in FIXTURES_AMONT:
+        if lic != "MIT OR Apache-2.0" or pkg.get("publish") is not False:
+            err(f"{rel}: fixture amont modifiée, reclasser en composite")
+    elif lic not in (COMPOSITE, {"workspace": True}):
+        err(f"{rel}: license non composite ({lic!r})")
 
 # --- Staging scripts ----------------------------------------------------------
 required_scripts = {
@@ -211,10 +426,23 @@ if os.name != "nt":
     r = subprocess.run(["sh", "-n", str(linux / "postinst.sh")], capture_output=True, text=True)
     if r.returncode:
         err(f"postinst.sh syntaxe sh: {r.stderr.strip()}")
+    # Syntaxe de TOUS les scripts shell de la zone, pas seulement le staging.
+    for p in sorted(SCRIPTS.glob("*.sh")) + sorted((ROOT / "macos").glob("*.sh")):
+        r = subprocess.run(["bash", "-n", str(p)], capture_output=True, text=True)
+        if r.returncode:
+            err(f"{p.relative_to(REPO)} syntaxe bash: {r.stderr.strip()}")
+# Syntaxe Python sans écrire de bytecode (compile en mémoire, pas de
+# __pycache__ créé par la validation elle-même).
+for p in [ROOT / "validate.py"] + sorted(SCRIPTS.glob("*.py")):
+    try:
+        compile(p.read_text(), str(p), "exec")
+    except SyntaxError as e:
+        err(f"{p.relative_to(REPO)} syntaxe Python: {e}")
 
 if errors:
     print("ÉCHEC packaging YourCut:"); [print("-", e) for e in errors]; sys.exit(1)
 print(f"OK packaging YourCut: app_id={app_id}, modules={[m['page'] for m in modules]}, "
       f"binaires={binaries}, mime={[m['type'] for m in mime_types]}, "
-      f"desktop/MIME/metainfo/flatpak/nfpm/plist/WiX cohérents, "
+      f"desktop/MIME/metainfo(alpha)/flatpak/nfpm/plist/WiX cohérents, "
+      f"bundle licence LICENSE+NOTICE+THIRD-PARTY+LICENSES tous installeurs, "
       f"scripts staging présents+syntaxe OK, aucune marque amont visible")

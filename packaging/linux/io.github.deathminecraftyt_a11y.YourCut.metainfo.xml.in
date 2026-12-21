@@ -1,18 +1,41 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
   <id>io.github.deathminecraftyt_a11y.YourCut</id>
+  <!-- CC0-1.0 ne couvre que ces métadonnées, pas le logiciel ni les
+       captures : décision à assumer par Nlox avant tout store
+       (voir packaging/STORES-CHECKLIST.md). -->
   <metadata_license>CC0-1.0</metadata_license>
+  <!-- Résumé seulement : l'expression ne liste ni l'alternative MIT de la
+       base reprise, ni les OFL des polices, ni les exceptions MPL-2.0 ni
+       les dépendances transitives. Textes complets embarqués dans le
+       paquet (LICENSE, NOTICE, LICENSES/, THIRD-PARTY.md). -->
   <project_license>LicenseRef-YourCut-Permanent-No-Sale AND Apache-2.0</project_license>
   <name>YourCut AI by Quantum</name>
-  <summary>Montage vidéo complet piloté par IA</summary>
-  <developer id="io.github.deathminecraftyt_a11y"><name>Quantum</name></developer>
-  <description><p>Montage, effets, audio, sous-titres et export, pensés d'abord pour les IA et intégrés à l'écosystème Quantum. Style bleu royal translucide, fond modifiable.</p></description>
+  <summary>Studio de montage alpha piloté par IA</summary>
+  <developer id="io.github.deathminecraftyt_a11y"><name>Quantum, créé par Nlox</name></developer>
+  <description>
+    <p>YourCut AI by Quantum est un studio de montage en version alpha, pensé d'abord pour les IA et utilisable par les humains : trois modules (Montage, Effets, Audio). Le lanceur de cette fiche ouvre le module Montage.</p>
+    <p>Alpha veut dire : pas encore de version stable, des fonctions incomplètes ou absentes selon le paquet (intégrations IA et moteurs externes en cours), et aucun projet irremplaçable à monter uniquement ici. Gardez vos médias originaux et une copie de vos projets ailleurs.</p>
+    <p>Logiciel gratuit, y compris pour un usage commercial. Vos vidéos vous appartiennent : monétisation libre, aucun filigrane, aucun crédit imposé dans les vidéos exportées. La vente du logiciel est interdite pour toujours, même modifié ou renommé. Based on YourCut AI by Quantum, created by Nlox.</p>
+    <p>Base technique reprise et modifiée sous MIT ou Apache-2.0 au choix (YourCut choisit Apache-2.0) ; polices sous OFL-1.1 et dépendances tierces listées dans les notices embarquées avec le paquet. Les moteurs externes éventuels sont des processus séparés, chacun sous sa propre licence, et ne sont pas forcément inclus dans ce paquet.</p>
+  </description>
   <launchable type="desktop-id">io.github.deathminecraftyt_a11y.YourCut.desktop</launchable>
   <icon type="stock">io.github.deathminecraftyt_a11y.YourCut</icon>
   <url type="homepage">https://github.com/deathminecraftyt-a11y/YourCut-ai</url>
   <url type="bugtracker">https://github.com/deathminecraftyt-a11y/YourCut-ai/issues</url>
-  <categories><category>AudioVideo</category><category>Video</category></categories>
-  <provides><binary>yourcut-montage</binary><mediatype>application/x-yourcut-project</mediatype></provides>
-  <releases><release version="@VERSION@" date="@DATE@"/></releases>
-  <content_rating type="oars-1.1"/>
+  <categories><category>AudioVideo</category><category>Video</category><category>AudioVideoEditing</category></categories>
+  <keywords><keyword>video</keyword><keyword>montage</keyword><keyword>timeline</keyword><keyword>effets</keyword><keyword>audio</keyword><keyword>ia</keyword></keywords>
+  <provides>
+    <binary>yourcut-montage</binary>
+    <binary>yourcut-effets</binary>
+    <binary>yourcut-audio</binary>
+    <mediatype>application/x-yourcut-project</mediatype>
+    <mediatype>application/x-yourcut-effects</mediatype>
+    <mediatype>application/x-yourcut-audio</mediatype>
+  </provides>
+  <releases><release version="@VERSION@" date="@DATE@" type="development"/></releases>
+  <!-- Pas de content_rating vide : à remplir honnêtement (OARS) pour le
+       canal visé avant soumission store, voir STORES-CHECKLIST.md.
+       Pas de screenshot : seules de vraies captures datées du build
+       distribué seront ajoutées, jamais une maquette. -->
 </component>

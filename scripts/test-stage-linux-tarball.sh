@@ -54,12 +54,13 @@ tar -xzf "$TARBALL" -C "$TMP/extract"
 PKG="$TMP/extract/yourcut-0.0.0-test-linux-x86_64"
 for line in "${MODULES[@]:1}"; do
   read -r binary cli ci <<<"$line"
-  assert_exec "$PKG/bin/$binary"; assert_exec "$PKG/bin/$cli"
+  assert_exec "$PKG/bin/$binary"; assert_exec "$PKG/libexec/yourcut/$cli"
+  [ ! -e "$PKG/bin/$cli" ] || fail "CLI sur le PATH (bin/): $cli, helper privé exigé"
   [ ! -e "$PKG/bin/$ci" ] && [ ! -e "$PKG/bin/$ci-cli" ] \
     || fail "nom interne CI visible dans bin/: $ci"
 done
-ok "6 binaires renommés yourcut-*, aucun nom interne dans bin/"
-[ "$("$PKG/bin/yourcut-montage-cli")" != "" ] || fail "faux CLI muet"
+ok "3 GUI dans bin/, 3 CLI helpers privés dans libexec/yourcut/, aucun nom interne"
+[ "$("$PKG/libexec/yourcut/yourcut-montage-cli")" != "" ] || fail "faux CLI muet"
 ok "faux CLI extrait exécutable"
 
 assert_file "$PKG/share/applications/$APP_ID.desktop"
@@ -76,11 +77,45 @@ ok "desktop, icônes SVG+PNG, MIME, metainfo substituée"
 
 assert_file "$PKG/share/doc/yourcut/LICENSE"
 assert_file "$PKG/share/doc/yourcut/NOTICE"
+assert_file "$PKG/share/doc/yourcut/THIRD-PARTY.md"
+# Hash/contenu des 3 fichiers racine : embarqués = dépôt, octet à octet
+# (une version périmée de LICENSE/NOTICE ne doit plus passer).
+for f in LICENSE NOTICE THIRD-PARTY.md; do
+  [ -s "$PKG/share/doc/yourcut/$f" ] || fail "$f embarqué vide"
+  cmp -s "$ROOT/$f" "$PKG/share/doc/yourcut/$f" \
+    || fail "$f embarqué différent de la racine du dépôt"
+done
+ok "LICENSE + NOTICE + THIRD-PARTY.md embarqués identiques au dépôt (cmp)"
+grep -qi 'alpha' "$PKG/share/metainfo/$APP_ID.metainfo.xml" \
+  || fail "metainfo sans mention alpha"
+if grep -q 'Montage vidéo complet' "$PKG/share/metainfo/$APP_ID.metainfo.xml"; then
+  fail "metainfo surpromet (complet)"
+fi
 assert_file "$PKG/share/doc/yourcut/LICENSES/Apache-2.0.txt"
 ls "$PKG/share/doc/yourcut/LICENSES/craft/"*NOTICE* >/dev/null \
   || fail "notices amont absentes de LICENSES/craft/"
+# Arbre LICENSES/ complet : même comptage, même liste relative et même
+# contenu fichier par fichier que le dépôt (un craft-libs manquant ou
+# périmé doit faire échouer, pas seulement Apache-2.0.txt présent).
+( cd "$ROOT/LICENSES" && find . -type f | sort ) > "$TMP/licenses-depot.txt"
+( cd "$PKG/share/doc/yourcut/LICENSES" && find . -type f | sort ) \
+  > "$TMP/licenses-embarque.txt"
+n_depot="$(wc -l < "$TMP/licenses-depot.txt" | tr -d ' ')"
+n_embarque="$(wc -l < "$TMP/licenses-embarque.txt" | tr -d ' ')"
+[ "$n_embarque" = "$n_depot" ] \
+  || fail "LICENSES/: $n_embarque fichiers embarqués, $n_depot dans le dépôt"
+diff -u "$TMP/licenses-depot.txt" "$TMP/licenses-embarque.txt" >/dev/null \
+  || fail "liste des fichiers LICENSES/ embarqués différente du dépôt"
+while IFS= read -r rel; do
+  cmp -s "$ROOT/LICENSES/$rel" "$PKG/share/doc/yourcut/LICENSES/$rel" \
+    || fail "LICENSES/$rel embarqué différent du dépôt"
+done < "$TMP/licenses-depot.txt"
+craft_libs="$(ls "$PKG/share/doc/yourcut/LICENSES/craft/"craft-libs-* | wc -l | tr -d ' ')"
+[ "$craft_libs" = 9 ] \
+  || fail "notices craft-libs: $craft_libs documents embarqués, 9 attendus"
+ok "arbre LICENSES/ complet ($n_embarque/$n_depot fichiers, contenu cmp, 9 craft-libs)"
 assert_file "$PKG/README.txt"; assert_file "$PKG/VERSION"
-ok "licences + notices amont + README + VERSION inclus"
+ok "licences + THIRD-PARTY + notices amont + README + VERSION inclus, metainfo alpha"
 
 ( cd "$PKG" && sha256sum -c SHA256SUMS >/dev/null ) || fail "SHA256SUMS interne incohérent"
 ok "SHA256SUMS interne vérifié ($(wc -l < "$PKG/SHA256SUMS") fichiers)"

@@ -34,7 +34,7 @@ while [ $# -gt 0 ]; do
     --force) FORCE=1; shift ;;
     --require-macho) REQUIRE_MACHO=1; shift ;;
     --app-only) APP_ONLY=1; shift ;;
-    -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) awk 'NR==1{next} /^#/{sub(/^# ?/,""); print; next} {exit}' "$0"; exit 0 ;;
     *) die "option inconnue: $1 (voir --help)" ;;
   esac
 done
@@ -80,11 +80,11 @@ fi
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 APP="$TMP/YourCut.app"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Helpers" "$APP/Contents/Resources"
 
 # --- Binaires : retrouver (interne CI ou visible), renommer, vérifier ------
-stage_binary() { # $1 = nom visible, $2 = nom interne CI
-  local visible="$1" internal="$2" src="" magic
+stage_binary() { # $1 = nom visible, $2 = nom interne CI, $3 = MacOS (GUI) ou Helpers (CLI privé)
+  local visible="$1" internal="$2" dest_dir="${3:-MacOS}" src="" magic
   if [ -e "$ARTIFACTS/$internal" ] && [ -e "$ARTIFACTS/$visible" ]; then
     die "ambigu: $internal et $visible présents tous les deux dans $ARTIFACTS"
   elif [ -e "$ARTIFACTS/$internal" ]; then src="$ARTIFACTS/$internal"
@@ -100,16 +100,17 @@ stage_binary() { # $1 = nom visible, $2 = nom interne CI
       *) die "$src n'est pas un Mach-O (magic $magic, --require-macho)" ;;
     esac
   fi
-  install -m 0755 "$src" "$APP/Contents/MacOS/$visible"
-  echo "  MacOS/$visible  <- $(basename "$src")"
+  install -m 0755 "$src" "$APP/Contents/$dest_dir/$visible"
+  echo "  $dest_dir/$visible  <- $(basename "$src")"
 }
 
 echo "Bundle $PRODUCT $VERSION macos-$ARCH (NON SIGNÉ) depuis $ARTIFACTS"
 FIRST_GUI=""
 while IFS="$(printf '\t')" read -r kind binary cli ci; do
   [ "$kind" = "module" ] || continue
-  stage_binary "$binary" "$ci"
-  stage_binary "$cli" "$ci-cli"
+  stage_binary "$binary" "$ci" MacOS
+  # CLI = helper privé hors PATH (P0-2).
+  stage_binary "$cli" "$ci-cli" Helpers
   [ -n "$FIRST_GUI" ] || FIRST_GUI="$binary"
 done <<EOF
 $IDENTITY_TSV
@@ -132,6 +133,16 @@ if command -v plutil >/dev/null; then
 fi
 
 # --- Icône .icns depuis les PNG du dépôt --------------------------------------
+# Grille macOS : ~10 % de marge transparente de chaque côté (artwork ~80 %
+# du canevas) ; plein cadre, l'icône paraîtrait énorme dans le Dock.
+# pad_icon.py (bibliothèque standard, pas de Pillow requis) réduit et centre.
+pad_icon() { # $1 = taille source, $2 = destination
+  local png="$ROOT/assets/logo/yourcut-logo-$1.png"
+  [ -f "$png" ] || die "icône PNG manquante: assets/logo/yourcut-logo-$1.png"
+  python3 "$ROOT/packaging/macos/pad_icon.py" "$png" "$2" --margin 0.10 \
+    || die "pad_icon.py a échoué sur assets/logo/yourcut-logo-$1.png"
+  chmod 0644 "$2"
+}
 if command -v iconutil >/dev/null; then
   ICONSET="$TMP/YourCut.iconset"
   mkdir -p "$ICONSET"
@@ -139,22 +150,21 @@ if command -v iconutil >/dev/null; then
               "128 128x128" "256 128x128@2x" "256 256x256" \
               "512 256x256@2x" "512 512x512" "1024 512x512@2x"; do
     set -- $pair
-    png="$ROOT/assets/logo/yourcut-logo-$1.png"
-    [ -f "$png" ] || die "icône PNG manquante: assets/logo/yourcut-logo-$1.png"
-    install -m 0644 "$png" "$ICONSET/icon_$2.png"
+    # Tailles répétées (@2x) : ne padder qu'une fois par taille source.
+    [ -f "$TMP/padded-$1.png" ] || pad_icon "$1" "$TMP/padded-$1.png"
+    install -m 0644 "$TMP/padded-$1.png" "$ICONSET/icon_$2.png"
   done
   iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/YourCut.icns"
-  echo "  Resources/YourCut.icns (iconutil)"
+  echo "  Resources/YourCut.icns (iconutil, marge 10 %)"
 elif [ "$APP_ONLY" = 1 ]; then
   echo "AVERTISSEMENT: iconutil absent (hors macOS), .app de test sans .icns" >&2
-  install -m 0644 "$ROOT/assets/logo/yourcut-logo-512.png" \
-    "$APP/Contents/Resources/YourCut.png"
+  pad_icon 512 "$APP/Contents/Resources/YourCut.png"
 else
   die "iconutil requis pour le DMG (lancer sur macOS, ou --app-only pour tester)"
 fi
 
 # --- Licences : jamais un binaire sans ses notices ----------------------------
-for f in LICENSE NOTICE; do
+for f in LICENSE NOTICE THIRD-PARTY.md; do
   [ -s "$ROOT/$f" ] || die "$f manquant ou vide à la racine"
   install -m 0644 "$ROOT/$f" "$APP/Contents/Resources/$f"
 done
@@ -176,7 +186,9 @@ le workflow GitHub Actions "Release test" du dépôt officiel et vérifié
 son empreinte SHA256 (fichier SHA256SUMS fourni à côté du DMG).
 
 Licences et notices : YourCut.app/Contents/Resources/
-(LICENSE, NOTICE, LICENSES/).
+(LICENSE, NOTICE, THIRD-PARTY.md, LICENSES/).
+Based on YourCut AI by Quantum, created by Nlox
+https://github.com/deathminecraftyt-a11y/YourCut-ai
 EOF
   chmod 0644 "$1"
 }

@@ -8,9 +8,10 @@
 # visible yourcut-* ; ils sont renommés en noms visibles dans le tarball.
 #
 # Sortie : <out>/yourcut-<version>-linux-<arch>.tar.gz + .sha256
-# Contenu : bin/ (3 GUI + 3 CLI), share/applications (.desktop),
+# Contenu : bin/ (3 GUI, sur le PATH), libexec/yourcut/ (3 CLI helpers
+# privés hors PATH, portes Craft brutes fermées), share/applications,
 # share/icons/hicolor (SVG + PNG), share/mime, share/metainfo,
-# share/doc/yourcut (LICENSE, NOTICE, LICENSES/), SHA256SUMS interne.
+# share/doc/yourcut (LICENSE, NOTICE, THIRD-PARTY.md, LICENSES/), SHA256SUMS interne.
 # Tar déterministe : tri, propriétaire 0, mtime figé, gzip -n.
 #
 # Usage :
@@ -29,7 +30,7 @@ ARTIFACTS="" VERSION="${VERSION:-}" ARCH="x86_64" OUT="$ROOT/dist"
 DATE="" FORCE=0 ALLOW_MISSING_SUMS=0 REQUIRE_ELF=0
 
 die() { echo "ERREUR staging YourCut: $*" >&2; exit 1; }
-usage() { sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { awk 'NR==1{next} /^#/{sub(/^# ?/,""); print; next} {exit}' "$0"; }
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -111,7 +112,7 @@ fi
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 STAGE="$TMP/$PKG"
-mkdir -p "$STAGE/bin" "$STAGE/share/applications" "$STAGE/share/mime/packages" \
+mkdir -p "$STAGE/bin" "$STAGE/libexec/yourcut" "$STAGE/share/applications" "$STAGE/share/mime/packages" \
   "$STAGE/share/metainfo" "$STAGE/share/doc/yourcut" \
   "$STAGE/share/icons/hicolor/scalable/apps"
 
@@ -167,8 +168,8 @@ verify_elf_arch() { # $1 = chemin, $2 = nom affiché
     || die "$name: e_machine=$machine incompatible avec --arch $ARCH (attendu $want_machine)"
 }
 
-stage_binary() { # $1 = nom visible, $2 = nom interne CI
-  local visible="$1" internal="$2" src="" src_name=""
+stage_binary() { # $1 = nom visible, $2 = nom interne CI, $3 = dossier relatif (bin ou libexec/yourcut)
+  local visible="$1" internal="$2" dest_dir="${3:-bin}" src="" src_name=""
   local a b
   a="$(find_one "$internal")"; b="$(find_one "$visible")"
   if [ -n "$a" ] && [ -n "$b" ]; then
@@ -182,15 +183,16 @@ stage_binary() { # $1 = nom visible, $2 = nom interne CI
   if [ "$REQUIRE_ELF" = 1 ]; then
     verify_elf_arch "$src" "$src_name"
   fi
-  install -m 0755 "$src" "$STAGE/bin/$visible"
-  echo "  bin/$visible  <- $src_name (SHA256 artefact vérifié)"
+  install -m 0755 "$src" "$STAGE/$dest_dir/$visible"
+  echo "  $dest_dir/$visible  <- $src_name (SHA256 artefact vérifié)"
 }
 
 echo "Staging $PRODUCT $VERSION linux-$ARCH depuis $ARTIFACTS"
 while IFS="$(printf '\t')" read -r kind binary cli ci; do
   [ "$kind" = "module" ] || continue
-  stage_binary "$binary" "$ci"
-  stage_binary "$cli" "$ci-cli"
+  stage_binary "$binary" "$ci" bin
+  # CLI = helper privé hors PATH (P0-2), invoqué par chemin absolu seulement.
+  stage_binary "$cli" "$ci-cli" libexec/yourcut
 done <<EOF
 $IDENTITY_TSV
 EOF
@@ -245,16 +247,19 @@ cat > "$STAGE/README.txt" <<EOF
 $PRODUCT $VERSION (linux-$ARCH)
 
 Installation utilisateur (sans sudo) :
-  mkdir -p ~/.local/bin ~/.local/share
-  cp bin/yourcut-* ~/.local/bin/
+  mkdir -p ~/.local/bin ~/.local/libexec/yourcut ~/.local/share
+  cp bin/yourcut-montage bin/yourcut-effets bin/yourcut-audio ~/.local/bin/
+  cp libexec/yourcut/yourcut-*-cli ~/.local/libexec/yourcut/
   cp -R share/applications share/icons share/mime share/metainfo ~/.local/share/
   update-mime-database ~/.local/share/mime 2>/dev/null || true
   update-desktop-database ~/.local/share/applications 2>/dev/null || true
   gtk-update-icon-cache -q ~/.local/share/icons/hicolor 2>/dev/null || true
 Vérifiez que ~/.local/bin est dans votre PATH, puis lancez : yourcut-montage
 GUI : yourcut-montage, yourcut-effets, yourcut-audio.
-CLI headless : yourcut-montage-cli, yourcut-effets-cli, yourcut-audio-cli.
-Licences et notices : share/doc/yourcut/ (LICENSE, NOTICE, LICENSES/).
+Helpers privés (hors PATH, ne pas ajouter au PATH) : ~/.local/libexec/yourcut/yourcut-*-cli.
+Licences et notices : share/doc/yourcut/ (LICENSE, NOTICE, THIRD-PARTY.md, LICENSES/).
+Based on YourCut AI by Quantum, created by Nlox
+https://github.com/deathminecraftyt-a11y/YourCut-ai
 Intégrité : SHA256SUMS couvre chaque fichier de cette archive.
 EOF
 printf '%s\n' "$VERSION" > "$STAGE/VERSION"

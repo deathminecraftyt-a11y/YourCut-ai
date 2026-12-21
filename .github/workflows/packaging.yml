@@ -9,11 +9,25 @@ on:
     paths:
       - "packaging/**"
       - "scripts/validate-packaging.sh"
+      - "LICENSE"
+      - "NOTICE"
+      - "THIRD-PARTY.md"
+      - "LICENSES/**"
+      - "craft/*/Cargo.toml"
+      - "craft/*/Cargo.lock"
+      - "craft/*/deny.toml"
       - ".github/workflows/packaging.yml"
   pull_request:
     paths:
       - "packaging/**"
       - "scripts/validate-packaging.sh"
+      - "LICENSE"
+      - "NOTICE"
+      - "THIRD-PARTY.md"
+      - "LICENSES/**"
+      - "craft/*/Cargo.toml"
+      - "craft/*/Cargo.lock"
+      - "craft/*/deny.toml"
       - ".github/workflows/packaging.yml"
 
 permissions:
@@ -26,6 +40,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - name: packaging/validate.py via le script local
         run: bash scripts/validate-packaging.sh

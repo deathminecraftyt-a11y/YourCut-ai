@@ -1,9 +1,9 @@
 # CI YourCut AI by Quantum — workflow maison.
 # Écrit de zéro pour YourCut : aucun code copié de
 # storytold/craft-common-actions (licence non déclarée au 2026-12-21).
-# Objectifs : prouver que les 3 apps du fork (Montage/Effets/Audio,
-# bases FilmCraft/EffectCraft/SoundCraft) compilent en CLI + GUI
-# Linux x86_64, artefact + SHA256 par app.
+# Objectifs : prouver que les 3 apps du fork (Montage/Effets/Audio)
+# passent leurs vrais tests Rust puis compilent en CLI + GUI
+# Linux x86_64, artefact + SHA256 par app seulement si tests verts.
 #
 # Cause racine corrigée (tâche 20, skill root-cause-debugger) : le
 # premier run a été annulé par notre propre `cancel-in-progress: true`
@@ -17,8 +17,9 @@
 # Structure partie par partie (checkpoints, jamais recommencer à zéro) :
 #   1. check : porte rapide fail-fast (~1-2 min : packaging + tests
 #      Python rapides). Si elle est rouge, aucun build Rust ne part.
-#   2. build : 1 job court par app, artefact uploadé dès que SON build
-#      finit, cache Cargo sauvegardé même en échec (cache-on-failure).
+#   2. build : 1 job par app = cargo test (default-members) PUIS
+#      build release, artefact uploadé dès que SON job finit,
+#      cache Cargo sauvegardé même en échec (cache-on-failure).
 # Reprise : « Re-run failed jobs » ne relance que les jobs rouges ; les
 # apps vertes et leurs artefacts sont réutilisés, un job relancé repart
 # de son cache, pas de zéro.
@@ -33,15 +34,33 @@ on:
       - ".github/workflows/ci-yourcut.yml"
       - "craft/**"
       - "yourcut/**"
-      - "Cargo.toml"
-      - "Cargo.lock"
+      - "packaging/**"
+      - "LICENSE"
+      - "NOTICE"
+      - "THIRD-PARTY.md"
+      - "LICENSES/**"
+      - "scripts/validate-packaging.sh"
+      - "scripts/check-craft-libs.sh"
+      - "scripts/release-notes.py"
+      - "scripts/test-release-notes.sh"
+      - "docs/release-test-notes.md"
+      - "docs/release-notes-*.md"
   pull_request:
     paths:
       - ".github/workflows/ci-yourcut.yml"
       - "craft/**"
       - "yourcut/**"
-      - "Cargo.toml"
-      - "Cargo.lock"
+      - "packaging/**"
+      - "LICENSE"
+      - "NOTICE"
+      - "THIRD-PARTY.md"
+      - "LICENSES/**"
+      - "scripts/validate-packaging.sh"
+      - "scripts/check-craft-libs.sh"
+      - "scripts/release-notes.py"
+      - "scripts/test-release-notes.sh"
+      - "docs/release-test-notes.md"
+      - "docs/release-notes-*.md"
 
 permissions:
   contents: read
@@ -67,7 +86,9 @@ jobs:
           uname -a
 
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
         timeout-minutes: 3
 
       - name: Valider le packaging
@@ -76,6 +97,14 @@ jobs:
           set -euo pipefail
           echo "[heartbeat $(date -u +%H:%M:%S) UTC] packaging/validate.py"
           bash scripts/validate-packaging.sh
+
+      - name: Notices craft-libs + notes de release honnêtes (statique)
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          bash scripts/check-craft-libs.sh
+          bash scripts/test-release-notes.sh
+          python3 scripts/release-notes.py --check docs/release-notes-v0.1.0-test.md
 
       - name: Tests Python rapides (sans dépendance externe)
         timeout-minutes: 5
@@ -87,20 +116,32 @@ jobs:
             yourcut.core.test_migrations \
             yourcut.mcp.test_scopes
 
+      # Vrais tests JS du shell web (30 tests node --test mesurés en
+      # local le 2026-12-21) : même porte rapide, avant les builds Rust.
+      # Node préinstallé du runner, version affichée (pas d'action tierce).
+      - name: Tests JS shell web (node --test)
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          node --version
+          node --test \
+            yourcut/web/tests/test_app_js.mjs \
+            yourcut/web/tests/test_service_worker.mjs
+
   # Matrice par app, pas par binaire : CLI et GUI d'une même app
   # partagent presque tout le graphe de crates et le même target/.
   # Deux jobs séparés = deux caches et deux compilations du moteur,
   # alors que le cache Actions du dépôt plafonne à 10 Go
   # (~2,25 Go mesurés par app en amont, 3 apps ≈ 6,75 Go).
   build:
-    name: Build ${{ matrix.app }} CLI+GUI (Linux x86_64)
+    name: Tests + Build ${{ matrix.app }} CLI+GUI (Linux x86_64)
     needs: check
     runs-on: ubuntu-22.04
-    # Réduit de 150 à 90 min : 1 app par job, cache chaud en régime
-    # normal. À froid, un timeout n'est pas un retour à zéro :
+    # 150 min : tests Rust + build release d'1 app par job, cache
+    # chaud en régime normal. À froid, un timeout n'est pas un retour à zéro :
     # cache-on-failure sauvegarde l'avancement et « Re-run failed
     # jobs » reprend de là.
-    timeout-minutes: 90
+    timeout-minutes: 150
     strategy:
       # Un échec sur une app ne tue pas les deux autres : signal
       # complet par app à chaque run, checkpoints indépendants.
@@ -115,7 +156,9 @@ jobs:
             dir: craft/soundcraft
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
         timeout-minutes: 5
 
       # Dépendances système GUI + CLI (faits lus dans la CI amont,
@@ -132,7 +175,7 @@ jobs:
             libgl1-mesa-dev libasound2-dev
 
       - name: Rust 1.95
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # branche stable
         timeout-minutes: 10
         with:
           toolchain: 1.95.0
@@ -142,13 +185,32 @@ jobs:
       # ne sont pas interchangeables. cache-on-failure : même un
       # build rouge ou timeout sauvegarde son avancement.
       - name: Cache Cargo (${{ matrix.app }})
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         timeout-minutes: 20
         with:
           workspaces: ${{ matrix.dir }}
           key: ${{ matrix.app }}-linux2204-v2
           cache-targets: true
           cache-on-failure: true
+
+      # Vrais tests Rust de CETTE app (default-members : crates + GUI +
+      # CLI + xtask, shell web exclu), avant tout build release et dans
+      # le même job : fail-fast par app, cache partagé tests/build,
+      # artefact seulement si les tests de l'app sont verts. Un échec
+      # de test ne tue pas les deux autres apps (fail-fast: false).
+      - name: Tests Rust ${{ matrix.app }} (locked, default-members)
+        working-directory: ${{ matrix.dir }}
+        timeout-minutes: 75
+        run: |
+          set -euo pipefail
+          echo "[heartbeat $(date -u +%H:%M:%S) UTC] cargo test ${{ matrix.app }} démarré"
+          ( while sleep 300; do
+              echo "[heartbeat $(date -u +%H:%M:%S) UTC] cargo test ${{ matrix.app }} toujours en cours"
+            done ) &
+          heartbeat_pid=$!
+          trap 'kill "$heartbeat_pid" 2>/dev/null || true' EXIT
+          cargo test --locked
+          echo "[heartbeat $(date -u +%H:%M:%S) UTC] cargo test ${{ matrix.app }} terminé"
 
       # Cargo.lock versionné dans les trois apps : --locked partout,
       # pas de dérive silencieuse des dépendances.
@@ -196,7 +258,7 @@ jobs:
       # Checkpoint immédiat : artefact de cette app sauvegardé dès
       # son build fini, sans attendre les autres apps.
       - name: Publier l'artefact ${{ matrix.app }} (checkpoint)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         timeout-minutes: 10
         with:
           name: ${{ matrix.app }}-linux-x86_64

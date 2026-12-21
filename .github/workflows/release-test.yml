@@ -23,7 +23,15 @@
 #                    sauvegardé même en échec (cache-on-failure).
 #   3. assemblage  : 1 job par OS, télécharge les 3 artefacts d'app de
 #                    son OS, vérifie leurs SHA256, aplatit, puis lance
-#                    le script installeur existant.
+#                    le script installeur existant. Chaque installeur
+#                    produit est ensuite rouvert (tarball listé+extrait,
+#                    DMG monté, MSI extrait en administratif) et son
+#                    bundle licence contrôlé de façon BLOQUANTE :
+#                    LICENSE/NOTICE/THIRD-PARTY.md présents et hash =
+#                    dépôt, arbre LICENSES/ complet (comptage, liste
+#                    et contenu fichier par fichier). Un bundle absent,
+#                    périmé ou incomplet fait échouer le job AVANT
+#                    l'upload de l'artefact.
 # Reprise : « Re-run failed jobs » ne relance que les jobs rouges ; les
 # builds verts et leurs artefacts sont réutilisés tels quels, et un job
 # relancé repart de son cache Cargo sauvegardé, pas de zéro. Un nouveau
@@ -57,7 +65,9 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
         timeout-minutes: 3
       - name: Version X.Y.Z numérique + packaging/validate.py
         timeout-minutes: 3
@@ -116,7 +126,9 @@ jobs:
       EXT: ${{ matrix.ext }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
         timeout-minutes: 5
 
       # Dépendances système GUI + CLI Linux (même liste que ci-yourcut.yml).
@@ -133,7 +145,7 @@ jobs:
             libgl1-mesa-dev libasound2-dev
 
       - name: Rust 1.95
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # branche stable
         timeout-minutes: 10
         with:
           toolchain: 1.95.0
@@ -142,7 +154,7 @@ jobs:
       # marchent pas dessus, chacun sauvegarde/reprend son checkpoint.
       # v3 : l'ancien cache contenait les 3 workspaces d'un coup.
       - name: Cache Cargo (${{ matrix.app }} ${{ matrix.platform }})
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         timeout-minutes: 20
         with:
           workspaces: craft/${{ matrix.app }}
@@ -199,7 +211,7 @@ jobs:
       # 7 jours : laisse le temps de relancer seulement l'assemblage
       # (ou les jobs rouges) sans rebuilder les apps vertes.
       - name: Publier l'artefact ${{ matrix.app }} (checkpoint)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         timeout-minutes: 10
         with:
           name: yourcut-bin-${{ matrix.app }}-${{ matrix.platform }}-${{ matrix.arch }}
@@ -241,11 +253,13 @@ jobs:
       EXT: ${{ matrix.ext }}
     steps:
       - name: Checkout (scripts + packaging)
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
         timeout-minutes: 5
 
       - name: Télécharger les artefacts des 3 apps (${{ matrix.platform }})
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         timeout-minutes: 10
         with:
           pattern: yourcut-bin-*-${{ matrix.platform }}-${{ matrix.arch }}
@@ -311,6 +325,73 @@ jobs:
           GitHub Actions "Release test" du dépôt officiel.
           EOF
 
+      # Contrôle licence post-assemblage Linux (BLOQUANT) : le tarball
+      # produit est listé puis extrait, et son bundle
+      # share/doc/yourcut/ comparé au dépôt (présence + hash des 3
+      # fichiers racine, comptage + liste + contenu de LICENSES/).
+      # Échec = job rouge, aucun artefact uploadé.
+      - name: Contrôle licence du tarball Linux (bloquant)
+        if: matrix.platform == 'linux'
+        shell: bash
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          echo "[heartbeat $(date -u +%H:%M:%S) UTC] contrôle licence tarball Linux $VERSION"
+          shopt -s nullglob
+          tarballs=(dist/*.tar.gz)
+          if [ "${#tarballs[@]}" -ne 1 ]; then
+            echo "::error::${#tarballs[@]} tarball(s) dans dist/, 1 attendu"
+            ls -la dist || true
+            exit 1
+          fi
+          tarball="${tarballs[0]}"
+          echo "Entrées licence listées dans $tarball :"
+          tar -tzf "$tarball" \
+            | grep -E '/share/doc/yourcut/(LICENSE|NOTICE|THIRD-PARTY\.md|LICENSES/)' \
+            | sort || echo "(aucune entrée licence listée)"
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          tar -xzf "$tarball" -C "$tmp"
+          bundle="$(find "$tmp" -type d -path '*/share/doc/yourcut' -print -quit)"
+          if [ -z "$bundle" ]; then
+            echo "::error::share/doc/yourcut absent du tarball produit"
+            exit 1
+          fi
+          for f in LICENSE NOTICE THIRD-PARTY.md; do
+            if [ ! -s "$bundle/$f" ]; then
+              echo "::error::$f absent ou vide dans le tarball (share/doc/yourcut/)"
+              exit 1
+            fi
+            attendu="$(sha256sum "$f" | awk '{print $1}')"
+            obtenu="$(sha256sum "$bundle/$f" | awk '{print $1}')"
+            if [ "$attendu" != "$obtenu" ]; then
+              echo "::error::$f embarqué différent du dépôt (sha256 $obtenu != $attendu)"
+              exit 1
+            fi
+            echo "  $f présent, sha256=$obtenu (= dépôt)"
+          done
+          if [ ! -d "$bundle/LICENSES" ]; then
+            echo "::error::LICENSES/ absent du tarball (share/doc/yourcut/)"
+            exit 1
+          fi
+          (cd LICENSES && find . -type f | sort) > "$tmp/licences-depot.txt"
+          (cd "$bundle/LICENSES" && find . -type f | sort) > "$tmp/licences-artefact.txt"
+          n_depot="$(wc -l < "$tmp/licences-depot.txt" | tr -d ' ')"
+          n_artefact="$(wc -l < "$tmp/licences-artefact.txt" | tr -d ' ')"
+          echo "LICENSES/ : $n_artefact fichiers embarqués, $n_depot dans le dépôt"
+          if [ "$n_artefact" != "$n_depot" ] \
+             || ! diff -u "$tmp/licences-depot.txt" "$tmp/licences-artefact.txt"; then
+            echo "::error::arbre LICENSES/ embarqué différent du dépôt (comptage ou liste)"
+            exit 1
+          fi
+          while IFS= read -r rel; do
+            if ! cmp -s "LICENSES/$rel" "$bundle/LICENSES/$rel"; then
+              echo "::error::LICENSES/$rel embarqué différent du dépôt"
+              exit 1
+            fi
+          done < "$tmp/licences-depot.txt"
+          echo "Contrôle licence Linux OK : LICENSE/NOTICE/THIRD-PARTY.md = dépôt, LICENSES/ $n_artefact/$n_depot fichiers identiques"
+
       # Windows : MSI WiX non signé (pas d'Authenticode, SmartScreen avertira).
       - name: MSI Windows non signé + SHA256SUMS
         if: matrix.platform == 'windows'
@@ -321,6 +402,97 @@ jobs:
           ./packaging/windows/build-installer.ps1 -Version $env:VERSION `
             -ArtifactsDir artifacts-input -OutDir dist
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # Contrôle licence post-assemblage Windows (BLOQUANT) : le MSI
+      # produit est extrait en administratif (msiexec /a, aucune
+      # installation) et son bundle du dossier d'installation comparé
+      # au dépôt (présence + hash des 3 fichiers racine, comptage +
+      # liste + hash de LICENSES/). Échec = job rouge, aucun artefact
+      # uploadé.
+      - name: Contrôle licence du MSI Windows (bloquant)
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        timeout-minutes: 10
+        run: |
+          $ErrorActionPreference = "Stop"
+          Write-Host "[heartbeat $(Get-Date -Format 'HH:mm:ss') UTC] controle licence MSI Windows $env:VERSION"
+          $msis = @(Get-ChildItem -LiteralPath dist -Filter *.msi -File)
+          if ($msis.Count -ne 1) {
+            Write-Host "::error::$($msis.Count) MSI dans dist/, 1 attendu"
+            Get-ChildItem -LiteralPath dist | Format-Table | Out-String | Write-Host
+            exit 1
+          }
+          $msi = $msis[0].FullName
+          $extract = Join-Path $env:RUNNER_TEMP "yourcut-msi-extract"
+          if (Test-Path -LiteralPath $extract) {
+            Remove-Item -Recurse -Force -LiteralPath $extract
+          }
+          New-Item -ItemType Directory -Force -Path $extract | Out-Null
+          $proc = Start-Process msiexec.exe -Wait -PassThru -ArgumentList @(
+            "/a", "`"$msi`"", "/qn", "TARGETDIR=`"$extract`"")
+          if ($proc.ExitCode -ne 0) {
+            Write-Host "::error::extraction administrative du MSI echouee (msiexec /a, code $($proc.ExitCode))"
+            exit 1
+          }
+          # Dossier d'installation = celui qui contient LICENSE et
+          # LICENSES\ (Program Files\Quantum\YourCut dans l'image
+          # administrative, cherché sans coder la profondeur en dur).
+          $install = Get-ChildItem -Recurse -File -LiteralPath $extract -Filter LICENSE |
+            Where-Object { Test-Path -LiteralPath (Join-Path $_.DirectoryName "LICENSES") } |
+            Select-Object -First 1
+          if (-not $install) {
+            Write-Host "::error::LICENSE + LICENSES/ introuvables dans le MSI extrait"
+            Get-ChildItem -Recurse -LiteralPath $extract |
+              Select-Object -First 50 -ExpandProperty FullName | Write-Host
+            exit 1
+          }
+          $bundle = $install.DirectoryName
+          Write-Host "Bundle licence liste dans le MSI (dossier $bundle) :"
+          Get-ChildItem -Recurse -File -LiteralPath $bundle |
+            Where-Object { $_.Name -in @("LICENSE", "NOTICE", "THIRD-PARTY.md") -or
+              $_.FullName -like "*\LICENSES\*" } |
+            ForEach-Object { Write-Host "  $($_.FullName.Substring($bundle.Length).TrimStart('\'))" }
+          foreach ($name in @("LICENSE", "NOTICE", "THIRD-PARTY.md")) {
+            $staged = Join-Path $bundle $name
+            if (-not (Test-Path -LiteralPath $staged) -or
+                (Get-Item -LiteralPath $staged).Length -eq 0) {
+              Write-Host "::error::$name absent ou vide dans le MSI (dossier d'installation)"
+              exit 1
+            }
+            $attendu = (Get-FileHash -Algorithm SHA256 -LiteralPath $name).Hash
+            $obtenu = (Get-FileHash -Algorithm SHA256 -LiteralPath $staged).Hash
+            if ($obtenu -ne $attendu) {
+              Write-Host "::error::$name embarque different du depot (sha256 $obtenu != $attendu)"
+              exit 1
+            }
+            Write-Host "  $name present, sha256=$($obtenu.ToLowerInvariant()) (= depot)"
+          }
+          $licensesDepot = (Resolve-Path -LiteralPath LICENSES).Path
+          $licensesBundle = Join-Path $bundle "LICENSES"
+          $relDepot = @(Get-ChildItem -Recurse -File -LiteralPath $licensesDepot |
+            ForEach-Object { $_.FullName.Substring($licensesDepot.Length).TrimStart('\', '/') } |
+            Sort-Object)
+          $relBundle = @(Get-ChildItem -Recurse -File -LiteralPath $licensesBundle |
+            ForEach-Object { $_.FullName.Substring($licensesBundle.Length).TrimStart('\', '/') } |
+            Sort-Object)
+          Write-Host "LICENSES/ : $($relBundle.Count) fichiers embarques, $($relDepot.Count) dans le depot"
+          if ($relBundle.Count -ne $relDepot.Count -or
+              ($relBundle -join "`n") -ne ($relDepot -join "`n")) {
+            Write-Host "::error::arbre LICENSES/ embarque different du depot (comptage ou liste)"
+            Compare-Object $relDepot $relBundle | Format-Table | Out-String | Write-Host
+            exit 1
+          }
+          foreach ($rel in $relDepot) {
+            $attendu = (Get-FileHash -Algorithm SHA256 `
+              -LiteralPath (Join-Path $licensesDepot $rel)).Hash
+            $obtenu = (Get-FileHash -Algorithm SHA256 `
+              -LiteralPath (Join-Path $licensesBundle $rel)).Hash
+            if ($obtenu -ne $attendu) {
+              Write-Host "::error::LICENSES\$rel embarque different du depot (hash)"
+              exit 1
+            }
+          }
+          Write-Host "Controle licence Windows OK : LICENSE/NOTICE/THIRD-PARTY.md = depot, LICENSES/ $($relBundle.Count)/$($relDepot.Count) fichiers identiques"
 
       # macOS : DMG .app non signé ni notarisé (Gatekeeper bloquera).
       - name: DMG macOS non signé + SHA256SUMS
@@ -334,6 +506,78 @@ jobs:
             --artifacts artifacts-input --version "$VERSION" \
             --arch "$ARCH" --out dist --require-macho
 
+      # Contrôle licence post-assemblage macOS (BLOQUANT) : le DMG
+      # produit est monté en lecture seule et le bundle
+      # YourCut.app/Contents/Resources/ comparé au dépôt (présence +
+      # hash des 3 fichiers racine, comptage + liste + contenu de
+      # LICENSES/). Échec = job rouge, aucun artefact uploadé.
+      - name: Contrôle licence du DMG macOS (bloquant)
+        if: matrix.platform == 'macos'
+        shell: bash
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          echo "[heartbeat $(date -u +%H:%M:%S) UTC] contrôle licence DMG macOS $VERSION"
+          shopt -s nullglob
+          dmgs=(dist/*.dmg)
+          if [ "${#dmgs[@]}" -ne 1 ]; then
+            echo "::error::${#dmgs[@]} DMG dans dist/, 1 attendu"
+            ls -la dist || true
+            exit 1
+          fi
+          dmg="${dmgs[0]}"
+          mount="$(mktemp -d)"
+          tmp="$(mktemp -d)"
+          trap 'hdiutil detach "$mount" -quiet 2>/dev/null || true; rm -rf "$mount" "$tmp"' EXIT
+          hdiutil attach "$dmg" -nobrowse -readonly -mountpoint "$mount" >/dev/null
+          bundle="$mount/YourCut.app/Contents/Resources"
+          if [ ! -d "$bundle" ]; then
+            echo "::error::YourCut.app/Contents/Resources absent du DMG produit"
+            ls -R "$mount" | head -n 50 || true
+            exit 1
+          fi
+          echo "Entrées licence listées dans $dmg :"
+          (cd "$bundle" && ls LICENSE NOTICE THIRD-PARTY.md \
+             && find LICENSES -type f | sort) \
+            || echo "(bundle licence incomplet, détail ci-dessous)"
+          for f in LICENSE NOTICE THIRD-PARTY.md; do
+            if [ ! -s "$bundle/$f" ]; then
+              echo "::error::$f absent ou vide dans le DMG (Contents/Resources/)"
+              exit 1
+            fi
+            attendu="$(shasum -a 256 "$f" | awk '{print $1}')"
+            obtenu="$(shasum -a 256 "$bundle/$f" | awk '{print $1}')"
+            if [ "$attendu" != "$obtenu" ]; then
+              echo "::error::$f embarqué différent du dépôt (sha256 $obtenu != $attendu)"
+              exit 1
+            fi
+            echo "  $f présent, sha256=$obtenu (= dépôt)"
+          done
+          if [ ! -d "$bundle/LICENSES" ]; then
+            echo "::error::LICENSES/ absent du DMG (Contents/Resources/)"
+            exit 1
+          fi
+          (cd LICENSES && find . -type f | sort) > "$tmp/licences-depot.txt"
+          (cd "$bundle/LICENSES" && find . -type f | sort) > "$tmp/licences-artefact.txt"
+          n_depot="$(wc -l < "$tmp/licences-depot.txt" | tr -d ' ')"
+          n_artefact="$(wc -l < "$tmp/licences-artefact.txt" | tr -d ' ')"
+          echo "LICENSES/ : $n_artefact fichiers embarqués, $n_depot dans le dépôt"
+          if [ "$n_artefact" != "$n_depot" ] \
+             || ! diff -u "$tmp/licences-depot.txt" "$tmp/licences-artefact.txt"; then
+            echo "::error::arbre LICENSES/ embarqué différent du dépôt (comptage ou liste)"
+            exit 1
+          fi
+          while IFS= read -r rel; do
+            if ! cmp -s "LICENSES/$rel" "$bundle/LICENSES/$rel"; then
+              echo "::error::LICENSES/$rel embarqué différent du dépôt"
+              exit 1
+            fi
+          done < "$tmp/licences-depot.txt"
+          hdiutil detach "$mount" -quiet
+          trap - EXIT
+          rm -rf "$mount" "$tmp"
+          echo "Contrôle licence macOS OK : LICENSE/NOTICE/THIRD-PARTY.md = dépôt, LICENSES/ $n_artefact/$n_depot fichiers identiques"
+
       - name: Résumé (non signé, SHA256)
         shell: bash
         timeout-minutes: 5
@@ -345,6 +589,7 @@ jobs:
             echo "## Installeur $PLATFORM-$ARCH — NON SIGNÉ (test)"
             echo ""
             echo "Version \`$VERSION\`, artefact Actions éphémère, aucune release publiée."
+            echo "Bundle licence contrôlé dans l'installeur produit (bloquant) : LICENSE/NOTICE/THIRD-PARTY.md hash = dépôt, arbre LICENSES/ complet."
             echo "Windows : avertissement SmartScreen. macOS : blocage Gatekeeper (Réglages Système > Confidentialité et sécurité > Ouvrir quand même (macOS 15+))."
             echo ""
             echo '```'
@@ -353,7 +598,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publier l'artefact (non signé)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         timeout-minutes: 10
         with:
           name: yourcut-${{ inputs.version }}-${{ matrix.platform }}-${{ matrix.arch }}-non-signe

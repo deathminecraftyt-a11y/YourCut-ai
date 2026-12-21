@@ -52,7 +52,7 @@
       "project_glob": "*.yourcut-audio"
     }
   ],
-  "notes": "APP_ID GitHub-derived until Quantum owns a domain; never reuse an upstream app id, upgrade code, profile folder or update channel. ci_binary = nom interne des artefacts CI, renomme en binary visible par scripts/stage-linux-tarball.sh, jamais visible dans le produit.",
+  "notes": "APP_ID GitHub-derived until Quantum owns a domain; never reuse an upstream app id, upgrade code, profile folder or update channel. ci_binary = nom interne des artefacts CI, renomme en binary visible par scripts/stage-linux-tarball.sh, jamais visible dans le produit. cli = helper privé hors PATH (libexec/yourcut sous Linux/Flatpak, Contents/Helpers sous macOS, helpers\\ sous Windows), invoqué par chemin absolu par le relais YourCut approuvé, jamais installé dans bin/ ni annoncé dans provides/binary.",
   "product": "YourCut AI by Quantum",
   "publisher": "Quantum",
   "windows_upgrade_code": "25AD1DE0-57D6-47E8-AF8A-E4DC507042B6"

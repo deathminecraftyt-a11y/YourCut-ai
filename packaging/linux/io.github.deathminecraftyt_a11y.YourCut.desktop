@@ -2,7 +2,7 @@
 Type=Application
 Name=YourCut AI by Quantum
 GenericName=Montage vidéo IA
-Comment=Montage, effets et audio pilotés par IA, style Quantum
+Comment=Studio de montage alpha piloté par IA (Montage, Effets, Audio)
 Exec=yourcut-montage %F
 TryExec=yourcut-montage
 Icon=io.github.deathminecraftyt_a11y.YourCut

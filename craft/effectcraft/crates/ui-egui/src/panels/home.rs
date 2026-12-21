@@ -211,7 +211,8 @@ pub fn show(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let t = app.tokens;
     let ctx = ui.ctx().clone();
     let p = ui.painter().with_clip_rect(rect);
-    p.rect_filled(rect, 0.0, t.app_bg);
+    // Pas d'aplat : le fond royal (dégradé + orbes, couche arrière) reste
+    // visible derrière l'écran d'accueil ; le rail ci-dessous reste opaque.
     let mut actions: Vec<(&str, serde_json::Value)> = vec![];
     let rail_w = RAIL_W.min(rect.width() * 0.4);
     let (rail, main) = if crate::i18n::is_rtl() {

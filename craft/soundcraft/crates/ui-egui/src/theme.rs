@@ -9,6 +9,9 @@ use craft_theme::{
 use egui::{Color32, FontFamily, FontId};
 use soundcraft_model::EditMode;
 use std::sync::atomic::{AtomicBool, Ordering};
+
+/// Le fond royal (dégradé + orbes) peint derrière les panneaux.
+pub mod background;
 use std::sync::{Arc, LazyLock};
 
 /// Whether the Light palette is active. Dark is the default (the incumbent is dark-only).
@@ -602,6 +605,8 @@ pub fn track_backgrounds(color: [u8; 3], selected: bool, tint: f32) -> (Color32,
 ///
 /// Unselected clips are muted; selected ones show the clip's own colour at full strength with a
 /// dark waveform, in both themes. A colour too dark for that waveform to read on is lifted first.
+/// The waveform itself is always neutral (YourCut): the clip's colour lives in the body and bar,
+/// never in the waveform, so waveforms read the same on every track colour.
 pub fn clip_colors(rgb: [u8; 3], selected: bool) -> (Color32, Color32, Color32) {
     let [r, g, b] = rgb;
     let shade = |k: f32| Color32::from_rgb((f32::from(r) * k) as u8, (f32::from(g) * k) as u8, (f32::from(b) * k) as u8);
@@ -614,12 +619,17 @@ pub fn clip_colors(rgb: [u8; 3], selected: bool) -> (Color32, Color32, Color32) 
         return (lift_to_luminance(rgb, SELECTED_BODY_LUMINANCE, |c| c), bar, SELECTED_WAVE);
     }
     if is_light() {
-        // A paler body and a waveform in a deep shade of the clip's own colour.
-        return (tint(0.45), bar, shade(0.32));
+        // A paler body and a dark neutral waveform.
+        return (tint(0.45), bar, WAVE_LIGHT_THEME);
     }
-    // A dark body and a light waveform in the clip's own colour.
-    (shade(0.34), bar, tint(0.35))
+    // A dark body and a light neutral waveform.
+    (shade(0.34), bar, WAVE_DARK_THEME)
 }
+
+/// The neutral waveform of an unselected clip on the dark theme's dark bodies.
+const WAVE_DARK_THEME: Color32 = Color32::from_rgb(232, 232, 234);
+/// The neutral waveform of an unselected clip on the light theme's pale bodies.
+const WAVE_LIGHT_THEME: Color32 = Color32::from_rgb(38, 38, 42);
 
 /// The waveform of the clip a crossfade overlaps, drawn over this clip's body: fainter than the
 /// clip's own so it reads as the neighbour's. Over a selected body it stays dark enough to keep
@@ -1001,6 +1011,36 @@ mod tests {
         }
         assert!(reads.get() >= 2, "the desktop's setting was not read");
         crate::appearance::tests::set_desktop(None);
+    }
+
+    #[test]
+    fn waveforms_are_neutral_and_read_on_every_clip_colour() {
+        // YourCut: the waveform never takes the clip's hue (body and bar keep
+        // it), and it keeps at least 3:1 on the body it is drawn on, in both
+        // themes, selected or not; the crossfade tail stays neutral too.
+        let _palette = lock_test_palette();
+        let ctx = egui::Context::default();
+        let steps = [0u8, 85, 170, 255];
+        let colours: Vec<[u8; 3]> =
+            steps.into_iter().flat_map(|r| steps.into_iter().flat_map(move |g| steps.into_iter().map(move |b| [r, g, b]))).collect();
+        for light in [false, true] {
+            apply(&ctx, light);
+            for rgb in &colours {
+                for selected in [false, true] {
+                    let (body, _bar, wave) = clip_colors(*rgb, selected);
+                    let spread = wave.r().max(wave.g()).max(wave.b()) - wave.r().min(wave.g()).min(wave.b());
+                    assert!(spread <= 4, "waveform {wave:?} on {rgb:?} (light={light}, selected={selected}) is not neutral");
+                    let ratio = contrast_ratio(wave, body);
+                    assert!(ratio >= 3.0, "waveform {wave:?} on body {body:?} ({rgb:?}, light={light}, selected={selected}) is only {ratio:.2}:1");
+                    let tail = crossfade_tail(*rgb, selected);
+                    let tail_spread = tail.r().max(tail.g()).max(tail.b()) - tail.r().min(tail.g()).min(tail.b());
+                    assert!(tail_spread <= 4, "crossfade tail {tail:?} on {rgb:?} is not neutral");
+                }
+                // Same waveform whatever the clip colour: only the body varies.
+                assert_eq!(clip_colors(*rgb, false).2, clip_colors([255, 0, 0], false).2);
+            }
+        }
+        apply(&ctx, false);
     }
 
     #[test]

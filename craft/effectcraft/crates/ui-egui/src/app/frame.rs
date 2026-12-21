@@ -653,12 +653,16 @@ impl EffectcraftApp {
                 ui.set_opacity(1.0);
             }
         }
-        ui.painter().rect_filled(full, 0.0, t.app_bg);
+        // Fond royal (dégradé + orbes) sur la couche arrière, derrière les
+        // panneaux ; figé en mouvement réduit et pendant la lecture. Le
+        // moniteur peint son pasteboard neutre opaque par-dessus.
+        let reduced = self.playback.playing || crate::theme::background::reduced_motion(&ctx);
+        crate::theme::background::paint(&ctx, t.kind.is_light(), reduced);
         let mut top = full.min.y;
         if self.ui.show_menu_bar {
             let mb = egui::Rect::from_min_size(full.min, egui::vec2(full.width(), 24.0));
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(mb));
-            child.painter().rect_filled(mb, 0.0, t.header_bg);
+            child.painter().rect_filled(mb, 0.0, t.glass_header);
             menus::menu_bar(self, &mut child);
             top = mb.max.y;
         }

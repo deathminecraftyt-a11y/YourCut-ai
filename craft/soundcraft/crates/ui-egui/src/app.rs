@@ -428,6 +428,14 @@ impl SoundApp {
         let received_synthetic = self.pass_received_synthetic(&ctx);
         shortcuts::clipboard_keys(&ctx, &self.scripted_key_press_indices());
         shortcuts::handle(self, &ctx);
+        // Fond royal (dégradé + orbes) sur la couche arrière, derrière les
+        // panneaux ; figé quand « Reduce Visual Effects » le demande.
+        let reduced_motion = match self.ui.reduce_visual_effects {
+            preferences::ReduceVisualEffects::Never => false,
+            preferences::ReduceVisualEffects::Playback => self.is_playing(),
+            preferences::ReduceVisualEffects::Always => true,
+        };
+        theme::background::paint(&ctx, theme::is_light(), reduced_motion);
         self.sample_drop_targets.clear();
         if !self.native_menu_bar {
             menus::menu_bar(self, ui);

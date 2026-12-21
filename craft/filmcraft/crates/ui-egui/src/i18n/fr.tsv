@@ -3809,3 +3809,642 @@
 	Sapphire	Saphir
 	Slate	Ardoise
 	Ocean	Océan
+
+# YourCut vague 5: completion of every tl!/tlf! literal missing from the French catalog
+# (Montage; parity checked by a read-only script mirroring i18n/tests.rs tl_literals).
+	(none)	(aucun)
+	1 frame ({seconds} s)	1 image ({seconds} s)
+	1 result · {sources} transcribed · {missing} not transcribed	1 résultat · {sources} transcrites · {missing} non transcrites
+	A Packet on Every Frame	Un paquet à chaque image
+	A project name can't contain {characters}	Un nom de projet ne peut pas contenir {characters}
+	A save dialog is unavailable	Aucune boîte de dialogue d'enregistrement n'est disponible
+	A search bin lists its matches under its disclosure; it does not open in place, in a tab or in a window	Un chutier de recherche liste ses résultats sous son triangle d'ouverture ; il ne s'ouvre ni sur place, ni dans un onglet, ni dans une fenêtre
+	AI apps on this computer can then open, edit and save projects in this window through plain filmcraft-cli mcp, which finds the window by itself.	Les applications IA de cet ordinateur peuvent alors ouvrir, modifier et enregistrer des projets dans cette fenêtre via filmcraft-cli mcp, qui trouve la fenêtre tout seul.
+	AI apps work with the desktop app; the web version has no connection for them.	Les applications IA fonctionnent avec l'application de bureau ; la version web n'a pas de connexion pour elles.
+	AV1 needs a hardware encoder; none was found on this machine, and YourCut AI has no software AV1 encoder yet.	AV1 nécessite un encodeur matériel ; aucun n'a été trouvé sur cette machine, et YourCut AI n'a pas encore d'encodeur AV1 logiciel.
+	Accelerated	Accéléré
+	Action	Action
+	Add Another Candle	Ajouter une autre bougie
+	Add a mark at the Source playhead; cues the selected candle's source if needed	Ajouter une marque à la tête de lecture Source ; prépare la source de la bougie sélectionnée si nécessaire
+	Add candle to this setup	Ajouter une bougie à cette configuration
+	Add or edit Page on the selected line	Ajouter ou modifier la page sur la ligne sélectionnée
+	Add or edit Scene on the selected line	Ajouter ou modifier la scène sur la ligne sélectionnée
+	Add pause	Ajouter une pause
+	Add pause inserts [pause 1s]. Change the number for a longer or shorter pause, e.g. [pause 500ms] or [pause 2s].	« Ajouter une pause » insère [pause 1s]. Changez le nombre pour une pause plus longue ou plus courte, par ex. [pause 500ms] ou [pause 2s].
+	Add to timeline	Ajouter à la timeline
+	Adds a recovered copy. Save the project to keep it.	Ajoute une copie récupérée. Enregistrez le projet pour la conserver.
+	All files	Tous les fichiers
+	All media is online. {missing} proxy file(s) are missing and {stale} out of date: attach the missing ones with Clip > Proxy > Attach Proxies…, or make any of them again with Clip > Proxy > Create Proxies…	Tous les médias sont en ligne. {missing} fichier(s) proxy sont manquants et {stale} sont périmés : associez les manquants avec Clip > Proxy > Associer des proxys…, ou recréez-les avec Clip > Proxy > Créer des proxys…
+	All media is online. {n} proxy file(s) are missing: attach them with Clip > Proxy > Attach Proxies… or make them again with Clip > Proxy > Create Proxies…	Tous les médias sont en ligne. {n} fichier(s) proxy sont manquants : associez-les avec Clip > Proxy > Associer des proxys… ou recréez-les avec Clip > Proxy > Créer des proxys…
+	All media is online. {n} proxy file(s) are out of date: make them again with Clip > Proxy > Create Proxies…	Tous les médias sont en ligne. {n} fichier(s) proxy sont périmés : recréez-les avec Clip > Proxy > Créer des proxys…
+	Allow backup cleanup	Autoriser le nettoyage des sauvegardes
+	Analysing audio	Analyse de l'audio
+	And {count} more.	Et {count} de plus.
+	Another download of this model is still running or stopping…	Un autre téléchargement de ce modèle est encore en cours ou en train de s'arrêter…
+	Any Color	Toute couleur
+	Any Kind	Tout type
+	Apply Preset	Appliquer le préréglage
+	Applying limits keeps all backups. Use Preview Backup Cleanup to remove old saves.	Appliquer les limites conserve toutes les sauvegardes. Utilisez « Aperçu du nettoyage des sauvegardes » pour supprimer les anciens enregistrements.
+	Attach Proxies	Associer des proxys
+	Attached proxies to {count} of {total} clips	Proxys associés à {count} clips sur {total}
+	Attributes pasted with the last choice. Copy a clip to choose again.	Attributs collés avec le dernier choix. Copiez un clip pour choisir à nouveau.
+	Audio Previews	Aperçus audio
+	Audio analysis	Analyse audio
+	Audio hardware: the default output device cannot be opened; using '{device}'	Matériel audio : le périphérique de sortie par défaut ne peut pas être ouvert ; utilisation de « {device} »
+	Audio {n}	Audio {n}
+	Audio: {value}	Audio : {value}
+	Auto (Full on GPU)	Auto (pleine résolution sur GPU)
+	Average Data Rate: {value}	Débit moyen : {value}
+	B	B
+	Background file: {asset}	Fichier de fond : {asset}
+	Backups across all bins	Sauvegardes de tous les chutiers
+	Basic voices (built in)	Voix de base (intégrées)
+	Bin Backup Limits	Limites de sauvegarde des chutiers
+	Bypassed	Contourné
+	C	C
+	CPU Preview	Aperçu CPU
+	Camera	Caméra
+	Cancel relink	Annuler la reconnexion
+	Candle	Bougie
+	Candle Color	Couleur de la bougie
+	Candle color	Couleur de la bougie
+	Candle distance	Distance des bougies
+	Candle width	Largeur de la bougie
+	Cannot check export destination: {e}	Impossible de vérifier la destination d'exportation : {e}
+	Cannot read script as UTF-8 text: {error}	Impossible de lire le scénario comme texte UTF-8 : {error}
+	Cannot read script: {error}	Impossible de lire le scénario : {error}
+	Caption Export Settings	Paramètres d'exportation des sous-titres
+	Caption Track	Piste de sous-titres
+	Caption burning is enabled.	L'incrustation des sous-titres est activée.
+	Caption font	Police des sous-titres
+	Caption font style	Style de police des sous-titres
+	Caption in	Entrée du sous-titre
+	Caption out	Sortie du sous-titre
+	Caption size	Taille des sous-titres
+	Caption style	Style de sous-titres
+	Caption style actions and presets	Actions et préréglages du style de sous-titres
+	Caption text	Texte du sous-titre
+	Caption tools	Outils de sous-titres
+	Caption track	Piste de sous-titres
+	Captions in this range will be omitted.	Les sous-titres de cette plage seront omis.
+	Capture Format	Format de capture
+	Captured View	Vue capturée
+	Captured and Generated	Capturé et généré
+	Category	Catégorie
+	Centering Grid	Grille de centrage
+	Change Sequence Settings	Modifier les paramètres de la séquence
+	Change the sequence to match the clip's settings?	Modifier la séquence pour correspondre aux paramètres du clip ?
+	Channel Format	Format des canaux
+	Checking saved versions…	Vérification des versions enregistrées…
+	Choose a display	Choisir un écran
+	Choose a script	Choisir un scénario
+	Choose folder	Choisir un dossier
+	Choose linked take ({count})	Choisir la prise liée ({count})
+	Choose the display for the full screen preview.	Choisissez l'écran pour l'aperçu plein écran.
+	Choose “Import” and open a UTF-8 plain-text file. Or choose “Blank” and paste script text inside.	Choisissez « Importer » et ouvrez un fichier texte brut UTF-8. Ou choisissez « Vierge » et collez le texte du scénario à l'intérieur.
+	Clean Up	Nettoyer
+	Cleaning up backups in Background Tasks	Nettoyage des sauvegardes dans les tâches en arrière-plan
+	Clear Offscreen	Effacer hors champ
+	Clear {name}	Effacer {name}
+	Clip Mismatch Warning	Avertissement de non-correspondance du clip
+	Clip Overlap	Chevauchement de clips
+	Clip: {settings}	Clip : {settings}
+	Close {name}	Fermer {name}
+	Codec	Codec
+	Collecting system information…	Collecte des informations système…
+	Color Picker	Sélecteur de couleur
+	Colour: {value}	Couleur : {value}
+	Column	Colonne
+	Comments	Commentaires
+	Confirm Same Footage and Relink	Confirmer le même métrage et reconnecter
+	Confirm cleanup first.	Confirmez d'abord le nettoyage.
+	Constant QP needs a hardware encoder that takes these settings	Le QP constant nécessite un encodeur matériel acceptant ces paramètres
+	Copy Track Style	Copier le style de piste
+	Copy of the project saved to {path}	Copie du projet enregistrée dans {path}
+	Copy these details into your bug report.	Copiez ces détails dans votre rapport de bogue.
+	Corner radius	Rayon des coins
+	Could not load the language font. Please try again.	Impossible de charger la police de la langue. Veuillez réessayer.
+	Could not open the search result: {error}	Impossible d'ouvrir le résultat de recherche : {error}
+	Could not preview backup cleanup.	Impossible d'afficher l'aperçu du nettoyage des sauvegardes.
+	Couldn't copy the system information: {error}	Impossible de copier les informations système : {error}
+	Couldn't open {path}: {error}	Impossible d'ouvrir {path} : {error}
+	Couldn't show {path} in the file manager: {error}	Impossible d'afficher {path} dans le gestionnaire de fichiers : {error}
+	Create	Créer
+	Create rectangle mask	Créer un masque rectangulaire
+	Crossover 1	Crossover 1
+	Crossover 2	Crossover 2
+	Crossover 3	Crossover 3
+	Cube LUT	LUT cube
+	Cue Source this many seconds before a script mark or candle row.	Préparer la Source ce nombre de secondes avant une marque de scénario ou une ligne de bougie.
+	Cy	Cy
+	DOCX Document (.docx)	Document DOCX (.docx)
+	DV	DV
+	Default clip size	Taille de clip par défaut
+	Delete Line	Supprimer la ligne
+	Delete Mark	Supprimer la marque
+	Delete Mask Vertices	Supprimer les sommets du masque
+	Demo project hidden	Projet de démonstration masqué
+	Demo project hidden for this session only	Projet de démonstration masqué pour cette session uniquement
+	Demosaic	Dématriçage
+	Disk space	Espace disque
+	Display	Affichage
+	Display Format	Format d'affichage
+	Dolby Vision: {value}	Dolby Vision : {value}
+	Don't show until next copy	Ne plus afficher jusqu'à la prochaine copie
+	Download	Télécharger
+	Download and Transcribe	Télécharger et transcrire
+	Download natural voices ({mb} MB)…	Télécharger les voix naturelles ({mb} Mo)…
+	Download the natural voices? {mb} MB, once.	Télécharger les voix naturelles ? {mb} Mo, une seule fois.
+	Download {model} ({size}) to transcribe	Télécharger {model} ({size}) pour transcrire
+	Downloaded speech model	Modèle vocal téléchargé
+	Downloading	Téléchargement
+	Downloading natural voices	Téléchargement des voix naturelles
+	Downloading {model}: checking the files already here…	Téléchargement de {model} : vérification des fichiers déjà présents…
+	Downloading {model}: {done} of {total}	Téléchargement de {model} : {done} sur {total}
+	Drag Audio Only	Glisser l'audio seul
+	Drag Video Only	Glisser la vidéo seule
+	Drag Video and Audio	Glisser la vidéo et l'audio
+	Drag the tab to move the panel	Glissez l'onglet pour déplacer le panneau
+	Drop clip on these script lines	Déposer le clip sur ces lignes du scénario
+	Dropping frames	Images perdues
+	Edit Line	Modifier la ligne
+	Edit Metadata	Modifier les métadonnées
+	Editable properties	Propriétés modifiables
+	Editing Mode	Mode de montage
+	Editing the selected narration	Modification de la narration sélectionnée
+	Editing {count} selected clips. Leave fields blank to keep existing values.	Modification de {count} clips sélectionnés. Laissez les champs vides pour conserver les valeurs existantes.
+	Effect properties	Propriétés de l'effet
+	Effect slot	Emplacement d'effet
+	Effect slot {n}	Emplacement d'effet {n}
+	Effects menu	Menu Effets
+	Enabled	Activé
+	End	Fin
+	Enter a name and path	Saisissez un nom et un chemin
+	Enter a project name	Saisissez un nom de projet
+	Entry	Entrée
+	Example clip unavailable	Clip d'exemple indisponible
+	Expansion	Expansion
+	Export filename	Nom du fichier d'exportation
+	Exported {path} as {format}, from its file extension	{path} exporté en {format}, d'après son extension de fichier
+	Exported {path}; not in the LUT: {effects}	{path} exporté ; absent de la LUT : {effects}
+	Exposure (stops)	Exposition (diaphragmes)
+	Eyedropper: the clip's effects changed; arm it again	Pipette : les effets du clip ont changé ; réarmez-la
+	Family	Famille
+	Fields	Champs
+	File Path: {value}	Chemin du fichier : {value}
+	File Size: {value}	Taille du fichier : {value}
+	Files	Fichiers
+	Files can't be imported here	Les fichiers ne peuvent pas être importés ici
+	Files licence: 	Licence des fichiers : 
+	Find in	Rechercher dans
+	Find in Project	Rechercher dans le projet
+	Find in Script	Rechercher dans le scénario
+	Find spoken words in any transcribed source, including unused clips.	Rechercher des mots prononcés dans toute source transcrite, y compris les clips inutilisés.
+	Flash Cue	Point de repère Flash
+	Folders	Dossiers
+	Fonts used in the project	Polices utilisées dans le projet
+	For SDI and frame-wrapped MXF: a packet on every frame of a 29.97 fps sequence, not only on the frames with captions	Pour SDI et MXF image par image : un paquet à chaque image d'une séquence à 29,97 i/s, pas seulement sur les images avec sous-titres
+	Frames per Still	Images par image fixe
+	Free draw mask	Masque à main levée
+	From preset file:	Depuis le fichier de préréglage :
+	From {source} and github.com/cmusphinx/cmudict (pronunciations). Licence: {licence}. Every file is checked against a pinned SHA-256.	Depuis {source} et github.com/cmusphinx/cmudict (prononciations). Licence : {licence}. Chaque fichier est vérifié par rapport à un SHA-256 épinglé.
+	From:	De :
+	Full Screen	Plein écran
+	Full Screen on Monitor	Plein écran sur le moniteur
+	Get started with Lined Script	Commencer avec Lined Script
+	Gradient Position	Position du dégradé
+	Graphic text	Texte graphique
+	Graphics template	Modèle graphique
+	Grid spacing	Espacement de la grille
+	H.265 (HEVC) needs a hardware encoder (NVENC on NVIDIA GPUs, VideoToolbox on macOS); none was found on this machine, and YourCut AI has no software H.265 encoder yet. Choose H.264 or ProRes instead.	H.265 (HEVC) nécessite un encodeur matériel (NVENC sur GPU NVIDIA, VideoToolbox sur macOS) ; aucun n'a été trouvé sur cette machine, et YourCut AI n'a pas encore d'encodeur H.265 logiciel. Choisissez H.264 ou ProRes à la place.
+	HDV	HDV
+	HELP	AIDE
+	HLG to SDR	HLG vers SDR
+	HLG to SDR conversion:	Conversion HLG vers SDR :
+	HWPX Document (.hwpx)	Document HWPX (.hwpx)
+	Hardware encoders support neither two-pass encoding nor constant quality mode	Les encodeurs matériels ne prennent en charge ni l'encodage en deux passes ni le mode qualité constante
+	Hear this voice	Écouter cette voix
+	Help script unavailable	Scénario d'aide indisponible
+	Hide Demo Project	Masquer le projet de démonstration
+	Hide page numbers in the right margin	Masquer les numéros de page dans la marge de droite
+	How do I add a take?	Comment ajouter une prise ?
+	How do I get back to a line?	Comment revenir à une ligne ?
+	How do I get my script in?	Comment importer mon scénario ?
+	I understand this cannot be undone	Je comprends que cette action est irréversible
+	INT. CUTTING ROOM - DAY	INT. SALLE DE MONTAGE - JOUR
+	If it is the same footage, confirm the relink to preserve their marks. Otherwise cancel and replace the takes in Lined Script.	S'il s'agit du même métrage, confirmez la reconnexion pour conserver leurs marques. Sinon, annulez et remplacez les prises dans Lined Script.
+	Import Text…	Importer du texte…
+	Import into project	Importer dans le projet
+	Imported {n} preset(s)	{n} préréglage(s) importé(s)
+	Imported {n} preset(s); not imported: {error}	{n} préréglage(s) importé(s) ; non importé : {error}
+	Imported {n} preset(s); {skipped} skipped	{n} préréglage(s) importé(s) ; {skipped} ignoré(s)
+	Imported {n} preset(s); {skipped} skipped, {warnings} with unsupported parameters	{n} préréglage(s) importé(s) ; {skipped} ignoré(s), {warnings} avec des paramètres non pris en charge
+	Imported {n} preset(s); {warnings} with unsupported parameters	{n} préréglage(s) importé(s) ; {warnings} avec des paramètres non pris en charge
+	In scripted film and TV, editors use it to see which takes cover each line and compare readings of the same dialogue. These clips are examples. Usually you’d see actors delivering these lines.	Au cinéma et à la télévision scénarisés, les monteurs l'utilisent pour voir quelles prises couvrent chaque réplique et comparer les interprétations d'un même dialogue. Ces clips sont des exemples. Habituellement, vous verriez des acteurs dire ces répliques.
+	In the browser, attach a proxy to one clip at a time	Dans le navigateur, associez un proxy à un seul clip à la fois
+	Include Handles	Inclure les poignées
+	Include speaker names	Inclure les noms des locuteurs
+	Include timecodes	Inclure les timecodes
+	Include {row}	Inclure {row}
+	Input	Entrée
+	Insert Line Below	Insérer une ligne en dessous
+	Invalid duration	Durée non valide
+	Jump to {caption} label	Aller à l'étiquette {caption}
+	Keep	Conserver
+	Keep Existing Settings	Conserver les paramètres existants
+	Keep setup thumbnails visible while scrolling	Garder les vignettes de configuration visibles pendant le défilement
+	Keyboard shortcuts	Raccourcis clavier
+	Keyboard shortcuts changed	Raccourcis clavier modifiés
+	Keyframe	Image clé
+	Keyframes:	Images clés :
+	Kind	Type
+	L	L
+	Label Color	Couleur de l'étiquette
+	Labelling speakers	Étiquetage des locuteurs
+	Layout	Disposition
+	Left margin	Marge de gauche
+	Let AI agents use this window	Autoriser les agents IA à utiliser cette fenêtre
+	Licence: 	Licence : 
+	Line {current} of {total}	Ligne {current} sur {total}
+	Link address	Adresse du lien
+	Loading language font…	Chargement de la police de la langue…
+	Loading the speech model	Chargement du modèle vocal
+	Looks for a newer YourCut AI release and offers to update.	Recherche une version plus récente de YourCut AI et propose la mise à jour.
+	M	M
+	Maintain Timing	Conserver le minutage
+	Mark Offscreen	Marquer hors champ
+	Mark or clear the selected candle rows as off-screen	Marquer ou effacer le hors-champ sur les lignes de bougie sélectionnées
+	Mark this line at the Source playhead	Marquer cette ligne à la tête de lecture Source
+	Marker menu	Menu Marqueur
+	Mask	Masque
+	Mask mode	Mode de masque
+	Mask offsets	Décalages du masque
+	Mask path	Tracé du masque
+	Mask roundness	Arrondi du masque
+	Match	Correspondance
+	Max	Max
+	Media Name	Nom du média
+	Mg	Mg
+	Min	Min
+	Monitor controls	Commandes du moniteur
+	Monitor {n}	Moniteur {n}
+	Move Left	Déplacer à gauche
+	Move Right	Déplacer à droite
+	Move down	Déplacer vers le bas
+	Move up	Déplacer vers le haut
+	Name the preset	Nommez le préréglage
+	Names	Noms
+	Names and Comments	Noms et commentaires
+	Natural voices	Voix naturelles
+	Natural voices are not included in this build.	Les voix naturelles ne sont pas incluses dans cette version.
+	Natural voices need a one-time download.	Les voix naturelles nécessitent un téléchargement unique.
+	Needs analysis	Analyse requise
+	New Project	Nouveau projet
+	New narration	Nouvelle narration
+	Newest first. Select a save to browse its sequences.	Les plus récents d'abord. Sélectionnez un enregistrement pour parcourir ses séquences.
+	Next match	Résultat suivant
+	Next match (Enter)	Résultat suivant (Entrée)
+	No Presets for This Effect	Aucun préréglage pour cet effet
+	No Project bin {bin}	Aucun chutier de projet {bin}
+	No audio output device found: playing without sound (check Settings > Audio Hardware)	Aucun périphérique de sortie audio trouvé : lecture sans son (vérifiez Paramètres > Matériel audio)
+	No cleanup is due. Check Bin Backup Limits to change the policy.	Aucun nettoyage n'est dû. Consultez « Limites de sauvegarde des chutiers » pour changer la politique.
+	No file dialog is available here; type the path instead.	Aucune boîte de dialogue de fichier n'est disponible ici ; saisissez le chemin à la place.
+	No file service is available	Aucun service de fichiers n'est disponible
+	No matches	Aucun résultat
+	No matching words.	Aucun mot correspondant.
+	No presets folder: the app has no data directory	Aucun dossier de préréglages : l'application n'a pas de répertoire de données
+	No proxies attached	Aucun proxy associé
+	No recent projects yet. Projects you open or save are listed here.	Aucun projet récent pour l'instant. Les projets que vous ouvrez ou enregistrez sont listés ici.
+	No save dialog is available; run the command with a `path`.	Aucune boîte de dialogue d'enregistrement n'est disponible ; exécutez la commande avec un `path`.
+	Normalize Mix Track to	Normaliser la piste de mixage à
+	Not every caption fits this format	Tous les sous-titres ne tiennent pas dans ce format
+	Not supported by YourCut AI's encoders yet	Pas encore pris en charge par les encodeurs de YourCut AI
+	Nothing attached: another project opened meanwhile	Rien d'associé : un autre projet a été ouvert entre-temps
+	Nothing exported: another project or sequence opened meanwhile	Rien d'exporté : un autre projet ou une autre séquence a été ouvert entre-temps
+	Number of Channels	Nombre de canaux
+	Off Screen	Hors champ
+	Offset Audio by	Décaler l'audio de
+	Older saves to retire: {versions}. Unused records to delete: {records}.	Anciens enregistrements à retirer : {versions}. Enregistrements inutilisés à supprimer : {records}.
+	Older saves…	Enregistrements plus anciens…
+	Only you can change AI Integrations: control input can't set its values.	Vous seul pouvez modifier les intégrations IA : l'entrée de contrôle ne peut pas définir leurs valeurs.
+	Only you can change AI Integrations: these values were changed by an agent or a script, so they were put back. Set them yourself and click OK.	Vous seul pouvez modifier les intégrations IA : ces valeurs ont été changées par un agent ou un script, elles ont donc été rétablies. Définissez-les vous-même et cliquez sur OK.
+	Open Help first	Ouvrez d'abord l'aide
+	Open Presets Folder	Ouvrir le dossier des préréglages
+	Open a project clip in Source to insert or overwrite.	Ouvrez un clip du projet dans la Source pour insérer ou écraser.
+	Open or start a project first.	Ouvrez ou démarrez d'abord un projet.
+	Open scripts	Scénarios ouverts
+	Operator	Opérateur
+	Ordering	Ordre
+	Outline	Contour
+	Outline Color	Couleur du contour
+	Outline Width	Largeur du contour
+	Pace	Rythme
+	Part of the file was not imported as it is	Une partie du fichier n'a pas été importée telle quelle
+	Part of {model} is downloaded ({size}).	Une partie de {model} est téléchargée ({size}).
+	Passed	Réussi
+	Paste Track Style	Coller le style de piste
+	Pasted text exceeds the 4 MiB limit.	Le texte collé dépasse la limite de 4 Mio.
+	Peak Amplitude:	Amplitude de crête :
+	Picture	Image
+	Pixel Aspect Ratio	Rapport hauteur/largeur des pixels
+	Pixel Format	Format de pixel
+	Plain Text (.txt)	Texte brut (.txt)
+	Plain text .txt supported.	Texte brut .txt pris en charge.
+	Plain-text script	Scénario en texte brut
+	Play take	Lire la prise
+	Play the selected take in Source.	Lire la prise sélectionnée dans la Source.
+	Play the take and click candle rows to time script marks.	Lisez la prise et cliquez sur les lignes de bougie pour minuter les marques du scénario.
+	Playing in time	Lecture en temps réel
+	Pre-Roll Playback	Lecture avec pré-roll
+	Pre-roll	Pré-roll
+	Preset library is up to date	La bibliothèque de préréglages est à jour
+	Preset library updated	Bibliothèque de préréglages mise à jour
+	Preset library updated: {imported} loaded, {removed} removed	Bibliothèque de préréglages mise à jour : {imported} chargé(s), {removed} supprimé(s)
+	Presets can't be renamed here.	Les préréglages ne peuvent pas être renommés ici.
+	Preview Backup Cleanup	Aperçu du nettoyage des sauvegardes
+	Preview File Format	Format du fichier d'aperçu
+	Previous match	Résultat précédent
+	Previous match (Shift+Enter)	Résultat précédent (Maj+Entrée)
+	Project Auto Save	Enregistrement automatique du projet
+	Project Name	Nom du projet
+	Project saved to {path}	Projet enregistré dans {path}
+	Projection	Projection
+	Property	Propriété
+	Property name	Nom de la propriété
+	Quantizer	Quantificateur
+	R	R
+	Randomize Colors	Couleurs aléatoires
+	Read the Lined Script guide	Lire le guide Lined Script
+	Reading the audio of {name}	Lecture de l'audio de {name}
+	Reattach this candle's source first.	Rassociez d'abord la source de cette bougie.
+	Rebind to Selected Project Clip	Relier au clip de projet sélectionné
+	Recent Projects	Projets récents
+	Reconnect every matching candle in all scripts. Matching footage keeps its marks; other replacements require review.	Reconnecter chaque bougie correspondante dans tous les scénarios. Le métrage correspondant conserve ses marques ; les autres remplacements nécessitent une vérification.
+	Reconnect matching candles	Reconnecter les bougies correspondantes
+	Reconnect matching practice candles. Changes reset when you leave Help.	Reconnecter les bougies d'entraînement correspondantes. Les changements sont réinitialisés quand vous quittez l'aide.
+	Reconnect the candle’s source first.	Reconnectez d'abord la source de la bougie.
+	Reconnected {count} Script candle(s)	{count} bougie(s) de scénario reconnectée(s)
+	Record script marks	Enregistrer les marques du scénario
+	Recover Sequence	Récupérer la séquence
+	Reference track	Piste de référence
+	Relink canceled; Script marks were preserved.	Reconnexion annulée ; les marques du scénario ont été conservées.
+	Remove from Recent Files	Retirer des fichiers récents
+	Remove {model}, {size}	Supprimer {model}, {size}
+	Remove {name} from Recent Files	Retirer {name} des fichiers récents
+	Removed {model}, {size}.	{model}, {size} supprimé.
+	Remove…	Supprimer…
+	Renderer	Moteur de rendu
+	Replace and Clear Marks	Remplacer et effacer les marques
+	Replace matching candles and clear their marks?	Remplacer les bougies correspondantes et effacer leurs marques ?
+	Replace take?	Remplacer la prise ?
+	Reset Tile Count	Réinitialiser le nombre de tuiles
+	Resize folders	Redimensionner les dossiers
+	Response	Réponse
+	Responsive Design – Time remaps the graphic's layer keyframes; clip effects like Opacity and Motion keep media time	Conception adaptative – le temps remappe les images clés du calque graphique ; les effets de clip comme l'opacité et le mouvement conservent le temps du média
+	Restore Copy	Restaurer la copie
+	Restore Program Monitor	Restaurer le moniteur Programme
+	Review Script marks	Vérifier les marques du scénario
+	Row spacing	Espacement des lignes
+	Rulers	Règles
+	Save Caption Style Preset	Enregistrer le préréglage de style de sous-titres
+	Save Current Style as Preset…	Enregistrer le style actuel comme préréglage…
+	Save changes to “{name}” before closing?	Enregistrer les modifications de « {name} » avant de fermer ?
+	Save {n}	Enregistrement {n}
+	Save {n} · moved sequence {seq}	Enregistrement {n} · séquence déplacée {seq}
+	Saved as a YourCut graphics template (.fcgt) in your templates folder.	Enregistré comme modèle graphique YourCut (.fcgt) dans votre dossier de modèles.
+	Saved version	Version enregistrée
+	Scan Presets Folder	Analyser le dossier des préréglages
+	Scope	Oscilloscope
+	Scope settings	Paramètres de l'oscilloscope
+	Script	Scénario
+	Script help	Aide du scénario
+	Script line	Ligne du scénario
+	Script mark	Marque du scénario
+	Script section copied	Section du scénario copiée
+	Script settings	Paramètres du scénario
+	Script text exceeds the 4 MiB import limit	Le texte du scénario dépasse la limite d'importation de 4 Mio
+	Script text needs room for five leading setup lines	Le texte du scénario a besoin de place pour cinq lignes de configuration initiales
+	Script toolbar	Barre d'outils du scénario
+	Search all source transcripts	Rechercher dans toutes les transcriptions sources
+	Search captions	Rechercher dans les sous-titres
+	Search could not start: {error}	La recherche n'a pas pu démarrer : {error}
+	Search failed; the project is unchanged	La recherche a échoué ; le projet est inchangé
+	Search graphics text	Rechercher dans le texte graphique
+	Search limit reached. Refine your query.	Limite de recherche atteinte. Affinez votre requête.
+	Search results	Résultats de recherche
+	Search status	État de la recherche
+	Search text	Rechercher du texte
+	Search transcript	Rechercher dans la transcription
+	Search worker stopped	Le processus de recherche s'est arrêté
+	Searching…	Recherche…
+	Segmentation	Segmentation
+	Select Playback Resolution	Sélectionner la résolution de lecture
+	Select Zoom Level	Sélectionner le niveau de zoom
+	Select a candle first.	Sélectionnez d'abord une bougie.
+	Select clips in the Project panel.	Sélectionnez des clips dans le panneau Projet.
+	Select one available media clip, subclip, or multicamera source in Project first.	Sélectionnez d'abord un clip média, un sous-clip ou une source multicaméra disponible dans le Projet.
+	Select only media clips or subclips in Project.	Sélectionnez uniquement des clips médias ou des sous-clips dans le Projet.
+	Select the candle row, find the frame in Source, and click “Add script mark”. Click the mark to cue Source half a second early by default.	Sélectionnez la ligne de bougie, trouvez l'image dans la Source et cliquez sur « Ajouter une marque de scénario ». Cliquez sur la marque pour préparer la Source une demi-seconde à l'avance par défaut.
+	Select the rows the take covers. Drag a clip or group from the Project panel onto that selection.	Sélectionnez les lignes que la prise couvre. Glissez un clip ou un groupe depuis le panneau Projet sur cette sélection.
+	Selected graphic on {track} at {timecode}	Graphique sélectionné sur {track} à {timecode}
+	Send level	Niveau d'envoi
+	Send slot	Emplacement d'envoi
+	Send slot {n}	Emplacement d'envoi {n}
+	Sequence Recovery	Récupération de séquence
+	Sequence recovered. Save to keep the copy.	Séquence récupérée. Enregistrez pour conserver la copie.
+	Sequence: {settings}	Séquence : {settings}
+	Set as Default Transition	Définir comme transition par défaut
+	Set selected candle rows to the current color; right-click for palette	Appliquer la couleur actuelle aux lignes de bougie sélectionnées ; clic droit pour la palette
+	Setup	Configuration
+	Shot/Take	Plan/Prise
+	Show Help script	Afficher le scénario d'aide
+	Show line numbers	Afficher les numéros de ligne
+	Show page controls	Afficher les commandes de page
+	Show row colors	Afficher les couleurs des lignes
+	Show: Search fields	Afficher : champs de recherche
+	Shows the version, project links and credits in a YourCut AI window.	Affiche la version, les liens du projet et les crédits dans une fenêtre YourCut AI.
+	Shows this computer's details to copy into a bug report.	Affiche les détails de cet ordinateur à copier dans un rapport de bogue.
+	Signal scale	Échelle du signal
+	Slip Monitor	Moniteur de glissement
+	Source In/Out is only 1 frame. Choose Entire Source to export the whole sequence.	L'entrée/sortie Source ne fait qu'une image. Choisissez « Source entière » pour exporter toute la séquence.
+	Source and sequence	Source et séquence
+	Source: {author} ({source})	Source : {author} ({source})
+	Space between the outer edges of script marks on adjacent takes.	Espace entre les bords extérieurs des marques de scénario sur les prises adjacentes.
+	Stabilize	Stabiliser
+	Stabilizing	Stabilisation
+	Start	Début
+	Start a project	Démarrer un projet
+	Step #1: Import a script	Étape n° 1 : importer un scénario
+	Step #2: Add clips	Étape n° 2 : ajouter des clips
+	Step #3: Follow candles	Étape n° 3 : suivre les bougies
+	Step #4: Add marks	Étape n° 4 : ajouter des marques
+	Step #{number}: {answer}	Étape n° {number} : {answer}
+	Stop take playback	Arrêter la lecture de la prise
+	Stop the running take before marking another candle.	Arrêtez la prise en cours avant de marquer une autre bougie.
+	Stopping…	Arrêt…
+	Stretch to Fit	Étirer pour ajuster
+	Subclip:	Sous-clip :
+	Synthesizing speech	Synthèse de la parole
+	Synthesizing…	Synthèse…
+	System Info	Infos système
+	System information	Informations système
+	System information copied	Informations système copiées
+	System information is ready to copy	Les informations système sont prêtes à copier
+	T	T
+	Target	Cible
+	Target Duration	Durée cible
+	Temperature (K)	Température (K)
+	Template Name	Nom du modèle
+	Template: {name}	Modèle : {name}
+	Templates	Modèles
+	Text colour	Couleur du texte
+	Text layer	Calque de texte
+	Text size	Taille du texte
+	That session was already recovered or discarded.	Cette session a déjà été récupérée ou abandonnée.
+	That’s the candle. It shows which rows the take covers. Double-click the candle or its thumbnail to open the take in Source. Press Space to play.	C'est la bougie. Elle montre quelles lignes la prise couvre. Double-cliquez sur la bougie ou sa vignette pour ouvrir la prise dans la Source. Appuyez sur Espace pour lire.
+	The active sequence changed. Cancel and open Project Settings again.	La séquence active a changé. Annulez et rouvrez les paramètres du projet.
+	The clip or the sequence changed while the Clip Mismatch question was open; the edit was not made.	Le clip ou la séquence a changé pendant que la question de non-correspondance du clip était ouverte ; la modification n'a pas été faite.
+	The clip's effects changed while the LUT was chosen; the LUT was not set.	Les effets du clip ont changé pendant le choix de la LUT ; la LUT n'a pas été définie.
+	The connected displays changed. Choose again.	Les écrans connectés ont changé. Choisissez à nouveau.
+	The control server can't listen on 127.0.0.1:{port}: {error}	Le serveur de contrôle ne peut pas écouter sur 127.0.0.1:{port} : {error}
+	The download failed. Check your connection and try again.	Le téléchargement a échoué. Vérifiez votre connexion et réessayez.
+	The frame rate changed. Reopen the marker to continue.	La fréquence d'images a changé. Rouvrez le marqueur pour continuer.
+	The mask could not be placed on the clip	Le masque n'a pas pu être placé sur le clip
+	The other download has ended. You can download the model now.	L'autre téléchargement est terminé. Vous pouvez télécharger le modèle maintenant.
+	The project changed. Cancel and open Project Settings again.	Le projet a changé. Annulez et rouvrez les paramètres du projet.
+	The project changed. Reopen Edit Metadata to review the current values.	Le projet a changé. Rouvrez « Modifier les métadonnées » pour vérifier les valeurs actuelles.
+	The project changed. Reopen this dialog.	Le projet a changé. Rouvrez cette boîte de dialogue.
+	The speech model is downloaded. Another project was opened meanwhile, so nothing was transcribed.	Le modèle vocal est téléchargé. Un autre projet a été ouvert entre-temps, donc rien n'a été transcrit.
+	The speech model is still downloading. Transcribe again when it has finished.	Le modèle vocal est encore en téléchargement. Transcrivez à nouveau quand il sera terminé.
+	There is no folder at this location	Il n'y a aucun dossier à cet emplacement
+	These are the settings of “{name}”, which is no longer the active sequence. Cancel and open Sequence Settings again.	Ce sont les paramètres de « {name} », qui n'est plus la séquence active. Annulez et rouvrez les paramètres de la séquence.
+	These are the terms each publisher states. Read them before you download.	Ce sont les conditions indiquées par chaque éditeur. Lisez-les avant de télécharger.
+	These tracks belong to a sequence that is no longer active. Make it active again, or cancel.	Ces pistes appartiennent à une séquence qui n'est plus active. Réactivez-la ou annulez.
+	This Nightly window can't take AI agents. Use the stable YourCut AI for them, or plain filmcraft-cli mcp --headless, which works without a window.	Cette fenêtre Nightly ne peut pas recevoir d'agents IA. Utilisez le YourCut AI stable pour eux, ou simplement filmcraft-cli mcp --headless, qui fonctionne sans fenêtre.
+	This clip does not match the sequence settings.	Ce clip ne correspond pas aux paramètres de la séquence.
+	This format does not support 16 bit	Ce format ne prend pas en charge le 16 bits
+	This preference is not available yet.	Cette préférence n'est pas encore disponible.
+	This project is open	Ce projet est ouvert
+	This project is open. Saved: {modified}	Ce projet est ouvert. Enregistré : {modified}
+	This replacement could be different footage. Old script marks would point to the wrong frames.	Ce remplacement pourrait être un métrage différent. Les anciennes marques du scénario pointeraient vers les mauvaises images.
+	This save contains no sequences.	Cet enregistrement ne contient aucune séquence.
+	This updates every matching candle in all scripts.	Ceci met à jour chaque bougie correspondante dans tous les scénarios.
+	This updates matching candles in Help.	Ceci met à jour les bougies correspondantes dans l'aide.
+	Thumbnail size	Taille des vignettes
+	Thumbnail width; picture keeps a 16:9 aspect ratio	Largeur de vignette ; l'image conserve un rapport 16:9
+	Ticked attributes are removed from the selected clips.	Les attributs cochés sont retirés des clips sélectionnés.
+	Time ruler	Règle temporelle
+	Timebase	Base de temps
+	Times	Temps
+	To mark during playback, select a candle and choose Record. Click its rows as you hear each line. Click Record again to stop.	Pour marquer pendant la lecture, sélectionnez une bougie et choisissez Enregistrer. Cliquez sur ses lignes à mesure que vous entendez chaque réplique. Cliquez à nouveau sur Enregistrer pour arrêter.
+	To:	À :
+	Toggle off-screen passage	Activer/désactiver le passage hors champ
+	Total Duration: {value}	Durée totale : {value}
+	Tracking method	Méthode de suivi
+	Transcribing	Transcription
+	Transcribing in the background (see the Text panel or Progress)	Transcription en arrière-plan (voir le panneau Texte ou Progression)
+	Transcribing…	Transcription…
+	Transcript Export Settings	Paramètres d'exportation de la transcription
+	Transcript words	Mots de la transcription
+	Transcription runs on this computer; the audio is not sent anywhere.	La transcription s'exécute sur cet ordinateur ; l'audio n'est envoyé nulle part.
+	Transfer curve	Courbe de transfert
+	Transition	Transition
+	Transition controls	Commandes de transition
+	Transition settings	Paramètres de transition
+	Transition timeline	Timeline de transition
+	Transport	Transport
+	Trim Monitor	Moniteur de raccord
+	True Peak	Crête vraie
+	Try Again	Réessayer
+	Type what you want the voice to say	Saisissez ce que vous voulez que la voix dise
+	Type: {value}	Type : {value}
+	UI	UI
+	USER	UTILISATEUR
+	Unchanged: {source} — {reason}	Inchangé : {source} — {reason}
+	Unsupported workspace action	Action d'espace de travail non prise en charge
+	Untitled Script	Scénario sans titre
+	Unused proxy: {path}	Proxy inutilisé : {path}
+	Update check is not supported in the web browser.	La vérification des mises à jour n'est pas prise en charge dans le navigateur web.
+	Use a query of at most {count} bytes.	Utilisez une requête de {count} octets au maximum.
+	Use at most {count} words.	Utilisez {count} mots au maximum.
+	Uses	Utilisations
+	Variations	Variations
+	Versions per bin	Versions par chutier
+	Vertical text cannot wrap in a box	Le texte vertical ne peut pas revenir à la ligne dans un cadre
+	Video {n}	Vidéo {n}
+	Video: {value}	Vidéo : {value}
+	Vocal pitch	Hauteur vocale
+	Weights licence: 	Licence des poids : 
+	What’s a lined script for?	À quoi sert un scénario ligné ?
+	What’s the vertical line?	Qu'est-ce que la ligne verticale ?
+	When enabled, GIF transparency is on/off: alpha below 128 is transparent; 128 and above is opaque.	Quand c'est activé, la transparence GIF est tout ou rien : un alpha inférieur à 128 est transparent ; 128 et plus est opaque.
+	White balance	Balance des blancs
+	Will save as {name}	Sera enregistré sous {name}
+	With	Avec
+	Wrap margin	Marge de retour à la ligne
+	X	X
+	Y	Y
+	Yl	Yl
+	YourCut AI Updates	Mises à jour de YourCut AI
+	YourCut AI by Quantum	YourCut AI par Quantum
+	YourCut AI by Quantum — video editing made for AI, by Nlox. Based on FilmCraft (ArtCraft), Apache-2.0.	YourCut AI par Quantum — le montage vidéo fait pour l'IA, par Nlox. Basé sur FilmCraft (ArtCraft), Apache-2.0.
+	YourCut AI cannot confirm this is the same footage used by linked Lined Script takes.	YourCut AI ne peut pas confirmer qu'il s'agit du même métrage que celui des prises Lined Script liées.
+	YourCut AI hit an error	YourCut AI a rencontré une erreur
+	YourCut AI keeps the rest of the RAM free for other applications.	YourCut AI laisse le reste de la RAM libre pour les autres applications.
+	YourCut AI quit unexpectedly while “{name}” had unsaved changes.	YourCut AI a quitté de manière inattendue alors que « {name} » avait des modifications non enregistrées.
+	YourCut AI was closed while “{name}” had unsaved changes.	YourCut AI a été fermé alors que « {name} » avait des modifications non enregistrées.
+	YourCut GPU Acceleration (wgpu)	Accélération GPU YourCut (wgpu)
+	YourCut Graphics Template	Modèle graphique YourCut
+	YourCut Project	Projet YourCut
+	YourCut Software Only (CPU)	YourCut logiciel uniquement (CPU)
+	YourCut code: permanent no-sale licence by Nlox. Craft base: MIT OR Apache-2.0. Fonts: Inter, Noto Serif and JetBrains Mono (SIL OFL 1.1).	Code YourCut : licence permanente de non-vente par Nlox. Base Craft : MIT OU Apache-2.0. Polices : Inter, Noto Serif et JetBrains Mono (SIL OFL 1.1).
+	YourCut shortcuts	Raccourcis YourCut
+	audio	audio
+	fr	i
+	no Hindi font is installed on this system (for example Nirmala UI or Noto Sans Devanagari); the interface language is unchanged	aucune police hindi n'est installée sur ce système (par exemple Nirmala UI ou Noto Sans Devanagari) ; la langue de l'interface est inchangée
+	no Hindi font is installed on this system; the interface stays in English	aucune police hindi n'est installée sur ce système ; l'interface reste en anglais
+	no clip	aucun clip
+	no sequence	aucune séquence
+	the installed fonts cannot draw this language; the interface stays in English	les polices installées ne peuvent pas afficher cette langue ; l'interface reste en anglais
+	the presets folder is not available in this session	le dossier des préréglages n'est pas disponible dans cette session
+	track is locked	la piste est verrouillée
+	video	vidéo
+	video + audio	vidéo + audio
+	{count} matches lie outside their source and are not listed.	{count} résultats se trouvent hors de leur source et ne sont pas listés.
+	{count} results · {sources} transcribed · {missing} not transcribed	{count} résultats · {sources} transcrites · {missing} non transcrites
+	{count} words over 8 KB were not searched.	{count} mots au-delà de 8 Ko n'ont pas été recherchés.
+	{current} of {count}	{current} sur {count}
+	{db} dB	{db} dB
+	{ext} Project	Projet {ext}
+	{field} (metadata)	{field} (métadonnées)
+	{format} export requires picture	L'exportation {format} nécessite une image
+	{format} export requires sound	L'exportation {format} nécessite du son
+	{frames} frames ({seconds} s)	{frames} images ({seconds} s)
+	{label}:	{label} :
+	{label}: the proxy was made from another file than the clip uses now, so the original plays. Create Proxies makes a new one.	{label} : le proxy a été créé à partir d'un autre fichier que celui qu'utilise maintenant le clip, donc l'original est lu. « Créer des proxys » en crée un nouveau.
+	{model} is downloaded ({size}).	{model} est téléchargé ({size}).
+	{model} is not downloaded. Transcribe asks before downloading it.	{model} n'est pas téléchargé. La transcription demande avant de le télécharger.
+	{name} (mixed)	{name} (mixte)
+	{name} ({reason})	{name} ({reason})
+	{name} already exists, so nothing was exported. To replace it, choose it in the save dialog.	{name} existe déjà, donc rien n'a été exporté. Pour le remplacer, choisissez-le dans la boîte de dialogue d'enregistrement.
+	{name} on/off	{name} activé/désactivé
+	{name} removed from Recent Files	{name} retiré des fichiers récents
+	{name} was exported with these changes:	{name} a été exporté avec ces changements :
+	{name} was imported with these changes:	{name} a été importé avec ces changements :
+	{name} · {mode} · {secs} s	{name} · {mode} · {secs} s
+	{name} — {width} × {height}	{name} — {width} × {height}
+	{name} — {width} × {height} (Primary)	{name} — {width} × {height} (principal)
+	{name}: Transcribing {percent}%	{name} : transcription {percent} %
+	{name}: open or create a project first	{name} : ouvrez ou créez d'abord un projet
+	{name}: {action}	{name} : {action}
+	{n} Script-linked clip(s) still need review. Select each remaining source to relink.	{n} clip(s) lié(s) au scénario nécessitent encore une vérification. Sélectionnez chaque source restante pour la reconnecter.
+	{n} bins	{n} chutiers
+	{n} clips	{n} clips
+	{points} pt	{points} pt
+	{seconds} s	{seconds} s
+	{set}: {keys} now runs {runs}, not {command}.	{set} : {keys} exécute maintenant {runs}, et non {command}.
+	{status} The language preference could not be saved: {e}	{status} La préférence de langue n'a pas pu être enregistrée : {e}
+	{voice} (download)	{voice} (télécharger)
+	{v}/s	{v}/s
+	{width} px	{width} px
+	“{name}” already exists in this folder	« {name} » existe déjà dans ce dossier

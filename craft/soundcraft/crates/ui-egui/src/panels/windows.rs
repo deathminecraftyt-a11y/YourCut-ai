@@ -313,11 +313,9 @@ fn workspace(app: &mut SoundApp, ctx: &egui::Context) {
     if !open {
         return;
     }
-    egui::Window::new(crate::localization::text("Layout"))
-        .id(egui::Id::unique("Workspace"))
-        .open(&mut open)
-        .default_size(vec2(460.0, 420.0))
-        .show(ctx, |ui| {
+    egui::Window::new(crate::localization::text("Layout")).id(egui::Id::unique("Workspace")).open(&mut open).default_size(vec2(460.0, 420.0)).show(
+        ctx,
+        |ui| {
             let dir =
                 if app.ui.workspace_dir.is_empty() { std::env::var("HOME").unwrap_or_else(|_| ".".into()) } else { app.ui.workspace_dir.clone() };
             ui.horizontal(|ui| {
@@ -370,7 +368,8 @@ fn workspace(app: &mut SoundApp, ctx: &egui::Context) {
             ui.label(
                 egui::RichText::new(crate::localization::text("Double-click to import audio/MIDI at the insertion point or open a session.")).small(),
             );
-        });
+        },
+    );
     app.ui.show_workspace = open;
 }
 

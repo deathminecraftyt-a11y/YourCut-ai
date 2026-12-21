@@ -1,0 +1,112 @@
+# cargo-deny — politique licences/sources YourCut pour SoundCraft (craft/soundcraft).
+#
+# Lancer via scripts/licences.sh (mode complet) ou, ici :
+#   cargo deny check licenses sources
+#
+# Politique : licences PERMISSIVES uniquement dans l'allow-list globale.
+# Format v2 de cargo-deny : tout ce qui n'est pas explicitement autorisé
+# est refusé (GPL/AGPL/LGPL/MPL, inconnu, sans licence détectable), sauf
+# exceptions nommées et justifiées en bas de ce fichier. Les anciens
+# champs deny/copyleft/unlicensed/default/allow-osi-fsf-free sont
+# supprimés de cargo-deny et émettent des erreurs : ne pas les remettre.
+# Ce fichier est une politique, pas une preuve : la preuve est une
+# exécution verte de cargo-deny (voir THIRD-PARTY.md à la racine).
+
+[graph]
+# Vérifier aussi les dépendances activées par des features non par défaut
+# (web/WASM, formats optionnels…) : le lock les contient déjà toutes.
+all-features = true
+
+[licenses]
+version = 2
+# Audit complet du lock, dev-dependencies comprises (sur-ensemble du
+# binaire livré, comme l'inventaire THIRD-PARTY.md).
+include-dev = true
+include-build = true
+unused-allowed-license = "warn"
+unused-license-exception = "warn"
+confidence-threshold = 0.8
+allow = [
+    "MIT",
+    "MIT-0",
+    "Apache-2.0",
+    # rustix / wasi / winx et assimilés (exception LLVM permissive).
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "0BSD",
+    "BSL-1.0",
+    "CC0-1.0",
+    "Unlicense",
+    # unicode-ident et la famille ICU (données Unicode).
+    "Unicode-DFS-2016",
+    "Unicode-3.0",
+    # ring : "MIT AND ISC AND OpenSSL".
+    "OpenSSL",
+]
+# MPL-2.0 n'est PAS permissive et n'est donc pas dans l'allow-list :
+# tolérée seulement par les exceptions nommées ci-dessous.
+
+# --- Exceptions nommées : MPL-2.0 (copyleft faible, niveau fichier) ---
+# Déjà présentes en transitif dans le Cargo.lock de cette app. MPL-2.0
+# n'impose pas sa licence au reste du produit, mais les modifications de
+# CES fichiers doivent rester sous MPL-2.0 avec sources disponibles.
+# webpki-* : racines TLS Mozilla, MPL-2.0 et/ou CDLA-Permissive-2.0
+# selon la version — les deux sont listées pour ces crates seulement.
+# À revalider avant la première release publique ; ne pas étendre cette
+# liste sans justification écrite ici.
+exceptions = [
+    # symphonia : décodage audio Symphonia.
+    { crate = "symphonia", allow = ["MPL-2.0"] },
+    # symphonia-bundle-flac : décodage audio Symphonia.
+    { crate = "symphonia-bundle-flac", allow = ["MPL-2.0"] },
+    # symphonia-bundle-mp3 : décodage audio Symphonia.
+    { crate = "symphonia-bundle-mp3", allow = ["MPL-2.0"] },
+    # symphonia-codec-aac : décodage audio Symphonia.
+    { crate = "symphonia-codec-aac", allow = ["MPL-2.0"] },
+    # symphonia-codec-adpcm : décodage audio Symphonia.
+    { crate = "symphonia-codec-adpcm", allow = ["MPL-2.0"] },
+    # symphonia-codec-alac : décodage audio Symphonia.
+    { crate = "symphonia-codec-alac", allow = ["MPL-2.0"] },
+    # symphonia-codec-pcm : décodage audio Symphonia.
+    { crate = "symphonia-codec-pcm", allow = ["MPL-2.0"] },
+    # symphonia-codec-vorbis : décodage audio Symphonia.
+    { crate = "symphonia-codec-vorbis", allow = ["MPL-2.0"] },
+    # symphonia-common : décodage audio Symphonia.
+    { crate = "symphonia-common", allow = ["MPL-2.0"] },
+    # symphonia-core : décodage audio Symphonia.
+    { crate = "symphonia-core", allow = ["MPL-2.0"] },
+    # symphonia-format-caf : décodage audio Symphonia.
+    { crate = "symphonia-format-caf", allow = ["MPL-2.0"] },
+    # symphonia-format-isomp4 : décodage audio Symphonia.
+    { crate = "symphonia-format-isomp4", allow = ["MPL-2.0"] },
+    # symphonia-format-mkv : décodage audio Symphonia.
+    { crate = "symphonia-format-mkv", allow = ["MPL-2.0"] },
+    # symphonia-format-ogg : décodage audio Symphonia.
+    { crate = "symphonia-format-ogg", allow = ["MPL-2.0"] },
+    # symphonia-format-riff : décodage audio Symphonia.
+    { crate = "symphonia-format-riff", allow = ["MPL-2.0"] },
+    # symphonia-metadata : décodage audio Symphonia.
+    { crate = "symphonia-metadata", allow = ["MPL-2.0"] },
+    # option-ext : dépendance de dirs-sys (chemins système).
+    { crate = "option-ext", allow = ["MPL-2.0"] },
+    # webpki-root-certs : racines de confiance TLS Mozilla via rustls.
+    { crate = "webpki-root-certs", allow = ["MPL-2.0", "CDLA-Permissive-2.0"] },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+# Seuls dépôts git autorisés : les forks storytold épinglés par révision
+# dans Cargo.toml/Cargo.lock de cette app. Tout nouveau dépôt git doit
+# être ajouté ici explicitement, après vérification de sa licence.
+allow-git = [
+    "https://github.com/storytold/craft-libs",
+    "https://github.com/storytold/egui.git",
+    "https://github.com/storytold/cpal",
+    "https://github.com/storytold/craft-ai-integrations",
+    "https://github.com/storytold/winit.git",
+]

@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="YourCut AI by Quantum — PWA statique de consultation de projets démo, responsive téléphone, tablette et bureau, sans backend.">
+  <meta name="theme-color" content="#1d4ed8">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="YourCut">
+  <title>YourCut AI by Quantum — Projets démo</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon.svg">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Aller au contenu</a>
+
+  <div id="quantum-bg-stage" aria-hidden="true">
+    <div class="q-orb q-orb-1"></div>
+    <div class="q-orb q-orb-2"></div>
+    <div class="q-orb q-orb-3"></div>
+    <div class="q-orb q-orb-4"></div>
+    <div class="q-orb q-orb-5"></div>
+    <div class="q-ribbon"></div>
+  </div>
+
+  <div class="shell">
+    <header class="topbar glass">
+      <div class="brand">
+        <img class="brand-logo" src="icons/icon.svg" alt="" width="40" height="40">
+        <div class="brand-text">
+          <p class="brand-name">YourCut <span>AI by Quantum</span></p>
+          <p class="brand-sub">Consultation démo · lecture seule</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="badge badge-readonly" title="Aucune donnée n'est envoyée : tout est statique et local">
+          <span class="badge-dot" aria-hidden="true"></span>Sans backend
+        </span>
+        <button id="install-btn" class="btn btn-glass" type="button" hidden>Installer</button>
+        <button id="theme-btn" class="btn btn-glass btn-icon" type="button"
+                aria-label="Basculer le thème clair ou sombre" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+            <path fill="currentColor" d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Zm0 2a7 7 0 1 1-7 7 7 7 0 0 1 7-7Z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Navigation adaptative (Material 3) :
+         compact <600px = barre du bas, medium 600–839px = rail,
+         expanded >=840px = drawer permanent. Même DOM, CSS seul. -->
+    <nav class="app-nav glass" aria-label="Navigation principale">
+      <p class="nav-section" aria-hidden="true">Studio</p>
+      <button class="nav-item is-active" type="button" data-view="projects" aria-current="page">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 5a2 2 0 0 1 2-2h4v18H6a2 2 0 0 1-2-2V5Zm8-2h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6V3Zm2 4v3h4V7h-4Zm0 5v3h4v-3h-4Z"/></svg>
+        <span class="nav-label">Projets</span>
+      </button>
+      <button class="nav-item" type="button" data-view="timeline">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3 5h18v3H3V5Zm0 5.5h11v3H3v-3Zm0 5.5h15v3H3v-3Z"/></svg>
+        <span class="nav-label">Timeline</span>
+      </button>
+      <p class="nav-section" aria-hidden="true">Bibliothèque</p>
+      <button class="nav-item" type="button" data-view="templates">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 4h7v7H4V4Zm9 0h7v7h-7V4ZM4 13h7v7H4v-7Zm9 0h7v7h-7v-7Z"/></svg>
+        <span class="nav-label">Modèles</span>
+      </button>
+      <button class="nav-item" type="button" data-view="about">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1 9h2v6h-2v-6Zm1-5a1.25 1.25 0 1 1 0 2.5A1.25 1.25 0 0 1 12 6Z"/></svg>
+        <span class="nav-label">À propos</span>
+      </button>
+      <p class="nav-foot">Based on YourCut AI by Quantum, created by Nlox</p>
+    </nav>
+
+    <main id="main" class="main" tabindex="-1">
+      <!-- ===== Vue Projets ===== -->
+      <section id="view-projects" class="view is-active" aria-labelledby="projects-title">
+        <div class="view-head">
+          <div>
+            <h1 id="projects-title">Projets démo</h1>
+            <p class="lead">Quatre montages d'exemple, lus depuis un fichier statique local.
+              Ouvrez-en un pour inspecter sa timeline — rien n'est modifiable ici.</p>
+          </div>
+        </div>
+
+        <div class="toolbar glass" role="search">
+          <label class="search-field">
+            <span class="visually-hidden">Rechercher un projet démo</span>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M10 2a8 8 0 1 0 4.9 14.3l5 5 1.4-1.4-5-5A8 8 0 0 0 10 2Zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12Z"/></svg>
+            <input id="search-input" type="search" inputmode="search" autocomplete="off"
+                   placeholder="Rechercher un projet…">
+          </label>
+          <div class="chips" role="group" aria-label="Filtrer par format">
+            <button class="chip is-active" type="button" data-filter="all" aria-pressed="true">Tous</button>
+            <button class="chip" type="button" data-filter="short" aria-pressed="false">Shorts 9:16</button>
+            <button class="chip" type="button" data-filter="long" aria-pressed="false">Longs 16:9</button>
+            <button class="chip" type="button" data-filter="draft" aria-pressed="false">Brouillons</button>
+          </div>
+        </div>
+
+        <p id="projects-status" class="status-line" role="status">Chargement des projets démo…</p>
+        <div id="projects-grid" class="projects-grid"></div>
+        <p id="projects-empty" class="empty glass" hidden>
+          Aucun projet démo ne correspond à cette recherche.
+          <button id="reset-filters" class="btn btn-glass" type="button">Réinitialiser</button>
+        </p>
+      </section>
+
+      <!-- ===== Vue Timeline ===== -->
+      <section id="view-timeline" class="view" aria-labelledby="timeline-title" hidden>
+        <div class="view-head">
+          <div>
+            <h1 id="timeline-title">Timeline</h1>
+            <p class="lead" id="timeline-lead">Sélectionnez un projet démo pour voir ses pistes.</p>
+          </div>
+          <span class="badge badge-readonly">Lecture seule</span>
+        </div>
+
+        <div class="timeline-layout">
+          <div class="preview-card glass">
+            <div id="preview" class="preview preview-wide" role="img"
+                 aria-label="Aperçu statique du projet démo sélectionné">
+              <div class="preview-sheen" aria-hidden="true"></div>
+              <p id="preview-title" class="preview-title">Aucun projet</p>
+              <p id="preview-format" class="preview-format"></p>
+              <p id="preview-clip" class="preview-clip"></p>
+            </div>
+            <div class="transport">
+              <button id="play-btn" class="btn btn-primary btn-icon" type="button"
+                      aria-label="Lire l'aperçu de la timeline" aria-pressed="false" disabled>
+                <svg id="play-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7L8 5Z"/></svg>
+              </button>
+              <span id="time-current" class="timecode">0:00</span>
+              <label class="scrub-wrap">
+                <span class="visually-hidden">Position de lecture dans la timeline</span>
+                <input id="scrub" type="range" min="0" max="1000" value="0" step="1" disabled>
+              </label>
+              <span id="time-total" class="timecode">0:00</span>
+            </div>
+          </div>
+
+          <div class="tracks-card glass">
+            <h2>Pistes</h2>
+            <div id="tracks" class="tracks" aria-label="Pistes du projet démo"></div>
+            <h2>Clips</h2>
+            <ul id="clip-list" class="clip-list"></ul>
+          </div>
+        </div>
+
+        <div class="meta-card glass">
+          <h2>Détails du projet</h2>
+          <dl id="project-meta" class="meta-grid"></dl>
+        </div>
+      </section>
+
+      <!-- ===== Vue Modèles ===== -->
+      <section id="view-templates" class="view" aria-labelledby="templates-title" hidden>
+        <div class="view-head">
+          <div>
+            <h1 id="templates-title">Modèles motion</h1>
+            <p class="lead">Titres et outros bleu royal livrés avec YourCut, présentés en lecture seule.</p>
+          </div>
+        </div>
+        <div id="templates-grid" class="templates-grid"></div>
+      </section>
+
+      <!-- ===== Vue À propos ===== -->
+      <section id="view-about" class="view" aria-labelledby="about-title" hidden>
+        <div class="view-head">
+          <div>
+            <h1 id="about-title">À propos</h1>
+            <p class="lead">Une vitrine PWA 100 % statique : aucun backend, aucun compte,
+              aucune donnée envoyée. Les projets démo vivent dans un fichier JSON local
+              et l'application fonctionne hors-ligne après la première visite.</p>
+          </div>
+        </div>
+        <div class="about-grid">
+          <article class="glass info-card">
+            <h2>Responsive par classe de fenêtre</h2>
+            <ul>
+              <li><strong>Téléphone (&lt; 600 px)</strong> — barre de navigation du bas, libellés toujours visibles.</li>
+              <li><strong>Tablette (600–839 px)</strong> — rail de navigation latéral, grille 2 colonnes.</li>
+              <li><strong>Bureau (≥ 840 px)</strong> — drawer permanent, grille 3 colonnes, timeline côte à côte.</li>
+            </ul>
+          </article>
+          <article class="glass info-card">
+            <h2>Accessibilité</h2>
+            <ul>
+              <li>Cibles tactiles d'au moins 48 px, focus visible, lien d'évitement.</li>
+              <li>Thèmes clair et sombre, respect de <code>prefers-reduced-motion</code>.</li>
+              <li>L'information n'est jamais portée par la couleur seule.</li>
+            </ul>
+          </article>
+          <article class="glass info-card">
+            <h2>Crédit</h2>
+            <p>Based on <strong>YourCut AI by Quantum, created by Nlox</strong>.
+              Les vidéos que vous produisez avec YourCut vous appartiennent,
+              sans filigrane ; le logiciel lui-même ne peut pas être vendu
+              (voir la licence du dépôt).</p>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="snackbar" class="snackbar" role="status" aria-live="polite" hidden>
+    <span id="snackbar-text"></span>
+    <button id="snackbar-close" class="btn btn-glass btn-icon" type="button" aria-label="Fermer le message">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="m6.4 5 5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4L12 13.4 6.4 19 5 17.6 10.6 12 5 6.4 6.4 5Z"/></svg>
+    </button>
+  </div>
+
+  <noscript>
+    <p class="noscript">YourCut démo a besoin de JavaScript pour lire les projets d'exemple locaux.
+      Aucune donnée n'est envoyée : tout reste sur votre appareil.</p>
+  </noscript>
+</body>
+</html>

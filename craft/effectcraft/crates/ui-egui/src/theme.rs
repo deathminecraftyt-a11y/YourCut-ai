@@ -6,6 +6,8 @@
 //! The monitor pasteboard and scopes stay neutral opaque so colour judgement is never tinted. Fonts
 //! are Inter + JetBrains Mono (OFL).
 
+pub mod background;
+
 use std::sync::Arc;
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -103,10 +105,11 @@ pub struct Tokens {
     /// the names of properties that have one).
     pub expr_bg: Color32,
     pub expr_text: Color32,
-    /// Translucent glass surfaces (Quantum Royal). Painted over the customizable
-    /// background once that layer exists; until then panels fill with the opaque
-    /// composites above. Never used behind the monitor, scopes or graph editor:
-    /// the precision zone stays neutral opaque.
+    /// Translucent glass surfaces (Quantum Royal), painted over the royal
+    /// background layer ([`background::paint`]): the header and menu bar use
+    /// `glass_header`, panels keep the opaque composites above. Never used
+    /// behind the monitor, scopes or graph editor: the precision zone stays
+    /// neutral opaque.
     pub glass_panel: Color32,
     pub glass_header: Color32,
     pub glass_elevated: Color32,

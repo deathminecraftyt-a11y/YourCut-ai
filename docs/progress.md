@@ -9,8 +9,63 @@ parfait. Publication pour test autorisée par Nlox le 2026-12-21
 à 01:28 (« Tu peux publier pour test si tu veux a chaque fois ») :
 releases de test et vidéo de test publiables à chaque phase.
 
-- Build CI nettoyage vert 01:25, run 50699517960, artefact SHA256 OK.
-- Vagues 1+2 : 20 agents codage lancés 01:24, en cours d'intégration.
-- Ensuite vague 3 noyau IA, vague 4 MCP/rajouts, vague 5 complet,
-  chacune minimum 15 agents en parallèle.
-- Bilan : docs/BILAN-RESTE-A-FAIRE.md (50 tâches).
+## État au 2026-12-21 01:52 CET (audit vague 5, zone docs)
+
+HEAD `8bf59ae` = `origin/main`. Détail tâche par tâche :
+`docs/BILAN-RESTE-A-FAIRE.md` (tableau 50 tâches corrigé).
+Compteur honnête : **38 ✅/🟡 commitées · 3 ⚠️ partielles (13 voix,
+15 Shorts, 33 MCP live) · 8 🟠 en cours non commitées (41–47, 50) ·
+1 ⬜ à faire (49 collaboration)**.
+
+- Vagues 1+2 commitées : Montage `3f3f1fd`, Effets `2bd8166`,
+  Audio `2d8e64a`, packaging `443468e`, licences `93fbcd9`,
+  CI `0a839f9`, rajouts QA/FFmpeg/captions `0cd2883`.
+  GUI réelles jamais capturées par l'audit : rendu non vérifié.
+- Licences/sécurité `eca0d69` : NOTICE composite Craft,
+  MODIFICATIONS-CRAFT.md, gitignore pycache/secrets, SHA WASM.
+  Correctifs CI `ecf38bd` (lock sha2, workflow WASM).
+- Vague 3 noyau IA `e84d87f` : bundle/migrations, journal WAL,
+  snapshots, opérations, confinement, assets, catalogue allowlist,
+  sémantique/lecture, plan/idempotence, tests crash/sécurité.
+- Vague 4 MCP+rajouts `8bf59ae` : serveur MCP **local stdio**
+  scopes `quantum:yourcut:read/write`, adaptateur Craft allowlist,
+  guide IA ch. 06, moteurs scènes/silences/voix/Blender/MLT/OBS,
+  export OTIO/EDL/FCPXML + publication approuvée, aperçus QA,
+  templates Quantum (tâche 48), staging Linux, fond royal Montage.
+  **MCP Quantum live (33) non branché/prouvé** ; PySceneDetect (34)
+  absent de la machine, repli FFmpeg seul prouvé.
+- Vague 5 en cours par d'autres agents, **rien de commité** au
+  moment de l'audit (28 entrées dans l'arbre) : craft-libs/fond
+  royal (41), fonds Effets/Audio (42), web tablette/téléphone (43),
+  deny.toml ×3 + THIRD-PARTY.md (44), installeurs dmg/ps1 (45),
+  release-test.yml (46), sync-upstream (47), relecture licence (50).
+  Tâche 49 collaboration : aucun code trouvé.
+
+## Preuves fraîches (audit 01:50 CET, skill evidence-based-completion)
+
+- `python3 -m unittest discover -s yourcut -p 'test_*.py'` :
+  **426 tests OK** (88,5 s).
+- `validate_templates.py` : **OK, 6 templates**.
+- `packaging/validate.py` : **ÉCHEC** — marque amont dans
+  `scripts/licences.sh` et `scripts/sync-upstream.sh` (non commités) ;
+  `test-stage-linux-tarball.sh` échoue en conséquence. À corriger
+  avant tout commit vague 5 touchant packaging/licences/sync.
+- Shorts `.cache/shorts-phase0/` : MP4 1080×1920, 30 fps, 23,21 s
+  (ffprobe), voix Kokoro locale ; artefact non commité, QA visionnée
+  non refaite, rien publié à ce stade.
+
+## Non vérifié (explicite)
+
+GUI des 3 apps lancées/capturées · dernier run CI · run WASM ·
+MCP Quantum live list-tools · PySceneDetect/Blender/MLT/OBS réels ·
+faster-whisper modèle chargé · ducking/loudness mesurés · appareil
+tablette/téléphone réel · installeurs produits + SHA256 · release
+publiée · sync upstream réelle · conclusion licence/marque.
+
+## Prochaines étapes
+
+1. Corriger licences.sh/sync-upstream.sh → validate.py vert.
+2. Committer la vague 5 par lots avec preuve réelle par lot.
+3. Coder la tâche 49 (collaboration/import sandboxé).
+4. Brancher et prouver le MCP Quantum live (33), puis release de
+   test publiée et vérifiée (46, accord Nlox 01:28).

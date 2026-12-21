@@ -1,0 +1,206 @@
+# YourCut AI by Quantum — installeurs de TEST non signés (tâche 45).
+#
+# Déclenchement MANUEL uniquement (workflow_dispatch) : aucun push, aucune
+# PR, aucun tag, aucun horaire ne lance ce workflow. Il ne publie aucune
+# GitHub Release : les installeurs partent en artefacts Actions éphémères
+# (14 jours), chacun avec son SHA256SUMS.
+#
+# Artefacts NON SIGNÉS sur les trois plateformes :
+#   Linux   : tarball (scripts/stage-linux-tarball.sh, --require-elf)
+#   Windows : MSI WiX (packaging/windows/build-installer.ps1),
+#             pas de certificat Authenticode -> avertissement SmartScreen
+#   macOS   : DMG .app (packaging/macos/build-dmg.sh),
+#             ni signature ni notarisation -> blocage Gatekeeper au 1er
+#             lancement (clic droit > Ouvrir)
+# Ne jamais présenter ces artefacts comme une release publique.
+name: Release test (installeurs non signés)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version des installeurs de test (X.Y.Z numérique, ex. 0.1.0)"
+        type: string
+        required: true
+        default: "0.1.0"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-test-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # Porte rapide : version valide + packaging cohérent, avant de lancer
+  # trois builds Rust complets.
+  validate:
+    name: Valider version + packaging
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Version X.Y.Z numérique + packaging/validate.py
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          case "$VERSION" in
+            [0-9]*.[0-9]*.[0-9]*) ;;
+            *) echo "::error::Version invalide: '$VERSION' (X.Y.Z numérique requis par MSI et Info.plist)"; exit 1 ;;
+          esac
+          case "$VERSION" in
+            *[!0-9.]*) echo "::error::Version invalide: '$VERSION'"; exit 1 ;;
+          esac
+          bash scripts/validate-packaging.sh
+          echo "Version $VERSION et packaging OK — installeurs NON SIGNÉS, artefacts seulement, aucune release publiée."
+
+  installer:
+    name: Installeur ${{ matrix.platform }}-${{ matrix.arch }} (non signé)
+    needs: validate
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 180
+    strategy:
+      # Un échec sur une plateforme ne tue pas les deux autres.
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux
+            os: ubuntu-latest
+            arch: x86_64
+            ext: ""
+          - platform: windows
+            os: windows-latest
+            arch: x86_64
+            ext: ".exe"
+          - platform: macos
+            os: macos-latest
+            arch: arm64
+            ext: ""
+    env:
+      VERSION: ${{ inputs.version }}
+      PLATFORM: ${{ matrix.platform }}
+      ARCH: ${{ matrix.arch }}
+      EXT: ${{ matrix.ext }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Dépendances système GUI + CLI Linux (même liste que ci-yourcut.yml).
+      - name: Dépendances système Linux (GUI + CLI)
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libxkbcommon-dev libwayland-dev libx11-dev \
+            libxcb1-dev libxcursor-dev libxrandr-dev libxi-dev \
+            libfontconfig1-dev libfreetype6-dev mesa-vulkan-drivers \
+            libgl1-mesa-dev libasound2-dev
+
+      - name: Rust 1.95
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.95.0
+
+      - name: Cache Cargo (3 apps, clé par plateforme)
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            craft/filmcraft
+            craft/effectcraft
+            craft/soundcraft
+          key: release-test-${{ matrix.platform }}
+          cache-targets: true
+
+      # Mêmes paquets que ci-yourcut.yml : GUI + CLI des 3 apps, --locked.
+      # Noms internes CI ici ; les scripts de packaging renomment en
+      # noms visibles yourcut-* (packaging/identity.json).
+      - name: Build 3 apps GUI+CLI (release, locked)
+        shell: bash
+        run: |
+          set -euo pipefail
+          for app in filmcraft effectcraft soundcraft; do
+            echo "== Build $app GUI+CLI"
+            (cd "craft/$app" && cargo build --release --locked -p "$app" -p "$app-cli")
+          done
+
+      - name: Collecter les binaires + preuve CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts-input
+          for app in filmcraft effectcraft soundcraft; do
+            cp "craft/$app/target/release/$app$EXT" artifacts-input/
+            cp "craft/$app/target/release/$app-cli$EXT" artifacts-input/
+          done
+          ls -la artifacts-input
+          # Le GUI n'est pas lancé en CI (pas d'écran) : preuve = binaires
+          # produits + CLI principal répond. Lancement réel = sur appareil.
+          "./artifacts-input/filmcraft-cli$EXT" --version \
+            || "./artifacts-input/filmcraft-cli$EXT" --help >/dev/null
+          echo "CLI principal répond sur $PLATFORM-$ARCH"
+
+      # Linux : tarball déterministe existant, ELF exigé, SHA256 d'artefact
+      # vérifié par le script avant emballage.
+      - name: Tarball Linux + SHA256SUMS
+        if: matrix.platform == 'linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd artifacts-input && sha256sum filmcraft filmcraft-cli \
+            effectcraft effectcraft-cli soundcraft soundcraft-cli > SHA256SUMS)
+          bash scripts/stage-linux-tarball.sh \
+            --artifacts artifacts-input --version "$VERSION" \
+            --arch "$ARCH" --out dist --require-elf
+          (cd dist && sha256sum ./*.tar.gz > SHA256SUMS && sha256sum -c SHA256SUMS)
+          cat > dist/NON-SIGNE.txt <<EOF
+          YourCut AI by Quantum $VERSION (linux-$ARCH) — BUILD DE TEST NON SIGNÉ
+          Aucune signature. Vérifiez l'empreinte SHA256 (SHA256SUMS) avant
+          d'installer, et ne récupérez ce fichier que depuis le workflow
+          GitHub Actions "Release test" du dépôt officiel.
+          EOF
+
+      # Windows : MSI WiX non signé (pas d'Authenticode, SmartScreen avertira).
+      - name: MSI Windows non signé + SHA256SUMS
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          ./packaging/windows/build-installer.ps1 -Version $env:VERSION `
+            -ArtifactsDir artifacts-input -OutDir dist
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # macOS : DMG .app non signé ni notarisé (Gatekeeper bloquera).
+      - name: DMG macOS non signé + SHA256SUMS
+        if: matrix.platform == 'macos'
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash packaging/macos/build-dmg.sh \
+            --artifacts artifacts-input --version "$VERSION" \
+            --arch "$ARCH" --out dist --require-macho
+
+      - name: Résumé (non signé, SHA256)
+        shell: bash
+        run: |
+          set -euo pipefail
+          ls -la dist
+          cat dist/SHA256SUMS
+          {
+            echo "## Installeur $PLATFORM-$ARCH — NON SIGNÉ (test)"
+            echo ""
+            echo "Version \`$VERSION\`, artefact Actions éphémère, aucune release publiée."
+            echo "Windows : avertissement SmartScreen. macOS : blocage Gatekeeper (clic droit > Ouvrir)."
+            echo ""
+            echo '```'
+            cat dist/SHA256SUMS
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publier l'artefact (non signé)
+        uses: actions/upload-artifact@v4
+        with:
+          name: yourcut-${{ inputs.version }}-${{ matrix.platform }}-${{ matrix.arch }}-non-signe
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14

@@ -288,11 +288,14 @@ def _split_top_level(text: str, sep: str = ",") -> list:
 
 
 _PARAM_RE = re.compile(
-    r'^"?([A-Za-z_][A-Za-z0-9_]*)"?\s*(\?)?\s*:\s*(.+)$', re.DOTALL)
+    r'^"?([A-Za-z_][A-Za-z0-9_]*(?:\|[A-Za-z_][A-Za-z0-9_]*)*)"?\s*(\?)?\s*:\s*(.+)$', re.DOTALL)
 
 
 def _parse_param_expr(name: str, expr: str, optional: bool) -> ParamSpec:
     expr = expr.strip()
+    # Human note in parentheses after the type.
+    if " (" in expr and expr.endswith(")"):
+        expr = expr.split(" (", 1)[0].strip()
     if expr.endswith("?"):
         optional = True
         expr = expr[:-1].strip()
@@ -330,8 +333,14 @@ def _parse_param_expr(name: str, expr: str, optional: bool) -> ParamSpec:
             ptype = non_null[0] if non_null else "string"
     ptype = ptype.strip().strip("[]").strip() or "string"
     if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_<>\[\]]*", ptype):
-        raise CatalogError(
-            f"paramètre {name!r} : type non parsable {expr!r}")
+        # Real Craft docs contain shapes like [..], 1..16, [x,y]:
+        # keep the parameter as opaque (never allowlistable by type)
+        # instead of failing the whole catalog generation.
+        if (any(c.isalnum() for c in expr) or ".." in expr or "…" in expr) and all(ord(c) >= 32 for c in expr):
+            ptype = "opaque"
+        else:
+            raise CatalogError(
+                f"paramètre {name!r} : type non parsable {expr!r}")
     return ParamSpec(name=name, type=ptype, required=not optional,
                      default=default, choices=choices)
 
@@ -409,18 +418,32 @@ def parse_params_doc(doc: Any) -> tuple:
                 raise CatalogError(f"paramètre non parsable : {item!r}")
     elif isinstance(doc, str):
         text = doc.strip()
-        if text.startswith("{") and text.endswith("}"):
-            text = text[1:-1].strip()
+        if not text.startswith("{"):
+            return ()
+        if text.startswith("{"):
+            # Trailing human notes after the closing brace are ignored.
+            depth = 0
+            for i, ch in enumerate(text):
+                if ch == "{":
+                    depth += 1
+                elif ch == "}":
+                    depth -= 1
+                    if depth == 0:
+                        text = text[1:i].strip()
+                        break
         if not text:
             return ()
         for part in _split_top_level(text):
+            if part.strip().startswith("…"):
+                continue
             match = _PARAM_RE.match(part)
             if not match:
                 raise CatalogError(
                     f"documentation params non parsable : {part!r} "
                     f"(dans {doc!r})")
             name, opt_mark, expr = match.groups()
-            specs.append(_parse_param_expr(name, expr, bool(opt_mark)))
+            # "a|b|c": … alternatives: first name kept, opaque type.
+            specs.append(_parse_param_expr(name.split("|")[0], expr, bool(opt_mark)))
     else:
         raise CatalogError(f"documentation params non parsable : {doc!r}")
     names = [s.name for s in specs]

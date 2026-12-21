@@ -1120,7 +1120,10 @@ fn section_ui_columns(ui: &mut egui::Ui, page: PreferencesPage, section: Section
 /// Draws an implemented control or a disabled placeholder for unavailable behavior.
 fn control_ui(ui: &mut egui::Ui, page: PreferencesPage, section: &str, index: usize, control: Control, search: &str, draft: &mut PreferencesDraft) {
     // Placeholder preferences (no backend yet) are not drawn: a visible control must work.
-    if matches!(control, Control::Check(_) | Control::Choice(..) | Control::ChoiceOptions(..) | Control::Value(..) | Control::Button(_) | Control::Radios(..)) {
+    if matches!(
+        control,
+        Control::Check(_) | Control::Choice(..) | Control::ChoiceOptions(..) | Control::Value(..) | Control::Button(_) | Control::Radios(..)
+    ) {
         return;
     }
     let t = Tokens::current();

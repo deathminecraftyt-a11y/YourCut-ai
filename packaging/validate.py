@@ -67,7 +67,8 @@ if len({m["ci_binary"] for m in modules}) != len(modules):
 # --- Banned upstream brands in packaging/ + scripts/ (scrubbed internals) ---
 scrub = [r"\*\.(fcproj|ecproj|scraft)\b", r'"fcproj"']
 for m in modules:
-    scrub.append(r"\b" + re.escape(m["ci_binary"]) + r"(-cli)?\b")
+    scrub.append(r"(?i:\b" + re.escape(m["ci_binary"]) + r"(-cli)?\b)")
+scrub.append(r"ArtCraft")  # mention de contrôle, jamais visible produit
 SCRUB = re.compile("|".join(scrub))
 scan = [p for p in sorted(ROOT.rglob("*")) if p.is_file() and p.name != "validate.py"]
 scan += sorted(SCRIPTS.glob("*.sh")) if SCRIPTS.is_dir() else []

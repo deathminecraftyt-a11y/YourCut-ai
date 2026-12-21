@@ -7,7 +7,7 @@ extensions are import/build compatibility, not branding: they are scrubbed
 before the banned-brand scan, and must never appear as visible names.
 Legal attribution lives in LICENSE/NOTICE/LICENSES, outside this scan.
 """
-import configparser, json, plistlib, re, subprocess, sys
+import configparser, json, os, plistlib, re, subprocess, sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 

@@ -231,6 +231,7 @@ fn new_engine(sr: f32) -> MixEngine {
     m.midi = Vec::with_capacity(MIDI_EVENTS);
     m.set_external_instances(true);
     m.metronome = true;
+    m.loudness_meter = true;
     m
 }
 
@@ -381,6 +382,13 @@ impl AudioState {
                     self.end = None;
                     self.looped = None;
                     self.mix.reset();
+                }
+                Cmd::ResetLoudness => {
+                    self.mix.reset_loudness();
+                    self.unsent.loudness = soundcraft_mix::LoudnessReading::default();
+                    if let Ok(mut m) = self.shared.meters.try_lock() {
+                        m.loudness = soundcraft_mix::LoudnessReading::default();
+                    }
                 }
                 Cmd::Locate(at) => {
                     self.midi_stopped = None;
@@ -760,10 +768,10 @@ impl AudioState {
     /// Hand this block's meters to the UI without blocking: they are folded (max) into what the
     /// UI has not taken yet. If the UI holds the snapshot right now, they wait in `unsent`.
     fn publish_meters(&mut self) {
-        self.unsent.accumulate(&self.mix.main_meter, &self.mix.meters);
+        self.unsent.accumulate(&self.mix.main_meter, &self.mix.meters, self.mix.loudness_reading());
         self.forget_meters();
         if let Ok(mut m) = self.shared.meters.try_lock() {
-            m.accumulate(&self.unsent.main, &self.unsent.tracks);
+            m.accumulate(&self.unsent.main, &self.unsent.tracks, self.unsent.loudness);
             self.unsent.reset_levels();
         }
     }
@@ -1274,6 +1282,7 @@ pub(crate) fn copy_meter_snapshot(source: &MeterSnapshot, out: &mut MeterSnapsho
         out.tracks.entry(*id).or_default().copy_from(meter);
     }
     out.main.copy_from(&source.main);
+    out.loudness = source.loudness;
 }
 
 impl Side {

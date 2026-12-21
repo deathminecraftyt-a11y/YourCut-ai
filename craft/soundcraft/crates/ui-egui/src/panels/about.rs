@@ -29,7 +29,7 @@ pub(super) fn about(app: &mut SoundApp, ctx: &egui::Context) {
                 _ => {
                     let channel = crate::os_window::name_for(crate::os_window::identity());
                     ui.label(egui::RichText::new(channel).font(bold(22.0)));
-                    ui.label(crate::localized_format!("Version {}", crate::build_version()));
+                    ui.label(crate::localized_format!("Version {}", crate::yourcut_display_version()));
                     ui.label(crate::localization::text("YourCut AI by Quantum — audio page."));
                     ui.label(crate::localization::text("Based on YourCut AI by Quantum, created by Nlox"));
                     ui.label(crate::localization::text("Based on SoundCraft (ArtCraft project), MIT OR Apache-2.0; see NOTICE. YourCut code: permanent no-sale licence, see LICENSE."));

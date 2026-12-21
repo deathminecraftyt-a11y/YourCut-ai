@@ -13,6 +13,7 @@ use soundcraft_time::Samples;
 use std::sync::Arc;
 
 mod audiosuite;
+mod ducking;
 mod files;
 pub mod memory_location;
 mod strip_silence;
@@ -119,6 +120,8 @@ pub enum Dialog {
         pre_ms: f64,
         post_ms: f64,
     },
+    // Edit > Automation > Duck Under Voice: lower a music track under a voice track's clips.
+    Ducking(ducking::Ducking),
     // Strip Silence › Rename: `strip` holds the Strip Silence values to return to.
     StripSilenceRename {
         strip: [f64; 4],
@@ -230,6 +233,8 @@ pub struct Dialogs {
     pub strip_names: StripNames,
     /// The values Strip Silence last had, which it opens with next time.
     strip_values: StripValues,
+    /// The values Duck Under Voice last had, which it opens with next time.
+    ducking_values: ducking::DuckingValues,
     /// The Strip Silence rectangles the Edit window draws while Strip Silence is open.
     strip_rectangles: StripRectangles,
     /// True while a dialog was drawn on the previous frame.
@@ -294,6 +299,7 @@ impl Dialogs {
             Dialog::Spot(_) => "spot",
             Dialog::Fades { .. } => "fades",
             Dialog::StripSilence { .. } => "strip_silence",
+            Dialog::Ducking(_) => "ducking",
             Dialog::StripSilenceRename { .. } => "strip_silence_rename",
             Dialog::AutoRename { .. } => "auto_rename",
             Dialog::Group { id: None, .. } => "group",
@@ -334,6 +340,7 @@ impl Dialogs {
                     | Dialog::DeleteTracks { .. }
                     | Dialog::AutoRename { .. }
                     | Dialog::Spot(_)
+                    | Dialog::Ducking(_)
                     | Dialog::Group { .. }
             )
         ) {
@@ -446,6 +453,7 @@ impl Dialogs {
                     | Dialog::RenameTrack { .. }
                     | Dialog::RenameClip { .. }
                     | Dialog::ClipGain { .. }
+                    | Dialog::Ducking(_)
                     | Dialog::AutoRename { .. }
             )
         ) {
@@ -579,6 +587,7 @@ impl Dialogs {
                 let StripValues([threshold, min_ms, pre_ms, post_ms]) = self.strip_values;
                 Dialog::StripSilence { threshold, min_ms, pre_ms, post_ms }
             }
+            "automation.ducking" => Dialog::Ducking(ducking::Ducking::open(e, self.ducking_values)),
             "track.group" => {
                 self.open_group(e, &e.session().edit.selected_tracks);
                 return true;
@@ -987,6 +996,7 @@ fn dialog_title(d: &Dialog) -> &str {
         Dialog::Spot(_) => "Spot",
         Dialog::Fades { .. } => "Fades",
         Dialog::StripSilence { .. } => "Strip Silence",
+        Dialog::Ducking(_) => "Duck Under Voice",
         Dialog::StripSilenceRename { .. } | Dialog::AutoRename { .. } => "Rename Selected Clips",
         Dialog::Group { id: None, .. } => "Create Group",
         Dialog::Group { id: Some(_), .. } => "Modify Group",
@@ -1208,6 +1218,13 @@ pub fn show(app: &mut SoundApp, ui: &mut egui::Ui) {
                     action = a.or(action.take());
                     rename_from = r.or(rename_from);
                 }
+                Dialog::Ducking(d) => {
+                    if ducking::ducking_form(app, ui, d, enter)
+                        && let Some(a) = d.action()
+                    {
+                        action = Some(a);
+                    }
+                }
                 Dialog::StripSilenceRename { names, .. } => {
                     strip_name_fields(ui, names, STRIP_NAME_LABELS);
                     let cleared = ui.button(crate::localization::text("Clear")).clicked();
@@ -1309,6 +1326,7 @@ pub fn show(app: &mut SoundApp, ui: &mut egui::Ui) {
             app.dialogs.strip_values = StripValues([*threshold, *min_ms, *pre_ms, *post_ms])
         }
         Dialog::StripSilenceRename { strip, .. } => app.dialogs.strip_values = StripValues(*strip),
+        Dialog::Ducking(d) => app.dialogs.ducking_values = d.values,
         _ => {}
     }
     if esc || ctx.memory(|m| m.data.get_temp::<bool>(egui::Id::unique("dlg_cancel")).unwrap_or(false)) {
@@ -2259,6 +2277,26 @@ mod tests {
         assert_eq!(covered(&separate), covered(&before), "Separate keeps all the audio");
         assert!(!strip.is_empty() && !extract.is_empty());
         assert_eq!(covered(&strip) + covered(&extract), covered(&before), "Strip and Extract keep opposite parts");
+    }
+
+    #[test]
+    fn duck_under_voice_menu_opens_its_dialog() {
+        use soundcraft_model::{ChannelFormat, Clip, SourceId, TrackKind};
+        let mut session = Session::default();
+        let music = session.add_track(TrackKind::Audio, ChannelFormat::Stereo, Some("Music"));
+        let voice = session.add_track(TrackKind::Audio, ChannelFormat::Mono, Some("Voice"));
+        let id = session.new_clip_id();
+        session.track_mut(voice).unwrap().playlist_mut().unwrap().clips.push(Clip::audio(id, "vo", SourceId(1), 48_000, 0, 48_000));
+        session.edit.selected_tracks = vec![music];
+        let mut app = SoundApp::new(Engine::new(session), None, crate::Services::default());
+        // The command sits in the menu tree, and invoking it menu-style opens the form
+        // instead of running with no voice track.
+        let spec = soundcraft_engine::find_command("automation.ducking").unwrap();
+        assert_eq!(spec.menu, ["Edit", "Automation"]);
+        crate::menus::invoke_menu(&mut app, "automation.ducking", "Edit > Automation > Duck Under Voice");
+        assert_eq!(app.dialogs.open_name(), Some("ducking"));
+        let Some(Dialog::Ducking(d)) = app.dialogs.open else { panic!("Duck Under Voice did not open its dialog") };
+        assert_eq!((d.music, d.voice), (Some(music), Some(voice)));
     }
 
     /// Opens Strip Silence over the demo's Kick, selected end to end.

@@ -4,8 +4,16 @@ description = "YourCut Audio agent control: MCP server (stdio JSON-RPC), headles
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+publish.workspace = true
 rust-version.workspace = true
 repository.workspace = true
+
+
+[features]
+# Upstream raw MCP profile (command_run/execute/script/control/ui_*): tests only,
+# via with_raw_commands. Packaging must never enable this; shipped constructors are
+# closed (read-only allowlist) with no environment opt-in.
+upstream-raw = []
 
 [dependencies]
 craft-mcp-server.workspace = true
@@ -26,3 +34,7 @@ craft-automation = { workspace = true, features = ["agents"] }
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+# Integration tests exercise the upstream raw profile; dev-only, never shipped.
+soundcraft-automation = { path = ".", features = ["upstream-raw"] }

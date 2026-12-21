@@ -51,6 +51,7 @@ pub(super) fn transport_window(app: &mut SoundApp, ctx: &egui::Context) {
                     }
                 }
             });
+            loudness_row(app, ui);
             let s = app.engine.session();
             let fmt = |x: i64| s.format_position(x, s.edit.main_counter);
             if flags.contains("view.transport.counters") || expanded || flags.is_empty() {
@@ -110,6 +111,31 @@ pub(super) fn transport_window(app: &mut SoundApp, ctx: &egui::Context) {
             }
         });
     app.ui.show_transport = open;
+}
+
+/// The main mix's loudness (BS.1770, measured after the master faders, click excluded):
+/// momentary and short-term while playing, integrated and true peak held until Reset.
+fn loudness_row(app: &mut SoundApp, ui: &mut egui::Ui) {
+    let live = app.meters_live();
+    let r = app.loudness;
+    let value = |v: f32, needs_live: bool| {
+        if needs_live && !live { "—".to_string() } else { crate::app::loudness_value(v) }
+    };
+    ui.horizontal(|ui| {
+        ui.label(crate::localization::text("Loudness"));
+        for (label, v, unit) in [
+            ("Momentary", value(r.momentary_lufs, true), "LUFS"),
+            ("Short-term", value(r.short_term_lufs, true), "LUFS"),
+            ("Integrated", value(r.integrated_lufs, false), "LUFS"),
+            ("True peak", value(r.true_peak_dbtp, false), "dBTP"),
+        ] {
+            ui.label(crate::localization::text(label));
+            ui.label(egui::RichText::new(format!("{v} {unit}")).font(mono(11.0)));
+        }
+        if ui.button(crate::localization::text("Reset")).clicked() {
+            app.reset_loudness();
+        }
+    });
 }
 
 pub(super) fn big_counter(app: &mut SoundApp, ctx: &egui::Context) {
@@ -202,5 +228,30 @@ mod tests {
         h.run_steps(3);
         assert!(h.query_by_label("Length").is_none());
         assert!(h.query_by_label("0| 3| 000").is_none());
+    }
+
+    #[test]
+    fn transport_shows_the_loudness_reading_and_resets_it() {
+        let mut app = SoundApp::new(soundcraft_engine::Engine::default(), None, crate::Services::default());
+        app.ui.show_transport = true;
+        app.loudness =
+            soundcraft_mix::LoudnessReading { momentary_lufs: -20.04, short_term_lufs: -21.06, integrated_lufs: -23.14, true_peak_dbtp: -1.24 };
+        let mut h = Harness::builder().with_context_setup(crate::framework::install_headless).with_size(vec2(1200.0, 850.0)).build_ui_state(
+            |ui, app: &mut SoundApp| {
+                app.logic(ui.ctx());
+                app.ui(ui);
+            },
+            app,
+        );
+        h.run_steps(4);
+        // Stopped: momentary and short-term would be stale, so they read as no reading;
+        // integrated and true peak hold.
+        assert_readout(&h, "Momentary", "— LUFS");
+        assert_readout(&h, "Integrated", "-23.1 LUFS");
+        assert_readout(&h, "True peak", "-1.2 dBTP");
+        h.get_by_label("Reset").click();
+        h.run_steps(3);
+        assert_eq!(h.state().loudness, soundcraft_mix::LoudnessReading::default());
+        assert_readout(&h, "Integrated", "— LUFS");
     }
 }

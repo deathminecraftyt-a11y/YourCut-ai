@@ -26,7 +26,7 @@ fn track<'a>(sess: &'a Value, name: &str) -> &'a Value {
 
 #[test]
 fn handshake_and_tool_list() {
-    let mut s = Server::new(Headless::new(Engine::default()));
+    let mut s = Server::new(Headless::new(Engine::default())).with_raw_commands(true);
     let r = rpc(&mut s, 1, "initialize", json!({"protocolVersion": "2025-06-18"}));
     assert_eq!(r["result"]["serverInfo"]["name"], "soundcraft");
     let r = rpc(&mut s, 2, "tools/list", json!({}));
@@ -40,7 +40,7 @@ fn handshake_and_tool_list() {
 
 #[test]
 fn new_session_accepts_bit_depth_and_defaults_to_24_bit() {
-    let mut s = Server::new(Headless::new(Engine::default()));
+    let mut s = Server::new(Headless::new(Engine::default())).with_raw_commands(true);
     let r = rpc(&mut s, 1, "tools/list", json!({}));
     let new_session = r["result"]["tools"].as_array().unwrap().iter().find(|tool| tool["name"] == "new_session").unwrap();
     let supported = [
@@ -65,7 +65,7 @@ fn new_session_accepts_bit_depth_and_defaults_to_24_bit() {
 
 #[test]
 fn new_session_rejects_an_unsupported_bit_depth_without_replacing_the_session() {
-    let mut s = Server::new(Headless::new(Engine::default()));
+    let mut s = Server::new(Headless::new(Engine::default())).with_raw_commands(true);
     tool(&mut s, "new_session", json!({"name": "Keep this session", "template": "demo", "bit_depth": 16}));
     let before = session(&mut s);
     for bit_depth in [json!(20), json!("64"), Value::Null] {
@@ -84,7 +84,7 @@ fn new_session_rejects_an_unsupported_bit_depth_without_replacing_the_session() 
 
 #[test]
 fn agent_builds_and_mixes_a_session() {
-    let mut s = Server::new(Headless::new(Engine::default()));
+    let mut s = Server::new(Headless::new(Engine::default())).with_raw_commands(true);
     // 1. New demo session.
     tool(&mut s, "new_session", json!({"name": "Agent Mix", "template": "demo"}));
     let sess = session(&mut s);
@@ -175,7 +175,7 @@ fn agent_builds_and_mixes_a_session() {
 
 #[test]
 fn errors_are_reported_not_panics() {
-    let mut s = Server::new(Headless::new(Engine::default()));
+    let mut s = Server::new(Headless::new(Engine::default())).with_raw_commands(true);
     let r = rpc(&mut s, 1, "tools/call", json!({"name": "execute", "arguments": {"command": "mix.volume", "params": {"track": "Nope", "db": 0}}}));
     assert_eq!(r["result"]["isError"], true);
     let r = rpc(&mut s, 2, "tools/call", json!({"name": "screenshot", "arguments": {}}));
@@ -184,7 +184,7 @@ fn errors_are_reported_not_panics() {
 
 #[test]
 fn batch_keep_going_still_sets_is_error_on_partial_failure() {
-    let mut s = Server::new(Headless::new(Engine::default()));
+    let mut s = Server::new(Headless::new(Engine::default())).with_raw_commands(true);
     let r = rpc(
         &mut s,
         1,
@@ -210,7 +210,7 @@ fn batch_keep_going_still_sets_is_error_on_partial_failure() {
 
 #[test]
 fn batch_rejects_non_array_calls() {
-    let mut s = Server::new(Headless::new(Engine::default()));
+    let mut s = Server::new(Headless::new(Engine::default())).with_raw_commands(true);
     let r = rpc(&mut s, 1, "tools/call", json!({"name": "batch", "arguments": {"calls": {"command": "track.new"}}}));
     assert_eq!(r["result"]["isError"], true, "{r}");
     let text = r["result"]["content"][0]["text"].as_str().unwrap();
@@ -221,7 +221,7 @@ fn batch_rejects_non_array_calls() {
 #[test]
 fn batch_rejects_oversize_calls_before_any_mutation() {
     for keep_going in [false, true] {
-        let mut s = Server::new(Headless::new(Engine::default()));
+        let mut s = Server::new(Headless::new(Engine::default())).with_raw_commands(true);
         let before = session(&mut s);
         let mut calls = vec![json!({"command": "engine.history"}); 1001];
         calls[0] = json!({"command": "track.new", "params": {"name": "Must not be created"}});
@@ -238,7 +238,7 @@ fn batch_rejects_oversize_calls_before_any_mutation() {
 #[test]
 fn batch_accepts_empty_and_limit_sized_calls_in_order() {
     for count in [0, 1000] {
-        let mut s = Server::new(Headless::new(Engine::default()));
+        let mut s = Server::new(Headless::new(Engine::default())).with_raw_commands(true);
         let calls: Vec<_> = (0..count).map(|at| json!({"command": "session.format_time", "params": {"at": at, "format": "samples"}})).collect();
         let results = tool(&mut s, "batch", json!({"calls": calls}));
         let results = results.as_array().unwrap();
@@ -252,7 +252,7 @@ fn batch_accepts_empty_and_limit_sized_calls_in_order() {
 
 #[test]
 fn new_session_advertises_saved_templates_and_a_null_rate() {
-    let mut s = Server::new(Headless::new(Engine::default()));
+    let mut s = Server::new(Headless::new(Engine::default())).with_raw_commands(true);
     let r = rpc(&mut s, 1, "tools/list", json!({}));
     let new_session = r["result"]["tools"].as_array().unwrap().iter().find(|tool| tool["name"] == "new_session").unwrap();
     let props = &new_session["inputSchema"]["properties"];

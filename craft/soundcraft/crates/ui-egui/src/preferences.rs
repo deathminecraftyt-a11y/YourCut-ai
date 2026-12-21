@@ -799,6 +799,7 @@ enum Action {
 pub fn show(app: &mut SoundApp, ctx: &egui::Context) {
     let mut open = app.ui.show_preferences;
     if !open {
+        clear_agents_page_message(ctx);
         discard_drafts(app);
         return;
     }
@@ -968,32 +969,156 @@ fn agents_page_shown(_: &SoundApp) -> bool {
     false
 }
 
+/// Where the Quantum / AI-agent connection stands, in the page's own words. Colour is never the
+/// only signal: every state also reads as a sentence (design-premium rules 1 and 7 — immediate
+/// feedback, and the worst moments named instead of a silent refusal).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum AgentsLinkState {
+    /// Consent is off: nothing can connect, and that is the safe default.
+    Off,
+    /// Consent is on but *Allow Agent Control* below is off, so agents are still refused.
+    BlockedByAllowControl,
+    /// Agents can connect on this local port.
+    Listening(u16),
+    /// Consent and control are on; the server syncs next frame and has no port yet.
+    Starting,
+    /// The launch options (`--control`) run the connection; these switches don't.
+    ManagedByLaunch,
+    /// The link can't serve; the shared page's problem sentence says why.
+    Problem,
+}
+
+/// The state to show, from the consent, the saved settings and the link status. A problem other
+/// than the *Allow Agent Control* refusal outranks the port: a listening socket whose folders
+/// can't be opened must not read as "connected".
+fn agents_link_state(connect_agents: bool, allow_agent_control: bool, launch_flags: bool, port: Option<u16>, problem: bool) -> AgentsLinkState {
+    if launch_flags {
+        AgentsLinkState::ManagedByLaunch
+    } else if problem {
+        AgentsLinkState::Problem
+    } else if !connect_agents {
+        AgentsLinkState::Off
+    } else if !allow_agent_control {
+        AgentsLinkState::BlockedByAllowControl
+    } else if let Some(port) = port {
+        AgentsLinkState::Listening(port)
+    } else {
+        AgentsLinkState::Starting
+    }
+}
+
+/// The last change made on the Agents page, shown in the page itself: the status bar sits behind
+/// this modal window, so a confirmation or an error sent only there is invisible (rule 1).
+fn agents_page_message(ui: &egui::Ui) -> Option<String> {
+    ui.ctx().data(|d| d.get_temp::<String>(egui::Id::unique("preferences_agents_message"))).filter(|m| !m.is_empty())
+}
+
+fn set_agents_page_message(ui: &egui::Ui, message: String) {
+    ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique("preferences_agents_message"), message));
+}
+
+/// Drops the Agents page's last-change message, so reopening Preferences (or coming back to the
+/// page) never shows a stale confirmation as if it just happened.
+fn clear_agents_page_message(ctx: &egui::Context) {
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique("preferences_agents_message"), String::new()));
+}
+
 /// The AI Agents page over the saved agent settings. A change runs `ui.agent_settings`, which saves
 /// it where `soundcraft-cli mcp` reads it, at once: OK and Cancel don't apply to it, and the page
 /// says so.
 #[cfg(not(target_arch = "wasm32"))]
 fn agents_page(app: &mut SoundApp, ui: &mut egui::Ui) {
-    use craft_automation::agents::AgentSettings;
+    use craft_automation::agents::{AgentSettings, LinkProblem};
     use craft_automation::ui::agents::AgentsPage;
     use craft_ui::patterns::preferences::SettingsDraft;
     const KEY: &str = "agents";
     let Some(agents) = app.agents() else { return };
     let (settings, status, mcp_flag) = (agents.settings().clone(), agents.status().clone(), agents.mcp_flag());
     let connect_agents = agents.connect_agents();
-    ui.label(
-        RichText::new(crate::localization::text("These settings are saved as you change them; Cancel doesn't undo them."))
-            .color(Tokens::current().text_dim),
-    );
+    let t = Tokens::current();
+
+    // Hierarchy first (rule 5/6): what this page is, who can connect, and that it is reversible,
+    // before any switch. With the suite flag the shared page carries its own intro, so only the
+    // title is added there.
+    ui.label(RichText::new(crate::localization::text("Quantum connection")).strong().size(15.0));
+    if !mcp_flag {
+        ui.label(
+            RichText::new(crate::localization::text(
+                "Quantum and other AI agents on this computer can open, edit and save audio in this window. \
+                 Nothing connects until you turn it on, and you can turn it off again at any time.",
+            ))
+            .color(t.text_dim),
+        );
+    }
+    ui.add_space(6.0);
+
+    // The connection state, always visible without the flag (the shared page only shows it with
+    // the flag): a dot plus a sentence, in the section frame the other pages use.
+    if !mcp_flag {
+        let problem = status.problem.as_ref().filter(|p| !matches!(p, LinkProblem::NotAllowed));
+        let state = agents_link_state(connect_agents, settings.allow_agent_control, status.launch_flags, status.port, problem.is_some());
+        let (dot, sentence) = match state {
+            AgentsLinkState::Off => (t.text_dim, crate::localization::text("Off — no AI agent can connect to this window.").to_owned()),
+            AgentsLinkState::BlockedByAllowControl => {
+                (t.meter_yellow, crate::localization::text("On, but agents are still refused: turn on Allow Agent Control below.").to_owned())
+            }
+            AgentsLinkState::Starting => (t.meter_yellow, crate::localization::text("Starting — the connection opens in a moment.").to_owned()),
+            AgentsLinkState::Listening(port) => {
+                (t.meter_green, format!("{} 127.0.0.1:{port}.", crate::localization::text("Connected — agents can connect on")))
+            }
+            AgentsLinkState::ManagedByLaunch => (
+                t.accent,
+                crate::localization::text("Managed by the launch options (--control): the switches below don't change this connection.").to_owned(),
+            ),
+            AgentsLinkState::Problem => {
+                let words = craft_ui::runtime::env::Env::of(ui).words::<craft_automation::ui::agents::AgentsWords>();
+                (t.meter_red, problem.map(|p| words.problem(p, "YourCut Audio")).unwrap_or_default())
+            }
+        };
+        egui::Frame::new().fill(t.panel_bg2).stroke(Stroke::new(1.0, t.border)).corner_radius(3.0).inner_margin(egui::Margin::same(8)).show(
+            ui,
+            |ui| {
+                ui.horizontal(|ui| {
+                    let (rect, _) = ui.allocate_exact_size(vec2(10.0, 10.0), egui::Sense::hover());
+                    ui.painter().circle_filled(rect.center(), 4.0, dot);
+                    ui.label(RichText::new(sentence).strong());
+                });
+            },
+        );
+        ui.add_space(6.0);
+    }
+
+    if let Some(message) = agents_page_message(ui) {
+        ui.label(RichText::new(message).color(t.accent));
+        ui.add_space(6.0);
+    }
+
+    ui.label(RichText::new(crate::localization::text("These settings are saved as you change them; Cancel doesn't undo them.")).color(t.text_dim));
     ui.add_space(4.0);
     if !mcp_flag {
         // SoundCraft's own consent (`connectAgents`, off by default): without the `AI-MCP` flag it
-        // lets agents into this window, on the Control Port below (0 picks a free one).
+        // lets agents into this window, on the Control Port below (0 picks a free one). A 32 px
+        // row keeps the target comfortable on touch screens (rule 4).
         let mut on = connect_agents;
-        if ui.checkbox(&mut on, crate::localization::text("Let AI agents use this window")).changed()
-            && let Err(e) = app.run(crate::agents::SETTINGS_COMMAND, json!({"connectAgents": on}))
-        {
-            app.ui.status = e;
-            return;
+        let consent =
+            ui.add_sized([ui.available_width(), 32.0], egui::Checkbox::new(&mut on, crate::localization::text("Let AI agents use this window")));
+        if consent.changed() {
+            match app.run(crate::agents::SETTINGS_COMMAND, json!({"connectAgents": on})) {
+                Ok(_) => set_agents_page_message(
+                    ui,
+                    crate::localization::text(if on {
+                        "Saved — AI agents may now connect to this window. Untick the box to stop them."
+                    } else {
+                        "Saved — AI agents can no longer connect to this window."
+                    })
+                    .to_owned(),
+                ),
+                Err(e) => {
+                    set_agents_page_message(ui, e.clone());
+                    app.ui.status = e;
+                    return;
+                }
+            }
         }
         ui.add_space(4.0);
     }
@@ -1002,19 +1127,12 @@ fn agents_page(app: &mut SoundApp, ui: &mut egui::Ui) {
         return;
     }
     let out = AgentsPage::new(KEY, &mut draft, &status).mcp_flag(mcp_flag).show(ui);
-    // The shared page says where the link stands only with the flag; without it, a link that can't
-    // serve (a Control Port another program holds, a token file that can't be written) is named
-    // here, in the shared page's words, rather than leaving agents refused without a word.
-    if !mcp_flag
-        && !status.launch_flags
-        && let Some(problem) = status.problem.as_ref().filter(|p| !matches!(p, craft_automation::agents::LinkProblem::NotAllowed))
-    {
-        let words = craft_ui::runtime::env::Env::of(ui).words::<craft_automation::ui::agents::AgentsWords>();
-        ui.label(RichText::new(words.problem(problem, "YourCut Audio")).color(Tokens::current().text));
-    }
     if out.browsing.is_some() {
-        // SoundCraft gives the shared page no file service: say so rather than do nothing.
-        app.ui.status = crate::localization::text("Browse… isn't available on this page yet: type the folder's path.").to_owned();
+        // SoundCraft gives the shared page no file service: say so in the page, not only in the
+        // status bar behind this modal, rather than do nothing.
+        let message = crate::localization::text("Browse… isn't available on this page yet: type the folder's path.").to_owned();
+        set_agents_page_message(ui, message.clone());
+        app.ui.status = message;
     }
     if !out.changed {
         return;
@@ -1027,8 +1145,12 @@ fn agents_page(app: &mut SoundApp, ui: &mut egui::Ui) {
         "writeRoot": next.write_root,
         "whenAppClosed": next.when_app_closed,
     });
-    if let Err(e) = app.run(crate::agents::SETTINGS_COMMAND, params) {
-        app.ui.status = e;
+    match app.run(crate::agents::SETTINGS_COMMAND, params) {
+        Ok(_) => set_agents_page_message(ui, crate::localization::text("Saved.").to_owned()),
+        Err(e) => {
+            set_agents_page_message(ui, e.clone());
+            app.ui.status = e;
+        }
     }
 }
 
@@ -1237,6 +1359,16 @@ fn page_matches(page: PreferencesPage, search: &str) -> bool {
     if page == PreferencesPage::Operation && crate::media_catalog::matches(search, |label, search| text_matches(&bilingual(label), search)) {
         return true;
     }
+    // The Agents page is drawn by the shared page, not the catalog: its drawn words (the Quantum
+    // connection title, the consent, Allow Agent Control, the Control Port) are searchable too,
+    // in either language, or searching "quantum" finds nothing on the page that connects it.
+    if page == PreferencesPage::Agents
+        && ["Quantum connection", "Let AI agents use this window", "Allow Agent Control", "Control Port"]
+            .iter()
+            .any(|label| text_matches(&bilingual(label), search))
+    {
+        return true;
+    }
     text_matches(&bilingual(page.label()), search)
         || page.sections().iter().filter(|section| section.visible()).any(|section| {
             text_matches(&bilingual(section.title), search)
@@ -1360,6 +1492,28 @@ mod tests {
         assert!(!page_matches(PreferencesPage::Synchronization, "linked systems"), "placeholder page");
         assert!(!page_matches(PreferencesPage::Processing, "automatic analysis"), "ARA placeholder");
         assert!(!page_matches(PreferencesPage::Midi, "waveform cache"));
+    }
+
+    /// The Quantum connection page is findable by the words it actually draws.
+    #[test]
+    fn agents_page_search_matches_its_drawn_words() {
+        for query in ["quantum", "quantum connection", "ai agents", "allow agent control", "control port"] {
+            assert!(page_matches(PreferencesPage::Agents, query), "{query}");
+        }
+        assert!(!page_matches(PreferencesPage::Agents, "waveform cache"));
+    }
+
+    /// Every connection state reads truthfully: off by default, a refusal is named, a problem
+    /// outranks a listening port, and launch options outrank the switches.
+    #[test]
+    fn agents_link_state_names_every_state() {
+        use AgentsLinkState::*;
+        assert_eq!(agents_link_state(false, true, false, None, false), Off);
+        assert_eq!(agents_link_state(true, false, false, None, false), BlockedByAllowControl);
+        assert_eq!(agents_link_state(true, true, false, None, false), Starting);
+        assert_eq!(agents_link_state(true, true, false, Some(4321), false), Listening(4321));
+        assert_eq!(agents_link_state(true, true, false, Some(4321), true), Problem);
+        assert_eq!(agents_link_state(false, false, true, Some(4321), true), ManagedByLaunch);
     }
 
     /// Pages and sections whose controls are all placeholders are not offered: no tab,

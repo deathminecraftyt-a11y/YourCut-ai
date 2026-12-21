@@ -246,7 +246,9 @@ pub fn text_toggle(ui: &mut Ui, size: egui::Vec2, text: &str, on: bool, on_color
     let (r, resp) = ui.allocate_exact_size(size, Sense::click());
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), on, tip));
     key(ui.painter(), r, &resp, if on { on_color } else { key_fill(&resp) });
-    let col = if on { t.text_dark } else { t.text };
+    // The ink that reads on this fill: dark on the dark royal / solo / mute
+    // fills, white on the light royal (text_dark there was ~2.5:1).
+    let col = if on { t.text_on(on_color) } else { t.text };
     ui.painter().text(r.center(), Align2::CENTER_CENTER, text, bold((size.y * 0.62).clamp(8.0, 13.0)), col);
     resp.on_hover_text(tip)
 }

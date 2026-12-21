@@ -1,9 +1,10 @@
 [package]
 name = "soundcraft-clap-host"
-description = "YourCut Audio CLAP plugin host: scans, loads and runs third-party CLAP plugins behind the safe soundcraft-dsp Plugin trait (the only crate with unsafe code)"
+description = "YourCut Audio CLAP plugin host: scans, loads and runs third-party CLAP plugins behind the safe YourCut Audio DSP Plugin trait (the only crate with unsafe code)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+publish.workspace = true
 rust-version.workspace = true
 repository.workspace = true
 

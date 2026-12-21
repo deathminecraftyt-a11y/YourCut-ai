@@ -82,7 +82,7 @@ mod threads;
 use automation::{copy_with_gain, pan_at, pan_segment, send_level, transport_at, volume_level};
 pub use instances::{INSTRUMENT_SLOT, InstanceSpec, NewInstance, PluginFailures, PreparedInstance, create_instance, instance_specs, is_third_party};
 pub use live_midi::{LiveMidi, MAX_MIDI_PORTS, MAX_OWNERS, MONITOR_ARMED_INPUT, MidiPorts, midi_port_bit, midi_thru, monitors_armed_input};
-pub use meter::StripMeter;
+pub use meter::{LoudnessReading, StripMeter};
 use midi::sync_sample;
 pub use midi::{delayed_tick, rtp_delay};
 pub use offline::{
@@ -185,6 +185,13 @@ pub struct MixEngine {
     /// Mix the metronome (Options > Click) into the output. Playback turns this on; offline renders
     /// (bounces, stems, exports) leave it off so the click is never printed into a file.
     pub metronome: bool,
+    /// Measure the main mix's loudness (momentary / short-term / integrated LUFS and true peak)
+    /// as it renders, read back with [`MixEngine::loudness_reading`]. Playback turns this on;
+    /// offline renders leave it off, so a bounce pays nothing for a meter nobody watches (the
+    /// bounce measures loudness itself). The measurement is taken after the master faders and
+    /// before the metronome is summed in, so the click never counts toward the reading.
+    pub loudness_meter: bool,
+    loudness: soundcraft_dsp::meter::LoudnessMeter,
     /// Third-party instances come from [`MixEngine::adopt`] instead of being created in `sync`.
     external: bool,
     /// An offline render: the plugins `sync` creates are told so ([`Plugin::set_offline`]).
@@ -228,6 +235,11 @@ impl MixEngine {
             recording: false,
             punch: None,
             metronome: false,
+            loudness_meter: false,
+            loudness: soundcraft_dsp::meter::LoudnessMeter::new(
+                if sample_rate.is_finite() && sample_rate > 0.0 { sample_rate } else { 48_000.0 },
+                MAIN_CHANNELS,
+            ),
             external: false,
             offline: false,
             adopt: HashMap::new(),
@@ -246,6 +258,18 @@ impl MixEngine {
     /// Offline render (a bounce): plugins created from now on are told they render offline.
     pub fn set_offline(&mut self, on: bool) {
         self.offline = on;
+    }
+
+    /// The main mix's loudness so far (see [`MixEngine::loudness_meter`]). The integrated
+    /// value and true peak hold across stops and seeks — they measure what was actually
+    /// played — until [`MixEngine::reset_loudness`] or a main-format change.
+    pub fn loudness_reading(&self) -> LoudnessReading {
+        LoudnessReading::of(&self.loudness)
+    }
+
+    /// Start the integrated loudness and true peak over. Does not allocate.
+    pub fn reset_loudness(&mut self) {
+        self.loudness.reset();
     }
 
     /// Takes instances created off the audio thread; the next render's `sync` places them.
@@ -396,6 +420,8 @@ impl MixEngine {
         self.main_fmt = s.main_format();
         if self.main.len() != main_ch {
             self.main = vec![vec![0.0; mb]; main_ch];
+            // The loudness meter's channel weights belong to the old format: start it over.
+            self.loudness = soundcraft_dsp::meter::LoudnessMeter::new(self.sample_rate, main_ch);
         }
         let mut cx = SlotCtx {
             sr: self.sample_rate,
@@ -713,6 +739,11 @@ impl MixEngine {
     /// Add the metronome and copy the main mix to `out`.
     fn write_output(&mut self, s: &Session, blk: Block, out: &mut [Vec<f32>]) {
         let Block { pos, frames, .. } = blk;
+        // Loudness of the mix as delivered: after the master faders, before the click below.
+        // `process` does not allocate, so this is safe on the audio thread.
+        if self.loudness_meter {
+            self.loudness.process(&self.main, frames);
+        }
         // Metronome: summed after the master fader, so it reaches the speakers without passing
         // through any track, send or insert. Only the playback engine sets `metronome`.
         // Not while monitoring only (transport stopped): the position does not advance there, so the

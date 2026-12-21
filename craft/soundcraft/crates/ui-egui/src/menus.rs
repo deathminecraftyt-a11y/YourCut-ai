@@ -197,6 +197,7 @@ const DIALOG_COMMANDS: &[&str] = &[
     "event.quantize",
     "event.transpose",
     "edit.strip_silence",
+    "automation.ducking",
     "clip.auto_rename",
     "clip.rename",
     "clip.loop",

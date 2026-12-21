@@ -1,8 +1,12 @@
 //! Fond d'interface Quantum Royal (page Audio) : dégradé bleu royal et cinq
 //! orbes du skill `quantum-royal-glass-style`, peints sur la couche arrière
 //! d'egui (`LayerId::background`), derrière les panneaux — même rendu que la
-//! page Montage (`filmcraft` `appearance::background_render`), sans les fonds
-//! couleur/photo que l'Audio n'expose pas. Les surfaces translucides
+//! page Montage (`filmcraft` `appearance::background_render`). Le rendu des
+//! fonds modifiables (couleur/photo voilée, [`BackgroundChoice`]) est prêt
+//! et testé ; l'Audio ne l'expose pas encore à l'utilisateur, faute de
+//! préférence/import branchés (zone préférences), donc l'appelant peint
+//! `Royal` — aucun fond n'est promis dans l'interface tant que ce n'est
+//! pas branché. Les surfaces translucides
 //! existantes (barre de menus, groupes, strips) laissent voir le fond ; les
 //! panneaux opaques restent opaques (pas de flou d'arrière-plan dans egui).
 //!
@@ -72,26 +76,250 @@ pub fn paint(ctx: &egui::Context, light: bool, reduced: bool) {
 /// la préférence de mouvement réduit : la preview et les meters gardent le
 /// CPU, et la reprise repart de la position gelée, sans saut.
 pub fn paint_with_playback(ctx: &egui::Context, light: bool, reduced: bool, playing: bool) {
+    paint_choice(ctx, &BackgroundChoice::Royal, light, reduced, playing);
+}
+
+/// Le fond d'interface choisi (fonds modifiables YourCut, même sémantique
+/// que la page Montage) : `Royal` par défaut, `Color` unie ou dégradé
+/// diagonal, `Photo` déjà décodée par l'appelant, voilée pour la
+/// lisibilité. Le rendu ne lit aucun fichier et ne décode rien : l'import
+/// (validation, copie par hash, décodage borné) appartient à la zone
+/// préférences, qui fournira le choix ; tant qu'elle ne le fait pas,
+/// l'appelant peint `Royal`, donc aucun comportement ne change.
+/// `video`/`trend` ne sont pas rendus ici (comme au Montage, ils
+/// retombent sur `Royal` côté préférences).
+#[derive(Clone, Default)]
+pub enum BackgroundChoice {
+    /// Dégradé bleu royal Quantum et ses cinq orbes en dérive lente.
+    #[default]
+    Royal,
+    /// Couleur unie (`#rrggbb`) ou dégradé diagonal vers `color_end`
+    /// (vide ou invalide = unie ; couleur invalide = bleu royal).
+    Color { color: String, color_end: String },
+    /// Photo « cover », flou pré-calculé une fois, voile de lisibilité
+    /// borné 0,45..=0,85 (minimum mesuré WCAG AA, cf. docs/qa-fond-royal.md :
+    /// en dessous, le texte secondaire échoue sur photo blanche/noire).
+    /// `key` doit identifier le contenu (nom d'asset par hash) : c'est la
+    /// clé du cache de texture, une même clé ne doit jamais porter deux
+    /// images différentes. Image incohérente ou démesurée = repli `Royal`.
+    Photo { key: String, image: std::sync::Arc<egui::ColorImage>, blur: f32, veil: f32 },
+}
+
+/// Côté maximal de la texture photo : le fond est flouté et voilé, une
+/// texture de fenêtre entière n'apporterait rien qu'un coût mémoire.
+const PHOTO_MAX_SIDE: u32 = 1024;
+/// Pixels décodés acceptés au plus, même borne qu'au Montage.
+const PHOTO_MAX_PIXELS: u64 = 64 * 1024 * 1024;
+
+/// Peint le fond choisi derrière les panneaux, une fois par frame.
+/// Mêmes garanties que [`paint_with_playback`] : mouvement réduit = orbes
+/// au repos, lecture/fenêtre cachée = gel sur place, repaint seulement
+/// quand le fond royal dérive visiblement (couleur et photo sont fixes,
+/// aucun repaint périodique).
+pub fn paint_choice(ctx: &egui::Context, choice: &BackgroundChoice, light: bool, reduced: bool, playing: bool) {
     let rect = ctx.content_rect();
     if rect.width() < 1.0 || rect.height() < 1.0 {
         return;
     }
-    let (now, occluded, minimized) = ctx.input(|i| (i.time, i.viewport().occluded, i.viewport().minimized));
-    let animate = should_animate(reduced, playing, occluded, minimized);
-    // Une phase par viewport : la fenêtre Mix séparée ne doit pas faire
-    // avancer ni geler celle de la fenêtre principale.
-    let clock_id = egui::Id::new(("quantum-royal-background-clock", ctx.viewport_id()));
-    let phase = ctx.data_mut(|d| d.get_temp_mut_or_insert_with(clock_id, || OrbClock::new(now)).advance(now, animate));
     let painter = ctx.layer_painter(egui::LayerId::background()).with_clip_rect(rect);
-    // Mouvement réduit : position de repos. Lecture ou fenêtre cachée :
-    // phase gelée, donc position tenue telle quelle.
-    let time = if reduced { None } else { Some(phase) };
-    paint_royal(&painter, rect, !light, time);
-    if animate {
-        // Dérive calme : 10 images par seconde suffisent, et seulement tant
-        // que le fond animé est à l'écran et hors lecture.
-        ctx.request_repaint_after(std::time::Duration::from_millis(100));
+    match choice {
+        BackgroundChoice::Color { color, color_end } => paint_color(&painter, rect, color, color_end),
+        BackgroundChoice::Photo { .. } if paint_photo(ctx, &painter, rect, choice, !light) => {}
+        // `Royal`, et repli de toute photo incohérente : toujours là.
+        _ => {
+            let (now, occluded, minimized) = ctx.input(|i| (i.time, i.viewport().occluded, i.viewport().minimized));
+            let animate = should_animate(reduced, playing, occluded, minimized);
+            // Une phase par viewport : une fenêtre séparée ne doit pas faire
+            // avancer ni geler celle de la fenêtre principale.
+            let clock_id = egui::Id::new(("quantum-royal-background-clock", ctx.viewport_id()));
+            let phase = ctx.data_mut(|d| d.get_temp_mut_or_insert_with(clock_id, || OrbClock::new(now)).advance(now, animate));
+            // Mouvement réduit : position de repos. Lecture ou fenêtre
+            // cachée : phase gelée, donc position tenue telle quelle.
+            let time = if reduced { None } else { Some(phase) };
+            paint_royal(&painter, rect, !light, time);
+            if animate {
+                // Dérive calme : 10 images par seconde suffisent, et
+                // seulement tant que le fond animé est à l'écran.
+                ctx.request_repaint_after(std::time::Duration::from_millis(100));
+            }
+        }
     }
+}
+
+/// `#rrggbb` en couleur, `None` pour toute autre forme.
+fn parse_hex(s: &str) -> Option<Color32> {
+    let hex = s.strip_prefix('#')?;
+    if hex.len() != 6 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    let channel = |i: usize| u8::from_str_radix(hex.get(i..i + 2)?, 16).ok();
+    Some(Color32::from_rgb(channel(0)?, channel(2)?, channel(4)?))
+}
+
+/// Le fond couleur : unie, ou dégradé diagonal vers `color_end`. Aucun
+/// voile, comme au Montage : la couleur choisie est celle montrée, les
+/// panneaux opaques portent le texte par-dessus.
+fn paint_color(painter: &egui::Painter, rect: Rect, color: &str, color_end: &str) {
+    let start = parse_hex(color).unwrap_or_else(|| Color32::from_rgb(0x1d, 0x4e, 0xd8));
+    match parse_hex(color_end) {
+        Some(end) => {
+            let mid = start.lerp_to_gamma(end, 0.5);
+            gradient_quad(painter, rect, [start, mid, mid, end]);
+        }
+        None => {
+            painter.rect_filled(rect, 0.0, start);
+        }
+    }
+}
+
+/// La photo de fond en cache dans le contexte : sa clé (contenu + flou)
+/// et sa texture, `None` si l'image fournie est incohérente (on ne
+/// réessaie pas à chaque frame ; la clé identifie le contenu).
+#[derive(Clone)]
+struct CachedPhoto {
+    key: String,
+    texture: Option<(egui::TextureHandle, [usize; 2])>,
+}
+
+/// Peint la photo « cover » et son voile ; `false` si l'image est
+/// incohérente, l'appelant retombe alors sur le fond royal.
+fn paint_photo(ctx: &egui::Context, painter: &egui::Painter, rect: Rect, choice: &BackgroundChoice, dark: bool) -> bool {
+    let BackgroundChoice::Photo { key, image, blur, veil } = choice else { return false };
+    let blur = if blur.is_finite() { blur.clamp(0.0, 40.0) } else { 18.0 };
+    let cache_key = format!("{key}|{}", blur.round() as i32);
+    let cache_id = egui::Id::unique("yourcut.background.photo");
+    let cached: Option<std::sync::Arc<CachedPhoto>> = ctx.data(|d| d.get_temp(cache_id));
+    let photo = match cached.filter(|c| c.key == cache_key) {
+        Some(c) => c,
+        None => {
+            let texture = prepare_photo(ctx, image, blur);
+            if texture.is_none() {
+                log::warn!("the background photo is unusable; the royal background is shown instead");
+            }
+            let fresh = std::sync::Arc::new(CachedPhoto { key: cache_key, texture });
+            ctx.data_mut(|d| d.insert_temp(cache_id, std::sync::Arc::clone(&fresh)));
+            fresh
+        }
+    };
+    let Some((texture, size)) = &photo.texture else { return false };
+    painter.image(texture.id(), rect, cover_uv(rect, size[0], size[1]), Color32::WHITE);
+    // Voile de lisibilité : la surface de base du thème, opacité bornée
+    // 0,45..=0,85 quoi que demande l'appelant (pire moment design-premium :
+    // photo blanche en sombre, noire en clair).
+    let veil = if veil.is_finite() { veil.clamp(0.45, 0.85) } else { 0.45 };
+    let (r, g, b) = if dark { (0x06, 0x0a, 0x14) } else { (0xe8, 0xef, 0xfc) };
+    painter.rect_filled(rect, 0.0, Color32::from_rgba_unmultiplied(r, g, b, (veil * 255.0) as u8));
+    true
+}
+
+/// Réduit la photo fournie, la floute (pré-calculé, jamais par frame) et
+/// la téléverse en texture ; `None` si ses dimensions sont incohérentes
+/// ou au-delà de la borne de pixels.
+fn prepare_photo(ctx: &egui::Context, image: &egui::ColorImage, blur: f32) -> Option<(egui::TextureHandle, [usize; 2])> {
+    let [w, h] = image.size;
+    if w == 0 || h == 0 || image.pixels.len() != w.checked_mul(h)? || (w as u64) * (h as u64) > PHOTO_MAX_PIXELS {
+        return None;
+    }
+    let raw: Vec<u8> = image.pixels.iter().flat_map(|c| [c.r(), c.g(), c.b(), c.a()]).collect();
+    let (mut pixels, w, h) = downscale_rgba(&raw, w as u32, h as u32, PHOTO_MAX_SIDE);
+    // Le flou demandé (0..=40) rapporté à la texture réduite.
+    let radius = (blur * 0.6).round().clamp(0.0, 24.0) as usize;
+    if radius > 0 {
+        pixels = box_blur_rgba(&pixels, w, h, radius);
+        pixels = box_blur_rgba(&pixels, w, h, radius);
+    }
+    let image = egui::ColorImage::from_rgba_unmultiplied([w as usize, h as usize], &pixels);
+    let texture = ctx.load_texture("yourcut.background.photo", image, egui::TextureOptions::LINEAR);
+    Some((texture, [w as usize, h as usize]))
+}
+
+/// Le rectangle UV qui remplit `rect` avec une image `w`×`h` sans la
+/// déformer (« cover » : on rogne le côté en trop, centré).
+fn cover_uv(rect: Rect, w: usize, h: usize) -> Rect {
+    if w == 0 || h == 0 || rect.width() <= 0.0 || rect.height() <= 0.0 {
+        return Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
+    }
+    let image_aspect = w as f32 / h as f32;
+    let rect_aspect = rect.width() / rect.height();
+    let (mut u, mut v) = (1.0f32, 1.0f32);
+    if image_aspect > rect_aspect {
+        u = rect_aspect / image_aspect;
+    } else {
+        v = image_aspect / rect_aspect;
+    }
+    Rect::from_min_max(pos2((1.0 - u) / 2.0, (1.0 - v) / 2.0), pos2((1.0 + u) / 2.0, (1.0 + v) / 2.0))
+}
+
+/// Réduit une image RGBA par moyenne de blocs pour que son plus grand
+/// côté tienne dans `max_side` ; inchangée si elle y tient déjà.
+fn downscale_rgba(pixels: &[u8], w: u32, h: u32, max_side: u32) -> (Vec<u8>, u32, u32) {
+    if w <= max_side && h <= max_side {
+        return (pixels.to_vec(), w, h);
+    }
+    let scale = f64::from(max_side) / f64::from(w.max(h));
+    let dw = ((f64::from(w) * scale).round() as u32).max(1);
+    let dh = ((f64::from(h) * scale).round() as u32).max(1);
+    let mut out = vec![0u8; (dw * dh * 4) as usize];
+    for dy in 0..dh {
+        let y0 = (u64::from(dy) * u64::from(h) / u64::from(dh)) as u32;
+        let y1 = (((u64::from(dy) + 1) * u64::from(h) / u64::from(dh)) as u32).max(y0 + 1).min(h);
+        for dx in 0..dw {
+            let x0 = (u64::from(dx) * u64::from(w) / u64::from(dw)) as u32;
+            let x1 = (((u64::from(dx) + 1) * u64::from(w) / u64::from(dw)) as u32).max(x0 + 1).min(w);
+            let mut sum = [0u64; 4];
+            for y in y0..y1 {
+                for x in x0..x1 {
+                    let at = ((y * w + x) * 4) as usize;
+                    for (c, s) in sum.iter_mut().enumerate() {
+                        *s += u64::from(pixels.get(at + c).copied().unwrap_or(0));
+                    }
+                }
+            }
+            let n = u64::from(x1 - x0) * u64::from(y1 - y0);
+            let at = ((dy * dw + dx) * 4) as usize;
+            for (c, s) in sum.iter().enumerate() {
+                out[at + c] = (s / n.max(1)) as u8;
+            }
+        }
+    }
+    (out, dw, dh)
+}
+
+/// Flou boîte séparable (sommes préfixes, bords clampés) sur RGBA.
+fn box_blur_rgba(pixels: &[u8], w: u32, h: u32, radius: usize) -> Vec<u8> {
+    if radius == 0 || w == 0 || h == 0 {
+        return pixels.to_vec();
+    }
+    let (w, h) = (w as usize, h as usize);
+    let mut tmp = vec![0u8; pixels.len()];
+    for y in 0..h {
+        for c in 0..4 {
+            let mut prefix = vec![0u32; w + 1];
+            for x in 0..w {
+                prefix[x + 1] = prefix[x] + u32::from(pixels.get((y * w + x) * 4 + c).copied().unwrap_or(0));
+            }
+            for x in 0..w {
+                let x0 = x.saturating_sub(radius);
+                let x1 = (x + radius + 1).min(w);
+                tmp[(y * w + x) * 4 + c] = ((prefix[x1] - prefix[x0]) / (x1 - x0) as u32) as u8;
+            }
+        }
+    }
+    let mut out = vec![0u8; pixels.len()];
+    for x in 0..w {
+        for c in 0..4 {
+            let mut prefix = vec![0u32; h + 1];
+            for y in 0..h {
+                prefix[y + 1] = prefix[y] + u32::from(tmp[(y * w + x) * 4 + c]);
+            }
+            for y in 0..h {
+                let y0 = y.saturating_sub(radius);
+                let y1 = (y + radius + 1).min(h);
+                out[(y * w + x) * 4 + c] = ((prefix[y1] - prefix[y0]) / (y1 - y0) as u32) as u8;
+            }
+        }
+    }
+    out
 }
 
 /// Un orbe du fond royal : centre et rayon en fractions de la fenêtre,
@@ -329,6 +557,57 @@ mod tests {
                 });
                 output.textures_delta.clear();
                 assert!(!output.shapes.is_empty(), "the royal background must paint shapes (light={light}, reduced={reduced})");
+            }
+        }
+    }
+    #[test]
+    fn hex_colours_parse_and_refuse_the_rest() {
+        assert_eq!(parse_hex("#1D4ED8"), Some(Color32::from_rgb(0x1d, 0x4e, 0xd8)));
+        assert_eq!(parse_hex("#60a5fa"), Some(Color32::from_rgb(0x60, 0xa5, 0xfa)));
+        for bad in ["", "1D4ED8", "#1D4ED", "#1D4ED80", "#zzzzzz", "#12 456"] {
+            assert_eq!(parse_hex(bad), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn cover_uv_crops_the_long_side_centred() {
+        let wide = Rect::from_min_max(pos2(0.0, 0.0), pos2(1600.0, 900.0));
+        let uv = cover_uv(wide, 1000, 1000);
+        assert_eq!((uv.min.x, uv.max.x), (0.0, 1.0));
+        assert!((uv.height() - 0.5625).abs() < 1e-6, "{uv:?}");
+        assert_eq!(cover_uv(wide, 1600, 900), Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)));
+    }
+
+    /// Les fonds modifiables peignent sans paniquer, clair et sombre ;
+    /// une photo incohérente retombe sur le royal au lieu d'un écran vide,
+    /// et couleur/photo fixes ne demandent aucun repaint périodique.
+    #[test]
+    fn custom_backgrounds_paint_headless_and_fall_back() {
+        let photo = |key: &str, size: [usize; 2], pixels: Vec<Color32>| BackgroundChoice::Photo {
+            key: key.into(),
+            image: std::sync::Arc::new(egui::ColorImage { size, source_size: egui::Vec2::ZERO, pixels }),
+            blur: 18.0,
+            veil: 0.0, // sous le minimum : le rendu borne à 0,45
+        };
+        let choices = [
+            BackgroundChoice::Color { color: "#3730A3".into(), color_end: "#0369A1".into() },
+            BackgroundChoice::Color { color: "pas-une-couleur".into(), color_end: String::new() },
+            photo("blanche", [8, 8], vec![Color32::WHITE; 64]),
+            photo("incoherente", [8, 8], vec![Color32::WHITE; 3]),
+            photo("vide", [0, 0], Vec::new()),
+        ];
+        for choice in &choices {
+            for light in [false, true] {
+                let ctx = egui::Context::default();
+                let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+                    paint_choice(ui.ctx(), choice, light, false, false);
+                });
+                output.textures_delta.clear();
+                assert!(!output.shapes.is_empty(), "le fond choisi doit peindre (light={light})");
+                assert!(
+                    output.viewport_output[&egui::ViewportId::ROOT].repaint_delay > std::time::Duration::from_millis(100),
+                    "un fond fixe ne demande pas de repaint périodique"
+                );
             }
         }
     }

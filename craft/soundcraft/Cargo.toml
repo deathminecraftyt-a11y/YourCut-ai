@@ -8,9 +8,14 @@ default-members = ["crates/*", "apps/soundcraft", "apps/soundcraft-cli", "xtask"
 [workspace.package]
 version = "0.21.0"
 edition = "2024"
-license = "MIT OR Apache-2.0"
+# Licence composite du fork : matériel YourCut (LICENSE, vente interdite)
+# ET portions Craft d'origine (MIT OU Apache-2.0, voir NOTICE/LICENSES/).
+# Ne jamais annoncer MIT/Apache seul : cela autoriserait la vente des
+# modifications YourCut. publish=false : aucun crate ne part sur crates.io.
+license = "LicenseRef-YourCut-Permanent-No-Sale AND (MIT OR Apache-2.0)"
+publish = false
 rust-version = "1.95"
-repository = "https://github.com/storytold/soundcraft"
+repository = "https://github.com/deathminecraftyt-a11y/YourCut-ai"
 
 [workspace.dependencies]
 craft-score = { git = "https://github.com/storytold/craft-libs", rev = "abe14c9628064da59e386335f6ae2a4ecc97b016" }

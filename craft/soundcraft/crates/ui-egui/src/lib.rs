@@ -109,6 +109,20 @@ pub fn build_version() -> &'static str {
     BUILD_VERSION.get().map_or(env!("CARGO_PKG_VERSION"), String::as_str)
 }
 
+/// The YourCut release version the stable UI shows (About). Display only: the compiled
+/// identity ([`build_version`], updater, diagnostics, stored data) keeps the Craft base
+/// version untouched. Bump at each YourCut release.
+pub const YOURCUT_VERSION: &str = "0.1.0";
+
+/// The version a person sees: the YourCut release on stable, the exact feed identity on
+/// Nightly (a development build must never masquerade as the release).
+pub fn yourcut_display_version() -> &'static str {
+    match os_window::identity() {
+        os_window::LaunchIdentity::Stable => YOURCUT_VERSION,
+        os_window::LaunchIdentity::NightlyV1 => build_version(),
+    }
+}
+
 /// UI state (serde, so agents can read and set it).
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
@@ -324,7 +338,9 @@ impl Default for UiState {
             video_burn_in: false,
             workspace_dir: String::new(),
             configurations: Vec::new(),
-            language: localization::Language::default(),
+            // Fresh installs follow the system language like Montage/Effets
+            // (French on a French system); a stored choice wins.
+            language: localization::Language::system(),
             theme: theme::ThemeMode::Dark,
             window_size: [1600.0, 1000.0],
             window_maximized: false,
@@ -544,6 +560,9 @@ pub struct SoundApp {
     pub(crate) updates_rt: updates_ui::Runtime,
     pub meters: HashMap<TrackId, MeterDisplay>,
     pub main_meter: MeterDisplay,
+    /// The main mix's loudness as last taken from the player (momentary / short-term /
+    /// integrated LUFS, true peak). Integrated and true peak hold while stopped.
+    pub loudness: soundcraft_mix::LoudnessReading,
     /// Reused meter snapshot, taken from the player at an adaptive rate by `logic`: the highest
     /// peaks since the previous take. The only reader of the player's meters; windows read this.
     pub(crate) meter_snapshot: soundcraft_playback::MeterSnapshot,

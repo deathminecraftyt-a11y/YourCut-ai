@@ -134,6 +134,12 @@ pub struct Tokens {
     pub accent_dark: Color32,
     /// Text and marks on a selected item filled with `accent`: a picked row, chip, tile or list line.
     pub on_selection: Color32,
+    /// Transport keys while playing / recording (top toolbar): the lit key's
+    /// fill and, for Play, its icon. Functional green/red, tokenised per theme
+    /// so the light toolbar gets tints its dark ink can read on.
+    pub transport_play_bg: Color32,
+    pub transport_play_icon: Color32,
+    pub transport_rec_bg: Color32,
     pub mode_on: Color32,
     pub mode_on_text: Color32,
     pub mode_off_text: Color32,
@@ -276,6 +282,9 @@ impl Tokens {
         accent: Color32::from_rgb(59, 130, 246),
         accent_dark: Color32::from_rgb(29, 78, 216),
         on_selection: Color32::from_rgb(15, 23, 42),
+        transport_play_bg: Color32::from_rgb(40, 90, 50),
+        transport_play_icon: Color32::from_rgb(120, 255, 140),
+        transport_rec_bg: Color32::from_rgb(110, 30, 30),
         mode_on: Color32::from_rgb(92, 196, 108),
         mode_on_text: Color32::from_rgb(10, 30, 12),
         mode_off_text: Color32::from_rgb(98, 196, 112),
@@ -373,6 +382,9 @@ impl Tokens {
         accent: Color32::from_rgb(29, 78, 216),
         accent_dark: Color32::from_rgb(30, 64, 175),
         on_selection: Color32::from_rgb(255, 255, 255),
+        transport_play_bg: Color32::from_rgb(187, 247, 208),
+        transport_play_icon: Color32::from_rgb(22, 101, 52),
+        transport_rec_bg: Color32::from_rgb(254, 202, 202),
         mode_on: Color32::from_rgb(75, 158, 88),
         mode_on_text: Color32::from_rgb(255, 255, 255),
         mode_off_text: Color32::from_rgb(38, 106, 52),
@@ -1049,11 +1061,13 @@ mod tests {
     fn dark_is_the_default() {
         assert_eq!(ThemeMode::default(), ThemeMode::Dark);
         assert_eq!(UiState::default().theme, ThemeMode::Dark);
-        assert_eq!(UiState::default().language, crate::localization::Language::English);
-        // Prefs saved before the setting existed load as Dark.
+        // A fresh interface follows the system language (French on a French
+        // system, like Montage/Effets); prefs saved before the setting
+        // existed get that same default.
+        assert_eq!(UiState::default().language, crate::localization::Language::system());
         let old: UiState = serde_json::from_value(json!({"show_tracks_list": false})).unwrap();
         assert_eq!(old.theme, ThemeMode::Dark);
-        assert_eq!(old.language, crate::localization::Language::English);
+        assert_eq!(old.language, crate::localization::Language::system());
         assert!(!old.show_tracks_list);
     }
 
@@ -1220,6 +1234,20 @@ mod tests {
                     assert_ne!(fill, t.edit_mode_on(*b), "{name}: {a:?} and {b:?} share an active colour");
                 }
             }
+        }
+    }
+
+    /// The lit transport keys read in both themes: the Play icon clears AA on
+    /// its fill, and the Record fill is told apart from the idle key fill.
+    #[test]
+    fn lit_transport_keys_read_in_both_themes() {
+        for (name, t) in [("dark", Tokens::DARK), ("light", Tokens::LIGHT)] {
+            let play = contrast_ratio(t.transport_play_icon, t.transport_play_bg);
+            assert!(play >= 4.5, "{name}: play icon on its lit fill is {play:.2}:1, below 4.5");
+            assert_ne!(t.transport_play_bg, t.button, "{name}: lit Play must differ from an idle key");
+            assert_ne!(t.transport_rec_bg, t.button, "{name}: lit Record must differ from an idle key");
+            let rec = contrast_ratio(t.rec, t.transport_rec_bg);
+            assert!(rec >= 2.0, "{name}: record dot on its lit fill is {rec:.2}:1");
         }
     }
 

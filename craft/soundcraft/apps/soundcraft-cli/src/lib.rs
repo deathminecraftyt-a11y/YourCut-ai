@@ -1,5 +1,5 @@
-//! `soundcraft-cli`: SoundCraft without a window. `run` is the whole program, so it can be tested
-//! in-process as well as through the binary. `soundcraft-cli --help` lists the subcommands.
+//! `yourcut-audio-cli`: YourCut Audio without a window. `run` is the whole program, so it can be tested
+//! in-process as well as through the binary. `yourcut-audio-cli --help` lists the subcommands.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
 #[macro_use]
@@ -65,7 +65,7 @@ where
     // The Launcher's Nightly protocol belongs to the GUI alone. Refuse it here, with a usage error,
     // before the subcommand is parsed: `soundcraft-cli` never opens a profile root or a window.
     if let Some(flag) = launcher_protocol_flag(&args) {
-        let _ = writeln!(err, "soundcraft-cli: {flag} belongs to YourCut Audio (dev); this is the command-line tool");
+        let _ = writeln!(err, "yourcut-audio-cli: {flag} belongs to YourCut Audio (dev); this is the command-line tool");
         return 2;
     }
     // Help and the version (`help`, `-h`, `<subcommand> --help`, `-V`) come back as errors too.

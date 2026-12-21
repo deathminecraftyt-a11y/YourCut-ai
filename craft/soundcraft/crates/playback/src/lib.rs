@@ -35,7 +35,7 @@ pub mod record;
 pub use devices::AudioConfig;
 
 use soundcraft_dsp::{Plugin, PluginEditor, PluginStateReader};
-use soundcraft_mix::{MAX_CHANNELS, MixEngine, PreparedInstance, StripMeter, itu_stereo_fold, main_channels};
+use soundcraft_mix::{LoudnessReading, MAX_CHANNELS, MixEngine, PreparedInstance, StripMeter, itu_stereo_fold, main_channels};
 use soundcraft_model::{Session, TrackId};
 use soundcraft_time::{Range, Samples};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -73,14 +73,20 @@ use stream::{Opened, build_output, first_started, open_device, running_buffer, s
 pub struct MeterSnapshot {
     pub tracks: HashMap<TrackId, StripMeter>,
     pub main: StripMeter,
+    /// The main mix's loudness as of the last rendered block (momentary / short-term /
+    /// integrated LUFS, true peak). State, not a peak: the latest reading replaces the
+    /// previous one, and taking the meters does not clear it, so the integrated value holds
+    /// while stopped until [`Player::reset_loudness`].
+    pub loudness: LoudnessReading,
     /// Something was written since the UI last took the values.
     fresh: bool,
 }
 
 impl MeterSnapshot {
     /// Fold one rendered block's meters in (max). Allocation-free once the tracks are known.
-    fn accumulate(&mut self, main: &StripMeter, tracks: &HashMap<TrackId, StripMeter>) {
+    fn accumulate(&mut self, main: &StripMeter, tracks: &HashMap<TrackId, StripMeter>, loudness: LoudnessReading) {
         self.main.accumulate(main);
+        self.loudness = loudness;
         for (k, v) in tracks {
             match self.tracks.get_mut(k) {
                 Some(d) => d.accumulate(v),
@@ -152,6 +158,8 @@ enum Cmd {
     Locate(Samples),
     /// Tracks the latest session no longer has (worked out on the UI thread): their meters go.
     Forget(Vec<TrackId>),
+    /// Start the integrated loudness and true peak over.
+    ResetLoudness,
     /// Slots given a new state whose new instance could not be made: their old one goes.
     Unload(Vec<(TrackId, usize)>),
 }
@@ -645,6 +653,14 @@ impl Player {
     pub fn locate(&self, at: Samples) {
         self.shared.position.store(at, Ordering::Relaxed);
         let _ = self.tx.send(Cmd::Locate(at));
+    }
+
+    /// Start the loudness meter's integrated value and true peak over. The shared reading is
+    /// cleared here as well as on the audio thread, so a stopped transport shows no stale
+    /// integrated value while the command is still in flight.
+    pub fn reset_loudness(&self) {
+        self.shared.meters.lock().unwrap_or_else(PoisonError::into_inner).loudness = LoudnessReading::default();
+        let _ = self.tx.send(Cmd::ResetLoudness);
     }
 
     pub fn set_speed(&self, speed: f32) {

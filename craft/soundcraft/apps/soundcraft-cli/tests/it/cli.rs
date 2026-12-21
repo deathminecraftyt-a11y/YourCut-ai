@@ -12,6 +12,8 @@ fn bin() -> Command {
     // No settings folder: plain `mcp` serves the in-process engine whatever this machine's agent
     // settings and ArtCraft Launcher switch say.
     cmd.env("SOUNDCRAFT_NO_PREFS", "1").env("SOUNDCRAFT_CONFIG_DIR", "");
+    // P0-2 option A: shipped constructors are closed (read-only allowlist);
+    // there is no environment opt-in to the raw profile any more.
     cmd
 }
 

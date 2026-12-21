@@ -4,6 +4,7 @@ description = "YourCut Audio's egui user interface: Edit and Mix windows, transp
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+publish.workspace = true
 rust-version = "1.95"
 repository.workspace = true
 

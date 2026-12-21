@@ -69,7 +69,7 @@ fn assert_refused(got: &Invoke, port: u16) {
 fn top_level_help_lists_every_subcommand_on_stdout() {
     let long = invoke(&["--help"]);
     let help = assert_help(&long);
-    assert!(help.starts_with("soundcraft-cli: YourCut Audio without a window\n\nUsage: soundcraft-cli <COMMAND>\n"), "{help}");
+    assert!(help.starts_with("yourcut-audio-cli: YourCut Audio without a window\n\nUsage: yourcut-audio-cli <COMMAND>\n"), "{help}");
     for sub in ["info", "convert", "run", "script", "commands", "describe", "app", "mcp", "parity", "plugins", "help"] {
         assert!(help.contains(&format!("\n  {sub} ")), "{sub}: {help}");
     }
@@ -82,7 +82,7 @@ fn top_level_help_lists_every_subcommand_on_stdout() {
 
 #[test]
 fn version_flags_print_the_long_version_to_stdout() {
-    let expected = format!("soundcraft-cli {} ({} {})\n", env!("CARGO_PKG_VERSION"), std::env::consts::OS, std::env::consts::ARCH);
+    let expected = format!("yourcut-audio-cli {} ({} {})\n", env!("CARGO_PKG_VERSION"), std::env::consts::OS, std::env::consts::ARCH);
     for spelling in ["--version", "-V"] {
         let got = invoke(&[spelling]);
         assert_eq!((got.code, got.stdout, got.stderr), (0, expected.clone(), String::new()), "{spelling}");
@@ -97,7 +97,7 @@ fn every_subcommand_prints_the_version() {
     for sub in ["info", "convert", "run", "script", "commands", "describe", "app", "mcp", "parity", "plugins"] {
         for spelling in ["--version", "-V"] {
             let got = invoke(&[sub, spelling]);
-            assert_eq!((got.code, got.stdout, got.stderr), (0, format!("soundcraft-cli-{sub} {release}"), String::new()), "{sub} {spelling}");
+            assert_eq!((got.code, got.stdout, got.stderr), (0, format!("yourcut-audio-cli-{sub} {release}"), String::new()), "{sub} {spelling}");
         }
     }
 }
@@ -193,14 +193,14 @@ fn every_subcommand_has_help_listing_its_arguments() {
     for &(sub, usage, args) in cases {
         let long = invoke(&[sub, "--help"]);
         let help = assert_help(&long);
-        assert!(help.contains(&format!("\nUsage: soundcraft-cli {usage}\n")), "{sub}: {help}");
+        assert!(help.contains(&format!("\nUsage: yourcut-audio-cli {usage}\n")), "{sub}: {help}");
         let shared: &[&str] = if matches!(sub, "run" | "script") { &engine } else { &[] };
         for arg in args.iter().chain(shared).chain(&["-h, --help"]) {
             assert!(help.contains(arg), "{sub} lacks {arg}: {help}");
         }
         // `help SUB` is `SUB --help`; `-h` is the one-line-per-flag summary.
         assert_eq!(invoke(&["help", sub]).stdout, long.stdout, "help {sub}");
-        assert!(assert_help(&invoke(&[sub, "-h"])).contains(&format!("\nUsage: soundcraft-cli {usage}\n")), "{sub} -h");
+        assert!(assert_help(&invoke(&[sub, "-h"])).contains(&format!("\nUsage: yourcut-audio-cli {usage}\n")), "{sub} -h");
     }
 }
 
@@ -209,8 +209,8 @@ fn help_wins_over_a_mistake_before_it() {
     let help = invoke(&["run", "--help"]).stdout;
     assert_eq!(assert_help(&invoke(&["run", "--bounce", "--help"])), help);
     assert_eq!(assert_help(&invoke(&["run", "--bogus", "--help"])), help);
-    assert!(assert_help(&invoke(&["convert", "--rate", "-h"])).contains("Usage: soundcraft-cli convert"));
-    assert!(assert_help(&invoke(&["mcp", "--connect", "--help"])).contains("Usage: soundcraft-cli mcp"));
+    assert!(assert_help(&invoke(&["convert", "--rate", "-h"])).contains("Usage: yourcut-audio-cli convert"));
+    assert!(assert_help(&invoke(&["mcp", "--connect", "--help"])).contains("Usage: yourcut-audio-cli mcp"));
     // After `--`, `--help` is a value.
     assert_eq!(invoke(&["info", "--", "--help"]).code, 1);
 }
@@ -346,7 +346,7 @@ fn run_command_failures() {
     // A window command (#2242) says it needs the window rather than that it is unknown.
     assert_fails(
         &invoke(&["run", "--cmd", "window.plugin"]),
-        "window.plugin: `window.plugin` is not available: it needs the open YourCut Audio window: run it through `soundcraft-cli mcp` while YourCut Audio is open",
+        "window.plugin: `window.plugin` is not available: it needs the open YourCut Audio window: run it through `yourcut-audio-cli mcp` while YourCut Audio is open",
     );
     assert_fails(&invoke(&["run", "--in", "nope.scraft"]), &format!("nope.scraft: {}", not_found()));
     assert_fails(&invoke(&["run", "--in=nope.scraft"]), &format!("nope.scraft: {}", not_found()));

@@ -140,6 +140,24 @@ impl SoundApp {
     }
 }
 
+impl SoundApp {
+    /// Start the loudness meter's integrated value and true peak over, here and in the player,
+    /// so no stale reading is copied back from the last meter snapshot.
+    pub(crate) fn reset_loudness(&mut self) {
+        if let Some(p) = &self.player {
+            p.reset_loudness();
+        }
+        self.loudness = soundcraft_mix::LoudnessReading::default();
+        self.meter_snapshot.loudness = soundcraft_mix::LoudnessReading::default();
+    }
+}
+
+/// One loudness value for display: one decimal, or an em dash when there is no reading yet
+/// (silence, or less than the meter's window has played) — never the -144 sentinel as a level.
+pub(crate) fn loudness_value(value: f32) -> String {
+    if soundcraft_mix::LoudnessReading::measured(value) { format!("{value:.1}") } else { "—".to_string() }
+}
+
 /// How long the meters keep the last readings while no audio block arrives. Longer than the
 /// longest device buffer (8192 frames at 44.1 kHz, 186 ms) plus the slowest meter poll (50 ms), so
 /// a large buffer never reads as silence between its callbacks; once it has passed, the device has

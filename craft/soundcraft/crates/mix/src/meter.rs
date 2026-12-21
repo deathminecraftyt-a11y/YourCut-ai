@@ -1,4 +1,42 @@
 use super::instances::PluginFailures;
+use soundcraft_dsp::MIN_DB;
+use soundcraft_dsp::meter::LoudnessMeter;
+
+/// One loudness reading of the main mix (ITU-R BS.1770 / EBU R128, the same meter the bounce
+/// measures with): momentary (400 ms) and short-term (3 s) loudness, the gated integrated
+/// loudness since the meter was last reset, and the highest true peak since then. A field at
+/// [`MIN_DB`] means nothing measurable yet (silence, or less than 400 ms played): show it as
+/// no reading, never as a level. Unlike the peak meters this is state, not a per-block maximum:
+/// a realtime host hands the latest reading on, it does not fold readings together.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LoudnessReading {
+    pub momentary_lufs: f32,
+    pub short_term_lufs: f32,
+    pub integrated_lufs: f32,
+    pub true_peak_dbtp: f32,
+}
+
+impl Default for LoudnessReading {
+    fn default() -> Self {
+        Self { momentary_lufs: MIN_DB, short_term_lufs: MIN_DB, integrated_lufs: MIN_DB, true_peak_dbtp: MIN_DB }
+    }
+}
+
+impl LoudnessReading {
+    pub(crate) fn of(meter: &LoudnessMeter) -> Self {
+        Self {
+            momentary_lufs: meter.momentary_lufs(),
+            short_term_lufs: meter.short_term_lufs(),
+            integrated_lufs: meter.integrated_lufs(),
+            true_peak_dbtp: meter.true_peak_db(),
+        }
+    }
+
+    /// Whether `value` is a measured level rather than the no-reading sentinel.
+    pub fn measured(value: f32) -> bool {
+        value.is_finite() && value > MIN_DB
+    }
+}
 
 /// Peak meter values for one strip (linear, per channel). [`MixEngine`] measures one block; a
 /// realtime host folds blocks together with [`StripMeter::accumulate`] so a reader polling less

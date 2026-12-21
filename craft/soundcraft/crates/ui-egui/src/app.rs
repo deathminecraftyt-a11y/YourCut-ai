@@ -19,6 +19,7 @@ mod plugins;
 #[cfg(test)]
 pub(crate) use playback::automation_step_due;
 pub(crate) use plugins::LinkEchoes;
+pub(crate) use audio::loudness_value;
 #[cfg(test)]
 pub(crate) use plugins::{editor_changes, editor_states_due, failed_plugin_status};
 
@@ -77,6 +78,7 @@ impl SoundApp {
             updates_rt: updates_ui::Runtime::default(),
             meters: HashMap::new(),
             main_meter: MeterDisplay::default(),
+            loudness: soundcraft_mix::LoudnessReading::default(),
             meter_snapshot: soundcraft_playback::MeterSnapshot::default(),
             gesture: None,
             edit_layout: edit_window::EditLayout::default(),
@@ -430,12 +432,11 @@ impl SoundApp {
         shortcuts::handle(self, &ctx);
         // Fond royal (dégradé + orbes) sur la couche arrière, derrière les
         // panneaux ; figé quand « Reduce Visual Effects » le demande.
-        let reduced_motion = match self.ui.reduce_visual_effects {
-            preferences::ReduceVisualEffects::Never => false,
-            preferences::ReduceVisualEffects::Playback => self.is_playing(),
-            preferences::ReduceVisualEffects::Always => true,
-        };
-        theme::background::paint(&ctx, theme::is_light(), reduced_motion);
+        // « Playback » : gel sur place pendant la lecture (pas de saut vers
+        // la position de repos) ; « Always » seul fige au repos.
+        let reduced_motion = matches!(self.ui.reduce_visual_effects, preferences::ReduceVisualEffects::Always);
+        let freeze_playback = matches!(self.ui.reduce_visual_effects, preferences::ReduceVisualEffects::Playback) && self.is_playing();
+        theme::background::paint_with_playback(&ctx, theme::is_light(), reduced_motion, freeze_playback);
         self.sample_drop_targets.clear();
         if !self.native_menu_bar {
             menus::menu_bar(self, ui);

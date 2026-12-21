@@ -1,5 +1,11 @@
 # MCP server
 
+> **YourCut read-only profile (default):** `execute`, `batch`, `ui_set`, `menu_invoke`,
+> `click`, `drag` and `key` are absent from `tools/list` and rejected at `tools/call` unless
+> the local owner launching the server sets `YOURCUT_CRAFT_RAW_COMMANDS=1` in its environment.
+> The tables below describe the opted-in profile. Edits from Quantum go through the semantic
+> `yourcut.*` approval path, never this server.
+
 SoundCraft speaks the [Model Context Protocol](https://modelcontextprotocol.io) over stdio, so
 agents can make music with it. The server is the `mcp` subcommand of
 `soundcraft-cli`, which [docs/cli.md](cli.md) describes.

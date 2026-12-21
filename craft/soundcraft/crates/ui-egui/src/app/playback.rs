@@ -481,6 +481,8 @@ impl SoundApp {
                     self.edit_layout.follow_hold = false;
                     self.meters.clear();
                     self.main_meter = MeterDisplay::default();
+                    // The integrated loudness was the old session's: start it over.
+                    self.reset_loudness();
                 }
                 TransportRequest::Play => {
                     if !self.is_playing() {
@@ -567,6 +569,9 @@ impl SoundApp {
             if now - self.last_meter_poll >= meter_interval {
                 let fresh = p.take_meters(&mut self.meter_snapshot);
                 age_meters(&mut self.meter_snapshot, fresh, now, &mut self.last_meter_block);
+                if fresh {
+                    self.loudness = self.meter_snapshot.loudness;
+                }
                 self.last_meter_poll = now;
             }
             let snap = &self.meter_snapshot;

@@ -34,8 +34,8 @@ fn setup(args: &McpArgs) -> Result<Setup, CliError> {
 }
 
 /// The note `--connect` prints: it still works for one release.
-pub(crate) const CONNECT_DEPRECATED: &str = "soundcraft-cli: --connect is deprecated and will be removed in a later release: \
-plain `soundcraft-cli mcp` works in the open YourCut Audio window once it lets agents in (without the suite's AI-MCP flag, \
+pub(crate) const CONNECT_DEPRECATED: &str = "yourcut-audio-cli: --connect is deprecated and will be removed in a later release: \
+plain `yourcut-audio-cli mcp` works in the open YourCut Audio window once it lets agents in (without the suite's AI-MCP flag, \
 Preferences › AI Agents › Let AI agents use this window; with it, the the old launcher's Settings › AI agents switch)";
 
 /// Serves on the process's real stdin and stdout; only the notes go to `err`.
@@ -75,7 +75,7 @@ pub(crate) fn mcp(args: &McpArgs, err: &mut dyn Write) -> Result<(), CliError> {
         if let Some(roots) = roots {
             // Every thread of this process, not only the server's: nothing reaches past the roots.
             file_access::confine_process(roots.clone());
-            outln!(err, "soundcraft-cli: files confined: {}", roots.describe());
+            outln!(err, "yourcut-audio-cli: files confined: {}", roots.describe());
             h = h.with_automation_roots(Some(roots));
         }
         let mut s = Server::new(h);

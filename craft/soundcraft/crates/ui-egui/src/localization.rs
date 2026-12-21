@@ -71,6 +71,27 @@ impl Language {
         Self::ALL.into_iter().find(|language| language.id().eq_ignore_ascii_case(tag.trim()))
     }
 
+    /// The language a fresh interface starts in, matching Montage and Effets
+    /// (which default to the operating system's language): French on a French
+    /// system, English otherwise (YourCut phase 1 ships FR+EN). A language
+    /// chosen in Preferences is stored and wins over this default.
+    pub fn system() -> Self {
+        for var in ["LC_ALL", "LC_MESSAGES", "LANG"] {
+            if let Ok(value) = std::env::var(var)
+                && !value.trim().is_empty()
+            {
+                return Self::from_locale(&value);
+            }
+        }
+        Self::English
+    }
+
+    /// `fr`, `fr_FR.UTF-8`, `fr-BE`… → French; anything else → English.
+    pub fn from_locale(locale: &str) -> Self {
+        let lang = locale.trim().split(['_', '-', '.', '@']).next().unwrap_or_default();
+        if lang.eq_ignore_ascii_case("fr") { Self::French } else { Self::English }
+    }
+
     /// Rewrites the decimal point of a rendered number for this language.
     pub fn localize_decimal(self, number: &str) -> String {
         match self {
@@ -411,6 +432,17 @@ mod tests {
             assert_eq!(Language::parse(" PT-br "), None);
             assert_eq!(Language::parse(" ZH-hans "), None);
             assert_eq!(Language::ALL, [Language::English, Language::French]);
+        }
+    }
+
+    #[test]
+    fn system_language_is_french_on_a_french_system() {
+        use super::Language;
+        for locale in ["fr", "fr_FR.UTF-8", "fr-BE", "FR_fr@euro"] {
+            assert_eq!(Language::from_locale(locale), Language::French, "{locale}");
+        }
+        for locale in ["en", "en_US.UTF-8", "C", "de_DE.UTF-8", ""] {
+            assert_eq!(Language::from_locale(locale), Language::English, "{locale}");
         }
     }
 

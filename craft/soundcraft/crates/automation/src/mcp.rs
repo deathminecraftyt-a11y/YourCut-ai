@@ -20,14 +20,34 @@ const AGENT_FOLDERS_TOOL: &str = "agent_folders";
 const AGENT_FOLDERS_DESCRIPTION: &str = "The folders this session may open and save files in.";
 const MAX_LINE_BYTES: usize = 16 * 1024 * 1024;
 
+const INSTRUCTIONS_READ_ONLY: &str = "YourCut Audio is the audio page of YourCut AI by Quantum, read-only MCP profile: raw command execution (execute/batch) and window driving (ui_set/menu_invoke/click/drag/key) are disabled in this profile (local-owner opt-in only, never via Quantum). Inspect with list_commands, inspect_session, parity, ui_inspect and agent_folders; edits go through the semantic yourcut.* approval path, never through this server.";
+
 const INSTRUCTIONS: &str = "YourCut Audio is the audio page of YourCut AI by Quantum, a digital audio workstation. Everything a user can do is a \
 command: call `list_commands` to discover ids and their params, then `execute` (or `batch`). Positions are samples \
 (integers), `{\"seconds\": x}`, or time strings like \"bars_beats:5|1|000\" / \"0:12.500\". Tracks are referenced by id \
 or name. Verify your work with `inspect_session` (tracks, clips, mixer, automation, markers, selection). Programmatic \
 calls never open dialogs. Tools marked APP_ONLY need the open YourCut Audio window (plain `soundcraft-cli mcp` while YourCut Audio lets agents in: without the suite's AI-MCP flag, Let AI agents use this window and Allow Agent Control on Preferences › AI Agents; with it, the suite Settings › AI agents switch). `agent_folders` says where files may be opened and saved.";
 
+/// The shipped MCP profile is a read-only ALLOWLIST, not a denylist: only these typed
+/// inspect tools are listed in `tools/list` and accepted at `tools/call`. Every other
+/// tool — raw caller-chosen execution (`execute`/`batch`), window driving
+/// (`ui_set`/`menu_invoke`/`click`/`drag`/`key`), typed mutations/file writes
+/// (`new_session`/`open_session`/`save_session`/`import_audio`/`bounce_mix`/`screenshot`)
+/// and any tool added later — is absent and rejected: the semantic `yourcut.*` approval
+/// path is the only remote route for edits, and Quantum never enables the rest. No
+/// environment variable, flag or MCP argument reopens them: constructors are closed,
+/// and only tests (`cfg(test)` / the non-default `upstream-raw` feature, never
+/// shipped) may enable the raw profile through `Server::with_raw_commands`.
+pub const READ_ONLY_TOOLS: &[&str] = &["list_commands", "inspect_session", "parity", AGENT_FOLDERS_TOOL, "ui_inspect"];
+
+/// Raw caller-chosen execution / window-driving tools (subset of the non-allowlisted
+/// tools, kept for callers that name them explicitly; gating itself is by
+/// [`READ_ONLY_TOOLS`]).
+pub const RAW_TOOLS: &[&str] = &["execute", "batch", "ui_set", "menu_invoke", "click", "drag", "key"];
+
 struct SoundcraftTools<B: Backend> {
     backend: B,
+    raw_commands: bool,
 }
 
 pub struct Server<B: Backend> {
@@ -248,6 +268,11 @@ impl<B: Backend> SoundcraftTools<B> {
     }
 
     fn call_tool(&mut self, name: &str, args: &Value) -> Value {
+        if !self.raw_commands && !READ_ONLY_TOOLS.contains(&name) {
+            return error_result(&format!(
+                "`{name}` is disabled in the YourCut read-only MCP profile; edits go through the semantic yourcut.* approval path"
+            ));
+        }
         let a = |k: &str| args.get(k).cloned();
         let r: Result<Value, String> = match name {
             "list_commands" => self.backend.call("engine.commands", json!({"filter": a("filter")})),
@@ -324,11 +349,16 @@ impl<B: Backend> SoundcraftTools<B> {
 
 impl<B: Backend> Tools for SoundcraftTools<B> {
     fn instructions(&self) -> String {
-        format!("{INSTRUCTIONS}\nBackend: {}.", self.backend.describe())
+        let base = if self.raw_commands { INSTRUCTIONS } else { INSTRUCTIONS_READ_ONLY };
+        format!("{base}\nBackend: {}.", self.backend.describe())
     }
 
     fn list(&mut self) -> Vec<Value> {
-        tool_definitions()
+        let mut tools = tool_definitions();
+        if !self.raw_commands {
+            tools.retain(|t| READ_ONLY_TOOLS.contains(&t["name"].as_str().unwrap_or_default()));
+        }
+        tools
     }
 
     fn call(&mut self, name: &str, args: &Value) -> Value {
@@ -356,7 +386,16 @@ impl<B: Backend> Server<B> {
     pub fn new(backend: B) -> Self {
         let info = Info { name: "soundcraft", title: "YourCut Audio", version: env!("CARGO_PKG_VERSION"), max_line: MAX_LINE_BYTES };
         let options = Options { website_url: None, tool_errors_as_results: true, strict_request_ids: false };
-        Self { inner: craft_mcp_server::Server::new(info, SoundcraftTools { backend }).with_options(options) }
+        Self { inner: craft_mcp_server::Server::new(info, SoundcraftTools { backend, raw_commands: false }).with_options(options) }
+    }
+
+    /// Upstream raw profile for this crate's tests only (or the non-default `upstream-raw`
+    /// feature, which packaging must never enable). Every constructor is closed; no
+    /// environment variable reopens the raw tools in a shipped build.
+    #[cfg(any(test, feature = "upstream-raw"))]
+    pub fn with_raw_commands(mut self, raw_commands: bool) -> Self {
+        self.inner.tools().raw_commands = raw_commands;
+        self
     }
 
     /// Dispatch a tool call.
@@ -386,8 +425,9 @@ mod tests {
     use crate::Headless;
     use soundcraft_engine::Engine;
 
+    /// Upstream profile: raw tools explicitly enabled (test-only upstream profile, absent from shipped builds).
     fn reply(line: &str) -> String {
-        let mut server = Server::new(Headless::new(Engine::default()));
+        let mut server = Server::new(Headless::new(Engine::default())).with_raw_commands(true);
         let mut out = Vec::new();
         server.serve(line.as_bytes(), &mut out).unwrap();
         String::from_utf8(out).unwrap()
@@ -526,5 +566,29 @@ mod tests {
         assert_eq!(replies[1]["error"]["code"], -32600);
         assert_eq!(replies[2], json!([{"jsonrpc": "2.0", "id": 2, "result": {}}]));
         assert_eq!(replies[3], json!({"jsonrpc": "2.0", "id": 3, "result": {}}));
+    }
+
+    /// YourCut shipped profile (closed constructor): raw tools are neither listed nor callable,
+    /// and typed inspection still works.
+    #[test]
+    fn raw_tools_absent_and_rejected_in_shipped_profile() {
+        let mut server = Server::new(Headless::new(Engine::default())); // plain default, as shipped
+        let mut out = Vec::new();
+        server.serve(r#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#.as_bytes(), &mut out).unwrap();
+        let v: Value = serde_json::from_str(String::from_utf8(out).unwrap().trim()).unwrap();
+        let mut names: Vec<&str> = v["result"]["tools"].as_array().unwrap().iter().filter_map(|t| t["name"].as_str()).collect();
+        names.sort_unstable();
+        // Exact allowlist lock: any new/mutating tool listed by default fails here.
+        let mut want: Vec<&str> = READ_ONLY_TOOLS.to_vec();
+        want.sort_unstable();
+        assert_eq!(names, want, "tools/list must be exactly the read-only allowlist");
+        // Every non-allowlisted tool (raw, ui driving, typed mutations/file writes)
+        // is rejected at call, not only the RAW_TOOLS subset.
+        for gated in tool_definitions().iter().filter_map(|t| t["name"].as_str()).filter(|n| !READ_ONLY_TOOLS.contains(n)) {
+            let r = server.call_tool(gated, &json!({}));
+            assert_eq!(r["isError"], true, "{gated} must be rejected in shipped profile: {r}");
+        }
+        let r = server.call_tool("inspect_session", &json!({}));
+        assert_eq!(r["isError"], false, "typed inspection still works: {r}");
     }
 }

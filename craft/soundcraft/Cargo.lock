@@ -6651,6 +6651,7 @@ dependencies = [
  "craft-mcp-server",
  "log",
  "serde_json",
+ "soundcraft-automation",
  "soundcraft-engine",
  "soundcraft-time",
  "thiserror 2.0.21",

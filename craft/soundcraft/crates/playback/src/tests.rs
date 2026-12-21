@@ -227,7 +227,7 @@ fn stopping_zeroes_meters_in_place_and_removed_tracks_are_pruned() {
 fn a_take_without_new_blocks_still_drops_deleted_tracks() {
     let gone = TrackId(7);
     let mut source = MeterSnapshot::default();
-    source.accumulate(&StripMeter::default(), &HashMap::from([(gone, StripMeter::default())]));
+    source.accumulate(&StripMeter::default(), &HashMap::from([(gone, StripMeter::default())]), soundcraft_mix::LoudnessReading::default());
     let mut ui = MeterSnapshot::default();
     take_meter_snapshot(&mut source, &mut ui);
     source.forget(&[gone]);
@@ -3006,4 +3006,48 @@ fn a_new_pass_from_an_earlier_place_is_not_held_behind_where_the_last_one_ended(
     let first = pass(&mut st, 96_000).unwrap();
     let second = pass(&mut st, 0).unwrap();
     assert!(first >= 96_000 && second < 96_000, "the second pass is recorded where it was played: {first} then {second}");
+}
+
+#[test]
+fn loudness_reaches_the_ui_holds_when_stopped_and_resets_on_ask() {
+    use soundcraft_model::{ChannelFormat, Clip, SourceAudio, SourceId, TrackKind};
+    let mut s = soundcraft_model::Session::default();
+    s.edit.click = false;
+    let t = s.add_track(TrackKind::Audio, ChannelFormat::Mono, None);
+    let sine: Vec<f32> = (0..96_000).map(|i| 0.25 * (std::f32::consts::TAU * 997.0 * i as f32 / 48_000.0).sin()).collect();
+    s.pool.insert(SourceId(7), Arc::new(SourceAudio::new(craft_audio::AudioBuffer { sample_rate: 48_000, channels: vec![sine] })));
+    let id = s.new_clip_id();
+    s.track_mut(t).unwrap().playlist_mut().unwrap().clips.push(Clip::audio(id, "sine", SourceId(7), 0, 0, 96_000));
+    let shared = Arc::new(Shared {
+        position: AtomicI64::new(0),
+        playing: AtomicBool::new(false),
+        speed: AtomicU32::new(1000),
+        meters: Mutex::new(MeterSnapshot::default()),
+        output_latency: Default::default(),
+    });
+    let (tx, rx) = channel();
+    let mut st = AudioState::new(rx, Arc::clone(&shared), Arc::new(s), 48_000.0, channel().0);
+    tx.send(Cmd::Play { from: 0, end: None, looped: None }).unwrap();
+    let mut out = vec![0.0f32; 2 * 4096];
+    for _ in 0..12 {
+        st.fill(&mut out, 2);
+    }
+    let mut ui = MeterSnapshot::default();
+    assert!(take_meter_snapshot(&mut shared.meters.lock().unwrap(), &mut ui));
+    let r = ui.loudness;
+    assert!(soundcraft_mix::LoudnessReading::measured(r.integrated_lufs) && r.integrated_lufs > -30.0, "integrated {r:?}");
+    assert!(soundcraft_mix::LoudnessReading::measured(r.short_term_lufs), "short-term {r:?}");
+    assert!(r.true_peak_dbtp > -20.0, "true peak {r:?}");
+
+    // Stopping zeroes the peak meters but the integrated reading holds for inspection.
+    tx.send(Cmd::Stop).unwrap();
+    st.fill(&mut out, 2);
+    assert!(take_meter_snapshot(&mut shared.meters.lock().unwrap(), &mut ui));
+    assert!(ui.main.peak == [0.0; 2], "peaks fall silent: {:?}", ui.main);
+    assert_eq!(ui.loudness.integrated_lufs, r.integrated_lufs, "integrated holds when stopped");
+
+    // An explicit reset clears it even while stopped (no block renders to publish a new one).
+    tx.send(Cmd::ResetLoudness).unwrap();
+    st.fill(&mut out, 2);
+    assert_eq!(shared.meters.lock().unwrap().loudness, soundcraft_mix::LoudnessReading::default());
 }

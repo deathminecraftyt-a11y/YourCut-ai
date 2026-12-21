@@ -1,4 +1,4 @@
-//! Windows only: embed the app icon and version info (VERSIONINFO) into `soundcraft.exe`, so it
+//! Windows only: embed the Y Nova Cut icon and version info (VERSIONINFO) into `yourcut-audio.exe`, so it
 //! shows in Explorer, the taskbar, the Start menu and Alt-Tab.
 //!
 //! On every other target this does nothing. A missing resource compiler is a warning, so a
@@ -57,10 +57,10 @@ fn main() {
     res.set_icon(build_channel::windows_icon_path(nightly))
         .set("ProductName", if nightly { "YourCut Audio (dev)" } else { "YourCut Audio" })
         .set("FileDescription", "YourCut Audio — YourCut AI by Quantum")
-        .set("CompanyName", "Learning Machines LLC")
-        .set("LegalCopyright", "Copyright (c) Nlox. Based on YourCut Audio (MIT OR Apache-2.0); YourCut code under its permanent no-sale licence.")
-        .set("OriginalFilename", "soundcraft.exe")
-        .set("InternalName", "soundcraft");
+        .set("CompanyName", "Quantum")
+        .set("LegalCopyright", "Copyright (c) Nlox and contributors. YourCut AI by Quantum; open-source components MIT OR Apache-2.0, see NOTICE.")
+        .set("OriginalFilename", "yourcut-audio.exe")
+        .set("InternalName", "yourcut-audio");
     if nightly {
         // The Launcher verifies the PE ProductVersion against the exact feed identity, not FileVersion.
         res.set("ProductVersion", &built_version);
@@ -72,6 +72,6 @@ fn main() {
             eprintln!("embedding Windows resources failed: {e}");
             std::process::exit(1);
         }
-        println!("cargo:warning=soundcraft.exe built without icon/version resources: {e}");
+        println!("cargo:warning=yourcut-audio.exe built without icon/version resources: {e}");
     }
 }

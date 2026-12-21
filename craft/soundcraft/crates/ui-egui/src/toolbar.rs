@@ -42,6 +42,7 @@ pub fn show(app: &mut SoundApp, ui: &mut Ui) {
                 transport(app, ui);
                 tempo_meter(app, ui);
                 output_meter(app, ui);
+                loudness_readout(app, ui);
             });
         });
 }
@@ -138,6 +139,7 @@ fn mode_click(app: &mut SoundApp, m: EditMode, mods: egui::Modifiers) {
 }
 
 fn zoom_group(app: &mut SoundApp, ui: &mut Ui) {
+    let t = Tokens::current();
     group(ui, 128.0, 52.0, |ui, _| {
         ui.vertical(|ui| {
             ui.spacing_mut().item_spacing = vec2(2.0, 3.0);
@@ -165,7 +167,7 @@ fn zoom_group(app: &mut SoundApp, ui: &mut Ui) {
                         vec2(22.0, 18.0),
                         &i.to_string(),
                         false,
-                        Color32::GRAY,
+                        t.accent,
                         crate::localization::text("Zoom preset (click to recall, Cmd-click to store)"),
                     );
                     if r.clicked() {
@@ -655,13 +657,13 @@ fn transport(app: &mut SoundApp, ui: &mut Ui) {
                     let _ = app.run("transport.stop", json!({}));
                 }
                 let (r, resp) = ui.allocate_exact_size(vec2(38.0, 28.0), Sense::click());
-                key(ui.painter(), r, &resp, if playing { Color32::from_rgb(40, 90, 50) } else { key_fill(&resp) });
-                icons::draw(ui.painter(), r.shrink(5.0), "play", if playing { Color32::from_rgb(120, 255, 140) } else { t.counter_text });
+                key(ui.painter(), r, &resp, if playing { t.transport_play_bg } else { key_fill(&resp) });
+                icons::draw(ui.painter(), r.shrink(5.0), "play", if playing { t.transport_play_icon } else { t.counter_text });
                 if resp.on_hover_text(crate::localization::text("Play (Space)")).clicked() {
                     let _ = app.run("transport.play", json!({}));
                 }
                 let (r, resp) = ui.allocate_exact_size(vec2(38.0, 28.0), Sense::click());
-                key(ui.painter(), r, &resp, if recording { Color32::from_rgb(110, 30, 30) } else { key_fill(&resp) });
+                key(ui.painter(), r, &resp, if recording { t.transport_rec_bg } else { key_fill(&resp) });
                 icons::draw(ui.painter(), r.shrink(5.0), "record", t.rec);
                 // macOS gives Cmd+Space to Spotlight unless the user frees it, so name F12 first.
                 let resp = resp.on_hover_text(crate::localization::text("Record (F12 or Cmd+Space)"));
@@ -764,6 +766,30 @@ fn tempo_value(app: &mut SoundApp, ui: &mut Ui, right: f32, y: f32, bpm: f64) {
         app.engine.end_merge();
     }
     resp.on_hover_text(crate::localization::text("Drag to change the tempo (Shift: fine steps), or click to type it"));
+}
+
+/// The main mix's loudness beside its peak meter: short-term (3 s) over integrated, in LUFS.
+/// Short-term reads as no reading while stopped (it would be stale); integrated holds until
+/// reset from the Transport window. The full reading is on hover and for assistive tech.
+fn loudness_readout(app: &mut SoundApp, ui: &mut Ui) {
+    let t = Tokens::current();
+    let live = app.meters_live();
+    let r = app.loudness;
+    let short = if live { crate::app::loudness_value(r.short_term_lufs) } else { "—".to_string() };
+    let integrated = crate::app::loudness_value(r.integrated_lufs);
+    let (rect, resp) = ui.allocate_exact_size(vec2(78.0, 64.0), Sense::hover());
+    let p = ui.painter();
+    p.text(pos2(rect.min.x + 2.0, rect.min.y + 14.0), Align2::LEFT_CENTER, format!("S {short}"), mono(11.0), t.counter_text);
+    p.text(pos2(rect.min.x + 2.0, rect.min.y + 34.0), Align2::LEFT_CENTER, format!("I {integrated} LUFS"), mono(11.0), t.counter_text);
+    let name = crate::localized_format!("Loudness: short-term {short} LUFS, integrated {integrated} LUFS", short = short, integrated = integrated);
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, name.clone()));
+    resp.on_hover_text(crate::localized_format!(
+        "Main mix loudness (BS.1770): momentary {momentary} LUFS, short-term {short} LUFS, integrated {integrated} LUFS, true peak {peak} dBTP. Reset integrated in the Transport window.",
+        momentary = if live { crate::app::loudness_value(r.momentary_lufs) } else { "—".to_string() },
+        short = short,
+        integrated = integrated,
+        peak = crate::app::loudness_value(r.true_peak_dbtp)
+    ));
 }
 
 /// Draws the compact stereo main-output meter.

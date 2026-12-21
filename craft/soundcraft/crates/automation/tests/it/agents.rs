@@ -116,7 +116,7 @@ fn live(dir: &Path, allowed: fn(bool) -> bool, default: Option<PathBuf>) -> Serv
     let mut cfg = LiveConfig::new(dir.to_path_buf(), Box::new(|| Ok(Headless::new(Engine::default()))));
     cfg.allowed = allowed;
     cfg.default_folder = default;
-    Server::new(agents::live(cfg))
+    Server::new(agents::live(cfg)).with_raw_commands(true)
 }
 
 fn tool(server: &mut Server<agents::Live>, name: &str, arguments: Value) -> (bool, String) {

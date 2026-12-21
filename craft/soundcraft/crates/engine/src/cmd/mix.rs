@@ -195,10 +195,10 @@ pub fn specs() -> Vec<CommandSpec> {
         cmd!(
             "automation.ducking",
             "Duck Under Voice",
-            [],
+            ["Edit", "Automation"],
             None,
             "{track?, voice_track, amount_db?: 10, attack_ms?: 100, release_ms?: 400, merge_gap_ms?: 250} — writes volume automation lowering `track` under the voice track's clips",
-            has_selection,
+            has_tracks,
             ducking::ducking
         ),
         cmd!("automation.clear", "Clear Automation", [], None, "{track?, param?, start?, end?}", has_selection, clear_lane),

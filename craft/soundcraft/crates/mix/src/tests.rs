@@ -3024,3 +3024,58 @@ fn a_clip_volume_moved_earlier_by_the_track_delay_counts_as_set_when_a_device_go
     render_block(&mut eng, &s, 1024);
     assert_eq!(std::mem::take(&mut *heard.lock().unwrap()), vec![(0, [0xB0, 121, 0]), (0, [0xB0, 7, 80])], "the clip's volume, not the default");
 }
+
+#[test]
+fn loudness_meter_measures_the_main_mix_only_when_asked() {
+    // A 997 Hz sine at -20 dBFS on a mono track, panned centre: the realtime reading is the
+    // bounce meter's, so momentary, short-term and integrated agree once it has played a while.
+    let frames = 96_000usize;
+    let mut s = Session::default();
+    s.edit.click = false;
+    let t = s.add_track(TrackKind::Audio, ChannelFormat::Mono, None);
+    let sine: Vec<f32> = (0..frames).map(|i| 0.1 * (std::f32::consts::TAU * 997.0 * i as f32 / 48_000.0).sin()).collect();
+    s.pool.insert(SourceId(901), Arc::new(SourceAudio::new(AudioBuffer { sample_rate: 48_000, channels: vec![sine] })));
+    let id = s.new_clip_id();
+    s.track_mut(t).unwrap().playlist_mut().unwrap().clips.push(Clip::audio(id, "sine", SourceId(901), 0, 0, frames as i64));
+
+    let mut eng = MixEngine::new(48_000.0, 512);
+    let mut out = vec![vec![0.0; 512]; 2];
+    // Off by default: an offline render pays nothing and reads nothing.
+    for pos in (0..48_000).step_by(512) {
+        eng.render(&s, pos, 512, &mut out);
+    }
+    assert_eq!(eng.loudness_reading(), LoudnessReading::default(), "off means no measurement");
+
+    eng.loudness_meter = true;
+    for pos in (0..frames as i64).step_by(512) {
+        eng.render(&s, pos, 512, &mut out);
+    }
+    let r = eng.loudness_reading();
+    for (name, v) in [("momentary", r.momentary_lufs), ("short-term", r.short_term_lufs), ("integrated", r.integrated_lufs)] {
+        assert!(LoudnessReading::measured(v) && (-30.0..-10.0).contains(&v), "{name} {v} LUFS for a -20 dBFS sine");
+    }
+    assert!((r.momentary_lufs - r.integrated_lufs).abs() < 1.0, "steady tone: {r:?}");
+    assert!((-26.0..-16.0).contains(&r.true_peak_dbtp), "true peak {} dBTP", r.true_peak_dbtp);
+
+    // The integrated reading holds across a stop/seek reset; only an explicit reset clears it.
+    eng.reset();
+    assert_eq!(eng.loudness_reading().integrated_lufs, r.integrated_lufs);
+    eng.reset_loudness();
+    assert_eq!(eng.loudness_reading(), LoudnessReading::default());
+}
+
+#[test]
+fn loudness_meter_never_counts_the_click() {
+    // Silence plus a loud click: the peak meter hears it, the loudness reading must not.
+    let mut s = Session::default();
+    s.edit.click = true;
+    let mut eng = MixEngine::new(48_000.0, 512);
+    eng.metronome = true;
+    eng.loudness_meter = true;
+    let mut out = vec![vec![0.0; 512]; 2];
+    for pos in (0..96_000).step_by(512) {
+        eng.render(&s, pos, 512, &mut out);
+    }
+    assert!(eng.main_meter.peak[0] > 0.01, "the click reached the output: {:?}", eng.main_meter.peak);
+    assert_eq!(eng.loudness_reading(), LoudnessReading::default(), "the click is not part of the mix");
+}

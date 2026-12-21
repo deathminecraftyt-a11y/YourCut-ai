@@ -1,4 +1,4 @@
-//! How `soundcraft-cli` parses its arguments and reports results today, run as the real binary.
+//! How `yourcut-audio-cli` parses its arguments and reports results today, run as the real binary.
 //! A change to the command line's behaviour updates them on purpose.
 
 use std::path::{Path, PathBuf};
@@ -394,7 +394,7 @@ fn an_output_that_is_an_input_is_refused_before_any_work() {
     for (args, message) in refused {
         let got = invoke(&dir, args);
         assert_usage_error(&got, message);
-        assert!(got.stderr.contains("\nUsage: soundcraft-cli "), "{}", got.stderr);
+        assert!(got.stderr.contains("\nUsage: yourcut-audio-cli "), "{}", got.stderr);
     }
     assert_eq!(std::fs::read(dir.join("in.wav")).unwrap(), wav);
     assert_eq!(std::fs::read(dir.join("s.scraft")).unwrap(), session);
@@ -541,13 +541,13 @@ fn mcp_accepts_its_flags_in_both_spellings_and_exits_cleanly_on_empty_stdin() {
     for args in [&["mcp", "--automation-read-root", "."][..], &["mcp", "--automation-read-root=."][..]] {
         let got = invoke(&dir, args);
         assert_eq!((got.code, got.stdout.as_str()), (0, ""));
-        assert!(got.stderr.starts_with("soundcraft-cli: files confined: read ") && got.stderr.ends_with("; write none\n"), "{}", got.stderr);
+        assert!(got.stderr.starts_with("yourcut-audio-cli: files confined: read ") && got.stderr.ends_with("; write none\n"), "{}", got.stderr);
     }
     // A repeated write-root flag is accepted in either spelling.
     let twice = invoke(&dir, &["mcp", "--automation-write-root=.", "--automation-write-root", "."]);
     assert_eq!(twice.code, 0);
     assert!(
-        twice.stderr.starts_with("soundcraft-cli: files confined: read none; write ") && !twice.stderr.contains("; write none"),
+        twice.stderr.starts_with("yourcut-audio-cli: files confined: read none; write ") && !twice.stderr.contains("; write none"),
         "{}",
         twice.stderr
     );

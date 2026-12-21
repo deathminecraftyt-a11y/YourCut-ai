@@ -4,6 +4,7 @@ description = "YourCut Audio video: MP4/MOV demux, H.264 / ProRes / Motion JPEG 
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+publish.workspace = true
 rust-version.workspace = true
 repository.workspace = true
 

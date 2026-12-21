@@ -3,7 +3,8 @@ name = "soundcraft-interchange"
 description = "Rational-time interchange plans and editable session construction"
 version.workspace = true
 edition.workspace = true
-license = "MIT"
+license.workspace = true
+publish.workspace = true
 rust-version.workspace = true
 repository.workspace = true
 

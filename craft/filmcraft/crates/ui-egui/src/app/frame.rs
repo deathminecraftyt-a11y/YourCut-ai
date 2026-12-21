@@ -67,6 +67,10 @@ impl FilmcraftApp {
             crate::injected_fault("injected UI fault");
         }
         let ctx = ui.ctx().clone();
+        // The window background first: the root `Ui` (and so the shell, header and panels drawn
+        // on it) lives on egui's background layer, the same layer the background paints on, so
+        // insertion order decides — painted after the shell, the opaque background covers it.
+        crate::appearance::follow_mode_pref(self, &ctx);
         self.settle_project_open();
         // Text to Speech panel selection and its repaint cadence are presentation state; they do
         // not poll a background queue.

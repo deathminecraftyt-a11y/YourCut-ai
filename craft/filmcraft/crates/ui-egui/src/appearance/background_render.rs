@@ -37,8 +37,9 @@ const PHOTO_MAX_BYTES: u64 = 25 * 1024 * 1024;
 
 /// Peint le fond choisi derrière les panneaux, une fois par frame.
 /// Appelé depuis [`super::follow_mode_pref`], le seul crochet par frame
-/// de ce module ; l'intégrateur peut déplacer l'appel en tête de frame,
-/// la couche arrière rend l'ordre d'appel indifférent.
+/// de ce module, en tête de frame avant le shell : le `Ui` racine dessine
+/// le shell et les panneaux sur cette même couche arrière, donc l'ordre
+/// d'insertion décide — peint après eux, le fond opaque les recouvre.
 pub fn paint(app: &FilmcraftApp, ctx: &egui::Context) {
     // Plein écran programme : le moniteur seul, fond neutre, rien derrière.
     if app.ui.fullscreen_program {

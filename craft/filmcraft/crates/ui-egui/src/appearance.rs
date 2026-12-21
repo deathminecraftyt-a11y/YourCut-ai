@@ -521,7 +521,8 @@ pub fn open_store(saved: &serde_json::Value, ctx: &egui::Context, isolated: bool
 /// Takes a change of the `appearanceMode` preference that came after the start (a script's `prefs.set`) to the
 /// suite's mode, as production's header and theme followed that preference: Auto syncs with the system.
 /// Also paints the window background ([`background_render::paint`]) on egui's background layer: this is the
-/// one per-frame appearance hook, and the layer puts the background behind the panels whatever the call order.
+/// one per-frame appearance hook, called at the head of the frame, before the shell — the root `Ui` draws
+/// the shell and panels on that same background layer, so a background painted after them would cover them.
 pub fn follow_mode_pref(app: &mut FilmcraftApp, ctx: &egui::Context) {
     background_render::paint(app, ctx);
     let id = egui::Id::unique("filmcraft.appearanceModePref");

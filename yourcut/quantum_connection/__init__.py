@@ -1,0 +1,63 @@
+"""Contrat local de connexion Quantum pour YourCut.
+
+État des services, appairage d'appareil par empreinte publique,
+consentement par scopes et révocation — sans réseau, sans secret,
+sans mot de passe. Préparation locale uniquement : le branchement
+dans le MCP Quantum unique reste la toute dernière étape.
+"""
+
+from yourcut.quantum_connection.contract import (
+    CONTRACT_VERSION,
+    MAX_CONNECTION_TTL_SECONDS,
+    MAX_PAIRING_TTL_SECONDS,
+    PLATFORMS,
+    REVOCATION_REASONS,
+    ConnectionRegistry,
+    ConnectionStatus,
+    DeviceConnection,
+    PairingRequest,
+    PairingStatus,
+    QuantumConnectionError,
+    assert_no_secret_fields,
+    cancel_pairing,
+    confirm_pairing,
+    connection_from_dict,
+    connection_status_at,
+    connection_to_dict,
+    create_pairing_request,
+    has_granted_scope,
+    pairing_from_dict,
+    pairing_status_at,
+    pairing_to_dict,
+    reduce_scopes,
+    revoke_connection,
+    service_states,
+)
+
+__all__ = [
+    "CONTRACT_VERSION",
+    "MAX_CONNECTION_TTL_SECONDS",
+    "MAX_PAIRING_TTL_SECONDS",
+    "PLATFORMS",
+    "REVOCATION_REASONS",
+    "ConnectionRegistry",
+    "ConnectionStatus",
+    "DeviceConnection",
+    "PairingRequest",
+    "PairingStatus",
+    "QuantumConnectionError",
+    "assert_no_secret_fields",
+    "cancel_pairing",
+    "confirm_pairing",
+    "connection_from_dict",
+    "connection_status_at",
+    "connection_to_dict",
+    "create_pairing_request",
+    "has_granted_scope",
+    "pairing_from_dict",
+    "pairing_status_at",
+    "pairing_to_dict",
+    "reduce_scopes",
+    "revoke_connection",
+    "service_states",
+]

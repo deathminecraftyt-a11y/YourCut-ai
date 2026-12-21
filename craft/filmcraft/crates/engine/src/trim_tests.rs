@@ -553,3 +553,27 @@ fn trim_delta_stops_at_the_end_of_the_media() {
     let back = commands::trim_delta(&s, clip, filmcraft_edit::Edge::Out, filmcraft_edit::TrimMode::Regular, -small).unwrap();
     assert_eq!(back, -small, "a trim within the media is not clamped");
 }
+
+#[test]
+fn trim_many_on_audio_only_uses_the_audio_large_trim_offset_in_samples() {
+    let (mut s, clips) = linked_cut();
+    s.execute("sequence.linkedSelection", json!({"on": false})).unwrap();
+    let sr = i64::from(s.active_sequence().unwrap().settings.sample_rate);
+    s.execute("prefs.set", json!({"key": "trim.largeTrimOffset", "value": 3})).unwrap();
+    s.execute("prefs.set", json!({"key": "trim.largeTrimOffsetAudio", "value": 4800})).unwrap();
+    let audio_start = |s: &Session| s.active_sequence().unwrap().find_item(clips[1].1).unwrap().1.start;
+    let video_start = |s: &Session| s.active_sequence().unwrap().find_item(clips[1].0).unwrap().1.start;
+    let (a0, v0) = (audio_start(&s), video_start(&s));
+    // audio-only edit point: 4800 samples, not 3 frames
+    s.execute("trim.selectEditPoint", json!({"clip": clips[1].1.0, "edge": "in", "kind": "ripple"})).unwrap();
+    assert_eq!(s.execute("trim.monitor", json!({})).unwrap()["largeTrimOffsetAudio"], json!(4800));
+    s.execute("trim.forwardMany", json!({})).unwrap();
+    assert_eq!(audio_start(&s) - a0, Tick::from_units(4800, sr), "audio offset is in samples");
+    assert_eq!(video_start(&s), v0, "the unlinked picture does not move");
+    s.execute("trim.backwardMany", json!({})).unwrap();
+    assert_eq!(audio_start(&s), a0, "backward many undoes the same sample offset");
+    // video edit point: the frame offset still applies
+    s.execute("trim.selectEditPoint", json!({"clip": clips[1].0.0, "edge": "in", "kind": "ripple"})).unwrap();
+    s.execute("trim.forwardMany", json!({})).unwrap();
+    assert_eq!(video_start(&s) - v0, s.sequence_rate().tick_of(3), "video offset is in frames");
+}

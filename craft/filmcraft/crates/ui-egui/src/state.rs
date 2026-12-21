@@ -697,6 +697,10 @@ pub struct UiState {
     /// ([`crate::links::show_failed`]).
     #[serde(default)]
     pub failed_link: Option<crate::links::FailedLink>,
+    /// Settings ▸ Quantum Account state for this session. Never serialized: control input
+    /// (`ui.set`) must not be able to fabricate a signed-in account, and no token is stored.
+    #[serde(skip)]
+    pub quantum_account: crate::panels::quantum_account::QuantumAccount,
     /// What the last caption import skipped or changed (`captions.import`'s `warnings`), shown
     /// until closed ([`crate::panels::caption_import::show_warnings`]). Not restored.
     #[serde(skip_deserializing)]
@@ -927,6 +931,7 @@ impl Default for UiState {
             dark: true,
             status: String::new(),
             failed_link: None,
+            quantum_account: Default::default(),
             caption_import_warnings: None,
             caption_export_warnings: None,
             eyedropper: None,

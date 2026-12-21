@@ -223,6 +223,7 @@ pub const UI_COMMANDS: &[UiCommand] = &[
     uic!("app.settings.plugins", "Plugins…", ["Edit", "Preferences"], None),
     uic!("app.settings.timeline", "Timeline…", ["Edit", "Preferences"], None),
     uic!("app.settings.trim", "Trim…", ["Edit", "Preferences"], None),
+    uic!("app.settings.quantum", "Quantum Account…", ["Edit", "Preferences"], None),
 ];
 
 /// The interface languages by their command ids, which scripts and saved shortcuts keep using.
@@ -918,7 +919,9 @@ fn route_command(
         return match choice {
             ThemeChoice::NextMode => {
                 crate::panels::settings::cycle_appearance(app, ctx);
-                Ok(json!({"appearanceMode": app.session.prefs.appearance.appearance_mode}))
+                Ok(
+                    json!({"appearanceMode": app.theme.shown().mode.map(crate::appearance::mode_pref_name).unwrap_or(&app.session.prefs.appearance.appearance_mode)}),
+                )
             }
             ThemeChoice::Theme { id, dark, .. } => {
                 let saved = saved_theme(&id, dark).ok_or_else(|| format!("unknown theme `{}`", id.as_str()))?;
@@ -1340,7 +1343,9 @@ fn route_command(
     }
     if id == "view.appearanceMode.next" {
         crate::panels::settings::cycle_appearance(app, ctx);
-        return Ok(json!({"appearanceMode": app.session.prefs.appearance.appearance_mode}));
+        return Ok(
+            json!({"appearanceMode": app.theme.shown().mode.map(crate::appearance::mode_pref_name).unwrap_or(&app.session.prefs.appearance.appearance_mode)}),
+        );
     }
     if let Some(th) = id.strip_prefix("view.theme.") {
         let saved = crate::appearance::saved_theme_name(th).ok_or("unknown theme")?;

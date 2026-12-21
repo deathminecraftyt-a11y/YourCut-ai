@@ -220,7 +220,7 @@ impl Saves {
 /// picked or dropped. `name` is `None` when the host sent none it could clean; the file then takes the default name.
 fn deliver_open(bridge: &Bridge, name: Option<&str>, data: &FileData) {
     let FileData::Bytes(array) = data else {
-        return rejected_open("FilmCraft reads bytes, not a File".to_string());
+        return rejected_open("YourCut Montage reads bytes, not a File".to_string());
     };
     // The data's own length, as a number: a 4 GiB view must not wrap to 0 and pass the check.
     let len = data.size() as u64;

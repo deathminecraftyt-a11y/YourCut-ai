@@ -626,7 +626,6 @@ impl<'a> SettingsModel<'a> {
         changed
     }
 
-
     /// Settings ▸ Appearance ▸ Fond (YourCut) : vignettes des 5 fonds,
     /// import photo/vidéo par hash, retour au bleu royal en un toucher.
     /// Les champs couleur/flou/voile/intensité/pause sont les lignes
@@ -645,10 +644,7 @@ impl<'a> SettingsModel<'a> {
                 }
             }
         });
-        text_line(
-            ui,
-            tl!("The background stays behind the panels. The monitors and scopes keep a neutral background so colours stay true."),
-        );
+        text_line(ui, tl!("The background stays behind the panels. The monitors and scopes keep a neutral background so colours stay true."));
         if kind == "color" {
             ui.horizontal_wrapped(|ui| {
                 for (label, hex) in [("Royal", "#1D4ED8"), ("Sapphire", "#3730A3"), ("Slate", "#0F4C81"), ("Ocean", "#0369A1")] {
@@ -677,33 +673,27 @@ impl<'a> SettingsModel<'a> {
             if Button::new(UiLabel::from(label.to_string())).automation_key("settings.appearance.background.import").show(ui).clicked() {
                 let exts: &[&str] = if kind == "photo" { settings::BACKGROUND_PHOTO_EXTS } else { settings::BACKGROUND_VIDEO_EXTS };
                 let kind = kind.clone();
-                self.app.pick_ui(
-                    PickRequest::open("background").title(label.to_string()).filter(label.to_string(), exts),
-                    move |app, picked| {
-                        let Some(path) = picked.first_path() else { return };
-                        let result = app.session.import_background(&path, &kind);
-                        if let Some(d) = app.ui.settings.as_mut() {
-                            match result {
-                                Ok(asset) => {
-                                    put(&mut d.values, "appearance.background.kind", json!(kind));
-                                    // The draft only: OK writes it through `set_background_asset`.
-                                    if let Some(slot) = d.values.pointer_mut("/appearance/background/asset") {
-                                        *slot = json!(asset);
-                                    }
-                                    d.message = tl!("Background imported. Click OK to apply it.").to_string();
+                self.app.pick_ui(PickRequest::open("background").title(label.to_string()).filter(label.to_string(), exts), move |app, picked| {
+                    let Some(path) = picked.first_path() else { return };
+                    let result = app.session.import_background(&path, &kind);
+                    if let Some(d) = app.ui.settings.as_mut() {
+                        match result {
+                            Ok(asset) => {
+                                put(&mut d.values, "appearance.background.kind", json!(kind));
+                                // The draft only: OK writes it through `set_background_asset`.
+                                if let Some(slot) = d.values.pointer_mut("/appearance/background/asset") {
+                                    *slot = json!(asset);
                                 }
-                                Err(e) => d.message = e,
+                                d.message = tl!("Background imported. Click OK to apply it.").to_string();
                             }
+                            Err(e) => d.message = e,
                         }
-                    },
-                );
+                    }
+                });
             }
         }
         if kind != "royal"
-            && Button::new(UiLabel::from(tl!("Back to Royal Blue").to_string()))
-                .automation_key("settings.appearance.background.royal")
-                .show(ui)
-                .clicked()
+            && Button::new(UiLabel::from(tl!("Back to Royal Blue").to_string())).automation_key("settings.appearance.background.royal").show(ui).clicked()
         {
             put(&mut self.draft.values, "appearance.background.kind", json!("royal"));
             changed = true;
@@ -929,6 +919,13 @@ impl PreferencesModel for SettingsModel<'_> {
             "appearanceModes" => self.appearance(ui),
             "background" => self.background_section(ui),
             "agents" => self.agents_page(ui),
+            "quantumAccount" => {
+                // Split borrow: the page reads/writes the session account state, not the draft.
+                let mut state = std::mem::take(&mut self.app.ui.quantum_account);
+                super::quantum_account::show(self.app, &mut state, ui);
+                self.app.ui.quantum_account = state;
+                false
+            }
             "speechModelInfo" => self.speech_model_info(ui),
             "memoryInfo" | "mediaCacheInfo" | "outputMapping" | "autoSaveStatus" => {
                 self.info(ui, key);
@@ -959,6 +956,11 @@ impl PreferencesModel for SettingsModel<'_> {
     /// selection (`appearance.lastSuite`, which no edit of a page writes). Appearance also puts the pending suite
     /// selection back to the default appearance, which OK then hands to the suite.
     fn reset_page(&mut self, page: &str) {
+        if page == "quantum" {
+            // The Quantum Account page edits no preference: resetting it must not write a
+            // `quantum` section into the draft (there is none in preferences).
+            return;
+        }
         let defaults = filmcraft_engine::autosave::Preferences::default().to_value();
         let keep = get(&self.draft.values, "general.recentProjects").clone();
         let suite = get(&self.draft.values, "appearance.lastSuite").clone();

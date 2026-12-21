@@ -168,7 +168,9 @@ fn paint_color(painter: &egui::Painter, rect: Rect, color: &str, color_end: &str
             let mid = start.lerp_to_gamma(end, 0.5);
             gradient_quad(painter, rect, [start, mid, mid, end]);
         }
-        None => { painter.rect_filled(rect, 0.0, start); }
+        None => {
+            painter.rect_filled(rect, 0.0, start);
+        }
     }
 }
 
@@ -187,7 +189,14 @@ fn photo_cache_id() -> egui::Id {
 
 /// Peint la photo « cover » et son voile ; `false` si elle est absente
 /// ou illisible, l'appelant retombe alors sur le fond royal.
-fn paint_photo(app: &FilmcraftApp, ctx: &egui::Context, painter: &egui::Painter, rect: Rect, prefs: &filmcraft_engine::settings::BackgroundPrefs, dark: bool) -> bool {
+fn paint_photo(
+    app: &FilmcraftApp,
+    ctx: &egui::Context,
+    painter: &egui::Painter,
+    rect: Rect,
+    prefs: &filmcraft_engine::settings::BackgroundPrefs,
+    dark: bool,
+) -> bool {
     let key = format!("{}|{}", prefs.asset, prefs.blur.round() as i32);
     let cached: Option<Arc<CachedPhoto>> = ctx.data(|d| d.get_temp(photo_cache_id()));
     let photo = match cached.filter(|c| c.key == key) {

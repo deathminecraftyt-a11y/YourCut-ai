@@ -950,6 +950,9 @@
 	Refine	Affiner
 	Denoise	Débruiter
 	Blur	Flou
+	Clean Black	Noirs propres
+	Clean White	Blancs propres
+	Matte Finesse	Finesse du cache
 	Correction	Correction
 	Hue Shift	Décalage de teinte
 	Midpoint	Point médian
@@ -4388,6 +4391,7 @@
 	YourCut AI Updates	Mises à jour de YourCut AI
 	YourCut AI by Quantum	YourCut AI par Quantum
 	YourCut AI by Quantum — video editing made for AI, by Nlox. Based on FilmCraft (ArtCraft), Apache-2.0.	YourCut AI par Quantum — le montage vidéo fait pour l'IA, par Nlox. Basé sur FilmCraft (ArtCraft), Apache-2.0.
+	YourCut AI by Quantum — video editing made for AI, by Nlox. Based on FilmCraft (ArtCraft), Apache-2.0. Based on YourCut AI by Quantum, created by Nlox.	YourCut AI par Quantum — le montage vidéo fait pour l'IA, par Nlox. Basé sur FilmCraft (ArtCraft), Apache-2.0. Basé sur YourCut AI by Quantum, créé par Nlox.
 	YourCut AI cannot confirm this is the same footage used by linked Lined Script takes.	YourCut AI ne peut pas confirmer qu'il s'agit du même métrage que celui des prises Lined Script liées.
 	YourCut AI hit an error	YourCut AI a rencontré une erreur
 	YourCut AI keeps the rest of the RAM free for other applications.	YourCut AI laisse le reste de la RAM libre pour les autres applications.
@@ -4448,3 +4452,31 @@
 	{v}/s	{v}/s
 	{width} px	{width} px
 	“{name}” already exists in this folder	« {name} » existe déjà dans ce dossier
+	Quantum Account	Compte Quantum
+	Quantum Hub	Hub Quantum
+	Quantum Releases	Releases Quantum
+	Quantum Ecosystem	Écosystème Quantum
+	One Quantum account for the whole ecosystem: Quantum AI, Wiki-AI, Quantum Search and YourCut AI share the same sign-in and the same permissions page.	Un seul compte Quantum pour tout l'écosystème : Quantum AI, Wiki-AI, Quantum Search et YourCut AI partagent la même connexion et la même page d'autorisations.
+	Sign-in happens in your system browser. YourCut AI never asks for, sees or stores your password.	La connexion se fait dans votre navigateur système. YourCut AI ne demande, ne voit et ne stocke jamais votre mot de passe.
+	Status: not signed in. Editing works fully offline without an account.	État : non connecté. Le montage fonctionne entièrement hors-ligne sans compte.
+	Sign in with Quantum in your browser	Se connecter à Quantum dans votre navigateur
+	Waiting for sign-in in your browser… Finish there, then come back. If the browser did not open, check your connection and try again.	En attente de la connexion dans votre navigateur… Terminez là-bas, puis revenez ici. Si le navigateur ne s'est pas ouvert, vérifiez votre connexion et réessayez.
+	Cancel sign-in	Annuler la connexion
+	Open the sign-in page again	Rouvrir la page de connexion
+	Signed in as {account}.	Connecté en tant que {account}.
+	Manage permissions in your browser	Gérer les autorisations dans votre navigateur
+	Revoke access…	Révoquer l'accès…
+	Revoke access for {account}? This signs this app out and opens the Quantum permissions page in your browser, where you confirm the revocation itself. Your projects stay on this computer.	Révoquer l'accès pour {account} ? Cela déconnecte cette application et ouvre la page d'autorisations Quantum dans votre navigateur, où vous confirmez la révocation elle-même. Vos projets restent sur cet ordinateur.
+	Revoke and open the permissions page	Révoquer et ouvrir la page d'autorisations
+	Keep access	Conserver l'accès
+	Services	Services
+	local only — MCP backend not deployed yet	local seulement — backend MCP pas encore déployé
+	signed in — live status not checked yet	connecté — état en direct pas encore vérifié
+	not signed in	non connecté
+	Permissions (scopes)	Autorisations (scopes)
+	You choose these on the Quantum sign-in page, per service: read, or write (which includes read). A permission alone never approves a change: every write still needs your approval of the exact plan.	Vous les choisissez sur la page de connexion Quantum, par service : lecture, ou écriture (qui inclut la lecture). Une autorisation seule n'approuve jamais un changement : chaque écriture exige encore votre approbation du plan exact.
+	granted	accordée
+	not granted	non accordée
+	chosen at sign-in	choisie à la connexion
+	Revoking access becomes available here once you are signed in; until then there is nothing to revoke.	La révocation de l'accès deviendra disponible ici une fois connecté ; jusque-là, il n'y a rien à révoquer.
+	Quantum Account…	Compte Quantum…

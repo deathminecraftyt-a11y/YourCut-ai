@@ -262,3 +262,43 @@ fn hsl_key_limits_at_the_range_ends_include_the_ends() {
     assert!(key(10.0, 0.0, 20.0).iter().all(|m| *m < 0.01), "greys out above Saturation Min 0");
     assert!(key(0.0, 5.0, 20.0)[0] < 0.01, "black out above Luma Min 0");
 }
+
+/// Qualifier matte finesse: Clean Black/White solidify a grey matte, Matte Finesse
+/// erodes/dilates it, and all three at their default 0 leave the key untouched
+/// (projects saved before these params render identically).
+#[test]
+fn hsl_matte_finesse_and_clean_black_white() {
+    let mask_of = |extra: &[(&str, ParamValue)]| {
+        let mut img = keyed_image();
+        let mut params = vec![("hsl_on", ParamValue::Bool(true)), ("hsl_hue", F(0.0)), ("hsl_hue_range", F(40.0)), ("hsl_show_mask", ParamValue::Choice(3))];
+        params.extend_from_slice(extra);
+        apply(&mut img, &lumetri(&params), &cx(WorkingSpace::Rec709));
+        img
+    };
+    let m = |img: &Image, x: usize, y: usize| filmcraft_color::linear_to_srgb(img.get(x, y)[1]);
+
+    // identity at the defaults, explicit zeros included
+    let base = mask_of(&[]);
+    let zeros = mask_of(&[("hsl_clean_black", F(0.0)), ("hsl_clean_white", F(0.0)), ("hsl_matte_finesse", F(0.0))]);
+    assert_eq!(base.px, zeros.px, "default matte params are the identity");
+
+    // dilate grows the square past its edge (x=12), erode eats the edge itself;
+    // the centre stays keyed either way and the far background stays out
+    let grown = mask_of(&[("hsl_matte_finesse", F(100.0))]);
+    assert!(m(&base, 10, 20) < 0.01 && m(&grown, 10, 20) > 0.9, "dilate reaches 2 px out: {}", m(&grown, 10, 20));
+    assert!(m(&grown, 2, 20) < 0.01, "but not the far background");
+    let shrunk = mask_of(&[("hsl_matte_finesse", F(-100.0))]);
+    assert!(m(&base, 12, 20) > 0.9 && m(&shrunk, 12, 20) < 0.1, "erode trims the edge: {}", m(&shrunk, 12, 20));
+    assert!(m(&shrunk, 20, 20) > 0.9, "the square's centre survives erosion");
+
+    // clean black/white on a blurred (grey-edged) matte: the soft band narrows,
+    // nothing below Clean Black or above 1 − Clean White survives as grey
+    let soft = mask_of(&[("hsl_blur", F(10.0))]);
+    let cleaned = mask_of(&[("hsl_blur", F(10.0)), ("hsl_clean_black", F(20.0)), ("hsl_clean_white", F(20.0))]);
+    let band = |img: &Image| (0..40).filter(|&x| (0.02..0.98).contains(&m(img, x, 20))).count();
+    assert!(band(&soft) > 2 && band(&cleaned) < band(&soft), "soft {} -> cleaned {}", band(&soft), band(&cleaned));
+    assert!(m(&cleaned, 20, 20) > 0.98 && m(&cleaned, 2, 20) < 0.02, "solid inside, empty outside");
+    // the degenerate pair (both 100) clamps instead of dividing by zero
+    let degenerate = mask_of(&[("hsl_clean_black", F(100.0)), ("hsl_clean_white", F(100.0))]);
+    assert!(degenerate.px.iter().all(|v| v.is_finite()), "no NaN from clean black+white at 100");
+}

@@ -1,9 +1,10 @@
 [package]
 name = "filmcraft-format"
-description = "FilmCraft .fcproj files: schema versions + migrations, atomic saves, auto-save naming and rotation"
+description = "YourCut Montage .fcproj files: schema versions + migrations, atomic saves, auto-save naming and rotation"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+publish.workspace = true
 rust-version.workspace = true
 
 [lints]

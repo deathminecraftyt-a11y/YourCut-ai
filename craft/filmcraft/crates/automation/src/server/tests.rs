@@ -47,11 +47,23 @@ struct Client {
 }
 
 impl Client {
+    /// Upstream profile: raw tools explicitly enabled (test-only upstream profile, absent from shipped builds).
     fn start(s: Session) -> Self {
+        Self::start_with(s, true)
+    }
+    /// Shipped profile: the plain default constructor, exactly as the delivered CLI builds it.
+    fn start_shipped(s: Session) -> Self {
         use tokio::io::AsyncBufReadExt;
         let (tx, server_in) = tokio::io::duplex(1 << 22);
         let (server_out, rx) = tokio::io::duplex(1 << 22);
         tokio::spawn(FilmcraftMcp::headless(s).serve_io(server_in, server_out));
+        Self { tx, rx: tokio::io::BufReader::new(rx).lines() }
+    }
+    fn start_with(s: Session, raw_commands: bool) -> Self {
+        use tokio::io::AsyncBufReadExt;
+        let (tx, server_in) = tokio::io::duplex(1 << 22);
+        let (server_out, rx) = tokio::io::duplex(1 << 22);
+        tokio::spawn(FilmcraftMcp::headless(s).with_raw_commands(raw_commands).serve_io(server_in, server_out));
         Self { tx, rx: tokio::io::BufReader::new(rx).lines() }
     }
     async fn send(&mut self, line: &str) {
@@ -591,4 +603,40 @@ async fn agent_folders_names_the_saved_folders_and_that_they_are_not_enforced() 
     assert_eq!(v["read_folder"], json!(mine.to_string_lossy()));
     assert_eq!(v["write_folder"], json!(dir.path().join("Agents").to_string_lossy()), "an empty setting is the default agent folder");
     assert_eq!(v["confined"], json!(false));
+}
+
+/// YourCut shipped profile (closed constructor): raw tools are neither listed nor callable,
+/// including the long-export `command_run` path; typed inspection still works.
+#[tokio::test]
+async fn raw_tools_absent_and_rejected_in_shipped_profile() {
+    let mut c = Client::start_shipped(demo());
+    let init = c.init().await;
+    let instructions = init["result"]["instructions"].as_str().unwrap_or_default();
+    assert!(!instructions.contains("`command_run` to execute"), "{instructions}");
+    let tools = c.ask(json!({"jsonrpc":"2.0","id":1,"method":"tools/list"})).await["result"]["tools"].as_array().cloned().unwrap();
+    let mut names: Vec<&str> = tools.iter().filter_map(|t| t["name"].as_str()).collect();
+    names.sort_unstable();
+    // Exact allowlist lock: any new/mutating tool listed by default fails here.
+    let mut want: Vec<&str> = READ_ONLY_TOOLS.to_vec();
+    want.sort_unstable();
+    assert_eq!(names, want, "tools/list must be exactly the read-only allowlist");
+    for gated in RAW_TOOLS.iter().chain(&["media_import"]) {
+        assert!(!names.contains(gated), "{gated} listed in read-only profile: {names:?}");
+    }
+    for (id, name, args) in [
+        (2, "command_run", json!({"id": "playhead.set", "params": {"seconds": 1.0}})),
+        (3, "command_batch", json!({"steps": [{"id": "playhead.set"}]})),
+        (4, "command_run", json!({"id": "file.exportMedia", "params": {"wait": true}})),
+        (5, "ui_control", json!({"method": "ui.set", "params": {}})),
+        (6, "ui_click", json!({"id": "tools.Razor"})),
+        (8, "media_import", json!({"paths": ["/tmp/x.mp4"]})),
+        (9, "ui_drag", json!({"from": {"x": 0, "y": 0}, "to": {"x": 1, "y": 1}})),
+        (10, "ui_key", json!({"key": "Space"})),
+        (11, "ui_type", json!({"text": "x"})),
+    ] {
+        let r = c.call(id, name, args).await;
+        assert!(r.get("error").is_some(), "{name} must be rejected in shipped profile: {r}");
+    }
+    let r = c.call(7, "doc_inspect", json!({})).await;
+    assert!(r["result"]["content"].is_array(), "typed inspection still works: {r}");
 }

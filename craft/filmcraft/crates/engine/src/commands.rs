@@ -290,7 +290,10 @@ fn refuse_agent_settings(cmd: &str, key: &str) -> Result<()> {
     }
     // The saved suite theme selection is the theme store's own copy, which only the interface writes.
     if crate::settings::is_background_asset_key(key) {
-        return Err(bad(cmd, "the background asset (`appearance.background.asset`) is written only by the background import in Settings; choose a background kind instead"));
+        return Err(bad(
+            cmd,
+            "the background asset (`appearance.background.asset`) is written only by the background import in Settings; choose a background kind instead",
+        ));
     }
     if crate::settings::is_last_suite_key(key) {
         return Err(bad(cmd, "the saved theme selection (`appearance.lastSuite`) is written only by the interface; choose a theme with View ▸ Appearance"));
@@ -2246,8 +2249,14 @@ fn build() -> Vec<CommandSpec> {
                     n.reset_category(c).map_err(|e| bad("prefs.reset", e))?;
                     n
                 }
-                // Everything else back to its defaults; the agent settings stay the person's.
-                None => crate::autosave::Preferences { integrations: s.prefs.integrations.clone(), ..Default::default() },
+                // Everything else back to its defaults; the agent settings stay the person's,
+                // and the saved suite selection stays the interface's baseline (see
+                // `reset_category`).
+                None => {
+                    let mut n = crate::autosave::Preferences { integrations: s.prefs.integrations.clone(), ..Default::default() };
+                    n.appearance.last_suite = s.prefs.appearance.last_suite.clone();
+                    n
+                }
             };
             s.set_prefs(next).map_err(|e| EngineError::Other(format!("saving preferences: {e}")))?;
             Ok(s.prefs.to_value())
@@ -3175,10 +3184,26 @@ fn build() -> Vec<CommandSpec> {
             let seq = s.active_sequence().ok_or(EngineError::NoSequence)?;
             let hit = seq.video_tracks.iter().rev().chain(seq.audio_tracks.iter()).find_map(|tr| tr.item_at(t).map(|i| (i.item, i.source_time_at(t))));
             let (item, st) = hit.ok_or_else(|| EngineError::Other("no clip at the playhead".into()))?;
+            // Settings ▸ Timeline ▸ Match frame sets in point: the matched frame becomes the
+            // source In point (and the old Out goes), instead of showing the clip's marks.
+            let mut in_point_set = false;
+            if s.prefs.timeline.match_frame_sets_in {
+                let marks = s.project.item(item).and_then(|it| match &it.kind {
+                    ItemKind::Media(m) => Some((m.mark_in, m.mark_out)),
+                    ItemKind::Sequence(q) => Some((q.mark_in, q.mark_out)),
+                    _ => None,
+                });
+                if let Some((mark_in, mark_out)) = marks
+                    && (mark_in != Some(st) || mark_out.is_some())
+                {
+                    s.execute("project.setMarks", json!({"item": item.0, "in": st.0, "out": Value::Null}))?;
+                    in_point_set = true;
+                }
+            }
             s.state.source_item = Some(item);
             s.state.source_playhead = st;
             s.events.push(crate::Event::OpenSource(item));
-            Ok(json!({"item": item.0}))
+            Ok(json!({"item": item.0, "inPointSet": in_point_set}))
         }),
         // ================= Markers =================
         cmd!(
@@ -3494,11 +3519,20 @@ fn build() -> Vec<CommandSpec> {
         }),
         cmd!("source.insert", "Insert", ["Clip"], Some(","), r#"{"matchSequence":bool=false}"#, has_source, |s, p| {
             let item = s.state.source_item;
-            edit_matching_sequence(s, p, item, "Insert", |s| edit_at_source(s, true))
+            let r = edit_matching_sequence(s, p, item, "Insert", |s| edit_at_source(s, true))?;
+            // Settings ▸ Timeline ▸ Set focus on the Timeline when performing Insert/Overwrite edits
+            if s.prefs.timeline.focus_timeline_on_edit {
+                s.events.push(crate::Event::FocusTimeline);
+            }
+            Ok(r)
         }),
         cmd!("source.overwrite", "Overwrite", ["Clip"], Some("."), r#"{"matchSequence":bool=false}"#, has_source, |s, p| {
             let item = s.state.source_item;
-            edit_matching_sequence(s, p, item, "Overwrite", |s| edit_at_source(s, false))
+            let r = edit_matching_sequence(s, p, item, "Overwrite", |s| edit_at_source(s, false))?;
+            if s.prefs.timeline.focus_timeline_on_edit {
+                s.events.push(crate::Event::FocusTimeline);
+            }
+            Ok(r)
         }),
         // ================= Timeline gestures =================
         cmd!(
@@ -3667,14 +3701,8 @@ fn build() -> Vec<CommandSpec> {
         cmd!("trim.toggleType", "Toggle Trim Type", [], Some("Ctrl+T"), "{}", has_edit_points, |s, _| crate::trim::toggle_type(s)),
         cmd!("trim.backward", "Trim Backward", [], Some("Alt+Left"), "{}", has_edit_points, |s, _| crate::trim::nudge(s, &json!({"frames": -1}))),
         cmd!("trim.forward", "Trim Forward", [], Some("Alt+Right"), "{}", has_edit_points, |s, _| crate::trim::nudge(s, &json!({"frames": 1}))),
-        cmd!("trim.backwardMany", "Trim Backward Many", [], Some("Alt+Shift+Left"), "{}", has_edit_points, |s, _| {
-            let n = -(s.prefs.trim.large_trim_offset as i64);
-            crate::trim::nudge(s, &json!({"frames": n}))
-        }),
-        cmd!("trim.forwardMany", "Trim Forward Many", [], Some("Alt+Shift+Right"), "{}", has_edit_points, |s, _| {
-            let n = s.prefs.trim.large_trim_offset as i64;
-            crate::trim::nudge(s, &json!({"frames": n}))
-        }),
+        cmd!("trim.backwardMany", "Trim Backward Many", [], Some("Alt+Shift+Left"), "{}", has_edit_points, |s, _| crate::trim::nudge_many(s, -1)),
+        cmd!("trim.forwardMany", "Trim Forward Many", [], Some("Alt+Shift+Right"), "{}", has_edit_points, |s, _| crate::trim::nudge_many(s, 1)),
         cmd!("trim.applyDefaultTransition", "Apply Default Transitions to Selection", ["Sequence"], None, "{}", has_edit_points, |s, _| {
             crate::trim::apply_default_transitions(s)
         }),

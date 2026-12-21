@@ -21,7 +21,7 @@ pub mod long_job;
 pub mod server;
 
 pub use bridge::BridgeClient;
-pub use server::FilmcraftMcp;
+pub use server::{FilmcraftMcp, RAW_TOOLS, READ_ONLY_TOOLS};
 
 #[derive(Debug, thiserror::Error)]
 pub enum AutomationError {

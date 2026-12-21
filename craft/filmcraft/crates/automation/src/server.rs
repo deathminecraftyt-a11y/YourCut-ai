@@ -44,9 +44,37 @@ fn join_error(e: tokio::task::JoinError) -> AutomationError {
     }
 }
 
+/// The shipped MCP profile is a read-only ALLOWLIST, not a denylist: only these typed
+/// inspect/render tools are listed in `tools/list` and accepted at `tools/call`. Every other
+/// tool — raw caller-chosen execution (`command_run`/`command_batch`), window driving
+/// (`ui_click`/`ui_drag`/`ui_key`/`ui_type`/`ui_control`), typed mutations (`media_import`)
+/// and any tool added later — is absent and rejected (including the long-export branch):
+/// the semantic `yourcut.*` approval path is the only remote route for edits, and Quantum
+/// never enables the rest. No environment variable, flag, MCP argument or client
+/// message reopens them: constructors are closed, and only tests (`cfg(test)` / the
+/// non-default `upstream-raw` feature, never shipped) may enable the raw profile
+/// through `FilmcraftMcp::with_raw_commands`.
+pub const READ_ONLY_TOOLS: &[&str] = &[
+    "command_list",
+    "doc_inspect",
+    "render_preview",
+    "project_inspect",
+    "sequence_inspect",
+    "render_frame",
+    "ui_inspect",
+    "ui_elements",
+    "ui_screenshot",
+    "agent_folders",
+];
+
+/// Raw caller-chosen execution / window-driving tools (subset of the non-allowlisted tools,
+/// kept for callers that name them explicitly; gating itself is by [`READ_ONLY_TOOLS`]).
+pub const RAW_TOOLS: &[&str] = &["command_run", "command_batch", "ui_click", "ui_drag", "ui_key", "ui_type", "ui_control"];
+
 #[derive(Clone)]
 pub struct FilmcraftMcp {
     backend: Arc<Backend>,
+    raw_commands: bool,
     /// Bridge `render_frame` moves the app's one playhead and screenshots the one Program monitor, so
     /// calls (which MCP clients may send in parallel) take turns instead of seeing each other's frame.
     render_lock: Arc<tokio::sync::Mutex<()>>,
@@ -211,15 +239,44 @@ fn wrap(r: Result<Value, AutomationError>) -> Result<CallToolResult, McpError> {
 }
 
 impl FilmcraftMcp {
+    fn new(backend: Backend) -> Self {
+        // Closed constructor: the shipped profile is read-only, unconditionally.
+        Self { backend: Arc::new(backend), raw_commands: false, render_lock: Arc::default(), tool_router: Self::router(false) }
+    }
+
+    /// The tool router for `raw_commands`: in the shipped profile every route outside
+    /// [`READ_ONLY_TOOLS`] is removed (enumerated from the router itself, so a future tool
+    /// is gated by default), leaving them neither listed nor callable.
+    fn router(raw_commands: bool) -> ToolRouter<Self> {
+        let mut router = Self::tool_router();
+        if !raw_commands {
+            let gated: Vec<String> = router.list_all().iter().map(|t| t.name.to_string()).filter(|n| !READ_ONLY_TOOLS.contains(&n.as_str())).collect();
+            for name in gated {
+                router.remove_route(&name);
+            }
+        }
+        router
+    }
+
+    /// Upstream raw profile for this crate's tests only (or the non-default `upstream-raw`
+    /// feature, which packaging must never enable). Every constructor is closed; no
+    /// environment variable reopens the raw tools in a shipped build.
+    #[cfg(any(test, feature = "upstream-raw"))]
+    pub fn with_raw_commands(mut self, raw_commands: bool) -> Self {
+        self.raw_commands = raw_commands;
+        self.tool_router = Self::router(raw_commands);
+        self
+    }
+
     pub fn headless(session: Session) -> Self {
-        Self { backend: Arc::new(Backend::Headless(Arc::new(Mutex::new(session)))), render_lock: Arc::default(), tool_router: Self::tool_router() }
+        Self::new(Backend::Headless(Arc::new(Mutex::new(session))))
     }
     pub fn bridge(addr: &str) -> Result<Self, AutomationError> {
-        Ok(Self { backend: Arc::new(Backend::Bridge(Arc::new(BridgeClient::new(addr)?))), render_lock: Arc::default(), tool_router: Self::tool_router() })
+        Ok(Self::new(Backend::Bridge(Arc::new(BridgeClient::new(addr)?))))
     }
     /// Plain `mcp`: the open window while agents may use it, otherwise headless ([`crate::live`]).
     pub fn live(config: LiveConfig) -> Self {
-        Self { backend: Arc::new(Backend::Live(Arc::new(Live::new(config)))), render_lock: Arc::default(), tool_router: Self::tool_router() }
+        Self::new(Backend::Live(Arc::new(Live::new(config))))
     }
 
     pub async fn serve_stdio(self) -> Result<(), AutomationError> {
@@ -674,6 +731,8 @@ impl FilmcraftMcp {
     }
 }
 
+const INSTRUCTIONS_READ_ONLY: &str = "FilmCraft video editor (Premiere Pro-class), read-only MCP profile: raw command execution (command_run/command_batch) and window driving (ui_click/ui_drag/ui_key/ui_type/ui_control) are disabled in this profile (local-owner opt-in only, never via Quantum). Use command_list, doc_inspect/project_inspect/sequence_inspect, render_preview/render_frame, ui_inspect/ui_elements/ui_screenshot and agent_folders to inspect; edits go through the semantic yourcut.* approval path, never through this server. Time is in ticks: 254016000000 per second.";
+
 const INSTRUCTIONS: &str = "FilmCraft video editor (Premiere Pro-class). Every edit is an engine command: `command_list` to discover ids/params, `command_run` to execute (undoable; `command_batch` runs several). `doc_inspect` (or `project_inspect`/`sequence_inspect`) returns ids you can pass to commands; `render_preview` shows the result; `agent_folders` tells where to put files for FilmCraft and where it saves. With the open app the `ui_*` tools drive its window: `ui_elements` lists clickable ids, `ui_click`/`ui_drag`/`ui_key` operate it, `ui_screenshot` shows it. Time is in ticks: 254016000000 per second (commands also accept `seconds`, `frame` or `timecode`).";
 
 /// Resources: the project (as `doc_inspect`) and the command catalog (as `command_list`).
@@ -692,7 +751,7 @@ impl ServerHandler for FilmcraftMcp {
     fn get_info(&self) -> rmcp::model::ServerConfig {
         rmcp::model::ServerConfig::new(rmcp::model::ServerCapabilities::builder().enable_tools().enable_resources().build())
             .with_server_info(rmcp::model::Implementation::new("filmcraft", env!("CARGO_PKG_VERSION")))
-            .with_instructions(INSTRUCTIONS.to_string())
+            .with_instructions(if self.raw_commands { INSTRUCTIONS.to_string() } else { INSTRUCTIONS_READ_ONLY.to_string() })
     }
 
     /// Strict arguments and long exports in front of the tool router.
@@ -701,6 +760,13 @@ impl ServerHandler for FilmcraftMcp {
         request: rmcp::model::CallToolRequestParams,
         context: rmcp::service::RequestContext<rmcp::RoleServer>,
     ) -> Result<rmcp::model::CallToolResponse, McpError> {
+        // Before the long-export branch below: a gated name must not reach it (or the router).
+        if !self.raw_commands && !READ_ONLY_TOOLS.contains(&&*request.name) {
+            return Err(McpError::invalid_params(
+                format!("`{}` is disabled in the YourCut read-only MCP profile; edits go through the semantic yourcut.* approval path", request.name),
+                None,
+            ));
+        }
         if let Some(m) = self.unknown_arg(&request.name, request.arguments.as_ref()) {
             return Err(McpError::invalid_params(m, None));
         }

@@ -5,7 +5,8 @@
 //! HDR Specular and Curves shows HDR Range (cd/m²): the sliders and curves then span 0 … that
 //! many nits (see `filmcraft_color::grade`). Automation ids for those and HSL Secondary ▸ Refine:
 //! `lumetri.param.<id>` (`hdr_white`, `hdr_specular`, `curves_hdr_range`, `hsl_denoise`,
-//! `hsl_blur`); Color Match: `lumetri.match.comparisonView` (toggles the Program monitor's
+//! `hsl_blur`, `hsl_clean_black`, `hsl_clean_white`, `hsl_matte_finesse`); Color Match:
+//! `lumetri.match.comparisonView` (toggles the Program monitor's
 //! Comparison View, whose reference frame Apply Match then uses).
 
 use egui::{Color32, Rect};
@@ -41,12 +42,41 @@ pub(crate) fn panel_rows(app: &FilmcraftApp) -> Vec<craft::ui::menu::PanelRow> {
     vec![PanelRow::keyed("exportCube", PanelRow::Command(CommandRef::with_params("lumetri.exportCube", params)))]
 }
 
+/// The neutral opaque backing of the colour panels (Color Grading, Video Scopes): a flat
+/// grey, fully opaque, so the customisable royal/photo background behind the panels can
+/// never tint the judgement of a grade or a scope trace. Dark mode gets a dark grey,
+/// light mode a light one; never a hue, never translucent.
+pub(crate) fn neutral_backing(dark: bool) -> Color32 {
+    if dark { Color32::from_rgb(26, 26, 26) } else { Color32::from_rgb(242, 242, 242) }
+}
+
+/// Paint [`neutral_backing`] over `rect` before a colour panel draws on it.
+pub(crate) fn paint_neutral_backing(ui: &egui::Ui, rect: Rect) {
+    ui.painter().rect_filled(rect, 0.0, neutral_backing(ui.visuals().dark_mode));
+}
+
 pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     use craft::ui::contract::{Pad, ShowContainer as _};
     use craft::ui::layout_components::Stack;
 
+    paint_neutral_backing(ui, rect);
     // The panel's content keeps the panel padding from its edges, as production's did.
     Stack::new().fill().pad(Pad::Regular).show_at(ui, rect, |ui, _| panel_body(app, ui));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::neutral_backing;
+
+    #[test]
+    fn the_colour_backing_is_neutral_and_opaque() {
+        for dark in [true, false] {
+            let c = neutral_backing(dark);
+            assert_eq!(c.a(), 255, "opaque (dark={dark})");
+            assert!(c.r() == c.g() && c.g() == c.b(), "no hue to bias a grade (dark={dark}): {c:?}");
+        }
+        assert!(neutral_backing(true).r() < neutral_backing(false).r(), "dark mode darker than light");
+    }
 }
 
 /// The three tonal-range wheels: equal columns.
@@ -223,7 +253,13 @@ fn panel_body(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
                 &[tl!("Off").into(), tl!("Color/Gray").into(), tl!("Color/Black").into(), tl!("White/Black").into()],
             );
             subheading(ui, tl!("Refine"));
-            for (id, label) in [("hsl_denoise", tl!("Denoise")), ("hsl_blur", tl!("Blur"))] {
+            for (id, label) in [
+                ("hsl_denoise", tl!("Denoise")),
+                ("hsl_blur", tl!("Blur")),
+                ("hsl_clean_black", tl!("Clean Black")),
+                ("hsl_clean_white", tl!("Clean White")),
+                ("hsl_matte_finesse", tl!("Matte Finesse")),
+            ] {
                 param_slider(ui, app, (&e, mt), id, label, None, (clip, idx));
             }
             subheading(ui, tl!("Correction"));

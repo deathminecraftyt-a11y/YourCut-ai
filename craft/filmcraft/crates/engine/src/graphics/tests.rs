@@ -155,6 +155,43 @@ fn new_text_makes_a_graphic_clip_above_the_footage() {
     assert_eq!(layers(&s, clip).len(), 2);
 }
 
+/// A default title on a 640×360 sequence used to start left-aligned at the frame centre at a
+/// fixed 100 px, so "YourCut QA Linux" ran off the right edge ("YourCut QA Li"). It is now
+/// centre-aligned on the centre, at a size scaled to the sequence (100 px at 1920×1080).
+#[test]
+fn a_default_title_fits_a_640_wide_sequence() {
+    let mut s = Session::default();
+    s.execute("file.newSequence", json!({"name": "QA640", "width": 640, "height": 360, "fps": 25})).unwrap();
+    let r = s.execute("graphics.newText", json!({"text": "YourCut QA Linux"})).unwrap();
+    let clip = ClipId(r["clip"].as_u64().unwrap());
+    let ls = layers(&s, clip);
+    let LayerContent::Text(t) = &ls[0].content else { panic!("not text") };
+    assert_eq!(t.align, 1, "centre-aligned on the default centre position");
+    assert!((t.size - 100.0 / 3.0).abs() < 0.01, "size scaled to the sequence, got {}", t.size);
+    assert_eq!((ls[0].transform.position.x, ls[0].transform.position.y), (320.0, 180.0));
+    // The laid-out title stays inside the frame horizontally.
+    let list = s.execute("graphics.list", json!({"clip": clip.0})).unwrap();
+    let quad = list["layers"][0]["quad"].as_array().unwrap();
+    for corner in quad {
+        let x = corner[0].as_f64().unwrap();
+        assert!((0.0..=640.0).contains(&x), "title corner x={x} outside the 640-wide frame: {quad:?}");
+    }
+
+    // A given position (the Type tool's click) and a given size are kept as they were.
+    let r = s.execute("graphics.newText", json!({"text": "Click", "position": [10, 20], "size": 100, "newClip": true})).unwrap();
+    let ls = layers(&s, ClipId(r["clip"].as_u64().unwrap()));
+    let LayerContent::Text(t) = &ls[0].content else { panic!("not text") };
+    assert_eq!((t.align, t.size), (0, 100.0), "left alignment point, given size");
+
+    // At 1920×1080 the default is still 100 px.
+    let mut s = Session::default();
+    s.execute("file.newSequence", json!({"name": "HD", "width": 1920, "height": 1080, "fps": 25})).unwrap();
+    let r = s.execute("graphics.newText", json!({"text": "Title"})).unwrap();
+    let ls = layers(&s, ClipId(r["clip"].as_u64().unwrap()));
+    let LayerContent::Text(t) = &ls[0].content else { panic!("not text") };
+    assert_eq!((t.align, t.size), (1, 100.0));
+}
+
 #[test]
 fn typing_coalesces_into_one_undo_step_and_props_set() {
     let mut s = demo();

@@ -76,11 +76,13 @@ pub struct AppearancePrefs {
     /// Legacy single "Color Theme": `darkest` | `dark` | `light`. Setting it (old settings files,
     /// `prefs.set`) sets the mode and theme fields below to that theme and its family. It is kept in
     /// line with them ([`AppearancePrefs::sync_color_theme`]): the light or dark theme of a fixed
-    /// mode, and the dark theme in Auto. Like them it only seeds the suite theme store, once, while
+    /// mode, and the dark theme in Auto. The theme fields seed the suite theme store, once, while
     /// no selection is saved ([`AppearancePrefs::last_suite`]); after that the store's selection is
     /// the theme shown, and the theme is chosen with View ▸ Appearance or `ui.set` `theme`.
     pub color_theme: String,
     /// "Appearance Mode": `auto` (follow the operating system) | `dark` (default) | `light`.
+    /// The interface keeps it in sync with the suite store's accepted mode, so a headless
+    /// `prefs.set` (or an edited file) that changes it is taken up at the next start.
     pub appearance_mode: String,
     /// The theme shown in dark mode: `darkest` (default) | `dark`.
     pub dark_theme: String,
@@ -103,8 +105,8 @@ pub struct AppearancePrefs {
     /// The app's saved copy of the suite theme store's accepted selection (`theme_store::Accepted`),
     /// which the store opens over; `Null` until the store accepts a first selection. Opaque here: the
     /// interface reads and writes it whole and saves the file itself, never through `prefs.set`, which
-    /// refuses this slot and every key under it ([`is_last_suite_key`]). The fields above stay as the
-    /// one-time seed of that store.
+    /// refuses this slot and every key under it ([`is_last_suite_key`]). The theme fields above
+    /// stay as the one-time seed of that store; `appearance_mode` is mirrored from it.
     pub last_suite: serde_json::Value,
 }
 
@@ -258,12 +260,7 @@ impl BackgroundPrefs {
     /// Le fond animé (vidéo/trend) doit-il bouger ? Fonction pure,
     /// testée sur chaque déclencheur de pause.
     pub fn should_animate(&self, animations: bool, focused: bool, exporting: bool, monitor_playing: bool, battery_saver: bool) -> bool {
-        matches!(self.kind.as_str(), "video" | "trend")
-            && animations
-            && focused
-            && !exporting
-            && !monitor_playing
-            && !(battery_saver && self.pause_on_battery)
+        matches!(self.kind.as_str(), "video" | "trend") && animations && focused && !exporting && !monitor_playing && !(battery_saver && self.pause_on_battery)
     }
 }
 

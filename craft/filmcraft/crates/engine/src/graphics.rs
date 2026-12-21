@@ -859,7 +859,7 @@ fn menu_commands() -> Vec<CommandSpec> {
             "Vertical Text",
             &["Graphics", "New Layer"],
             None,
-            r#"{"text":str="New Text","position":[x,y]?,"clip":id?,"size":px=100,"seconds":f64=5,"time":ticks?}"#,
+            r#"{"text":str="New Text","position":[x,y]?,"clip":id?,"size":px? (default: 100 at 1920x1080, scaled to the sequence),"seconds":f64=5,"time":ticks?}"#,
             has_seq,
             |s, p| {
                 let mut p = if p.is_object() { p.clone() } else { json!({}) };
@@ -1021,6 +1021,14 @@ fn menu_commands() -> Vec<CommandSpec> {
     ]
 }
 
+/// The font size of a new text layer when `size` isn't given: 100 px on a 1920×1080 sequence,
+/// scaled by the smaller of the width and height ratios, so a title keeps its proportion on a
+/// smaller (or narrower) sequence instead of overflowing it — at a fixed 100 px, a default title
+/// on a 640×360 sequence ran off the right edge.
+fn default_text_size(width: u32, height: u32) -> f64 {
+    100.0 * (f64::from(width) / 1920.0).min(f64::from(height) / 1080.0)
+}
+
 pub fn commands() -> Vec<CommandSpec> {
     let mut v = vec![
         spec(
@@ -1028,7 +1036,7 @@ pub fn commands() -> Vec<CommandSpec> {
             "Text",
             &["Graphics", "New Layer"],
             Some("Cmd+T"),
-            r#"{"text":str="New Text","position":[x,y]? (point text: its alignment point on the first baseline; with `box`: the box's top-left corner),"box":[w,h]? (paragraph text wrapped in a box this size),"clip":id?,"newClip":bool?,"vertical":bool=false,"size":px=100,"font":str?,"fontStyle":str?,"seconds":f64=5,"track":index?,"time":ticks?}"#,
+            r#"{"text":str="New Text","position":[x,y]? (point text: its alignment point on the first baseline; with `box`: the box's top-left corner; default: the frame centre, centre-aligned),"box":[w,h]? (paragraph text wrapped in a box this size),"clip":id?,"newClip":bool?,"vertical":bool=false,"size":px? (default: 100 at 1920x1080, scaled to the sequence),"font":str?,"fontStyle":str?,"seconds":f64=5,"track":index?,"time":ticks?}"#,
             has_seq,
             |s, p| {
                 let text = str_p(p, "text").unwrap_or("New Text").to_string();
@@ -1036,10 +1044,17 @@ pub fn commands() -> Vec<CommandSpec> {
                 let gp = s.prefs.graphics.clone();
                 let text = if gp.smart_quotes { crate::settings::smart_quotes(&text) } else { text };
                 let (w, h) = s.active_sequence().map(|q| (q.settings.width, q.settings.height)).unwrap_or((1920, 1080));
-                let pos = vec2_p(p, "position").unwrap_or(Vec2::new(w as f64 / 2.0, h as f64 / 2.0));
-                let size = f64_p(p, "size").unwrap_or(100.0);
+                let given_pos = vec2_p(p, "position");
+                let pos = given_pos.unwrap_or(Vec2::new(w as f64 / 2.0, h as f64 / 2.0));
+                let size = f64_p(p, "size").unwrap_or_else(|| default_text_size(w, h));
                 let vertical = p.get("vertical").and_then(Value::as_bool) == Some(true);
                 let mut layer = if vertical { graphic::new_vertical_text_layer(&text, pos, size) } else { new_text_layer(&text, pos, size) };
+                // A title placed at the frame centre by default is centred on it: left-aligned
+                // (the layer default) it started at the centre and ran off the right edge.
+                // A given position (the Type tool's click) keeps the left alignment point.
+                if given_pos.is_none() && !vertical && vec2_p(p, "box").is_none() {
+                    layer.params.insert("align".into(), Param::new(ParamValue::Choice(1)));
+                }
                 if let Some(b) = vec2_p(p, "box").filter(|_| !vertical) {
                     for (id, v) in [("box_width", b.x), ("box_height", b.y)] {
                         layer.params.insert(id.into(), Param::new(ParamValue::Float(v.clamp(1.0, 100_000.0))));

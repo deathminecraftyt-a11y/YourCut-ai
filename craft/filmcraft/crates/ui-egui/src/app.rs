@@ -429,6 +429,13 @@ impl FilmcraftApp {
                     }
                 }
                 filmcraft_engine::Event::RevealInProject(item) => self.reveal_in_project(item),
+                filmcraft_engine::Event::FocusTimeline => {
+                    // Settings ▸ Timeline ▸ Set focus on the Timeline after Insert/Overwrite:
+                    // the Timeline comes forward and takes the keys, like an opened clip does.
+                    self.ui.dock.restore_timeline();
+                    let _ = self.apply_dock(craft::behavior::dock::Action::activate(PanelKind::Timeline));
+                    self.dock_focus = Some(PanelKind::Timeline);
+                }
                 filmcraft_engine::Event::Toast { message, .. } => self.status(message),
                 filmcraft_engine::Event::ProjectChanged { .. } => {}
             }

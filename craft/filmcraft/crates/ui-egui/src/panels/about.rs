@@ -100,7 +100,7 @@ pub(crate) fn info() -> AboutInfo {
     AboutInfo::new(
         crate::os_window::name(),
         tl!("YourCut AI by Quantum — video editing made for AI, by Nlox. Based on FilmCraft (ArtCraft), Apache-2.0. Based on YourCut AI by Quantum, created by Nlox.").to_owned(),
-        crate::os_window::display_version(),
+        crate::os_window::yourcut_display_version(),
     )
     .mark(wordmark())
     .links([

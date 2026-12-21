@@ -130,8 +130,10 @@ pub fn frame_signal(app: &mut FilmcraftApp, ctx: &egui::Context, slot: &str, fra
     cached.filter(|c| c.2 == pq).map(|(k, s, p)| ScopeFrame { signal: s, key: k, pq: p, space })
 }
 
-/// The Video Scopes panel.
+/// The Video Scopes panel, on the same neutral opaque backing as Color Grading: the
+/// traces are read against flat grey, never the tinted background behind the panels.
 pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
+    crate::panels::lumetri::paint_neutral_backing(ui, rect);
     let st = app.ui.panels.scopes.clone();
     let ctx = ui.ctx().clone();
     let frame = app.session.state.active_sequence.map(|_| app.session.sequence_rate().frame_at(app.session.playhead()));

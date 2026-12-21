@@ -1,9 +1,10 @@
 [package]
 name = "filmcraft-cli"
-description = "FilmCraft headless CLI and MCP server"
+description = "YourCut Montage headless CLI and MCP server"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+publish.workspace = true
 
 [lints]
 workspace = true

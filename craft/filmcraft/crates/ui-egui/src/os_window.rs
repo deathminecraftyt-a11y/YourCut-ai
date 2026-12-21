@@ -72,6 +72,20 @@ pub fn display_version() -> &'static str {
     DISPLAY_VERSION.get().map_or(env!("CARGO_PKG_VERSION"), String::as_str)
 }
 
+/// The YourCut release version the stable UI shows (About). Display only: the compiled
+/// identity ([`display_version`], updater, diagnostics, stored data) keeps the Craft base
+/// version untouched. Bump at each YourCut release.
+pub const YOURCUT_VERSION: &str = "0.1.0";
+
+/// The version a person sees: the YourCut release on stable, the exact feed identity on
+/// Nightly (a development build must never masquerade as the release).
+pub fn yourcut_display_version() -> &'static str {
+    match identity() {
+        LaunchIdentity::Stable => YOURCUT_VERSION,
+        LaunchIdentity::NightlyV1 => display_version(),
+    }
+}
+
 /// A builder for an extra OS window, carrying the selected app id.
 pub fn builder() -> egui::ViewportBuilder {
     egui::ViewportBuilder::default().with_app_id(app_id())

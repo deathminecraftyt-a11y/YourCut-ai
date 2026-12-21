@@ -683,9 +683,9 @@ fn app_creator(
             app.disable_updates();
             if health.previous_unclean || health.warning {
                 let message = if health.previous_unclean {
-                    "The previous FilmCraft Nightly session did not finish normally. You can report a problem from About. No diagnostics have been sent."
+                    "The previous YourCut AI by Quantum (aperçu) session did not finish normally. You can report a problem from About. No diagnostics have been sent."
                 } else {
-                    "FilmCraft Nightly could not record session health in its private profile. You can still edit, but abnormal-exit detection is unavailable."
+                    "YourCut AI by Quantum (aperçu) could not record session health in its private profile. You can still edit, but abnormal-exit detection is unavailable."
                 };
                 let mut notice = filmcraft_ui_egui::notices::Notice::new(filmcraft_ui_egui::os_window::name(), vec![message.to_owned()]);
                 // Cleared only once a kept pass drew the notice: closing before that keeps the

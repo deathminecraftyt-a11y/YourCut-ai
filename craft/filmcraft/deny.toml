@@ -106,6 +106,12 @@ exceptions = [
     { crate = "webpki-root-certs", allow = ["MPL-2.0", "CDLA-Permissive-2.0"] },
 ]
 
+# Crates du workspace : licence composite LicenseRef-YourCut (LICENSE),
+# publish=false partout ; cargo-deny ne contrôle que les dépendances
+# externes, pas notre propre licence composite.
+[licenses.private]
+ignore = true
+
 [sources]
 unknown-registry = "deny"
 unknown-git = "deny"

@@ -907,7 +907,21 @@ fn workspace_root(name: &str) -> Node<PanelKind> {
             ),
             hsplit(Ratio(0.26), tabs(&[Project, MediaBrowser, Libraries, Info, Effects, Markers, History], 0), bottom_editing()),
         ),
-        // Editing (default), Learning, Review — Premiere 26 factory layout:
+        // Editing (Montage, the default): the factory layout, plus the colour tools one click
+        // away — Video Scopes beside the Source group and Color Grading (its HSL Secondary
+        // qualifier included) beside Properties. Neither steals the front tab: Source and
+        // Properties stay shown, so opening Montage still opens on the edit, and grading
+        // never needs a workspace switch. Learning/Review keep the factory layout below.
+        "Editing" => vsplit(
+            Ratio(0.54),
+            hsplit(
+                Ratio(0.72),
+                hsplit(Ratio(0.5), tabs(&[Source, EffectControls, AudioClipMixer, Metadata, LumetriScopes], 0), tabs(&[Program], 0)),
+                tabs(&[Properties, EssentialGraphics, Text, LumetriColor], 0),
+            ),
+            hsplit(Ratio(0.29), tabs(&[Project, MediaBrowser, Libraries, Info, Effects, Markers, History], 0), bottom_editing()),
+        ),
+        // Learning, Review — Premiere 26 factory layout:
         // top: Source group | Program | Properties; bottom: Project group | Tools | Timeline | Meters.
         _ => vsplit(
             Ratio(0.54),
@@ -1014,6 +1028,24 @@ mod tests {
             let after = d.root.as_ref().and_then(|root| group_of(root, PanelKind::TextToSpeech)).expect("the panel opened in a group");
             assert_eq!(after[..after.len() - 1], before[..], "{w}: the group's tabs keep their order");
             assert_eq!(after.last(), Some(&PanelKind::TextToSpeech), "{w}: the opened panel is the group's last tab");
+        }
+    }
+
+    /// Montage (Editing) carries the colour tools as tabs — Video Scopes and Color Grading
+    /// (qualifier included) — without either taking the front tab from Source/Properties;
+    /// Learning and Review keep the factory layout without them.
+    #[test]
+    fn editing_carries_scopes_and_color_grading_as_tabs() {
+        let d = workspace("Editing");
+        d.validate().unwrap();
+        for p in [PanelKind::LumetriScopes, PanelKind::LumetriColor] {
+            assert!(d.contains(&p), "Editing holds {p:?}");
+            assert!(!d.is_visible(p), "{p:?} waits behind its tab, the edit stays in front");
+        }
+        assert!(d.is_visible(PanelKind::Source) && d.is_visible(PanelKind::Program) && d.is_visible(PanelKind::Properties));
+        for w in ["Learning", "Review"] {
+            let d = workspace(w);
+            assert!(!d.contains(&PanelKind::LumetriScopes) && !d.contains(&PanelKind::LumetriColor), "{w} unchanged");
         }
     }
 

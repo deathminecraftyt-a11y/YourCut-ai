@@ -283,6 +283,25 @@ pub fn nudge(s: &mut Session, p: &Value) -> Result<Value> {
     trim_all(s, d)
 }
 
+/// Trim Backward/Forward Many (`direction` −1/+1): Settings ▸ Trim ▸ Large Trim Offset, in
+/// frames — except when every selected edit point is on an audio track, where the audio
+/// offset (in audio time units, i.e. samples at the sequence sample rate) applies instead,
+/// as in Premiere. A mixed A/V selection keeps the frame offset so picture and sound move
+/// together by whole frames.
+pub fn nudge_many(s: &mut Session, direction: i64) -> Result<Value> {
+    let audio_only = s.active_sequence().is_some_and(|seq| {
+        !s.state.edit_points.is_empty()
+            && s.state.edit_points.iter().all(|e| seq.find_item(e.clip).and_then(|(tid, _)| seq.track(tid)).is_some_and(|t| t.kind == TrackKind::Audio))
+    });
+    if audio_only {
+        let sr = s.active_sequence().map(|q| i64::from(q.settings.sample_rate.max(1))).unwrap_or(48_000);
+        let samples = i64::from(s.prefs.trim.large_trim_offset_audio) * direction.signum();
+        return trim_all(s, Tick::from_units(samples, sr));
+    }
+    let frames = i64::from(s.prefs.trim.large_trim_offset) * direction.signum();
+    trim_all(s, s.sequence_rate().tick_of(frames))
+}
+
 /// `trim.extendToPlayhead`: move each selected edit point to the playhead.
 pub fn extend_to_playhead(s: &mut Session) -> Result<Value> {
     let ph = s.playhead();
@@ -428,6 +447,7 @@ pub fn monitor_info(s: &Session) -> Value {
         "outShift": rate.frame_at(s.state.trim_shift.out_shift),
         "inShift": rate.frame_at(s.state.trim_shift.in_shift),
         "largeTrimOffset": s.prefs.trim.large_trim_offset,
+        "largeTrimOffsetAudio": s.prefs.trim.large_trim_offset_audio,
         "dynamic": tp.dynamic.as_ref().map(|d| json!({"offsetFrames": rate.frame_at(d.offset), "offset": d.offset.0, "speed": d.speed, "atLimit": d.at_limit})),
         "playAround": tp.around.as_ref().map(|a| json!({"start": a.start.0, "end": a.end.0, "loop": a.looping})),
     })

@@ -7,6 +7,13 @@ FilmCraft from an agent. Part 2 covers developing FilmCraft as an agent.
 
 ## 1. MCP server
 
+> **YourCut read-only profile (default):** `command_run`, `command_batch`, `ui_click/drag/key/type`
+> and `ui_control` are absent from `tools/list` and rejected at `tools/call` unless the local
+> owner launching the server sets `YOURCUT_CRAFT_RAW_COMMANDS=1` in its environment. The tool
+> tables below describe the opted-in profile; without the opt-in only inspection/render tools
+> (and typed `media_import`) are offered. Edits from Quantum go through the semantic `yourcut.*`
+> approval path, never this server.
+
 `filmcraft-cli mcp` serves MCP on stdio. You don't run it yourself: your MCP client starts it as a
 command, so you register the command and its arguments with the client once. It has these modes:
 

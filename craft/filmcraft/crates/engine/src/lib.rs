@@ -656,6 +656,9 @@ pub enum Event {
     CueSource(ItemId),
     /// Show this item in the Project panel (Reveal in Project).
     RevealInProject(ItemId),
+    /// Give the Timeline panel key focus (Settings ▸ Timeline ▸ Set focus on the Timeline
+    /// when performing Insert/Overwrite edits).
+    FocusTimeline,
 }
 
 pub struct Session {
@@ -964,21 +967,32 @@ impl Session {
         !self.stepped.is_empty() || self.export_queue.is_active()
     }
 
-    /// Start auto-save and the crash-recovery journal (native frontends). Loads preferences from
-    /// the data directory and finds unsaved changes left by sessions that died
-    /// ([`Session::recovery_candidates`]).
-    pub fn start_autosave(&mut self, cfg: autosave::AutosaveConfig) -> std::io::Result<()> {
-        let prefs_path = cfg.data_dir.join("preferences.json");
+    /// Load the preferences of `data_dir` (`preferences.json`) and remember the file, so
+    /// `prefs.get` answers what the app saved and `prefs.set` writes back to the same file.
+    /// Every frontend with a data directory calls this — the desktop app through
+    /// [`Session::start_autosave`], a headless CLI/MCP session directly: a session that never
+    /// loads them answers the defaults and silently drops every `prefs.set` on exit (the
+    /// light theme set headless was back to dark on the next call). Without a data directory
+    /// the session stays unpersisted, as the web build's does.
+    pub fn load_preferences(&mut self, data_dir: &std::path::Path) {
+        let prefs_path = data_dir.join("preferences.json");
         self.prefs = autosave::Preferences::load(&prefs_path);
         // a restart restores the persisted Selection Follows Playhead toggle (#3089)
         self.state.selection_follows_playhead = self.prefs.timeline.selection_follows_playhead;
         self.prefs.apply_hardware_decoding();
         self.media.set_use_proxies(self.prefs.media.enable_proxies);
+        self.export_presets.set_dir(data_dir);
+        self.prefs_path = Some(prefs_path);
+    }
+
+    /// Start auto-save and the crash-recovery journal (native frontends). Loads preferences from
+    /// the data directory and finds unsaved changes left by sessions that died
+    /// ([`Session::recovery_candidates`]).
+    pub fn start_autosave(&mut self, cfg: autosave::AutosaveConfig) -> std::io::Result<()> {
+        self.load_preferences(&cfg.data_dir);
         self.shortcuts.set_dir(&cfg.data_dir);
         self.presets.set_dir(&cfg.data_dir);
         self.caption_style_presets.set_dir(&cfg.data_dir);
-        self.export_presets.set_dir(&cfg.data_dir);
-        self.prefs_path = Some(prefs_path);
         self.apply_media_cache();
         self.persistence = Some(autosave::Persistence::start(&cfg, self.prefs.auto_save.clone())?);
         self.sync_persistence();

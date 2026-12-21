@@ -41,12 +41,30 @@ fn mcp_window_options() {
 
 #[test]
 fn version_after_global_options() {
-    let want = format!("filmcraft-cli {}\n", env!("CARGO_PKG_VERSION"));
+    let want = format!("yourcut-montage-cli {}\n", env!("CARGO_PKG_VERSION"));
     for args in [&["--version"][..], &["-V"], &["version"], &["--demo", "--version"], &["--compact", "-V"], &["--demo", "version"]] {
         let o = cli(args);
         assert!(o.status.success(), "{args:?}: {}", String::from_utf8_lossy(&o.stderr));
         assert_eq!(String::from_utf8_lossy(&o.stdout), want, "{args:?}");
     }
+}
+
+/// Headless preferences persist across processes: `prefs.set` in one call is what the next
+/// call's `prefs.get` answers, through the data directory's `preferences.json`. The headless
+/// session used to start from the defaults with no file, so `appearanceMode=light` was dark
+/// again immediately after.
+#[test]
+fn headless_prefs_persist_across_calls() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/cli-tests").join(format!("prefs-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let data = dir.to_str().unwrap();
+    let set = json_out(&cli(&["exec", "prefs.set", "--data-dir", data, "key=appearance.appearanceMode", "value=light"]));
+    assert_eq!(set["appearance"]["appearanceMode"], "light");
+    assert_eq!(json_out(&cli(&["exec", "prefs.get", "--data-dir", data, "key=appearance.appearanceMode"])), json!("light"));
+    let file: Value = serde_json::from_slice(&std::fs::read(dir.join("preferences.json")).unwrap()).unwrap();
+    assert_eq!(file["appearance"]["appearanceMode"], "light");
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -797,7 +815,7 @@ fn export_says_when_the_software_encoder_ran_instead_of_hardware() {
         let stderr = String::from_utf8_lossy(&o.stderr);
         for w in warnings {
             assert!(w.contains("software") && w.ends_with("encoder ran"), "{name}: {w}");
-            assert!(stderr.contains(&format!("filmcraft-cli: warning: {w}")), "{name}: {stderr}");
+            assert!(stderr.contains(&format!("yourcut-montage-cli: warning: {w}")), "{name}: {stderr}");
         }
         assert_eq!(stderr.contains("encoder ran"), warned, "{name}: {stderr}");
         assert!(path.exists(), "{name}");
@@ -982,7 +1000,7 @@ fn render_rejects_bad_numbers() {
         let o = cli(&["--demo", "render", "--seconds", secs, "--scale", scale, "--out", &still]);
         let err = String::from_utf8_lossy(&o.stderr);
         assert_eq!(o.status.code(), Some(2), "{opt} {bad}: {err}");
-        assert!(err.contains("filmcraft-cli:") && err.contains(opt), "{opt} {bad}: {err}");
+        assert!(err.contains("yourcut-montage-cli:") && err.contains(opt), "{opt} {bad}: {err}");
         assert!(!std::path::Path::new(&still).exists(), "{opt} {bad} wrote a file");
     }
     let _ = std::fs::remove_dir_all(&dir);

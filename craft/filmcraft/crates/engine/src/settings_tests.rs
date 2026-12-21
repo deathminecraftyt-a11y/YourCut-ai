@@ -186,7 +186,8 @@ fn categories_follow_premiere_order() {
             "timeline",
             "trim",
             // FilmCraft's own: the agent settings, after the reference categories
-            "integrations"
+            "integrations",
+            "quantum"
         ]
     );
 }
@@ -1121,6 +1122,30 @@ fn appearance_choices_validate_and_legacy_theme_still_selects() {
     assert_eq!(seen, ["auto", "light", "dark", "auto"]);
 }
 
+/// A headless session that loads the data directory's preferences answers what the file
+/// holds and writes `prefs.set` back to it, so the next process sees the change: the CLI
+/// used to start from the defaults with no preferences file, and a headless
+/// `appearanceMode=light` was dark again on the next call.
+#[test]
+fn load_preferences_reads_and_persists_the_data_dir_file() {
+    let dir = tmp_dir("prefs-load-preferences");
+    std::fs::write(dir.join("preferences.json"), r#"{"appearance":{"appearanceMode":"light","colorTheme":"light"}}"#).unwrap();
+    let mut s = Session::default();
+    s.load_preferences(&dir);
+    assert_eq!(s.execute("prefs.get", json!({"key": "appearance.appearanceMode"})).unwrap(), json!("light"));
+    set(&mut s, "appearance.appearanceMode", json!("dark"));
+    let mut next = Session::default();
+    next.load_preferences(&dir);
+    assert_eq!(next.execute("prefs.get", json!({"key": "appearance.appearanceMode"})).unwrap(), json!("dark"), "the set persisted");
+    // A reset keeps the saved suite selection: it is the interface's baseline, not a setting.
+    next.prefs.appearance.last_suite = json!({"suite": {"mode": "light"}, "revision": 3});
+    next.execute("prefs.reset", json!({"category": "appearance"})).unwrap();
+    assert_eq!(next.prefs.appearance.last_suite, json!({"suite": {"mode": "light"}, "revision": 3}));
+    next.execute("prefs.reset", json!({})).unwrap();
+    assert_eq!(next.prefs.appearance.last_suite, json!({"suite": {"mode": "light"}, "revision": 3}));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn favorite_themes_validate_and_persist_without_changing_other_settings() {
     let dir = tmp_dir("theme-favorites");
@@ -1591,4 +1616,72 @@ fn background_should_animate_pauses() {
     assert!(b.should_animate(true, true, false, false, true));
     b.kind = "photo".into();
     assert!(!b.should_animate(true, true, false, false, false), "photo never animates");
+}
+
+#[test]
+fn match_frame_sets_in_point_only_when_the_preference_is_on() {
+    let mut s = demo();
+    let rate = s.sequence_rate();
+    let clip = s.active_sequence().unwrap().video_tracks[0].items[0].clone();
+    let at = clip.start + rate.tick_of(4);
+    let matched = clip.source_time_at(at);
+    // existing source marks on the clip's item
+    s.execute("project.setMarks", json!({"item": clip.item.0, "in": 0, "out": rate.tick_of(2).0})).unwrap();
+    let marks = |s: &Session| {
+        let m = s.project.item(clip.item).unwrap().as_media().unwrap();
+        (m.mark_in, m.mark_out)
+    };
+    // preference off (the default): Match Frame only loads the source, marks untouched
+    s.set_playhead(at);
+    let r = s.execute("sequence.matchFrame", json!({})).unwrap();
+    assert_eq!(r["inPointSet"], json!(false));
+    assert_eq!(marks(&s), (Some(Tick::ZERO), Some(rate.tick_of(2))));
+    // preference on: the matched frame becomes the In point and the old Out goes
+    set(&mut s, "timeline.matchFrameSetsIn", json!(true));
+    s.set_playhead(at);
+    let r = s.execute("sequence.matchFrame", json!({})).unwrap();
+    assert_eq!(r["inPointSet"], json!(true));
+    assert_eq!(s.state.source_item, Some(clip.item));
+    assert_eq!(s.state.source_playhead, matched);
+    assert_eq!(marks(&s), (Some(matched), None));
+}
+
+#[test]
+fn insert_and_overwrite_ask_for_timeline_focus_only_when_the_preference_is_on() {
+    for command in ["source.insert", "source.overwrite"] {
+        let mut s = demo();
+        let item = s.active_sequence().unwrap().video_tracks[0].items[0].item;
+        s.execute("source.open", json!({"item": item.0})).unwrap();
+        s.set_playhead(Tick::ZERO);
+        s.drain_events();
+        s.execute(command, json!({})).unwrap();
+        assert!(!s.drain_events().iter().any(|e| matches!(e, crate::Event::FocusTimeline)), "{command} must not steal focus with the preference off");
+        set(&mut s, "timeline.focusTimelineOnEdit", json!(true));
+        s.execute(command, json!({})).unwrap();
+        assert!(s.drain_events().iter().any(|e| matches!(e, crate::Event::FocusTimeline)), "{command} must ask for Timeline focus with the preference on");
+    }
+}
+
+#[test]
+fn wired_flags_match_the_preferences_the_app_actually_acts_on() {
+    // Preferences proved wired in code (engine or UI) must not be reported as remembered-only:
+    // scrub audio (ui-egui scrub), pitch while shuttling (ui-egui shuttle), bin double-click
+    // (ui-egui project panel), default input (voice-over), image sequences (import),
+    // RAM reserved (transcription memory budget), plus the three wired with this change.
+    for key in [
+        "audio.scrubAudio",
+        "audio.maintainPitchShuttling",
+        "general.binsDoubleClick",
+        "general.binsCmdDoubleClick",
+        "general.binsOptDoubleClick",
+        "audioHardware.defaultInput",
+        "media.importImageSequences",
+        "memory.ramReservedGb",
+        "timeline.matchFrameSetsIn",
+        "timeline.focusTimelineOnEdit",
+        "trim.largeTrimOffsetAudio",
+    ] {
+        let field = settings::field(key).unwrap_or_else(|| panic!("{key} missing from the schema"));
+        assert!(field.wired, "{key} is acted on but flagged unwired");
+    }
 }

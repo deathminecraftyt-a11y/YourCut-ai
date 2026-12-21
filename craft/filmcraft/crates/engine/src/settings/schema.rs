@@ -140,8 +140,7 @@ const PROJECT_OPEN: &[(&str, &str)] = &[("openNewTab", "Open new tab"), ("openNe
 const THEMES: &[(&str, &str)] = &[("darkest", "Darkest"), ("dark", "Dark"), ("light", "Light")];
 
 /// Fond d'interface YourCut (Settings ▸ Appearance ▸ Fond).
-pub const BACKGROUND_KINDS: &[(&str, &str)] =
-    &[("royal", "Royal Blue"), ("color", "Colour"), ("photo", "Photo"), ("video", "Video"), ("trend", "Trend")];
+pub const BACKGROUND_KINDS: &[(&str, &str)] = &[("royal", "Royal Blue"), ("color", "Colour"), ("photo", "Photo"), ("video", "Video"), ("trend", "Trend")];
 
 pub const APPEARANCE_MODES: &[(&str, &str)] = &[("auto", "Sync with system"), ("dark", "Dark"), ("light", "Light")];
 
@@ -289,9 +288,9 @@ pub(super) static CATEGORIES: &[Category] = &[
             Row::Group(
                 "Bins",
                 &[
-                    f("general.binsDoubleClick", "Double-click", Kind::Choice(BIN_OPEN), false),
-                    f("general.binsCmdDoubleClick", "+ Cmd", Kind::Choice(BIN_OPEN), false),
-                    f("general.binsOptDoubleClick", "+ Opt", Kind::Choice(BIN_OPEN), false),
+                    f("general.binsDoubleClick", "Double-click", Kind::Choice(BIN_OPEN), true),
+                    f("general.binsCmdDoubleClick", "+ Cmd", Kind::Choice(BIN_OPEN), true),
+                    f("general.binsOptDoubleClick", "+ Opt", Kind::Choice(BIN_OPEN), true),
                 ],
             ),
             Row::Group(
@@ -349,8 +348,8 @@ pub(super) static CATEGORIES: &[Category] = &[
             f("audio.mixdownType", "5.1 Mixdown Type", Kind::Choice(MIXDOWN), true),
             f("audio.largeVolumeAdjustment", "Large Volume Adjustment", float(0.0, 96.0, 0, "dB"), true),
             b("audio.sumToMonoInSource", "Sum multichannel outputs to mono in Source Monitor", false),
-            b("audio.scrubAudio", "Play audio while scrubbing in Source and Program Monitors", false),
-            b("audio.maintainPitchShuttling", "Maintain pitch while shuttling", false),
+            b("audio.scrubAudio", "Play audio while scrubbing in Source and Program Monitors", true),
+            b("audio.maintainPitchShuttling", "Maintain pitch while shuttling", true),
             b("audio.muteInputDuringRecording", "Mute input during timeline recording", false),
             b("audio.generateWaveformsOnImport", "Generate waveforms automatically during import", false),
             b("audio.multithreadedWaveforms", "Generate waveforms and conform audio using multithreading", false),
@@ -374,7 +373,7 @@ pub(super) static CATEGORIES: &[Category] = &[
         columns: Columns::Stacked,
         rows: &[
             f("audioHardware.deviceClass", "Device Class", Kind::Device(DeviceList::Hosts), true),
-            f("audioHardware.defaultInput", "Default Input", Kind::Device(DeviceList::Inputs), false),
+            f("audioHardware.defaultInput", "Default Input", Kind::Device(DeviceList::Inputs), true),
             f("audioHardware.defaultOutput", "Default Output", Kind::Device(DeviceList::Outputs), true),
             f("audioHardware.bufferSize", "I/O Buffer Size", Kind::Choice(BUFFERS), true),
             f("audioHardware.sampleRate", "Sample Rate", Kind::Choice(RATES), true),
@@ -511,7 +510,7 @@ pub(super) static CATEGORIES: &[Category] = &[
             b("media.allowDuplicateMedia", "Allow duplicate media during project import", false),
             b("media.createFolderForImportedProjects", "Create folder for imported projects", false),
             b("media.autoHideDependentClips", "Automatically Hide Dependent Clips", false),
-            b("media.importImageSequences", "Import numbered stills as image sequences", false),
+            b("media.importImageSequences", "Import numbered stills as image sequences", true),
             f("media.findMedia", "Find media", Kind::Choice(FIND_MEDIA), true),
             Row::Group(
                 "Growing Files",
@@ -583,7 +582,7 @@ pub(super) static CATEGORIES: &[Category] = &[
         columns: Columns::Stacked,
         rows: &[
             Row::Custom("memoryInfo"),
-            f("memory.ramReservedGb", "RAM reserved for other applications", int(1.0, 1024.0, "GB"), false),
+            f("memory.ramReservedGb", "RAM reserved for other applications", int(1.0, 1024.0, "GB"), true),
             f("memory.frameCacheMb", "Frame cache for monitors and thumbnails", int(64.0, 65_536.0, "MB"), true),
         ],
     },
@@ -635,7 +634,7 @@ pub(super) static CATEGORIES: &[Category] = &[
                     f("timeline.multichannelMonoMediaTracks", "Multichannel Mono Media", Kind::Choice(TRACKS), false),
                 ],
             ),
-            b("timeline.focusTimelineOnEdit", "Set focus on the Timeline when performing Insert/Overwrite edits", false),
+            b("timeline.focusTimelineOnEdit", "Set focus on the Timeline when performing Insert/Overwrite edits", true),
             b("timeline.rippleDeleteClipUnderPlayhead", "Ripple Delete Clip Under Playhead", true),
             Row::Note(
                 "The Ripple Delete shortcut deletes the clip under the playhead on the targeted tracks when nothing is selected. On Windows, assign a shortcut other than Shift+Delete to delete without a selection.",
@@ -645,7 +644,7 @@ pub(super) static CATEGORIES: &[Category] = &[
             b("timeline.outOfSyncUnlinked", "Display out of sync indicators for unlinked clips", false),
             b("timeline.playAfterRendering", "Play after rendering previews", true),
             b("timeline.clipMismatchWarning", "Show Clip Mismatch Warning dialog", true),
-            b("timeline.matchFrameSetsIn", "Match frame sets in point", false),
+            b("timeline.matchFrameSetsIn", "Match frame sets in point", true),
             b("timeline.restoreOpenSequences", "Restore open sequences when opening projects", true),
             b("timeline.addTracksAutomatically", "Add tracks automatically when editing source clips onto the Timeline", false),
             b("timeline.dropImportToTimeline", "Place files dropped onto the Timeline directly on the Timeline", true),
@@ -658,7 +657,7 @@ pub(super) static CATEGORIES: &[Category] = &[
         columns: Columns::Stacked,
         rows: &[
             f("trim.largeTrimOffset", "Large Trim Offset", int(1.0, 1000.0, "frames"), true),
-            f("trim.largeTrimOffsetAudio", "", int(1.0, 100_000.0, "Audio Time Units"), false),
+            f("trim.largeTrimOffsetAudio", "", int(1.0, 100_000.0, "Audio Time Units"), true),
             b("trim.selectionToolRollRipple", "Allow Selection tool to choose Roll and Ripple trims without modifier key", true),
             b("trim.toolChangesTrimType", "Allow current tool to change trim type of previously selected edit point", false),
             b("trim.shiftOverlappingClips", "Shift clips that overlap trim point during ripple trimming", false),
@@ -669,6 +668,9 @@ pub(super) static CATEGORIES: &[Category] = &[
     },
     // The agent settings (`integrations.*`): drawn whole by the shared Agents page, set only there.
     Category { id: "integrations", title: "AI Integrations", rows: &[Row::Custom("agents")], columns: Columns::Stacked },
+    // The one Quantum account (ecosystem MCP auth): drawn whole by the Quantum Account page,
+    // edits no preference (no password, token or scope is ever stored here).
+    Category { id: "quantum", title: "Quantum Account", rows: &[Row::Custom("quantumAccount")], columns: Columns::Stacked },
 ];
 
 /// Every field of every category (groups flattened), in dialog order.
@@ -768,7 +770,31 @@ pub fn sanitize(v: &mut Value, defaults: &Value) {
                 // fuller build must survive sanitize (it falls back to
                 // English text) instead of being silently reset.
                 let keep_language = f.key == "general.interfaceLanguage"
-                    && slot.as_str().is_some_and(|c| matches!(c, "system" | "en" | "fr" | "es" | "de" | "it" | "pt" | "pt-BR" | "nl" | "pl" | "ru" | "uk" | "tr" | "ar" | "hi" | "ja" | "ko" | "zh" | "zh-tw" | "zh-Hans"));
+                    && slot.as_str().is_some_and(|c| {
+                        matches!(
+                            c,
+                            "system"
+                                | "en"
+                                | "fr"
+                                | "es"
+                                | "de"
+                                | "it"
+                                | "pt"
+                                | "pt-BR"
+                                | "nl"
+                                | "pl"
+                                | "ru"
+                                | "uk"
+                                | "tr"
+                                | "ar"
+                                | "hi"
+                                | "ja"
+                                | "ko"
+                                | "zh"
+                                | "zh-tw"
+                                | "zh-Hans"
+                        )
+                    });
                 if !keep_language {
                     *slot = def;
                 }
@@ -842,19 +868,27 @@ impl crate::autosave::Preferences {
         self.to_value().get(id).cloned()
     }
     /// Reset one category to its defaults (`recentProjects`, `hideDemoProject` and `newProjectFolder` survive a
-    /// General reset).
+    /// General reset; the saved suite selection `appearance.lastSuite` survives an Appearance
+    /// reset, as in the Settings dialog: it is the interface's copy of the store, not a
+    /// setting, and erasing it would lose the baseline the reset mode is reconciled against).
     pub fn reset_category(&mut self, id: &str) -> std::result::Result<(), String> {
         if category(id).is_none() {
             return Err(format!("unknown settings category `{id}`"));
+        }
+        if id == "quantum" {
+            // The Quantum Account page holds no preference to reset.
+            return Ok(());
         }
         let mut v = self.to_value();
         let d = Self::default().to_value();
         let (recent, hide_demo) = (self.general.recent_projects.clone(), self.general.hide_demo_project);
         let folder = self.general.new_project_folder.clone();
+        let last_suite = self.appearance.last_suite.clone();
         v[id] = d[id].clone();
         *self = serde_json::from_value(v).map_err(|e| e.to_string())?;
         (self.general.recent_projects, self.general.new_project_folder) = (recent, folder);
         self.general.hide_demo_project = hide_demo;
+        self.appearance.last_suite = last_suite;
         Ok(())
     }
     /// Remember a project as the most recent one.

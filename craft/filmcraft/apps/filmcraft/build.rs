@@ -1,4 +1,4 @@
-//! Windows only: embed the app icon and version info (VERSIONINFO) into `filmcraft.exe`, so it
+//! Windows only: embed the Y Nova Cut icon and version info (VERSIONINFO) into `yourcut-montage.exe`, so it
 //! shows in Explorer, the taskbar, the Start menu and Alt-Tab. Also selects the build channel.
 //!
 //! On every other target the resource step does nothing (`winresource` is only a build-dependency
@@ -71,11 +71,12 @@ mod windows {
     pub fn embed_resources(nightly: bool, version: &str) {
         let mut res = winresource::WindowsResource::new();
         res.set_icon(super::build_channel::windows_icon_path(nightly))
-            .set("ProductName", if nightly { "FilmCraft Nightly" } else { "FilmCraft" })
-            .set("FileDescription", if nightly { "FilmCraft Nightly video editor" } else { "FilmCraft video editor" })
-            .set("LegalCopyright", "Copyright (c) the FilmCraft contributors. MIT OR Apache-2.0.")
-            .set("OriginalFilename", "filmcraft.exe")
-            .set("InternalName", "filmcraft");
+            .set("ProductName", if nightly { "YourCut Montage (dev)" } else { "YourCut Montage" })
+            .set("FileDescription", "YourCut Montage — YourCut AI by Quantum")
+            .set("CompanyName", "Quantum")
+            .set("LegalCopyright", "Copyright (c) Nlox and contributors. YourCut AI by Quantum; open-source components MIT OR Apache-2.0, see NOTICE.")
+            .set("OriginalFilename", "yourcut-montage.exe")
+            .set("InternalName", "yourcut-montage");
         if nightly {
             // The Launcher verifies the PE ProductVersion against the exact feed identity, not FileVersion.
             res.set("ProductVersion", version);
@@ -84,7 +85,7 @@ mod windows {
             if std::env::var_os("FILMCRAFT_REQUIRE_WINRES").is_some() {
                 panic!("embedding Windows resources failed: {e}");
             }
-            println!("cargo:warning=filmcraft.exe built without icon/version resources: {e}");
+            println!("cargo:warning=yourcut-montage.exe built without icon/version resources: {e}");
         }
     }
 }
@@ -96,8 +97,8 @@ mod windows {
         // The release and nightly builds require the icon and the PE `ProductVersion` the Launcher
         // verifies, so a cross-build that cannot embed them fails instead of shipping without.
         if std::env::var_os("FILMCRAFT_REQUIRE_WINRES").is_some() {
-            panic!("FILMCRAFT_REQUIRE_WINRES=1 needs a Windows host: a cross-compiled filmcraft.exe has no icon or ProductVersion");
+            panic!("FILMCRAFT_REQUIRE_WINRES=1 needs a Windows host: a cross-compiled yourcut-montage.exe has no icon or ProductVersion");
         }
-        println!("cargo:warning=filmcraft.exe built without icon/version resources (cross-compiled from a non-Windows host)");
+        println!("cargo:warning=yourcut-montage.exe built without icon/version resources (cross-compiled from a non-Windows host)");
     }
 }

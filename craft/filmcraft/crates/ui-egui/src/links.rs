@@ -22,10 +22,7 @@ pub const ISSUES: &str = "https://github.com/deathminecraftyt-a11y/YourCut-ai/is
 pub const LINED_SCRIPT_HELP: &str = "https://github.com/deathminecraftyt-a11y/YourCut-ai/blob/main/craft/filmcraft/docs/lined-script.md";
 
 /// (command id, label, url) for every link, in menu order.
-pub const ALL: [(&str, &str, &str); 2] = [
-    ("help.github", "YourCut AI on GitHub", GITHUB),
-    ("help.reportIssue", "Report an Issue…", ISSUES),
-];
+pub const ALL: [(&str, &str, &str); 2] = [("help.github", "YourCut AI on GitHub", GITHUB), ("help.reportIssue", "Report an Issue…", ISSUES)];
 
 /// A link the web browser couldn't open (`ui.failedLink`): the address and the reason.
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]

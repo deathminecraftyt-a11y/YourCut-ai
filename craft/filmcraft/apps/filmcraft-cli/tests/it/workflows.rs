@@ -101,6 +101,8 @@ impl Mcp {
     /// user presets away from the real data directory.
     fn start(data_dir: &str) -> Self {
         let mut child = crate::filmcraft_command()
+            // P0-2 option A: shipped constructors are closed (read-only allowlist);
+            // there is no environment opt-in to the raw profile any more.
             .args(["--data-dir", data_dir, "mcp"])
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())

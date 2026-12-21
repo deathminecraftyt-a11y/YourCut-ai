@@ -1585,13 +1585,20 @@ fn hsl_key(v: [f32; 3], hc: f32, hr: f32, smin: f32, lmin: f32, lmax: f32, soft:
     mh * ms * above_min.min(below_max)
 }
 
-/// Color Grading ▸ HSL Secondary: key on hue / saturation / lightness, Refine (Denoise, Blur) the key,
+/// Color Grading ▸ HSL Secondary: key on hue / saturation / lightness, Refine the key,
 /// then correct inside it (or show the mask).
 ///
 /// - **Denoise** removes speckle from the key: a median filter (radius 1–3 px at full
 ///   resolution, scaled with the playback resolution) mixed in by the amount.
+/// - **Matte Finesse** shrinks (negative, erode) or grows (positive, dilate) the key:
+///   a min/max filter (radius 1–3 px at full resolution, scaled like Denoise) mixed in
+///   by the amount, so a fringe of the wrong colour can be trimmed without re-keying.
 /// - **Blur** softens the key's edges: a Gaussian (σ up to 20 px at full resolution, three box
 ///   passes) on the key.
+/// - **Clean Black / Clean White** remap the refined key last: values at or below Clean
+///   Black become 0, values at or above `1 − Clean White` become 1, linearly between —
+///   a grey, leaking matte becomes solid inside and empty outside. Both at 0 (the
+///   default, with Matte Finesse) leave the key exactly as before.
 fn hsl_secondary(img: &mut Image, e: &EffectInstance, cx: &FxCtx) {
     if !b(e, "hsl_on") {
         return;
@@ -1605,6 +1612,8 @@ fn hsl_secondary(img: &mut Image, e: &EffectInstance, cx: &FxCtx) {
     let (htemp, htint, hsat, hshift) =
         (f(e, "hsl_temp", cx) / 100.0, f(e, "hsl_tint", cx) / 100.0, f(e, "hsl_sat", cx) / 100.0, f(e, "hsl_hue_shift", cx) / 360.0);
     let (denoise, blur) = (f(e, "hsl_denoise", cx).clamp(0.0, 100.0) / 100.0, f(e, "hsl_blur", cx).clamp(0.0, 100.0) / 100.0);
+    let (clean_black, clean_white) = (f(e, "hsl_clean_black", cx).clamp(0.0, 100.0) / 100.0, f(e, "hsl_clean_white", cx).clamp(0.0, 100.0) / 100.0);
+    let finesse = f(e, "hsl_matte_finesse", cx).clamp(-100.0, 100.0) / 100.0;
     let (w, h) = (img.w, img.h);
     let unit = |c: [f32; 3]| {
         let v = gs.encode(c);
@@ -1626,11 +1635,22 @@ fn hsl_secondary(img: &mut Image, e: &EffectInstance, cx: &FxCtx) {
         let med = median_filter(&mask, w, h, r);
         mask.iter_mut().zip(med).for_each(|(m, d)| *m += (d - *m) * denoise.min(1.0));
     }
+    if finesse != 0.0 {
+        let r = ((1.0 + 2.0 * finesse.abs()) * cx.px_scale).round().max(1.0) as usize;
+        let shaped = minmax_filter(&mask, w, h, r, finesse > 0.0);
+        let amount = finesse.abs().min(1.0);
+        mask.iter_mut().zip(shaped).for_each(|(m, s)| *m += (s - *m) * amount);
+    }
     if blur > 0.0 {
         let sigma = blur * 20.0 * cx.px_scale;
         if sigma >= 0.3 {
             blur_plane(&mut mask, w, h, sigma);
         }
+    }
+    if clean_black > 0.0 || clean_white > 0.0 {
+        // Guard the degenerate pair (both at 100): keep a sliver of ramp instead of dividing by 0.
+        let span = (1.0 - clean_black - clean_white).max(0.01);
+        mask.iter_mut().for_each(|m| *m = ((*m - clean_black) / span).clamp(0.0, 1.0));
     }
     let mask = &mask;
     img.map_rgb(|c, x, y| {
@@ -1676,6 +1696,24 @@ fn median_filter(src: &[f32], w: usize, h: usize, r: usize) -> Vec<f32> {
             }
             let k = win.len() / 2;
             *o = *win.select_nth_unstable_by(k, |a, b| a.total_cmp(b)).1;
+        }
+    });
+    out
+}
+
+/// Min (`dilate` false, erode) or max (`dilate` true) of the `(2r+1)²` neighbourhood of
+/// every sample of a single-channel plane (edges clamped): Matte Finesse's shaping filter.
+fn minmax_filter(src: &[f32], w: usize, h: usize, r: usize, dilate: bool) -> Vec<f32> {
+    let mut out = vec![0f32; src.len()];
+    out.par_chunks_mut(w).enumerate().for_each(|(y, row)| {
+        for (x, o) in row.iter_mut().enumerate() {
+            let mut best = if dilate { f32::MIN } else { f32::MAX };
+            for yy in y.saturating_sub(r)..(y + r + 1).min(h) {
+                for v in &src[yy * w + x.saturating_sub(r)..yy * w + (x + r + 1).min(w)] {
+                    best = if dilate { best.max(*v) } else { best.min(*v) };
+                }
+            }
+            *o = best;
         }
     });
     out

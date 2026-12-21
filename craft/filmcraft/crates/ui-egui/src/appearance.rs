@@ -3,8 +3,10 @@
 //! The suite theme store is the one theme source: [`open_store`] opens it over the copy the app
 //! saved in its preferences (`appearance.lastSuite`), [`save_accepted`] keeps that copy current,
 //! and [`root_env`] turns the accepted selection into the window's [`RootEnv`]. The old appearance
-//! preferences (`appearanceMode`, `darkTheme`, `lightTheme`, `accessibleContrast`) are read once,
-//! as the seed of a store that holds no choice yet.
+//! preferences (`darkTheme`, `lightTheme`, `accessibleContrast`) seed a store that holds no
+//! choice yet; `appearanceMode` is kept in sync with the accepted mode ([`save_accepted`]), so
+//! a change made outside the window — a headless `prefs.set`, an edited `preferences.json` —
+//! is taken up at the next start ([`follow_mode_pref`]) instead of being silently ignored.
 
 use std::sync::{Arc, LazyLock};
 
@@ -55,15 +57,14 @@ pub const QUANTUM: &str = "quantum.royal";
 /// The embedded `quantum.royal` theme definition, parsed once; a parse
 /// failure is logged and the suite default takes over (`quantum_theme_parses`
 /// fails CI on one).
-static QUANTUM_THEME: LazyLock<Option<Arc<craft::theme::ThemeDef>>> = LazyLock::new(|| {
-    match craft::theme::format::parse(include_bytes!("quantum-royal.json")) {
+static QUANTUM_THEME: LazyLock<Option<Arc<craft::theme::ThemeDef>>> =
+    LazyLock::new(|| match craft::theme::format::parse(include_bytes!("quantum-royal.json")) {
         Ok(file) => Some(Arc::new(file.theme)),
         Err(errors) => {
             log::warn!("the embedded quantum.royal theme is invalid: {errors:?}");
             None
         }
-    }
-});
+    });
 
 /// The embedded YourCut theme, when it parsed.
 pub fn quantum_theme() -> Option<Arc<craft::theme::ThemeDef>> {
@@ -472,8 +473,7 @@ pub fn covers_language(ctx: &egui::Context, code: &str) -> bool {
 /// saved name (`appearance.darkTheme`, `appearance.lightTheme`, `appearance.favoriteThemes`) and the
 /// English label. View ▸ Appearance and Settings ▸ Appearance list this table; [`theme_for`] gives
 /// each name's suite theme and mode.
-pub const COLOR_THEMES: [(&str, &str, &str); 3] =
-    [("dark", "darkest", "Quantum sombre"), ("medium", "dark", "Quantum"), ("light", "light", "Quantum clair")];
+pub const COLOR_THEMES: [(&str, &str, &str); 3] = [("dark", "darkest", "Quantum sombre"), ("medium", "dark", "Quantum"), ("light", "light", "Quantum clair")];
 
 /// The saved Color Theme name a theme's given name stands for: a [`COLOR_THEMES`] command suffix
 /// (`dark`, `medium`, `light`, as the control channel's `ui.set {theme}` and `view.theme.<suffix>`
@@ -491,11 +491,33 @@ pub fn saved_theme_name(name: &str) -> Option<&'static str> {
 /// The suite theme and mode a saved Color Theme name of [`COLOR_THEMES`] stands for; any other
 /// value is the default Color Theme, `darkest`.
 pub fn theme_for(saved: &str) -> (ThemeId, Mode) {
-    // Every saved look is the Quantum royal theme now; only the mode
-    // differs, and the saved names stay readable for old preferences.
+    // Every saved look is the Quantum royal theme now; only the mode differs, and the saved
+    // names stay readable for old preferences. The slot written to the suite store is the
+    // app-default sentinel, which [`root_env`] resolves to `quantum.royal`: writing
+    // `quantum.royal` itself was rejected by the store (`NotFound` — neither a suite built-in
+    // nor a library theme), so the seed and every theme pick failed and the window stayed
+    // dark whatever `appearanceMode` said.
     match saved {
-        "light" => (theme_id(QUANTUM), Mode::Light),
-        _ => (theme_id(QUANTUM), Mode::Dark),
+        "light" => (theme_id(craft::theme::APP_DEFAULT), Mode::Light),
+        _ => (theme_id(craft::theme::APP_DEFAULT), Mode::Dark),
+    }
+}
+
+/// The suite mode an `appearanceMode` preference value asks for: Auto syncs with the system.
+pub fn mode_choice_of(pref: &str) -> ModeChoice {
+    match pref {
+        "auto" => ModeChoice::System,
+        "light" => ModeChoice::Light,
+        _ => ModeChoice::Dark,
+    }
+}
+
+/// The `appearanceMode` preference value a suite mode is saved as.
+pub fn mode_pref_name(mode: ModeChoice) -> &'static str {
+    match mode {
+        ModeChoice::System => "auto",
+        ModeChoice::Light => "light",
+        ModeChoice::Dark => "dark",
     }
 }
 
@@ -518,11 +540,19 @@ pub fn open_store(saved: &serde_json::Value, ctx: &egui::Context, isolated: bool
     SuiteClient::new(SuiteWatch::open(&SuiteDir::resolve(isolated), options, move || ctx.request_repaint()))
 }
 
-/// Takes a change of the `appearanceMode` preference that came after the start (a script's `prefs.set`) to the
-/// suite's mode, as production's header and theme followed that preference: Auto syncs with the system.
-/// Also paints the window background ([`background_render::paint`]) on egui's background layer: this is the
-/// one per-frame appearance hook, called at the head of the frame, before the shell — the root `Ui` draws
-/// the shell and panels on that same background layer, so a background painted after them would cover them.
+/// Takes a change of the `appearanceMode` preference to the suite's mode, as production's
+/// header and theme followed that preference: Auto syncs with the system. That covers a
+/// script's `prefs.set` after the start, and a value changed while the window was closed
+/// (headless `prefs.set`, an edited `preferences.json`): [`save_accepted`] keeps the
+/// preference in sync with every accepted mode, so at the first frame a difference from the
+/// accepted mode is an outside change, not a stale copy. The first frame waits for the suite
+/// selection to be read, so a mode another suite app picked meanwhile is mirrored by
+/// [`save_accepted`] first and never fought; an unseeded store is left to the seed, which
+/// carries the preference with the theme slots. Also paints the window background
+/// ([`background_render::paint`]) on egui's background layer: this is the one per-frame
+/// appearance hook, called at the head of the frame, before the shell — the root `Ui` draws
+/// the shell and panels on that same background layer, so a background painted after them
+/// would cover them.
 pub fn follow_mode_pref(app: &mut FilmcraftApp, ctx: &egui::Context) {
     background_render::paint(app, ctx);
     let id = egui::Id::unique("filmcraft.appearanceModePref");
@@ -531,15 +561,18 @@ pub fn follow_mode_pref(app: &mut FilmcraftApp, ctx: &egui::Context) {
     if last.as_deref() == Some(now.as_str()) {
         return;
     }
-    ctx.data_mut(|d| d.insert_temp(id, now.clone()));
-    if last.is_none() {
+    if last.is_none() && !app.theme.selection_read() {
         return;
     }
-    let mode = match now.as_str() {
-        "auto" => ModeChoice::System,
-        "light" => ModeChoice::Light,
-        _ => ModeChoice::Dark,
-    };
+    ctx.data_mut(|d| d.insert_temp(id, now.clone()));
+    let mode = mode_choice_of(&now);
+    if last.is_none() {
+        let appearance = &app.session.prefs.appearance;
+        let unseeded = appearance.last_suite.is_null() && app.theme.accepted().suite.is_empty();
+        if unseeded || app.theme.accepted().suite.mode == Some(mode) {
+            return;
+        }
+    }
     app.theme.change(SelectionChange::mode(mode));
     ctx.request_repaint();
 }
@@ -549,18 +582,14 @@ pub fn follow_mode_pref(app: &mut FilmcraftApp, ctx: &egui::Context) {
 /// `accessibleContrast`, and `animations` off as reduced motion (on, the old default, leaves the
 /// suite's default, which follows the OS).
 fn seed_change(prefs: &AppearancePrefs) -> SelectionChange {
-    let mode = match prefs.appearance_mode.as_str() {
-        "auto" => ModeChoice::System,
-        "light" => ModeChoice::Light,
-        _ => ModeChoice::Dark,
-    };
+    let mode = mode_choice_of(&prefs.appearance_mode);
     let dark = match theme_for(&prefs.dark_theme) {
         (id, Mode::Dark) => id,
-        _ => theme_id(QUANTUM),
+        _ => theme_id(craft::theme::APP_DEFAULT),
     };
     let light = match theme_for(&prefs.light_theme) {
         (id, Mode::Light) => id,
-        _ => theme_id(QUANTUM),
+        _ => theme_id(craft::theme::APP_DEFAULT),
     };
     let contrast = if prefs.accessible_contrast { ContrastChoice::High } else { ContrastChoice::Standard };
     let change =
@@ -592,19 +621,41 @@ pub(crate) fn default_selection() -> SelectionChange {
 
 /// Writes the app's saved copy of the suite selection (`appearance.lastSuite`) when the store
 /// accepted one it does not hold, and saves the preferences file itself: `prefs.set` refuses an
-/// object slot. While neither the store nor the saved copy holds a choice, it seeds the store once
-/// from the old appearance prefs; the seed's acceptance then fills the saved copy, which ends the
-/// seeding. A failed seed is not sent again. Called once per frame, after the client is synced.
+/// object slot. The accepted mode is mirrored into `appearanceMode` (and the legacy
+/// `colorTheme` brought in line) in the same write, so the preference a headless `prefs.get`
+/// reads is the mode the window shows, and a later outside change of it is recognisable at
+/// the next start ([`follow_mode_pref`]). While neither the store nor the saved copy holds a
+/// choice, it seeds the store once from the old appearance prefs; the seed's acceptance then
+/// fills the saved copy, which ends the seeding. A failed seed is not sent again. Called once
+/// per frame, after the client is synced.
 pub fn save_accepted(app: &mut FilmcraftApp) {
-    let accepted = app.theme.accepted();
+    let accepted = app.theme.accepted().clone();
     let appearance = &app.session.prefs.appearance;
-    if *accepted != saved_accepted(&appearance.last_suite) {
-        match serde_json::to_value(accepted) {
+    let unseeded = appearance.last_suite.is_null() && accepted.suite.is_empty();
+    let seed = unseeded.then(|| seed_change(appearance));
+    if accepted != saved_accepted(&appearance.last_suite) {
+        // Mirror the mode, unless there is no saved baseline yet and the preference holds a
+        // deliberate non-default mode the store does not: that is an outside change made
+        // before the first start (or with `lastSuite` cleared), which `follow_mode_pref`
+        // takes up — mirroring here would overwrite it before it is seen. A default `dark`
+        // with no baseline is no choice, so a suite mode picked elsewhere wins and is
+        // mirrored instead of fought. Read before `last_suite` is overwritten below:
+        // afterwards the baseline is never null and the guard could never fire.
+        let outside_change = appearance.last_suite.is_null()
+            && accepted.suite.mode.is_some_and(|mode| mode != mode_choice_of(&appearance.appearance_mode))
+            && appearance.appearance_mode != "dark";
+        match serde_json::to_value(&accepted) {
             Ok(value) => app.session.prefs.appearance.last_suite = value,
             Err(e) => {
                 log::warn!("the suite theme selection could not be saved: {e}");
                 return;
             }
+        }
+        if let Some(mode) = accepted.suite.mode
+            && !outside_change
+        {
+            app.session.prefs.appearance.appearance_mode = mode_pref_name(mode).into();
+            app.session.prefs.appearance.sync_color_theme();
         }
         if let Some(path) = &app.session.prefs_path
             && let Err(e) = app.session.prefs.save(path)
@@ -614,9 +665,11 @@ pub fn save_accepted(app: &mut FilmcraftApp) {
         return;
     }
     let client = &app.theme;
-    let unseeded = appearance.last_suite.is_null() && accepted.suite.is_empty();
-    if unseeded && client.selection_read() && !client.is_pending() && client.failure().is_none() {
-        let change = seed_change(appearance);
+    if let Some(change) = seed
+        && client.selection_read()
+        && !client.is_pending()
+        && client.failure().is_none()
+    {
         app.theme.change(change);
     }
 }
@@ -653,9 +706,13 @@ mod tests {
     fn control_theme_names_are_productions() {
         assert_eq!(theme_for(saved_theme_name("dark").unwrap_or_default()), theme_for("darkest"));
         assert_eq!(theme_for(saved_theme_name("Gray").unwrap_or_default()), theme_for("dark"));
-        // Every saved look is quantum.royal now; light alone changes the mode.
-        assert_eq!(theme_for("darkest"), (theme_id(QUANTUM), Mode::Dark));
-        assert_eq!(theme_for("light"), (theme_id(QUANTUM), Mode::Light));
+        // Every saved look is quantum.royal now; light alone changes the mode. The slot
+        // written to the suite store is the app-default sentinel (resolved back to
+        // quantum.royal by `root_env`), never `quantum.royal` itself: the store rejects a
+        // theme that is neither built-in nor in its library, which kept the window dark.
+        assert_eq!(theme_for("darkest"), (theme_id(craft::theme::APP_DEFAULT), Mode::Dark));
+        assert_eq!(theme_for("light"), (theme_id(craft::theme::APP_DEFAULT), Mode::Light));
+        assert!(theme_for("light").0.is_builtin(), "the store accepts the slot");
         assert_eq!(saved_theme_name("sepia"), None);
     }
 
@@ -902,6 +959,49 @@ mod tests {
         let defaults = defaults();
         assert_eq!(defaults.theme.light.as_str(), QUANTUM);
         assert_eq!(defaults.theme.dark.as_str(), QUANTUM);
+    }
+
+    /// A light `appearanceMode` in the preferences seeds an empty store and is accepted, so
+    /// the window actually shows light: the seed used to write the `quantum.royal` slots,
+    /// which the store rejects as an unknown theme, leaving the accepted selection empty
+    /// (dark by default) and `lastSuite` forever null. An outside change of the preference
+    /// after that (headless `prefs.set`, edited file) is taken up at the next start, and
+    /// the accepted mode is mirrored back into the preference.
+    #[test]
+    fn a_light_appearance_mode_seeds_and_is_followed() {
+        let settle = |app: &mut FilmcraftApp| {
+            for _ in 0..200 {
+                app.theme.sync();
+                save_accepted(app);
+                if !app.theme.is_pending() && app.theme.accepted().suite.mode.is_some() {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            app.theme.sync();
+            save_accepted(app);
+        };
+        let ctx = egui::Context::default();
+        let mut session = filmcraft_engine::Session::default();
+        session.prefs.appearance.appearance_mode = "light".into();
+        session.prefs.appearance.sync_color_theme();
+        let mut app = FilmcraftApp::new(session, &ctx);
+        settle(&mut app);
+        assert!(app.theme.failure().is_none(), "the seed was rejected: {:?}", app.theme.failure());
+        assert_eq!(app.theme.accepted().suite.mode, Some(ModeChoice::Light), "the light seed is accepted");
+        assert!(app.session.prefs.appearance.last_suite.is_object(), "the accepted selection is saved");
+        assert_eq!(app.session.prefs.appearance.appearance_mode, "light");
+        let system = craft::ui::runtime::env::system_appearance(&ctx);
+        assert_eq!(app_root_env(&app, &system).theme_id().as_str(), QUANTUM, "the app-default slot resolves to quantum.royal");
+
+        // The preference changed outside the window while it was closed: a fresh context
+        // (a new start) follows it instead of keeping the accepted dark… here, light→dark.
+        app.session.prefs.appearance.appearance_mode = "dark".into();
+        follow_mode_pref(&mut app, &egui::Context::default());
+        settle(&mut app);
+        assert_eq!(app.theme.accepted().suite.mode, Some(ModeChoice::Dark), "the outside change is taken up");
+        assert_eq!(app.session.prefs.appearance.appearance_mode, "dark", "and mirrored back");
+        assert_eq!(app.session.prefs.appearance.color_theme, "darkest");
     }
 
     /// The tokens of `theme` in `mode` with the app's pins, resolved as the window resolves them.

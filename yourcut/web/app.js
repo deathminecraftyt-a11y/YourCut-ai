@@ -618,8 +618,9 @@ function resolveWhoami(whoamiPayload) {
 
 /* Réponse /token validée strictement avant tout whoami : Bearer,
    tokens bornés sans espace, expiration bornée, scopes accordés
-   sous-ensemble des scopes demandés (un scope en plus, full ou
-   yourcut = refus en bloc). Un rôle/e-mail dans /token est ignoré.
+   dans l'allowlist des 6 services (le consentement « Tout
+   accepter » peut accorder les écritures non demandées ; full ou
+   inconnu = refus en bloc). Un rôle/e-mail dans /token est ignoré.
    Renvoie la session provisoire ou null. */
 function validateTokenResponse(data, requestedScopes) {
   if (!data || typeof data !== "object" || Array.isArray(data)) return null;
@@ -642,8 +643,14 @@ function validateTokenResponse(data, requestedScopes) {
   if (data.scope == null) scopes = requestedScopes.slice();
   else if (typeof data.scope === "string") {
     scopes = data.scope.split(/\s+/).filter(Boolean);
+    /* La page de consentement Quantum peut accorder plus que la
+       demande initiale (« Tout accepter » = les 12 scopes read/write
+       des 6 services, écriture incluse) : c'est le choix explicite
+       de l'utilisateur sur la page d'auth unique, pas une escalade.
+       On accepte donc tout scope de l'allowlist des 6 services ;
+       quantum:full et tout scope inconnu restent refusés en bloc. */
     if (!scopes.length || scopes.some(function (scope) {
-      return requestedScopes.indexOf(scope) === -1;
+      return !QUANTUM_SCOPE_RE.test(scope);
     })) return null;
   } else return null;
   scopes = scopes.filter(function (scope, i) {
@@ -1816,11 +1823,11 @@ if (typeof document !== "undefined") {
         cache: "no-store",
         redirect: "error"
       }).then(function (response) {
-        if (!response.ok) throw new Error("whoami");
+        if (!response.ok) throw new Error("whoami_http_" + response.status);
         return readBoundedJson(response);
       }).then(function (payload) {
         var whoami = resolveWhoami(payload);
-        if (!whoami) throw new Error("whoami");
+        if (!whoami) throw new Error("whoami_invalide");
         return whoami;
       });
     }
@@ -1872,11 +1879,14 @@ if (typeof document !== "undefined") {
         code_verifier: pending.verifier,
         resource: QUANTUM_OAUTH.resource
       }).then(function (response) {
-        if (!response.ok) throw new Error("token");
+        if (!response.ok) throw new Error("token_http_" + response.status);
         return readBoundedJson(response);
       }).then(function (data) {
         provisional = validateTokenResponse(data, pending.scopes);
-        if (!provisional) throw new Error("token");
+        if (!provisional) throw new Error("token_invalide");
+        if (provisional.scopes.indexOf("quantum:yourcut:read") === -1 &&
+            provisional.scopes.indexOf("quantum:yourcut:write") === -1)
+          throw new Error("yourcut_non_accorde");
         provisional.expiresAt = Date.now() + provisional.expiresIn * 1000;
         /* Pas encore « connecté » : whoami authentifié d'abord. */
         return fetchWhoami(provisional);
@@ -1889,11 +1899,18 @@ if (typeof document !== "undefined") {
         journal("Connecté à Quantum (" + quantumSession.scopes.length +
           " scope(s), whoami confirmé). Tokens en mémoire seule.");
         showSnackbar("Connecté à Quantum.");
-      }).catch(function () {
+      }).catch(function (err) {
         revokeTokensBestEffort(provisional);
         provisional = null;
-        clearSession("Connexion non confirmée par le serveur Quantum : " +
-          "aucune session créée. Réessayez depuis cet écran.");
+        /* Diagnostic sans token : code d'étape seulement. */
+        var etape = err && /^[a-z0-9_]{1,40}$/.test(err.message || "")
+          ? err.message : "reseau";
+        journal("Échec connexion à l'étape : " + etape + ".");
+        clearSession(etape === "yourcut_non_accorde"
+          ? "Accès YourCut non accordé au consentement : cochez YourCut " +
+            "puis réessayez."
+          : "Connexion non confirmée par le serveur Quantum (" + etape +
+            ") : aucune session créée. Réessayez depuis cet écran.");
       });
     }
 

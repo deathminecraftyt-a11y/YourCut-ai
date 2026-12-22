@@ -272,7 +272,7 @@ test("whoami gardien : non authentifié = aucune session, rôle serveur seul", (
     { authenticated: true, role: null });
 });
 
-test("validateTokenResponse : Bearer, expiration et scopes ⊆ demandés", () => {
+test("validateTokenResponse : Bearer, expiration et scopes allowlist (Tout accepter)", () => {
   const demandes = ["quantum:chat:read"];
   const ok = validateTokenResponse({
     access_token: "a".repeat(32), refresh_token: "r".repeat(32),
@@ -285,8 +285,14 @@ test("validateTokenResponse : Bearer, expiration et scopes ⊆ demandés", () =>
     expires_in: 900, scope: "quantum:chat:read" };
   assert.equal(validateTokenResponse(
     { ...base, scope: "quantum:chat:read quantum:full" }, demandes), null);
+  // « Tout accepter » au consentement accorde les écritures non
+  // demandées : acceptées si dans l'allowlist des 6 services.
+  assert.deepEqual(validateTokenResponse(
+    { ...base, scope: "quantum:yourcut:read quantum:yourcut:write" },
+    demandes).scopes,
+    ["quantum:yourcut:read", "quantum:yourcut:write"]);
   assert.equal(validateTokenResponse(
-    { ...base, scope: "quantum:yourcut:write" }, demandes), null);
+    { ...base, scope: "quantum:ecosystem:read" }, demandes), null);
   assert.equal(validateTokenResponse({ ...base, scope: "" }, demandes), null);
   assert.equal(validateTokenResponse(
     { ...base, token_type: "MAC" }, demandes), null);

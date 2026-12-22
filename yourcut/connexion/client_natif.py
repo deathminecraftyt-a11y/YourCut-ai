@@ -138,6 +138,22 @@ class SessionNatif:
     def active(self) -> bool:
         return bool(self._access_token) and self._horloge() < self._expire_a
 
+    def a_scope(self, scope) -> bool:
+        """Fail-closed : vrai seulement si la session est active et
+        le scope YourCut exact est accordé (write inclut read).
+        ``quantum:full``, un scope d'un autre service, un scope
+        inconnu/mal formé ou une session expirée/effacée répondent
+        toujours faux — même si l'objet a été construit à la main
+        avec des scopes gonflés. Scope ≠ approbation : ceci ne
+        vaut jamais approbation d'une écriture (plan exact requis)."""
+        if not self.active or scope not in SCOPES_AUTORISES:
+            return False
+        accordes = set(self.scopes) & SCOPES_AUTORISES
+        if scope in accordes:
+            return True
+        return (scope == "quantum:yourcut:read"
+                and "quantum:yourcut:write" in accordes)
+
     def en_tete_autorisation(self) -> str:
         if not self.active:
             raise ErreurServeurQuantum("session absente ou expirée")
@@ -204,11 +220,17 @@ class ClientQuantumNatif:
     @staticmethod
     def _valider_demandes(scopes_demandes) -> tuple:
         """Scopes demandés revalidés ici (défense en profondeur) :
-        allowlist de l'accueil seulement — ``quantum:full`` ou un
-        scope inconnu est refusé même si l'appelant contourne
-        ``AccueilNatif.demarrer_connexion``. Doublons retirés."""
+        allowlist de l'accueil seulement (``quantum:yourcut:*``) —
+        ``quantum:full``, un scope d'un autre service ou un scope
+        inconnu est refusé même si l'appelant contourne
+        ``AccueilNatif.demarrer_connexion``. Une chaîne unique
+        n'est pas une liste de scopes : refusée, pas découpée.
+        Doublons retirés."""
+        if isinstance(scopes_demandes, (str, bytes)) \
+                or scopes_demandes is None:
+            raise ErreurServeurQuantum("scope demandé refusé")
         demandes = []
-        for scope in tuple(scopes_demandes or ()):
+        for scope in tuple(scopes_demandes):
             if scope not in SCOPES_AUTORISES:
                 raise ErreurServeurQuantum("scope demandé refusé")
             if scope not in demandes:
@@ -359,6 +381,27 @@ class ClientQuantumNatif:
         if isinstance(role, str) and re.match(r"^[a-z][a-z0-9_-]{0,31}$",
                                               role):
             propre["role"] = role
+        # Contre-vérification scopes (spec serveur §4) : si whoami
+        # déclare des scopes, ils doivent être une liste de scopes
+        # YourCut ⊆ scopes de la session. Un whoami qui gonfle
+        # (full, autre service, plus que le /token) ou qui est
+        # illisible refuse la session entière, fail-closed.
+        # Absent = pas d'information, les scopes /token font foi.
+        if "scopes" in payload:
+            declares = payload["scopes"]
+            # write inclut read : un whoami qui déplie write en
+            # [read, write] reste ⊆ session [write].
+            effectifs = set(session.scopes) & SCOPES_AUTORISES
+            if "quantum:yourcut:write" in effectifs:
+                effectifs.add("quantum:yourcut:read")
+            if not isinstance(declares, list) or not declares \
+                    or any(not isinstance(s, str)
+                           or s not in SCOPES_AUTORISES
+                           for s in declares) \
+                    or not set(declares) <= effectifs:
+                raise ErreurServeurQuantum(
+                    "session non confirmée par le serveur")
+            propre["scopes"] = sorted(set(declares))
         return propre
 
     def terminer_connexion(self, accueil: AccueilNatif, code, state,

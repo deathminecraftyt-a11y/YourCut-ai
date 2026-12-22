@@ -46,9 +46,10 @@ SERVICE_COFFRE = "yourcut-quantum-oauth"
 _ETIQUETTE = "YourCut AI (compte Quantum)"
 
 _CLIENT_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{2,127}$")
-_SCOPE_RE = re.compile(
-    r"^quantum:(?:hub|releases|chat|wiki|search|ecosystem|yourcut)"
-    r":(?:read|write)$")
+# YourCut seulement (même allowlist que accueil.SCOPES_AUTORISES) :
+# une enveloppe trafiquée portant un scope d'un autre service ou
+# quantum:full est refusée à l'écriture comme à la lecture.
+_SCOPE_RE = re.compile(r"^quantum:yourcut:(?:read|write)$")
 _TOKEN_RE = re.compile(r"^[^\s]{16,8192}$")
 _SECRET_MAX = 16 * 1024
 _CLES_ENVELOPPE = frozenset({"v", "client_id", "scopes", "refresh_token"})

@@ -3,6 +3,12 @@
 Modèle d'état + accueil natif + **client OAuth PKCE réel**
 (`client_natif.py`) pour YourCut. **Python stdlib uniquement,
 fail-closed, aucun mot de passe dans l'app, aucun e-mail livré.**
+Scopes : l'app ne demande/accepte/persiste que
+`quantum:yourcut:read|write` (défaut read seul ; `quantum:full`
+et les autres services refusés en bloc à chaque couche) — contrat
+client + spec serveur non déployée :
+`docs/connexion/spec-serveur-scopes-yourcut.md`, tests
+`tests/test_scopes_yourcut.py`.
 
 ## Fichiers
 

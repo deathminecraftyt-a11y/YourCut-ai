@@ -87,14 +87,17 @@ ENV_OAUTH_CLIENT_ID = "YOURCUT_OAUTH_CLIENT_ID"
 ENV_OAUTH_REDIRECT_URI = "YOURCUT_OAUTH_REDIRECT_URI"
 
 # Moindre privilège par défaut ; quantum:full et tout scope admin
-# sont refusés, jamais demandés depuis l'accueil.
+# sont refusés, jamais demandés depuis l'accueil. L'app YourCut ne
+# demande QUE ses propres scopes (docs/connexion-quantum.md §6) :
+# un token volé dans YourCut ne doit ouvrir ni les conversations
+# Quantum AI, ni Wiki-AI, ni Search, ni le hub. Les scopes des
+# autres services se demandent depuis leurs propres apps / la page
+# d'auth unique, jamais d'ici — refus en bloc, fail-closed.
 SCOPES_DEFAUT = ("quantum:yourcut:read",)
-_SCOPES_AUTORISES = frozenset(
-    f"quantum:{service}:{acces}"
-    for service in ("hub", "releases", "chat", "wiki", "search",
-                    "ecosystem", "yourcut")
-    for acces in ("read", "write")
-)
+_SCOPES_AUTORISES = frozenset({
+    "quantum:yourcut:read",
+    "quantum:yourcut:write",
+})
 
 _ROLE_ADMIN = "admin"
 _CHOIX = frozenset({"compte", "local"})
@@ -205,7 +208,8 @@ def _valider_scopes(scopes) -> tuple:
         if scope not in _SCOPES_AUTORISES:
             raise DonneeInvalide(
                 f"scope refusé depuis l'accueil : {scope!r} "
-                "(quantum:full et admin jamais demandés)")
+                "(YourCut ne demande que quantum:yourcut:read|write ; "
+                "quantum:full, admin et les autres services jamais)")
         if scope not in valides:
             valides.append(scope)
     return tuple(valides)

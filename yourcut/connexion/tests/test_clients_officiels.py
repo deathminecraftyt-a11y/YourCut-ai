@@ -1,0 +1,128 @@
+"""Manifeste client_id officiel pré-enregistré : préparation, aucun
+secret, aucune activation tant que le serveur n'a rien prouvé."""
+import copy
+import unittest
+from pathlib import Path
+
+from yourcut.connexion.accueil import ISSUER, SCOPES_DEFAUT
+from yourcut.connexion.client_natif import EcouteLoopback
+from yourcut.connexion.clients_officiels import (
+    MANIFESTE, STATUT_A_ENREGISTRER, ManifesteInvalide,
+    pret_a_activer, raisons_non_activation, valider_manifeste,
+)
+
+RACINE = Path(__file__).resolve().parents[3]
+
+
+def _copie():
+    return copy.deepcopy(MANIFESTE)
+
+
+class TestManifeste(unittest.TestCase):
+    def test_manifeste_actuel_valide_mais_non_actif(self):
+        m = valider_manifeste()
+        self.assertEqual(m["issuer"], ISSUER)
+        self.assertEqual(m["statut"], STATUT_A_ENREGISTRER)
+        self.assertFalse(pret_a_activer())
+        raisons = " ".join(raisons_non_activation())
+        self.assertIn("non enregistrés", raisons)
+        self.assertIn("whoami_authentifie", raisons)
+        self.assertIn("redirect vide", raisons)
+
+    def test_deux_clients_publics_sans_secret_pkce_s256(self):
+        ids = [c["client_id_propose"] for c in MANIFESTE["clients"]]
+        self.assertEqual(ids, ["yourcut-natif", "yourcut-web"])
+        for client in MANIFESTE["clients"]:
+            self.assertTrue(client["public"])
+            self.assertEqual(client["token_endpoint_auth_method"], "none")
+            self.assertEqual(client["pkce"],
+                             {"required": True, "methods": ["S256"]})
+            self.assertEqual(client["response_types"], ["code"])
+            self.assertNotIn("quantum:full", client["scopes_autorises"])
+            self.assertTrue(all(s.endswith(":read")
+                                for s in client["scopes_defaut"]))
+
+    def test_natif_loopback_exact_et_scope_yourcut_seul(self):
+        natif = MANIFESTE["clients"][0]
+        self.assertEqual(natif["redirect"]["host"], "127.0.0.1")
+        self.assertEqual(natif["redirect"]["path"],
+                         EcouteLoopback.CHEMIN)
+        self.assertEqual(natif["scopes_autorises"],
+                         ["quantum:yourcut:read",
+                          "quantum:yourcut:write"])
+        self.assertEqual(tuple(natif["scopes_defaut"]), SCOPES_DEFAUT)
+        self.assertEqual(natif["refresh_token"]["stockage"], "coffre_os")
+
+    def test_web_sans_scope_yourcut_ni_redirect_devine(self):
+        web = MANIFESTE["clients"][1]
+        self.assertEqual(web["redirect"], {"type": "https_exact",
+                                           "uris": []})
+        self.assertFalse(any("yourcut" in s
+                             for s in web["scopes_autorises"]))
+        self.assertEqual(len(web["scopes_autorises"]), 10)
+        self.assertEqual(web["refresh_token"]["stockage"],
+                         "memoire_seule")
+
+    def test_produit_toujours_inactif(self):
+        # Préparation ≠ activation : le web livre toujours clientId
+        # null tant que l'enregistrement serveur n'est pas prouvé.
+        js = (RACINE / "yourcut/web/app.js").read_text(encoding="utf-8")
+        self.assertIn("clientId: null", js)
+        self.assertNotIn('clientId: "yourcut-web"', js)
+
+
+class TestRefusFailClosed(unittest.TestCase):
+    def _refuse(self, mutation):
+        m = _copie()
+        mutation(m)
+        with self.assertRaises(ManifesteInvalide):
+            valider_manifeste(m)
+
+    def test_secret_meme_imbrique_refuse(self):
+        self._refuse(lambda m: m["clients"][0].update(
+            client_secret="x"))
+        self._refuse(lambda m: m["clients"][1]["pkce"].update(
+            code_verifier="x"))
+
+    def test_issuer_repointe_et_statut_invente_refuses(self):
+        self._refuse(lambda m: m.update(
+            issuer="https://pirate.test"))
+        self._refuse(lambda m: m.update(statut="enregistre"))
+
+    def test_client_confidentiel_pkce_plain_grants_refuses(self):
+        self._refuse(lambda m: m["clients"][0].update(public=False))
+        self._refuse(lambda m: m["clients"][0].update(
+            token_endpoint_auth_method="client_secret_post"))
+        self._refuse(lambda m: m["clients"][0]["pkce"].update(
+            methods=["plain"]))
+        self._refuse(lambda m: m["clients"][0].update(
+            grant_types=["password"]))
+        self._refuse(lambda m: m["clients"][0].update(
+            response_types=["token"]))
+
+    def test_scope_full_et_defaut_ecriture_refuses(self):
+        self._refuse(lambda m: m["clients"][0].update(
+            scopes_autorises=["quantum:full"]))
+        self._refuse(lambda m: m["clients"][0].update(
+            scopes_defaut=["quantum:yourcut:write"]))
+
+    def test_redirect_wildcard_ou_loopback_large_refuses(self):
+        self._refuse(lambda m: m["clients"][1].update(redirect={
+            "type": "https_exact", "uris": ["https://*.example.test/"]}))
+        self._refuse(lambda m: m["clients"][1].update(redirect={
+            "type": "https_exact",
+            "uris": ["https://example.test/cb#fragment"]}))
+        self._refuse(lambda m: m["clients"][0]["redirect"].update(
+            host="0.0.0.0"))
+        self._refuse(lambda m: m["clients"][0]["redirect"].update(
+            path="/autre"))
+
+    def test_client_id_double_ou_mal_forme_refuse(self):
+        self._refuse(lambda m: m["clients"][1].update(
+            client_id_propose="yourcut-natif"))
+        self._refuse(lambda m: m["clients"][1].update(
+            client_id_propose="mauvais id!"))
+
+
+if __name__ == "__main__":
+    unittest.main()

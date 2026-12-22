@@ -48,7 +48,22 @@ fn the_name_box_follows_the_theme() {
         let fill = at(x + 6.0 + 2.5, mid);
         let edge = at(x + 6.0 + 0.5, mid);
         assert!(close(fill, tokens.field_bg), "{name}: box fill {fill:?}, the theme's field_bg is {:?}", tokens.field_bg);
-        assert!(close(edge, tokens.field_border), "{name}: box outline {edge:?}, the theme's field_border is {:?}", tokens.field_border);
+        // The 1-point outline lands between pixels, so its edge pixel is the border colour
+        // anti-aliased over the field/ruler colours: every channel sits between field_bg and
+        // field_border, and the pixel is at least halfway to the border colour. A fixed grey
+        // outline falls outside that range in both themes.
+        let (bg, border) = (tokens.field_bg.to_array(), tokens.field_border.to_array());
+        let dist = |a: [u8; 4], b: [u8; 4]| (0..3).map(|i| a[i].abs_diff(b[i]) as u32).sum::<u32>();
+        let blended = (0..3).all(|i| {
+            let (lo, hi) = (bg[i].min(border[i]).saturating_sub(4), bg[i].max(border[i]).saturating_add(4));
+            (lo..=hi).contains(&edge[i])
+        });
+        assert!(
+            blended && dist(edge, border) * 2 <= dist(bg, border),
+            "{name}: box outline {edge:?}, the theme's field_border is {:?} over field_bg {:?}",
+            tokens.field_border,
+            tokens.field_bg
+        );
         seen.push((fill, edge));
     }
     assert_ne!(seen[0], seen[1], "the box looks different in Dark and in Light, so it is not a fixed grey");

@@ -1337,9 +1337,13 @@ fn ime_interruption_editor() -> (Harness<'static, EffectcraftApp>, Pos2) {
     let mut s = Session::default();
     s.execute("comp.new", json!({"name": "Type", "width": 640, "height": 360, "duration": 2})).unwrap();
     let lid = s.execute("layer.newText", json!({"text": "abcd", "size": 80, "position": [80, 120], "justify": "left"})).unwrap()["layer"].as_u64().unwrap();
+    // The IME tests compose Japanese text (が): a host with no CJK face and no canonical
+    // craft-fonts input (CI) draws tofu instead of tripping the missing-glyph gate; the
+    // composition logic under test does not depend on glyph coverage.
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 1000.0))
         .with_step_dt(1.0 / 60.0)
+        .allow_missing_glyphs()
         .with_context_setup(effectcraft_ui_egui::framework::install_headless)
         .build_eframe(move |cc| {
             EffectcraftApp::install_ime_reset_hooks(&cc.egui_ctx);

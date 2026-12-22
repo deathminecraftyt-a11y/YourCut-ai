@@ -139,7 +139,7 @@ mod appearance_tests {
         assert_eq!(app.ui.theme, ThemeKind::Light);
         assert_eq!(ctx.options(|o| o.theme_preference), egui::ThemePreference::System);
         for theme in [egui::Theme::Light, egui::Theme::Dark] {
-            assert_eq!(ctx.style_of(theme).visuals.panel_fill, app.tokens.panel_bg, "{theme:?}");
+            assert_eq!(ctx.style_of(theme).visuals.panel_fill, app.tokens.glass_panel, "{theme:?}");
         }
         // egui asks the window to follow the system, never to take Light or Dark.
         let mut out = ctx.run_ui(egui::RawInput::default(), |_| {});
@@ -150,7 +150,7 @@ mod appearance_tests {
             app.set_pref("appearance.appearanceMode", json!(mode)).unwrap();
             app.apply_prefs(&ctx);
             assert_eq!(ctx.options(|o| o.theme_preference), pref, "{mode}");
-            assert_eq!(ctx.global_style().visuals.panel_fill, app.tokens.panel_bg, "{mode}");
+            assert_eq!(ctx.global_style().visuals.panel_fill, app.tokens.glass_panel, "{mode}");
         }
     }
 

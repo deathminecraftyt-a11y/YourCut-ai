@@ -141,8 +141,10 @@ pub fn paint_choice(ctx: &egui::Context, choice: &BackgroundChoice, light: bool,
     match choice {
         BackgroundChoice::Color { color, color_end } => paint_color(&painter, rect, color, color_end),
         BackgroundChoice::Photo { .. } if paint_photo(ctx, &painter, rect, choice, !light) => {}
-        // `Royal`, et repli de toute photo incohérente : toujours là.
-        _ => {
+        // Repli d'une photo incohérente : royal figé, sans repaint — le
+        // choix fixe de l'utilisateur ne doit pas relancer la dérive.
+        BackgroundChoice::Photo { .. } => paint_royal(&painter, rect, !light, None),
+        BackgroundChoice::Royal => {
             let (now, occluded, minimized) = ctx.input(|i| (i.time, i.viewport().occluded, i.viewport().minimized));
             let animate = should_animate(reduced, playing, occluded, minimized);
             // Une phase par viewport : une fenêtre séparée ne doit pas faire
@@ -501,6 +503,10 @@ mod tests {
         let run = |info: egui::ViewportInfo, reduced: bool, playing: bool| {
             let ctx = egui::Context::default();
             let raw = egui::RawInput { viewports: [(egui::ViewportId::ROOT, info)].into_iter().collect(), ..Default::default() };
+            // Première frame d'échauffement : egui y demande un repaint
+            // immédiat (polices), le délai du fond se mesure à la suivante.
+            let mut warm = ctx.run_ui(raw.clone(), |ui| paint_with_playback(ui.ctx(), false, reduced, playing));
+            warm.textures_delta.clear();
             let mut output = ctx.run_ui(raw, |ui| paint_with_playback(ui.ctx(), false, reduced, playing));
             output.textures_delta.clear();
             assert!(!output.shapes.is_empty(), "the current frame must still paint");
@@ -569,6 +575,12 @@ mod tests {
         for choice in &choices {
             for light in [false, true] {
                 let ctx = egui::Context::default();
+                // Échauffement : la première frame demande un repaint
+                // immédiat (polices), indépendant du fond.
+                let mut warm = ctx.run_ui(egui::RawInput::default(), |ui| {
+                    paint_choice(ui.ctx(), choice, light, false, false);
+                });
+                warm.textures_delta.clear();
                 let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
                     paint_choice(ui.ctx(), choice, light, false, false);
                 });

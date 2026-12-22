@@ -83,6 +83,9 @@ cpu-time = "1"
 sys-locale = "0.3.2"
 
 [dev-dependencies]
+# Tests exercise every interface language (de/es/zh-tw…); the shipped
+# default stays FR+EN (phase 1), so the feature is test-only.
+filmcraft-ui-egui = { path = ".", features = ["all-languages"] }
 craft = { workspace = true, features = ["ui-testing"] }
 craft-asr = { workspace = true }
 pollster = "1"

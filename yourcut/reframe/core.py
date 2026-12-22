@@ -8,8 +8,10 @@ Deux modes, honnêtement distingués :
   ce qui évite les artefacts de bord), légèrement assombrie/désaturée.
   Aucun crop du sujet, aucune barre noire.
 - ``ai_outpaint`` (optionnel) : les bandes haut/bas sont générées par un
-  modèle d'inpainting local (diffusers, ``local_files_only`` : aucun
-  téléchargement silencieux). **Si le modèle ou le runtime est absent, le
+  modèle d'inpainting local, au choix : **MI-GAN ONNX** (28 Mo, MIT code
+  et poids, CPU, recommandé — voir ``MIGAN_MODEL``) ou un modèle
+  diffusers (``local_files_only``). Aucun téléchargement silencieux :
+  ``fetch_migan_model`` est explicite et vérifie taille + SHA-256. **Si le modèle ou le runtime est absent, le
   mode refuse proprement** (:class:`OutpaintUnavailable`, aucun fichier de
   sortie créé, aperçu « modèle absent ») — jamais un fond flou ou un miroir
   présenté comme de l'IA. Un provider injecté (tests, moteur externe) est
@@ -24,6 +26,7 @@ Limites connues (voir README) : l'outpainting vidéo est frame par frame,
 sans cohérence temporelle garantie (risque de scintillement) ; il est donc
 plafonné en nombre de frames et pensé d'abord pour l'aperçu d'une frame.
 """
+import hashlib
 import importlib.util
 import json
 import math
@@ -37,8 +40,33 @@ from fractions import Fraction
 from pathlib import Path
 
 MODES = ("blur", "ai_outpaint")
+BG_STYLES = ("mirror", "cover")
 DEFAULT_TARGET = (1080, 1920)
 ENV_MODEL = "YOURCUT_OUTPAINT_MODEL"
+
+# MI-GAN (Sargsyan et al., ICCV 2023, Picsart AI Research) : inpainting
+# mobile 5,95 M de paramètres, export ONNX "pipeline" de l'auteur
+# (andraniksargsyan/migan). Code ET poids sous licence MIT
+# (LICENSE-WEIGHTS amont, vérifié le 2026-12-22). Réserve honnête : le
+# modèle est entraîné sur Places2, dont les conditions d'usage des
+# données visent la recherche/éducation non commerciale ; la licence MIT
+# des poids autorise l'usage, mais ce point reste à trancher avant une
+# distribution commerciale du modèle lui-même (YourCut ne le redistribue
+# pas : téléchargement explicite par l'utilisateur, jamais embarqué).
+MIGAN_MODEL = {
+    "name": "MI-GAN 512 Places2 (ONNX pipeline v2)",
+    "filename": "migan_pipeline_v2.onnx",
+    "url": "https://huggingface.co/andraniksargsyan/migan/resolve/main/"
+           "migan_pipeline_v2.onnx",
+    "size_bytes": 28079181,
+    "sha256": "6f1f3530a1a2324b19752018ce756088b07973cda8d7d890034ace5"
+              "c8a48c40b",
+    "license": "MIT (code et poids, LICENSE-WEIGHTS amont)",
+    "upstream": "https://github.com/Picsart-AI-Research/MI-GAN",
+    "runtime": "onnxruntime (CPU) + numpy + Pillow",
+    "mask_polarity": "0 = à générer, 255 = à conserver (inverse du masque "
+                     "YourCut, converti par le provider)",
+}
 
 
 class OutpaintUnavailable(RuntimeError):
@@ -64,6 +92,7 @@ class ReframePlan:
     mode: str
     blur_sigma: float
     source_is_16_9: bool
+    bg_style: str = "mirror"
 
     @property
     def band_h(self):
@@ -81,10 +110,12 @@ def _even(value):
 
 
 def plan_reframe(source_w, source_h, target=DEFAULT_TARGET, mode="blur",
-                 blur_sigma=28.0):
+                 blur_sigma=28.0, bg_style="mirror"):
     """Géométrie exacte du reframe ; refuse tout ce qui n'est pas 9:16 pair."""
     if mode not in MODES:
         raise ValueError(f"mode doit être {'|'.join(MODES)}")
+    if bg_style not in BG_STYLES:
+        raise ValueError(f"bg_style doit être {'|'.join(BG_STYLES)}")
     for name, v in (("source_w", source_w), ("source_h", source_h)):
         if isinstance(v, bool) or not isinstance(v, int) or v < 16:
             raise ValueError(f"{name} doit être un entier >= 16")
@@ -105,31 +136,58 @@ def plan_reframe(source_w, source_h, target=DEFAULT_TARGET, mode="blur",
     scale = min(tw / source_w, th / source_h)
     fg_w, fg_h = _even(source_w * scale), _even(source_h * scale)
     fg_w, fg_h = min(fg_w, tw), min(fg_h, th)
+    # Bandes et marges paires obligatoires : une hauteur de bande impaire
+    # fait planter ffmpeg (vstack/overlay yuv420, constaté ffmpeg 9.1
+    # "malloc(): corrupted top size" sur cible 360x640, bande 219).
+    if (th - fg_h) % 4 and fg_h + 2 <= th:
+        fg_h += 2
+    if (tw - fg_w) % 4 and fg_w + 2 <= tw:
+        fg_w += 2
     return ReframePlan(
         source_w=source_w, source_h=source_h, target_w=tw, target_h=th,
         fg_w=fg_w, fg_h=fg_h, fg_x=(tw - fg_w) // 2, fg_y=(th - fg_h) // 2,
         mode=mode, blur_sigma=float(blur_sigma),
-        source_is_16_9=abs(source_w * 9 - source_h * 16) <= 16)
+        source_is_16_9=abs(source_w * 9 - source_h * 16) <= 16,
+        bg_style=bg_style)
 
 
 def blur_filter_complex(plan, label_in="0:v", label_out="vout"):
     """Graphe fond flou propre : bg plein cadre flouté + fg net centré.
 
-    Le fond est réduit au quart avant ``gblur`` puis ré-agrandi en lanczos :
-    flou plus doux, sans halo de bord, et nettement plus rapide qu'un
-    ``gblur`` plein cadre à grand sigma.
+    ``bg_style="mirror"`` (défaut) : les bandes haut/bas sont le reflet
+    vertical de l'avant-plan, raccord continu à la couture (les couleurs
+    du ciel restent en haut, celles du sol en bas), puis flou fort.
+    ``bg_style="cover"`` : fond = source zoomée plein cadre (ancien
+    comportement, centre de l'image agrandi ~3x, plus d'artefacts).
+    Dans les deux cas le fond est réduit au quart avant ``gblur`` puis
+    ré-agrandi en lanczos : flou doux, sans halo de bord, rapide.
+    Le miroir exige un avant-plan pleine largeur ; sinon repli cover.
     """
     tw, th = plan.target_w, plan.target_h
     qw, qh = max(16, _even(tw / 4)), max(16, _even(th / 4))
     sigma_q = max(2.0, plan.blur_sigma / 4)
+    band_top = plan.fg_y
+    band_bot = th - plan.fg_y - plan.fg_h
+    tail = (f"scale={qw}:{qh}:flags=bilinear,gblur=sigma={sigma_q:.2f},"
+            f"scale={tw}:{th}:flags=lanczos,"
+            f"eq=brightness=-0.07:saturation=0.88,setsar=1[rf_blur];"
+            f"[rf_fg]scale={plan.fg_w}:{plan.fg_h}:flags=lanczos,"
+            f"setsar=1[rf_fit];"
+            f"[rf_blur][rf_fit]overlay={plan.fg_x}:{plan.fg_y}"
+            f"[{label_out}]")
+    if plan.bg_style == "mirror" and plan.fg_x == 0 \
+            and band_top > 0 and band_bot > 0:
+        return (
+            f"[{label_in}]split=2[rf_bg][rf_fg];"
+            f"[rf_bg]scale={plan.fg_w}:{plan.fg_h}:flags=lanczos,"
+            f"split=3[rf_mt][rf_mm][rf_mb];"
+            f"[rf_mt]vflip,scale={tw}:{band_top}:flags=lanczos[rf_top];"
+            f"[rf_mb]vflip,scale={tw}:{band_bot}:flags=lanczos[rf_bot];"
+            f"[rf_top][rf_mm][rf_bot]vstack=inputs=3," + tail)
     return (
         f"[{label_in}]split=2[rf_bg][rf_fg];"
         f"[rf_bg]scale={tw}:{th}:force_original_aspect_ratio=increase"
-        f":flags=lanczos,crop={tw}:{th},scale={qw}:{qh}:flags=bilinear,"
-        f"gblur=sigma={sigma_q:.2f},scale={tw}:{th}:flags=lanczos,"
-        f"eq=brightness=-0.07:saturation=0.88,setsar=1[rf_blur];"
-        f"[rf_fg]scale={plan.fg_w}:{plan.fg_h}:flags=lanczos,setsar=1[rf_fit];"
-        f"[rf_blur][rf_fit]overlay={plan.fg_x}:{plan.fg_y}[{label_out}]")
+        f":flags=lanczos,crop={tw}:{th}," + tail)
 
 
 # --------------------------------------------------------------------------
@@ -200,36 +258,218 @@ def extract_frame(video, at_s, out_png):
 # --------------------------------------------------------------------------
 
 def outpaint_status(model_path=None):
-    """Disponibilité réelle de l'IA : modèle local + runtime, rien d'autre."""
+    """Disponibilité réelle de l'IA : modèle local + runtime, rien d'autre.
+
+    Deux sortes de modèle local reconnues : un fichier ``.onnx``
+    (MI-GAN, runtime onnxruntime) ou un dossier diffusers
+    (``model_index.json``, runtime diffusers+torch).
+    """
     raw = model_path or os.environ.get(ENV_MODEL) or None
     reasons = []
     model_present = False
+    kind = None
     if not raw:
         reasons.append(f"aucun modèle configuré (paramètre model_path ou "
-                       f"variable {ENV_MODEL})")
+                       f"variable {ENV_MODEL}) ; modèle recommandé : "
+                       f"MI-GAN ONNX 28 Mo MIT, téléchargement explicite "
+                       f"via fetch_migan_model / --fetch-migan")
+        runtime = {m: importlib.util.find_spec(m) is not None
+                   for m in ("onnxruntime", "diffusers", "torch")}
     else:
         p = Path(raw).expanduser()
-        if not p.is_dir():
-            reasons.append(f"dossier modèle absent : {p}")
-        elif not (p / "model_index.json").is_file():
+        if p.is_file() and p.suffix.lower() == ".onnx":
+            kind, model_present = "migan_onnx", True
+            if p.stat().st_size != MIGAN_MODEL["size_bytes"]:
+                reasons.append(
+                    f"taille du .onnx ({p.stat().st_size}) != MI-GAN "
+                    f"attendu ({MIGAN_MODEL['size_bytes']}) : modèle "
+                    "différent ou tronqué, refusé")
+                model_present = False
+        elif p.is_dir() and (p / "model_index.json").is_file():
+            kind, model_present = "diffusers", True
+        elif not p.exists():
+            reasons.append(f"modèle absent : {p} (téléchargement "
+                           "explicite MI-GAN : --fetch-migan)")
+        elif p.is_dir():
             reasons.append(f"model_index.json absent dans {p} "
                            "(pas un modèle diffusers local)")
         else:
-            model_present = True
-    runtime = {m: importlib.util.find_spec(m) is not None
-               for m in ("diffusers", "torch")}
-    for name, ok in runtime.items():
-        if not ok:
-            reasons.append(f"runtime {name} non installé")
+            reasons.append(f"format de modèle non reconnu : {p} "
+                           "(.onnx MI-GAN ou dossier diffusers attendu)")
+        needed = (("onnxruntime", "numpy", "PIL") if kind == "migan_onnx"
+                  else ("diffusers", "torch"))
+        runtime = {m: importlib.util.find_spec(m) is not None
+                   for m in needed}
+        for name, ok in runtime.items():
+            if not ok:
+                reasons.append(f"runtime {name} non installé")
     return {
-        "available": model_present and all(runtime.values()),
+        "available": model_present and all(runtime.values())
+                     and not reasons,
+        "kind": kind,
         "model_path": str(raw) if raw else None,
         "model_present": model_present,
         "runtime": runtime,
         "reasons": reasons,
         "fallback": "blur",
-        "note": "aucun téléchargement automatique ; modèle local uniquement",
+        "recommended_model": MIGAN_MODEL,
+        "note": "aucun téléchargement automatique ; modèle local "
+                "uniquement, fetch explicite vérifié par SHA-256",
     }
+
+
+def _sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def fetch_migan_model(dest, overwrite=False):
+    """Télécharge MI-GAN (28 Mo, MIT) — action explicite de l'utilisateur.
+
+    Jamais appelé implicitement par un rendu. Vérifie taille et SHA-256
+    avant de poser le fichier (écriture temporaire puis renommage).
+    Un fichier existant conforme est conservé tel quel ; un fichier
+    existant non conforme n'est écrasé qu'avec ``overwrite=True``.
+    """
+    dest = Path(dest).expanduser()
+    if dest.is_dir() or dest.suffix.lower() != ".onnx":
+        dest = dest / MIGAN_MODEL["filename"]
+    if dest.is_file():
+        if _sha256_file(dest) == MIGAN_MODEL["sha256"]:
+            return {"path": str(dest), "already_present": True,
+                    "sha256": MIGAN_MODEL["sha256"],
+                    "license": MIGAN_MODEL["license"]}
+        if not overwrite:
+            raise FileExistsError(
+                f"{dest} existe mais ne correspond pas à MI-GAN "
+                "(SHA-256 différent) : overwrite=True pour remplacer")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    import urllib.request
+    tmp = dest.with_suffix(dest.suffix + ".part")
+    try:
+        urllib.request.urlretrieve(MIGAN_MODEL["url"], tmp)
+        size = tmp.stat().st_size
+        digest = _sha256_file(tmp)
+        if size != MIGAN_MODEL["size_bytes"] \
+                or digest != MIGAN_MODEL["sha256"]:
+            raise RuntimeError(
+                f"téléchargement MI-GAN non conforme : {size} octets, "
+                f"sha256 {digest} (attendu "
+                f"{MIGAN_MODEL['size_bytes']}, {MIGAN_MODEL['sha256']})")
+        tmp.replace(dest)
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+    return {"path": str(dest), "already_present": False,
+            "size_bytes": MIGAN_MODEL["size_bytes"],
+            "sha256": MIGAN_MODEL["sha256"],
+            "license": MIGAN_MODEL["license"],
+            "source": MIGAN_MODEL["url"]}
+
+
+class MiganOnnxProvider:
+    """Outpainting MI-GAN local (ONNX, CPU) des bandes haut/bas.
+
+    Prouvé le 2026-12-22 sur frames réelles (voir
+    ``docs/reframe-migan-2026-12-22/``) : init en miroir vertical de
+    l'avant-plan (meilleur que gris/flou mesurés), inférence à largeur
+    de travail réduite (``work_width=540`` par défaut : les bandes
+    générées sont douces, l'upscale lanczos ne perd rien de visible et
+    divise le temps CPU), couture fondue sur quelques pixels vers le
+    fond miroir flouté, avant-plan original recollé exact ensuite par
+    l'appelant. Modèle déterministe sans texte : ``prompt``/``seed``
+    sont ignorés (dit honnêtement, pas simulés). Limite réelle : les
+    bandes font ~68 % du canvas 9:16, hors distribution d'entraînement
+    (masques d'objets) — le résultat est plausible en ciel/sol/textures,
+    halluciné sur motifs durs (testsrc2) ; l'aperçu avant/après sert à
+    juger avant tout rendu vidéo.
+    """
+    is_ai_model = True
+    name = "migan-onnx-local"
+
+    def __init__(self, model_path=None, work_width=540):
+        status = outpaint_status(model_path)
+        if not status["available"] or status["kind"] != "migan_onnx":
+            raise OutpaintUnavailable(status)
+        if isinstance(work_width, bool) or not isinstance(work_width, int) \
+                or not 180 <= work_width <= 2160:
+            raise ValueError("work_width entier [180, 2160]")
+        self.model_path = status["model_path"]
+        self.work_width = work_width
+        self._session = None
+        self.last_seconds = None
+
+    def _load(self):
+        if self._session is None:
+            import onnxruntime as ort
+            self._session = ort.InferenceSession(
+                self.model_path, providers=["CPUExecutionProvider"])
+        return self._session
+
+    def outpaint(self, init_png, mask_png, out_png, prompt="", seed=0):
+        import time
+        import numpy as np
+        from PIL import Image, ImageFilter
+        init = Image.open(init_png).convert("RGB")
+        mask = Image.open(mask_png).convert("L")
+        if mask.size != init.size:
+            raise ValueError("masque et canvas de tailles différentes")
+        # Rectangle conservé = zone noire du masque YourCut.
+        keep = np.asarray(mask) < 128
+        rows = np.where(keep.any(axis=1))[0]
+        cols = np.where(keep.any(axis=0))[0]
+        if len(rows) == 0 or len(cols) == 0:
+            raise ValueError("masque sans zone conservée")
+        fy0, fy1 = int(rows[0]), int(rows[-1]) + 1
+        fx0, fx1 = int(cols[0]), int(cols[-1]) + 1
+        fg = init.crop((fx0, fy0, fx1, fy1))
+        tw, th = init.size
+        # Canvas de travail : miroir vertical de l'avant-plan.
+        scale = min(1.0, self.work_width / tw)
+        ww, wh = _even(tw * scale), _even(th * scale)
+        wfg = fg.resize((_even(fg.width * scale),
+                         _even(fg.height * scale)), Image.LANCZOS)
+        wy = _even(fy0 * scale)
+        flip = wfg.transpose(Image.FLIP_TOP_BOTTOM)
+        canvas = Image.new("RGB", (ww, wh))
+        if wy > 0:
+            canvas.paste(flip.resize((ww, wy), Image.LANCZOS), (0, 0))
+        canvas.paste(wfg.resize((ww, wfg.height), Image.LANCZOS), (0, wy))
+        bot = wh - wy - wfg.height
+        if bot > 0:
+            canvas.paste(flip.resize((ww, bot), Image.LANCZOS),
+                         (0, wy + wfg.height))
+        # Polarité MI-GAN : 0 = à générer (bandes), 255 = conserver.
+        wmask = np.zeros((wh, ww), dtype=np.uint8)
+        wmask[wy:wy + wfg.height, :] = 255
+        img = np.asarray(canvas).transpose(2, 0, 1)[None].astype(np.uint8)
+        t0 = time.time()
+        result = self._load().run(
+            None, {"image": img, "mask": wmask[None, None]})[0]
+        self.last_seconds = time.time() - t0
+        generated = Image.fromarray(
+            result[0].transpose(1, 2, 0).astype(np.uint8))
+        generated = generated.resize((tw, th), Image.LANCZOS)
+        # Couture : fondu vers le fond miroir flouté sur ~2 % de bande,
+        # pour effacer la ligne de raccord sans toucher l'avant-plan.
+        mirror_bg = canvas.resize((tw, th), Image.LANCZOS).filter(
+            ImageFilter.GaussianBlur(max(4.0, tw / 90)))
+        feather = max(6, fy0 // 24)
+        gen = np.asarray(generated).astype(np.float32)
+        bg = np.asarray(mirror_bg).astype(np.float32)
+        for seam, direction in ((fy0, -1), (fy1, 1)):
+            for i in range(feather):
+                y = seam + direction * i
+                if 0 <= y < th:
+                    alpha = 0.55 * (1 - i / feather)  # poids du fond
+                    gen[y] = gen[y] * (1 - alpha) + bg[y] * alpha
+        out = Image.fromarray(np.clip(gen, 0, 255).astype(np.uint8))
+        out.paste(fg, (fx0, fy0))
+        out.save(out_png)
+        return Path(out_png)
 
 
 class DiffusersOutpaintProvider:
@@ -348,16 +588,24 @@ def _resolve_provider(provider, model_path):
     status = outpaint_status(model_path)
     if not status["available"]:
         raise OutpaintUnavailable(status)
+    if status["kind"] == "migan_onnx":
+        return MiganOnnxProvider(model_path)
     return DiffusersOutpaintProvider(model_path)
 
 
 def _provider_report(provider):
     is_ai = bool(getattr(provider, "is_ai_model", False))
-    return {
+    report = {
         "provider": getattr(provider, "name", type(provider).__name__),
         "provider_is_ai_model": is_ai,
         "ai_rendered": is_ai,   # un double de test / moteur externe != IA
     }
+    if getattr(provider, "last_seconds", None) is not None:
+        report["provider_last_frame_seconds"] = round(
+            provider.last_seconds, 2)
+    if getattr(provider, "model_path", None):
+        report["model_path"] = provider.model_path
+    return report
 
 
 # --------------------------------------------------------------------------
@@ -432,12 +680,14 @@ def make_preview(before_video, after_video, out_png, at_s=0.5,
 
 def preview_outpaint_frame(input_video, out_png, at_s=0.5, provider=None,
                            model_path=None, target=DEFAULT_TARGET,
-                           prompt="", seed=0, blur_sigma=28.0):
+                           prompt="", seed=0, blur_sigma=28.0,
+                           bg_style="mirror"):
     """Aperçu IA d'**une** frame. Modèle absent : planche explicite, pas
     d'exception, ``ai_rendered=False`` et les raisons dans le rapport."""
     info = probe_media(input_video)
     plan = plan_reframe(info["width"], info["height"], target,
-                        mode="ai_outpaint", blur_sigma=blur_sigma)
+                        mode="ai_outpaint", blur_sigma=blur_sigma,
+                        bg_style=bg_style)
     try:
         provider = _resolve_provider(provider, model_path)
     except OutpaintUnavailable as exc:
@@ -481,7 +731,8 @@ def _check_paths(input_path, output_path, overwrite):
 
 
 def reframe_video(input_path, output_path, mode="blur",
-                  target=DEFAULT_TARGET, blur_sigma=28.0, overwrite=False,
+                  target=DEFAULT_TARGET, blur_sigma=28.0, bg_style="mirror",
+                  overwrite=False,
                   provider=None, model_path=None, prompt="", seed=0,
                   max_ai_frames=300, preview_path=None, preview_at_s=0.5):
     """Rend le reframe complet et retourne un rapport prouvable (ffprobe).
@@ -493,7 +744,7 @@ def reframe_video(input_path, output_path, mode="blur",
     src, dst = _check_paths(input_path, output_path, overwrite)
     info = probe_media(src)
     plan = plan_reframe(info["width"], info["height"], target, mode=mode,
-                        blur_sigma=blur_sigma)
+                        blur_sigma=blur_sigma, bg_style=bg_style)
     report = {"mode": mode, "input": str(src), "output": str(dst),
               "source": info, "plan": plan.to_dict(), "ai_rendered": False}
     if mode == "blur":

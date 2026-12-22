@@ -95,7 +95,8 @@ class ParseTest(unittest.TestCase):
 
     def test_refus_explicites(self):
         cases = [
-            ({"x": {"keyframes": [kf(0, 0)]}}, "render_not_supported"),
+            ({"intensity": {"keyframes": [kf(0, 500)]}},
+             "render_not_supported"),  # x/y rendus depuis P0-5
             ({"gain_db": {"keyframes": [kf(0, 0)]}},
              "render_not_supported"),
             ({"scale": {"keyframes": [kf(0, 5000)]}},
@@ -299,7 +300,7 @@ class RenderFramesTest(unittest.TestCase):
                 [{"id": "fx_1", "engine": "yourcut", "effect": "zoom",
                   "effect_kind": "zoom", "clip": "clip_1",
                   "intensity": 0,
-                  "params": {"x": {"keyframes": [kf(0, 0), kf(2, 500)]}}}],
+                  "params": {"gain_db": {"keyframes": [kf(0, 0), kf(2, -3000)]}}}],  # x/y rendus (P0-5), gain_db refusé
                 ["fx_1"])
         self.assertEqual(ctx.exception.code, "render_not_supported")
 

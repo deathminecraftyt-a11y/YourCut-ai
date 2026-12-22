@@ -49,6 +49,15 @@ vaut ``duration_ms × speed`` (sémantique du moteur de rendu local).
 ``décalage × speed`` — refusé si ce produit n'est pas un nombre
 entier de millisecondes, jamais arrondi. Absence de ``speed`` dans
 un état journalisé avant ce champ = 1/1.
+Un clip peut porter ``source_duration_ms`` (durée du média source,
+posée par ``clip.add``/``clip.trim`` depuis le probe de l'asset) :
+quand elle est présente, l'invariant d'état final exige
+``source_in_ms + duration_ms × speed <= source_duration_ms``
+(arithmétique rationnelle exacte) — allonger, avancer le point
+d'entrée ou accélérer au-delà du média est refusé, jamais tronqué
+en silence. Absence du champ (états journalisés avant, média non
+probé) = borne inconnue, aucun plafond inventé ; le champ n'est
+écrit que s'il est fourni, donc aucun hash d'état existant ne bouge.
 Les copies profondes à chaque frontière (entrée, sortie, snapshot)
 empêchent toute mutation externe de contaminer l'historique.
 """
@@ -65,8 +74,10 @@ from types import MappingProxyType
 from typing import Any, Callable, Mapping, Optional, Sequence
 
 __all__ = [
-    "CATALOG", "MAX_OPERATIONS", "TRANSITION_KINDS",
-    "KEYFRAME_VALUE_BOUNDS", "TEXT_TEMPLATES",
+    "CATALOG", "MAX_OPERATIONS", "TRANSITION_KINDS", "EFFECT_KINDS",
+    "EFFECT_PARAM_SPECS", "EFFECT_PRESETS", "resolve_effect_params",
+    "validate_effect_params", "KEYFRAME_VALUE_BOUNDS",
+    "KEYFRAME_RENDERED_PROPERTIES", "TEXT_TEMPLATES",
     "Operation", "BatchResult", "StateInfo",
     "AtomicHistory", "OperationsError", "OperationNotAllowed",
     "OperationLimitExceeded",
@@ -80,7 +91,170 @@ _MAX_LABEL = 200
 _MAX_TEXT = 500
 _MAX_MS = 24 * 3600 * 1000     # positions/durées bornées à 24 h
 _ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
-_EFFECT_KINDS = frozenset({"fade_in", "fade_out", "blur", "zoom", "color"})
+# Effets créables par une IA en plan approuvé (effect.add) et rendus
+# par le moteur local (jobs_render) : source fermée unique. Sans les
+# kinds Short (shake/punch_zoom/whip/flash/rotation/velocity_curve/
+# reframe_fill), le rendu les savait faire mais aucun plan ne pouvait
+# les poser (montage complet IA bloqué, constaté 2026-12-22).
+# ``text_center`` reste hors opération : son texte n'est pas modélisé
+# par effect.add (intensity seule), le poser serait un no-op silencieux ;
+# les titres passent par text.set. Paramètres fins typés ci-dessous
+# (P0-4, 2026-12-22) : validés par kind, refusés hors kind, presets
+# recette Nlox résolus en paramètres explicites dans l'état.
+EFFECT_KINDS = frozenset({
+    "fade_in", "fade_out", "blur", "zoom", "color",
+    "shake", "punch_zoom", "rotation", "velocity_curve",
+    "flash", "whip", "reframe_fill",
+    # Tracking sujet/recentrage (P2-10) : seed_box porté par les
+    # params du bundle (seed_x/y/w/h) ; sans seed, le rendu refuse
+    # honnêtement (pas de modèle visage dans l'environnement).
+    "subject_track"})
+_EFFECT_KINDS = EFFECT_KINDS
+# Paramètres fins par kind : champ -> (min, max) numérique, ou enum.
+# decay = taux exp(-decay*t), t en secondes (8,5 ≈ 10 % restant après
+# 8 frames à 30 fps). peak_pct = % de zoom en plus au cut (6,5 = +6,5 %).
+# x/y keyframes = fraction de la largeur/hauteur du canvas.
+EFFECT_PARAM_SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
+    "shake": MappingProxyType({
+        "amplitude_px": (0.5, 120.0), "frequency_hz": (1.0, 30.0),
+        "decay": (0.0, 30.0), "seed": (0, 999999)}),
+    "punch_zoom": MappingProxyType({
+        "peak_pct": (0.5, 150.0), "decay": (0.5, 30.0)}),
+    "velocity_curve": MappingProxyType({
+        "speed_from": (0.125, 4.0), "speed_to": (0.125, 4.0),
+        "speed_mid": (0.125, 4.0),
+        "curve": frozenset({"linear", "u", "ease_in", "ease_out",
+                            "ease_in_out"})}),
+    "reframe_fill": MappingProxyType({
+        "reframe_mode": frozenset({"fill", "blur_fill"}),
+        "blur_sigma": (1.0, 100.0), "focal_x": (0.0, 1.0),
+        "focal_y": (0.0, 1.0)}),
+})
+# Presets recette Nlox (edit Gojo v2 validée) : shake moyen seulement
+# drop/downbeats, petit sur accents forts, aucun ailleurs (choix de
+# l'IA qui pose, jamais automatique) ; punch +6,5 %.
+EFFECT_PRESETS: Mapping[str, tuple[str, Mapping[str, Any]]] = \
+    MappingProxyType({
+        "nlox_shake_medium": ("shake", MappingProxyType({
+            "amplitude_px": 10.0, "frequency_hz": 14.0,
+            "decay": 8.5, "seed": 0})),
+        "nlox_shake_small": ("shake", MappingProxyType({
+            "amplitude_px": 5.0, "frequency_hz": 14.0,
+            "decay": 10.0, "seed": 0})),
+        "nlox_punch_drop": ("punch_zoom", MappingProxyType({
+            "peak_pct": 6.5, "decay": 8.5})),
+        "nlox_punch_small": ("punch_zoom", MappingProxyType({
+            "peak_pct": 4.0, "decay": 10.0})),
+        "nlox_velocity_u": ("velocity_curve", MappingProxyType({
+            "speed_from": 1.6, "speed_mid": 0.45, "speed_to": 1.6,
+            "curve": "u"})),
+        "nlox_reframe_blur": ("reframe_fill", MappingProxyType({
+            "reframe_mode": "blur_fill", "blur_sigma": 24.0,
+            "focal_x": 0.5, "focal_y": 0.5})),
+    })
+_EFFECT_PARAM_FIELDS = frozenset(
+    f for spec in EFFECT_PARAM_SPECS.values() for f in spec)
+
+
+def validate_effect_params(kind: Any, params: Any) -> dict[str, Any]:
+    """Valide/normalise les paramètres fins d'un kind (preset inclus).
+
+    Retourne le dict explicite (preset résolu, champs fournis par
+    dessus) ; lève ValueError avec message clair sinon. Aucun clamp
+    silencieux : hors bornes ou hors kind = refus.
+    """
+    if kind not in EFFECT_KINDS:
+        raise ValueError(f"effet inconnu: {kind!r}")
+    if params is None:
+        params = {}
+    if not isinstance(params, Mapping):
+        raise ValueError("params d'effet: objet requis")
+    params = dict(params)
+    resolved: dict[str, Any] = {}
+    preset = params.pop("preset", None)
+    if preset is not None:
+        if preset not in EFFECT_PRESETS:
+            raise ValueError(
+                f"preset inconnu: {preset!r}, autorisés: "
+                f"{sorted(EFFECT_PRESETS)}")
+        preset_kind, preset_params = EFFECT_PRESETS[preset]
+        if preset_kind != kind:
+            raise ValueError(
+                f"preset {preset} pour {preset_kind}, pas {kind}")
+        resolved.update(preset_params)
+        resolved["preset"] = preset
+    spec = EFFECT_PARAM_SPECS.get(kind, {})
+    for name, value in params.items():
+        if name not in spec:
+            raise ValueError(
+                f"paramètre {name!r} non valide pour {kind} "
+                f"(autorisés: {sorted(spec) or 'aucun'})")
+        bound = spec[name]
+        if isinstance(bound, frozenset):
+            if value not in bound:
+                raise ValueError(
+                    f"{name}={value!r} hors {sorted(bound)}")
+            resolved[name] = value
+        elif name == "seed":
+            if isinstance(value, bool) or not isinstance(value, int) \
+                    or not bound[0] <= value <= bound[1]:
+                raise ValueError(
+                    f"seed entier requis dans [{bound[0]}, {bound[1]}]")
+            resolved[name] = value
+        else:
+            if isinstance(value, bool) \
+                    or not isinstance(value, (int, float)) \
+                    or not math.isfinite(value) \
+                    or not bound[0] <= value <= bound[1]:
+                raise ValueError(
+                    f"{name}={value!r} hors bornes "
+                    f"[{bound[0]}, {bound[1]}] pour {kind}")
+            resolved[name] = float(value)
+    if kind == "velocity_curve" and "speed_mid" in resolved \
+            and resolved.get("curve", "linear") != "u":
+        raise ValueError(
+            "speed_mid exige curve='u' (graph U), sinon refus plutôt "
+            "que paramètre ignoré")
+    if kind == "reframe_fill" and "blur_sigma" in resolved \
+            and resolved.get("reframe_mode", "fill") != "blur_fill":
+        raise ValueError(
+            "blur_sigma exige reframe_mode='blur_fill', sinon refus "
+            "plutôt que paramètre ignoré")
+    return resolved
+
+
+def resolve_effect_params(kind: str, intensity: float,
+                          params: Mapping[str, Any] | None = None,
+                          ) -> dict[str, Any]:
+    """Paramètres effectifs rendus : explicites > preset > intensity.
+
+    Défauts legacy inchangés sans paramètre (shake 8+28×intensity,
+    punch +45×intensity %, velocity 1,5→0,5 linéaire, reframe fill).
+    """
+    resolved = validate_effect_params(kind, params or {})
+    if kind == "shake":
+        resolved.setdefault("amplitude_px", 8.0 + 28.0 * intensity)
+        resolved.setdefault("frequency_hz", 14.0)
+        resolved.setdefault("decay", 5.0)
+        resolved.setdefault("seed", 0)
+    elif kind == "punch_zoom":
+        resolved.setdefault("peak_pct", 45.0 * intensity)
+        resolved.setdefault("decay", 7.0)
+    elif kind == "velocity_curve":
+        resolved.setdefault("speed_from", 1.5)
+        resolved.setdefault("speed_to", 0.5)
+        resolved.setdefault("curve", "linear")
+        if resolved["curve"] == "u":
+            resolved.setdefault(
+                "speed_mid",
+                max(0.125, min(resolved["speed_from"],
+                               resolved["speed_to"]) * 0.6))
+    elif kind == "reframe_fill":
+        resolved.setdefault("reframe_mode", "fill")
+        resolved.setdefault("blur_sigma", 24.0)
+        resolved.setdefault("focal_x", 0.5)
+        resolved.setdefault("focal_y", 0.5)
+    return resolved
 # Alignés sur DEFAULT_TRANSITION_CATALOG (read_tools) / schéma MCP
 # yourcut.transition_set : source fermée unique côté core.
 TRANSITION_KINDS = frozenset({
@@ -95,6 +269,12 @@ KEYFRAME_VALUE_BOUNDS: Mapping[str, tuple[float, float]] = MappingProxyType({
     "x": (-2.0, 2.0), "y": (-2.0, 2.0), "rotation": (-360.0, 360.0),
     "gain_db": (-60.0, 12.0)})
 _INTERPOLATIONS = frozenset({"linear", "hold", "bezier"})
+# Propriétés réellement rendues localement (keyframe_render) ; les
+# autres (intensity/gain_db) sont refusées dès keyframe.set (P0-5),
+# pas découvertes au rendu. keyframe.remove reste permis (nettoyage
+# d'un état legacy).
+KEYFRAME_RENDERED_PROPERTIES = frozenset(
+    {"opacity", "scale", "x", "y", "rotation"})
 _TEXT_POSITIONS = frozenset({"center", "lower_third", "top"})
 # Templates titres/lower-third validés (yourcut/templates/index.json) ;
 # ni police, ni couleur, ni taille libres.
@@ -168,8 +348,12 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                               "asset_id": "id", "start_ms": "ms",
                               "duration_ms": "duration_ms"},
                  "optional": {"source_in_ms": "ms",
+                              "source_duration_ms": "duration_ms",
                               "speed_num": "speed_part",
-                              "speed_den": "speed_part"}},
+                              "speed_den": "speed_part",
+                              # Placement explicite son-seul (P1-7) :
+                              # verrou piste audio A1/A2… à l'état final.
+                              "audio_only": "bool"}},
     # Vitesse constante rationnelle exacte ; durée timeline inchangée,
     # span source = duration_ms × speed (moteur de rendu local).
     "clip.set_speed": {"required": {"clip_id": "id",
@@ -181,10 +365,13 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
     # clip.trim : start_ms/duration_ms déplacent les bords timeline
     # sans toucher la source (repositionnement) ; un trim de tête qui
     # doit avancer dans le média passe source_in_ms explicitement.
+    # source_duration_ms (re)pose la borne média du clip, depuis le
+    # probe de l'asset : l'allongement au-delà est alors refusé.
     "clip.trim": {"required": {"clip_id": "id"},
                   "optional": {"start_ms": "ms",
                                "duration_ms": "duration_ms",
-                               "source_in_ms": "ms"}},
+                               "source_in_ms": "ms",
+                               "source_duration_ms": "duration_ms"}},
     "clip.move": {"required": {"clip_id": "id", "track_id": "id",
                                "start_ms": "ms"}, "optional": {}},
     # Retire le clip du document (et ses effets) ; ne touche aucun média.
@@ -197,7 +384,19 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
     "caption.remove": {"required": {"caption_id": "id"}, "optional": {}},
     "effect.add": {"required": {"effect_id": "id", "clip_id": "id",
                                 "effect_kind": "effect_kind",
-                                "intensity": "intensity"}, "optional": {}},
+                                "intensity": "intensity"},
+                   "optional": {"preset": "effect_preset",
+                                "amplitude_px": "amplitude_px",
+                                "frequency_hz": "frequency_hz",
+                                "decay": "decay", "seed": "seed",
+                                "peak_pct": "peak_pct",
+                                "speed_from": "speed_factor",
+                                "speed_to": "speed_factor",
+                                "speed_mid": "speed_factor",
+                                "curve": "velocity_curve_kind",
+                                "reframe_mode": "reframe_mode",
+                                "blur_sigma": "blur_sigma",
+                                "focal_x": "focal", "focal_y": "focal"}},
     "effect.remove": {"required": {"effect_id": "id"}, "optional": {}},
     # Transition entre deux clips adjacents de la même piste ;
     # direction requise ssi wipe/slide, interdite sinon ; cut => 0 ms.
@@ -215,7 +414,15 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                               "start_ms": "ms", "end_ms": "ms",
                               "text": "text"},
                  "optional": {"template_id": "template_id",
-                              "position": "position"}},
+                              "position": "position",
+                              # Texte mot par mot translucide
+                              # (P2-11), opt-in seulement :
+                              # sélecteur 0->100 % en
+                              # reveal_frames images (défaut 20),
+                              # opacity du mot révélé.
+                              "reveal": "reveal",
+                              "reveal_frames": "frames",
+                              "opacity": "intensity"}},
     "text.remove": {"required": {"text_id": "id"}, "optional": {}},
     # Image-clé sur une propriété d'effet, at_ms relatif au début du
     # clip ; upsert par (effect_id, property, at_ms).
@@ -266,14 +473,22 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
         if value not in _EFFECT_KINDS:
             raise bad(f"effet inconnu, autorisés: {sorted(_EFFECT_KINDS)}")
         return value
+    if logical == "frames":
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise bad("entier attendu")
+        if not 1 <= value <= 120:
+            raise bad("hors bornes [1, 120]")
+        return value
     if logical in ("transition_kind", "direction", "keyframe_property",
-                   "interpolation", "position", "template_id"):
+                   "interpolation", "position", "template_id",
+                   "reveal"):
         allowed = {"transition_kind": TRANSITION_KINDS,
                    "direction": _DIRECTIONS,
                    "keyframe_property": frozenset(KEYFRAME_VALUE_BOUNDS),
                    "interpolation": _INTERPOLATIONS,
                    "position": _TEXT_POSITIONS,
-                   "template_id": TEXT_TEMPLATES}[logical]
+                   "template_id": TEXT_TEMPLATES,
+                   "reveal": frozenset({"word_by_word"})}[logical]
         if value not in allowed:
             raise bad(f"valeur inconnue, autorisées: {sorted(allowed)}")
         return value
@@ -288,6 +503,38 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
         if abs(value * 1000 - round(value * 1000)) > 1e-9:
             raise bad("précision > 3 décimales interdite")
         return round(value, 3)
+    if logical == "bool":
+        if not isinstance(value, bool):
+            raise bad("booléen requis")
+        return value
+    if logical in ("amplitude_px", "frequency_hz", "decay", "peak_pct",
+                   "speed_factor", "blur_sigma", "focal"):
+        bounds = {"amplitude_px": (0.5, 120.0),
+                  "frequency_hz": (1.0, 30.0), "decay": (0.0, 30.0),
+                  "peak_pct": (0.5, 150.0),
+                  "speed_factor": (0.125, 4.0),
+                  "blur_sigma": (1.0, 100.0), "focal": (0.0, 1.0)}[logical]
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise bad("nombre attendu")
+        value = float(value)
+        if not math.isfinite(value) or not bounds[0] <= value <= bounds[1]:
+            raise bad(f"hors bornes [{bounds[0]}, {bounds[1]}]")
+        return value
+    if logical == "seed":
+        if isinstance(value, bool) or not isinstance(value, int) \
+                or not 0 <= value <= 999999:
+            raise bad("entier hors bornes [0, 999999]")
+        return value
+    if logical in ("effect_preset", "velocity_curve_kind",
+                   "reframe_mode"):
+        allowed = {"effect_preset": frozenset(EFFECT_PRESETS),
+                   "velocity_curve_kind": frozenset(
+                       {"linear", "u", "ease_in", "ease_out",
+                        "ease_in_out"}),
+                   "reframe_mode": frozenset({"fill", "blur_fill"})}[logical]
+        if value not in allowed:
+            raise bad(f"valeur inconnue, autorisées: {sorted(allowed)}")
+        return value
     if logical == "text":
         if (not isinstance(value, str) or not value.strip()
                 or len(value) > _MAX_TEXT or "\x00" in value):
@@ -324,8 +571,8 @@ class Operation:
                 f"inconnus={sorted(extra)}", kind=self.kind)
         if self.kind == "clip.trim" and not keys & set(optional):
             raise OperationValidationError(
-                "clip.trim: start_ms, duration_ms et/ou source_in_ms "
-                "requis", kind=self.kind)
+                "clip.trim: start_ms, duration_ms, source_in_ms "
+                "et/ou source_duration_ms requis", kind=self.kind)
         if self.kind in ("caption.set", "text.set"):
             start, end = self.params["start_ms"], self.params["end_ms"]
             if (isinstance(start, int) and isinstance(end, int)
@@ -383,7 +630,21 @@ class Operation:
                     "[1/8, 8]", kind=self.kind)
             normalized["speed_num"] = ratio.numerator
             normalized["speed_den"] = ratio.denominator
+        if self.kind == "effect.add":
+            fine = {k: normalized[k] for k in normalized
+                    if k in _EFFECT_PARAM_FIELDS or k == "preset"}
+            try:
+                validate_effect_params(normalized["effect_kind"], fine)
+            except ValueError as exc:
+                raise OperationValidationError(
+                    f"effect.add: {exc}", kind=self.kind) from None
         if self.kind == "keyframe.set":
+            if normalized["property"] not in KEYFRAME_RENDERED_PROPERTIES:
+                raise OperationValidationError(
+                    f"keyframe.set: propriété "
+                    f"{normalized['property']!r} non rendue localement "
+                    f"(rendues: {sorted(KEYFRAME_RENDERED_PROPERTIES)}) ; "
+                    "refus dès la pose, pas au rendu", kind=self.kind)
             lo, hi = KEYFRAME_VALUE_BOUNDS[normalized["property"]]
             if not lo <= normalized["value"] <= hi:
                 raise OperationValidationError(
@@ -415,13 +676,22 @@ def _speed_of(clip: Mapping) -> Fraction:
 def _h_clip_add(state: dict, p: Mapping) -> None:
     if p["clip_id"] in state["clips"]:
         raise BatchFailed(f"clip déjà présent: {p['clip_id']}")
-    state["clips"][p["clip_id"]] = {
+    clip = {
         "track_id": p["track_id"], "asset_id": p["asset_id"],
         "start_ms": p["start_ms"], "duration_ms": p["duration_ms"],
         "source_in_ms": p.get("source_in_ms", 0),
         "speed": {"num": p.get("speed_num", 1),
                   "den": p.get("speed_den", 1)},
         "gain_db": 0.0}
+    if "source_duration_ms" in p:
+        # Borne média seulement si fournie (probe) : jamais inventée.
+        clip["source_duration_ms"] = p["source_duration_ms"]
+    if p.get("audio_only"):
+        # Écrit seulement si vrai : aucun hash d'état legacy ne bouge.
+        # clip.split hérite via dict(clip) ; clip.move vers V1 sera
+        # refusé par l'invariant d'état final ci-dessous.
+        clip["audio_only"] = True
+    state["clips"][p["clip_id"]] = clip
 
 
 def _h_clip_set_speed(state: dict, p: Mapping) -> None:
@@ -468,6 +738,8 @@ def _h_clip_trim(state: dict, p: Mapping) -> None:
         clip["duration_ms"] = p["duration_ms"]
     if "source_in_ms" in p:
         clip["source_in_ms"] = p["source_in_ms"]
+    if "source_duration_ms" in p:
+        clip["source_duration_ms"] = p["source_duration_ms"]
 
 
 def _h_clip_move(state: dict, p: Mapping) -> None:
@@ -506,9 +778,15 @@ def _h_effect_add(state: dict, p: Mapping) -> None:
     _clip(state, p["clip_id"])
     if p["effect_id"] in state["effects"]:
         raise BatchFailed(f"effet déjà présent: {p['effect_id']}")
-    state["effects"][p["effect_id"]] = {
-        "clip_id": p["clip_id"], "effect_kind": p["effect_kind"],
-        "intensity": p["intensity"]}
+    entry = {"clip_id": p["clip_id"], "effect_kind": p["effect_kind"],
+             "intensity": p["intensity"]}
+    fine = {k: p[k] for k in p
+            if k in _EFFECT_PARAM_FIELDS or k == "preset"}
+    if fine:
+        # Preset résolu en paramètres explicites : l'état approuvé
+        # porte les valeurs rendues, pas seulement un nom.
+        entry["params"] = validate_effect_params(p["effect_kind"], fine)
+    state["effects"][p["effect_id"]] = entry
 
 
 def _h_effect_remove(state: dict, p: Mapping) -> None:
@@ -542,6 +820,9 @@ def _h_text_set(state: dict, p: Mapping) -> None:
              "position": p.get("position", "center")}
     if "template_id" in p:
         entry["template_id"] = p["template_id"]
+    for key in ("reveal", "reveal_frames", "opacity"):
+        if key in p:
+            entry[key] = p[key]
     state.setdefault("texts", {})[p["text_id"]] = entry
 
 
@@ -626,6 +907,40 @@ def _validate_state(state: dict) -> None:
                     or not Fraction(1, 8) <= Fraction(
                         speed["num"], speed["den"]) <= 8:
                 raise BatchFailed(f"clip invalide (speed): {cid}")
+        source_duration = c.get("source_duration_ms")
+        if source_duration is not None:
+            if isinstance(source_duration, bool) \
+                    or not isinstance(source_duration, int) \
+                    or not 1 <= source_duration <= _MAX_MS:
+                raise BatchFailed(
+                    f"clip invalide (source_duration_ms): {cid}")
+            # Span source consommé, exact : source_in + durée ×
+            # vitesse. Au-delà du média = refus du lot entier
+            # (allongement, trim de tête, accélération), jamais de
+            # troncature silencieuse ni d'image figée inventée.
+            span_end = source_in + c["duration_ms"] * _speed_of(c)
+            if span_end > source_duration:
+                raise BatchFailed(
+                    f"clip {cid} au-delà du média source : "
+                    f"source_in {source_in} ms + durée "
+                    f"{c['duration_ms']} ms × vitesse "
+                    f"{_speed_of(c)} = {span_end} ms > "
+                    f"source_duration_ms {source_duration} ms")
+        if "audio_only" in c and not isinstance(c["audio_only"], bool):
+            raise BatchFailed(f"clip invalide (audio_only): {cid}")
+        if c.get("audio_only") is True:
+            # Verrou de piste (P1-7, core.audio_only) : son seul =
+            # piste audio A1/A2… uniquement ; V1/inconnue refusée,
+            # le lot entier est annulé.
+            try:
+                from .audio_only import track_role
+            except ImportError:  # chargement top-level (tests)
+                from audio_only import track_role  # type: ignore
+            if track_role(c["track_id"]) != "audio":
+                raise BatchFailed(
+                    f"clip {cid} audio-only sur piste "
+                    f"{c['track_id']!r} : image interdite, piste "
+                    "audio A1/A2… obligatoire")
         by_track.setdefault(c["track_id"], []).append(
             (c["start_ms"], c["start_ms"] + c["duration_ms"], cid))
     for track, spans in by_track.items():
@@ -637,6 +952,13 @@ def _validate_state(state: dict) -> None:
     for eid, e in state["effects"].items():
         if e["clip_id"] not in state["clips"]:
             raise BatchFailed(f"effet {eid} sur clip absent {e['clip_id']}")
+        if e.get("effect_kind") not in EFFECT_KINDS:
+            raise BatchFailed(f"effet {eid}: kind inconnu")
+        if "params" in e:
+            try:
+                validate_effect_params(e["effect_kind"], e["params"])
+            except ValueError as exc:
+                raise BatchFailed(f"effet {eid}: {exc}") from None
         _validate_keyframes(eid, e, state["clips"][e["clip_id"]])
     for cid, cap in state["captions"].items():
         if cap["end_ms"] <= cap["start_ms"]:

@@ -1,4 +1,4 @@
-"""Rendu visuel des keyframes scale (zoom) / rotation / opacity.
+"""Rendu visuel des keyframes scale/rotation/opacity/x/y (P0-5).
 
 Zone keyframes du rendu local (``yourcut.render_create``) : les
 images-clés posées par ``yourcut.keyframe_set`` vivent dans le bundle
@@ -6,7 +6,7 @@ sous ``effects[].params.<propriété>.keyframes[]``
 (``{ticks, value_milli, interpolation}``, ticks relatifs au début du
 clip). Ce module les traduit en filtres FFmpeg réels, appliqués
 après les effets statiques du clip, dans l'ordre
-zoom -> rotation -> opacité :
+zoom -> translation x/y -> rotation -> opacité :
 
 - ``scale`` : ``scale eval=frame`` sur l'expression interpolée,
   ``pad eval=frame`` centré sur un canevas noir borné, ``crop`` au
@@ -15,6 +15,11 @@ zoom -> rotation -> opacité :
   inférieur (contrainte yuv420p). Le rendu local refuse
   scale > 4 (canevas intermédiaire démesuré) plutôt que de le
   tronquer en silence ; les moteurs Craft gardent la borne 10.
+- ``x``/``y`` : translation en fraction de la largeur/hauteur du
+  canvas (x>0 = image vers la droite, y>0 = vers le bas), via pad
+  statique borné par le max |x|/|y| puis ``crop`` dont x/y sont
+  évalués par frame (``pad`` n'a pas accès à ``t``) ; le fond révélé
+  est noir, jamais un bord étiré.
 - ``rotation`` : ``rotate`` d'angle interpolé (degrés, sens horaire
   positif à l'écran), sortie au format du clip, coins remplis en
   noir.
@@ -36,7 +41,8 @@ Une propriété keyframée remplace l'effet statique correspondant
 (``scale`` remplace ``zoom``, ``rotation`` remplace ``rotation``) :
 scale = 1 signifie aucun zoom, sans le zoom statique d'intensité
 hérité. Les autres propriétés keyframables du catalogue
-(``x``/``y``/``intensity``/``gain_db``) sont refusées explicitement
+(``intensity``/``gain_db``) sont refusées dès keyframe.set
+(core) et explicitement ici pour les bundles legacy
 au rendu local plutôt que perdues en silence.
 
 Preuves : ``yourcut.mcp.tests.test_keyframes_render`` (frames
@@ -57,11 +63,11 @@ __all__ = [
 
 TICKS_PER_SECOND = 254_016_000_000
 
-SUPPORTED_PROPERTIES = ("scale", "rotation", "opacity")
+SUPPORTED_PROPERTIES = ("scale", "x", "y", "rotation", "opacity")
 # Bornes value_milli du bundle (core/bundle.py), par propriété.
 _VALUE_MILLI_BOUNDS = {
     "scale": (10, 10_000), "rotation": (-360_000, 360_000),
-    "opacity": (0, 1_000),
+    "opacity": (0, 1_000), "x": (-2_000, 2_000), "y": (-2_000, 2_000),
 }
 _INTERPOLATIONS = ("linear", "hold", "bezier")
 MAX_RENDER_SCALE = 4.0
@@ -229,6 +235,23 @@ def keyframe_filters(keyframes: Mapping[str, list[Point]],
             f"pad=w={canvas_w}:h={canvas_h}:x='(ow-iw)/2'"
             ":y='(oh-ih)/2':eval=frame:color=black")
         chain.append(f"crop={width}:{height}")
+    x_points = keyframes.get("x")
+    y_points = keyframes.get("y")
+    if x_points or y_points:
+        max_x = max((abs(pt[1]) for pt in x_points or []), default=0.0)
+        max_y = max((abs(pt[1]) for pt in y_points or []), default=0.0)
+        pad_w = _even_ceil(width * (1 + 2 * max_x))
+        pad_h = _even_ceil(height * (1 + 2 * max_y))
+        x_expr = keyframe_expr(x_points) if x_points else "0"
+        y_expr = keyframe_expr(y_points) if y_points else "0"
+        chain.append(
+            f"pad=w={pad_w}:h={pad_h}:x='(ow-iw)/2'"
+            ":y='(oh-ih)/2':color=black")
+        # Crop window moves opposite the image offset.
+        chain.append(
+            f"crop={width}:{height}"
+            f":x='trunc((iw-ow)/2-({x_expr})*{width})'"
+            f":y='trunc((ih-oh)/2-({y_expr})*{height})'")
     rotation_points = keyframes.get("rotation")
     if rotation_points:
         expr = keyframe_expr(rotation_points)

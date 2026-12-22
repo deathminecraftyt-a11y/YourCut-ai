@@ -15,7 +15,8 @@ class VelocityCurveUnitsTest(unittest.TestCase):
         # Régression 2026-12-22 : TB inversé gelait les clips
         # velocity_curve (« suite de photos » v2 Gojo).
         import pathlib
+        # setpts velocity vit dans effect_render (P0-4).
         src = pathlib.Path(__file__).resolve().parents[1].joinpath(
-            "jobs_render.py").read_text(encoding="utf-8")
+            "effect_render.py").read_text(encoding="utf-8")
         self.assertIn("((PTS-STARTPTS)*TB)", src)
         self.assertNotIn("*(PTS-STARTPTS)/TB", src)

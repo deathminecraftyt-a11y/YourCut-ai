@@ -1,0 +1,189 @@
+{
+  "date": "2026-12-22",
+  "zone": "yourcut/reframe + docs/reframe-migan-2026-12-22 (aucun fichier partagé touché, aucun commit, MCP non déployé)",
+  "modele_retenu": {
+    "nom": "MI-GAN 512 Places2 ONNX pipeline v2",
+    "auteurs": "Sargsyan et al., ICCV 2023, Picsart AI Research",
+    "poids_octets": 28079181,
+    "sha256": "6f1f3530a1a2324b19752018ce756088b07973cda8d7d890034ace5c8a48c40b",
+    "source": "https://huggingface.co/andraniksargsyan/migan/resolve/main/migan_pipeline_v2.onnx",
+    "licence": "MIT code ET poids (LICENSE-WEIGHTS amont lu et copié dans yourcut/reframe/LICENSE-MIGAN.txt)",
+    "reserve": "entraîné sur Places2 (conditions données: recherche/éducation non commerciale); poids MIT, modèle jamais redistribué/embarqué par YourCut, téléchargement explicite utilisateur; trancher avant distribution commerciale du modèle",
+    "runtime": "onnxruntime 1.32 CPU + numpy + Pillow (venv /tmp de preuve, non installé dans le dépôt)"
+  },
+  "candidats_ecartes": [
+    {
+      "nom": "Big-LaMa ONNX",
+      "poids": "~208 Mo",
+      "licence": "code Apache-2.0, pas de licence poids séparée amont (demandes ouvertes)",
+      "verdict": "écarté: 7x plus lourd, licence poids ambiguë"
+    },
+    {
+      "nom": "SD1.5 inpainting / LCM ONNX",
+      "poids": "~1,7 Go UNet",
+      "licence": "CreativeML OpenRAIL-M (restrictions d'usage)",
+      "verdict": "écarté: trop lourd CPU, licence restrictive"
+    },
+    {
+      "nom": "MI-GAN 2 étapes / init gris / init flou",
+      "verdict": "mesurés pires visuellement que init miroir 1 étape (stries, bandes beige); non retenus"
+    }
+  ],
+  "preuves": {
+    "blur_mirror": {
+      "mode": "blur",
+      "input": "docs/reframe-migan-2026-12-22/source-16x9.mp4",
+      "output": "docs/reframe-migan-2026-12-22/sortie-9x16-fond-miroir-flou.mp4",
+      "source": {
+        "width": 1280,
+        "height": 720,
+        "codec": "h264",
+        "fps": 10.0,
+        "duration_s": 2.0,
+        "has_audio": true
+      },
+      "plan": {
+        "source_w": 1280,
+        "source_h": 720,
+        "target_w": 1080,
+        "target_h": 1920,
+        "fg_w": 1080,
+        "fg_h": 608,
+        "fg_x": 0,
+        "fg_y": 656,
+        "mode": "blur",
+        "blur_sigma": 28.0,
+        "source_is_16_9": true,
+        "bg_style": "mirror",
+        "band_h": 656
+      },
+      "ai_rendered": false,
+      "output_probe": {
+        "width": 1080,
+        "height": 1920,
+        "codec": "h264",
+        "fps": 10.0,
+        "duration_s": 2.0,
+        "has_audio": true
+      },
+      "preview": {
+        "preview": "docs/reframe-migan-2026-12-22/apercu-avant-apres-miroir.png",
+        "width": 1120,
+        "height": 680,
+        "at_s": 1.0,
+        "after_rendered": true
+      }
+    },
+    "blur_seconds": 23.8,
+    "ai_preview": {
+      "mode": "ai_outpaint",
+      "plan": {
+        "source_w": 1280,
+        "source_h": 720,
+        "target_w": 1080,
+        "target_h": 1920,
+        "fg_w": 1080,
+        "fg_h": 608,
+        "fg_x": 0,
+        "fg_y": 656,
+        "mode": "ai_outpaint",
+        "blur_sigma": 28.0,
+        "source_is_16_9": true,
+        "bg_style": "mirror",
+        "band_h": 656
+      },
+      "preview": {
+        "preview": "docs/reframe-migan-2026-12-22/apercu-avant-apres-ia-migan.png",
+        "width": 1120,
+        "height": 680,
+        "at_s": 1.0,
+        "after_rendered": true
+      },
+      "provider": "migan-onnx-local",
+      "provider_is_ai_model": true,
+      "ai_rendered": true,
+      "provider_last_frame_seconds": 11.33,
+      "model_path": "/tmp/yc-models/migan_pipeline_v2.onnx"
+    },
+    "ai_preview_seconds": 40.8,
+    "clip_ia": {
+      "mode": "ai_outpaint",
+      "input": "docs/reframe-migan-2026-12-22/source-courte-1s.mp4",
+      "output": "docs/reframe-migan-2026-12-22/sortie-9x16-ia-migan-720.mp4",
+      "source": {
+        "width": 1280,
+        "height": 720,
+        "codec": "h264",
+        "fps": 10.0,
+        "duration_s": 1.2,
+        "has_audio": true
+      },
+      "plan": {
+        "source_w": 1280,
+        "source_h": 720,
+        "target_w": 720,
+        "target_h": 1280,
+        "fg_w": 720,
+        "fg_h": 404,
+        "fg_x": 0,
+        "fg_y": 438,
+        "mode": "ai_outpaint",
+        "blur_sigma": 28.0,
+        "source_is_16_9": true,
+        "bg_style": "mirror",
+        "band_h": 438
+      },
+      "ai_rendered": true,
+      "provider": "migan-onnx-local",
+      "provider_is_ai_model": true,
+      "provider_last_frame_seconds": 2.8,
+      "model_path": "/tmp/yc-models/migan_pipeline_v2.onnx",
+      "ai_frames": 12,
+      "temporal_consistency": "non garantie (génération frame par frame)",
+      "output_probe": {
+        "width": 720,
+        "height": 1280,
+        "codec": "h264",
+        "fps": 10.0,
+        "duration_s": 1.002667,
+        "has_audio": true
+      },
+      "preview": {
+        "preview": "docs/reframe-migan-2026-12-22/apercu-clip-ia-migan.png",
+        "width": 1120,
+        "height": 680,
+        "at_s": 0.5,
+        "after_rendered": true
+      },
+      "render_seconds": 123.96
+    }
+  },
+  "mesures_cpu_vm_partagee": {
+    "frame_1080x1920_direct_s": 20.1,
+    "frame_work540_s": 11.33,
+    "clip_720x1280_12_frames_total_s": 123.96,
+    "note": "VM 1,5 CPU partagée sous charge d'autres agents; un poste réel sera plus rapide, mais l'outpainting vidéo reste frame par frame: aperçu d'abord, clips courts"
+  },
+  "qualite_honnete": "Bandes = 68% du canvas, hors distribution d'entraînement (masques d'objets). Sur scène paysage: ciel/sol plausibles, mais strie blanche hallucinée (nuages étirés) et ligne sombre en haut, visibles sur apercu-avant-apres-ia-migan.png. Sur testsrc2: hallucination franche. Le fond miroir flou reste le défaut sûr; l'IA est opt-in avec aperçu avant/après obligatoire en pratique.",
+  "bug_corrige": "bandes impaires (ex. 219px en 360x640) plantaient ffmpeg 9.1 (malloc corrupted, vstack/overlay yuv420): géométrie forcée en marges paires",
+  "tests": "python3 -m unittest yourcut.reframe.tests.test_reframe -> 10 tests OK (77,6s, rendus FFmpeg réels)",
+  "non_prouve": [
+    "cohérence temporelle sur clip long (12 frames seulement, scintillement possible)",
+    "qualité sur vrais clips de Nlox (scène synthétique libre de droits seulement)",
+    "vitesse sur appareil réel Android/PC de Nlox",
+    "branchement UI/CLI principal/MCP (zone isolée, plan approuvé requis)",
+    "validation juridique Places2 pour distribution commerciale"
+  ],
+  "hashes": {
+    "apercu-avant-apres-ia-migan.png": "7970d074f57195c09b738fd29975f1cad2fd4c999ea6001d067cbe1534b7612f",
+    "apercu-avant-apres-miroir.png": "67243dd62183e8890beac97c6b2857f7992672126009a294bc0dcbeba766dd43",
+    "apercu-clip-ia-migan.png": "d555e9b52fa022c2d1d30d412e6fb0788aa62840cf55265711fc099704f36c7f",
+    "frame-apres-ia-migan.png": "83b669fd5f2db59904c77e71a18de4c07f646716e0693befde56ceb0ad898c7d",
+    "frame-apres-miroir.png": "ec370455643ffdc50a7cac2a10fa0b22436eb24da4ef3dfec50aea1ca27cb41f",
+    "scene-source-16x9.png": "b9ff41667930cb6fbc6ab55ba724d1376d0f0eebdb76f2281aeb85da9106a46e",
+    "sortie-9x16-fond-miroir-flou.mp4": "4020115ef6db89dac0947d2ae93a4ce943d526c09c0a7a3a4d3ce9c703ae34b7",
+    "sortie-9x16-ia-migan-720.mp4": "4e9fe2db25d79188f905ae60bf90f8bf81846fe57072dc7154250380c60d49e9",
+    "source-16x9.mp4": "d5f5347203a8c1a94e49290be16f2219e41a672f84bb121f795487cf7ad3ad4d",
+    "source-courte-1s.mp4": "d75f71549ee9b664a77661d3cb2d058dbfa77844bc7af8b5ac9f074faad212bb"
+  }
+}

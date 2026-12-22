@@ -53,13 +53,41 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Any, Callable, Mapping, Optional
 
+from yourcut.core.audio_only import (
+    placement_violations as _audio_only_violations)
+from yourcut.core.operations import EFFECT_KINDS as _CORE_EFFECT_KINDS
+from yourcut.core.operations import (
+    EFFECT_PARAM_SPECS as _EFFECT_PARAM_SPECS)
+from yourcut.core.operations import (
+    resolve_effect_params as _resolve_effect_params)
+from yourcut.mcp.effect_render import (
+    punch_filters as _punch_filters)
+from yourcut.mcp.effect_render import (
+    reframe_blur_graph as _reframe_blur_graph)
+from yourcut.mcp.effect_render import shake_filters as _shake_filters
+from yourcut.mcp.effect_render import (
+    velocity_audio_graph as _velocity_audio_graph)
+from yourcut.mcp.effect_render import (
+    velocity_setpts as _velocity_setpts)
+from yourcut.mcp.effect_render import (
+    velocity_source_duration as _velocity_source_duration)
 from yourcut.export.interchange import InterchangeError, export_interchange
 from yourcut.export.presets import get_preset as _delivery_preset
+from yourcut.engines._confinement import reject_nested_manifest
 from yourcut.mcp.jobs import JobCancelled, JobError
 from yourcut.mcp.keyframe_render import (KeyframeRenderError,
                                          keyframe_filters,
                                          parse_effect_keyframes)
 from yourcut.mcp.previews import PreviewError, Previews
+from yourcut.mcp.render_budget import (RenderBudgetPlan,
+                                       classify_ffmpeg_failure,
+                                       estimate_seconds,
+                                       plan_render_budget)
+from yourcut.mcp.subject_tracking import (TrackingError,
+                                          TemplateTracker,
+                                          _result_or_refuse,
+                                          crop_filter as _track_crop,
+                                          recenter_offsets)
 from yourcut.mcp.title_render import (TitleRenderError,
                                       build_titles_ass,
                                       check_titles_within,
@@ -75,9 +103,9 @@ _ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.\-]{0,127}$")
 _MAX_CLIPS = 500
 _MAX_DURATION_S = 7200.0
 _MAX_OUTPUT_BYTES = 8 * 1024**3
-_EFFECT_KINDS = ("fade_in", "fade_out", "blur", "zoom", "color",
-                 "shake", "punch_zoom", "rotation", "velocity_curve",
-                 "flash", "whip", "reframe_fill", "text_center")
+# Source unique core.operations.EFFECT_KINDS + text_center legacy
+# (bundle existant, non créable par opération : texte non modélisé).
+_EFFECT_KINDS = tuple(sorted(_CORE_EFFECT_KINDS | {"text_center"}))
 
 # Transitions du modèle (core TRANSITION_KINDS) -> xfade FFmpeg.
 # ``cut`` = coupe franche voulue (rendue telle quelle). ``dip_to_color``
@@ -150,7 +178,8 @@ def _check_id(value: Any, name: str) -> str:
 def validate_render_params(params: Mapping[str, Any]) -> dict[str, Any]:
     allowed = {"project_id", "preset_id", "timeline_id", "width",
                "height", "fps_num", "fps_den", "crf",
-               "include_before_after", "expected_revision"}
+               "include_before_after", "expected_revision",
+               "memory_budget_mb"}
     unknown = sorted(set(params) - allowed)
     if unknown:
         raise _err("invalid_argument",
@@ -194,6 +223,15 @@ def validate_render_params(params: Mapping[str, Any]) -> dict[str, Any]:
                        "crf : entier entre 12 et 32 (défaut : CRF "
                        "recommandé du preset)")
         clean["crf"] = value
+    if params.get("memory_budget_mb") is not None:
+        value = params["memory_budget_mb"]
+        if isinstance(value, bool) or not isinstance(value, int) \
+                or not 64 <= value <= 65536:
+            raise _err("invalid_argument",
+                       "memory_budget_mb : entier entre 64 et 65536 "
+                       "(plafond mémoire du rendu ; défaut : 50 % de "
+                       "la RAM disponible)")
+        clean["memory_budget_mb"] = value
     include = params.get("include_before_after", True)
     if not isinstance(include, bool):
         raise _err("invalid_argument",
@@ -417,6 +455,15 @@ class RenderEngine:
                         f"Asset {asset_id} : SHA-256 différent du "
                         "bundle, rendu refusé plutôt que média "
                         "substitué.")
+            # Playlist/manifest : ffmpeg suivrait ses références
+            # hors du bundle malgré le confinement du fichier lui-même.
+            try:
+                reject_nested_manifest(resolved)
+            except ValueError:
+                raise _err(
+                    "asset_manifest_refused",
+                    f"Asset {asset_id} : playlist/manifest refusé "
+                    "(références imbriquées hors confinement).") from None
             return asset, resolved
         raise _err("asset_offline",
                    f"Asset {asset_id} hors ligne dans le bundle "
@@ -463,9 +510,12 @@ class RenderEngine:
                     duration_s: float, timeout: float,
                     cancelled: Callable[[], bool],
                     on_progress: Callable[[float], None],
-                    watch: tuple[Path, ...] = ()) -> None:
+                    watch: tuple[Path, ...] = ()) -> int:
         """FFmpeg avec -progress fichier, annulation coopérative réelle
-        (SIGTERM du groupe), timeout, stderr borné, taille surveillée."""
+        (SIGTERM du groupe), timeout, stderr borné, taille surveillée.
+        Retourne le pic RSS mesuré de l'enfant (octets, 0 si non
+        mesurable). Un kill système (-9 OOM) est classifié avec
+        cause + reprise, jamais un échec silencieux (§8)."""
         progress_file = work / "progress.txt"
         stderr_file = work / "ffmpeg.stderr"
         full = [self.ffmpeg, "-hide_banner", "-nostdin", "-y",
@@ -483,6 +533,7 @@ class RenderEngine:
                 from None
         deadline = time.monotonic() + timeout
         last = -1.0
+        peak_rss = 0
         try:
             while proc.poll() is None:
                 if cancelled():
@@ -504,6 +555,7 @@ class RenderEngine:
                         self._kill(proc)
                         raise _err("render_failed",
                                    "Sortie au-delà du plafond de taille.")
+                peak_rss = max(peak_rss, self._child_rss(proc.pid))
                 fraction = self._progress_fraction(progress_file,
                                                    duration_s)
                 if fraction is not None and fraction - last >= 0.01:
@@ -523,9 +575,29 @@ class RenderEngine:
             # Le tail peut contenir des chemins du bundle : ne jamais
             # le renvoyer au client, seulement le code de sortie.
             del tail
-            raise _err("render_failed",
-                       f"FFmpeg a échoué (code {proc.returncode}) ; "
-                       "aucun artefact publié.")
+            failure = classify_ffmpeg_failure(proc.returncode)
+            error = _err(
+                "render_oom_killed"
+                if failure["cause"] == "oom_killed"
+                else "render_failed",
+                f"{failure['cause_fr']} Aucun artefact publié. "
+                f"Reprise : {failure['resume_fr']}")
+            error.ffmpeg_returncode = proc.returncode  # type: ignore[attr-defined]
+            error.failure = failure  # type: ignore[attr-defined]
+            error.peak_rss_bytes = peak_rss  # type: ignore[attr-defined]
+            raise error
+        return peak_rss
+
+    @staticmethod
+    def _child_rss(pid: int) -> int:
+        try:
+            for line in Path(f"/proc/{pid}/status").read_text(
+                    encoding="ascii", errors="replace").splitlines():
+                if line.startswith("VmRSS:"):
+                    return int(line.split()[1]) * 1024
+        except (OSError, ValueError, IndexError):
+            pass
+        return 0
 
     @staticmethod
     def _kill(proc: subprocess.Popen) -> None:
@@ -580,10 +652,15 @@ class RenderEngine:
         except TitleRenderError as exc:
             raise _err(exc.code, exc.message) from None
         plan = self._plan_segments(bundle_dir, doc, clips, warnings)
+        # Tracking sujet (P2-10) : recentrage après zoom/shake,
+        # calculé avant la passe 1 ; refus honnête si perdu.
+        tracking_reports = self._track_segments(
+            plan, width, height, fps, warnings)
         duration_s = plan["duration_s"]
         try:
             warnings.extend(check_titles_within(titles, duration_s))
-            titles_ass = (build_titles_ass(titles, width, height)
+            titles_ass = (build_titles_ass(titles, width, height,
+                                           fps=float(fps))
                           if titles else None)
         except TitleRenderError as exc:
             raise _err(exc.code, exc.message) from None
@@ -596,8 +673,46 @@ class RenderEngine:
         work.mkdir(parents=True)
         final = exports_dir / f"{render_id}.{preset.container}"
         published = False
+        # -- Budget mémoire + checkpoint (§8 : OOM à 57 % sans reprise)
+        fingerprint = self._render_fingerprint(
+            clean, preset, width, height, fps, crf_used, plan)
+        checkpoint_dir = (exports_dir / ".checkpoints"
+                          / fingerprint[:16])
+        manifest = self._load_manifest(checkpoint_dir, fingerprint)
+        tighten = int(manifest.get("failures", 0)) if manifest else 0
+        effect_kinds = [kind for seg in plan["segments"]
+                        for kind, _i, _p in seg.get("effects") or []]
+        budget = plan_render_budget(
+            width=width, height=height,
+            segment_count=len(plan["segments"]),
+            effect_kinds=effect_kinds,
+            audio_extras=len(plan["audio_extras"]),
+            memory_budget_mb=clean.get("memory_budget_mb"),
+            tighten_level=tighten)
+        estimate = estimate_seconds(
+            width=width, height=height, fps=float(fps),
+            duration_s=duration_s, effect_count=len(effect_kinds),
+            segment_count=len(plan["segments"]),
+            threads=budget.threads)
+        # Avertissement AVANT rendu (warnings du résultat + message
+        # de progression visible pendant le job).
+        warnings.extend(budget.warnings_fr)
+        segments_report: dict[str, Any] = {
+            "mode": "segments_checkpoint" if budget.segmented
+                    else "passe_unique",
+            "total": 1, "rendered": 0, "reused_from_checkpoint": 0,
+            "resumed_after_failures": tighten,
+            "degraded_transitions": [],
+        }
+        peak_rss = 0
+        started_at = time.monotonic()
         try:
-            ctx.progress(0.03, "Préparation de la timeline…")
+            ctx.progress(
+                0.03,
+                f"Budget mémoire {budget.budget_bytes // (1024*1024)} "
+                f"Mio, {segments_report['mode']}, estimation "
+                f"{estimate['estimated_seconds_min']:.0f}-"
+                f"{estimate['estimated_seconds_max']:.0f}s…")
             burn = bool(cues) and preset.subtitles == "burned_optional"
             if burn:
                 (work / "captions.srt").write_text(
@@ -605,10 +720,18 @@ class RenderEngine:
             if titles_ass:
                 (work / "titles.ass").write_text(
                     titles_ass, encoding="utf-8")
-            video_tmp, audio_tmp = self._render_pass1(
-                ctx, plan, preset, width, height, fps, crf_used,
-                burn, work, duration_s, warnings,
-                titles=bool(titles_ass))
+            if budget.segmented:
+                video_tmp, audio_tmp, peak_rss = \
+                    self._render_segmented(
+                        ctx, plan, preset, width, height, fps,
+                        crf_used, burn, bool(titles_ass), work,
+                        duration_s, warnings, budget, checkpoint_dir,
+                        fingerprint, manifest, segments_report)
+            else:
+                video_tmp, audio_tmp, peak_rss = self._render_pass1(
+                    ctx, plan, preset, width, height, fps, crf_used,
+                    burn, work, duration_s, warnings,
+                    titles=bool(titles_ass), budget=budget)
             ctx.progress(0.78, "Mesure loudness du mix…")
             loudnorm_filter, loud_warnings = self._loudnorm_filter(
                 preset, audio_tmp)
@@ -616,7 +739,8 @@ class RenderEngine:
             ctx.progress(0.84, "Mux final + normalisation…")
             muxed = work / f"final.{preset.container}"
             self._mux(ctx, preset, video_tmp, audio_tmp,
-                      loudnorm_filter, muxed, work, duration_s)
+                      loudnorm_filter, muxed, work, duration_s,
+                      budget=budget)
             ctx.progress(0.92, "QA du rendu (loudness, débit, décodage)…")
             qa = self._qa(muxed, preset, width, height, fps,
                           duration_s, work)
@@ -675,8 +799,16 @@ class RenderEngine:
                                          for t in titles}),
                     "style_fr": "centre translucide (texte 82 %, "
                                 "cartouche verre royal 45 %, fondu + "
-                                "tracking) ; aucun style libre",
+                                "tracking typographique, ou mot par "
+                                "mot translucide sélecteur 20 images "
+                                "si reveal=word_by_word) ; aucun "
+                                "texte décoratif par défaut, aucun "
+                                "style libre",
+                    "word_by_word": sum(
+                        1 for t in titles
+                        if t.reveal == "word_by_word"),
                 },
+                "tracking": tracking_reports,
                 "transitions": {
                     "count": len(plan.get("transitions") or []),
                     "rendered": sum(
@@ -690,6 +822,23 @@ class RenderEngine:
                                     "sur le cut, durée de timeline "
                                     "préservée, handles = frames "
                                     "clonées, fondu audio symétrique",
+                },
+                "memory_budget": {
+                    **budget.public(),
+                    "peak_rss_mb_measured": (
+                        round(peak_rss / (1024 * 1024), 1)
+                        if peak_rss else None),
+                    "peak_rss_note_fr": (
+                        "pic RSS FFmpeg échantillonné pendant la "
+                        "passe principale (Linux /proc), pas une "
+                        "estimation" if peak_rss else
+                        "pic RSS non mesurable sur cette plateforme"),
+                },
+                "segments": segments_report,
+                "estimate": {
+                    **estimate,
+                    "actual_seconds": round(
+                        time.monotonic() - started_at, 1),
                 },
                 "qa": {key: qa[key] for key in
                        ("status", "checks", "loudness", "bitrate",
@@ -707,9 +856,14 @@ class RenderEngine:
                 ],
             }
             self._write_metadata(bundle_dir, render_id, result, final)
+            shutil.rmtree(checkpoint_dir, ignore_errors=True)
             ctx.progress(0.99, "Rendu publié dans le bundle.")
             return result
-        except BaseException:
+        except BaseException as exc:
+            self._record_render_failure(
+                exports_dir, render_id, clean, budget, estimate,
+                segments_report, checkpoint_dir, fingerprint,
+                manifest, exc)
             if published:
                 # Annulation après publication : retirer l'artefact,
                 # aucun résultat partiel ne doit survivre.
@@ -750,6 +904,11 @@ class RenderEngine:
 
     def _plan_segments(self, bundle_dir, doc, clips, warnings) -> dict:
         """Segments vidéo séquentiels + clips audio additionnels."""
+        # Garde audio-only (P1-7) : un asset son-seul hors piste
+        # audio montrerait ses images ; refus avant toute composition.
+        _ao = _audio_only_violations(doc)
+        if _ao:
+            raise _err("audio_only_track_locked", _ao[0]["detail_fr"])
         effects = {e.get("id"): e for e in doc.get("effects") or []
                    if isinstance(e, dict)}
         video_clips, audio_clips = [], []
@@ -1010,7 +1169,12 @@ class RenderEngine:
             clean_params = {}
             for key in ("amplitude_px", "frequency_hz", "angle_deg",
                         "speed_from", "speed_to", "opacity",
-                        "font_size"):
+                        "font_size",
+                        # subject_track (P2-10) : seed normalisé
+                        # source + paramètres bornés du skill.
+                        "seed_x", "seed_y", "seed_w", "seed_h",
+                        "deadzone_px", "smooth_frames", "overscan",
+                        "min_confidence"):
                 # Un param dict = keyframes (parsées ci-dessus), pas
                 # une valeur statique.
                 if key in params and not isinstance(params[key], dict):
@@ -1028,6 +1192,32 @@ class RenderEngine:
                     raise _err("invalid_bundle",
                                f"Effet {effect_id} : texte invalide.")
                 clean_params["text"] = text.strip()
+            # Paramètres fins P0-4 : validés/résolus (preset inclus),
+            # aucun clamp silencieux ; legacy sans paramètres =
+            # défauts intensity inchangés.
+            if kind in _EFFECT_PARAM_SPECS:
+                fine = {k: v for k, v in params.items()
+                        if (k in _EFFECT_PARAM_SPECS[kind] or k == "preset")
+                        and not isinstance(v, dict)}
+                # Un paramètre fin d'un autre kind présent dans le
+                # bundle = refus, pas un ignoré silencieux.
+                stray = {k for spec in _EFFECT_PARAM_SPECS.values()
+                         for k in spec} - set(_EFFECT_PARAM_SPECS[kind])
+                bad_stray = [k for k in stray
+                             if k in params
+                             and not isinstance(params[k], dict)]
+                if bad_stray:
+                    raise _err(
+                        "invalid_bundle",
+                        f"Effet {effect_id} ({kind}) : paramètres "
+                        f"hors kind {sorted(bad_stray)}, refus.")
+                try:
+                    clean_params.update(_resolve_effect_params(
+                        kind, float(intensity), fine))
+                except ValueError as exc:
+                    raise _err(
+                        "invalid_bundle",
+                        f"Effet {effect_id} : {exc}") from None
             clip_effects.append((kind, float(intensity), clean_params))
         if clip_keyframes and (not video or not has_video):
             raise _err(
@@ -1038,11 +1228,14 @@ class RenderEngine:
             * float(speed)
         for kind, _intensity, params in clip_effects:
             if kind == "velocity_curve":
-                a = min(4.0, max(0.125, params.get("speed_from", 1.5)))
-                b = min(4.0, max(0.125, params.get("speed_to", 0.5)))
-                source_duration = clip["duration_ticks"] \
-                    / TICKS_PER_SECOND * (a + b) / 2
+                source_duration = _velocity_source_duration(
+                    params, clip["duration_ticks"] / TICKS_PER_SECOND)
+        video_stream = next((st for st in streams
+                             if st.get("codec_type") == "video"),
+                            {})
         return {
+            "src_width": video_stream.get("width"),
+            "src_height": video_stream.get("height"),
             "source_duration_s": source_duration,
             "kind": "clip", "clip_id": clip.get("id"), "asset": asset,
             "file": path, "has_video": has_video, "has_audio": has_audio,
@@ -1055,17 +1248,187 @@ class RenderEngine:
             "keyframes": clip_keyframes,
         }
 
+    def _track_segments(self, plan, width, height, fps,
+                        warnings) -> list[dict]:
+        """Passe tracking sujet (P2-10) avant la passe 1.
+
+        Pour chaque clip portant un effet ``subject_track`` : suivi
+        template NCC sur frames grises échantillonnées (288×288,
+        coordonnées normalisées préservées), offsets de recentrage
+        lissés/deadzone stockés dans le segment pour
+        ``_video_effects``. Refus honnêtes : pas de seed (pas de
+        modèle visage dans l'environnement), vitesse ≠ 1 ou
+        velocity_curve (mapping temps source non modélisé), image
+        fixe, clip trop long, sujet perdu trop souvent.
+        """
+        reports: list[dict] = []
+        for segment in plan["segments"]:
+            found = [(i, prm) for i, (kind, _inten, prm)
+                     in enumerate(segment.get("effects") or [])
+                     if kind == "subject_track"]
+            if not found:
+                continue
+            if len(found) > 1:
+                raise _err("render_not_supported",
+                           f"Clip {segment['clip_id']} : plusieurs "
+                           "subject_track, ambigu au rendu.")
+            index, params = found[0]
+            if segment["is_image"] or not segment["has_video"]:
+                raise _err("render_not_supported",
+                           f"Clip {segment['clip_id']} : "
+                           "subject_track sur clip sans vidéo.")
+            if float(segment["speed"]) != 1.0 or any(
+                    k == "velocity_curve"
+                    for k, _i, _p in segment["effects"]):
+                raise _err(
+                    "render_not_supported",
+                    f"Clip {segment['clip_id']} : subject_track "
+                    "avec vitesse ≠ 1 / velocity_curve non modélisé "
+                    "(mapping temps source), refus honnête.")
+            if segment["duration_s"] > 60:
+                raise _err("render_not_supported",
+                           f"Clip {segment['clip_id']} : "
+                           "subject_track borné à 60 s par clip.")
+            seed = None
+            if all(k in params for k in
+                   ("seed_x", "seed_y", "seed_w", "seed_h")):
+                seed = (params["seed_x"], params["seed_y"],
+                        params["seed_w"], params["seed_h"])
+            # Zoom amont (avant subject_track dans la chaîne) :
+            # le déplacement du sujet est amplifié d'autant.
+            pre_zoom = 1.0
+            for kind, intensity, _prm in \
+                    segment["effects"][:index]:
+                if kind == "zoom":
+                    pre_zoom *= 1 + 0.5 * intensity
+                    pre_zoom *= 1 + 0.45 * intensity / 2
+            overscan = params.get("overscan", 1.18)
+            try:
+                tracker = TemplateTracker(
+                    seed,
+                    min_confidence=params.get(
+                        "min_confidence", 0.75))
+                points = self._track_frames(segment, tracker, fps)
+                result = _result_or_refuse(points)
+                offsets = recenter_offsets(
+                    result, width, height,
+                    int(segment["src_width"]),
+                    int(segment["src_height"]),
+                    overscan=overscan,
+                    deadzone_px=params.get("deadzone_px", 55.0),
+                    smooth_frames=int(params.get(
+                        "smooth_frames", 7)),
+                    pre_zoom=pre_zoom,
+                    fill=any(k == "reframe_fill" for k, _i, _p
+                             in segment["effects"]))
+            except TrackingError as exc:
+                raise _err(exc.code, exc.message) from None
+            except (TypeError, ValueError):
+                raise _err(
+                    "invalid_bundle",
+                    f"Clip {segment['clip_id']} : dimensions "
+                    "source inconnues pour le tracking.")
+            segment["tracking"] = {"offsets": offsets,
+                                   "overscan": overscan}
+            report = {
+                "clip_id": segment["clip_id"],
+                "frames": len(result.points),
+                "mean_confidence": round(
+                    result.mean_confidence, 3),
+                "lost_ratio": round(result.lost_ratio, 3),
+                "overscan": overscan,
+                "clamped_ratio": round(
+                    sum(1 for _t, ox, oy in offsets
+                        if ox <= 0.5 or oy <= 0.5
+                        or ox >= width * (overscan - 1) - 0.5
+                        or oy >= height * (overscan - 1) - 0.5)
+                    / max(1, len(offsets)), 3),
+                "pre_zoom": round(pre_zoom, 3),
+                "semantics_fr": "template NCC seed explicite, "
+                                "deadzone ±55 px/1080, lissage "
+                                "7 frames, recentrage après "
+                                "zoom/shake ; aucun modèle visage "
+                                "automatique dans cet "
+                                "environnement",
+            }
+            reports.append(report)
+            warnings.append(
+                f"Tracking clip {segment['clip_id']} : "
+                + result.report_fr() + ".")
+        return reports
+
+    def _track_frames(self, segment, tracker, fps) -> list:
+        """Frames grises du clip en flux -> points de tracking."""
+        import numpy as np  # local : seulement si tracking demandé
+        sample_fps = min(30.0, float(fps))
+        size = 288
+        args = [self.ffmpeg, "-v", "error",
+                "-ss", f"{segment['source_in_s']:.3f}",
+                "-t", f"{segment['duration_s']:.3f}",
+                "-protocol_whitelist", "file",
+                "-i", str(segment["file"]),
+                "-vf", f"fps={sample_fps:g},scale={size}:{size},"
+                       "format=gray",
+                "-f", "rawvideo", "-"]
+        env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin")}
+        try:
+            proc = subprocess.Popen(
+                args, stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                env=env)
+        except FileNotFoundError:
+            raise _err("render_failed",
+                       "ffmpeg introuvable pour le tracking.") \
+                from None
+        points = []
+        frame_bytes = size * size
+        try:
+            while True:
+                raw = proc.stdout.read(frame_bytes)
+                if len(raw) < frame_bytes:
+                    break
+                frame = np.frombuffer(raw, dtype=np.uint8) \
+                    .reshape(size, size)
+                try:
+                    points.append(tracker.update(
+                        frame, len(points) / sample_fps))
+                except TrackingError:
+                    proc.kill()
+                    raise
+                if len(points) > 1800:
+                    proc.kill()
+                    raise _err(
+                        "render_not_supported",
+                        "subject_track : plus de 1800 frames "
+                        "échantillonnées, clip trop long.")
+            proc.wait(timeout=120)
+        except TrackingError as exc:
+            raise _err(exc.code, exc.message) from None
+        if proc.returncode not in (0, None):
+            raise _err(
+                "render_failed",
+                "Extraction des frames de tracking en échec "
+                "(ffmpeg).")
+        if not points:
+            raise _err(
+                "render_failed",
+                "Aucune frame extraite pour le tracking du clip "
+                f"{segment['clip_id']}.")
+        return points
+
     def _render_pass1(self, ctx, plan, preset, width, height, fps,
                       crf_used, burn, work, duration_s, warnings,
-                      titles=False):
-        """Passe 1 : vidéo encodée (CRF) + mix audio PCM, en un FFmpeg."""
+                      titles=False, budget=None,
+                      progress_base=0.05, progress_span=0.70,
+                      video_name=None, audio_name="mix.wav"):
+        """Passe 1 : vidéo encodée (CRF) + mix audio PCM, en un FFmpeg.
+        Threads/buffers bornés par le budget mémoire (§8). Retourne
+        (vidéo, audio, pic RSS mesuré)."""
         inputs: list[str] = []
         filters: list[str] = []
         input_index = 0
         fps_str = f"{fps.numerator}/{fps.denominator}"
         concat_labels: list[str] = []
-        # Durée xfade par frontière segments[i] -> segments[i+1]
-        # (0 = coupe franche : pas de transition, cut, ou refusée).
         boundaries = plan.get("boundaries") or []
         xf_durations = [
             (boundaries[i]["duration_s"]
@@ -1077,13 +1440,17 @@ class RenderEngine:
             nonlocal input_index
             source_dur = segment.get("source_duration_s") or (
                 segment["duration_s"] * float(segment["speed"]))
+            queue = (["-threads", str(budget.decoder_threads)]
+                     if budget else [])
             if segment["is_image"]:
-                inputs.extend(["-loop", "1", "-framerate", fps_str,
+                inputs.extend([*queue, "-loop", "1", "-framerate",
+                               fps_str,
                                "-t", f"{segment['duration_s']:.3f}",
                                "-protocol_whitelist", "file",
                                "-i", str(segment["file"])])
             else:
-                inputs.extend(["-ss", f"{segment['source_in_s']:.3f}",
+                inputs.extend([*queue, "-ss",
+                               f"{segment['source_in_s']:.3f}",
                                "-t", f"{source_dur:.3f}",
                                "-protocol_whitelist", "file",
                                "-i", str(segment["file"])])
@@ -1109,31 +1476,29 @@ class RenderEngine:
                                      segment["effects"]
                                      if k == "velocity_curve"), None)
                     if velocity:
-                        a = min(4.0, max(0.125, velocity.get(
-                            "speed_from", 1.5)))
-                        b = min(4.0, max(0.125, velocity.get(
-                            "speed_to", 0.5)))
-                        # s(t)=a*t+(b-a)*t^2/(2D); inverse quadratique.
-                        # Unités FFmpeg : (PTS-STARTPTS)*TB = secondes
-                        # source ; résultat setpts en unités de
-                        # timebase, donc /TB. (TB inversé = clip gelé,
-                        # bug v2 « suite de photos » corrigé 2026-12-22.)
-                        if abs(b - a) < 1e-6:
-                            pts = f"(PTS-STARTPTS)/{a:.6f}"
-                        else:
-                            src = "((PTS-STARTPTS)*TB)"
-                            pts = (f"({dur:.6f}/({b-a:.6f})"
-                                   f"*(-{a:.6f}+sqrt(max(0\\,"
-                                   f"{a*a:.6f}+2*({b-a:.6f})*{src}"
-                                   f"/{dur:.6f}))))/TB")
-                        chain = [f"setpts='{pts}'"]
+                        chain = [_velocity_setpts(velocity, dur)]
                     else:
                         chain = [f"setpts=(PTS-STARTPTS)/{speed:.6f}"]
-                    if any(k == "reframe_fill" for k, _i, _p in
-                           segment["effects"]):
+                    reframe = next((pr for k, _i, pr in
+                                    segment["effects"]
+                                    if k == "reframe_fill"), None)
+                    video_in = f"{idx}:v"
+                    if reframe and reframe.get(
+                            "reframe_mode") == "blur_fill":
+                        filters.append(
+                            f"[{idx}:v]" + ",".join(chain)
+                            + f"[rf{n}in]")
+                        filters.extend(_reframe_blur_graph(
+                            reframe, width, height,
+                            f"rf{n}in", f"rf{n}"))
+                        video_in = f"rf{n}"
+                        chain = []
+                    elif reframe:
                         chain += [f"scale={width}:{height}"
                                   ":force_original_aspect_ratio=increase",
-                                  f"crop={width}:{height}"]
+                                  f"crop={width}:{height}"
+                                  f":x='(iw-ow)*{reframe.get('focal_x', 0.5):.4f}'"
+                                  f":y='(ih-oh)*{reframe.get('focal_y', 0.5):.4f}'"]
                     else:
                         chain += [f"scale={width}:{height}"
                                   ":force_original_aspect_ratio=decrease",
@@ -1145,7 +1510,7 @@ class RenderEngine:
                         instance=f"kf{n}"))
                     chain += ["setsar=1", f"trim=duration={dur:.3f}",
                               "setpts=PTS-STARTPTS", "format=yuv420p"]
-                    filters.append(f"[{idx}:v]" + ",".join(chain)
+                    filters.append(f"[{video_in}]" + ",".join(chain)
                                    + f"[v{n}]")
                 else:
                     filters.append(
@@ -1153,10 +1518,6 @@ class RenderEngine:
                         f":d={dur:.3f},format=yuv420p,setsar=1[v{n}]")
                 if segment["has_audio"] and not segment["is_image"]:
                     audio_chain = self._audio_chain(segment, dur)
-                    # Fondu audio symétrique de la fenêtre xfade
-                    # centrée : sortie sur la dernière demi-fenêtre,
-                    # entrée sur la première (pas de handle audio
-                    # au-delà du clip, durée préservée).
                     fade_in = (xf_durations[n - 1] / 2 if n else 0.0)
                     fade_out = (xf_durations[n] / 2
                                 if n < len(xf_durations) else 0.0)
@@ -1167,8 +1528,9 @@ class RenderEngine:
                         audio_chain.append(
                             f"afade=t=out:st={dur - fade_out:.6f}"
                             f":d={fade_out:.6f}")
-                    filters.append(
-                        f"[{idx}:a]" + ",".join(audio_chain) + f"[a{n}]")
+                    filters.extend(self._audio_filters(
+                        segment, dur, f"{idx}:a", f"a{n}",
+                        audio_chain))
                 else:
                     filters.append(
                         f"anullsrc=cl=stereo:r=48000,atrim=0:{dur:.3f},"
@@ -1176,11 +1538,6 @@ class RenderEngine:
             concat_labels += [f"[v{n}]", f"[a{n}]"]
         count = len(plan["segments"])
         if any(xf_durations):
-            # Chaîne xfade, fenêtre centrée sur chaque cut, durée de
-            # timeline préservée : chaque segment est prolongé de
-            # d/2 en handles clonés (dernière frame avant le cut,
-            # première après), xfade offset = cut - d/2. Titres,
-            # captions et pistes audio restent donc synchrones.
             for n, segment in enumerate(plan["segments"]):
                 pad_in = xf_durations[n - 1] / 2 if n else 0.0
                 pad_out = (xf_durations[n] / 2
@@ -1236,8 +1593,6 @@ class RenderEngine:
                            "[vcap]")
             video_label = "[vcap]"
         if titles:
-            # Titres après les captions : jamais masqués par elles,
-            # et jamais retirés en repli (échec = rendu refusé).
             filters.append(f"{video_label}ass=titles.ass[vout]")
             video_label = "[vout]"
         audio_label = "[abase]"
@@ -1257,8 +1612,9 @@ class RenderEngine:
                 chain += [f"adelay={delay_ms}|{delay_ms}",
                           "apad", f"atrim=0:{duration_s:.3f}",
                           "asetpts=PTS-STARTPTS"]
-                filters.append(f"[{idx}:a]" + ",".join(chain)
-                               + f"[ax{m}]")
+                filters.extend(self._audio_filters(
+                    segment, segment["duration_s"], f"{idx}:a",
+                    f"ax{m}", chain))
                 labels.append(f"[ax{m}]")
             if len(labels) > 1:
                 filters.append(
@@ -1266,10 +1622,17 @@ class RenderEngine:
                     + f"amix=inputs={len(labels)}:duration=first"
                       ":normalize=0,alimiter=limit=0.95[aout]")
                 audio_label = "[aout]"
-        video_tmp = work / f"video.{preset.container}"
-        audio_tmp = work / "mix.wav"
-        args = [*inputs, "-filter_complex", ";".join(filters),
-                "-map", video_label]
+        video_tmp = work / (video_name or f"video.{preset.container}")
+        audio_tmp = work / audio_name
+        thread_args = (["-filter_threads", str(budget.filter_threads),
+                        "-filter_complex_threads",
+                        str(budget.filter_threads)] if budget else [])
+        args = [*inputs, *thread_args, "-filter_complex",
+                ";".join(filters), "-map", video_label]
+        if budget:
+            args += ["-threads", str(budget.threads),
+                     "-max_muxing_queue_size",
+                     str(budget.max_muxing_queue_size)]
         if preset.video_codec == "prores_422_hq":
             args += ["-c:v", "prores_ks", "-profile:v", "3",
                      "-pix_fmt", "yuv422p10le"]
@@ -1281,6 +1644,9 @@ class RenderEngine:
                      "-preset", x264_preset, "-crf", str(crf_used),
                      "-pix_fmt", "yuv420p",
                      "-g", str(max(1, int(round(float(fps) * 2))))]
+            if budget:
+                args += ["-x264opts",
+                         f"rc-lookahead={budget.rc_lookahead}"]
             cap = self._bitrate_cap_mbps(preset, width, height)
             if cap:
                 args += ["-maxrate", f"{cap:.3f}M",
@@ -1290,24 +1656,448 @@ class RenderEngine:
                  "-ar", "48000", "-ac", "2", str(audio_tmp)]
         timeout = min(7200.0, max(300.0, 120 + duration_s * 30))
         try:
-            self._run_ffmpeg(
+            peak_rss = self._run_ffmpeg(
                 args, work=work, duration_s=duration_s, timeout=timeout,
                 cancelled=lambda: ctx.cancelled,
                 on_progress=lambda f: ctx.progress(
-                    0.05 + 0.70 * f, "Rendu vidéo + mix audio…"),
+                    progress_base + progress_span * f,
+                    "Rendu vidéo + mix audio…"),
                 watch=(video_tmp, audio_tmp))
-        except JobError:
-            if not burn:
+        except JobError as exc:
+            if not burn or getattr(exc, "failure", {}).get(
+                    "cause") == "oom_killed":
                 raise
-            # Incrustation impossible (libass/police) : repli sans burn,
-            # dit en warning, sidecar SRT toujours fourni.
             warnings.append(
                 "Sous-titres non incrustés (filtre subtitles en échec) "
                 ": sidecar SRT fourni à la place.")
             return self._render_pass1(
                 ctx, plan, preset, width, height, fps, crf_used,
-                False, work, duration_s, warnings, titles=titles)
-        return video_tmp, audio_tmp
+                False, work, duration_s, warnings, titles=titles,
+                budget=budget, progress_base=progress_base,
+                progress_span=progress_span, video_name=video_name,
+                audio_name=audio_name)
+        return video_tmp, audio_tmp, peak_rss
+
+    @staticmethod
+    def _render_fingerprint(clean, preset, width, height, fps,
+                            crf_used, plan) -> str:
+        """Empreinte du contenu rendu (hors budget : changer le
+        plafond ne doit pas invalider les segments checkpointés)."""
+        def seg_sig(seg):
+            if seg["kind"] == "gap":
+                return ["gap", round(seg["duration_s"], 6)]
+            asset = seg.get("asset") or {}
+            return [
+                seg.get("clip_id"), asset.get("id"),
+                asset.get("sha256"),
+                round(seg["start_s"], 6),
+                round(seg["duration_s"], 6),
+                round(seg["source_in_s"], 6), str(seg["speed"]),
+                seg["gain_db"],
+                [[k, i, sorted(pr.items())]
+                 for k, i, pr in seg["effects"]],
+                {k: [[round(a, 6), round(b, 6)] for a, b, *_ in v]
+                 for k, v in sorted(
+                     (seg.get("keyframes") or {}).items())},
+            ]
+        payload = {
+            "project_id": clean["project_id"],
+            "revision": clean["expected_revision"],
+            "preset_id": preset.id, "width": width, "height": height,
+            "fps": [fps.numerator, fps.denominator], "crf": crf_used,
+            "segments": [seg_sig(sg) for sg in plan["segments"]],
+            "audio_extras": [seg_sig(sg)
+                             for sg in plan["audio_extras"]],
+            "boundaries": [
+                [b.get("xfade"),
+                 round(b.get("duration_s") or 0, 6)] if b else None
+                for b in (plan.get("boundaries") or [])],
+        }
+        return hashlib.sha256(json.dumps(
+            payload, sort_keys=True, ensure_ascii=False,
+            default=str).encode("utf-8")).hexdigest()
+
+    @staticmethod
+    def _load_manifest(checkpoint_dir, fingerprint):
+        path = checkpoint_dir / "manifest.json"
+        if not path.is_file():
+            return None
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {"fingerprint": fingerprint, "failures": 0,
+                    "segments": {}, "corrupt": True}
+        if not isinstance(data, dict) \
+                or data.get("fingerprint") != fingerprint:
+            return None
+        data.setdefault("segments", {})
+        data.setdefault("failures", 0)
+        return data
+
+    @staticmethod
+    def _save_manifest(checkpoint_dir, manifest) -> None:
+        checkpoint_dir.mkdir(parents=True, exist_ok=True)
+        _atomic_write(
+            checkpoint_dir / "manifest.json",
+            (json.dumps(manifest, ensure_ascii=False, indent=2)
+             + "\n").encode("utf-8"))
+
+    def _record_render_failure(self, exports_dir, render_id, clean,
+                               budget, estimate, segments_report,
+                               checkpoint_dir, fingerprint, manifest,
+                               exc) -> None:
+        """Rapport d'échec durable : cause + reprise, jamais silencieux.
+        Le checkpoint est conservé ; relancer les mêmes paramètres
+        réutilise les segments et resserre le budget."""
+        try:
+            if isinstance(exc, JobCancelled):
+                failure = {
+                    "cause": "cancelled",
+                    "cause_fr": "Rendu annulé par l'utilisateur.",
+                    "resume_fr": "Relancer le même rendu : les "
+                                 "segments checkpointés sont "
+                                 "réutilisés."}
+                code = "cancelled"
+            else:
+                failure = getattr(exc, "failure", None) or {
+                    "cause": "render_error",
+                    "cause_fr": str(getattr(exc, "message", exc)),
+                    "resume_fr": "Relancer le même rendu : reprise "
+                                 "sur les segments checkpointés, "
+                                 "budget resserré."}
+                code = getattr(exc, "code", "render_failed")
+            # Relire le manifeste disque : _render_segmented a pu
+            # checkpointé des segments dans son propre objet ; ne
+            # jamais écraser ces entrées avec un manifeste vide.
+            manifest = self._load_manifest(
+                checkpoint_dir, fingerprint) or manifest or {
+                    "fingerprint": fingerprint, "failures": 0,
+                    "segments": {}}
+            manifest["failures"] = int(
+                manifest.get("failures", 0)) + 1
+            manifest["last_failure"] = {"render_id": render_id,
+                                        "code": code}
+            self._save_manifest(checkpoint_dir, manifest)
+            done = max(
+                len(manifest.get("segments") or {}),
+                int(segments_report.get("rendered", 0))
+                + int(segments_report.get(
+                    "reused_from_checkpoint", 0)))
+            report = {
+                "render_id": render_id,
+                "project_id": clean.get("project_id"),
+                "preset_id": clean.get("preset_id"),
+                "status": "failed", "error_code": code,
+                **failure,
+                "ffmpeg_returncode": getattr(
+                    exc, "ffmpeg_returncode", None),
+                "peak_rss_mb_measured": (
+                    round(getattr(exc, "peak_rss_bytes", 0) / 1048576, 1)
+                    if getattr(exc, "peak_rss_bytes", 0) else None),
+                "memory_budget": budget.public() if budget else None,
+                "estimate": estimate,
+                "segments": segments_report,
+                "checkpoint": {
+                    "kept": True,
+                    "fingerprint": fingerprint[:16],
+                    "segments_done": done,
+                    "segments_total": segments_report.get("total"),
+                    "failures_so_far": manifest["failures"],
+                    "next_attempt_fr": "budget resserré et segments "
+                                       "réduits automatiquement à "
+                                       "la relance"},
+                "artifact_published": False,
+            }
+            _atomic_write(
+                exports_dir / f"{render_id}.failure.json",
+                (json.dumps(report, ensure_ascii=False, indent=2)
+                 + "\n").encode("utf-8"))
+        except Exception:
+            pass  # le rapport ne doit jamais masquer l'erreur d'origine
+
+    @staticmethod
+    def _chunk_ranges(plan, budget, warnings, report):
+        """Groupes de segments tenant dans le budget. Une frontière
+        xfade n'est coupée qu'en dernier recours, et alors la
+        transition dégradée en coupe franche est dite (jamais muette)."""
+        segments = plan["segments"]
+        boundaries = plan.get("boundaries") or []
+        ranges = []
+        start = 0
+        while start < len(segments):
+            end = start
+            dur = 0.0
+            while end < len(segments):
+                dur += segments[end]["duration_s"]
+                end += 1
+                if end - start >= budget.segment_clips \
+                        or dur >= budget.segment_max_s:
+                    break
+            ranges.append((start, end))
+            if end < len(segments):
+                boundary = (boundaries[end - 1]
+                            if end - 1 < len(boundaries) else None)
+                if boundary and boundary.get("xfade"):
+                    trans_id = boundary.get("id")
+                    report.setdefault(
+                        "degraded_transitions", []).append(trans_id)
+                    warnings.append(
+                        f"Transition {trans_id} dégradée en coupe "
+                        "franche : frontière de segment checkpoint "
+                        "(budget mémoire), xfade non rendable entre "
+                        "deux segments.")
+            start = end
+        return ranges
+
+    def _render_segmented(self, ctx, plan, preset, width, height, fps,
+                          crf_used, burn, titles, work, duration_s,
+                          warnings, budget, checkpoint_dir,
+                          fingerprint, manifest, report):
+        """Rendu par segments checkpointés + assemblage (§8).
+
+        Chaque segment est un FFmpeg borné (peu d'entrées ouvertes) ;
+        son résultat est fsync+renommé dans le checkpoint et inscrit
+        au manifeste avant de passer au suivant. Un OOM ne perd que
+        le segment en cours. Captions/titres/pistes audio extra sont
+        appliqués à l'assemblage (une seule entrée vidéo : mémoire
+        bornée), au prix d'un ré-encodage dit en warning."""
+        manifest = manifest or {"fingerprint": fingerprint,
+                                "failures": 0, "segments": {}}
+        # Plages figées au premier essai : resserrer le budget à la
+        # reprise (threads/lookahead) ne doit pas changer le
+        # découpage, sinon les segments checkpointés (clip_ids
+        # différents) deviennent inutilisables — exactement la
+        # perte §8 à éviter.
+        stored = manifest.get("ranges")
+        if (isinstance(stored, list) and stored
+                and all(isinstance(r, list) and len(r) == 2
+                        for r in stored)
+                and stored[0][0] == 0
+                and stored[-1][1] == len(plan["segments"])
+                and all(stored[i][1] == stored[i + 1][0]
+                        for i in range(len(stored) - 1))):
+            ranges = [(int(a), int(b)) for a, b in stored]
+        else:
+            ranges = self._chunk_ranges(plan, budget, warnings,
+                                        report)
+            manifest["ranges"] = [[a, b] for a, b in ranges]
+        report["total"] = len(ranges)
+        checkpoint_dir.mkdir(parents=True, exist_ok=True)
+        self._save_manifest(checkpoint_dir, manifest)
+        chunks = []
+        peak_rss = 0
+        for index, (start, end) in enumerate(ranges):
+            if hasattr(ctx, "check_cancelled"):
+                ctx.check_cancelled()
+            clip_ids = [plan["segments"][i].get("clip_id")
+                        for i in range(start, end)]
+            chunk_dur = sum(plan["segments"][i]["duration_s"]
+                            for i in range(start, end))
+            video_name = f"seg-{index:04d}.{preset.container}"
+            audio_name = f"seg-{index:04d}.wav"
+            video_path = checkpoint_dir / video_name
+            audio_path = checkpoint_dir / audio_name
+            # Reprise après resserrement du budget : les frontières
+            # de chunks peuvent bouger, retrouver le segment par ses
+            # clip_ids exacts (pas seulement par index).
+            entry = next(
+                (e for e in (manifest.get("segments") or {}).values()
+                 if isinstance(e, dict)
+                 and e.get("clip_ids") == clip_ids), None)
+            if entry and entry.get("video_name"):
+                video_path = checkpoint_dir / entry["video_name"]
+                audio_path = checkpoint_dir / entry["audio_name"]
+            reused = bool(
+                entry and entry.get("clip_ids") == clip_ids
+                and video_path.is_file() and audio_path.is_file()
+                and _sha256_file(video_path)
+                == entry.get("video_sha256")
+                and _sha256_file(audio_path)
+                == entry.get("audio_sha256"))
+            if reused:
+                report["reused_from_checkpoint"] += 1
+                ctx.progress(
+                    0.05 + 0.65 * (index + 1) / len(ranges),
+                    f"Segment {index + 1}/{len(ranges)} réutilisé "
+                    "du checkpoint (hash vérifié).")
+            else:
+                sub_boundaries = (
+                    (plan.get("boundaries") or [])
+                    [start:end - 1])
+                first = next(
+                    (plan["segments"][i] for i in range(start, end)
+                     if plan["segments"][i].get("file")), None)
+                sub_plan = {
+                    "segments": plan["segments"][start:end],
+                    "audio_extras": [],
+                    "duration_s": chunk_dur,
+                    "boundaries": sub_boundaries,
+                    "transitions": [],
+                    "first_video_file": (
+                        str(first["file"]) if first else None),
+                }
+                tmp_video = f".seg-{index:04d}.tmp.{preset.container}"
+                _v, _a, peak = self._render_pass1(
+                    ctx, sub_plan, preset, width, height, fps,
+                    crf_used, False, work, chunk_dur, warnings,
+                    titles=False, budget=budget,
+                    progress_base=0.05 + 0.65 * index / len(ranges),
+                    progress_span=0.65 / len(ranges),
+                    video_name=tmp_video,
+                    audio_name=f".seg-{index:04d}.tmp.wav")
+                peak_rss = max(peak_rss, peak)
+                os.replace(work / tmp_video, video_path)
+                os.replace(work / f".seg-{index:04d}.tmp.wav",
+                           audio_path)
+                manifest.setdefault("segments", {})[str(index)] = {
+                    "clip_ids": clip_ids,
+                    "video_name": video_name,
+                    "audio_name": audio_name,
+                    "duration_s": round(chunk_dur, 6),
+                    "video_sha256": _sha256_file(video_path),
+                    "audio_sha256": _sha256_file(audio_path),
+                    "video_bytes": video_path.stat().st_size,
+                }
+                self._save_manifest(checkpoint_dir, manifest)
+                report["rendered"] += 1
+            chunks.append((video_path, audio_path, chunk_dur))
+        ctx.progress(0.72, "Assemblage des segments checkpointés…")
+        video_tmp, audio_tmp, peak = self._assemble_segmented(
+            ctx, plan, preset, width, height, fps, crf_used, burn,
+            titles, work, duration_s, warnings, budget, chunks)
+        return video_tmp, audio_tmp, max(peak_rss, peak)
+
+    def _assemble_segmented(self, ctx, plan, preset, width, height,
+                            fps, crf_used, burn, titles, work,
+                            duration_s, warnings, budget, chunks):
+        def concat_copy(paths, out_name, audio=False):
+            list_file = work / f"{out_name}.txt"
+            list_file.write_text(
+                "".join(f"file '{str(p).replace(chr(39), chr(39)+chr(92)+chr(39)+chr(39))}'\n"
+                        for p in paths), encoding="utf-8")
+            args = ["-f", "concat", "-safe", "0",
+                    "-protocol_whitelist", "file",
+                    "-i", str(list_file), "-c", "copy",
+                    str(work / out_name)]
+            return self._run_ffmpeg(
+                args, work=work, duration_s=duration_s, timeout=1800,
+                cancelled=lambda: ctx.cancelled,
+                on_progress=lambda f: None,
+                watch=(work / out_name,))
+        joined_video_name = f"joined.{preset.container}"
+        peak = concat_copy([c[0] for c in chunks], joined_video_name)
+        peak_a = concat_copy([c[1] for c in chunks], "joined.wav",
+                             audio=True)
+        peak = max(peak, peak_a)
+        joined_video = work / joined_video_name
+        joined_audio = work / "joined.wav"
+        extras = [seg for seg in plan["audio_extras"]
+                  if seg["has_audio"]]
+        for seg in plan["audio_extras"]:
+            if not seg["has_audio"]:
+                warnings.append(
+                    f"Clip audio {seg['clip_id']} sans piste audio : "
+                    "ignoré dans le mix.")
+        if not burn and not titles and not extras:
+            return joined_video, joined_audio, peak
+        if burn or titles:
+            warnings.append(
+                "Mode segments : sous-titres/titres incrustés à "
+                "l'assemblage, vidéo ré-encodée une fois de plus "
+                "(qualité CRF identique, temps supplémentaire).")
+        queue = ["-threads", str(budget.decoder_threads)]
+        inputs = [*queue, "-protocol_whitelist", "file",
+                  "-i", str(joined_video),
+                  *queue, "-protocol_whitelist", "file",
+                  "-i", str(joined_audio)]
+        filters, labels = [], ["[1:a]"]
+        input_index = 2
+        for m, seg in enumerate(extras):
+            source_dur = seg.get("source_duration_s") or (
+                seg["duration_s"] * float(seg["speed"]))
+            inputs += [*queue, "-ss", f"{seg['source_in_s']:.3f}",
+                       "-t", f"{source_dur:.3f}",
+                       "-protocol_whitelist", "file",
+                       "-i", str(seg["file"])]
+            delay_ms = int(round(seg["start_s"] * 1000))
+            chain = self._audio_chain(seg, seg["duration_s"])
+            chain += [f"adelay={delay_ms}|{delay_ms}", "apad",
+                      f"atrim=0:{duration_s:.3f}",
+                      "asetpts=PTS-STARTPTS"]
+            filters.extend(self._audio_filters(
+                seg, seg["duration_s"], f"{input_index}:a",
+                f"ax{m}", chain))
+            labels.append(f"[ax{m}]")
+            input_index += 1
+        # Hors graphe de filtres, -map prend "0:v"/"1:a" sans
+        # crochets ; les crochets ne valent que pour les labels
+        # produits par filter_complex.
+        video_label = "0:v"
+        if burn:
+            filters.append("[0:v]subtitles=captions.srt:charenc=UTF-8"
+                           "[vcap]")
+            video_label = "[vcap]"
+        if titles:
+            filters.append(f"{video_label}ass=titles.ass[vout]")
+            video_label = "[vout]"
+        audio_label = "1:a"
+        if len(labels) > 1:
+            filters.append(
+                "".join(labels)
+                + f"amix=inputs={len(labels)}:duration=first"
+                  ":normalize=0,alimiter=limit=0.95[aout]")
+            audio_label = "[aout]"
+        video_tmp = work / f"video.{preset.container}"
+        audio_tmp = work / "mix.wav"
+        args = [*inputs, "-filter_threads",
+                str(budget.filter_threads),
+                "-filter_complex_threads", str(budget.filter_threads)]
+        if filters:
+            args += ["-filter_complex", ";".join(filters)]
+        args += ["-map", video_label, "-threads", str(budget.threads),
+                 "-max_muxing_queue_size",
+                 str(budget.max_muxing_queue_size)]
+        if not burn and not titles:
+            args += ["-c:v", "copy"]
+        elif preset.video_codec == "prores_422_hq":
+            args += ["-c:v", "prores_ks", "-profile:v", "3",
+                     "-pix_fmt", "yuv422p10le"]
+        else:
+            args += ["-c:v", "libx264", "-profile:v", "high",
+                     "-preset", ("veryfast"
+                                 if preset.id
+                                 == "yourcut-apercu-rapide"
+                                 else "medium"),
+                     "-crf", str(crf_used), "-pix_fmt", "yuv420p",
+                     "-x264opts",
+                     f"rc-lookahead={budget.rc_lookahead}"]
+            cap = self._bitrate_cap_mbps(preset, width, height)
+            if cap:
+                args += ["-maxrate", f"{cap:.3f}M",
+                         "-bufsize", f"{cap * 2:.3f}M"]
+        fps_str = f"{fps.numerator}/{fps.denominator}"
+        args += ["-r", fps_str, "-an", str(video_tmp),
+                 "-map", audio_label, "-vn", "-c:a", "pcm_s16le",
+                 "-ar", "48000", "-ac", "2", str(audio_tmp)]
+        try:
+            peak = max(peak, self._run_ffmpeg(
+                args, work=work, duration_s=duration_s, timeout=1800,
+                cancelled=lambda: ctx.cancelled,
+                on_progress=lambda f: ctx.progress(
+                    0.72 + 0.05 * f, "Assemblage des segments…"),
+                watch=(video_tmp, audio_tmp)))
+        except JobError as exc:
+            if not burn or getattr(exc, "failure", {}).get(
+                    "cause") == "oom_killed":
+                raise
+            warnings.append(
+                "Sous-titres non incrustés (filtre subtitles en échec) "
+                ": sidecar SRT fourni à la place.")
+            return self._assemble_segmented(
+                ctx, plan, preset, width, height, fps, crf_used,
+                False, titles, work, duration_s, warnings, budget,
+                chunks)
+        return video_tmp, audio_tmp, peak
 
     @staticmethod
     def _bitrate_cap_mbps(preset, width, height) -> Optional[float]:
@@ -1325,8 +2115,6 @@ class RenderEngine:
         dur = segment["duration_s"]
         keyframes = segment.get("keyframes") or {}
         for kind, intensity, params in segment["effects"]:
-            # Une propriété keyframée remplace l'effet statique
-            # correspondant (scale=1 = aucun zoom hérité).
             if kind == "zoom" and "scale" in keyframes:
                 continue
             if kind == "rotation" and "rotation" in keyframes:
@@ -1349,26 +2137,18 @@ class RenderEngine:
                     f"eq=saturation={1 + intensity:.3f}"
                     f":contrast={1 + 0.2 * intensity:.3f}")
             elif kind == "punch_zoom":
-                peak = 0.45 * intensity
-                chain.append(
-                    f"scale=w='{width}*(1+{peak:.4f}*exp(-t*7))'"
-                    f":h='{height}*(1+{peak:.4f}*exp(-t*7))'"
-                    f":eval=frame:force_divisible_by=2,crop={width}:{height},setsar=1")
+                resolved = _resolve_effect_params(
+                    kind, intensity, {
+                        k: v for k, v in params.items()
+                        if k in ("peak_pct", "decay", "preset")})
+                chain.extend(_punch_filters(resolved, width, height))
             elif kind == "shake":
-                amp = min(60.0, max(1.0, params.get(
-                    "amplitude_px", 8 + 28 * intensity)))
-                freq = min(30.0, max(1.0, params.get(
-                    "frequency_hz", 14.0)))
-                over = 1.10
-                chain.append(
-                    f"scale={int(width * over) // 2 * 2}:"
-                    f"{int(height * over) // 2 * 2}")
-                chain.append(
-                    f"crop={width}:{height}"
-                    f":x='(iw-ow)/2+{amp:.2f}*exp(-t*5)"
-                    f"*sin(2*PI*{freq:.2f}*t)'"
-                    f":y='(ih-oh)/2+{amp * 0.7:.2f}*exp(-t*5)"
-                    f"*cos(2*PI*{freq * 1.31:.2f}*t)'")
+                resolved = _resolve_effect_params(
+                    kind, intensity, {
+                        k: v for k, v in params.items()
+                        if k in ("amplitude_px", "frequency_hz",
+                                 "decay", "seed", "preset")})
+                chain.extend(_shake_filters(resolved, width, height))
             elif kind == "rotation":
                 angle = min(15.0, max(-15.0, params.get(
                     "angle_deg", 6.0 if intensity >= 0.5 else -6.0)))
@@ -1407,6 +2187,18 @@ class RenderEngine:
                         ":borderw=3:bordercolor=black@0.35"
                         ":box=1:boxcolor=black@0.38:boxborderw=34"
                         ":x='(w-text_w)/2':y='(h-text_h)*0.46'")
+            elif kind == "subject_track":
+                # Recentrage sujet calculé en passe tracking
+                # (_track_segments) ; sans offsets = refus, jamais
+                # un centre silencieux présenté comme tracking.
+                tracking = segment.get("tracking")
+                if not tracking:
+                    raise ValueError(
+                        "subject_track sans passe tracking "
+                        "(seed_box manquant ou clip non suivi)")
+                chain.append(_track_crop(
+                    tracking["offsets"], width, height,
+                    tracking["overscan"]))
             # velocity_curve / reframe_fill : traités dans la chaîne de base.
         # Keyframes zoom -> rotation -> opacité, après les effets
         # statiques (voir keyframe_render pour la sémantique).
@@ -1415,9 +2207,27 @@ class RenderEngine:
         return chain
 
     @staticmethod
+    def _audio_filters(segment, dur, label_in, label_out,
+                       tail_chain) -> list[str]:
+        """Chaîne audio complète ; velocity = graphe segmenté."""
+        velocity = next((pr for k, _i, pr in segment["effects"]
+                         if k == "velocity_curve"), None)
+        if velocity:
+            return _velocity_audio_graph(
+                velocity, dur, label_in, label_out, tail_chain)
+        return [f"[{label_in}]" + ",".join(tail_chain)
+                + f"[{label_out}]"]
+
+    @staticmethod
     def _audio_chain(segment, dur: float) -> list[str]:
         chain = ["asetpts=PTS-STARTPTS"]
-        speed = float(segment["speed"])
+        # Velocity : le graphe segmenté porte le tempo, pas atempo
+        # constant (sinon audio désynchronisé de la vidéo rampée).
+        if any(k == "velocity_curve" for k, _i, _p
+               in segment["effects"]):
+            speed = 1.0
+        else:
+            speed = float(segment["speed"])
         remaining = speed
         while remaining > 2.0:
             chain.append("atempo=2.0")
@@ -1482,8 +2292,9 @@ class RenderEngine:
             f":offset={measured['target_offset']}:linear=true"), []
 
     def _mux(self, ctx, preset, video_tmp, audio_tmp, loudnorm_filter,
-             muxed, work, duration_s) -> None:
-        args = ["-protocol_whitelist", "file", "-i", str(video_tmp),
+             muxed, work, duration_s, budget=None) -> None:
+        args = (["-threads", str(budget.threads)] if budget else [])
+        args += ["-protocol_whitelist", "file", "-i", str(video_tmp),
                 "-protocol_whitelist", "file", "-i", str(audio_tmp),
                 "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy"]
         if loudnorm_filter:

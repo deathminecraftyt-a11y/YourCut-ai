@@ -31,7 +31,8 @@ from dataclasses import dataclass
 from typing import Any, Mapping, Optional, Sequence
 
 __all__ = ["TitleRenderError", "TitleCue", "parse_bundle_texts",
-           "build_titles_ass", "TITLE_TEMPLATES", "TITLE_POSITIONS"]
+           "build_titles_ass", "TITLE_TEMPLATES", "TITLE_POSITIONS",
+           "TITLE_REVEALS"]
 
 TITLE_TEMPLATES = frozenset({
     "title-royal-center", "title-royal-chapter",
@@ -50,6 +51,17 @@ _TEXT_COLOUR, _TEXT_OPACITY = "#F8FAFC", 0.82
 _BOX_COLOUR, _BOX_OPACITY = "#0F172A", 0.45
 _FADE_MS = 160
 _TRACKING_MS = 240
+# Texte mot par mot translucide (problème P2-11, skill direction
+# 34 techniques) : Range Selector AE 0 -> 100 % en 20 images avec
+# lissage, sortie symétrique. Opt-in explicite par titre
+# (``reveal: "word_by_word"``) : par défaut aucun texte décoratif,
+# le rendu historique (fondu + tracking) est inchangé. Paramètres
+# bornés, aucun style libre : ``reveal_frames`` (défaut 20),
+# ``opacity`` du mot révélé (défaut 0,82), ``dim_opacity`` du mot
+# pas encore révélé (défaut 0,18, translucide fantôme).
+TITLE_REVEALS = frozenset({"word_by_word"})
+_DEFAULT_REVEAL_FRAMES = 20
+_DEFAULT_DIM_OPACITY = 0.18
 
 
 class TitleRenderError(Exception):
@@ -69,6 +81,10 @@ class TitleCue:
     text: str
     position: str
     template: Optional[str] = None
+    reveal: Optional[str] = None
+    reveal_frames: int = _DEFAULT_REVEAL_FRAMES
+    opacity: float = _TEXT_OPACITY
+    dim_opacity: float = _DEFAULT_DIM_OPACITY
 
 
 def _bad(message: str) -> TitleRenderError:
@@ -116,10 +132,34 @@ def parse_bundle_texts(doc: Mapping[str, Any],
         if position not in TITLE_POSITIONS:
             raise _bad(f"Titre {tid} : position hors "
                        f"{sorted(TITLE_POSITIONS)}")
+        reveal = entry.get("reveal")
+        if reveal is not None and reveal not in TITLE_REVEALS:
+            raise _bad(f"Titre {tid} : reveal hors "
+                       f"{sorted(TITLE_REVEALS)}")
+        reveal_frames = entry.get("reveal_frames",
+                                  _DEFAULT_REVEAL_FRAMES)
+        if isinstance(reveal_frames, bool) \
+                or not isinstance(reveal_frames, int) \
+                or not 1 <= reveal_frames <= 120:
+            raise _bad(f"Titre {tid} : reveal_frames entier "
+                       "[1, 120] requis (défaut 20 images)")
+        opacity = entry.get("opacity", _TEXT_OPACITY)
+        dim_opacity = entry.get("dim_opacity", _DEFAULT_DIM_OPACITY)
+        for name, value in (("opacity", opacity),
+                            ("dim_opacity", dim_opacity)):
+            if isinstance(value, bool) \
+                    or not isinstance(value, (int, float)) \
+                    or not 0.05 <= value <= 1:
+                raise _bad(f"Titre {tid} : {name} hors [0,05 ; 1]")
+        if dim_opacity >= opacity:
+            raise _bad(f"Titre {tid} : dim_opacity doit rester "
+                       "sous opacity (mot fantôme translucide)")
         cues.append(TitleCue(
             text_id=tid, start_s=start / ticks_per_second,
             end_s=end / ticks_per_second, text=text.strip(),
-            position=position, template=template))
+            position=position, template=template, reveal=reveal,
+            reveal_frames=reveal_frames, opacity=float(opacity),
+            dim_opacity=float(dim_opacity)))
     cues.sort(key=lambda c: (c.start_s, c.end_s, c.text_id))
     # Deux titres simultanés à la même position se recouvriraient :
     # refus honnête plutôt qu'un titre illisible.
@@ -209,13 +249,61 @@ def _wrap(cue: TitleCue, width: int, font_size: int) -> list[str]:
     return lines
 
 
+def _word_by_word_text(cue: TitleCue, wrapped: list[str],
+                       fps: float) -> tuple[str, int]:
+    """Sélecteur 0 -> 100 % en ``reveal_frames`` images, mot par mot.
+
+    Équivalent ASS du Range Selector AE (skill direction) : chaque
+    mot passe du fantôme translucide (SecondaryColour, alpha
+    ``dim_opacity``) au texte révélé (PrimaryColour, alpha
+    ``opacity``) en fondu lissé ``\\kf``, durée proportionnelle à
+    la longueur du mot, total = reveal_frames/fps. Retourne le
+    texte ASS et la durée du sélecteur en ms (sortie symétrique).
+    """
+    duration_ms = round((cue.end_s - cue.start_s) * 1000)
+    reveal_ms = round(cue.reveal_frames / fps * 1000)
+    if reveal_ms > duration_ms * 0.8:
+        raise TitleRenderError(
+            "render_not_supported",
+            f"Titre {cue.text_id} : sélecteur mot par mot de "
+            f"{cue.reveal_frames} images ({reveal_ms} ms à "
+            f"{fps:g} fps) trop long pour un titre de "
+            f"{duration_ms} ms : allonger le titre ou réduire "
+            "reveal_frames, aucun mot coupé en silence.")
+    words = [word for line in wrapped for word in line.split(" ")]
+    weights = [len(word) + 1 for word in words]
+    total_cs = max(len(words), round(reveal_ms / 10))
+    parts: list[str] = []
+    used = 0
+    index = 0
+    for line_no, line in enumerate(wrapped):
+        if line_no:
+            parts.append(r"\N")
+        for word in line.split(" "):
+            if index == len(words) - 1:
+                cs = max(1, total_cs - used)
+            else:
+                cs = max(1, round(total_cs * weights[index]
+                                  / sum(weights)))
+                used += cs
+            index += 1
+            parts.append(f"{{\\kf{cs}}}{word} ")
+    return "".join(parts).strip(), reveal_ms
+
+
 def build_titles_ass(cues: Sequence[TitleCue], width: int,
-                     height: int) -> str:
-    """Document ASS complet des titres (un style par position)."""
+                     height: int, fps: float = 30.0) -> str:
+    """Document ASS complet des titres (un style par position).
+
+    ``fps`` convertit ``reveal_frames`` du texte mot par mot en
+    durée du sélecteur (20 images par défaut, recette du skill).
+    """
     if not cues:
         raise ValueError("aucun titre à rendre")
     if width < 16 or height < 16:
         raise ValueError("canvas trop petit pour des titres")
+    if not 1 <= fps <= 240:
+        raise ValueError("fps hors [1, 240]")
     scale = min(width, height) / 1080
     styles = {}
     for position, layout in _LAYOUT.items():
@@ -242,7 +330,10 @@ def build_titles_ass(cues: Sequence[TitleCue], width: int,
         lines.append(
             f"Style: YourCutTitle-{position},Arial,{font_size},"
             f"{_ass_colour(_TEXT_COLOUR, _TEXT_OPACITY)},"
-            f"{_ass_colour(_TEXT_COLOUR, _TEXT_OPACITY)},"
+            # SecondaryColour = mot pas encore révélé (fantôme
+            # translucide du sélecteur mot par mot) ; alpha ajusté
+            # par titre via \2a quand reveal est actif.
+            f"{_ass_colour(_TEXT_COLOUR, _DEFAULT_DIM_OPACITY)},"
             f"{_ass_colour(_BOX_COLOUR, _BOX_OPACITY)},"
             f"{_ass_colour(_BOX_COLOUR, _BOX_OPACITY)},"
             f"-1,0,0,0,100,100,0,0,3,{box_pad},0,5,"
@@ -252,17 +343,28 @@ def build_titles_ass(cues: Sequence[TitleCue], width: int,
               "MarginR, MarginV, Effect, Text"]
     for cue in cues:
         font_size, _ = styles[cue.position]
-        text = r"\N".join(_wrap(cue, width, font_size))
+        wrapped = _wrap(cue, width, font_size)
         duration_ms = round((cue.end_s - cue.start_s) * 1000)
-        fade = min(_FADE_MS, max(0, duration_ms // 4))
-        tracking = min(_TRACKING_MS, max(0, duration_ms // 3))
         x, y = width // 2, round(height * _LAYOUT[cue.position]["y"])
-        # Révélation tuto : opacité + tracking large -> resserré.
-        override = f"{{\\pos({x},{y})\\fad({fade},{fade})"
-        if tracking:
-            spread = max(2, round(font_size * 0.08))
-            override += f"\\fsp{spread}\\t(0,{tracking},\\fsp0)"
-        override += "}"
+        if cue.reveal == "word_by_word":
+            text, reveal_ms = _word_by_word_text(cue, wrapped, fps)
+            # Sortie symétrique (skill : copier les keyframes
+            # +20 images), bornée au quart de la durée.
+            fade_out = min(reveal_ms, max(0, duration_ms // 4))
+            alpha = round((1 - cue.opacity) * 255)
+            dim_alpha = round((1 - cue.dim_opacity) * 255)
+            override = (f"{{\\pos({x},{y})\\fad(0,{fade_out})"
+                        f"\\1a&H{alpha:02X}&\\2a&H{dim_alpha:02X}&}}")
+        else:
+            text = r"\N".join(wrapped)
+            fade = min(_FADE_MS, max(0, duration_ms // 4))
+            tracking = min(_TRACKING_MS, max(0, duration_ms // 3))
+            # Révélation tuto : opacité + tracking large -> resserré.
+            override = f"{{\\pos({x},{y})\\fad({fade},{fade})"
+            if tracking:
+                spread = max(2, round(font_size * 0.08))
+                override += f"\\fsp{spread}\\t(0,{tracking},\\fsp0)"
+            override += "}"
         lines.append(
             f"Dialogue: 0,{_ass_time(cue.start_s)},"
             f"{_ass_time(cue.end_s)},YourCutTitle-{cue.position},,"

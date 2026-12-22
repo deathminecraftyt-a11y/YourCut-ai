@@ -10,10 +10,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from yourcut.reframe import (OutpaintUnavailable, extract_frame,
-                             make_outpaint_canvas, outpaint_status,
-                             plan_reframe, preview_outpaint_frame,
-                             probe_media, reframe_video)
+from yourcut.reframe import (MIGAN_MODEL, MiganOnnxProvider,
+                             OutpaintUnavailable, extract_frame,
+                             fetch_migan_model, make_outpaint_canvas,
+                             outpaint_status, plan_reframe,
+                             preview_outpaint_frame, probe_media,
+                             reframe_video)
 
 HAS_FFMPEG = bool(shutil.which("ffmpeg") and shutil.which("ffprobe"))
 try:
@@ -60,7 +62,8 @@ class TestPlan(unittest.TestCase):
         self.assertTrue(plan.source_is_16_9)
 
     def test_refus(self):
-        for kwargs in ({"mode": "miroir"}, {"target": (1080, 1080)},
+        for kwargs in ({"mode": "miroir"}, {"bg_style": "degrade"},
+                       {"target": (1080, 1080)},
                        {"target": (1081, 1920)}, {"blur_sigma": 0},
                        {"blur_sigma": float("nan")}):
             with self.assertRaises(ValueError, msg=str(kwargs)):
@@ -191,6 +194,46 @@ class TestRendu(unittest.TestCase):
                           mode="ai_outpaint", target=TARGET,
                           provider=MagentaDouble(), max_ai_frames=3)
         self.assertFalse(self.out("trop-long.mp4").exists())
+
+    def test_fond_miroir_et_cover(self):
+        for style in ("mirror", "cover"):
+            dst = self.out(f"flou-{style}.mp4")
+            report = reframe_video(self.src, dst, target=TARGET,
+                                   bg_style=style)
+            self.assertEqual(report["plan"]["bg_style"], style)
+            probe = report["output_probe"]
+            self.assertEqual((probe["width"], probe["height"]), TARGET)
+            frame = Image.open(extract_frame(
+                dst, 0.5, self.out(f"frame-{style}.png")))
+            plan = plan_reframe(640, 360, TARGET, bg_style=style)
+            top = frame.crop((0, 0, TARGET[0],
+                              plan.band_h - 8)).convert("L")
+            self.assertGreater(sum(top.getdata()) / (top.width
+                                                     * top.height), 25)
+            bg = _gradient_energy(frame, (0, 0, TARGET[0],
+                                          plan.band_h - 8))
+            fg = _gradient_energy(frame, (0, plan.fg_y + 8, TARGET[0],
+                                          plan.fg_y + plan.fg_h - 8))
+            self.assertLess(bg, fg * 0.5, f"{style} bg={bg:.2f} fg={fg:.2f}")
+
+    def test_migan_statut_et_fetch_sans_reseau(self):
+        # Modèle absent : kind inconnu, raisons explicites, provider refuse.
+        status = outpaint_status("/nonexistent/migan_pipeline_v2.onnx")
+        self.assertFalse(status["available"])
+        self.assertEqual(status["recommended_model"]["sha256"],
+                         MIGAN_MODEL["sha256"])
+        with self.assertRaises(OutpaintUnavailable):
+            MiganOnnxProvider("/nonexistent/migan_pipeline_v2.onnx")
+        # Faux .onnx (mauvaise taille) : détecté MI-GAN mais refusé.
+        fake = self.out("faux.onnx")
+        fake.write_bytes(b"pas un modele")
+        status = outpaint_status(str(fake))
+        self.assertEqual(status["kind"], "migan_onnx")
+        self.assertFalse(status["available"])
+        self.assertTrue(any("taille" in r for r in status["reasons"]))
+        # Fetch sur fichier existant non conforme : refuse AVANT réseau.
+        with self.assertRaises(FileExistsError):
+            fetch_migan_model(fake)
 
     def test_ecrasement_refuse(self):
         dst = self.out("deja-la.mp4")

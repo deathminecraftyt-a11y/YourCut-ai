@@ -33,7 +33,15 @@ dans `share/doc/yourcut/` (`/app/share/doc/yourcut/` en Flatpak), deb/rpm
 dans `/usr/share/doc/yourcut/`, macOS dans `YourCut.app/Contents/Resources/`,
 Windows dans le dossier d'installation. `packaging/validate.py` refuse un
 script d'installeur sans ce bundle ; la preuve finale reste le listing de
-l'artefact réel. Portes stores et état honnête par canal :
+l'artefact réel, contrôlable en local et hors-ligne sur tout artefact
+extrait (dossier, tarball, zip — Linux/macOS/Windows) :
+
+```sh
+python3 scripts/validate-embedded-licenses.py <artefact-extrait-ou-tar.gz>
+scripts/test-validate-embedded-licenses.sh   # faux artefacts, cas négatifs
+```
+
+Portes stores et état honnête par canal :
 [`STORES-CHECKLIST.md`](STORES-CHECKLIST.md).
 
 ## Tarball Linux depuis les artefacts CI

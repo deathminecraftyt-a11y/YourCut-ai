@@ -281,6 +281,38 @@ for rel in ["stage-linux-tarball.sh", "test-stage-linux-tarball.sh",
     for needle in BUNDLE:
         if needle not in bundle_text:
             err(f"scripts/{rel} sans {needle} (bundle licence incomplet)")
+# Symlink refusal in every channel that copies LICENSES/ (Linux/macOS
+# staging already refuse; Windows/Flatpak must too: embed real files).
+if "ReparsePoint" not in (ROOT / "windows/build-installer.ps1").read_text(errors="ignore"):
+    err("windows/build-installer.ps1 sans refus des liens (ReparsePoint) dans LICENSES/")
+if "find LICENSES -type l" not in flatpak:
+    err("flatpak sans refus des liens symboliques dans LICENSES/")
+# LICENSES/ tree integrity: no symlink/empty file, and every size+sha256
+# pinned in LICENSES/README.md (craft-libs notices, Apache text) must
+# still match the file on disk, so a truncated/altered notice fails here
+# instead of shipping inside every installer.
+import hashlib
+licenses_dir = REPO / "LICENSES"
+for p in sorted(licenses_dir.rglob("*")):
+    if p.is_symlink():
+        err(f"lien symbolique dans LICENSES/: {p.relative_to(REPO)}")
+    elif p.is_file() and p.stat().st_size == 0:
+        err(f"fichier vide dans LICENSES/: {p.relative_to(REPO)}")
+readme_lic = (licenses_dir / "README.md").read_text(errors="ignore")
+for rel, size, digest in re.findall(
+        r"`(craft/craft-libs-[^`]+)` \(([\d ]+) o, `([0-9a-f]{64})`\)", readme_lic):
+    p = licenses_dir / rel
+    if not p.is_file():
+        err(f"LICENSES/{rel} absent (épinglé dans LICENSES/README.md)"); continue
+    if p.stat().st_size != int(size.replace(" ", "")):
+        err(f"LICENSES/{rel}: taille {p.stat().st_size} != épinglée {size}")
+    if hashlib.sha256(p.read_bytes()).hexdigest() != digest:
+        err(f"LICENSES/{rel}: sha256 != épinglé dans LICENSES/README.md")
+m = re.search(r"sha256\s*`([0-9a-f]{64})`\) est", readme_lic)
+if not m:
+    err("LICENSES/README.md sans sha256 épinglé du texte Apache")
+elif hashlib.sha256((licenses_dir / "Apache-2.0.txt").read_bytes()).hexdigest() != m.group(1):
+    err("LICENSES/Apache-2.0.txt: sha256 != épinglé dans LICENSES/README.md")
 third = (REPO / "THIRD-PARTY.md").read_text(errors="ignore")
 for needle in ["Embarquement dans les installeurs", "requirements-lock.txt",
                "Polices (OFL-1.1)", "processus séparés, non embarqués"]:
@@ -381,9 +413,19 @@ FIXTURES_AMONT = {
     "craft/soundcraft/crates/clap-host/tests/fixture/Cargo.toml",
     "craft/soundcraft/crates/vst3-host/tests/fixture/Cargo.toml",
 }
-for mp in sorted((REPO / "craft").rglob("Cargo.toml")):
-    if "target" in mp.parts:
-        continue
+def _cargo_tomls(base):
+    # os.walk with in-place pruning: Path.rglob descends into craft/*/target
+    # (gigabytes of build artefacts) before the "target" filter can skip a
+    # match, which made local validation crawl/hang after any cargo build.
+    found = []
+    for dirpath, dirnames, filenames in os.walk(base):
+        dirnames[:] = [d for d in dirnames
+                       if d not in {"target", ".git", "__pycache__"}]
+        if "Cargo.toml" in filenames:
+            found.append(Path(dirpath) / "Cargo.toml")
+    return sorted(found)
+
+for mp in _cargo_tomls(REPO / "craft"):
     rel = str(mp.relative_to(REPO))
     try:
         pkg = tomllib.loads(mp.read_text(errors="ignore")).get("package")
@@ -405,6 +447,7 @@ required_scripts = {
                                ".desktop", "hicolor", "--sort=name", "gzip -n",
                                "ci_binary"],
     "test-stage-linux-tarball.sh": ["mktemp", "SHA256SUMS", "--require-elf"],
+    "test-validate-embedded-licenses.sh": ["validate-embedded-licenses.py"],
 }
 for name, needles in required_scripts.items():
     p = SCRIPTS / name

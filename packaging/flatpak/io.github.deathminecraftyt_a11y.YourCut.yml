@@ -40,6 +40,7 @@ modules:
       - install -Dm644 LICENSE /app/share/doc/yourcut/LICENSE
       - install -Dm644 NOTICE /app/share/doc/yourcut/NOTICE
       - install -Dm644 THIRD-PARTY.md /app/share/doc/yourcut/THIRD-PARTY.md
+      - test -z "$(find LICENSES -type l -print -quit)"
       - mkdir -p /app/share/doc/yourcut && cp -r LICENSES /app/share/doc/yourcut/LICENSES
       - test -s /app/share/doc/yourcut/LICENSES/Apache-2.0.txt
     sources:

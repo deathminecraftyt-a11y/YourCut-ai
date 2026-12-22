@@ -28,6 +28,9 @@ expect_refused() {
 LINUX_SHA="99f7d0c352c2ce70ca298ebb49d5fd96acda8b950b981e5b35847de4a5889217"
 MACOS_SHA="92fb07fd62d7cd750863d827eb84fc660c17d427c2ef00b6d86d572009ac868c"
 WIN_SHA="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+# Empreinte réelle du MSI public v0.1.0-test (digest GitHub de l'asset,
+# croisée avec le SHA256SUMS publié le 2026-12-21).
+REAL_WIN_SHA="be6c185e02e17123b50148263d3bdbd9a154105942734a116ffb536211b8170e"
 SHORTS_SHA="9d409f3230fc114a9607ce77ae49ee80641af63d0b2aeafac337b80e9d4f2776"
 
 # --- Cas réel v0.1.0-test : Linux + macOS + Shorts, Windows absent
@@ -50,6 +53,23 @@ ok "notes v0.1.0-test complètes, honnêtes, sans placeholder"
 
 "$GEN" --check "$TMP/notes.md" >/dev/null || fail "--check rejette les notes générées"
 ok "--check accepte les notes générées"
+
+# --- Cas réel complet v0.1.0-test : les 4 assets publics, SHA réels
+# (digests GitHub = SHA256SUMS publié, vérifiés le 2026-12-22)
+"$GEN" --version 0.1.0-test \
+  --linux-sha256 "$LINUX_SHA" --macos-sha256 "$MACOS_SHA" \
+  --windows-sha256 "$REAL_WIN_SHA" \
+  --extra-asset "yourcut-shorts-phase0.mp4=$SHORTS_SHA" \
+  --out "$TMP/notes-reelles.md" >/dev/null
+assert_contains "$TMP/notes-reelles.md" "$REAL_WIN_SHA  yourcut-0.1.0-windows-x86_64-non-signe.msi" "empreinte MSI réelle appariée"
+assert_contains "$TMP/notes-reelles.md" "SmartScreen" "avertissement Windows du MSI réel"
+assert_absent "$TMP/notes-reelles.md" "absent de cette pré-release" "aucune plateforme absente, les 3 existent"
+ok "notes réelles v0.1.0-test (3 plateformes + Shorts) sans placeholder"
+
+# Les notes corrigées livrées dans le dépôt passent le même contrôle
+"$GEN" --check "$ROOT/docs/release-notes-v0.1.0-test.md" >/dev/null \
+  || fail "--check rejette docs/release-notes-v0.1.0-test.md"
+ok "--check accepte les notes corrigées livrées (docs/release-notes-v0.1.0-test.md)"
 
 # --- Trois plateformes + preuves complètes
 "$GEN" --version 0.2.0 \
@@ -82,6 +102,9 @@ expect_refused "placeholder injecté dans la preuve de lancement" \
 expect_refused "extra-asset sans empreinte valide" \
   "$GEN" --version 0.1.0 --linux-sha256 "$LINUX_SHA" \
   --extra-asset "yourcut-shorts-phase0.mp4=xyz"
+expect_refused "extra-asset en double d'un asset plateforme" \
+  "$GEN" --version 0.1.0-test --linux-sha256 "$LINUX_SHA" \
+  --extra-asset "yourcut-0.1.0-linux-x86_64.tar.gz=$MACOS_SHA"
 
 # --- --check rejette le modèle brut (défaut réel v0.1.0-test)
 expect_refused "--check sur le modèle brut à placeholders" \

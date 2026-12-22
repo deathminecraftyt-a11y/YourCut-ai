@@ -118,6 +118,12 @@ $licensesSrc = Join-Path $Root "LICENSES"
 if (-not (Test-Path -LiteralPath $licensesSrc -PathType Container)) {
     Fail "dossier LICENSES/ manquant"
 }
+# Refuse reparse points (symlinks/junctions) inside LICENSES/, like the
+# Linux/macOS staging: an installer must embed real files, never a link
+# that resolves outside the bundle on the user's machine.
+$reparse = Get-ChildItem -Recurse -Force -LiteralPath $licensesSrc |
+    Where-Object { $_.Attributes -band [System.IO.FileAttributes]::ReparsePoint }
+if ($reparse) { Fail "lien symbolique/jonction dans LICENSES/ refuse: $($reparse[0].FullName)" }
 Copy-Item -Recurse -LiteralPath $licensesSrc -Destination (Join-Path $Stage "LICENSES")
 if (-not (Test-Path -LiteralPath (Join-Path $Stage "LICENSES\Apache-2.0.txt"))) {
     Fail "LICENSES/Apache-2.0.txt manquant dans le staging"

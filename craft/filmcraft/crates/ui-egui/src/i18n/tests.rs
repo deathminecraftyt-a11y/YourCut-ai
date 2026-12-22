@@ -1052,13 +1052,15 @@ fn undrawn(ctx: &egui::Context, text: impl Iterator<Item = char>) -> Vec<(String
     missing
 }
 
-/// Each Latin and Cyrillic catalog draws with FilmCraft's own faces alone, no craft or system face:
-/// its alphabet, its own name and every letter, quote, dash and ellipsis its rows use, in every
-/// font family the interface installs.
+/// Each offered Latin and Cyrillic catalog draws with the app's own faces alone, no craft or
+/// system face: its alphabet, its own name and every letter, quote, dash and ellipsis its rows
+/// use, in every font family the interface installs. Catalogs the build does not offer (the
+/// default YourCut build offers French only, phase 1) are not embedded, so they are skipped
+/// here and covered again under `all-languages`.
 #[test]
 fn every_latin_and_cyrillic_catalog_renders_with_the_bundled_fonts() {
     let ctx = without_cjk();
-    for (code, alphabet) in ALPHABETS {
+    for (code, alphabet) in ALPHABETS.into_iter().filter(|(code, _)| LANGUAGES.iter().any(|(c, _)| c == code)) {
         let name = LANGUAGES.iter().find(|(c, _)| *c == code).map(|(_, name)| *name);
         assert!(name.is_some(), "{code} is offered");
         let letters =
@@ -1217,18 +1219,19 @@ fn retired_feature_labels_stay_out_of_visible_and_translated_names() {
 #[test]
 fn a_built_in_workspace_shows_its_translated_title_and_keeps_its_id_and_name() {
     let _english = English::hold();
-    let ja = code_lang("ja").expect("Japanese is offered");
-    set_lang(&egui::Context::default(), ja);
+    // French is the translated language the default YourCut build offers (phase 1).
+    let fr = code_lang("fr").expect("French is offered");
+    set_lang(&egui::Context::default(), fr);
     let mut set = crate::dock::WorkspacePrefs::default().into_set(&crate::dock::builtin_set());
     let editing = set.find("editing").expect("Editing is built in");
-    assert_eq!(editing.title(), I18N.t(ja, "Editing"));
+    assert_eq!(editing.title(), I18N.t(fr, "Editing"));
     assert_ne!(editing.title(), editing.name, "the title is translated");
     assert_eq!(editing.name, "Editing", "the name stays the English one saved files and lookups use");
     // selected by its id, or its English name, whatever the language shown
     let id = crate::dock::workspace_id(&set, "Assembly").expect("Assembly is found by its name");
     assert_eq!(crate::dock::workspace_id(&set, &id), Some(id.clone()));
     assert_eq!(crate::dock::find(&set, &id).as_deref(), Some("Assembly"));
-    assert_eq!(set.find(&id).map(|w| w.title()), Some(I18N.t(ja, "Assembly")));
+    assert_eq!(set.find(&id).map(|w| w.title()), Some(I18N.t(fr, "Assembly")));
     // back in English, the built-ins are retitled
     set_lang(&egui::Context::default(), Lang::EN);
     crate::dock::retitle(&mut set);

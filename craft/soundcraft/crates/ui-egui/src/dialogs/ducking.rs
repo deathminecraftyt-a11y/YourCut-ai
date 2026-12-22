@@ -163,7 +163,9 @@ mod tests {
         let music = s.add_track(TrackKind::Audio, ChannelFormat::Stereo, Some("Music"));
         let voice = s.add_track(TrackKind::Audio, ChannelFormat::Mono, Some("Voice"));
         let id = s.new_clip_id();
-        s.track_mut(voice).unwrap().playlist_mut().unwrap().clips.push(Clip::audio(id, "vo", SourceId(1), 48_000, 0, 48_000));
+        // `Clip::audio` takes (offset, start, length): the voice sits at 48_000..96_000, so the
+        // music is at its base level before it and ducked under it.
+        s.track_mut(voice).unwrap().playlist_mut().unwrap().clips.push(Clip::audio(id, "vo", SourceId(1), 0, 48_000, 48_000));
         s.edit.selected_tracks = vec![music];
         (Engine::new(s), music, voice)
     }
@@ -183,6 +185,7 @@ mod tests {
         let mut e = e;
         e.execute(&cmd, &params).unwrap();
         let lane = e.session().track(music).unwrap().lane(&soundcraft_model::AutoParam::Volume).unwrap();
+        assert!(lane.value_at(24_000, 0.0).abs() < 1e-6, "before the voice: {}", lane.value_at(24_000, 0.0));
         assert!((lane.value_at(72_000, 0.0) + 10.0).abs() < 1e-6, "under the voice: {}", lane.value_at(72_000, 0.0));
     }
 

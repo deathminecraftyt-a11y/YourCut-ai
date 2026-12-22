@@ -3735,7 +3735,7 @@
 	Check for Updates…	Rechercher les mises à jour…
 	Checking for updates…	Recherche de mises à jour…
 	Could not check for updates:\n{error}	Impossible de rechercher les mises à jour :\n{error}
-	FilmCraft {version} is currently the newest version available.	FilmCraft {version} est actuellement la version la plus récente disponible.
+	YourCut AI {version} is currently the newest version available.	YourCut AI {version} est actuellement la version la plus récente disponible.
 	Looks for a newer FilmCraft release and offers to update.	Rechercher une version plus récente de FilmCraft et proposer la mise à jour.
 	Set Work Area Bar In Point	Définir le point d'entrée de la barre de zone de travail
 	Set Work Area Bar Out Point	Définir le point de sortie de la barre de zone de travail

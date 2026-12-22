@@ -136,8 +136,8 @@ jobs:
   build:
     name: Tests + Build ${{ matrix.app }} CLI+GUI (Linux x86_64)
     needs: check
-    # FilmCraft sur ubuntu-24.04, les autres apps restent en 22.04
-    # (glibc plus ancienne pour leurs artefacts checkpoint).
+    # FilmCraft et EffectCraft sur ubuntu-24.04, SoundCraft reste
+    # en 22.04 (glibc plus ancienne pour son artefact checkpoint).
     # Cause prouvée le 2026-12-22 (run 51024737372) : le lavapipe
     # d'ubuntu-22.04 (llvmpipe LLVM 15) rend faux certains shaders
     # WGSL — 3 tests golden GPU rouges (lumetri_basic PSNR 8,82 dB,
@@ -149,10 +149,27 @@ jobs:
     # CI passe par le gate partagé craft-common-actions, dont le
     # défaut est ubuntu-24.04, avec mesa-vulkan-drivers et
     # FILMCRAFT_REQUIRE_GPU=1. On aligne donc le runner FilmCraft
-    # sur l'amont au lieu de désactiver quoi que ce soit. La
-    # release Linux reste construite en ubuntu-22.04 par
-    # release-test.yml ; seul l'artefact checkpoint CI FilmCraft
-    # demande une glibc plus récente.
+    # sur l'amont au lieu de désactiver quoi que ce soit.
+    # Même cause pour EffectCraft, révélée le 2026-12-22 (run
+    # 51038650059) une fois les 4 tests engine rebrand corrigés :
+    # cargo s'arrêtait avant le crate gpu, qui n'avait donc jamais
+    # tourné en CI. Sur ubuntu-22.04 (mesa-vulkan-drivers
+    # 23.2.1-1ubuntu3.1~22.04.4 dans le log), 10 tests GPU rouges
+    # (395 verts) : 6 adv3d, advanced_3d_resolves_in_passes,
+    # dust_strict_threshold_boundaries, medians et
+    # large_radius_medians — écarts massifs GPU vs CPU (jusqu'à
+    # 94 % de pixels), signature d'un lavapipe ancien qui rend
+    # faux certains shaders, pas d'une régression du fork : le
+    # code de crates/gpu est l'import amont intact (seul son
+    # Cargo.toml a été touché depuis). L'amont
+    # storytold/effectcraft teste uniquement sur ubuntu-24.04
+    # (run main 51009936409 du 2026-12-22 : gate test 1/6..6/6
+    # verts sur ubuntu-24.04). On aligne donc aussi le runner
+    # EffectCraft sur l'amont, sans désactiver ni assouplir
+    # aucun test. La release Linux reste construite en
+    # ubuntu-22.04 par release-test.yml ; seuls les artefacts
+    # checkpoint CI FilmCraft/EffectCraft demandent une glibc
+    # plus récente.
     runs-on: ${{ matrix.os }}
     # 150 min : tests Rust + build release d'1 app par job, cache
     # chaud en régime normal. À froid, un timeout n'est pas un retour à zéro :
@@ -171,8 +188,8 @@ jobs:
             cache_key: filmcraft-linux2404-v1
           - app: effectcraft
             dir: craft/effectcraft
-            os: ubuntu-22.04
-            cache_key: effectcraft-linux2204-v2
+            os: ubuntu-24.04
+            cache_key: effectcraft-linux2404-v1
           - app: soundcraft
             dir: craft/soundcraft
             os: ubuntu-22.04
@@ -238,9 +255,14 @@ jobs:
           trap 'kill "$heartbeat_pid" 2>/dev/null || true' EXIT
           # Comme la CI amont : un adaptateur GPU (lavapipe) absent
           # ou inutilisable fait échouer les tests GPU FilmCraft
-          # au lieu de les sauter en silence.
+          # et EffectCraft au lieu de les sauter en silence
+          # (EFFECTCRAFT_REQUIRE_GPU=1 est lu par
+          # crates/gpu/src/tests.rs::require_gpu).
           if [ "${{ matrix.app }}" = "filmcraft" ]; then
             export FILMCRAFT_REQUIRE_GPU=1
+          fi
+          if [ "${{ matrix.app }}" = "effectcraft" ]; then
+            export EFFECTCRAFT_REQUIRE_GPU=1
           fi
           cargo test --locked
           echo "[heartbeat $(date -u +%H:%M:%S) UTC] cargo test ${{ matrix.app }} terminé"

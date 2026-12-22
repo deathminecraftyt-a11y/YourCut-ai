@@ -22,7 +22,7 @@
 	Checking for updates…	アップデートを確認中…
 	Could not check for updates:\n{error}	アップデートを確認できませんでした:\n{error}
 	FilmCraft Updates	FilmCraft のアップデート
-	FilmCraft {version} is currently the newest version available.	FilmCraft {version} は最新バージョンです。
+	YourCut AI {version} is currently the newest version available.	YourCut AI {version} は最新バージョンです。
 	Add Audio Submix Track	オーディオサブミックストラックを追加
 	Add Caption at Playhead	再生ヘッドの位置にキャプションを追加
 	Add Chapter Marker…	チャプターマーカーを追加…

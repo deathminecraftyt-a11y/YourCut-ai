@@ -530,8 +530,15 @@ mod tests {
     fn background_repaint_is_gated_headless() {
         let run = |info: egui::ViewportInfo, reduced: bool, playing: bool| {
             let ctx = egui::Context::default();
-            let raw = egui::RawInput { viewports: [(egui::ViewportId::ROOT, info)].into_iter().collect(), ..Default::default() };
-            let mut output = ctx.run_ui(raw, |ui| paint_with_playback(ui.ctx(), false, reduced, playing));
+            let raw = || egui::RawInput { viewports: [(egui::ViewportId::ROOT, info.clone())].into_iter().collect(), ..Default::default() };
+            // egui's first passes ask for an immediate repaint while fonts and theme settle
+            // (delay 0 whatever the background does); the gating is measured once settled,
+            // as in the idle-window test.
+            for _ in 0..3 {
+                let mut warm = ctx.run_ui(raw(), |ui| paint_with_playback(ui.ctx(), false, reduced, playing));
+                warm.textures_delta.clear();
+            }
+            let mut output = ctx.run_ui(raw(), |ui| paint_with_playback(ui.ctx(), false, reduced, playing));
             output.textures_delta.clear();
             assert!(!output.shapes.is_empty(), "the current frame must still paint");
             output.viewport_output[&egui::ViewportId::ROOT].repaint_delay
@@ -580,7 +587,8 @@ mod tests {
 
     /// Les fonds modifiables peignent sans paniquer, clair et sombre ;
     /// une photo incohérente retombe sur le royal au lieu d'un écran vide,
-    /// et couleur/photo fixes ne demandent aucun repaint périodique.
+    /// couleur/photo fixes ne demandent aucun repaint périodique, et le
+    /// repli royal garde son repaint calme de 100 ms.
     #[test]
     fn custom_backgrounds_paint_headless_and_fall_back() {
         let photo = |key: &str, size: [usize; 2], pixels: Vec<Color32>| BackgroundChoice::Photo {
@@ -589,25 +597,37 @@ mod tests {
             blur: 18.0,
             veil: 0.0, // sous le minimum : le rendu borne à 0,45
         };
+        // `fixed`: the choice paints as itself; the incoherent photos fall back to the
+        // animated royal background, which legitimately asks for its calm repaint.
         let choices = [
-            BackgroundChoice::Color { color: "#3730A3".into(), color_end: "#0369A1".into() },
-            BackgroundChoice::Color { color: "pas-une-couleur".into(), color_end: String::new() },
-            photo("blanche", [8, 8], vec![Color32::WHITE; 64]),
-            photo("incoherente", [8, 8], vec![Color32::WHITE; 3]),
-            photo("vide", [0, 0], Vec::new()),
+            (BackgroundChoice::Color { color: "#3730A3".into(), color_end: "#0369A1".into() }, true),
+            (BackgroundChoice::Color { color: "pas-une-couleur".into(), color_end: String::new() }, true),
+            (photo("blanche", [8, 8], vec![Color32::WHITE; 64]), true),
+            (photo("incoherente", [8, 8], vec![Color32::WHITE; 3]), false),
+            (photo("vide", [0, 0], Vec::new()), false),
         ];
-        for choice in &choices {
+        for (choice, fixed) in &choices {
             for light in [false, true] {
                 let ctx = egui::Context::default();
+                // Settle egui's first passes first (immediate repaint, photo texture upload):
+                // a fixed background is judged on the steady frame, not the settling ones.
+                for _ in 0..3 {
+                    let mut warm = ctx.run_ui(egui::RawInput::default(), |ui| {
+                        paint_choice(ui.ctx(), choice, light, false, false);
+                    });
+                    warm.textures_delta.clear();
+                }
                 let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
                     paint_choice(ui.ctx(), choice, light, false, false);
                 });
                 output.textures_delta.clear();
                 assert!(!output.shapes.is_empty(), "le fond choisi doit peindre (light={light})");
-                assert!(
-                    output.viewport_output[&egui::ViewportId::ROOT].repaint_delay > std::time::Duration::from_millis(100),
-                    "un fond fixe ne demande pas de repaint périodique"
-                );
+                let delay = output.viewport_output[&egui::ViewportId::ROOT].repaint_delay;
+                if *fixed {
+                    assert!(delay > std::time::Duration::from_millis(100), "un fond fixe ne demande pas de repaint périodique : {delay:?}");
+                } else {
+                    assert_eq!(delay, std::time::Duration::from_millis(100), "le repli royal garde son repaint calme");
+                }
             }
         }
     }

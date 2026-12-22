@@ -3635,7 +3635,7 @@
 	Check for Updates…	Zkontrolovat aktualizace…
 	Checking for updates…	Kontroluje se aktualizace…
 	Could not check for updates:\n{error}	Aktualizace se nepodařilo zkontrolovat:\n{error}
-	FilmCraft {version} is currently the newest version available.	FilmCraft {version} je nejnovější dostupná verze.
+	YourCut AI {version} is currently the newest version available.	YourCut AI {version} je nejnovější dostupná verze.
 	Looks for a newer FilmCraft release and offers to update.	Vyhledá novější vydání FilmCraftu a nabídne aktualizaci.
 
 # Export: H.264 High 10 and all-intra (#1221).

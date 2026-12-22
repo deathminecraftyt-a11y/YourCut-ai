@@ -169,8 +169,10 @@ pub struct Tokens {
     pub selection_edge_inner: Color32,
     pub playhead: Color32,
     pub insertion: Color32,
-    /// The playback line while the transport runs without recording: a mid grey, set well apart
-    /// from `insertion` (the edit cursor stands beside it while playing) in both themes.
+    /// The playback line while the transport runs without recording: a neutral grey set well
+    /// apart from `insertion` (the edit cursor stands beside it while playing) in both themes —
+    /// darker than the pale royal insertion on Dark, near-black against the deep royal insertion
+    /// on Light, and at least 3:1 on the lanes either way.
     pub playback: Color32,
     pub solo: Color32,
     pub mute: Color32,
@@ -215,7 +217,9 @@ pub struct Tokens {
     pub visible_dot: Color32,
     /// Big Counter background.
     pub big_counter_bg: Color32,
-    /// Edit-window track header, selected.
+    /// Edit-window track header, selected: the royal accent veil over `panel_bg2`, stored as
+    /// its opaque composite so contrast is measured on the colour actually shown, not on the
+    /// veil's unmultiplied royal blue.
     pub header_selected: Color32,
     /// Mix-window strip, selected.
     pub strip_selected: Color32,
@@ -251,11 +255,12 @@ pub struct Tokens {
 }
 
 impl Tokens {
-    /// Text drawn on a coloured fill (the accent, a category colour): of the theme's text colours, the one that
-    /// reads best on it.
+    /// Text drawn on a coloured fill (the accent, a category colour): of the theme's text colours
+    /// and the black/white extremes, the one that reads best on it. The extremes matter on the
+    /// bright category fills, where the near-black slate ink alone drops under WCAG AA 4.5:1.
     pub fn text_on(&self, fill: Color32) -> Color32 {
         let mut best = self.text;
-        for c in [self.text_dark, self.mode_on_text] {
+        for c in [self.text_dark, self.mode_on_text, Color32::BLACK, Color32::WHITE] {
             if contrast_ratio(c, fill) > contrast_ratio(best, fill) {
                 best = c;
             }
@@ -309,7 +314,7 @@ impl Tokens {
         selection_edge_inner: Color32::from_rgb(16, 16, 18),
         playhead: Color32::from_rgb(232, 60, 50),
         insertion: Color32::from_rgb(147, 197, 253),
-        playback: Color32::from_rgb(140, 140, 142),
+        playback: Color32::from_rgb(112, 112, 112),
         solo: Color32::from_rgb(222, 196, 52),
         mute: Color32::from_rgb(232, 148, 40),
         rec: Color32::from_rgb(214, 52, 46),
@@ -343,7 +348,7 @@ impl Tokens {
         row_selected: Color32::from_rgb(23, 44, 84),
         visible_dot: Color32::from_rgb(200, 200, 200),
         big_counter_bg: Color32::from_rgb(0, 0, 0),
-        header_selected: Color32::from_rgba_premultiplied(13, 29, 54, 56),
+        header_selected: Color32::from_rgb(24, 46, 85),
         strip_selected: Color32::from_rgba_premultiplied(13, 29, 54, 56),
         marker_text: Color32::from_rgb(248, 250, 252),
         playlist_lane: Color32::from_rgba_premultiplied(7, 11, 20, 89),
@@ -409,7 +414,7 @@ impl Tokens {
         selection_edge_inner: Color32::from_rgb(250, 250, 252),
         playhead: Color32::from_rgb(210, 48, 42),
         insertion: Color32::from_rgb(29, 78, 216),
-        playback: Color32::from_rgb(110, 113, 119),
+        playback: Color32::from_rgb(24, 24, 24),
         solo: Color32::from_rgb(178, 145, 20),
         mute: Color32::from_rgb(194, 106, 22),
         rec: Color32::from_rgb(190, 42, 38),
@@ -441,7 +446,7 @@ impl Tokens {
         row_selected: Color32::from_rgb(214, 226, 248),
         visible_dot: Color32::from_rgb(86, 89, 96),
         big_counter_bg: Color32::from_rgb(224, 226, 228),
-        header_selected: Color32::from_rgba_premultiplied(4, 11, 30, 36),
+        header_selected: Color32::from_rgb(217, 226, 248),
         strip_selected: Color32::from_rgba_premultiplied(4, 11, 30, 36),
         marker_text: Color32::from_rgb(15, 23, 42),
         playlist_lane: Color32::from_rgba_premultiplied(89, 89, 89, 89),

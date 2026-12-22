@@ -351,8 +351,9 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     fn translate_follows_the_interface_language() {
         let _english = crate::i18n::English::hold();
-        crate::i18n::set_lang(&egui::Context::default(), crate::i18n::code_lang("de").unwrap());
-        assert_eq!(translate("{panel} — coming in a later milestone", &[("panel", "Titel")]), "Titel – kommt in einem späteren Meilenstein");
+        // French is the translated language the default YourCut build offers (phase 1).
+        crate::i18n::set_lang(&egui::Context::default(), crate::i18n::code_lang("fr").unwrap());
+        assert_eq!(translate("{panel} — coming in a later milestone", &[("panel", "Titres")]), "Titres — disponible dans un jalon ultérieur");
         let missing = "The update could not be installed: {reason}";
         assert_eq!(translate(missing, &[("reason", "disk full")]), "The update could not be installed: disk full");
         assert!(update_texts().contains(&"Check for Updates…"));
@@ -405,7 +406,8 @@ mod tests {
         crate::i18n::set_lang(&ctx, crate::i18n::code_lang("fr").unwrap());
         sync_check_dialog(&mut rt);
         let french = rt.words_generation;
-        crate::i18n::set_lang(&ctx, crate::i18n::code_lang("de").unwrap());
+        // Back to English: the other language the default YourCut build offers (phase 1).
+        crate::i18n::set_lang(&ctx, craft::i18n::Lang::EN);
         sync_check_dialog(&mut rt);
         assert_ne!(rt.words_generation, french, "the words were resolved again");
         assert!(rt.dialogs.get::<UpdateCheckDialog>().is_some(), "same dialog stays open");

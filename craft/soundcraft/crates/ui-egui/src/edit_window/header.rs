@@ -508,12 +508,19 @@ fn folder_button(app: &mut SoundApp, ui: &mut Ui, track: &Track, r: Rect, head_b
     }
 }
 
+/// `bg` as it is actually shown: a translucent veil (the royal selected-header tint) composited
+/// over the panel it sits on. Judging the veil's unmultiplied colour instead would pick a white
+/// ink for what paints as a pale blue in the light theme.
+fn shown(bg: Color32, t: &Tokens) -> Color32 {
+    if bg.a() == 255 { bg } else { crate::theme::composite(bg, t.panel_bg2) }
+}
+
 /// Of the text tokens and the light panel token, the one whose least contrast against `bgs` is the
 /// most. Each theme has a near-black and a near-white among them (the light theme's text tokens are
 /// both dark, its panels light), and one of those always reaches 3:1 on one opaque background, and
 /// on a header and the folder tab a shade lighter than it.
 pub(super) fn outline_on(bgs: &[Color32], t: &Tokens) -> Color32 {
-    let least = |c: Color32| bgs.iter().map(|bg| contrast(c, *bg)).fold(f64::INFINITY, f64::min);
+    let least = |c: Color32| bgs.iter().map(|bg| contrast(c, shown(*bg, t))).fold(f64::INFINITY, f64::min);
     [t.text, t.text_dark, t.panel_bg2].into_iter().max_by(|a, b| least(*a).total_cmp(&least(*b))).unwrap_or(t.text)
 }
 
@@ -521,7 +528,7 @@ pub(super) fn outline_on(bgs: &[Color32], t: &Tokens) -> Color32 {
 /// them, otherwise the outline colour that stands out most on the least contrasting one, so a track
 /// coloured like the accent doesn't hide the ring.
 pub(super) fn focus_ring_on(bgs: &[Color32], t: &Tokens) -> Color32 {
-    if bgs.iter().all(|bg| contrast(t.accent, *bg) >= 3.0) {
+    if bgs.iter().all(|bg| contrast(t.accent, shown(*bg, t)) >= 3.0) {
         return t.accent;
     }
     outline_on(bgs, t)

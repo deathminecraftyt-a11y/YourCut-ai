@@ -403,12 +403,13 @@ mod tests {
     #[test]
     fn the_shipped_menu_is_english_whatever_the_interface_shows() {
         let _english = crate::i18n::English::hold();
-        let german = crate::i18n::code_lang("de").expect("German is offered");
-        crate::i18n::set_lang(&egui::Context::default(), german);
+        // French is the translated language the default YourCut build offers (phase 1).
+        let french = crate::i18n::code_lang("fr").expect("French is offered");
+        crate::i18n::set_lang(&egui::Context::default(), french);
         let menu = shipped();
         let open = menu.iter().find(|it| it.id == "file.open").expect("File ▸ Open Project…");
         assert_eq!((open.path[0].as_str(), open.label.as_str()), ("File", "Open Project…"));
-        assert_eq!(crate::i18n::lang(), german, "the interface keeps its language");
+        assert_eq!(crate::i18n::lang(), french, "the interface keeps its language");
     }
 
     /// The rows of the submenu `path` (titles by their English names) of `bar`, in order.

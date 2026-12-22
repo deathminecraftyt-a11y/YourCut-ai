@@ -29,6 +29,16 @@ corrigé avant recalage, ``t_grille`` le point de grille appliqué ou
 ``conf`` la confiance du recalage. Rien n'est masqué : un accent
 hors grille (syncopation, swing) garde un écart et une conf basse.
 
+Puissance réelle (edit officiel, 2026-12-22) : la force d'accent
+historique sert à détecter/classer les cuts, mais elle ne suffit
+pas à doser un shake. ``beat_power`` mesure chaque beat et
+``accent_power_top`` classe les accents avec flux d'onset, grave,
+montée large bande, pic/RMS et contraste local, mesurés au temps
+d'accent réel (jamais au début du mini-clip). ``rec.shakes`` ne
+garde que les plus puissants (environ 10 sur un Short, séparation
+minimale, amplitude/rotation/punch proportionnels, impact bref) :
+jamais les 40 premiers accents au-dessus d'un seuil.
+
 SFX large bande (démo musique 2, 2026-12-22) : ``sfx`` liste les
 événements type impact/tir/boom/pop/whoosh déjà présents dans le
 mix, détectés par onset spectral large bande outlier vs pattern
@@ -82,6 +92,15 @@ GRID_MAX_SNAP_S = 0.09    # au-delà, l'accent reste à son temps brut
 ACCENTS_LEGEND = ("accents=[t,force,type,t_brut,t_grille,ecart_ms,conf] "
                   "t=t_grille si recalé sinon t_brut ; ecart_ms="
                   "t_brut-grille la plus proche")
+POWER_LEGEND = ("beat_power aligné sur beats ; "
+                "accent_power_top=[t,puissance]")
+#: Bandes de puissance : sub, grave, bas-médium, médium, présence, haut.
+POWER_BANDS = ((20, 80), (80, 160), (160, 500), (500, 2000),
+               (2000, 6000), (6000, 10500))
+# Force d'accent dominante : elle contient déjà flux+grave, les
+# autres traits départagent sans double-compter le grave au point
+# d'écraser un accent mélodique fort (9,420 s, force 1,0).
+POWER_WEIGHTS = (0.50, 0.15, 0.08, 0.08, 0.04, 0.10, 0.05)
 
 
 class MusicAnalyzeError(Exception):
@@ -112,7 +131,9 @@ def _finite_number(value: Any) -> bool:
 
 
 def _validate_params(fps: Any, detail: Any, max_accents: Any,
-                     sfx: Any = True, max_sfx: Any = 24) -> tuple[int, int]:
+                     sfx: Any = True, max_sfx: Any = 24,
+                     max_shakes: Any = None
+                     ) -> tuple[int, int, Optional[int]]:
     """Valide les paramètres publics ; retourne les bornes."""
     if detail not in ("compact", "full"):
         raise MusicAnalyzeError("invalid_argument",
@@ -130,7 +151,15 @@ def _validate_params(fps: Any, detail: Any, max_accents: Any,
     if isinstance(max_sfx, bool) or not isinstance(max_sfx, int):
         raise MusicAnalyzeError("invalid_argument",
                                 "max_sfx : entier requis.")
-    return max(1, min(300, max_accents)), max(1, min(100, max_sfx))
+    if max_shakes is not None and (
+            isinstance(max_shakes, bool)
+            or not isinstance(max_shakes, int)
+            or not 0 <= max_shakes <= 100):
+        raise MusicAnalyzeError(
+            "invalid_argument",
+            "max_shakes : entier entre 0 et 100, ou absent (auto).")
+    return (max(1, min(300, max_accents)),
+            max(1, min(100, max_sfx)), max_shakes)
 
 
 def _r(x: float, n: int = 3) -> float:
@@ -182,25 +211,54 @@ def _loudness(path: Path, start_s: float, duration_s: Optional[float],
         return {"lufs": None, "true_peak_dbtp": None, "lra": None}
 
 
-def _frames(x: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """RMS, flux spectral, énergie grave par frame (hop ~23 ms)."""
+def _frames(x: np.ndarray) -> tuple[np.ndarray, np.ndarray,
+                                     np.ndarray, np.ndarray]:
+    """RMS, flux, grave et niveaux multi-bandes par frame.
+
+    STFT vectorisée par blocs (mémoire bornée) : l'ancienne boucle
+    Python frame par frame coûtait plusieurs secondes et ne donnait
+    qu'une bande grave, insuffisante pour mesurer la puissance
+    réelle d'un beat (kick, accent médium et impact large bande
+    n'ont pas le même spectre).
+    """
     n = max(1, (len(x) - WIN) // HOP + 1)
     window = np.hanning(WIN)
     freqs = np.fft.rfftfreq(WIN, 1 / SR)
-    low = (freqs >= 20) & (freqs <= 160)
-    rms = np.empty(n); flux = np.empty(n); bass = np.empty(n)
+    masks = [(freqs >= lo) & (freqs < hi) for lo, hi in POWER_BANDS]
+    rms = np.empty(n); flux = np.empty(n)
+    bands = np.empty((n, len(POWER_BANDS)))
     prev = None
-    for i in range(n):
-        seg = x[i * HOP:i * HOP + WIN]
-        if len(seg) < WIN:
-            seg = np.pad(seg, (0, WIN - len(seg)))
-        rms[i] = math.sqrt(float(np.mean(seg ** 2)) + 1e-12)
-        mag = np.abs(np.fft.rfft(seg * window))
-        bass[i] = float(np.mean(mag[low] ** 2))
-        flux[i] = 0.0 if prev is None else float(
-            np.sum(np.maximum(mag - prev, 0.0)))
-        prev = mag
-    return rms, flux, bass
+    chunk = 2048
+    for start in range(0, n, chunk):
+        count = min(chunk, n - start)
+        idx = (np.arange(WIN)[None, :]
+               + HOP * np.arange(start, start + count)[:, None])
+        idx = np.minimum(idx, len(x) - 1)
+        seg = x[idx]
+        rms[start:start + count] = np.sqrt(
+            np.mean(seg ** 2, axis=1) + 1e-12)
+        mag = np.abs(np.fft.rfft(seg * window, axis=1))
+        power = mag ** 2
+        for b, mask in enumerate(masks):
+            bands[start:start + count, b] = np.mean(
+                power[:, mask], axis=1)
+        if prev is None:
+            flux[start] = 0.0
+            if count > 1:
+                flux[start + 1:start + count] = np.sum(
+                    np.maximum(np.diff(mag, axis=0), 0.0), axis=1)
+        else:
+            flux[start:start + count] = np.sum(
+                np.maximum(mag - np.vstack([prev, mag[:-1]]), 0.0),
+                axis=1)
+        prev = mag[-1]
+    # Grave historique (20-160 Hz) pour garder la calibration des
+    # accents/cuts : moyenne pondérée par le nombre de bins, pas
+    # moyenne simple des bandes (le sub écraserait le reste).
+    counts = np.array([int(mask.sum()) for mask in masks[:2]],
+                      dtype=np.float64)
+    bass = (bands[:, :2] @ counts) / counts.sum()
+    return rms, flux, bass, bands
 
 
 def _norm(v: np.ndarray) -> np.ndarray:
@@ -300,6 +358,86 @@ def _accents(onset: np.ndarray, bass: np.ndarray, duration: float,
                 else "accent")
         out.append([_r(i / fps), _r(strength, 2), kind])
     return out
+
+
+def _power_features(x: np.ndarray, rms: np.ndarray,
+                    flux: np.ndarray, bands: np.ndarray,
+                    times: list[float],
+                    strengths: Optional[list[float]] = None
+                    ) -> np.ndarray:
+    """Traits de puissance mesurés à chaque temps réel d'accent/beat.
+
+    Fenêtres asymétriques autour de l'onset : contraste court
+    (~90 ms), grave/RMS sur ~180 ms, pic dans les 120 premières ms.
+    Mesurer au début du mini-clip (erreur v6) décalait le shake de
+    100 ms et attribuait la force du mauvais événement.
+    """
+    fps = SR / HOP
+    log_bands = np.log10(bands + 1e-12)
+    log_rms = np.log10(rms + 1e-12)
+    track_peak = float(np.max(np.abs(x))) + 1e-12
+    rows = []
+    strengths = strengths or [0.0] * len(times)
+    for t, strength in zip(times, strengths):
+        i = min(len(rms) - 1, max(0, int(round(t * fps))))
+        # Contraste court : en pattern dense, 180 ms avant contient
+        # l'accent précédent et pénalise à tort l'accent courant.
+        pre = slice(max(0, i - 4), max(1, i))
+        post = slice(i, min(len(rms), i + 8))
+        post_short = slice(i, min(len(rms), i + 4))
+        near = slice(max(0, i - 1), min(len(flux), i + 3))
+        start = max(0, int(t * SR))
+        seg = x[start:start + int(0.12 * SR)]
+        peak = float(np.max(np.abs(seg))) / track_peak if len(seg) \
+            else 0.0
+        band_rise = np.maximum(
+            np.mean(log_bands[post_short], axis=0)
+            - np.mean(log_bands[pre], axis=0), 0.0)
+        # Large bande : la montée la plus faible des extrêmes compte
+        # autant que la moyenne (un impact monte partout, un kick
+        # seulement dans le grave).
+        broadband = float(0.55 * np.mean(band_rise)
+                          + 0.45 * np.min(band_rise[[0, 4, 5]]))
+        rows.append([
+            float(strength),
+            math.log10(float(np.max(flux[near])) + 1e-9),
+            float(np.mean(log_bands[post, :2])),
+            broadband,
+            peak,
+            float(np.mean(log_rms[post])),
+            float(np.mean(log_rms[post_short])
+                  - np.mean(log_rms[pre])),
+        ])
+    return np.array(rows, dtype=np.float64)
+
+
+def _power_scores(features: np.ndarray,
+                  reference: np.ndarray) -> np.ndarray:
+    """Puissance 0..1, échelle robuste apprise sur les accents.
+
+    Chaque trait est ramené par ses percentiles 20/90 : un trait
+    saturé (pic limité à 1,0 par le mastering) ne peut pas écraser
+    les autres, et le classement reste comparable entre accents et
+    beats de la même musique. Jamais présenté comme une mesure
+    absolue inter-morceaux.
+    """
+    if len(features) == 0:
+        return np.empty(0)
+    ref = reference if len(reference) >= 4 else features
+    lo = np.percentile(ref, 20, axis=0)
+    hi = np.percentile(ref, 90, axis=0)
+    span = np.maximum(hi - lo, 1e-9)
+    scaled = np.clip((features - lo) / span, 0.0, 1.25)
+    raw = scaled @ np.array(POWER_WEIGHTS)
+    # Recentrer sur la distribution des accents : le plus puissant
+    # approche 1, un accent médian reste nettement en dessous.
+    ref_raw = np.clip((ref - lo) / span, 0.0, 1.25) \
+        @ np.array(POWER_WEIGHTS)
+    base = float(np.percentile(ref_raw, 10))
+    top = float(np.max(ref_raw))
+    if top <= base:
+        return np.clip(raw, 0.0, 1.0)
+    return np.clip((raw - base) / (top - base), 0.0, 1.0)
 
 
 def _moving_average(v: np.ndarray, width: int) -> np.ndarray:
@@ -585,7 +723,9 @@ def _drop(rms: np.ndarray, accents: list, duration: float,
 
 def _recommendations(beats, downbeats, accents, drop, sections,
                      fps: float, duration: float,
-                     bpm: float) -> dict[str, Any]:
+                     bpm: float, accent_power=None,
+                     max_shakes: Optional[int] = None
+                     ) -> dict[str, Any]:
     def frame(t: float) -> float:
         return _r(round(t * fps) / fps)
     # P0-2 : classement beat par beat (cut_recommendations.py),
@@ -594,16 +734,48 @@ def _recommendations(beats, downbeats, accents, drop, sections,
                               sections, fps=fps, duration=duration,
                               bpm=bpm)
     cuts = beat_rec.pop("cuts_s")
+    # Shakes : seulement les accents réellement les plus puissants.
+    # L'ancien code prenait les 40 premiers accents >= 0,5 dans
+    # l'ordre chronologique : sur l'edit officiel, les plus forts
+    # de la fin étaient omis et la rotation (jusqu'à 2,4°) dépassait
+    # très largement la recette validée (±0,55° moyen).
+    powers = list(accent_power) if accent_power is not None else \
+        [float(a[1]) for a in accents]
+    if max_shakes is None:
+        # ~10 sur un Short de 16 s, densité bornée sur les longs.
+        max_shakes = int(max(5, min(40, round(duration / 1.6))))
+    period = 60.0 / bpm if bpm > 0 else 0.5
+    min_gap = min(0.40, max(0.24, 0.85 * period))
+    ranked = sorted(
+        ((float(p), float(a[0]), float(a[1]), str(a[2]))
+         for a, p in zip(accents, powers)
+         if a[1] >= 0.45 and p >= 0.45
+         and a[0] <= duration - 0.45
+         and not any(label == "outro" and start <= a[0] < end
+                     for start, end, label, _e in sections)),
+        reverse=True)
+    chosen: list[tuple[float, float, float, str]] = []
+    for item in ranked if max_shakes > 0 else []:
+        if all(abs(item[1] - c[1]) >= min_gap for c in chosen):
+            chosen.append(item)
+        if len(chosen) >= max_shakes:
+            break
     shakes = []
-    for accent in accents:  # [t, force, type, t_brut, t_grille, ...]
-        t, strength = accent[0], accent[1]
-        if strength >= 0.5:
-            shakes.append({
-                "t": frame(t),
-                "type": "impact" if strength >= 0.85 else "bass",
-                "amp_px": int(4 + 14 * strength),
-                "rot_deg": _r(0.6 + 1.8 * strength, 1),
-                "decay_s": 0.28 if strength >= 0.85 else 0.2})
+    for rank, (power, t, strength, kind) in enumerate(
+            sorted(chosen, key=lambda c: -c[0]), start=1):
+        # Amplitude visible mais proportionnelle : 5 px était
+        # invisible (v4), 32 px puissant (v5) ; rotation dans la
+        # recette Gojo validée, jamais 2,4°.
+        shakes.append({
+            "t": frame(t), "t_exact": _r(t),
+            "power": _r(power, 2), "rank": rank,
+            "type": "impact" if power >= 0.8 else "bass",
+            "amp_px": int(round(16 + 20 * power)),
+            "rot_deg": _r(0.28 + 0.37 * power, 2),
+            "punch_pct": _r(3.5 + 5.5 * power, 1),
+            "attack_s": 0.0,
+            "decay_s": _r(0.15 + 0.09 * power, 2)})
+    shakes.sort(key=lambda s: s["t_exact"])
     rec: dict[str, Any] = {
         "cuts_s": cuts,
         **beat_rec,
@@ -611,7 +783,9 @@ def _recommendations(beats, downbeats, accents, drop, sections,
                     "beat_cuts + demi-beats forts), ±1 frame max ; "
                     "anticipations_16e signalées sans clip flash, "
                     "alerts = trous > 1,5 beat assumés",
-        "shakes": shakes[:40],
+        "shakes": shakes,
+        "shake_rule": "plus puissants seulement, t_exact, "
+                      "impact bref, amplitude proportionnelle",
         "velocity": [],
         "text": [],
         # Boucle : repartir un beat (au BPM mesuré) avant la fin.
@@ -648,10 +822,12 @@ def _recommendations(beats, downbeats, accents, drop, sections,
 def analyze_samples(x: np.ndarray, *, fps: float = 30.0,
                     detail: str = "compact",
                     max_accents: int = 80, sfx: bool = True,
-                    max_sfx: int = 24) -> dict[str, Any]:
+                    max_sfx: int = 24,
+                    max_shakes: Optional[int] = None
+                    ) -> dict[str, Any]:
     _require_numpy()
-    max_accents, max_sfx = _validate_params(
-        fps, detail, max_accents, sfx, max_sfx)
+    max_accents, max_sfx, max_shakes = _validate_params(
+        fps, detail, max_accents, sfx, max_sfx, max_shakes)
     try:
         x = np.asarray(x, dtype=np.float64)
     except (TypeError, ValueError) as exc:
@@ -668,7 +844,7 @@ def analyze_samples(x: np.ndarray, *, fps: float = 30.0,
                                 "Musique trop courte (< 1 s).")
     peak = float(np.max(np.abs(x)))
     silent = peak <= SILENCE_PEAK
-    rms, flux, bass_raw = _frames(x)
+    rms, flux, bass_raw, bands = _frames(x)
     onset = _norm(flux)
     bass = _norm(bass_raw)
     bpm, conf, candidates = _bpm(onset + 0.6 * bass)
@@ -680,6 +856,32 @@ def analyze_samples(x: np.ndarray, *, fps: float = 30.0,
         duration, silent)
     if grid["fitted"]:
         bpm = 60.0 / period  # grille réajustée : BPM cohérent
+    # Puissance réelle par accent et par beat, mesurée au temps
+    # brut corrigé de l'accent (l'événement), pas au cut/clip.
+    if silent or not accents:
+        accent_power = np.zeros(len(accents))
+        beat_power = [0.0 for _t in beats]
+        accent_power_top: list[list[Any]] = []
+    else:
+        accent_features = _power_features(
+            x, rms, flux, bands, [float(a[3]) for a in accents],
+            [float(a[1]) for a in accents])
+        accent_power = _power_scores(accent_features, accent_features)
+        beat_strengths = []
+        for t in beats:
+            nearest = min(accents, key=lambda a: abs(a[0] - t))
+            dist = abs(nearest[0] - t)
+            beat_strengths.append(float(nearest[1]) * max(
+                0.0, 1.0 - dist / max(period, 1e-9)))
+        beat_features = _power_features(
+            x, rms, flux, bands, [float(t) for t in beats],
+            beat_strengths)
+        beat_scores = _power_scores(beat_features, accent_features)
+        beat_power = [_r(float(p), 2) for p in beat_scores]
+        order = np.argsort(-accent_power)[:12]
+        accent_power_top = [
+            [accents[i][0], _r(float(accent_power[i]), 2)]
+            for i in order]
     if silent:
         # Énergie relative d'un silence = 1 partout : sans ce garde,
         # _sections étiquetait « drop » et la rec proposait du texte.
@@ -695,7 +897,9 @@ def analyze_samples(x: np.ndarray, *, fps: float = 30.0,
         wave.append(int(round(100 * float(np.max(np.abs(seg)))
                               if len(seg) else 0)))
     rec = _recommendations(beats, downbeats, accents, drop,
-                           sections, fps, duration, bpm)
+                           sections, fps, duration, bpm,
+                           accent_power=accent_power,
+                           max_shakes=max_shakes)
     if silent:
         rec["cuts_s"] = []
         rec["beat_cuts"] = []
@@ -727,6 +931,9 @@ def analyze_samples(x: np.ndarray, *, fps: float = 30.0,
         "beats": beats, "downbeats": downbeats,
         "accents": accents,  # [t, force, type, t_brut, t_grille, ms, conf]
         "accents_legend": ACCENTS_LEGEND,
+        "beat_power": beat_power,  # aligné sur beats
+        "accent_power_top": accent_power_top,
+        "power_legend": POWER_LEGEND,
         "sfx": sfx_events,           # [t, force, type, conf, dur_s]
         "sfx_legend": SFX_LEGEND,
         "grid": grid,
@@ -742,18 +949,19 @@ def analyze_samples(x: np.ndarray, *, fps: float = 30.0,
     }
     if detail == "full":
         result["bpm_candidates"] = candidates
-        result["method"] = ("flux spectral + grave 20-160 Hz, "
-                            "autocorrélation 40-200 BPM, phase par "
-                            "maximisation onsets, accents datés au "
-                            "début de montée d'enveloppe par bande "
-                            "(latence compensée) puis recalés grille "
-                            "double-croches si confiante, drop par "
-                            "montée d'énergie soutenue recalée sur "
-                            "accent daté ; sfx par onset spectral "
-                            "large bande outlier vs pattern "
-                            "(sub+présence+haut, platitude) et "
-                            "rampe de bruit lente whoosh/riser, "
-                            "hors grille et hors cuts")
+        result["method"] = (
+            "flux spectral + grave 20-160 Hz, autocorrélation "
+            "40-200 BPM, phase par maximisation onsets, accents "
+            "datés au début de montée d'enveloppe par bande "
+            "(latence compensée) puis recalés grille "
+            "double-croches si confiante, drop par montée "
+            "d'énergie soutenue recalée sur accent daté ; "
+            "puissance par beat/accent (flux, grave, montée "
+            "large bande, pic, RMS, contraste au temps réel) "
+            "et shakes limités aux plus puissants ; sfx par "
+            "onset spectral large bande outlier vs pattern "
+            "(sub+présence+haut, platitude) et rampe de bruit "
+            "lente whoosh/riser, hors grille et hors cuts")
     return result
 
 
@@ -761,10 +969,11 @@ def analyze_music(path: str | Path, *, start_s: float = 0.0,
                   duration_s: Optional[float] = None, fps: float = 30.0,
                   detail: str = "compact", max_accents: int = 80,
                   sfx: bool = True, max_sfx: int = 24,
+                  max_shakes: Optional[int] = None,
                   ffmpeg: str = "ffmpeg") -> dict[str, Any]:
     _require_numpy()
-    max_accents, max_sfx = _validate_params(
-        fps, detail, max_accents, sfx, max_sfx)
+    max_accents, max_sfx, max_shakes = _validate_params(
+        fps, detail, max_accents, sfx, max_sfx, max_shakes)
     if not _finite_number(start_s) or start_s < 0 or (
             duration_s is not None and (
                 not _finite_number(duration_s)
@@ -775,7 +984,8 @@ def analyze_music(path: str | Path, *, start_s: float = 0.0,
     x = _decode(file, start_s, duration_s, ffmpeg)
     result = analyze_samples(x, fps=fps, detail=detail,
                              max_accents=max_accents, sfx=sfx,
-                             max_sfx=max_sfx)
+                             max_sfx=max_sfx,
+                             max_shakes=max_shakes)
     result["loud"] = _loudness(file, start_s, duration_s, ffmpeg)
     result["src"] = {"start_s": _r(start_s),
                      "exact_music_kept": True,

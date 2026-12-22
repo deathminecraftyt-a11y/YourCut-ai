@@ -144,6 +144,56 @@ class MusicAnalyzeTests(unittest.TestCase):
             self.assertLessEqual(abs(accent[0] - nearest_beat), 0.02)
         json.dumps(result, allow_nan=False)
 
+    def test_puissance_beats_et_shakes_plus_forts(self):
+        # Amplitudes variées : les shakes doivent suivre la
+        # puissance mesurée, pas les premiers accents chronologiques
+        # (ancien bug : 40 shakes plafonnés, fin de musique omise).
+        x = np.zeros(int(16 * SR))
+        amps = [0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55,
+                0.6, 0.7, 0.8, 0.9, 1.0, 0.85, 0.75, 0.65,
+                0.55, 0.5, 0.45, 0.4, 0.35, 0.3, 0.25, 0.2,
+                0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2]
+        for i, amp in enumerate(amps):
+            start = int((0.25 + i * 0.5) * SR)
+            tt = np.arange(int(0.12 * SR)) / SR
+            burst = amp * np.sin(2 * math.pi * 55 * tt) \
+                * np.exp(-tt / 0.04)
+            x[start:start + len(burst)] += burst
+        result = analyze_samples(x)
+        self.assertEqual(len(result["beat_power"]),
+                         len(result["beats"]))
+        self.assertTrue(all(0.0 <= p <= 1.0
+                            for p in result["beat_power"]))
+        top = result["accent_power_top"]
+        self.assertTrue(top)
+        self.assertEqual([a[1] for a in top],
+                         sorted((a[1] for a in top), reverse=True))
+        shakes = result["rec"]["shakes"]
+        self.assertLessEqual(len(shakes), 10)
+        self.assertTrue(shakes)
+        # Le shake le plus puissant est près du burst maximal
+        # (0,25 + 12*0,5 = 6,25 s), pas au début de la piste.
+        strongest = max(shakes, key=lambda s: s["power"])
+        self.assertAlmostEqual(strongest["t_exact"], 6.25, delta=0.15)
+        self.assertEqual(strongest["rank"], 1)
+        times = [s["t_exact"] for s in shakes]
+        for a, b in zip(times, times[1:]):
+            self.assertGreaterEqual(b - a, 0.39)
+        for shake in shakes:
+            self.assertGreaterEqual(shake["amp_px"], 16)
+            self.assertLessEqual(shake["amp_px"], 36)
+            self.assertLessEqual(shake["rot_deg"], 0.65)
+            self.assertEqual(shake["attack_s"], 0.0)
+            self.assertLessEqual(shake["decay_s"], 0.24)
+        # max_shakes explicite et validation typée.
+        self.assertLessEqual(
+            len(analyze_samples(x, max_shakes=3)["rec"]["shakes"]), 3)
+        self.assertEqual(
+            analyze_samples(x, max_shakes=0)["rec"]["shakes"], [])
+        for bad in (-1, 101, True, "10"):
+            with self.assertRaises(MusicAnalyzeError):
+                analyze_samples(x, max_shakes=bad)
+
     def test_silence_accents_non_recales(self):
         result = analyze_samples(np.zeros(4 * SR))
         for accent in result["accents"]:

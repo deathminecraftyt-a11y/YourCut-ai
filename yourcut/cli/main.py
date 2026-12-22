@@ -771,6 +771,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     ma.add_argument("--no-sfx", action="store_true",
                     help="Couper la détection SFX large bande")
     ma.add_argument("--max-sfx", type=int, default=24)
+    ma.add_argument("--max-shakes", type=int, default=None,
+                    help="Shakes max (défaut auto, ~10 par Short)")
     scenes = sub.add_parser(
         "scenes", help="Scènes/meilleurs segments pour IA (JSON compact)")
     scenes_sub = scenes.add_subparsers(dest="scenes_command",
@@ -849,7 +851,8 @@ def main(argv: Optional[list[str]] = None) -> int:
                 args.file, start_s=args.start,
                 duration_s=args.duration, fps=args.fps,
                 detail=args.detail, max_accents=args.max_accents,
-                sfx=not args.no_sfx, max_sfx=args.max_sfx)
+                sfx=not args.no_sfx, max_sfx=args.max_sfx,
+                max_shakes=args.max_shakes)
         except MusicAnalyzeError as exc:
             _emit({"error": {"code": exc.code, "message": exc.message}},
                   args.json)

@@ -937,7 +937,9 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "Analyse complète d'une musique pour IA, JSON compact "
           "économe en tokens : BPM, grille beats/downbeats, drop, "
           "accents, sections, énergie, waveform, loudness, "
-          "recommandations cuts/shakes/velocity/texte centre "
+          "puissance par beat/accent, recommandations "
+          "cuts/shakes (plus puissants seulement)/velocity/"
+          "texte centre "
           "translucide et sfx large bande déjà présents dans le "
           "mix ([t,force,type,conf,dur_s], impact/boom/pop/"
           "whoosh/riser, distincts des beats, cuts inchangés ; "
@@ -957,7 +959,9 @@ TOOL_SPECS: list[dict[str, Any]] = [
                                   "maximum": 300},
                   "sfx": {"type": "boolean"},
                   "max_sfx": {"type": "integer", "minimum": 1,
-                              "maximum": 100}},
+                              "maximum": 100},
+                  "max_shakes": {"type": "integer", "minimum": 0,
+                                 "maximum": 100}},
                  []),
           _output({"schema": {"type": "string"},
                    "bpm": {"type": "number"},
@@ -3737,7 +3741,8 @@ class CanonicalTools:
                 detail=args.get("detail", "compact"),
                 max_accents=int(args.get("max_accents", 80)),
                 sfx=args.get("sfx", True),
-                max_sfx=int(args.get("max_sfx", 24)))
+                max_sfx=int(args.get("max_sfx", 24)),
+                max_shakes=args.get("max_shakes"))
         except MusicAnalyzeError as exc:
             raise CanonicalToolError(exc.code, exc.message) from exc
         return {**source, **result}

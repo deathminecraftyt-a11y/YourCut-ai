@@ -781,7 +781,8 @@ function normalizeOpenverseItem(item, kind) {
   return {
     source_id: "openverse", source_name: "Openverse" +
       (item.source ? " (" + item.source + ")" : ""),
-    kind: kind === "image" ? "image" : "musique",
+    kind: kind === "image" ? "image" : kind === "sfx" ? "sfx" : "musique",
+    provenance: String(item.source || item.provider || "").toLowerCase(),
     title: stripHtmlText(item.title) || "Sans titre",
     author: stripHtmlText(item.creator),
     licence: licence.trim(),
@@ -846,6 +847,7 @@ function buildProofRecord(asset, opts) {
     schema: "yourcut.asset-proof/1",
     source_id: asset.source_id || "",
     source_name: asset.source_name || "",
+    provenance: asset.provenance || "",
     kind: asset.kind || "",
     title: asset.title || "",
     author: asset.author || "",
@@ -889,6 +891,55 @@ function validateManualProof(input, sources) {
   if (verdict.credit_required && !String(d.credit || "").trim())
     return "Licence CC BY : le crédit exact à publier est obligatoire.";
   return null;
+}
+
+/* ----- Effets sonores (yourcut.sfx-catalogue/1, miroir
+   yourcut.stock.sfx) : sources auditées seulement, connectable en
+   direct = Freesound CC0 via Openverse. Audits 2026-12-22 :
+   SoundKit CC0 en sélection à embarquer avec preuve par fichier
+   (aucun fichier embarqué), Wyzowl/Kenney/plinkfx/Meta Oculus en
+   packs optionnels, Mirli moteur externe (NC bloqués), OpenShot
+   GPL séparé jamais lié, Lots of Sounds/API Soundza BYOK,
+   arnofaure/MaterialFoundry/fiehrfly/muses refusés, topics en
+   découverte seulement ; tous non connectables (bouton désactivé,
+   aucun lien). ----- */
+var SFX_AUDITS = ["auditee_connectable",
+  "selection_cc0_a_embarquer_non_connectable",
+  "pack_optionnel_non_connectable",
+  "moteur_externe_optionnel_non_connectable",
+  "moteur_separe_gpl_non_connectable",
+  "byok_non_connectable",
+  "refuse_non_connectable",
+  "decouverte_seulement_non_connectable",
+  "a_auditer_non_connectable", "pause_non_connectable"];
+
+function isValidSfxSource(s) {
+  return Boolean(
+    s && typeof s === "object" &&
+    typeof s.id === "string" && /^[a-z0-9-]+$/.test(s.id) &&
+    typeof s.nom === "string" && s.nom.length > 0 &&
+    SFX_AUDITS.indexOf(s.audit) !== -1 &&
+    typeof s.licence_fr === "string" && s.licence_fr.length > 0 &&
+    (s.connectable === true) === (s.audit === "auditee_connectable")
+  );
+}
+
+function buildSfxUrl(query, mode) {
+  var params = new URLSearchParams({
+    q: String(query || ""), page_size: "12", format: "json",
+    filter_dead: "true", source: "freesound",
+    license: mode === "commercial" ? "cc0,pdm,by" : "cc0,pdm"
+  });
+  return "https://api.openverse.org/v1/audio/?" + params.toString();
+}
+
+/* Garde-fou SFX : provenance Freesound + verdict licence. */
+function sfxGuard(asset, mode) {
+  if (!asset || String(asset.provenance || "").toLowerCase() !== "freesound")
+    return { ok: false, credit_required: false,
+             raison_fr: "Provenance autre que Freesound : refusé " +
+               "dans la section SFX auditée." };
+  return licenceGuard(asset.licence, mode);
 }
 
 /* ----- Ajouts communautaires (miroir yourcut.community/1) -----
@@ -985,7 +1036,11 @@ if (typeof module !== "undefined" && module.exports) {
     buildWikimediaUrl: buildWikimediaUrl,
     buildProofRecord: buildProofRecord,
     creditsBlock: creditsBlock,
-    validateManualProof: validateManualProof
+    validateManualProof: validateManualProof,
+    SFX_AUDITS: SFX_AUDITS,
+    isValidSfxSource: isValidSfxSource,
+    buildSfxUrl: buildSfxUrl,
+    sfxGuard: sfxGuard
   };
 }
 
@@ -1053,7 +1108,7 @@ if (typeof document !== "undefined") {
 
     /* ----- Navigation entre vues ----- */
     var navItems = Array.prototype.slice.call(document.querySelectorAll(".nav-item"));
-    var VIEW_NAMES = ["projects", "timeline", "templates", "community", "ressources", "connexion", "about"];
+    var VIEW_NAMES = ["projects", "timeline", "templates", "community", "ressources", "sfx", "connexion", "about"];
     /* pushHash : la navigation par l'utilisateur écrit #vue dans
        l'URL (partage, rechargement sur la même vue, bouton retour
        du navigateur). Le routage initial et le retour OAuth ne
@@ -2219,6 +2274,7 @@ if (typeof document !== "undefined") {
       assetProofs.push(proof);
       saveProofs();
       renderProofs();
+      renderSfxProofs();
     }
     var KIND_LABELS = { clip: "Clips", musique: "Musique", sfx: "SFX", image: "Images" };
 
@@ -2395,8 +2451,9 @@ if (typeof document !== "undefined") {
         .then(function () { button.disabled = false; });
     }
 
-    function resultCard(asset, mode) {
-      var verdict = licenceGuard(asset.licence, mode);
+    function resultCard(asset, mode, guard) {
+      var verdict = guard ? guard(asset, mode)
+        : licenceGuard(asset.licence, mode);
       var card = el("article", "glass resource-result");
       card.appendChild(el("h3", "resource-result-title", asset.title));
       var meta = el("p", "resource-kinds");
@@ -2592,6 +2649,187 @@ if (typeof document !== "undefined") {
     });
     renderProofs();
     loadResourceSources();
+
+    /* ----- Effets sonores : catalogue audité, recherche, preuves.
+       Seule Freesound CC0 via Openverse a un bouton actif ; import
+       et preuve : registre commun Ressources (hash SHA-256). */
+    var sfxSources = [];
+    var SFX_AUDIT_LABELS = {
+      auditee_connectable: "Auditée — connectable",
+      selection_cc0_a_embarquer_non_connectable:
+        "Sélection CC0 — à embarquer avec preuve",
+      pack_optionnel_non_connectable: "Pack optionnel — catalogue",
+      moteur_externe_optionnel_non_connectable:
+        "Moteur externe optionnel",
+      moteur_separe_gpl_non_connectable: "GPL — moteur séparé",
+      byok_non_connectable: "BYOK — pas le cœur",
+      refuse_non_connectable: "Refusé à l'audit",
+      decouverte_seulement_non_connectable: "Découverte seulement",
+      a_auditer_non_connectable: "À auditer — non connectable",
+      pause_non_connectable: "En pause — non connectable"
+    };
+
+    function sfxCard(source) {
+      var card = el("article", "template-card glass resource-card" +
+        (source.connectable ? "" : " is-paused"));
+      var head = el("p", "resource-head");
+      head.appendChild(el("span", "status-pill " +
+        (source.connectable ? "resource-status-direct"
+          : "resource-status-pause"),
+        SFX_AUDIT_LABELS[source.audit] || source.audit));
+      card.appendChild(head);
+      card.appendChild(el("h2", "template-title", source.nom));
+      function line(label, value) {
+        if (!value) return;
+        var p = el("p", "template-desc");
+        p.appendChild(el("strong", null, label + " : "));
+        p.appendChild(document.createTextNode(value));
+        card.appendChild(p);
+      }
+      line("Licence", source.licence_fr);
+      line("Attribution", source.attribution_fr);
+      line("Limites", source.limites_fr);
+      line("Plateformes", source.plateformes_fr);
+      line("Note", source.note_fr);
+      var actions = el("div", "resources-actions");
+      if (source.connectable) {
+        var direct = el("button", "btn btn-primary", "Rechercher ici");
+        direct.type = "button";
+        direct.addEventListener("click", function () {
+          $("sfx-query").focus();
+          $("sfx-search-title").scrollIntoView({ behavior: "smooth" });
+        });
+        actions.appendChild(direct);
+      } else {
+        var blocked = el("button", "btn btn-glass",
+          SFX_AUDIT_LABELS[source.audit] || "Non connectable");
+        blocked.type = "button";
+        blocked.disabled = true;
+        blocked.setAttribute("aria-label", source.nom + " : " +
+          (SFX_AUDIT_LABELS[source.audit] || "non connectable"));
+        actions.appendChild(blocked);
+      }
+      card.appendChild(actions);
+      return card;
+    }
+
+    function renderSfxSources() {
+      var grid = $("sfx-grid");
+      if (!grid) return;
+      grid.textContent = "";
+      sfxSources.forEach(function (s) { grid.appendChild(sfxCard(s)); });
+      var connectables = sfxSources.filter(function (s) {
+        return s.connectable;
+      }).length;
+      $("sfx-status").textContent = sfxSources.length +
+        " source(s) SFX au catalogue, dont " + connectables +
+        " auditée(s) connectable(s) en direct — sélection CC0 à " +
+        "embarquer, packs optionnels, moteurs externes/séparés, " +
+        "BYOK, refusées, à auditer et en pause sont non " +
+        "connectables ici. Aucune plateforme ne garantit zéro " +
+        "réclamation : gardez la preuve par asset.";
+    }
+
+    function loadSfxSources() {
+      return window.fetch("sfx-catalogue.json", { cache: "no-cache" })
+        .then(function (r) {
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.json();
+        })
+        .then(function (data) {
+          sfxSources = (Array.isArray(data.sources) ? data.sources : [])
+            .filter(isValidSfxSource);
+          renderSfxSources();
+        })
+        .catch(function () {
+          $("sfx-status").textContent =
+            "Catalogue des sources SFX illisible (sfx-catalogue.json).";
+        });
+    }
+
+    function renderSfxProofs() {
+      var list = $("sfx-proofs");
+      if (!list) return;
+      var mine = assetProofs.filter(function (p) { return p.kind === "sfx"; });
+      list.textContent = "";
+      mine.forEach(function (proof) {
+        var item = el("li", "resource-proof");
+        item.appendChild(el("strong", null, proof.title || "Effet sonore"));
+        item.appendChild(document.createTextNode(
+          " — " + proof.source_name + " · " + proof.licence +
+          (proof.author ? " · " + proof.author : "") +
+          " · " + String(proof.date_import || "").slice(0, 10) +
+          (proof.sha256 ? " · SHA-256 " + proof.sha256.slice(0, 12) + "…"
+            : " · sans hash")));
+        if (proof.credit)
+          item.appendChild(el("span", "resource-proof-credit",
+            "Crédit : " + proof.credit));
+        list.appendChild(item);
+      });
+      $("sfx-proofs-status").textContent = mine.length
+        ? mine.length + " preuve(s) d'effet(s) sonore(s) sur cet appareil."
+        : "Aucun effet sonore importé pour l'instant.";
+    }
+
+    function searchSfx() {
+      var mode = $("sfx-licence").value;
+      var query = $("sfx-query").value.trim();
+      var status = $("sfx-search-status");
+      var results = $("sfx-results");
+      if (!query) {
+        status.textContent = "Tapez un mot-clé de recherche.";
+        $("sfx-query").focus();
+        return;
+      }
+      status.textContent = "Recherche en cours sur Openverse " +
+        "(Freesound, sans clé)…";
+      results.textContent = "";
+      $("sfx-search").disabled = true;
+      window.fetch(buildSfxUrl(query, mode), { credentials: "omit" })
+        .then(function (r) {
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.json();
+        })
+        .then(function (data) {
+          var assets = (data.results || []).map(function (item) {
+            return normalizeOpenverseItem(item, "sfx");
+          }).filter(Boolean);
+          var refused = assets.filter(function (a) {
+            return !sfxGuard(a, mode).ok;
+          }).length;
+          assets.forEach(function (a) {
+            results.appendChild(resultCard(a, mode, sfxGuard));
+          });
+          status.textContent = assets.length + " résultat(s), dont " +
+            refused + " refusé(s) par le garde-fou (affichés, non " +
+            "importables). Vérifiez la page source avant publication.";
+          if (!assets.length)
+            status.textContent = "Aucun résultat Freesound pour cette " +
+              "recherche et ce filtre licence.";
+        })
+        .catch(function (error) {
+          status.textContent = "Recherche impossible (" + error.message +
+            "). Vérifiez la connexion ; aucune autre source SFX " +
+            "n'est connectable en direct dans cette section.";
+        })
+        .then(function () { $("sfx-search").disabled = false; });
+    }
+    if ($("sfx-search")) {
+      $("sfx-search").addEventListener("click", searchSfx);
+      $("sfx-query").addEventListener("keydown", function (event) {
+        if (event.key === "Enter") searchSfx();
+      });
+      Array.prototype.forEach.call(
+        document.querySelectorAll("[data-sfx-preset]"),
+        function (chip) {
+          chip.addEventListener("click", function () {
+            $("sfx-query").value = chip.getAttribute("data-sfx-preset");
+            searchSfx();
+          });
+        });
+    }
+    renderSfxProofs();
+    loadSfxSources();
 
     renderConnexion();
     handleCallback();

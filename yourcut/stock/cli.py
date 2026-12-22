@@ -16,6 +16,7 @@ from typing import Optional
 
 from yourcut.stock.clients import StockError
 from yourcut.stock.service import import_stock, project_credits, search_stock
+from yourcut.stock.sfx import import_sfx, search_sfx, sfx_catalogue
 from yourcut.stock.sources import SOURCES
 
 
@@ -57,6 +58,27 @@ def main(argv: Optional[list] = None) -> int:
         "credits", help="Bloc crédits + preuve de licence du projet")
     credits.add_argument("--project-id", required=True)
 
+    sfx = sub.add_parser(
+        "sfx", help="Effets sonores : sources auditées seulement "
+                    "(Freesound CC0 via Openverse, sans clé)")
+    sfx_sub = sfx.add_subparsers(dest="sfx_command", required=True)
+    sfx_sub.add_parser(
+        "sources", help="Catalogue SFX + verdicts d'audit "
+                        "2026-12-22 (connectable en direct : "
+                        "Freesound CC0 seul)")
+    sfx_search = sfx_sub.add_parser(
+        "search", help="Rechercher un SFX (Freesound CC0 via Openverse)")
+    sfx_search.add_argument("query")
+    sfx_search.add_argument("--n", type=int, default=12)
+    sfx_search.add_argument("--allow-ccby", action="store_true",
+                            help="Accepter CC BY (crédit obligatoire)")
+    sfx_import = sfx_sub.add_parser(
+        "import", help="Importer un SFX avec revérification + preuve")
+    sfx_import.add_argument("--source-id", required=True,
+                            help="Id Openverse du son Freesound")
+    sfx_import.add_argument("--project-id", required=True)
+    sfx_import.add_argument("--allow-ccby", action="store_true")
+
     args = parser.parse_args(argv)
     try:
         if args.command == "sources":
@@ -70,6 +92,17 @@ def main(argv: Optional[list] = None) -> int:
                 args.root, args.project_id, source=args.source,
                 source_id=args.source_id, kind=args.kind,
                 allow_ccby=args.allow_ccby, allow_sa=args.allow_sa)
+        elif args.command == "sfx":
+            if args.sfx_command == "sources":
+                payload = sfx_catalogue()
+            elif args.sfx_command == "search":
+                payload = search_sfx(args.query, n=args.n,
+                                     allow_ccby=args.allow_ccby)
+            else:
+                payload = import_sfx(
+                    args.root, args.project_id,
+                    source_id=args.source_id,
+                    allow_ccby=args.allow_ccby)
         else:
             payload = project_credits(args.root, args.project_id)
     except StockError as exc:

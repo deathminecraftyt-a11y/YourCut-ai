@@ -77,6 +77,10 @@
         <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 3v10.6l3.6-3.6L17 11.4l-5 5-5-5 1.4-1.4L12 13.6V3h0ZM5 19h14v2H5v-2Z"/></svg>
         <span class="nav-label">Ressources</span>
       </button>
+      <button class="nav-item" type="button" data-view="sfx">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 9v6h4l5 4V5L8 9H4Zm13.5 3a3.5 3.5 0 0 0-2-3.2v6.4a3.5 3.5 0 0 0 2-3.2Zm-2-7.5v2.1a5.5 5.5 0 0 1 0 10.8v2.1a7.5 7.5 0 0 0 0-15Z"/></svg>
+        <span class="nav-label">Sons</span>
+      </button>
       <p class="nav-section" aria-hidden="true">Écosystème</p>
       <button class="nav-item" type="button" data-view="connexion">
         <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm0 2a8 8 0 1 1-8 8 8 8 0 0 1 8-8Zm-1.2 4.2 5 3.8-5 3.8V8.2Z"/></svg>
@@ -361,6 +365,89 @@
           <p class="resources-note">Le bloc crédits se colle dans la description
             de la vidéo publiée. L'export JSON se conserve avec le projet pour
             contester une réclamation Content ID.</p>
+        </div>
+      </section>
+
+      <!-- ===== Vue Effets sonores (SFX) : sources auditées seulement =====
+           Catalogue local sfx-catalogue.json (miroir yourcut.stock.sfx).
+           Connectable en direct gratuit sans clé : Freesound CC0 via
+           Openverse uniquement (provenance + licence relues par asset,
+           NC/ND/SA/Restricted/inconnue refusés, CC BY avec crédit).
+           Audits 2026-12-22 : SoundKit CC0 en sélection à embarquer
+           avec preuve par fichier (aucun fichier embarqué dans ce
+           lot) ; Wyzowl/Kenney/plinkfx/Meta Oculus en packs
+           optionnels ; Mirli moteur externe (NC bloqués), OpenShot
+           GPL séparé jamais lié ; Lots of Sounds/API Soundza BYOK ;
+           arnofaure/MaterialFoundry/fiehrfly/muses refusés ; topics
+           découverte seulement. Tous non connectables (bouton
+           désactivé, aucun lien). Pixabay en pause. Preuve par asset
+           (hash SHA-256 + crédit) dans le registre commun Ressources.
+           Aucun achat, aucune clé, aucun script tiers. -->
+      <section id="view-sfx" class="view" aria-labelledby="sfx-title" hidden>
+        <div class="view-head">
+          <div>
+            <h1 id="sfx-title">Effets sonores</h1>
+            <p class="lead">Whoosh, pop, impact… <strong>Sources auditées
+              seulement</strong> : connectable en direct,
+              <strong>Freesound CC0 via Openverse</strong>, gratuit et
+              sans clé, avec <strong>preuve de licence par son</strong>
+              (source, URL, auteur, licence, crédit, date, hash
+              SHA-256). Verdicts d'audit ci-dessous : sélection CC0
+              SoundKit à embarquer avec preuve par fichier, packs
+              optionnels Wyzowl/Kenney, moteurs externes/séparés, BYOK
+              et sources refusées — <strong>non connectables</strong>
+              ici. Aucun achat, aucune clé à coller.</p>
+          </div>
+        </div>
+
+        <div class="glass resources-panel" aria-labelledby="sfx-search-title">
+          <h2 id="sfx-search-title">Rechercher un effet sonore — Freesound CC0 via Openverse</h2>
+          <p class="resources-note">Recherche envoyée uniquement à Openverse,
+            au moment où vous cliquez, restreinte aux sons d'origine
+            Freesound. Licences refusées automatiquement : NC (non
+            commercial), ND (pas de modification), SA (partage à
+            l'identique), Restricted et licence inconnue ; provenance
+            autre que Freesound refusée aussi.</p>
+          <div class="toolbar" role="group" aria-label="Recherches types d'effets sonores">
+            <button class="chip" type="button" data-sfx-preset="whoosh">Whoosh</button>
+            <button class="chip" type="button" data-sfx-preset="pop">Pop</button>
+            <button class="chip" type="button" data-sfx-preset="impact">Impact</button>
+            <button class="chip" type="button" data-sfx-preset="riser">Riser</button>
+            <button class="chip" type="button" data-sfx-preset="notification">Notification</button>
+            <button class="chip" type="button" data-sfx-preset="click">Click</button>
+            <button class="chip" type="button" data-sfx-preset="boom">Boom</button>
+            <button class="chip" type="button" data-sfx-preset="swoosh">Swoosh</button>
+          </div>
+          <div class="resources-form">
+            <div>
+              <label class="link-field" for="sfx-licence">Licences acceptées</label>
+              <select id="sfx-licence" class="link-input">
+                <option value="cc0">CC0 / domaine public seulement (le plus sûr)</option>
+                <option value="commercial">CC0 + CC BY (crédit automatique)</option>
+              </select>
+            </div>
+            <div class="resources-form-wide">
+              <label class="link-field" for="sfx-query">Recherche (mots-clés en anglais conseillés)</label>
+              <input id="sfx-query" class="link-input" type="search"
+                     inputmode="search" autocomplete="off"
+                     placeholder="Ex. deep whoosh, cartoon pop, bass impact…">
+            </div>
+            <button id="sfx-search" class="btn btn-primary" type="button">Rechercher</button>
+          </div>
+          <p id="sfx-search-status" class="status-line" role="status"></p>
+          <div id="sfx-results" class="resources-results"></div>
+        </div>
+
+        <h2 class="connexion-h2">Sources SFX et état d'audit</h2>
+        <p id="sfx-status" class="status-line" role="status">Chargement du catalogue des sources SFX…</p>
+        <div id="sfx-grid" class="templates-grid"></div>
+
+        <div class="glass resources-panel" aria-labelledby="sfx-proofs-title">
+          <h2 id="sfx-proofs-title">Preuves des effets sonores importés (cet appareil)</h2>
+          <p id="sfx-proofs-status" class="status-line" role="status"></p>
+          <ul id="sfx-proofs" class="resources-proofs"></ul>
+          <p class="resources-note">Export JSON et bloc crédits : dans la vue
+            Ressources, registre commun des preuves de licence.</p>
         </div>
       </section>
 

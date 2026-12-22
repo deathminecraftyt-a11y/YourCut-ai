@@ -1,0 +1,99 @@
+{
+  "telephone-390-sfx-clair.png": {
+    "vueVisible": true,
+    "cartes": 25,
+    "boutonsActifs": [
+      "Rechercher ici"
+    ],
+    "boutonsDesactives": 24,
+    "etiquettes": [
+      "Auditée — connectable",
+      "Sélection CC0 — à embarquer avec preuve",
+      "Pack optionnel — catalogue",
+      "Moteur externe optionnel",
+      "GPL — moteur séparé",
+      "BYOK — pas le cœur",
+      "Refusé à l'audit",
+      "Découverte seulement",
+      "À auditer — non connectable",
+      "En pause — non connectable"
+    ],
+    "liensCartes": 0,
+    "debordementX": false,
+    "statut": "25 source(s) SFX au catalogue, dont 1 auditée(s) connectable(s) en direct — sélection CC0 à embarquer, packs optionnels, moteurs externes/séparés, BYOK, refusées, à auditer et en pause sont non connectables ici. Aucune plateforme ne garantit zéro réclamation : gardez la preuve par asset.",
+    "theme": "light"
+  },
+  "telephone-390-sfx-sombre.png": {
+    "vueVisible": true,
+    "cartes": 25,
+    "boutonsActifs": [
+      "Rechercher ici"
+    ],
+    "boutonsDesactives": 24,
+    "etiquettes": [
+      "Auditée — connectable",
+      "Sélection CC0 — à embarquer avec preuve",
+      "Pack optionnel — catalogue",
+      "Moteur externe optionnel",
+      "GPL — moteur séparé",
+      "BYOK — pas le cœur",
+      "Refusé à l'audit",
+      "Découverte seulement",
+      "À auditer — non connectable",
+      "En pause — non connectable"
+    ],
+    "liensCartes": 0,
+    "debordementX": false,
+    "statut": "25 source(s) SFX au catalogue, dont 1 auditée(s) connectable(s) en direct — sélection CC0 à embarquer, packs optionnels, moteurs externes/séparés, BYOK, refusées, à auditer et en pause sont non connectables ici. Aucune plateforme ne garantit zéro réclamation : gardez la preuve par asset.",
+    "theme": "dark"
+  },
+  "bureau-1280-sfx-clair.png": {
+    "vueVisible": true,
+    "cartes": 25,
+    "boutonsActifs": [
+      "Rechercher ici"
+    ],
+    "boutonsDesactives": 24,
+    "etiquettes": [
+      "Auditée — connectable",
+      "Sélection CC0 — à embarquer avec preuve",
+      "Pack optionnel — catalogue",
+      "Moteur externe optionnel",
+      "GPL — moteur séparé",
+      "BYOK — pas le cœur",
+      "Refusé à l'audit",
+      "Découverte seulement",
+      "À auditer — non connectable",
+      "En pause — non connectable"
+    ],
+    "liensCartes": 0,
+    "debordementX": false,
+    "statut": "25 source(s) SFX au catalogue, dont 1 auditée(s) connectable(s) en direct — sélection CC0 à embarquer, packs optionnels, moteurs externes/séparés, BYOK, refusées, à auditer et en pause sont non connectables ici. Aucune plateforme ne garantit zéro réclamation : gardez la preuve par asset.",
+    "theme": "light"
+  },
+  "bureau-1280-sfx-sombre.png": {
+    "vueVisible": true,
+    "cartes": 25,
+    "boutonsActifs": [
+      "Rechercher ici"
+    ],
+    "boutonsDesactives": 24,
+    "etiquettes": [
+      "Auditée — connectable",
+      "Sélection CC0 — à embarquer avec preuve",
+      "Pack optionnel — catalogue",
+      "Moteur externe optionnel",
+      "GPL — moteur séparé",
+      "BYOK — pas le cœur",
+      "Refusé à l'audit",
+      "Découverte seulement",
+      "À auditer — non connectable",
+      "En pause — non connectable"
+    ],
+    "liensCartes": 0,
+    "debordementX": false,
+    "statut": "25 source(s) SFX au catalogue, dont 1 auditée(s) connectable(s) en direct — sélection CC0 à embarquer, packs optionnels, moteurs externes/séparés, BYOK, refusées, à auditer et en pause sont non connectables ici. Aucune plateforme ne garantit zéro réclamation : gardez la preuve par asset.",
+    "theme": "dark"
+  },
+  "erreursConsole": []
+}

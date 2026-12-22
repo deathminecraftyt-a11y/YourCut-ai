@@ -21,7 +21,7 @@
 "use strict";
 
 var CACHE_PREFIX = "yourcut-web-";
-var CACHE_NAME = "yourcut-web-v10";
+var CACHE_NAME = "yourcut-web-v12";
 var STATIC_FILES = [
   "index.html",
   "styles.css",
@@ -29,6 +29,7 @@ var STATIC_FILES = [
   "demo-projects.json",
   "templates-catalogue.json",
   "resources-catalogue.json",
+  "sfx-catalogue.json",
   "manifest.webmanifest",
   "icons/icon.svg",
   "icons/icon-maskable.svg",

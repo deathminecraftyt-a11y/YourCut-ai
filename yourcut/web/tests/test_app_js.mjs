@@ -579,3 +579,83 @@ test("validateManualProof : pause, NC et CC BY sans crédit refusés", () => {
   assert.equal(resources.validateManualProof(
     { ...base, licence: "CC BY 4.0", credit: "Ada, CC BY 4.0" }, sources), null);
 });
+
+/* ----- Effets sonores : sources auditées seulement ----- */
+const sfxCatalogue = JSON.parse(
+  readFileSync(join(here, "..", "sfx-catalogue.json"), "utf8"));
+
+test("catalogue SFX : seule Freesound CC0 via Openverse connectable", () => {
+  assert.equal(sfxCatalogue.schema, "yourcut.sfx-catalogue/1");
+  for (const s of sfxCatalogue.sources)
+    assert.equal(resources.isValidSfxSource(s), true, s.id);
+  const connectables = sfxCatalogue.sources.filter((s) => s.connectable);
+  assert.deepEqual(connectables.map((s) => s.id),
+    ["openverse-freesound-cc0"]);
+  const pixabay = sfxCatalogue.sources.find((s) => s.id === "pixabay-sfx");
+  assert.equal(pixabay.audit, "pause_non_connectable");
+  assert.equal(pixabay.connectable, false);
+  for (const s of sfxCatalogue.sources.filter((x) => !x.connectable))
+    assert.ok(s.audit.endsWith("non_connectable"), s.id);
+  // Une source à auditer ne peut pas se déclarer connectable.
+  assert.equal(resources.isValidSfxSource(
+    { ...pixabay, connectable: true }), false);
+  // Verdicts audits 2026-12-22 : statuts connus, jamais connectables,
+  // même forgés en connectable.
+  const verdicts = {
+    "soundkit-cc0": "selection_cc0_a_embarquer_non_connectable",
+    "wyzowl-sfx-kit": "pack_optionnel_non_connectable",
+    "kenney-ui-audio": "pack_optionnel_non_connectable",
+    "plinkfx": "pack_optionnel_non_connectable",
+    "meta-oculus-audio-pack": "pack_optionnel_non_connectable",
+    "mirli-soundbox": "moteur_externe_optionnel_non_connectable",
+    "openshot": "moteur_separe_gpl_non_connectable",
+    "lotsofsounds": "byok_non_connectable",
+    "soundza-api": "byok_non_connectable",
+    "arnofaure-free-sfx": "refuse_non_connectable",
+    "materialfoundry": "refuse_non_connectable",
+    "fiehrfly": "refuse_non_connectable",
+    "muses": "refuse_non_connectable",
+    "github-topics-sfx": "decouverte_seulement_non_connectable"
+  };
+  for (const [id, audit] of Object.entries(verdicts)) {
+    const s = sfxCatalogue.sources.find((x) => x.id === id);
+    assert.ok(s, id);
+    assert.equal(s.audit, audit, id);
+    assert.equal(s.connectable, false, id);
+    assert.equal(resources.isValidSfxSource(s), true, id);
+    assert.equal(resources.isValidSfxSource(
+      { ...s, connectable: true }), false, id);
+  }
+  assert.equal(
+    sfxCatalogue.integration_soundkit.fichiers_embarques, 0);
+});
+
+test("sfxGuard + buildSfxUrl : Freesound CC0, NC/ND/SA/provenance refusés", () => {
+  const url = resources.buildSfxUrl("deep whoosh", "cc0");
+  assert.ok(url.startsWith("https://api.openverse.org/v1/audio/?"));
+  assert.ok(url.includes("source=freesound"));
+  assert.ok(url.includes("license=cc0%2Cpdm"));
+  assert.ok(resources.buildSfxUrl("pop", "commercial")
+    .includes("license=cc0%2Cpdm%2Cby"));
+  const item = (license, source) => resources.normalizeOpenverseItem({
+    title: "Whoosh", creator: "Ada", license, license_version: "1.0",
+    url: "https://cdn.freesound.org/x.mp3", source,
+    foreign_landing_url: "https://freesound.org/s/1/"
+  }, "sfx");
+  const ok = item("cc0", "freesound");
+  assert.equal(ok.kind, "sfx");
+  assert.equal(ok.provenance, "freesound");
+  assert.equal(resources.sfxGuard(ok, "cc0").ok, true);
+  for (const bad of ["by-nc", "by-nd", "by-sa", "restricted", ""])
+    assert.equal(resources.sfxGuard(item(bad, "freesound"), "commercial").ok,
+      false, bad);
+  assert.equal(resources.sfxGuard(item("cc0", "jamendo"), "cc0").ok, false);
+  const by = item("by", "freesound");
+  assert.equal(resources.sfxGuard(by, "cc0").ok, false);
+  assert.equal(resources.sfxGuard(by, "commercial").credit_required, true);
+  const proof = resources.buildProofRecord(ok,
+    { mode: "cc0", date: "2026-12-22T17:00:00Z", sha256: "cd".repeat(32) });
+  assert.equal(proof.kind, "sfx");
+  assert.equal(proof.provenance, "freesound");
+  assert.equal(proof.sha256.length, 64);
+});

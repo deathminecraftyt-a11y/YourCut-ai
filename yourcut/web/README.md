@@ -1,6 +1,6 @@
 # YourCut Web — PWA statique (téléphone / tablette / bureau)
 
-PWA statique de YourCut AI by Quantum, en **cinq vues** : consultation en
+PWA statique de YourCut AI by Quantum, en **huit vues** : consultation en
 **lecture seule** de projets démo (liste, recherche, filtres, timeline avec
 pistes et aperçu de lecture simulé), modèles motion, **Connexion Quantum**
 et à propos. Les projets démo vivent dans
@@ -105,7 +105,7 @@ connexion explicite (jamais mise en cache par le service worker).
 
 | Classe | Largeur | Navigation | Grille projets |
 |---|---|---|---|
-| Compact (téléphone) | < 600 px | Barre du bas, 5 destinations libellées | 1 colonne |
+| Compact (téléphone) | < 600 px | Barre du bas, 8 destinations libellées | 1 colonne |
 | Medium (tablette portrait, pliable) | 600–839 px | Rail latéral | 2 colonnes |
 | Expanded (tablette paysage, bureau) | ≥ 840 px | Drawer permanent avec sections | 3 colonnes, timeline côte à côte |
 
@@ -127,10 +127,12 @@ C'est le **même DOM** dans les trois cas : seul le CSS change
 
 | Fichier | Rôle |
 |---|---|
-| `index.html` | Coquille : top bar, navigation adaptative, 5 vues (dont Connexion Quantum) |
+| `index.html` | Coquille : top bar, navigation adaptative, 8 vues (dont Ressources, Effets sonores, Connexion Quantum) |
 | `styles.css` | Tokens royal, verre, responsive 600/840 px |
 | `app.js` | Lecture du JSON démo, rendu `textContent` (aucun `innerHTML` de données), timeline, thème, installation PWA, OAuth PKCE Quantum (tokens mémoire seule) |
 | `demo-projects.json` | Projets et modèles d'exemple (lecture seule) |
+| `resources-catalogue.json` | Catalogue sources clips/musique/SFX (licence + statut par source) |
+| `sfx-catalogue.json` | Catalogue Effets sonores : sources auditées seulement (Freesound CC0 via Openverse connectable en direct ; verdicts 2026-12-22 : SoundKit CC0 sélection à embarquer avec preuve par fichier, aucun fichier embarqué, Wyzowl/Kenney/plinkfx/Meta Oculus packs optionnels, Mirli moteur externe NC bloqués, OpenShot GPL séparé, Lots of Sounds/API Soundza BYOK, arnofaure/MaterialFoundry/fiehrfly/muses refusés, topics découverte, Pixabay pause) — miroir exact de `yourcut.stock.sfx`, parité testée |
 | `manifest.webmanifest` | Manifest PWA (standalone, icônes SVG + PNG 192/512 any et maskable) |
 | `service-worker.js` | Cache statique hors-ligne, origines tierces ignorées |
 | `icons/` | Icônes Y Nova Cut (master `assets/logo/`, blanc sur noir) : SVG + PNG 192/512 (any/maskable, signe réduit à 79 % en maskable), `apple-touch-icon.png` 180 px, générateur `generate_icons.py` (produit aussi `assets/logo/yourcut.ico`, 9 tailles) |

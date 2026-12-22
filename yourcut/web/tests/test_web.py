@@ -98,13 +98,13 @@ class TestHtml(unittest.TestCase):
         self.assertTrue(any(a.get("rel") == "manifest" for a in links))
         self.assertTrue(any(a.get("rel") == "stylesheet" for a in links))
 
-    def test_navigation_sept_destinations_libellees(self):
+    def test_navigation_huit_destinations_libellees(self):
         nav = re.findall(r'class="nav-item[^"]*"[^>]*data-view="(\w+)"', self.html)
         self.assertEqual(nav, ["projects", "timeline", "templates",
-                               "community", "ressources", "connexion",
-                               "about"])
+                               "community", "ressources", "sfx",
+                               "connexion", "about"])
         for label in ("Projets", "Montage", "Modèles", "Ajouts",
-                      "Ressources", "Quantum", "À propos"):
+                      "Ressources", "Sons", "Quantum", "À propos"):
             self.assertIn(label, self.doc.text)
         self.assertIn('aria-label="Navigation principale"', self.html)
         self.assertIn('aria-current="page"', self.html)
@@ -375,7 +375,7 @@ class TestManifestEtServiceWorker(unittest.TestCase):
         self.assertIn("url.origin !== self.location.origin", sw)
 
     def test_reseau_borne_au_local_et_a_l_auth_quantum(self):
-        # Seuls appels : les 3 JSON locaux + tokenRequest() OAuth vers
+        # Seuls appels : les 4 JSON locaux + tokenRequest() OAuth vers
         # la base Quantum codée en dur + import direct explicite
         # (au clic) Openverse / Wikimedia Commons, sans clé. Aucune
         # autre origine codée en dur, jamais.
@@ -383,7 +383,8 @@ class TestManifestEtServiceWorker(unittest.TestCase):
         fetches = re.findall(r'fetch\(\s*"([^"]+)"', js)
         self.assertEqual(fetches, ["demo-projects.json",
                                    "templates-catalogue.json",
-                                   "resources-catalogue.json"])
+                                   "resources-catalogue.json",
+                                   "sfx-catalogue.json"])
         origines = set(re.findall(r'https://[a-z0-9.-]+', js))
         self.assertEqual(origines, {"https://quantum-mcp-nlox.vercel.app",
                                     "https://api.openverse.org",
@@ -509,7 +510,7 @@ class TestConnexionQuantum(unittest.TestCase):
     def test_textes_badge_et_readme_a_jour(self):
         self.assertIn("Démo locale · lecture seule", self.html)
         self.assertNotIn("Sans backend", self.html + self.readme)
-        self.assertIn("cinq vues", self.readme)
+        self.assertIn("huit vues", self.readme)
         self.assertIn("Bientôt", self.readme)
         self.assertIn("mémoire seule", self.readme)
         self.assertNotIn("4 vues", self.readme)
@@ -729,6 +730,93 @@ class TestRessources(unittest.TestCase):
         self.assertIn('"resources-catalogue.json"', self.sw)
         # Aucune clé demandée dans la vue (pas de champ mot de passe/clé).
         vue = self.html.split('id="view-ressources"', 1)[1] \
+            .split('id="view-sfx"', 1)[0]
+        self.assertNotIn('type="password"', vue)
+        self.assertNotRegex(vue, r"https?://")
+
+
+class TestEffetsSonores(unittest.TestCase):
+    """Vue Effets sonores : sources auditées seulement (SFX)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.catalogue = json.loads(read("sfx-catalogue.json"))
+        cls.html = read("index.html")
+        cls.js = read("app.js")
+        cls.sw = read("service-worker.js")
+
+    def test_catalogue_sfx_auditees_seulement_connectables(self):
+        self.assertEqual(self.catalogue["schema"],
+                         "yourcut.sfx-catalogue/1")
+        sources = {s["id"]: s for s in self.catalogue["sources"]}
+        connectables = {s["id"] for s in sources.values()
+                        if s["connectable"]}
+        # Seule source auditée connectable : Freesound CC0 via Openverse.
+        self.assertEqual(connectables, {"openverse-freesound-cc0"})
+        for s in sources.values():
+            self.assertTrue(s["licence_fr"], s["id"])
+            if not s["connectable"]:
+                self.assertTrue(
+                    s["audit"].endswith("non_connectable"), s["id"])
+        self.assertEqual(sources["pixabay-sfx"]["audit"],
+                         "pause_non_connectable")
+        self.assertIn("whoosh", self.catalogue["presets"])
+        # Verdicts audits SFX 2026-12-22 consignés au catalogue UI.
+        verdicts = {
+            "soundkit-cc0":
+                "selection_cc0_a_embarquer_non_connectable",
+            "wyzowl-sfx-kit": "pack_optionnel_non_connectable",
+            "kenney-ui-audio": "pack_optionnel_non_connectable",
+            "plinkfx": "pack_optionnel_non_connectable",
+            "meta-oculus-audio-pack": "pack_optionnel_non_connectable",
+            "mirli-soundbox":
+                "moteur_externe_optionnel_non_connectable",
+            "openshot": "moteur_separe_gpl_non_connectable",
+            "lotsofsounds": "byok_non_connectable",
+            "soundza-api": "byok_non_connectable",
+            "arnofaure-free-sfx": "refuse_non_connectable",
+            "materialfoundry": "refuse_non_connectable",
+            "fiehrfly": "refuse_non_connectable",
+            "muses": "refuse_non_connectable",
+            "github-topics-sfx":
+                "decouverte_seulement_non_connectable",
+        }
+        for sid, audit in verdicts.items():
+            self.assertEqual(sources[sid]["audit"], audit, sid)
+            self.assertFalse(sources[sid]["connectable"], sid)
+        self.assertEqual(
+            self.catalogue["integration_soundkit"]
+            ["fichiers_embarques"], 0)
+
+    def test_catalogue_sfx_parite_backend(self):
+        # Le JSON PWA est le miroir exact du catalogue backend
+        # yourcut.stock.sfx (aucune dérive silencieuse).
+        import sys
+        sys.path.insert(0, str(WEB.parent.parent))
+        from yourcut.stock.sfx import sfx_catalogue
+        self.assertEqual(self.catalogue, sfx_catalogue())
+
+    def test_ui_sfx_branchee_sans_cle_ni_lien_tiers(self):
+        self.assertIn('data-view="sfx"', self.html)
+        self.assertIn('id="view-sfx"', self.html)
+        self.assertIn('"sfx"', self.js)  # VIEW_NAMES
+        for element_id in ("sfx-licence", "sfx-query", "sfx-search",
+                           "sfx-results", "sfx-grid", "sfx-proofs"):
+            self.assertIn(f'id="{element_id}"', self.html)
+        self.assertIn('fetch("sfx-catalogue.json"', self.js)
+        self.assertIn("source: \"freesound\"", self.js)
+        self.assertIn("sfxGuard", self.js)
+        self.assertIn("À auditer — non connectable", self.js)
+        for label in ("Sélection CC0 — à embarquer avec preuve",
+                      "Pack optionnel — catalogue",
+                      "Moteur externe optionnel",
+                      "GPL — moteur séparé",
+                      "BYOK — pas le cœur",
+                      "Refusé à l'audit",
+                      "Découverte seulement"):
+            self.assertIn(label, self.js)
+        self.assertIn('"sfx-catalogue.json"', self.sw)
+        vue = self.html.split('id="view-sfx"', 1)[1] \
             .split('id="view-connexion"', 1)[0]
         self.assertNotIn('type="password"', vue)
         self.assertNotRegex(vue, r"https?://")

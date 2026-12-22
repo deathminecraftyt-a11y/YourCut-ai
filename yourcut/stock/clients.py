@@ -97,6 +97,7 @@ def _candidate(*, source: str, source_id: Any, kind: str,
                duration_ms: Optional[int] = None,
                width: Optional[int] = None,
                height: Optional[int] = None,
+               provenance: Optional[str] = None,
                allow_ccby: bool, allow_sa: bool) -> dict:
     verdict = classify_licence(licence_raw, allow_ccby=allow_ccby,
                                allow_sa=allow_sa)
@@ -115,6 +116,9 @@ def _candidate(*, source: str, source_id: Any, kind: str,
         "duration_ms": duration_ms,
         "width": width,
         "height": height,
+        # Collection d'origine dans l'index (Openverse : freesound,
+        # jamendo, wikimedia_audio…) ; None si la source ne la dit pas.
+        "provenance": provenance,
         "credit_line": credit_line(
             title=title, creator=creator, licence_raw=licence_raw,
             licence_url=licence_url, landing_url=landing_url),
@@ -152,6 +156,7 @@ def _openverse_candidate(item: dict, kind: str, *, allow_ccby: bool,
         mime=item.get("filetype"),
         duration_ms=item.get("duration"),
         width=item.get("width"), height=item.get("height"),
+        provenance=item.get("source") or item.get("provider"),
         allow_ccby=allow_ccby, allow_sa=allow_sa)
 
 

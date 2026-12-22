@@ -698,7 +698,7 @@ body[data-welcome="1"] #connexion-state { display: none; }
 .resource-proof strong { color: var(--on-surface); }
 .resource-proof-credit { display: block; margin-top: 4px; }
 .resource-proof-remove { margin-top: 10px; }
-#view-ressources .toolbar { flex-direction: row; flex-wrap: wrap; align-items: center; }
+#view-ressources .toolbar, #view-sfx .toolbar { flex-direction: row; flex-wrap: wrap; align-items: center; }
 @media (min-width: 600px) {
   .resources-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .resources-form-wide { grid-column: span 2; }
@@ -707,7 +707,7 @@ body[data-welcome="1"] #connexion-state { display: none; }
 @media (min-width: 1150px) {
   .resources-results { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-/* Barre compacte à 7 destinations : libellés sur une ligne, sans chevauchement. */
+/* Barre compacte à 8 destinations : libellés sur une ligne, sans chevauchement. */
 @media (max-width: 599px) {
   .app-nav { padding-left: 2px; padding-right: 2px; }
   .nav-item { padding: 6px 1px; font-size: 10px; letter-spacing: -0.02em; }

@@ -155,8 +155,14 @@ def import_stock(root: str | Path, project_id: str, *,
                  source: str, source_id: str, kind: str,
                  allow_ccby: bool = False, allow_sa: bool = False,
                  opener=None, download_opener=None,
-                 timeout: float = 30.0) -> dict:
-    """Importe un asset stock avec revérification et preuve (§4.2/4.3)."""
+                 timeout: float = 30.0,
+                 require_openverse_source: Optional[str] = None) -> dict:
+    """Importe un asset stock avec revérification et preuve (§4.2/4.3).
+
+    ``require_openverse_source`` (section SFX : ``"freesound"``)
+    exige en plus, à la relecture, cette provenance exacte dans
+    l'index Openverse ; sinon refus avant téléchargement.
+    """
     if kind not in _KINDS:
         raise StockError("invalid_argument",
                          f"kind inconnu : {kind!r}.")
@@ -179,6 +185,15 @@ def import_stock(root: str | Path, project_id: str, *,
         candidate = clients.fetch_wikimedia_asset(
             source_id, kind, allow_ccby=allow_ccby, allow_sa=allow_sa,
             opener=opener, timeout=timeout)
+    if require_openverse_source is not None and (
+            (candidate.get("provenance") or "").strip().lower()
+            != require_openverse_source.strip().lower()):
+        raise StockError(
+            "provenance_refused",
+            f"Provenance refusée à la revérification "
+            f"({candidate.get('provenance')!r}, exigée : "
+            f"{require_openverse_source!r}) : rien n'est "
+            "téléchargé ni importé.")
     verdict = candidate["licence"]
     if not verdict["allowed"]:
         raise StockError(
@@ -199,7 +214,8 @@ def import_stock(root: str | Path, project_id: str, *,
         # Preuve §2 : source/URL/auteur/licence exacte/crédit/date,
         # validée par core.rights avant dépôt, persistée au bundle.
         rights = {
-            "source": src.nom,
+            "source": (f"{src.nom} ({candidate['provenance']})"
+                       if candidate.get("provenance") else src.nom),
             "source_url": candidate["landing_url"]
             or candidate["download_url"],
             "author": candidate["creator"]

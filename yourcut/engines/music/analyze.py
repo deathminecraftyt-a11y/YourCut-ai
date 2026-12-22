@@ -11,6 +11,23 @@ Aucune dépendance lourde : ffmpeg + numpy seulement (pas de librosa).
 Aucun réseau, aucun envoi de la musique. Les seuils sont des
 heuristiques mesurées, jamais présentées comme certitudes : chaque
 sortie porte ``conf`` (confiance) et ``warn``.
+
+Datation des accents (P0-1, edit Gojo 2026-12-22) : le pic grossier
+flux + niveau de grave est biaisé selon le type de son (cowbell daté
+20-43 ms trop tôt, kick 77-103 ms trop tard sur le fichier Gojo :
+le niveau de grave culmine après l'onset, le flux médium avant).
+La sélection/force des accents garde ce score (calibration des
+recommandations), mais le temps est raffiné par bande : début de
+montée de la dérivée d'enveloppe (grave 20-160 Hz pour les kicks,
+médium 160-4000 Hz sinon), latence de bande compensée, puis recalage
+sur la grille en double-croches (beat/4) si BPM/phase sont confiants
+et que les accents forts épousent la grille. Chaque accent sort en
+``[t, force, type, t_brut, t_grille, ecart_ms, conf]`` : ``t`` est le
+temps à utiliser (recalé si appliqué, sinon brut), ``t_brut`` l'onset
+corrigé avant recalage, ``t_grille`` le point de grille appliqué ou
+``null``, ``ecart_ms`` = t_brut - point de grille le plus proche,
+``conf`` la confiance du recalage. Rien n'est masqué : un accent
+hors grille (syncopation, swing) garde un écart et une conf basse.
 """
 
 from __future__ import annotations
@@ -27,6 +44,8 @@ if TYPE_CHECKING:  # annotations seulement ; import réel ci-dessous
 
 __all__ = ["MusicAnalyzeError", "analyze_music", "analyze_samples"]
 
+from .cut_recommendations import recommend_cuts
+
 SR = 22050
 HOP = 512            # ~23 ms : résolution des accents
 WIN = 2048
@@ -35,6 +54,25 @@ SCHEMA = "yourcut.music_analyze/1"
 #: En dessous de ce pic (~-80 dBFS), le signal est traité comme silence :
 #: aucune section « drop » ni recommandation ne doit en sortir.
 SILENCE_PEAK = 1e-4
+#: Datation P0-1, constantes mesurées sur l'edit Gojo 2026-12-22
+#: (96,1 BPM, phase 0,078 s, grille vérifiée au flux) et contrôlées
+#: sur bursts synthétiques kick/cowbell. Biais du pic grossier en
+#: mix dense : kick daté tard (niveau de grave), accent médium daté
+#: tôt (flux) ; sert à pondérer le choix du pic de dérivée voisin.
+COARSE_BIAS_S = {"kick": 0.060, "accent": -0.025}
+#: Latence résiduelle du début de montée d'enveloppe par bande
+#: (attaque grave plus lente que l'attaque médium).
+BAND_LATENCY_S = {"kick": 0.015, "accent": 0.002}
+ONSET_SEARCH_S = 0.09     # fenêtre de recherche autour du pic grossier
+ONSET_SIGMA_S = 0.055     # pondération gaussienne du pic de dérivée
+GRID_SUBDIVISION = 4      # recalage en double-croches (beat/4)
+GRID_MIN_BPM_CONF = 0.5
+GRID_MIN_FIT = 0.6        # part des accents forts à <= 35 ms de la grille
+GRID_FIT_TOL_S = 0.035
+GRID_MAX_SNAP_S = 0.09    # au-delà, l'accent reste à son temps brut
+ACCENTS_LEGEND = ("accents=[t,force,type,t_brut,t_grille,ecart_ms,conf] "
+                  "t=t_grille si recalé sinon t_brut ; ecart_ms="
+                  "t_brut-grille la plus proche")
 
 
 class MusicAnalyzeError(Exception):
@@ -248,6 +286,218 @@ def _accents(onset: np.ndarray, bass: np.ndarray, duration: float,
     return out
 
 
+def _moving_average(v: np.ndarray, width: int) -> np.ndarray:
+    """Moyenne glissante centrée (zéro phase), O(n) par sommes cumulées."""
+    if width <= 1 or len(v) == 0:
+        return v.astype(np.float64, copy=True)
+    pad = width // 2
+    padded = np.pad(v, (pad, width - 1 - pad), mode="edge")
+    csum = np.concatenate(([0.0], np.cumsum(padded, dtype=np.float64)))
+    return (csum[width:] - csum[:-width]) / width
+
+
+def _band_derivatives(x: np.ndarray) -> dict[str, np.ndarray]:
+    """Dérivée d'enveloppe par bande : grave (kick) et médium (accent).
+
+    Filtrage FFT zéro phase (Butterworth ordre 2 en magnitude) :
+    aucune latence de filtre à compenser, seule l'attaque du son
+    reste (BAND_LATENCY_S). Traitement par blocs avec recouvrement
+    pour borner la mémoire sur les longues durées.
+    """
+    chunk = 120 * SR
+    overlap = 2 * SR
+    low = np.empty(len(x)); mid = np.empty(len(x))
+    starts = list(range(0, len(x), chunk)) or [0]
+    for start in starts:
+        lo = max(0, start - overlap)
+        hi = min(len(x), start + chunk + overlap)
+        seg = x[lo:hi]
+        spec = np.fft.rfft(seg)
+        freqs = np.fft.rfftfreq(len(seg), 1 / SR)
+
+        def lowpass(fc: float) -> np.ndarray:
+            resp = 1.0 / np.sqrt(1.0 + (freqs / fc) ** 4)
+            return np.fft.irfft(spec * resp, len(seg))
+
+        low_seg = lowpass(160.0)
+        mid_seg = lowpass(4000.0) - low_seg
+        keep_lo = start - lo
+        keep_hi = keep_lo + min(chunk, len(x) - start)
+        low[start:start + (keep_hi - keep_lo)] = low_seg[keep_lo:keep_hi]
+        mid[start:start + (keep_hi - keep_lo)] = mid_seg[keep_lo:keep_hi]
+    out = {}
+    for name, sig in (("kick", low), ("accent", mid)):
+        env = _moving_average(np.abs(sig), max(1, int(0.004 * SR)))
+        deriv = np.maximum(np.gradient(
+            _moving_average(env, max(1, int(0.003 * SR)))) * SR, 0.0)
+        # float32 : borne la mémoire sur les longues durées.
+        out[name] = _moving_average(
+            deriv, max(1, int(0.003 * SR))).astype(np.float32)
+    return out
+
+
+def _refine_onset(coarse_t: float, kind: str,
+                  deriv: np.ndarray) -> float:
+    """Début de montée d'enveloppe près du pic grossier biaisé.
+
+    Le pic de dérivée retenu maximise dérivée x gaussienne centrée
+    sur le temps attendu (pic grossier corrigé du biais de bande) :
+    en pattern dense, un voisin en double-croche plus fort ne vole
+    pas l'accent. Puis retour arrière jusqu'à 20 % du pic de
+    dérivée (début de la montée, pas le pic), latence de bande
+    soustraite.
+    """
+    expected = coarse_t - COARSE_BIAS_S[kind]
+    centre = int(round(coarse_t * SR))
+    lo = max(1, centre - int(ONSET_SEARCH_S * SR))
+    hi = min(len(deriv) - 1, centre + int(ONSET_SEARCH_S * SR))
+    if hi <= lo or float(np.max(deriv[lo:hi])) <= 0:
+        return max(0.0, expected)
+    best_i, best_score = lo, -1.0
+    for i in range(lo, hi):
+        if deriv[i] >= deriv[i - 1] and deriv[i] >= deriv[i + 1] \
+                and deriv[i] > 0:
+            dist = (i / SR - expected) / ONSET_SIGMA_S
+            score = float(deriv[i]) * math.exp(-0.5 * dist * dist)
+            if score > best_score:
+                best_i, best_score = i, score
+    if best_score < 0:
+        best_i = lo + int(np.argmax(deriv[lo:hi]))
+    threshold = 0.2 * float(deriv[best_i])
+    j = best_i
+    floor = max(0, best_i - int(0.07 * SR))
+    while j > floor and deriv[j] > threshold:
+        j -= 1
+    if j + 1 < len(deriv) and deriv[j + 1] > deriv[j]:
+        frac = (threshold - deriv[j]) / (deriv[j + 1] - deriv[j])
+        onset = (j + float(frac)) / SR
+    else:
+        onset = j / SR
+    return max(0.0, onset - BAND_LATENCY_S[kind])
+
+
+def _date_accents(x: np.ndarray, coarse: list[list[Any]],
+                  beats: list[float], downbeats: list[float],
+                  phase: float, period: float, bpm_conf: float,
+                  duration: float, silent: bool
+                  ) -> tuple[list[list[Any]], list[float], list[float],
+                             float, dict[str, Any]]:
+    """Temps brut corrigé + recalage grille confiante, par accent.
+
+    Retourne (accents étendus, beats, downbeats, phase, période,
+    info grille). Si la grille issue de l'autocorrélation est
+    décalée (médiane des écarts bruts > 12 ms : la phase par
+    maximisation d'onsets échantillonnés au début de fenêtre STFT
+    peut biaiser de quelques dizaines de ms), phase et période sont
+    réajustées par régression robuste sur les onsets bruts assignés
+    à leurs double-croches. Une grille déjà juste (Gojo : médiane
+    +2 ms) n'est pas churnée. Recalage seulement si bpm_conf et
+    l'ajustement des accents forts à la grille le justifient ;
+    sinon t = t_brut, t_grille = null, conf basse.
+    """
+    if silent or not coarse:
+        accents = [[a[0], a[1], a[2], a[0], None, None, 0.0]
+                   for a in coarse]
+        return accents, beats, downbeats, phase, period, {
+            "subdivision": GRID_SUBDIVISION, "fit": 0.0,
+            "snapped": 0, "merged": 0, "phase_shift_ms": 0,
+            "fitted": False}
+    derivs = _band_derivatives(x)
+    raw = [min(duration, _refine_onset(a[0], a[2], derivs[a[2]]))
+           for a in coarse]
+    step = period / GRID_SUBDIVISION
+
+    def deltas(ph: float, st: float) -> list[float]:
+        return [t - (ph + round((t - ph) / st) * st) for t in raw]
+
+    strong = [i for i, a in enumerate(coarse) if a[1] >= 0.5]
+    phase_shift = 0.0
+    fitted = False
+    ds0 = deltas(phase, step)
+    if bpm_conf >= GRID_MIN_BPM_CONF and len(raw) >= 8 \
+            and float(np.median(np.abs(ds0))) > 0.012:
+        idx = np.array([round((t - phase) / step) for t in raw],
+                       dtype=np.float64)
+        times = np.array(raw)
+        weights = np.array([a[1] for a in coarse])
+        coef = None
+        for _ in range(4):  # IRLS Huber : les composites pèsent peu
+            design = np.vstack([np.ones_like(idx), idx]).T
+            root = np.sqrt(weights)
+            coef, *_ = np.linalg.lstsq(design * root[:, None],
+                                       times * root, rcond=None)
+            resid = times - (coef[0] + coef[1] * idx)
+            weights = np.array([a[1] for a in coarse]) * np.minimum(
+                1.0, 0.025 / np.maximum(np.abs(resid), 1e-9))
+        new_phase, new_step = float(coef[0]), float(coef[1])
+        resid = times - (new_phase + new_step * idx)
+        mad = float(np.median(np.abs(resid - np.median(resid))))
+        if abs(new_step / step - 1.0) <= 0.02 \
+                and abs(new_phase - phase) <= 0.5 * step \
+                and mad <= 0.02 \
+                and float(np.median(np.abs(resid))) \
+                < float(np.median(np.abs(ds0))):
+            fitted = True
+            phase_shift = new_phase - phase
+            down_mod = 0
+            if beats and downbeats:
+                down_mod = min(range(len(beats)),
+                               key=lambda i: abs(beats[i]
+                                                 - downbeats[0])) % 4
+            phase, step = new_phase, new_step
+            period = step * GRID_SUBDIVISION
+            beats, beat_nums = [], []
+            beat = 0
+            while phase + beat * period < duration:
+                if phase + beat * period >= 0:
+                    beats.append(_r(phase + beat * period))
+                    beat_nums.append(beat)
+                beat += 1
+            downbeats = [t for n, t in zip(beat_nums, beats)
+                         if n % 4 == down_mod]
+            phase = phase % period
+    ds = deltas(phase, step)
+    fit = (float(np.mean([abs(ds[i]) <= GRID_FIT_TOL_S for i in strong]))
+           if strong else 0.0)
+    confident = (bpm_conf >= GRID_MIN_BPM_CONF and len(strong) >= 4
+                 and fit >= GRID_MIN_FIT)
+    max_snap = min(0.45 * step, GRID_MAX_SNAP_S)
+    accents: list[list[Any]] = []
+    snapped = 0
+    for a, t_raw, delta in zip(coarse, raw, ds):
+        grid_t = t_raw - delta
+        conf = bpm_conf * fit * max(
+            0.0, 1.0 - abs(delta) / (0.5 * step)) if step > 0 else 0.0
+        if confident and abs(delta) <= max_snap and 0 <= grid_t <= duration:
+            t_final, t_grid = _r(grid_t), _r(grid_t)
+            snapped += 1
+        else:
+            t_final, t_grid = _r(t_raw), None
+            conf = min(conf, 0.25)
+        accents.append([t_final, a[1], a[2], _r(t_raw), t_grid,
+                        int(round(delta * 1000)), _r(conf, 2)])
+    # Deux accents recalés sur le même point de grille = un seul
+    # événement musical : garder le plus fort, compter la fusion.
+    merged = 0
+    dedup: dict[float, list[Any]] = {}
+    rest: list[list[Any]] = []
+    for a in accents:
+        if a[4] is None:
+            rest.append(a)
+        elif a[4] in dedup:
+            merged += 1
+            if a[1] > dedup[a[4]][1]:
+                dedup[a[4]] = a
+        else:
+            dedup[a[4]] = a
+    accents = sorted(rest + list(dedup.values()), key=lambda a: a[0])
+    info = {"subdivision": GRID_SUBDIVISION, "fit": _r(fit, 2),
+            "snapped": snapped - merged, "merged": merged,
+            "phase_shift_ms": int(round(phase_shift * 1000)),
+            "fitted": fitted}
+    return accents, beats, downbeats, phase, period, info
+
+
 def _sections(rms: np.ndarray, duration: float) -> list[list[Any]]:
     """Sections par énergie moyenne 1 s + nouveauté. [début, fin, label, E]."""
     fps = SR / HOP
@@ -283,7 +533,8 @@ def _sections(rms: np.ndarray, duration: float) -> list[list[Any]]:
     return sections
 
 
-def _drop(rms: np.ndarray, accents: list, duration: float) -> Optional[dict]:
+def _drop(rms: np.ndarray, accents: list, duration: float,
+          beats: Optional[list[float]] = None) -> Optional[dict]:
     """Plus forte montée d'énergie soutenue (2 s après vs 2 s avant)."""
     fps = SR / HOP
     best_t, best_gain, best_score = None, 0.0, 0.0
@@ -301,12 +552,19 @@ def _drop(rms: np.ndarray, accents: list, duration: float) -> Optional[dict]:
             best_score, best_gain, best_t = score, gain, i / fps
     if best_t is None:
         return None
-    # Recaler sur l'accent fort le plus proche (±0,35 s).
+    # Recaler sur l'accent fort le plus proche (±0,35 s). a[0] est le
+    # temps final daté P0-1 (recalé grille si confiante) : le drop
+    # tombe sur le beat, pas sur le pic grossier biaisé.
     near = [a for a in accents if abs(a[0] - best_t) <= 0.35]
     if near:
         best_t = max(near, key=lambda a: a[1])[0]
-    return {"t": _r(best_t), "gain": _r(best_gain, 2),
-            "conf": _r(float(np.clip((best_gain - 1) / 2, 0.15, 0.95)), 2)}
+    out = {"t": _r(best_t), "gain": _r(best_gain, 2),
+           "conf": _r(float(np.clip((best_gain - 1) / 2, 0.15, 0.95)), 2)}
+    if beats:
+        beat = min(range(len(beats)), key=lambda i: abs(beats[i] - best_t))
+        if abs(beats[beat] - best_t) <= 0.35:
+            out["beat"] = beat
+    return out
 
 
 def _recommendations(beats, downbeats, accents, drop, sections,
@@ -314,12 +572,15 @@ def _recommendations(beats, downbeats, accents, drop, sections,
                      bpm: float) -> dict[str, Any]:
     def frame(t: float) -> float:
         return _r(round(t * fps) / fps)
-    strong = [a for a in accents if a[1] >= 0.55]
-    cuts = sorted({frame(a[0]) for a in strong}
-                  | {frame(t) for t in downbeats})
-    cuts = [t for t in cuts if 0 < t < duration]
+    # P0-2 : classement beat par beat (cut_recommendations.py),
+    # remplace la sélection gloutonne accents forts + downbeats.
+    beat_rec = recommend_cuts(beats, downbeats, accents, drop,
+                              sections, fps=fps, duration=duration,
+                              bpm=bpm)
+    cuts = beat_rec.pop("cuts_s")
     shakes = []
-    for t, strength, _kind in accents:
+    for accent in accents:  # [t, force, type, t_brut, t_grille, ...]
+        t, strength = accent[0], accent[1]
         if strength >= 0.5:
             shakes.append({
                 "t": frame(t),
@@ -329,8 +590,11 @@ def _recommendations(beats, downbeats, accents, drop, sections,
                 "decay_s": 0.28 if strength >= 0.85 else 0.2})
     rec: dict[str, Any] = {
         "cuts_s": cuts,
-        "cut_rule": "changer de plan sur cuts_s, clip fini au drop suivant, "
-                    "±1 frame max",
+        **beat_rec,
+        "cut_rule": "changer de plan sur cuts_s (beats classés dans "
+                    "beat_cuts + demi-beats forts), ±1 frame max ; "
+                    "anticipations_16e signalées sans clip flash, "
+                    "alerts = trous > 1,5 beat assumés",
         "shakes": shakes[:40],
         "velocity": [],
         "text": [],
@@ -391,7 +655,13 @@ def analyze_samples(x: np.ndarray, *, fps: float = 30.0,
     bass = _norm(bass_raw)
     bpm, conf, candidates = _bpm(onset + 0.6 * bass)
     beats, downbeats, phase = _beat_grid(onset, bass, bpm, duration)
-    accents = _accents(flux, bass_raw, duration, max_accents)
+    coarse = _accents(flux, bass_raw, duration, max_accents)
+    # P0-1 : datation corrigée par bande + recalage grille confiante.
+    accents, beats, downbeats, phase, period, grid = _date_accents(
+        x, coarse, beats, downbeats, phase, 60.0 / bpm, conf,
+        duration, silent)
+    if grid["fitted"]:
+        bpm = 60.0 / period  # grille réajustée : BPM cohérent
     if silent:
         # Énergie relative d'un silence = 1 partout : sans ce garde,
         # _sections étiquetait « drop » et la rec proposait du texte.
@@ -399,7 +669,7 @@ def analyze_samples(x: np.ndarray, *, fps: float = 30.0,
         drop = None
     else:
         sections = _sections(rms, duration)
-        drop = _drop(rms, accents, duration)
+        drop = _drop(rms, accents, duration, beats)
     buckets = 120
     wave = []
     for i in range(buckets):
@@ -410,6 +680,12 @@ def analyze_samples(x: np.ndarray, *, fps: float = 30.0,
                            sections, fps, duration, bpm)
     if silent:
         rec["cuts_s"] = []
+        rec["beat_cuts"] = []
+        rec["half_beat_cuts"] = []
+        rec["anticipations_16e"] = []
+        rec["suppressed"] = []
+        rec["build"] = None
+        rec["alerts"] = []
         rec["shakes"] = []
         rec["velocity"] = []
         rec["text"] = []
@@ -418,13 +694,18 @@ def analyze_samples(x: np.ndarray, *, fps: float = 30.0,
         warn.append("silence (pic <= -80 dBFS) : BPM/drop non fiables")
     elif conf < 0.35:
         warn.append("bpm_conf faible : vérifier à l'oreille")
+    if not silent and accents and grid["snapped"] == 0:
+        warn.append("grille non confiante : accents au temps brut "
+                    "corrigé, pas recalés (voir ecart_ms/conf)")
     result: dict[str, Any] = {
         "schema": SCHEMA,
         "dur_s": _r(duration),
         "bpm": _r(bpm, 1), "bpm_conf": _r(conf, 2),
         "beat_s": _r(60 / bpm), "phase_s": _r(phase),
         "beats": beats, "downbeats": downbeats,
-        "accents": accents,          # [t, force, type]
+        "accents": accents,  # [t, force, type, t_brut, t_grille, ms, conf]
+        "accents_legend": ACCENTS_LEGEND,
+        "grid": grid,
         "drop": drop,
         "sections": sections,        # [début, fin, label, énergie]
         "energy": 0.0 if silent else _r(float(np.mean(_norm(rms))), 2),
@@ -439,8 +720,12 @@ def analyze_samples(x: np.ndarray, *, fps: float = 30.0,
         result["bpm_candidates"] = candidates
         result["method"] = ("flux spectral + grave 20-160 Hz, "
                             "autocorrélation 40-200 BPM, phase par "
-                            "maximisation onsets, drop par montée "
-                            "d'énergie soutenue recalée sur accent")
+                            "maximisation onsets, accents datés au "
+                            "début de montée d'enveloppe par bande "
+                            "(latence compensée) puis recalés grille "
+                            "double-croches si confiante, drop par "
+                            "montée d'énergie soutenue recalée sur "
+                            "accent daté")
     return result
 
 

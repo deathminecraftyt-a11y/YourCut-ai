@@ -89,6 +89,69 @@ class MusicAnalyzeTests(unittest.TestCase):
         self.assertAlmostEqual(result60["rec"]["loop"]["from_s"], 15.0,
                                delta=0.1)
 
+    def test_datation_accents_grille_p0_1(self):
+        # Piste dense type Gojo : cowbell médium en double-croches
+        # avant le drop, kicks graves sur les beats après, grille
+        # connue 96 BPM phase 0,078 s, drop au beat 20 (12,578 s).
+        period, phase = 60 / 96, 0.078
+        x = np.zeros(int(24 * SR))
+        tt = np.arange(int(0.35 * SR)) / SR
+        cowbell = (np.sign(np.sin(2 * math.pi * 587 * tt))
+                   + 0.6 * np.sign(np.sin(2 * math.pi * 845 * tt))) \
+            * np.exp(-tt / 0.1) * 0.35
+        kick_f = 120 * np.exp(-tt / 0.03) + 50
+        kick = np.sin(2 * math.pi * np.cumsum(kick_f) / SR) \
+            * np.exp(-tt / 0.09)
+        # Pattern type Gojo : cowbell beat/demi-beat/anticipation 16e,
+        # pulse grave faible sur les beats, kicks forts dès le drop.
+        for beat in range(38):
+            for sub, amp in ((0, 0.6), (2, 0.5), (3, 0.4)):
+                start = int((phase + (beat * 4 + sub) * period / 4) * SR)
+                if start + len(cowbell) <= len(x):
+                    x[start:start + len(cowbell)] += amp * cowbell
+            start = int((phase + beat * period) * SR)
+            x[start:start + len(kick)] += (0.35 if beat < 20 else 1.4) \
+                * kick
+        result = analyze_samples(x)
+        self.assertAlmostEqual(result["bpm"], 96, delta=2)
+        self.assertAlmostEqual(result["phase_s"], phase, delta=0.03)
+        self.assertIsNotNone(result["drop"])
+        self.assertEqual(result["drop"]["beat"], 20)
+        self.assertAlmostEqual(result["drop"]["t"],
+                               phase + 20 * period, delta=0.02)
+        self.assertGreater(result["grid"]["fit"], 0.6)
+        self.assertGreater(result["grid"]["snapped"], 0)
+        for accent in result["accents"]:
+            # [t, force, type, t_brut, t_grille, ecart_ms, conf]
+            self.assertEqual(len(accent), 7)
+            t, _s, _kind, t_raw, t_grid, delta_ms, conf = accent
+            if t_grid is not None:
+                self.assertEqual(t, t_grid)
+                self.assertAlmostEqual(
+                    (t_raw - t_grid) * 1000, delta_ms, delta=1.5)
+            # Temps final à <= 0,5 frame (16,7 ms) de la grille 16e.
+            step = period / 4
+            nearest = phase + round((t - phase) / step) * step
+            self.assertLessEqual(abs(t - nearest), 0.0167 + 0.005)
+            self.assertGreaterEqual(conf, 0.0)
+            self.assertLessEqual(conf, 1.0)
+        kicks = [a for a in result["accents"]
+                 if a[2] == "kick" and a[0] >= phase + 20 * period - 0.1]
+        self.assertTrue(kicks)
+        for accent in kicks:
+            nearest_beat = phase + round(
+                (accent[0] - phase) / period) * period
+            self.assertLessEqual(abs(accent[0] - nearest_beat), 0.02)
+        json.dumps(result, allow_nan=False)
+
+    def test_silence_accents_non_recales(self):
+        result = analyze_samples(np.zeros(4 * SR))
+        for accent in result["accents"]:
+            self.assertEqual(len(accent), 7)
+            self.assertIsNone(accent[4])       # t_grille
+            self.assertEqual(accent[6], 0.0)   # conf
+        self.assertEqual(result["grid"]["snapped"], 0)
+
     def test_file_and_mcp_confined(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

@@ -16,7 +16,12 @@ python3 -m yourcut.cli --json call yourcut.music_analyze \
 ## Sortie compacte (`yourcut.music_analyze/1`)
 
 `bpm` + `bpm_conf`, `beats`, `downbeats`, `accents`
-`[t, force, type]`, `drop {t, gain, conf}`, `sections`
+`[t, force, type, t_brut, t_grille, ecart_ms, conf]` (P0-1
+2026-12-22 : onset daté au début de montée d'enveloppe par bande,
+latence grave/médium compensée, recalage grille double-croches si
+confiante ; `t` = temps à utiliser, `t_brut`/`ecart_ms`/`conf`
+exposent l'incertitude, `grid {fit, snapped, merged, fitted}`),
+`drop {t, gain, conf, beat}`, `sections`
 `[début, fin, label, énergie]`, `wave` (120 pics), `loud`
 (LUFS/true peak/LRA), `energy`, et `rec` : `cuts_s` quantifiés à la
 frame, `shakes` (type/amplitude/rotation/decay), `velocity`

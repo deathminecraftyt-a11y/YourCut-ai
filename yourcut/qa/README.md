@@ -44,3 +44,20 @@ le verdict.
 
 Non vérifié : passation réelle du fork (alpha vidéo WebM/ProRes 4444),
 rendu appareil de Nlox, bord texturé ou couleur sombre.
+
+## QA sync P0-3 (`sync.py`, 2026-12-22)
+
+- `qa_sync(planned_cuts_s, beats_s=…, render_path=…)` : cuts planifiés
+  vs grille beats (`music_offset_s`, demi-beats optionnels) et vs cuts
+  réels détectés dans le rendu (`select='gt(scene,…)'`, appariement
+  global au plus proche), écarts ms/frames max/moyenne, verdict
+  ±1 frame, détections extra rapportées. Outil MCP/CLI local
+  `yourcut.qa_sync` (hors cœur I, lecture).
+- `freeze_check(path)` = `yourcut.qa_freeze_check` (freezedetect
+  direct) ; `contact_sheet(path, out_dir)` =
+  `yourcut.qa_contact_sheet_generate` (planche-contact, cache QA
+  local `.yourcut-qa/` seulement, aucun projet modifié).
+- Acceptation Gojo v2 : 52/52 cuts appariés à la frame exacte
+  (écart max 0,3 ms), beats 52/52 à ±1 frame, 1 détection extra
+  19,067 s (flash interne), freezedetect 0 gel.
+- Tests : `python3 -m unittest yourcut.qa.tests.test_sync -v`

@@ -1,18 +1,24 @@
 #!/usr/bin/env python3
 """Tests des templates motion Quantum (unittest, stdlib uniquement).
 
-Lancer : python3 -m unittest test_templates -v   (depuis ce dossier)
+Lancer : python3 -m unittest yourcut.templates.test_templates -v
+         (ou python3 -m unittest test_templates -v depuis ce dossier)
 """
 from __future__ import annotations
 
 import copy
 import json
+import sys
 import unittest
 from pathlib import Path
 
-from validate_templates import contrast_ratio, validate_dir, validate_template
-
 HERE = Path(__file__).resolve().parent
+# validate_templates.py est un module frère sans package : l'ajout de ce
+# dossier rend l'import valable depuis la racine comme depuis ce dossier.
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+
+from validate_templates import contrast_ratio, validate_dir, validate_template
 
 
 def load(template_id: str) -> tuple[dict, str]:

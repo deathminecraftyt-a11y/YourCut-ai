@@ -1,17 +1,23 @@
 """Tests du catalogue UI des templates Quantum Effets (stdlib uniquement).
 
-Lancer : python3 -m unittest test_catalogue -v   (depuis ce dossier)
+Lancer : python3 -m unittest yourcut.templates.test_catalogue -v
+         (ou python3 -m unittest test_catalogue -v depuis ce dossier)
 """
 import copy
 import json
 import shutil
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-from catalogue import CatalogueError, WEB_CATALOGUE, build_catalogue, render
-
 HERE = Path(__file__).resolve().parent
+# catalogue.py est un module frère sans package : l'ajout de ce dossier
+# rend l'import valable depuis la racine du dépôt comme depuis ce dossier.
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+
+from catalogue import CatalogueError, WEB_CATALOGUE, build_catalogue, render
 
 
 class TestCatalogue(unittest.TestCase):

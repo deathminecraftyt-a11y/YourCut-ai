@@ -1,0 +1,45 @@
+# Paquet Python YourCut — noyau IA + CLI locale (entry point console).
+#
+# Portée honnête : ce paquet installe la CLI `yourcut` et le noyau
+# Python (yourcut.core / yourcut.mcp local / moteurs séparés), pas les
+# applications Craft (Montage/Effets/Audio, compilées par packaging/).
+# Le catalogue de prototypes (yourcut/catalogue, hors produit) est
+# exclu. Aucun déploiement MCP Quantum ici : les outils yourcut.*
+# rejoindront le MCP unique en toute dernière étape.
+#
+# Licence : voir LICENSE à la racine (source-available YourCut,
+# pas open source OSI) — aucun identifiant SPDX ne la décrit, donc
+# pas de champ license inventé.
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "yourcut"
+version = "0.2.0"
+description = "YourCut AI by Quantum — CLI locale et noyau IA de montage (outils typés yourcut.*, approbation humaine sur contenu exact)"
+readme = "README.md"
+requires-python = ">=3.12"
+authors = [{ name = "Nlox / Quantum" }]
+keywords = ["video", "montage", "cli", "mcp", "quantum"]
+dependencies = []
+
+[project.scripts]
+yourcut = "yourcut.cli.main:main"
+
+[project.urls]
+Homepage = "https://github.com/deathminecraftyt-a11y/YourCut-ai"
+
+[tool.setuptools.packages.find]
+# Namespaces requis : yourcut.engines / yourcut.templates n'ont pas
+# de __init__.py (chargés par chemin relatif au paquet).
+namespaces = true
+include = ["yourcut*"]
+exclude = ["yourcut.catalogue*"]
+
+[tool.setuptools.package-data]
+"yourcut.core" = ["*.toml"]
+"yourcut.templates" = ["*.json"]
+"yourcut.qa.presets" = ["*.json"]
+"yourcut.engines.voice" = ["*.json"]

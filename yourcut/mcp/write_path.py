@@ -63,9 +63,13 @@ enregistré via ``register_project`` et persisté par le journal de ce
 module ; le raccord au format bundle reste au câblage serveur.
 Journal dédié recommandé (les enregistrements étrangers sont ignorés
 à la relecture, mais un journal par projet/serveur reste plus lisible).
-Les plans et approbations sont en mémoire : après redémarrage, un
-plan non appliqué est perdu (nouvel aperçu requis), seuls les commits
-et leurs clés d'idempotence survivent.
+Les plans en attente vivent en mémoire, mais la demande déposée sur
+disque (``.yourcut-mcp/pending/``) permet de les réhydrater après
+redémarrage (``restore_pending_plan``, P1-6 : hash recalculé sur
+l'état courant, jamais le fichier cru tel quel) ; l'approbation
+signée et son anti-rejeu durable restent exigés avant tout apply.
+Seuls les commits et leurs clés d'idempotence survivent sans limite
+de temps ; un plan restauré garde son expiration d'origine (10 min).
 
 Les messages d'erreur ne contiennent ni chemin, ni clé brute, ni
 état ; seul le ``code`` typé est stable.
@@ -941,6 +945,149 @@ class WritePath:
                            "operations_hash": operations_hash(encoded)},
             })
             return result
+
+    def restore_pending_plan(
+        self,
+        *,
+        plan_id: str,
+        plan_hash: str,
+        project_id: str,
+        base_revision: int,
+        result_revision: int,
+        actor_id: str,
+        approval_level: str,
+        encoded_operations: Any,
+        created_at: datetime,
+        expires_at: datetime,
+        expected_diff: Any = None,
+        summary: Optional[str] = None,
+    ) -> bool:
+        """Réhydrate un plan persisté sur disque (P1-6).
+
+        Le fichier déposé (``.yourcut-mcp/pending/``) n'est jamais cru
+        tel quel : les opérations encodées sont décodées puis
+        ré-encodées à l'identique, rejouées à sec sur l'état courant
+        (révision de base exacte exigée), et le ``plan_hash`` est
+        recalculé sur base + proposé + opérations par
+        ``PlanStore.restore_plan`` — toute altération du fichier
+        (opérations, hash, révisions, fenêtre de vie) refuse. Le
+        diff figé montré à l'humain, s'il est fourni, doit égaler le
+        diff recalculé. L'approbation, elle, reste à ingérer par
+        l'appelant (assertion signée, anti-rejeu durable) : restaurer
+        un plan ne l'approuve jamais. Retourne False si le plan était
+        déjà en attente en mémoire (contenu identique vérifié).
+        """
+        project_id = _check_id("project_id", project_id)
+        actor_id = _check_id("actor_id", actor_id)
+        if actor_id.startswith("user:"):
+            raise WritePathError(
+                "plan_not_approved",
+                "acteur du plan persisté non IA : refusé")
+        base_revision = _check_revision("base_revision", base_revision)
+        result_revision = _check_revision(
+            "result_revision", result_revision)
+        if result_revision != base_revision + 1:
+            raise WritePathError(
+                "plan_hash_mismatch",
+                "révisions du plan persisté incohérentes : refusé")
+        if approval_level not in _APPROVAL_LEVELS:
+            raise WritePathError(
+                "plan_not_approved",
+                "niveau d'approbation du plan persisté invalide")
+        if summary is not None and (
+                not isinstance(summary, str)
+                or len(summary) > _MAX_SUMMARY_CHARS):
+            summary = None  # hors hash, non fiable : ignoré si illisible
+        with self._lock:
+            now = self._now()
+            self._purge_expired(now)
+            existing = self._pending.get(plan_id) \
+                if isinstance(plan_id, str) else None
+            if existing is not None:
+                if existing.preview.plan_hash != plan_hash \
+                        or existing.preview.project_id != project_id \
+                        or existing.actor_id != actor_id:
+                    raise WritePathError(
+                        "plan_hash_mismatch",
+                        "plan déjà connu avec un autre contenu : refusé")
+                return False
+            tombstone = self._tombstones.get(plan_id) \
+                if isinstance(plan_id, str) else None
+            if tombstone is not None:
+                raise WritePathError(
+                    "plan_consumed", "plan déjà appliqué ou consommé")
+            project = self._check_writable(project_id)
+            if base_revision != project.revision:
+                raise WritePathError(
+                    "revision_conflict",
+                    "révision de base du plan persisté périmée : "
+                    "relire le projet et re-planifier")
+            try:
+                ops = _decode_operations(encoded_operations)
+                encoded = encode_operations(ops)
+                if canonical_json(encoded) != canonical_json(
+                        encoded_operations):
+                    raise WritePathError(
+                        "plan_hash_mismatch",
+                        "opérations persistées non canoniques : refusé")
+            except WritePathError as exc:
+                if exc.code == "plan_hash_mismatch":
+                    raise
+                raise WritePathError(
+                    "plan_hash_mismatch",
+                    "opérations persistées illisibles : refusé") from exc
+            except PlanError as exc:
+                raise WritePathError(
+                    "plan_hash_mismatch",
+                    "opérations persistées illisibles : refusé") from exc
+            label = f"Montage MCP ({len(ops)} opération(s))"
+            clone = AtomicHistory(project.history.state)
+            try:
+                clone.apply_batch(label, ops)
+            except OperationsError as exc:
+                raise WritePathError(
+                    "plan_hash_mismatch",
+                    "opérations persistées inapplicables sur l'état "
+                    "de base : refusé") from exc
+            proposed_projection = project_state_for_plan(clone.state)
+            try:
+                preview = self._plans.restore_plan(
+                    plan_id, plan_hash, project_id, base_revision,
+                    project_state_for_plan(project.history.state),
+                    proposed_projection, operations=encoded,
+                    created_at=created_at, expires_at=expires_at,
+                    summary=summary)
+            except PlanError as exc:
+                # Enregistrement altéré (fenêtre, forme) : même refus
+                # que le hash qui ne correspond plus au contenu.
+                code = "plan_hash_mismatch" \
+                    if exc.code == "invalid_plan" else exc.code
+                raise WritePathError(code, str(exc)) from exc
+            if expected_diff is not None:
+                try:
+                    diff_ok = canonical_json(expected_diff) == \
+                        canonical_json(dict(preview.diff))
+                except PlanError:
+                    diff_ok = False
+                if not diff_ok:
+                    # Le diff montré à l'humain n'est pas celui du
+                    # contenu hashé : rollback complet, rien en attente.
+                    self._plans.discard_plan(plan_id)
+                    raise WritePathError(
+                        "plan_hash_mismatch",
+                        "diff persisté différent du diff recalculé : "
+                        "refusé")
+            self._pending[preview.plan_id] = _PendingPlan(
+                preview=preview,
+                actor_id=actor_id,
+                label=label,
+                approval_level=approval_level,
+                operations=ops,
+                encoded_operations=encoded,
+                proposed_projection=proposed_projection,
+                proposed_hash=_projection_hash(proposed_projection),
+            )
+            return True
 
     def _purge_expired(self, now: datetime) -> None:
         """Plans/approbations expirés retirés (borne mémoire)."""

@@ -486,6 +486,118 @@ class PlanStore:
             )
             return preview
 
+    def restore_plan(
+        self,
+        plan_id: str,
+        plan_hash: str,
+        project_id: str,
+        base_revision: int,
+        current_state: Any,
+        proposed_state: Any,
+        operations: Optional[Sequence[Any]] = None,
+        *,
+        created_at: datetime,
+        expires_at: datetime,
+        summary: Optional[str] = None,
+    ) -> PlanPreview:
+        """Réhydrate un plan persisté sur disque (P1-6, inter-processus).
+
+        Le disque n'est jamais cru : le hash est **recalculé** sur
+        l'état de base courant, l'état proposé et les opérations
+        relus, et doit égaler ``plan_hash`` en comparaison constante.
+        Fenêtre de vie bornée comme à la création (création pas dans
+        le futur au-delà de la tolérance d'horloge, durée <= TTL,
+        non expiré) : un enregistrement forgé ne prolonge pas un
+        plan. Plan déjà connu : même contenu = retour idempotent,
+        consommé = ``plan_consumed``, contenu différent = refus.
+        """
+        if not isinstance(plan_id, str) or not 8 <= len(plan_id) <= 128 \
+                or any(not (ch.isalnum() or ch in "_-")
+                       for ch in plan_id):
+            raise PlanError("plan_not_found", "plan introuvable")
+        if not isinstance(plan_hash, str):
+            raise PlanError("plan_hash_mismatch", "hash de plan invalide")
+        project_id = _validate_project_id(project_id)
+        base_revision = _validate_revision(base_revision, "base_revision")
+        for moment in (created_at, expires_at):
+            if not isinstance(moment, datetime) or moment.tzinfo is None:
+                raise _invalid("dates du plan sans fuseau horaire refusées")
+        if summary is not None and not isinstance(summary, str):
+            raise _invalid("summary doit être une chaîne")
+        base_state = canonicalize(current_state)
+        new_state = canonicalize(proposed_state)
+        ops = _validate_operations(operations)
+        diff = diff_states(base_state, new_state)
+        if not (diff["added"] or diff["removed"] or diff["changed"]):
+            raise _invalid("plan sans changement refusé")
+        if diff["truncated"]:
+            raise PlanError(
+                "diff_truncated",
+                "diff trop grand pour être montré en entier : plan "
+                "refusé, découper en lots plus petits")
+        recomputed = compute_plan_hash(
+            project_id, base_revision, base_state, new_state, ops)
+        if not hmac.compare_digest(recomputed, plan_hash):
+            raise PlanError(
+                "plan_hash_mismatch",
+                "plan persisté différent de son hash : refusé")
+        with self._lock:
+            now = self._now()
+            if now >= expires_at:
+                raise PlanError(
+                    "plan_expired", "plan expiré, refaire un aperçu")
+            if created_at > now + timedelta(seconds=30) \
+                    or expires_at <= created_at \
+                    or expires_at - created_at > self._ttl:
+                raise _invalid(
+                    "fenêtre de vie du plan persisté invalide : refusé")
+            existing = self._plans.get(plan_id)
+            if existing is not None:
+                if existing.consumed:
+                    raise PlanError(
+                        "plan_consumed", "plan déjà appliqué")
+                if existing.preview.plan_hash != plan_hash \
+                        or existing.preview.project_id != project_id:
+                    raise PlanError(
+                        "plan_hash_mismatch",
+                        "plan déjà connu avec un autre contenu : refusé")
+                return existing.preview
+            self._purge_old_tombstones(now)
+            active = sum(
+                1
+                for stored in self._plans.values()
+                if not stored.consumed and now < stored.preview.expires_at
+            )
+            if active >= self._max_plans:
+                raise PlanError(
+                    "too_many_plans", "trop de plans actifs, réessayer plus tard"
+                )
+            preview = PlanPreview(
+                plan_id=plan_id,
+                plan_hash=plan_hash,
+                project_id=project_id,
+                base_revision=base_revision,
+                result_revision=base_revision + 1,
+                diff=diff,
+                created_at=created_at,
+                expires_at=expires_at,
+                summary=summary,
+            )
+            self._plans[plan_id] = _StoredPlan(
+                preview=preview,
+                base_state=base_state,
+                proposed_state=new_state,
+                operations=ops,
+            )
+            return preview
+
+    def discard_plan(self, plan_id: str) -> None:
+        """Retire un plan non consommé (rollback d'une restauration)."""
+        with self._lock:
+            stored = self._plans.get(plan_id)
+            if stored is not None and not stored.consumed:
+                del self._plans[plan_id]
+
     def apply(
         self,
         plan_id: str,

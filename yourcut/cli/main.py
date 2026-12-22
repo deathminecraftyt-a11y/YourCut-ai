@@ -16,6 +16,18 @@ Contraintes YourCut (audit 2026-12-21) :
 - la CLI est un complément local, pas un deuxième serveur : à terme
   les mêmes outils vivent dans le MCP Quantum unique.
 
+Session et plans (P1-6, 2026-12-22) : un plan déposé dans
+``<root>/.yourcut-mcp/pending/`` survit au processus qui l'a créé —
+``plan_preview`` one-shot → approbation humaine (``yourcut approve``,
+hash exact) → outil d'écriture one-shot fonctionnent en trois
+processus séparés, dans la fenêtre d'expiration du plan (10 min),
+hash recalculé à la réhydratation (fichier altéré/symlink/rejeu
+refusés). Les jobs, eux, vivent en mémoire du serveur local : un job
+lancé en one-shot meurt avec le processus, sauf ``--wait
+<secondes>`` qui attend sa fin ; la session persistante
+(``yourcut session``, JSONL ; ``repl`` idem) reste la voie confort
+pour enchaîner montage + suivi de jobs sur un seul serveur.
+
 Codes de retour : 0 ok, 1 refus/erreur outil, 2 usage.
 """
 
@@ -25,19 +37,28 @@ import argparse
 import json
 import os
 import sys
+import time
 from typing import Any, Optional
 
 from yourcut.mcp import registry
 from yourcut.mcp.guard import is_raw_dispatch_name
 from yourcut.mcp.scopes import SCOPE_READ, ScopeError, validate_scopes
 
-__all__ = ["main", "call_tool", "list_tools", "skill_markdown"]
+__all__ = ["main", "call_tool", "list_tools", "skill_markdown",
+           "command_catalog", "CliSession", "VERSION"]
+
+#: Version du paquet CLI (alignée sur ``pyproject.toml`` et sur
+#: ``SERVER_VERSION`` du serveur MCP local).
+VERSION = "0.2.0"
 
 #: Commandes CLI propres : un groupe d'outils du même nom ne peut pas
 #: être exposé en ``yourcut <groupe> <action>`` (collision argparse).
 COMMANDES_RESERVEES = frozenset({
     "tools", "call", "registry", "approve", "catalog", "skill",
-    "repl", "community", "account", "import", "music"})
+    "repl", "session", "community", "account", "import", "music",
+    "scenes", "sources", "stock"})
+
+_JOB_TERMINAL = frozenset({"succeeded", "failed", "cancelled"})
 
 
 def _server(root: str, scopes: list[str]):
@@ -52,47 +73,130 @@ def _server(root: str, scopes: list[str]):
     return server
 
 
-def list_tools(root: str, scopes: list[str]) -> list[dict[str, Any]]:
-    server = _server(root, scopes)
-    try:
-        resp = server.handle({"jsonrpc": "2.0", "id": 1,
-                              "method": "tools/list", "params": {}})
+class CliSession:
+    """Un serveur local pour toute une session CLI.
+
+    Les jobs vivent en mémoire du serveur : leur suivi exige le même
+    serveur vivant, c'est le rôle de cette session (commandes
+    ``session`` et ``repl``). Les plans, eux, sont persistés sur
+    disque (``.yourcut-mcp/pending/``) et réhydratés par un autre
+    processus : un appel one-shot crée une session éphémère d'un
+    seul appel, plan_preview → approve → apply y fonctionne.
+    """
+
+    def __init__(self, root: str, scopes: list[str]):
+        self.root = root
+        self.scopes = list(scopes)
+        self._server = _server(root, scopes)
+        self._next_id = 1
+
+    def close(self) -> None:
+        self._server.close()
+
+    def __enter__(self) -> "CliSession":
+        return self
+
+    def __exit__(self, *exc) -> None:
+        self.close()
+
+    def _handle(self, method: str,
+                params: dict[str, Any]) -> dict[str, Any]:
+        self._next_id += 1
+        return self._server.handle({
+            "jsonrpc": "2.0", "id": self._next_id, "method": method,
+            "params": params})
+
+    def list_tools(self) -> list[dict[str, Any]]:
+        resp = self._handle("tools/list", {})
         return resp["result"]["tools"]
-    finally:
-        server.close()
+
+    def call(self, name: str, arguments: dict[str, Any],
+             wait_s: float = 0.0) -> tuple[int, dict[str, Any]]:
+        """Appelle un outil typé yourcut.*. (code, payload).
+
+        ``wait_s`` > 0 : si l'outil lance un job (``job_id`` dans la
+        réponse), attendre son état terminal dans cette session
+        (poll ``yourcut.job_status``) et renvoyer le statut final
+        (résultat inclus). Délai dépassé : code 1, ``wait_timeout``
+        vrai, job toujours en cours dans cette session — il sera
+        annulé/interrompu à la fermeture du processus.
+        """
+        if is_raw_dispatch_name(name):
+            return 1, {"error": {
+                "code": "raw_dispatch_refused",
+                "message": "Exécution brute interdite : "
+                           "outils typés yourcut.* seulement."}}
+        court = name.removeprefix("yourcut.")
+        entree = next((e for e in registry.ENTREES
+                       if e.nom == court), None)
+        if entree is None:
+            return 1, {"error": {
+                "code": "unknown_tool",
+                "message": f"Outil hors registre gelé : {name}"}}
+        if not entree.registered:
+            return 1, {"error": {
+                "code": "not_registered_yet",
+                "message": f"{entree.nom_complet} est gelé "
+                           f"(cœur 72, vague {entree.vague}) "
+                           "mais pas encore branché."}}
+        code, payload = self._call_registered(entree.nom_complet,
+                                              arguments)
+        if code or not wait_s:
+            return code, payload
+        job_id = payload.get("job_id")
+        if not isinstance(job_id, str) or not job_id:
+            return code, payload
+        if payload.get("status") in _JOB_TERMINAL:
+            return (0 if payload["status"] == "succeeded" else 1), \
+                payload
+        deadline = time.monotonic() + wait_s
+        while True:
+            code, status = self._call_registered(
+                "yourcut.job_status", {"job_id": job_id})
+            if code:
+                return code, status
+            if status.get("status") in _JOB_TERMINAL:
+                return (0 if status["status"] == "succeeded"
+                        else 1), status
+            if time.monotonic() >= deadline:
+                status = dict(status)
+                status["wait_timeout"] = True
+                status["wait_message_fr"] = (
+                    f"Délai --wait {wait_s:g} s dépassé, job toujours "
+                    "en cours dans cette session ; à la fermeture du "
+                    "processus il sera annulé/interrompu.")
+                return 1, status
+            time.sleep(0.2)
+
+    def _call_registered(self, name: str,
+                         arguments: dict[str, Any]
+                         ) -> tuple[int, dict[str, Any]]:
+        resp = self._handle("tools/call", {"name": name,
+                                           "arguments": arguments})
+        if "error" in resp:
+            return 1, {"error": resp["error"]}
+        result = resp["result"]
+        payload = result.get("structuredContent") or {}
+        return (1 if result.get("isError") else 0), payload
+
+
+def list_tools(root: str, scopes: list[str]) -> list[dict[str, Any]]:
+    with CliSession(root, scopes) as session:
+        return session.list_tools()
 
 
 def call_tool(root: str, scopes: list[str], name: str,
-              arguments: dict[str, Any]) -> tuple[int, dict[str, Any]]:
-    """Appelle un outil typé yourcut.* en processus. (code, payload)."""
-    if is_raw_dispatch_name(name):
-        return 1, {"error": {"code": "raw_dispatch_refused",
-                             "message": "Exécution brute interdite : "
-                                        "outils typés yourcut.* seulement."}}
-    court = name.removeprefix("yourcut.")
-    entree = next((e for e in registry.ENTREES if e.nom == court), None)
-    if entree is None:
-        return 1, {"error": {"code": "unknown_tool",
-                             "message": f"Outil hors registre gelé : {name}"}}
-    if not entree.registered:
-        return 1, {"error": {"code": "not_registered_yet",
-                             "message": f"{entree.nom_complet} est gelé "
-                                        f"(cœur 72, vague {entree.vague}) "
-                                        "mais pas encore branché."}}
-    server = _server(root, scopes)
-    try:
-        resp = server.handle({
-            "jsonrpc": "2.0", "id": 2, "method": "tools/call",
-            "params": {"name": entree.nom_complet,
-                       "arguments": arguments},
-        })
-    finally:
-        server.close()
-    if "error" in resp:
-        return 1, {"error": resp["error"]}
-    result = resp["result"]
-    payload = result.get("structuredContent") or {}
-    return (1 if result.get("isError") else 0), payload
+              arguments: dict[str, Any],
+              wait_s: float = 0.0) -> tuple[int, dict[str, Any]]:
+    """Appel one-shot (session éphémère d'un seul appel).
+
+    Un plan créé ici est persisté sur disque : approve puis apply
+    dans d'autres processus one-shot fonctionnent (expiration
+    10 min, hash exact). ``wait_s`` attend la fin d'un job lancé,
+    sinon le job meurt avec le processus.
+    """
+    with CliSession(root, scopes) as session:
+        return session.call(name, arguments, wait_s=wait_s)
 
 
 def skill_markdown(root: str = ".",
@@ -110,12 +214,41 @@ def skill_markdown(root: str = ".",
         "outils `yourcut.*` du MCP Quantum unique (déploiement en "
         "dernière étape). Jamais de commande brute Craft.",
         "",
+        "Installation : `pip install .` donne la commande `yourcut` "
+        "(entry point console) ; sans installation, "
+        "`python3 -m yourcut.cli` depuis le dépôt fait la même chose.",
+        "",
         "```bash",
-        "python3 -m yourcut.cli --root <bundles> tools list",
-        "python3 -m yourcut.cli --root <bundles> --json call "
+        "yourcut --root <bundles> tools list",
+        "yourcut --root <bundles> --json call "
         "yourcut.project_list --args '{}'",
-        "python3 -m yourcut.cli --root <bundles> approve list",
+        "yourcut --root <bundles> approve list",
+        "# Montage complet (session : jobs en mémoire du serveur) :",
+        "# une session persistante, approbation en processus séparé.",
+        "yourcut --root <bundles> --scope quantum:yourcut:read "
+        "--scope quantum:yourcut:write session",
+        "#   -> {\"tool\": \"yourcut.plan_preview\", \"args\": {...}}",
+        "#   (l'humain approuve : yourcut --root <bundles> approve "
+        "approve <plan_id> --hash sha256:<hash exact>)",
+        "#   -> {\"tool\": \"yourcut.timeline_apply_operations\", "
+        "\"args\": {...}}",
+        "#   -> {\"tool\": \"yourcut.render_create\", \"args\": {...}, "
+        "\"wait\": 600}",
+        "# One-shot d'un job seulement : --wait attend la fin.",
+        "yourcut --root <bundles> --scope quantum:yourcut:write "
+        "--wait 600 --json call yourcut.render_create --args '{...}'",
         "```",
+        "",
+        "Plans persistants (P1-6) : `plan_preview` one-shot dépose le "
+        "plan dans `<root>/.yourcut-mcp/pending/` ; approbation "
+        "humaine (`approve`, hash exact) puis outil d'écriture "
+        "one-shot dans un autre processus l'appliquent (expiration "
+        "10 min, hash recalculé, rejeu/altération refusés). Les jobs "
+        "vivent en mémoire du serveur : un job one-shot sans "
+        "`--wait` meurt avec le processus ; `session` (ou `repl`) "
+        "pour enchaîner montage + suivi de jobs. Scopes au "
+        "lancement, défaut lecture seule ; codes de retour 0 ok, "
+        "1 refus/erreur, 2 usage.",
         "",
         f"Cœur gelé : {registry.FORMULE_COEUR}. "
         f"Compteur : {json.dumps(registry.compteur(), ensure_ascii=False)}",
@@ -133,7 +266,26 @@ def skill_markdown(root: str = ".",
     lines += ["", "Écriture : plan_preview → approbation humaine "
               "(`approve`, contenu exact + hash) → outil d'écriture "
               "avec plan_id/plan_hash/expected_revision/"
-              "idempotency_key.", ""]
+              "idempotency_key (même session ou one-shot, plan "
+              "persisté 10 min). Actions à "
+              "approbation renforcée (project_create, asset_import, "
+              "render_create, export_interchange…) : premier appel = "
+              "`approval_required` + demande déposée, approbation "
+              "humaine, réappel avec `approval_request_id` et la "
+              "même `idempotency_key`.",
+              "",
+              "Statuts du registre : `branche` = branché et "
+              "appelable ; `declare_non_branche` = enregistré au "
+              "serveur (statut en retard sur le réel : "
+              "`render_create`/`export_interchange` sont prouvés "
+              "par les tests jobs, `voice_generate` dépend du "
+              "provisionnement de l'hôte) ; tout outil gelé mais "
+              "non enregistré est refusé `not_registered_yet` "
+              "(jamais simulé). Vérifier toujours `tools list` "
+              "plutôt que le seul statut. Parité au moment de la "
+              f"génération : catalogue CLI {len(command_catalog())} "
+              "entrées (72 cœur + hors-cœur branchés), serveur "
+              f"{len(specs)} outils visibles en lecture+écriture.", ""]
     return "\n".join(lines)
 
 
@@ -154,16 +306,98 @@ def _emit(payload: Any, as_json: bool) -> None:
         print(payload)
 
 
+def _session_jsonl(root: str, scopes: list[str]) -> int:
+    """Session agent JSONL : un serveur vivant pour toute la session.
+
+    Entrée, une ligne JSON par demande :
+    ``{"tool": "yourcut.x", "args": {...}, "wait": 600}`` ou
+    ``{"command": "tools"|"registry"|"catalog"|"quit"}``.
+    Sortie, une ligne JSON par réponse : ``{"code": 0|1|2,
+    "payload": {...}}``, flushée immédiatement. Première ligne :
+    ``session: ready`` + nombre d'outils visibles. Une ligne
+    invalide répond code 2 sans tuer la session. C'est la voie
+    montage complet : plan_preview ici, approbation humaine via
+    ``yourcut approve`` en processus séparé, apply ici.
+    """
+    def emit(code: int, payload: Any) -> None:
+        print(json.dumps({"code": code, "payload": payload},
+                         ensure_ascii=False), flush=True)
+
+    with CliSession(root, scopes) as session:
+        emit(0, {"session": "ready", "version": VERSION,
+                 "tools": len(session.list_tools()),
+                 "scopes": scopes})
+        for raw in sys.stdin:
+            line = raw.strip()
+            if not line:
+                continue
+            try:
+                request = json.loads(line)
+            except ValueError:
+                emit(2, {"error": {"code": "invalid_json",
+                                   "message": "Ligne JSON invalide, "
+                                              "session poursuivie."}})
+                continue
+            if not isinstance(request, dict):
+                emit(2, {"error": {"code": "invalid_request",
+                                   "message": "Objet JSON attendu, "
+                                              "session poursuivie."}})
+                continue
+            command = request.get("command")
+            if command == "quit":
+                emit(0, {"session": "closed"})
+                return 0
+            if command == "tools":
+                emit(0, {"tools": [t["name"]
+                                   for t in session.list_tools()]})
+                continue
+            if command == "registry":
+                emit(0, {"compteur": registry.compteur()})
+                continue
+            if command == "catalog":
+                emit(0, {"catalog": command_catalog()})
+                continue
+            tool = request.get("tool")
+            args = request.get("args", {})
+            wait = request.get("wait", 0)
+            if not isinstance(tool, str) or not tool \
+                    or not isinstance(args, dict) \
+                    or isinstance(wait, bool) \
+                    or not isinstance(wait, (int, float)) or wait < 0:
+                emit(2, {"error": {
+                    "code": "invalid_request",
+                    "message": "Attendu {\"tool\": \"yourcut.x\", "
+                               "\"args\": {...}, \"wait\": secondes} "
+                               "ou {\"command\": ...}, session "
+                               "poursuivie."}})
+                continue
+            code, payload = session.call(tool, args,
+                                         wait_s=float(wait))
+            emit(code, payload)
+    return 0
+
+
 def _repl(root: str, scopes: list[str], as_json: bool) -> int:
     """Session interactive : une erreur de saisie ne tue pas la session.
 
-    ``call <outil> <json>`` : le JSON est le reste de la ligne tel
-    quel (espaces et guillemets internes préservés, pas de découpage
-    shell qui casserait ``{"a": 1}``). JSON invalide ou non-objet =
-    erreur affichée, session poursuivie.
+    Un seul serveur pour toute la session (plans et jobs survivent
+    d'un ``call`` à l'autre ; approbation via ``yourcut approve``
+    en processus séparé). ``call <outil> <json>`` : le JSON est le
+    reste de la ligne tel quel (espaces et guillemets internes
+    préservés, pas de découpage shell qui casserait ``{"a": 1}``).
+    JSON invalide ou non-objet = erreur affichée, session poursuivie.
     """
     print("YourCut CLI — 'tools', 'call <outil> <json>', "
-          "'registry', 'quit'")
+          "'registry', 'catalog', 'quit' (session persistante : "
+          "plans/jobs vivent jusqu'à quit)")
+    session = CliSession(root, scopes)
+    try:
+        return _repl_loop(session, as_json)
+    finally:
+        session.close()
+
+
+def _repl_loop(session: CliSession, as_json: bool) -> int:
     while True:
         try:
             line = input("yourcut> ").strip()
@@ -177,10 +411,12 @@ def _repl(root: str, scopes: list[str], as_json: bool) -> int:
         rest = rest.strip()
         try:
             if head == "tools" and not rest:
-                _emit([t["name"] for t in list_tools(root, scopes)],
+                _emit([t["name"] for t in session.list_tools()],
                       as_json)
             elif head == "registry" and not rest:
                 _emit(registry.compteur(), as_json)
+            elif head == "catalog" and not rest:
+                _emit(command_catalog(), as_json)
             elif head == "call" and rest:
                 name, _, raw_args = rest.partition(" ")
                 raw_args = raw_args.strip()
@@ -194,7 +430,7 @@ def _repl(root: str, scopes: list[str], as_json: bool) -> int:
                     print("call : objet JSON attendu, session "
                           "poursuivie.", file=sys.stderr)
                     continue
-                code, payload = call_tool(root, scopes, name, args)
+                code, payload = session.call(name, args)
                 _emit(payload, as_json)
                 if code:
                     print(f"(code {code})", file=sys.stderr)
@@ -292,12 +528,38 @@ def _import_cmd(args) -> int:
     renforcée signée). Aucun chemin n'est stocké ni renvoyé.
     """
     from yourcut.mcp.asset_import import (
-        AssetImportError, deposit, list_deposited)
+        AssetImportError, deposit, list_deposited, project_credits,
+        project_proof)
 
     try:
         if args.import_command == "deposit":
+            rights = None
+            if args.source or args.source_url or args.licence:
+                rights = {
+                    "source": args.source, "source_url": args.source_url,
+                    "author": args.author, "licence": args.licence,
+                    "licence_url": args.licence_url,
+                    "credit": args.credit,
+                    "attribution_required": args.attribution_required,
+                    "retrieved_at": args.retrieved_at}
+                rights = {k: v for k, v in rights.items()
+                          if v is not None}
             payload = deposit(args.root, args.project_id, args.file,
-                              kind=args.kind)
+                              kind=args.kind,
+                              audio_only=args.audio_only,
+                              rights=rights)
+        elif args.import_command == "credits":
+            payload = project_credits(args.root, args.project_id)
+            if not args.json:
+                print(payload["credits_block"] or
+                      "(aucune attribution due)")
+                return 0
+        elif args.import_command == "proof":
+            payload = project_proof(args.root, args.project_id,
+                                    asset_id=args.asset_id)
+            if not args.json:
+                print(payload["markdown"], end="")
+                return 0
         else:  # list
             payload = {"project_id": args.project_id,
                        "assets": list_deposited(args.root,
@@ -334,12 +596,56 @@ def _account_status(args) -> int:
     return 0
 
 
+def _approve_help_delegation(
+        argv: list[str]) -> Optional[tuple[str, list[str]]]:
+    """``yourcut [--root X] approve ... --help`` → aide de approve.
+
+    argparse intercepterait ``--help`` avant le REMAINDER de la
+    sous-commande approve ; on repère la commande en sautant les
+    options globales et on délègue le reste tel quel. Renvoie
+    (root, reste) si délégation, sinon None.
+    """
+    root = os.environ.get("YOURCUT_ROOT", ".")
+    i = 0
+    while i < len(argv):
+        tok = argv[i]
+        if tok == "--root" and i + 1 < len(argv):
+            root = argv[i + 1]
+            i += 2
+        elif tok.startswith("--root="):
+            root = tok.split("=", 1)[1]
+            i += 1
+        elif tok in ("--scope", "--wait") and i + 1 < len(argv):
+            i += 2
+        elif tok.startswith(("--scope=", "--wait=")) \
+                or tok == "--json":
+            i += 1
+        else:
+            break
+    if i < len(argv) and argv[i] == "approve":
+        rest = argv[i + 1:]
+        if "-h" in rest or "--help" in rest:
+            return root, rest
+    return None
+
+
 def main(argv: Optional[list[str]] = None) -> int:
+    if argv is None:
+        argv = sys.argv[1:]
+    delegation = _approve_help_delegation(list(argv))
+    if delegation is not None:
+        from yourcut.mcp.approve import main as approve_main
+        root, rest = delegation
+        return approve_main(["--root", root] + rest)
     parser = argparse.ArgumentParser(
         prog="yourcut",
         description="CLI locale YourCut AI by Quantum — outils typés "
                     "yourcut.* (registre gelé, cœur 72), approbation "
-                    "humaine sur contenu exact, aucun accès brut Craft.")
+                    "humaine sur contenu exact, aucun accès brut Craft. "
+                    "Plans persistants inter-processus (one-shot "
+                    "preview/approve/apply) ; session pour les jobs.")
+    parser.add_argument("--version", action="version",
+                        version=f"yourcut {VERSION}")
     parser.add_argument("--root", default=os.environ.get(
         "YOURCUT_ROOT", "."),
         help="Dossier des bundles *.yourcut")
@@ -347,6 +653,11 @@ def main(argv: Optional[list[str]] = None) -> int:
                         help="Scope (répétable) ; défaut lecture seule")
     parser.add_argument("--json", action="store_true",
                         help="Sortie JSON stable pour les IA")
+    parser.add_argument("--wait", type=float, default=0.0,
+                        metavar="SECONDES",
+                        help="call/groupe : si l'outil lance un job, "
+                             "attendre son état terminal (max "
+                             "SECONDES) avant de sortir")
     sub = parser.add_subparsers(dest="command")
 
     tools = sub.add_parser("tools", help="Outils branchés visibles")
@@ -415,8 +726,35 @@ def main(argv: Optional[list[str]] = None) -> int:
                      choices=["video", "audio", "image", "texte",
                               "lut", "police"],
                      help="Kind déclaré (requis si contenu ambigu)")
+    dep.add_argument("--audio-only", action="store_true",
+                     help="Son seul, image interdite : import "
+                          "audio depuis un conteneur mp4, placement "
+                          "verrouillé sur piste audio A1/A2…")
+    dep.add_argument("--source", default=None,
+                     help="Preuve licence : plateforme source (ex. Uppbeat)")
+    dep.add_argument("--source-url", default=None,
+                     help="Preuve licence : URL https de la page source")
+    dep.add_argument("--author", default=None,
+                     help="Preuve licence : auteur de l'asset")
+    dep.add_argument("--licence", default=None,
+                     help="Preuve licence : licence exacte")
+    dep.add_argument("--licence-url", default=None,
+                     help="Preuve licence : URL https du texte de licence")
+    dep.add_argument("--credit", default=None,
+                     help="Crédit exact à publier dans la description")
+    dep.add_argument("--attribution-required", action="store_true",
+                     help="La licence impose le crédit (Uppbeat/NCS/CC BY)")
+    dep.add_argument("--retrieved-at", default=None,
+                     help="Date d'obtention ISO (défaut : aujourd'hui)")
     lst = imp_sub.add_parser("list", help="Assets déposés du projet")
     lst.add_argument("--project-id", required=True)
+    cred = imp_sub.add_parser(
+        "credits", help="Bloc crédits de description du projet (§2)")
+    cred.add_argument("--project-id", required=True)
+    prf = imp_sub.add_parser(
+        "proof", help="Dossier de preuve licence / Content ID (§2)")
+    prf.add_argument("--project-id", required=True)
+    prf.add_argument("--asset-id", default=None)
 
     music = sub.add_parser(
         "music", help="Analyse musique pour IA (JSON compact)")
@@ -430,10 +768,45 @@ def main(argv: Optional[list[str]] = None) -> int:
     ma.add_argument("--detail", choices=["compact", "full"],
                     default="compact")
     ma.add_argument("--max-accents", type=int, default=80)
+    scenes = sub.add_parser(
+        "scenes", help="Scènes/meilleurs segments pour IA (JSON compact)")
+    scenes_sub = scenes.add_subparsers(dest="scenes_command",
+                                       required=True)
+    sa = scenes_sub.add_parser(
+        "analyze",
+        help="Cuts/durée/mouvement/freeze/texte-UI/popup exclu + "
+             "meilleurs segments (asset_scene_list MCP)")
+    sa.add_argument("file", help="Fichier vidéo local")
+    sa.add_argument("--start", type=float, default=0.0)
+    sa.add_argument("--duration", type=float, default=None)
+    sa.add_argument("--sample-fps", type=float, default=10.0)
+    sa.add_argument("--threshold", type=float, default=0.35)
+    sa.add_argument("--min-scene-len", type=float, default=0.5)
+    sa.add_argument("--min-usable", type=float, default=0.5)
+    sa.add_argument("--target-segment", type=float, default=1.5)
+    sa.add_argument("--ui-safety", type=float, default=0.3)
+    sa.add_argument("--include-ui-truncated", action="store_true",
+                    help="Réintégrer la scène tronquée par un popup")
+    sa.add_argument("--max-segments", type=int, default=60)
+    sources = sub.add_parser(
+        "sources", help="Sources libres de droits clips/musique/SFX "
+                        "(catalogue typé lecture seule, JSON ; "
+                        "Pixabay en pause, clés Pexels en pause)")
+    from yourcut.stock_sources.cli import add_arguments as _src_args
+    _src_args(sources.add_subparsers(dest="sources_command",
+                                     required=True))
+    stock = sub.add_parser(
+        "stock", help="Stock libre sans clé Openverse/Wikimedia "
+                      "(search/import/credits ; Pixabay en pause)")
+    stock.add_argument("stock_args", nargs=argparse.REMAINDER,
+                       help="Sous-commande stock (voir stock --help)")
     sub.add_parser("catalog", help="Catalogue CLI par groupes "
                                    "(parité cli.catalog MCP Quantum)")
     sub.add_parser("skill", help="SKILL.md généré depuis le registre")
-    sub.add_parser("repl", help="Mode interactif")
+    sub.add_parser("repl", help="Mode interactif (session persistante)")
+    sub.add_parser("session", help="Session agent JSONL persistante "
+                                   "(montage complet : plans/jobs "
+                                   "sur un seul serveur)")
     # Groupes générés du registre : yourcut <groupe> <action> --args {}
     groupes: dict[str, list[str]] = {}
     for entry in command_catalog():
@@ -456,6 +829,9 @@ def main(argv: Optional[list[str]] = None) -> int:
         print("--scope : aucun scope (défaut lecture seule si omis).",
               file=sys.stderr)
         return 2
+    if args.wait < 0:
+        print("--wait : secondes >= 0 attendues.", file=sys.stderr)
+        return 2
 
     if args.command is None:
         if sys.stdin.isatty():
@@ -476,6 +852,44 @@ def main(argv: Optional[list[str]] = None) -> int:
             return 1
         _emit(payload, True)
         return 0
+    if args.command == "scenes":
+        from yourcut.engines.scenes.analyze import (
+            ScenesAnalyzeError, analyze_scenes)
+        try:
+            payload = analyze_scenes(
+                args.file, start_s=args.start,
+                duration_s=args.duration, sample_fps=args.sample_fps,
+                threshold=args.threshold,
+                min_scene_len_s=args.min_scene_len,
+                min_usable_s=args.min_usable,
+                target_segment_s=args.target_segment,
+                ui_safety_s=args.ui_safety,
+                include_ui_truncated=args.include_ui_truncated,
+                max_segments=args.max_segments)
+        except ScenesAnalyzeError as exc:
+            _emit({"error": {"code": exc.code, "message": exc.message}},
+                  args.json)
+            return 1
+        _emit(payload, True)
+        return 0
+    if args.command == "sources":
+        # Catalogue local lecture seule, pas un outil yourcut.*
+        # (registre gelé, budget hors-cœur I plein : voir
+        # yourcut/stock_sources/README.md).
+        from yourcut.stock_sources.cli import dispatch as _src_dispatch
+        code, payload = _src_dispatch(
+            args.sources_command,
+            **{k: v for k, v in vars(args).items()
+               if k not in ("command", "sources_command", "root",
+                            "scope", "json", "wait")})
+        _emit(payload, True)
+        return code
+    if args.command == "stock":
+        # CLI locale seulement : aucun outil MCP stock_* (registre
+        # gelé, budget hors-cœur I plein 5/5).
+        from yourcut.stock.cli import main as _stock_main
+        return _stock_main(["--root", args.root]
+                           + list(args.stock_args))
     if args.command == "import":
         return _import_cmd(args)
     if args.command == "community":
@@ -484,11 +898,17 @@ def main(argv: Optional[list[str]] = None) -> int:
         return _account_status(args)
     if args.command == "repl":
         return _repl(args.root, scopes, args.json)
+    if args.command == "session":
+        return _session_jsonl(args.root, scopes)
     if args.command == "catalog":
         _emit(command_catalog(), args.json)
         return 0
     if args.command == "skill":
-        print(skill_markdown(args.root, scopes))
+        # Documentation générée : toujours la surface complète
+        # lecture+écriture, sinon les descriptions des outils
+        # d'écriture sortent vides sous le scope lecture par défaut.
+        print(skill_markdown(
+            args.root, [SCOPE_READ, "quantum:yourcut:write"]))
         return 0
     if args.command == "approve":
         from yourcut.mcp.approve import main as approve_main
@@ -534,7 +954,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         if not isinstance(arguments, dict):
             print("--args : objet JSON attendu", file=sys.stderr)
             return 2
-        code, payload = call_tool(args.root, scopes, args.name, arguments)
+        code, payload = call_tool(args.root, scopes, args.name,
+                                  arguments, wait_s=args.wait)
         _emit(payload, args.json)
         return code
     if args.command in groupes:
@@ -550,7 +971,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         if nom is None:
             return 2
         code, payload = call_tool(args.root, scopes,
-                                  f"yourcut.{nom}", arguments)
+                                  f"yourcut.{nom}", arguments,
+                                  wait_s=args.wait)
         _emit(payload, args.json)
         return code
     parser.print_help()

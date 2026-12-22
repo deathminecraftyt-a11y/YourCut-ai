@@ -52,8 +52,10 @@ class TestCli(unittest.TestCase):
         code, payload = call_tool(self.root, WRITE,
                                   "yourcut.nimporte_quoi", {})
         self.assertEqual(payload["error"]["code"], "unknown_tool")
+        # 34/34 canoniques branchés : un candidat hors cœur réservé
+        # reste refusé honnêtement.
         canonique = next(e for e in registry.ENTREES
-                         if e.statut == "canonique")
+                         if e.statut == "candidat_hors_coeur")
         code, payload = call_tool(self.root, WRITE,
                                   canonique.nom_complet, {})
         self.assertEqual(payload["error"]["code"],
@@ -81,7 +83,7 @@ class TestCli(unittest.TestCase):
 
     def test_catalog_72_groupes(self):
         catalog = command_catalog()
-        self.assertEqual(len(catalog), 73)  # 72 cœur + music_analyze hors I
+        self.assertEqual(len(catalog), 77)  # 72 cœur + 5 hors I (music + 3 QA + scènes)
         self.assertTrue(all(c["project"] == "yourcut"
                             for c in catalog))
         self.assertFalse(any("command_run" in c["tool"]
@@ -102,9 +104,9 @@ class TestCli(unittest.TestCase):
     # -- complétude 72 outils -------------------------------------------
     def test_catalog_complet_72_plus_1_statuts(self):
         catalog = command_catalog()
-        self.assertEqual(len({c["tool"] for c in catalog}), 73)
+        self.assertEqual(len({c["tool"] for c in catalog}), 77)
         self.assertEqual(
-            len({(c["group"], c["command"]) for c in catalog}), 73)
+            len({(c["group"], c["command"]) for c in catalog}), 77)
         statuts = {}
         for c in catalog:
             statuts[c["status"]] = statuts.get(c["status"], 0) + 1
@@ -131,8 +133,8 @@ class TestCli(unittest.TestCase):
         names = {t["name"] for t in list_tools(self.root, WRITE)}
         catalog = {c["tool"] for c in command_catalog()}
         self.assertTrue(names <= catalog)
-        # Visible = exactement les entrées enregistrées du catalogue ;
-        # le reste (canoniques non branchés) est refusé honnêtement.
+        # Visible = exactement les entrées enregistrées du catalogue
+        # (34/34 canoniques) ; le reste est refusé honnêtement.
         self.assertEqual(
             names,
             {e.nom_complet for e in registry.ENTREES
@@ -147,8 +149,12 @@ class TestCli(unittest.TestCase):
                   or e.nom in registry.BRANCHES_HORS_COEUR)})
 
     def test_canoniques_refus_honnete_via_cli(self):
+        # 34/34 canoniques branchés : plus aucun statut canonique ;
+        # les candidats hors cœur restent refusés honnêtement.
+        self.assertFalse(any(e.statut == "canonique"
+                             for e in registry.ENTREES))
         for e in registry.ENTREES:
-            if e.statut != "canonique":
+            if e.statut != "candidat_hors_coeur":
                 continue
             code, payload = call_tool(self.root, WRITE,
                                       e.nom_complet, {})
@@ -250,7 +256,7 @@ class TestCliSubprocess(unittest.TestCase):
             json.loads(proc.stdout)["compteur"]["coeur"], 72)
         proc = self.run_oneshot("--json", "catalog")
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertEqual(len(json.loads(proc.stdout)), 73)
+        self.assertEqual(len(json.loads(proc.stdout)), 77)
         # Groupe généré du registre, one-shot.
         proc = self.run_oneshot("--json", "effect", "catalog",
                                 "--args", "{}")
@@ -290,6 +296,94 @@ class TestCliSubprocess(unittest.TestCase):
         # La session survit aux erreurs : le dernier call répond.
         self.assertIn("JSON invalide", proc.stderr)
         self.assertGreaterEqual(proc.stdout.count("yourcut>"), 7)
+
+
+class TestCliPariteSession(unittest.TestCase):
+    """Parité CLI/serveur/registre + session (audit 2026-12-22)."""
+
+    repo = Path(__file__).resolve().parents[3]
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = self.tmp.name
+
+    def run_oneshot(self, *argv, stdin=""):
+        return subprocess.run(
+            [sys.executable, "-m", "yourcut.cli", "--root", self.root,
+             *argv], input=stdin, capture_output=True, text=True,
+            encoding="utf-8", cwd=self.repo, timeout=60)
+
+    def test_parite_catalogue_serveur_registre(self):
+        catalog = {c["tool"] for c in command_catalog()}
+        visible = {t["name"] for t in list_tools(self.root, WRITE)}
+        registered = {e.nom_complet for e in registry.ENTREES
+                      if e.registered
+                      and (e.coeur
+                           or e.nom in registry.BRANCHES_HORS_COEUR)}
+        # Catalogue = cœur 72 + hors-cœur branchés, sans doublon ;
+        # serveur lecture+écriture = exactement les enregistrés.
+        self.assertEqual(len(catalog),
+                         72 + len(registry.BRANCHES_HORS_COEUR))
+        self.assertEqual(visible, registered)
+        self.assertTrue(visible <= catalog)
+        # Tout écart catalogue/serveur = refus honnête, jamais simulé.
+        for name in catalog - visible:
+            code, payload = call_tool(self.root, WRITE, name, {})
+            self.assertEqual(code, 1, name)
+            self.assertEqual(payload["error"]["code"],
+                             "not_registered_yet", name)
+
+    def test_session_jsonl_erreurs_et_quit(self):
+        stdin = (
+            "{invalide\n"
+            '{"command": "registry"}\n'
+            '{"tool": "yourcut.effect_catalog", "args": {}}\n'
+            '{"tool": "command_run", "args": {}}\n'
+            '{"command": "quit"}\n')
+        proc = self.run_oneshot(
+            "--scope", "quantum:yourcut:read",
+            "--scope", "quantum:yourcut:write", "session",
+            stdin=stdin)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        lines = [json.loads(line)
+                 for line in proc.stdout.splitlines() if line.strip()]
+        self.assertEqual(lines[0]["payload"]["session"], "ready")
+        self.assertEqual(lines[1]["code"], 2)  # JSON invalide
+        self.assertEqual(
+            lines[2]["payload"]["compteur"]["coeur"], 72)
+        self.assertEqual(lines[3]["code"], 0)
+        self.assertIn("entries", lines[3]["payload"])
+        self.assertEqual(lines[4]["code"], 1)  # brut refusé
+        self.assertEqual(lines[5]["payload"]["session"], "closed")
+
+    def test_approve_help_delegue_et_version(self):
+        proc = self.run_oneshot("approve", "--help")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("yourcut-approve", proc.stdout)
+        proc = self.run_oneshot("approve", "show", "--help")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("plan_id ou approval_request_id", proc.stdout)
+        proc = subprocess.run(
+            [sys.executable, "-m", "yourcut.cli", "--version"],
+            capture_output=True, text=True, encoding="utf-8",
+            cwd=self.repo, timeout=60)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertRegex(proc.stdout.strip(), r"^yourcut \d+\.\d+\.\d+$")
+
+    def test_wait_negatif_code_2(self):
+        proc = self.run_oneshot("--wait", "-1", "--json", "catalog")
+        self.assertEqual(proc.returncode, 2)
+        self.assertNotIn("Traceback", proc.stderr)
+
+    def test_skill_documente_session_et_wait(self):
+        md = skill_markdown(self.root)
+        self.assertIn("session", md)
+        self.assertIn("--wait", md)
+        # P1-6 : plans persistants inter-processus documentés.
+        self.assertIn("Plans persistants", md)
+        self.assertIn(".yourcut-mcp/pending/", md)
+        self.assertIn("yourcut.music_analyze", md)
 
 
 if __name__ == "__main__":

@@ -28,6 +28,14 @@ corrigé avant recalage, ``t_grille`` le point de grille appliqué ou
 ``null``, ``ecart_ms`` = t_brut - point de grille le plus proche,
 ``conf`` la confiance du recalage. Rien n'est masqué : un accent
 hors grille (syncopation, swing) garde un écart et une conf basse.
+
+SFX large bande (démo musique 2, 2026-12-22) : ``sfx`` liste les
+événements type impact/tir/boom/pop/whoosh déjà présents dans le
+mix, détectés par onset spectral large bande outlier vs pattern
+musical (voir sfx.py), en ``[t, force, type, conf, dur_s]``. Ils
+sont strictement séparés des beats/accents : grille et cuts
+recommandés sont identiques avec ou sans détection (``sfx=False``
+pour la couper, ``max_sfx`` pour borner la sortie).
 """
 
 from __future__ import annotations
@@ -45,6 +53,7 @@ if TYPE_CHECKING:  # annotations seulement ; import réel ci-dessous
 __all__ = ["MusicAnalyzeError", "analyze_music", "analyze_samples"]
 
 from .cut_recommendations import recommend_cuts
+from .sfx import SFX_LEGEND, detect_sfx
 
 SR = 22050
 HOP = 512            # ~23 ms : résolution des accents
@@ -102,8 +111,9 @@ def _finite_number(value: Any) -> bool:
             and math.isfinite(value))
 
 
-def _validate_params(fps: Any, detail: Any, max_accents: Any) -> int:
-    """Valide les paramètres publics ; retourne max_accents borné."""
+def _validate_params(fps: Any, detail: Any, max_accents: Any,
+                     sfx: Any = True, max_sfx: Any = 24) -> tuple[int, int]:
+    """Valide les paramètres publics ; retourne les bornes."""
     if detail not in ("compact", "full"):
         raise MusicAnalyzeError("invalid_argument",
                                 "detail : compact ou full.")
@@ -114,7 +124,13 @@ def _validate_params(fps: Any, detail: Any, max_accents: Any) -> int:
             or not isinstance(max_accents, int):
         raise MusicAnalyzeError("invalid_argument",
                                 "max_accents : entier requis.")
-    return max(1, min(300, max_accents))
+    if not isinstance(sfx, bool):
+        raise MusicAnalyzeError("invalid_argument",
+                                "sfx : booléen requis.")
+    if isinstance(max_sfx, bool) or not isinstance(max_sfx, int):
+        raise MusicAnalyzeError("invalid_argument",
+                                "max_sfx : entier requis.")
+    return max(1, min(300, max_accents)), max(1, min(100, max_sfx))
 
 
 def _r(x: float, n: int = 3) -> float:
@@ -631,9 +647,11 @@ def _recommendations(beats, downbeats, accents, drop, sections,
 
 def analyze_samples(x: np.ndarray, *, fps: float = 30.0,
                     detail: str = "compact",
-                    max_accents: int = 80) -> dict[str, Any]:
+                    max_accents: int = 80, sfx: bool = True,
+                    max_sfx: int = 24) -> dict[str, Any]:
     _require_numpy()
-    max_accents = _validate_params(fps, detail, max_accents)
+    max_accents, max_sfx = _validate_params(
+        fps, detail, max_accents, sfx, max_sfx)
     try:
         x = np.asarray(x, dtype=np.float64)
     except (TypeError, ValueError) as exc:
@@ -689,6 +707,10 @@ def analyze_samples(x: np.ndarray, *, fps: float = 30.0,
         rec["shakes"] = []
         rec["velocity"] = []
         rec["text"] = []
+    # SFX large bande : séparé, ne pollue ni grille ni cuts.
+    sfx_events = detect_sfx(x, duration=duration,
+                            max_sfx=max_sfx) if sfx and not silent \
+        else []
     warn = []
     if silent:
         warn.append("silence (pic <= -80 dBFS) : BPM/drop non fiables")
@@ -705,6 +727,8 @@ def analyze_samples(x: np.ndarray, *, fps: float = 30.0,
         "beats": beats, "downbeats": downbeats,
         "accents": accents,  # [t, force, type, t_brut, t_grille, ms, conf]
         "accents_legend": ACCENTS_LEGEND,
+        "sfx": sfx_events,           # [t, force, type, conf, dur_s]
+        "sfx_legend": SFX_LEGEND,
         "grid": grid,
         "drop": drop,
         "sections": sections,        # [début, fin, label, énergie]
@@ -725,16 +749,22 @@ def analyze_samples(x: np.ndarray, *, fps: float = 30.0,
                             "(latence compensée) puis recalés grille "
                             "double-croches si confiante, drop par "
                             "montée d'énergie soutenue recalée sur "
-                            "accent daté")
+                            "accent daté ; sfx par onset spectral "
+                            "large bande outlier vs pattern "
+                            "(sub+présence+haut, platitude) et "
+                            "rampe de bruit lente whoosh/riser, "
+                            "hors grille et hors cuts")
     return result
 
 
 def analyze_music(path: str | Path, *, start_s: float = 0.0,
                   duration_s: Optional[float] = None, fps: float = 30.0,
                   detail: str = "compact", max_accents: int = 80,
+                  sfx: bool = True, max_sfx: int = 24,
                   ffmpeg: str = "ffmpeg") -> dict[str, Any]:
     _require_numpy()
-    max_accents = _validate_params(fps, detail, max_accents)
+    max_accents, max_sfx = _validate_params(
+        fps, detail, max_accents, sfx, max_sfx)
     if not _finite_number(start_s) or start_s < 0 or (
             duration_s is not None and (
                 not _finite_number(duration_s)
@@ -744,7 +774,8 @@ def analyze_music(path: str | Path, *, start_s: float = 0.0,
     file = Path(path)
     x = _decode(file, start_s, duration_s, ffmpeg)
     result = analyze_samples(x, fps=fps, detail=detail,
-                             max_accents=max_accents)
+                             max_accents=max_accents, sfx=sfx,
+                             max_sfx=max_sfx)
     result["loud"] = _loudness(file, start_s, duration_s, ffmpeg)
     result["src"] = {"start_s": _r(start_s),
                      "exact_music_kept": True,

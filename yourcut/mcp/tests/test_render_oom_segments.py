@@ -259,5 +259,109 @@ class SegmentedOomResumeTest(unittest.TestCase):
                   f"estimation={result['estimate']}")
 
 
+def make_bundle_titles(root: Path, with_captions: bool) -> Path:
+    """4 clips + titre ASS (+ captions) : assemblage segmenté forcé
+    par un budget de 64 Mio (1 clip/segment à 270x480)."""
+    bundle = root / "titres-segments.yourcut"
+    (bundle / "media").mkdir(parents=True)
+    src = bundle / "media" / "src.mp4"
+    subprocess.run(
+        ["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i",
+         "color=c=0x2040C0:size=270x480:rate=30:duration=2.4",
+         "-f", "lavfi", "-i",
+         "sine=frequency=440:sample_rate=48000:duration=2.4",
+         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac",
+         "-shortest", str(src)], check=True, capture_output=True)
+    clips = [{
+        "id": f"clip_{i}", "track": "V1", "asset": "asset_1",
+        "start_ticks": int(i * 0.5 * TICKS),
+        "source_in_ticks": int(i * 0.5 * TICKS),
+        "duration_ticks": int(0.5 * TICKS),
+        "speed": 1, "effects": [], "gain_db": 0} for i in range(4)]
+    doc = {
+        "format": "yourcut.project", "schema_version": 1,
+        "project_id": "yc_titres_segments", "name": "Titres segments",
+        "revision": 1,
+        "settings": {"width": 270, "height": 480,
+                     "fps": {"num": 30, "den": 1}},
+        "assets": [{"id": "asset_1", "kind": "video",
+                    "sha256": hashlib.sha256(
+                        src.read_bytes()).hexdigest(),
+                    "paths": ["media/src.mp4"]}],
+        "timelines": [{"id": "tl_1", "clips": clips}],
+        "effects": [],
+        "captions": ([{"id": "cap_1", "language": "fr", "cues": [
+            {"id": "cue_1", "start_ticks": int(0.2 * TICKS),
+             "end_ticks": int(1.8 * TICKS),
+             "text": "Caption assemblee"}]}]
+            if with_captions else []),
+        "texts": [{"id": "t1", "track": "T1",
+                   "start_ticks": int(0.2 * TICKS),
+                   "end_ticks": int(1.8 * TICKS), "text": "IMPACT",
+                   "template": "title-royal-center"}],
+    }
+    (bundle / "yourcut.json").write_text(
+        json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+    return bundle
+
+
+@unittest.skipUnless(HAS_FFMPEG, "ffmpeg/ffprobe requis")
+class SegmentedTitlesCaptionsAssemblyTest(unittest.TestCase):
+    """Régression FFmpeg 234 : titres à l'assemblage segmenté.
+
+    ``_assemble_segmented`` réutilisait le label ``-map`` ``0:v``
+    (sans crochets) dans le ``filter_complex`` des titres, soit
+    ``0:vass=titles.ass…`` invalide. Les captions brûlées masquaient
+    le bug (label intermédiaire ``[vcap]``) ; les titres seuls — et
+    le repli sans captions après échec subtitles — échouaient.
+    """
+
+    def _render(self, with_captions):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        bundle = make_bundle_titles(root, with_captions)
+        result = RenderEngine(root).render(FakeCtx("job_titres_seg"), {
+            "project_id": "yc_titres_segments",
+            "preset_id": "yourcut-shorts", "width": 270, "height": 480,
+            "expected_revision": 1, "memory_budget_mb": 64,
+            "include_before_after": False})
+        video = (bundle / "exports"
+                 / f"{result['artifact']['render_id']}.mp4")
+        return result, video
+
+    def _assert_titre_visible(self, video):
+        raw = subprocess.run(
+            ["ffmpeg", "-v", "error", "-ss", "1.0", "-i", str(video),
+             "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24",
+             "-"], check=True, capture_output=True).stdout
+        self.assertEqual(len(raw), 270 * 480 * 3)
+        bright = sum(1 for i in range(0, len(raw), 3)
+                     if raw[i] > 170 and raw[i + 1] > 170
+                     and raw[i + 2] > 170)
+        self.assertGreater(bright, 100, "titre absent de la frame")
+
+    def test_segmented_titles_without_captions(self):
+        result, video = self._render(with_captions=False)
+        self.assertEqual(result["segments"]["mode"],
+                         "segments_checkpoint")
+        self.assertEqual(result["segments"]["total"], 4)
+        self.assertEqual(result["titles"]["count"], 1)
+        self.assertTrue(result["titles"]["rendered"])
+        self.assertTrue(video.is_file())
+        self._assert_titre_visible(video)
+
+    def test_segmented_titles_with_captions(self):
+        result, video = self._render(with_captions=True)
+        self.assertEqual(result["segments"]["mode"],
+                         "segments_checkpoint")
+        self.assertEqual(result["segments"]["total"], 4)
+        self.assertEqual(result["titles"]["count"], 1)
+        self.assertTrue(result["titles"]["rendered"])
+        self.assertTrue(result["captions_sidecar"]["burned_in"])
+        self.assertTrue(video.is_file())
+        self._assert_titre_visible(video)
+
+
 if __name__ == "__main__":
     unittest.main()

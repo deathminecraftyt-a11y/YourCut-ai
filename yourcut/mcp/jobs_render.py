@@ -2034,17 +2034,26 @@ class RenderEngine:
                 f"ax{m}", chain))
             labels.append(f"[ax{m}]")
             input_index += 1
-        # Hors graphe de filtres, -map prend "0:v"/"1:a" sans
-        # crochets ; les crochets ne valent que pour les labels
-        # produits par filter_complex.
-        video_label = "0:v"
+        # Deux formes distinctes, ne pas confondre (bug FFmpeg 234) :
+        # dans filter_complex, l'entrée se référence "[0:v]" ; le
+        # -map d'un flux d'entrée prend "0:v" sans crochets (les
+        # crochets -map ne valent que pour les labels produits par
+        # le graphe). Réutiliser "0:v" dans le filtre titres donnait
+        # "0:vass=titles.ass…" invalide dès que les titres étaient
+        # assemblés sans captions brûlées (le label "[vcap]" des
+        # captions masquait le bug, et le repli sans captions après
+        # échec subtitles retombait dessus).
+        video_filter_label = "[0:v]"
         if burn:
             filters.append("[0:v]subtitles=captions.srt:charenc=UTF-8"
                            "[vcap]")
-            video_label = "[vcap]"
+            video_filter_label = "[vcap]"
         if titles:
-            filters.append(f"{video_label}ass=titles.ass[vout]")
-            video_label = "[vout]"
+            filters.append(
+                f"{video_filter_label}ass=titles.ass[vout]")
+            video_filter_label = "[vout]"
+        video_label = (video_filter_label if burn or titles
+                       else "0:v")
         audio_label = "1:a"
         if len(labels) > 1:
             filters.append(

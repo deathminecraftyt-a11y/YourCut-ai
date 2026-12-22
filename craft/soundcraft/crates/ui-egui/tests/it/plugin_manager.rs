@@ -61,6 +61,10 @@ fn engine_warnings_show_in_the_window_and_the_status_line() {
 
 #[test]
 fn hiding_a_plugin_puts_the_result_in_the_status_line_too() {
+    // A scan publishing from another test would recount under the same search and replace the
+    // result in the live region with the count alone ("1 match"), so hold the hosts like the
+    // tests that count on the window staying idle.
+    let _hosts = hosts_to_itself();
     let mut h = opened(soundcraft_engine::Engine::default());
     h.state_mut().ui.status = "an older result".into();
     let name = soundcraft_dsp::plugins().iter().find(|p| !p.is_instrument).unwrap().name;

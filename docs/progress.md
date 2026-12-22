@@ -120,3 +120,42 @@ publiée · sync upstream réelle · conclusion licence/marque.
 Short de test repoussé après MCP. Ordre final: installeur Windows, release complète, captures, parité/moteurs, licence, déploiement yourcut.* MCP Quantum + retest, PUIS Short QA + publication test en dernier.
 - Règle Nlox 13:22: runs locaux d'abord, GitHub seulement Windows/macOS réel + confirmation finale; regrouper correctifs, preuve locale avant push. Appliqué: validate.py OK local, MCP 108 tests OK local, audit statique MSI (pas de pwsh/dotnet local).
 - Nlox 14:04: plus de minutes GitHub ce mois, aucun nouveau run, local d'abord, push main [skip ci]. Run installeurs 50792250403 annulé (Linux/mac success, Windows cancelled, MSI reporté). Scenes worker -P prouvé local venv 11 tests OK. Connexion Quantum: spec docs/connexion-quantum/ + prototype yourcut/connexion/ 21 tests OK.
+
+## Checkpoint 2026-12-22 ~14:45 CET (coordinateur relancé)
+- Web déployée https://yourcut-web.vercel.app : HTTP 200 vérifié.
+- CI run 51062959323 (86dcf8e) : check rapide vert, gitleaks vert,
+  3 jobs Craft rouges. Causes lues dans les logs :
+  soundcraft 1 test grid_lines (correctif local clips.rs par un autre
+  agent, non commité) ; effectcraft 5 tests (prefs panel_fill glass,
+  i18n catalogues non rebrandés hors fr, repaint fond 1re frame +
+  repli photo animé) ; filmcraft 8 tests dont 6 « langue non offerte »
+  (feature all-languages absente du build test, défaut produit FR+EN),
+  perf_ui repaint, workspaces_ui panneaux.
+- Correctifs coordinateur en cours (zones libres, mcp/ réservé aux
+  agents actifs) : effectcraft prefs/i18n/background, filmcraft
+  all-languages en dev-dependency. Preuve locale en attente (cargo).
+- MCP yourcut.* : toujours NON déployé, en dernier, terminé/prouvé.
+- Non vérifié : CI verte complète, perf_ui/workspaces_ui filmcraft,
+  appareil réel, compte Quantum serveur (scope/client_id), licence.
+
+## Inventaire intégration 2026-12-22 ~15:05 CET (main 75f8f9f)
+- `git status` complet : 14 modifiés + 1 non suivi, aucun staged,
+  main synchrone avec origin/main avant ce commit.
+- Autre équipe, EXCLUS (non touchés, non commités, preuve cargo en
+  attente) : 13 fichiers craft — effectcraft prefs.rs, i18n.rs,
+  i18n/ui.rs, theme/background.rs ; filmcraft Cargo.toml + tests it/
+  clip_audio_ui, clip_dialogs_ui, graphics_notice_ui,
+  marker_color_keys_ui, menus_ui, perf_ui, scripted, workspaces_ui.
+- Ignorer ici : `docs/mcp-quantum-yourcut-staged.patch` non suivi —
+  patch du dépôt quantum-mcp (server/, guide 06-yourcut), pas de
+  YourCut ; périmé (73 outils/guide v1.7.0 annoncés, réel 107/v1.21.0) ;
+  déploiement yourcut.* toujours en dernier, non fait. À régénérer
+  dans quantum-mcp le moment venu, ne pas appliquer tel quel.
+- Intégré : ce checkpoint docs/progress.md seul (commit atomique).
+  Preuves revérifiées : https://yourcut-web.vercel.app HTTP 200 ;
+  CI run 51062959323 = failure sur 86dcf8e (gh) ; git diff --check OK ;
+  aucun secret réel dans progress/patch (motifs regex seulement).
+- Reste exact : intégrer les 13 craft après preuve locale cargo par
+  l'équipe propriétaire, CI verte complète, perf_ui/workspaces_ui,
+  appareil réel, compte Quantum serveur, licence/marque, puis en
+  tout dernier déploiement yourcut.* MCP + Short.

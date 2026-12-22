@@ -324,7 +324,9 @@ fn body(h: &Harness<'_, SoundApp>, track: &str) -> Vec<Color32> {
         .filter_map(|s| match s {
             Shape::Mesh(m) => {
                 let b = m.calc_bounds();
-                (b.width() > col.width() - 2.0 && col.contains(b.center()))
+                // The body is one column wide: a wider mesh is the window's background
+                // gradient behind the strips, whose centre can fall in this column.
+                ((b.width() - col.width()).abs() < 2.0 && col.contains(b.center()))
                     .then(|| (b.area(), m.vertices.iter().map(|v| v.color).collect::<Vec<_>>()))
             }
             _ => None,

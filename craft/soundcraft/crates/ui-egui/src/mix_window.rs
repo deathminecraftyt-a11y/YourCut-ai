@@ -1419,9 +1419,11 @@ const FOLDER_ICON_W: f32 = 14.0;
 /// reads as one at a glance, while the colour is brought to the plain body's brightness so it stays a background.
 const FOLDER_TINT: f32 = 0.85;
 
-/// A strip's body colour. A folder's leans toward the folder's colour, dimmed or lightened to the plain body's
+/// A strip's body colour. A folder's leans toward the folder's colour, dimmed or lightened to near the plain body's
 /// brightness so the hue changes and the contrast doesn't: as far as [`FOLDER_TINT`] while the theme's text painted on
-/// the body keeps 4.5:1 at both ends of its gradient (or, where the plain body is already lower, loses none).
+/// the body keeps 4.5:1 at both ends of its gradient (or, where the plain body is already lower, loses none). Where
+/// the plain body sits near white or black (the Quantum royal glass), matching its brightness exactly leaves no
+/// gamut for the folder's chroma, so the tint may use the contrast headroom up to the 4.5:1 limit instead.
 fn strip_fill(track: &Track, selected: bool) -> Color32 {
     let t = Tokens::current();
     let base = if selected { t.strip_selected } else { t.strip_bg };
@@ -1429,28 +1431,95 @@ fn strip_fill(track: &Track, selected: bool) -> Color32 {
         return base;
     }
     let colour = rgb(track.color);
-    let darken = luminance(colour) > luminance(base);
-    let toward = if darken { Color32::BLACK } else { Color32::WHITE };
-    // How far toward black or white the colour goes to reach the plain body's brightness, found by halving, so the
-    // two sides of that point are as close to it as a colour gets: one just short of it, one just past.
-    let reached = |c: Color32| if darken { luminance(c) <= luminance(base) } else { luminance(c) >= luminance(base) };
-    let (mut short, mut past) = (0.0_f32, 1.0_f32);
-    if reached(colour) {
-        past = 0.0;
-    } else {
-        for _ in 0..16 {
-            let mid = (short + past) / 2.0;
-            if reached(colour.lerp_to_gamma(toward, mid)) { past = mid } else { short = mid }
-        }
-    }
     let reads = |fill: Color32| {
         [(fill, base), (shade(fill, BODY_SHADE), shade(base, BODY_SHADE))]
             .iter()
             .all(|(bg, plain)| [t.text, t.text_dim, t.section_label].iter().all(|ink| contrast(*ink, *bg) >= contrast(*ink, *plain).min(4.5)))
     };
+    // The plain body already leans royal blue, so a folder colour of that same hue,
+    // dimmed to the plain body's brightness, leans no further than a plain strip:
+    // double its chroma (at the same brightness, so the text floor is unchanged)
+    // before tinting. The opposite hue leans past the plain body without it.
+    let chroma = |c: Color32| {
+        let v = [f32::from(c.r()), f32::from(c.g()), f32::from(c.b())];
+        let grey = (v[0] + v[1] + v[2]) / 3.0;
+        v.map(|x| x - grey)
+    };
+    let (veil, hue) = (chroma(base), chroma(colour));
+    let same_hue = veil.iter().zip(&hue).map(|(a, b)| a * b).sum::<f32>() > 0.0;
+    let saturated = |c: Color32| {
+        let v = [f32::from(c.r()), f32::from(c.g()), f32::from(c.b())];
+        let grey = (v[0] + v[1] + v[2]) / 3.0;
+        let ch = |x: f32| (grey + (x - grey) * 2.0).clamp(0.0, 255.0).round() as u8;
+        let sat = Color32::from_rgb(ch(v[0]), ch(v[1]), ch(v[2]));
+        // Saturating a blue darkens it (blue carries little luminance): bring it back
+        // to the target's brightness, toward white or black as needed, by halving.
+        let toward = if luminance(sat) < luminance(c) { Color32::WHITE } else { Color32::BLACK };
+        let reached = |x: Color32| if toward == Color32::WHITE { luminance(x) >= luminance(c) } else { luminance(x) <= luminance(c) };
+        if reached(sat) {
+            return sat;
+        }
+        let (mut short, mut past) = (0.0_f32, 1.0_f32);
+        for _ in 0..16 {
+            let mid = (short + past) / 2.0;
+            if reached(sat.lerp_to_gamma(toward, mid)) { past = mid } else { short = mid }
+        }
+        sat.lerp_to_gamma(toward, past)
+    };
     // The furthest tint toward either side that still reads.
-    let tint = |target: Color32| (0..5).map(|k| base.lerp_to_gamma(target, FOLDER_TINT * (5 - k) as f32 / 5.0)).find(|fill| reads(*fill));
-    [past, short].into_iter().find_map(|at| tint(colour.lerp_to_gamma(toward, at))).unwrap_or(base)
+    let tint = |target: Color32| {
+        let target = if same_hue { saturated(target) } else { target };
+        (0..5).map(|k| base.lerp_to_gamma(target, FOLDER_TINT * (5 - k) as f32 / 5.0)).find(|fill| reads(*fill))
+    };
+    // The folder colour brought to a target brightness, found by halving toward black or
+    // white: the two sides of that point, one just short of it and one just past.
+    let at_brightness = |target_lum: f32| {
+        let darken = luminance(colour) > target_lum;
+        let toward = if darken { Color32::BLACK } else { Color32::WHITE };
+        let reached = |c: Color32| if darken { luminance(c) <= target_lum } else { luminance(c) >= target_lum };
+        let (mut short, mut past) = (0.0_f32, 1.0_f32);
+        if reached(colour) {
+            past = 0.0;
+        } else {
+            for _ in 0..16 {
+                let mid = (short + past) / 2.0;
+                if reached(colour.lerp_to_gamma(toward, mid)) { past = mid } else { short = mid }
+            }
+        }
+        [past, short].into_iter().find_map(|at| tint(colour.lerp_to_gamma(toward, at)))
+    };
+    // How far a fill's hue leans along the folder colour's, brightness aside.
+    let lean = |c: Color32| {
+        let (a, b) = (chroma(c), hue);
+        let norm = (b[0] * b[0] + b[1] * b[1] + b[2] * b[2]).sqrt().max(1e-3);
+        (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / norm
+    };
+    // The brightness limit the text's 4.5:1 floor allows, on the side away from the ink:
+    // a light body may darken to it, a dark body may lighten to it. No headroom where
+    // the plain body is already past it.
+    let plain_lum = luminance(base);
+    let inks = [t.text, t.text_dim, t.section_label];
+    let limit_lum = if luminance(t.text) > plain_lum {
+        inks.iter().map(|ink| (luminance(*ink) + 0.05) / 4.5 - 0.05).fold(f32::INFINITY, f32::min).max(plain_lum)
+    } else {
+        inks.iter().map(|ink| 4.5 * (luminance(*ink) + 0.05) - 0.05).fold(f32::NEG_INFINITY, f32::max).min(plain_lum)
+    };
+    // Stay at the plain brightness when the tint already leans visibly past a plain
+    // strip there; only spend headroom when it doesn't. A grey folder colour has no
+    // hue to lean toward, so it keeps the plain brightness.
+    let hue_norm = (hue[0] * hue[0] + hue[1] * hue[1] + hue[2] * hue[2]).sqrt();
+    let fractions: &[f32] = if hue_norm < 1.0 { &[0.0] } else { &[0.0, 0.25, 0.5, 0.75, 1.0] };
+    let mut best: Option<(f32, Color32)> = None;
+    for fraction in fractions {
+        let Some(fill) = at_brightness(plain_lum + (limit_lum - plain_lum) * fraction) else { continue };
+        if lean(fill) > lean(base) + 6.0 {
+            return fill;
+        }
+        if best.is_none_or(|(best_lean, _)| lean(fill) > best_lean + 0.5) {
+            best = Some((lean(fill), fill));
+        }
+    }
+    best.map_or(base, |(_, fill)| fill)
 }
 
 /// Where the ring marking a selected folder's name plate sits, in from the plate's edge, and its width.

@@ -502,12 +502,15 @@ mod tests {
     fn background_repaint_is_gated_headless() {
         let run = |info: egui::ViewportInfo, reduced: bool, playing: bool| {
             let ctx = egui::Context::default();
-            let raw = egui::RawInput { viewports: [(egui::ViewportId::ROOT, info)].into_iter().collect(), ..Default::default() };
-            // Première frame d'échauffement : egui y demande un repaint
-            // immédiat (polices), le délai du fond se mesure à la suivante.
-            let mut warm = ctx.run_ui(raw.clone(), |ui| paint_with_playback(ui.ctx(), false, reduced, playing));
-            warm.textures_delta.clear();
-            let mut output = ctx.run_ui(raw, |ui| paint_with_playback(ui.ctx(), false, reduced, playing));
+            let raw = || egui::RawInput { viewports: [(egui::ViewportId::ROOT, info.clone())].into_iter().collect(), ..Default::default() };
+            // egui's first passes ask for an immediate repaint while fonts and theme settle
+            // (delay 0 whatever the background does); the gating is measured once settled,
+            // as in soundcraft's background test.
+            for _ in 0..3 {
+                let mut warm = ctx.run_ui(raw(), |ui| paint_with_playback(ui.ctx(), false, reduced, playing));
+                warm.textures_delta.clear();
+            }
+            let mut output = ctx.run_ui(raw(), |ui| paint_with_playback(ui.ctx(), false, reduced, playing));
             output.textures_delta.clear();
             assert!(!output.shapes.is_empty(), "the current frame must still paint");
             output.viewport_output[&egui::ViewportId::ROOT].repaint_delay
@@ -575,21 +578,22 @@ mod tests {
         for choice in &choices {
             for light in [false, true] {
                 let ctx = egui::Context::default();
-                // Échauffement : la première frame demande un repaint
-                // immédiat (polices), indépendant du fond.
-                let mut warm = ctx.run_ui(egui::RawInput::default(), |ui| {
-                    paint_choice(ui.ctx(), choice, light, false, false);
-                });
-                warm.textures_delta.clear();
+                // Settle egui's first passes first (immediate repaint, photo texture upload):
+                // a fixed background is judged on the steady frame, not the settling ones,
+                // as in soundcraft's background test.
+                for _ in 0..3 {
+                    let mut warm = ctx.run_ui(egui::RawInput::default(), |ui| {
+                        paint_choice(ui.ctx(), choice, light, false, false);
+                    });
+                    warm.textures_delta.clear();
+                }
                 let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
                     paint_choice(ui.ctx(), choice, light, false, false);
                 });
                 output.textures_delta.clear();
                 assert!(!output.shapes.is_empty(), "le fond choisi doit peindre (light={light})");
-                assert!(
-                    output.viewport_output[&egui::ViewportId::ROOT].repaint_delay > std::time::Duration::from_millis(100),
-                    "un fond fixe ne demande pas de repaint périodique"
-                );
+                let delay = output.viewport_output[&egui::ViewportId::ROOT].repaint_delay;
+                assert!(delay > std::time::Duration::from_millis(100), "un fond fixe ne demande pas de repaint périodique : {delay:?}");
             }
         }
     }

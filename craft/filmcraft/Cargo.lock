@@ -4574,6 +4574,7 @@ dependencies = [
  "filmcraft-text",
  "filmcraft-time",
  "filmcraft-tts",
+ "filmcraft-ui-egui",
  "image",
  "log",
  "pollster 1.0.1",

@@ -186,6 +186,11 @@ pub struct Tokens {
     pub meter_yellow: Color32,
     pub meter_red: Color32,
     pub fader_track: Color32,
+    /// Mix-window strip body and its sections: opaque royal surfaces (the dark theme's
+    /// are the glass veil composited over `panel_bg2`, like `header_selected`) so folder
+    /// tinting and contrast are measured on the colour actually shown, not on
+    /// premultiplied channels; the light theme's sit a step below `panel_bg2`, as a
+    /// white veil over it would vanish and take the folder tint with it.
     pub strip_bg: Color32,
     pub strip_section: Color32,
     pub slot_bg: Color32,
@@ -221,7 +226,8 @@ pub struct Tokens {
     /// its opaque composite so contrast is measured on the colour actually shown, not on the
     /// veil's unmultiplied royal blue.
     pub header_selected: Color32,
-    /// Mix-window strip, selected.
+    /// Mix-window strip, selected: the royal accent veil over `panel_bg2`, stored as its
+    /// opaque composite, as `header_selected` is.
     pub strip_selected: Color32,
     /// Marker names on the marker ruler.
     pub marker_text: Color32,
@@ -327,8 +333,8 @@ impl Tokens {
         meter_yellow: Color32::from_rgb(230, 210, 60),
         meter_red: Color32::from_rgb(230, 50, 40),
         fader_track: Color32::from_rgb(12, 12, 12),
-        strip_bg: Color32::from_rgba_premultiplied(7, 11, 20, 122),
-        strip_section: Color32::from_rgba_premultiplied(8, 13, 24, 143),
+        strip_bg: Color32::from_rgb(14, 23, 41),
+        strip_section: Color32::from_rgb(14, 23, 42),
         slot_bg: Color32::from_rgb(14, 22, 40),
         automation_line: Color32::from_rgb(240, 240, 240),
         menu_bar: Color32::from_rgba_premultiplied(6, 10, 18, 138),
@@ -349,7 +355,7 @@ impl Tokens {
         visible_dot: Color32::from_rgb(200, 200, 200),
         big_counter_bg: Color32::from_rgb(0, 0, 0),
         header_selected: Color32::from_rgb(24, 46, 85),
-        strip_selected: Color32::from_rgba_premultiplied(13, 29, 54, 56),
+        strip_selected: Color32::from_rgb(24, 46, 85),
         marker_text: Color32::from_rgb(248, 250, 252),
         playlist_lane: Color32::from_rgba_premultiplied(7, 11, 20, 89),
         universe_bg: Color32::from_rgba_premultiplied(4, 6, 10, 179),
@@ -427,8 +433,8 @@ impl Tokens {
         meter_yellow: Color32::from_rgb(190, 162, 20),
         meter_red: Color32::from_rgb(195, 42, 35),
         fader_track: Color32::from_rgb(120, 123, 129),
-        strip_bg: Color32::from_rgba_premultiplied(133, 133, 133, 133),
-        strip_section: Color32::from_rgba_premultiplied(143, 143, 143, 143),
+        strip_bg: Color32::from_rgb(232, 239, 252),
+        strip_section: Color32::from_rgb(224, 233, 250),
         slot_bg: Color32::from_rgb(246, 248, 253),
         automation_line: Color32::from_rgb(30, 32, 38),
         menu_bar: Color32::from_rgba_premultiplied(148, 148, 148, 148),
@@ -447,7 +453,7 @@ impl Tokens {
         visible_dot: Color32::from_rgb(86, 89, 96),
         big_counter_bg: Color32::from_rgb(224, 226, 228),
         header_selected: Color32::from_rgb(217, 226, 248),
-        strip_selected: Color32::from_rgba_premultiplied(4, 11, 30, 36),
+        strip_selected: Color32::from_rgb(217, 226, 248),
         marker_text: Color32::from_rgb(15, 23, 42),
         playlist_lane: Color32::from_rgba_premultiplied(89, 89, 89, 89),
         universe_bg: Color32::from_rgba_premultiplied(179, 179, 179, 179),

@@ -59,8 +59,11 @@ allow = [
 # Déjà présentes en transitif dans le Cargo.lock de cette app. MPL-2.0
 # n'impose pas sa licence au reste du produit, mais les modifications de
 # CES fichiers doivent rester sous MPL-2.0 avec sources disponibles.
-# webpki-* : racines TLS Mozilla, MPL-2.0 et/ou CDLA-Permissive-2.0
-# selon la version — les deux sont listées pour ces crates seulement.
+# webpki-* : racines TLS Mozilla, CDLA-Permissive-2.0 seul aux
+# versions du lock (vérifié 2026-12-22 : 1.0.9/1.0.12 sur le cache
+# crates.io local, 1.0.11 via métadonnées Fedora ; pas de MPL-2.0,
+# exception MPL retirée — si une version future passe en MPL, le
+# contrôle échouera et il faudra une exception nommée justifiée).
 # À revalider avant la première release publique ; ne pas étendre cette
 # liste sans justification écrite ici.
 exceptions = [
@@ -101,7 +104,7 @@ exceptions = [
     # option-ext : dépendance de dirs-sys (chemins système).
     { crate = "option-ext", allow = ["MPL-2.0"] },
     # webpki-root-certs : racines de confiance TLS Mozilla via rustls.
-    { crate = "webpki-root-certs", allow = ["MPL-2.0", "CDLA-Permissive-2.0"] },
+    { crate = "webpki-root-certs", allow = ["CDLA-Permissive-2.0"] },
 ]
 
 # Crates du workspace : licence composite LicenseRef-YourCut (LICENSE),

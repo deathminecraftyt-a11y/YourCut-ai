@@ -128,6 +128,16 @@ Copy-Item -Recurse -LiteralPath $licensesSrc -Destination (Join-Path $Stage "LIC
 if (-not (Test-Path -LiteralPath (Join-Path $Stage "LICENSES\Apache-2.0.txt"))) {
     Fail "LICENSES/Apache-2.0.txt manquant dans le staging"
 }
+# Arbre entier, pas un sous-ensemble : comptage stage = comptage depot
+# (42 fichiers au 2026-12-22, sous-dossiers inclus, -Force pour ne pas
+# perdre un fichier cache/systeme), sinon le MSI partirait incomplet.
+$licensesDepotCount = @(Get-ChildItem -Recurse -Force -File -LiteralPath $licensesSrc).Count
+$licensesStageCount = @(Get-ChildItem -Recurse -Force -File `
+    -LiteralPath (Join-Path $Stage "LICENSES")).Count
+if ($licensesDepotCount -eq 0 -or $licensesStageCount -ne $licensesDepotCount) {
+    Fail "LICENSES/: $licensesStageCount fichiers stages, $licensesDepotCount dans le depot"
+}
+Write-Host "  LICENSES/ complet stage ($licensesStageCount/$licensesDepotCount fichiers)"
 
 $UnsignedNote = @"
 $Product $Version (windows-x86_64) - BUILD DE TEST NON SIGNE
@@ -174,8 +184,8 @@ foreach ($name in @("LICENSE", "THIRD-PARTY.md", "NON-SIGNE.txt")) {
 # un Component par fichier (rattache par son attribut Directory).
 $licenseRoot = Join-Path $Stage "LICENSES"
 $dirIds = @{ "" = "LicensesFolder" }
-$subDirs = Get-ChildItem -Recurse -Directory -LiteralPath $licenseRoot |
-    Sort-Object FullName
+$subDirs = @(Get-ChildItem -Recurse -Force -Directory -LiteralPath $licenseRoot |
+    Sort-Object FullName)
 foreach ($dir in $subDirs) {
     $rel = $dir.FullName.Substring($licenseRoot.Length).TrimStart('\', '/')
     $script:componentIndex += 1
@@ -203,12 +213,20 @@ function Build-DirectoryXml([string]$RelDir, [string]$Indent) {
     return $lines
 }
 $directoryXml = @(Build-DirectoryXml "" "        ")
-foreach ($file in (Get-ChildItem -Recurse -File -LiteralPath $licenseRoot |
-                   Sort-Object FullName)) {
+$licenseFiles = @(Get-ChildItem -Recurse -Force -File -LiteralPath $licenseRoot |
+    Sort-Object FullName)
+foreach ($file in $licenseFiles) {
     $relDir = Split-Path -Parent $file.FullName.Substring($licenseRoot.Length).TrimStart('\', '/')
     if ($null -eq $relDir) { $relDir = "" }
     $components += New-FileComponent $file.FullName $dirIds[$relDir]
 }
+# Un Component par fichier LICENSES/ stage, rattache au Feature Main via
+# le ComponentGroup ci-dessous : si l'enumeration perd un fichier, le MSI
+# ne doit pas etre produit (NOTICE seul dans le .wxs ne suffit pas).
+if ($licenseFiles.Count -ne $licensesStageCount) {
+    Fail "fragment WiX LICENSES/: $($licenseFiles.Count) composants, $licensesStageCount fichiers stages"
+}
+Write-Host "  fragment WiX: $($licenseFiles.Count)/$licensesDepotCount fichiers LICENSES/ en composants"
 
 if ($directoryXml.Count -eq 0) {
     $licensesDirXml = '      <Directory Id="LicensesFolder" Name="LICENSES" />'

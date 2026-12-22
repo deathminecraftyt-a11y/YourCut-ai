@@ -170,9 +170,19 @@ for f in LICENSE NOTICE THIRD-PARTY.md; do
 done
 [ -d "$ROOT/LICENSES" ] || die "dossier LICENSES/ manquant"
 if find "$ROOT/LICENSES" -type l | grep -q .; then die "lien symbolique dans LICENSES/ refusé"; fi
+# FIFO/device/socket : cp -R pourrait bloquer ou emballer du non-texte.
+if find "$ROOT/LICENSES" ! -type f ! -type d | grep -q .; then die "fichier spécial dans LICENSES/ refusé"; fi
 cp -R "$ROOT/LICENSES" "$APP/Contents/Resources/LICENSES"
 [ -s "$APP/Contents/Resources/LICENSES/Apache-2.0.txt" ] \
   || die "LICENSES/Apache-2.0.txt manquant dans le bundle"
+# Arbre entier, pas un sous-ensemble : le comptage embarqué doit égaler
+# le dépôt (42 fichiers au 2026-12-22, sous-dossiers inclus), sinon le
+# DMG partirait avec des notices manquantes sans que rien ne le dise.
+licences_depot="$(find "$ROOT/LICENSES" -type f | wc -l | tr -d ' ')"
+licences_embarquees="$(find "$APP/Contents/Resources/LICENSES" -type f | wc -l | tr -d ' ')"
+[ "$licences_embarquees" = "$licences_depot" ] && [ "$licences_depot" -gt 0 ] \
+  || die "LICENSES/: $licences_embarquees fichiers embarqués, $licences_depot dans le dépôt"
+echo "  Resources/LICENSES/ complet ($licences_embarquees/$licences_depot fichiers)"
 
 # --- Avertissement non signé ----------------------------------------------------
 write_unsigned_note() { # $1 = chemin du fichier à écrire

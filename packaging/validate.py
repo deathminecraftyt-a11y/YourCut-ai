@@ -287,6 +287,38 @@ if "ReparsePoint" not in (ROOT / "windows/build-installer.ps1").read_text(errors
     err("windows/build-installer.ps1 sans refus des liens (ReparsePoint) dans LICENSES/")
 if "find LICENSES -type l" not in flatpak:
     err("flatpak sans refus des liens symboliques dans LICENSES/")
+# Mécanisme d'embarquement réel, pas seulement une mention : chaque canal
+# doit copier l'arbre LICENSES/ entier (récursif, sous-dossiers inclus) et
+# vérifier le comptage embarqué. Un script qui ne cite LICENSES qu'en
+# commentaire, ou qui copie un glob partiel (LICENSES/*.txt), échoue ici ;
+# les installeurs v0.1.0-test publiés ne portaient que 17/42 fichiers.
+RECURSIVE_BUNDLE = [
+    ("scripts/stage-linux-tarball.sh",
+     (SCRIPTS / "stage-linux-tarball.sh").read_text(errors="ignore"),
+     ['cp -R "$ROOT/LICENSES" "$STAGE/share/doc/yourcut/LICENSES"']),
+    ("packaging/macos/build-dmg.sh", mac,
+     ['cp -R "$ROOT/LICENSES" "$APP/Contents/Resources/LICENSES"',
+      'find "$APP/Contents/Resources/LICENSES" -type f',
+      "licences_embarquees"]),
+    ("packaging/windows/build-installer.ps1", win,
+     ["Copy-Item -Recurse -LiteralPath $licensesSrc",
+      "Get-ChildItem -Recurse -Force -File -LiteralPath $licenseRoot",
+      "$licenseFiles.Count -ne $licensesStageCount",
+      "YourCutExtraFiles", "FeatureRef Id="]),
+    ("packaging/flatpak (yml)", flatpak,
+     ["cp -r LICENSES /app/share/doc/yourcut/LICENSES",
+      "find /app/share/doc/yourcut/LICENSES -type f"]),
+    ("packaging/linux/nfpm.yaml", nfpm,
+     ["doc/yourcut/{LICENSE,NOTICE,THIRD-PARTY.md,LICENSES/}",
+      "dst: /usr/share/", "type: tree"]),
+]
+for label, text, needles in RECURSIVE_BUNDLE:
+    for needle in needles:
+        if needle not in text:
+            err(f"{label} sans embarquement récursif LICENSES/: {needle}")
+    if re.search(r"LICENSES[\"']?[/\\][^\s\"']*\*", text):
+        err(f"{label}: copie partielle LICENSES/ par glob interdite "
+            "(arbre entier récursif exigé)")
 # LICENSES/ tree integrity: no symlink/empty file, and every size+sha256
 # pinned in LICENSES/README.md (craft-libs notices, Apache text) must
 # still match the file on disk, so a truncated/altered notice fails here
@@ -298,6 +330,19 @@ for p in sorted(licenses_dir.rglob("*")):
         err(f"lien symbolique dans LICENSES/: {p.relative_to(REPO)}")
     elif p.is_file() and p.stat().st_size == 0:
         err(f"fichier vide dans LICENSES/: {p.relative_to(REPO)}")
+# Planchers par sous-arbre (état 2026-12-22 : 10 + 16 + 16 = 42 fichiers).
+# Les relever quand on ajoute des notices ; ne jamais les baisser sans
+# revue licence explicite : une suppression silencieuse d'une notice
+# (le défaut 17/42 des installeurs publiés) doit échouer ici.
+licenses_total = sum(1 for p in licenses_dir.rglob("*") if p.is_file())
+for sub, floor in [(".", 10), ("craft", 16), ("transitives", 16)]:
+    base = licenses_dir if sub == "." else licenses_dir / sub
+    count = (sum(1 for p in base.iterdir() if p.is_file()) if sub == "."
+             else sum(1 for p in base.rglob("*") if p.is_file())
+             if base.is_dir() else 0)
+    if count < floor:
+        err(f"LICENSES/{sub}: {count} fichiers, plancher {floor} "
+            "(notice supprimée sans revue licence ?)")
 readme_lic = (licenses_dir / "README.md").read_text(errors="ignore")
 for rel, size, digest in re.findall(
         r"`(craft/craft-libs-[^`]+)` \(([\d ]+) o, `([0-9a-f]{64})`\)", readme_lic):
@@ -506,5 +551,6 @@ if errors:
 print(f"OK packaging YourCut: app_id={app_id}, modules={[m['page'] for m in modules]}, "
       f"binaires={binaries}, mime={[m['type'] for m in mime_types]}, "
       f"desktop/MIME/metainfo(alpha)/flatpak/nfpm/plist/WiX cohérents, "
-      f"bundle licence LICENSE+NOTICE+THIRD-PARTY+LICENSES tous installeurs, "
+      f"bundle licence LICENSE+NOTICE+THIRD-PARTY+LICENSES/{licenses_total} "
+      f"fichiers récursif tous installeurs (comptage vérifié au build), "
       f"scripts staging présents+syntaxe OK, aucune marque amont visible")

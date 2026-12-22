@@ -66,10 +66,10 @@ try {
     # manquant ou perime doit faire echouer).
     $licensesDepot = Join-Path $Root "LICENSES"
     $licensesStage = Join-Path $stage.FullName "LICENSES"
-    $relDepot = @(Get-ChildItem -Recurse -File -LiteralPath $licensesDepot |
+    $relDepot = @(Get-ChildItem -Recurse -Force -File -LiteralPath $licensesDepot |
         ForEach-Object { $_.FullName.Substring($licensesDepot.Length).TrimStart('\', '/') } |
         Sort-Object)
-    $relStage = @(Get-ChildItem -Recurse -File -LiteralPath $licensesStage |
+    $relStage = @(Get-ChildItem -Recurse -Force -File -LiteralPath $licensesStage |
         ForEach-Object { $_.FullName.Substring($licensesStage.Length).TrimStart('\', '/') } |
         Sort-Object)
     Assert ($relStage.Count -eq $relDepot.Count) `
@@ -83,7 +83,7 @@ try {
             -LiteralPath (Join-Path $licensesStage $rel)).Hash
         Assert ($hashStage -eq $hashDepot) "LICENSES/$rel embarque different du depot (hash)"
     }
-    $craftLibs = @(Get-ChildItem -File -LiteralPath (Join-Path $licensesStage "craft") `
+    $craftLibs = @(Get-ChildItem -Force -File -LiteralPath (Join-Path $licensesStage "craft") `
         -Filter "craft-libs-*")
     Assert ($craftLibs.Count -eq 9) `
         "notices craft-libs: $($craftLibs.Count) documents embarques, 9 attendus"

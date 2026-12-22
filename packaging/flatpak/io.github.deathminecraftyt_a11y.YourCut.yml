@@ -41,8 +41,10 @@ modules:
       - install -Dm644 NOTICE /app/share/doc/yourcut/NOTICE
       - install -Dm644 THIRD-PARTY.md /app/share/doc/yourcut/THIRD-PARTY.md
       - test -z "$(find LICENSES -type l -print -quit)"
+      - test -z "$(find LICENSES ! -type f ! -type d -print -quit)"
       - mkdir -p /app/share/doc/yourcut && cp -r LICENSES /app/share/doc/yourcut/LICENSES
       - test -s /app/share/doc/yourcut/LICENSES/Apache-2.0.txt
+      - test "$(find LICENSES -type f -print | grep -c .)" = "$(find /app/share/doc/yourcut/LICENSES -type f -print | grep -c .)"
     sources:
       - type: dir
         path: ../stage

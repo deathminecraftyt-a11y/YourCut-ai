@@ -799,14 +799,19 @@ class RenderEngine:
                                          for t in titles}),
                     "style_fr": "centre translucide (texte 82 %, "
                                 "cartouche verre royal 45 %, fondu + "
-                                "tracking typographique, ou mot par "
+                                "tracking typographique, mot par "
                                 "mot translucide sélecteur 20 images "
-                                "si reveal=word_by_word) ; aucun "
+                                "si reveal=word_by_word, ou pop "
+                                "sans fondu à échelle paramétrable "
+                                "si reveal=pop) ; aucun "
                                 "texte décoratif par défaut, aucun "
                                 "style libre",
                     "word_by_word": sum(
                         1 for t in titles
                         if t.reveal == "word_by_word"),
+                    "pop": sum(
+                        1 for t in titles
+                        if t.reveal == "pop"),
                 },
                 "tracking": tracking_reports,
                 "transitions": {

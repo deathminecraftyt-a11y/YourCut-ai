@@ -22,7 +22,11 @@ Style selon le skill ``yourcut-short-edit-pro`` (tutos texte) :
   60 px pour un lower-third), casse telle qu'écrite par l'auteur ;
 - zones sûres du template portrait : ``top`` à 12 % (sous la barre
   plateforme 8 %), ``lower_third`` à 70 % (au-dessus de la bande
-  description/captions plateforme qui commence à 78 %).
+  description/captions plateforme qui commence à 78 %) ;
+- opt-in ``reveal: "pop"`` : apparition instantanée sans fondu
+  (opacité pleine dès la première image), échelle paramétrable
+  (durée en images, échelle de départ, overshoot, easing) — par
+  défaut le fondu historique ci-dessus est inchangé.
 """
 from __future__ import annotations
 
@@ -32,7 +36,7 @@ from typing import Any, Mapping, Optional, Sequence
 
 __all__ = ["TitleRenderError", "TitleCue", "parse_bundle_texts",
            "build_titles_ass", "TITLE_TEMPLATES", "TITLE_POSITIONS",
-           "TITLE_REVEALS"]
+           "TITLE_REVEALS", "POP_EASINGS"]
 
 TITLE_TEMPLATES = frozenset({
     "title-royal-center", "title-royal-chapter",
@@ -59,9 +63,27 @@ _TRACKING_MS = 240
 # bornés, aucun style libre : ``reveal_frames`` (défaut 20),
 # ``opacity`` du mot révélé (défaut 0,82), ``dim_opacity`` du mot
 # pas encore révélé (défaut 0,18, translucide fantôme).
-TITLE_REVEALS = frozenset({"word_by_word"})
+TITLE_REVEALS = frozenset({"word_by_word", "pop"})
 _DEFAULT_REVEAL_FRAMES = 20
 _DEFAULT_DIM_OPACITY = 0.18
+# Titre pop sans fondu (opt-in ``reveal: "pop"``) : apparition
+# instantanée à opacité pleine dès la première image (aucun
+# ``\fad``, ni entrée ni sortie), seule l'échelle bouge :
+# ``pop_scale`` (échelle de départ, défaut 0,6) -> pic
+# ``1 ± pop_overshoot`` (défaut 0,08, signe opposé au départ) à
+# 70 % de la durée -> 1,0, en ``pop_frames`` images (défaut 6),
+# courbe ``pop_easing`` fermée. ``opacity`` (défaut 0,82) est
+# l'opacité pleine dès la frame 0. Par défaut (sans reveal) le
+# rendu historique fondu + tracking est inchangé ; aucun texte
+# décoratif n'est imposé, le pop ne s'applique qu'au titre qui
+# le demande explicitement.
+POP_EASINGS = frozenset({"linear", "ease_in", "ease_out",
+                         "ease_in_out"})
+_DEFAULT_POP_FRAMES = 6
+_DEFAULT_POP_SCALE = 0.6
+_DEFAULT_POP_OVERSHOOT = 0.08
+_DEFAULT_POP_EASING = "ease_out"
+_POP_PEAK_AT = 0.7  # fraction de la durée où l'overshoot culmine
 
 
 class TitleRenderError(Exception):
@@ -85,6 +107,10 @@ class TitleCue:
     reveal_frames: int = _DEFAULT_REVEAL_FRAMES
     opacity: float = _TEXT_OPACITY
     dim_opacity: float = _DEFAULT_DIM_OPACITY
+    pop_frames: int = _DEFAULT_POP_FRAMES
+    pop_scale: float = _DEFAULT_POP_SCALE
+    pop_overshoot: float = _DEFAULT_POP_OVERSHOOT
+    pop_easing: str = _DEFAULT_POP_EASING
 
 
 def _bad(message: str) -> TitleRenderError:
@@ -154,12 +180,38 @@ def parse_bundle_texts(doc: Mapping[str, Any],
         if dim_opacity >= opacity:
             raise _bad(f"Titre {tid} : dim_opacity doit rester "
                        "sous opacity (mot fantôme translucide)")
+        pop_frames = entry.get("pop_frames", _DEFAULT_POP_FRAMES)
+        if isinstance(pop_frames, bool) \
+                or not isinstance(pop_frames, int) \
+                or not 1 <= pop_frames <= 120:
+            raise _bad(f"Titre {tid} : pop_frames entier "
+                       "[1, 120] requis (défaut 6 images)")
+        pop_scale = entry.get("pop_scale", _DEFAULT_POP_SCALE)
+        if isinstance(pop_scale, bool) \
+                or not isinstance(pop_scale, (int, float)) \
+                or not 0.1 <= pop_scale <= 2:
+            raise _bad(f"Titre {tid} : pop_scale hors [0,1 ; 2] "
+                       "(échelle de départ, 1 = taille finale)")
+        pop_overshoot = entry.get("pop_overshoot",
+                                  _DEFAULT_POP_OVERSHOOT)
+        if isinstance(pop_overshoot, bool) \
+                or not isinstance(pop_overshoot, (int, float)) \
+                or not 0 <= pop_overshoot <= 0.5:
+            raise _bad(f"Titre {tid} : pop_overshoot hors "
+                       "[0 ; 0,5] (dépassement au-delà de 1,0)")
+        pop_easing = entry.get("pop_easing", _DEFAULT_POP_EASING)
+        if pop_easing not in POP_EASINGS:
+            raise _bad(f"Titre {tid} : pop_easing hors "
+                       f"{sorted(POP_EASINGS)}")
         cues.append(TitleCue(
             text_id=tid, start_s=start / ticks_per_second,
             end_s=end / ticks_per_second, text=text.strip(),
             position=position, template=template, reveal=reveal,
             reveal_frames=reveal_frames, opacity=float(opacity),
-            dim_opacity=float(dim_opacity)))
+            dim_opacity=float(dim_opacity), pop_frames=pop_frames,
+            pop_scale=float(pop_scale),
+            pop_overshoot=float(pop_overshoot),
+            pop_easing=pop_easing))
     cues.sort(key=lambda c: (c.start_s, c.end_s, c.text_id))
     # Deux titres simultanés à la même position se recouvriraient :
     # refus honnête plutôt qu'un titre illisible.
@@ -291,6 +343,67 @@ def _word_by_word_text(cue: TitleCue, wrapped: list[str],
     return "".join(parts).strip(), reveal_ms
 
 
+def _pop_eased(easing: str, p: float) -> float:
+    if easing == "linear":
+        return p
+    if easing == "ease_in":
+        return p ** 3
+    if easing == "ease_in_out":
+        return 4 * p ** 3 if p < 0.5 else 1 - (-2 * p + 2) ** 3 / 2
+    return 1 - (1 - p) ** 3  # ease_out
+
+
+def _pop_scale_at(cue: TitleCue, p: float) -> float:
+    """Échelle à la fraction ``p`` de la durée pop.
+
+    Départ ``pop_scale`` -> pic ``1 ± pop_overshoot`` (signe
+    opposé au départ : départ petit = pic au-dessus de 1, départ
+    grand = creux sous 1) à ``_POP_PEAK_AT``, puis retour à 1,0.
+    L'opacité n'est jamais animée : apparition instantanée.
+    """
+    direction = 1.0 if cue.pop_scale <= 1 else -1.0
+    peak = 1 + direction * cue.pop_overshoot
+    if p <= _POP_PEAK_AT:
+        e = _pop_eased(cue.pop_easing, p / _POP_PEAK_AT)
+        return cue.pop_scale + (peak - cue.pop_scale) * e
+    e = _pop_eased(cue.pop_easing,
+                   (p - _POP_PEAK_AT) / (1 - _POP_PEAK_AT))
+    return peak + (1 - peak) * e
+
+
+def _pop_override(cue: TitleCue, x: int, y: int,
+                  duration_ms: int, fps: float) -> str:
+    """Override ASS pop : aucun ``\\fad`` (instantané), échelle
+    échantillonnée en segments ``\\t`` linéaires suivant la courbe
+    d'easing/overshoot (libass n'a pas d'easing nommé)."""
+    pop_ms = round(cue.pop_frames / fps * 1000)
+    if pop_ms > duration_ms:
+        raise TitleRenderError(
+            "render_not_supported",
+            f"Titre {cue.text_id} : pop de {cue.pop_frames} "
+            f"images ({pop_ms} ms à {fps:g} fps) plus long que "
+            f"le titre ({duration_ms} ms) : allonger le titre ou "
+            "réduire pop_frames, aucune échelle coupée en silence.")
+    alpha = round((1 - cue.opacity) * 255)
+    start_pct = round(_pop_scale_at(cue, 0.0) * 100)
+    override = (f"{{\\pos({x},{y})\\1a&H{alpha:02X}&"
+                f"\\fscx{start_pct}\\fscy{start_pct}")
+    if pop_ms > 0 and (cue.pop_scale != 1 or cue.pop_overshoot):
+        segments = max(2, min(cue.pop_frames, 16))
+        # Point forcé au pic : l'overshoot exact est atteint,
+        # pas seulement approché entre deux segments.
+        points = sorted({i / segments
+                         for i in range(1, segments + 1)}
+                        | {_POP_PEAK_AT})
+        prev = 0.0
+        for p in points:
+            pct = round(_pop_scale_at(cue, p) * 100)
+            t0, t1 = round(pop_ms * prev), round(pop_ms * p)
+            override += (f"\\t({t0},{t1},\\fscx{pct}\\fscy{pct})")
+            prev = p
+    return override + "}"
+
+
 def build_titles_ass(cues: Sequence[TitleCue], width: int,
                      height: int, fps: float = 30.0) -> str:
     """Document ASS complet des titres (un style par position).
@@ -355,6 +468,9 @@ def build_titles_ass(cues: Sequence[TitleCue], width: int,
             dim_alpha = round((1 - cue.dim_opacity) * 255)
             override = (f"{{\\pos({x},{y})\\fad(0,{fade_out})"
                         f"\\1a&H{alpha:02X}&\\2a&H{dim_alpha:02X}&}}")
+        elif cue.reveal == "pop":
+            text = r"\N".join(wrapped)
+            override = _pop_override(cue, x, y, duration_ms, fps)
         else:
             text = r"\N".join(wrapped)
             fade = min(_FADE_MS, max(0, duration_ms // 4))

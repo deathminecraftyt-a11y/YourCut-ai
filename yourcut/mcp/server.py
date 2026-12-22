@@ -272,8 +272,16 @@ _LOGICAL_SCHEMAS = {
     "blur_sigma": {"type": "number", "minimum": 1, "maximum": 100},
     "focal": {"type": "number", "minimum": 0, "maximum": 1},
     "bool": {"type": "boolean"},
-    "reveal": {"type": "string", "enum": ["word_by_word"]},
+    "reveal": {"type": "string",
+               "enum": ["word_by_word", "pop"]},
     "frames": {"type": "integer", "minimum": 1, "maximum": 120},
+    # Titre pop sans fondu (reveal="pop") : échelle de départ,
+    # overshoot au-delà de 1, easing fermé.
+    "pop_scale": {"type": "number", "minimum": 0.1, "maximum": 2},
+    "pop_overshoot": {"type": "number", "minimum": 0,
+                      "maximum": 0.5},
+    "pop_easing": {"type": "string", "enum": [
+        "linear", "ease_in", "ease_out", "ease_in_out"]},
 }
 
 

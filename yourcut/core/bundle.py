@@ -719,13 +719,32 @@ def validate_document(document, *, allow_orphans=False):
         if "position" in entry and entry["position"] not in _TEXT_POSITIONS:
             issues.append(f"{where}.position : un de "
                           f"{sorted(_TEXT_POSITIONS)} requis")
-        if "reveal" in entry and entry["reveal"] != "word_by_word":
-            issues.append(f"{where}.reveal : 'word_by_word' requis")
+        if "reveal" in entry and entry["reveal"] not in (
+                "word_by_word", "pop"):
+            issues.append(f"{where}.reveal : 'word_by_word' ou "
+                          "'pop' requis")
         if "reveal_frames" in entry and (
                 not _is_int(entry["reveal_frames"])
                 or not 1 <= entry["reveal_frames"] <= 120):
             issues.append(f"{where}.reveal_frames : entier "
                           "[1, 120] requis")
+        if "pop_frames" in entry and (
+                not _is_int(entry["pop_frames"])
+                or not 1 <= entry["pop_frames"] <= 120):
+            issues.append(f"{where}.pop_frames : entier "
+                          "[1, 120] requis")
+        for _key, _lo, _hi in (("pop_scale", 0.1, 2),
+                               ("pop_overshoot", 0, 0.5)):
+            if _key in entry and (
+                    isinstance(entry[_key], bool)
+                    or not isinstance(entry[_key], (int, float))
+                    or not _lo <= entry[_key] <= _hi):
+                issues.append(f"{where}.{_key} : nombre "
+                              f"[{_lo} ; {_hi}] requis")
+        if "pop_easing" in entry and entry["pop_easing"] not in (
+                "linear", "ease_in", "ease_out", "ease_in_out"):
+            issues.append(f"{where}.pop_easing : easing fermé "
+                          "requis")
         for _key in ("opacity", "dim_opacity"):
             if _key in entry and (
                     isinstance(entry[_key], bool)

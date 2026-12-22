@@ -420,9 +420,17 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                               # sélecteur 0->100 % en
                               # reveal_frames images (défaut 20),
                               # opacity du mot révélé.
+                              # reveal="pop" : titre pop sans
+                              # fondu, apparition instantanée,
+                              # échelle pop_scale -> overshoot
+                              # -> 1 en pop_frames images.
                               "reveal": "reveal",
                               "reveal_frames": "frames",
-                              "opacity": "intensity"}},
+                              "opacity": "intensity",
+                              "pop_frames": "frames",
+                              "pop_scale": "pop_scale",
+                              "pop_overshoot": "pop_overshoot",
+                              "pop_easing": "pop_easing"}},
     "text.remove": {"required": {"text_id": "id"}, "optional": {}},
     # Image-clé sur une propriété d'effet, at_ms relatif au début du
     # clip ; upsert par (effect_id, property, at_ms).
@@ -488,7 +496,7 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
                    "interpolation": _INTERPOLATIONS,
                    "position": _TEXT_POSITIONS,
                    "template_id": TEXT_TEMPLATES,
-                   "reveal": frozenset({"word_by_word"})}[logical]
+                   "reveal": frozenset({"word_by_word", "pop"})}[logical]
         if value not in allowed:
             raise bad(f"valeur inconnue, autorisées: {sorted(allowed)}")
         return value
@@ -508,12 +516,15 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
             raise bad("booléen requis")
         return value
     if logical in ("amplitude_px", "frequency_hz", "decay", "peak_pct",
-                   "speed_factor", "blur_sigma", "focal"):
+                   "speed_factor", "blur_sigma", "focal",
+                   "pop_scale", "pop_overshoot"):
         bounds = {"amplitude_px": (0.5, 120.0),
                   "frequency_hz": (1.0, 30.0), "decay": (0.0, 30.0),
                   "peak_pct": (0.5, 150.0),
                   "speed_factor": (0.125, 4.0),
-                  "blur_sigma": (1.0, 100.0), "focal": (0.0, 1.0)}[logical]
+                  "blur_sigma": (1.0, 100.0), "focal": (0.0, 1.0),
+                  "pop_scale": (0.1, 2.0),
+                  "pop_overshoot": (0.0, 0.5)}[logical]
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise bad("nombre attendu")
         value = float(value)
@@ -526,10 +537,13 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
             raise bad("entier hors bornes [0, 999999]")
         return value
     if logical in ("effect_preset", "velocity_curve_kind",
-                   "reframe_mode"):
+                   "reframe_mode", "pop_easing"):
         allowed = {"effect_preset": frozenset(EFFECT_PRESETS),
                    "velocity_curve_kind": frozenset(
                        {"linear", "u", "ease_in", "ease_out",
+                        "ease_in_out"}),
+                   "pop_easing": frozenset(
+                       {"linear", "ease_in", "ease_out",
                         "ease_in_out"}),
                    "reframe_mode": frozenset({"fill", "blur_fill"})}[logical]
         if value not in allowed:
@@ -820,7 +834,9 @@ def _h_text_set(state: dict, p: Mapping) -> None:
              "position": p.get("position", "center")}
     if "template_id" in p:
         entry["template_id"] = p["template_id"]
-    for key in ("reveal", "reveal_frames", "opacity"):
+    for key in ("reveal", "reveal_frames", "opacity",
+                "pop_frames", "pop_scale", "pop_overshoot",
+                "pop_easing"):
         if key in p:
             entry[key] = p[key]
     state.setdefault("texts", {})[p["text_id"]] = entry
@@ -1050,6 +1066,26 @@ def _validate_texts(state: dict) -> None:
                 or t.get("position", "center") not in _TEXT_POSITIONS \
                 or ("template_id" in t
                     and t["template_id"] not in TEXT_TEMPLATES) \
+                or ("reveal" in t
+                    and t["reveal"] not in ("word_by_word", "pop")) \
+                or ("pop_frames" in t
+                    and (isinstance(t["pop_frames"], bool)
+                         or not isinstance(t["pop_frames"], int)
+                         or not 1 <= t["pop_frames"] <= 120)) \
+                or ("pop_scale" in t
+                    and (isinstance(t["pop_scale"], bool)
+                         or not isinstance(t["pop_scale"],
+                                           (int, float))
+                         or not 0.1 <= t["pop_scale"] <= 2)) \
+                or ("pop_overshoot" in t
+                    and (isinstance(t["pop_overshoot"], bool)
+                         or not isinstance(t["pop_overshoot"],
+                                           (int, float))
+                         or not 0 <= t["pop_overshoot"] <= 0.5)) \
+                or ("pop_easing" in t
+                    and t["pop_easing"] not in (
+                        "linear", "ease_in", "ease_out",
+                        "ease_in_out")) \
                 or not isinstance(t.get("track_id"), str):
             raise BatchFailed(f"texte invalide: {tid}")
         by_track.setdefault(t["track_id"], []).append(

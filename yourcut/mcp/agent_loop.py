@@ -1021,16 +1021,18 @@ def _derive_texts(doc: Mapping[str, Any]) -> dict[str, Any]:
         }
         if "template" in entry:
             state_entry["template_id"] = entry["template"]
-        # Texte mot par mot (P2-11) : round-trip bundle -> état,
-        # valeur hors catalogue = écriture refusée, pas de perte.
+        # Texte mot par mot (P2-11) / pop sans fondu : round-trip
+        # bundle -> état, valeur hors catalogue = écriture
+        # refusée, pas de perte.
         if "reveal" in entry:
-            if entry["reveal"] != "word_by_word":
+            if entry["reveal"] not in ("word_by_word", "pop"):
                 raise _err("write_not_available",
                            f"texte {text_id} : reveal hors "
                            "catalogue, écriture refusée plutôt "
                            "que perte.")
             state_entry["reveal"] = entry["reveal"]
-        for key in ("reveal_frames", "opacity"):
+        for key in ("reveal_frames", "opacity", "pop_frames",
+                    "pop_scale", "pop_overshoot", "pop_easing"):
             if key in entry:
                 state_entry[key] = entry[key]
         texts[text_id] = state_entry
@@ -1267,7 +1269,9 @@ def _merge_state_into_doc(doc: dict[str, Any], state: Mapping[str, Any],
                 entry["template"] = txt["template_id"]
             else:
                 entry.pop("template", None)
-            for key in ("reveal", "reveal_frames", "opacity"):
+            for key in ("reveal", "reveal_frames", "opacity",
+                        "pop_frames", "pop_scale", "pop_overshoot",
+                        "pop_easing"):
                 if key in txt:
                     entry[key] = txt[key]
                 else:

@@ -561,19 +561,24 @@ fn trim_many_on_audio_only_uses_the_audio_large_trim_offset_in_samples() {
     let sr = i64::from(s.active_sequence().unwrap().settings.sample_rate);
     s.execute("prefs.set", json!({"key": "trim.largeTrimOffset", "value": 3})).unwrap();
     s.execute("prefs.set", json!({"key": "trim.largeTrimOffsetAudio", "value": 4800})).unwrap();
-    let audio_start = |s: &Session| s.active_sequence().unwrap().find_item(clips[1].1).unwrap().1.start;
-    let video_start = |s: &Session| s.active_sequence().unwrap().find_item(clips[1].0).unwrap().1.start;
-    let (a0, v0) = (audio_start(&s), video_start(&s));
+    // A ripple In trim keeps the clip's start and pulls its end (and later material) in by
+    // the offset — see `selected_linked_regular_and_ripple_edges_move_once` — so the offset
+    // is measured on the end, not the start.
+    let audio_range = |s: &Session| s.active_sequence().unwrap().find_item(clips[1].1).unwrap().1.range();
+    let video_range = |s: &Session| s.active_sequence().unwrap().find_item(clips[1].0).unwrap().1.range();
+    let (a0, v0) = (audio_range(&s), video_range(&s));
     // audio-only edit point: 4800 samples, not 3 frames
     s.execute("trim.selectEditPoint", json!({"clip": clips[1].1.0, "edge": "in", "kind": "ripple"})).unwrap();
     assert_eq!(s.execute("trim.monitor", json!({})).unwrap()["largeTrimOffsetAudio"], json!(4800));
     s.execute("trim.forwardMany", json!({})).unwrap();
-    assert_eq!(audio_start(&s) - a0, Tick::from_units(4800, sr), "audio offset is in samples");
-    assert_eq!(video_start(&s), v0, "the unlinked picture does not move");
+    assert_eq!(audio_range(&s).start, a0.start, "ripple In keeps the start");
+    assert_eq!(a0.end() - audio_range(&s).end(), Tick::from_units(4800, sr), "audio offset is in samples");
+    assert_eq!(video_range(&s), v0, "the unlinked picture does not move");
     s.execute("trim.backwardMany", json!({})).unwrap();
-    assert_eq!(audio_start(&s), a0, "backward many undoes the same sample offset");
+    assert_eq!(audio_range(&s), a0, "backward many undoes the same sample offset");
     // video edit point: the frame offset still applies
     s.execute("trim.selectEditPoint", json!({"clip": clips[1].0.0, "edge": "in", "kind": "ripple"})).unwrap();
     s.execute("trim.forwardMany", json!({})).unwrap();
-    assert_eq!(video_start(&s) - v0, s.sequence_rate().tick_of(3), "video offset is in frames");
+    assert_eq!(video_range(&s).start, v0.start, "ripple In keeps the start");
+    assert_eq!(v0.end() - video_range(&s).end(), s.sequence_rate().tick_of(3), "video offset is in frames");
 }

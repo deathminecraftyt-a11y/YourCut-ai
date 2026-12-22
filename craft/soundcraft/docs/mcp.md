@@ -1,7 +1,9 @@
 # MCP server
 
-> **YourCut read-only profile (default):** `execute`, `batch`, `ui_set`, `menu_invoke`,
-> `click`, `drag` and `key` are absent from `tools/list` and rejected at `tools/call` unless
+> **YourCut read-only profile (default):** every mutating or file-writing tool (`execute`,
+> `batch`, `new_session`, `open_session`, `save_session`, `import_audio`, `bounce_mix`,
+> `screenshot`, `ui_set`, `menu_invoke`, `click`, `drag`, `key`) is absent from `tools/list`
+> and rejected at `tools/call` unless
 > the local owner launching the server sets `YOURCUT_CRAFT_RAW_COMMANDS=1` in its environment.
 > The tables below describe the opted-in profile. Edits from Quantum go through the semantic
 > `yourcut.*` approval path, never this server.

@@ -404,16 +404,17 @@ fn schema_command_describes_every_category() {
     let restore = tl["fields"].as_array().unwrap().iter().find(|f| f["key"] == "timeline.restoreOpenSequences").unwrap();
     assert_eq!((restore["wired"].clone(), restore["value"].clone()), (json!(true), json!(true)));
 
-    // This option is stored, but Insert/Overwrite does not yet implement focus transfer.
+    // Insert/Overwrite emit `Event::FocusTimeline` when this is on (proved by
+    // `insert_and_overwrite_ask_for_timeline_focus_only_when_the_preference_is_on`).
     let focus = tl["fields"].as_array().unwrap().iter().find(|f| f["key"] == "timeline.focusTimelineOnEdit").unwrap();
     assert_eq!(focus["kind"], json!({"type": "bool"}));
-    assert_eq!(focus["wired"], false);
+    assert_eq!(focus["wired"], true);
     assert_eq!(focus["value"], false);
     set(&mut s, "timeline.focusTimelineOnEdit", json!(true));
     let updated = s.execute("prefs.schema", json!({"category": "timeline"})).unwrap();
     let focus = updated["categories"][0]["fields"].as_array().unwrap().iter().find(|f| f["key"] == "timeline.focusTimelineOnEdit").unwrap();
     assert_eq!(focus["value"], true);
-    assert_eq!(focus["wired"], false);
+    assert_eq!(focus["wired"], true);
 
     let one = s.execute("prefs.schema", json!({"category": "trim"})).unwrap();
     assert_eq!(one["categories"].as_array().unwrap().len(), 1);

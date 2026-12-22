@@ -34,10 +34,12 @@ calls never open dialogs. Tools marked APP_ONLY need the open YourCut Audio wind
 /// (`ui_set`/`menu_invoke`/`click`/`drag`/`key`), typed mutations/file writes
 /// (`new_session`/`open_session`/`save_session`/`import_audio`/`bounce_mix`/`screenshot`)
 /// and any tool added later — is absent and rejected: the semantic `yourcut.*` approval
-/// path is the only remote route for edits, and Quantum never enables the rest. No
-/// environment variable, flag or MCP argument reopens them: constructors are closed,
-/// and only tests (`cfg(test)` / the non-default `upstream-raw` feature, never
-/// shipped) may enable the raw profile through `Server::with_raw_commands`.
+/// path is the only remote route for edits, and Quantum never enables the rest. The
+/// constructor is closed (read-only) by default; the only way to reopen the rest is
+/// an explicit local-owner opt-in at the process entry point that launches the
+/// server (`soundcraft-cli mcp` with `YOURCUT_CRAFT_RAW_COMMANDS=1` in its
+/// environment, set by the owner launching it — never by Quantum, and never via an
+/// MCP argument), passed to `Server::with_raw_commands`.
 pub const READ_ONLY_TOOLS: &[&str] = &["list_commands", "inspect_session", "parity", AGENT_FOLDERS_TOOL, "ui_inspect"];
 
 /// Raw caller-chosen execution / window-driving tools (subset of the non-allowlisted
@@ -389,10 +391,11 @@ impl<B: Backend> Server<B> {
         Self { inner: craft_mcp_server::Server::new(info, SoundcraftTools { backend, raw_commands: false }).with_options(options) }
     }
 
-    /// Upstream raw profile for this crate's tests only (or the non-default `upstream-raw`
-    /// feature, which packaging must never enable). Every constructor is closed; no
-    /// environment variable reopens the raw tools in a shipped build.
-    #[cfg(any(test, feature = "upstream-raw"))]
+    /// Enable the full (raw) tool profile. Local-owner opt-in only: the caller must
+    /// be the process entry point the owner launched directly (`soundcraft-cli mcp`
+    /// reading `YOURCUT_CRAFT_RAW_COMMANDS=1` from its own environment, or this
+    /// crate's tests). The Quantum entry point must never call this; without it the
+    /// server stays on the read-only allowlist.
     pub fn with_raw_commands(mut self, raw_commands: bool) -> Self {
         self.inner.tools().raw_commands = raw_commands;
         self

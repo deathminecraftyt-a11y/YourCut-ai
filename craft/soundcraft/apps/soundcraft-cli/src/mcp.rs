@@ -38,14 +38,23 @@ pub(crate) const CONNECT_DEPRECATED: &str = "yourcut-audio-cli: --connect is dep
 plain `yourcut-audio-cli mcp` works in the open YourCut Audio window once it lets agents in (without the suite's AI-MCP flag, \
 Preferences › AI Agents › Let AI agents use this window; with it, the the old launcher's Settings › AI agents switch)";
 
+/// The local-owner opt-in to the full MCP tool profile: only the owner launching
+/// this process directly may set it, in this process's environment. The default —
+/// including every Quantum entry point, which never sets it — is the read-only
+/// allowlist; no MCP argument can reopen the raw tools.
+fn local_owner_opt_in() -> bool {
+    std::env::var_os("YOURCUT_CRAFT_RAW_COMMANDS").is_some_and(|v| v == "1")
+}
+
 /// Serves on the process's real stdin and stdout; only the notes go to `err`.
 pub(crate) fn mcp(args: &McpArgs, err: &mut dyn Write) -> Result<(), CliError> {
+    let raw = local_owner_opt_in();
     let Setup { connect, demo, roots, live } = setup(args)?;
     let stdin = std::io::stdin();
     let stdout = std::io::stdout();
     let served = if let Some(target) = connect {
         outln!(err, "{CONNECT_DEPRECATED}");
-        let mut s = Server::new(Remote::control(&target, None));
+        let mut s = Server::new(Remote::control(&target, None)).with_raw_commands(raw);
         s.serve(stdin.lock(), stdout.lock())
     } else if let Some(config_dir) = live {
         // Every call looks for the open window first; a headless session on the way is confined
@@ -63,7 +72,7 @@ pub(crate) fn mcp(args: &McpArgs, err: &mut dyn Write) -> Result<(), CliError> {
         );
         cfg.when_closed = args.when_closed;
         cfg.launch = agents::launcher();
-        let mut s = Server::new(agents::live(cfg));
+        let mut s = Server::new(agents::live(cfg)).with_raw_commands(raw);
         s.serve(stdin.lock(), stdout.lock())
     } else {
         // `--demo` is the operator's own choice, made before the roots come into force.
@@ -78,7 +87,7 @@ pub(crate) fn mcp(args: &McpArgs, err: &mut dyn Write) -> Result<(), CliError> {
             outln!(err, "yourcut-audio-cli: files confined: {}", roots.describe());
             h = h.with_automation_roots(Some(roots));
         }
-        let mut s = Server::new(h);
+        let mut s = Server::new(h).with_raw_commands(raw);
         s.serve(stdin.lock(), stdout.lock())
     };
     served.map_err(CliError::Serve)

@@ -220,6 +220,10 @@ pub(crate) struct AppArgs {
 /// imply --headless. Each root flag may be given more than once, a path inside any of its folders
 /// being allowed, and a kind left out grants none of its access. The roots, like --demo, --headless and --when-closed,
 /// conflict with --connect.
+///
+/// By default the server is read-only (inspect tools only), which is the profile the Quantum
+/// entry point gets. The local owner launching the server directly may opt in to the full tool
+/// profile by setting YOURCUT_CRAFT_RAW_COMMANDS=1 in its environment.
 #[derive(Args)]
 pub(crate) struct McpArgs {
     /// Always serve an in-process engine, never the open window

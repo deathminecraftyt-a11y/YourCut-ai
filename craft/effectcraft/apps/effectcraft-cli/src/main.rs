@@ -37,6 +37,8 @@
 //! effectcraft-cli script FILE.jsx [F.ecproj] | --eval CODE    run an After Effects-style script
 //! effectcraft-cli replay SCRIPT.jsonl [--keep-going]        replay a repro script (docs/agents.md)
 //! effectcraft-cli mcp [--headless] [--when-closed launch|headless|error] [--autosave]   MCP server on stdio
+//!                                (read-only profile by default; the local owner launching it
+//!                                may set YOURCUT_CRAFT_RAW_COMMANDS=1 to enable every tool)
 //!
 //! Project:  --project F.ecproj (or a positional *.ecproj) | --demo | --empty   (default: demo; mcp: empty)
 //! Saving:   --save (back to --project) | --save-as F.ecproj
@@ -502,6 +504,10 @@ fn usage_err<T>(m: &str) -> Result<T, Failure> {
 }
 
 /// Build the backend: a bridge to the app, or a headless session with the requested project.
+/// Direct CLI commands run as the local owner (like `exec`/`run`/`script`, which edit
+/// freely), so the raw profile is on: `set` must reach `set_property`. The `mcp`
+/// subcommand re-closes it unless the local owner opted in (see the `mcp` arm of
+/// [`run`]); the read-only profile binds the MCP entry point, not the local CLI.
 fn backend(args: &Args, default_demo: bool) -> Result<Backend, Failure> {
     if let Some(addr) = args.opt("--bridge") {
         if args.project.is_some() || args.flag("--demo") {
@@ -512,9 +518,9 @@ fn backend(args: &Args, default_demo: bool) -> Result<Backend, Failure> {
             effectcraft_host::config_dir,
             effectcraft_host::app_dirs::current().mode == effectcraft_host::app_dirs::Mode::Platform,
         ));
-        return Ok(Backend::bridge(addr, sign_in)?);
+        return Ok(Backend::bridge(addr, sign_in)?.with_raw_commands(true));
     }
-    let mut b = Backend::headless(session(args)?);
+    let mut b = Backend::headless(session(args)?).with_raw_commands(true);
     open_start_project(&mut b, args, default_demo)?;
     Ok(b)
 }
@@ -893,7 +899,13 @@ fn run(cmd: &str, args: &Args, json_out: bool) -> Result<(), Failure> {
             if args.flag("--autosave") && args.opt("--bridge").is_some() {
                 return usage_err("--autosave is for headless MCP; the bridged app owns its auto-saves");
             }
-            let server = McpServer::new(mcp_backend(args)?);
+            // Read-only by default (the profile Quantum exposes); only the local
+            // owner launching this server may opt in to edits, with
+            // YOURCUT_CRAFT_RAW_COMMANDS=1 in its environment (docs/agents.md).
+            // Forced here, at the single MCP entry point, whatever path built the
+            // backend; nothing in the MCP protocol itself can reopen it.
+            let local_owner = std::env::var_os("YOURCUT_CRAFT_RAW_COMMANDS").is_some_and(|v| v == "1");
+            let server = McpServer::new(mcp_backend(args)?.with_raw_commands(local_owner));
             let mut server = if args.flag("--autosave") {
                 let root =
                     effectcraft_host::config_dir().ok_or_else(|| Failure::Error("--autosave: no config directory; set EFFECTCRAFT_CONFIG_DIR".into()))?;

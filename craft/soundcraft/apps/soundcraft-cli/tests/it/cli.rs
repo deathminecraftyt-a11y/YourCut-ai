@@ -12,8 +12,6 @@ fn bin() -> Command {
     // No settings folder: plain `mcp` serves the in-process engine whatever this machine's agent
     // settings and ArtCraft Launcher switch say.
     cmd.env("SOUNDCRAFT_NO_PREFS", "1").env("SOUNDCRAFT_CONFIG_DIR", "");
-    // P0-2 option A: shipped constructors are closed (read-only allowlist);
-    // there is no environment opt-in to the raw profile any more.
     cmd
 }
 
@@ -53,9 +51,32 @@ fn mcp_session_in(cwd: Option<&Path>, args: &[&str], calls: &[(&str, Value)]) ->
     mcp_session_with(cwd, &[], args, calls)
 }
 
-/// [`mcp_session_in`] with the variables `env` set.
+/// [`mcp_session_in`] with the variables `env` set. These sessions are the direct
+/// local-owner entry point, so they carry the owner's opt-in to the full tool
+/// profile; [`mcp_session_default`] is the same server without it.
 fn mcp_session_with(cwd: Option<&Path>, env: &[(&str, &str)], args: &[&str], calls: &[(&str, Value)]) -> (bool, String, Vec<Value>) {
+    mcp_session_opt(cwd, env, args, calls, true)
+}
+
+/// [`mcp_session`] as the Quantum entry point gets it: no local-owner opt-in, so
+/// the read-only allowlist applies.
+fn mcp_session_default(args: &[&str], calls: &[(&str, Value)]) -> (bool, String, Vec<Value>) {
+    mcp_session_opt(None, &[], args, calls, false)
+}
+
+fn mcp_session_opt(
+    cwd: Option<&Path>,
+    env: &[(&str, &str)],
+    args: &[&str],
+    calls: &[(&str, Value)],
+    local_owner: bool,
+) -> (bool, String, Vec<Value>) {
     let mut cmd = bin();
+    if local_owner {
+        cmd.env("YOURCUT_CRAFT_RAW_COMMANDS", "1");
+    } else {
+        cmd.env_remove("YOURCUT_CRAFT_RAW_COMMANDS");
+    }
     if let Some(cwd) = cwd {
         cmd.current_dir(cwd);
     }
@@ -132,6 +153,28 @@ fn mcp_automation_roots_confine_the_server() {
     assert!(success);
     assert_eq!(replies[0]["result"]["isError"], false, "{}", replies[0]);
     let _ = std::fs::remove_dir_all(base);
+}
+
+/// Without the local-owner opt-in (the Quantum entry point's default), the server
+/// stays on the read-only allowlist even with automation roots: mutating and
+/// file-writing tools are rejected, inspection still works, and nothing is written.
+/// The opted-in sessions above prove the same calls succeed for the local owner.
+#[test]
+fn mcp_without_local_owner_opt_in_is_read_only() {
+    let work = tmpdir("read-only-default");
+    let work_s = work.to_str().unwrap();
+    let calls = [
+        ("save_session", serde_json::json!({"path": work.join("saved.scraft").to_str().unwrap()})),
+        ("execute", serde_json::json!({"command": "plugins.list", "params": {}})),
+        ("inspect_session", serde_json::json!({})),
+    ];
+    let (success, stderr, replies) = mcp_session_default(&["--automation-read-root", work_s, "--automation-write-root", work_s], &calls);
+    assert!(success, "{stderr}");
+    assert_eq!(replies[0]["result"]["isError"], true, "{}", replies[0]);
+    assert_eq!(replies[1]["result"]["isError"], true, "{}", replies[1]);
+    assert_eq!(replies[2]["result"]["isError"], false, "{}", replies[2]);
+    assert!(!work.join("saved.scraft").exists());
+    let _ = std::fs::remove_dir_all(work);
 }
 
 /// #874: each root flag may be given more than once. A path inside any root of its kind passes;

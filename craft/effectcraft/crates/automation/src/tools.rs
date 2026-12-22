@@ -63,14 +63,15 @@ impl ToolDef {
 }
 
 /// Tools that only read — the shipped MCP profile's ALLOWLIST: only these are listed by
-/// [`available`] and accepted by [`run`] (hence `tools/call` and the CLI one-shot path).
-/// Everything else — raw execution, scripts, window driving, typed mutations
-/// (`set_property`/`add_keyframe`/`add_effect`/`open_project`/`save_project`/`undo`/`redo`,
-/// `history` with its `goto`, file-writing `render_frame`/`screenshot`) and any tool added
-/// later — is gated by default; edits go through the semantic `yourcut.*` approval path.
-/// No environment variable, flag or MCP argument reopens them: constructors are
-/// closed, and only tests (`cfg(test)` / the non-default `upstream-raw` feature, never
-/// shipped) may enable the raw profile through `Backend::with_raw_commands`.
+/// [`available`] and accepted by [`run`] on a closed backend (the MCP entry point as
+/// exposed to Quantum). Everything else — raw execution, scripts, window driving, typed
+/// mutations (`set_property`/`add_keyframe`/`add_effect`/`open_project`/`save_project`/
+/// `undo`/`redo`, `history` with its `goto`, file-writing `render_frame`/`screenshot`)
+/// and any tool added later — is gated by default; edits go through the semantic
+/// `yourcut.*` approval path. Constructors are closed and no MCP argument
+/// reopens them: only the local owner does, through
+/// `Backend::with_raw_commands` (direct CLI one-shot commands, the documented
+/// `YOURCUT_CRAFT_RAW_COMMANDS=1` launcher opt-in for `mcp`, tests).
 pub const READ_ONLY_TOOLS: &[&str] = &[
     "agent_folders",
     "command_list",

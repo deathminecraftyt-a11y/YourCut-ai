@@ -123,11 +123,12 @@ impl Backend {
         }))
     }
 
-    /// Upstream raw profile for this crate's tests only (or the non-default `upstream-raw`
-    /// feature, which packaging must never enable). Every constructor is closed
-    /// (`raw_commands: false`); no environment variable, flag or MCP argument reopens
-    /// the raw tools in a shipped build.
-    #[cfg(any(test, feature = "upstream-raw"))]
+    /// Local-owner opt-in to the raw profile (every tool, edits included). Every
+    /// constructor is closed (`raw_commands: false`), so the MCP entry point as
+    /// exposed to Quantum stays read-only; only code that already runs as the local
+    /// owner may open it — the direct CLI one-shot commands, the documented
+    /// `YOURCUT_CRAFT_RAW_COMMANDS=1` opt-in of the local owner launching `mcp`, or
+    /// this crate's tests. Nothing in the MCP protocol itself reopens it.
     pub fn with_raw_commands(mut self, raw_commands: bool) -> Self {
         self.raw_commands = raw_commands;
         self

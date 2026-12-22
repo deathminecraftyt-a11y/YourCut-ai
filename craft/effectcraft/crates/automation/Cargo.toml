@@ -9,9 +9,9 @@ rust-version.workspace = true
 
 
 [features]
-# Upstream raw MCP profile (command_run/execute/script/control/ui_*): tests only,
-# via with_raw_commands. Packaging must never enable this; shipped constructors are
-# closed (read-only allowlist) with no environment opt-in.
+# Kept for compatibility; no longer gates anything. The raw profile
+# (command_run/execute/script/control/ui_*) is a local-owner opt-in via
+# with_raw_commands; shipped constructors are closed (read-only allowlist).
 upstream-raw = []
 
 [lints]

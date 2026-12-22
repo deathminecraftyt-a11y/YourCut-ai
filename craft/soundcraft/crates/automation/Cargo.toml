@@ -10,9 +10,10 @@ repository.workspace = true
 
 
 [features]
-# Upstream raw MCP profile (command_run/execute/script/control/ui_*): tests only,
-# via with_raw_commands. Packaging must never enable this; shipped constructors are
-# closed (read-only allowlist) with no environment opt-in.
+# Kept for compatibility; it no longer gates anything. The raw MCP profile is a
+# runtime local-owner opt-in (`Server::with_raw_commands`, enabled by
+# `soundcraft-cli mcp` only when the owner launching it sets
+# YOURCUT_CRAFT_RAW_COMMANDS=1); the shipped default is the read-only allowlist.
 upstream-raw = []
 
 [dependencies]
@@ -36,5 +37,5 @@ craft-automation = { workspace = true, features = ["agents"] }
 workspace = true
 
 [dev-dependencies]
-# Integration tests exercise the upstream raw profile; dev-only, never shipped.
+# Integration tests exercise the raw profile via with_raw_commands(true).
 soundcraft-automation = { path = ".", features = ["upstream-raw"] }

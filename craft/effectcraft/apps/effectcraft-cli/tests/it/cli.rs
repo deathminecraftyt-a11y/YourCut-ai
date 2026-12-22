@@ -559,7 +559,16 @@ fn a_closed_stdout_is_not_a_crash() {
 
 #[test]
 fn mcp_over_stdio() {
-    let mut child = bin().args(["mcp", "--demo"]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().unwrap();
+    // render_frame writes a file: outside the default read-only profile, so this
+    // direct local client opts in as local owner.
+    let mut child = bin()
+        .args(["mcp", "--demo"])
+        .env("YOURCUT_CRAFT_RAW_COMMANDS", "1")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
     let msgs = [
         json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "test", "version": "0"}}}),
         json!({"jsonrpc": "2.0", "method": "notifications/initialized"}),
@@ -581,6 +590,42 @@ fn mcp_over_stdio() {
     assert!(replies[1]["result"]["tools"].as_array().unwrap().len() >= 13);
     assert_eq!(replies[2]["result"]["isError"], false, "{}", replies[2]);
     assert_eq!(replies[3]["result"]["content"][0]["type"], "image");
+}
+
+/// Without the local-owner opt-in (the profile Quantum exposes), stdio MCP is read-only:
+/// editing tools are neither listed nor callable, inspection still works.
+#[test]
+fn mcp_default_profile_is_read_only_over_stdio() {
+    let mut child = bin()
+        .args(["mcp", "--demo"])
+        .env_remove("YOURCUT_CRAFT_RAW_COMMANDS")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    let msgs = [
+        json!({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}),
+        json!({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "execute_command", "arguments": {"command": "comp.new", "params": {"name": "Nope"}}}}),
+        json!({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "get_property", "arguments": {"layer": "#1", "path": "transform/opacity"}}}),
+    ];
+    {
+        let mut stdin = child.stdin.take().unwrap();
+        for m in &msgs {
+            writeln!(stdin, "{m}").unwrap();
+        }
+    }
+    let out = child.wait_with_output().unwrap();
+    assert!(out.status.success());
+    let replies: Vec<Value> = String::from_utf8(out.stdout).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    assert_eq!(replies.len(), 3, "{replies:?}");
+    let names: Vec<&str> = replies[0]["result"]["tools"].as_array().unwrap().iter().filter_map(|t| t["name"].as_str()).collect();
+    for gated in ["execute_command", "set_property", "render_frame", "save_project"] {
+        assert!(!names.contains(&gated), "{gated} listed in the default profile: {names:?}");
+    }
+    assert!(names.contains(&"get_property"), "{names:?}");
+    assert!(replies[1].get("error").is_some() || replies[1]["result"]["isError"] == true, "execute_command must be refused: {}", replies[1]);
+    assert_eq!(replies[2]["result"]["isError"], false, "{}", replies[2]);
 }
 
 #[test]
@@ -777,6 +822,9 @@ impl McpChild {
         // only into a write root.
         command
             .arg("mcp")
+            // These direct local tests edit through execute_command/open/save: the
+            // documented local-owner opt-in (default MCP profile stays read-only).
+            .env("YOURCUT_CRAFT_RAW_COMMANDS", "1")
             .arg("--automation-write-root")
             .arg(config)
             .env("EFFECTCRAFT_CONFIG_DIR", config)
@@ -891,6 +939,7 @@ fn mcp_autosave_preserves_work_when_stdout_is_closed() {
     let config = mcp_config("mcp-broken-pipe");
     let mut child = bin()
         .args(["mcp", "--autosave"])
+        .env("YOURCUT_CRAFT_RAW_COMMANDS", "1")
         .env("EFFECTCRAFT_CONFIG_DIR", &config)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

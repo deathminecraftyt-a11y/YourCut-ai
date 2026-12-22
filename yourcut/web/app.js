@@ -844,7 +844,7 @@ if (typeof document !== "undefined") {
         if (active) item.setAttribute("aria-current", "page");
         else item.removeAttribute("aria-current");
       });
-      ["projects", "timeline", "templates", "connexion", "about"].forEach(function (view) {
+      ["projects", "timeline", "templates", "community", "connexion", "about"].forEach(function (view) {
         var section = $("view-" + view);
         var active = view === name;
         section.hidden = !active;

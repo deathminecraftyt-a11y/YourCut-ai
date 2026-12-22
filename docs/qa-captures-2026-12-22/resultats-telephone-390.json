@@ -1,0 +1,263 @@
+{
+  "date": "2026-12-22T12:04:42.248Z",
+  "checks": [
+    {
+      "name": "telephone-390 accueil premier lancement + clair système",
+      "ok": true,
+      "detail": "vue=view-connexion theme=light"
+    },
+    {
+      "name": "telephone-390 nav française 6 vues",
+      "ok": true,
+      "detail": "Projets,Montage,Modèles,Ajouts,Quantum,À propos"
+    },
+    {
+      "name": "telephone-390 accent royal clair #1D4ED8",
+      "ok": true,
+      "detail": "#1d4ed8"
+    },
+    {
+      "name": "telephone-390 verre backdrop-filter présent",
+      "ok": true,
+      "detail": "blur(16px) saturate(1.55)"
+    },
+    {
+      "name": "telephone-390 fond royal non bloquant (pointer-events none, orbes)",
+      "ok": true,
+      "detail": "pointer=none orbes=5"
+    },
+    {
+      "name": "telephone-390 recherche sans résultat -> état vide",
+      "ok": true,
+      "detail": "cartes initiales=4"
+    },
+    {
+      "name": "telephone-390 réinitialiser filtres -> cartes revenues",
+      "ok": true,
+      "detail": "cartes=4"
+    },
+    {
+      "name": "telephone-390 filtre Shorts appliqué",
+      "ok": true,
+      "detail": "shorts=2/4"
+    },
+    {
+      "name": "telephone-390 lecture simulée bascule (aria-label)",
+      "ok": true,
+      "detail": "Lire l'aperçu du montage -> Mettre l'aperçu en pause"
+    },
+    {
+      "name": "telephone-390 scrub positionne la tête",
+      "ok": true,
+      "detail": "scrub=500"
+    },
+    {
+      "name": "telephone-390 catégorie Bandeaux bas filtrée",
+      "ok": true,
+      "detail": "aria-pressed=true"
+    },
+    {
+      "name": "telephone-390 BUG nav Ajouts affiche la vue community",
+      "ok": false,
+      "detail": "vue active=null (showView app.js liste sans community -> ecran vide)"
+    },
+    {
+      "name": "telephone-390 vue Ajouts demasquee QA forcee (inaccessible nav+hash)",
+      "ok": true,
+      "detail": "vue=view-community"
+    },
+    {
+      "name": "telephone-390 filtre Ajouts transitions",
+      "ok": true,
+      "detail": "aria-pressed=true"
+    },
+    {
+      "name": "clic replie DOM (dispatch bloque) #community-create",
+      "ok": false,
+      "detail": "TimeoutError: locator.click: Timeout 2500ms exceeded."
+    },
+    {
+      "name": "telephone-390 création ajout local (statut affiché)",
+      "ok": true,
+      "detail": "Un ajout avec cet identifiant existe déjà."
+    },
+    {
+      "name": "telephone-390 contrôles désactivés inventoriés (Quantum non live)",
+      "ok": true,
+      "detail": "accueil-create,accueil-signin,,oauth-open,link-continue,link-pause,link-revoke,link-scan,revoke-device"
+    },
+    {
+      "name": "telephone-390 consentement Tout décocher",
+      "ok": true,
+      "detail": "cochés=0"
+    },
+    {
+      "name": "telephone-390 consentement Lecture seule",
+      "ok": true,
+      "detail": "chat:read,wiki:read,search:read,hub:read,releases:read,yourcut:read"
+    },
+    {
+      "name": "telephone-390 apparence cristal+saphir+anim coupée appliquée",
+      "ok": true,
+      "detail": "{\"g\":\"crystal\",\"a\":\"saphir\",\"mo\":\"off\",\"saved\":{\"yourcut-theme\":null,\"yourcut-glass\":\"crystal\",\"yourcut-accent\":\"saphir\",\"yourcut-motion\":\"off\"}}"
+    },
+    {
+      "name": "telephone-390 apparence persistante après rechargement",
+      "ok": true,
+      "detail": "{\"g\":\"crystal\",\"a\":\"saphir\",\"mo\":\"off\"}"
+    },
+    {
+      "name": "telephone-390 focus clavier visible",
+      "ok": true,
+      "detail": "{\"tag\":\"A\",\"id\":\"\",\"outline\":\"solid 2px\",\"shadow\":\"none\"}"
+    },
+    {
+      "name": "telephone-390 projets clair sans débordement/coupé",
+      "ok": true,
+      "detail": "vue=view-projects overflowX=false cut="
+    },
+    {
+      "name": "telephone-390 projets clair cibles tactiles ≥44px (hauteur)",
+      "ok": false,
+      "detail": "search-input 268x26"
+    },
+    {
+      "name": "telephone-390 montage clair sans débordement/coupé",
+      "ok": true,
+      "detail": "vue=view-timeline overflowX=false cut="
+    },
+    {
+      "name": "telephone-390 montage clair cibles tactiles ≥44px (hauteur)",
+      "ok": true,
+      "detail": "toutes ≥44"
+    },
+    {
+      "name": "telephone-390 modeles clair sans débordement/coupé",
+      "ok": true,
+      "detail": "vue=view-templates overflowX=false cut="
+    },
+    {
+      "name": "telephone-390 modeles clair cibles tactiles ≥44px (hauteur)",
+      "ok": true,
+      "detail": "toutes ≥44"
+    },
+    {
+      "name": "telephone-390 ajouts clair sans débordement/coupé",
+      "ok": false,
+      "detail": "vue=null overflowX=false cut="
+    },
+    {
+      "name": "telephone-390 ajouts clair cibles tactiles ≥44px (hauteur)",
+      "ok": true,
+      "detail": "toutes ≥44"
+    },
+    {
+      "name": "telephone-390 quantum clair sans débordement/coupé",
+      "ok": true,
+      "detail": "vue=view-connexion overflowX=false cut="
+    },
+    {
+      "name": "telephone-390 quantum clair cibles tactiles ≥44px (hauteur)",
+      "ok": false,
+      "detail": " 22x22"
+    },
+    {
+      "name": "telephone-390 apropos clair sans débordement/coupé",
+      "ok": true,
+      "detail": "vue=view-about overflowX=false cut="
+    },
+    {
+      "name": "telephone-390 apropos clair cibles tactiles ≥44px (hauteur)",
+      "ok": true,
+      "detail": "toutes ≥44"
+    },
+    {
+      "name": "telephone-390 clic thème -> sombre mémorisé + accent #3B82F6",
+      "ok": true,
+      "detail": "theme=dark accent=#3b82f6"
+    },
+    {
+      "name": "telephone-390 projets sombre sans débordement/coupé",
+      "ok": true,
+      "detail": "vue=view-projects overflowX=false cut="
+    },
+    {
+      "name": "telephone-390 projets sombre cibles tactiles ≥44px (hauteur)",
+      "ok": false,
+      "detail": "search-input 268x26"
+    },
+    {
+      "name": "telephone-390 montage sombre sans débordement/coupé",
+      "ok": true,
+      "detail": "vue=view-timeline overflowX=false cut="
+    },
+    {
+      "name": "telephone-390 montage sombre cibles tactiles ≥44px (hauteur)",
+      "ok": true,
+      "detail": "toutes ≥44"
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "netBad": [],
+  "external": [],
+  "shots": [
+    "telephone-390-ajouts-vide-bug.png",
+    "telephone-390-projets-clair.png",
+    "telephone-390-montage-clair.png",
+    "telephone-390-modeles-clair.png",
+    "telephone-390-ajouts-clair.png",
+    "telephone-390-ajouts-forcee-qa-clair.png",
+    "telephone-390-quantum-clair.png",
+    "telephone-390-apropos-clair.png",
+    "telephone-390-projets-sombre.png",
+    "telephone-390-montage-sombre.png"
+  ],
+  "inventory": {
+    "telephone-390": {
+      "theme": "light",
+      "glassAttr": "balanced",
+      "accentAttr": "royal",
+      "motionAttr": "on",
+      "lang": "fr",
+      "title": "YourCut AI by Quantum — Projets démo",
+      "activeView": "view-connexion",
+      "overflowX": false,
+      "scrollW": 390,
+      "innerW": 390,
+      "cut": [],
+      "smallTargets": [
+        " 22x22"
+      ],
+      "disabledVisible": [
+        "accueil-create",
+        "accueil-signin",
+        "",
+        "oauth-open",
+        "link-continue",
+        "link-pause",
+        "link-revoke",
+        "link-scan",
+        "revoke-device"
+      ],
+      "accentVar": "#1d4ed8",
+      "backdrop": "blur(16px) saturate(1.55)",
+      "bgPointer": "none",
+      "orbs": 5,
+      "navLabels": [
+        "Projets",
+        "Montage",
+        "Modèles",
+        "Ajouts",
+        "Quantum",
+        "À propos"
+      ],
+      "saved": {
+        "yourcut-theme": null,
+        "yourcut-glass": "balanced",
+        "yourcut-accent": "royal",
+        "yourcut-motion": "on"
+      }
+    }
+  }
+}

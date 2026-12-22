@@ -1,0 +1,239 @@
+{
+  "date": "2026-12-22T11:50:52.823Z",
+  "checks": [
+    {
+      "name": "bureau-1280 accueil premier lancement + clair système",
+      "ok": true,
+      "detail": "vue=view-connexion theme=light"
+    },
+    {
+      "name": "bureau-1280 nav française 6 vues",
+      "ok": true,
+      "detail": "Projets,Montage,Modèles,Ajouts,Quantum,À propos"
+    },
+    {
+      "name": "bureau-1280 accent royal clair #1D4ED8",
+      "ok": true,
+      "detail": "#1d4ed8"
+    },
+    {
+      "name": "bureau-1280 verre backdrop-filter présent",
+      "ok": true,
+      "detail": "blur(16px) saturate(1.55)"
+    },
+    {
+      "name": "bureau-1280 fond royal non bloquant (pointer-events none, orbes)",
+      "ok": true,
+      "detail": "pointer=none orbes=5"
+    },
+    {
+      "name": "clic replie DOM (dispatch bloque) [data-view=\"projects\"]",
+      "ok": false,
+      "detail": "TimeoutError: locator.click: Timeout 2500ms exceeded."
+    },
+    {
+      "name": "bureau-1280 recherche sans résultat -> état vide",
+      "ok": true,
+      "detail": "cartes initiales=4"
+    },
+    {
+      "name": "clic replie DOM (dispatch bloque) #reset-filters",
+      "ok": false,
+      "detail": "TimeoutError: locator.click: Timeout 2500ms exceeded."
+    },
+    {
+      "name": "bureau-1280 réinitialiser filtres -> cartes revenues",
+      "ok": true,
+      "detail": "cartes=4"
+    },
+    {
+      "name": "clic replie DOM (dispatch bloque) [data-filter=\"short\"]",
+      "ok": false,
+      "detail": "TimeoutError: locator.click: Timeout 2500ms exceeded."
+    },
+    {
+      "name": "bureau-1280 filtre Shorts appliqué",
+      "ok": true,
+      "detail": "shorts=2/4"
+    },
+    {
+      "name": "clic replie DOM (dispatch bloque) .project-card .btn",
+      "ok": false,
+      "detail": "TimeoutError: locator.click: Timeout 2500ms exceeded."
+    },
+    {
+      "name": "clic replie DOM (dispatch bloque) #play-btn",
+      "ok": false,
+      "detail": "TimeoutError: locator.click: Timeout 2500ms exceeded."
+    },
+    {
+      "name": "bureau-1280 lecture simulée bascule (aria-label)",
+      "ok": true,
+      "detail": "Lire l'aperçu du montage -> Mettre l'aperçu en pause"
+    },
+    {
+      "name": "clic replie DOM (dispatch bloque) #play-btn",
+      "ok": false,
+      "detail": "TimeoutError: locator.click: Timeout 2500ms exceeded."
+    },
+    {
+      "name": "bureau-1280 scrub positionne la tête",
+      "ok": true,
+      "detail": "scrub=500"
+    },
+    {
+      "name": "clic replie DOM (dispatch bloque) [data-view=\"templates\"]",
+      "ok": false,
+      "detail": "TimeoutError: locator.click: Timeout 2500ms exceeded."
+    },
+    {
+      "name": "clic replie DOM (dispatch bloque) [data-template-category=\"lower-third\"]",
+      "ok": false,
+      "detail": "TimeoutError: locator.click: Timeout 2500ms exceeded."
+    },
+    {
+      "name": "bureau-1280 catégorie Bandeaux bas filtrée",
+      "ok": true,
+      "detail": "aria-pressed=true"
+    },
+    {
+      "name": "clic replie DOM (dispatch bloque) [data-view=\"community\"]",
+      "ok": false,
+      "detail": "TimeoutError: locator.click: Timeout 2500ms exceeded."
+    },
+    {
+      "name": "bureau-1280 BUG nav Ajouts affiche la vue community",
+      "ok": false,
+      "detail": "vue active=null (showView app.js liste sans community -> ecran vide)"
+    },
+    {
+      "name": "bureau-1280 vue Ajouts demasquee QA forcee (inaccessible nav+hash)",
+      "ok": true,
+      "detail": "vue=view-community"
+    },
+    {
+      "name": "bureau-1280 filtre Ajouts transitions",
+      "ok": true,
+      "detail": "aria-pressed=true"
+    },
+    {
+      "name": "clic replie DOM (dispatch bloque) [data-community-type=\"all\"]",
+      "ok": false,
+      "detail": "TimeoutError: locator.click: Timeout 2500ms exceeded."
+    },
+    {
+      "name": "clic replie DOM (dispatch bloque) #community-create",
+      "ok": false,
+      "detail": "TimeoutError: locator.click: Timeout 2500ms exceeded."
+    },
+    {
+      "name": "bureau-1280 création ajout local (statut affiché)",
+      "ok": true,
+      "detail": "« QA transition test » publié sur cet appareil. Publication publique directe : dès la connexion au compte Quantum."
+    },
+    {
+      "name": "clic replie DOM (dispatch bloque) [data-view=\"connexion\"]",
+      "ok": false,
+      "detail": "TimeoutError: locator.click: Timeout 2500ms exceeded."
+    },
+    {
+      "name": "bureau-1280 contrôles désactivés inventoriés (Quantum non live)",
+      "ok": true,
+      "detail": "accueil-create,accueil-signin,,oauth-open,link-continue,link-pause,link-revoke,link-scan,revoke-device"
+    },
+    {
+      "name": "clic replie DOM (dispatch bloque) #consent-refuse",
+      "ok": false,
+      "detail": "TimeoutError: locator.click: Timeout 2500ms exceeded."
+    },
+    {
+      "name": "bureau-1280 consentement Tout décocher",
+      "ok": true,
+      "detail": "cochés=0"
+    },
+    {
+      "name": "clic replie DOM (dispatch bloque) #consent-readonly",
+      "ok": false,
+      "detail": "TimeoutError: locator.click: Timeout 2500ms exceeded."
+    },
+    {
+      "name": "bureau-1280 consentement Lecture seule",
+      "ok": true,
+      "detail": "chat:read,wiki:read,search:read,hub:read,releases:read,yourcut:read"
+    },
+    {
+      "name": "clic replie DOM (dispatch bloque) [data-glass-option=\"crystal\"]",
+      "ok": false,
+      "detail": "TimeoutError: locator.click: Timeout 2500ms exceeded."
+    },
+    {
+      "name": "clic replie DOM (dispatch bloque) [data-accent-option=\"saphir\"]",
+      "ok": false,
+      "detail": "TimeoutError: locator.click: Timeout 2500ms exceeded."
+    },
+    {
+      "name": "clic replie DOM (dispatch bloque) [data-motion-option=\"off\"]",
+      "ok": false,
+      "detail": "TimeoutError: locator.click: Timeout 2500ms exceeded."
+    },
+    {
+      "name": "bureau-1280 apparence cristal+saphir+anim coupée appliquée",
+      "ok": true,
+      "detail": "{\"g\":\"crystal\",\"a\":\"saphir\",\"mo\":\"off\",\"saved\":{\"yourcut-theme\":null,\"yourcut-glass\":\"crystal\",\"yourcut-accent\":\"saphir\",\"yourcut-motion\":\"off\"}}"
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "netBad": [],
+  "external": [],
+  "shots": [
+    "bureau-1280-ajouts-vide-bug.png"
+  ],
+  "inventory": {
+    "bureau-1280": {
+      "theme": "light",
+      "glassAttr": "balanced",
+      "accentAttr": "royal",
+      "motionAttr": "on",
+      "lang": "fr",
+      "title": "YourCut AI by Quantum — Projets démo",
+      "activeView": "view-connexion",
+      "overflowX": false,
+      "scrollW": 1280,
+      "innerW": 1280,
+      "cut": [],
+      "smallTargets": [
+        " 22x22"
+      ],
+      "disabledVisible": [
+        "accueil-create",
+        "accueil-signin",
+        "",
+        "oauth-open",
+        "link-continue",
+        "link-pause",
+        "link-revoke",
+        "link-scan",
+        "revoke-device"
+      ],
+      "accentVar": "#1d4ed8",
+      "backdrop": "blur(16px) saturate(1.55)",
+      "bgPointer": "none",
+      "orbs": 5,
+      "navLabels": [
+        "Projets",
+        "Montage",
+        "Modèles",
+        "Ajouts",
+        "Quantum",
+        "À propos"
+      ],
+      "saved": {
+        "yourcut-theme": null,
+        "yourcut-glass": "balanced",
+        "yourcut-accent": "royal",
+        "yourcut-motion": "on"
+      }
+    }
+  }
+}

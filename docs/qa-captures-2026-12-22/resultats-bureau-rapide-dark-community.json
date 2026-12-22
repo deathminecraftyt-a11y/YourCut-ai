@@ -1,0 +1,15 @@
+{
+  "checks": [
+    {
+      "name": "bureau-1280 ajouts sombre",
+      "ok": false,
+      "detail": "{\"theme\":\"dark\",\"active\":null,\"overflowX\":false,\"primary\":\"#3b82f6\"}"
+    }
+  ],
+  "shots": [
+    "bureau-1280-ajouts-sombre.png",
+    "bureau-1280-ajouts-forcee-qa-sombre.png"
+  ],
+  "consoleErrors": [],
+  "pageErrors": []
+}

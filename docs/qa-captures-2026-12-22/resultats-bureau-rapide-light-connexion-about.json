@@ -1,0 +1,20 @@
+{
+  "checks": [
+    {
+      "name": "bureau-1280 quantum clair",
+      "ok": true,
+      "detail": "{\"theme\":\"light\",\"active\":\"view-connexion\",\"overflowX\":false,\"primary\":\"#1d4ed8\"}"
+    },
+    {
+      "name": "bureau-1280 apropos clair",
+      "ok": true,
+      "detail": "{\"theme\":\"light\",\"active\":\"view-about\",\"overflowX\":false,\"primary\":\"#1d4ed8\"}"
+    }
+  ],
+  "shots": [
+    "bureau-1280-quantum-clair.png",
+    "bureau-1280-apropos-clair.png"
+  ],
+  "consoleErrors": [],
+  "pageErrors": []
+}

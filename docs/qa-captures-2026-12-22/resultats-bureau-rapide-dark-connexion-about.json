@@ -1,0 +1,20 @@
+{
+  "checks": [
+    {
+      "name": "bureau-1280 quantum sombre",
+      "ok": true,
+      "detail": "{\"theme\":\"dark\",\"active\":\"view-connexion\",\"overflowX\":false,\"primary\":\"#3b82f6\"}"
+    },
+    {
+      "name": "bureau-1280 apropos sombre",
+      "ok": true,
+      "detail": "{\"theme\":\"dark\",\"active\":\"view-about\",\"overflowX\":false,\"primary\":\"#3b82f6\"}"
+    }
+  ],
+  "shots": [
+    "bureau-1280-quantum-sombre.png",
+    "bureau-1280-apropos-sombre.png"
+  ],
+  "consoleErrors": [],
+  "pageErrors": []
+}

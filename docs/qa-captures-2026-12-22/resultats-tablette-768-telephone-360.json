@@ -1,0 +1,104 @@
+{
+  "date": "2026-12-22T12:03:56.232Z",
+  "checks": [
+    {
+      "name": "clic replie DOM (dispatch bloque) [data-view=\"projects\"]",
+      "ok": false,
+      "detail": "TimeoutError: locator.click: Timeout 2500ms exceeded."
+    },
+    {
+      "name": "tablette-768 projets sombre-système sans débordement",
+      "ok": true,
+      "detail": "theme=dark overflowX=false cut="
+    },
+    {
+      "name": "tablette-768 montage sombre-système sans débordement",
+      "ok": true,
+      "detail": "theme=dark overflowX=false cut="
+    },
+    {
+      "name": "tablette-768 modeles sombre-système sans débordement",
+      "ok": true,
+      "detail": "theme=dark overflowX=false cut="
+    },
+    {
+      "name": "tablette-768 ajouts sombre-système sans débordement",
+      "ok": true,
+      "detail": "theme=dark overflowX=false cut="
+    },
+    {
+      "name": "tablette-768 quantum sombre-système sans débordement",
+      "ok": true,
+      "detail": "theme=dark overflowX=false cut="
+    },
+    {
+      "name": "tablette-768 apropos sombre-système sans débordement",
+      "ok": true,
+      "detail": "theme=dark overflowX=false cut="
+    },
+    {
+      "name": "clic replie DOM (dispatch bloque) [data-view=\"projects\"]",
+      "ok": false,
+      "detail": "TimeoutError: locator.click: Timeout 2500ms exceeded."
+    },
+    {
+      "name": "telephone-360 projets sombre-système sans débordement",
+      "ok": true,
+      "detail": "theme=dark overflowX=false cut="
+    },
+    {
+      "name": "telephone-360 montage sombre-système sans débordement",
+      "ok": true,
+      "detail": "theme=dark overflowX=false cut="
+    },
+    {
+      "name": "telephone-360 modeles sombre-système sans débordement",
+      "ok": true,
+      "detail": "theme=dark overflowX=false cut="
+    },
+    {
+      "name": "telephone-360 ajouts sombre-système sans débordement",
+      "ok": true,
+      "detail": "theme=dark overflowX=false cut="
+    },
+    {
+      "name": "telephone-360 quantum sombre-système sans débordement",
+      "ok": true,
+      "detail": "theme=dark overflowX=false cut="
+    },
+    {
+      "name": "telephone-360 apropos sombre-système sans débordement",
+      "ok": true,
+      "detail": "theme=dark overflowX=false cut="
+    },
+    {
+      "name": "aucune erreur console",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "aucune erreur page",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "aucune réponse HTTP >=400",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "aucune requête externe",
+      "ok": true,
+      "detail": "0"
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "netBad": [],
+  "external": [],
+  "shots": [
+    "tablette-768-apropos-sombre.png",
+    "telephone-360-apropos-sombre.png"
+  ],
+  "inventory": {}
+}

@@ -1,0 +1,26 @@
+{
+  "checks": [
+    {
+      "name": "bureau-1280 projets sombre",
+      "ok": true,
+      "detail": "{\"theme\":\"dark\",\"active\":\"view-projects\",\"overflowX\":false,\"primary\":\"#3b82f6\"}"
+    },
+    {
+      "name": "bureau-1280 montage sombre",
+      "ok": true,
+      "detail": "{\"theme\":\"dark\",\"active\":\"view-timeline\",\"overflowX\":false,\"primary\":\"#3b82f6\"}"
+    },
+    {
+      "name": "bureau-1280 modeles sombre",
+      "ok": true,
+      "detail": "{\"theme\":\"dark\",\"active\":\"view-templates\",\"overflowX\":false,\"primary\":\"#3b82f6\"}"
+    }
+  ],
+  "shots": [
+    "bureau-1280-projets-sombre.png",
+    "bureau-1280-montage-sombre.png",
+    "bureau-1280-modeles-sombre.png"
+  ],
+  "consoleErrors": [],
+  "pageErrors": []
+}

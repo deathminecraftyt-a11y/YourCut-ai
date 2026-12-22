@@ -1,0 +1,6 @@
+# PWA statique : ne déployer que les fichiers servis au navigateur.
+tests/
+__pycache__/
+icons/__pycache__/
+icons/generate_icons.py
+README.md

@@ -108,6 +108,19 @@ class TestHtml(unittest.TestCase):
         self.assertIn('aria-label="Navigation principale"', self.html)
         self.assertIn('aria-current="page"', self.html)
 
+    def test_showview_couvre_toutes_les_vues_nav(self):
+        # Régression P0 2026-12-22 : "community" absent de la liste
+        # showView() rendait la vue Ajouts inaccessible (écran vide),
+        # alors que la nav, la section et le routage hash la connaissaient.
+        nav = re.findall(r'class="nav-item[^"]*"[^>]*data-view="(\w+)"', self.html)
+        app = read("app.js")
+        m = re.search(r'function showView\(.*?\[([^\]]+)\]\.forEach', app, re.S)
+        self.assertIsNotNone(m, "liste des vues de showView() introuvable")
+        vues = re.findall(r'"(\w+)"', m.group(1))
+        self.assertEqual(vues, nav)
+        for vue in nav:
+            self.assertIn(f'id="view-{vue}"', self.html)
+
     def test_accessibilite_de_base(self):
         self.assertIn('class="skip-link"', self.html)
         self.assertIn('href="#main"', self.html)

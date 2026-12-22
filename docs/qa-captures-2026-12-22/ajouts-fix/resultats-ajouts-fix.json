@@ -1,0 +1,149 @@
+{
+  "date": "2026-12-22T13:15:15.099Z",
+  "checks": [
+    {
+      "name": "telephone-390-clair thème appliqué",
+      "ok": true,
+      "detail": "data-theme=light"
+    },
+    {
+      "name": "telephone-390-clair clic Ajouts -> view-community seule visible",
+      "ok": true,
+      "detail": "[\"view-community\"]"
+    },
+    {
+      "name": "telephone-390-clair cartes Ajouts rendues",
+      "ok": true,
+      "detail": "3 cartes"
+    },
+    {
+      "name": "telephone-390-clair pas de débordement horizontal Ajouts",
+      "ok": true,
+      "detail": "overflowX=false"
+    },
+    {
+      "name": "telephone-390-clair sortie Ajouts -> view-about seule visible",
+      "ok": true,
+      "detail": "[\"view-about\"]"
+    },
+    {
+      "name": "telephone-390-sombre thème appliqué",
+      "ok": true,
+      "detail": "data-theme=dark"
+    },
+    {
+      "name": "telephone-390-sombre clic Ajouts -> view-community seule visible",
+      "ok": true,
+      "detail": "[\"view-community\"]"
+    },
+    {
+      "name": "telephone-390-sombre cartes Ajouts rendues",
+      "ok": true,
+      "detail": "3 cartes"
+    },
+    {
+      "name": "telephone-390-sombre pas de débordement horizontal Ajouts",
+      "ok": true,
+      "detail": "overflowX=false"
+    },
+    {
+      "name": "telephone-390-sombre sortie Ajouts -> view-about seule visible",
+      "ok": true,
+      "detail": "[\"view-about\"]"
+    },
+    {
+      "name": "telephone-390 lien profond #community -> view-community seule visible",
+      "ok": true,
+      "detail": "[\"view-community\"]"
+    },
+    {
+      "name": "bureau-1280-clair thème appliqué",
+      "ok": true,
+      "detail": "data-theme=light"
+    },
+    {
+      "name": "bureau-1280-clair clic Ajouts -> view-community seule visible",
+      "ok": true,
+      "detail": "[\"view-community\"]"
+    },
+    {
+      "name": "bureau-1280-clair cartes Ajouts rendues",
+      "ok": true,
+      "detail": "3 cartes"
+    },
+    {
+      "name": "bureau-1280-clair pas de débordement horizontal Ajouts",
+      "ok": true,
+      "detail": "overflowX=false"
+    },
+    {
+      "name": "bureau-1280-clair sortie Ajouts -> view-about seule visible",
+      "ok": true,
+      "detail": "[\"view-about\"]"
+    },
+    {
+      "name": "bureau-1280-sombre thème appliqué",
+      "ok": true,
+      "detail": "data-theme=dark"
+    },
+    {
+      "name": "bureau-1280-sombre clic Ajouts -> view-community seule visible",
+      "ok": true,
+      "detail": "[\"view-community\"]"
+    },
+    {
+      "name": "bureau-1280-sombre cartes Ajouts rendues",
+      "ok": true,
+      "detail": "3 cartes"
+    },
+    {
+      "name": "bureau-1280-sombre pas de débordement horizontal Ajouts",
+      "ok": true,
+      "detail": "overflowX=false"
+    },
+    {
+      "name": "bureau-1280-sombre sortie Ajouts -> view-about seule visible",
+      "ok": true,
+      "detail": "[\"view-about\"]"
+    },
+    {
+      "name": "bureau-1280 lien profond #community -> view-community seule visible",
+      "ok": true,
+      "detail": "[\"view-community\"]"
+    },
+    {
+      "name": "0 erreur console",
+      "ok": true,
+      "detail": "aucune"
+    },
+    {
+      "name": "0 erreur page",
+      "ok": true,
+      "detail": "aucune"
+    },
+    {
+      "name": "0 réponse >=400",
+      "ok": true,
+      "detail": "aucune"
+    },
+    {
+      "name": "0 requête externe",
+      "ok": true,
+      "detail": "aucune"
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "netBad": [],
+  "external": [],
+  "shots": [
+    "telephone-390-ajouts-clair.png",
+    "telephone-390-apropos-apres-ajouts-clair.png",
+    "telephone-390-ajouts-sombre.png",
+    "telephone-390-apropos-apres-ajouts-sombre.png",
+    "bureau-1280-ajouts-clair.png",
+    "bureau-1280-apropos-apres-ajouts-clair.png",
+    "bureau-1280-ajouts-sombre.png",
+    "bureau-1280-apropos-apres-ajouts-sombre.png"
+  ]
+}

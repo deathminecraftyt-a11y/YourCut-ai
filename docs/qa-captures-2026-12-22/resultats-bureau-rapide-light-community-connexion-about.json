@@ -1,0 +1,27 @@
+{
+  "checks": [
+    {
+      "name": "bureau-1280 ajouts clair",
+      "ok": false,
+      "detail": "{\"theme\":\"light\",\"active\":null,\"overflowX\":false,\"primary\":\"#1d4ed8\"}"
+    },
+    {
+      "name": "bureau-1280 quantum clair",
+      "ok": false,
+      "detail": "{\"theme\":\"light\",\"active\":\"view-community\",\"overflowX\":false,\"primary\":\"#1d4ed8\"}"
+    },
+    {
+      "name": "bureau-1280 apropos clair",
+      "ok": false,
+      "detail": "{\"theme\":\"light\",\"active\":\"view-community\",\"overflowX\":false,\"primary\":\"#1d4ed8\"}"
+    }
+  ],
+  "shots": [
+    "bureau-1280-ajouts-clair.png",
+    "bureau-1280-ajouts-forcee-qa-clair.png",
+    "bureau-1280-quantum-clair.png",
+    "bureau-1280-apropos-clair.png"
+  ],
+  "consoleErrors": [],
+  "pageErrors": []
+}

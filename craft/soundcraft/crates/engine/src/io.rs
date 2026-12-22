@@ -9,7 +9,7 @@ use soundcraft_time::{Range, Samples};
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 mod bundle;
 mod import;
@@ -424,7 +424,7 @@ pub(crate) fn try_lock_file(path: impl AsRef<Path>) -> Result<Option<FileLock>> 
     let err = |err: std::io::Error| EngineError::Io(format!("{}: {err}", path.display()));
     let file = std::fs::OpenOptions::new().read(true).write(true).create(true).truncate(false).open(path).map_err(err)?;
     match file.try_lock() {
-        Ok(()) => Ok(Some(FileLock { _held: file })),
+        Ok(()) => Ok(Some(FileLock { held: file })),
         Err(std::fs::TryLockError::WouldBlock) => Ok(None),
         Err(std::fs::TryLockError::Error(e)) => Err(err(e)),
     }
@@ -432,7 +432,36 @@ pub(crate) fn try_lock_file(path: impl AsRef<Path>) -> Result<Option<FileLock>> 
 
 /// A lock [`try_lock_file`] took; let go when dropped.
 pub(crate) struct FileLock {
-    _held: std::fs::File,
+    held: std::fs::File,
+}
+
+impl Drop for FileLock {
+    fn drop(&mut self) {
+        // Explicitly, not by closing alone: a Unix file lock belongs to the open file
+        // description, which a child process forked while the lock was held inherits until it
+        // execs or exits. Closing our descriptor would leave that child holding the lock, and
+        // the next save would be turned away as if this one were still running (CI
+        // 51110747204). Unlocking through any descriptor of the description releases it.
+        let _ = self.held.unlock();
+    }
+}
+
+/// Releases the lock on `file` when dropped, through a duplicate descriptor: the same explicit
+/// unlock as [`FileLock`], for a lock taken on a file the caller keeps using. `None` when the
+/// descriptor can't be duplicated, leaving the close to release the lock as before.
+#[cfg(unix)]
+fn unlock_on_drop(file: &std::fs::File) -> Option<UnlockOnDrop> {
+    file.try_clone().ok().map(UnlockOnDrop)
+}
+
+#[cfg(unix)]
+struct UnlockOnDrop(std::fs::File);
+
+#[cfg(unix)]
+impl Drop for UnlockOnDrop {
+    fn drop(&mut self) {
+        let _ = self.0.unlock();
+    }
 }
 
 /// Reads the file at `path`, inside the automation read root when there is one, but never more
@@ -2154,6 +2183,9 @@ pub(crate) fn write_in_place(file: &Path, bytes: &[u8], write: impl Fn(&mut std:
     if let Err(std::fs::TryLockError::WouldBlock) = target.try_lock() {
         return Err(failed(&"another save of this file is still running"));
     }
+    // Released explicitly on every way out, however this save ends: closing alone can leave a
+    // forked child holding the lock (see `FileLock`), refusing the next save of this file.
+    let _unlock = unlock_on_drop(&target);
     // A save that stopped partway left the old contents beside the file: they go back first, so
     // the copy made below is of a whole file.
     restore_saving_backup(&mut target, file)?;
@@ -2286,7 +2318,11 @@ pub(crate) fn recover_interrupted_save(path: impl AsRef<Path>) -> Result<()> {
         // The save that made the copy is still running and removes it itself.
         Err(std::fs::TryLockError::WouldBlock) => Ok(()),
         // Where the file system has no locks, the copy is settled anyway, as a save goes ahead.
-        Ok(()) | Err(std::fs::TryLockError::Error(_)) => restore_saving_backup(&mut target, &file),
+        Ok(()) | Err(std::fs::TryLockError::Error(_)) => {
+            // Explicit unlock on the way out, as in `write_in_place`.
+            let _unlock = unlock_on_drop(&target);
+            restore_saving_backup(&mut target, &file)
+        }
     }
 }
 
@@ -2376,11 +2412,16 @@ fn restore_saving_backup(target: &mut std::fs::File, file: &Path) -> Result<()> 
 }
 
 /// The names [`write_file_replacing`] tries, in order, for the file it writes beside `file`.
+/// Unique to this call, not just to this process: saves of one file running side by side in
+/// one process (threads share a pid) each write through their own names instead of contending
+/// for the same eight, and a file planted at a name an earlier save used blocks nothing. The
+/// eight tries remain for a name something else already holds.
 pub(crate) fn temp_names(file: &Path) -> impl Iterator<Item = PathBuf> + use<> {
-    let (file, pid) = (file.to_path_buf(), std::process::id());
+    static NEXT_CALL: AtomicU64 = AtomicU64::new(0);
+    let (file, pid, call) = (file.to_path_buf(), std::process::id(), NEXT_CALL.fetch_add(1, Ordering::Relaxed));
     (0..8).map(move |n| {
         let mut name = file.clone().into_os_string();
-        name.push(format!(".{pid}-{n}.part"));
+        name.push(format!(".{pid}-{call}-{n}.part"));
         PathBuf::from(name)
     })
 }
@@ -3272,7 +3313,11 @@ mod export_replacement_tests {
     #[cfg(unix)]
     use std::os::unix::fs::{PermissionsExt, symlink};
     fn scratch(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("soundcraft-export-{name}-{}", std::process::id()));
+        // Unique per call, not just per process: a rerun or a second run of this test in one
+        // process never shares a folder (or a locked file in it) with the first.
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let call = NEXT.fetch_add(1, Ordering::Relaxed);
+        let dir = std::env::temp_dir().join(format!("soundcraft-export-{name}-{}-{call}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
@@ -3596,6 +3641,9 @@ mod export_replacement_tests {
         let held = std::fs::File::open(&file).unwrap();
         held.lock().unwrap();
         assert!(write_in_place(&file, b"new", |f, bytes| f.write_all(bytes)).is_err(), "a save in progress turns this one away");
+        // Explicitly, as a save lets go: closing alone can leave a child forked by a parallel
+        // test holding the inherited lock, refusing the saves below.
+        held.unlock().unwrap();
         drop(held);
         assert_eq!(std::fs::read(&file).unwrap(), b"the old preset");
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1, "nothing was left beside the preset");
@@ -3613,6 +3661,31 @@ mod export_replacement_tests {
         let copied = crate::file_access::confine(roots.as_ref(), || write_in_place(&file, b"new", |f, bytes| f.write_all(bytes)));
         assert!(copied.is_err(), "a file outside the read root is not read to keep a copy");
         assert_eq!(std::fs::read(&file).unwrap(), b"short");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Saves of one file side by side in one process each write through their own names:
+    /// more of them than the eight names a save tries still all land, whole, leaving nothing
+    /// beside the preset. (Threads share a pid, so pid-only names made them contend.)
+    #[cfg(unix)]
+    #[test]
+    fn concurrent_saves_of_one_file_each_write_through_their_own_names() {
+        let dir = scratch("concurrent");
+        let file = dir.join("vox.json");
+        let path = file.to_string_lossy().into_owned();
+        write_file_replacing(&path, b"the old preset").unwrap();
+        let saves: Vec<_> = (0..16)
+            .map(|n| {
+                let path = path.clone();
+                std::thread::spawn(move || write_file_replacing(&path, format!("preset {n}").as_bytes()))
+            })
+            .collect();
+        for save in saves {
+            save.join().unwrap().unwrap();
+        }
+        let landed = std::fs::read_to_string(&file).unwrap();
+        assert!((0..16).any(|n| landed == format!("preset {n}")), "one whole preset landed: {landed}");
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1, "nothing was left beside the preset");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

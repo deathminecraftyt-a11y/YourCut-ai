@@ -1021,12 +1021,22 @@ mod tests {
         assert_eq!(known_in("clap:com.example.gone", Some(&listed), None), Known::Unknown);
     }
 
-    /// Holds the save lock as another run would, until the returned file is dropped.
-    fn held_lock(dir: &std::path::Path) -> std::fs::File {
+    /// Holds the save lock as another run would, until the returned guard is dropped. The
+    /// unlock is explicit: closing alone can leave a child forked by a parallel test holding
+    /// the inherited lock, so the save after `drop(held)` would still be turned away.
+    fn held_lock(dir: &std::path::Path) -> HeldLock {
         let file =
             std::fs::OpenOptions::new().read(true).write(true).create(true).truncate(false).open(dir.join(crate::plugin_catalog::LOCK_FILE)).unwrap();
         file.try_lock().unwrap();
-        file
+        HeldLock(file)
+    }
+
+    struct HeldLock(std::fs::File);
+
+    impl Drop for HeldLock {
+        fn drop(&mut self) {
+            let _ = self.0.unlock();
+        }
     }
 
     #[test]

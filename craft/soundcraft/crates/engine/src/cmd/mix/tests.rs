@@ -1093,25 +1093,48 @@ fn group_attribute_presets_round_trip_and_refuse_bad_files() {
     });
     assert!(saved.is_err(), "a file outside the read root is not written over");
     assert_eq!(std::fs::read(dir.join("hidden.json")).unwrap(), b"keep me");
+    let _ = std::fs::remove_dir_all(&dir);
+}
 
-    // Files already at the names a save writes through first are someone else's: kept as they are.
-    save(&mut e, "Vox_Lead", &["mute"], true).unwrap();
-    let temps: Vec<_> = crate::io::temp_names(&dir.join("Vox_Lead.json")).collect();
+/// Files at names like the ones a save writes through are someone else's: kept as they are,
+/// and no save is blocked by them, however many are taken (its own names are unique to it).
+/// A save that is refused keeps the preset it was replacing.
+#[test]
+fn saving_a_preset_ignores_planted_temp_names_and_a_refused_save_keeps_it() {
+    let dir = std::env::temp_dir().join(format!("sc-attr-preset-temps-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let preset = dir.join("Vox_Lead.json");
+    let mut e = linked_pair(&["volume"]);
+    let save = |e: &mut Engine, attributes: &[&str]| {
+        e.execute(
+            "track.group_attributes_save_preset",
+            &json!({"path": preset.to_string_lossy(), "name": "Vox_Lead", "attributes": attributes, "replace": true}),
+        )
+    };
+    let loaded = |e: &mut Engine| e.execute("track.group_attributes_load_preset", &json!({"path": preset.to_string_lossy()})).unwrap();
+
+    save(&mut e, &["mute"]).unwrap();
+    let temps: Vec<_> = crate::io::temp_names(&preset).collect();
     std::fs::write(dir.join("Vox_Lead.json.tmp"), b"not ours").unwrap();
     std::fs::write(&temps[0], b"not ours either").unwrap();
-    save(&mut e, "Vox_Lead", &["volume"], true).unwrap();
+    for t in &temps[1..] {
+        std::fs::create_dir_all(t).unwrap();
+    }
+    save(&mut e, &["volume"]).unwrap();
     assert_eq!(loaded(&mut e)["attributes"], json!(["volume"]));
     assert_eq!(std::fs::read(dir.join("Vox_Lead.json.tmp")).unwrap(), b"not ours");
     assert_eq!(std::fs::read(&temps[0]).unwrap(), b"not ours either");
 
-    // A save that fails partway (here: every name it could write through is taken) keeps the
-    // preset it was replacing.
-    for t in &temps[1..] {
-        std::fs::create_dir_all(t).unwrap();
-    }
-    assert!(save(&mut e, "Vox_Lead", &["pan"], true).is_err(), "the new preset could not be written");
+    // Refused here because the preset is read-only.
+    let writable = std::fs::metadata(&preset).unwrap().permissions();
+    let mut readonly = writable.clone();
+    readonly.set_readonly(true);
+    std::fs::set_permissions(&preset, readonly).unwrap();
+    let refused = save(&mut e, &["pan"]);
+    std::fs::set_permissions(&preset, writable).unwrap();
+    assert!(refused.is_err(), "the new preset could not be written");
     assert_eq!(loaded(&mut e)["attributes"], json!(["volume"]), "the old preset is whole");
-    assert_eq!(std::fs::read(&temps[0]).unwrap(), b"not ours either");
     let _ = std::fs::remove_dir_all(&dir);
 }
 

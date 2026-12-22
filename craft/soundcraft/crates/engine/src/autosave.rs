@@ -175,6 +175,17 @@ struct Autosave {
     recording: bool,
 }
 
+impl Drop for Autosave {
+    fn drop(&mut self) {
+        // Explicit unlock, not close alone: a forked child can inherit the locked descriptor
+        // and keep holding it, so a later launch would take this folder for a live session's
+        // (see `io::FileLock`).
+        if let Some(lock) = &self.lock {
+            let _ = lock.unlock();
+        }
+    }
+}
+
 impl Autosave {
     /// A new folder under `root` for the session called `name`. Two sessions started within the
     /// same millisecond get folders of their own, never a shared one.
@@ -282,6 +293,11 @@ impl Autosave {
 
     /// Delete the folder: the session closed with nothing left to recover.
     fn discard(mut self) {
+        // Explicit unlock, not close alone: a forked child can inherit the locked descriptor
+        // and keep holding it (see `io::FileLock`).
+        if let Some(lock) = &self.lock {
+            let _ = lock.unlock();
+        }
         self.lock = None;
         let _ = std::fs::remove_dir_all(&self.dir);
     }
@@ -314,7 +330,11 @@ pub fn leftovers(root: &Path) -> Vec<Leftover> {
         let saved = std::fs::metadata(dir.join(SESSION)).and_then(|m| m.modified());
         let recording = dir.join(RECORDING).is_file();
         #[cfg(not(target_arch = "wasm32"))]
-        drop(lock);
+        {
+            // Explicit unlock before the folder may be deleted below, as in `discard`.
+            let _ = lock.unlock();
+            drop(lock);
+        }
         match saved {
             Ok(saved) if recording || origin_saved.is_none_or(|o| saved > o) => {
                 let name = saved_name(&dir.join(SESSION)).unwrap_or_else(|| dir.file_name().unwrap_or_default().to_string_lossy().into_owned());

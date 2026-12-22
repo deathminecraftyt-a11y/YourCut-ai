@@ -1,0 +1,204 @@
+#!/usr/bin/env python3
+"""Génère le manifeste d'intégration YourCut -> MCP Quantum UNIQUE.
+
+Préparation seulement : ce script ne déploie rien, n'ouvre aucun réseau
+et ne contient aucun secret. Le manifeste est DÉRIVÉ des sources de
+vérité locales (registre gelé, table des scopes, specs du serveur
+local) — jamais recopié à la main. Toute dérive entre ces sources
+fait échouer la génération (fail-closed) plutôt que de produire un
+manifeste mensonger.
+
+Usage :
+    python3 docs/mcp-quantum/generer_manifeste.py           # écrit manifeste.json
+    python3 docs/mcp-quantum/generer_manifeste.py --check   # vérifie sans écrire
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import sys
+from collections import Counter
+from pathlib import Path
+
+RACINE = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(RACINE))
+
+from yourcut.core.read_tools import tool_specs  # noqa: E402
+from yourcut.mcp import registry, scopes, server  # noqa: E402
+from yourcut.mcp.relay import CAPABILITIES  # noqa: E402
+
+SORTIE = Path(__file__).with_name("manifeste.json")
+VERSION_MANIFESTE = "1.0.0"
+
+
+class Derive(Exception):
+    """Incohérence entre sources de vérité : génération refusée."""
+
+
+def _hash_json(obj) -> str:
+    brut = json.dumps(obj, sort_keys=True, ensure_ascii=False,
+                      separators=(",", ":")).encode("utf-8")
+    return "sha256:" + hashlib.sha256(brut).hexdigest()
+
+
+def construire() -> dict:
+    specs = (list(tool_specs()) + server.JOB_READ_SPECS
+             + server.CANONICAL_TOOL_SPECS + server.WRITE_TOOL_SPECS)
+    par_nom = {}
+    for spec in specs:
+        if spec["name"] in par_nom:
+            raise Derive(f"spec dupliquée : {spec['name']}")
+        par_nom[spec["name"]] = spec
+
+    # 1. specs serveur == table des scopes, exactement.
+    if set(par_nom) != set(scopes.TOOL_SCOPES):
+        raise Derive(
+            "specs/scopes divergent : "
+            f"specs-seules={sorted(set(par_nom) - set(scopes.TOOL_SCOPES))} "
+            f"scopes-seuls={sorted(set(scopes.TOOL_SCOPES) - set(par_nom))}")
+    # 2. scope de chaque spec == scope de la table.
+    for nom, spec in par_nom.items():
+        if spec.get("scope") != scopes.TOOL_SCOPES[nom]:
+            raise Derive(f"scope incohérent pour {nom}")
+    # 3. approbation connue pour chaque outil exposé.
+    if set(scopes.TOOL_APPROVAL) != set(scopes.TOOL_SCOPES):
+        raise Derive("TOOL_APPROVAL ne couvre pas exactement TOOL_SCOPES")
+    # 4. capacités du relais local == outils exposés (préfixe retiré).
+    if sorted(CAPABILITIES) != sorted(
+            n.removeprefix("yourcut.") for n in scopes.TOOL_SCOPES):
+        raise Derive("capacités relais != outils exposés")
+    # 5. aucun outil hors registre gelé ; les non-branchés sont exclus.
+    entrees = {e.nom_complet: e for e in registry.ENTREES}
+    for nom in par_nom:
+        if nom not in entrees:
+            raise Derive(f"outil hors registre gelé : {nom}")
+        if entrees[nom].scope != scopes.TOOL_SCOPES[nom]:
+            raise Derive(f"scope registre != scopes pour {nom}")
+    exclus = [e for e in registry.ENTREES
+              if e.nom_complet not in par_nom]
+    for e in exclus:
+        if e.statut == "branche":
+            raise Derive(f"outil branché absent des specs : {e.nom_complet}")
+
+    outils = []
+    for nom in sorted(par_nom):
+        spec, entree = par_nom[nom], entrees[nom]
+        outils.append({
+            "name": nom,
+            "description_fr": spec["description"],
+            "scope": scopes.TOOL_SCOPES[nom],
+            "approval": scopes.TOOL_APPROVAL[nom],
+            "annotations": spec["annotations"],
+            "input_schema_sha256": _hash_json(spec["inputSchema"]),
+            "output_schema_sha256": _hash_json(spec["outputSchema"]),
+            "registry": {"zone": entree.zone, "statut": entree.statut,
+                         "vague": entree.vague},
+        })
+
+    compteurs_scope = Counter(o["scope"] for o in outils)
+    compteurs_approbation = Counter(o["approval"] for o in outils)
+    manifeste = {
+        "manifest_version": VERSION_MANIFESTE,
+        "service": "yourcut",
+        "display_name_fr": "YourCut AI by Quantum",
+        # État honnête : préparation, AUCUN déploiement. Le passage en
+        # live est la toute dernière étape, sur décision de Nlox.
+        "deployment": {
+            "status": "not_deployed",
+            "feature_flag_default": False,
+            "endpoint_unique": "https://quantum-mcp-nlox.vercel.app/mcp",
+            "second_mcp_forbidden": True,
+            "auth": "page d'auth Quantum unique (un compte, un consentement)",
+            "backend": "local lié au compte Quantum (relais), médias "
+                       "sur l'appareil par défaut",
+            "guide_chapter": "06-yourcut-montage.md (à régénérer depuis "
+                             "ce manifeste avant tout déploiement)",
+        },
+        "scopes": {
+            scopes.SCOPE_READ: {
+                "label_fr": scopes.CONSENT_LABELS_FR["yourcut"]["read"],
+                "includes": [],
+            },
+            scopes.SCOPE_WRITE: {
+                "label_fr": scopes.CONSENT_LABELS_FR["yourcut"]["write"],
+                "includes": [scopes.SCOPE_READ],
+            },
+            scopes.SCOPE_FULL: {
+                "label_fr": "Tout l'écosystème Quantum (inclut YourCut)",
+                "includes": [scopes.SCOPE_READ, scopes.SCOPE_WRITE],
+            },
+        },
+        "consent": {
+            "options": ["tout_accepter", "choisir", "tout_refuser"],
+            "never_beyond_requested_scopes": True,
+            "scope_is_not_approval": True,
+            "approval_levels": {
+                "none": "lecture (et plan_preview, dry-run sans mutation)",
+                "plan": "plan exact approuvé par l'humain, hash, usage unique",
+                "enhanced": "approbation renforcée distincte et nommée "
+                            "(rendu, import, génération)",
+            },
+        },
+        # Exceptions write+approval=none, explicites pour l'intégrateur
+        # MCP : ne jamais en déduire qu'une écriture est libre.
+        "approval_exceptions": {
+            "yourcut.plan_preview": "dry-run, zéro mutation",
+            "yourcut.job_start": "kinds sensibles (rendu/voix) refusés "
+                                 "sans plan approuvé par le gestionnaire "
+                                 "de jobs (fail-closed en aval)",
+            "yourcut.job_cancel": "arrête du travail, n'en crée pas",
+            "yourcut.job_priority_set": "réordonne la file de jobs "
+                                        "seulement, aucune mutation de "
+                                        "projet ni rendu (comme job_cancel)",
+        },
+        "counts": {
+            "tools_exposed": len(outils),
+            "by_scope": dict(sorted(compteurs_scope.items())),
+            "by_approval": dict(sorted(compteurs_approbation.items())),
+            "registry": registry.compteur(),
+        },
+        "tools": outils,
+        # Jamais listés dans tools/list tant qu'ils sont ici.
+        "excluded_not_exposed": [
+            {"name": e.nom_complet, "zone": e.zone, "statut": e.statut,
+             "scope_cible": e.scope, "vague": e.vague}
+            for e in sorted(exclus, key=lambda x: x.nom_complet)
+        ],
+        "errors_contract": {
+            "insufficient_scope": "nommer le scope manquant, proposer la "
+                                  "reconnexion via l'auth unique, ne pas "
+                                  "réessayer en boucle",
+            "yourcut_not_linked": "aucun backend local lié : le dire, "
+                                  "proposer l'appairage, rien inventer",
+            "tool_not_available": "outil gelé non branché : refus typé, "
+                                  "jamais de faux succès",
+            "approval_required": "émettre la demande, attendre "
+                                 "l'approbation humaine hors MCP",
+        },
+    }
+    manifeste["manifest_sha256"] = _hash_json(
+        {k: v for k, v in manifeste.items() if k != "manifest_sha256"})
+    return manifeste
+
+
+def main(argv: list[str]) -> int:
+    manifeste = construire()
+    texte = json.dumps(manifeste, ensure_ascii=False, indent=2,
+                       sort_keys=True) + "\n"
+    if "--check" in argv:
+        actuel = SORTIE.read_text(encoding="utf-8") if SORTIE.exists() else ""
+        if actuel != texte:
+            print("DÉRIVE : manifeste.json != sources de vérité. "
+                  "Régénérer : python3 docs/mcp-quantum/generer_manifeste.py")
+            return 1
+        print(f"OK manifeste à jour : {manifeste['counts']['tools_exposed']} "
+              f"outils, {manifeste['manifest_sha256']}")
+        return 0
+    SORTIE.write_text(texte, encoding="utf-8")
+    print(f"écrit {SORTIE} : {manifeste['counts']['tools_exposed']} outils, "
+          f"{manifeste['manifest_sha256']}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

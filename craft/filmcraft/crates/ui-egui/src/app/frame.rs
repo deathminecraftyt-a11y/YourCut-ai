@@ -277,7 +277,7 @@ impl FilmcraftApp {
 }
 
 impl FilmcraftApp {
-    /// The "FilmCraft hit an error" prompt after a caught UI panic, drawn every pass while the
+    /// The "YourCut AI hit an error" prompt after a caught UI panic, drawn every pass while the
     /// error is open. Save Project runs `file.save` and leaves the prompt open; Continue, Escape
     /// and the close action clear the error.
     ///

@@ -330,15 +330,28 @@ pub(super) fn draw_live_take(app: &SoundApp, painter: &egui::Painter, s: &Sessio
     }
 }
 
-/// The translucent white or black that turns `bg` into `line`, so grid lines also show over clips.
+/// The translucent veil that turns `bg` into `line`, so grid lines also show over clips.
+///
+/// Solved per channel, not as a white/black wash from the average level: the royal-blue
+/// line tokens are saturated, so a neutral wash matching their mean brightness composes
+/// to the wrong hue over the lane (the dark bar line landed 8–10 levels off its token).
+/// The alpha is the smallest one whose premultiplied channels can reproduce `line` over
+/// `bg` exactly: each channel needs `0 <= line - bg * (1 - a/255) <= a`.
 fn grid_veil(line: Color32, bg: Color32) -> Color32 {
-    let level = |c: Color32| (f32::from(c.r()) + f32::from(c.g()) + f32::from(c.b())) / 3.0;
-    let (l, b) = (level(line), level(bg));
-    if l > b {
-        Color32::from_white_alpha(((l - b) / (255.0 - b) * 255.0).round() as u8)
-    } else {
-        Color32::from_black_alpha(((b - l) / b.max(1.0) * 255.0).round() as u8)
+    let channels = [(line.r(), bg.r()), (line.g(), bg.g()), (line.b(), bg.b())];
+    let mut alpha = 0.0f32;
+    for (l, b) in channels {
+        let (l, b) = (f32::from(l), f32::from(b));
+        if l > b {
+            alpha = alpha.max(255.0 * (l - b) / (255.0 - b));
+        } else if l < b {
+            alpha = alpha.max(255.0 * (b - l) / b);
+        }
     }
+    let alpha = alpha.ceil().clamp(0.0, 255.0);
+    let keep = (255.0 - alpha) / 255.0;
+    let premultiplied = |l: u8, b: u8| (f32::from(l) - f32::from(b) * keep).round().clamp(0.0, alpha) as u8;
+    Color32::from_rgba_premultiplied(premultiplied(line.r(), bg.r()), premultiplied(line.g(), bg.g()), premultiplied(line.b(), bg.b()), alpha as u8)
 }
 
 /// What `draw_clip` draws into: the app, painter and session, and the track lane the clips sit on.

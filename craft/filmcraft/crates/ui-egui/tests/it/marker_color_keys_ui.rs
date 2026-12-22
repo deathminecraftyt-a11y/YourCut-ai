@@ -114,9 +114,9 @@ fn the_add_colored_marker_menu_shows_label_names_from_settings() {
 fn a_renamed_label_shows_as_typed_in_a_translated_menu() {
     use filmcraft_ui_egui::i18n::{I18N, code_lang};
     let mut d = Driver::new();
-    let german = code_lang("de").unwrap_or_else(|| panic!("de is offered"));
-    assert_ne!(I18N.t(german, "Music"), "Music", "the test needs a name the German catalog translates");
-    d.exec("prefs.set", json!({"key": "general.interfaceLanguage", "value": "de"}));
+    let french = code_lang("fr").unwrap_or_else(|| panic!("fr is offered"));
+    assert_ne!(I18N.t(french, "Music"), "Music", "the test needs a name the French catalog translates");
+    d.exec("prefs.set", json!({"key": "general.interfaceLanguage", "value": "fr"}));
     d.frames(2);
     d.harness.state_mut().session.prefs.labels.colors.get_mut("rose").unwrap().name = "Music".into();
     let items = menu_model::list(&menu_model::build(d.app()));
@@ -137,7 +137,7 @@ fn a_renamed_label_shows_as_typed_in_a_translated_menu() {
     let items = menu_model::list(&menu_model::build(d.app()));
     for id in ["markers.add.blue", "edit.label.blue"] {
         let item = items.iter().find(|i| i.id == id).unwrap();
-        assert_eq!(item.label, I18N.t(german, "Music"), "{id}");
+        assert_eq!(item.label, I18N.t(french, "Music"), "{id}");
         assert_ne!(item.label, "Music", "{id}");
     }
 }

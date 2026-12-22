@@ -189,10 +189,13 @@ fn save_switch_reset_rename_delete_and_restart() {
     let data = data_dir("cycle");
     let mut d = Driver::launch(&data);
     assert_eq!(d.workspace(), "Editing");
-    assert!(d.shows(PanelKind::Metadata));
+    // Editing keeps Metadata and Color Grading one tab away; close both so the saved
+    // layout is distinguishable from the Color workspace switched to below.
+    assert!(d.shows(PanelKind::Metadata) && d.shows(PanelKind::LumetriColor));
 
     // Save as New Workspace: the current layout under a new name, now the current workspace
     d.ok("ui.panel.close", json!({"panel": "Metadata"}));
+    d.ok("ui.panel.close", json!({"panel": "LumetriColor"}));
     assert_eq!(d.menu("window.workspace.saveAs", json!({"name": "Cutting"}))["workspace"], "Cutting");
     assert_eq!(d.workspace(), "Cutting");
     assert_eq!(saved_file(&data)["saved"][0]["name"], "Cutting");

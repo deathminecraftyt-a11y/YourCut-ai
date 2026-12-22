@@ -93,12 +93,12 @@ fn apply_effect_appears_in_effect_controls() {
 }
 
 #[test]
-fn spanish_search_finds_effects_and_presets_with_stable_automation_ids() {
+fn french_search_finds_effects_and_presets_with_stable_automation_ids() {
     let mut d = Driver::demo();
-    d.ok("ui.menu.invoke", json!({"id": "app.language.spanish"}));
+    d.ok("ui.menu.invoke", json!({"id": "app.language.french"}));
     d.ok("ui.panel.show", json!({"panel": "Effects"}));
-    let es = filmcraft_ui_egui::i18n::code_lang("es").expect("Spanish is offered");
-    let tr = |text: &'static str| -> &'static str { filmcraft_ui_egui::i18n::I18N.t(es, text) };
+    let fr = filmcraft_ui_egui::i18n::code_lang("fr").expect("French is offered");
+    let tr = |text: &'static str| -> &'static str { filmcraft_ui_egui::i18n::I18N.t(fr, text) };
     d.ok("ui.set", json!({"effectsSearch": tr("Gaussian Blur").to_uppercase()}));
     d.frames(3);
     assert!(d.element_ids("effects.item.").contains(&"effects.item.gaussian_blur".to_string()));

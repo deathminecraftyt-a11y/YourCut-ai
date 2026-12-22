@@ -761,12 +761,12 @@ fn the_export_tab_and_progress_button_stop_playback() {
 fn find_dialog_marker_colors_are_translated_and_search_by_their_stable_name() {
     use filmcraft_ui_egui::i18n::{I18N, code_lang};
     let mut d = Driver::new();
-    let german = code_lang("de").unwrap_or_else(|| panic!("de is offered"));
-    let cerulean = I18N.t(german, "Cerulean").to_owned();
-    assert_ne!(cerulean, "Cerulean", "the test needs a colour the German catalog translates");
+    let french = code_lang("fr").unwrap_or_else(|| panic!("fr is offered"));
+    let cerulean = I18N.t(french, "Cerulean").to_owned();
+    assert_ne!(cerulean, "Cerulean", "the test needs a colour the French catalog translates");
     let marker = d.exec("markers.add", json!({"frame": 40, "name": "Pickup", "color": "Cerulean"}))["marker"].as_u64().unwrap();
     d.exec("markers.add", json!({"frame": 10, "name": "Pickup", "color": "Rose"}));
-    d.exec("prefs.set", json!({"key": "general.interfaceLanguage", "value": "de"}));
+    d.exec("prefs.set", json!({"key": "general.interfaceLanguage", "value": "fr"}));
     d.menu("edit.find");
     d.click("find.scope.markers");
     d.click("find.markerColor");

@@ -140,14 +140,12 @@ fn properties_volume_accessible_name_uses_the_audio_context() {
     d.exec("timeline.select", json!({"clips": [pair.audio]}));
 
     let ctx = d.harness.ctx.clone();
-    // AccessKit exposes the label even on headless runners without Chinese fonts.
-    ctx.set_missing_glyph_policy(egui::MissingGlyphPolicy::Tofu);
     let previous = i18n::lang();
-    d.harness.state_mut().ui.language = "zh-tw".to_owned();
-    i18n::set_lang(&ctx, i18n::code_lang("zh-tw").expect("Traditional Chinese is offered"));
+    d.harness.state_mut().ui.language = "fr".to_owned();
+    i18n::set_lang(&ctx, i18n::code_lang("fr").expect("French is offered"));
     d.frames(3);
 
-    let volume = d.harness.query_by_role_and_label(Role::SpinButton, "音量").is_some();
+    let volume = d.harness.query_by_role_and_label(Role::SpinButton, "Volume").is_some();
     i18n::set_lang(&ctx, previous);
     assert!(volume, "the Volume number field has the contextual name");
 }

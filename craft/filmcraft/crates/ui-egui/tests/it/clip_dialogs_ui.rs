@@ -778,10 +778,10 @@ fn the_clip_menu_label_choices_use_the_user_names() {
 fn the_clip_menu_shows_user_label_names_untranslated() {
     use filmcraft_ui_egui::i18n::{I18N, code_lang};
     let mut d = Driver::demo();
-    let german = code_lang("de").unwrap_or_else(|| panic!("de is offered"));
-    let (music, blue) = (I18N.t(german, "Music").to_owned(), I18N.t(german, "Blue").to_owned());
-    assert!(music != "Music" && blue != "Blue", "the test needs names the German catalog translates");
-    d.exec("prefs.set", json!({"key": "general.interfaceLanguage", "value": "de"}));
+    let french = code_lang("fr").unwrap_or_else(|| panic!("fr is offered"));
+    let (music, blue) = (I18N.t(french, "Music").to_owned(), I18N.t(french, "Blue").to_owned());
+    assert!(music != "Music" && blue != "Blue", "the test needs names the French catalog translates");
+    d.exec("prefs.set", json!({"key": "general.interfaceLanguage", "value": "fr"}));
     let key = filmcraft_engine::settings::label_id(Label::Iris);
     d.app().session.prefs.labels.colors.get_mut(&key).unwrap().name = "Music".into();
     let c = d.v1(0);

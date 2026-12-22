@@ -216,6 +216,9 @@ fn a_newer_revision_keeps_the_frame_being_rendered() {
 #[test]
 fn queued_frames_do_not_poll_the_ui() {
     let mut d = Driver::demo();
+    // Isolate the frame queue from the Quantum royal background, whose slow orb drift
+    // intentionally repaints every 100 ms unless animations are off.
+    d.harness.state_mut().session.prefs.appearance.animations = false;
     // Wait for the server the app started with: replacing it cancels its running jobs, and
     // their workers wake the UI as they finish, which would zero the delay this test reads.
     wait_for("the startup frame jobs", Duration::from_millis(5), || d.harness.state().frames.pending_jobs() == 0);

@@ -92,11 +92,11 @@ fn the_notice_follows_the_interface_language() {
     let mut d = Driver::new(Some(notice));
     let english = d.label("graphics.notice.reset");
     assert!(!english.is_empty(), "the card is posted before the change");
-    let es = code_lang("es").unwrap_or_else(|| panic!("es is offered"));
-    let title = fmt(I18N.t(es, "Safe graphics mode: {mode}"), &[("mode", I18N.t(es, "software rendering"))]);
-    let reset = I18N.t(es, "Use Default Graphics");
+    let fr = code_lang("fr").unwrap_or_else(|| panic!("fr is offered"));
+    let title = fmt(I18N.t(fr, "Safe graphics mode: {mode}"), &[("mode", I18N.t(fr, "software rendering"))]);
+    let reset = I18N.t(fr, "Use Default Graphics");
     assert_ne!(reset, english, "the premise: the button's word is translated");
-    d.exec("prefs.set", json!({"key": "general.interfaceLanguage", "value": "es"}));
+    d.exec("prefs.set", json!({"key": "general.interfaceLanguage", "value": "fr"}));
     d.frames(3);
     assert!(d.label("graphics.notice").contains(&title), "{:?} shows {title:?}", d.label("graphics.notice"));
     assert_eq!(d.label("graphics.notice.reset"), reset);

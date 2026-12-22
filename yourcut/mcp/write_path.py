@@ -361,15 +361,28 @@ def _projection_hash_matches(state: Mapping[str, Any], expected: Any) -> bool:
 _APPROVAL_SCOPE = "yourcut.mcp.write_path.approve"
 # Publication/clonage fermés pour l'approbation hors-ligne (P0-3) :
 # aucun outil de ce type ne consomme une assertion clé appareil.
+# Fermés hors-ligne : publication plateforme réelle et clonage.
+# Liste exacte (revue critic-loop 2026-12-22) : l'ancien test par
+# sous-chaîne "publish" fermait aussi publish_metadata_generate
+# (gabarit local, aucune plateforme) pourtant branché en approbation
+# renforcée — il refusait donc toujours via le serveur réel.
+# publish_list/publish_metric_get (lecture) et
+# publish_metadata_generate (local) ne sont pas fermés ;
+# publish_create/update/cancel le restent (step-up en ligne requis,
+# voir yourcut.mcp.publish_tools).
 _CLOSED_TOOLS = frozenset({
-    "yourcut.voice_generate",
-    "yourcut.publish", "yourcut.voice_clone",
+    "yourcut.voice_generate", "voice_generate",
+    "yourcut.publish", "publish",
+    "yourcut.publish_create", "publish_create",
+    "yourcut.publish_update", "publish_update",
+    "yourcut.publish_cancel", "publish_cancel",
+    "yourcut.voice_clone", "voice_clone",
 })
 
 
 def _tool_closed(tool: Any) -> bool:
     return isinstance(tool, str) and (
-        tool in _CLOSED_TOOLS or "publish" in tool or "clone" in tool
+        tool in _CLOSED_TOOLS or "clone" in tool
         or "clonage" in tool)
 
 

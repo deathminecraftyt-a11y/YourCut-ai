@@ -76,7 +76,7 @@ driver!(Driver);
 
 impl Driver {
     fn demo() -> Self {
-        craft::platform::logs::crash::install("FilmCraft", env!("CARGO_PKG_VERSION"), None);
+        craft::platform::logs::crash::install("YourCut AI", env!("CARGO_PKG_VERSION"), None);
         let (harness, tx) = launch(demo_session(), builder());
         start(Driver { harness, tx })
     }
@@ -194,7 +194,7 @@ fn a_ui_panic_shows_an_error_window_and_the_app_keeps_running() {
 #[test]
 fn tiny_windows_and_squeezed_panels_do_not_panic() {
     let _serial = serial();
-    craft::platform::logs::crash::install("FilmCraft", env!("CARGO_PKG_VERSION"), None);
+    craft::platform::logs::crash::install("YourCut AI", env!("CARGO_PKG_VERSION"), None);
     for (w, h) in [(120.0, 80.0), (300.0, 200.0), (60.0, 40.0), (900.0, 560.0)] {
         let session = demo_session();
         let app = FilmcraftApp::new(session, &egui::Context::default());

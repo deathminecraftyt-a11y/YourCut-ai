@@ -291,7 +291,7 @@ fn main() -> eframe::Result {
     }
     // Panics anywhere go to <data dir>/Logs/crash-<day>.log with a backtrace; the UI pass and
     // frame workers catch them and keep running.
-    craft::platform::logs::crash::install("filmcraft", version_text(), log_dir);
+    craft::platform::logs::crash::install("YourCut AI", version_text(), log_dir);
     // OS hardware video decoders (VideoToolbox on macOS) in front of our own; Settings ▸ Playback ▸
     // Hardware decoding switches them off. Unsupported streams and failures use our decoders.
     register_hardware_decoders();

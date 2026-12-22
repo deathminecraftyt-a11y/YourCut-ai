@@ -1,0 +1,133 @@
+{
+  "date": "2026-12-22",
+  "zone": "yourcut/reframe (exclusive, aucun fichier partagé touché)",
+  "source": "synthétique testsrc2 1280x720 30fps 2s + sine 440Hz (aucun média protégé)",
+  "blur_report": {
+    "mode": "blur",
+    "input": "docs/reframe-2026-12-22/source-16x9.mp4",
+    "output": "docs/reframe-2026-12-22/sortie-9x16-fond-flou.mp4",
+    "source": {
+      "width": 1280,
+      "height": 720,
+      "codec": "h264",
+      "fps": 30.0,
+      "duration_s": 2.0,
+      "has_audio": true
+    },
+    "plan": {
+      "source_w": 1280,
+      "source_h": 720,
+      "target_w": 1080,
+      "target_h": 1920,
+      "fg_w": 1080,
+      "fg_h": 608,
+      "fg_x": 0,
+      "fg_y": 656,
+      "mode": "blur",
+      "blur_sigma": 28.0,
+      "source_is_16_9": true,
+      "band_h": 656
+    },
+    "ai_rendered": false,
+    "output_probe": {
+      "width": 1080,
+      "height": 1920,
+      "codec": "h264",
+      "fps": 30.0,
+      "duration_s": 2.0,
+      "has_audio": true
+    },
+    "preview": {
+      "preview": "docs/reframe-2026-12-22/apercu-avant-apres-flou.png",
+      "width": 1120,
+      "height": 680,
+      "at_s": 1.0,
+      "after_rendered": true
+    }
+  },
+  "metrics_pixels": {
+    "frame_apres_size": [
+      1080,
+      1920
+    ],
+    "bande_haute_luminance_moyenne": 110.34,
+    "energie_gradient_fond": 0.196,
+    "energie_gradient_avant_plan": 1.133
+  },
+  "ai_outpaint": {
+    "ai_rendered": false,
+    "status": {
+      "available": false,
+      "model_path": null,
+      "model_present": false,
+      "runtime": {
+        "diffusers": false,
+        "torch": false
+      },
+      "reasons": [
+        "aucun modèle configuré (paramètre model_path ou variable YOURCUT_OUTPAINT_MODEL)",
+        "runtime diffusers non installé",
+        "runtime torch non installé"
+      ],
+      "fallback": "blur",
+      "note": "aucun téléchargement automatique ; modèle local uniquement"
+    },
+    "preview": {
+      "preview": "docs/reframe-2026-12-22/apercu-avant-apres-ia-indisponible.png",
+      "width": 1120,
+      "height": 680,
+      "at_s": 1.0,
+      "after_rendered": false
+    },
+    "note": "aucun modèle présent : aucun rendu IA produit, planche d'indisponibilité seulement"
+  },
+  "outpaint_status": {
+    "available": false,
+    "model_path": null,
+    "model_present": false,
+    "runtime": {
+      "diffusers": false,
+      "torch": false
+    },
+    "reasons": [
+      "aucun modèle configuré (paramètre model_path ou variable YOURCUT_OUTPAINT_MODEL)",
+      "runtime diffusers non installé",
+      "runtime torch non installé"
+    ],
+    "fallback": "blur",
+    "note": "aucun téléchargement automatique ; modèle local uniquement"
+  },
+  "files": {
+    "apercu-avant-apres-flou.png": {
+      "bytes": 114250,
+      "sha256": "108a81486831e0dab957b7bde8c27ec2f5fc2f16a0702c92d42e9740cfc41693"
+    },
+    "apercu-avant-apres-ia-indisponible.png": {
+      "bytes": 95243,
+      "sha256": "ca08f97498e0516ffd19e497819d731a5b0d4e295b8d97da36571180ad629009"
+    },
+    "frame-apres-9x16-flou.png": {
+      "bytes": 240754,
+      "sha256": "ec09c743a142b9955176f1abca3a4dc93d9a41970209d192e5df4133000f4724"
+    },
+    "frame-avant-16x9.png": {
+      "bytes": 163445,
+      "sha256": "65cc95d5584d467a6f0ce31756b153613735d4a26eab734789ae7988cc3ad5a3"
+    },
+    "sortie-9x16-fond-flou.mp4": {
+      "bytes": 815865,
+      "sha256": "495ae0441c1c1b5df3137f2cf05323c520d48e9c0c15fe3ac67396cc69906882"
+    },
+    "source-16x9.mp4": {
+      "bytes": 694464,
+      "sha256": "769447d379121292b36467cf0752acf0e9d76611cb0066ad4312d57448038106"
+    }
+  },
+  "tests": "python3 -m unittest yourcut.reframe.tests.test_reframe -> 8 tests OK (126 s sous charge partagée)",
+  "manquants": [
+    "modèle diffusers local + torch/diffusers absents: chemin IA non prouvé",
+    "cohérence temporelle vidéo IA non garantie (frame par frame, plafond 300)",
+    "branchement UI/CLI principal/MCP non fait (arbre partagé)",
+    "position verticale du sujet, safe-zones, comparateur interactif absents"
+  ]
+}

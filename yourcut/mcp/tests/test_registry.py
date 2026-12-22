@@ -32,13 +32,14 @@ class RegistreTest(unittest.TestCase):
         self.assertEqual(c["zones"], {"base": 38, "ad": 12, "e": 19,
                                        "normalisation": 1, "h": 2})
         # Honnêteté : 72 gelés != 72 branchés. Vagues 1+2+3 tâche 6
-        # + vitesse : 19 canoniques branchés, 15 restants ; lot import
-        # 2026-12-21 : asset_import branché (33 base, 5 déclarés).
-        self.assertEqual(c["branche_reel"], 53)  # + music_analyze hors cœur I
-        self.assertEqual(c["branche_base"], 33)
-        self.assertEqual(c["branche_canonique"], 19)
-        self.assertEqual(c["declare_non_branche"], 5)
-        self.assertEqual(c["canonique_non_enregistre"], 15)
+        # + vitesse + vague 4 + titres : 29 canoniques branchés,
+        # 5 restants ; transition/keyframe branchés en base
+        # (35 base, 3 déclarés historiques voice/render/export).
+        self.assertEqual(c["branche_reel"], 65)  # + music_analyze hors cœur I
+        self.assertEqual(c["branche_base"], 35)
+        self.assertEqual(c["branche_canonique"], 29)
+        self.assertEqual(c["declare_non_branche"], 3)
+        self.assertEqual(c["canonique_non_enregistre"], 5)
         self.assertLessEqual(c["total_max_possible"], c["plafond_dur"])
 
     def test_registre_coherent_sans_doublon(self):

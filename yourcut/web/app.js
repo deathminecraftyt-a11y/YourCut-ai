@@ -132,8 +132,11 @@ var QUANTUM_OAUTH = {
 
 function isOAuthConfigured(config) {
   var c = config || QUANTUM_OAUTH;
-  return Boolean(c && typeof c.clientId === "string" && c.clientId.length > 0 &&
-    /^https:\/\//.test(c.issuer || ""));
+  /* Issuer épinglé exact : une config repointée (même en https)
+     n'active jamais la connexion, clientId de forme stricte. */
+  return Boolean(c && c.issuer === QUANTUM_OAUTH.issuer &&
+    typeof c.clientId === "string" &&
+    /^[A-Za-z0-9][A-Za-z0-9._-]{2,127}$/.test(c.clientId));
 }
 
 /* Normalise un choix { "service:read": bool, ... } en scopes accordés.
@@ -197,9 +200,18 @@ function pkceChallenge(verifier, subtle) {
 
 function buildAuthorizeUrl(opts) {
   /* Issuer épinglé : aucune URL d'auth repointable, scopes connus
-     seulement (jamais quantum:full ni quantum:yourcut:* ici). */
+     seulement (jamais quantum:full ni quantum:yourcut:* ici),
+     redirect https (ou http loopback) sans fragment/userinfo,
+     state/challenge base64url de longueur PKCE réelle. */
+  var redirectOk = typeof (opts && opts.redirectUri) === "string" &&
+    (/^https:\/\/[A-Za-z0-9.-]+(?::[0-9]{1,5})?(?:\/[^\s#]*)?$/.test(opts.redirectUri) ||
+     /^http:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::[0-9]{1,5})?(?:\/[^\s#]*)?$/.test(opts.redirectUri));
   if (!opts || opts.issuer !== QUANTUM_OAUTH.issuer ||
-      typeof opts.clientId !== "string" || !opts.clientId ||
+      typeof opts.clientId !== "string" ||
+      !/^[A-Za-z0-9][A-Za-z0-9._-]{2,127}$/.test(opts.clientId) ||
+      !redirectOk ||
+      !/^[A-Za-z0-9_-]{43,128}$/.test(opts.state || "") ||
+      !/^[A-Za-z0-9_-]{43,128}$/.test(opts.challenge || "") ||
       !Array.isArray(opts.scopes) || !opts.scopes.length ||
       opts.scopes.some(function (scope) {
         return !/^quantum:(chat|wiki|search|hub|releases):(read|write)$/.test(scope);
@@ -232,6 +244,14 @@ function parseCallback(search, hash) {
     params = new URLSearchParams(String(hash).replace(/^#/, ""));
   }
   if (!params.has("code") && !params.has("error")) return null;
+  /* Paramètre dupliqué ou code+erreur simultanés = retour ambigu,
+     refusé (aligné sur le loopback natif) plutôt que premier-gagnant. */
+  var duplique = ["code", "state", "iss", "error"].some(function (cle) {
+    return params.getAll(cle).length > 1;
+  });
+  if (duplique || (params.has("code") && params.has("error"))) {
+    return { code: null, state: null, iss: null, error: "invalid_request" };
+  }
   return {
     code: params.get("code"),
     state: params.get("state"),
@@ -245,7 +265,9 @@ function parseCallback(search, hash) {
 function validateCallback(callback, expectedState, issuer) {
   if (!callback) return { ok: false, reason: "absent" };
   if (callback.error) return { ok: false, reason: "refused" };
-  if (!callback.code || !expectedState || callback.state !== expectedState) {
+  if (!/^[^\s]{8,2048}$/.test(callback.code || "") ||
+      !/^[A-Za-z0-9_-]{43,128}$/.test(expectedState || "") ||
+      callback.state !== expectedState) {
     return { ok: false, reason: "state" };
   }
   if (callback.iss && callback.iss !== issuer) return { ok: false, reason: "iss" };
@@ -369,7 +391,9 @@ function buildRelayTransport(fetchFn, contract) {
     }).then(function (response) {
       return response.text().then(function (text) {
         var data = null;
-        try { data = text ? JSON.parse(text.slice(0, 65536)) : null; }
+        /* Réponse bornée : au-delà de 64 Kio, illisible (jamais un
+           JSON tronqué interprété). */
+        try { data = text && text.length <= 65536 ? JSON.parse(text) : null; }
         catch (e) { data = null; }
         if (!response.ok) {
           var raw = data && data.error && typeof data.error === "object"
@@ -604,7 +628,12 @@ function validateTokenResponse(data, requestedScopes) {
   if (data.refresh_token != null && !tokenOk(data.refresh_token)) return null;
   if (!Number.isFinite(data.expires_in) || data.expires_in <= 0 ||
       data.expires_in > 86400) return null;
-  if (!Array.isArray(requestedScopes) || !requestedScopes.length) return null;
+  /* Scopes demandés revalidés (allowlist) : un pending forgé ne
+     peut pas faire accepter quantum:full/yourcut via /token. */
+  if (!Array.isArray(requestedScopes) || !requestedScopes.length ||
+      requestedScopes.some(function (scope) {
+        return !/^quantum:(chat|wiki|search|hub|releases):(read|write)$/.test(scope);
+      })) return null;
   var scopes;
   if (data.scope == null) scopes = requestedScopes.slice();
   else if (typeof data.scope === "string") {
@@ -613,6 +642,9 @@ function validateTokenResponse(data, requestedScopes) {
       return requestedScopes.indexOf(scope) === -1;
     })) return null;
   } else return null;
+  scopes = scopes.filter(function (scope, i) {
+    return scopes.indexOf(scope) === i;
+  });
   return {
     accessToken: data.access_token,
     refreshToken: data.refresh_token || null,
@@ -620,6 +652,32 @@ function validateTokenResponse(data, requestedScopes) {
     expiresIn: data.expires_in,
     role: null
   };
+}
+
+/* Pending OAuth (sessionStorage) encore frais : âge entre 0 et
+   5 min (un createdAt futur forgé est refusé), verifier/state de
+   forme PKCE réelle, scopes de l'allowlist seulement. */
+function isPendingFresh(pending, nowMs) {
+  if (!pending || typeof pending !== "object") return false;
+  var age = (typeof nowMs === "number" ? nowMs : Date.now()) -
+    pending.createdAt;
+  return Number.isFinite(pending.createdAt) && age >= 0 &&
+    age <= 5 * 60 * 1000 &&
+    /^[A-Za-z0-9_-]{43,128}$/.test(pending.verifier || "") &&
+    /^[A-Za-z0-9_-]{43,128}$/.test(pending.state || "") &&
+    Array.isArray(pending.scopes) && pending.scopes.length > 0 &&
+    pending.scopes.every(function (scope) {
+      return /^quantum:(chat|wiki|search|hub|releases):(read|write)$/.test(scope);
+    });
+}
+
+/* Corps JSON borné (64 Kio, aligné natif) : un serveur qui renvoie
+   un corps géant ou non-JSON fait échouer l'appel, aucune session. */
+function readBoundedJson(response) {
+  return response.text().then(function (text) {
+    if (!text || text.length > 65536) throw new Error("reponse illisible");
+    return JSON.parse(text);
+  });
 }
 
 /* Premier lancement : vrai tant qu'aucun choix d'accueil n'a été
@@ -705,6 +763,8 @@ if (typeof module !== "undefined" && module.exports) {
     resolveAccountRole: resolveAccountRole,
     resolveWhoami: resolveWhoami,
     validateTokenResponse: validateTokenResponse,
+    isPendingFresh: isPendingFresh,
+    readBoundedJson: readBoundedJson,
     isFirstLaunch: isFirstLaunch,
     COMMUNITY_TYPES: COMMUNITY_TYPES,
     COMMUNITY_SEED: COMMUNITY_SEED,
@@ -1220,7 +1280,6 @@ if (typeof document !== "undefined") {
        - Client officiel pas encore pré-enregistré (clientId null) :
          bouton désactivé, aucun appel réseau, état honnête. */
     var PENDING_KEY = "yourcut-quantum-oauth-pending";
-    var PENDING_TTL_MS = 5 * 60 * 1000;
     /* Accueil premier lancement : seul le choix « continuer sans
        compte en local » est mémorisé (préférence d'affichage, aucun
        droit, aucun e-mail, aucun token). Sans ce choix et sans lien
@@ -1346,7 +1405,11 @@ if (typeof document !== "undefined") {
       if (!quantumSession || !quantumSession.expiresAt) return;
       var delay = Math.max(0, quantumSession.expiresAt - Date.now());
       expiryTimer = window.setTimeout(function () {
-        clearSession("Session Quantum expirée : reconnectez-vous.");
+        /* Expiration : révoquer au mieux avant d'oublier, sinon le
+           refresh token resterait valable côté serveur. */
+        revokeTokensBestEffort(quantumSession);
+        clearSession("Session Quantum expirée et révoquée au mieux : " +
+          "reconnectez-vous.");
       }, delay);
     }
 
@@ -1395,6 +1458,13 @@ if (typeof document !== "undefined") {
           showSnackbar("Stockage de session indisponible : connexion impossible ici.");
           return;
         }
+        /* Reconnexion : la redirection recharge la page et perd la
+           session mémoire ; révoquer l'ancienne au mieux d'abord
+           (keepalive), jamais de refresh orphelin. */
+        if (quantumSession) {
+          revokeTokensBestEffort(quantumSession);
+          quantumSession = null;
+        }
         journal((intent === "signup"
           ? "Création de compte : redirection"
           : "Connexion : redirection") +
@@ -1426,7 +1496,7 @@ if (typeof document !== "undefined") {
       showSnackbar("YourCut en local, sans compte. Connexion Quantum possible à tout moment dans la vue Quantum.");
     });
 
-    function tokenRequest(path, fields) {
+    function tokenRequest(path, fields, keepalive) {
       var body = new URLSearchParams(fields);
       return window.fetch(QUANTUM_OAUTH.issuer + path, {
         method: "POST",
@@ -1434,6 +1504,9 @@ if (typeof document !== "undefined") {
         body: body.toString(),
         credentials: "omit",
         cache: "no-store",
+        /* keepalive : la révocation au mieux survit à la redirection
+           de reconnexion (sinon refresh orphelin côté serveur). */
+        keepalive: Boolean(keepalive),
         redirect: "error" /* jamais suivre une redirection avec un token */
       });
     }
@@ -1452,7 +1525,7 @@ if (typeof document !== "undefined") {
         redirect: "error"
       }).then(function (response) {
         if (!response.ok) throw new Error("whoami");
-        return response.json();
+        return readBoundedJson(response);
       }).then(function (payload) {
         var whoami = resolveWhoami(payload);
         if (!whoami) throw new Error("whoami");
@@ -1460,15 +1533,19 @@ if (typeof document !== "undefined") {
       });
     }
 
-    /* Révocation au mieux de tokens provisoires refusés (whoami
-       échoué) : fire-and-forget, aucun état UI créé. */
+    /* Révocation au mieux (whoami échoué, expiration, reconnexion) :
+       fire-and-forget keepalive, aucun état UI créé, jamais un
+       refresh token orphelin gardé en silence côté serveur. */
     function revokeTokensBestEffort(session) {
       if (!session) return;
-      [session.refreshToken, session.accessToken].filter(Boolean)
-        .forEach(function (token) {
+      [[session.refreshToken, "refresh_token"],
+       [session.accessToken, "access_token"]]
+        .filter(function (paire) { return Boolean(paire[0]); })
+        .forEach(function (paire) {
           tokenRequest(QUANTUM_OAUTH.revokePath, {
-            token: token, client_id: QUANTUM_OAUTH.clientId
-          }).catch(function () { /* déjà refusés localement */ });
+            token: paire[0], client_id: QUANTUM_OAUTH.clientId,
+            token_type_hint: paire[1]
+          }, true).catch(function () { /* déjà refusés localement */ });
         });
     }
 
@@ -1485,14 +1562,7 @@ if (typeof document !== "undefined") {
         pending = JSON.parse(window.sessionStorage.getItem(PENDING_KEY) || "null");
         window.sessionStorage.removeItem(PENDING_KEY);
       } catch (e) { pending = null; }
-      var fresh = pending && Number.isFinite(pending.createdAt) &&
-        (Date.now() - pending.createdAt) <= PENDING_TTL_MS &&
-        typeof pending.verifier === "string" &&
-        /^[A-Za-z0-9_-]{43,128}$/.test(pending.verifier) &&
-        Array.isArray(pending.scopes) && pending.scopes.length > 0 &&
-        pending.scopes.every(function (scope) {
-          return /^quantum:(chat|wiki|search|hub|releases):(read|write)$/.test(scope);
-        });
+      var fresh = isPendingFresh(pending, Date.now());
       var verdict = validateCallback(callback,
         fresh ? pending.state : null, QUANTUM_OAUTH.issuer);
       if (!verdict.ok || !isOAuthConfigured()) {
@@ -1511,7 +1581,7 @@ if (typeof document !== "undefined") {
         resource: QUANTUM_OAUTH.resource
       }).then(function (response) {
         if (!response.ok) throw new Error("token");
-        return response.json();
+        return readBoundedJson(response);
       }).then(function (data) {
         provisional = validateTokenResponse(data, pending.scopes);
         if (!provisional) throw new Error("token");
@@ -1587,13 +1657,23 @@ if (typeof document !== "undefined") {
       revokeArmed = false;
       this.textContent = revokeLabel;
       var session = quantumSession;
-      var tokens = [session.refreshToken, session.accessToken].filter(Boolean);
+      var tokens = [[session.refreshToken, "refresh_token"],
+                    [session.accessToken, "access_token"]]
+        .filter(function (paire) { return Boolean(paire[0]); });
       /* Effacement local immédiat, avant tout appel serveur : la
          session ne vit plus ici même si /revoke échoue ensuite. */
       clearSession();
-      var calls = tokens.map(function (token) {
+      if (!tokens.length) {
+        /* Aucun token à révoquer : ne jamais prétendre un succès
+           serveur (Promise.all([]) résoudrait à tort). */
+        journal("Session effacée ici ; aucun token à révoquer côté Quantum.");
+        showSnackbar("Session effacée ici.");
+        return;
+      }
+      var calls = tokens.map(function (paire) {
         return tokenRequest(QUANTUM_OAUTH.revokePath, {
-          token: token, client_id: QUANTUM_OAUTH.clientId
+          token: paire[0], client_id: QUANTUM_OAUTH.clientId,
+          token_type_hint: paire[1]
         }).then(function (r) { if (!r.ok) throw new Error("revoke"); });
       });
       Promise.all(calls).then(function () {

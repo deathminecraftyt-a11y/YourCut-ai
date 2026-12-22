@@ -55,9 +55,12 @@ import webbrowser
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
-from .accueil import ISSUER, URL_AUTH, AccueilNatif, EtatAccueil
+from .accueil import (
+    CLIENT_ID_RE, ISSUER, SCOPES_AUTORISES, URL_AUTH, URL_RESOURCE,
+    AccueilNatif, EtatAccueil, valider_redirect_uri,
+)
 from .coffre_os import ErreurCoffre, coffre_os_par_defaut
-from .modele import ConnexionError
+from .modele import ConnexionError, DonneeInvalide
 
 URL_TOKEN = ISSUER + "/token"
 URL_REVOKE = ISSUER + "/revoke"
@@ -90,6 +93,10 @@ def _transport_urllib(methode, url, en_tetes, corps, timeout):
 
     ouvre = urllib.request.build_opener(
         _SansRedirection(),
+        # Aucun proxy d'environnement (http_proxy/https_proxy) : le
+        # Bearer et le refresh token ne partent qu'en TLS direct vers
+        # l'issuer épinglé, jamais via un intermédiaire hérité.
+        urllib.request.ProxyHandler({}),
         urllib.request.HTTPSHandler(context=ssl.create_default_context()),
     )
     requete = urllib.request.Request(
@@ -194,6 +201,22 @@ class ClientQuantumNatif:
             raise ErreurServeurQuantum("réponse serveur illisible")
         return objet
 
+    @staticmethod
+    def _valider_demandes(scopes_demandes) -> tuple:
+        """Scopes demandés revalidés ici (défense en profondeur) :
+        allowlist de l'accueil seulement — ``quantum:full`` ou un
+        scope inconnu est refusé même si l'appelant contourne
+        ``AccueilNatif.demarrer_connexion``. Doublons retirés."""
+        demandes = []
+        for scope in tuple(scopes_demandes or ()):
+            if scope not in SCOPES_AUTORISES:
+                raise ErreurServeurQuantum("scope demandé refusé")
+            if scope not in demandes:
+                demandes.append(scope)
+        if not demandes:
+            raise ErreurServeurQuantum("aucun scope demandé")
+        return tuple(demandes)
+
     # -- échange du code (PKCE) -----------------------------------------
     def echanger_code(self, echange, code, scopes_demandes) -> SessionNatif:
         """``echange`` vient de ``AccueilNatif.recevoir_retour_oauth``
@@ -201,27 +224,31 @@ class ClientQuantumNatif:
         if not isinstance(echange, dict) \
                 or echange.get("type") != "echanger_code_pkce" \
                 or echange.get("issuer") != ISSUER \
-                or echange.get("code_challenge_method") != "S256":
+                or echange.get("code_challenge_method") != "S256" \
+                or echange.get("resource") != URL_RESOURCE:
             raise ErreurServeurQuantum("échange OAuth invalide")
         verifier = echange.get("code_verifier")
         client_id = echange.get("client_id")
         redirect_uri = echange.get("redirect_uri")
         if not isinstance(verifier, str) or not _VERIFIER_RE.match(verifier) \
-                or not isinstance(client_id, str) or not client_id \
-                or not isinstance(redirect_uri, str) or not redirect_uri:
+                or not isinstance(client_id, str) \
+                or not CLIENT_ID_RE.match(client_id):
             raise ErreurServeurQuantum("échange OAuth invalide")
+        try:
+            valider_redirect_uri(redirect_uri)
+        except DonneeInvalide:
+            raise ErreurServeurQuantum(
+                "échange OAuth invalide") from None
         if not isinstance(code, str) or not _CODE_RE.match(code):
             raise ErreurServeurQuantum("code d'autorisation invalide")
-        demandes = tuple(scopes_demandes or ())
-        if not demandes:
-            raise ErreurServeurQuantum("aucun scope demandé")
+        demandes = self._valider_demandes(scopes_demandes)
         statut, donnees = self._post_formulaire(URL_TOKEN, {
             "grant_type": "authorization_code",
             "code": code,
             "redirect_uri": redirect_uri,
             "client_id": client_id,
             "code_verifier": verifier,
-            "resource": echange.get("resource", ""),
+            "resource": URL_RESOURCE,
         })
         if statut != 200:
             raise ErreurServeurQuantum("échange du code refusé")
@@ -259,6 +286,7 @@ class ClientQuantumNatif:
         if not accordes or not set(accordes) <= set(demandes):
             # Plus que demandé (ou rien) : refus en bloc, aucun octroi.
             raise ErreurServeurQuantum("scopes accordés hors demande")
+        accordes = tuple(dict.fromkeys(accordes))  # doublons serveur retirés
         return SessionNatif(
             client_id=client_id, scopes=accordes,
             _access_token=access, _refresh_token=refresh,
@@ -270,11 +298,11 @@ class ClientQuantumNatif:
         part que dans le corps POST TLS vers l'issuer, jamais en
         URL, journal ou variable d'environnement."""
         if not isinstance(refresh_token, str) \
-                or not _TOKEN_RE.match(refresh_token):
+                or not _TOKEN_RE.match(refresh_token) \
+                or not isinstance(client_id, str) \
+                or not CLIENT_ID_RE.match(client_id):
             raise ErreurServeurQuantum("refresh token invalide")
-        demandes = tuple(scopes or ())
-        if not demandes:
-            raise ErreurServeurQuantum("aucun scope demandé")
+        demandes = self._valider_demandes(scopes)
         statut, donnees = self._post_formulaire(URL_TOKEN, {
             "grant_type": "refresh_token",
             "refresh_token": refresh_token,
@@ -319,10 +347,18 @@ class ClientQuantumNatif:
         if payload.get("authenticated") is not True:
             raise ErreurServeurQuantum("session non confirmée par le serveur")
         propre = {"authenticated": True}
-        for cle in ("email", "role"):
-            valeur = payload.get(cle)
-            if isinstance(valeur, str) and valeur:
-                propre[cle] = valeur
+        # Champs bornés et de forme stricte : un e-mail/rôle mal
+        # formé ou surdimensionné est écarté (connecté sans
+        # privilège), jamais recopié tel quel dans l'état/UI.
+        email = payload.get("email")
+        if isinstance(email, str) and len(email) <= 254 \
+                and re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$",
+                             email.strip().lower()):
+            propre["email"] = email.strip().lower()
+        role = payload.get("role")
+        if isinstance(role, str) and re.match(r"^[a-z][a-z0-9_-]{0,31}$",
+                                              role):
+            propre["role"] = role
         return propre
 
     def terminer_connexion(self, accueil: AccueilNatif, code, state,
@@ -468,8 +504,9 @@ class ClientQuantumNatif:
         ``effacer_coffre`` par défaut seulement si cette session
         avait persisté son refresh (ne pas détruire l'enveloppe
         d'une autre session)."""
-        tokens = [t for t in (session._refresh_token,
-                              session._access_token) if t]
+        tokens = [(t, indice) for t, indice in (
+            (session._refresh_token, "refresh_token"),
+            (session._access_token, "access_token")) if t]
         client_id = session.client_id
         if effacer_coffre is None:
             effacer_coffre = bool(session.refresh_persiste)
@@ -486,10 +523,11 @@ class ClientQuantumNatif:
         if accueil is not None and accueil.etat is EtatAccueil.CONNECTE:
             accueil.deconnecter()
         confirme = bool(tokens)
-        for token in tokens:
+        for token, indice in tokens:
             try:
                 statut, _ = self._post_formulaire(URL_REVOKE, {
-                    "token": token, "client_id": client_id})
+                    "token": token, "client_id": client_id,
+                    "token_type_hint": indice})
                 if statut != 200:  # RFC 7009 : 200 même si déjà invalide
                     confirme = False
             except ErreurServeurQuantum:
@@ -518,7 +556,8 @@ class ClientQuantumNatif:
         try:
             statut, _ = self._post_formulaire(URL_REVOKE, {
                 "token": enveloppe["refresh_token"],
-                "client_id": client_id})
+                "client_id": client_id,
+                "token_type_hint": "refresh_token"})
             confirme = statut == 200
         except ErreurServeurQuantum:
             confirme = False
@@ -543,14 +582,37 @@ class EcouteLoopback:
 
     def __init__(self):
         self.retour = None
+        self.requetes = 0  # requêtes réelles reçues (parasites incluses)
         ecoute = self
 
         class Gestionnaire(BaseHTTPRequestHandler):
+            server_version = "YourCut"
+            sys_version = ""
+
+            def setup(self):
+                super().setup()
+                # Anti-slowloris : une connexion locale muette ne
+                # bloque jamais attendre() au-delà de son échéance.
+                self.connection.settimeout(5.0)
+
+            def _refuser(self, statut):
+                self.send_response(statut)
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+
             def do_GET(self):  # noqa: N802 (API http.server)
+                ecoute.requetes += 1
+                # Host exact exigé : un site tiers (rebinding DNS ou
+                # fetch vers 127.0.0.1) ne peut ni brûler le retour
+                # unique ni injecter un code ; seul le navigateur
+                # système redirigé vers ce port précis passe.
+                port = self.server.server_address[1]
+                if self.headers.get("Host") != f"127.0.0.1:{port}":
+                    self._refuser(404)
+                    return
                 morceaux = urllib.parse.urlsplit(self.path)
                 if morceaux.path != EcouteLoopback.CHEMIN:
-                    self.send_response(404)
-                    self.end_headers()
+                    self._refuser(404)
                     return
                 parametres = urllib.parse.parse_qs(
                     morceaux.query, keep_blank_values=True)
@@ -573,6 +635,16 @@ class EcouteLoopback:
                 self.end_headers()
                 self.wfile.write(corps)
 
+            # Toute autre méthode : refus générique, aucun détail.
+            def _methode_refusee(self):
+                ecoute.requetes += 1
+                self._refuser(405)
+
+            do_POST = _methode_refusee
+            do_PUT = _methode_refusee
+            do_DELETE = _methode_refusee
+            do_PATCH = _methode_refusee
+
             def log_message(self, *args):
                 pass  # le code ne doit jamais être journalisé
 
@@ -588,11 +660,15 @@ class EcouteLoopback:
         """Attend le retour (≤ 5 min par défaut, requêtes parasites
         bornées). Timeout = refus générique, jamais d'attente infinie."""
         limite = time.monotonic() + min(float(timeout), 300.0)
-        for _ in range(5):
-            while self.retour is None and time.monotonic() < limite:
-                self._serveur.handle_request()
-            if self.retour is not None:
-                return self.retour
+        # Requêtes parasites bornées (favicon, sondes locales) :
+        # au-delà de 20 requêtes réelles sans retour valide, refus
+        # plutôt qu'une attente indéfiniment nourrie. Les attentes
+        # vides (timeout d'acceptation) ne comptent pas.
+        while self.retour is None and self.requetes <= 20 \
+                and time.monotonic() < limite:
+            self._serveur.handle_request()
+        if self.retour is not None:
+            return self.retour
         raise ErreurServeurQuantum("retour de connexion expiré")
 
     def fermer(self) -> None:

@@ -18,15 +18,17 @@ Décisions appliquées (options recommandées approuvées par Nlox) :
 Ce module est le registre du produit (pas un prototype de catalogue) :
 :func:`valider_serveur_reel` le confronte aux specs réelles de
 ``yourcut.mcp.server`` / ``yourcut.core.read_tools``. Il ne déploie
-rien. Vagues 1+2+3 (tâche 6/6b/6c, 2026-12-21) + vitesse
-(2026-12-22) : 19 des 34 canoniques sont branchés par les
+rien. Vagues 1+2+3 (tâche 6/6b/6c, 2026-12-21) + vitesse +
+vague 4 + titres (2026-12-22) : 29 des 34 canoniques sont branchés par les
 adaptateurs ``yourcut.mcp.registry_tools`` (13 lecture — dont
 scopes/mètres mesurés et publish_list lu au journal du bundle —
-+ 5 écriture moteurs réels en approbation renforcée signée
-(tâche 3) + ``clip_speed_set`` en écriture de plan approuvé,
-opération core ``clip.set_speed`` rationnelle rendue par le
-moteur local, schémas typés, un test par outil) et exposés dans
-``tools/list`` du serveur local. Les 15 autres restent gelés
++ 14 écriture moteurs/parseurs/stores réels en approbation
+renforcée signée (tâche 3 ; captions/voix seulement si
+provisionnés par l'hôte, refus typé avant approbation sinon) +
+``clip_speed_set`` en écriture de plan approuvé, opération core
+``clip.set_speed`` rationnelle rendue par le moteur local,
+schémas typés, un test par outil) et exposés dans ``tools/list``
+du serveur local. Les 6 autres restent gelés
 ``registered=False``, jamais listés,
 avec refus typé honnête. ``yourcut.*`` rejoindra le MCP Quantum
 unique en toute dernière étape.
@@ -102,9 +104,11 @@ def _e(nom, zone, statut, scope, vague):
 
 
 # --- Base 38 : outils réels du serveur local (tools/list), gelés. ---
-# 33 branchés (dont asset_import, lot import 2026-12-21 : dépôt
-# confiné CLI + approbation renforcée signée) + 5 déclarés-non-
-# branchés (refus typé write_not_available).
+# 35 branchés (dont asset_import, lot import 2026-12-21, et
+# transition_set/keyframe_set, 2026-12-22 : opérations core
+# transition.set/keyframe.set en plan approuvé) + 3 déclarés-non-
+# branchés au registre (voice/render/export, en réalité routés par
+# le serveur en approbation renforcée ; statut gelé historique).
 _BASE_READ = [
     "project_list", "project_get", "timeline_get", "asset_list",
     "asset_probe", "effect_catalog", "transition_catalog",
@@ -115,13 +119,13 @@ _BASE_READ = [
 _BASE_WRITE_BRANCHES = [
     "plan_preview", "project_create", "asset_import",
     "timeline_apply_operations",
-    "clip_split", "clip_trim", "clip_move", "effect_add",
-    "effect_update", "audio_mix_update", "captions_update",
+    "clip_split", "clip_trim", "clip_move", "transition_set",
+    "effect_add", "effect_update", "keyframe_set",
+    "audio_mix_update", "captions_update",
     "color_update", "history_undo", "history_redo",
     "project_snapshot", "job_start", "job_cancel",
 ]
 _BASE_DECLARE_NON_BRANCHES = [
-    "transition_set", "keyframe_set",
     "voice_generate", "render_create", "export_interchange",
 ]
 
@@ -193,9 +197,10 @@ _HORS = [
     ]
 ]
 
-# Vagues 1+2+3 tâche 6 + vitesse 2026-12-22 : canoniques branchés
-# par registry_tools (13 lecture + 5 écriture approuvée signée
-# renforcée + clip_speed_set en plan approuvé). Doit égaler
+# Vagues 1+2+3 tâche 6 + vitesse + vague 4 + titres (2026-12-22) :
+# canoniques branchés par registry_tools (13 lecture + 14 écriture
+# approuvée signée renforcée + clip_speed_set/text_update en plan).
+# Doit égaler
 # registry_tools.BRANCHED (vérifié par test) ; tout ajout exige
 # adaptateur réel + schéma typé + test par outil.
 BRANCHES_HORS_COEUR = frozenset({"music_analyze"})
@@ -207,7 +212,12 @@ BRANCHES_CANONIQUES = frozenset({
     "audio_ducking_create", "audio_dialogue_restore_create",
     "audio_normalize_create", "thumbnail_generate",
     "render_batch_create",
-    "clip_speed_set",
+    "clip_speed_set", "text_update",
+    # Vague 4 (2026-12-22).
+    "lut_apply", "color_match_apply", "template_render_create",
+    "interchange_import", "preset_create", "preset_delete",
+    "publish_metadata_generate", "captions_generate",
+    "voice_synthesize",
 })
 
 

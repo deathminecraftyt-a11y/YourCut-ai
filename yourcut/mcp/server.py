@@ -11,16 +11,15 @@ Méthodes : ``initialize``, ``notifications/initialized``, ``ping``,
 ``tools/list``, ``tools/call``. Tout le reste reçoit ``-32601``.
 
 Scopes (configuration serveur au lancement, jamais par le client) :
-``quantum:yourcut:read`` (26 outils : 16 de base + 10 canoniques
-lecture vagues 1+2 tâche 6), ``quantum:yourcut:write`` (27 outils
-d'écriture dont 5 canoniques vague 2, inclut read : 53 listés),
+``quantum:yourcut:read`` (30 outils : 16 de base + 14 canoniques
+lecture dont music_analyze hors cœur), ``quantum:yourcut:write``
+(38 outils d'écriture dont 16 canoniques, inclut read : 68 listés),
 ``quantum:full``. Défaut : lecture seule. Scope inconnu = lancement
-refusé (fail-closed). Les 19 canoniques non branchés du cœur 72 ne
+refusé (fail-closed). Les 5 canoniques non branchés du cœur 72 ne
 sont jamais listés ; un appel direct reçoit, après contrôle du scope
 du registre, un refus typé ``tool_not_available`` avec la raison
 exacte — jamais un faux succès, jamais une demande d'approbation
-pour une action impossible. Les 5 écritures canoniques vague 2
-(ducking, dialogue, normalisation, miniature, lot de rendus)
+pour une action impossible. Les 14 écritures canoniques vagues 2+4
 n'exécutent que via l'action approuvée signée renforcée
 (``approval_request_id``, tâche 3), paramètres exacts figés après
 validation métier (assets confinés, révision) — aucun contournement.
@@ -40,7 +39,7 @@ Boucle agent (``yourcut.mcp.agent_loop``) :
    ``approval_request_id``. Jobs longs : ``job_start`` →
    ``job_status`` (progression) → ``job_cancel`` coopératif.
 
-Schémas métier complets pour les 53 outils enregistrés (le schéma des opérations
+Schémas métier complets pour les 68 outils enregistrés (le schéma des opérations
 est généré depuis le catalogue fermé ``core.operations`` et validé
 côté serveur). Rendu (``render_create`` : job persistant kind
 ``render``, CRF recommandé, QA loudness/débit, avant/après) et export
@@ -50,10 +49,12 @@ de pertes) sont branchés, en approbation renforcée par
 ``asset_import`` est branché sur le registre confiné du noyau
 (dépôt utilisateur via la CLI locale ``yourcut import deposit``,
 puis enregistrement en approbation renforcée signée, paramètres
-exacts validés avant la demande). Outils encore non branchés
-(transition, keyframe) : refus typé honnête
-``write_not_available`` après validation — jamais un faux succès,
-jamais une demande d'approbation pour une action impossible.
+exacts validés avant la demande). ``transition_set``,
+``keyframe_set`` (base) et ``text_update`` (canonique, 29/34) sont
+branchés en plan approuvé sur les opérations core
+transition.set/keyframe.set/text.set/text.remove, état
+documentaire porté par le bundle ; le rendu local ne les applique
+pas encore visuellement (déclaré dans les descriptions).
 
 Registre gelé (``yourcut.mcp.registry``, cœur 72) branché ici :
 chaque spec candidate (lecture, jobs, canoniques, écriture, médias
@@ -100,6 +101,9 @@ from pathlib import Path
 from typing import Any, BinaryIO, Iterable, Mapping, Optional
 
 from yourcut.core.operations import CATALOG as _OPERATION_CATALOG
+from yourcut.core.operations import KEYFRAME_VALUE_BOUNDS as _KF_BOUNDS
+from yourcut.core.operations import TEXT_TEMPLATES as _TEXT_TEMPLATES
+from yourcut.core.operations import TRANSITION_KINDS as _CORE_TRANSITIONS
 from yourcut.core.read_tools import ReadToolError, ReadTools, tool_specs
 from yourcut.mcp.agent_loop import AgentLoop, AgentLoopError
 from yourcut.mcp.guard import is_raw_dispatch_name, raw_argument_key
@@ -201,6 +205,10 @@ _ACTION_PROPS = {
                             "maxLength": 128},
 }
 
+# Un schéma par type logique du catalogue core.operations : tout
+# nouveau type logique core sans entrée ici casse le démarrage
+# (KeyError) plutôt que de publier un schéma faux — transitions/
+# titres/keyframes ajoutés le 2026-12-22.
 _LOGICAL_SCHEMAS = {
     "id": _ID_SCHEMA,
     "ms": _MS_SCHEMA,
@@ -210,6 +218,22 @@ _LOGICAL_SCHEMAS = {
     "effect_kind": {"type": "string", "enum": _EFFECT_KINDS},
     "text": _TEXT_SCHEMA,
     "speed_part": {"type": "integer", "minimum": 1, "maximum": 1000},
+    "transition_kind": {"type": "string",
+                        "enum": sorted(_CORE_TRANSITIONS)},
+    "direction": {"type": "string",
+                  "enum": ["left", "right", "up", "down"]},
+    "keyframe_property": {"type": "string",
+                          "enum": sorted(_KF_BOUNDS)},
+    # Bornes fines par propriété enforced par core (value_milli) ;
+    # le schéma publie l'enveloppe globale des propriétés.
+    "keyframe_value": {"type": "number", "minimum": -360,
+                       "maximum": 360},
+    "interpolation": {"type": "string",
+                      "enum": ["linear", "hold", "bezier"]},
+    "position": {"type": "string",
+                 "enum": ["center", "lower_third", "top"]},
+    "template_id": {"type": "string",
+                    "enum": sorted(_TEXT_TEMPLATES)},
 }
 
 
@@ -420,10 +444,16 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         required=["clip_id", "track_id", "start_ms"]),
     _plan_spec(
         "yourcut.transition_set",
-        "Pose une transition entre deux clips adjacents."
-        + _NOT_WIRED_NOTE,
+        "Pose/modifie (upsert par transition_id) une transition "
+        "entre deux clips adjacents de la même piste "
+        "(transition.set ; direction requise ssi wipe/slide, cut "
+        "=> duration_ms 0, durée ≤ plus petit clip). État "
+        "documentaire branché (section transitions du bundle) ; "
+        "le rendu local n'applique pas encore les transitions."
+        + _PLAN_NOTE,
         idempotent=True,
         properties={
+            "transition_id": _ID_SCHEMA,
             "clip_id": _ID_SCHEMA, "next_clip_id": _ID_SCHEMA,
             "transition_kind": {"type": "string",
                                 "enum": _TRANSITION_KINDS},
@@ -431,8 +461,8 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
             "direction": {"type": "string",
                           "enum": ["left", "right", "up", "down"]},
         },
-        required=["clip_id", "next_clip_id", "transition_kind",
-                  "duration_ms"]),
+        required=["transition_id", "clip_id", "next_clip_id",
+                  "transition_kind", "duration_ms"]),
     _plan_spec(
         "yourcut.effect_add",
         "Ajoute un effet du catalogue à un clip (effect.add)."
@@ -458,7 +488,12 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         required=["effect_id", "clip_id", "effect_kind", "intensity"]),
     _plan_spec(
         "yourcut.keyframe_set",
-        "Pose une image-clé sur une propriété d'effet." + _NOT_WIRED_NOTE,
+        "Pose/modifie (upsert par propriété+at_ms relatif au début "
+        "du clip) une image-clé sur une propriété d'effet "
+        "(keyframe.set ; value bornée par propriété, 3 décimales "
+        "max). État documentaire branché (params keyframes du "
+        "bundle) ; le rendu local n'anime pas encore les keyframes."
+        + _PLAN_NOTE,
         idempotent=True,
         properties={
             "effect_id": _ID_SCHEMA, "clip_id": _ID_SCHEMA,
@@ -608,11 +643,12 @@ JOB_READ_SPECS: list[dict[str, Any]] = [
         required=[]),
 ]
 
-# Canoniques branchés vagues 1+2+3 (tâche 6) + vitesse : specs
+# Canoniques branchés vagues 1+2+3+4 + vitesse + titres : specs
 # typées des adaptateurs registry_tools, scopes alignés dans
-# scopes._CANONICAL_READ/WRITE_TOOLS (lecture + 5 écriture approuvée
-# signée renforcée + clip_speed_set en plan approuvé). Seuls les
-# branchés sont exposés ; les 15 restants (REFUSAL_REASONS) ne sont
+# scopes._CANONICAL_READ/WRITE_TOOLS (lecture + 14 écriture approuvée
+# signée renforcée + clip_speed_set/text_update en plan approuvé).
+# Seuls les branchés sont exposés ; les 5 restants (REFUSAL_REASONS)
+# ne sont
 # ni listés ni dotés d'un schéma, seulement refusés typé à l'appel.
 CANONICAL_TOOL_SPECS: list[dict[str, Any]] = _canonical_tool_specs()
 _CANONICAL_WRITE = frozenset(f"yourcut.{n}" for n in WRITE_BRANCHED)
@@ -700,7 +736,7 @@ _WRITE_BY_NAME = {spec["name"]: spec for spec in WRITE_TOOL_SPECS}
 _JOB_READ_BY_NAME = {spec["name"]: spec for spec in JOB_READ_SPECS}
 _READ_BY_NAME = {spec["name"]: spec for spec in tool_specs()}
 _CANONICAL_BY_NAME = {spec["name"]: spec for spec in CANONICAL_TOOL_SPECS}
-# Scope du registre gelé pour les 15 non branchés : contrôle scope
+# Scope du registre gelé pour les 5 non branchés : contrôle scope
 # d'abord (étape 8 §4.1), refus tool_not_available ensuite. Ils ne
 # sont pas dans scopes.TOOL_SCOPES (jamais listés, jamais autorisés).
 _UNAVAILABLE_SCOPES = {
@@ -711,21 +747,18 @@ _UNAVAILABLE_SCOPES = {
 # Outils d'écriture réellement branchés sur un plan approuvé.
 _PLAN_TOOLS = frozenset({
     "yourcut.timeline_apply_operations", "yourcut.clip_split",
-    "yourcut.clip_trim", "yourcut.clip_move", "yourcut.effect_add",
-    "yourcut.effect_update", "yourcut.audio_mix_update",
+    "yourcut.clip_trim", "yourcut.clip_move", "yourcut.transition_set",
+    "yourcut.effect_add", "yourcut.effect_update",
+    "yourcut.keyframe_set", "yourcut.audio_mix_update",
     "yourcut.captions_update", "yourcut.color_update",
 })
-# Déclarés + schémas complets, moteurs non branchés dans ce lot.
-# asset_import n'est plus ici : branché sur le registre confiné
-# (yourcut.mcp.asset_import, approbation renforcée signée).
-_NOT_WIRED = {
-    "yourcut.transition_set": "les transitions (aucun kind "
-                              "d'opération transition dans le catalogue)",
-    "yourcut.keyframe_set": "les images-clés (aucun kind d'opération "
-                            "keyframe dans le catalogue)",
-    # voice_generate n'est plus ici : routé vers l'adaptateur média
-    # en approbation renforcée (voir _dispatch_voice_generate).
-}
+# Déclarés + schémas complets, moteurs non branchés : aucun outil
+# de base dans ce cas depuis le 2026-12-22 (transition_set et
+# keyframe_set branchés sur les opérations core transition.set /
+# keyframe.set en plan approuvé ; asset_import et voice_generate
+# routés en approbation renforcée). Le mécanisme reste pour tout
+# futur outil déclaré avant son moteur : refus typé honnête.
+_NOT_WIRED: dict[str, str] = {}
 _ACTION_TOOLS = frozenset({
     "yourcut.project_create", "yourcut.history_undo",
     "yourcut.history_redo", "yourcut.project_snapshot",
@@ -1135,7 +1168,7 @@ class McpServer:
                 "internal_error", "Erreur interne du serveur local."))
         return self._tool_result(msg_id, payload, is_error=False)
 
-    # -- canoniques branchés (lecture+écriture approuvée) + 19 refusés ----------------------
+    # -- canoniques branchés (lecture+écriture approuvée) + 5 refusés ----------------------
 
     def _call_canonical(self, msg_id: Any, name: str,
                         arguments: dict[str, Any]) -> dict[str, Any]:
@@ -1214,7 +1247,7 @@ class McpServer:
     def _call_canonical_unavailable(
             self, msg_id: Any, name: str,
             arguments: dict[str, Any]) -> dict[str, Any]:
-        """15 canoniques non branchés : jamais listés, refus typé.
+        """5 canoniques non branchés : jamais listés, refus typé.
 
         Scope du registre contrôlé d'abord (un client lecture seule
         ne sonde pas les écritures) ; ensuite le dispatch canonique
@@ -1451,7 +1484,7 @@ class McpServer:
     def _apply_plan_tool(self, name: str, arguments: dict[str, Any],
                          decision: Any,
                          spec: Mapping[str, Any]) -> dict[str, Any]:
-        """Écriture de plan approuvé (base ou canonique clip_speed_set)."""
+        """Écriture de plan approuvé (base ou canoniques de plan)."""
         allowed = set(spec["inputSchema"]["properties"])
         unknown = sorted(set(arguments) - allowed)
         if unknown:
@@ -1571,12 +1604,70 @@ class McpServer:
                 "effect_id": a["effect_id"], "clip_id": a["clip_id"],
                 "effect_kind": kind, "intensity": a["intensity"]}}
             if exists:
-                return [{"op": "effect.remove",
-                         "params": {"effect_id": a["effect_id"]}}, add]
+                ops = [{"op": "effect.remove",
+                        "params": {"effect_id": a["effect_id"]}}, add]
+                # effect.remove cascade les keyframes : les reposer
+                # dans le même lot, jamais les perdre en silence
+                # lors d'un simple changement d'intensité/kind.
+                frames = state["effects"][a["effect_id"]].get(
+                    "keyframes") or {}
+                for frame in sorted(
+                        frames.values(),
+                        key=lambda f: (f["property"], f["at_ms"])):
+                    ops.append({"op": "keyframe.set", "params": {
+                        "effect_id": a["effect_id"],
+                        "clip_id": a["clip_id"],
+                        "property": frame["property"],
+                        "at_ms": frame["at_ms"],
+                        "value": frame["value"],
+                        "interpolation": frame.get(
+                            "interpolation", "linear")}})
+                return ops
             return [add]
         if name == "yourcut.audio_mix_update":
             return [{"op": "audio.set_gain", "params": {
                 "clip_id": a["clip_id"], "gain_db": a["gain_db"]}}]
+        if name == "yourcut.transition_set":
+            params = {"transition_id": a["transition_id"],
+                      "from_clip_id": a["clip_id"],
+                      "to_clip_id": a["next_clip_id"],
+                      "transition_kind": a["transition_kind"],
+                      "duration_ms": a["duration_ms"]}
+            if a.get("direction") is not None:
+                params["direction"] = a["direction"]
+            return [{"op": "transition.set", "params": params}]
+        if name == "yourcut.keyframe_set":
+            params = {"effect_id": a["effect_id"],
+                      "clip_id": a["clip_id"],
+                      "property": a["property"], "at_ms": a["at_ms"],
+                      "value": a["value"]}
+            if a.get("interpolation") is not None:
+                params["interpolation"] = a["interpolation"]
+            return [{"op": "keyframe.set", "params": params}]
+        if name == "yourcut.text_update":
+            if a["action"] == "remove":
+                return [{"op": "text.remove",
+                         "params": {"text_id": a["text_id"]}}]
+            missing = [key for key in ("track_id", "start_ms",
+                                       "end_ms", "text")
+                       if a.get(key) is None]
+            if missing:
+                raise _ToolRefusal(
+                    "invalid_argument",
+                    "text_update action=set : "
+                    + ", ".join(missing) + " requis.")
+            if a["end_ms"] <= a["start_ms"]:
+                raise _ToolRefusal(
+                    "invalid_argument",
+                    "text_update : end_ms doit dépasser start_ms.")
+            params = {"text_id": a["text_id"],
+                      "track_id": a["track_id"],
+                      "start_ms": a["start_ms"],
+                      "end_ms": a["end_ms"], "text": a["text"]}
+            for key in ("template_id", "position"):
+                if a.get(key) is not None:
+                    params[key] = a[key]
+            return [{"op": "text.set", "params": params}]
         if name == "yourcut.captions_update":
             if a["action"] == "remove":
                 return [{"op": "caption.remove",

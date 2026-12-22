@@ -119,6 +119,10 @@ _CLES_INTERDITES = frozenset(
     }
 )
 _CLES_AUTORISEES = frozenset({"schema", "choix", "email_prefill"})
+# Alias publics pour la revalidation défense-en-profondeur du client
+# natif (client_natif.py) : mêmes règles, une seule source.
+SCOPES_AUTORISES = _SCOPES_AUTORISES
+CLIENT_ID_RE = _CLIENT_ID_RE
 
 
 class EtatAccueil(Enum):
@@ -179,6 +183,10 @@ def _valider_redirect_uri(valeur) -> str:
         return valeur
     raise DonneeInvalide(
         "redirect_uri: https (ou http loopback) sans fragment requis")
+
+
+# Alias public (revalidation par client_natif.py, même règle).
+valider_redirect_uri = _valider_redirect_uri
 
 
 def _valider_scopes(scopes) -> tuple:

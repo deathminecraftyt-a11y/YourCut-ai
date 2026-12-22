@@ -1,6 +1,6 @@
-"""Adaptateurs des outils canoniques ``yourcut.*`` — vagues 1+2+3 + vitesse.
+"""Adaptateurs des outils canoniques ``yourcut.*`` — vagues 1+2+3 + vitesse + vague 4.
 
-Branche **19 des 34 canoniques** du registre gelé
+Branche **29 des 34 canoniques** du registre gelé
 (:mod:`yourcut.mcp.registry`, cœur 72 = 38 + 12 + 19 + 1 + 2) :
 
 - vague 1 (8 lecture) : catalogue templates, presets de livraison,
@@ -35,7 +35,34 @@ rendue par le moteur local) appliquée par le serveur local via
 ``plan_preview`` + approbation du plan exact, comme ``clip_split`` —
 jamais en direct ici, jamais en approbation renforcée d'artefact.
 
-Les 15 canoniques restants restent **non branchés** et reçoivent un
+Vague 4 (2026-12-22, +9 écritures approuvées signées) :
+``lut_apply`` (ffmpeg lut3d, intensité mélangée), ``color_match_apply``
+(correspondance moyenne/écart-type par canal mesurée, LUT .cube
+générée puis appliquée), ``template_render_create`` (rendu PNG
+statique état final du template validé, animation non rendue,
+déclaré), ``interchange_import`` (parseurs bornés OTIO/EDL/FCPXML
+vers timeline JSON normalisée en artefact, **non appliquée** à la
+timeline du projet), ``preset_create``/``preset_delete`` (store de
+presets utilisateur sous ``<root>/.yourcut-mcp/``, listés par
+``preset_list`` et utilisables par ``render_estimate_*`` ; le rendu
+reste au catalogue fermé), ``publish_metadata_generate``
+(métadonnées déterministes par gabarit, aucune plateforme contactée,
+aucune IA revendiquée), ``captions_generate`` (faster-whisper via
+venv/poids provisionnés par l'hôte : ``YOURCUT_CAPTIONS_PYTHON`` /
+``YOURCUT_CAPTIONS_MODEL_DIR``) et ``voice_synthesize`` (Kokoro voix
+prédéfinies, provisionnement ``YOURCUT_KOKORO_PYTHON`` /
+``YOURCUT_KOKORO_MODEL_DIR``, aucun clonage). Sans provisionnement,
+captions/voix refusent ``engine_unavailable`` **avant** toute demande
+d'approbation.
+
+``text_update`` (2026-12-22) est la deuxième écriture canonique de
+**plan** : opérations core ``text.set``/``text.remove`` (titre à
+l'écran, template/position en enums fermés, section ``texts`` du
+bundle portée par le pont agent_loop), appliquées via plan approuvé
+comme ``clip_speed_set``. État documentaire branché ; le rendu local
+n'incruste pas encore les titres (déclaré, pas un faux succès visuel).
+
+Les 5 canoniques restants restent **non branchés** et reçoivent un
 refus typé honnête ``tool_not_available`` avec la raison exacte,
 jamais un faux succès, jamais une demande d'approbation pour une
 action impossible.
@@ -91,59 +118,38 @@ WRITE_BRANCHED = (
     "audio_ducking_create", "audio_dialogue_restore_create",
     "audio_normalize_create", "thumbnail_generate",
     "render_batch_create",
+    # Vague 4 (2026-12-22) : moteurs/parseurs/stores réels ci-dessous.
+    "lut_apply", "color_match_apply", "template_render_create",
+    "interchange_import", "preset_create", "preset_delete",
+    "publish_metadata_generate", "captions_generate",
+    "voice_synthesize",
 )
-#: Écriture canonique de plan branchée (2026-12-22) : exécutée par
-#: le serveur local via plan approuvé (opération core), pas ici.
-PLAN_WRITE_BRANCHED = ("clip_speed_set",)
-#: Les 19 canoniques branchés du cœur (doit égaler
+#: Écritures canoniques de plan branchées (2026-12-22) : exécutées
+#: par le serveur local via plan approuvé (opérations core), pas ici.
+PLAN_WRITE_BRANCHED = ("clip_speed_set", "text_update")
+#: Les 29 canoniques branchés du cœur (doit égaler
 #: ``registry.BRANCHES_CANONIQUES``, vérifié par test).
 BRANCHED = READ_BRANCHED + WRITE_BRANCHED + PLAN_WRITE_BRANCHED
 #: Dont hors cœur gelé 72 : music_analyze (budget I), jamais compté
 #: dans les 72 ni dans les 19 canoniques du cœur.
 HORS_COEUR_BRANCHED = ("music_analyze",)
 
-#: Raison exacte du refus pour chacun des 15 canoniques restants.
+#: Raison exacte du refus pour chacun des 5 canoniques restants.
 REFUSAL_REASONS: Mapping[str, str] = {
-    "text_update": "aucun objet texte/titre éditable dans l'état "
-                   "du projet : le catalogue fermé core.operations "
-                   "n'a que caption.set/remove pour du texte (les "
-                   "sous-titres passent par captions_update, outil "
-                   "de base) ; aucun kind text/title",
-    "lut_apply": "aucun moteur d'application de LUT au rendu ; "
-                 "lut_list/lut_diff_get (lecture) sont branchés",
-    "color_match_apply": "aucun moteur de correspondance couleur "
-                         "entre plans dans le dépôt",
-    "template_render_create": "catalogue templates sans moteur de "
-                              "rendu branché (template_list seul)",
-    "interchange_import": "aucun parseur d'import OTIO/EDL/FCPXML "
-                          "branché (l'export existe : "
-                          "export_interchange)",
-    "preset_create": "aucun store de presets utilisateur ; le "
-                     "catalogue de livraison est fermé (preset_list)",
-    "preset_delete": "aucun store de presets utilisateur ; le "
-                     "catalogue de livraison est fermé (preset_list)",
     "job_priority_set": "le store de jobs ne porte pas de priorité "
-                        "(yourcut.mcp.jobs, hors zone tâche 6)",
+                        "(yourcut.mcp.jobs, hors zone registry) ; "
+                        "un fichier latéral que rien ne lit serait "
+                        "un faux succès",
     "publish_create": "aucun connecteur plateforme injecté dans le "
                       "serveur local (export.publish.publish exige "
                       "un publisher, absent = refus) ; publish_list "
-                      "(lecture du journal) est branché, publier ne "
-                      "l'est pas",
+                      "(lecture du journal) et "
+                      "publish_metadata_generate (gabarit local) "
+                      "sont branchés, publier ne l'est pas",
     "publish_metric_get": "aucune métrique plateforme sans compte "
                           "connecté",
     "publish_update": "aucun compte plateforme connecté",
     "publish_cancel": "aucun compte plateforme connecté",
-    "publish_metadata_generate": "dépend du store de publications, absent",
-    "captions_generate": "moteur présent (engines/captions, "
-                         "faster-whisper) mais venv dédié et poids "
-                         "Whisper non provisionnés côté serveur "
-                         "local : l'outil refuserait toujours, "
-                         "donc non branché plutôt que sur-vendu",
-    "voice_synthesize": "moteurs voix présents (engines/voice) "
-                        "mais poids/consentement non provisionnés "
-                        "côté serveur local ; voice_generate de "
-                        "base couvre déjà Kokoro en approbation "
-                        "renforcée",
 }
 
 _PRESET_IDS = [p.id for p in list_presets()]
@@ -218,7 +224,9 @@ _NUM = lambda lo, hi: {"type": "number", "minimum": lo, "maximum": hi}  # noqa: 
 
 
 _ESTIMATE_PROPS = {
-    "preset_id": {"type": "string", "enum": _PRESET_IDS},
+    # Catalogue fermé ou preset utilisateur (preset_create) : existence
+    # vérifiée à l'appel, id inconnu = invalid_argument typé.
+    "preset_id": _ID,
     "duration_ms": _DURATION_MS,
     "project_id": _ID,
     "width": _DIM, "height": _DIM, "fps": _FPS,
@@ -234,7 +242,7 @@ TOOL_SPECS: list[dict[str, Any]] = [
           _output({"templates": {"type": "array"},
                    "total": {"type": "integer"}})),
     _spec("preset_list",
-          "Les 7 presets de livraison fermés (yourcut.export).",
+          "Les 7 presets de livraison fermés (yourcut.export) + presets utilisateur du store local (preset_create, source=user).",
           _input({"container": {"type": "string",
                                 "enum": ["mp4", "mov"]}}, []),
           _output({"presets": {"type": "array"},
@@ -484,6 +492,210 @@ TOOL_SPECS: list[dict[str, Any]] = [
                    "total": {"type": "integer"}}),
           scope=WRITE),
 
+
+    # -- vague 4 écriture : LUT / couleur / template / interchange /
+    #    presets utilisateur / métadonnées / captions / voix ---------
+    _spec("lut_apply",
+          "Applique une LUT .cube du projet (lut_asset_id) à un asset "
+          "vidéo/image du projet (ffmpeg lut3d, intensity 0..1 "
+          "mélangée à l'original), artefact MP4/PNG publié dans le "
+          "bundle avec id + sha256. L'asset source n'est pas modifié."
+          + _APPROVAL_NOTE,
+          _input({"project_id": _ID, "asset_id": _ID,
+                  "lut_asset_id": _ID,
+                  "intensity": _NUM(0, 1),
+                  **_ACTION_PROPS},
+                 ["project_id", "asset_id", "lut_asset_id",
+                  *_ACTION_REQUIRED]),
+          _output({"project_id": _ID,
+                   "artifact": {"type": "object"},
+                   "measurements": {"type": "object"}}),
+          scope=WRITE),
+    _spec("color_match_apply",
+          "Correspondance couleur mesurée entre un asset et un asset "
+          "de référence du projet : moyenne/écart-type par canal sur "
+          "images échantillonnées à at_ms/reference_at_ms, transformée "
+          "affine par canal (strength 0..1) matérialisée en LUT .cube "
+          "puis appliquée (ffmpeg lut3d), artefact MP4/PNG + mesures "
+          "avant/référence/après. Méthode statistique globale déclarée, "
+          "pas un étalonnage perceptuel." + _APPROVAL_NOTE,
+          _input({"project_id": _ID, "asset_id": _ID,
+                  "reference_asset_id": _ID,
+                  "at_ms": {"type": "integer", "minimum": 0,
+                            "maximum": 24 * 3600 * 1000},
+                  "reference_at_ms": {"type": "integer", "minimum": 0,
+                                      "maximum": 24 * 3600 * 1000},
+                  "strength": _NUM(0, 1),
+                  **_ACTION_PROPS},
+                 ["project_id", "asset_id", "reference_asset_id",
+                  *_ACTION_REQUIRED]),
+          _output({"project_id": _ID,
+                   "artifact": {"type": "object"},
+                   "measurements": {"type": "object"}}),
+          scope=WRITE),
+    _spec("template_render_create",
+          "Rend un template motion du catalogue fermé (template_list) "
+          "en PNG statique état final (formes + textes validés contre "
+          "les props du template, format landscape_16_9/portrait_9_16/"
+          "square_1_1) publié dans le bundle. L'animation ressort "
+          "n'est pas rendue : image fixe déclarée." + _APPROVAL_NOTE,
+          _input({"project_id": _ID,
+                  "template_id": {"type": "string", "enum": [
+                      "title-royal-center", "title-royal-chapter",
+                      "lower-third-royal-glass",
+                      "lower-third-royal-pill", "outro-royal-cta",
+                      "outro-royal-credits"]},
+                  "format": {"type": "string", "enum": [
+                      "landscape_16_9", "portrait_9_16", "square_1_1"]},
+                  "width": {"type": "integer", "minimum": 320,
+                            "maximum": 3840},
+                  "texts": {"type": "array", "maxItems": 12,
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "name": _ID,
+                                    "value": {"type": "string",
+                                              "maxLength": 500}},
+                                "required": ["name", "value"],
+                                "additionalProperties": False}},
+                  **_ACTION_PROPS},
+                 ["project_id", "template_id", *_ACTION_REQUIRED]),
+          _output({"project_id": _ID,
+                   "artifact": {"type": "object"},
+                   "measurements": {"type": "object"}}),
+          scope=WRITE),
+    _spec("interchange_import",
+          "Importe un fichier d'échange confiné à la racine locale "
+          "(OTIO JSON, EDL CMX 3600 ou FCPXML, parseurs bornés) en "
+          "timeline JSON normalisée publiée comme artefact du bundle, "
+          "avec pertes explicites. La timeline du projet n'est pas "
+          "modifiée : aucun clip n'est appliqué sans plan approuvé."
+          + _APPROVAL_NOTE,
+          _input({"project_id": _ID,
+                  "file": {"type": "string", "minLength": 1,
+                           "maxLength": 512},
+                  "format": {"type": "string", "enum": [
+                      "auto", "otio", "edl", "fcpxml"]},
+                  "fps": {"type": "integer",
+                          "enum": [24, 25, 30, 50, 60]},
+                  **_ACTION_PROPS},
+                 ["project_id", "file", *_ACTION_REQUIRED]),
+          _output({"project_id": _ID,
+                   "artifact": {"type": "object"},
+                   "timeline": {"type": "object"},
+                   "losses": {"type": "array"}}),
+          scope=WRITE),
+    _spec("preset_create",
+          "Crée un preset de livraison utilisateur (id user-*, dérivé "
+          "d'un preset du catalogue fermé, surcharges bornées) dans le "
+          "store local de la racine : listé par preset_list, utilisable "
+          "par render_estimate_size/time. Le rendu réel "
+          "(render_create/render_batch_create) reste au catalogue "
+          "fermé, déclaré." + _APPROVAL_NOTE,
+          _input({"project_id": _ID,
+                  "preset_id": {"type": "string",
+                                "pattern": r"^user-[a-z0-9][a-z0-9_\-]{1,63}$"},
+                  "name": {"type": "string", "minLength": 1,
+                           "maxLength": 80},
+                  "base_preset_id": {"type": "string",
+                                     "enum": _PRESET_IDS},
+                  "width": _DIM, "height": _DIM,
+                  "video_bitrate_mbps": _NUM(0.5, 200),
+                  "audio_bitrate_kbps": {"type": "integer",
+                                         "minimum": 32,
+                                         "maximum": 512},
+                  "loudness_lufs": _NUM(-40, -5),
+                  "true_peak_dbtp": _NUM(-9, 0),
+                  **_ACTION_PROPS},
+                 ["project_id", "preset_id", "name",
+                  "base_preset_id", *_ACTION_REQUIRED]),
+          _output({"project_id": _ID, "preset": {"type": "object"}}),
+          scope=WRITE),
+    _spec("preset_delete",
+          "Supprime un preset utilisateur du store local (id user-* "
+          "uniquement ; le catalogue fermé est insupprimable)."
+          + _APPROVAL_NOTE,
+          _input({"project_id": _ID,
+                  "preset_id": {"type": "string",
+                                "pattern": r"^user-[a-z0-9][a-z0-9_\-]{1,63}$"},
+                  **_ACTION_PROPS},
+                 ["project_id", "preset_id", *_ACTION_REQUIRED]),
+          _output({"project_id": _ID,
+                   "deleted_preset_id": {"type": "string"}}),
+          scope=WRITE),
+    _spec("publish_metadata_generate",
+          "Génère des métadonnées de publication (titres, description, "
+          "hashtags) par gabarit déterministe depuis le projet "
+          "(nom, durée, captions) et topic/keywords fournis, artefact "
+          "JSON du bundle. Aucune plateforme contactée, aucune IA "
+          "revendiquée : texte à relire avant publish_create (non "
+          "branché)." + _APPROVAL_NOTE,
+          _input({"project_id": _ID,
+                  "platform": {"type": "string", "enum": [
+                      "youtube", "tiktok", "instagram", "x",
+                      "facebook"]},
+                  "topic": {"type": "string", "maxLength": 120},
+                  "keywords": {"type": "array", "maxItems": 20,
+                               "items": {"type": "string",
+                                         "minLength": 1,
+                                         "maxLength": 40}},
+                  "language": {"type": "string",
+                               "enum": ["fr", "en"]},
+                  **_ACTION_PROPS},
+                 ["project_id", "platform", *_ACTION_REQUIRED]),
+          _output({"project_id": _ID,
+                   "artifact": {"type": "object"},
+                   "metadata": {"type": "object"}}),
+          scope=WRITE),
+    _spec("captions_generate",
+          "Transcrit un asset audio/vidéo du projet en captions "
+          "(faster-whisper local, moteur engines/captions) : artefact "
+          "JSON du bundle (spans + QA), rien n'est appliqué à la "
+          "timeline. Exige le provisionnement hôte "
+          "YOURCUT_CAPTIONS_PYTHON (venv faster-whisper) et poids "
+          "locaux (YOURCUT_CAPTIONS_MODEL_DIR) : sans lui, refus "
+          "engine_unavailable avant toute approbation, rien n'est "
+          "téléchargé." + _APPROVAL_NOTE,
+          _input({"project_id": _ID, "asset_id": _ID,
+                  "language": {"type": "string",
+                               "pattern": r"^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$"},
+                  "model": {"type": "string", "enum": [
+                      "tiny", "base", "small", "medium", "large-v3"]},
+                  "width": _DIM, "height": _DIM,
+                  "fps": {"type": "integer", "minimum": 1,
+                          "maximum": 240},
+                  **_ACTION_PROPS},
+                 ["project_id", "asset_id", *_ACTION_REQUIRED]),
+          _output({"project_id": _ID,
+                   "artifact": {"type": "object"},
+                   "caption_count": {"type": "integer"},
+                   "captions": {"type": "array"}}),
+          scope=WRITE),
+    _spec("voice_synthesize",
+          "Synthétise une voix Kokoro prédéfinie du catalogue fermé "
+          "(ff_siwis fr, af_heart/am_michael/am_adam en ; aucun "
+          "clonage), WAV publié dans le bundle. Exige le "
+          "provisionnement hôte YOURCUT_KOKORO_PYTHON + "
+          "YOURCUT_KOKORO_MODEL_DIR (poids de l'utilisateur) : sans "
+          "lui, refus engine_unavailable avant toute approbation."
+          + _APPROVAL_NOTE,
+          _input({"project_id": _ID,
+                  "text": {"type": "string", "minLength": 1,
+                           "maxLength": 10000},
+                  "voice_id": {"type": "string", "enum": [
+                      "ff_siwis", "af_heart", "am_michael",
+                      "am_adam"]},
+                  "language": {"type": "string",
+                               "pattern": r"^[a-z]{2}(-[A-Z]{2})?$"},
+                  "speed": _NUM(0.5, 2),
+                  **_ACTION_PROPS},
+                 ["project_id", "text", "voice_id", "language",
+                  *_ACTION_REQUIRED]),
+          _output({"project_id": _ID,
+                   "artifact": {"type": "object"},
+                   "measurements": {"type": "object"}}),
+          scope=WRITE),
+
     _spec("clip_speed_set",
           "Pose la vitesse constante rationnelle exacte d'un clip "
           "(opération clip.set_speed : speed_num/speed_den réduits, "
@@ -498,6 +710,39 @@ TOOL_SPECS: list[dict[str, Any]] = [
                   **_PLAN_PROPS},
                  ["project_id", "clip_id", "speed_num", "speed_den",
                   *_PLAN_REQUIRED]),
+          _output({"project_id": _ID,
+                   "result_revision": {"type": "integer"}}),
+          scope=WRITE),
+    _spec("text_update",
+          "Crée/modifie (action=set : track_id, start_ms, end_ms, "
+          "text, template_id/position optionnels en enums fermés) ou "
+          "retire (action=remove) un titre/texte à l'écran "
+          "(opérations core text.set/text.remove, section texts du "
+          "bundle ; chevauchement sur la même piste refusé). Exige "
+          "un plan approuvé par l'utilisateur (plan_preview avec "
+          "l'opération text.set/text.remove exacte, approbation hors "
+          "MCP), puis plan_id/plan_hash/expected_revision/"
+          "idempotency_key. État documentaire : le rendu local "
+          "n'incruste pas encore les titres.",
+          _input({"project_id": _ID,
+                  "action": {"type": "string",
+                             "enum": ["set", "remove"]},
+                  "text_id": _ID, "track_id": _ID,
+                  "start_ms": {"type": "integer", "minimum": 0,
+                               "maximum": 24 * 3600 * 1000},
+                  "end_ms": {"type": "integer", "minimum": 0,
+                             "maximum": 24 * 3600 * 1000},
+                  "text": {"type": "string", "minLength": 1,
+                           "maxLength": 500},
+                  "template_id": {"type": "string", "enum": [
+                      "title-royal-center", "title-royal-chapter",
+                      "lower-third-royal-glass",
+                      "lower-third-royal-pill", "outro-royal-cta",
+                      "outro-royal-credits"]},
+                  "position": {"type": "string", "enum": [
+                      "center", "lower_third", "top"]},
+                  **_PLAN_PROPS},
+                 ["project_id", "action", "text_id", *_PLAN_REQUIRED]),
           _output({"project_id": _ID,
                    "result_revision": {"type": "integer"}}),
           scope=WRITE),
@@ -850,6 +1095,17 @@ _WRITE_DEFAULTS = {
                                "true_peak_dbtp": -1.0},
     "thumbnail_generate": {"width": 1280},
     "render_batch_create": {},
+    "lut_apply": {"intensity": 1.0},
+    "color_match_apply": {"at_ms": 0, "reference_at_ms": 0,
+                          "strength": 1.0},
+    "template_render_create": {"format": "landscape_16_9",
+                               "texts": []},
+    "interchange_import": {"format": "auto", "fps": 30},
+    "preset_create": {}, "preset_delete": {},
+    "publish_metadata_generate": {"keywords": [], "language": "fr"},
+    "captions_generate": {"language": "fr", "model": "small",
+                          "width": 1080, "height": 1920, "fps": 30},
+    "voice_synthesize": {"speed": 1.0},
 }
 
 
@@ -942,6 +1198,103 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
                 raise _invalid("render_batch_create : item dupliqué "
                                "dans le lot")
             seen.add(key)
+    elif name == "lut_apply":
+        assets["source"] = _resolve_asset(
+            bundle, doc, params["asset_id"], ("video", "image"))
+        assets["lut"] = _resolve_asset(
+            bundle, doc, params["lut_asset_id"], ("lut",))
+        _parse_cube(assets["lut"][2])
+        probe = _probe(assets["source"][2])
+        if not probe.video_codec or not probe.width:
+            raise CanonicalToolError(
+                "media_unreadable", "Asset sans piste vidéo/image.")
+    elif name == "color_match_apply":
+        if params["asset_id"] == params["reference_asset_id"]:
+            raise _invalid("color_match_apply : source et référence "
+                           "doivent être deux assets distincts")
+        assets["source"] = _resolve_asset(
+            bundle, doc, params["asset_id"], ("video", "image"))
+        assets["reference"] = _resolve_asset(
+            bundle, doc, params["reference_asset_id"],
+            ("video", "image"))
+        for role, at_key in (("source", "at_ms"),
+                             ("reference", "reference_at_ms")):
+            probe = _probe(assets[role][2])
+            if not probe.video_codec or not probe.width:
+                raise CanonicalToolError(
+                    "media_unreadable",
+                    f"Asset {role} sans piste vidéo/image.")
+            if assets[role][0].get("kind") == "image" \
+                    and params[at_key]:
+                raise _invalid(
+                    f"color_match_apply : {at_key} doit valoir 0 "
+                    f"pour un asset image ({role})")
+            if assets[role][0].get("kind") == "video" \
+                    and params[at_key] > probe.duration_s * 1000:
+                raise _invalid(
+                    f"color_match_apply : {at_key} au-delà de la "
+                    f"durée de l'asset {role}")
+    elif name == "template_render_create":
+        _check_template_engine()
+        template = _template_doc(params["template_id"])
+        _template_texts(template, params.get("texts") or [])
+        if params["format"] not in (template.get("formats") or {}):
+            raise _invalid("template_render_create : format absent "
+                           "du template")
+        assets["template"] = (template, "", bundle)
+    elif name == "interchange_import":
+        path = _confined_root_file(root, params["file"])
+        parsed = _parse_interchange(
+            path, params["format"], params["fps"])
+        assets["interchange"] = (parsed, params["file"], path)
+    elif name == "preset_create":
+        if params["preset_id"] in _PRESET_IDS:
+            raise _invalid("preset_create : id du catalogue fermé "
+                           "insupprimable/inécrasable")
+        if bool(params.get("width")) != bool(params.get("height")):
+            raise _invalid("preset_create : width et height vont "
+                           "ensemble")
+        existing = _load_user_presets(root)
+        if any(p.get("id") == params["preset_id"] for p in existing):
+            raise CanonicalToolError(
+                "preset_already_exists",
+                f"Preset utilisateur déjà existant : "
+                f"{params['preset_id']} (supprimer d'abord).")
+        if len(existing) >= _USER_PRESETS_MAX:
+            raise CanonicalToolError(
+                "preset_store_full",
+                f"Store de presets utilisateur plein "
+                f"({_USER_PRESETS_MAX}).")
+    elif name == "preset_delete":
+        if not any(p.get("id") == params["preset_id"]
+                   for p in _load_user_presets(root)):
+            raise CanonicalToolError(
+                "preset_not_found",
+                f"Preset utilisateur introuvable : "
+                f"{params['preset_id']} (le catalogue fermé est "
+                "insupprimable).")
+    elif name == "publish_metadata_generate":
+        pass  # projet/révision déjà contrôlés ; gabarit pur ensuite
+    elif name == "captions_generate":
+        _captions_provisioning()
+        assets["source"] = _resolve_asset(
+            bundle, doc, params["asset_id"], ("audio", "video"))
+        if not _probe(assets["source"][2]).audio_codec:
+            raise CanonicalToolError(
+                "media_unreadable", "Asset sans piste audio.")
+    elif name == "voice_synthesize":
+        _voice_provisioning()
+        from yourcut.engines.voice.catalog import get_kokoro_voice
+        try:
+            voice = get_kokoro_voice(params["voice_id"])
+        except ValueError:
+            raise _invalid("voice_synthesize : voice_id hors "
+                           "catalogue Kokoro fermé") from None
+        if voice.language != params["language"].split("-")[0]:
+            raise _invalid("voice_synthesize : la langue ne "
+                           "correspond pas à la voix Kokoro choisie")
+        if not params["text"].strip():
+            raise _invalid("voice_synthesize : texte vide")
     return bundle, doc, assets
 
 
@@ -1040,6 +1393,251 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
                               "persistants : suivre avec "
                               "yourcut.job_status, annuler avec "
                               "yourcut.job_cancel."}
+
+    # -- vague 4 -----------------------------------------------------
+    if short in ("lut_apply", "color_match_apply"):
+        jobs_root = root / ".yourcut-mcp" / "engine-jobs"
+        jobs_root.mkdir(parents=True, exist_ok=True)
+        work = Path(tempfile.mkdtemp(dir=jobs_root, prefix="grade-"))
+        source_asset, _rel, source_path = assets["source"]
+        kind = source_asset.get("kind")
+        probe = _probe(source_path)
+        if short == "lut_apply":
+            parsed = _parse_cube(assets["lut"][2])
+            produced = _apply_cube(
+                source_path, assets["lut"][2], params["intensity"],
+                work, kind, bool(probe.audio_codec))
+            measurements = {
+                "lut_asset_id": params["lut_asset_id"],
+                "lut_title": parsed["title"],
+                "lut_size_3d": parsed["size_3d"],
+                "intensity": params["intensity"],
+                "width": probe.width, "height": probe.height,
+                "duration_s": probe.duration_s,
+                "unverified": ["rendu couleur non comparé "
+                               "perceptuellement"]}
+            artifact_kind = "lut_applied"
+        else:
+            before = _sample_frame_stats(source_path, params["at_ms"])
+            reference = _sample_frame_stats(
+                assets["reference"][2], params["reference_at_ms"])
+            affine = []
+            for channel in range(3):
+                gain = (reference["std_rgb"][channel]
+                        / max(before["std_rgb"][channel], 1.0))
+                gain = min(4.0, max(0.25, gain))
+                offset = (reference["mean_rgb"][channel]
+                          - gain * before["mean_rgb"][channel]) / 255.0
+                strength = params["strength"]
+                affine.append((1.0 + (gain - 1.0) * strength,
+                               offset * strength))
+            cube_path = work / "match.cube"
+            _write_affine_cube(cube_path, affine)
+            produced = _apply_cube(
+                source_path, cube_path, 1.0, work, kind,
+                bool(probe.audio_codec))
+            after = _sample_frame_stats(produced, params["at_ms"])
+            measurements = {
+                "method": "moyenne/écart-type par canal (affine, "
+                          "LUT .cube 17^3 générée)",
+                "strength": params["strength"],
+                "before": before, "reference": reference,
+                "after": after,
+                "affine_gain_offset": [
+                    [round(a, 6), round(b, 6)] for a, b in affine],
+                "unverified": ["correspondance statistique globale, "
+                               "pas un étalonnage perceptuel ni "
+                               "par zone"]}
+            artifact_kind = "color_matched"
+        fmt = "mp4" if kind == "video" else "png"
+        artifact = _publish_artifact(
+            bundle, short, params, produced, artifact_kind, fmt,
+            measurements)
+        return {"project_id": project_id, "artifact": artifact,
+                "measurements": measurements, "params": params}
+
+    if short == "template_render_create":
+        jobs_root = root / ".yourcut-mcp" / "engine-jobs"
+        jobs_root.mkdir(parents=True, exist_ok=True)
+        work = Path(tempfile.mkdtemp(dir=jobs_root, prefix="tpl-"))
+        template = assets["template"][0]
+        values = _template_texts(template, params.get("texts") or [])
+        produced = work / "template.png"
+        measurements = _render_template_png(
+            template, params["format"], params.get("width"),
+            values, produced)
+        artifact = _publish_artifact(
+            bundle, short, params, produced, "template_render",
+            "png", measurements)
+        return {"project_id": project_id, "artifact": artifact,
+                "measurements": measurements, "params": params}
+
+    if short == "interchange_import":
+        parsed = assets["interchange"][0]
+        jobs_root = root / ".yourcut-mcp" / "engine-jobs"
+        jobs_root.mkdir(parents=True, exist_ok=True)
+        work = Path(tempfile.mkdtemp(dir=jobs_root, prefix="ix-"))
+        produced = work / "timeline.json"
+        produced.write_text(json.dumps(
+            parsed, ensure_ascii=False, indent=2), encoding="utf-8")
+        artifact = _publish_artifact(
+            bundle, short, params, produced, "interchange_import",
+            "json", {"clip_count": parsed["clip_count"],
+                     "duration_ms": parsed["duration_ms"],
+                     "source_format": parsed["source_format"]})
+        return {"project_id": project_id, "artifact": artifact,
+                "timeline": parsed["timeline"],
+                "captions": parsed["captions"],
+                "losses": parsed["losses"],
+                "clip_count": parsed["clip_count"],
+                "duration_ms": parsed["duration_ms"],
+                "applied_to_project_timeline": False,
+                "note_fr": parsed["note_fr"], "params": params}
+
+    if short == "preset_create":
+        base = get_preset(params["base_preset_id"])
+        entry = base.to_dict()
+        entry.update({"id": params["preset_id"],
+                      "name": params["name"], "version": 1,
+                      "source": "user",
+                      "base_preset_id": params["base_preset_id"]})
+        for key in ("width", "height", "video_bitrate_mbps",
+                    "audio_bitrate_kbps", "loudness_lufs",
+                    "true_peak_dbtp"):
+            if params.get(key) is not None:
+                entry[key] = params[key]
+        if entry.get("width"):
+            entry["scale"] = None
+        # Validation par le type fermé avant écriture du store.
+        _resolve_preset_entry = dict(entry)
+        from dataclasses import fields as _dc_fields
+        from yourcut.export.presets import DeliveryPreset
+        allowed = {f.name for f in _dc_fields(DeliveryPreset)}
+        try:
+            DeliveryPreset(**{k: v for k, v in
+                              _resolve_preset_entry.items()
+                              if k in allowed})
+        except (TypeError, ValueError) as exc:
+            raise _invalid(f"preset_create : preset invalide : "
+                           f"{exc}") from exc
+        existing = _load_user_presets(root)
+        if any(p.get("id") == params["preset_id"] for p in existing):
+            raise CanonicalToolError(
+                "preset_already_exists",
+                f"Preset utilisateur déjà existant : "
+                f"{params['preset_id']}.")
+        _save_user_presets(root, existing + [entry])
+        return {"project_id": project_id, "preset": entry,
+                "note_fr": "Preset utilisateur listé par preset_list "
+                           "et utilisable par render_estimate_* ; "
+                           "render_create reste au catalogue fermé.",
+                "params": params}
+
+    if short == "preset_delete":
+        existing = _load_user_presets(root)
+        kept = [p for p in existing
+                if p.get("id") != params["preset_id"]]
+        if len(kept) == len(existing):
+            raise CanonicalToolError(
+                "preset_not_found",
+                f"Preset utilisateur introuvable : "
+                f"{params['preset_id']}.")
+        _save_user_presets(root, kept)
+        return {"project_id": project_id,
+                "deleted_preset_id": params["preset_id"],
+                "params": params}
+
+    if short == "publish_metadata_generate":
+        metadata = _metadata_build(_doc, params)
+        jobs_root = root / ".yourcut-mcp" / "engine-jobs"
+        jobs_root.mkdir(parents=True, exist_ok=True)
+        work = Path(tempfile.mkdtemp(dir=jobs_root, prefix="meta-"))
+        produced = work / "metadata.json"
+        produced.write_text(json.dumps(
+            metadata, ensure_ascii=False, indent=2),
+            encoding="utf-8")
+        artifact = _publish_artifact(
+            bundle, short, params, produced, "publish_metadata",
+            "json", {"platform": params["platform"]})
+        return {"project_id": project_id, "artifact": artifact,
+                "metadata": metadata, "params": params}
+
+    if short == "captions_generate":
+        python_bin, model_dir = _captions_provisioning()
+        from yourcut.engines.captions import (
+            CaptionsEngine, CaptionsError, TranscribeJob)
+        jobs_root = root / ".yourcut-mcp" / "engine-jobs" / "captions"
+        jobs_root.mkdir(parents=True, exist_ok=True)
+        engine = CaptionsEngine(
+            bundle, jobs_root,
+            {params["asset_id"]: assets["source"][1]},
+            python_bin=python_bin, model_dir=model_dir)
+        try:
+            result = engine.transcribe(TranscribeJob(
+                asset_id=params["asset_id"],
+                language=params["language"], model=params["model"],
+                width=params["width"], height=params["height"],
+                fps=params["fps"]))
+        except CaptionsError as exc:
+            raise CanonicalToolError(
+                "engine_failed",
+                f"Transcription échouée : {exc}") from exc
+        captions = [c.to_dict() for c in result.captions]
+        work = Path(tempfile.mkdtemp(dir=jobs_root, prefix="out-"))
+        produced = work / "captions.json"
+        produced.write_text(json.dumps(
+            {"schema": "yourcut.captions.v1",
+             "asset_id": params["asset_id"],
+             "language": params["language"],
+             "model": params["model"], "captions": captions,
+             "qa": result.qa, "unverified": result.unverified},
+            ensure_ascii=False, indent=2), encoding="utf-8")
+        artifact = _publish_artifact(
+            bundle, short, params, produced, "captions", "json",
+            {"caption_count": len(captions)})
+        return {"project_id": project_id, "artifact": artifact,
+                "caption_count": len(captions),
+                "captions": captions[:200],
+                "captions_truncated": len(captions) > 200,
+                "qa": result.qa, "unverified": result.unverified,
+                "note_fr": "Captions en artefact seulement : "
+                           "application à la timeline via plan "
+                           "approuvé (captions_update).",
+                "params": params}
+
+    if short == "voice_synthesize":
+        python_bin, model_dir = _voice_provisioning()
+        from yourcut.engines.voice import (
+            EngineKind, VoiceEngine, VoiceError, VoiceJob)
+        from yourcut.engines.voice.runner import make_kokoro_runner
+        jobs_root = root / ".yourcut-mcp" / "engine-jobs" / "voice"
+        jobs_root.mkdir(parents=True, exist_ok=True)
+        engine = VoiceEngine(
+            bundle, jobs_root, {},
+            model_dirs={EngineKind.KOKORO: model_dir},
+            runner=make_kokoro_runner(python_bin))
+        try:
+            result = engine.run(VoiceJob(
+                engine=EngineKind.KOKORO, text=params["text"],
+                language=params["language"], output_name="voice",
+                voice_id=params["voice_id"], speed=params["speed"]))
+        except VoiceError as exc:
+            raise CanonicalToolError(
+                "engine_failed",
+                f"Synthèse vocale échouée : {exc}") from exc
+        measurements = {
+            "voice_id": result.voice_id,
+            "language": result.language,
+            "character_count": result.character_count,
+            "duration_s": result.duration_s,
+            "sample_rate": result.sample_rate,
+            "unverified": result.unverified}
+        artifact = _publish_artifact(
+            bundle, short, params, Path(result.output_path),
+            "voice", "wav", measurements)
+        return {"project_id": project_id, "artifact": artifact,
+                "measurements": measurements, "params": params}
+
 
     if short == "thumbnail_generate":
         from yourcut.mcp.previews import PreviewError, Previews
@@ -1187,6 +1785,732 @@ def _run_normalize(source: Path, params: dict,
                      ["loudness de sortie non mesurable"]),
         "unverified": ["qualité perceptuelle non comparée"]}
     return produced, measurements
+
+
+
+# -- vague 4 : presets utilisateur, LUT/couleur, template, interchange,
+#    métadonnées, captions/voix provisionnées -------------------------
+
+_USER_PRESETS_MAX = 100
+_INTERCHANGE_MAX_BYTES = 16 * 1024 * 1024
+
+
+def _user_presets_path(root: Path) -> Path:
+    return Path(root) / ".yourcut-mcp" / "user-presets.json"
+
+
+def _load_user_presets(root: Path) -> list:
+    path = _user_presets_path(root)
+    if not path.is_file() or path.is_symlink():
+        return []
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise CanonicalToolError(
+            "preset_store_corrupt",
+            f"Store de presets utilisateur illisible : {exc}") from exc
+    presets = doc.get("presets") if isinstance(doc, dict) else None
+    if not isinstance(presets, list) or len(presets) > _USER_PRESETS_MAX \
+            or not all(isinstance(p, dict) and isinstance(
+                p.get("id"), str) for p in presets):
+        raise CanonicalToolError(
+            "preset_store_corrupt",
+            "Store de presets utilisateur incohérent : refusé.")
+    return presets
+
+
+def _save_user_presets(root: Path, presets: list) -> None:
+    path = _user_presets_path(root)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=".tmp-")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump({"schema": "yourcut.user-presets.v1",
+                       "presets": presets}, fh,
+                      ensure_ascii=False, indent=2)
+        os.replace(tmp_name, path)
+    except BaseException:
+        Path(tmp_name).unlink(missing_ok=True)
+        raise
+
+
+def _resolve_preset(root: Path, preset_id: str):
+    """Preset du catalogue fermé ou du store utilisateur, sinon refus."""
+    try:
+        return get_preset(preset_id)
+    except (ValueError, KeyError):
+        pass
+    for entry in _load_user_presets(root):
+        if entry.get("id") == preset_id:
+            from dataclasses import fields as _dc_fields
+            from yourcut.export.presets import DeliveryPreset
+            allowed = {f.name for f in _dc_fields(DeliveryPreset)}
+            try:
+                return DeliveryPreset(**{
+                    k: v for k, v in entry.items() if k in allowed})
+            except (TypeError, ValueError) as exc:
+                raise CanonicalToolError(
+                    "preset_store_corrupt",
+                    f"Preset utilisateur {preset_id} invalide : {exc}"
+                ) from exc
+    raise _invalid(f"preset_id inconnu (catalogue fermé et store "
+                   f"utilisateur) : {preset_id}")
+
+
+def _sample_frame_stats(path: Path, at_ms: int) -> dict:
+    """Moyenne/écart-type par canal sur image échantillonnée 160 px."""
+    probe = _probe(path)
+    if not probe.video_codec or not probe.width or not probe.height:
+        raise CanonicalToolError(
+            "media_unreadable", "Asset sans piste vidéo/image.")
+    width = min(160, probe.width)
+    height = max(2, round(probe.height * width / probe.width))
+    from yourcut.engines._proc import ProcError, run_bounded
+    cmd = ["ffmpeg", "-hide_banner", "-nostdin",
+           "-protocol_whitelist", "file"]
+    if at_ms:
+        cmd += ["-ss", f"{at_ms / 1000.0:.3f}"]
+    cmd += ["-i", str(path), "-frames:v", "1", "-an",
+            "-vf", f"scale={width}:{height}",
+            "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"]
+    try:
+        proc = run_bounded(cmd, timeout_s=120, binary=True,
+                           max_stdout_bytes=width * height * 3 + 1024)
+    except (OSError, ProcError) as exc:
+        raise CanonicalToolError(
+            "engine_unavailable",
+            f"Extraction d'image impossible (ffmpeg) : {exc}") from exc
+    raw = proc.stdout if isinstance(proc.stdout, bytes) else b""
+    if proc.returncode != 0 or len(raw) < width * height * 3:
+        raise CanonicalToolError(
+            "media_unreadable", "Image non extractible (ffmpeg).")
+    count = width * height
+    means, stds = [], []
+    for channel in range(3):
+        values = raw[channel:count * 3:3]
+        mean = sum(values) / count
+        var = sum((v - mean) ** 2 for v in values) / count
+        means.append(round(mean, 3))
+        stds.append(round(math.sqrt(var), 3))
+    return {"mean_rgb": means, "std_rgb": stds,
+            "sample_width": width, "sample_height": height}
+
+
+def _write_affine_cube(path: Path, affine: list, size: int = 17) -> None:
+    lines = ['TITLE "YourCut color match"', f"LUT_3D_SIZE {size}",
+             "DOMAIN_MIN 0 0 0", "DOMAIN_MAX 1 1 1"]
+    for b in range(size):
+        for g in range(size):
+            for r in range(size):
+                out = []
+                for channel, value in enumerate((r, g, b)):
+                    a, offset = affine[channel]
+                    out.append(min(1.0, max(
+                        0.0, a * (value / (size - 1)) + offset)))
+                lines.append(f"{out[0]:.6f} {out[1]:.6f} {out[2]:.6f}")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def _apply_cube(source: Path, cube: Path, intensity: float,
+                work: Path, kind: str, has_audio: bool) -> Path:
+    """ffmpeg lut3d (mélangé si intensity<1), MP4 vidéo / PNG image."""
+    from yourcut.engines._proc import ProcError, run_bounded
+    shutil.copyfile(cube, work / "apply.cube")
+    if intensity >= 1.0:
+        vf = "lut3d=file=apply.cube"
+    else:
+        vf = (f"split[a][b];[b]lut3d=file=apply.cube[lut];"
+              f"[a][lut]blend=all_mode=normal:"
+              f"all_opacity={intensity:.6f}")
+    produced = work / ("graded.mp4" if kind == "video"
+                       else "graded.png")
+    cmd = ["ffmpeg", "-hide_banner", "-nostdin", "-y",
+           "-protocol_whitelist", "file", "-i", str(source),
+           "-map_metadata", "-1", "-vf", vf]
+    if kind == "video":
+        cmd += ["-map", "0:v:0"]
+        if has_audio:
+            cmd += ["-map", "0:a:0", "-c:a", "copy"]
+        cmd += ["-c:v", "libx264", "-preset", "veryfast",
+                "-crf", "18", "-pix_fmt", "yuv420p",
+                "-movflags", "+faststart"]
+    else:
+        cmd += ["-frames:v", "1"]
+    cmd.append(str(produced))
+    try:
+        proc = run_bounded(cmd, timeout_s=1800, cwd=work)
+    except (OSError, ProcError) as exc:
+        raise CanonicalToolError(
+            "engine_failed", f"Application LUT échouée : {exc}") from exc
+    if proc.returncode != 0 or not produced.is_file() \
+            or produced.stat().st_size == 0:
+        raise CanonicalToolError(
+            "engine_failed", "Application LUT échouée : sortie vide.")
+    return produced
+
+
+def _template_doc(template_id: str) -> dict:
+    from yourcut.templates.catalogue import (
+        CatalogueError, build_catalogue)
+    try:
+        catalogue = build_catalogue()
+    except CatalogueError as exc:
+        raise CanonicalToolError("catalogue_unavailable",
+                                 str(exc)) from exc
+    if template_id not in {t["id"] for t in catalogue["templates"]}:
+        raise _invalid(f"template_id hors catalogue fermé : "
+                       f"{template_id}")
+    templates_dir = Path(__file__).resolve().parents[1] / "templates"
+    index = json.loads((templates_dir / "index.json").read_text(
+        encoding="utf-8"))
+    entry = next(e for e in index["templates"]
+                 if e["id"] == template_id)
+    doc = json.loads((templates_dir / entry["file"]).read_text(
+        encoding="utf-8"))
+    if doc.get("id") != template_id or not doc.get("elements"):
+        raise CanonicalToolError(
+            "catalogue_unavailable",
+            f"Template {template_id} incohérent : refusé.")
+    return doc
+
+
+def _template_texts(doc: dict, texts: list) -> dict:
+    props = {p["name"]: p for p in doc.get("props") or []}
+    values = {name: str(p.get("default") or "")
+              for name, p in props.items()}
+    for item in texts or []:
+        name, value = item["name"], item["value"]
+        if name not in props:
+            raise _invalid(f"template_render_create : prop inconnue "
+                           f"{name} (props : {sorted(props)})")
+        if len(value) > int(props[name].get("max_chars") or 500):
+            raise _invalid(
+                f"template_render_create : {name} dépasse "
+                f"max_chars={props[name].get('max_chars')}")
+        values[name] = value
+    for name, prop in props.items():
+        if prop.get("required") and not values.get(name, "").strip():
+            raise _invalid(f"template_render_create : prop requise "
+                           f"vide : {name}")
+    return values
+
+
+def _font_path(bold: bool) -> Optional[Path]:
+    names = (["DejaVuSans-Bold.ttf", "LiberationSans-Bold.ttf",
+              "NotoSans-Bold.ttf"] if bold else
+             ["DejaVuSans.ttf", "LiberationSans-Regular.ttf",
+              "NotoSans-Regular.ttf"])
+    for base in ("/usr/share/fonts/truetype/dejavu",
+                 "/usr/share/fonts/truetype/liberation",
+                 "/usr/share/fonts/truetype/noto",
+                 "/usr/share/fonts"):
+        for name in names:
+            candidate = Path(base) / name
+            if candidate.is_file():
+                return candidate
+    return None
+
+
+def _check_template_engine() -> None:
+    try:
+        import PIL.Image  # noqa: F401
+    except ImportError as exc:
+        raise CanonicalToolError(
+            "engine_unavailable",
+            "Rendu template indisponible : Pillow non installé côté "
+            "serveur local, aucune approbation demandée.") from exc
+    if _font_path(False) is None:
+        raise CanonicalToolError(
+            "engine_unavailable",
+            "Rendu template indisponible : aucune police système "
+            "trouvée, aucune approbation demandée.")
+
+
+def _parse_color(value, tokens: dict, default=(0, 0, 0, 255)):
+    raw = tokens.get(value, value) if isinstance(value, str) else value
+    if not isinstance(raw, str):
+        return default
+    raw = raw.strip()
+    if raw.startswith("#") and len(raw) in (7, 9):
+        try:
+            rgb = tuple(int(raw[i:i + 2], 16) for i in (1, 3, 5))
+            alpha = int(raw[7:9], 16) if len(raw) == 9 else 255
+            return (*rgb, alpha)
+        except ValueError:
+            return default
+    match = re.fullmatch(
+        r"rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)", raw)
+    if match:
+        alpha = float(match.group(4)) if match.group(4) else 1.0
+        return (int(match.group(1)), int(match.group(2)),
+                int(match.group(3)), round(255 * alpha))
+    return default
+
+
+def _render_template_png(doc: dict, fmt: str, width: Optional[int],
+                         values: dict, produced: Path) -> dict:
+    _check_template_engine()
+    from PIL import Image, ImageDraw, ImageFilter, ImageFont
+    canvas = (doc.get("formats") or {}).get(fmt, {}).get("canvas_px")
+    if not canvas:
+        raise _invalid(f"template_render_create : format {fmt} "
+                       "absent du template")
+    base_w, base_h = int(canvas[0]), int(canvas[1])
+    out_w = int(width or base_w)
+    out_h = max(2, round(base_h * out_w / base_w))
+    tokens = (doc.get("theme") or {}).get("tokens") or {}
+    scale = min(out_w, out_h) / 1080.0
+    image = Image.new("RGBA", (out_w, out_h),
+                      _parse_color("bg", tokens, (6, 10, 20, 255)))
+    draw = ImageDraw.Draw(image, "RGBA")
+    for element in doc["elements"]:
+        layout = (element.get("layouts") or {}).get(fmt)
+        if not layout:
+            continue
+        x, y = layout["x"] * out_w, layout["y"] * out_h
+        w, h = layout["w"] * out_w, layout["h"] * out_h
+        style = element.get("style") or {}
+        if element.get("kind") == "shape":
+            if element.get("role") == "background":
+                top = _parse_color(style.get("fill"), tokens)
+                bottom = _parse_color(style.get("gradient_to"),
+                                      tokens, top)
+                for row in range(out_h):
+                    ratio = row / max(1, out_h - 1)
+                    draw.line(
+                        [(0, row), (out_w, row)],
+                        fill=tuple(round(top[i] + (bottom[i] - top[i])
+                                         * ratio)
+                                   for i in range(3)) + (255,))
+                orbs = Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
+                orb_draw = ImageDraw.Draw(orbs)
+                for idx, token in enumerate(style.get("orbs") or []):
+                    cx = out_w * (0.18 + 0.32 * idx)
+                    cy = out_h * (0.22 + 0.18 * idx)
+                    radius = min(out_w, out_h) * 0.28
+                    color = _parse_color(token, tokens)
+                    orb_draw.ellipse(
+                        [cx - radius, cy - radius, cx + radius,
+                         cy + radius], fill=(*color[:3], 70))
+                image.alpha_composite(orbs.filter(
+                    ImageFilter.GaussianBlur(
+                        max(8, int(style.get("orb_blur_px", 60)
+                                   * scale)))))
+                draw = ImageDraw.Draw(image, "RGBA")
+                continue
+            fill = _parse_color(style.get("fill"), tokens,
+                                (0, 0, 0, 0))
+            border = _parse_color(style.get("border"), tokens,
+                                  (0, 0, 0, 0))
+            radius = min(int(style.get("radius_px", 0) * scale),
+                         max(0, int(min(w, h) / 2) - 1))
+            if radius <= 0 or min(w, h) < 8:
+                draw.rectangle([x, y, x + w, y + h], fill=fill,
+                               outline=border if border[3] else None)
+            else:
+                draw.rounded_rectangle(
+                    [x, y, x + w, y + h], radius=radius,
+                    fill=fill,
+                    outline=border if border[3] else None,
+                    width=max(1, int(style.get("border_width_px", 1)
+                                     * scale)))
+        elif element.get("kind") == "text":
+            text = values.get(element.get("prop") or "",
+                              element.get("fixed_text") or "")
+            if not str(text).strip():
+                continue
+            text = str(text)
+            if style.get("uppercase"):
+                text = text.upper()
+            size = max(10, int(style.get("font_size_px_1080", 40)
+                               * scale))
+            bold = int(style.get("font_weight", 500)) >= 600
+            font_file = _font_path(bold) or _font_path(False)
+            align = style.get("align", "left")
+            color = _parse_color(style.get("color"), tokens,
+                                 (248, 250, 252, 255))
+            # Réduction jusqu'à tenir dans la boîte (jamais de débord).
+            while size > 10:
+                font = ImageFont.truetype(str(font_file), size)
+                words, lines, current = text.split(), [], ""
+                for word in words:
+                    trial = f"{current} {word}".strip()
+                    if draw.textlength(trial, font=font) <= w \
+                            or not current:
+                        current = trial
+                    else:
+                        lines.append(current)
+                        current = word
+                if current:
+                    lines.append(current)
+                line_h = size * float(style.get("line_height", 1.2))
+                if len(lines) * line_h <= h * 1.15 and all(
+                        draw.textlength(line, font=font) <= w
+                        for line in lines):
+                    break
+                size = int(size * 0.9)
+            font = ImageFont.truetype(str(font_file), size)
+            line_h = size * float(style.get("line_height", 1.2))
+            ty = y + max(0.0, (h - len(lines) * line_h) / 2)
+            for line in lines:
+                line_w = draw.textlength(line, font=font)
+                tx = (x + (w - line_w) / 2 if align == "center"
+                      else x + w - line_w if align == "right" else x)
+                draw.text((tx, ty), line, font=font, fill=color)
+                ty += line_h
+    image.convert("RGB").save(produced, format="PNG")
+    return {"template_id": doc["id"], "format": fmt,
+            "width": out_w, "height": out_h,
+            "texts": values,
+            "animation_rendered": False,
+            "note_fr": "PNG statique état final : formes et textes "
+                       "du template validé, animation ressort et "
+                       "flou d'arrière-plan non rendus."}
+
+
+def _confined_root_file(root: Path, file: str) -> Path:
+    root_resolved = Path(root).resolve()
+    candidate = Path(root) / file
+    if candidate.is_symlink():
+        raise CanonicalToolError(
+            "path_refused", "Lien symbolique refusé (confinement).")
+    resolved = candidate.resolve()
+    if root_resolved not in resolved.parents \
+            or not resolved.is_file():
+        raise CanonicalToolError(
+            "path_refused",
+            "Fichier introuvable ou hors de la racine locale : "
+            "refusé.")
+    if resolved.stat().st_size > _INTERCHANGE_MAX_BYTES:
+        raise CanonicalToolError(
+            "interchange_invalid",
+            "Fichier d'échange au-delà du plafond 16 Mio.")
+    return resolved
+
+
+def _rt_ms(value) -> Optional[int]:
+    if not isinstance(value, Mapping):
+        return None
+    rate = value.get("rate")
+    ticks = value.get("value")
+    if not isinstance(rate, (int, float)) or not rate \
+            or not isinstance(ticks, (int, float)):
+        return None
+    return round(1000 * float(ticks) / float(rate))
+
+
+def _parse_otio(doc: dict) -> tuple:
+    tracks, losses, captions = [], [], []
+    stack = doc.get("tracks") or {}
+    for marker in stack.get("markers") or []:
+        rng = marker.get("marked_range") or {}
+        start = _rt_ms(rng.get("start_time")) or 0
+        duration = _rt_ms(rng.get("duration")) or 0
+        captions.append({"start_ms": start,
+                         "end_ms": start + duration,
+                         "text": str(marker.get("name") or "")[:500]})
+    for track in stack.get("children") or []:
+        clips, cursor = [], 0
+        for child in track.get("children") or []:
+            schema = str(child.get("OTIO_SCHEMA") or "")
+            rng = child.get("source_range") or {}
+            duration = _rt_ms(rng.get("duration")) or 0
+            if schema.startswith("Gap"):
+                cursor += duration
+                continue
+            if not schema.startswith("Clip"):
+                losses.append(f"élément OTIO ignoré : {schema}")
+                continue
+            refs = child.get("media_references") or {}
+            ref = refs.get(child.get("active_media_reference_key")
+                           or "DEFAULT_MEDIA") or {}
+            media = ref.get("target_url") or ref.get("name")
+            speed = 1.0
+            for effect in child.get("effects") or []:
+                if effect.get("effect_name") == "LinearTimeWarp":
+                    speed = float(effect.get("time_scalar") or 1.0)
+                else:
+                    losses.append(
+                        f"effet OTIO non importé : "
+                        f"{effect.get('effect_name')}")
+            clips.append({
+                "name": str(child.get("name") or "")[:200],
+                "media": str(media)[:500] if media else None,
+                "start_ms": cursor, "duration_ms": duration,
+                "source_in_ms": _rt_ms(rng.get("start_time")) or 0,
+                "speed": speed})
+            cursor += duration
+            if len(clips) > 10000:
+                raise CanonicalToolError(
+                    "interchange_invalid", "Plus de 10000 clips.")
+        tracks.append({"name": str(track.get("name") or "")[:200],
+                       "kind": str(track.get("kind") or ""),
+                       "clips": clips})
+    return ({"name": str(doc.get("name") or "Import OTIO")[:200],
+             "tracks": tracks}, captions, losses)
+
+
+def _parse_edl(text: str, fps: int) -> tuple:
+    clips, losses = [], []
+    title = "Import EDL"
+    pattern = re.compile(
+        r"^(\d+)\s+(\S+)\s+([A-Za-z0-9]+)\s+(\S+)\s+"
+        r"(\d{2}:\d{2}:\d{2}[:;]\d{2})\s+(\d{2}:\d{2}:\d{2}[:;]\d{2})\s+"
+        r"(\d{2}:\d{2}:\d{2}[:;]\d{2})\s+(\d{2}:\d{2}:\d{2}[:;]\d{2})")
+
+    def tc_ms(tc: str) -> int:
+        parts = re.split(r"[:;]", tc)
+        h, m, sec, frames = (int(p) for p in parts)
+        return round(1000 * (h * 3600 + m * 60 + sec
+                             + frames / fps))
+
+    for line in text.splitlines():
+        line = line.strip()
+        if line.upper().startswith("TITLE:"):
+            title = line[6:].strip()[:200] or title
+            continue
+        match = pattern.match(line)
+        if not match:
+            if line and not line.startswith("*") \
+                    and not line.upper().startswith("FCM:") \
+                    and len(losses) < 100:
+                losses.append(f"ligne EDL non importée : {line[:80]}")
+            continue
+        _event, reel, track, transition, src_in, src_out, \
+            rec_in, rec_out = match.groups()
+        if transition.upper() not in ("C", "CUT"):
+            losses.append(f"transition EDL {transition} non importée "
+                          f"(clip {reel} importé en coupe)")
+        clips.append({
+            "name": reel, "media": reel, "track": track,
+            "start_ms": tc_ms(rec_in),
+            "duration_ms": max(0, tc_ms(rec_out) - tc_ms(rec_in)),
+            "source_in_ms": tc_ms(src_in), "speed": 1.0})
+        if len(clips) > 10000:
+            raise CanonicalToolError(
+                "interchange_invalid", "Plus de 10000 clips.")
+    if not clips:
+        raise CanonicalToolError(
+            "interchange_invalid",
+            "Aucun événement EDL CMX 3600 reconnu.")
+    by_track: dict = {}
+    for clip in clips:
+        by_track.setdefault(clip.pop("track"), []).append(clip)
+    tracks = [{"name": name, "kind": "", "clips": items}
+              for name, items in by_track.items()]
+    return {"name": title, "tracks": tracks}, [], losses
+
+
+def _fcpxml_ms(value) -> int:
+    if not value:
+        return 0
+    match = re.fullmatch(r"(?:(\d+)/(\d+)|(\d+(?:\.\d+)?))s",
+                         str(value).strip())
+    if not match:
+        return 0
+    if match.group(1):
+        return round(1000 * int(match.group(1))
+                     / int(match.group(2)))
+    return round(1000 * float(match.group(3)))
+
+
+def _parse_fcpxml(text: str) -> tuple:
+    import xml.etree.ElementTree as ET
+    if "<!DOCTYPE" in text or "<!ENTITY" in text:
+        raise CanonicalToolError(
+            "interchange_invalid",
+            "FCPXML avec DOCTYPE/ENTITY refusé (parseur borné).")
+    try:
+        root_el = ET.fromstring(text)
+    except ET.ParseError as exc:
+        raise CanonicalToolError(
+            "interchange_invalid", f"FCPXML illisible : {exc}") from exc
+    assets = {}
+    for asset in root_el.iter("asset"):
+        src = asset.get("src")
+        if asset.get("id") and src:
+            assets[asset.get("id")] = src
+    clips, losses = [], []
+    for clip in root_el.iter("asset-clip"):
+        clips.append({
+            "name": str(clip.get("name") or "")[:200],
+            "media": assets.get(clip.get("ref")),
+            "start_ms": _fcpxml_ms(clip.get("offset")),
+            "duration_ms": _fcpxml_ms(clip.get("duration")),
+            "source_in_ms": _fcpxml_ms(clip.get("start")),
+            "speed": 1.0})
+        if len(clips) > 10000:
+            raise CanonicalToolError(
+                "interchange_invalid", "Plus de 10000 clips.")
+    if not clips:
+        raise CanonicalToolError(
+            "interchange_invalid",
+            "Aucun asset-clip FCPXML reconnu.")
+    project = root_el.find(".//project")
+    name = project.get("name") if project is not None else None
+    return ({"name": str(name or "Import FCPXML")[:200],
+             "tracks": [{"name": "spine", "kind": "Video",
+                         "clips": clips}]}, [], losses)
+
+
+def _parse_interchange(path: Path, fmt: str, fps: int) -> dict:
+    try:
+        text = path.read_text(encoding="utf-8", errors="strict")
+    except (OSError, UnicodeDecodeError) as exc:
+        raise CanonicalToolError(
+            "interchange_invalid",
+            f"Fichier d'échange illisible (UTF-8 attendu) : {exc}"
+        ) from exc
+    detected = fmt
+    if detected == "auto":
+        suffix = path.suffix.lower()
+        if suffix in (".otio", ".json"):
+            detected = "otio"
+        elif suffix == ".edl":
+            detected = "edl"
+        elif suffix in (".fcpxml", ".xml"):
+            detected = "fcpxml"
+        elif text.lstrip().startswith("{"):
+            detected = "otio"
+        elif "<fcpxml" in text[:2000]:
+            detected = "fcpxml"
+        else:
+            detected = "edl"
+    try:
+        if detected == "otio":
+            doc = json.loads(text)
+            if not isinstance(doc, dict) or not str(
+                    doc.get("OTIO_SCHEMA") or "").startswith("Timeline"):
+                raise CanonicalToolError(
+                    "interchange_invalid",
+                    "OTIO : Timeline.1 attendu à la racine.")
+            timeline, captions, losses = _parse_otio(doc)
+        elif detected == "edl":
+            timeline, captions, losses = _parse_edl(text, fps)
+        else:
+            timeline, captions, losses = _parse_fcpxml(text)
+    except (ValueError, UnicodeDecodeError) as exc:
+        raise CanonicalToolError(
+            "interchange_invalid",
+            f"Fichier d'échange illisible : {exc}") from exc
+    total_clips = sum(len(t["clips"]) for t in timeline["tracks"])
+    if total_clips == 0:
+        raise CanonicalToolError(
+            "interchange_invalid", "Aucun clip importable reconnu.")
+    duration = max(
+        (c["start_ms"] + c["duration_ms"]
+         for t in timeline["tracks"] for c in t["clips"]),
+        default=0)
+    return {"schema": "yourcut.interchange-import.v1",
+            "source_format": detected, "timeline": timeline,
+            "captions": captions, "losses": losses[:100],
+            "clip_count": total_clips, "duration_ms": duration,
+            "applied_to_project_timeline": False,
+            "note_fr": "Timeline normalisée en artefact seulement : "
+                       "médias référencés par nom/URL d'origine, "
+                       "aucun clip appliqué au projet."}
+
+
+def _slug_tag(value: str) -> str:
+    import unicodedata
+    folded = unicodedata.normalize("NFKD", value)
+    ascii_only = "".join(c for c in folded
+                         if not unicodedata.combining(c))
+    return re.sub(r"[^A-Za-z0-9]", "", ascii_only)
+
+
+_PLATFORM_TITLE_MAX = {"youtube": 100, "tiktok": 2200,
+                       "instagram": 2200, "x": 280, "facebook": 255}
+
+
+def _metadata_build(doc: dict, params: dict) -> dict:
+    platform = params["platform"]
+    language = params.get("language", "fr")
+    topic = (params.get("topic") or "").strip()
+    project_name = str(doc.get("name") or params["project_id"])
+    base_title = topic or project_name
+    timelines = doc.get("timelines") if isinstance(
+        doc.get("timelines"), list) else []
+    clip_count = sum(len(t.get("clips") or []) for t in timelines
+                     if isinstance(t, dict))
+    caption_texts = []
+    for entry in doc.get("captions") or []:
+        if isinstance(entry, dict):
+            if entry.get("text"):
+                caption_texts.append(str(entry["text"]))
+            for cue in entry.get("cues") or []:
+                if isinstance(cue, dict) and cue.get("text"):
+                    caption_texts.append(str(cue["text"]))
+    excerpt = " ".join(caption_texts)[:280].strip()
+    if language == "en":
+        titles = [base_title, f"{base_title} — full video",
+                  f"Watch: {base_title}"]
+        description = (f"{base_title}\n\nEdited with YourCut AI "
+                       f"by Quantum.")
+    else:
+        titles = [base_title, f"{base_title} — vidéo complète",
+                  f"À voir : {base_title}"]
+        description = (f"{base_title}\n\nMontage réalisé avec "
+                       f"YourCut AI by Quantum.")
+    if excerpt:
+        description += f"\n\n{excerpt}"
+    limit = _PLATFORM_TITLE_MAX[platform]
+    titles = list(dict.fromkeys(t[:limit] for t in titles))
+    tags = []
+    for keyword in list(params.get("keywords") or []) + \
+            ([topic] if topic else []):
+        tag = _slug_tag(keyword)
+        if tag and tag.lower() not in {t.lower() for t in tags}:
+            tags.append(tag)
+    hashtags = ["#" + t for t in tags[:15]]
+    if hashtags:
+        description += "\n\n" + " ".join(hashtags)
+    return {"platform": platform, "language": language,
+            "titles": titles, "description": description,
+            "hashtags": hashtags, "clip_count": clip_count,
+            "method": "gabarit déterministe local (aucune IA, "
+                      "aucune plateforme contactée)",
+            "note_fr": "Métadonnées à relire et adapter avant "
+                       "publication ; publish_create non branché."}
+
+
+def _captions_provisioning() -> tuple:
+    python_bin = os.environ.get("YOURCUT_CAPTIONS_PYTHON")
+    if not python_bin or not Path(python_bin).is_file():
+        raise CanonicalToolError(
+            "engine_unavailable",
+            "captions_generate non provisionné côté serveur local "
+            "(YOURCUT_CAPTIONS_PYTHON : python du venv "
+            "faster-whisper de l'hôte, poids locaux via "
+            "YOURCUT_CAPTIONS_MODEL_DIR). Rien n'est téléchargé, "
+            "aucune approbation demandée.")
+    model_dir = os.environ.get("YOURCUT_CAPTIONS_MODEL_DIR")
+    if model_dir and not Path(model_dir).is_dir():
+        raise CanonicalToolError(
+            "engine_unavailable",
+            "YOURCUT_CAPTIONS_MODEL_DIR ne désigne pas un dossier "
+            "de poids local existant.")
+    return python_bin, model_dir
+
+
+def _voice_provisioning() -> tuple:
+    python_bin = os.environ.get("YOURCUT_KOKORO_PYTHON")
+    model_dir = os.environ.get("YOURCUT_KOKORO_MODEL_DIR")
+    if not python_bin or not Path(python_bin).is_file() \
+            or not model_dir or not Path(model_dir).is_dir():
+        raise CanonicalToolError(
+            "engine_unavailable",
+            "voice_synthesize non provisionné côté serveur local "
+            "(YOURCUT_KOKORO_PYTHON + YOURCUT_KOKORO_MODEL_DIR, "
+            "poids Kokoro de l'utilisateur). Rien n'est téléchargé, "
+            "aucune approbation demandée.")
+    for name in ("kokoro-v1.0.onnx", "voices-v1.0.bin"):
+        if not (Path(model_dir) / name).is_file():
+            raise CanonicalToolError(
+                "engine_unavailable",
+                f"Poids Kokoro absent du dossier provisionné : "
+                f"{name}.")
+    return python_bin, model_dir
 
 
 # -- vague 3 lecture : scopes numériques, mètres, journal publish ----
@@ -1423,8 +2747,8 @@ class CanonicalTools:
                 "approval_required",
                 f"yourcut.{short} est une écriture de plan : elle "
                 "passe par le serveur local (plan_preview avec "
-                "l'opération clip.set_speed exacte, approbation "
-                "humaine hors MCP, puis plan_id/plan_hash). "
+                "l'opération core exacte, approbation humaine hors "
+                "MCP, puis plan_id/plan_hash). "
                 "Rien n'a été exécuté.")
         if short in WRITE_BRANCHED:
             # Jamais d'exécution directe : seule l'action approuvée
@@ -1468,12 +2792,17 @@ class CanonicalTools:
                 "source": catalogue["schema"]}
 
     def _preset_list(self, args: dict) -> dict:
-        presets = list_presets()
+        presets = [{**p.to_dict(), "source": "catalogue"}
+                   for p in list_presets()]
+        presets += _load_user_presets(self.root)
         if args.get("container"):
             presets = [p for p in presets
-                       if p.container == args["container"]]
-        return {"presets": [p.to_dict() for p in presets],
-                "total": len(presets)}
+                       if p.get("container") == args["container"]]
+        return {"presets": presets, "total": len(presets),
+                "note_fr": "Catalogue fermé (source=catalogue) + "
+                           "presets utilisateur du store local "
+                           "(source=user, preset_create) ; le rendu "
+                           "reste au catalogue fermé."}
 
     # -- LUT du bundle (vague 2 lecture) --------------------------------
 
@@ -1889,7 +3218,7 @@ class CanonicalTools:
         return int(total_bps / 8 * duration_s * 1.02), assumptions
 
     def _render_estimate_size(self, args: dict) -> dict:
-        preset = get_preset(args["preset_id"])
+        preset = _resolve_preset(self.root, args["preset_id"])
         duration_s, source = self._duration_s(
             "render_estimate_size", args)
         estimated, assumptions = self._size_bytes(
@@ -1900,7 +3229,7 @@ class CanonicalTools:
                 "assumptions_fr": assumptions}
 
     def _render_estimate_time(self, args: dict) -> dict:
-        preset = get_preset(args["preset_id"])
+        preset = _resolve_preset(self.root, args["preset_id"])
         duration_s, source = self._duration_s(
             "render_estimate_time", args)
         width, height = self._dims(preset, args)

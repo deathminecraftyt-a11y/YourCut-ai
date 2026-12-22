@@ -122,6 +122,20 @@ _TICKS_PER_MS = 254_016_000  # 254 016 000 000 ticks/s
 _ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.\-]{0,127}$")
 _PLAN_FILE_RE = re.compile(r"^[A-Za-z0-9_\-]{8,128}$")
 _EFFECT_KINDS = frozenset({"fade_in", "fade_out", "blur", "zoom", "color"})
+# Transitions/titres/keyframes (2026-12-22) : mêmes enums fermés que
+# core.operations / core.bundle ; le pont bundle <-> état les porte
+# de bout en bout (sections transitions/texts, params.*.keyframes).
+_TRANSITION_KINDS = frozenset({
+    "cut", "crossfade", "fade_to_black", "fade_to_white", "dip_to_color",
+    "wipe", "slide", "zoom"})
+_DIRECTIONS = frozenset({"left", "right", "up", "down"})
+_KEYFRAME_PROPERTIES = frozenset({
+    "opacity", "intensity", "scale", "x", "y", "rotation", "gain_db"})
+_INTERPOLATIONS = frozenset({"linear", "hold", "bezier"})
+_TEXT_POSITIONS = frozenset({"center", "lower_third", "top"})
+_TEXT_TEMPLATES = frozenset({
+    "title-royal-center", "title-royal-chapter", "lower-third-royal-glass",
+    "lower-third-royal-pill", "outro-royal-cta", "outro-royal-credits"})
 _MAX_INBOX_BYTES = 1_048_576
 _ACTION_TTL = timedelta(minutes=10)
 _MAX_PENDING_REQUESTS = 64  # plafond demandes en attente (anti-DoS disque)
@@ -742,14 +756,143 @@ def derive_state(doc: Mapping[str, Any]) -> dict[str, Any]:
                 or not isinstance(intensity, (int, float)):
             raise _err("write_not_available",
                        f"effet {effect_id} : intensity numérique requise.")
-        effects[effect_id] = {
+        effect_state = {
             "clip_id": _check_state_id(
                 entry.get("clip") or entry.get("clip_id"),
                 f"effet {effect_id} clip"),
             "effect_kind": kind,
             "intensity": float(intensity),
         }
-    return {"clips": clips, "captions": captions, "effects": effects}
+        frames = _derive_keyframes(entry, effect_id)
+        if frames:
+            effect_state["keyframes"] = frames
+        effects[effect_id] = effect_state
+    state: dict[str, Any] = {"clips": clips, "captions": captions,
+                             "effects": effects}
+    transitions = _derive_transitions(doc)
+    if transitions:
+        state["transitions"] = transitions
+    texts = _derive_texts(doc)
+    if texts:
+        state["texts"] = texts
+    return state
+
+
+def _derive_keyframes(entry: Mapping[str, Any],
+                      effect_id: str) -> dict[str, Any]:
+    """params.<propriété>.keyframes[] bundle -> état keyframes.
+
+    Toute forme illisible (propriété hors catalogue, value_milli
+    absent, ticks non alignés ms, interpolation inconnue, doublon)
+    refuse l'écriture plutôt que de perdre une image-clé en silence.
+    """
+    params = entry.get("params")
+    if not isinstance(params, dict):
+        return {}
+    frames: dict[str, Any] = {}
+    for prop, param in params.items():
+        if not isinstance(param, dict) or "keyframes" not in param:
+            continue
+        if prop not in _KEYFRAME_PROPERTIES:
+            raise _err(
+                "write_not_available",
+                f"effet {effect_id} : keyframes sur propriété {prop!r} "
+                "hors catalogue, écriture refusée plutôt que perte.")
+        raw = param["keyframes"]
+        if not isinstance(raw, list):
+            raise _err("write_not_available",
+                       f"effet {effect_id} : keyframes {prop} liste "
+                       "requise pour écrire.")
+        for frame in raw:
+            if not isinstance(frame, dict) \
+                    or isinstance(frame.get("value_milli"), bool) \
+                    or not isinstance(frame.get("value_milli"), int) \
+                    or frame.get("interpolation", "linear") \
+                    not in _INTERPOLATIONS:
+                raise _err(
+                    "write_not_available",
+                    f"effet {effect_id} : keyframe {prop} illisible "
+                    "(value_milli entier + interpolation fermée requis).")
+            at_ms = _ticks_to_ms(
+                frame.get("ticks"), f"effet {effect_id} keyframe {prop}")
+            key = f"{prop}@{at_ms}"
+            if key in frames:
+                raise _err("write_not_available",
+                           f"effet {effect_id} : keyframe dupliquée "
+                           f"{key}.")
+            frames[key] = {
+                "property": prop, "at_ms": at_ms,
+                "value": frame["value_milli"] / 1000,
+                "interpolation": frame.get("interpolation", "linear")}
+    return frames
+
+
+def _derive_transitions(doc: Mapping[str, Any]) -> dict[str, Any]:
+    transitions: dict[str, Any] = {}
+    for entry in doc.get("transitions") or []:
+        if not isinstance(entry, dict):
+            raise _err("write_not_available",
+                       "transition bundle illisible pour écrire.")
+        tid = _check_state_id(entry.get("id"), "transition")
+        if tid in transitions:
+            raise _err("write_not_available",
+                       f"transition dupliquée dans le bundle : {tid}")
+        kind = entry.get("kind")
+        if kind not in _TRANSITION_KINDS:
+            raise _err("write_not_available",
+                       f"transition {tid} : kind {kind!r} hors "
+                       "catalogue, écriture refusée plutôt que perte.")
+        state_entry = {
+            "from_clip_id": _check_state_id(
+                entry.get("from_clip"), f"transition {tid} from_clip"),
+            "to_clip_id": _check_state_id(
+                entry.get("to_clip"), f"transition {tid} to_clip"),
+            "transition_kind": kind,
+            "duration_ms": _ticks_to_ms(
+                entry.get("duration_ticks"), f"transition {tid} durée"),
+        }
+        if "direction" in entry:
+            if entry["direction"] not in _DIRECTIONS:
+                raise _err("write_not_available",
+                           f"transition {tid} : direction inconnue.")
+            state_entry["direction"] = entry["direction"]
+        transitions[tid] = state_entry
+    return transitions
+
+
+def _derive_texts(doc: Mapping[str, Any]) -> dict[str, Any]:
+    texts: dict[str, Any] = {}
+    for entry in doc.get("texts") or []:
+        if not isinstance(entry, dict):
+            raise _err("write_not_available",
+                       "texte bundle illisible pour écrire.")
+        text_id = _check_state_id(entry.get("id"), "texte")
+        if text_id in texts:
+            raise _err("write_not_available",
+                       f"texte dupliqué dans le bundle : {text_id}")
+        text = entry.get("text")
+        position = entry.get("position", "center")
+        if not isinstance(text, str) or not text.strip() \
+                or position not in _TEXT_POSITIONS \
+                or ("template" in entry
+                    and entry["template"] not in _TEXT_TEMPLATES):
+            raise _err("write_not_available",
+                       f"texte {text_id} : texte/position/template "
+                       "hors catalogue, écriture refusée plutôt "
+                       "que perte.")
+        state_entry = {
+            "track_id": _check_state_id(
+                entry.get("track"), f"texte {text_id} piste"),
+            "start_ms": _ticks_to_ms(
+                entry.get("start_ticks"), f"texte {text_id} début"),
+            "end_ms": _ticks_to_ms(
+                entry.get("end_ticks"), f"texte {text_id} fin"),
+            "text": text, "position": position,
+        }
+        if "template" in entry:
+            state_entry["template_id"] = entry["template"]
+        texts[text_id] = state_entry
+    return texts
 
 
 def _merge_state_into_doc(doc: dict[str, Any], state: Mapping[str, Any],
@@ -833,6 +976,30 @@ def _merge_state_into_doc(doc: dict[str, Any], state: Mapping[str, Any],
         params = entry.get("params") if isinstance(
             entry.get("params"), dict) else {}
         params = {**params, "intensity": effect["intensity"]}
+        # Keyframes état -> params.<propriété>.keyframes[] (ticks +
+        # value_milli) ; les keyframes bundle d'une propriété que
+        # l'état ne porte plus sont retirées (pas de résidu fantôme),
+        # les autres params inconnus sont préservés.
+        by_prop: dict[str, list[dict[str, Any]]] = {}
+        for frame in (effect.get("keyframes") or {}).values():
+            by_prop.setdefault(frame["property"], []).append({
+                "ticks": frame["at_ms"] * _TICKS_PER_MS,
+                "value_milli": round(frame["value"] * 1000),
+                "interpolation": frame.get("interpolation", "linear")})
+        for prop in _KEYFRAME_PROPERTIES:
+            param = params.get(prop)
+            if prop in by_prop:
+                base = dict(param) if isinstance(param, dict) else {}
+                base["keyframes"] = sorted(
+                    by_prop[prop], key=lambda f: f["ticks"])
+                params[prop] = base
+            elif isinstance(param, dict) and "keyframes" in param:
+                base = {k: v for k, v in param.items()
+                        if k != "keyframes"}
+                if base:
+                    params[prop] = base
+                else:
+                    params.pop(prop, None)
         entry.update({
             "id": effect_id,
             "clip": effect["clip_id"],
@@ -844,6 +1011,54 @@ def _merge_state_into_doc(doc: dict[str, Any], state: Mapping[str, Any],
         entry.setdefault("engine", "yourcut")
         merged_fx.append(entry)
     out["effects"] = merged_fx
+
+    # Sections transitions/texts : écrites si l'état en porte ou si
+    # le bundle en portait déjà (retrait du dernier = liste vide
+    # explicite, jamais un résidu). Champs inconnus préservés par id.
+    if state.get("transitions") or "transitions" in out:
+        existing_tr = {e.get("id"): e
+                       for e in out.get("transitions") or []
+                       if isinstance(e, dict)}
+        merged_tr = []
+        for tid in sorted(state.get("transitions") or {}):
+            tr = state["transitions"][tid]
+            entry = copy.deepcopy(existing_tr.get(tid) or {"id": tid})
+            entry.update({
+                "id": tid, "from_clip": tr["from_clip_id"],
+                "to_clip": tr["to_clip_id"],
+                "kind": tr["transition_kind"],
+                "duration_ticks": tr["duration_ms"] * _TICKS_PER_MS,
+            })
+            if "direction" in tr:
+                entry["direction"] = tr["direction"]
+            else:
+                entry.pop("direction", None)
+            merged_tr.append(entry)
+        out["transitions"] = merged_tr
+    if state.get("texts") or "texts" in out:
+        existing_txt = {e.get("id"): e for e in out.get("texts") or []
+                        if isinstance(e, dict)}
+        merged_txt = []
+        for text_id in sorted(state.get("texts") or {},
+                              key=lambda t: (
+                                  state["texts"][t]["track_id"],
+                                  state["texts"][t]["start_ms"], t)):
+            txt = state["texts"][text_id]
+            entry = copy.deepcopy(existing_txt.get(text_id)
+                                  or {"id": text_id})
+            entry.update({
+                "id": text_id, "track": txt["track_id"],
+                "start_ticks": txt["start_ms"] * _TICKS_PER_MS,
+                "end_ticks": txt["end_ms"] * _TICKS_PER_MS,
+                "text": txt["text"],
+                "position": txt.get("position", "center"),
+            })
+            if "template_id" in txt:
+                entry["template"] = txt["template_id"]
+            else:
+                entry.pop("template", None)
+            merged_txt.append(entry)
+        out["texts"] = merged_txt
 
     out["parent_revision_hash"] = document_hash(doc)
     out["revision"] = revision

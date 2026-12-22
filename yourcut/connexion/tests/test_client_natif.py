@@ -254,5 +254,127 @@ class ClientNatifTest(unittest.TestCase):
         self.assertEqual(accueil.email_prefill, "")
 
 
+class DurcissementTest(unittest.TestCase):
+    """Gardes ajoutés à l'audit 2026-12-22 : revalidation de
+    l'échange, whoami borné, révocation typée, loopback Host,
+    aucun proxy d'environnement."""
+
+    def setUp(self):
+        patcher = mock.patch.dict(os.environ, ENV_VIDE)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def _echange(self, **surcharges):
+        accueil = AccueilNatif.premier_lancement()
+        intention = accueil.demarrer_connexion(
+            client_id="yourcut-natif",
+            redirect_uri="http://127.0.0.1:49152/oauth/callback")
+        echange = accueil.recevoir_retour_oauth(
+            state=intention["state"], iss=ISSUER)
+        echange.update(surcharges)
+        return echange
+
+    def test_echange_revalide_scopes_redirect_resource_sans_reseau(self):
+        transport = TransportFactice()
+        client = ClientQuantumNatif(transport=transport)
+        # quantum:full demandé en contournant l'accueil : refusé ici.
+        with self.assertRaises(ErreurServeurQuantum):
+            client.echanger_code(self._echange(), CODE, ["quantum:full"])
+        with self.assertRaises(ErreurServeurQuantum):
+            client.echanger_code(
+                self._echange(redirect_uri="http://pirate.test/cb"),
+                CODE, ["quantum:yourcut:read"])
+        with self.assertRaises(ErreurServeurQuantum):
+            client.echanger_code(
+                self._echange(resource="https://pirate.test/mcp"),
+                CODE, ["quantum:yourcut:read"])
+        with self.assertRaises(ErreurServeurQuantum):
+            client.echanger_code(
+                self._echange(client_id="mauvais id!"),
+                CODE, ["quantum:yourcut:read"])
+        self.assertEqual(transport.appels, [])  # aucun appel réseau
+
+    def test_whoami_champs_mal_formes_ecartes_sans_privilege(self):
+        transport = TransportFactice(whoami=(200, {
+            "authenticated": True, "email": "pas-un-email",
+            "role": "Admin<script>" + "x" * 200}))
+        accueil = AccueilNatif.premier_lancement()
+        intention = accueil.demarrer_connexion(
+            client_id="yourcut-natif",
+            redirect_uri="http://127.0.0.1:49152/oauth/callback")
+        client = ClientQuantumNatif(transport=transport)
+        client.terminer_connexion(
+            accueil, code=CODE, state=intention["state"], iss=ISSUER,
+            scopes_demandes=intention["scopes"])
+        self.assertIs(accueil.etat, EtatAccueil.CONNECTE)
+        self.assertFalse(accueil.est_admin)
+        self.assertIsNone(accueil.role_serveur)
+        self.assertIsNone(accueil.email_compte)
+
+    def test_revocation_token_type_hint(self):
+        transport = TransportFactice()
+        accueil = AccueilNatif.premier_lancement()
+        intention = accueil.demarrer_connexion(
+            client_id="yourcut-natif",
+            redirect_uri="http://127.0.0.1:49152/oauth/callback")
+        client = ClientQuantumNatif(transport=transport)
+        session = client.terminer_connexion(
+            accueil, code=CODE, state=intention["state"], iss=ISSUER,
+            scopes_demandes=intention["scopes"])
+        client.revoquer(session, accueil=accueil)
+        indices = [f.get("token_type_hint")
+                   for _m, c, f, _a in transport.appels if c == "/revoke"]
+        self.assertEqual(indices, ["refresh_token", "access_token"])
+
+    def test_loopback_host_etranger_ne_brule_pas_le_retour(self):
+        with EcouteLoopback() as ecoute:
+            resultat = {}
+            fil = threading.Thread(
+                target=lambda: resultat.update(
+                    retour=ecoute.attendre(timeout=5)))
+            fil.start()
+            # Sonde tierce : mauvais Host, puis méthode interdite.
+            requete = urllib.request.Request(
+                ecoute.redirect_uri + f"?code={CODE}&state=etat",
+                headers={"Host": "pirate.test"})
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                urllib.request.urlopen(requete, timeout=5)
+            self.assertEqual(ctx.exception.code, 404)
+            requete_post = urllib.request.Request(
+                ecoute.redirect_uri, data=b"x", method="POST")
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                urllib.request.urlopen(requete_post, timeout=5)
+            self.assertEqual(ctx.exception.code, 405)
+            # Le vrai retour passe ensuite, intact.
+            with urllib.request.urlopen(
+                    ecoute.redirect_uri + f"?code={CODE}&state=etat",
+                    timeout=5):
+                pass
+            fil.join(timeout=5)
+            self.assertEqual(resultat["retour"]["code"], CODE)
+
+    def test_transport_sans_proxy_environnement(self):
+        from yourcut.connexion import client_natif
+        gestionnaires = {}
+
+        class FauxOuvreur:
+            def open(self, requete, timeout=None):
+                raise urllib.error.URLError("factice")
+
+        def faux_build_opener(*handlers):
+            gestionnaires["handlers"] = handlers
+            return FauxOuvreur()
+
+        with mock.patch.object(urllib.request, "build_opener",
+                               faux_build_opener):
+            with self.assertRaises(urllib.error.URLError):
+                client_natif._transport_urllib(
+                    "GET", ISSUER + "/whoami", {}, None, 1.0)
+        proxies = [h for h in gestionnaires["handlers"]
+                   if isinstance(h, urllib.request.ProxyHandler)]
+        self.assertEqual(len(proxies), 1)
+        self.assertEqual(proxies[0].proxies, {})
+
+
 if __name__ == "__main__":
     unittest.main()

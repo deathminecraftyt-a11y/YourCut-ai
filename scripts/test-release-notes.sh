@@ -105,4 +105,23 @@ printf '# Notes\n\nalpha non signé, pas une version stable, SHA256, SmartScreen
 "$GEN" --check "$TMP/msi-honnete.md" >/dev/null || fail "--check rejette un MSI honnête complet"
 ok "--check accepte un MSI non signé avec empreinte + SmartScreen + Get-FileHash"
 
+# --- --check refuse placeholder textuel, asset extra sans SHA, doublons,
+# --- et incohérence de version titre/assets
+printf '# Notes\n\nalpha non signé, pas une version stable, SHA256 TODO\n%s  yourcut-0.1.0-linux-x86_64.tar.gz\n' \
+  "$LINUX_SHA" > "$TMP/todo.md"
+expect_refused "--check placeholder textuel TODO" \
+  "$GEN" --check "$TMP/todo.md"
+printf '# Notes\n\nalpha non signé, pas une version stable, SHA256\n%s  yourcut-0.1.0-linux-x86_64.tar.gz\nAsset : yourcut-shorts-phase0.mp4\n' \
+  "$LINUX_SHA" > "$TMP/mp4-sans-sha.md"
+expect_refused "--check mp4 annoncé sans empreinte appariée" \
+  "$GEN" --check "$TMP/mp4-sans-sha.md"
+printf '# Notes\n\nalpha non signé, pas une version stable, SHA256\n%s  yourcut-0.1.0-linux-x86_64.tar.gz\n%s  yourcut-0.1.0-macos-arm64-non-signe.dmg\nGatekeeper, notarisation\n' \
+  "$LINUX_SHA" "$LINUX_SHA" > "$TMP/doublon-sha.md"
+expect_refused "--check même empreinte pour deux assets" \
+  "$GEN" --check "$TMP/doublon-sha.md"
+printf '# YourCut AI by Quantum 0.2.0 — alpha de test, NON SIGNÉE\n\nalpha non signé, pas une version stable, SHA256\n%s  yourcut-0.1.0-linux-x86_64.tar.gz\n' \
+  "$LINUX_SHA" > "$TMP/version-incoherente.md"
+expect_refused "--check titre 0.2.0 avec asset 0.1.0" \
+  "$GEN" --check "$TMP/version-incoherente.md"
+
 echo "test-release-notes: $PASS contrôles OK"

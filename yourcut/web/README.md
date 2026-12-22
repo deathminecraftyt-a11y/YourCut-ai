@@ -48,8 +48,17 @@ est affiché sur la carte et dans le badge de la vue.
   5 min, purgés au retour) ; recharger la page déconnecte. Échange et
   révocation en POST form-encoded, redirections refusées, `no-store`.
 - **Révocation** : bouton « Révoquer cette session » → `POST /revoke`
-  (refresh puis access) + effacement mémoire immédiat, même hors-ligne
-  (la non-confirmation serveur est alors dite honnêtement).
+  (refresh puis access, `token_type_hint` RFC 7009) + effacement
+  mémoire immédiat, même hors-ligne (la non-confirmation serveur est
+  alors dite honnêtement). Expiration et reconnexion révoquent aussi
+  au mieux (keepalive) : aucun refresh token orphelin en silence.
+- **Durcissement (audit 2026-12-22)** : issuer épinglé exact dans
+  `isOAuthConfigured` (une config repointée n'active rien), authorize
+  revalidée (redirect https/loopback sans fragment, state/challenge
+  43–128), callback à paramètres dupliqués ou code+erreur refusé,
+  pending OAuth d'âge 0–5 min seulement (futur forgé refusé), scopes
+  demandés revalidés dans `validateTokenResponse`, réponses
+  `/token` et `/whoami` bornées à 64 Kio.
 - **Appairage appareil (tâche 12d)** : boutons **Appairer / Pause /
   Révoquer cet appareil** branchés sur le contrat relais préparé
   (miroir de `yourcut/mcp/relay_service.py`, contrat

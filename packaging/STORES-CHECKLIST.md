@@ -50,7 +50,9 @@ cela ne prouve pas l'artefact final (voir porte A).
       interdite, textes embarqués hors-ligne, version+commit réels),
       prouvé par capture du build soumis, dans les 3 modules.
 - [x] Metainfo AppStream honnête : summary/description alpha, développeur
-      « Quantum, créé par Nlox », 3 GUI + 3 CLI + 3 MIME déclarés, release
+      « Quantum, créé par Nlox », 3 GUI + 3 MIME déclarés (les 3 CLI sont
+      des helpers privés hors PATH, jamais annoncés dans
+      `provides/binary` — `packaging/validate.py` l'exige), release
       `type="development"`, pas de `content_rating` vide, pas de capture
       maquette. Reste à prouver sur le rendu du canal visé.
 - [ ] Captures réelles datées du build distribué ajoutées à la metainfo /

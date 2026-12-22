@@ -104,7 +104,24 @@ _ID_PREFIXES = {
     "project": "yc", "documents": "doc", "assets": "asset",
     "timelines": "tl", "clips": "clip", "effects": "fx",
     "captions": "cap", "cues": "cue", "ai_generations": "gen",
+    "transitions": "tr", "texts": "txt",
 }
+# Mêmes enums fermés que core/operations.py (transitions, titres,
+# keyframes) ; sections transitions/texts optionnelles à la lecture
+# (absence = vide, bundles d'avant ces kinds inchangés).
+_TRANSITION_KINDS = {"cut", "crossfade", "fade_to_black", "fade_to_white",
+                     "dip_to_color", "wipe", "slide", "zoom"}
+_DIRECTIONS = {"left", "right", "up", "down"}
+_TEXT_POSITIONS = {"center", "lower_third", "top"}
+_TEXT_TEMPLATES = {"title-royal-center", "title-royal-chapter",
+                   "lower-third-royal-glass", "lower-third-royal-pill",
+                   "outro-royal-cta", "outro-royal-credits"}
+_INTERPOLATIONS = {"linear", "hold", "bezier"}
+# Bornes value_milli par propriété keyframable (value x 1000).
+_KEYFRAME_VALUE_MILLI_BOUNDS = {
+    "opacity": (0, 1000), "intensity": (0, 1000), "scale": (10, 10000),
+    "x": (-2000, 2000), "y": (-2000, 2000),
+    "rotation": (-360000, 360000), "gain_db": (-60000, 12000)}
 _SECRET_KEYS = {"api_key", "apikey", "secret", "token", "password",
                 "access_token", "private_key"}
 
@@ -339,6 +356,14 @@ def find_orphans(document):
         if isinstance(caption, dict) and caption.get("document") not in doc_ids:
             orphans.append(f"caption {caption.get('id')} : document introuvable "
                            f"{caption.get('document')!r}")
+    for transition in document.get("transitions", []) or []:
+        if not isinstance(transition, dict):
+            continue
+        for field in ("from_clip", "to_clip"):
+            if transition.get(field) not in clip_ids:
+                orphans.append(
+                    f"transition {transition.get('id')} : {field} "
+                    f"introuvable {transition.get(field)!r}")
     for gen in document.get("ai_generations", []):
         if isinstance(gen, dict) and gen.get("output_asset") is not None \
                 and gen.get("output_asset") not in asset_ids:
@@ -416,6 +441,12 @@ def validate_document(document, *, allow_orphans=False):
     for name in ("documents", "assets", "timelines", "effects",
                  "captions", "ai_generations"):
         value = doc.get(name)
+        if not isinstance(value, list) or not all(isinstance(v, dict) for v in value):
+            issues.append(f"{name} : liste d'objets requise")
+            value = []
+        sections[name] = value
+    for name in ("transitions", "texts"):
+        value = doc.get(name, [])
         if not isinstance(value, list) or not all(isinstance(v, dict) for v in value):
             issues.append(f"{name} : liste d'objets requise")
             value = []
@@ -546,6 +577,99 @@ def validate_document(document, *, allow_orphans=False):
                             or ticks != sorted(ticks):
                         issues.append(f"{where}.params.{key}.keyframes : "
                                       "ticks entiers ≥ 0 triés requis")
+                    for frame in frames:
+                        if not isinstance(frame, dict):
+                            continue
+                        if "interpolation" in frame and \
+                                frame["interpolation"] not in _INTERPOLATIONS:
+                            issues.append(
+                                f"{where}.params.{key}.keyframes[]"
+                                ".interpolation : un de "
+                                f"{sorted(_INTERPOLATIONS)} requis")
+                        if "value_milli" in frame:
+                            bounds = _KEYFRAME_VALUE_MILLI_BOUNDS.get(key)
+                            if not _is_int(frame["value_milli"]) or (
+                                    bounds is not None and not
+                                    bounds[0] <= frame["value_milli"]
+                                    <= bounds[1]):
+                                issues.append(
+                                    f"{where}.params.{key}.keyframes[]"
+                                    ".value_milli : entier borné requis"
+                                    + (f" [{bounds[0]}, {bounds[1]}]"
+                                       if bounds else ""))
+
+    clip_by_id = {}
+    for timeline in sections["timelines"]:
+        for clip in timeline.get("clips", []) or []:
+            if isinstance(clip, dict):
+                clip_by_id[clip.get("id")] = (timeline.get("id"), clip)
+    seen_pairs = set()
+    for entry in sections["transitions"]:
+        where = f"transitions[{entry.get('id')}]"
+        claim_id(entry.get("id"), "transitions", where)
+        kind, duration = entry.get("kind"), entry.get("duration_ticks")
+        if kind not in _TRANSITION_KINDS:
+            issues.append(f"{where}.kind : un de "
+                          f"{sorted(_TRANSITION_KINDS)} requis")
+        if not _is_int(duration) or not 0 <= duration <= MAX_TICKS:
+            issues.append(f"{where}.duration_ticks : entier ≥ 0 requis")
+        elif kind in _TRANSITION_KINDS and (kind == "cut") != (duration == 0):
+            issues.append(f"{where} : cut <=> duration_ticks == 0 requis")
+        if kind in ("wipe", "slide"):
+            if entry.get("direction") not in _DIRECTIONS:
+                issues.append(f"{where}.direction : un de "
+                              f"{sorted(_DIRECTIONS)} requis")
+        elif "direction" in entry:
+            issues.append(f"{where}.direction : interdite pour {kind}")
+        pair = (entry.get("from_clip"), entry.get("to_clip"))
+        if pair in seen_pairs:
+            issues.append(f"{where} : paire de clips déjà en transition")
+        seen_pairs.add(pair)
+        src, dst = clip_by_id.get(pair[0]), clip_by_id.get(pair[1])
+        if src is not None and dst is not None:
+            if pair[0] == pair[1] or src[0] != dst[0]:
+                issues.append(f"{where} : clips distincts de la même "
+                              "timeline requis")
+            elif _is_int(src[1].get("start_ticks")) \
+                    and _is_int(src[1].get("duration_ticks")) \
+                    and _is_int(dst[1].get("start_ticks")) \
+                    and src[1]["start_ticks"] + src[1]["duration_ticks"] \
+                    != dst[1]["start_ticks"]:
+                issues.append(f"{where} : clips non adjacents")
+            elif _is_int(duration) and _is_int(src[1].get("duration_ticks")) \
+                    and _is_int(dst[1].get("duration_ticks")) and duration > min(
+                        src[1]["duration_ticks"], dst[1]["duration_ticks"]):
+                issues.append(f"{where}.duration_ticks : > plus petit "
+                              "des deux clips")
+
+    texts_by_track = {}
+    for entry in sections["texts"]:
+        where = f"texts[{entry.get('id')}]"
+        claim_id(entry.get("id"), "texts", where)
+        if not isinstance(entry.get("track"), str) or not entry["track"]:
+            issues.append(f"{where}.track : chaîne non vide requise")
+        start, end = entry.get("start_ticks"), entry.get("end_ticks")
+        if not _is_int(start) or not _is_int(end) \
+                or not 0 <= start < end <= MAX_TICKS:
+            issues.append(f"{where} : 0 ≤ start_ticks < end_ticks requis")
+        else:
+            texts_by_track.setdefault(entry.get("track"), []).append(
+                (start, end, entry.get("id")))
+        if not isinstance(entry.get("text"), str) \
+                or not entry["text"].strip() or len(entry["text"]) > 500:
+            issues.append(f"{where}.text : chaîne non vide ≤ 500 requise")
+        if "template" in entry and entry["template"] not in _TEXT_TEMPLATES:
+            issues.append(f"{where}.template : un de "
+                          f"{sorted(_TEXT_TEMPLATES)} requis")
+        if "position" in entry and entry["position"] not in _TEXT_POSITIONS:
+            issues.append(f"{where}.position : un de "
+                          f"{sorted(_TEXT_POSITIONS)} requis")
+    for track, spans in texts_by_track.items():
+        spans.sort()
+        for (_, prev_end, prev), (start, _, tid) in zip(spans, spans[1:]):
+            if start < prev_end:
+                issues.append(f"texts : chevauchement sur {track} "
+                              f"({prev} / {tid})")
 
     for entry in sections["captions"]:
         where = f"captions[{entry.get('id')}]"

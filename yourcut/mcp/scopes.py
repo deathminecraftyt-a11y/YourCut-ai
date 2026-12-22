@@ -22,13 +22,13 @@ docs/audit-craft/etape8-mcp-scopes-guide.md §1-2) :
 Ce module est pur : aucun réseau, aucun compte, aucun secret. Il classe
 les outils ``yourcut.*`` enregistrés (lecture de base + canoniques
 lecture vagues 1+2+3 tâche 6 et music_analyze hors cœur ;
-``plan_preview`` en scope write, écritures de base, 5 canoniques
-écriture vague 2 en approbation renforcée signée et
-``clip_speed_set`` en approbation de plan — l'approbation des kinds
+``plan_preview`` en scope write, écritures de base, 14 canoniques
+écriture vagues 2+4 en approbation renforcée signée et
+``clip_speed_set``/``text_update`` en approbation de plan — l'approbation des kinds
 sensibles est enforced par le gestionnaire de jobs, pas par le scope)
 et refuse tout outil ``yourcut.*`` inconnu plutôt que de le laisser
 passer sans scope.
-Les 15 canoniques non branchés du cœur 72 ne sont **pas** dans cette
+Les 5 canoniques non branchés du cœur 72 ne sont **pas** dans cette
 table : jamais listés ; le serveur local leur répond un refus typé
 ``tool_not_available`` (après contrôle du scope du registre).
 """
@@ -144,12 +144,20 @@ _CANONICAL_WRITE_TOOLS = (
     "yourcut.audio_dialogue_restore_create",
     "yourcut.audio_normalize_create", "yourcut.thumbnail_generate",
     "yourcut.render_batch_create",
-    # Écriture de plan (opération core clip.set_speed), pas renforcée.
-    "yourcut.clip_speed_set",
+    # Vague 4 (2026-12-22) : approbation renforcée signée.
+    "yourcut.lut_apply", "yourcut.color_match_apply",
+    "yourcut.template_render_create", "yourcut.interchange_import",
+    "yourcut.preset_create", "yourcut.preset_delete",
+    "yourcut.publish_metadata_generate",
+    "yourcut.captions_generate", "yourcut.voice_synthesize",
+    # Écritures de plan (opérations core), pas renforcées.
+    "yourcut.clip_speed_set", "yourcut.text_update",
 )
+_CANONICAL_PLAN_TOOLS = frozenset({
+    "yourcut.clip_speed_set", "yourcut.text_update"})
 _CANONICAL_ENHANCED_TOOLS = frozenset(
     t for t in _CANONICAL_WRITE_TOOLS
-    if t != "yourcut.clip_speed_set")
+    if t not in _CANONICAL_PLAN_TOOLS)
 # plan_preview ne modifie rien mais exige write : un client lecture seule
 # ne fabrique pas de plans approuvables (précédent chat.message_draft).
 _WRITE_TOOLS = (
@@ -174,8 +182,8 @@ _ENHANCED_TOOLS = frozenset({
     "yourcut.asset_import", "yourcut.render_create",
     "yourcut.voice_generate", "yourcut.export_interchange",
     "yourcut.project_create",
-    # Canoniques écriture vague 2 : génération/rendu média.
-    # clip_speed_set reste en approbation de plan, comme clip_split.
+    # Canoniques écriture vagues 2+4 : génération/rendu média.
+    # clip_speed_set/text_update restent en plan, comme clip_split.
     *_CANONICAL_ENHANCED_TOOLS,
 })
 

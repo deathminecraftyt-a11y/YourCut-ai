@@ -23,7 +23,18 @@ Garanties :
 - ``state_id`` jamais réutilisé, ``revision`` monotone à chaque transition.
 
 L'état documentaire est un dict JSON-sérialisable :
-``{"clips": {...}, "captions": {...}, "effects": {...}}``.
+``{"clips": {...}, "captions": {...}, "effects": {...}}``, plus les
+sections optionnelles ``transitions`` et ``texts`` (titres à l'écran)
+créées paresseusement par leurs opérations : un état journalisé avant
+ces kinds n'en porte pas (absence = section vide, forme legacy
+inchangée, aucun hash d'état existant ne bouge). Les keyframes vivent
+dans ``effects[eid]["keyframes"]`` (clé naturelle
+``"<property>@<at_ms>"``, upsert), donc cascade gratuite avec
+``effect.remove``/``clip.remove`` ; ``clip.remove`` cascade aussi les
+transitions touchant le clip. Une transition exige deux clips de la
+même piste exactement adjacents (invariant d'état final : un
+``clip.split``/``move``/``trim`` qui casse l'adjacence fait échouer le
+lot entier, sauf retrait/repose de la transition dans le même lot).
 Chaque clip porte ``source_in_ms`` (point d'entrée dans le média
 source, tâche 8b) : ``clip.add``/``clip.trim`` l'acceptent en
 paramètre optionnel et ``clip.split`` calcule celui du segment droit
@@ -54,7 +65,9 @@ from types import MappingProxyType
 from typing import Any, Callable, Mapping, Optional, Sequence
 
 __all__ = [
-    "CATALOG", "MAX_OPERATIONS", "Operation", "BatchResult", "StateInfo",
+    "CATALOG", "MAX_OPERATIONS", "TRANSITION_KINDS",
+    "KEYFRAME_VALUE_BOUNDS", "TEXT_TEMPLATES",
+    "Operation", "BatchResult", "StateInfo",
     "AtomicHistory", "OperationsError", "OperationNotAllowed",
     "OperationLimitExceeded",
     "OperationValidationError", "BatchFailed", "BatchPanic",
@@ -68,6 +81,26 @@ _MAX_TEXT = 500
 _MAX_MS = 24 * 3600 * 1000     # positions/durées bornées à 24 h
 _ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
 _EFFECT_KINDS = frozenset({"fade_in", "fade_out", "blur", "zoom", "color"})
+# Alignés sur DEFAULT_TRANSITION_CATALOG (read_tools) / schéma MCP
+# yourcut.transition_set : source fermée unique côté core.
+TRANSITION_KINDS = frozenset({
+    "cut", "crossfade", "fade_to_black", "fade_to_white", "dip_to_color",
+    "wipe", "slide", "zoom"})
+_DIRECTIONS = frozenset({"left", "right", "up", "down"})
+_DIRECTIONAL_KINDS = frozenset({"wipe", "slide"})
+# Propriétés keyframables et bornes de ``value`` (design intégration A
+# §2.2) ; précision 3 décimales max (encodage milli côté plan).
+KEYFRAME_VALUE_BOUNDS: Mapping[str, tuple[float, float]] = MappingProxyType({
+    "opacity": (0.0, 1.0), "intensity": (0.0, 1.0), "scale": (0.01, 10.0),
+    "x": (-2.0, 2.0), "y": (-2.0, 2.0), "rotation": (-360.0, 360.0),
+    "gain_db": (-60.0, 12.0)})
+_INTERPOLATIONS = frozenset({"linear", "hold", "bezier"})
+_TEXT_POSITIONS = frozenset({"center", "lower_third", "top"})
+# Templates titres/lower-third validés (yourcut/templates/index.json) ;
+# ni police, ni couleur, ni taille libres.
+TEXT_TEMPLATES = frozenset({
+    "title-royal-center", "title-royal-chapter", "lower-third-royal-glass",
+    "lower-third-royal-pill", "outro-royal-cta", "outro-royal-credits"})
 
 
 # ---------------------------------------------------------------- erreurs
@@ -166,6 +199,34 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                                 "effect_kind": "effect_kind",
                                 "intensity": "intensity"}, "optional": {}},
     "effect.remove": {"required": {"effect_id": "id"}, "optional": {}},
+    # Transition entre deux clips adjacents de la même piste ;
+    # direction requise ssi wipe/slide, interdite sinon ; cut => 0 ms.
+    "transition.set": {"required": {"transition_id": "id",
+                                    "from_clip_id": "id",
+                                    "to_clip_id": "id",
+                                    "transition_kind": "transition_kind",
+                                    "duration_ms": "ms"},
+                       "optional": {"direction": "direction"}},
+    "transition.remove": {"required": {"transition_id": "id"},
+                          "optional": {}},
+    # Titre / texte à l'écran (upsert comme caption.set) ; template et
+    # position en enums fermés, aucun style libre.
+    "text.set": {"required": {"text_id": "id", "track_id": "id",
+                              "start_ms": "ms", "end_ms": "ms",
+                              "text": "text"},
+                 "optional": {"template_id": "template_id",
+                              "position": "position"}},
+    "text.remove": {"required": {"text_id": "id"}, "optional": {}},
+    # Image-clé sur une propriété d'effet, at_ms relatif au début du
+    # clip ; upsert par (effect_id, property, at_ms).
+    "keyframe.set": {"required": {"effect_id": "id", "clip_id": "id",
+                                  "property": "keyframe_property",
+                                  "at_ms": "ms",
+                                  "value": "keyframe_value"},
+                     "optional": {"interpolation": "interpolation"}},
+    "keyframe.remove": {"required": {"effect_id": "id", "clip_id": "id",
+                                     "property": "keyframe_property",
+                                     "at_ms": "ms"}, "optional": {}},
 })
 
 
@@ -205,6 +266,28 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
         if value not in _EFFECT_KINDS:
             raise bad(f"effet inconnu, autorisés: {sorted(_EFFECT_KINDS)}")
         return value
+    if logical in ("transition_kind", "direction", "keyframe_property",
+                   "interpolation", "position", "template_id"):
+        allowed = {"transition_kind": TRANSITION_KINDS,
+                   "direction": _DIRECTIONS,
+                   "keyframe_property": frozenset(KEYFRAME_VALUE_BOUNDS),
+                   "interpolation": _INTERPOLATIONS,
+                   "position": _TEXT_POSITIONS,
+                   "template_id": TEXT_TEMPLATES}[logical]
+        if value not in allowed:
+            raise bad(f"valeur inconnue, autorisées: {sorted(allowed)}")
+        return value
+    if logical == "keyframe_value":
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise bad("nombre attendu")
+        value = float(value)
+        if not math.isfinite(value):
+            raise bad("nombre non fini")
+        # 3 décimales max : la valeur doit être exacte en milli-unités
+        # (encodage de plan sans flottant), jamais arrondie en silence.
+        if abs(value * 1000 - round(value * 1000)) > 1e-9:
+            raise bad("précision > 3 décimales interdite")
+        return round(value, 3)
     if logical == "text":
         if (not isinstance(value, str) or not value.strip()
                 or len(value) > _MAX_TEXT or "\x00" in value):
@@ -243,13 +326,40 @@ class Operation:
             raise OperationValidationError(
                 "clip.trim: start_ms, duration_ms et/ou source_in_ms "
                 "requis", kind=self.kind)
-        if self.kind == "caption.set":
+        if self.kind in ("caption.set", "text.set"):
             start, end = self.params["start_ms"], self.params["end_ms"]
             if (isinstance(start, int) and isinstance(end, int)
                     and not isinstance(start, bool)
                     and not isinstance(end, bool) and end <= start):
                 raise OperationValidationError(
-                    "caption.set: end_ms doit dépasser start_ms",
+                    f"{self.kind}: end_ms doit dépasser start_ms",
+                    kind=self.kind)
+        if self.kind == "transition.set":
+            tkind = self.params.get("transition_kind")
+            duration = self.params.get("duration_ms")
+            if tkind in _DIRECTIONAL_KINDS and "direction" not in keys:
+                raise OperationValidationError(
+                    f"transition.set: direction requise pour {tkind}",
+                    kind=self.kind)
+            if tkind in TRANSITION_KINDS - _DIRECTIONAL_KINDS \
+                    and "direction" in keys:
+                raise OperationValidationError(
+                    f"transition.set: direction interdite pour {tkind}",
+                    kind=self.kind)
+            if isinstance(duration, int) \
+                    and not isinstance(duration, bool):
+                if tkind == "cut" and duration != 0:
+                    raise OperationValidationError(
+                        "transition.set: cut exige duration_ms == 0",
+                        kind=self.kind)
+                if tkind in TRANSITION_KINDS - {"cut"} and duration == 0:
+                    raise OperationValidationError(
+                        f"transition.set: {tkind} exige duration_ms > 0",
+                        kind=self.kind)
+            if self.params.get("from_clip_id") \
+                    == self.params.get("to_clip_id"):
+                raise OperationValidationError(
+                    "transition.set: from_clip_id != to_clip_id requis",
                     kind=self.kind)
         if self.kind == "clip.add" and bool(
                 {"speed_num", "speed_den"} & keys) and not (
@@ -273,6 +383,13 @@ class Operation:
                     "[1/8, 8]", kind=self.kind)
             normalized["speed_num"] = ratio.numerator
             normalized["speed_den"] = ratio.denominator
+        if self.kind == "keyframe.set":
+            lo, hi = KEYFRAME_VALUE_BOUNDS[normalized["property"]]
+            if not lo <= normalized["value"] <= hi:
+                raise OperationValidationError(
+                    f"keyframe.set: value {normalized['value']} hors "
+                    f"bornes [{lo}, {hi}] pour {normalized['property']}",
+                    kind=self.kind)
         object.__setattr__(self, "params", MappingProxyType(normalized))
 
     def to_dict(self) -> dict[str, Any]:
@@ -361,8 +478,14 @@ def _h_clip_move(state: dict, p: Mapping) -> None:
 def _h_clip_remove(state: dict, p: Mapping) -> None:
     _clip(state, p["clip_id"])
     del state["clips"][p["clip_id"]]
+    # Cascade effets (keyframes inclus, ils vivent dans l'effet) et
+    # transitions touchant le clip ; aucun média n'est touché.
     state["effects"] = {eid: e for eid, e in state["effects"].items()
                         if e["clip_id"] != p["clip_id"]}
+    if "transitions" in state:
+        state["transitions"] = {
+            tid: t for tid, t in state["transitions"].items()
+            if p["clip_id"] not in (t["from_clip_id"], t["to_clip_id"])}
 
 
 def _h_set_gain(state: dict, p: Mapping) -> None:
@@ -393,6 +516,67 @@ def _h_effect_remove(state: dict, p: Mapping) -> None:
         raise BatchFailed(f"effet inconnu: {p['effect_id']}")
 
 
+def _h_transition_set(state: dict, p: Mapping) -> None:
+    # Upsert par transition_id ; adjacence/piste/durée revérifiées sur
+    # l'état final du lot (_validate_state), pas seulement ici : un lot
+    # peut poser la transition puis déplacer les clips, ou l'inverse.
+    _clip(state, p["from_clip_id"])
+    _clip(state, p["to_clip_id"])
+    entry = {"from_clip_id": p["from_clip_id"],
+             "to_clip_id": p["to_clip_id"],
+             "transition_kind": p["transition_kind"],
+             "duration_ms": p["duration_ms"]}
+    if "direction" in p:
+        entry["direction"] = p["direction"]
+    state.setdefault("transitions", {})[p["transition_id"]] = entry
+
+
+def _h_transition_remove(state: dict, p: Mapping) -> None:
+    if state.get("transitions", {}).pop(p["transition_id"], None) is None:
+        raise BatchFailed(f"transition inconnue: {p['transition_id']}")
+
+
+def _h_text_set(state: dict, p: Mapping) -> None:
+    entry = {"track_id": p["track_id"], "start_ms": p["start_ms"],
+             "end_ms": p["end_ms"], "text": p["text"],
+             "position": p.get("position", "center")}
+    if "template_id" in p:
+        entry["template_id"] = p["template_id"]
+    state.setdefault("texts", {})[p["text_id"]] = entry
+
+
+def _h_text_remove(state: dict, p: Mapping) -> None:
+    if state.get("texts", {}).pop(p["text_id"], None) is None:
+        raise BatchFailed(f"texte inconnu: {p['text_id']}")
+
+
+def _effect_on_clip(state: dict, p: Mapping) -> dict:
+    effect = state["effects"].get(p["effect_id"])
+    if effect is None:
+        raise BatchFailed(f"effet inconnu: {p['effect_id']}")
+    if effect["clip_id"] != p["clip_id"]:
+        raise BatchFailed(
+            f"effet {p['effect_id']} sur le clip {effect['clip_id']}, "
+            f"pas {p['clip_id']}")
+    return effect
+
+
+def _h_keyframe_set(state: dict, p: Mapping) -> None:
+    effect = _effect_on_clip(state, p)
+    key = f"{p['property']}@{p['at_ms']}"
+    effect.setdefault("keyframes", {})[key] = {
+        "property": p["property"], "at_ms": p["at_ms"],
+        "value": p["value"],
+        "interpolation": p.get("interpolation", "linear")}
+
+
+def _h_keyframe_remove(state: dict, p: Mapping) -> None:
+    effect = _effect_on_clip(state, p)
+    key = f"{p['property']}@{p['at_ms']}"
+    if effect.get("keyframes", {}).pop(key, None) is None:
+        raise BatchFailed(f"keyframe inconnue: {p['effect_id']}/{key}")
+
+
 _HANDLERS: dict[str, Callable[[dict, Mapping], None]] = {
     "clip.add": _h_clip_add, "clip.set_speed": _h_clip_set_speed,
     "clip.split": _h_clip_split,
@@ -400,6 +584,10 @@ _HANDLERS: dict[str, Callable[[dict, Mapping], None]] = {
     "clip.remove": _h_clip_remove, "audio.set_gain": _h_set_gain,
     "caption.set": _h_caption_set, "caption.remove": _h_caption_remove,
     "effect.add": _h_effect_add, "effect.remove": _h_effect_remove,
+    "transition.set": _h_transition_set,
+    "transition.remove": _h_transition_remove,
+    "text.set": _h_text_set, "text.remove": _h_text_remove,
+    "keyframe.set": _h_keyframe_set, "keyframe.remove": _h_keyframe_remove,
 }
 assert set(_HANDLERS) == set(CATALOG)
 
@@ -407,9 +595,15 @@ assert set(_HANDLERS) == set(CATALOG)
 def _validate_state(state: dict) -> None:
     """Invariants de l'état final du lot (pas des états intermédiaires :
     un échange de positions peut se chevaucher en cours de lot)."""
-    if set(state) != {"clips", "captions", "effects"} or not all(
-            isinstance(state[s], dict) for s in state):
-        raise BatchFailed("état: sections clips/captions/effects requises")
+    # Sections legacy obligatoires ; transitions/texts optionnelles
+    # (absence = vide, états journalisés avant ces kinds) ; toute autre
+    # section est refusée.
+    if not {"clips", "captions", "effects"} <= set(state) \
+            <= {"clips", "captions", "effects", "transitions", "texts"} \
+            or not all(isinstance(state[s], dict) for s in state):
+        raise BatchFailed(
+            "état: sections clips/captions/effects requises, "
+            "transitions/texts optionnelles, aucune autre")
     for section in state.values():
         if not all(isinstance(v, dict) for v in section.values()):
             raise BatchFailed("état: entrées dict requises")
@@ -443,9 +637,107 @@ def _validate_state(state: dict) -> None:
     for eid, e in state["effects"].items():
         if e["clip_id"] not in state["clips"]:
             raise BatchFailed(f"effet {eid} sur clip absent {e['clip_id']}")
+        _validate_keyframes(eid, e, state["clips"][e["clip_id"]])
     for cid, cap in state["captions"].items():
         if cap["end_ms"] <= cap["start_ms"]:
             raise BatchFailed(f"caption invalide: {cid}")
+    _validate_transitions(state)
+    _validate_texts(state)
+
+
+def _validate_keyframes(effect_id: str, effect: dict, clip: dict) -> None:
+    frames = effect.get("keyframes")
+    if frames is None:
+        return
+    if not isinstance(frames, dict):
+        raise BatchFailed(f"keyframes invalides (dict requis): {effect_id}")
+    for key, frame in frames.items():
+        if not isinstance(frame, dict) \
+                or frame.get("property") not in KEYFRAME_VALUE_BOUNDS \
+                or isinstance(frame.get("at_ms"), bool) \
+                or not isinstance(frame.get("at_ms"), int) \
+                or key != f"{frame.get('property')}@{frame.get('at_ms')}" \
+                or frame.get("interpolation") not in _INTERPOLATIONS:
+            raise BatchFailed(f"keyframe invalide: {effect_id}/{key}")
+        if not 0 <= frame["at_ms"] <= clip["duration_ms"]:
+            raise BatchFailed(
+                f"keyframe hors du clip: {effect_id}/{key} "
+                f"(durée {clip['duration_ms']} ms)")
+        value = frame.get("value")
+        lo, hi = KEYFRAME_VALUE_BOUNDS[frame["property"]]
+        if isinstance(value, bool) \
+                or not isinstance(value, (int, float)) \
+                or not math.isfinite(value) or not lo <= value <= hi \
+                or abs(value * 1000 - round(value * 1000)) > 1e-9:
+            raise BatchFailed(
+                f"keyframe value hors bornes/précision: {effect_id}/{key}")
+
+
+def _validate_transitions(state: dict) -> None:
+    seen_pairs: dict[tuple[str, str], str] = {}
+    for tid, t in state.get("transitions", {}).items():
+        src = state["clips"].get(t.get("from_clip_id"))
+        dst = state["clips"].get(t.get("to_clip_id"))
+        if src is None or dst is None \
+                or t["from_clip_id"] == t["to_clip_id"]:
+            raise BatchFailed(f"transition {tid}: clips absents ou égaux")
+        pair = (t["from_clip_id"], t["to_clip_id"])
+        if pair in seen_pairs:
+            raise BatchFailed(
+                f"transition dupliquée sur la paire {pair}: "
+                f"{seen_pairs[pair]} / {tid}")
+        seen_pairs[pair] = tid
+        if src["track_id"] != dst["track_id"]:
+            raise BatchFailed(f"transition {tid}: pistes différentes")
+        if src["start_ms"] + src["duration_ms"] != dst["start_ms"]:
+            raise BatchFailed(
+                f"transition {tid}: clips non adjacents "
+                f"({t['from_clip_id']} finit à "
+                f"{src['start_ms'] + src['duration_ms']}, "
+                f"{t['to_clip_id']} commence à {dst['start_ms']})")
+        kind, duration = t.get("transition_kind"), t.get("duration_ms")
+        if kind not in TRANSITION_KINDS \
+                or isinstance(duration, bool) \
+                or not isinstance(duration, int) \
+                or not 0 <= duration <= _MAX_MS:
+            raise BatchFailed(f"transition {tid}: kind/duration invalides")
+        if (kind == "cut") != (duration == 0):
+            raise BatchFailed(
+                f"transition {tid}: cut <=> duration_ms == 0 requis")
+        if duration > min(src["duration_ms"], dst["duration_ms"]):
+            raise BatchFailed(
+                f"transition {tid}: duration_ms {duration} > plus "
+                "petit des deux clips")
+        if kind in _DIRECTIONAL_KINDS:
+            if t.get("direction") not in _DIRECTIONS:
+                raise BatchFailed(f"transition {tid}: direction requise")
+        elif "direction" in t:
+            raise BatchFailed(f"transition {tid}: direction interdite")
+
+
+def _validate_texts(state: dict) -> None:
+    by_track: dict[str, list[tuple[int, int, str]]] = {}
+    for tid, t in state.get("texts", {}).items():
+        if isinstance(t.get("start_ms"), bool) \
+                or isinstance(t.get("end_ms"), bool) \
+                or not isinstance(t.get("start_ms"), int) \
+                or not isinstance(t.get("end_ms"), int) \
+                or not 0 <= t["start_ms"] < t["end_ms"] <= _MAX_MS \
+                or not isinstance(t.get("text"), str) \
+                or not t["text"].strip() or len(t["text"]) > _MAX_TEXT \
+                or t.get("position", "center") not in _TEXT_POSITIONS \
+                or ("template_id" in t
+                    and t["template_id"] not in TEXT_TEMPLATES) \
+                or not isinstance(t.get("track_id"), str):
+            raise BatchFailed(f"texte invalide: {tid}")
+        by_track.setdefault(t["track_id"], []).append(
+            (t["start_ms"], t["end_ms"], tid))
+    for track, spans in by_track.items():
+        spans.sort()
+        for (_, prev_end, prev), (start, _, tid) in zip(spans, spans[1:]):
+            if start < prev_end:
+                raise BatchFailed(
+                    f"chevauchement de textes sur {track}: {prev} / {tid}")
 
 
 def _canonical_hash(payload: Any) -> str:

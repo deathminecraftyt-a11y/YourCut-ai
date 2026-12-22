@@ -390,31 +390,28 @@ class AgentLoopTest(unittest.TestCase):
             self.assertEqual(payload["error"]["code"],
                              "invalid_argument", name)
 
-    def test_not_wired_tools_honest_refusal(self):
+    def test_transition_keyframe_wired_plan_required(self):
+        # transition_set/keyframe_set branchés (2026-12-22) : sans
+        # plan approuvé connu, refus plan_not_approved (plus
+        # write_not_available), rien modifié. Le bout en bout
+        # approuvé est couvert par test_transition_keyframe_text.
         plan = {"plan_id": "x", "plan_hash": "sha256:" + "a" * 64,
                 "expected_revision": 3, "idempotency_key": "k"}
         cases = {
-            # asset_import est branché (registre confiné, approbation
-            # renforcée) : couvert par test_asset_import, plus ici.
             "yourcut.transition_set": {
-                "clip_id": "clip_1", "next_clip_id": "clip_2",
+                "transition_id": "tr_1", "clip_id": "clip_1",
+                "next_clip_id": "clip_2",
                 "transition_kind": "crossfade", "duration_ms": 500},
             "yourcut.keyframe_set": {
                 "effect_id": "fx_1", "clip_id": "clip_1",
                 "property": "opacity", "at_ms": 0, "value": 0.5},
-            # voice_generate est routé vers l'adaptateur média
-            # (approbation renforcée) : couvert par
-            # test_voice_generate_routed_via_media_adapter, plus par
-            # ce refus. render_create/export_interchange sont
-            # branchés (approbation renforcée) : couverts par
-            # test_jobs_render_export, plus par ce refus.
         }
         for name, business in cases.items():
             payload, is_error = self.call(
                 name, {"project_id": "yc_demo", **business, **plan})
             self.assertTrue(is_error, name)
             self.assertEqual(payload["error"]["code"],
-                             "write_not_available", name)
+                             "plan_not_approved", name)
         self.assertEqual(self.bundle_doc()["revision"], 3)
 
     def test_voice_generate_routed_via_media_adapter(self):

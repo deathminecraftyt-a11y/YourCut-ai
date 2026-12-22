@@ -17,8 +17,11 @@ const { formatDuration, isValidProject, filterProjects, clipAtTime,
         buildAuthorizeUrl, parseCallback, validateCallback,
         normalizeLinkCode, LOGIN_HINT_KEY, DEFAULT_LOGIN_HINT,
         WELCOME_INTENTS, normalizeLoginHintEmail, resolvePrefillEmail,
-        resolveAccountRole, resolveWhoami, validateTokenResponse, isFirstLaunch } =
+        resolveAccountRole, resolveWhoami, validateTokenResponse, isFirstLaunch,
+        isPendingFresh, readBoundedJson } =
   require(join(here, "..", "app.js"));
+const ETAT = "e".repeat(43);
+const DEFI = "d".repeat(43);
 const demo = JSON.parse(readFileSync(join(here, "..", "demo-projects.json"), "utf8"));
 const catalogue = JSON.parse(
   readFileSync(join(here, "..", "templates-catalogue.json"), "utf8"));
@@ -144,14 +147,14 @@ test("buildAuthorizeUrl : PKCE S256, state, scopes, resource", () => {
   const url = new URL(buildAuthorizeUrl({
     issuer: QUANTUM_OAUTH.issuer, clientId: "yourcut-web",
     redirectUri: "https://exemple.test/yourcut/",
-    scopes: defaultScopes(), state: "etat-256-bits", challenge: "defi",
+    scopes: defaultScopes(), state: ETAT, challenge: DEFI,
   }));
   assert.equal(url.origin + url.pathname,
     "https://quantum-mcp-nlox.vercel.app/authorize");
   assert.equal(url.searchParams.get("response_type"), "code");
   assert.equal(url.searchParams.get("code_challenge_method"), "S256");
-  assert.equal(url.searchParams.get("code_challenge"), "defi");
-  assert.equal(url.searchParams.get("state"), "etat-256-bits");
+  assert.equal(url.searchParams.get("code_challenge"), DEFI);
+  assert.equal(url.searchParams.get("state"), ETAT);
   assert.equal(url.searchParams.get("scope"), defaultScopes().join(" "));
   assert.equal(url.searchParams.get("resource"),
     "https://quantum-mcp-nlox.vercel.app/mcp");
@@ -159,16 +162,16 @@ test("buildAuthorizeUrl : PKCE S256, state, scopes, resource", () => {
 });
 
 test("callback : parse, state/iss fail-closed, erreur générique", () => {
-  const cb = parseCallback("?code=abc&state=xyz&iss=" +
+  const cb = parseCallback("?code=code-autorisation&state=" + ETAT + "&iss=" +
     encodeURIComponent(QUANTUM_OAUTH.issuer), "");
-  assert.deepEqual(validateCallback(cb, "xyz", QUANTUM_OAUTH.issuer),
-    { ok: true, code: "abc" });
-  assert.equal(validateCallback(cb, "autre", QUANTUM_OAUTH.issuer).ok, false);
+  assert.deepEqual(validateCallback(cb, ETAT, QUANTUM_OAUTH.issuer),
+    { ok: true, code: "code-autorisation" });
+  assert.equal(validateCallback(cb, "a".repeat(43), QUANTUM_OAUTH.issuer).ok, false);
   assert.equal(validateCallback(cb, null, QUANTUM_OAUTH.issuer).ok, false);
-  const mauvaisIss = parseCallback("?code=abc&state=xyz&iss=https://pirate.test", "");
-  assert.equal(validateCallback(mauvaisIss, "xyz", QUANTUM_OAUTH.issuer).reason, "iss");
-  const refuse = parseCallback("?error=access_denied&state=xyz", "");
-  assert.equal(validateCallback(refuse, "xyz", QUANTUM_OAUTH.issuer).reason, "refused");
+  const mauvaisIss = parseCallback("?code=code-autorisation&state=" + ETAT + "&iss=https://pirate.test", "");
+  assert.equal(validateCallback(mauvaisIss, ETAT, QUANTUM_OAUTH.issuer).reason, "iss");
+  const refuse = parseCallback("?error=access_denied&state=" + ETAT, "");
+  assert.equal(validateCallback(refuse, ETAT, QUANTUM_OAUTH.issuer).reason, "refused");
   assert.equal(parseCallback("?autre=1", "#connexion"), null);
   assert.equal(parseCallback("", ""), null);
 });
@@ -224,7 +227,7 @@ test("accueil : login_hint + screen_hint seulement si valides/intention", () => 
   const base = {
     issuer: QUANTUM_OAUTH.issuer, clientId: "yourcut-web",
     redirectUri: "https://exemple.test/yourcut/",
-    scopes: defaultScopes(), state: "etat", challenge: "defi",
+    scopes: defaultScopes(), state: ETAT, challenge: DEFI,
   };
   const exemple = ["personne", "exemple.fr"].join("@");
   const signup = new URL(buildAuthorizeUrl({
@@ -283,13 +286,59 @@ test("validateTokenResponse : Bearer, expiration et scopes ⊆ demandés", () =>
 test("buildAuthorizeUrl : issuer épinglé et scopes connus seulement", () => {
   const base = { clientId: "yourcut-web",
     redirectUri: "https://exemple.test/yourcut/",
-    scopes: defaultScopes(), state: "etat", challenge: "defi" };
+    scopes: defaultScopes(), state: ETAT, challenge: DEFI };
   assert.throws(() => buildAuthorizeUrl(
     { ...base, issuer: "https://pirate.test" }));
   assert.throws(() => buildAuthorizeUrl(
     { ...base, issuer: QUANTUM_OAUTH.issuer, scopes: ["quantum:full"] }));
   assert.throws(() => buildAuthorizeUrl(
     { ...base, issuer: QUANTUM_OAUTH.issuer, clientId: null }));
+});
+
+test("durcissement 2026-12-22 : callback dupliqué, pending, JSON borné", async () => {
+  // Paramètre dupliqué ou code+erreur : retour ambigu refusé.
+  const dup = parseCallback(
+    "?code=code-un&code=code-deux&state=" + ETAT, "");
+  assert.equal(validateCallback(dup, ETAT, QUANTUM_OAUTH.issuer).ok, false);
+  const mixte = parseCallback(
+    "?code=code-autorisation&error=access_denied&state=" + ETAT, "");
+  assert.equal(validateCallback(mixte, ETAT, QUANTUM_OAUTH.issuer).ok, false);
+  // Code trop court / state attendu trop court : refusés.
+  assert.equal(validateCallback(
+    { code: "abc", state: ETAT, iss: null, error: null },
+    ETAT, QUANTUM_OAUTH.issuer).ok, false);
+  // Issuer repointé même en https : jamais configuré.
+  assert.equal(isOAuthConfigured(
+    { issuer: "https://pirate.test", clientId: "yourcut-web" }), false);
+  assert.equal(isOAuthConfigured(
+    { ...QUANTUM_OAUTH, clientId: "mauvais id!" }), false);
+  // Authorize : redirect http non-loopback / state court refusés.
+  const base = { issuer: QUANTUM_OAUTH.issuer, clientId: "yourcut-web",
+    scopes: defaultScopes(), state: ETAT, challenge: DEFI };
+  assert.throws(() => buildAuthorizeUrl(
+    { ...base, redirectUri: "http://exemple.test/cb" }));
+  assert.throws(() => buildAuthorizeUrl(
+    { ...base, redirectUri: "https://exemple.test/cb#frag" }));
+  assert.throws(() => buildAuthorizeUrl(
+    { ...base, redirectUri: "https://exemple.test/cb", state: "court" }));
+  // Pending : futur forgé, expiré, scope full refusés ; frais accepté.
+  const pending = { state: ETAT, verifier: "v".repeat(43),
+    scopes: ["quantum:chat:read"], createdAt: 1000000 };
+  assert.equal(isPendingFresh(pending, 1000000 + 60000), true);
+  assert.equal(isPendingFresh(pending, 999999), false);
+  assert.equal(isPendingFresh(pending, 1000000 + 6 * 60000), false);
+  assert.equal(isPendingFresh(
+    { ...pending, scopes: ["quantum:full"] }, 1000000), false);
+  // /token : scopes demandés forgés (full) jamais acceptés.
+  assert.equal(validateTokenResponse({
+    access_token: "a".repeat(32), token_type: "Bearer",
+    expires_in: 900, scope: "quantum:full",
+  }, ["quantum:full"]), null);
+  // JSON borné : géant ou non-JSON rejetés, normal accepté.
+  const reponse = (texte) => ({ text: async () => texte });
+  assert.deepEqual(await readBoundedJson(reponse('{"ok":true}')), { ok: true });
+  await assert.rejects(readBoundedJson(reponse("x".repeat(70000))));
+  await assert.rejects(readBoundedJson(reponse("pas du json")));
 });
 
 /* ----- Tâche 12d : appairage, contrat relais préparé ----- */

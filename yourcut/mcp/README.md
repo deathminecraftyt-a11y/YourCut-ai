@@ -13,9 +13,10 @@ python3 -m yourcut.mcp.server --root <dossier des bundles> \
     --scope quantum:yourcut:write
 ```
 
-Défaut sans `--scope` : lecture seule (16 outils). Avec write :
-38 outils (16 lecture + 22 écriture/jobs). Un seul serveur par
-racine à la fois (journal local par projet).
+Défaut sans `--scope` : lecture seule (30 outils : 16 base +
+14 canoniques lecture). Avec write : 68 outils (30 lecture +
+38 écriture, dont 29 canoniques branchés sur 34). Un seul serveur
+par racine à la fois (journal local par projet).
 
 ## La boucle agent
 
@@ -85,9 +86,12 @@ qu'écrasée.
 
 ## Limites honnêtes (refus typés, jamais de faux succès)
 
-- `asset_import`, `transition_set`, `keyframe_set`,
-  `voice_generate` : schémas métier complets, moteurs non branchés
-  dans ce lot → `write_not_available`.
+- `transition_set`, `keyframe_set`, `text_update` : branchés en
+  plan approuvé (état documentaire porté par le bundle) ; le rendu
+  local ne les applique pas encore visuellement. `voice_generate`
+  sans provisionnement hôte Kokoro → `write_not_available`.
+  5 canoniques restent non branchés (job_priority_set, publish_*)
+  → `tool_not_available` avec raison exacte.
 - Rendu : superposition vidéo multi-pistes refusée
   (`render_not_supported`), transitions déclarées signalées en
   `warnings` (coupe franche), effets hors catalogue refusés.
@@ -96,8 +100,8 @@ qu'écrasée.
 - Écriture refusée si le bundle a plusieurs timelines avec clips,
   plusieurs pistes captions avec cues, des effets hors catalogue,
   ou des temps non alignés sur la milliseconde (jamais arrondis).
-- `source_in_ticks` d'un clip créé par split vaut 0 (le modèle
-  d'opérations ne porte pas l'offset source ; non vérifié Craft).
+- `source_in_ticks` est porté de bout en bout (split = offset
+  source exact, vitesse rationnelle incluse).
 - Non vérifié : GUI d'approbation, appareil réel, moteur voix,
   ouverture des exports d'échange dans Premiere/Resolve/Final Cut,
   qualité visuelle comparée (pas de VMAF).

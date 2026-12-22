@@ -49,4 +49,8 @@ regexes = [
   '''^(jeton-test|test-secret)-[0-9a-f-]+$''',
   # Clés d'idempotence d'exemple (doc MCP, script QA tâche 08)
   '''^(exemple-yourcut-apply-1|tache08b-split)$''',
+  # Fausse clé de test séquentielle (fixture catalogue agent_122,
+  # triage 2026-12-22 : valeur inventée pour tester redact_secrets,
+  # aucun secret réel ; cause du run Secrets rouge sur 46fbae1)
+  '''^sk-123456789$''',
 ]

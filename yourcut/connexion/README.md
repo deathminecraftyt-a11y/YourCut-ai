@@ -109,6 +109,17 @@ aucun vrai trousseau.
 python3 -m unittest discover -s yourcut/connexion/tests -v
 ```
 
+Durcissement audit 2026-12-22 : transport sans proxy
+d'environnement (`ProxyHandler({})` — Bearer/refresh en TLS direct
+vers l'issuer épinglé seulement), échange/refresh revalidés dans le
+client (scopes allowlist — `quantum:full` refusé même en contournant
+l'accueil —, `client_id`/`redirect_uri`/`resource` épinglés),
+`whoami` borné (e-mail/rôle mal formés écartés, connecté sans
+privilège), révocation avec `token_type_hint`, loopback à `Host`
+exact (un tiers ne brûle pas le retour unique), timeout de
+connexion anti-slowloris, méthodes non-GET refusées, requêtes
+parasites bornées à 20.
+
 Non vérifié : client pré-enregistré côté Quantum (config locale
 `YOURCUT_OAUTH_CLIENT_ID` absente = refus fermé, aucun appel),
 endpoint `/whoami` réel et son payload, émission/rotation/TTL des

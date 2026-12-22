@@ -1,4 +1,4 @@
-"""Tests vagues 1+2+3 + vitesse : 19 canoniques branchés, 15 refus honnêtes.
+"""Tests vagues 1+2+3 + vitesse + vague 4 + titres : 29 canoniques branchés, 5 refus honnêtes.
 
 Un test par outil branché, sur moteurs réels (catalogues du dépôt,
 bundle fixture, fichier média synthétique analysé par ffmpeg).
@@ -55,9 +55,9 @@ class RegistryToolsTest(unittest.TestCase):
 
     def test_branche_egale_registre(self):
         self.assertEqual(set(BRANCHED), set(registry.BRANCHES_CANONIQUES) | set(registry.BRANCHES_HORS_COEUR))
-        self.assertEqual(len(BRANCHED), 20)  # 19 cœur + music_analyze hors I
+        self.assertEqual(len(BRANCHED), 30)  # 29 cœur + music_analyze hors I
         self.assertEqual((len(READ_BRANCHED), len(WRITE_BRANCHED),
-                          len(PLAN_WRITE_BRANCHED)), (14, 5, 1))
+                          len(PLAN_WRITE_BRANCHED)), (14, 14, 2))
         specs = tool_specs()
         self.assertEqual({s["name"] for s in specs},
                          {f"yourcut.{n}" for n in BRANCHED})
@@ -76,12 +76,12 @@ class RegistryToolsTest(unittest.TestCase):
         self.assertEqual((c["coeur"], c["branche_base"],
                           c["branche_canonique"],
                           c["canonique_non_enregistre"]),
-                         (72, 33, 19, 15))
+                         (72, 35, 29, 5))
 
-    def test_15_refus_honnetes_avec_raison(self):
+    def test_5_refus_honnetes_avec_raison(self):
         restants = [e.nom for e in registry.ENTREES
                     if e.statut == "canonique"]
-        self.assertEqual(len(restants), 15)
+        self.assertEqual(len(restants), 5)
         self.assertEqual(set(restants), set(REFUSAL_REASONS))
         for nom in restants:
             with self.assertRaises(CanonicalToolError) as ctx:
@@ -621,6 +621,295 @@ class RegistryToolsWave3Test(unittest.TestCase):
             "yourcut.publish_list",
             {"project_id": "yc_demo", "status": "done"})
         self.assertEqual(filtered["total"], 0)
+
+
+
+@unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"),
+                     "ffmpeg/ffprobe requis")
+class RegistryToolsWave4Test(unittest.TestCase):
+    """Vague 4 : 9 écritures approuvées (validate + execute directs).
+
+    L'approbation signée elle-même est prouvée par la vague 2 via le
+    serveur ; ici chaque moteur/parseur/store est exercé pour de vrai.
+    """
+
+    def setUp(self):
+        import hashlib
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = pathlib.Path(self.tmp.name) / "root"
+        bundle = self.root / "demo.yourcut"
+        (bundle / "media").mkdir(parents=True)
+        self.bundle = bundle
+        media = {}
+        for name, lavfi in (
+                ("red.mp4", "color=c=0xC02020:size=180x320:rate=30:"
+                            "duration=1"),
+                ("blue.mp4", "color=c=0x2020C0:size=180x320:rate=30:"
+                             "duration=1")):
+            path = bundle / "media" / name
+            subprocess.run(
+                ["ffmpeg", "-y", "-v", "error", "-f", "lavfi",
+                 "-i", lavfi, "-f", "lavfi", "-i",
+                 "sine=frequency=440:duration=1", "-c:v", "libx264",
+                 "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest",
+                 str(path)], check=True, timeout=60)
+            media[name] = path
+        lut = bundle / "media" / "boost.cube"
+        lut.write_text(_cube(
+            [(min(r + 0.2, 1.0), g, b) for r, g, b in _IDENTITY_2],
+            "Rouge +0.2"), encoding="utf-8")
+        media["boost.cube"] = lut
+
+        def asset(asset_id, kind, filename):
+            return {"id": asset_id, "kind": kind,
+                    "sha256": hashlib.sha256(
+                        media[filename].read_bytes()).hexdigest(),
+                    "paths": [f"media/{filename}"]}
+        doc = {
+            "format": "yourcut.project", "schema_version": 1,
+            "project_id": "yc_demo", "name": "Démo vague 4",
+            "revision": 3, "settings": {"width": 180, "height": 320},
+            "documents": [],
+            "assets": [asset("red_1", "video", "red.mp4"),
+                       asset("blue_1", "video", "blue.mp4"),
+                       asset("lut_1", "lut", "boost.cube")],
+            "timelines": [{"id": "tl1", "name": "Principale",
+                           "clips": [{"id": "c1", "track": "V1",
+                                      "asset": "red_1",
+                                      "start_ticks": 0,
+                                      "duration_ticks": TICKS}]}],
+            "effects": [],
+            "captions": [{"text": "Bonjour tout le monde"}],
+            "history": {"head": None, "operations": []},
+            "renders": [], "previews": [],
+        }
+        (bundle / "yourcut.json").write_text(json.dumps(doc),
+                                             encoding="utf-8")
+        self.tools = CanonicalTools(self.root)
+
+    def run_write(self, name, args):
+        from yourcut.mcp.registry_tools import (
+            execute_write, validate_write_params)
+        full = {"project_id": "yc_demo", "expected_revision": 3,
+                "idempotency_key": f"w4-{name}", **args}
+        params = validate_write_params(name, self.root, full)
+        return execute_write(name, self.root, params)
+
+    def artifact_path(self, payload, fmt):
+        return self.bundle / "exports" / (
+            payload["artifact"]["artifact_id"] + "." + fmt)
+
+    def test_ecriture_directe_refusee(self):
+        base = {"project_id": "yc_demo", "expected_revision": 3,
+                "idempotency_key": "direct-w4"}
+        for name, extra in (
+                ("lut_apply", {"asset_id": "red_1",
+                               "lut_asset_id": "lut_1"}),
+                ("preset_create", {"preset_id": "user-x1",
+                                   "name": "X",
+                                   "base_preset_id": "yourcut-shorts"}),
+                ("captions_generate", {"asset_id": "red_1"}),
+                ("voice_synthesize", {"text": "Bonjour",
+                                      "voice_id": "ff_siwis",
+                                      "language": "fr"})):
+            with self.assertRaises(CanonicalToolError) as ctx:
+                self.tools.call(f"yourcut.{name}", {**base, **extra})
+            self.assertEqual(ctx.exception.code, "approval_required",
+                             name)
+
+    def test_lut_apply(self):
+        payload = self.run_write("lut_apply", {
+            "asset_id": "red_1", "lut_asset_id": "lut_1",
+            "intensity": 0.5})
+        self.assertTrue(self.artifact_path(payload, "mp4").is_file())
+        self.assertEqual(payload["measurements"]["lut_size_3d"], 2)
+        self.assertEqual(payload["measurements"]["intensity"], 0.5)
+
+    def test_color_match_apply(self):
+        payload = self.run_write("color_match_apply", {
+            "asset_id": "red_1", "reference_asset_id": "blue_1"})
+        self.assertTrue(self.artifact_path(payload, "mp4").is_file())
+        m = payload["measurements"]
+        # Le bleu moyen après doit se rapprocher de la référence.
+        self.assertGreater(m["after"]["mean_rgb"][2],
+                           m["before"]["mean_rgb"][2] + 40)
+        self.assertLess(m["after"]["mean_rgb"][0],
+                        m["before"]["mean_rgb"][0] - 40)
+
+    def test_template_render_create(self):
+        payload = self.run_write("template_render_create", {
+            "template_id": "title-royal-center",
+            "format": "portrait_9_16", "width": 540,
+            "texts": [{"name": "title", "value": "Titre vague 4"}]})
+        produced = self.artifact_path(payload, "png")
+        self.assertTrue(produced.is_file())
+        self.assertEqual(payload["measurements"]["width"], 540)
+        self.assertEqual(payload["measurements"]["height"], 960)
+        self.assertFalse(payload["measurements"]["animation_rendered"])
+        with self.assertRaises(CanonicalToolError):
+            self.run_write("template_render_create", {
+                "template_id": "title-royal-center",
+                "texts": [{"name": "inconnue", "value": "x"}]})
+
+    def test_interchange_import_otio_edl_fcpxml(self):
+        otio = {"OTIO_SCHEMA": "Timeline.1", "name": "Montage OTIO",
+                "tracks": {"OTIO_SCHEMA": "Stack.1", "markers": [],
+                           "children": [{
+                               "OTIO_SCHEMA": "Track.1", "name": "V1",
+                               "kind": "Video", "children": [
+                                   {"OTIO_SCHEMA": "Clip.2",
+                                    "name": "plan1",
+                                    "source_range": {
+                                        "start_time": {"value": 0,
+                                                       "rate": 30},
+                                        "duration": {"value": 60,
+                                                     "rate": 30}},
+                                    "media_references": {
+                                        "DEFAULT_MEDIA": {
+                                            "target_url":
+                                            "media/red.mp4"}},
+                                    "active_media_reference_key":
+                                    "DEFAULT_MEDIA",
+                                    "effects": []}]}]}}
+        (self.root / "montage.otio").write_text(
+            json.dumps(otio), encoding="utf-8")
+        payload = self.run_write("interchange_import",
+                                 {"file": "montage.otio"})
+        self.assertEqual(payload["clip_count"], 1)
+        self.assertEqual(payload["duration_ms"], 2000)
+        self.assertFalse(payload["applied_to_project_timeline"])
+        self.assertTrue(self.artifact_path(payload, "json").is_file())
+
+        (self.root / "montage.edl").write_text(
+            "TITLE: Montage EDL\nFCM: NON-DROP FRAME\n"
+            "001  RED      V     C        00:00:00:00 00:00:02:00 "
+            "00:00:00:00 00:00:02:00\n", encoding="utf-8")
+        payload = self.run_write("interchange_import",
+                                 {"file": "montage.edl"})
+        self.assertEqual(payload["clip_count"], 1)
+        self.assertEqual(payload["duration_ms"], 2000)
+
+        (self.root / "montage.fcpxml").write_text(
+            '<?xml version="1.0"?><fcpxml version="1.10"><resources>'
+            '<asset id="a1" src="media/red.mp4"/></resources>'
+            '<library><event><project name="Montage FCP"><sequence>'
+            '<spine><asset-clip name="plan1" ref="a1" offset="0s" '
+            'start="0s" duration="2s"/></spine></sequence></project>'
+            '</event></library></fcpxml>', encoding="utf-8")
+        payload = self.run_write("interchange_import",
+                                 {"file": "montage.fcpxml"})
+        self.assertEqual(payload["clip_count"], 1)
+        self.assertEqual(payload["duration_ms"], 2000)
+        with self.assertRaises(CanonicalToolError):
+            self.run_write("interchange_import",
+                           {"file": "../dehors.otio"})
+
+    def test_preset_create_list_estimate_delete(self):
+        payload = self.run_write("preset_create", {
+            "preset_id": "user-vertical-720", "name": "Vertical 720",
+            "base_preset_id": "yourcut-shorts", "width": 720,
+            "height": 1280, "video_bitrate_mbps": 6.0})
+        self.assertEqual(payload["preset"]["source"], "user")
+        listed = self.tools.call("yourcut.preset_list", {})
+        self.assertEqual(listed["total"], 8)
+        estimate = self.tools.call("yourcut.render_estimate_size", {
+            "preset_id": "user-vertical-720", "duration_ms": 60000})
+        self.assertGreater(estimate["estimated_bytes"], 0)
+        with self.assertRaises(CanonicalToolError) as ctx:
+            self.run_write("preset_create", {
+                "preset_id": "user-vertical-720", "name": "Doublon",
+                "base_preset_id": "yourcut-shorts"})
+        self.assertEqual(ctx.exception.code, "preset_already_exists")
+        deleted = self.run_write("preset_delete", {
+            "preset_id": "user-vertical-720"})
+        self.assertEqual(deleted["deleted_preset_id"],
+                         "user-vertical-720")
+        self.assertEqual(
+            self.tools.call("yourcut.preset_list", {})["total"], 7)
+        with self.assertRaises(CanonicalToolError):
+            self.run_write("preset_delete",
+                           {"preset_id": "user-vertical-720"})
+
+    def test_publish_metadata_generate(self):
+        payload = self.run_write("publish_metadata_generate", {
+            "platform": "youtube", "topic": "Montage vague 4",
+            "keywords": ["yourcut", "montage vidéo"]})
+        self.assertTrue(self.artifact_path(payload, "json").is_file())
+        metadata = payload["metadata"]
+        self.assertIn("Montage vague 4", metadata["titles"][0])
+        self.assertIn("#yourcut", metadata["hashtags"])
+        self.assertIn("Bonjour tout le monde",
+                      metadata["description"])
+
+    def _fake_worker(self, name, body):
+        import sys
+        path = pathlib.Path(self.tmp.name) / name
+        path.write_text(f"#!{sys.executable}\n" + body,
+                        encoding="utf-8")
+        path.chmod(0o755)
+        return str(path)
+
+    def test_captions_generate_non_provisionne_puis_worker(self):
+        import os
+        from unittest import mock
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("YOURCUT_CAPTIONS_PYTHON", None)
+            with self.assertRaises(CanonicalToolError) as ctx:
+                self.run_write("captions_generate",
+                               {"asset_id": "red_1"})
+            self.assertEqual(ctx.exception.code, "engine_unavailable")
+        worker = self._fake_worker("fake_whisper.py", (
+            "import json, pathlib, sys\n"
+            "out = pathlib.Path(sys.argv[sys.argv.index('--out-dir')"
+            " + 1])\n"
+            "(out / 'captions.json').write_text(json.dumps({"
+            "'captions': [{'start_s': 0, 'end_s': 0.5,"
+            " 'text': 'bonjour'}], 'qa': {}}))\n"
+            "(out / 'captions.srt').write_text('1\\n')\n"
+            "(out / 'captions.vtt').write_text('WEBVTT\\n')\n"
+            "(out / 'words.json').write_text('{}')\n"))
+        with mock.patch.dict(
+                os.environ, {"YOURCUT_CAPTIONS_PYTHON": worker}):
+            os.environ.pop("YOURCUT_CAPTIONS_MODEL_DIR", None)
+            payload = self.run_write("captions_generate",
+                                     {"asset_id": "red_1"})
+        self.assertEqual(payload["caption_count"], 1)
+        self.assertEqual(payload["captions"][0]["text"], "bonjour")
+        self.assertTrue(self.artifact_path(payload, "json").is_file())
+
+    def test_voice_synthesize_non_provisionne_puis_worker(self):
+        import os
+        from unittest import mock
+        args = {"text": "Bonjour, ceci est un test.",
+                "voice_id": "ff_siwis", "language": "fr"}
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("YOURCUT_KOKORO_PYTHON", None)
+            os.environ.pop("YOURCUT_KOKORO_MODEL_DIR", None)
+            with self.assertRaises(CanonicalToolError) as ctx:
+                self.run_write("voice_synthesize", args)
+            self.assertEqual(ctx.exception.code, "engine_unavailable")
+        model_dir = pathlib.Path(self.tmp.name) / "kokoro"
+        model_dir.mkdir()
+        (model_dir / "kokoro-v1.0.onnx").write_bytes(b"fake")
+        (model_dir / "voices-v1.0.bin").write_bytes(b"fake")
+        worker = self._fake_worker("fake_kokoro.py", (
+            "import json, sys, wave\n"
+            "payload = json.load(sys.stdin)\n"
+            "with wave.open(payload['output_path'], 'wb') as wav:\n"
+            "    wav.setnchannels(1); wav.setsampwidth(2)\n"
+            "    wav.setframerate(24000)\n"
+            "    wav.writeframes(b'\\x00\\x00' * 2400)\n"))
+        with mock.patch.dict(os.environ, {
+                "YOURCUT_KOKORO_PYTHON": worker,
+                "YOURCUT_KOKORO_MODEL_DIR": str(model_dir)}):
+            payload = self.run_write("voice_synthesize", args)
+            with self.assertRaises(CanonicalToolError):
+                self.run_write("voice_synthesize", {
+                    **args, "language": "en"})
+        self.assertTrue(self.artifact_path(payload, "wav").is_file())
+        self.assertAlmostEqual(
+            payload["measurements"]["duration_s"], 0.1, places=3)
 
 
 if __name__ == "__main__":

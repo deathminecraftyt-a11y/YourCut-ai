@@ -148,6 +148,20 @@ ajouté à la pré-release le 2026-12-21 (run 50809869740 vert, asset
 Règle permanente : jamais annoncer un MSI de mémoire, seulement avec
 l'empreinte recopiée depuis l'asset publié.
 
+Porte renforcée (2026-12-22) : `--check` refuse aussi les placeholders
+textuels (`TODO`/`FIXME`/`XXX`/`À REMPLIR`), tout asset supplémentaire
+annoncé sans empreinte appariée (`.mp4`, `.zip`, `.deb`, `.rpm`,
+`.AppImage`, `.flatpak`), une même empreinte recopiée pour deux assets,
+un asset en double dans les empreintes, et une version de titre
+différente de la version des assets `yourcut-X.Y.Z-*`. Preuves :
+`scripts/test-release-notes.sh` (19 contrôles) et `--check` vert sur
+`docs/release-notes-v0.1.0-test.md`. Revérifié en lecture publique le
+2026-12-22 : les 4 empreintes des notes corrigées égalent les digests
+GitHub des 4 assets publiés, mais le corps public de la pré-release
+contient encore `<version>`, `<sha complet>` et `<URL du run>` — la
+correction locale est prête, son application sur GitHub reste une
+étape de publication séparée, non faite ici.
+
 ## Non vérifié (état au 2026-12-21, correction des notes)
 
 La pré-release `v0.1.0-test` existe (alpha, non signée) avec tarball

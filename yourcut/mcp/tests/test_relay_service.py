@@ -219,8 +219,9 @@ class LocalExecutorTests(unittest.TestCase):
                 self.assertEqual(cm.exception.code, "tool_not_exposed")
         self.assertEqual(server.calls, [])
         # Canonique non enregistré : unsupported_action.
+        # (text_update est branché depuis le 2026-12-22, 29/34.)
         with self.assertRaises(RelayError) as cm:
-            executor("text_update", {})
+            executor("publish_create", {})
         self.assertEqual(cm.exception.code, "unsupported_action")
 
 

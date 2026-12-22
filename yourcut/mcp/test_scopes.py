@@ -22,14 +22,14 @@ def visible_names(granted, tools=ALL_TOOLS):
 
 
 class TestTable(unittest.TestCase):
-    def test_58_tools_30_read_28_write_scope(self):
-        self.assertEqual(len(TOOL_SCOPES), 58)
+    def test_68_tools_30_read_38_write_scope(self):
+        self.assertEqual(len(TOOL_SCOPES), 68)
         reads = [n for n, s in TOOL_SCOPES.items() if s == SCOPE_READ]
         writes = [n for n, s in TOOL_SCOPES.items() if s == SCOPE_WRITE]
         # 14 lecture de base + job_status/job_list + 13 canoniques
         # lecture + music_analyze hors cœur
         self.assertEqual(len(reads), 30)
-        self.assertEqual(len(writes), 28)  # 22 base + 5 canoniques renforcées + clip_speed_set plan
+        self.assertEqual(len(writes), 38)  # 22 base + 14 canoniques renforcées + clip_speed_set/text_update plan
 
     def test_canonical_waves_read_write_rest_unlisted(self):
         for name in ("yourcut.template_list", "yourcut.preset_list",
@@ -42,12 +42,19 @@ class TestTable(unittest.TestCase):
                      "yourcut.audio_meter_list", "yourcut.publish_list"):
             self.assertEqual(required_scope(name), SCOPE_READ, name)
             self.assertEqual(TOOL_APPROVAL[name], APPROVAL_NONE, name)
-        # Vague 2 écriture : scope write + approbation renforcée.
+        # Vagues 2+4 écriture : scope write + approbation renforcée.
         for name in ("yourcut.audio_ducking_create",
                      "yourcut.audio_dialogue_restore_create",
                      "yourcut.audio_normalize_create",
                      "yourcut.thumbnail_generate",
-                     "yourcut.render_batch_create"):
+                     "yourcut.render_batch_create",
+                     "yourcut.lut_apply", "yourcut.color_match_apply",
+                     "yourcut.template_render_create",
+                     "yourcut.interchange_import",
+                     "yourcut.preset_create", "yourcut.preset_delete",
+                     "yourcut.publish_metadata_generate",
+                     "yourcut.captions_generate",
+                     "yourcut.voice_synthesize"):
             self.assertEqual(required_scope(name), SCOPE_WRITE, name)
             self.assertEqual(TOOL_APPROVAL[name], APPROVAL_ENHANCED,
                              name)
@@ -56,9 +63,15 @@ class TestTable(unittest.TestCase):
                          SCOPE_WRITE)
         self.assertEqual(TOOL_APPROVAL["yourcut.clip_speed_set"],
                          APPROVAL_PLAN)
-        # Les 15 canoniques non branchés : hors table, jamais listés.
-        for name in ("yourcut.text_update", "yourcut.publish_metric_get",
-                     "yourcut.publish_create", "yourcut.voice_synthesize"):
+        self.assertEqual(required_scope("yourcut.text_update"),
+                         SCOPE_WRITE)
+        self.assertEqual(TOOL_APPROVAL["yourcut.text_update"],
+                         APPROVAL_PLAN)
+        # Les 5 canoniques non branchés : hors table, jamais listés.
+        for name in ("yourcut.publish_metric_get",
+                     "yourcut.publish_create", "yourcut.publish_update",
+                     "yourcut.publish_cancel",
+                     "yourcut.job_priority_set"):
             self.assertNotIn(name, TOOL_SCOPES)
             with self.assertRaises(UnknownToolError):
                 required_scope(name)

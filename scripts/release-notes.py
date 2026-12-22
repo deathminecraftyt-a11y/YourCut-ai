@@ -99,6 +99,11 @@ def parse_args(argv):
 def validate_notes(text, where):
     """Contrôles minimaux d'honnêteté sur des notes prêtes à publier."""
     check_no_placeholder(text, where)
+    # Placeholders textuels sans chevrons : même refus, jamais publiés.
+    m = re.search(r"\b(TODO|FIXME|XXX|À REMPLIR|A REMPLIR)\b", text, re.I)
+    if m:
+        fail(f"{where} : placeholder textuel {m.group(0)!r} encore présent — "
+             "remplacer par la valeur réelle du run, ou ne pas publier.")
     low = text.lower()
     for needle, why in [
         ("alpha", "le statut alpha doit être dit"),
@@ -121,8 +126,13 @@ def validate_notes(text, where):
         (".dmg", [("gatekeeper", "avertissement Gatekeeper du DMG non signé"),
                   ("notarisation", "absence de notarisation du DMG")]),
         (".tar.gz", []),
+        # Assets supplémentaires et autres canaux : même règle, une
+        # empreinte appariée par fichier annoncé (mp4 de test compris).
+        (".mp4", []), (".zip", []), (".deb", []), (".rpm", []),
+        (".appimage", []), (".flatpak", []),
     ]:
-        assets = set(re.findall(r"[\w.-]+" + re.escape(ext) + r"\b", text))
+        assets = set(re.findall(r"[\w.-]+" + re.escape(ext) + r"\b",
+                                text, re.I))
         for asset in assets:
             if not re.search(r"\b[0-9a-f]{64}\s+" + re.escape(asset) + r"\b", text):
                 fail(f"{where} : asset {asset} annoncé sans empreinte "
@@ -132,6 +142,30 @@ def validate_notes(text, where):
                 if needle not in low:
                     fail(f"{where} : {asset} annoncé mais « {needle} » "
                          f"absent — {why} doit être dit.")
+    # Lignes SHA256SUMS : ni asset en double, ni même empreinte recopiée
+    # pour deux assets distincts (copier-coller d'une autre plateforme).
+    seen_assets, seen_digests = set(), {}
+    for digest, asset in re.findall(
+            r"^([0-9a-f]{64})\s+([\w.-]+)\s*$", text, re.M):
+        if asset in seen_assets:
+            fail(f"{where} : asset {asset} en double dans les empreintes.")
+        if digest in seen_digests:
+            fail(f"{where} : même empreinte SHA256 pour "
+                 f"{seen_digests[digest]} et {asset} — recopier chaque "
+                 "empreinte depuis son asset réel.")
+        seen_assets.add(asset)
+        seen_digests[digest] = asset
+    # Cohérence version du titre / version des assets yourcut-X.Y.Z-* :
+    # des notes 0.2.0 ne doivent pas annoncer les installeurs 0.1.0.
+    title = re.search(r"^#.*?\b(\d+\.\d+\.\d+)(?:-[0-9A-Za-z.-]+)?\b",
+                      text, re.M)
+    if title:
+        for asset_version in set(re.findall(
+                r"\byourcut-(\d+\.\d+\.\d+)-", text)):
+            if asset_version != title.group(1):
+                fail(f"{where} : titre en {title.group(1)} mais asset "
+                     f"yourcut-{asset_version}-* annoncé — notes et "
+                     "installeurs de versions différentes.")
 
 
 def generate(args):

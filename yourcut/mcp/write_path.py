@@ -46,9 +46,10 @@ existant, sans toucher ``server.py`` (le câblage MCP viendra après) :
   commitées — resynchronise.
 
 Flottants : ``core.plan`` refuse les flottants (temps en ticks
-entiers), or ``core.operations`` porte ``gain_db``/``intensity`` en
-flottants. La forme de plan encode donc ces deux champs en
-milli-entiers (``gain_db_milli``, ``intensity_milli``), dans les
+entiers), or ``core.operations`` porte ``gain_db``/``intensity`` et
+la ``value`` des keyframes en flottants. La forme de plan encode
+donc ces champs en milli-entiers (``gain_db_milli``,
+``intensity_milli``, ``value_milli``), dans les
 opérations **et** dans la projection d'état hachée. Une valeur à plus
 de 3 décimales est refusée plutôt qu'arrondie en silence :
 l'approbation porte sur la valeur exacte qui sera appliquée. Tout
@@ -117,7 +118,8 @@ _MAX_ID_CHARS = 128
 _MAX_UNDO_DEPTH = 50  # piles undo/redo bornées (états journalisés)
 _MAX_ACTIVE_PLANS = 32  # plafond de plans en attente par WritePath
 _APPROVAL_LEVELS = frozenset({"plan", "enhanced"})
-_FLOAT_PARAMS = {"gain_db": "gain_db_milli", "intensity": "intensity_milli"}
+_FLOAT_PARAMS = {"gain_db": "gain_db_milli", "intensity": "intensity_milli",
+                 "value": "value_milli"}  # value : keyframe.set seul
 _MILLI_PARAMS = {v: k for k, v in _FLOAT_PARAMS.items()}
 
 
@@ -272,20 +274,36 @@ def _decode_operations(encoded: Any) -> tuple[Operation, ...]:
 def project_state_for_plan(state: Mapping[str, Any]) -> dict:
     """Projection sans flottant de l'état, pour le hash de plan.
 
-    ``gain_db``/``intensity`` deviennent des milli-entiers ; tout autre
-    flottant (ou type non canonique) est refusé par ``canonical_json``.
+    ``gain_db``/``intensity`` et la ``value`` des keyframes deviennent
+    des milli-entiers ; tout autre flottant (ou type non canonique)
+    est refusé par ``canonical_json``. Les sections optionnelles
+    vides (``transitions``/``texts``/``keyframes``) sont normalisées
+    absentes : absence = vide, le hash ne dépend pas de la forme.
     Ne mute pas l'état d'origine.
     """
     projected = copy.deepcopy(dict(state))
+    for section in ("transitions", "texts"):
+        if projected.get(section) == {}:
+            projected.pop(section)
     try:
         for clip in projected.get("clips", {}).values():
             if isinstance(clip, dict) and "gain_db" in clip:
                 clip["gain_db_milli"] = _to_milli(
                     "gain_db", clip.pop("gain_db"))
         for effect in projected.get("effects", {}).values():
-            if isinstance(effect, dict) and "intensity" in effect:
+            if not isinstance(effect, dict):
+                continue
+            if "intensity" in effect:
                 effect["intensity_milli"] = _to_milli(
                     "intensity", effect.pop("intensity"))
+            frames = effect.get("keyframes")
+            if frames == {}:
+                effect.pop("keyframes")
+            elif isinstance(frames, dict):
+                for frame in frames.values():
+                    if isinstance(frame, dict) and "value" in frame:
+                        frame["value_milli"] = _to_milli(
+                            "value", frame.pop("value"))
     except WritePathError:
         raise
     except (AttributeError, TypeError) as exc:

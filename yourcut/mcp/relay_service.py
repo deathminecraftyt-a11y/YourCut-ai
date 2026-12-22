@@ -37,9 +37,12 @@ Sécurité de l'exécution distante (fail-closed, tâche 12b 2026-12-21) :
   refus typé ``approval_required`` portant ``approval_request_id``
   (préservé, assaini, par ``relay.py``) ; exécution seulement après
   approbation locale exacte et réémission avec cet id + même clé
-  d'idempotence. Import/voix/transition/keyframe non branchés :
-  refus typé ``write_not_available`` du serveur, niveau renforcé nommé
-  pour import/voix — jamais de demande pour une action impossible.
+  d'idempotence. ``transition_set``/``keyframe_set``/``text_update``
+  (branchés 2026-12-22) suivent le flux plan ci-dessus ;
+  ``asset_import``/``voice_generate`` suivent le flux renforcé
+  (voix non provisionnée par l'hôte = refus typé
+  ``write_not_available``, jamais de demande pour une action
+  impossible).
 - ``job_start``/``job_cancel`` : kinds sensibles (rendu) refusés sans
   approbation par le gestionnaire de jobs ; annuler n'en crée pas.
 - Auto-approbation déclarée en paramètre (``approved``,

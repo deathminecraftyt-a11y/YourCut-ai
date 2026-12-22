@@ -445,7 +445,8 @@ class TestConnexionQuantum(unittest.TestCase):
                          "validateCallback", "history.replaceState",
                          'redirect: "error"', 'cache: "no-store"',
                          'credentials: "omit"', "revokePath",
-                         "PENDING_TTL_MS"):
+                         "isPendingFresh", "readBoundedJson",
+                         "token_type_hint"):
             self.assertIn(marqueur, self.js)
         # Client officiel pas encore pré-enregistré : fermé, honnête.
         self.assertIn("clientId: null", self.js)

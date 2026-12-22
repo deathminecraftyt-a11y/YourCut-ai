@@ -91,10 +91,15 @@ MAPPED_OPERATIONS = frozenset({
 UNMAPPED_OPERATIONS = frozenset({
     "clip.add", "clip.split", "clip.trim", "clip.set_speed",
     "audio.set_gain", "effect.add", "effect.remove",
+    # Transitions/titres/keyframes (2026-12-22) : état documentaire
+    # branché MCP local, aucune traduction Craft exacte déclarée.
+    "transition.set", "transition.remove", "text.set", "text.remove",
+    "keyframe.set", "keyframe.remove",
 })
 
 _MILLI_PARAMS = {"gain_db_milli": "gain_db",
-                 "intensity_milli": "intensity"}
+                 "intensity_milli": "intensity",
+                 "value_milli": "value"}  # value : keyframe.set
 _MAX_OPERATIONS = 1000
 
 
@@ -144,7 +149,7 @@ def validate_encoded_operations(encoded: Any) -> list[dict]:
                 raise _fail("craft_plan_invalid",
                             "opération %d : nom de paramètre invalide"
                             % index)
-            if name in ("gain_db", "intensity"):
+            if name in ("gain_db", "intensity", "value"):
                 # Forme encodée figée : milli-entiers uniquement,
                 # jamais le flottant brut (hash non canonique).
                 raise _fail(
@@ -172,7 +177,7 @@ def validate_encoded_operations(encoded: Any) -> list[dict]:
         # par le hash canonique).
         encoded_params: dict[str, Any] = {}
         for name, value in sorted(op.params.items()):
-            if name in ("gain_db", "intensity"):
+            if name in ("gain_db", "intensity", "value"):
                 milli = round(value * 1000)
                 if abs(value * 1000 - milli) > 1e-9:
                     raise _fail(

@@ -199,7 +199,7 @@
       "zone": "hors_systeme"
     }
   ],
-  "manifest_sha256": "sha256:779e955995be373ff3442a9a02f77bb865a39de75bf188d4dc2c87028f352cc4",
+  "manifest_sha256": "sha256:78faadc5aef657a29d2e808ff3b4cfb25065ae00c340d9d069df9aae759cd339",
   "manifest_version": "1.0.0",
   "scopes": {
     "quantum:full": {
@@ -952,10 +952,10 @@
         "readOnlyHint": true
       },
       "approval": "none",
-      "description_fr": "Analyse complète d'une musique pour IA, JSON compact économe en tokens : BPM, grille beats/downbeats, drop, accents, sections, énergie, waveform, loudness et recommandations cuts/shakes/velocity/texte centre translucide. Musique jamais modifiée ni envoyée. Exactement un de file (confiné racine) ou project_id+asset_id.",
-      "input_schema_sha256": "sha256:d21568c05a7a790516e8fc6e1cb9b570475e321eb16095a77cbc56220a44f8a4",
+      "description_fr": "Analyse complète d'une musique pour IA, JSON compact économe en tokens : BPM, grille beats/downbeats, drop, accents, sections, énergie, waveform, loudness, recommandations cuts/shakes/velocity/texte centre translucide et sfx large bande déjà présents dans le mix ([t,force,type,conf,dur_s], impact/boom/pop/whoosh/riser, distincts des beats, cuts inchangés ; sfx=false pour couper). Musique jamais modifiée ni envoyée. Exactement un de file (confiné racine) ou project_id+asset_id.",
+      "input_schema_sha256": "sha256:eae4675eb2b2928da27d971e1d00afc5793a8988c4f8774fb457d9fbe4ef00b4",
       "name": "yourcut.music_analyze",
-      "output_schema_sha256": "sha256:7f1b092bd95bbdb194f9abaf50634e6dd3962d820042f853ce594a4aeed4f7a6",
+      "output_schema_sha256": "sha256:c4cba2908712ed88c1520f88e59abb1c58949ebafbd86d36887f70e36dbce2b9",
       "registry": {
         "statut": "branche",
         "vague": "I-musique",
@@ -972,7 +972,7 @@
       },
       "approval": "none",
       "description_fr": "Prépare un plan d'écriture réel (diff + hash d'approbation) et dépose la demande d'approbation locale (effet de bord : chaque appel crée un nouveau plan). summary_fr est hors hash, non approuvé. L'utilisateur approuve hors MCP, puis l'outil d'écriture est appelé avec le même lot d'opérations.",
-      "input_schema_sha256": "sha256:ee81aa2759a2e745cc5694aeaecf04a9a366d6bc1b0257bccaf59652d453f778",
+      "input_schema_sha256": "sha256:c56bb6bbb6ddd6b018d0ac7c9de7b71189f43c0ec16741565025a92eb248ec48",
       "name": "yourcut.plan_preview",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1580,7 +1580,7 @@
       },
       "approval": "plan",
       "description_fr": "Applique un lot atomique d'opérations de timeline (un seul pas d'undo). Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
-      "input_schema_sha256": "sha256:5b6c78bdf385e769e92f72acc5e56e5058bbcad77e7b06ffa30cb91c1c06a0c6",
+      "input_schema_sha256": "sha256:423e67c43bdaaaafd34077475a0f690652f727b45baa3bb02b688d35cf112f9c",
       "name": "yourcut.timeline_apply_operations",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {

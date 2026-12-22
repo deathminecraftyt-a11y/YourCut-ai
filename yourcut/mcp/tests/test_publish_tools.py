@@ -1,4 +1,4 @@
-"""Tests publish_* restants : connecteurs honnêtes, scopes, step-up.
+"""Tests cœur publish_* direct : connecteurs honnêtes, scopes, step-up.
 
 Aucune publication réelle : connecteur factice injecté par le test
 (contrat hôte), vérificateur step-up factice rendant des claims.
@@ -124,7 +124,7 @@ class PublishToolsTest(unittest.TestCase):
 
     # -- scopes / registre : figés, non listés, non survenus ----------
 
-    def test_scopes_approbation_figes_non_listes(self):
+    def test_scopes_approbation_figes_et_listes(self):
         self.assertEqual(TOOL_SCOPES, dict(scopes.PUBLISH_TOOL_SCOPES))
         self.assertEqual(TOOL_APPROVAL,
                          dict(scopes.PUBLISH_TOOL_APPROVAL))
@@ -137,23 +137,21 @@ class PublishToolsTest(unittest.TestCase):
                              registry.WRITE)
             self.assertEqual(TOOL_APPROVAL[f"yourcut.{name}"],
                              "enhanced")
-        # Registre gelé aligné, statut toujours canonique non branché.
+        # Registre gelé aligné, 34/34 branchés (paquet local +
+        # refus sans connecteur au serveur ; envoi direct ici).
         entries = {e.nom: e for e in registry.ENTREES}
         for spec in tool_specs():
             short = spec["name"].removeprefix("yourcut.")
             self.assertEqual(spec["scope"], entries[short].scope)
-            self.assertEqual(entries[short].statut, "canonique")
+            self.assertEqual(entries[short].statut, "branche")
             self.assertFalse(spec["inputSchema"]
                              ["additionalProperties"])
-            # Jamais dans la table des outils listables/autorisables.
-            self.assertNotIn(spec["name"], scopes.TOOL_SCOPES)
-            with self.assertRaises(scopes.UnknownToolError):
-                scopes.authorize_tool(spec["name"],
-                                      [scopes.SCOPE_FULL])
-        self.assertEqual(
-            {n for n in REFUSAL_REASONS if n.startswith("publish_")},
-            {"publish_create", "publish_metric_get",
-             "publish_update", "publish_cancel"})
+            self.assertEqual(scopes.TOOL_SCOPES[spec["name"]],
+                             spec["scope"])
+            self.assertEqual(
+                scopes.TOOL_APPROVAL[spec["name"]],
+                TOOL_APPROVAL[spec["name"]])
+        self.assertEqual(dict(REFUSAL_REASONS), {})
 
     def test_fermeture_hors_ligne_exacte(self):
         from yourcut.mcp import agent_loop, write_path
@@ -168,6 +166,13 @@ class PublishToolsTest(unittest.TestCase):
                            "yourcut.publish_list",
                            "yourcut.publish_metric_get"):
                 self.assertFalse(module._tool_closed(opened), opened)
+        # Seule exception agent_loop : paquet local figé P1-10 A.
+        self.assertFalse(agent_loop._closed_for(
+            "yourcut.publish_create",
+            {"mode": "package_local",
+             "delivery": "manual_upload"}))
+        self.assertTrue(agent_loop._closed_for(
+            "yourcut.publish_create", {"mode": "direct"}))
 
     # -- portes fermées : aucun effet, aucun journal -------------------
 

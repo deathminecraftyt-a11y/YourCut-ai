@@ -499,6 +499,15 @@ def validate_document(document, *, allow_orphans=False):
         claim_id(entry.get("id"), "assets", where)
         if entry.get("kind") not in _ASSET_KINDS:
             issues.append(f"{where}.kind : un de {sorted(_ASSET_KINDS)} requis")
+        # audio_only (P1-7) : son seul, image interdite. Booléen
+        # strict et kind audio obligatoire ; le verrou de piste est
+        # vérifié plus bas, clips connus.
+        if "audio_only" in entry and (
+                not isinstance(entry["audio_only"], bool)
+                or (entry["audio_only"] and entry.get("kind") != "audio")):
+            issues.append(
+                f"{where}.audio_only : booléen requis, kind audio "
+                "obligatoire si true")
         if not isinstance(entry.get("sha256"), str) \
                 or not _HASH_RE.match(entry["sha256"]):
             issues.append(f"{where}.sha256 : 64 hex requis")
@@ -509,6 +518,36 @@ def validate_document(document, *, allow_orphans=False):
         for field in ("probe", "rights"):
             if field in entry and not isinstance(entry[field], dict):
                 issues.append(f"{where}.{field} : objet requis")
+        # Preuve de licence complète (§2) : si une URL source est
+        # portée, la preuve entière doit être valide (source, auteur,
+        # licence, crédit si attribution exigée, date). Les anciens
+        # rights partiels ({licence}) restent acceptés à la lecture.
+        _rights = entry.get("rights")
+        if isinstance(_rights, dict) and _rights.get("source_url"):
+            try:
+                from .rights import RightsError, validate_rights
+            except ImportError:  # chargé par fichier (tests)
+                import importlib.util as _ilu_b
+                import sys as _sys_b
+                _spec_b = _ilu_b.spec_from_file_location(
+                    "_yourcut_core_rights_b",
+                    Path(__file__).resolve().parent / "rights.py")
+                _mod_b = _ilu_b.module_from_spec(_spec_b)
+                _sys_b.modules.setdefault(_spec_b.name, _mod_b)
+                _spec_b.loader.exec_module(_mod_b)
+                RightsError = _mod_b.RightsError
+                validate_rights = _mod_b.validate_rights
+            _proof = {k: v for k, v in _rights.items()
+                      if k not in ("sha256", "imported_at")}
+            try:
+                validate_rights(_proof)
+            except RightsError as exc:
+                issues.append(f"{where}.rights : {exc}")
+            if _rights.get("sha256") and str(
+                    _rights["sha256"]).removeprefix("sha256:") != str(
+                    entry.get("sha256") or "").removeprefix("sha256:"):
+                issues.append(
+                    f"{where}.rights.sha256 : différent du hash asset")
         refs = entry.get("craft_refs", [])
         if not isinstance(refs, list):
             issues.append(f"{where}.craft_refs : liste requise")
@@ -603,6 +642,22 @@ def validate_document(document, *, allow_orphans=False):
         for clip in timeline.get("clips", []) or []:
             if isinstance(clip, dict):
                 clip_by_id[clip.get("id")] = (timeline.get("id"), clip)
+    # Verrou de piste audio-only (P1-7) : un asset son-seul (mp4 dont
+    # les images sont interdites, cas Gojo) n'est valide que sur une
+    # piste audio A1/A2… ; V1 ou piste inconnue = document invalide,
+    # jamais une image montrée en silence. Règle partagée :
+    # core.audio_only (import paresseux, module chargé aussi en
+    # top-level par certains tests).
+    try:
+        from .audio_only import placement_violations as _ao_violations
+    except ImportError:  # pragma: no cover - chargement top-level
+        from audio_only import placement_violations as _ao_violations  # type: ignore
+    for violation in _ao_violations(doc):
+        issues.append(
+            f"clips[{violation['clip_id']}] : asset audio-only "
+            f"{violation['asset_id']} sur piste "
+            f"{violation['track']!r} (rôle {violation['track_role']}) "
+            "— image interdite, piste audio A1/A2… obligatoire")
     seen_pairs = set()
     for entry in sections["transitions"]:
         where = f"transitions[{entry.get('id')}]"
@@ -664,6 +719,20 @@ def validate_document(document, *, allow_orphans=False):
         if "position" in entry and entry["position"] not in _TEXT_POSITIONS:
             issues.append(f"{where}.position : un de "
                           f"{sorted(_TEXT_POSITIONS)} requis")
+        if "reveal" in entry and entry["reveal"] != "word_by_word":
+            issues.append(f"{where}.reveal : 'word_by_word' requis")
+        if "reveal_frames" in entry and (
+                not _is_int(entry["reveal_frames"])
+                or not 1 <= entry["reveal_frames"] <= 120):
+            issues.append(f"{where}.reveal_frames : entier "
+                          "[1, 120] requis")
+        for _key in ("opacity", "dim_opacity"):
+            if _key in entry and (
+                    isinstance(entry[_key], bool)
+                    or not isinstance(entry[_key], (int, float))
+                    or not 0.05 <= entry[_key] <= 1):
+                issues.append(f"{where}.{_key} : nombre "
+                              "[0,05 ; 1] requis")
     for track, spans in texts_by_track.items():
         spans.sort()
         for (_, prev_end, prev), (start, _, tid) in zip(spans, spans[1:]):

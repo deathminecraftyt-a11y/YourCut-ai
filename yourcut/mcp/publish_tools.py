@@ -6,10 +6,14 @@ du registre gelé restaient non branchés : ``publish_create``,
 (``publish_list`` et ``publish_metadata_generate`` sont déjà
 branchés, locaux, sans plateforme).
 
-Ce module est le **cœur d'exécution** de ces quatre outils, pas un
-branchement MCP : il n'est ni listé dans ``tools/list``, ni ajouté
-au registre comme « branche », et ne déploie rien. Deux portes
-restent fermées par décision produit (P0-3, ``approval.py``) :
+Ce module est le **cœur d'exécution directe** de ces quatre
+outils. Depuis le 2026-12-22, les 4 sont branchés au serveur local
+en mode honnête sans connecteur (P1-10 A, ``registry_tools``) :
+``publish_create`` y prépare un paquet local approuvé
+(``published=false``, aucun envoi), les 3 autres refusent
+``connector_unavailable``. L'**envoi direct** ci-dessous reste
+fermé et ne déploie rien. Deux portes restent fermées par
+décision produit (P0-3, ``approval.py``) :
 
 1. **Aucun connecteur plateforme par défaut.** Un connecteur est
    injecté par le processus hôte (:class:`ConnectorRegistry`),
@@ -79,6 +83,8 @@ from yourcut.export.publish import (
     PublishError, PublishRequest, compute_plan_hash, file_sha256)
 from yourcut.mcp import registry
 from yourcut.mcp.guard import check_dispatch_name, check_no_raw_arguments
+from yourcut.core.licence_guards import (
+    LicenceGuardError, evaluate_licence_guards)
 
 __all__ = [
     "APPROVAL_SCOPE", "PLATFORMS", "TOOL_APPROVAL", "TOOL_SCOPES",
@@ -334,8 +340,9 @@ _SPEC_BY_NAME = {s["name"].removeprefix("yourcut."): s
 
 
 def tool_specs() -> list[dict]:
-    """Specs des 4 outils (copie) — non listées tant que les deux
-    portes (connecteur + step-up) ne sont pas ouvertes par l'hôte."""
+    """Specs directes des 4 outils (copie) — référence du futur
+    envoi connecté ; les specs listées du serveur local sont
+    celles de ``registry_tools`` (paquet + refus)."""
     return json.loads(json.dumps(TOOL_SPECS))
 
 
@@ -632,8 +639,35 @@ class PublishTools:
                     project_revision=str(params["expected_revision"]))
             except PublishError as exc:
                 raise _invalid(str(exc)) from exc
+            # Garde-fous licence §3 à la publication : chaque asset
+            # du projet portant une preuve est réévalué pour la
+            # plateforme cible + crédits de la description ; un
+            # refuse bloque avant approbation. Assets sans preuve
+            # (fichiers utilisateur) : warn journalisé dans extra,
+            # jamais de faux « sans risque ».
+            licence_findings = []
+            for asset in doc.get("assets") or []:
+                rights = asset.get("rights") if isinstance(
+                    asset, dict) else None
+                if not rights:
+                    continue
+                verdict = evaluate_licence_guards(
+                    rights, phase="publish",
+                    target_platform=params["platform"],
+                    credits_text=params["description"])
+                licence_findings.extend(
+                    {**f, "asset_id": asset.get("asset_id")}
+                    for f in verdict["findings"])
+                if verdict["decision"] == "refuse":
+                    raise PublishToolError(
+                        "licence_refused",
+                        "Publication refusée (garde-fou licence) : "
+                        + "; ".join(
+                            f["message"] for f in verdict["findings"]
+                            if f["severity"] == "refuse"))
             plan_hash = compute_plan_hash(request, file_hash, size)
-            extra = {"plan_hash": plan_hash, "file_sha256": file_hash,
+            extra = {"licence_findings": licence_findings,
+                     "plan_hash": plan_hash, "file_sha256": file_hash,
                      "file_size": size, "_path": str(path)}
             self._check_not_already_published(bundle, plan_hash)
         else:

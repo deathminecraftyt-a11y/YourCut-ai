@@ -1,0 +1,95 @@
+{
+  "base": "http://127.0.0.1:38659/",
+  "captures": [
+    "telephone-390-ressources-clair.png",
+    "telephone-390-ressources-sombre.png",
+    "bureau-1280-ressources-clair.png",
+    "bureau-1280-ressources-openverse-resultats.png",
+    "bureau-1280-ressources-wikimedia-resultats.png",
+    "bureau-1280-ressources-sombre.png"
+  ],
+  "checks": {
+    "telephone-390-clair": {
+      "cards": 16,
+      "visible": true,
+      "overflow": 0,
+      "pixabayDisabled": true,
+      "manualHasPixabay": false,
+      "navLabels": [
+        "Projets",
+        "Montage",
+        "Modèles",
+        "Ajouts",
+        "Ressources",
+        "Quantum",
+        "À propos"
+      ]
+    },
+    "telephone-390-sombre": {
+      "cards": 16,
+      "visible": true,
+      "overflow": 0,
+      "pixabayDisabled": true,
+      "manualHasPixabay": false,
+      "navLabels": [
+        "Projets",
+        "Montage",
+        "Modèles",
+        "Ajouts",
+        "Ressources",
+        "Quantum",
+        "À propos"
+      ]
+    },
+    "bureau-1280-clair": {
+      "cards": 16,
+      "visible": true,
+      "overflow": 0,
+      "pixabayDisabled": true,
+      "manualHasPixabay": false,
+      "navLabels": [
+        "Projets",
+        "Montage",
+        "Modèles",
+        "Ajouts",
+        "Ressources",
+        "Quantum",
+        "À propos"
+      ]
+    },
+    "openverse_status": "2 résultat(s), dont 1 refusé(s) par le garde-fou licence (affichés, non importables). Vérifiez la page source avant publication.",
+    "openverse_results": 2,
+    "import_download": "deep-whoosh-1.mp3",
+    "proofs": [
+      {
+        "source": "Openverse (freesound)",
+        "title": "Deep Whoosh #1",
+        "licence": "CC0 1.0",
+        "sha256": "141e7f3756280d4b…",
+        "mode": "direct"
+      }
+    ],
+    "wikimedia_status": "2 résultat(s), dont 1 refusé(s) par le garde-fou licence (affichés, non importables). Vérifiez la page source avant publication.",
+    "wikimedia_results": 2,
+    "wikimedia_importable": 1,
+    "manual_status": "Preuve enregistrée pour « Plan test QA ».",
+    "proofs_count": 2,
+    "bureau-1280-sombre": {
+      "cards": 16,
+      "visible": true,
+      "overflow": 0,
+      "pixabayDisabled": true,
+      "manualHasPixabay": false,
+      "navLabels": [
+        "Projets",
+        "Montage",
+        "Modèles",
+        "Ajouts",
+        "Ressources",
+        "Quantum",
+        "À propos"
+      ]
+    }
+  },
+  "console_errors": []
+}

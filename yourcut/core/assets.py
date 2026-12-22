@@ -83,6 +83,19 @@ except ImportError:  # module chargé par fichier / top-level (tests)
         _sys_d.modules.setdefault(_spec_d.name, durability)
         _spec_d.loader.exec_module(durability)
 
+try:
+    from .rights import RightsError, validate_rights
+except ImportError:  # module chargé par fichier / top-level (tests)
+    import importlib.util as _ilu_r
+    import sys as _sys_r
+    _spec_r = _ilu_r.spec_from_file_location(
+        "_yourcut_core_rights",
+        Path(__file__).resolve().parent / "rights.py")
+    _rights = _ilu_r.module_from_spec(_spec_r)
+    _sys_r.modules.setdefault(_spec_r.name, _rights)
+    _spec_r.loader.exec_module(_rights)
+    RightsError, validate_rights = _rights.RightsError, _rights.validate_rights
+
 __all__ = [
     "Asset",
     "AssetError",
@@ -336,6 +349,9 @@ class ImportApproval:
     approved_by: str
     expected_sha256: str | None = None
     licence: str | None = None
+    # Preuve de licence par asset (§2) : source/URL/auteur/licence/
+    # crédit/date, validée par core.rights, persistée au registre.
+    rights: dict | None = None
 
     def __post_init__(self):
         if self.approved_by != "user" and not _PLAN_RE.match(
@@ -349,18 +365,30 @@ class ImportApproval:
                 or len(self.licence) > 200
                 or any(ord(c) < 0x20 for c in self.licence)):
             raise _err("not_approved", "import non approuvé")
+        if self.rights is not None:
+            try:
+                object.__setattr__(self, "rights",
+                                   validate_rights(self.rights))
+            except RightsError as exc:
+                raise _err(exc.code, str(exc)) from None
+            if self.licence is None:
+                object.__setattr__(self, "licence",
+                                   self.rights["licence"])
 
     @classmethod
-    def by_user(cls, licence: str | None = None) -> "ImportApproval":
-        return cls("user", licence=licence)
+    def by_user(cls, licence: str | None = None,
+                rights: dict | None = None) -> "ImportApproval":
+        return cls("user", licence=licence, rights=rights)
 
     @classmethod
     def by_plan(cls, plan_hash: str, expected_sha256: str,
-                licence: str | None = None) -> "ImportApproval":
+                licence: str | None = None,
+                rights: dict | None = None) -> "ImportApproval":
         if not _SHA256_RE.match(plan_hash or ""):
             raise _err("not_approved", "import non approuvé")
         return cls(f"ai-plan:{plan_hash}",
-                   expected_sha256=expected_sha256, licence=licence)
+                   expected_sha256=expected_sha256, licence=licence,
+                   rights=rights)
 
 
 @dataclass(frozen=True)
@@ -378,6 +406,11 @@ class Asset:
     licence: str | None = None
     storage: str = "copied"
     revoked: bool = False
+    # Son seul, image interdite (P1-7) : kind "audio" même depuis un
+    # conteneur mp4 ; le verrou de piste vit dans core.audio_only.
+    audio_only: bool = False
+    # Preuve de licence (§2) ou None (asset utilisateur sans source).
+    rights: dict | None = None
 
     def to_public_dict(self) -> dict:
         """Sérialisable vers l'IA/MCP : aucun chemin, aucune racine."""
@@ -394,6 +427,8 @@ class Asset:
             "licence": self.licence,
             "storage": self.storage,
             "revoked": self.revoked,
+            "audio_only": self.audio_only,
+            "rights": dict(self.rights) if self.rights else None,
         }
 
 
@@ -610,10 +645,27 @@ class AssetRegistry:
                 raise ValueError
         # Un registre piégé ne doit pas réinjecter chemin/contrôle/secret
         # dans les sorties publiques ni être réécrit tel quel.
-        if set(rec) != {"asset_id", "project_id", "display_name", "kind",
-                        "format", "sha256", "size", "stored_name",
-                        "imported_by", "imported_at", "licence", "storage",
-                        "revoked"}:
+        _base = {"asset_id", "project_id", "display_name", "kind",
+                 "format", "sha256", "size", "stored_name",
+                 "imported_by", "imported_at", "licence", "storage",
+                 "revoked"}
+        if set(rec) not in (_base, _base | {"audio_only"},
+                            _base | {"rights"},
+                            _base | {"audio_only", "rights"}):
+            raise ValueError
+        if "rights" in rec and rec["rights"] is not None:
+            # Preuve relue = preuve revalidée : un registre trafiqué
+            # ne réinjecte ni URL piégée ni crédit de contrôle.
+            try:
+                if validate_rights(rec["rights"]) != rec["rights"]:
+                    raise ValueError
+            except RightsError:
+                raise ValueError from None
+        # audio_only (P1-7) : booléen strict, kind audio obligatoire ;
+        # absence = ancien registre, vaut False, jamais déduit.
+        if "audio_only" in rec and (
+                not isinstance(rec["audio_only"], bool)
+                or (rec["audio_only"] and rec["kind"] != "audio")):
             raise ValueError
         name = rec["display_name"]
         if len(name) > 120 or "/" in name or "\\" in name or any(
@@ -753,25 +805,33 @@ class AssetRegistry:
     # -- import -----------------------------------------------------------
     def import_asset(self, source, *, project_id: str,
                      approval: ImportApproval, kind: str | None = None,
-                     display_name: str | None = None) -> Asset:
+                     display_name: str | None = None,
+                     audio_only: bool = False) -> Asset:
         """Importe un fichier approuvé, copié par hash. Noyau seulement.
 
         ``source`` est le chemin choisi par l'utilisateur (ou nommé par
         le plan approuvé) : il n'est ni stocké ni renvoyé. ``kind``
         déclaré, s'il est fourni, doit concorder avec le contenu sondé ;
         pour le JSON il est obligatoire (preset/template/project).
+        ``audio_only=True`` (P1-7) : import explicite « son seul,
+        image interdite » depuis un conteneur audio/vidéo (mp4…) —
+        kind résolu ``audio``, flag porté par l'asset ; le verrou de
+        piste (A1 obligatoire) est appliqué par core.audio_only.
         """
         if not isinstance(approval, ImportApproval):
             raise _err("not_approved", "import non approuvé")
         _validate_project_id(project_id)
         if kind is not None and kind not in KINDS:
             raise _err("kind_mismatch", "type non autorisé")
+        if not isinstance(audio_only, bool) or (
+                audio_only and kind not in (None, "audio")):
+            raise _err("kind_mismatch", "type non autorisé")
         with self._locked():
             return self._import_locked(source, project_id, approval,
-                                       kind, display_name)
+                                       kind, display_name, audio_only)
 
     def _import_locked(self, source, project_id, approval, kind,
-                       display_name) -> Asset:
+                       display_name, audio_only=False) -> Asset:
         src = Path(source)
         # Jamais réimporter le registre ni un asset déjà copié.
         try:
@@ -801,8 +861,18 @@ class AssetRegistry:
                 sniffed = sniff_content(sample)
                 if sniffed is None:
                     raise _err("unsupported_type", "type non autorisé")
-                resolved_kind = self._resolve_kind(sniffed, kind)
-                limit = self._limits[resolved_kind]
+                if audio_only:
+                    # Conteneur audio ou vidéo uniquement : une image
+                    # ou un texte n'a pas de son à isoler.
+                    if not sniffed.kinds & {"audio", "video"}:
+                        raise _err("kind_mismatch", "type non autorisé")
+                    resolved_kind = "audio"
+                else:
+                    resolved_kind = self._resolve_kind(sniffed, kind)
+                # Un mp4 son-seul garde la limite vidéo du conteneur.
+                limit = self._limits[
+                    "video" if audio_only and "video" in sniffed.kinds
+                    else resolved_kind]
                 if info.st_size > limit:
                     raise _err("too_large", "fichier trop volumineux")
                 if approval.expected_sha256 is not None and not any(
@@ -828,11 +898,12 @@ class AssetRegistry:
                 if rec["project_id"] == project_id \
                         and rec["sha256"] == digest \
                         and rec["kind"] == resolved_kind \
+                        and bool(rec.get("audio_only")) is audio_only \
                         and not rec["revoked"]:
                     # Dédup : confirmer entrées asset + registre
                     # avant de rapporter l'asset comme acquis.
                     self._fsync_assets_dir()
-                    return self._to_asset(rec)
+                    return self._refresh_rights_locked(rec, approval)
             ext = sniffed.ext
             if sniffed.format == "matroska" and resolved_kind == "audio":
                 ext = "mka"
@@ -845,7 +916,7 @@ class AssetRegistry:
             tmp_path = None
             return self._register_locked(
                 project_id, approval, resolved_kind, sniffed, digest, size,
-                stored_name,
+                stored_name, audio_only,
                 _clean_display_name(
                     display_name if display_name is not None else src.name,
                     f"asset.{ext}"))
@@ -978,11 +1049,14 @@ class AssetRegistry:
             return None
 
     def _register_locked(self, project_id, approval, kind, sniffed, digest,
-                         size, stored_name, display_name) -> Asset:
+                         size, stored_name, audio_only,
+                         display_name) -> Asset:
         for rec in self._records.values():          # dédup même projet
             if rec["project_id"] == project_id and rec["sha256"] == digest \
-                    and rec["kind"] == kind and not rec["revoked"]:
-                return self._to_asset(rec)
+                    and rec["kind"] == kind \
+                    and bool(rec.get("audio_only")) is audio_only \
+                    and not rec["revoked"]:
+                return self._refresh_rights_locked(rec, approval)
         rec = {
             "asset_id": "asset_" + secrets.token_urlsafe(24),
             "project_id": project_id,
@@ -997,6 +1071,8 @@ class AssetRegistry:
             "licence": approval.licence,
             "storage": "copied",
             "revoked": False,
+            "audio_only": audio_only,
+            "rights": dict(approval.rights) if approval.rights else None,
         }
         self._records[rec["asset_id"]] = rec
         try:
@@ -1004,6 +1080,24 @@ class AssetRegistry:
         except BaseException:
             del self._records[rec["asset_id"]]      # rollback mémoire
             raise _err("registry_corrupt", "registre illisible") from None
+        return self._to_asset(rec)
+
+    def _refresh_rights_locked(self, rec: dict, approval) -> Asset:
+        """Réimport du même contenu avec une preuve : la preuve la
+        plus récente remplace l'ancienne (jamais de preuve périmée
+        conservée en silence) ; sans preuve, l'existante est gardée."""
+        if approval.rights and rec.get("rights") != approval.rights:
+            previous = rec.get("rights")
+            previous_licence = rec.get("licence")
+            rec["rights"] = dict(approval.rights)
+            rec["licence"] = approval.licence
+            try:
+                self._save_locked()
+            except BaseException:
+                rec["rights"] = previous
+                rec["licence"] = previous_licence
+                raise _err("registry_corrupt",
+                           "registre illisible") from None
         return self._to_asset(rec)
 
     # -- consultation / résolution ---------------------------------------
@@ -1015,7 +1109,9 @@ class AssetRegistry:
             format=rec["format"], sha256=rec["sha256"], size=rec["size"],
             imported_by=rec["imported_by"], imported_at=rec["imported_at"],
             licence=rec["licence"], storage=rec["storage"],
-            revoked=rec["revoked"])
+            revoked=rec["revoked"],
+            audio_only=bool(rec.get("audio_only")),
+            rights=dict(rec["rights"]) if rec.get("rights") else None)
 
     def _lookup_locked(self, asset_id, project_id) -> dict:
         _validate_asset_id(asset_id)

@@ -41,18 +41,25 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping, Optional
 
 from yourcut.core.assets import AssetError, AssetRegistry, ImportApproval
+from yourcut.core.licence_guards import (
+    LicenceGuardError, enforce_licence_guards)
+from yourcut.core.rights import (
+    RightsError, credits_block, proof_export, proof_markdown,
+    validate_rights)
 from yourcut.mcp.agent_loop import INBOX_DIRNAME
 from yourcut.mcp.registry_tools import CanonicalToolError, _find_bundle
 
 __all__ = [
     "AssetImportError", "BUNDLE_KINDS", "deposit", "list_deposited",
-    "validate_import", "execute_import",
+    "validate_import", "execute_import", "project_credits",
+    "project_proof",
 ]
 
 #: Kinds du document bundle acceptés par la spec asset_import.
@@ -89,17 +96,87 @@ def _public(asset, *, bundle_kind: Optional[str] = None) -> dict[str, Any]:
         "sha256": asset.sha256,
         "size_bytes": asset.size,
         "display_name": asset.display_name,
+        # Son seul, image interdite (P1-7) : explicite partout.
+        "audio_only": bool(getattr(asset, "audio_only", False)),
+        # Preuve de licence (§2) : source/URL/auteur/licence/crédit/date.
+        "rights": dict(asset.rights) if getattr(asset, "rights", None)
+                  else None,
     }
 
 
+def _probe_audio_stream(source: str | Path) -> dict[str, Any]:
+    """Vérifie (ffprobe, sans shell) qu'un flux audio existe vraiment.
+
+    Import audio-only depuis un mp4 : sans flux audio, l'asset serait
+    inutilisable en A1 ; avec flux vidéo, il est noté ``ignored`` —
+    le verrou de piste garantit qu'il n'atteindra jamais l'écran.
+    ffprobe absent/illisible = refus typé, jamais un faux import.
+    """
+    ffprobe = shutil.which("ffprobe")
+    if ffprobe is None:
+        raise AssetImportError(
+            "write_not_available",
+            "Import audio-only : ffprobe introuvable, flux audio "
+            "non vérifiable ; rien n'est déposé.")
+    try:
+        proc = subprocess.run(
+            [ffprobe, "-v", "error", "-show_entries",
+             "stream=codec_type,codec_name", "-of", "json",
+             str(source)],
+            capture_output=True, text=True, timeout=60, check=False)
+        streams = json.loads(proc.stdout or "{}").get("streams") or []
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        streams = []
+    kinds = [st.get("codec_type") for st in streams
+             if isinstance(st, dict)]
+    if "audio" not in kinds:
+        raise AssetImportError(
+            "asset_kind_mismatch",
+            "Import audio-only refusé : aucun flux audio détecté "
+            "dans le conteneur (ffprobe). Rien n'est déposé.")
+    return {"audio_stream": True,
+            "video_stream_ignored": "video" in kinds}
+
+
 def deposit(root: str | Path, project_id: str, source: str | Path,
-            *, kind: Optional[str] = None) -> dict[str, Any]:
+            *, kind: Optional[str] = None,
+            audio_only: bool = False,
+            rights: Optional[Mapping[str, Any]] = None) -> dict[str, Any]:
     """Geste utilisateur local : dépose un fichier dans le registre confiné.
 
     ``kind`` est le kind bundle déclaré (optionnel si le contenu est
     sans ambiguïté). Retourne les métadonnées publiques à donner à
     l'IA pour ``yourcut.asset_import`` ; jamais de chemin.
+    ``audio_only=True`` (P1-7) : import explicite « son seul, image
+    interdite » depuis un conteneur type mp4 — kind ``audio``
+    forcé, flux audio vérifié par ffprobe, flag porté par l'asset ;
+    placement verrouillé sur piste audio A1/A2… (core.audio_only).
+    ``rights`` (§2) : preuve de licence de l'asset externe (source,
+    URL, auteur, licence exacte, crédit, date) — validée avant dépôt,
+    persistée au registre puis dans le bundle à l'enregistrement.
     """
+    clean_rights = None
+    if rights is not None:
+        try:
+            clean_rights = validate_rights(dict(rights))
+        except RightsError as exc:
+            raise AssetImportError(exc.code, str(exc)) from None
+        # Garde-fous licence §3 à l'import : NC/ND/SA/Restricted/
+        # source en pause refusés avant tout dépôt (warn toléré).
+        try:
+            enforce_licence_guards(clean_rights, phase="import")
+        except LicenceGuardError as exc:
+            raise AssetImportError(
+                "licence_refused", str(exc)) from None
+    probe = None
+    if audio_only:
+        if kind not in (None, "audio"):
+            raise AssetImportError(
+                "invalid_argument",
+                "audio_only exige kind=audio (son seul, image "
+                "interdite).")
+        kind = "audio"
+        probe = _probe_audio_stream(source)
     registry_kind = None
     if kind is not None:
         if kind == "police":
@@ -116,7 +193,9 @@ def deposit(root: str | Path, project_id: str, source: str | Path,
     try:
         asset = _registry(root).import_asset(
             source, project_id=project_id,
-            approval=ImportApproval.by_user(), kind=registry_kind)
+            approval=ImportApproval.by_user(rights=clean_rights),
+            kind=registry_kind,
+            audio_only=audio_only)
     except AssetError as exc:
         raise AssetImportError(exc.code, str(exc)) from None
     if asset.kind not in _REGISTRY_TO_BUNDLE:
@@ -125,6 +204,8 @@ def deposit(root: str | Path, project_id: str, source: str | Path,
             f"Contenu de kind registre {asset.kind!r} sans équivalent "
             "asset de bundle : dépôt refusé pour asset_import.")
     payload = _public(asset)
+    if probe is not None:
+        payload["probe"] = probe
     payload["next_step_fr"] = (
         "Transmettre asset_id, kind et sha256 à l'IA, qui appelle "
         "yourcut.asset_import (approbation renforcée signée) pour "
@@ -176,6 +257,13 @@ def validate_import(root: str | Path,
     if registry_kind is None:
         raise AssetImportError(
             "invalid_argument", f"kind inconnu : {kind!r}.")
+    audio_only = params.get("audio_only", False)
+    if not isinstance(audio_only, bool) or (audio_only
+                                              and kind != "audio"):
+        raise AssetImportError(
+            "invalid_argument",
+            "audio_only : booléen requis, kind=audio obligatoire "
+            "(son seul, image interdite).")
     _bundle_dir, doc = _bundle(root, project_id)
     if doc.get("revision") != params["expected_revision"]:
         raise AssetImportError(
@@ -188,6 +276,7 @@ def validate_import(root: str | Path,
          if isinstance(a, dict) and a.get("id") == asset_id), None)
     if existing is not None and (
             existing.get("kind") != kind
+            or bool(existing.get("audio_only")) is not audio_only
             or str(existing.get("sha256") or "").removeprefix(
                 "sha256:") != sha256):
         raise AssetImportError(
@@ -216,6 +305,13 @@ def validate_import(root: str | Path,
             f"Asset {asset_id} déposé en kind "
             f"{_REGISTRY_TO_BUNDLE.get(asset.kind, asset.kind)!r}, "
             f"déclaré {kind!r} : refusé.")
+    if bool(getattr(asset, "audio_only", False)) is not audio_only:
+        raise AssetImportError(
+            "asset_kind_mismatch",
+            f"Asset {asset_id} déposé "
+            f"{'audio-only (son seul)' if asset.audio_only else 'normal'}, "
+            f"déclaré audio_only={audio_only} : refusé, le flag "
+            "d'import ne se change pas à l'enregistrement.")
     if asset.sha256 != sha256:
         raise AssetImportError(
             "asset_hash_mismatch",
@@ -224,13 +320,17 @@ def validate_import(root: str | Path,
     # Pas de flag d'état ici : ces paramètres sont figés dans
     # l'empreinte d'approbation/idempotence, un rejeu après import
     # doit produire exactement les mêmes.
-    return {
+    clean = {
         "project_id": project_id,
         "asset_id": asset_id,
         "kind": kind,
         "sha256": sha256,
         "expected_revision": params["expected_revision"],
     }
+    if audio_only:
+        # Seulement si vrai : l'empreinte des imports legacy ne bouge pas.
+        clean["audio_only"] = True
+    return clean
 
 
 def _sha256_file(path: Path) -> str:
@@ -350,8 +450,22 @@ def execute_import(root: str | Path,
         "size_bytes": asset.size,
         "revision": doc.get("revision"),
         "already_imported": already_imported,
+        "audio_only": bool(clean.get("audio_only")),
+        "rights": dict(asset.rights) if getattr(asset, "rights", None)
+                  else None,
     }
     if already_imported:
+        # Preuve rafraîchie au dépôt (réimport même contenu) : le
+        # bundle suit, sinon il garderait une preuve périmée.
+        if getattr(asset, "rights", None):
+            out = copy.deepcopy(doc)
+            for entry in out.get("assets") or []:
+                if isinstance(entry, dict) \
+                        and entry.get("id") == clean["asset_id"]:
+                    entry["rights"] = {
+                        **asset.rights, "sha256": clean["sha256"],
+                        "imported_at": asset.imported_at}
+            _atomic_write_json(bundle / "yourcut.json", out)
         result["message_fr"] = (
             "Asset déjà enregistré dans le projet (même id, même "
             "hash) : aucun doublon créé.")
@@ -361,15 +475,28 @@ def execute_import(root: str | Path,
     if not isinstance(assets, list):
         assets = []
         out["assets"] = assets
-    assets.append({
+    entry = {
         "id": clean["asset_id"],
         "kind": clean["kind"],
         "sha256": clean["sha256"],
         "paths": [relative],
         "probe": {"format": asset.format, "size_bytes": asset.size,
                   "source": "asset_import"},
-        "rights": {"licence": asset.licence} if asset.licence else {},
-    })
+        # Preuve complète persistée dans le bundle (§2) : elle voyage
+        # avec le projet, exportable pour contester un Content ID.
+        "rights": ({**asset.rights, "sha256": clean["sha256"],
+                    "imported_at": asset.imported_at}
+                   if getattr(asset, "rights", None)
+                   else {"licence": asset.licence} if asset.licence
+                   else {}),
+    }
+    if clean.get("audio_only"):
+        # Verrou porté par le document (P1-7) : validation bundle,
+        # plan et rendu refusent tout placement hors piste audio.
+        entry["audio_only"] = True
+        entry["probe"].update({"audio_only": True,
+                                "video_forbidden": True})
+    assets.append(entry)
     history = out.get("history")
     if isinstance(history, dict):
         operations = history.get("operations")
@@ -388,3 +515,33 @@ def execute_import(root: str | Path,
         "Asset enregistré dans le projet : visible via asset_list / "
         "asset_probe, utilisable par clip.add (plan approuvé).")
     return result
+
+
+def _project_entries(root: str | Path, project_id: str) -> list[dict]:
+    _bundle_dir, doc = _bundle(Path(root), project_id)
+    return [a for a in doc.get("assets") or [] if isinstance(a, dict)]
+
+
+def project_credits(root: str | Path, project_id: str) -> dict[str, Any]:
+    """Bloc crédits de description généré depuis les preuves (§2)."""
+    entries = _project_entries(root, project_id)
+    block = credits_block(entries)
+    return {"project_id": project_id, "credits_block": block,
+            "assets_with_proof": sum(
+                1 for a in entries
+                if (a.get("rights") or {}).get("source_url"))}
+
+
+def project_proof(root: str | Path, project_id: str,
+                  *, asset_id: Optional[str] = None) -> dict[str, Any]:
+    """Dossier de preuve Content ID du projet (JSON + markdown)."""
+    entries = _project_entries(root, project_id)
+    if asset_id is not None:
+        entries = [a for a in entries if a.get("id") == asset_id]
+        if not entries:
+            raise AssetImportError(
+                "asset_not_found",
+                f"Asset {asset_id} absent du projet : aucune preuve "
+                "à exporter.")
+    proof = proof_export(project_id, entries)
+    return {**proof, "markdown": proof_markdown(proof)}

@@ -1,13 +1,12 @@
 """Manifeste des clients OAuth officiels YourCut à pré-enregistrer.
 
-Préparation seulement (2026-12-22) : **aucun de ces clients n'est
-enregistré côté serveur Quantum, aucun n'est actif dans le produit**
-(web ``clientId: null``, natif via config locale seulement). Ce
-module fixe, de façon vérifiable par tests, ce que le dépôt serveur
-``quantum-mcp`` devra enregistrer le jour venu — en toute dernière
-étape, sur décision de Nlox (``yourcut.*`` dans le MCP unique en
-dernier) — pour que l'activation soit un lot unique : enregistrement
-serveur prouvé, puis pose des ``client_id`` dans les clients.
+Activation YourCut (feu vert Nlox 2026-12-22) : les deux clients
+sont pré-enregistrés côté serveur ``quantum-mcp`` dans le même lot
+que les scopes/outils ``yourcut.*`` (web ``clientId: "yourcut-web"``
+épinglé, natif défaut ``yourcut-natif``). Ce module fixe, de façon
+vérifiable par tests, le manifeste exact enregistré côté serveur ;
+les ``preuves_serveur`` ci-dessous ne passent à True qu'avec les
+preuves live du déploiement (jamais par simple édition).
 
 Règles (audit ``docs/connexion-quantum.md`` P1-3, §4-§6 ; skill
 ``connector_setup_verification``) :
@@ -27,13 +26,12 @@ Règles (audit ``docs/connexion-quantum.md`` P1-3, §4-§6 ; skill
   la page d'auth unique. Aucun formulaire « collez votre client ID ».
 - **Moindre privilège par client**, jamais ``quantum:full`` :
   natif = ``quantum:yourcut:read`` par défaut, ``write`` en escalade
-  incrémentale ; web = lecture des 5 services live, écriture en
-  opt-in, jamais ``quantum:yourcut:*`` tant qu'il n'est pas live.
+  incrémentale ; web = périmètre (b) 6 services, lecture par défaut
+  (``yourcut:read`` inclus), écriture en opt-in.
 - **Redirects exacts** : natif = loopback ``127.0.0.1`` port
   éphémère, chemin exact (RFC 8252 §7.3 : seul le port varie) ;
-  web = URI HTTPS exactes, liste **vide** tant que l'origine de
-  déploiement de la PWA n'est pas décidée — le validateur refuse
-  alors l'activation, honnêtement.
+  web = URI HTTPS exactes des deux origines PWA décidées, aucun
+  wildcard.
 
 Python stdlib uniquement, aucun réseau, aucune donnée secrète.
 """
@@ -70,7 +68,7 @@ PREUVES_REQUISES = frozenset({
 # approchant doit être libellé « application non vérifiée ».
 NOMS_RESERVES = ("YourCut AI", "YourCut AI by Quantum", "YourCut")
 
-_SERVICES_WEB = ("chat", "wiki", "search", "hub", "releases")
+_SERVICES_WEB = ("chat", "wiki", "search", "hub", "releases", "yourcut")
 
 MANIFESTE = {
     "schema": SCHEMA,
@@ -121,10 +119,12 @@ MANIFESTE = {
             "pkce": {"required": True, "methods": ["S256"]},
             "redirect": {
                 "type": "https_exact",
-                # Vide à dessein : l'origine de déploiement de la PWA
-                # n'est pas décidée. Aucune URI devinée, aucun
-                # wildcard ; activation refusée tant que c'est vide.
-                "uris": [],
+                # Redirects HTTPS exactes décidées (activation
+                # 2026-12-22, miroir serveur YOURCUT_WEB_REDIRECT_URIS).
+                "uris": [
+                    "https://yourcut-web.vercel.app/",
+                    "https://yourcut-web-nlox.vercel.app/",
+                ],
             },
             "scopes_autorises": [
                 f"quantum:{service}:{acces}"
@@ -141,9 +141,9 @@ MANIFESTE = {
             },
         },
     ],
-    # Preuves exigées côté serveur avant toute activation client.
-    # Toutes à False aujourd'hui : scopes yourcut non live et
-    # /whoami absent (audit 2026-12-22), client non enregistré.
+    # Preuves serveur de l'activation : à passer à True une à une
+    # avec les preuves live du déploiement (découverte, whoami,
+    # redirect refusé, DCR libellé, rotation, révocation).
     "preuves_serveur": {
         "client_enregistre": False,
         "scopes_yourcut_live": False,

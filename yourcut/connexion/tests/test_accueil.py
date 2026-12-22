@@ -16,8 +16,8 @@ from pathlib import Path
 from unittest import mock
 
 from yourcut.connexion.accueil import (
-    DOMAINE_AUTH, ISSUER, URL_AUTH, AccueilNatif, EtatAccueil,
-    charger_choix, enregistrer_choix,
+    CLIENT_ID_OFFICIEL, DOMAINE_AUTH, ISSUER, URL_AUTH, AccueilNatif,
+    EtatAccueil, charger_choix, enregistrer_choix,
 )
 from yourcut.connexion.modele import DonneeInvalide, TransitionInterdite
 
@@ -138,12 +138,31 @@ class TestConnexionNavigateurSysteme(AccueilTest):
         self.assertEqual(intention["login_hint"], EMAIL_LOCAL)
         self.assertFalse(a.est_admin)
 
-    def test_sans_client_preregistre_refus_ferme(self):
+    def test_client_officiel_par_defaut_override_dev(self):
+        # Lot local : défaut officiel yourcut-natif sans config ;
+        # argument/env = override dev/test seulement.
+        self.assertEqual(CLIENT_ID_OFFICIEL, "yourcut-natif")
         a = AccueilNatif.premier_lancement()
+        intention = a.demarrer_connexion(redirect_uri=REDIRECT_URI)
+        self.assertEqual(intention["client_id"], "yourcut-natif")
+        self.assertIn("client_id=yourcut-natif",
+                      intention["url_complete"])
+        self.assertEqual(intention["scope"], "quantum:yourcut:read")
+        b = AccueilNatif.premier_lancement()
+        with mock.patch.dict(os.environ,
+                             {"YOURCUT_OAUTH_CLIENT_ID": "dev-client"}):
+            self.assertEqual(
+                b.demarrer_connexion(
+                    redirect_uri=REDIRECT_URI)["client_id"],
+                "dev-client")
+        c = AccueilNatif.premier_lancement()
         with self.assertRaises(DonneeInvalide):
-            a.demarrer_connexion(redirect_uri=REDIRECT_URI)
-        self.assertIs(a.etat, EtatAccueil.INCONNU)
-        self.assertFalse(a.en_attente_navigateur)
+            c.demarrer_connexion(client_id="mauvais id!",
+                                 redirect_uri=REDIRECT_URI)
+        self.assertFalse(c.en_attente_navigateur)
+
+    def test_redirect_et_scopes_invalides_refus_ferme(self):
+        a = AccueilNatif.premier_lancement()
         with self.assertRaises(DonneeInvalide):
             demarrer(a, redirect_uri="http://exemple.fr/callback")
         with self.assertRaises(DonneeInvalide):

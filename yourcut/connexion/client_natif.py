@@ -742,9 +742,9 @@ def connecter_via_navigateur(accueil: AccueilNatif, client=None,
                              timeout=300.0, coffre=None) -> SessionNatif:
     """Flux natif complet : loopback → navigateur système → retour
     → échange PKCE → whoami → refresh token au coffre OS. Le
-    ``client_id`` pré-enregistré vient de la config locale
-    (``YOURCUT_OAUTH_CLIENT_ID``) si absent ; sans lui,
-    ``demarrer_connexion`` refuse (fail-closed). Sans ``client``
+    ``client_id`` : défaut officiel ``yourcut-natif``
+    (pré-enregistré serveur), config locale
+    ``YOURCUT_OAUTH_CLIENT_ID`` = override dev/test seulement. Sans ``client``
     ni ``coffre`` fournis, le coffre OS de la plateforme est
     branché par défaut : indisponible = session refusée, aucun
     repli fichier/env. Un ``client`` fourni garde son propre

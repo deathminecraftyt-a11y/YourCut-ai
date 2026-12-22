@@ -106,20 +106,25 @@ function filterTemplates(templates, category) {
    Quantum unique, PKCE S256, state >= 128 bits, iss vérifié, scopes
    lecture par défaut, jamais quantum:full, tokens en mémoire seule
    (jamais localStorage/sessionStorage), révocation POST /revoke.
-   Le scope quantum:yourcut:* n'est PAS live côté MCP (MCP en toute
-   dernière étape) : la carte YourCut est « Bientôt », désactivée, et
-   aucun scope yourcut n'est jamais demandé par cette PWA. */
+   Activation YourCut (feu vert Nlox 2026-12-22) : le scope
+   quantum:yourcut:* est live côté MCP unique, carte YourCut active,
+   lecture par défaut et écriture en opt-in comme les autres. */
 
-/* Services connectables aujourd'hui sur le MCP Quantum unique. */
-var QUANTUM_SERVICES = ["chat", "wiki", "search", "hub", "releases"];
-var QUANTUM_SERVICE_SOON = "yourcut";
+/* Services connectables sur le MCP Quantum unique (périmètre
+   yourcut-web décision (b), aligné serveur) : 6 services x
+   read/write, défaut lecture x6 (yourcut:read inclus), write en
+   opt-in explicite par service, jamais quantum:full. */
+var QUANTUM_SERVICES = ["chat", "wiki", "search", "hub", "releases", "yourcut"];
+var QUANTUM_SERVICE_SOON = null;
+var QUANTUM_SCOPE_RE = /^quantum:(chat|wiki|search|hub|releases|yourcut):(read|write)$/;
 
 /* Base codée en dur (audit P2-6) : jamais repointable par l'URL, un
-   paramètre ou un réglage. clientId reste null tant que le client
-   officiel YourCut Web n'est pas PRÉ-ENREGISTRÉ côté Quantum
-   (audit P1-3 : pas de DCR libre pour l'app officielle, usurpable).
-   Tant qu'il est null, le bouton de connexion est désactivé et rien
-   n'est envoyé : activer = poser l'identifiant pré-enregistré ici. */
+   paramètre ou un réglage. clientId officiel "yourcut-web",
+   pré-enregistré côté serveur quantum-mcp (activation 2026-12-22,
+   redirects HTTPS exactes yourcut-web.vercel.app et
+   yourcut-web-nlox.vercel.app, périmètre (b) ci-dessus). Pas de
+   DCR libre pour l'app officielle (audit P1-3, usurpable), aucun
+   secret : client public + PKCE S256. */
 var QUANTUM_OAUTH = {
   issuer: "https://quantum-mcp-nlox.vercel.app",
   authorizePath: "/authorize",
@@ -127,21 +132,22 @@ var QUANTUM_OAUTH = {
   revokePath: "/revoke",
   whoamiPath: "/whoami",
   resource: "https://quantum-mcp-nlox.vercel.app/mcp",
-  clientId: null
+  clientId: "yourcut-web"
 };
 
 function isOAuthConfigured(config) {
   var c = config || QUANTUM_OAUTH;
   /* Issuer épinglé exact : une config repointée (même en https)
      n'active jamais la connexion, clientId de forme stricte. */
+  /* Allowlist client : seul l'identifiant officiel epingle active,
+     pas n'importe quel clientId bien forme. */
   return Boolean(c && c.issuer === QUANTUM_OAUTH.issuer &&
-    typeof c.clientId === "string" &&
-    /^[A-Za-z0-9][A-Za-z0-9._-]{2,127}$/.test(c.clientId));
+    c.clientId === QUANTUM_OAUTH.clientId);
 }
 
 /* Normalise un choix { "service:read": bool, ... } en scopes accordés.
-   Écrire inclut Lire. Services inconnus ET yourcut (pas encore live)
-   ignorés : jamais quantum:full, jamais quantum:yourcut:*. */
+   Écrire inclut Lire. Services inconnus ignorés : jamais
+   quantum:full. */
 function resolveConsent(selection) {
   var granted = [];
   QUANTUM_SERVICES.forEach(function (service) {
@@ -153,18 +159,19 @@ function resolveConsent(selection) {
   return granted;
 }
 
-/* Scopes demandés par défaut : lecture seule des 5 services.
+/* Scopes demandés par défaut : lecture seule des 6 services
+   (yourcut:read inclus, confirmé par /whoami serveur).
    L'écriture est un opt-in explicite, service par service. */
 function defaultScopes() {
   return QUANTUM_SERVICES.map(function (s) { return "quantum:" + s + ":read"; });
 }
 
 /* Filtre des scopes renvoyés par le serveur : seuls les scopes connus
-   des 5 services survivent (full/yourcut/inconnus écartés de l'UI). */
+   des 6 services survivent (full/inconnus écartés de l'UI). */
 function filterGrantedScopes(scopeString) {
   var wanted = {};
   String(scopeString || "").split(/\s+/).forEach(function (scope) {
-    var m = /^quantum:(chat|wiki|search|hub|releases):(read|write)$/.exec(scope);
+    var m = QUANTUM_SCOPE_RE.exec(scope);
     if (m) wanted[m[1] + ":" + m[2]] = true;
   });
   return resolveConsent(wanted);
@@ -200,21 +207,20 @@ function pkceChallenge(verifier, subtle) {
 
 function buildAuthorizeUrl(opts) {
   /* Issuer épinglé : aucune URL d'auth repointable, scopes connus
-     seulement (jamais quantum:full ni quantum:yourcut:* ici),
+     seulement (jamais quantum:full ici),
      redirect https (ou http loopback) sans fragment/userinfo,
      state/challenge base64url de longueur PKCE réelle. */
   var redirectOk = typeof (opts && opts.redirectUri) === "string" &&
     (/^https:\/\/[A-Za-z0-9.-]+(?::[0-9]{1,5})?(?:\/[^\s#]*)?$/.test(opts.redirectUri) ||
      /^http:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::[0-9]{1,5})?(?:\/[^\s#]*)?$/.test(opts.redirectUri));
   if (!opts || opts.issuer !== QUANTUM_OAUTH.issuer ||
-      typeof opts.clientId !== "string" ||
-      !/^[A-Za-z0-9][A-Za-z0-9._-]{2,127}$/.test(opts.clientId) ||
+      opts.clientId !== QUANTUM_OAUTH.clientId ||
       !redirectOk ||
       !/^[A-Za-z0-9_-]{43,128}$/.test(opts.state || "") ||
       !/^[A-Za-z0-9_-]{43,128}$/.test(opts.challenge || "") ||
       !Array.isArray(opts.scopes) || !opts.scopes.length ||
       opts.scopes.some(function (scope) {
-        return !/^quantum:(chat|wiki|search|hub|releases):(read|write)$/.test(scope);
+        return !QUANTUM_SCOPE_RE.test(scope);
       })) throw new Error("authorize invalide");
   var url = new URL(opts.issuer + QUANTUM_OAUTH.authorizePath);
   url.searchParams.set("response_type", "code");
@@ -291,13 +297,12 @@ function normalizeLinkCode(raw) {
    états honnêtes (already_paired avant réseau, révocation jamais
    affirmée sans réponse serveur, pause locale ≠ révocation,
    revocation:"not_checked" tant que le serveur n'a pas répondu).
-   Le serveur MCP Quantum unique n'expose pas encore ces endpoints
-   (YourCut en toute dernière étape) : RELAY_CONTRACT.wired vaut donc
-   false, aucun transport n'est construit et AUCUN appel réseau n'est
-   fait — les boutons répondent honnêtement « pas encore branché »,
-   le code à usage unique n'est ni envoyé ni brûlé. Activer le jour
-   du déploiement = passer wired à true dans le même lot que les
-   endpoints serveur, rien d'autre à recâbler ici.
+   Le serveur MCP Quantum unique expose ces endpoints depuis
+   l'activation YourCut (2026-12-22) : RELAY_CONTRACT.wired vaut
+   true, le transport fetch est construit et le code d'appairage
+   part au serveur (usage unique, 10 minutes). Capacités annoncées
+   par cette PWA : aucune ([]) — elle ne poll pas les commandes de
+   montage, le backend natif reste l'appareil d'exécution.
    Secret : le jeton d'appareil renvoyé par claim ne vit que dans la
    fermeture de createDeviceLink (mémoire seule, jamais affiché,
    jamais journalisé, jamais dans un stockage) ; status() n'expose
@@ -312,7 +317,7 @@ var RELAY_CONTRACT = {
   base: QUANTUM_OAUTH.issuer,
   claimPath: "/yourcut/pair/claim",
   revokePath: "/yourcut/device/revoke",
-  wired: false
+  wired: true
 };
 
 /* Codes d'erreur serveur relayables tels quels (allowlist 12c §4,
@@ -337,9 +342,8 @@ function sanitizeRelayErrorCode(code, httpStatus) {
 /* Messages FR honnêtes par code : aucun faux succès, aucune fuite. */
 function relayErrorMessage(code) {
   var messages = {
-    relay_not_wired: "Appairage pas encore branché : le relais YourCut " +
-      "rejoindra le MCP Quantum unique en dernière étape. Code non " +
-      "envoyé, non conservé, non brûlé.",
+    relay_not_wired: "Appairage non branché dans cette page : code " +
+      "non envoyé, non conservé, non brûlé.",
     already_paired: "Cet appareil est déjà appairé : révoquez-le " +
       "d'abord, le code saisi n'a pas été envoyé.",
     not_paired: "Aucun appareil appairé ici : rien à faire.",
@@ -632,7 +636,7 @@ function validateTokenResponse(data, requestedScopes) {
      peut pas faire accepter quantum:full/yourcut via /token. */
   if (!Array.isArray(requestedScopes) || !requestedScopes.length ||
       requestedScopes.some(function (scope) {
-        return !/^quantum:(chat|wiki|search|hub|releases):(read|write)$/.test(scope);
+        return !QUANTUM_SCOPE_RE.test(scope);
       })) return null;
   var scopes;
   if (data.scope == null) scopes = requestedScopes.slice();
@@ -667,7 +671,7 @@ function isPendingFresh(pending, nowMs) {
     /^[A-Za-z0-9_-]{43,128}$/.test(pending.state || "") &&
     Array.isArray(pending.scopes) && pending.scopes.length > 0 &&
     pending.scopes.every(function (scope) {
-      return /^quantum:(chat|wiki|search|hub|releases):(read|write)$/.test(scope);
+      return QUANTUM_SCOPE_RE.test(scope);
     });
 }
 
@@ -993,6 +997,7 @@ if (typeof module !== "undefined" && module.exports) {
     QUANTUM_SERVICES: QUANTUM_SERVICES,
     QUANTUM_SERVICE_SOON: QUANTUM_SERVICE_SOON,
     QUANTUM_OAUTH: QUANTUM_OAUTH,
+    QUANTUM_SCOPE_RE: QUANTUM_SCOPE_RE,
     isOAuthConfigured: isOAuthConfigured,
     resolveConsent: resolveConsent,
     defaultScopes: defaultScopes,
@@ -1564,8 +1569,9 @@ if (typeof document !== "undefined") {
          state/iss validés fail-closed, erreurs génériques.
        - Échange et révocation : POST form-encoded, redirections
          refusées, credentials omis, cache no-store.
-       - Client officiel pas encore pré-enregistré (clientId null) :
-         bouton désactivé, aucun appel réseau, état honnête. */
+       - clientId officiel "yourcut-web" pré-enregistré serveur
+         (activation 2026-12-22) : bouton actif seulement si
+         l'allowlist issuer+clientId épinglés passe. */
     var PENDING_KEY = "yourcut-quantum-oauth-pending";
     /* Accueil premier lancement : seul le choix « continuer sans
        compte en local » est mémorisé (préférence d'affichage, aucun
@@ -1611,7 +1617,6 @@ if (typeof document !== "undefined") {
         pill.textContent = write ? "✓ Connecté · lire + écrire"
           : read ? "✓ Connecté · lire" : "○ Non connecté";
       });
-      $("svc-status-yourcut").textContent = "Bientôt";
       var connected = Boolean(quantumSession);
       var localMode = !connected && accueilChoice === "local";
       /* Premier lancement : écran d'accueil resserré (CSS
@@ -1976,11 +1981,11 @@ if (typeof document !== "undefined") {
 
     /* Appairage appareil (tâche 12d) : boutons Appairer / Pause /
        Révoquer branchés sur createDeviceLink (contrat relais 12c).
-       Transport null tant que RELAY_CONTRACT.wired est false :
-       aucun envoi, aucun faux succès, état affiché tel quel. Le
+       Transport fetch branché (RELAY_CONTRACT.wired=true depuis
+       l'activation) : aucun faux succès, état affiché tel quel. Le
        code saisi est effacé du champ dès la tentative (jamais
-       journalisé) ; le jeton d'appareil, le jour où le relais sera
-       branché, ne vivra qu'en mémoire dans la fermeture. */
+       journalisé) ; le jeton d'appareil ne vit qu'en mémoire dans
+       la fermeture. */
     var deviceLink = createDeviceLink(
       buildRelayTransport(window.fetch && window.fetch.bind(window)));
     var linkCodeInput = $("link-code");

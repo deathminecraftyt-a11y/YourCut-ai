@@ -456,8 +456,8 @@
            (audit docs/connexion-quantum.md) : aucun mot de passe ni
            code à coller dans l'app, scopes lecture par défaut, tokens
            en mémoire seule, callback purgé, révocation /revoke.
-           YourCut : scope pas encore live côté MCP (dernière étape),
-           carte « Bientôt » désactivée, jamais demandée. -->
+           YourCut : scope live côté MCP unique (activation
+           2026-12-22), lecture par défaut, écriture opt-in. -->
       <section id="view-connexion" class="view" aria-labelledby="connexion-title" hidden>
         <div class="view-head">
           <div>
@@ -557,14 +557,12 @@
             <p>Versions et téléchargements des logiciels Quantum.</p>
             <p class="service-scope"><code>quantum:releases:read</code> · <code>quantum:releases:write</code></p>
           </article>
-          <article class="glass service-card is-soon" data-service="yourcut" aria-disabled="true">
+          <article class="glass service-card" data-service="yourcut">
             <div class="service-head"><h3>YourCut</h3>
-              <span class="status-pill" id="svc-status-yourcut">Bientôt</span></div>
-            <p>Montage, Effets et Audio pilotés par vos IA via le MCP.
-              Pas encore branché : ce service rejoindra le MCP Quantum
-              unique en toute dernière étape, il n'est donc ni connectable
-              ni demandé ici.</p>
-            <p class="service-scope"><code>quantum:yourcut:read</code> · <code>quantum:yourcut:write</code> (à venir)</p>
+              <span class="status-pill" id="svc-status-yourcut">○ Non connecté</span></div>
+            <p>Montage, Effets et Audio pilotés par vos IA via le MCP
+              Quantum unique, sur votre appareil YourCut lié.</p>
+            <p class="service-scope"><code>quantum:yourcut:read</code> · <code>quantum:yourcut:write</code></p>
           </article>
         </div>
         <p class="status-line">Un scope accordé ne vaut jamais approbation
@@ -574,8 +572,8 @@
         <div class="connexion-grid">
           <article class="glass info-card">
             <h2>Accès demandés</h2>
-            <p><strong>Lecture seule par défaut</strong> pour les cinq
-              services. « Écrire » est un choix explicite, service par
+            <p><strong>Lecture seule par défaut</strong> pour les six
+              services (YourCut inclus). « Écrire » est un choix explicite, service par
               service, et inclut toujours « Lire ». L'écran de
               consentement Quantum vous montrera exactement ces accès
               avant tout accord.</p>
@@ -600,10 +598,9 @@
               <div class="consent-row" data-consent-row="releases"><span>Releases</span>
                 <label><input type="checkbox" data-consent="releases:read" checked> Lire</label>
                 <label><input type="checkbox" data-consent="releases:write"> Écrire</label></div>
-              <div class="consent-row is-soon" data-consent-row="yourcut"><span>YourCut</span>
-                <label><input type="checkbox" data-consent="yourcut:read" disabled> Lire</label>
-                <label><input type="checkbox" data-consent="yourcut:write" disabled> Écrire</label>
-                <span class="status-pill">Bientôt</span></div>
+              <div class="consent-row" data-consent-row="yourcut"><span>YourCut</span>
+                <label><input type="checkbox" data-consent="yourcut:read" checked> Lire</label>
+                <label><input type="checkbox" data-consent="yourcut:write"> Écrire</label></div>
             </fieldset>
             <p class="status-line" id="consent-summary" role="status"></p>
             <div class="connexion-actions">
@@ -619,11 +616,12 @@
             <p>Demandez à votre IA : « Lie mon appareil YourCut » — elle vous
               donnera un code valable 10 minutes, à usage unique. Saisissez-le
               ici pour lier cet appareil à votre compte Quantum. Aucun mot de
-              passe, aucun second serveur. Le relais est préparé mais
-              l'appairage distant n'est pas encore branché (MCP YourCut en
-              dernière étape) : le code saisi n'est
-              <strong>ni envoyé ni conservé</strong> pour l'instant, et le
-              champ est effacé dès la tentative. Pause = pause locale
+              passe, aucun second serveur. Le relais est branché sur le
+              MCP Quantum unique : le code saisi est envoyé une fois au
+              serveur (usage unique), jamais conservé ici, et le champ
+              est effacé dès la tentative. Cette PWA n'exécute pas les
+              commandes de montage (capacités : aucune) ; l'appareil
+              d'exécution reste YourCut natif. Pause = pause locale
               (appairage conservé) ; Révoquer = coupure définitive côté
               Quantum, jamais affirmée sans réponse du serveur.</p>
             <p class="status-line" id="link-device-line" role="status"></p>

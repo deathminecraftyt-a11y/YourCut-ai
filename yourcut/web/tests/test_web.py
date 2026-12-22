@@ -420,9 +420,9 @@ class TestSyntaxeJs(unittest.TestCase):
 
 
 class TestConnexionQuantum(unittest.TestCase):
-    """Écran Connexion Quantum (5e vue) : OAuth PKCE, scopes lecture
-    par défaut, YourCut « Bientôt » désactivé, callback purgé,
-    révocation, tokens mémoire seule, fond modifiable."""
+    """Écran Connexion Quantum : OAuth PKCE, scopes lecture par
+    défaut (6 services, YourCut actif), callback purgé, révocation,
+    tokens mémoire seule, fond modifiable."""
 
     @classmethod
     def setUpClass(cls):
@@ -431,31 +431,31 @@ class TestConnexionQuantum(unittest.TestCase):
         cls.js = read("app.js")
         cls.readme = read("README.md")
 
-    def test_services_et_carte_yourcut_bientot_desactivee(self):
+    def test_services_et_carte_yourcut_active(self):
         self.assertIn('id="view-connexion"', self.html)
-        for service in ("chat", "wiki", "search", "hub", "releases"):
+        for service in ("chat", "wiki", "search", "hub", "releases", "yourcut"):
             self.assertIn(f'data-service="{service}"', self.html)
             self.assertIn(f'id="svc-status-{service}"', self.html)
             self.assertIn(f"quantum:{service}:read", self.html)
             self.assertIn(f"quantum:{service}:write", self.html)
         for label in ("Quantum Chat", "Wiki-AI", "Quantum Search",
-                      "Hub skills", "Releases", "YourCut", "Bientôt"):
+                      "Hub skills", "Releases", "YourCut"):
             self.assertIn(label, self.html)
-        # YourCut : carte désactivée, cases désactivées, jamais demandée.
-        self.assertIn('class="glass service-card is-soon" data-service="yourcut" '
-                      'aria-disabled="true"', self.html)
-        self.assertIn('data-consent="yourcut:read" disabled', self.html)
-        self.assertIn('data-consent="yourcut:write" disabled', self.html)
-        self.assertIn(".service-card.is-soon", self.css)
+        # YourCut actif (activation 2026-12-22) : carte normale,
+        # read coché par défaut, write opt-in décoché.
+        self.assertIn('class="glass service-card" data-service="yourcut"', self.html)
+        self.assertIn('data-consent="yourcut:read" checked', self.html)
+        self.assertIn('data-consent="yourcut:write">', self.html)
+        self.assertNotIn("Bientôt", self.html)
 
     def test_scopes_lecture_par_defaut(self):
-        # 5 cases Lire cochées, 5 Écrire décochées (+ YourCut désactivées).
+        # 6 cases Lire cochées, 6 Écrire décochées (YourCut inclus).
         self.assertEqual(len(re.findall(
-            r'data-consent="(?:chat|wiki|search|hub|releases):read" checked',
-            self.html)), 5)
+            r'data-consent="(?:chat|wiki|search|hub|releases|yourcut):read" checked',
+            self.html)), 6)
         self.assertEqual(len(re.findall(
-            r'data-consent="(?:chat|wiki|search|hub|releases):write">',
-            self.html)), 5)
+            r'data-consent="(?:chat|wiki|search|hub|releases|yourcut):write">',
+            self.html)), 6)
         self.assertIn("Lecture seule par défaut", self.html)
         self.assertIn("defaultScopes", self.js)
         self.assertNotIn("quantum:full", self.html)
@@ -472,8 +472,12 @@ class TestConnexionQuantum(unittest.TestCase):
                          "isPendingFresh", "readBoundedJson",
                          "token_type_hint"):
             self.assertIn(marqueur, self.js)
-        # Client officiel pas encore pré-enregistré : fermé, honnête.
-        self.assertIn("clientId: null", self.js)
+        # Activation client : clientId officiel épinglé +
+        # allowlist ; bouton livré désactivé en
+        # HTML, activé par JS seulement si l'allowlist passe.
+        self.assertIn('clientId: "yourcut-web"', self.js)
+        self.assertNotIn("clientId: null", self.js)
+        self.assertIn("QUANTUM_SCOPE_RE", self.js)
         self.assertIn('id="oauth-open" class="btn btn-primary" '
                       'type="button" disabled', self.html)
         for element_id in ("oauth-open", "oauth-note", "consent-readonly",
@@ -511,7 +515,8 @@ class TestConnexionQuantum(unittest.TestCase):
         self.assertIn("Démo locale · lecture seule", self.html)
         self.assertNotIn("Sans backend", self.html + self.readme)
         self.assertIn("huit vues", self.readme)
-        self.assertIn("Bientôt", self.readme)
+        self.assertIn("activation", self.readme.lower())
+        self.assertNotIn("« Bientôt », désactivée", self.readme)
         self.assertIn("mémoire seule", self.readme)
         self.assertNotIn("4 vues", self.readme)
 
@@ -520,7 +525,7 @@ class TestConnexionQuantum(unittest.TestCase):
                            "link-continue", "link-scan", "link-note"):
             self.assertIn(f'id="{element_id}"', self.html)
         self.assertIn("Lier cet appareil (appairage)", self.html)
-        self.assertIn("ni envoyé ni conservé", self.html)
+        self.assertIn("jamais conservé ici", self.html)
         self.assertIn("normalizeLinkCode", self.js)
         self.assertIn(".link-input", self.css)
 
@@ -541,8 +546,8 @@ class TestConnexionQuantum(unittest.TestCase):
                       'type="button" disabled', self.html)
         self.assertIn('id="link-forget" class="btn btn-glass" '
                       'type="button" hidden', self.html)
-        # Contrat préparé mais non branché : aucun appel réseau.
-        for marqueur in ("RELAY_CONTRACT", "wired: false",
+        # Contrat relais branché (activation) : endpoints serveur.
+        for marqueur in ("RELAY_CONTRACT", "wired: true",
                          "/yourcut/pair/claim", "/yourcut/device/revoke",
                          "createDeviceLink", "buildRelayTransport",
                          "already_paired", "still_paired",

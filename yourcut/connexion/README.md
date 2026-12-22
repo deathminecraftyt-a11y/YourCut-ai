@@ -6,7 +6,7 @@ fail-closed, aucun mot de passe dans l'app, aucun e-mail livré.**
 Scopes : l'app ne demande/accepte/persiste que
 `quantum:yourcut:read|write` (défaut read seul ; `quantum:full`
 et les autres services refusés en bloc à chaque couche) — contrat
-client + spec serveur non déployée :
+client + spec serveur (activation 2026-12-22) :
 `docs/connexion/spec-serveur-scopes-yourcut.md`, tests
 `tests/test_scopes_yourcut.py`.
 
@@ -126,10 +126,15 @@ exact (un tiers ne brûle pas le retour unique), timeout de
 connexion anti-slowloris, méthodes non-GET refusées, requêtes
 parasites bornées à 20.
 
-Non vérifié : client pré-enregistré côté Quantum (config locale
-`YOURCUT_OAUTH_CLIENT_ID` absente = refus fermé, aucun appel),
-endpoint `/whoami` réel et son payload, émission/rotation/TTL des
-refresh tokens côté serveur, scope `quantum:yourcut:*` pas encore
-live (MCP en dernière étape), coffres OS réels par plateforme
-(Windows/macOS/Linux avec Secret Service, Android Keystore via
-Rust), écrans Rust `craft/` (spec seulement, hors zone).
+Activation client (2026-12-22, feu vert Nlox) : défaut officiel
+`yourcut-natif` (`CLIENT_ID_OFFICIEL`, scopes allowlist
+`quantum:yourcut:read|write`, défaut read ; config locale
+`YOURCUT_OAUTH_CLIENT_ID` = override dev/test seulement) et web
+`clientId: "yourcut-web"` épinglé, périmètre (b) 6 services lecture
+par défaut. Clients pré-enregistrés côté serveur dans le même lot
+que scopes/outils `yourcut.*` ; preuves live du déploiement à cocher
+une à une dans `clients_officiels.py` (`preuves_serveur`). Non
+vérifié ici : coffres OS réels par plateforme (Windows/macOS/Linux
+avec Secret Service, Android Keystore via Rust), écrans Rust
+`craft/` (spec seulement, hors zone), flux navigateur complet sur
+appareil réel.

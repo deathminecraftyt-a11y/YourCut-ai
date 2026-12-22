@@ -3,7 +3,8 @@ client OAuth PKCE réel (whoami gardien, révocation serveur),
 Python stdlib, fail-closed, aucun mot de passe dans l'app.
 Voir README.md."""
 from .accueil import (
-    DOMAINE_AUTH, ISSUER, SCOPES_DEFAUT, URL_AUTH, URL_RESOURCE,
+    CLIENT_ID_OFFICIEL, DOMAINE_AUTH, ISSUER, SCOPES_DEFAUT,
+    URL_AUTH, URL_RESOURCE,
     AccueilNatif, EtatAccueil, charger_choix,
     email_prefill_config_locale, enregistrer_choix,
 )
@@ -24,7 +25,8 @@ from .modele import (
 from .service import ServiceConnexion, vue_interface
 
 __all__ = [
-    "DOMAINE_AUTH", "ISSUER", "SCOPES_DEFAUT", "URL_AUTH",
+    "CLIENT_ID_OFFICIEL", "DOMAINE_AUTH", "ISSUER", "SCOPES_DEFAUT",
+    "URL_AUTH",
     "URL_RESOURCE", "AccueilNatif", "EtatAccueil", "charger_choix",
     "email_prefill_config_locale", "enregistrer_choix",
     "URL_REVOKE", "URL_TOKEN", "URL_WHOAMI", "ClientQuantumNatif",

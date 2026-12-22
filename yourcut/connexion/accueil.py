@@ -32,9 +32,12 @@ Règles de sécurité (fail-closed) :
   reste en mémoire, n'est remis qu'une fois à l'appelant pour
   l'échange du code, et n'est jamais persisté ni affiché. Aucun
   champ mot de passe, aucun jeton, aucun code à coller n'existe ici.
-  Sans ``client_id`` pré-enregistré (argument ou config locale
-  ``YOURCUT_OAUTH_CLIENT_ID``) et ``redirect_uri`` valide, le flux
-  ne démarre pas : refus fermé, jamais d'URL approximative.
+  ``client_id`` officiel ``yourcut-natif`` par défaut
+  (pré-enregistré côté serveur, activation 2026-12-22, voir
+  clients_officiels.py).
+  Argument ou config locale ``YOURCUT_OAUTH_CLIENT_ID`` = override
+  de dev/test, affiché comme tel. Sans ``redirect_uri`` valide, le
+  flux ne démarre pas : refus fermé, jamais d'URL approximative.
 - Le retour OAuth ne connecte pas et est **lié au flux en attente** :
   ``state`` exact (comparaison constante, consommé) et ``iss``, s'il
   est présent, égal à l'issuer épinglé. Seul ``confirmer_whoami()``
@@ -85,6 +88,10 @@ DOMAINE_AUTH = "quantum-mcp-nlox.vercel.app"
 ENV_EMAIL_PREFILL = "YOURCUT_PREFILL_EMAIL"
 ENV_OAUTH_CLIENT_ID = "YOURCUT_OAUTH_CLIENT_ID"
 ENV_OAUTH_REDIRECT_URI = "YOURCUT_OAUTH_REDIRECT_URI"
+
+# Client public officiel natif (aucun secret, PKCE S256),
+# pré-enregistré côté serveur (activation 2026-12-22).
+CLIENT_ID_OFFICIEL = "yourcut-natif"
 
 # Moindre privilège par défaut ; quantum:full et tout scope admin
 # sont refusés, jamais demandés depuis l'accueil. L'app YourCut ne
@@ -307,23 +314,25 @@ class AccueilNatif:
         """Intention d'ouvrir l'OAuth PKCE dans le navigateur système.
 
         Ne connecte rien : l'état reste NON_CONNECTE, en attente du
-        retour navigateur puis du whoami serveur. ``client_id`` et
-        ``redirect_uri`` viennent de l'appelant natif ou de la config
-        locale (``YOURCUT_OAUTH_CLIENT_ID`` /
-        ``YOURCUT_OAUTH_REDIRECT_URI``) ; absents ou invalides, le
-        flux ne démarre pas (fail-closed). ``login_hint`` n'est que
-        l'e-mail local pré-rempli, sans privilège.
+        retour navigateur puis du whoami serveur. ``client_id`` :
+        argument ou config locale = override dev/test, sinon défaut
+        officiel ``CLIENT_ID_OFFICIEL``. ``redirect_uri`` vient de
+        l'appelant natif ou de la config locale ; absent ou
+        invalide, le flux ne démarre pas (fail-closed).
+        ``login_hint`` n'est que l'e-mail local pré-rempli, sans
+        privilège.
         """
         if self.etat is EtatAccueil.CONNECTE:
             raise TransitionInterdite("déjà connecté")
         # Un nouveau démarrage invalide tout flux précédent.
         self._effacer_flux()
-        client_id = client_id or os.environ.get(ENV_OAUTH_CLIENT_ID, "")
+        client_id = (client_id
+                     or os.environ.get(ENV_OAUTH_CLIENT_ID, "")
+                     or CLIENT_ID_OFFICIEL)
         if not isinstance(client_id, str) \
                 or not _CLIENT_ID_RE.match(client_id):
             raise DonneeInvalide(
-                "client OAuth non pré-enregistré : connexion refusée "
-                "(configurer le client natif localement)")
+                "client OAuth invalide : connexion refusée")
         redirect_uri = _valider_redirect_uri(
             redirect_uri or os.environ.get(ENV_OAUTH_REDIRECT_URI, ""))
         scopes_valides = _valider_scopes(scopes)

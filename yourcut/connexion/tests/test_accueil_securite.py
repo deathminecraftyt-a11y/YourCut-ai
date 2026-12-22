@@ -236,7 +236,11 @@ class TestOAuthPkceDomaineUnique(unittest.TestCase):
 
     def test_issuer_unique_code_en_dur_https(self):
         hotes = set(re.findall(r"([a-z0-9-]+\.vercel\.app)", self.js + self.html))
-        self.assertEqual(hotes, {"quantum-mcp-nlox.vercel.app"})
+        # Issuer unique + les deux origines PWA officielles (redirects
+        # exactes du manifeste), aucun autre hôte vercel.
+        self.assertEqual(hotes, {"quantum-mcp-nlox.vercel.app",
+                                 "yourcut-web.vercel.app",
+                                 "yourcut-web-nlox.vercel.app"})
         self.assertIn('issuer: "https://quantum-mcp-nlox.vercel.app"', self.js)
         self.assertIn(
             'resource: "https://quantum-mcp-nlox.vercel.app/mcp"', self.js)
@@ -259,13 +263,12 @@ class TestOAuthPkceDomaineUnique(unittest.TestCase):
             r"/\*.*?\*/", "", self.js, flags=re.S).replace(
             '"quantum:" + service', ""))
 
-    def test_bouton_oauth_desactive_sans_client_preregistre(self):
-        # Tant que clientId est null, l'HTML livre le bouton désactivé :
-        # aucun appel réseau d'auth possible depuis l'accueil.
-        if "clientId: null" in self.js:
-            self.assertRegex(
-                self.html,
-                r'id="oauth-open"[^>]*disabled')
+    def test_bouton_oauth_html_desactive_client_epingle(self):
+        # HTML livre le bouton désactivé, JS ne l'active
+        # que via l'allowlist issuer + clientId officiel épinglés.
+        self.assertRegex(self.html, r'id="oauth-open"[^>]*disabled')
+        self.assertIn('clientId: "yourcut-web"', self.js)
+        self.assertNotIn("clientId: null", self.js)
 
 
 class TestAucunSecretCode(unittest.TestCase):
@@ -372,14 +375,20 @@ class TestAccueilNatifAdversarial(unittest.TestCase):
         self.assertTrue(intention["url"].endswith("/authorize"))
         self.assertIn("code_challenge_method=S256",
                       intention["url_complete"])
-        # Sans client pré-enregistré : refus fermé, aucun flux.
+        # Lot local : sans config, défaut officiel yourcut-natif ;
+        # override dev invalide = refus fermé, aucun flux.
         from yourcut.connexion import DonneeInvalide
         b = self._accueil()
         with mock_env_sans_client():
-            with self.assertRaises(DonneeInvalide):
-                b.demarrer_connexion(
-                    redirect_uri="http://127.0.0.1:8765/callback")
-        self.assertFalse(b.en_attente_navigateur)
+            intention_b = b.demarrer_connexion(
+                redirect_uri="http://127.0.0.1:8765/callback")
+        self.assertEqual(intention_b["client_id"], "yourcut-natif")
+        c = self._accueil()
+        with self.assertRaises(DonneeInvalide):
+            c.demarrer_connexion(
+                client_id="mauvais id!",
+                redirect_uri="http://127.0.0.1:8765/callback")
+        self.assertFalse(c.en_attente_navigateur)
 
 
 if __name__ == "__main__":

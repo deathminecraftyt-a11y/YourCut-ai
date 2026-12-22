@@ -32,13 +32,12 @@ est affiché sur la carte et dans le badge de la vue.
 (audit : [`docs/connexion-quantum.md`](../../docs/connexion-quantum.md)) :
 
 - Services affichés : **Quantum Chat, Wiki-AI, Quantum Search, Hub skills,
-  Releases** ; carte **YourCut « Bientôt », désactivée** — le scope
-  `quantum:yourcut:*` n'est pas encore live côté MCP (branchement en toute
-  dernière étape) et n'est jamais demandé par cette PWA.
+  Releases, YourCut** — le scope `quantum:yourcut:*` est live côté MCP
+  unique depuis l'activation du 2026-12-22 (carte YourCut active).
 - **OAuth 2.1 + PKCE S256** vers la page d'auth Quantum unique
   (`quantum-mcp-nlox.vercel.app`, base codée en dur), `state` 256 bits,
   `iss` vérifié au retour, aucun mot de passe ni code à coller dans l'app.
-- **Scopes lecture par défaut** (`quantum:<service>:read` × 5) ; l'écriture
+- **Scopes lecture par défaut** (`quantum:<service>:read` × 6, YourCut inclus) ; l'écriture
   est un opt-in explicite par service ; jamais `quantum:full`. Un scope
   accordé ne vaut jamais approbation d'écriture.
 - **Callback purgé** : dès le retour lu, `code`/`state` sont retirés de
@@ -67,20 +66,22 @@ est affiché sur la carte et dans le badge de la vue.
   codes d'erreur assainis, `already_paired` avant réseau, révocation
   jamais affirmée sans réponse serveur, pause locale ≠ révocation,
   état `revocation: not_checked`). `RELAY_CONTRACT.wired` vaut
-  `false` tant que le MCP Quantum unique n'expose pas ces endpoints
-  (dernière étape) : aucun appel réseau, le code saisi est effacé du
-  champ dès la tentative et n'est ni envoyé ni conservé ; Pause et
-  Révoquer restent désactivés tant qu'aucun appareil n'est appairé
-  dans la page. Le jour du déploiement, passer `wired` à `true` dans
-  le même lot que les endpoints serveur suffit ; le jeton d'appareil
-  ne vivra alors qu'en mémoire (jamais affiché/journalisé/stocké),
-  capacités annoncées par la PWA : aucune (les 46 du relais sont
-  celles du backend natif).
-- **Pas encore activée** : le client officiel YourCut Web n'est pas encore
-  pré-enregistré côté Quantum (l'enregistrement libre DCR est refusé pour
-  l'app officielle, usurpable — audit P1-3) ; `QUANTUM_OAUTH.clientId`
-  vaut donc `null`, le bouton est désactivé et aucun appel réseau n'est
-  fait. Activer = poser l'identifiant pré-enregistré dans `app.js`.
+  `true` depuis l'activation (endpoints serveur live) : le code saisi
+  est envoyé une fois au serveur, effacé du champ dès la tentative,
+  jamais conservé ; Pause et Révoquer restent désactivés tant
+  qu'aucun appareil n'est appairé dans la page. Le jeton d'appareil
+  ne vit qu'en mémoire (jamais affiché/journalisé/stocké), capacités
+  annoncées par la PWA : aucune (elle ne poll pas les commandes de
+  montage ; celles du relais sont celles du backend natif).
+- **Activation client (2026-12-22, feu vert Nlox)** :
+  `QUANTUM_OAUTH.clientId = "yourcut-web"` épinglé (allowlist
+  issuer+clientId exacts, scopes `QUANTUM_SCOPE_RE` = 6 services
+  read/write, défaut lecture ×6 dont `quantum:yourcut:read`, write
+  opt-in, jamais `quantum:full`). Client pré-enregistré côté Quantum
+  (DCR libre refusé pour l'app officielle — audit P1-3), redirects
+  HTTPS exactes `yourcut-web.vercel.app` /
+  `yourcut-web-nlox.vercel.app` (manifeste
+  `yourcut/connexion/clients_officiels.py`).
 
 Based on **YourCut AI by Quantum, created by Nlox**.
 

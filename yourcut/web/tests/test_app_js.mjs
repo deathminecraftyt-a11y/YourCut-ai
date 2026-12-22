@@ -11,7 +11,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const { formatDuration, isValidProject, filterProjects, clipAtTime,
         isValidTemplate, filterTemplates, QUANTUM_SERVICES,
-        QUANTUM_SERVICE_SOON, QUANTUM_OAUTH, isOAuthConfigured,
+        QUANTUM_SERVICE_SOON, QUANTUM_OAUTH, QUANTUM_SCOPE_RE,
+        isOAuthConfigured,
         resolveConsent, defaultScopes, filterGrantedScopes,
         base64UrlEncode, randomToken, pkceChallenge,
         buildAuthorizeUrl, parseCallback, validateCallback,
@@ -91,44 +92,60 @@ test("isValidTemplate : rejette asset externe, linéaire et boîte hors cadre", 
   assert.equal(isValidTemplate(noProps), false);
 });
 
-test("resolveConsent : écrire inclut lire, yourcut et inconnus ignorés", () => {
+test("resolveConsent : écrire inclut lire, inconnus ignorés, yourcut actif", () => {
   assert.deepEqual(QUANTUM_SERVICES,
-    ["chat", "wiki", "search", "hub", "releases"]);
-  assert.equal(QUANTUM_SERVICE_SOON, "yourcut");
+    ["chat", "wiki", "search", "hub", "releases", "yourcut"]);
+  assert.equal(QUANTUM_SERVICE_SOON, null);
   assert.deepEqual(resolveConsent({}), []);
   assert.deepEqual(resolveConsent(null), []);
   assert.deepEqual(resolveConsent({ "chat:read": true }), ["quantum:chat:read"]);
   assert.deepEqual(resolveConsent({ "wiki:write": true }),
     ["quantum:wiki:read", "quantum:wiki:write"]);
-  // YourCut pas encore live : jamais demandé, même coché de force.
-  assert.deepEqual(resolveConsent({ "yourcut:write": true }), []);
+  // YourCut actif : write opt-in inclut read (périmètre serveur (b)).
+  assert.deepEqual(resolveConsent({ "yourcut:write": true }),
+    ["quantum:yourcut:read", "quantum:yourcut:write"]);
+  assert.deepEqual(resolveConsent({ "yourcut:read": true }),
+    ["quantum:yourcut:read"]);
   assert.deepEqual(resolveConsent({ "inconnu:write": true, "hub:read": true }),
     ["quantum:hub:read"]);
 });
 
-test("scopes par défaut : lecture seule des 5 services, jamais full", () => {
+test("scopes par défaut : lecture seule des 6 services, jamais full", () => {
   assert.deepEqual(defaultScopes(), [
     "quantum:chat:read", "quantum:wiki:read", "quantum:search:read",
-    "quantum:hub:read", "quantum:releases:read"]);
+    "quantum:hub:read", "quantum:releases:read", "quantum:yourcut:read"]);
   assert.ok(!defaultScopes().some((s) => s.includes("write") || s.includes("full")));
 });
 
 test("filterGrantedScopes : seuls les scopes connus survivent", () => {
   assert.deepEqual(
     filterGrantedScopes("quantum:chat:read quantum:full quantum:yourcut:write bidon"),
-    ["quantum:chat:read"]);
+    ["quantum:chat:read", "quantum:yourcut:read", "quantum:yourcut:write"]);
   assert.deepEqual(filterGrantedScopes("quantum:search:write"),
     ["quantum:search:read", "quantum:search:write"]);
   assert.deepEqual(filterGrantedScopes(""), []);
   assert.deepEqual(filterGrantedScopes(null), []);
 });
 
-test("OAuth non configuré tant que clientId pré-enregistré absent", () => {
+test("activation client : clientId yourcut-web epingle, allowlist stricte", () => {
+  // Client pré-enregistré côté serveur (activation 2026-12-22).
   assert.equal(QUANTUM_OAUTH.issuer, "https://quantum-mcp-nlox.vercel.app");
-  assert.equal(QUANTUM_OAUTH.clientId, null);
-  assert.equal(isOAuthConfigured(), false);
-  assert.equal(isOAuthConfigured({ ...QUANTUM_OAUTH, clientId: "yourcut-web" }), true);
-  assert.equal(isOAuthConfigured({ issuer: "http://x", clientId: "y" }), false);
+  assert.equal(QUANTUM_OAUTH.clientId, "yourcut-web");
+  assert.equal(isOAuthConfigured(), true);
+  // Allowlist : tout autre clientId, meme bien forme, n'active rien.
+  for (const id of ["yourcut-natif", "autre-client", null, ""]) {
+    assert.equal(isOAuthConfigured({ ...QUANTUM_OAUTH, clientId: id }), false, id);
+  }
+  assert.equal(isOAuthConfigured({ issuer: "http://x", clientId: "yourcut-web" }), false);
+  // Allowlist scopes : 6 services x read/write, jamais full.
+  for (const s of ["chat", "wiki", "search", "hub", "releases", "yourcut"]) {
+    assert.ok(QUANTUM_SCOPE_RE.test("quantum:" + s + ":read"), s);
+    assert.ok(QUANTUM_SCOPE_RE.test("quantum:" + s + ":write"), s);
+  }
+  for (const s of ["quantum:full", "quantum:chat:admin",
+                   "quantum:CHAT:read", "chat:read"]) {
+    assert.equal(QUANTUM_SCOPE_RE.test(s), false, s);
+  }
 });
 
 test("PKCE S256 : vecteur RFC 7636 et verifier 43 caractères", async () => {
@@ -158,7 +175,8 @@ test("buildAuthorizeUrl : PKCE S256, state, scopes, resource", () => {
   assert.equal(url.searchParams.get("scope"), defaultScopes().join(" "));
   assert.equal(url.searchParams.get("resource"),
     "https://quantum-mcp-nlox.vercel.app/mcp");
-  assert.ok(!url.searchParams.get("scope").includes("yourcut"));
+  assert.ok(url.searchParams.get("scope").includes("quantum:yourcut:read"));
+  assert.ok(!url.searchParams.get("scope").includes("write"));
 });
 
 test("callback : parse, state/iss fail-closed, erreur générique", () => {
@@ -293,6 +311,15 @@ test("buildAuthorizeUrl : issuer épinglé et scopes connus seulement", () => {
     { ...base, issuer: QUANTUM_OAUTH.issuer, scopes: ["quantum:full"] }));
   assert.throws(() => buildAuthorizeUrl(
     { ...base, issuer: QUANTUM_OAUTH.issuer, clientId: null }));
+  // Client hors allowlist (meme le natif) refuse cote web.
+  assert.throws(() => buildAuthorizeUrl(
+    { ...base, issuer: QUANTUM_OAUTH.issuer, clientId: "yourcut-natif" }));
+  // yourcut:read/write admis (activation), inconnu refusé.
+  assert.ok(buildAuthorizeUrl({ ...base, issuer: QUANTUM_OAUTH.issuer,
+    scopes: ["quantum:yourcut:read"] }));
+  assert.throws(() => buildAuthorizeUrl(
+    { ...base, issuer: QUANTUM_OAUTH.issuer,
+      scopes: ["quantum:inconnu:read"] }));
 });
 
 test("durcissement 2026-12-22 : callback dupliqué, pending, JSON borné", async () => {
@@ -346,14 +373,14 @@ const { RELAY_CONTRACT, RELAY_ERROR_CODES, sanitizeRelayErrorCode,
         relayErrorMessage, buildRelayTransport, createDeviceLink } =
   require(join(here, "..", "app.js"));
 
-test("12d contrat : non branché par défaut, aucun transport, base épinglée", () => {
-  assert.equal(RELAY_CONTRACT.wired, false);
+test("12d contrat : branché (activation), base épinglée, repointage refusé", () => {
+  assert.equal(RELAY_CONTRACT.wired, true);
   assert.equal(RELAY_CONTRACT.base, QUANTUM_OAUTH.issuer);
   assert.equal(RELAY_CONTRACT.claimPath, "/yourcut/pair/claim");
   assert.equal(RELAY_CONTRACT.revokePath, "/yourcut/device/revoke");
   let appels = 0;
   const fetchInterdit = () => { appels++; return Promise.reject(new Error("live")); };
-  assert.equal(buildRelayTransport(fetchInterdit), null);
+  assert.ok(buildRelayTransport(fetchInterdit));
   assert.equal(buildRelayTransport(fetchInterdit,
     { ...RELAY_CONTRACT, wired: true, base: "https://pirate.test" }), null);
   assert.equal(appels, 0);

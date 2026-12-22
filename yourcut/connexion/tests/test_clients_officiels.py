@@ -1,5 +1,5 @@
-"""Manifeste client_id officiel pré-enregistré : préparation, aucun
-secret, aucune activation tant que le serveur n'a rien prouvé."""
+"""Manifeste client_id officiel pré-enregistré (activation 2026-12-22) :
+aucun secret, preuves live à cocher une à une."""
 import copy
 import unittest
 from pathlib import Path
@@ -28,7 +28,7 @@ class TestManifeste(unittest.TestCase):
         raisons = " ".join(raisons_non_activation())
         self.assertIn("non enregistrés", raisons)
         self.assertIn("whoami_authentifie", raisons)
-        self.assertIn("redirect vide", raisons)
+        self.assertNotIn("redirect vide", raisons)
 
     def test_deux_clients_publics_sans_secret_pkce_s256(self):
         ids = [c["client_id_propose"] for c in MANIFESTE["clients"]]
@@ -54,22 +54,33 @@ class TestManifeste(unittest.TestCase):
         self.assertEqual(tuple(natif["scopes_defaut"]), SCOPES_DEFAUT)
         self.assertEqual(natif["refresh_token"]["stockage"], "coffre_os")
 
-    def test_web_sans_scope_yourcut_ni_redirect_devine(self):
+    def test_web_perimetre_b_redirects_exactes(self):
+        # Périmètre serveur (b) : 6 services, lecture par défaut
+        # (yourcut:read inclus), write opt-in, redirects exactes.
         web = MANIFESTE["clients"][1]
-        self.assertEqual(web["redirect"], {"type": "https_exact",
-                                           "uris": []})
-        self.assertFalse(any("yourcut" in s
-                             for s in web["scopes_autorises"]))
-        self.assertEqual(len(web["scopes_autorises"]), 10)
+        self.assertEqual(web["redirect"], {"type": "https_exact", "uris": [
+            "https://yourcut-web.vercel.app/",
+            "https://yourcut-web-nlox.vercel.app/"]})
+        self.assertIn("quantum:yourcut:read", web["scopes_autorises"])
+        self.assertIn("quantum:yourcut:write", web["scopes_autorises"])
+        self.assertEqual(len(web["scopes_autorises"]), 12)
+        self.assertEqual(web["scopes_defaut"], [
+            "quantum:chat:read", "quantum:wiki:read",
+            "quantum:search:read", "quantum:hub:read",
+            "quantum:releases:read", "quantum:yourcut:read"])
         self.assertEqual(web["refresh_token"]["stockage"],
                          "memoire_seule")
 
-    def test_produit_toujours_inactif(self):
-        # Préparation ≠ activation : le web livre toujours clientId
-        # null tant que l'enregistrement serveur n'est pas prouvé.
+    def test_activation_client_appliquee_preuves_a_cocher(self):
+        # Activation : clientId web épinglé + défaut natif ; le
+        # manifeste reste non "pret" tant que les preuves live du
+        # déploiement ne sont pas cochées une à une.
         js = (RACINE / "yourcut/web/app.js").read_text(encoding="utf-8")
-        self.assertIn("clientId: null", js)
-        self.assertNotIn('clientId: "yourcut-web"', js)
+        self.assertIn('clientId: "yourcut-web"', js)
+        self.assertNotIn("clientId: null", js)
+        from yourcut.connexion.accueil import CLIENT_ID_OFFICIEL
+        self.assertEqual(CLIENT_ID_OFFICIEL, "yourcut-natif")
+        self.assertFalse(pret_a_activer())
 
 
 class TestRefusFailClosed(unittest.TestCase):

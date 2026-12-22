@@ -666,14 +666,14 @@ function validateTokenResponse(data, requestedScopes) {
 }
 
 /* Pending OAuth (sessionStorage) encore frais : âge entre 0 et
-   5 min (un createdAt futur forgé est refusé), verifier/state de
+   15 min (un createdAt futur forgé est refusé), verifier/state de
    forme PKCE réelle, scopes de l'allowlist seulement. */
 function isPendingFresh(pending, nowMs) {
   if (!pending || typeof pending !== "object") return false;
   var age = (typeof nowMs === "number" ? nowMs : Date.now()) -
     pending.createdAt;
   return Number.isFinite(pending.createdAt) && age >= 0 &&
-    age <= 5 * 60 * 1000 &&
+    age <= 15 * 60 * 1000 &&
     /^[A-Za-z0-9_-]{43,128}$/.test(pending.verifier || "") &&
     /^[A-Za-z0-9_-]{43,128}$/.test(pending.state || "") &&
     Array.isArray(pending.scopes) && pending.scopes.length > 0 &&
@@ -1568,7 +1568,7 @@ if (typeof document !== "undefined") {
        - Aucun mot de passe ni code à coller dans l'app : redirection
          vers la page d'auth Quantum unique (domaine affiché avant).
        - state + code_verifier : sessionStorage le temps du retour
-         (TTL 5 min), purgés dès le callback lu. Ce ne sont pas des
+         (TTL 15 min), purgés dès le callback lu. Ce ne sont pas des
          tokens ; les TOKENS ne vivent qu'en mémoire JS (variable
          ci-dessous), jamais dans un stockage : recharger la page
          déconnecte, c'est voulu.

@@ -21,7 +21,7 @@
 "use strict";
 
 var CACHE_PREFIX = "yourcut-web-";
-var CACHE_NAME = "yourcut-web-v14";
+var CACHE_NAME = "yourcut-web-v15";
 var STATIC_FILES = [
   "index.html",
   "styles.css",
@@ -136,7 +136,10 @@ function handleNavigation(event, url) {
 function handleStatic(event, url) {
   var request = event.request;
   var key = cacheKey(url);
-  var wantsFresh = request.cache === "no-cache" || request.cache === "reload";
+  /* app.js/styles.css : réseau d'abord, sinon un déploiement sert
+     l'ancien JS avec le nouvel index (session OAuth perdue). */
+  var isCode = /\/(?:app\.js|styles\.css)$/.test(url.pathname);
+  var wantsFresh = isCode || request.cache === "no-cache" || request.cache === "reload";
 
   if (wantsFresh) {
     /* Fraîcheur demandée (ex. fetch demo-projects.json en no-cache) :

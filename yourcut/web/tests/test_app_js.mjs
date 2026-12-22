@@ -359,7 +359,7 @@ test("durcissement 2026-12-22 : callback dupliqué, pending, JSON borné", async
     scopes: ["quantum:chat:read"], createdAt: 1000000 };
   assert.equal(isPendingFresh(pending, 1000000 + 60000), true);
   assert.equal(isPendingFresh(pending, 999999), false);
-  assert.equal(isPendingFresh(pending, 1000000 + 6 * 60000), false);
+  assert.equal(isPendingFresh(pending, 1000000 + 16 * 60000), false);
   assert.equal(isPendingFresh(
     { ...pending, scopes: ["quantum:full"] }, 1000000), false);
   // /token : scopes demandés forgés (full) jamais acceptés.

@@ -21,13 +21,14 @@
 "use strict";
 
 var CACHE_PREFIX = "yourcut-web-";
-var CACHE_NAME = "yourcut-web-v8";
+var CACHE_NAME = "yourcut-web-v10";
 var STATIC_FILES = [
   "index.html",
   "styles.css",
   "app.js",
   "demo-projects.json",
   "templates-catalogue.json",
+  "resources-catalogue.json",
   "manifest.webmanifest",
   "icons/icon.svg",
   "icons/icon-maskable.svg",

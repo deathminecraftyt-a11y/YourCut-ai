@@ -247,8 +247,8 @@ YourCut AI by Quantum est **source-available** sous licence permanente
 La base Craft d'origine (FilmCraft, EffectCraft, SoundCraft, craft-libs)
 reste sous MIT ou Apache-2.0, au choix, réutilisable et même vendable par
 d'autres sans matériel YourCut, avec ses notices reproduites dans
-[`LICENSES/`](LICENSES/) (trou connu : la notice craft-libs y manque
-encore, voir [`LICENSES/README.md`](LICENSES/README.md)) ; les
+[`LICENSES/`](LICENSES/) (notices craft-libs des trois révisions
+épinglées incluses, voir [`LICENSES/README.md`](LICENSES/README.md)) ; les
 modifications sont listées dans
 [`docs/MODIFICATIONS-CRAFT.md`](docs/MODIFICATIONS-CRAFT.md). Les moteurs
 externes (FFmpeg, MLT, Blender, Natron, Ardour, OBS, modèles de

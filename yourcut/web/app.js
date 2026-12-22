@@ -687,6 +687,210 @@ function isFirstLaunch(storedChoice) {
   return storedChoice !== "local";
 }
 
+/* ----- Ressources clips/musique/SFX (yourcut.resources-catalogue/1) -----
+   Catalogue de sources avec licence/statut, import direct gratuit sans
+   clé (Openverse audio/image, Wikimedia Commons clip/audio/image),
+   manuel sinon, Pixabay en pause non connectable (décision de Nlox).
+   Garde-fous : NC, ND, SA, Restricted et licence inconnue refusés ;
+   CC BY accepté seulement avec crédit. Aucun achat, aucune clé. */
+var RESOURCE_KINDS = ["clip", "musique", "sfx", "image"];
+var RESOURCE_ACCES = ["direct", "manuel", "plateforme", "pause"];
+
+function isValidResourceSource(s) {
+  return Boolean(
+    s && typeof s === "object" &&
+    typeof s.id === "string" && /^[a-z0-9-]+$/.test(s.id) &&
+    typeof s.name === "string" && s.name.length > 0 &&
+    Array.isArray(s.kinds) && s.kinds.length > 0 &&
+    s.kinds.every(function (k) { return RESOURCE_KINDS.indexOf(k) !== -1; }) &&
+    RESOURCE_ACCES.indexOf(s.acces) !== -1 &&
+    typeof s.licence_fr === "string" && s.licence_fr.length > 0 &&
+    typeof s.statut_fr === "string" && s.statut_fr.length > 0 &&
+    typeof s.url === "string" && /^https:\/\//.test(s.url) &&
+    /* Une source en pause n'est jamais importable directement. */
+    (s.acces !== "pause" || s.import_direct === false) &&
+    (s.import_direct !== true || s.acces === "direct")
+  );
+}
+
+function filterResourceSources(sources, kind) {
+  return (Array.isArray(sources) ? sources : []).filter(function (s) {
+    if (!isValidResourceSource(s)) return false;
+    return !kind || kind === "all" || s.kinds.indexOf(kind) !== -1;
+  });
+}
+
+/* Verdict licence. mode : "cc0" (CC0/domaine public seulement),
+   "commercial" (CC0 + CC BY avec crédit), "manuel" (licence déclarée
+   d'un téléchargement manuel : NC/ND/SA/Restricted refusés, le reste
+   accepté sous la responsabilité de la preuve enregistrée). */
+function licenceGuard(licence, mode) {
+  var raw = String(licence == null ? "" : licence).trim();
+  var l = raw.toLowerCase();
+  function refuse(raison) {
+    return { ok: false, credit_required: false, raison_fr: raison };
+  }
+  if (!l || /inconnue|unknown|non.?free|pas libre/.test(l))
+    return refuse("Licence inconnue ou non libre : refusé.");
+  if (/restricted/.test(l))
+    return refuse("Asset « Restricted » : refusé (Free License seulement).");
+  if (/\bnc\b|by-nc|non.?commercial|pas d'usage commercial/.test(l))
+    return refuse("Licence NC (non commerciale) : refusé pour un usage monétisé.");
+  if (/\bnd\b|by-nd|no.?deriv|pas de modification/.test(l))
+    return refuse("Licence ND (pas de modification) : refusé pour un montage.");
+  if (/\bsa\b|by-sa|share.?alike|partage à l'identique|partage a l'identique/.test(l))
+    return refuse("Licence SA (partage à l'identique) : refusé sauf accord de Nlox.");
+  if (/^(cc0|pdm)\b|cc0-1\.0|public domain|domaine public/.test(l))
+    return { ok: true, credit_required: false,
+             raison_fr: "CC0 / domaine public : utilisable sans crédit." };
+  if (/^(by)\b|cc[ -]by\b|attribution/.test(l)) {
+    if (mode === "cc0")
+      return refuse("CC BY : crédit obligatoire, hors du filtre CC0 seulement.");
+    return { ok: true, credit_required: true,
+             raison_fr: "CC BY : utilisable avec le crédit généré dans la preuve." };
+  }
+  if (mode === "manuel")
+    return { ok: true, credit_required: false,
+             raison_fr: "Licence déclarée enregistrée dans la preuve : " +
+               "vérifiez-la sur la page de l'asset avant publication." };
+  return refuse("Licence non reconnue comme CC0/CC BY : refusé en import direct.");
+}
+
+function stripHtmlText(s) {
+  return String(s == null ? "" : s)
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
+    .replace(/\s+/g, " ").trim();
+}
+
+function resourceCredit(asset, verdict) {
+  if (!verdict || !verdict.credit_required) return "";
+  if (asset.credit) return asset.credit;
+  var parts = [asset.title || "Asset"];
+  if (asset.author) parts.push("par " + asset.author);
+  parts.push("licence " + (asset.licence || ""));
+  if (asset.page_url) parts.push(asset.page_url);
+  return parts.join(" — ");
+}
+
+function normalizeOpenverseItem(item, kind) {
+  if (!item || typeof item !== "object" || !item.url) return null;
+  var licence = String(item.license || "").toUpperCase() +
+    (item.license_version ? " " + item.license_version : "");
+  return {
+    source_id: "openverse", source_name: "Openverse" +
+      (item.source ? " (" + item.source + ")" : ""),
+    kind: kind === "image" ? "image" : "musique",
+    title: stripHtmlText(item.title) || "Sans titre",
+    author: stripHtmlText(item.creator),
+    licence: licence.trim(),
+    licence_url: item.license_url || "",
+    page_url: item.foreign_landing_url || "",
+    file_url: item.url,
+    credit: stripHtmlText(item.attribution)
+  };
+}
+
+function normalizeWikimediaPage(page, kind) {
+  if (!page || typeof page !== "object") return null;
+  var info = (page.imageinfo || [])[0];
+  if (!info || !info.url) return null;
+  var meta = info.extmetadata || {};
+  function metaValue(key) {
+    return meta[key] && meta[key].value != null ? String(meta[key].value) : "";
+  }
+  var title = String(page.title || "").replace(/^File:/, "")
+    .replace(/_/g, " ").trim();
+  return {
+    source_id: "wikimedia-commons", source_name: "Wikimedia Commons",
+    kind: kind,
+    title: title || "Sans titre",
+    author: stripHtmlText(metaValue("Artist")),
+    licence: stripHtmlText(metaValue("LicenseShortName")),
+    licence_url: metaValue("LicenseUrl"),
+    page_url: info.descriptionurl || "",
+    file_url: info.url,
+    credit: stripHtmlText(metaValue("Attribution"))
+  };
+}
+
+function buildOpenverseUrl(kind, query, mode) {
+  var endpoint = kind === "image" ? "images" : "audio";
+  var params = new URLSearchParams({
+    q: String(query || ""), page_size: "12", format: "json",
+    filter_dead: "true"
+  });
+  if (mode === "commercial") params.set("license_type", "commercial");
+  else params.set("license", "cc0,pdm");
+  return "https://api.openverse.org/v1/" + endpoint + "/?" + params.toString();
+}
+
+function buildWikimediaUrl(kind, query) {
+  var filetype = kind === "clip" ? "video" : kind === "image" ? "bitmap" : "audio";
+  var params = new URLSearchParams({
+    action: "query", generator: "search", gsrnamespace: "6",
+    gsrlimit: "20", gsrsearch: String(query || "") + " filetype:" + filetype,
+    prop: "imageinfo", iiprop: "url|extmetadata",
+    iiextmetadatafilter: "LicenseShortName|LicenseUrl|Artist|Attribution",
+    format: "json", formatversion: "2", origin: "*"
+  });
+  return "https://commons.wikimedia.org/w/api.php?" + params.toString();
+}
+
+/* Preuve par asset : tout ce qu'il faut pour contester une réclamation. */
+function buildProofRecord(asset, opts) {
+  var o = opts || {};
+  var verdict = licenceGuard(asset.licence, o.mode || "commercial");
+  return {
+    schema: "yourcut.asset-proof/1",
+    source_id: asset.source_id || "",
+    source_name: asset.source_name || "",
+    kind: asset.kind || "",
+    title: asset.title || "",
+    author: asset.author || "",
+    licence: asset.licence || "",
+    licence_url: asset.licence_url || "",
+    page_url: asset.page_url || "",
+    file_url: asset.file_url || "",
+    credit: resourceCredit(asset, verdict),
+    credit_required: Boolean(verdict.credit_required),
+    import_mode: o.import_mode || "direct",
+    date_import: o.date || new Date().toISOString(),
+    sha256: o.sha256 || null
+  };
+}
+
+function creditsBlock(proofs) {
+  var lines = (Array.isArray(proofs) ? proofs : [])
+    .filter(function (p) { return p && p.credit; })
+    .map(function (p) { return "• " + p.credit; });
+  if (!lines.length)
+    return "Aucun crédit requis pour les assets enregistrés " +
+      "(CC0 / domaine public ou licence sans attribution).";
+  return "Crédits des ressources :\n" + lines.join("\n");
+}
+
+/* Validation d'une preuve manuelle. Pixabay (pause) et toute source
+   inconnue sont refusés ; CC BY sans crédit est refusé. */
+function validateManualProof(input, sources) {
+  var d = input || {};
+  var source = (Array.isArray(sources) ? sources : []).filter(function (s) {
+    return s && s.id === d.source_id;
+  })[0];
+  if (!source) return "Choisissez le site d'origine dans le catalogue.";
+  if (source.acces === "pause")
+    return source.name + " est en pause : non connectable, preuve refusée.";
+  if (!String(d.title || "").trim()) return "Titre de l'asset requis.";
+  if (!/^https:\/\//.test(String(d.page_url || "").trim()))
+    return "URL https de la page de l'asset requise (preuve).";
+  var verdict = licenceGuard(d.licence, "manuel");
+  if (!verdict.ok) return verdict.raison_fr;
+  if (verdict.credit_required && !String(d.credit || "").trim())
+    return "Licence CC BY : le crédit exact à publier est obligatoire.";
+  return null;
+}
+
 /* ----- Ajouts communautaires (miroir yourcut.community/1) -----
    Déclaratif seulement : types fermés, aucun code/secret accepté.
    La validation serveur/Python reste la référence. */
@@ -769,7 +973,19 @@ if (typeof module !== "undefined" && module.exports) {
     COMMUNITY_TYPES: COMMUNITY_TYPES,
     COMMUNITY_SEED: COMMUNITY_SEED,
     validateCommunityItem: validateCommunityItem,
-    filterCommunity: filterCommunity
+    filterCommunity: filterCommunity,
+    RESOURCE_KINDS: RESOURCE_KINDS,
+    isValidResourceSource: isValidResourceSource,
+    filterResourceSources: filterResourceSources,
+    licenceGuard: licenceGuard,
+    stripHtmlText: stripHtmlText,
+    normalizeOpenverseItem: normalizeOpenverseItem,
+    normalizeWikimediaPage: normalizeWikimediaPage,
+    buildOpenverseUrl: buildOpenverseUrl,
+    buildWikimediaUrl: buildWikimediaUrl,
+    buildProofRecord: buildProofRecord,
+    creditsBlock: creditsBlock,
+    validateManualProof: validateManualProof
   };
 }
 
@@ -837,27 +1053,43 @@ if (typeof document !== "undefined") {
 
     /* ----- Navigation entre vues ----- */
     var navItems = Array.prototype.slice.call(document.querySelectorAll(".nav-item"));
-    function showView(name, focusMain) {
+    var VIEW_NAMES = ["projects", "timeline", "templates", "community", "ressources", "connexion", "about"];
+    /* pushHash : la navigation par l'utilisateur écrit #vue dans
+       l'URL (partage, rechargement sur la même vue, bouton retour
+       du navigateur). Le routage initial et le retour OAuth ne
+       poussent rien : leur URL est déjà la bonne. */
+    function showView(name, focusMain, pushHash) {
       navItems.forEach(function (item) {
         var active = item.getAttribute("data-view") === name;
         item.classList.toggle("is-active", active);
         if (active) item.setAttribute("aria-current", "page");
         else item.removeAttribute("aria-current");
       });
-      ["projects", "timeline", "templates", "community", "connexion", "about"].forEach(function (view) {
+      VIEW_NAMES.forEach(function (view) {
         var section = $("view-" + view);
         var active = view === name;
         section.hidden = !active;
         section.classList.toggle("is-active", active);
       });
       if (name !== "timeline") stopPlayback();
+      if (pushHash && window.location.hash !== "#" + name) {
+        try { window.history.pushState(null, "", "#" + name); }
+        catch (e) { /* URL non modifiable : la vue reste affichée */ }
+      }
       if (focusMain) $("main").focus({ preventScroll: true });
       window.scrollTo({ top: 0 });
     }
     navItems.forEach(function (item) {
       item.addEventListener("click", function () {
-        showView(item.getAttribute("data-view"), false);
+        showView(item.getAttribute("data-view"), false, true);
       });
+    });
+    /* Bouton retour/avance et lien collé : suivre le hash. Un hash
+       inconnu (ancre interne, retour OAuth déjà purgé) ne change
+       pas la vue. */
+    window.addEventListener("hashchange", function () {
+      var name = window.location.hash.replace("#", "");
+      if (VIEW_NAMES.indexOf(name) !== -1) showView(name, false, false);
     });
 
     /* ----- Cartes projets ----- */
@@ -1185,7 +1417,7 @@ if (typeof document !== "undefined") {
       stopPlayback();
       renderTimeline();
       if (goToTimeline) {
-        showView("timeline", false);
+        showView("timeline", false, true);
         var project = selectedProject();
         if (project) showSnackbar("« " + project.title + " » ouvert en lecture seule.");
       }
@@ -1492,7 +1724,7 @@ if (typeof document !== "undefined") {
       try { window.localStorage.setItem(ACCUEIL_KEY, "local"); } catch (e) { /* idem */ }
       renderConnexion();
       journal("Mode local sans compte choisi : aucun envoi, aucun privilège.");
-      showView("projects", false);
+      showView("projects", false, true);
       showSnackbar("YourCut en local, sans compte. Connexion Quantum possible à tout moment dans la vue Quantum.");
     });
 
@@ -1963,6 +2195,404 @@ if (typeof document !== "undefined") {
       });
     renderCommunity();
 
+    /* ----- Ressources : catalogue, import direct, preuves -----
+       Catalogue local resources-catalogue.json. Import direct gratuit
+       sans clé : Openverse / Wikimedia Commons (fetch explicite au
+       clic, garde-fous licence, preuve par asset en localStorage).
+       Manuel sinon ; Pixabay en pause, aucun bouton de connexion. */
+    var resourceSources = [];
+    var resourceKind = "all";
+    var PROOFS_KEY = "yourcut-asset-proofs";
+    var assetProofs = [];
+    try {
+      var storedProofs = JSON.parse(window.localStorage.getItem(PROOFS_KEY) || "[]");
+      if (Array.isArray(storedProofs)) assetProofs = storedProofs.filter(function (p) {
+        return p && p.schema === "yourcut.asset-proof/1";
+      });
+    } catch (e) { assetProofs = []; }
+
+    function saveProofs() {
+      try { window.localStorage.setItem(PROOFS_KEY, JSON.stringify(assetProofs)); }
+      catch (e) { /* stockage indisponible : preuves en mémoire seule */ }
+    }
+    function addProof(proof) {
+      assetProofs.push(proof);
+      saveProofs();
+      renderProofs();
+    }
+    var KIND_LABELS = { clip: "Clips", musique: "Musique", sfx: "SFX", image: "Images" };
+
+    function resourceCard(source) {
+      var card = el("article", "template-card glass resource-card" +
+        (source.acces === "pause" ? " is-paused" : ""));
+      var head = el("p", "resource-head");
+      head.appendChild(el("span", "status-pill resource-status-" + source.acces,
+        source.statut_fr));
+      card.appendChild(head);
+      card.appendChild(el("h2", "template-title", source.name));
+      var kinds = el("p", "resource-kinds");
+      source.kinds.forEach(function (k) {
+        kinds.appendChild(el("span", "status-pill", KIND_LABELS[k] || k));
+      });
+      card.appendChild(kinds);
+      function line(label, value) {
+        if (!value) return;
+        var p = el("p", "template-desc");
+        p.appendChild(el("strong", null, label + " : "));
+        p.appendChild(document.createTextNode(value));
+        card.appendChild(p);
+      }
+      line("Licence", source.licence_fr);
+      line("Attribution", source.attribution_fr);
+      line("Limites", source.limites_fr);
+      line("Plateformes", source.plateformes_fr);
+      var actions = el("div", "resources-actions");
+      if (source.acces === "pause") {
+        var paused = el("button", "btn btn-glass", "En pause — non connectable");
+        paused.type = "button";
+        paused.disabled = true;
+        paused.setAttribute("aria-label",
+          source.name + " en pause, non connectable");
+        actions.appendChild(paused);
+      } else {
+        if (source.import_direct) {
+          var direct = el("button", "btn btn-primary", "Rechercher ici");
+          direct.type = "button";
+          direct.addEventListener("click", function () {
+            var select = $("resources-source");
+            select.value = source.id === "openverse"
+              ? "openverse-audio" : "wikimedia-clip";
+            $("resources-query").focus();
+            $("resources-import-title").scrollIntoView({ behavior: "smooth" });
+          });
+          actions.appendChild(direct);
+        }
+        var open = el("a", "btn btn-glass",
+          source.acces === "direct" ? "Ouvrir le site" : "Ouvrir et télécharger manuellement");
+        open.href = source.url;
+        open.target = "_blank";
+        open.rel = "noopener noreferrer";
+        actions.appendChild(open);
+      }
+      card.appendChild(actions);
+      return card;
+    }
+
+    function renderResourceSources() {
+      var grid = $("resources-grid");
+      if (!grid) return;
+      grid.textContent = "";
+      var visible = filterResourceSources(resourceSources, resourceKind);
+      visible.forEach(function (s) { grid.appendChild(resourceCard(s)); });
+      $("resources-empty").hidden = visible.length !== 0;
+      $("resources-status").textContent = visible.length +
+        " source(s) affichée(s) sur " + resourceSources.length +
+        " — catalogue local, licence et statut relus le 2026-12-22. " +
+        "Aucune plateforme ne garantit zéro réclamation : gardez la preuve par asset.";
+      /* Formulaire manuel : toutes les sources sauf celles en pause. */
+      var manual = $("manual-source");
+      var previous = manual.value;
+      manual.textContent = "";
+      resourceSources.filter(function (s) { return s.acces !== "pause"; })
+        .forEach(function (s) {
+          var opt = el("option", null, s.name);
+          opt.value = s.id;
+          manual.appendChild(opt);
+        });
+      if (previous) manual.value = previous;
+    }
+
+    Array.prototype.forEach.call(
+      document.querySelectorAll("[data-resource-kind]"),
+      function (chip) {
+        chip.addEventListener("click", function () {
+          resourceKind = chip.getAttribute("data-resource-kind");
+          Array.prototype.forEach.call(
+            document.querySelectorAll("[data-resource-kind]"),
+            function (c) {
+              var active = c === chip;
+              c.classList.toggle("is-active", active);
+              c.setAttribute("aria-pressed", active ? "true" : "false");
+            });
+          renderResourceSources();
+        });
+      });
+
+    function loadResourceSources() {
+      return window.fetch("resources-catalogue.json", { cache: "no-cache" })
+        .then(function (r) {
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.json();
+        })
+        .then(function (data) {
+          resourceSources = (Array.isArray(data.sources) ? data.sources : [])
+            .filter(isValidResourceSource);
+          renderResourceSources();
+        })
+        .catch(function () {
+          $("resources-status").textContent =
+            "Catalogue des sources illisible (resources-catalogue.json).";
+        });
+    }
+
+    /* ----- Import direct Openverse / Wikimedia ----- */
+    function sha256Hex(buffer) {
+      if (!window.crypto || !window.crypto.subtle) return Promise.resolve(null);
+      return window.crypto.subtle.digest("SHA-256", buffer).then(function (hash) {
+        return Array.prototype.map.call(new Uint8Array(hash), function (b) {
+          return b.toString(16).padStart(2, "0");
+        }).join("");
+      }).catch(function () { return null; });
+    }
+    function downloadBlob(blob, filename) {
+      var url = URL.createObjectURL(blob);
+      var a = el("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    }
+    function assetFilename(asset) {
+      var base = (asset.title || "asset").toLowerCase()
+        .normalize("NFD").replace(/[̀-ͯ]/g, "")
+        .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "asset";
+      var ext = (String(asset.file_url || "").split("?")[0]
+        .match(/\.([a-z0-9]{2,5})$/i) || [])[1];
+      return base + (ext ? "." + ext.toLowerCase() : "");
+    }
+    function importAsset(asset, mode, statusNode, button) {
+      button.disabled = true;
+      statusNode.textContent = "Téléchargement et calcul du hash…";
+      window.fetch(asset.file_url, { credentials: "omit" })
+        .then(function (r) {
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.blob();
+        })
+        .then(function (blob) {
+          return blob.arrayBuffer().then(function (buffer) {
+            return sha256Hex(buffer).then(function (hash) {
+              downloadBlob(blob, assetFilename(asset));
+              addProof(buildProofRecord(asset,
+                { mode: mode, import_mode: "direct", sha256: hash }));
+              statusNode.textContent = "Importé : fichier téléchargé, preuve " +
+                "enregistrée" + (hash ? " avec hash SHA-256." : " (hash indisponible).");
+              showSnackbar("Asset importé, preuve de licence enregistrée.");
+            });
+          });
+        })
+        .catch(function () {
+          /* CORS ou réseau : preuve sans hash + ouverture du fichier,
+             jamais un faux succès d'import. */
+          addProof(buildProofRecord(asset,
+            { mode: mode, import_mode: "direct-sans-hash", sha256: null }));
+          statusNode.textContent = "Téléchargement direct bloqué par le site " +
+            "source : preuve enregistrée sans hash, fichier ouvert dans un " +
+            "nouvel onglet pour l'enregistrer à la main.";
+          window.open(asset.file_url, "_blank", "noopener");
+        })
+        .then(function () { button.disabled = false; });
+    }
+
+    function resultCard(asset, mode) {
+      var verdict = licenceGuard(asset.licence, mode);
+      var card = el("article", "glass resource-result");
+      card.appendChild(el("h3", "resource-result-title", asset.title));
+      var meta = el("p", "resource-kinds");
+      meta.appendChild(el("span", "status-pill", asset.source_name));
+      meta.appendChild(el("span", "status-pill", asset.licence || "Licence ?"));
+      meta.appendChild(el("span", "status-pill " +
+        (verdict.ok ? "resource-ok" : "resource-refused"),
+        verdict.ok ? "✓ " + verdict.raison_fr : "✕ " + verdict.raison_fr));
+      card.appendChild(meta);
+      if (asset.author)
+        card.appendChild(el("p", "template-desc", "Auteur : " + asset.author));
+      if (asset.kind === "image") {
+        var img = el("img", "resource-preview");
+        img.src = asset.file_url;
+        img.alt = asset.title;
+        img.loading = "lazy";
+        card.appendChild(img);
+      } else if (asset.kind === "clip") {
+        var video = el("video", "resource-preview");
+        video.src = asset.file_url;
+        video.controls = true;
+        video.preload = "metadata";
+        card.appendChild(video);
+      } else {
+        var audio = el("audio", "resource-audio");
+        audio.src = asset.file_url;
+        audio.controls = true;
+        audio.preload = "none";
+        card.appendChild(audio);
+      }
+      var status = el("p", "status-line", "");
+      status.setAttribute("role", "status");
+      var actions = el("div", "resources-actions");
+      var importBtn = el("button", "btn btn-primary", "Importer + preuve");
+      importBtn.type = "button";
+      importBtn.disabled = !verdict.ok;
+      importBtn.addEventListener("click", function () {
+        importAsset(asset, mode, status, importBtn);
+      });
+      actions.appendChild(importBtn);
+      if (asset.page_url) {
+        var page = el("a", "btn btn-glass", "Page source");
+        page.href = asset.page_url;
+        page.target = "_blank";
+        page.rel = "noopener noreferrer";
+        actions.appendChild(page);
+      }
+      card.appendChild(actions);
+      card.appendChild(status);
+      return card;
+    }
+
+    function searchResources() {
+      var choice = $("resources-source").value;
+      var mode = $("resources-licence").value;
+      var query = $("resources-query").value.trim();
+      var status = $("resources-search-status");
+      var results = $("resources-results");
+      if (!query) {
+        status.textContent = "Tapez un mot-clé de recherche.";
+        $("resources-query").focus();
+        return;
+      }
+      var kind = choice.split("-")[1];
+      var isOpenverse = choice.indexOf("openverse") === 0;
+      var url = isOpenverse
+        ? buildOpenverseUrl(kind, query, mode)
+        : buildWikimediaUrl(kind, query);
+      status.textContent = "Recherche en cours sur " +
+        (isOpenverse ? "Openverse" : "Wikimedia Commons") + " (sans clé)…";
+      results.textContent = "";
+      $("resources-search").disabled = true;
+      window.fetch(url, { credentials: "omit" })
+        .then(function (r) {
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.json();
+        })
+        .then(function (data) {
+          var assets = isOpenverse
+            ? (data.results || []).map(function (item) {
+                return normalizeOpenverseItem(item, kind);
+              })
+            : ((data.query && data.query.pages) || []).map(function (page) {
+                return normalizeWikimediaPage(page, kind);
+              });
+          assets = assets.filter(Boolean);
+          var refused = assets.filter(function (a) {
+            return !licenceGuard(a.licence, mode).ok;
+          }).length;
+          assets.forEach(function (a) { results.appendChild(resultCard(a, mode)); });
+          status.textContent = assets.length + " résultat(s), dont " + refused +
+            " refusé(s) par le garde-fou licence (affichés, non importables). " +
+            "Vérifiez la page source avant publication.";
+          if (!assets.length)
+            status.textContent = "Aucun résultat pour cette recherche et ce filtre licence.";
+        })
+        .catch(function (error) {
+          status.textContent = "Recherche impossible (" + error.message +
+            "). Vérifiez la connexion, ou utilisez le site en manuel ci-dessous.";
+        })
+        .then(function () { $("resources-search").disabled = false; });
+    }
+    if ($("resources-search")) {
+      $("resources-search").addEventListener("click", searchResources);
+      $("resources-query").addEventListener("keydown", function (event) {
+        if (event.key === "Enter") searchResources();
+      });
+    }
+
+    /* ----- Preuve manuelle + registre ----- */
+    if ($("manual-add")) $("manual-add").addEventListener("click", function () {
+      var sourceId = $("manual-source").value;
+      var source = resourceSources.filter(function (s) {
+        return s.id === sourceId;
+      })[0] || {};
+      var input = {
+        source_id: sourceId,
+        title: $("manual-title").value.trim(),
+        page_url: $("manual-url").value.trim(),
+        author: $("manual-author").value.trim(),
+        licence: $("manual-licence").value.trim(),
+        credit: $("manual-credit").value.trim()
+      };
+      var error = validateManualProof(input, resourceSources);
+      if (error) {
+        $("manual-status").textContent = error;
+        return;
+      }
+      addProof(buildProofRecord({
+        source_id: sourceId, source_name: source.name || sourceId,
+        kind: (source.kinds || [])[0] || "", title: input.title,
+        author: input.author, licence: input.licence, licence_url: "",
+        page_url: input.page_url, file_url: "", credit: input.credit
+      }, { mode: "manuel", import_mode: "manuel" }));
+      $("manual-status").textContent =
+        "Preuve enregistrée pour « " + input.title + " ».";
+      showSnackbar("Preuve manuelle enregistrée.");
+    });
+
+    function renderProofs() {
+      var list = $("resources-proofs");
+      if (!list) return;
+      list.textContent = "";
+      assetProofs.forEach(function (proof, index) {
+        var item = el("li", "resource-proof");
+        item.appendChild(el("strong", null, proof.title || "Asset"));
+        item.appendChild(document.createTextNode(
+          " — " + proof.source_name + " · " + proof.licence +
+          (proof.author ? " · " + proof.author : "") +
+          " · " + String(proof.date_import || "").slice(0, 10) +
+          (proof.sha256 ? " · SHA-256 " + proof.sha256.slice(0, 12) + "…" : " · sans hash")));
+        if (proof.credit)
+          item.appendChild(el("span", "resource-proof-credit",
+            "Crédit : " + proof.credit));
+        var remove = el("button", "btn btn-glass resource-proof-remove", "Retirer");
+        remove.type = "button";
+        remove.setAttribute("aria-label",
+          "Retirer la preuve de « " + (proof.title || "asset") + " »");
+        remove.addEventListener("click", function () {
+          assetProofs.splice(index, 1);
+          saveProofs();
+          renderProofs();
+        });
+        item.appendChild(remove);
+        list.appendChild(item);
+      });
+      $("resources-proofs-status").textContent = assetProofs.length
+        ? assetProofs.length + " preuve(s) conservée(s) sur cet appareil."
+        : "Aucune preuve pour l'instant : importez un asset ou enregistrez " +
+          "une preuve manuelle.";
+    }
+    if ($("proofs-export")) $("proofs-export").addEventListener("click", function () {
+      downloadBlob(new Blob([JSON.stringify({
+        schema: "yourcut.asset-proofs/1",
+        exported_at: new Date().toISOString(),
+        proofs: assetProofs
+      }, null, 2)], { type: "application/json" }),
+        "yourcut-preuves-licences.json");
+    });
+    if ($("proofs-credits")) $("proofs-credits").addEventListener("click", function () {
+      var text = creditsBlock(assetProofs);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          showSnackbar("Bloc crédits copié.");
+        }).catch(function () { showSnackbar(text); });
+      } else showSnackbar(text);
+    });
+    if ($("proofs-clear")) $("proofs-clear").addEventListener("click", function () {
+      assetProofs = [];
+      saveProofs();
+      renderProofs();
+      showSnackbar("Preuves effacées de cet appareil.");
+    });
+    renderProofs();
+    loadResourceSources();
+
     renderConnexion();
     handleCallback();
 
@@ -1972,7 +2602,7 @@ if (typeof document !== "undefined") {
        local déjà fait = projets, comme avant. Un retour OAuth a déjà
        forcé #connexion dans handleCallback ci-dessus. */
     var hashView = window.location.hash.replace("#", "");
-    if (["projects", "timeline", "templates", "community", "connexion", "about"].indexOf(hashView) !== -1) {
+    if (VIEW_NAMES.indexOf(hashView) !== -1) {
       showView(hashView, false);
     } else if (isFirstLaunch(accueilChoice)) {
       showView("connexion", false);

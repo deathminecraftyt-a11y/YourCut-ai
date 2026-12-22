@@ -73,6 +73,10 @@
         <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 3v3m0 12v3M3 12h3m12 0h3M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/></svg>
         <span class="nav-label">Ajouts</span>
       </button>
+      <button class="nav-item" type="button" data-view="ressources">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 3v10.6l3.6-3.6L17 11.4l-5 5-5-5 1.4-1.4L12 13.6V3h0ZM5 19h14v2H5v-2Z"/></svg>
+        <span class="nav-label">Ressources</span>
+      </button>
       <p class="nav-section" aria-hidden="true">Écosystème</p>
       <button class="nav-item" type="button" data-view="connexion">
         <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm0 2a8 8 0 1 1-8 8 8 8 0 0 1 8-8Zm-1.2 4.2 5 3.8-5 3.8V8.2Z"/></svg>
@@ -234,6 +238,129 @@
           <input id="community-new-desc" class="link-input" type="text" maxlength="500" autocomplete="off">
           <button id="community-create" class="btn btn-primary" type="button">Publier sur cet appareil</button>
           <p id="community-create-status" class="status-line" role="status"></p>
+        </div>
+      </section>
+
+      <!-- ===== Vue Ressources : connecter les sites clips/musique/SFX =====
+           Catalogue local resources-catalogue.json (licence + statut par
+           source). Import direct gratuit sans clé : Openverse (audio/image)
+           et Wikimedia Commons (clip/audio/image), garde-fous licence
+           (NC/ND/SA/Restricted/inconnue refusés), preuve par asset
+           conservée sur cet appareil (source, URL, auteur, licence,
+           crédit, date, hash SHA-256 quand le fichier est téléchargé).
+           Autres sources : manuel sur leur site + preuve enregistrée ici.
+           Pixabay affiché en pause, non connectable (décision de Nlox).
+           Aucun achat, aucune clé demandée ni stockée. -->
+      <section id="view-ressources" class="view" aria-labelledby="ressources-title" hidden>
+        <div class="view-head">
+          <div>
+            <h1 id="ressources-title">Ressources clips, musique et sons</h1>
+            <p class="lead">Connectez les sites de ressources libres de droits :
+              <strong>import direct gratuit sans clé</strong> pour Openverse et
+              Wikimedia Commons, <strong>manuel</strong> pour les autres.
+              Chaque asset importé garde sa <strong>preuve de licence</strong>
+              (source, URL, auteur, licence, crédit, date, hash) pour contester
+              une réclamation. Aucun achat, aucune clé à coller.</p>
+          </div>
+        </div>
+
+        <div class="glass resources-panel" aria-labelledby="resources-import-title">
+          <h2 id="resources-import-title">Import direct — gratuit, sans clé</h2>
+          <p class="resources-note">Recherche envoyée uniquement au site choisi,
+            au moment où vous cliquez. Licences refusées automatiquement :
+            NC (non commercial), ND (pas de modification), SA (partage à
+            l'identique), Restricted et licence inconnue.</p>
+          <div class="resources-form">
+            <div>
+              <label class="link-field" for="resources-source">Site</label>
+              <select id="resources-source" class="link-input">
+                <option value="openverse-audio">Openverse — musique / SFX</option>
+                <option value="openverse-image">Openverse — images</option>
+                <option value="wikimedia-clip">Wikimedia Commons — clips vidéo</option>
+                <option value="wikimedia-audio">Wikimedia Commons — audio</option>
+                <option value="wikimedia-image">Wikimedia Commons — images</option>
+              </select>
+            </div>
+            <div>
+              <label class="link-field" for="resources-licence">Licences acceptées</label>
+              <select id="resources-licence" class="link-input">
+                <option value="cc0">CC0 / domaine public seulement (le plus sûr)</option>
+                <option value="commercial">CC0 + CC BY (crédit automatique)</option>
+              </select>
+            </div>
+            <div class="resources-form-wide">
+              <label class="link-field" for="resources-query">Recherche</label>
+              <input id="resources-query" class="link-input" type="search"
+                     inputmode="search" autocomplete="off"
+                     placeholder="Ex. whoosh, rain, clouds timelapse…">
+            </div>
+            <button id="resources-search" class="btn btn-primary" type="button">Rechercher</button>
+          </div>
+          <p id="resources-search-status" class="status-line" role="status"></p>
+          <div id="resources-results" class="resources-results"></div>
+        </div>
+
+        <div class="toolbar" role="group" aria-label="Filtrer les sources par type">
+          <button class="chip is-active" type="button" data-resource-kind="all" aria-pressed="true">Toutes</button>
+          <button class="chip" type="button" data-resource-kind="clip" aria-pressed="false">Clips</button>
+          <button class="chip" type="button" data-resource-kind="musique" aria-pressed="false">Musique</button>
+          <button class="chip" type="button" data-resource-kind="sfx" aria-pressed="false">SFX</button>
+          <button class="chip" type="button" data-resource-kind="image" aria-pressed="false">Images</button>
+        </div>
+        <p id="resources-status" class="status-line" role="status">Chargement du catalogue des sources…</p>
+        <div id="resources-grid" class="templates-grid"></div>
+        <p id="resources-empty" class="empty glass" hidden>Aucune source dans cette catégorie.</p>
+
+        <div class="glass resources-panel" aria-labelledby="resources-manual-title">
+          <h2 id="resources-manual-title">Asset manuel — enregistrer sa preuve</h2>
+          <p class="resources-note">Pour un fichier téléchargé à la main sur un
+            site ci-dessus (Pexels, Mixkit, Uppbeat…), enregistrez sa preuve
+            avant de l'utiliser. Pixabay est en pause : il n'apparaît pas ici.</p>
+          <div class="resources-form">
+            <div>
+              <label class="link-field" for="manual-source">Site d'origine</label>
+              <select id="manual-source" class="link-input"></select>
+            </div>
+            <div>
+              <label class="link-field" for="manual-licence">Licence exacte</label>
+              <input id="manual-licence" class="link-input" type="text" maxlength="120"
+                     autocomplete="off" placeholder="Ex. Licence Pexels, CC BY 4.0, Free License Mixkit…">
+            </div>
+            <div class="resources-form-wide">
+              <label class="link-field" for="manual-title">Titre de l'asset</label>
+              <input id="manual-title" class="link-input" type="text" maxlength="160" autocomplete="off">
+            </div>
+            <div class="resources-form-wide">
+              <label class="link-field" for="manual-url">URL de la page de l'asset</label>
+              <input id="manual-url" class="link-input" type="url" inputmode="url"
+                     autocomplete="off" placeholder="Page du fichier sur le site d'origine">
+            </div>
+            <div>
+              <label class="link-field" for="manual-author">Auteur</label>
+              <input id="manual-author" class="link-input" type="text" maxlength="120" autocomplete="off">
+            </div>
+            <div>
+              <label class="link-field" for="manual-credit">Crédit à publier (si requis)</label>
+              <input id="manual-credit" class="link-input" type="text" maxlength="300" autocomplete="off"
+                     placeholder="Texte exact à coller dans la description">
+            </div>
+            <button id="manual-add" class="btn btn-primary" type="button">Ajouter la preuve</button>
+          </div>
+          <p id="manual-status" class="status-line" role="status"></p>
+        </div>
+
+        <div class="glass resources-panel" aria-labelledby="resources-proofs-title">
+          <h2 id="resources-proofs-title">Preuves de licence (cet appareil)</h2>
+          <p id="resources-proofs-status" class="status-line" role="status"></p>
+          <ul id="resources-proofs" class="resources-proofs"></ul>
+          <div class="resources-actions">
+            <button id="proofs-export" class="btn btn-glass" type="button">Exporter les preuves (JSON)</button>
+            <button id="proofs-credits" class="btn btn-glass" type="button">Copier le bloc crédits</button>
+            <button id="proofs-clear" class="btn btn-glass" type="button">Tout effacer</button>
+          </div>
+          <p class="resources-note">Le bloc crédits se colle dans la description
+            de la vidéo publiée. L'export JSON se conserve avec le projet pour
+            contester une réclamation Content ID.</p>
         </div>
       </section>
 

@@ -48,12 +48,22 @@ def extract(artefact: Path, dest: Path) -> Path:
     name = artefact.name.lower()
     if name.endswith((".tar.gz", ".tgz", ".tar")):
         with tarfile.open(artefact) as tf:
-            for m in tf.getmembers():
+            members = tf.getmembers()
+            for m in members:
                 if m.issym() or m.islnk():
                     raise ValueError(f"lien dans l'archive refusé: {m.name}")
                 if Path(m.name).is_absolute() or ".." in Path(m.name).parts:
                     raise ValueError(f"chemin d'archive dangereux: {m.name}")
-            tf.extractall(dest, filter="data")
+            # N'extraire que le bundle licence : un tarball réel fait
+            # ~730 Mo décompressés (binaires), le bundle quelques
+            # centaines de Ko. Extraire tout échoue sur un /tmp petit
+            # (ENOSPC constaté le 2026-12-22 sur l'asset Linux public,
+            # /tmp 512 Mo) alors que le contrôle ne lit que les
+            # licences. Le listing complet reste contrôlé ci-dessus.
+            wanted = [m for m in members
+                      if Path(m.name).name in BUNDLE_FILES
+                      or "LICENSES" in Path(m.name).parts]
+            tf.extractall(dest, members=wanted, filter="data")
         return dest
     if name.endswith(".zip"):
         with zipfile.ZipFile(artefact) as zf:

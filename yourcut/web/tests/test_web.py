@@ -98,12 +98,13 @@ class TestHtml(unittest.TestCase):
         self.assertTrue(any(a.get("rel") == "manifest" for a in links))
         self.assertTrue(any(a.get("rel") == "stylesheet" for a in links))
 
-    def test_navigation_six_destinations_libellees(self):
+    def test_navigation_sept_destinations_libellees(self):
         nav = re.findall(r'class="nav-item[^"]*"[^>]*data-view="(\w+)"', self.html)
         self.assertEqual(nav, ["projects", "timeline", "templates",
-                               "community", "connexion", "about"])
+                               "community", "ressources", "connexion",
+                               "about"])
         for label in ("Projets", "Montage", "Modèles", "Ajouts",
-                      "Quantum", "À propos"):
+                      "Ressources", "Quantum", "À propos"):
             self.assertIn(label, self.doc.text)
         self.assertIn('aria-label="Navigation principale"', self.html)
         self.assertIn('aria-current="page"', self.html)
@@ -114,10 +115,14 @@ class TestHtml(unittest.TestCase):
         # alors que la nav, la section et le routage hash la connaissaient.
         nav = re.findall(r'class="nav-item[^"]*"[^>]*data-view="(\w+)"', self.html)
         app = read("app.js")
-        m = re.search(r'function showView\(.*?\[([^\]]+)\]\.forEach', app, re.S)
-        self.assertIsNotNone(m, "liste des vues de showView() introuvable")
+        m = re.search(r'var VIEW_NAMES = \[([^\]]+)\]', app)
+        self.assertIsNotNone(m, "VIEW_NAMES introuvable dans app.js")
         vues = re.findall(r'"(\w+)"', m.group(1))
         self.assertEqual(vues, nav)
+        # Routage hash : la nav écrit #vue (partage/retour navigateur)
+        # et hashchange suit le bouton retour.
+        self.assertIn("history.pushState", app)
+        self.assertIn('"hashchange"', app)
         for vue in nav:
             self.assertIn(f'id="view-{vue}"', self.html)
 
@@ -370,14 +375,19 @@ class TestManifestEtServiceWorker(unittest.TestCase):
         self.assertIn("url.origin !== self.location.origin", sw)
 
     def test_reseau_borne_au_local_et_a_l_auth_quantum(self):
-        # Seuls appels : les 2 JSON locaux + tokenRequest() OAuth vers
-        # la base Quantum codée en dur. Aucune autre origine, jamais.
+        # Seuls appels : les 3 JSON locaux + tokenRequest() OAuth vers
+        # la base Quantum codée en dur + import direct explicite
+        # (au clic) Openverse / Wikimedia Commons, sans clé. Aucune
+        # autre origine codée en dur, jamais.
         js = read("app.js")
         fetches = re.findall(r'fetch\(\s*"([^"]+)"', js)
         self.assertEqual(fetches, ["demo-projects.json",
-                                   "templates-catalogue.json"])
+                                   "templates-catalogue.json",
+                                   "resources-catalogue.json"])
         origines = set(re.findall(r'https://[a-z0-9.-]+', js))
-        self.assertEqual(origines, {"https://quantum-mcp-nlox.vercel.app"})
+        self.assertEqual(origines, {"https://quantum-mcp-nlox.vercel.app",
+                                    "https://api.openverse.org",
+                                    "https://commons.wikimedia.org"})
         self.assertNotRegex(js, r'http://')
         self.assertNotIn("XMLHttpRequest", js)
         self.assertNotIn("WebSocket", js)
@@ -664,6 +674,64 @@ class TestAccueilPremierLancement(unittest.TestCase):
         self.assertIn("--track-video: #2563eb", sombre)
         self.assertIn("--track-audio: #1d4ed8", sombre)
         self.assertIn("text-overflow: ellipsis", self.css)
+
+
+
+class TestRessources(unittest.TestCase):
+    """Vue Ressources : catalogue sources, import direct, preuves."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.catalogue = json.loads(read("resources-catalogue.json"))
+        cls.html = read("index.html")
+        cls.js = read("app.js")
+        cls.css = read("styles.css")
+        cls.sw = read("service-worker.js")
+
+    def test_catalogue_sources_licence_statut(self):
+        self.assertEqual(self.catalogue["schema"],
+                         "yourcut.resources-catalogue/1")
+        sources = {s["id"]: s for s in self.catalogue["sources"]}
+        for attendu in ("openverse", "wikimedia-commons", "pexels",
+                        "pixabay", "mixkit", "coverr", "videvo",
+                        "youtube-audio-library", "uppbeat", "ncs",
+                        "lasonotheque", "voicy"):
+            self.assertIn(attendu, sources)
+        for s in sources.values():
+            self.assertTrue(s["licence_fr"], s["id"])
+            self.assertTrue(s["statut_fr"], s["id"])
+            self.assertIn(s["acces"],
+                          ("direct", "manuel", "plateforme", "pause"))
+        # Direct sans clé : Openverse + Wikimedia seulement.
+        directs = {s["id"] for s in sources.values() if s["import_direct"]}
+        self.assertEqual(directs, {"openverse", "wikimedia-commons"})
+        # Pixabay en pause, jamais connectable ni importable.
+        self.assertEqual(sources["pixabay"]["acces"], "pause")
+        self.assertFalse(sources["pixabay"]["import_direct"])
+
+    def test_ui_ressources_branchee(self):
+        self.assertIn('data-view="ressources"', self.html)
+        self.assertIn('id="view-ressources"', self.html)
+        self.assertIn('"ressources"', self.js)  # VIEW_NAMES
+        for element_id in ("resources-source", "resources-query",
+                           "resources-search", "resources-results",
+                           "resources-grid", "manual-source",
+                           "manual-add", "resources-proofs",
+                           "proofs-export", "proofs-credits"):
+            self.assertIn(f'id="{element_id}"', self.html)
+        self.assertIn('fetch("resources-catalogue.json"', self.js)
+        self.assertIn("api.openverse.org/v1/", self.js)
+        self.assertIn("commons.wikimedia.org/w/api.php", self.js)
+        self.assertIn("licenceGuard", self.js)
+        self.assertIn("yourcut.asset-proof/1", self.js)
+        self.assertIn("En pause — non connectable", self.js)
+        self.assertIn(".resources-panel", self.css)
+        self.assertIn('"resources-catalogue.json"', self.sw)
+        # Aucune clé demandée dans la vue (pas de champ mot de passe/clé).
+        vue = self.html.split('id="view-ressources"', 1)[1] \
+            .split('id="view-connexion"', 1)[0]
+        self.assertNotIn('type="password"', vue)
+        self.assertNotRegex(vue, r"https?://")
 
 
 if __name__ == "__main__":

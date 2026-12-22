@@ -2,7 +2,12 @@
 
 Base importée le 2026-12-21 : FilmCraft, EffectCraft, SoundCraft
 (MIT OR Apache-2.0, choix Apache-2.0), révisions dans
-`craft/*/UPSTREAM.md`, marques ArtCraft retirées, notices conservées.
+`craft/*/UPSTREAM.md`, notices conservées. Marques ArtCraft retirées
+de l'identité visible principale (packaging, titres, About, icônes en
+contenu) ; des restes internes/legacy subsistent (noms de fichiers
+d'icônes, `ai.storyteller.*`, packaging Craft interne non livré,
+chaînes d'automation) — inventaire honnête dans
+`docs/licence/marques.md`, ne pas annoncer un retrait total.
 
 Modifications YourCut (par lot, détail dans l'historique git) :
 - Identité visible : YourCut AI by Quantum, pages Montage/Effets/Audio,

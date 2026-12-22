@@ -77,8 +77,9 @@ textes MPL-2.0 tels que livrés par `symphonia*` 0.6.1,
 `option-ext` 0.2.0 et `colored` 2.2.0 (SoundCraft), texte
 CDLA-Permissive-2.0 de `webpki-roots` 1.0.12 / `webpki-root-certs`
 1.0.9 (les versions webpki au lock sont CDLA seulement, pas MPL —
-l'exception MPL des `deny.toml` est donc en trop pour elles, à
-nettoyer), et les licences des forks git storytold épinglés : egui
+exception MPL retirée des trois `deny.toml` le 2026-12-22, contrôle
+fail-closed si une version future change), et les licences des forks
+git storytold épinglés : egui
 (MIT + Apache-2.0 + polices embarquées Hack/Noto Emoji/Ubuntu/
 egui-icons/emoji-icon-font), cpal et winit (Apache-2.0),
 craft-ai-integrations (MIT ; son Apache est identique à
@@ -87,8 +88,10 @@ craft-winprint-gdi (MIT ; Apache identique aussi). Le fork
 filmcraft d'EffectCraft était déjà couvert à l'identique par
 `craft/filmcraft-*` et `MIT-filmcraft.txt` (hash vérifiés).
 Réserves : `webpki-root-certs` 1.0.11 (EffectCraft/SoundCraft)
-n'existe pas dans le cache cargo local, son texte reste à vérifier
-contre le checksum du lock avant de le déclarer couvert ; les
+n'existe pas dans le cache cargo local ; licence CDLA-Permissive-2.0
+confirmée par les métadonnées Fedora du paquet 1.0.11 le 2026-12-22,
+mais son texte reste à vérifier contre le checksum du lock avant de
+le déclarer couvert par copie ; les
 crates `symphonia*` 0.5.5 ne livrent aucun fichier LICENSE (seul
 `license = "MPL-2.0"` dans leur Cargo.toml), le texte MPL copié
 depuis 0.6.1 sert de texte de licence pour elles aussi.

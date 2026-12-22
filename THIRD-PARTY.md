@@ -1,6 +1,6 @@
 # THIRD-PARTY — dépendances tierces de YourCut AI by Quantum
 
-Inventaire généré le 2026-12-21 par `scripts/licences.sh --inventory-only`
+Inventaire généré le 2026-12-22 par `scripts/licences.sh --inventory-only`
 depuis les `Cargo.lock` des 3 apps (`craft/filmcraft`,
 `craft/effectcraft`, `craft/soundcraft`). **Ne pas éditer à la main** :
 régénérer avec le script.
@@ -29,10 +29,19 @@ régénérer avec le script.
   d'origine MIT OU Apache-2.0, voir `LICENSES/README.md`, `NOTICE`),
   `publish = false` partout : aucun crate sur crates.io.
 - Exceptions connues, **non permissives** : quelques crates MPL-2.0
-  (copyleft faible au niveau fichier : `symphonia*`, `option-ext`,
-  `webpki-roots`, `webpki-root-certs` — ces deux dernières aussi en
-  CDLA-Permissive-2.0 selon la version) sont tolérées nommément dans les
-  `deny.toml`, jamais dans l'allow-list globale. Toute autre licence
+  (copyleft faible au niveau fichier : `symphonia*`, `option-ext`, et
+  `colored` 2.2.0 dans SoundCraft) et les racines TLS Mozilla
+  `webpki-roots` / `webpki-root-certs` en CDLA-Permissive-2.0 seul
+  (pas MPL-2.0 aux versions du lock, vérifié le 2026-12-22) sont
+  tolérées nommément dans les `deny.toml`, jamais dans l'allow-list
+  globale. Textes copiés dans `LICENSES/transitives/` (MPL-2.0
+  symphonia/option-ext/colored, CDLA webpki, forks git épinglés
+  egui/cpal/winit/craft-ai-integrations/winprint et polices egui).
+  Réserves : `webpki-root-certs` 1.0.11 (EffectCraft/SoundCraft)
+  n'est pas dans le cache cargo local, son texte n'est pas vérifié
+  par checksum ici ; les crates `symphonia*` 0.5.5 ne livrent aucun
+  fichier LICENSE, le texte MPL copié depuis 0.6.1 sert pour elles.
+  Toute autre licence
   copyleft (GPL, AGPL, LGPL…) ou inconnue fait échouer le contrôle.
   Ces exceptions sont à revalider avant la première release publique
   (avec la relecture juriste déjà prévue dans `LICENSES/README.md`).

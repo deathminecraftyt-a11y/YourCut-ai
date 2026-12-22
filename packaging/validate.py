@@ -315,9 +315,28 @@ elif hashlib.sha256((licenses_dir / "Apache-2.0.txt").read_bytes()).hexdigest() 
     err("LICENSES/Apache-2.0.txt: sha256 != épinglé dans LICENSES/README.md")
 third = (REPO / "THIRD-PARTY.md").read_text(errors="ignore")
 for needle in ["Embarquement dans les installeurs", "requirements-lock.txt",
-               "Polices (OFL-1.1)", "processus séparés, non embarqués"]:
+               "Polices (OFL-1.1)", "processus séparés, non embarqués",
+               "`colored` 2.2.0", "CDLA-Permissive-2.0 seul",
+               "LICENSES/transitives/"]:
     if needle not in third:
         err(f"THIRD-PARTY.md sans section: {needle} (régénérer licences.sh)")
+# webpki = CDLA seul aux versions du lock (2026-12-22) : une exception
+# MPL-2.0 pour webpki dans un deny.toml est un reste périmé qui masque
+# la vraie licence ; la retirer rend le contrôle fail-closed.
+for app in ["filmcraft", "effectcraft", "soundcraft"]:
+    deny_text = (REPO / "craft" / app / "deny.toml").read_text(errors="ignore")
+    for line in deny_text.splitlines():
+        if "webpki" in line and "MPL-2.0" in line and "allow" in line:
+            err(f"craft/{app}/deny.toml: exception MPL-2.0 webpki périmée (CDLA seul)")
+# Affirmations publiques périmées interdites : les notices craft-libs
+# sont copiées (LICENSES/craft/craft-libs-*), le README ne doit plus
+# annoncer le trou ; les démos PWA visibles ne portent aucune marque Craft.
+readme_text = (REPO / "README.md").read_text(errors="ignore")
+if "notice craft-libs y manque" in readme_text:
+    err("README.md: trou craft-libs périmé (notices copiées dans LICENSES/craft/)")
+demo = REPO / "yourcut/web/demo-projects.json"
+if demo.is_file() and BANNED.search(demo.read_text(errors="ignore")):
+    err("yourcut/web/demo-projects.json: marque Craft visible dans les démos PWA")
 
 # --- Portes Craft brutes fermées dans le livré (P0-2) -------------------------
 # Aucun opt-in env, aucune feature upstream-raw, aucun CLI dans un bin/ :

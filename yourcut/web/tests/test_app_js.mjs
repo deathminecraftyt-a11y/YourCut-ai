@@ -497,3 +497,85 @@ test("12d transport fetch branché (faux fetch) : jeton en en-tête seul", async
   assert.equal(r.code, "http_error");
   assert.ok(!r.message.includes("secret"));
 });
+
+/* ----- Ressources clips/musique/SFX ----- */
+const resources = require(join(here, "..", "app.js"));
+const catalogueSources = JSON.parse(
+  readFileSync(join(here, "..", "resources-catalogue.json"), "utf8"));
+
+test("catalogue sources : valide, Pixabay en pause non connectable", () => {
+  assert.equal(catalogueSources.schema, "yourcut.resources-catalogue/1");
+  assert.ok(catalogueSources.sources.length >= 14);
+  for (const s of catalogueSources.sources)
+    assert.equal(resources.isValidResourceSource(s), true, s.id);
+  const pixabay = catalogueSources.sources.find((s) => s.id === "pixabay");
+  assert.equal(pixabay.acces, "pause");
+  assert.equal(pixabay.import_direct, false);
+  const directs = catalogueSources.sources.filter((s) => s.import_direct);
+  assert.deepEqual(directs.map((s) => s.id).sort(),
+    ["openverse", "wikimedia-commons"]);
+  assert.ok(resources.filterResourceSources(catalogueSources.sources, "clip")
+    .every((s) => s.kinds.includes("clip")));
+  assert.ok(resources.filterResourceSources(catalogueSources.sources, "sfx")
+    .some((s) => s.id === "lasonotheque"));
+});
+
+test("licenceGuard : CC0/CC BY acceptés, NC/ND/SA/Restricted refusés", () => {
+  assert.equal(resources.licenceGuard("CC0 1.0", "cc0").ok, true);
+  assert.equal(resources.licenceGuard("Public domain", "cc0").ok, true);
+  assert.equal(resources.licenceGuard("CC BY 4.0", "cc0").ok, false);
+  const by = resources.licenceGuard("CC BY 4.0", "commercial");
+  assert.equal(by.ok, true); assert.equal(by.credit_required, true);
+  for (const bad of ["CC BY-NC 4.0", "CC BY-ND 4.0", "CC BY-SA 4.0",
+                     "Restricted", "", "Licence inconnue"])
+    assert.equal(resources.licenceGuard(bad, "commercial").ok, false, bad);
+  assert.equal(resources.licenceGuard("Licence Pexels", "manuel").ok, true);
+  assert.equal(resources.licenceGuard("Licence Pexels", "commercial").ok, false);
+});
+
+test("normalisation Openverse/Wikimedia + preuve + crédits", () => {
+  const ov = resources.normalizeOpenverseItem({
+    title: "Whoosh", creator: "Ada", license: "by", license_version: "4.0",
+    license_url: "https://creativecommons.org/licenses/by/4.0/",
+    foreign_landing_url: "https://example.org/whoosh",
+    url: "https://example.org/whoosh.mp3", source: "freesound",
+    attribution: '"Whoosh" by Ada is licensed under CC BY 4.0.'
+  }, "musique");
+  assert.equal(ov.licence, "BY 4.0");
+  const proof = resources.buildProofRecord(ov,
+    { mode: "commercial", date: "2026-12-22T15:00:00Z", sha256: "ab".repeat(32) });
+  assert.equal(proof.schema, "yourcut.asset-proof/1");
+  assert.equal(proof.credit_required, true);
+  assert.ok(proof.credit.includes("Ada"));
+  assert.ok(resources.creditsBlock([proof]).includes("Ada"));
+  const wm = resources.normalizeWikimediaPage({
+    title: "File:Clouds_over_Joshua_Tree.webm",
+    imageinfo: [{ url: "https://upload.wikimedia.org/clouds.webm",
+      descriptionurl: "https://commons.wikimedia.org/wiki/File:Clouds.webm",
+      extmetadata: {
+        LicenseShortName: { value: "Public domain" },
+        Artist: { value: '<a href="//x">NPS</a>' } } }]
+  }, "clip");
+  assert.equal(wm.author, "NPS");
+  assert.equal(resources.licenceGuard(wm.licence, "cc0").ok, true);
+  assert.ok(resources.buildOpenverseUrl("musique", "rain", "cc0")
+    .startsWith("https://api.openverse.org/v1/audio/?"));
+  assert.ok(resources.buildWikimediaUrl("clip", "clouds")
+    .includes("filetype%3Avideo"));
+});
+
+test("validateManualProof : pause, NC et CC BY sans crédit refusés", () => {
+  const sources = catalogueSources.sources;
+  const base = { source_id: "pexels", title: "Plan ville",
+    page_url: "https://www.pexels.com/video/1/", author: "Ada",
+    licence: "Licence Pexels", credit: "" };
+  assert.equal(resources.validateManualProof(base, sources), null);
+  assert.ok(resources.validateManualProof(
+    { ...base, source_id: "pixabay" }, sources).includes("pause"));
+  assert.ok(resources.validateManualProof(
+    { ...base, licence: "CC BY-NC 4.0" }, sources));
+  assert.ok(resources.validateManualProof(
+    { ...base, licence: "CC BY 4.0" }, sources).includes("crédit"));
+  assert.equal(resources.validateManualProof(
+    { ...base, licence: "CC BY 4.0", credit: "Ada, CC BY 4.0" }, sources), null);
+});

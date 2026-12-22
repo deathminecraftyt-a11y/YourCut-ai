@@ -1,0 +1,1107 @@
+{
+  "schema": "yourcut.montage-complet-preuve/1",
+  "steps": [
+    {
+      "step": "media",
+      "files": [
+        "clipA.mp4",
+        "clipB.mp4",
+        "music.wav",
+        "voice.wav"
+      ]
+    },
+    {
+      "step": "music_analyze_cli",
+      "bpm": 119.9,
+      "drop": null,
+      "accents": [
+        [
+          0.186,
+          0.28,
+          "accent"
+        ],
+        [
+          0.441,
+          0.48,
+          "kick"
+        ],
+        [
+          0.697,
+          0.34,
+          "accent"
+        ],
+        [
+          0.952,
+          0.53,
+          "kick"
+        ],
+        [
+          1.207,
+          0.27,
+          "accent"
+        ],
+        [
+          1.44,
+          0.45,
+          "accent"
+        ],
+        [
+          1.695,
+          0.35,
+          "accent"
+        ],
+        [
+          1.95,
+          1.0,
+          "kick"
+        ],
+        [
+          2.206,
+          0.3,
+          "accent"
+        ],
+        [
+          2.438,
+          0.43,
+          "accent"
+        ],
+        [
+          2.694,
+          0.33,
+          "accent"
+        ],
+        [
+          2.949,
+          0.54,
+          "kick"
+        ],
+        [
+          3.204,
+          0.31,
+          "accent"
+        ],
+        [
+          3.46,
+          0.45,
+          "kick"
+        ],
+        [
+          3.692,
+          0.35,
+          "accent"
+        ],
+        [
+          3.947,
+          0.94,
+          "kick"
+        ],
+        [
+          4.203,
+          0.35,
+          "accent"
+        ],
+        [
+          4.458,
+          0.47,
+          "kick"
+        ],
+        [
+          4.69,
+          0.3,
+          "accent"
+        ],
+        [
+          4.946,
+          0.52,
+          "kick"
+        ],
+        [
+          5.201,
+          0.33,
+          "accent"
+        ],
+        [
+          5.457,
+          0.49,
+          "kick"
+        ],
+        [
+          5.689,
+          0.3,
+          "accent"
+        ],
+        [
+          5.944,
+          0.89,
+          "kick"
+        ],
+        [
+          6.2,
+          0.36,
+          "accent"
+        ],
+        [
+          6.455,
+          0.51,
+          "kick"
+        ],
+        [
+          6.687,
+          0.3,
+          "accent"
+        ],
+        [
+          6.943,
+          0.5,
+          "kick"
+        ],
+        [
+          7.198,
+          0.34,
+          "accent"
+        ],
+        [
+          7.454,
+          0.52,
+          "kick"
+        ],
+        [
+          7.686,
+          0.26,
+          "accent"
+        ]
+      ]
+    },
+    {
+      "step": "mcp_tools",
+      "count": 73
+    },
+    {
+      "step": "project_create",
+      "project_id": "yc_01MAF1E24WQSW4G8P9KBQX202C",
+      "revision": 1
+    },
+    {
+      "step": "import",
+      "file": "clipA.mp4",
+      "asset_id": "asset_YdLsPhCWJAEa_lg7Zs7QXKFc29tJecEu",
+      "kind": "video",
+      "revision": 1
+    },
+    {
+      "step": "import",
+      "file": "clipB.mp4",
+      "asset_id": "asset_kmKLGgkzI0Ak5DD-QkoEQM-9MaGRqXwP",
+      "kind": "video",
+      "revision": 1
+    },
+    {
+      "step": "import",
+      "file": "voice.wav",
+      "asset_id": "asset_YfTiZSKAGkma2Q4u16Pur5ltnqWZo-iF",
+      "kind": "audio",
+      "revision": 1
+    },
+    {
+      "step": "import",
+      "file": "music.wav",
+      "asset_id": "asset_0Di7MgawsenCtGVRXRMmWN0F6iBrJdWN",
+      "kind": "audio",
+      "revision": 1
+    },
+    {
+      "step": "music_analyze_mcp",
+      "bpm": 119.9,
+      "drop": null
+    },
+    {
+      "step": "captions_generate",
+      "is_error": true,
+      "code": "engine_unavailable"
+    },
+    {
+      "step": "clips_add",
+      "revision": 2,
+      "clips": 6
+    },
+    {
+      "step": "cut_split_trim",
+      "revision": 4
+    },
+    {
+      "step": "effects",
+      "revision": 5,
+      "kinds": [
+        "flash",
+        "punch_zoom",
+        "reframe_fill",
+        "shake",
+        "velocity_curve",
+        "zoom"
+      ]
+    },
+    {
+      "step": "keyframes",
+      "revision": 7
+    },
+    {
+      "step": "transitions",
+      "revision": 10
+    },
+    {
+      "step": "title_captions",
+      "revision": 12,
+      "cues": 4
+    },
+    {
+      "step": "ducking",
+      "revision": 13,
+      "artifact": {
+        "artifact_id": "art_2f4ee7fc258f22862f4213a3",
+        "kind": "audio_ducking",
+        "format": "wav",
+        "sha256": "sha256:a080641f646b1215688794dce1dcfb1252c643a68fa0e7413f676c32999d64a9",
+        "size_bytes": 1536078
+      },
+      "measurements": {
+        "music_lufs": -20.44,
+        "voice_lufs": -16.08,
+        "unducked_mix_lufs": -15.12,
+        "ducked_mix_lufs": -16.14,
+        "final_lufs": -14.0,
+        "final_true_peak_dbtp": -2.53,
+        "music_reduction_db": 4.047559,
+        "duration_ms": 26413,
+        "warnings": [],
+        "unverified": [
+          "perceptual quality on real voice/music not judged (measurements are signal-level only)"
+        ]
+      }
+    },
+    {
+      "step": "ducked_on_timeline",
+      "revision": 14,
+      "asset_id": "asset_lqRhNF9v3t2thHuIS4llA0D_VC3aYCdW"
+    },
+    {
+      "step": "timeline_get",
+      "duration_ticks": 2032128000000,
+      "clips": 6
+    },
+    {
+      "step": "export_preview",
+      "preset_id": null,
+      "width": null,
+      "height": null
+    },
+    {
+      "step": "render",
+      "job_id": "job_bec1487ebe594787aaa9d45f",
+      "artifact": {
+        "artifact_id": "render_bec1487ebe594787aaa9d45f",
+        "render_id": "render_bec1487ebe594787aaa9d45f",
+        "container": "mp4",
+        "sha256": "sha256:d9547853250139140023139c6cec7bd75eea7b4575fe3bb9df2bf9b6bd7fd85e",
+        "bytes": 2235942,
+        "width": 1080,
+        "height": 1920,
+        "fps": {
+          "num": 30,
+          "den": 1
+        },
+        "duration_s": 8.0,
+        "video_codec": "h264",
+        "audio_codec": "aac"
+      },
+      "qa_status": "pass",
+      "loudness": {
+        "integrated_lufs": -14.0,
+        "true_peak_dbtp": -2.53,
+        "target_lufs": -14.0,
+        "suggested_gain_db": 0.0
+      },
+      "bitrate": {
+        "overall_kbps": 2235.9,
+        "video_kbps": 2058.0,
+        "audio_kbps": 167.5,
+        "cap_mbps": 12.0,
+        "within_cap": true
+      },
+      "transitions": {
+        "count": 3,
+        "rendered": 3,
+        "refused": [],
+        "items": [
+          {
+            "id": "tr_1",
+            "from_clip": "clip_1b",
+            "to_clip": "clip_2",
+            "kind": "crossfade",
+            "duration_s": 0.3,
+            "rendered": true,
+            "xfade": "fade",
+            "reason_fr": null
+          },
+          {
+            "id": "tr_2",
+            "from_clip": "clip_2",
+            "to_clip": "clip_3",
+            "kind": "wipe",
+            "duration_s": 0.3,
+            "rendered": true,
+            "xfade": "wipeleft",
+            "reason_fr": null
+          },
+          {
+            "id": "tr_3",
+            "from_clip": "clip_3",
+            "to_clip": "clip_4",
+            "kind": "zoom",
+            "duration_s": 0.3,
+            "rendered": true,
+            "xfade": "zoomin",
+            "reason_fr": null
+          }
+        ],
+        "semantics_fr": "xfade FFmpeg, fenêtre centrée sur le cut, durée de timeline préservée, handles = frames clonées, fondu audio symétrique"
+      },
+      "before_after": {
+        "kind": "before_after_pairs",
+        "pairs": [
+          {
+            "at_s": 0.0,
+            "timecode_frames": 0,
+            "fps": {
+              "num": 30,
+              "den": 1
+            },
+            "reason": "première image",
+            "clamped": false,
+            "changed": true,
+            "before": {
+              "id": "art_8c5fd995afbed439c53260ca",
+              "sha256": "abe932116ebf51a39ca7a08acc782969dadc0521056089d68e203bddeb230a22",
+              "kind": "before_frame",
+              "mime": "image/png",
+              "width": 540,
+              "height": 304,
+              "bytes": 45946
+            },
+            "after": {
+              "id": "art_612d1e5c8ffbe658a57846df",
+              "sha256": "c11761e2d40312659bc166b2e1e80aaf74f5abf1c297b5f70f449760ab63d068",
+              "kind": "after_frame",
+              "mime": "image/png",
+              "width": 540,
+              "height": 960,
+              "bytes": 59739
+            },
+            "combined": {
+              "id": "art_d8fd84efffb275faeb652b39",
+              "sha256": "97226083cd9ff3522649345b29e22a3d505e7f913cdab41f0ea837d7ae476d44",
+              "kind": "before_after_pair",
+              "mime": "image/jpeg",
+              "width": 1080,
+              "height": 960,
+              "bytes": 56094
+            }
+          },
+          {
+            "at_s": 3.95,
+            "timecode_frames": 118,
+            "fps": {
+              "num": 30,
+              "den": 1
+            },
+            "reason": "dernière image",
+            "clamped": false,
+            "changed": true,
+            "before": {
+              "id": "art_d8a703c3f232492529ea4f4f",
+              "sha256": "9e8a5c54e955a44c0f6557faf7811b126130262df2b6d0590d0aa990d91727a1",
+              "kind": "before_frame",
+              "mime": "image/png",
+              "width": 540,
+              "height": 304,
+              "bytes": 52769
+            },
+            "after": {
+              "id": "art_ae6e206b7fd19c8940476e72",
+              "sha256": "fc7f16c4c4442b7703d80a41662122028e76c5c5aee722ffa823d3f8743a8474",
+              "kind": "after_frame",
+              "mime": "image/png",
+              "width": 540,
+              "height": 960,
+              "bytes": 51937
+            },
+            "combined": {
+              "id": "art_3270b6451f7d4299b4973450",
+              "sha256": "87fa4c51e90472ade1b25550cc683e94d9178f86794cb77313fff22bd8c11660",
+              "kind": "before_after_pair",
+              "mime": "image/jpeg",
+              "width": 1080,
+              "height": 960,
+              "bytes": 59615
+            }
+          }
+        ],
+        "pair_count": 2,
+        "dropped_moments": 3,
+        "max_pairs": 3,
+        "safe_zone_profile": null,
+        "before_source": {
+          "width": 640,
+          "height": 360,
+          "duration_s": 4.0,
+          "fps": {
+            "num": 30,
+            "den": 1
+          }
+        },
+        "after_source": {
+          "width": 1080,
+          "height": 1920,
+          "duration_s": 8.0,
+          "fps": {
+            "num": 30,
+            "den": 1
+          }
+        },
+        "risks": [],
+        "unverified": [
+          "Visionnage complet de la vidéo (les aperçus ne le remplacent pas)",
+          "Zones sûres non revalidées sur les apps réelles (elles évoluent)",
+          "Lisibilité sur l'appareil réel de Nlox",
+          "Visages/texte hors boîtes fournies : aucune détection automatique",
+          "3 instant(s) écarté(s) par le plafond de 12 paires / dédoublonnage"
+        ],
+        "before_definition_fr": "Avant = premier asset vidéo source, après = rendu livré, mêmes instants (recadrage/étalonnage visibles)."
+      },
+      "warnings": [],
+      "unverified": [
+        "Visionnage complet de la vidéo rendue",
+        "Rendu sur l'appareil réel de Nlox",
+        "Qualité visuelle comparée (pas de VMAF)",
+        "Superpositions hors modèle refusées ; transitions refusées listées dans transitions.refused + warnings, coupe franche rendue à la place"
+      ]
+    },
+    {
+      "step": "export_otio",
+      "artifact": {
+        "artifact_id": "exp_d4d7417ae1fe450f36262721",
+        "export_id": "exp_d4d7417ae1fe450f36262721",
+        "format": "otio",
+        "sha256": "sha256:8c53df6c1813b445581cb23b65d8d16fab1d8a4dac65d90bb5e4537ce0f1042f",
+        "bytes": 10867
+      },
+      "loss_report": [
+        {
+          "code": "effects_in_metadata",
+          "severity": "info",
+          "detail_fr": "clip clip_1: effets ['fx_reframe_clip_1', 'fx_zoom'] préservés en metadata yourcut, non interprétés par les lecteurs OTIO standards.",
+          "clip_id": "clip_1",
+          "track": "V1"
+        },
+        {
+          "code": "effects_in_metadata",
+          "severity": "info",
+          "detail_fr": "clip clip_1b: effets ['fx_reframe_clip_1b'] préservés en metadata yourcut, non interprétés par les lecteurs OTIO standards.",
+          "clip_id": "clip_1b",
+          "track": "V1"
+        },
+        {
+          "code": "effects_in_metadata",
+          "severity": "info",
+          "detail_fr": "clip clip_2: effets ['fx_punch', 'fx_reframe_clip_2'] préservés en metadata yourcut, non interprétés par les lecteurs OTIO standards.",
+          "clip_id": "clip_2",
+          "track": "V1"
+        },
+        {
+          "code": "effects_in_metadata",
+          "severity": "info",
+          "detail_fr": "clip clip_3: effets ['fx_flash', 'fx_reframe_clip_3', 'fx_shake'] préservés en metadata yourcut, non interprétés par les lecteurs OTIO standards.",
+          "clip_id": "clip_3",
+          "track": "V1"
+        },
+        {
+          "code": "effects_in_metadata",
+          "severity": "info",
+          "detail_fr": "clip clip_4: effets ['fx_reframe_clip_4', 'fx_velocity'] préservés en metadata yourcut, non interprétés par les lecteurs OTIO standards.",
+          "clip_id": "clip_4",
+          "track": "V1"
+        },
+        {
+          "code": "captions_as_markers",
+          "severity": "info",
+          "detail_fr": "4 cues fr exportées en markers OTIO, pas en piste de sous-titres.",
+          "clip_id": null,
+          "track": null
+        }
+      ]
+    },
+    {
+      "step": "export_srt",
+      "artifact": {
+        "artifact_id": "exp_1d2c50d100d2a2a15682fbbc",
+        "export_id": "exp_1d2c50d100d2a2a15682fbbc",
+        "format": "srt",
+        "sha256": "sha256:4440bac6dda18b71168b2f343f375f028f0f9e0f3d046ac89deb0b7a43d4151a",
+        "bytes": 199
+      },
+      "loss_report": [
+        {
+          "code": "captions_only",
+          "severity": "info",
+          "detail_fr": "4 cues exportées ; timeline/clips non transportés par SRT."
+        }
+      ]
+    },
+    {
+      "step": "qa_report",
+      "source": "stored"
+    },
+    {
+      "step": "qa_file_check",
+      "is_error": false,
+      "report": {
+        "file": "render_bec1487ebe594787aaa9d45f.mp4",
+        "preset": "shorts-1080x1920-30",
+        "preset_version": 1,
+        "checks": [],
+        "unverified": [
+          "Visionnage complet",
+          "Langue de la voix",
+          "Rendu sur l'appareil de Nlox"
+        ],
+        "file_sha256": "d9547853250139140023139c6cec7bd75eea7b4575fe3bb9df2bf9b6bd7fd85e",
+        "probe": {
+          "duration_s": 8.0,
+          "width": 1080,
+          "height": 1920,
+          "fps": "30/1",
+          "vcodec": "h264",
+          "acodec": "aac",
+          "sample_rate": 48000,
+          "channels": 2
+        },
+        "loudness": {
+          "integrated_lufs": -14.0,
+          "true_peak_dbtp": -2.53,
+          "lra_lu": 1.0,
+          "target_lufs": -14,
+          "suggested_gain_db": 0.0
+        },
+        "status": "pass"
+      }
+    },
+    {
+      "step": "preview_frame",
+      "is_error": true,
+      "payload": {
+        "error": {
+          "code": "preview_unavailable",
+          "message": "Aucun aperçu stocké dans le bundle ; la lecture ne rend pas d'image."
+        }
+      }
+    },
+    {
+      "step": "preview_contact_sheet",
+      "is_error": true,
+      "payload": {
+        "error": {
+          "code": "preview_unavailable",
+          "message": "Aucune planche-contact ni aperçu stocké dans le bundle."
+        }
+      }
+    },
+    {
+      "step": "previews_copied",
+      "count": 4,
+      "total": 4
+    },
+    {
+      "step": "reframe_cli",
+      "report": {
+        "mode": "blur",
+        "input": "/tmp/yourcut-preuve-nuha4vor/src/clipA.mp4",
+        "output": "/home/hatch/workspace/YourCut-ai/docs/montage-complet-ia-2026-12-22/reframe-flou-9x16.mp4",
+        "source": {
+          "width": 640,
+          "height": 360,
+          "codec": "h264",
+          "fps": 30.0,
+          "duration_s": 4.0,
+          "has_audio": false
+        },
+        "plan": {
+          "source_w": 640,
+          "source_h": 360,
+          "target_w": 540,
+          "target_h": 960,
+          "fg_w": 540,
+          "fg_h": 304,
+          "fg_x": 0,
+          "fg_y": 328,
+          "mode": "blur",
+          "blur_sigma": 28.0,
+          "source_is_16_9": true,
+          "bg_style": "mirror",
+          "band_h": 328
+        },
+        "ai_rendered": false,
+        "output_probe": {
+          "width": 540,
+          "height": 960,
+          "codec": "h264",
+          "fps": 30.0,
+          "duration_s": 4.0,
+          "has_audio": false
+        },
+        "preview": {
+          "preview": "/home/hatch/workspace/YourCut-ai/docs/montage-complet-ia-2026-12-22/reframe-avant-apres.png",
+          "width": 1120,
+          "height": 680,
+          "at_s": 0.5,
+          "after_rendered": true
+        }
+      }
+    },
+    {
+      "step": "preview_fix_recheck_cli",
+      "frames": 6,
+      "note": "après correctif read_tools, même bundle de preuve"
+    }
+  ],
+  "missing": [
+    "captions_generate: engine_unavailable (faster-whisper non provisionné: YOURCUT_CAPTIONS_PYTHON/MODEL_DIR absents) — captions manuelles posées et incrustées à la place",
+    "music_analyze: drop=null sur musique synthétique 120 BPM (bpm 119,9 et accents détectés, coupes posées sur accents 0/2/4/6 s)",
+    "preview_frame/preview_contact_sheet: preview_unavailable pendant la preuve malgré previews/before-after/ — corrigé après (read_tools récursif), revérifié par CLI sur le même bundle: 6 frames trouvées, at_ticks=null",
+    "ducking measurements.duration_ms = temps de calcul (26 413 ms pour un mix de 8 s) — renommé elapsed_ms après la preuve",
+    "paramètres fins d'effets non modélisés par effect.add (amplitude_px, speed_from/to, texte text_center): défauts moteur bornés, intensity pilote shake/punch/rotation; text_center non créable",
+    "reframe fond flou: CLI python3 -m yourcut.reframe seulement, pas d'outil MCP/CLI yourcut (reframe_fill plein cadre, lui, est posable par plan)",
+    "ducking: artefact WAV séparé, réimport + pose manuelle en piste nécessaires; pas de sidechain natif dans le rendu timeline (gain statique seulement)",
+    "effect_catalog liste encore des ids non posables/rendus (brightness_contrast, chroma_key...) à côté des kinds réels"
+  ],
+  "unverified": [
+    "approbation humaine simulée par le canal CLI local (script)",
+    "médias synthétiques, pas un vrai rush ni une vraie voix",
+    "appareil réel / GUI non testés",
+    "rien publié"
+  ],
+  "render": {
+    "project_id": "yc_01MAF1E24WQSW4G8P9KBQX202C",
+    "timeline_id": "tl_mcp",
+    "revision": 14,
+    "preset_id": "yourcut-shorts",
+    "preset_requested": "yourcut-shorts",
+    "crf_recommended": 18,
+    "crf_used": 18,
+    "crf_rationale_fr": "1080p/vertical HD : CRF 18, quasi sans perte ; plafond débit 12.0 Mb/s.",
+    "artifact": {
+      "artifact_id": "render_bec1487ebe594787aaa9d45f",
+      "render_id": "render_bec1487ebe594787aaa9d45f",
+      "container": "mp4",
+      "sha256": "sha256:d9547853250139140023139c6cec7bd75eea7b4575fe3bb9df2bf9b6bd7fd85e",
+      "bytes": 2235942,
+      "width": 1080,
+      "height": 1920,
+      "fps": {
+        "num": 30,
+        "den": 1
+      },
+      "duration_s": 8.0,
+      "video_codec": "h264",
+      "audio_codec": "aac"
+    },
+    "captions_sidecar": {
+      "artifact_id": "render_bec1487ebe594787aaa9d45f_captions",
+      "format": "srt",
+      "cue_count": 4,
+      "sha256": "sha256:4440bac6dda18b71168b2f343f375f028f0f9e0f3d046ac89deb0b7a43d4151a",
+      "bytes": 199,
+      "burned_in": true
+    },
+    "titles": {
+      "count": 1,
+      "rendered": true,
+      "positions": [
+        "lower_third"
+      ],
+      "style_fr": "centre translucide (texte 82 %, cartouche verre royal 45 %, fondu + tracking) ; aucun style libre"
+    },
+    "transitions": {
+      "count": 3,
+      "rendered": 3,
+      "refused": [],
+      "items": [
+        {
+          "id": "tr_1",
+          "from_clip": "clip_1b",
+          "to_clip": "clip_2",
+          "kind": "crossfade",
+          "duration_s": 0.3,
+          "rendered": true,
+          "xfade": "fade",
+          "reason_fr": null
+        },
+        {
+          "id": "tr_2",
+          "from_clip": "clip_2",
+          "to_clip": "clip_3",
+          "kind": "wipe",
+          "duration_s": 0.3,
+          "rendered": true,
+          "xfade": "wipeleft",
+          "reason_fr": null
+        },
+        {
+          "id": "tr_3",
+          "from_clip": "clip_3",
+          "to_clip": "clip_4",
+          "kind": "zoom",
+          "duration_s": 0.3,
+          "rendered": true,
+          "xfade": "zoomin",
+          "reason_fr": null
+        }
+      ],
+      "semantics_fr": "xfade FFmpeg, fenêtre centrée sur le cut, durée de timeline préservée, handles = frames clonées, fondu audio symétrique"
+    },
+    "qa": {
+      "status": "pass",
+      "checks": [
+        {
+          "code": "dimensions",
+          "severity": "ok",
+          "detail_fr": "Dimensions 1080x1920"
+        },
+        {
+          "code": "duration",
+          "severity": "ok",
+          "detail_fr": "Durée 8.00s"
+        },
+        {
+          "code": "decode",
+          "severity": "ok",
+          "detail_fr": "Décodage complet sans erreur"
+        },
+        {
+          "code": "bitrate",
+          "severity": "ok",
+          "detail_fr": "Débit vidéo 2058 kb/s, global 2236 kb/s, plafond 12.0 Mb/s"
+        },
+        {
+          "code": "loudness",
+          "severity": "ok",
+          "detail_fr": "-14.0 LUFS contre cible -14.0 LUFS"
+        },
+        {
+          "code": "frames",
+          "severity": "ok",
+          "detail_fr": "Images début/milieu/fin extraites : 3/3"
+        }
+      ],
+      "loudness": {
+        "integrated_lufs": -14.0,
+        "true_peak_dbtp": -2.53,
+        "target_lufs": -14.0,
+        "suggested_gain_db": 0.0
+      },
+      "bitrate": {
+        "overall_kbps": 2235.9,
+        "video_kbps": 2058.0,
+        "audio_kbps": 167.5,
+        "cap_mbps": 12.0,
+        "within_cap": true
+      },
+      "probe": {
+        "duration_s": 8.0,
+        "width": 1080,
+        "height": 1920,
+        "video_codec": "h264",
+        "audio_codec": "aac",
+        "sample_rate": 48000,
+        "channels": 2
+      },
+      "frames": {
+        "start": {
+          "at_s": 0.11,
+          "sha256": "sha256:ac6b46643800801adb9d3ea4a21f595a7cca89bc9dc47cb86fd2c550fe361fe9",
+          "bytes": 38785
+        },
+        "middle": {
+          "at_s": 3.95,
+          "sha256": "sha256:618c9a51a1f7d8b909e7e590a3ca82ad7d8fc5560adca00e0c42353a15f4813d",
+          "bytes": 34349
+        },
+        "end": {
+          "at_s": 7.79,
+          "sha256": "sha256:ef890a0a0905fe38e26ed8b1f173943fd8379e980377458b7c4de4b1d018d605",
+          "bytes": 34835
+        }
+      },
+      "file_sha256": "sha256:d9547853250139140023139c6cec7bd75eea7b4575fe3bb9df2bf9b6bd7fd85e"
+    },
+    "before_after": {
+      "kind": "before_after_pairs",
+      "pairs": [
+        {
+          "at_s": 0.0,
+          "timecode_frames": 0,
+          "fps": {
+            "num": 30,
+            "den": 1
+          },
+          "reason": "première image",
+          "clamped": false,
+          "changed": true,
+          "before": {
+            "id": "art_8c5fd995afbed439c53260ca",
+            "sha256": "abe932116ebf51a39ca7a08acc782969dadc0521056089d68e203bddeb230a22",
+            "kind": "before_frame",
+            "mime": "image/png",
+            "width": 540,
+            "height": 304,
+            "bytes": 45946
+          },
+          "after": {
+            "id": "art_612d1e5c8ffbe658a57846df",
+            "sha256": "c11761e2d40312659bc166b2e1e80aaf74f5abf1c297b5f70f449760ab63d068",
+            "kind": "after_frame",
+            "mime": "image/png",
+            "width": 540,
+            "height": 960,
+            "bytes": 59739
+          },
+          "combined": {
+            "id": "art_d8fd84efffb275faeb652b39",
+            "sha256": "97226083cd9ff3522649345b29e22a3d505e7f913cdab41f0ea837d7ae476d44",
+            "kind": "before_after_pair",
+            "mime": "image/jpeg",
+            "width": 1080,
+            "height": 960,
+            "bytes": 56094
+          }
+        },
+        {
+          "at_s": 3.95,
+          "timecode_frames": 118,
+          "fps": {
+            "num": 30,
+            "den": 1
+          },
+          "reason": "dernière image",
+          "clamped": false,
+          "changed": true,
+          "before": {
+            "id": "art_d8a703c3f232492529ea4f4f",
+            "sha256": "9e8a5c54e955a44c0f6557faf7811b126130262df2b6d0590d0aa990d91727a1",
+            "kind": "before_frame",
+            "mime": "image/png",
+            "width": 540,
+            "height": 304,
+            "bytes": 52769
+          },
+          "after": {
+            "id": "art_ae6e206b7fd19c8940476e72",
+            "sha256": "fc7f16c4c4442b7703d80a41662122028e76c5c5aee722ffa823d3f8743a8474",
+            "kind": "after_frame",
+            "mime": "image/png",
+            "width": 540,
+            "height": 960,
+            "bytes": 51937
+          },
+          "combined": {
+            "id": "art_3270b6451f7d4299b4973450",
+            "sha256": "87fa4c51e90472ade1b25550cc683e94d9178f86794cb77313fff22bd8c11660",
+            "kind": "before_after_pair",
+            "mime": "image/jpeg",
+            "width": 1080,
+            "height": 960,
+            "bytes": 59615
+          }
+        }
+      ],
+      "pair_count": 2,
+      "dropped_moments": 3,
+      "max_pairs": 3,
+      "safe_zone_profile": null,
+      "before_source": {
+        "width": 640,
+        "height": 360,
+        "duration_s": 4.0,
+        "fps": {
+          "num": 30,
+          "den": 1
+        }
+      },
+      "after_source": {
+        "width": 1080,
+        "height": 1920,
+        "duration_s": 8.0,
+        "fps": {
+          "num": 30,
+          "den": 1
+        }
+      },
+      "risks": [],
+      "unverified": [
+        "Visionnage complet de la vidéo (les aperçus ne le remplacent pas)",
+        "Zones sûres non revalidées sur les apps réelles (elles évoluent)",
+        "Lisibilité sur l'appareil réel de Nlox",
+        "Visages/texte hors boîtes fournies : aucune détection automatique",
+        "3 instant(s) écarté(s) par le plafond de 12 paires / dédoublonnage"
+      ],
+      "before_definition_fr": "Avant = premier asset vidéo source, après = rendu livré, mêmes instants (recadrage/étalonnage visibles)."
+    },
+    "warnings": [],
+    "unverified": [
+      "Visionnage complet de la vidéo rendue",
+      "Rendu sur l'appareil réel de Nlox",
+      "Qualité visuelle comparée (pas de VMAF)",
+      "Superpositions hors modèle refusées ; transitions refusées listées dans transitions.refused + warnings, coupe franche rendue à la place"
+    ]
+  },
+  "video": {
+    "file": "montage-complet-ia.mp4",
+    "bytes": 2235942,
+    "sha256": "d9547853250139140023139c6cec7bd75eea7b4575fe3bb9df2bf9b6bd7fd85e"
+  },
+  "probe": {
+    "streams": [
+      {
+        "index": 0,
+        "codec_name": "h264",
+        "codec_long_name": "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
+        "profile": "High",
+        "level": 40,
+        "codec_type": "video",
+        "codec_tag_string": "avc1",
+        "codec_tag": "0x31637661",
+        "mime_codec_string": "avc1.640028",
+        "width": 1080,
+        "height": 1920,
+        "coded_width": 1080,
+        "coded_height": 1920,
+        "has_b_frames": 2,
+        "sample_aspect_ratio": "1:1",
+        "display_aspect_ratio": "9:16",
+        "pix_fmt": "yuv420p",
+        "chroma_location": "left",
+        "field_order": "progressive",
+        "is_avc": "true",
+        "nal_length_size": "4",
+        "id": "0x1",
+        "r_frame_rate": "30/1",
+        "avg_frame_rate": "30/1",
+        "time_base": "1/15360",
+        "start_pts": 0,
+        "start_time": "0.000000",
+        "duration_ts": 122880,
+        "duration": "8.000000",
+        "bit_rate": "2057969",
+        "bits_per_raw_sample": "8",
+        "nb_frames": "240",
+        "extradata_size": 48,
+        "disposition": {
+          "default": 1,
+          "dub": 0,
+          "original": 0,
+          "comment": 0,
+          "lyrics": 0,
+          "karaoke": 0,
+          "forced": 0,
+          "hearing_impaired": 0,
+          "visual_impaired": 0,
+          "clean_effects": 0,
+          "attached_pic": 0,
+          "timed_thumbnails": 0,
+          "non_diegetic": 0,
+          "captions": 0,
+          "descriptions": 0,
+          "metadata": 0,
+          "dependent": 0,
+          "still_image": 0,
+          "multilayer": 0
+        },
+        "tags": {
+          "language": "und",
+          "handler_name": "VideoHandler"
+        }
+      },
+      {
+        "index": 1,
+        "codec_name": "aac",
+        "codec_long_name": "AAC (Advanced Audio Coding)",
+        "profile": "LC",
+        "codec_type": "audio",
+        "codec_tag_string": "mp4a",
+        "codec_tag": "0x6134706d",
+        "mime_codec_string": "mp4a.40.2",
+        "sample_fmt": "fltp",
+        "sample_rate": "48000",
+        "channels": 2,
+        "channel_layout": "stereo",
+        "bits_per_sample": 0,
+        "initial_padding": 1024,
+        "seek_preroll": 1024,
+        "id": "0x2",
+        "r_frame_rate": "0/0",
+        "avg_frame_rate": "0/0",
+        "time_base": "1/48000",
+        "start_pts": 0,
+        "start_time": "0.000000",
+        "duration_ts": 384000,
+        "duration": "8.000000",
+        "bit_rate": "167520",
+        "nb_frames": "376",
+        "extradata_size": 5,
+        "disposition": {
+          "default": 1,
+          "dub": 0,
+          "original": 0,
+          "comment": 0,
+          "lyrics": 0,
+          "karaoke": 0,
+          "forced": 0,
+          "hearing_impaired": 0,
+          "visual_impaired": 0,
+          "clean_effects": 0,
+          "attached_pic": 0,
+          "timed_thumbnails": 0,
+          "non_diegetic": 0,
+          "captions": 0,
+          "descriptions": 0,
+          "metadata": 0,
+          "dependent": 0,
+          "still_image": 0,
+          "multilayer": 0
+        },
+        "tags": {
+          "language": "und",
+          "handler_name": "SoundHandler"
+        }
+      }
+    ],
+    "format": {
+      "filename": "/home/hatch/workspace/YourCut-ai/docs/montage-complet-ia-2026-12-22/montage-complet-ia.mp4",
+      "nb_streams": 2,
+      "nb_programs": 0,
+      "nb_stream_groups": 0,
+      "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+      "format_long_name": "QuickTime / MOV",
+      "start_time": "0.000000",
+      "duration": "8.000000",
+      "size": "2235942",
+      "bit_rate": "2235942",
+      "probe_score": 100,
+      "tags": {
+        "major_brand": "isom",
+        "minor_version": "512",
+        "compatible_brands": "isomiso2avc1mp41",
+        "encoder": "Lavf63.16.100"
+      }
+    }
+  },
+  "loudnorm_stderr_tail": "sed=0:00:01.50    \nsize=N/A time=00:00:04.90 bitrate=N/A speed=2.44x elapsed=0:00:02.01    \n[Parsed_loudnorm_0 @ 0x7cfe38001fc0] \n{\n\t\"input_i\" : \"-14.00\",\n\t\"input_tp\" : \"-2.53\",\n\t\"input_lra\" : \"1.00\",\n\t\"input_thresh\" : \"-24.08\",\n\t\"output_i\" : \"-24.22\",\n\t\"output_tp\" : \"-12.91\",\n\t\"output_lra\" : \"0.50\",\n\t\"output_thresh\" : \"-34.27\",\n\t\"normalization_type\" : \"dynamic\",\n\t\"target_offset\" : \"0.22\"\n}\n[out#0/null @ 0x57e7b55ba640] video:0KiB audio:6000KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown\nsize=N/A time=00:00:08.00 bitrate=N/A speed=3.34x elapsed=0:00:02.39    \n"
+}

@@ -84,3 +84,7 @@ docs/reframe-2026-12-22/*.png
 docs/reframe-2026-12-22/*.mp4
 docs/titres-rendu-2026-12-22/*.png
 docs/transitions-xfade-2026-12-22/*.png
+
+# Build Python local
+/build/
+*.egg-info/

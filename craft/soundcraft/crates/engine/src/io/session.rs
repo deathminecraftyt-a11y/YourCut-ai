@@ -303,7 +303,7 @@ mod save_tests {
 
     #[test]
     fn a_session_too_large_to_open_is_not_saved_and_leaves_nothing_behind() {
-        // #892: what SoundCraft saves, it opens again. A refused save writes no audio and no
+        // #892: what YourCut Audio saves, it opens again. A refused save writes no audio and no
         // session; the limit is lowered for this test so a small session reaches it.
         let dir = Scratch::new("refused-save");
         let path = |p: &str| dir.0.join(p).to_string_lossy().into_owned();

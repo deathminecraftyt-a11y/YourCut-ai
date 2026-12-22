@@ -26,9 +26,9 @@
 //!
 //! Where EffectCraft has entries After Effects lacks, After Effects' entries keep their order and
 //! the others get a fixed place. File ▸ Import: the project imports sit together where After
-//! Effects has Adobe Premiere Pro Project…, in alphabetical order and named in full (Adobe After
-//! Effects Project…, EffectCraft Project…, Timeline Interchange File…); the formats only
-//! EffectCraft imports follow a separator at the end, in alphabetical order (#3103).
+//! Effects has Adobe Premiere Pro Project…, named in full (Adobe After Effects Project…,
+//! YourCut Effets Project…, Timeline Interchange File…); the formats only YourCut Effets
+//! imports follow a separator at the end, in alphabetical order (#3103).
 
 use std::sync::OnceLock;
 

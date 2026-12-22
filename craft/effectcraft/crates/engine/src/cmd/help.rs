@@ -16,17 +16,17 @@ fn sibling(s: &mut Session, p: &Value) -> Result<Value> {
     if str_p(p, "kind") == Some("github") { open(s, links::github_of(&slug)) } else { open(s, links::page_of(&slug)) }
 }
 
-/// Help ▸ EffectCraft Help / Scripting Help / Expression Reference / Effect Reference.
+/// Help ▸ YourCut Effets Help / Scripting Help / Expression Reference / Effect Reference.
 fn docs(s: &mut Session, p: &Value) -> Result<Value> {
     let page = match str_p(p, "page").unwrap_or("help") {
         "scripting" => "docs/control-protocol.md",
-        // The reader-facing expression reference is not written yet: the closest page is the parity notes.
-        "expressions" => "docs/scripting-parity.md",
+        // No standalone expression reference page: the control protocol documents expressions.
+        "expressions" => "docs/control-protocol.md",
         "effects" => "docs/effects.md",
         "agents" => "docs/agents.md",
         _ => "README.md",
     };
-    open(s, format!("{}/blob/main/{page}", links::GITHUB))
+    open(s, format!("{}/blob/main/craft/effectcraft/{page}", links::GITHUB))
 }
 
 pub fn specs() -> Vec<CommandSpec> {

@@ -174,8 +174,13 @@ mod tests {
         let music = s.add_track(TrackKind::Audio, ChannelFormat::Stereo, Some("Music"));
         let voice = s.add_track(TrackKind::Audio, ChannelFormat::Mono, Some("Voice"));
         s.track_mut(music).unwrap().mixer.volume_db = -3.0;
-        // A pre-existing ride far outside the ducking span must survive.
-        s.track_mut(music).unwrap().lane_mut(&AutoParam::Volume).set_point(200_000, -6.0);
+        // A pre-existing ride far outside the ducking span must survive. The base point
+        // before it is what keeps the ride far away: a lane holds its first breakpoint's
+        // value back to the start (that is what playback reads), so a lone point at
+        // 200_000 would already put the whole track at -6 dB before the voice.
+        let lane = s.track_mut(music).unwrap().lane_mut(&AutoParam::Volume);
+        lane.set_point(160_000, -3.0);
+        lane.set_point(200_000, -6.0);
         let rate = s.sample_rate.hz() as i64;
         let (id, muted) = (s.new_clip_id(), s.new_clip_id());
         let pl = s.track_mut(voice).unwrap().playlist_mut().unwrap();

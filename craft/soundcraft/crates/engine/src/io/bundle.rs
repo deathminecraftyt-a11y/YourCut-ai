@@ -1,6 +1,6 @@
 use super::render::sanitize_name;
 use super::session::decode_source;
-use super::{Arc, Engine, EngineError, OsStr, Path, Result, Session, SourceAudio, read_bundle, session_limit, write_file};
+use super::{Arc, Engine, EngineError, OsStr, Path, Result, Session, SourceAudio, read_bundle, session_format_error, session_limit, write_file};
 
 // ─── Hosts without a filesystem (the browser) ─────────────────────────────────────────────────
 
@@ -29,7 +29,7 @@ pub fn session_bundle(session: &Session) -> Result<(Vec<u8>, Session)> {
 /// [`session_bundle`], refused when it would hold more than `limits` allows.
 fn session_bundle_within(session: &Session, limits: BundleLimits) -> Result<(Vec<u8>, Session)> {
     let shared = craft_scraft_format::BundleLimits { entries: limits.entries, bytes: limits.bytes, session_bytes: session_limit() };
-    craft_scraft_format::write_bundle(session, shared).map_err(|error| EngineError::Io(error.to_string()))
+    craft_scraft_format::write_bundle(session, shared).map_err(session_format_error)
 }
 
 /// Save as a bundle named after `path`'s file name, delivered through the host ([`write_file`]).

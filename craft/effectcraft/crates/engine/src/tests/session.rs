@@ -551,7 +551,7 @@ fn help_docs_pages_exist_in_the_repository() {
         (None, concat!(env!("CARGO_MANIFEST_DIR"), "/../../README.md")),
         (Some("help"), concat!(env!("CARGO_MANIFEST_DIR"), "/../../README.md")),
         (Some("scripting"), concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/control-protocol.md")),
-        (Some("expressions"), concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/scripting-parity.md")),
+        (Some("expressions"), concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/control-protocol.md")),
         (Some("effects"), concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/effects.md")),
         (Some("agents"), concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/agents.md")),
     ];
@@ -560,7 +560,7 @@ fn help_docs_pages_exist_in_the_repository() {
         let params = page.map_or_else(|| json!({}), |p| json!({"page": p}));
         let url = s.execute("help.docs", params).unwrap()["url"].as_str().unwrap().to_owned();
         let path = file.rsplit_once("/../../").unwrap().1;
-        assert_eq!(url, format!("https://github.com/storytold/effectcraft/blob/main/{path}"), "{page:?}");
+        assert_eq!(url, format!("https://github.com/deathminecraftyt-a11y/YourCut-ai/blob/main/craft/effectcraft/{path}"), "{page:?}");
         assert!(std::path::Path::new(file).is_file(), "{page:?} opens {url}, which is not in the repository");
     }
 }

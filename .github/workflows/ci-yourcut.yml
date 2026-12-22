@@ -136,7 +136,24 @@ jobs:
   build:
     name: Tests + Build ${{ matrix.app }} CLI+GUI (Linux x86_64)
     needs: check
-    runs-on: ubuntu-22.04
+    # FilmCraft sur ubuntu-24.04, les autres apps restent en 22.04
+    # (glibc plus ancienne pour leurs artefacts checkpoint).
+    # Cause prouvée le 2026-12-22 (run 51024737372) : le lavapipe
+    # d'ubuntu-22.04 (llvmpipe LLVM 15) rend faux certains shaders
+    # WGSL — 3 tests golden GPU rouges (lumetri_basic PSNR 8,82 dB,
+    # crop 16,07, blend Dissolve/Screen p99 > 140) alors que les
+    # 23 autres scènes GPU sont à p99 1. Mêmes tests, même code,
+    # llvmpipe Mesa 25.2 (LLVM 20) en local : tous verts
+    # (lumetri 53,61 dB, crop exact, blend/effect-chains p99 1).
+    # L'amont storytold/filmcraft ne désactive pas ces tests : sa
+    # CI passe par le gate partagé craft-common-actions, dont le
+    # défaut est ubuntu-24.04, avec mesa-vulkan-drivers et
+    # FILMCRAFT_REQUIRE_GPU=1. On aligne donc le runner FilmCraft
+    # sur l'amont au lieu de désactiver quoi que ce soit. La
+    # release Linux reste construite en ubuntu-22.04 par
+    # release-test.yml ; seul l'artefact checkpoint CI FilmCraft
+    # demande une glibc plus récente.
+    runs-on: ${{ matrix.os }}
     # 150 min : tests Rust + build release d'1 app par job, cache
     # chaud en régime normal. À froid, un timeout n'est pas un retour à zéro :
     # cache-on-failure sauvegarde l'avancement et « Re-run failed
@@ -150,10 +167,16 @@ jobs:
         include:
           - app: filmcraft
             dir: craft/filmcraft
+            os: ubuntu-24.04
+            cache_key: filmcraft-linux2404-v1
           - app: effectcraft
             dir: craft/effectcraft
+            os: ubuntu-22.04
+            cache_key: effectcraft-linux2204-v2
           - app: soundcraft
             dir: craft/soundcraft
+            os: ubuntu-22.04
+            cache_key: soundcraft-linux2204-v2
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -173,6 +196,10 @@ jobs:
             libxcb1-dev libxcursor-dev libxrandr-dev libxi-dev \
             libfontconfig1-dev libfreetype6-dev mesa-vulkan-drivers \
             libgl1-mesa-dev libasound2-dev
+          # Version Mesa/lavapipe dans le log : c'est elle qui a
+          # rendu les golden GPU faux en 22.04 (voir runs-on).
+          dpkg-query -W -f='${Package} ${Version}\n' \
+            mesa-vulkan-drivers libvulkan1 || true
 
       - name: Rust 1.95
         uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # branche stable
@@ -189,7 +216,7 @@ jobs:
         timeout-minutes: 20
         with:
           workspaces: ${{ matrix.dir }}
-          key: ${{ matrix.app }}-linux2204-v2
+          key: ${{ matrix.cache_key }}
           cache-targets: true
           cache-on-failure: true
 
@@ -209,6 +236,12 @@ jobs:
             done ) &
           heartbeat_pid=$!
           trap 'kill "$heartbeat_pid" 2>/dev/null || true' EXIT
+          # Comme la CI amont : un adaptateur GPU (lavapipe) absent
+          # ou inutilisable fait échouer les tests GPU FilmCraft
+          # au lieu de les sauter en silence.
+          if [ "${{ matrix.app }}" = "filmcraft" ]; then
+            export FILMCRAFT_REQUIRE_GPU=1
+          fi
           cargo test --locked
           echo "[heartbeat $(date -u +%H:%M:%S) UTC] cargo test ${{ matrix.app }} terminé"
 

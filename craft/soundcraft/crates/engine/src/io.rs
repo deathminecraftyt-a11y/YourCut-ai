@@ -183,7 +183,7 @@ fn utf8(path: &Path, bytes: Vec<u8>) -> Result<String> {
     String::from_utf8(bytes).map_err(|err| EngineError::Io(format!("{}: {err}", path.display())))
 }
 
-/// The largest session (`.scraft`) SoundCraft opens or saves. A session is read whole and parsed
+/// The largest session (`.scraft`) YourCut Audio opens or saves. A session is read whole and parsed
 /// in one go, so a larger one is refused by its size before it is read, and never written (it
 /// could not be opened again); real sessions are far smaller.
 pub const MAX_SESSION_BYTES: u64 = 256 << 20;
@@ -223,23 +223,38 @@ impl Drop for SessionLimit {
     }
 }
 
+/// A `craft-scraft-format` error as the user reads it. That crate is shared with the
+/// upstream app and still names it in two messages; YourCut Audio is the name shown
+/// here, so those endings are renamed at this boundary. Only the exact endings are
+/// touched, never a path the message carries.
+fn session_format_error(error: impl std::fmt::Display) -> EngineError {
+    let message = error.to_string();
+    let message = match message.strip_suffix(", more than SoundCraft opens") {
+        Some(head) => format!("{head}, more than YourCut Audio opens"),
+        None => match message.strip_suffix(": not a SoundCraft session") {
+            Some(head) => format!("{head}: not a YourCut Audio session"),
+            None => message,
+        },
+    };
+    EngineError::Io(message)
+}
+
 /// Refuses the session `name` of `len` bytes when it is larger than [`session_limit`]: too large
 /// to open, or, when `saving`, to save.
 pub(crate) fn session_size(name: impl std::fmt::Display, len: u64, saving: bool) -> Result<()> {
-    craft_scraft_format::check_session_size(&name.to_string(), len, session_limit(), saving).map_err(|error| EngineError::Io(error.to_string()))
+    craft_scraft_format::check_session_size(&name.to_string(), len, session_limit(), saving).map_err(session_format_error)
 }
 
 /// [`read_text`] for a session file: refused, unread, past [`session_limit`].
 pub(crate) fn read_session_text(path: impl AsRef<Path>) -> Result<String> {
     let path = path.as_ref();
-    craft_scraft_format::read_session_data(&path.display().to_string(), read_file_within(path, true)?, session_limit())
-        .map_err(|error| EngineError::Io(error.to_string()))
+    craft_scraft_format::read_session_data(&path.display().to_string(), read_file_within(path, true)?, session_limit()).map_err(session_format_error)
 }
 
 /// A bare `.scraft` handed over as bytes (the browser) as text: refused, uncopied, past
 /// [`session_limit`].
 pub(crate) fn session_bytes_text(name: &str, bytes: &[u8]) -> Result<String> {
-    craft_scraft_format::read_session_bytes(name, bytes, session_limit()).map_err(|error| EngineError::Io(error.to_string()))
+    craft_scraft_format::read_session_bytes(name, bytes, session_limit()).map_err(session_format_error)
 }
 
 /// Is there a file at `path` the automation read root lets us see? A path outside the root is
@@ -1177,10 +1192,10 @@ fn write_session(session: &Session, path: &str, overwrite: bool) -> Result<(Sess
     // audio to write, the text checked is the text saved.
     let checked = if pending.is_empty() {
         let label = p.display().to_string();
-        let text = craft_scraft_format::write_session_named(&s, &label, session_limit()).map_err(|error| EngineError::Io(error.to_string()))?;
+        let text = craft_scraft_format::write_session_named(&s, &label, session_limit()).map_err(session_format_error)?;
         Some(text)
     } else {
-        let size = craft_scraft_format::session_json_len(&s).map_err(|error| EngineError::Io(error.to_string()))?;
+        let size = craft_scraft_format::session_json_len(&s).map_err(session_format_error)?;
         session_size(p.display(), size, true)?;
         None
     };
@@ -1213,7 +1228,7 @@ fn write_session(session: &Session, path: &str, overwrite: bool) -> Result<(Sess
         Some(text) => text,
         None => {
             let label = p.display().to_string();
-            craft_scraft_format::write_session_named(&s, &label, session_limit()).map_err(|error| EngineError::Io(error.to_string()))?
+            craft_scraft_format::write_session_named(&s, &label, session_limit()).map_err(session_format_error)?
         }
     };
     make_dir(&dir)?;
@@ -2449,7 +2464,7 @@ fn read_bundle(bytes: &[u8], limits: BundleLimits) -> Result<(String, std::colle
         bytes,
         craft_scraft_format::BundleLimits { entries: limits.entries, bytes: limits.bytes, session_bytes: session_limit() },
     )
-    .map_err(|error| EngineError::Io(error.to_string()))
+    .map_err(session_format_error)
 }
 
 /// The record-enabled audio tracks, each with the input channels it records (those its input

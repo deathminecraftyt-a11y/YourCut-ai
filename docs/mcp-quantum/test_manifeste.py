@@ -67,12 +67,14 @@ class TestManifeste(unittest.TestCase):
     def test_exclus_jamais_exposes(self):
         for e in self.m["excluded_not_exposed"]:
             self.assertNotIn(e["name"], self.outils)
-        # Les 4 canoniques publish_* non branchés restent exclus
-        # (job_priority_set est branché depuis le 2026-12-22, 30/34).
+        # Les 4 canoniques publish_* sont branchés (34/34,
+        # 2026-12-22) : paquet local + refus sans connecteur.
         for nom in ("yourcut.publish_create",
                     "yourcut.publish_metric_get", "yourcut.publish_update",
                     "yourcut.publish_cancel"):
-            self.assertNotIn(nom, self.outils)
+            self.assertIn(nom, self.outils)
+        self.assertEqual(len(self.outils), 77)
+        self.assertEqual(len(self.m["excluded_not_exposed"]), 17)
 
     def test_noms_geles_et_hashes(self):
         for nom, o in self.outils.items():

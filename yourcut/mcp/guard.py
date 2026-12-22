@@ -90,6 +90,19 @@ _RAW_ARG_KEYS = frozenset({
     "command", "command_run", "command_batch", "execute_command",
     "run_script", "shell", "script", "ui_control",
 })
+# Segments d'exécution brute dans une clé composée (shell_command,
+# exec_command…) : aucun paramètre typé légitime ne les porte.
+# "command" seul en segment reste hors liste (command_id), et
+# "script" n'est brut qu'en paire d'exécution (script_path…) :
+# script_asset_id est un paramètre typé légitime (captions).
+_RAW_ARG_SEGMENTS = frozenset({"shell", "scriptui"})
+_RAW_ARG_PAIRS = frozenset({
+    ("exec", "command"), ("execute", "command"), ("run", "command"),
+    ("system", "command"), ("os", "command"), ("command", "run"),
+    ("command", "batch"), ("ui", "control"),
+    ("script", "path"), ("script", "file"), ("script", "run"),
+    ("script", "exec"), ("script", "code"), ("run", "script"),
+})
 
 _SEPARATORS = re.compile(r"[.\-/\s]+")
 _MAX_SCAN_DEPTH = 32
@@ -115,8 +128,9 @@ def _fold(name: str) -> str:
     ``commandRun``/``uiClick`` tombent comme ``command_run``/``ui_click`` ;
     les ids typés camelCase (``file.exportMedia``) restent légitimes.
     """
-    return _SEPARATORS.sub(
+    folded = _SEPARATORS.sub(
         "_", _CAMEL.sub("_", name.strip()).lower()).strip("_")
+    return re.sub(r"_+", "_", folded)
 
 
 def is_raw_dispatch_name(name: Any) -> bool:
@@ -169,9 +183,15 @@ def raw_argument_key(arguments: Any) -> str | None:
             return "<trop_profond>"
         if isinstance(node, Mapping):
             for key, value in node.items():
-                if isinstance(key, str) and \
-                        _fold(key) in _RAW_ARG_KEYS:
-                    return key
+                if isinstance(key, str):
+                    folded = _fold(key)
+                    segments = [seg for seg in folded.split("_") if seg]
+                    if folded in _RAW_ARG_KEYS \
+                            or any(seg in _RAW_ARG_SEGMENTS
+                                   for seg in segments) \
+                            or any(pair in _RAW_ARG_PAIRS for pair in
+                                   zip(segments, segments[1:])):
+                        return key
                 stack.append((value, depth + 1))
         elif isinstance(node, (list, tuple)):
             stack.extend((item, depth + 1) for item in node)

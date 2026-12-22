@@ -21,16 +21,18 @@ docs/audit-craft/etape8-mcp-scopes-guide.md §1-2) :
 
 Ce module est pur : aucun réseau, aucun compte, aucun secret. Il classe
 les outils ``yourcut.*`` enregistrés (lecture de base + canoniques
-lecture vagues 1+2+3 tâche 6 et music_analyze hors cœur ;
-``plan_preview`` en scope write, écritures de base, 14 canoniques
-écriture vagues 2+4 en approbation renforcée signée et
-``clip_speed_set``/``text_update`` en approbation de plan — l'approbation des kinds
-sensibles est enforced par le gestionnaire de jobs, pas par le scope)
-et refuse tout outil ``yourcut.*`` inconnu plutôt que de le laisser
-passer sans scope.
-Les 4 canoniques publish_* non branchés du cœur 72 ne sont **pas** dans cette
-table : jamais listés ; le serveur local leur répond un refus typé
-``tool_not_available`` (après contrôle du scope du registre).
+lecture et music_analyze hors cœur ; ``plan_preview`` en scope
+write, écritures de base, canoniques écriture en approbation
+renforcée signée et ``clip_speed_set``/``text_update`` en
+approbation de plan — l'approbation des kinds sensibles est
+enforced par le gestionnaire de jobs, pas par le scope) et refuse
+tout outil ``yourcut.*`` inconnu plutôt que de le laisser passer
+sans scope.
+Les 4 canoniques publish_* sont dans cette table (34/34 branchés,
+2026-12-22) : ``publish_create`` = paquet local approuvé renforcé
+(aucun envoi), ``publish_metric_get`` lecture et
+``publish_update``/``publish_cancel`` écriture renforcée refusent
+``connector_unavailable`` sans connecteur hôte + step-up en ligne.
 """
 
 from __future__ import annotations
@@ -139,8 +141,12 @@ _CANONICAL_READ_TOOLS = (
     "yourcut.render_estimate_time", "yourcut.export_preview",
     "yourcut.lut_list", "yourcut.lut_diff_get",
     "yourcut.color_scope_list", "yourcut.audio_meter_list",
-    "yourcut.publish_list",
+    "yourcut.publish_list", "yourcut.publish_metric_get",
     "yourcut.music_analyze",  # hors cœur I, lecture seule
+    # P0-3 QA (hors cœur I, lecture ; planche = cache QA local seul).
+    "yourcut.qa_sync", "yourcut.qa_freeze_check",
+    "yourcut.qa_contact_sheet_generate",
+    "yourcut.asset_scene_list",  # P2-9 hors cœur I, lecture seule
 )
 _CANONICAL_WRITE_TOOLS = (
     "yourcut.audio_ducking_create",
@@ -157,6 +163,10 @@ _CANONICAL_WRITE_TOOLS = (
     "yourcut.clip_speed_set", "yourcut.text_update",
     # File de jobs : write sans approbation, comme job_cancel.
     "yourcut.job_priority_set",
+    # Publication P1-10 A : paquet local (create) + refus sans
+    # connecteur (update/cancel), approbation renforcée.
+    "yourcut.publish_create", "yourcut.publish_update",
+    "yourcut.publish_cancel",
 )
 _CANONICAL_PLAN_TOOLS = frozenset({
     "yourcut.clip_speed_set", "yourcut.text_update"})
@@ -210,12 +220,12 @@ _NO_PLAN_WRITE_TOOLS = frozenset({
     # file, comme annuler un job. Scope write exigé.
     "yourcut.job_priority_set",
 })
-# Publication plateforme (publish_tools.py, non branché au serveur
-# local) : scopes/approbation figés ici pour le branchement futur,
-# volontairement ABSENTS de TOOL_SCOPES/TOOL_APPROVAL ci-dessous —
-# jamais listés, jamais autorisés tant que connecteur hôte et
-# approbation step-up en ligne (yourcut.publish.approve, fermé
-# hors-ligne) ne sont pas ouverts. Écritures = renforcée distincte,
+# Publication plateforme : scopes/approbation des 4 publish_*,
+# alignés sur TOOL_SCOPES/TOOL_APPROVAL ci-dessous (branchés en
+# paquet local + refus sans connecteur). L'envoi direct reste
+# fermé : connecteur hôte + approbation step-up en ligne
+# (yourcut.publish.approve, fermé hors-ligne) requis, cœur prêt
+# dans publish_tools.py. Écritures = renforcée distincte,
 # métrique = lecture sans approbation.
 PUBLISH_TOOL_SCOPES: Mapping[str, str] = MappingProxyType({
     "yourcut.publish_create": SCOPE_WRITE,

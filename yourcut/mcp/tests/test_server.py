@@ -48,21 +48,26 @@ CANONICAL_READ_TOOLS = [
     "yourcut.render_estimate_time", "yourcut.export_preview",
     "yourcut.lut_list", "yourcut.lut_diff_get",
     "yourcut.color_scope_list", "yourcut.audio_meter_list",
-    "yourcut.publish_list",
+    "yourcut.publish_list", "yourcut.publish_metric_get",
     "yourcut.music_analyze",  # hors cœur I, lecture seule
+    "yourcut.qa_sync", "yourcut.qa_freeze_check",
+    "yourcut.qa_contact_sheet_generate",  # P0-3, hors I
+    "yourcut.asset_scene_list",  # P2-9, hors I plein 5/5
 ]
 CANONICAL_WRITE_TOOLS = [
     "yourcut.audio_ducking_create",
     "yourcut.audio_dialogue_restore_create",
     "yourcut.audio_normalize_create", "yourcut.thumbnail_generate",
     "yourcut.render_batch_create",
-    # Vague 4 (2026-12-22) + text_update en plan + job_priority_set (30/34).
+    # Vague 4 + text_update + job_priority_set + publish_* (34/34).
     "yourcut.lut_apply", "yourcut.color_match_apply",
     "yourcut.template_render_create", "yourcut.interchange_import",
     "yourcut.preset_create", "yourcut.preset_delete",
     "yourcut.publish_metadata_generate", "yourcut.captions_generate",
     "yourcut.voice_synthesize", "yourcut.clip_speed_set",
     "yourcut.text_update", "yourcut.job_priority_set",
+    "yourcut.publish_create", "yourcut.publish_update",
+    "yourcut.publish_cancel",
 ]
 CANONICAL_TOOLS = CANONICAL_READ_TOOLS + CANONICAL_WRITE_TOOLS
 # Adaptateurs médias candidats refusés par le registre gelé (cœur 72) :
@@ -73,9 +78,8 @@ MEDIA_REFUSED_TOOLS = [
     "yourcut.silences_detect", "yourcut.silences_apply",
     "yourcut.scenes_detect", "yourcut.scenes_apply",
 ]
-# 4 canoniques publish_* non branchés : jamais listés, refus typé.
-UNAVAILABLE_TOOLS = [
-    "yourcut.publish_create",
+# 3 publish_* distants branchés en refus explicite sans connecteur.
+CONNECTOR_REFUSED_TOOLS = [
     "yourcut.publish_metric_get",
     "yourcut.publish_update", "yourcut.publish_cancel",
 ]
@@ -214,11 +218,11 @@ class McpStdioTest(unittest.TestCase):
             *cli_args)
         return responses[1]["result"]["tools"]
 
-    def test_default_scope_is_read_only_30_tools(self):
+    def test_default_scope_is_read_only_31_tools(self):
         tools = self.list_tools()
         self.assertEqual([t["name"] for t in tools],
                          READ_TOOLS + CANONICAL_READ_TOOLS)
-        for name in UNAVAILABLE_TOOLS + CANONICAL_WRITE_TOOLS:
+        for name in CANONICAL_WRITE_TOOLS:
             self.assertNotIn(name, [t["name"] for t in tools])
         for tool in tools:
             self.assertEqual(tool["annotations"], READ_ANNOTATIONS, tool)
@@ -234,16 +238,19 @@ class McpStdioTest(unittest.TestCase):
         self.assertEqual([t["name"] for t in tools],
                          READ_TOOLS + CANONICAL_READ_TOOLS)
 
-    def test_write_scope_includes_read_69_tools_annotations(self):
+    def test_write_scope_includes_read_77_tools_annotations(self):
         tools = self.list_tools("--scope", "quantum:yourcut:write")
-        # Ordre des specs : canoniques lecture, écriture, puis
-        # music_analyze (hors cœur, spec en fin de liste canonique).
+        # Ordre des specs : canoniques lecture (sans publish_metric_get
+        # ni hors I), écritures, publish_* groupés, puis hors cœur I
+        # (music_analyze, 3 QA P0-3, asset_scene_list P2-9).
         self.assertEqual(
             [t["name"] for t in tools],
-            READ_TOOLS + CANONICAL_READ_TOOLS[:-1]
-            + CANONICAL_WRITE_TOOLS + ["yourcut.music_analyze"]
-            + WRITE_TOOLS)
-        for name in UNAVAILABLE_TOOLS + MEDIA_REFUSED_TOOLS:
+            READ_TOOLS + CANONICAL_READ_TOOLS[:-6]
+            + CANONICAL_WRITE_TOOLS[:-3]
+            + ["yourcut.publish_metric_get"]
+            + CANONICAL_WRITE_TOOLS[-3:]
+            + CANONICAL_READ_TOOLS[-5:] + WRITE_TOOLS)
+        for name in MEDIA_REFUSED_TOOLS:
             self.assertNotIn(name, [t["name"] for t in tools])
         by_name = {t["name"]: t for t in tools}
         # voice_generate : schéma métier de l'adaptateur média +
@@ -314,7 +321,7 @@ class McpStdioTest(unittest.TestCase):
 
     def test_full_scope_lists_everything(self):
         tools = self.list_tools("--scope", "quantum:full")
-        self.assertEqual(len(tools), 69)
+        self.assertEqual(len(tools), 77)
 
     def test_no_scope_lists_nothing_and_refuses_calls(self):
         tools = self.list_tools("--scope", "")
@@ -411,25 +418,36 @@ class McpStdioTest(unittest.TestCase):
         self.assertEqual(result["structuredContent"]["error"]["code"],
                          "raw_command_refused")
 
-    def test_4_unavailable_typed_refusal_write_scope(self):
-        # Un seul processus stdio, 4 appels : refus typé + raison,
-        # jamais listés (vérifié ci-dessus), aucune mutation.
+    def test_publish_distants_refus_connecteur_write_scope(self):
+        # Un seul processus stdio, 3 appels distants valides : refus
+        # connector_unavailable + raison, aucune mutation, aucune
+        # demande d'approbation pour l'impossible.
         before = self.bundle_hash()
+        target = {"project_id": "yc_demo", "platform": "youtube",
+                  "account_id": "nlox", "remote_id": "vid123"}
+        calls = [
+            ("yourcut.publish_metric_get", target),
+            ("yourcut.publish_update",
+             {**target, "title": "X", "expected_revision": 42,
+              "idempotency_key": "upd-stdio"}),
+            ("yourcut.publish_cancel",
+             {**target, "expected_revision": 42,
+              "idempotency_key": "can-stdio"})]
         messages = [initialize(), INITIALIZED] + [
-            req(i + 2, "tools/call", {"name": name, "arguments": {}})
-            for i, name in enumerate(UNAVAILABLE_TOOLS)]
+            req(i + 2, "tools/call",
+                {"name": name, "arguments": args})
+            for i, (name, args) in enumerate(calls)]
         responses, _ = self.run_server(
             messages, "--scope", "quantum:yourcut:write")
-        self.assertEqual(len(responses), 5)
-        for response, name in zip(responses[1:], UNAVAILABLE_TOOLS):
+        self.assertEqual(len(responses), 4)
+        for response, (name, _args) in zip(responses[1:], calls):
             result = response["result"]
             self.assertTrue(result["isError"], name)
             error = result["structuredContent"]["error"]
-            self.assertEqual(error["code"], "tool_not_available", name)
-            self.assertIn(name, error["message"])
-            self.assertGreater(len(error["message"]), len(name) + 10)
+            self.assertEqual(error["code"],
+                             "connector_unavailable", name)
+            self.assertIn("connecteur", error["message"])
         self.assertEqual(self.bundle_hash(), before)
-        # Aucune demande d'approbation déposée pour l'impossible.
         self.assertFalse(
             (Path(self.tmp.name) / ".yourcut-mcp" / "pending").exists())
 
@@ -459,17 +477,20 @@ class McpStdioTest(unittest.TestCase):
             result["structuredContent"]["error"]["code"],
             "insufficient_scope")
 
-    def test_unavailable_scope_checked_first(self):
-        # Lecture seule : une écriture non branchée est refusée au
-        # scope ; une lecture non branchée rend tool_not_available.
+    def test_publish_scope_checked_first(self):
+        # Lecture seule : publish_create refusée au scope ;
+        # publish_metric_get (lecture) rend connector_unavailable.
         result, _ = self.call_tool("yourcut.publish_create", {})
         error = result["structuredContent"]["error"]
         self.assertEqual(error["code"], "insufficient_scope")
         self.assertEqual(error["missing_scope"],
                          "quantum:yourcut:write")
-        result, _ = self.call_tool("yourcut.publish_metric_get", {})
+        result, _ = self.call_tool(
+            "yourcut.publish_metric_get",
+            {"project_id": "yc_demo", "platform": "youtube",
+             "account_id": "nlox", "remote_id": "vid123"})
         self.assertEqual(result["structuredContent"]["error"]["code"],
-                         "tool_not_available")
+                         "connector_unavailable")
 
     # -- écriture : refusée sans plan approuvé --------------------------------
 

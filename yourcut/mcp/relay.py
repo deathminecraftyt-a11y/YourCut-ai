@@ -14,17 +14,19 @@ vers l'hôte de destination, y compris en http), réponses bornées et
 validées, aucune exécution sans command_id corrélable, code d'erreur
 assaini avant envoi.
 
-Capacités (tâche 12b, 2026-12-21) : dérivées de la table des scopes
-(``scopes.TOOL_SCOPES`` ; 46 outils au 2026-12-21 après alignement
-tâche 6 : 24 lecture + 22 écriture), jamais recopiées à la main — un outil qui
-entre/sort de la table entre/sort du relais dans le même lot. Aucun
-``plan_apply`` inventé : l'écriture distante passe par les outils
-réels (``plan_preview`` puis outil d'écriture avec plan approuvé
-localement, ou ``approval_request_id``), voir ``relay_service``. Les
-canoniques du registre pas encore alignés scopes/serveur ne sont
-**pas** annoncés : fail-closed tant que l'alignement
-registre/scopes/serveur n'est pas cohérent (aligné à 46 le
-2026-12-21 au soir, manifeste régénéré et revérifié).
+Capacités : dérivées de la table des scopes
+(``scopes.TOOL_SCOPES`` ; 77 outils au 2026-12-22 : 35 lecture +
+42 écriture, canoniques 34/34, manifeste
+``docs/mcp-quantum/manifeste.json`` régénéré et ``--check`` vert),
+jamais recopiées à la main — un outil qui entre/sort de la table
+entre/sort du relais dans le même lot. Aucun ``plan_apply``
+inventé : l'écriture distante passe par les outils réels
+(``plan_preview`` puis outil d'écriture avec plan approuvé
+localement, ou ``approval_request_id``), voir ``relay_service``.
+Les 17 candidats hors cœur ne sont **pas** annoncés : fail-closed
+tant que l'alignement registre/scopes/serveur n'est pas cohérent.
+Publication via relais = paquet local approuvé localement
+(``publish_create``, aucun envoi) ou refus sans connecteur.
 """
 from __future__ import annotations
 

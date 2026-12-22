@@ -13,9 +13,9 @@ python3 -m yourcut.mcp.server --root <dossier des bundles> \
     --scope quantum:yourcut:write
 ```
 
-Défaut sans `--scope` : lecture seule (30 outils : 16 base +
-14 canoniques lecture). Avec write : 69 outils (30 lecture +
-39 écriture, dont 30 canoniques branchés sur 34). Un seul serveur
+Défaut sans `--scope` : lecture seule (35 outils : 16 base +
+19 canoniques/hors cœur lecture). Avec write : 77 outils (35 lecture +
+42 écriture, dont 34 canoniques branchés sur 34). Un seul serveur
 par racine à la fois (journal local par projet).
 
 ## La boucle agent
@@ -91,19 +91,37 @@ qu'écrasée.
 
 ## Limites honnêtes (refus typés, jamais de faux succès)
 
-- `transition_set`, `keyframe_set`, `text_update` : branchés en
-  plan approuvé (état documentaire porté par le bundle) ; le rendu
-  local ne les applique pas encore visuellement. `voice_generate`
+- `transition_set` (xfade), `keyframe_set` (scale/x/y/rotation/
+  opacity animés, x/y = fraction du canvas ; intensity/gain_db
+  refusés dès la pose), `text_update` (titre incrusté) : branchés
+  en plan approuvé
+  et rendus visuellement par le moteur local (preuves
+  `docs/transitions-xfade-2026-12-22/`, `docs/titres-rendu-2026-12-22/`,
+  `docs/montage-complet-ia-2026-12-22/`). Effets Short posables par
+  plan : shake/punch_zoom/whip/flash/rotation/velocity_curve/
+  reframe_fill (source unique `core.operations.EFFECT_KINDS`) ;
+  paramètres fins typés et validés par kind (P0-4 :
+  shake amplitude_px/frequency_hz/decay/seed + overscan
+  proportionnel, punch_zoom peak_pct/decay, velocity_curve
+  speed_from/mid/to + curve linear/u/ease_*, reframe_fill
+  reframe_mode fill/blur_fill + blur_sigma/focal_x/y ; presets
+  recette Nlox `nlox_shake_medium/small`, `nlox_punch_drop/small`,
+  `nlox_velocity_u`, `nlox_reframe_blur` ; hors kind/bornes =
+  refus, jamais de clamp ; sans paramètre, défauts intensity
+  legacy). Preuves `test_effets_types_p0` (pixels de vrais rendus).
+  `text_center` non créable (texte non modélisé). `voice_generate`
   sans provisionnement hôte Kokoro → `write_not_available`.
-  4 canoniques restent non branchés (publish_create/metric_get/
-  update/cancel) → `tool_not_available` avec raison exacte. Leur
-  cœur est prêt dans `yourcut/mcp/publish_tools.py` (connecteur
-  plateforme injecté côté hôte uniquement, scopes figés dans
-  `scopes.PUBLISH_TOOL_SCOPES`, écritures en approbation renforcée
-  step-up `yourcut.publish.approve`) mais les deux portes restent
-  fermées : aucun connecteur par défaut, approbation publication
-  fermée hors-ligne (assertion Quantum en ligne requise). Les
-  lister avant l'ouverture des deux portes serait une survente.
+  Publication honnête sans connecteur (P1-10 A, 34/34) :
+  `publish_create` prépare un paquet local ZIP approuvé renforcé
+  (vidéo + métadonnées + manifest + miniature optionnelle,
+  `published=false`, envoi manuel par l'utilisateur) ;
+  `publish_metric_get`/`publish_update`/`publish_cancel` refusent
+  `connector_unavailable` avant toute approbation. Le cœur d'envoi
+  direct est prêt dans `yourcut/mcp/publish_tools.py` (connecteur
+  plateforme injecté côté hôte uniquement, step-up
+  `yourcut.publish.approve`) mais reste fermé : aucun connecteur
+  par défaut, approbation publication fermée hors-ligne
+  (assertion Quantum en ligne requise), aucune publication réelle.
 - Rendu : superposition vidéo multi-pistes refusée
   (`render_not_supported`), transitions déclarées signalées en
   `warnings` (coupe franche), effets hors catalogue refusés.

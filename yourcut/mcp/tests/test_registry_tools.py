@@ -1,4 +1,4 @@
-"""Tests vagues 1+2+3 + vitesse + vague 4 + titres : 30 canoniques branchés, 4 refus honnêtes.
+"""Tests vagues 1+2+3 + vitesse + vague 4 + titres + publish_* : 34 canoniques branchés.
 
 Un test par outil branché, sur moteurs réels (catalogues du dépôt,
 bundle fixture, fichier média synthétique analysé par ffmpeg).
@@ -16,6 +16,7 @@ from yourcut.mcp import registry
 from yourcut.mcp.guard import RawDispatchRefused
 from yourcut.mcp.registry_tools import (
     BRANCHED, JOB_WRITE_BRANCHED, PLAN_WRITE_BRANCHED,
+    CONNECTOR_WRITE_BRANCHED, PUBLISH_CONNECTOR_REFUSALS,
     READ_BRANCHED, REFUSAL_REASONS,
     WRITE_BRANCHED,
     CanonicalToolError, CanonicalTools, tool_specs,
@@ -56,10 +57,12 @@ class RegistryToolsTest(unittest.TestCase):
 
     def test_branche_egale_registre(self):
         self.assertEqual(set(BRANCHED), set(registry.BRANCHES_CANONIQUES) | set(registry.BRANCHES_HORS_COEUR))
-        self.assertEqual(len(BRANCHED), 31)  # 30 cœur + music_analyze hors I
+        self.assertEqual(len(BRANCHED), 39)  # 34 cœur + 5 hors I (music + 3 QA + scènes)
         self.assertEqual((len(READ_BRANCHED), len(WRITE_BRANCHED),
                           len(PLAN_WRITE_BRANCHED),
-                          len(JOB_WRITE_BRANCHED)), (14, 14, 2, 1))
+                          len(JOB_WRITE_BRANCHED),
+                          len(CONNECTOR_WRITE_BRANCHED)),
+                         (19, 15, 2, 1, 2))  # lecture: 14 cœur + 5 hors I
         specs = tool_specs()
         self.assertEqual({s["name"] for s in specs},
                          {f"yourcut.{n}" for n in BRANCHED})
@@ -78,19 +81,32 @@ class RegistryToolsTest(unittest.TestCase):
         self.assertEqual((c["coeur"], c["branche_base"],
                           c["branche_canonique"],
                           c["canonique_non_enregistre"]),
-                         (72, 35, 30, 4))
+                         (72, 35, 34, 0))
 
-    def test_4_refus_honnetes_avec_raison(self):
+    def test_aucun_canonique_restant_refus_connecteur(self):
         restants = [e.nom for e in registry.ENTREES
                     if e.statut == "canonique"]
-        self.assertEqual(len(restants), 4)
-        self.assertEqual(set(restants), set(REFUSAL_REASONS))
-        for nom in restants:
+        self.assertEqual(restants, [])
+        self.assertEqual(dict(REFUSAL_REASONS), {})
+        # Les 3 distants refusent sans connecteur, raison exacte.
+        self.assertEqual(set(PUBLISH_CONNECTOR_REFUSALS),
+                         {"publish_metric_get", "publish_update",
+                          "publish_cancel"})
+        target = {"project_id": "yc_demo", "platform": "youtube",
+                  "account_id": "nlox", "remote_id": "vid123"}
+        for nom, args in (
+                ("publish_metric_get", target),
+                ("publish_update",
+                 {**target, "title": "X", "expected_revision": 3,
+                  "idempotency_key": "u1"}),
+                ("publish_cancel",
+                 {**target, "expected_revision": 3,
+                  "idempotency_key": "c1"})):
             with self.assertRaises(CanonicalToolError) as ctx:
-                self.tools.call(f"yourcut.{nom}", {})
-            self.assertEqual(ctx.exception.code, "tool_not_available",
-                             nom)
-            self.assertIn("non branché", ctx.exception.message_fr)
+                self.tools.call(f"yourcut.{nom}", args)
+            self.assertEqual(ctx.exception.code,
+                             "connector_unavailable", nom)
+            self.assertIn("connecteur", ctx.exception.message_fr)
 
     def test_jamais_command_run_ni_ui(self):
         for nom in ("yourcut.command_run", "command_run",

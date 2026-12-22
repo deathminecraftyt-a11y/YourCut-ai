@@ -24,6 +24,7 @@ from yourcut.engines.silences import (SilenceJob, SilenceParams,
                                       apply_approved_silences)
 from yourcut.engines.voice import (EngineKind, VoiceEngine, VoiceJob,
                                    make_kokoro_runner)
+from yourcut.mcp.guard import is_raw_dispatch_name, raw_argument_key
 from yourcut.mcp.scopes import SCOPE_READ, SCOPE_WRITE
 
 _ID = {"type": "string",
@@ -236,6 +237,12 @@ class MediaAdapters:
 
     # -- dispatch ---------------------------------------------------------
     def handle(self, name, args, *, state=None):
+        # Garde allowlist : brut refusé avant l'allowlist média,
+        # y compris clé brute imbriquée (défense en profondeur).
+        if is_raw_dispatch_name(name) or raw_argument_key(args) is not None:
+            raise AdapterRefusal(
+                "raw_command_refused",
+                "exécution brute refusée (profil YourCut)")
         if name not in _SPECS_BY_NAME:
             raise AdapterRefusal("unknown_tool", f"outil inconnu: {name}")
         args = _closed_args(name, args)

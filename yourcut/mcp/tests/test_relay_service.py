@@ -218,10 +218,11 @@ class LocalExecutorTests(unittest.TestCase):
                     executor(action, {})
                 self.assertEqual(cm.exception.code, "tool_not_exposed")
         self.assertEqual(server.calls, [])
-        # Canonique non enregistré : unsupported_action.
-        # (30/34 canoniques branchés depuis job_priority_set, 2026-12-22.)
+        # Hors registre gelé : unsupported_action. (34/34 canoniques
+        # branchés depuis publish_*, 2026-12-22 : publish_create est
+        # une capacité relais, paquet local approuvé côté appareil.)
         with self.assertRaises(RelayError) as cm:
-            executor("publish_create", {})
+            executor("invente_create", {})
         self.assertEqual(cm.exception.code, "unsupported_action")
 
 

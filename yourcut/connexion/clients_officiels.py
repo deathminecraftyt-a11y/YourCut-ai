@@ -47,11 +47,23 @@ from .client_natif import EcouteLoopback
 
 SCHEMA = "yourcut.connexion.clients-officiels/1"
 
-# Statut unique tant que le serveur n'a rien enregistré : le passage
-# à "enregistre" exige les preuves de la checklist d'activation
-# (docs/connexion-quantum/client-id-officiel.md), jamais un simple
-# changement de chaîne ici.
+# Statut tant que le serveur n'a rien enregistré : le passage à
+# "enregistre" exige TOUTES les preuves de la checklist d'activation
+# (docs/connexion-quantum/client-id-officiel.md) à True et les
+# redirects web décidés, jamais un simple changement de chaîne ici.
+# Le validateur refuse "enregistre" sans preuves (fail-closed), mais
+# la porte peut s'ouvrir le jour venu sans changer ce code
+# (répétition prouvée par tests, plan d'activation §4).
 STATUT_A_ENREGISTRER = "a_enregistrer_cote_serveur"
+STATUT_ENREGISTRE = "enregistre"
+
+# Ensemble exact des preuves serveur exigées : une clé supprimée ou
+# ajoutée invalide le manifeste (pas d'ouverture par omission).
+PREUVES_REQUISES = frozenset({
+    "client_enregistre", "scopes_yourcut_live", "whoami_authentifie",
+    "redirect_invalide_refuse", "dcr_usurpateur_libelle_non_verifie",
+    "rotation_refresh_prouvee", "revocation_prouvee",
+})
 
 # Noms réservés : affichés sur l'écran de consentement uniquement
 # pour les clients pré-enregistrés ; tout client DCR portant un nom
@@ -186,9 +198,18 @@ def valider_manifeste(manifeste=None) -> dict:
         raise ManifesteInvalide("manifeste : schéma inconnu")
     if m.get("issuer") != ISSUER:
         raise ManifesteInvalide("manifeste : issuer non épinglé")
-    if m.get("statut") != STATUT_A_ENREGISTRER:
+    if m.get("statut") not in (STATUT_A_ENREGISTRER, STATUT_ENREGISTRE):
         raise ManifesteInvalide(
             "manifeste : statut non prouvé, activation interdite ici")
+    preuves = m.get("preuves_serveur")
+    if not isinstance(preuves, dict) \
+            or set(preuves) != PREUVES_REQUISES \
+            or any(not isinstance(v, bool) for v in preuves.values()):
+        raise ManifesteInvalide(
+            "manifeste : preuves_serveur exactes (7 booléens) requises")
+    if m["statut"] == STATUT_ENREGISTRE and not all(preuves.values()):
+        raise ManifesteInvalide(
+            "manifeste : statut enregistre sans toutes les preuves")
     clients = m.get("clients")
     if not isinstance(clients, list) or not clients:
         raise ManifesteInvalide("manifeste : clients requis")

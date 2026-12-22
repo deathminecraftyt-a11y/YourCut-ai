@@ -12,7 +12,7 @@
 
 | Fichier | Rôle |
 |---|---|
-| `manifeste.json` | Manifeste machine de l'intégration (69 outils, scopes, approbations, hashes de schémas, exclus, état `not_deployed`) |
+| `manifeste.json` | Manifeste machine de l'intégration (77 outils, scopes, approbations, hashes de schémas, exclus, état `not_deployed`) |
 | `generer_manifeste.py` | Régénère le manifeste depuis le registre gelé + scopes + specs serveur ; **refuse toute dérive** entre sources |
 | `test_manifeste.py` | 8 tests : dérive, non-déploiement, comptes, scope≠approbation, exclus, noms gelés, aucun secret |
 | `AUDIT-CRITIC-LOOP.md` | Revue adversariale de cette préparation (failles trouvées, corrigées ou assumées) |
@@ -26,20 +26,22 @@ python3 docs/mcp-quantum/test_manifeste.py
 
 ## Ce que le manifeste prouve (2026-12-22)
 
-- **69 outils exposables** : 30 en `quantum:yourcut:read`,
-  39 en `quantum:yourcut:write` (write inclut read,
-  `quantum:full` inclut YourCut).
-- Approbations : 34 `none` (lecture + 4 exceptions documentées),
+- **77 outils exposables** : 35 en `quantum:yourcut:read`,
+  42 en `quantum:yourcut:write` (write inclut read,
+  `quantum:full` inclut YourCut). Canoniques 34/34 branchés.
+- Approbations : 39 `none` (lecture + 4 exceptions documentées),
   16 `plan` (plan exact approuvé, hash, usage unique),
-  19 `enhanced` (approbation renforcée distincte : rendu, import,
-  génération).
+  22 `enhanced` (approbation renforcée distincte : rendu, import,
+  génération, paquet de publication local).
 - Cohérence exacte, vérifiée par le générateur : specs du serveur
   local = table des scopes = capacités du relais = registre gelé
   (scope par outil). Toute divergence fait échouer la génération.
-- **21 entrées exclues, jamais listées** : 4 canoniques publish_*
-  non branchés (`publish_create`, `publish_metric_get`,
-  `publish_update`, `publish_cancel`) + 17 candidats hors cœur
-  (collaboration, marketplace/plugins, système).
+- **17 entrées exclues, jamais listées** : candidats hors cœur
+  (collaboration, marketplace/plugins, système). Les 4 publish_*
+  sont exposés en mode honnête sans connecteur : `publish_create`
+  prépare un paquet local (`published=false`, envoi manuel),
+  `publish_metric_get`/`publish_update`/`publish_cancel` refusent
+  `connector_unavailable` avant toute approbation.
 - Chaque schéma d'entrée/sortie est hashé (SHA-256 du JSON canonique)
   pour détecter un changement de schéma côté MCP sans relecture.
 

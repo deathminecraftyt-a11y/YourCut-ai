@@ -215,7 +215,51 @@ def _param(name: str, kind: str, **extra: Any) -> dict[str, Any]:
     return {"name": name, "type": kind, **extra}
 
 
+_FINE_PARAMS = {
+    "shake": [_param("preset", "enum", values=[
+                  "nlox_shake_medium", "nlox_shake_small"]),
+              _param("amplitude_px", "number", min=0.5, max=120),
+              _param("frequency_hz", "number", min=1, max=30),
+              _param("decay", "number", min=0, max=30),
+              _param("seed", "integer", min=0, max=999999)],
+    "punch_zoom": [_param("preset", "enum", values=[
+                       "nlox_punch_drop", "nlox_punch_small"]),
+                   _param("peak_pct", "number", min=0.5, max=150),
+                   _param("decay", "number", min=0.5, max=30)],
+    "velocity_curve": [_param("preset", "enum",
+                              values=["nlox_velocity_u"]),
+                       _param("speed_from", "number",
+                              min=0.125, max=4),
+                       _param("speed_to", "number", min=0.125, max=4),
+                       _param("speed_mid", "number",
+                              min=0.125, max=4),
+                       _param("curve", "enum", values=[
+                           "linear", "u", "ease_in", "ease_out",
+                           "ease_in_out"])],
+    "reframe_fill": [_param("preset", "enum",
+                            values=["nlox_reframe_blur"]),
+                     _param("reframe_mode", "enum",
+                            values=["fill", "blur_fill"]),
+                     _param("blur_sigma", "number", min=1, max=100),
+                     _param("focal_x", "number", min=0, max=1),
+                     _param("focal_y", "number", min=0, max=1)],
+}
+
 DEFAULT_EFFECT_CATALOG: list[dict[str, Any]] = [
+    # Kinds posables par plan IA (core.operations.EFFECT_KINDS) et
+    # rendus par le moteur local ; intensity 0..1 pilote l'effet.
+    *[{"id": kind, "name_fr": name, "category": "montage_ia",
+       "params": [_param("intensity", "number", min=0, max=1,
+                         default=0.5),
+                  *_FINE_PARAMS.get(kind, [])]}
+      for kind, name in (
+          ("fade_in", "Fondu entrant"), ("fade_out", "Fondu sortant"),
+          ("zoom", "Zoom"), ("color", "Couleur"),
+          ("shake", "Shake sur accent"), ("punch_zoom", "Punch zoom"),
+          ("rotation", "Rotation"), ("velocity_curve", "Velocity"),
+          ("flash", "Flash"), ("whip", "Whip pan"),
+          ("reframe_fill", "Reframe plein cadre"),
+          ("subject_track", "Tracking sujet"))],
     {"id": "blur", "name_fr": "Flou", "category": "image",
      "params": [_param("radius", "number", min=0, max=100, default=8)]},
     {"id": "brightness_contrast", "name_fr": "Luminosité / contraste",
@@ -483,7 +527,8 @@ class ReadTools:
         for asset in assets:
             item = _sanitize({k: asset.get(k) for k in
                               ("id", "kind", "sha256", "probe", "rights",
-                               "craft_refs") if k in asset})
+                               "craft_refs", "audio_only")
+                              if k in asset})
             item["online"] = self._asset_online(bundle, asset)
             items.append(item)
         page, meta = _page(items, _limit(args))
@@ -509,6 +554,7 @@ class ReadTools:
             "project_id": bundle.project_id,
             "asset_id": asset_id,
             "kind": asset.get("kind"),
+            "audio_only": asset.get("audio_only") is True,
             "online": online_path is not None,
             "probe": _sanitize(probe) if isinstance(probe, dict) else None,
             "probe_status": "stored" if isinstance(probe, dict)
@@ -692,6 +738,18 @@ class ReadTools:
                         "detail": f"Sous-titre > 20 caractères/s "
                                   f"({cue.get('id')})."})
                     break
+        # Garde QA audio-only (P1-7) : preuve de séparation V1/A1,
+        # aucune frame d'un asset son-seul à l'écran.
+        try:
+            from .audio_only import audit_document as _ao_audit
+        except ImportError:  # chargement top-level (tests)
+            from audio_only import audit_document as _ao_audit  # type: ignore
+        audio_only_audit = _ao_audit(bundle.doc)
+        if audio_only_audit["audio_only_assets"]:
+            checks.append({
+                "code": "audio_only_separation",
+                "severity": "ok" if audio_only_audit["ok"] else "fail",
+                "detail": audio_only_audit["proof_fr"]})
         if not checks:
             checks.append({"code": "bundle_integrity", "severity": "ok",
                            "detail": "Aucun problème d'intégrité détecté."})
@@ -700,6 +758,7 @@ class ReadTools:
         return {
             "status": status,
             "checks": checks,
+            "audio_only": audio_only_audit,
             "unverified": [
                 "Rendu réel non analysé (aucun rapport QA stocké)",
                 "Loudness, plans noirs et silences non mesurés",
@@ -724,9 +783,12 @@ class ReadTools:
             if not isinstance(ref_id, str) or ref_id in seen:
                 continue
             seen.add(ref_id)
+            raw_kind = entry.get("kind") or "frame"
             refs.append({
                 "artifact_id": ref_id,
-                "kind": entry.get("kind") or "frame",
+                "kind": "contact_sheet" if "contact" in str(raw_kind)
+                        else "frame",
+                "raw_kind": raw_kind,
                 "timeline_id": entry.get("timeline_id"),
                 "at_ticks": entry.get("at_ticks"),
                 "sha256": entry.get("sha256"),
@@ -738,9 +800,15 @@ class ReadTools:
             })
         previews_dir = bundle.inside("previews")
         if previews_dir is not None and previews_dir.is_dir():
-            for file in sorted(previews_dir.iterdir(), key=lambda p: p.name):
+            for file in sorted(previews_dir.rglob("*"),
+                               key=lambda p: str(p)):
                 if file.is_symlink() or not file.is_file() \
                         or file.suffix.lower() not in _PREVIEW_SUFFIXES:
+                    continue
+                # Confinement : aucun lien sortant, même via sous-dossier.
+                try:
+                    file.resolve().relative_to(previews_dir.resolve())
+                except ValueError:
                     continue
                 stem = re.sub(r"[^A-Za-z0-9_.\-]", "_", file.stem)
                 ref_id = f"preview_{stem}"
@@ -750,7 +818,9 @@ class ReadTools:
                 lower = file.stem.lower()
                 kind = "contact_sheet" if "contact" in lower else "frame"
                 at_ticks = None
-                match = re.search(r"(?:at|t)[_\-]?(\d+)", lower)
+                # Borné : art_<hex> ne doit pas donner un at_ticks inventé.
+                match = re.search(
+                    r"(?:^|[_\-])(?:at|t)[_\-]?(\d+)(?:[_\-]|$)", lower)
                 if match:
                     at_ticks = int(match.group(1))
                 refs.append({

@@ -35,6 +35,9 @@ import subprocess
 import tempfile
 from dataclasses import dataclass, field
 from fractions import Fraction
+from pathlib import Path
+
+from yourcut.engines._confinement import reject_nested_manifest
 
 __all__ = [
     "MAX_PAIRS",
@@ -376,8 +379,17 @@ class Previews:
         path = os.path.abspath(str(path))
         if not os.path.isfile(path):
             raise PreviewError("vidéo introuvable")
+        # Confinement HLS/MLT : une playlist/manifest (même renommé)
+        # ferait ouvrir par ffmpeg des segments hors du bundle, voire
+        # distants. Refus avant tout décodage, comme les moteurs.
+        try:
+            reject_nested_manifest(Path(path))
+        except ValueError:
+            raise PreviewError(
+                "playlist/manifest refusé comme source d'aperçu "
+                "(références imbriquées hors confinement)") from None
         proc = self._run(self.ffprobe, [
-            "-v", "error", "-show_entries",
+            "-v", "error", "-protocol_whitelist", "file", "-show_entries",
             "stream=codec_type,width,height,avg_frame_rate,duration",
             "-show_entries", "format=duration", "-of", "json", path])
         try:
@@ -414,7 +426,8 @@ class Previews:
             for chunk in iter(lambda: fh.read(1 << 20), b""):
                 digest.update(chunk)
         proc = self._run(self.ffprobe, [
-            "-v", "error", "-show_entries", "stream=width,height",
+            "-v", "error", "-protocol_whitelist", "file",
+            "-show_entries", "stream=width,height",
             "-of", "json", path])
         try:
             stream = json.loads(
@@ -467,7 +480,8 @@ class Previews:
         height = _even(width * probe["height"] / probe["width"])
         filters = [f"scale={width}:{height}", *extra_filters]
         proc = self._run(self.ffmpeg, [
-            "-v", "error", "-y", "-ss", f"{at_s:.3f}", "-i", probe["path"],
+            "-v", "error", "-y", "-protocol_whitelist", "file",
+            "-ss", f"{at_s:.3f}", "-i", probe["path"],
             "-frames:v", "1", "-vf", ",".join(filters), out_path])
         if proc.returncode != 0 or not os.path.isfile(out_path) \
                 or os.path.getsize(out_path) == 0:
@@ -613,7 +627,8 @@ class Previews:
                     os.path.join(work, f"frame_{i:03d}.png"), filters)
             tmp = os.path.join(work, "sheet.jpg")
             proc = self._run(self.ffmpeg, [
-                "-v", "error", "-y", "-framerate", "1",
+                "-v", "error", "-y", "-protocol_whitelist", "file",
+                "-framerate", "1",
                 "-i", os.path.join(work, "frame_%03d.png"),
                 "-vf", f"tile={cols}x{rows}:margin=4:padding=4",
                 "-frames:v", "1", "-q:v", "4", tmp])
@@ -732,7 +747,9 @@ class Previews:
             right = self._label_filter("APRES", width) if use_labels else "null"
             pad = f"pad={width}:{height}:0:(oh-ih)/2"
             proc = self._run(self.ffmpeg, [
-                "-v", "error", "-y", "-i", before_png, "-i", after_png,
+                "-v", "error", "-y", "-protocol_whitelist", "file",
+                "-i", before_png, "-protocol_whitelist", "file",
+                "-i", after_png,
                 "-filter_complex",
                 f"[0:v]{pad},{left}[a];[1:v]{pad},{right}[b];"
                 f"[a][b]hstack=inputs=2",

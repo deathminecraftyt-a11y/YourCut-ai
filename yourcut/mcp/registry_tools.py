@@ -1,6 +1,6 @@
-"""Adaptateurs des outils canoniques ``yourcut.*`` — vagues 1+2+3 + vitesse + vague 4.
+"""Adaptateurs des outils canoniques ``yourcut.*`` — vagues 1+2+3 + vitesse + vague 4 + publish_*.
 
-Branche **30 des 34 canoniques** du registre gelé
+Branche **34 des 34 canoniques** du registre gelé
 (:mod:`yourcut.mcp.registry`, cœur 72 = 38 + 12 + 19 + 1 + 2) :
 
 - vague 1 (8 lecture) : catalogue templates, presets de livraison,
@@ -75,11 +75,19 @@ serveur local injecté ; sans lui, refus typé
 Depuis la CLI (processus attaché au store), le changement est relu
 par le propriétaire avant le prochain choix de job.
 
-Les 4 canoniques restants (``publish_*``) restent **non branchés**
-et reçoivent un
-refus typé honnête ``tool_not_available`` avec la raison exacte,
-jamais un faux succès, jamais une demande d'approbation pour une
-action impossible.
+Publication (2026-12-22, décision P1-10 A : paquet d'abord, envoi
+par l'utilisateur) : les 4 derniers canoniques ``publish_*`` sont
+branchés honnêtement sans connecteur plateforme ni step-up en
+ligne. ``publish_create`` prépare un **paquet local** ZIP approuvé
+signé renforcé (vidéo rendue + métadonnées exactes + manifest de
+hash + miniature optionnelle, journal ``publish.package_prepared``,
+``published=false`` : rien n'est envoyé, l'utilisateur téléverse
+manuellement). ``publish_metric_get``/``publish_update``/
+``publish_cancel`` visent une publication distante : sans
+connecteur hôte injecté (cœur prêt ``yourcut.mcp.publish_tools``,
+scope ``yourcut.publish.approve`` fermé hors-ligne), refus typé
+``connector_unavailable`` **avant** toute approbation — jamais un
+faux succès, jamais une métrique inventée.
 
 Chaque outil branché a un schéma typé (entrée fermée
 ``additionalProperties: false``, énumérations fermées, bornes) validé
@@ -99,12 +107,15 @@ import os
 import re
 import shutil
 import tempfile
+import zipfile
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Mapping, Optional
 
 from yourcut.core.read_tools import ReadToolError, ReadTools
 from yourcut.export.presets import get_preset, list_presets
 from yourcut.mcp import registry
+from yourcut.engines._confinement import reject_nested_manifest
 from yourcut.mcp.guard import check_dispatch_name, check_no_raw_arguments
 from yourcut.mcp.jobs_render import RENDER_PRESET_IDS
 
@@ -112,6 +123,7 @@ __all__ = [
     "CanonicalToolError", "CanonicalTools", "TOOL_SPECS",
     "BRANCHED", "READ_BRANCHED", "WRITE_BRANCHED",
     "PLAN_WRITE_BRANCHED", "JOB_WRITE_BRANCHED", "REFUSAL_REASONS",
+    "CONNECTOR_WRITE_BRANCHED", "PUBLISH_CONNECTOR_REFUSALS",
     "tool_specs", "validate_write_params", "execute_write",
 ]
 
@@ -124,7 +136,11 @@ READ_BRANCHED = (
     "qa_file_check", "render_estimate_size", "render_estimate_time",
     "export_preview", "lut_list", "lut_diff_get",
     "color_scope_list", "audio_meter_list", "publish_list",
-    "music_analyze",  # hors cœur I (budget I ≤ 4), lecture
+    "publish_metric_get",  # lecture distante : refus sans connecteur
+    "music_analyze",  # hors cœur I (budget I ≤ 5), lecture
+    # P0-3 QA sync/freeze/planche (hors cœur I), lecture.
+    "qa_sync", "qa_freeze_check", "qa_contact_sheet_generate",
+    "asset_scene_list",  # P2-9 hors cœur I (budget I ≤ 5), lecture
 )
 #: Canoniques écriture branchés (vague 2) : exécution seulement via
 #: l'action approuvée signée du serveur local, jamais en direct ici.
@@ -137,7 +153,13 @@ WRITE_BRANCHED = (
     "interchange_import", "preset_create", "preset_delete",
     "publish_metadata_generate", "captions_generate",
     "voice_synthesize",
+    # Publication P1-10 A : paquet local approuvé, aucun envoi.
+    "publish_create",
 )
+#: Écritures distantes branchées en refus explicite sans connecteur
+#: hôte + step-up en ligne (jamais d'approbation demandée pour une
+#: action impossible dans ce serveur local).
+CONNECTOR_WRITE_BRANCHED = ("publish_update", "publish_cancel")
 #: Écritures canoniques de plan branchées (2026-12-22) : exécutées
 #: par le serveur local via plan approuvé (opérations core), pas ici.
 PLAN_WRITE_BRANCHED = ("clip_speed_set", "text_update")
@@ -145,36 +167,34 @@ PLAN_WRITE_BRANCHED = ("clip_speed_set", "text_update")
 #: exécutée par le JobManager vivant du serveur local injecté ici,
 #: scope write sans approbation d'artefact/plan (comme job_cancel).
 JOB_WRITE_BRANCHED = ("job_priority_set",)
-#: Les 30 canoniques branchés du cœur (doit égaler
+#: Les 34 canoniques branchés du cœur (doit égaler
 #: ``registry.BRANCHES_CANONIQUES``, vérifié par test).
 BRANCHED = (READ_BRANCHED + WRITE_BRANCHED + PLAN_WRITE_BRANCHED
-            + JOB_WRITE_BRANCHED)
-#: Dont hors cœur gelé 72 : music_analyze (budget I), jamais compté
-#: dans les 72 ni dans les 19 canoniques du cœur.
-HORS_COEUR_BRANCHED = ("music_analyze",)
+            + JOB_WRITE_BRANCHED + CONNECTOR_WRITE_BRANCHED)
+#: Dont hors cœur gelé 72 : music_analyze + 3 QA P0-3 (budget I), jamais comptés dans les 72 ni les canoniques du cœur.
+HORS_COEUR_BRANCHED = ("music_analyze", "qa_sync", "qa_freeze_check",
+                       "qa_contact_sheet_generate", "asset_scene_list")
 
-#: Raison exacte du refus pour chacun des 4 canoniques restants.
-REFUSAL_REASONS: Mapping[str, str] = {
-    # Cœur prêt dans yourcut.mcp.publish_tools (connecteur hôte +
-    # step-up), mais non branché au serveur local : les deux portes
-    # ci-dessous sont fermées, les lister serait une survente.
-    "publish_create": "aucun connecteur plateforme injecté côté "
-                      "hôte et approbation publication fermée "
-                      "hors-ligne (scope yourcut.publish.approve, "
-                      "step-up Quantum en ligne requis) ; cœur "
-                      "prêt dans yourcut.mcp.publish_tools, "
-                      "publish_list/publish_metadata_generate "
-                      "(locaux) sont branchés, publier ne l'est pas",
+#: Aucun canonique du cœur ne reste non branché (34/34).
+REFUSAL_REASONS: Mapping[str, str] = {}
+
+#: Raison exacte du refus sans connecteur pour les 3 outils distants.
+PUBLISH_CONNECTOR_REFUSALS: Mapping[str, str] = {
     "publish_metric_get": "aucun connecteur plateforme injecté "
-                          "côté hôte : aucune métrique sans compte "
-                          "connecté (cœur prêt dans "
+                          "côté hôte dans ce serveur local : aucune "
+                          "métrique sans compte connecté, aucune "
+                          "valeur inventée (cœur prêt dans "
                           "yourcut.mcp.publish_tools)",
     "publish_update": "aucun connecteur plateforme injecté côté "
                       "hôte et approbation publication fermée "
-                      "hors-ligne (step-up en ligne requis)",
+                      "hors-ligne (scope yourcut.publish.approve, "
+                      "step-up Quantum en ligne requis) : rien "
+                      "n'est modifié à distance",
     "publish_cancel": "aucun connecteur plateforme injecté côté "
                       "hôte et approbation publication fermée "
-                      "hors-ligne (step-up en ligne requis)",
+                      "hors-ligne (scope yourcut.publish.approve, "
+                      "step-up Quantum en ligne requis) : rien "
+                      "n'est annulé à distance",
 }
 
 _PRESET_IDS = [p.id for p in list_presets()]
@@ -200,13 +220,14 @@ def _output(props: dict) -> dict:
 
 
 def _spec(name: str, description: str, input_schema: dict,
-          output_schema: dict, *, scope: str = READ) -> dict:
+          output_schema: dict, *, scope: str = READ,
+          destructive: bool = False) -> dict:
     return {
         "name": f"yourcut.{name}",
         "description": description,
         "scope": scope,
         "annotations": {"readOnlyHint": scope == READ,
-                        "destructiveHint": False,
+                        "destructiveHint": destructive,
                         "idempotentHint": True,
                         "openWorldHint": False},
         "inputSchema": input_schema,
@@ -328,11 +349,16 @@ TOOL_SPECS: list[dict[str, Any]] = [
                   "fps_den": {"type": "integer", "minimum": 1,
                               "maximum": 1001},
                   "expected_revision": {"type": "integer",
-                                        "minimum": 0}},
+                                        "minimum": 0},
+                  "memory_budget_mb": {"type": "integer",
+                                       "minimum": 64,
+                                       "maximum": 65536}},
                  ["project_id", "preset_id"]),
           _output({"project_id": _ID,
                    "preset": {"type": "object"},
                    "estimated_bytes": {"type": ["integer", "null"]},
+                   "memory_budget": {"type": "object"},
+                   "estimate": {"type": "object"},
                    "warnings_fr": {"type": "array"}})),
     # -- vague 2 lecture : LUT du bundle -------------------------------
     _spec("lut_list",
@@ -397,15 +423,17 @@ TOOL_SPECS: list[dict[str, Any]] = [
     _spec("publish_list",
           "Publications du projet lues au journal chaîné du bundle "
           "(événements publish.* de yourcut.export.publish) : un "
-          "état par plan (preview/approved/started/done/failed), "
-          "plateforme, compte, titre, visibilité, url/id distant si "
-          "publié. Lecture seule : aucun compte plateforme n'est "
-          "contacté, publier reste non branché (publish_create).",
+          "état par plan (preview/package_prepared/approved/"
+          "started/done/failed…), plateforme, compte, titre, "
+          "visibilité, url/id distant si publié, paquet local si "
+          "préparé (published=false). Lecture seule : aucun compte "
+          "plateforme n'est contacté.",
           _input({"project_id": _ID, "limit": _LIMIT,
                   "status": {"type": "string", "enum": [
-                      "preview", "approved", "started", "done",
-                      "failed", "updated", "update_failed",
-                      "cancelled", "cancel_failed"]}},
+                      "preview", "package_prepared", "approved",
+                      "started", "done", "failed", "updated",
+                      "update_failed", "cancelled",
+                      "cancel_failed"]}},
                  ["project_id"]),
           _output({"project_id": _ID,
                    "publications": {"type": "array"},
@@ -654,8 +682,8 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "hashtags) par gabarit déterministe depuis le projet "
           "(nom, durée, captions) et topic/keywords fournis, artefact "
           "JSON du bundle. Aucune plateforme contactée, aucune IA "
-          "revendiquée : texte à relire avant publish_create (non "
-          "branché)." + _APPROVAL_NOTE,
+          "revendiquée : texte à relire avant publish_create "
+          "(paquet local, aucun envoi)." + _APPROVAL_NOTE,
           _input({"project_id": _ID,
                   "platform": {"type": "string", "enum": [
                       "youtube", "tiktok", "instagram", "x",
@@ -748,8 +776,8 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "un plan approuvé par l'utilisateur (plan_preview avec "
           "l'opération text.set/text.remove exacte, approbation hors "
           "MCP), puis plan_id/plan_hash/expected_revision/"
-          "idempotency_key. État documentaire : le rendu local "
-          "n'incruste pas encore les titres.",
+          "idempotency_key. Rendu local : titre incrusté "
+          "(title_render, style fermé du template).",
           _input({"project_id": _ID,
                   "action": {"type": "string",
                              "enum": ["set", "remove"]},
@@ -794,6 +822,117 @@ TOOL_SPECS: list[dict[str, Any]] = [
                    "queue_position": {"type": ["integer", "null"]},
                    "queued_total": {"type": "integer"}}),
           scope=WRITE),
+    # -- publication P1-10 A : paquet local + refus sans connecteur --
+    _spec("publish_metric_get",
+          "Métriques plateforme d'une publication distante "
+          "(remote_id du journal). Sans connecteur plateforme "
+          "injecté côté hôte dans ce serveur local : refus typé "
+          "connector_unavailable, aucune métrique inventée, aucun "
+          "compte contacté.",
+          _input({"project_id": _ID,
+                  "platform": {"type": "string", "enum": [
+                      "youtube", "tiktok", "instagram", "x",
+                      "facebook"]},
+                  "account_id": _ID,
+                  "remote_id": {"type": "string", "minLength": 1,
+                                "maxLength": 256}},
+                 ["project_id", "platform", "account_id",
+                  "remote_id"]),
+          _output({"project_id": _ID,
+                   "metrics": {"type": "object"}})),
+    _spec("publish_create",
+          "Prépare un PAQUET LOCAL de publication (décision P1-10 A) : "
+          "ZIP approuvé signé renforcé contenant la vidéo rendue "
+          "(artifact_id, hash revérifié), metadata.json exact "
+          "(plateforme/compte/titre/description/hashtags/visibilité/"
+          "preset), manifest.json (plan_hash + sha256) et miniature "
+          "optionnelle (thumbnail_artifact_id). NE PUBLIE RIEN : "
+          "aucun connecteur plateforme n'est branché dans ce serveur "
+          "local, aucun envoi réseau, statut package_prepared avec "
+          "published=false ; l'utilisateur téléverse manuellement. "
+          "L'envoi direct exigera connecteur hôte + step-up en ligne "
+          "(yourcut.publish.approve, fermé hors-ligne)."
+          + _APPROVAL_NOTE,
+          _input({"project_id": _ID,
+                  "artifact_id": {"type": "string",
+                                  "pattern": r"^art_[0-9a-f]{24}$"},
+                  "thumbnail_artifact_id": {
+                      "type": "string",
+                      "pattern": r"^art_[0-9a-f]{24}$"},
+                  "platform": {"type": "string", "enum": [
+                      "youtube", "tiktok", "instagram", "x",
+                      "facebook"]},
+                  "account_id": _ID,
+                  "title": {"type": "string", "minLength": 1,
+                            "maxLength": 200},
+                  "description": {"type": "string",
+                                  "maxLength": 5000},
+                  "hashtags": {"type": "array", "maxItems": 30,
+                               "items": {"type": "string",
+                                         "minLength": 1,
+                                         "maxLength": 60}},
+                  "visibility": {"type": "string", "enum": [
+                      "private", "unlisted", "public"]},
+                  "preset_id": _ID,
+                  **_ACTION_PROPS},
+                 ["project_id", "artifact_id", "platform",
+                  "account_id", "title", *_ACTION_REQUIRED]),
+          _output({"project_id": _ID,
+                   "status": {"type": "string"},
+                   "published": {"type": "boolean"},
+                   "artifact": {"type": "object"},
+                   "plan_hash": {"type": "string"},
+                   "metadata": {"type": "object"}}),
+          scope=WRITE),
+    _spec("publish_update",
+          "Modifierait les métadonnées d'une publication distante "
+          "via un connecteur plateforme hôte + approbation step-up "
+          "en ligne. Les deux sont absents de ce serveur local : "
+          "refus typé connector_unavailable avant toute "
+          "approbation, rien n'est modifié (le paquet local se "
+          "reprépare avec publish_create).",
+          _input({"project_id": _ID,
+                  "platform": {"type": "string", "enum": [
+                      "youtube", "tiktok", "instagram", "x",
+                      "facebook"]},
+                  "account_id": _ID,
+                  "remote_id": {"type": "string", "minLength": 1,
+                                "maxLength": 256},
+                  "title": {"type": "string", "minLength": 1,
+                            "maxLength": 200},
+                  "description": {"type": "string",
+                                  "maxLength": 5000},
+                  "hashtags": {"type": "array", "maxItems": 30,
+                               "items": {"type": "string",
+                                         "minLength": 1,
+                                         "maxLength": 60}},
+                  "visibility": {"type": "string", "enum": [
+                      "private", "unlisted", "public"]},
+                  **_ACTION_PROPS},
+                 ["project_id", "platform", "account_id",
+                  "remote_id", *_ACTION_REQUIRED]),
+          _output({"project_id": _ID,
+                   "status": {"type": "string"}}),
+          scope=WRITE),
+    _spec("publish_cancel",
+          "Annulerait une publication distante via un connecteur "
+          "plateforme hôte + approbation step-up en ligne. Les deux "
+          "sont absents de ce serveur local : refus typé "
+          "connector_unavailable avant toute approbation, rien "
+          "n'est annulé à distance.",
+          _input({"project_id": _ID,
+                  "platform": {"type": "string", "enum": [
+                      "youtube", "tiktok", "instagram", "x",
+                      "facebook"]},
+                  "account_id": _ID,
+                  "remote_id": {"type": "string", "minLength": 1,
+                                "maxLength": 256},
+                  **_ACTION_PROPS},
+                 ["project_id", "platform", "account_id",
+                  "remote_id", *_ACTION_REQUIRED]),
+          _output({"project_id": _ID,
+                   "status": {"type": "string"}}),
+          scope=WRITE, destructive=True),
     _spec("music_analyze",
           "Analyse complète d'une musique pour IA, JSON compact "
           "économe en tokens : BPM, grille beats/downbeats, drop, "
@@ -820,6 +959,98 @@ TOOL_SPECS: list[dict[str, Any]] = [
                    "drop": {"type": ["object", "null"]},
                    "sections": {"type": "array"},
                    "rec": {"type": "object"}})),
+    _spec("qa_sync",
+          "QA sync P0-3 : cuts planifiés vs grille beats (music_offset_s "
+          "= temps musique à 0 timeline, demi-beats optionnels) et vs "
+          "cuts réels détectés dans le rendu (render_file confiné "
+          "racine, détection de scènes appariée au plus proche). "
+          "Écarts ms/frames max/moyenne, verdict ±1 frame "
+          "(tolerance_frames), détections extra rapportées. "
+          "beats_s et/ou render_file requis.",
+          _input({"planned_cuts_s": {"type": "array", "minItems": 1,
+                                     "maxItems": 2000,
+                                     "items": _NUM(0, 86400)},
+                  "beats_s": {"type": "array", "minItems": 1,
+                              "maxItems": 10000,
+                              "items": _NUM(0, 86400)},
+                  "render_file": {"type": "string", "minLength": 1,
+                                  "maxLength": 512},
+                  "fps": _FPS,
+                  "music_offset_s": _NUM(-3600, 3600),
+                  "include_half_beats": {"type": "boolean"},
+                  "tolerance_frames": _NUM(0, 30),
+                  "match_window_ms": _NUM(1, 5000),
+                  "scene_threshold": _NUM(0.01, 0.99),
+                  "crop_center_square": {"type": "boolean"}},
+                 ["planned_cuts_s"]),
+          _output({"schema": {"type": "string"},
+                   "status": {"enum": ["pass", "warn", "fail"]},
+                   "fps": {"type": "number"},
+                   "planned_vs_beats": {"type": "object"},
+                   "planned_vs_render": {"type": "object"},
+                   "warnings": {"type": "array"}})),
+    _spec("qa_freeze_check",
+          "freezedetect direct sur un fichier rendu confiné racine : "
+          "intervalles gelés (noise_db, min_duration_s), statut "
+          "pass si aucun gel. crop_center_square ignore letterbox.",
+          _input({"file": {"type": "string", "minLength": 1,
+                           "maxLength": 512},
+                  "noise_db": _NUM(-90, 0),
+                  "min_duration_s": _NUM(0.05, 60),
+                  "crop_center_square": {"type": "boolean"}},
+                 ["file"]),
+          _output({"schema": {"type": "string"},
+                   "status": {"enum": ["pass", "warn"]},
+                   "freeze_intervals": {"type": "array"},
+                   "freeze_count": {"type": "integer"}})),
+    _spec("qa_contact_sheet_generate",
+          "Planche-contact d'un fichier rendu confiné racine "
+          "(vignettes horodatées, plafond 60) pour prouver un edit "
+          "sans sortir de YourCut. Artefact écrit dans le cache QA "
+          "local .yourcut-qa/ seulement : aucun projet modifié, "
+          "référence id + sha256, unverified obligatoire.",
+          _input({"file": {"type": "string", "minLength": 1,
+                           "maxLength": 512},
+                  "interval_s": _NUM(0.05, 3600),
+                  "max_tiles": {"type": "integer", "minimum": 1,
+                                "maximum": 60},
+                  "columns": {"type": "integer", "minimum": 1,
+                              "maximum": 12},
+                  "tile_width": {"type": "integer", "minimum": 60,
+                                 "maximum": 1080}},
+                 ["file"]),
+          _output({"schema": {"type": "string"},
+                   "kind": {"type": "string"},
+                   "sheet": {"type": "object"},
+                   "tile_count": {"type": "integer"},
+                   "timestamps_s": {"type": "array"}})),
+    _spec("asset_scene_list",
+          "Scènes et meilleurs segments animés d'un asset vidéo "
+          "pour montage IA, JSON compact : cuts, durée, mouvement, "
+          "freeze, texte/UI suspect, popup de fin exclu avec raison, "
+          "meilleurs segments source_in/out classés par score. "
+          "Source jamais modifiée ni envoyée. Exactement un de file "
+          "(confiné racine) ou project_id+asset_id.",
+          _input({"file": {"type": "string", "minLength": 1,
+                           "maxLength": 512},
+                  "project_id": _ID, "asset_id": _ID,
+                  "start_s": _NUM(0, 3600),
+                  "duration_s": _NUM(0.5, 600),
+                  "sample_fps": _NUM(2, 30),
+                  "threshold": _NUM(0.05, 0.95),
+                  "min_scene_len_s": _NUM(0.1, 10),
+                  "min_usable_s": _NUM(0.1, 30),
+                  "target_segment_s": _NUM(0.2, 30),
+                  "ui_safety_s": _NUM(0, 5),
+                  "include_ui_truncated": {"type": "boolean"},
+                  "max_segments": {"type": "integer", "minimum": 1,
+                                   "maximum": 300}},
+                 []),
+          _output({"schema": {"type": "string"},
+                   "counts": {"type": "object"},
+                   "scenes": {"type": "array"},
+                   "best_segments": {"type": "array"},
+                   "excluded": {"type": "array"}})),
 ]
 
 _SPEC_BY_NAME = {s["name"].removeprefix("yourcut."): s
@@ -1011,11 +1242,73 @@ def _resolve_asset(bundle: Path, doc: dict, asset_id: str,
                     "asset_hash_mismatch",
                     f"Hash de l'asset {asset_id} différent du hash "
                     "déclaré dans le bundle : refusé.")
+        try:
+            reject_nested_manifest(resolved)
+        except ValueError:
+            raise CanonicalToolError(
+                "asset_manifest_refused",
+                f"Asset {asset_id} : playlist/manifest refusé "
+                "(références imbriquées hors confinement).") from None
         return asset, resolved.relative_to(
             bundle_resolved).as_posix(), resolved
     raise CanonicalToolError(
         "asset_offline",
         f"Asset {asset_id} absent du bundle (hors ligne).")
+
+
+def _resolve_export_artifact(bundle: Path, artifact_id: str,
+                             formats: tuple) -> tuple[Path, str, str, int]:
+    """Artefact rendu du bundle par id : sidecar + hash revérifiés.
+
+    Retourne ``(chemin, format, sha256:…, taille)``. Confiné au
+    bundle, symlink refusé, contenu changé depuis le rendu refusé.
+    """
+    exports = bundle / "exports"
+    sidecar_path = exports / f"{artifact_id}.json"
+    if sidecar_path.is_symlink() or not sidecar_path.is_file():
+        raise CanonicalToolError(
+            "artifact_not_found",
+            f"Artefact introuvable dans le bundle : {artifact_id} "
+            "(rendre d'abord, préparer le paquet ensuite).")
+    try:
+        sidecar = json.loads(sidecar_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise CanonicalToolError(
+            "artifact_invalid",
+            f"Sidecar d'artefact illisible : {artifact_id}.") from exc
+    artifact = sidecar.get("artifact") \
+        if isinstance(sidecar, dict) else None
+    if not isinstance(artifact, dict) \
+            or artifact.get("artifact_id") != artifact_id:
+        raise CanonicalToolError(
+            "artifact_invalid",
+            f"Sidecar incohérent pour {artifact_id} : refusé.")
+    fmt = str(artifact.get("format") or "").lower()
+    if fmt not in formats:
+        raise CanonicalToolError(
+            "artifact_kind_mismatch",
+            f"Artefact {artifact_id} au format {fmt!r} : attendu "
+            f"{'/'.join(formats)}.")
+    path = exports / f"{artifact_id}.{fmt}"
+    if path.is_symlink() or not path.is_file() \
+            or bundle.resolve() not in path.resolve().parents:
+        raise CanonicalToolError(
+            "artifact_not_found",
+            f"Fichier d'artefact absent ou hors bundle : "
+            f"{artifact_id}.{fmt}.")
+    digest = _sha256_file(path)
+    size = path.stat().st_size
+    if size == 0:
+        raise CanonicalToolError(
+            "artifact_invalid", "Artefact vide : rien à préparer.")
+    declared = artifact.get("sha256")
+    if not isinstance(declared, str) or declared.removeprefix(
+            "sha256:") != digest:
+        raise CanonicalToolError(
+            "artifact_hash_mismatch",
+            f"Hash de l'artefact {artifact_id} différent du "
+            "sidecar : refusé (contenu changé depuis le rendu).")
+    return path, fmt, "sha256:" + digest, size
 
 
 def _probe(path: Path):
@@ -1151,6 +1444,13 @@ _WRITE_DEFAULTS = {
     "interchange_import": {"format": "auto", "fps": 30},
     "preset_create": {}, "preset_delete": {},
     "publish_metadata_generate": {"keywords": [], "language": "fr"},
+    # mode/delivery figés par le serveur (jamais un argument MCP) :
+    # l'approbation hors-ligne ne couvre que le paquet local.
+    "publish_create": {"description": "", "hashtags": [],
+                       "visibility": "private",
+                       "preset_id": "yourcut-youtube-1080p",
+                       "mode": "package_local",
+                       "delivery": "manual_upload"},
     "captions_generate": {"language": "fr", "model": "small",
                           "width": 1080, "height": 1920, "fps": 30},
     "voice_synthesize": {"speed": 1.0},
@@ -1323,6 +1623,44 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
                 "insupprimable).")
     elif name == "publish_metadata_generate":
         pass  # projet/révision déjà contrôlés ; gabarit pur ensuite
+    elif name == "publish_create":
+        if params.get("mode") != "package_local" \
+                or params.get("delivery") != "manual_upload":
+            raise CanonicalToolError(
+                "connector_unavailable",
+                "publish_create n'exécute localement que le paquet "
+                "préparé (P1-10 A) ; l'envoi direct exige un "
+                "connecteur hôte + step-up en ligne, absents ici.")
+        if not params["title"].strip():
+            raise _invalid("publish_create.title : vide refusé")
+        params["hashtags"] = [h.lstrip("#").strip()
+                              for h in params.get("hashtags") or []]
+        if any(not h for h in params["hashtags"]):
+            raise _invalid("publish_create.hashtags : vide refusé")
+        from yourcut.export.publish import PublishError, PublishRequest
+        try:
+            PublishRequest(
+                platform=params["platform"],
+                account=params["account_id"],
+                title=params["title"],
+                description=params.get("description") or "",
+                hashtags=tuple(params["hashtags"]),
+                visibility=params.get("visibility") or "private",
+                preset_id=params.get("preset_id")
+                or "yourcut-youtube-1080p",
+                project_revision=str(params["expected_revision"]))
+        except PublishError as exc:
+            raise _invalid(str(exc)) from exc
+        assets["video"] = _resolve_export_artifact(
+            bundle, params["artifact_id"],
+            ("mp4", "mov", "webm", "mkv"))
+        if params.get("thumbnail_artifact_id"):
+            if params["thumbnail_artifact_id"] == params["artifact_id"]:
+                raise _invalid(
+                    "publish_create : miniature et vidéo distinctes")
+            assets["thumbnail"] = _resolve_export_artifact(
+                bundle, params["thumbnail_artifact_id"],
+                ("png", "jpg", "jpeg", "webp"))
     elif name == "captions_generate":
         _captions_provisioning()
         assets["source"] = _resolve_asset(
@@ -1687,6 +2025,147 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
                 "measurements": measurements, "params": params}
 
 
+    if short == "publish_create":
+        # Paquet local P1-10 A : aucun envoi, aucun connecteur.
+        from yourcut.core.journal import Journal, JournalError
+        from yourcut.export.publish import (
+            PublishRequest, compute_plan_hash)
+        video_path, video_fmt, file_hash, file_size = assets["video"]
+        request = PublishRequest(
+            platform=params["platform"], account=params["account_id"],
+            title=params["title"],
+            description=params.get("description") or "",
+            hashtags=tuple(params.get("hashtags") or []),
+            visibility=params.get("visibility") or "private",
+            preset_id=params.get("preset_id")
+            or "yourcut-youtube-1080p",
+            project_revision=str(params["expected_revision"]))
+        plan_hash = compute_plan_hash(request, file_hash, file_size)
+        prepared_at = datetime.now(timezone.utc).isoformat()
+        metadata = {
+            "schema": "yourcut.publish-package/v1",
+            "mode": "package_local", "delivery": "manual_upload",
+            "published": False,
+            "platform": params["platform"],
+            "account_id": params["account_id"],
+            "title": params["title"],
+            "description": params.get("description") or "",
+            "hashtags": list(params.get("hashtags") or []),
+            "visibility": params.get("visibility") or "private",
+            "preset_id": params.get("preset_id")
+            or "yourcut-youtube-1080p",
+            "project_id": project_id,
+            "project_revision": params["expected_revision"],
+            "source_artifact_id": params["artifact_id"],
+            "thumbnail_artifact_id": params.get(
+                "thumbnail_artifact_id"),
+            "video_file": f"video.{video_fmt}",
+            "file_sha256": file_hash, "file_size": file_size,
+            "plan_hash": plan_hash, "prepared_at": prepared_at,
+        }
+        journal = Journal(bundle / "history" / "journal.jsonl")
+        try:
+            journal.append_event({
+                "kind": "publish.preview", "plan_hash": plan_hash,
+                "file_sha256": file_hash, "file_size": file_size,
+                "platform": params["platform"],
+                "account": params["account_id"],
+                "title": params["title"],
+                "visibility": metadata["visibility"],
+                "preset_id": metadata["preset_id"],
+                "project_revision": str(
+                    params["expected_revision"]),
+                "artifact_id": params["artifact_id"],
+                "created_at": prepared_at})
+        except JournalError as exc:
+            raise CanonicalToolError(
+                "journal_corrupt",
+                f"Journalisation impossible : {exc}. Paquet non "
+                "préparé.") from exc
+        jobs_root = root / ".yourcut-mcp" / "engine-jobs"
+        jobs_root.mkdir(parents=True, exist_ok=True)
+        work = Path(tempfile.mkdtemp(dir=jobs_root, prefix="pkg-"))
+        produced = work / "package.zip"
+        readme = (
+            "Paquet de publication YourCut — RIEN N'A ETE PUBLIE.\n"
+            f"Plateforme visee : {params['platform']} "
+            f"(compte {params['account_id']}).\n"
+            "Televersez manuellement le fichier video avec les "
+            "metadonnees de metadata.json, puis verifiez la "
+            "visibilite sur la plateforme.\n")
+        # ZIP stocké (vidéo déjà compressée), dates d'entrées
+        # figées ; prepared_at dans metadata.json date le paquet.
+        stamp = zipfile.ZipInfo("x", date_time=(1980, 1, 1, 0, 0, 0))
+        def _entry(name):
+            info = zipfile.ZipInfo(name, date_time=stamp.date_time)
+            info.compress_type = zipfile.ZIP_STORED
+            info.external_attr = 0o600 << 16
+            return info
+        with zipfile.ZipFile(produced, "w",
+                             zipfile.ZIP_STORED) as archive:
+            with video_path.open("rb") as src, archive.open(
+                    _entry(f"video.{video_fmt}"), "w",
+                    force_zip64=True) as dst:
+                shutil.copyfileobj(src, dst)
+            if "thumbnail" in assets:
+                thumb_path, thumb_fmt, _h, _s = assets["thumbnail"]
+                with thumb_path.open("rb") as src, archive.open(
+                        _entry(f"thumbnail.{thumb_fmt}"), "w",
+                        force_zip64=True) as dst:
+                    shutil.copyfileobj(src, dst)
+            archive.writestr(_entry("metadata.json"), json.dumps(
+                metadata, ensure_ascii=False, indent=2))
+            archive.writestr(_entry("manifest.json"), json.dumps({
+                "schema": "yourcut.publish-package-manifest/v1",
+                "plan_hash": plan_hash, "published": False,
+                "files": {
+                    f"video.{video_fmt}": file_hash,
+                    **({f"thumbnail.{assets['thumbnail'][1]}":
+                        assets["thumbnail"][2]}
+                       if "thumbnail" in assets else {})},
+            }, ensure_ascii=False, indent=2))
+            archive.writestr(_entry("LISEZ-MOI.txt"), readme)
+        artifact = _publish_artifact(
+            bundle, short, params, produced, "publish_package",
+            "zip", {"platform": params["platform"],
+                    "plan_hash": plan_hash, "published": False})
+        try:
+            journal.append_event({
+                "kind": "publish.package_prepared",
+                "plan_hash": plan_hash,
+                "platform": params["platform"],
+                "account": params["account_id"],
+                "title": params["title"],
+                "visibility": metadata["visibility"],
+                "preset_id": metadata["preset_id"],
+                "artifact_id": artifact["artifact_id"],
+                "source_artifact_id": params["artifact_id"],
+                "file_sha256": file_hash,
+                "package_sha256": artifact["sha256"],
+                "published": False, "delivery": "manual_upload",
+                "prepared_at": prepared_at})
+        except JournalError as exc:
+            raise CanonicalToolError(
+                "journal_corrupt",
+                f"Paquet produit ({artifact['artifact_id']}) mais "
+                f"journalisation impossible : {exc}. Rien n'a été "
+                "publié.") from exc
+        return {"project_id": project_id,
+                "status": "package_prepared", "published": False,
+                "platform": params["platform"],
+                "account_id": params["account_id"],
+                "artifact": artifact, "plan_hash": plan_hash,
+                "source_artifact_id": params["artifact_id"],
+                "file_sha256": file_hash, "metadata": metadata,
+                "connector": {"status": "unavailable",
+                              "code": "connector_unavailable"},
+                "next_step_fr": "Rien n'a été publié : téléverser "
+                                "manuellement la vidéo du paquet "
+                                "avec metadata.json sur la "
+                                "plateforme, puis vérifier la "
+                                "visibilité.",
+                "params": params}
+
     if short == "thumbnail_generate":
         from yourcut.mcp.previews import PreviewError, Previews
         exports = bundle / "exports"
@@ -1741,7 +2220,7 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
                 "final_lufs": result.final_lufs,
                 "final_true_peak_dbtp": result.final_true_peak_dbtp,
                 "music_reduction_db": result.music_reduction_db,
-                "duration_ms": result.duration_ms,
+                "elapsed_ms": result.duration_ms,  # calcul, pas durée média
                 "warnings": result.warnings,
                 "unverified": result.unverified}
             kind = "audio_ducking"
@@ -1769,7 +2248,7 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
                 "hum_reduction_db": result.hum_reduction_db,
                 "output_peak_db": result.output_peak_db,
                 "leveler_gain_db": result.leveler_gain_db,
-                "duration_ms": result.duration_ms,
+                "elapsed_ms": result.duration_ms,  # calcul, pas durée média
                 "warnings": result.warnings,
                 "unverified": result.unverified}
             kind = "audio_dialogue_restore"
@@ -2519,7 +2998,7 @@ def _metadata_build(doc: dict, params: dict) -> dict:
             "method": "gabarit déterministe local (aucune IA, "
                       "aucune plateforme contactée)",
             "note_fr": "Métadonnées à relire et adapter avant "
-                       "publication ; publish_create non branché."}
+                       "publish_create (paquet local, aucun envoi)."}
 
 
 def _captions_provisioning() -> tuple:
@@ -2791,6 +3270,22 @@ class CanonicalTools:
                 f"yourcut.{short} non branché : "
                 + REFUSAL_REASONS.get(short, "vague ultérieure") + ".")
         clean = _validate(short, args)
+        if short in CONNECTOR_WRITE_BRANCHED:
+            # Refus explicite sans connecteur, avant toute
+            # approbation : schéma + projet + révision contrôlés,
+            # aucun effet, aucune demande déposée.
+            bundle, doc = _find_bundle(self.root, clean["project_id"])
+            _check_revision(doc, clean["expected_revision"])
+            if short == "publish_update" and not any(
+                    k in clean for k in ("title", "description",
+                                         "hashtags", "visibility")):
+                raise _invalid(
+                    "publish_update : au moins un champ à modifier "
+                    "(title/description/hashtags/visibility)")
+            raise CanonicalToolError(
+                "connector_unavailable",
+                f"yourcut.{short} refusé : "
+                + PUBLISH_CONNECTOR_REFUSALS[short] + ".")
         if short in PLAN_WRITE_BRANCHED:
             # Jamais d'exécution directe : plan approuvé via le
             # serveur local, comme clip_split.
@@ -3079,6 +3574,13 @@ class CanonicalTools:
                         "seuls les mètres astats sont rendus."),
         }
 
+    def _publish_metric_get(self, args: dict) -> dict:
+        _find_bundle(self.root, args["project_id"])
+        raise CanonicalToolError(
+            "connector_unavailable",
+            "yourcut.publish_metric_get refusé : "
+            + PUBLISH_CONNECTOR_REFUSALS["publish_metric_get"] + ".")
+
     def _publish_list(self, args: dict) -> dict:
         bundle, _doc = _find_bundle(self.root, args["project_id"])
         journal_path = bundle / "history" / "journal.jsonl"
@@ -3118,6 +3620,9 @@ class CanonicalTools:
                             "project_revision", "file_sha256",
                             "file_size", "created_at", "approved_at",
                             "started_at", "published_at", "failed_at",
+                            "prepared_at", "artifact_id",
+                            "source_artifact_id", "package_sha256",
+                            "published", "delivery",
                             "url", "remote_id", "error"):
                     if payload.get(key) is not None:
                         entry[key] = payload[key]
@@ -3132,7 +3637,9 @@ class CanonicalTools:
                 "truncated": len(publications) > limit,
                 "note_fr": "Lu au journal chaîné du bundle "
                            "(publish.*) ; aucune plateforme "
-                           "contactée, publish_create non branché."}
+                           "contactée. package_prepared = paquet "
+                           "local prêt, published=false, envoi "
+                           "manuel par l'utilisateur."}
 
 
     def _qa_catalog_list(self, args: dict) -> dict:
@@ -3224,6 +3731,119 @@ class CanonicalTools:
         except MusicAnalyzeError as exc:
             raise CanonicalToolError(exc.code, exc.message) from exc
         return {**source, **result}
+
+    # -- QA sync P0-3 (hors cœur I, lecture) ---------------------------
+
+    def _confined_file(self, relative: str) -> Path:
+        root = self.root.resolve()
+        candidate = root / relative
+        if candidate.is_symlink():
+            raise CanonicalToolError(
+                "path_refused", "Lien symbolique refusé.")
+        resolved = candidate.resolve()
+        if root not in resolved.parents:
+            raise CanonicalToolError(
+                "path_refused",
+                "Fichier hors de la racine locale : refusé.")
+        return resolved
+
+    def _asset_scene_list(self, args: dict) -> dict:
+        from yourcut.engines.scenes.analyze import (
+            ScenesAnalyzeError, analyze_scenes)
+        has_file = "file" in args
+        has_asset = "project_id" in args or "asset_id" in args
+        if has_file == has_asset or (has_asset and not (
+                "project_id" in args and "asset_id" in args)):
+            raise _invalid("asset_scene_list : exactement un de file "
+                           "ou project_id+asset_id requis")
+        if has_file:
+            root = self.root.resolve()
+            candidate = root / args["file"]
+            if candidate.is_symlink():
+                raise CanonicalToolError(
+                    "path_refused", "Lien symbolique refusé.")
+            resolved = candidate.resolve()
+            if root not in resolved.parents:
+                raise CanonicalToolError(
+                    "path_refused",
+                    "Fichier hors de la racine locale : refusé.")
+            path, source = resolved, {"file": resolved.name}
+        else:
+            bundle, doc = _find_bundle(self.root, args["project_id"])
+            _asset, _rel, path = _resolve_asset(
+                bundle, doc, args["asset_id"], ("video",))
+            source = {"project_id": args["project_id"],
+                      "asset_id": args["asset_id"]}
+        try:
+            result = analyze_scenes(
+                path, start_s=float(args.get("start_s", 0)),
+                duration_s=args.get("duration_s"),
+                sample_fps=float(args.get("sample_fps", 10)),
+                threshold=float(args.get("threshold", 0.35)),
+                min_scene_len_s=float(args.get("min_scene_len_s", 0.5)),
+                min_usable_s=float(args.get("min_usable_s", 0.5)),
+                target_segment_s=float(
+                    args.get("target_segment_s", 1.5)),
+                ui_safety_s=float(args.get("ui_safety_s", 0.3)),
+                include_ui_truncated=bool(
+                    args.get("include_ui_truncated", False)),
+                max_segments=int(args.get("max_segments", 60)))
+        except ScenesAnalyzeError as exc:
+            raise CanonicalToolError(exc.code, exc.message) from exc
+        return {**source, **result}
+
+    def _qa_sync(self, args: dict) -> dict:
+        from yourcut.qa.sync import QaSyncError, qa_sync
+        render = (self._confined_file(args["render_file"])
+                  if "render_file" in args else None)
+        try:
+            return qa_sync(
+                args["planned_cuts_s"],
+                beats_s=args.get("beats_s"),
+                render_path=render,
+                fps=args.get("fps"),
+                music_offset_s=float(args.get("music_offset_s", 0)),
+                include_half_beats=bool(
+                    args.get("include_half_beats", False)),
+                tolerance_frames=float(
+                    args.get("tolerance_frames", 1)),
+                match_window_ms=float(
+                    args.get("match_window_ms", 100)),
+                scene_threshold=float(
+                    args.get("scene_threshold", 0.15)),
+                crop_center_square=bool(
+                    args.get("crop_center_square", False)))
+        except QaSyncError as exc:
+            raise CanonicalToolError(exc.code, exc.message) from exc
+
+    def _qa_freeze_check(self, args: dict) -> dict:
+        from yourcut.qa.sync import QaSyncError, freeze_check
+        try:
+            return freeze_check(
+                self._confined_file(args["file"]),
+                noise_db=float(args.get("noise_db", -50)),
+                min_duration_s=float(args.get("min_duration_s", 0.4)),
+                crop_center_square=bool(
+                    args.get("crop_center_square", False)))
+        except QaSyncError as exc:
+            raise CanonicalToolError(exc.code, exc.message) from exc
+
+    def _qa_contact_sheet_generate(self, args: dict) -> dict:
+        from yourcut.qa.sync import QaSyncError, contact_sheet
+        try:
+            result = contact_sheet(
+                self._confined_file(args["file"]),
+                self.root / ".yourcut-qa" / "contact-sheets",
+                interval_s=float(args.get("interval_s", 1)),
+                max_tiles=int(args.get("max_tiles", 60)),
+                columns=args.get("columns"),
+                tile_width=int(args.get("tile_width", 270)))
+            result["artifact_relpath"] = (
+                ".yourcut-qa/contact-sheets/"
+                + result["artifact_file"])
+            return result
+        except QaSyncError as exc:
+            raise CanonicalToolError(exc.code, exc.message) from exc
 
     # -- estimations ----------------------------------------------------
 
@@ -3332,7 +3952,8 @@ class CanonicalTools:
         params = {k: args[k] for k in
                   ("project_id", "preset_id", "timeline_id", "width",
                    "height", "fps_num", "fps_den",
-                   "expected_revision") if k in args}
+                   "expected_revision", "memory_budget_mb")
+                  if k in args}
         # Aperçu : révision courante injectée si non fournie (le
         # rendu approuvé, lui, exigera celle du plan figé).
         params.setdefault("expected_revision",
@@ -3372,9 +3993,38 @@ class CanonicalTools:
                                 "dimensions (preset à échelle).")
         else:
             warnings.append("Timeline vide : taille non estimée.")
+        # Avertissement budget mémoire AVANT rendu (§8) : clips ×
+        # effets contre RAM disponible, mode segments annoncé ici,
+        # pas découvert après un OOM à 57 %.
+        from yourcut.mcp.render_budget import (estimate_seconds,
+                                               plan_render_budget)
+        clips_page = timeline.get("clips") or []
+        video_clips = [c for c in clips_page
+                       if str(c.get("track", "V"))[:1].upper() != "A"]
+        effect_count = sum(len(c.get("effects") or [])
+                           for c in clips_page)
+        width = clean.get("width") or preset.width or 1920
+        height = clean.get("height") or preset.height or 1080
+        budget = plan_render_budget(
+            width=width, height=height,
+            segment_count=max(1, len(video_clips)),
+            effect_kinds=["color"] * effect_count,
+            memory_budget_mb=clean.get("memory_budget_mb"))
+        warnings.extend(budget.warnings_fr)
+        if len(clips_page) >= 100:
+            warnings.append(
+                "Estimation mémoire sur les 100 premiers clips "
+                "seulement (page timeline) : plancher.")
+        estimate = estimate_seconds(
+            width=width, height=height, fps=30.0,
+            duration_s=duration_s, effect_count=effect_count,
+            segment_count=max(1, len(video_clips)),
+            threads=budget.threads)
         return {"project_id": clean["project_id"],
                 "params_valides": clean,
                 "preset": preset.to_dict(),
                 "duration_s": duration_s,
                 "estimated_bytes": estimated,
+                "memory_budget": budget.public(),
+                "estimate": estimate,
                 "warnings_fr": warnings}

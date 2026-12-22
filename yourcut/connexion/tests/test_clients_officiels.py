@@ -7,7 +7,8 @@ from pathlib import Path
 from yourcut.connexion.accueil import ISSUER, SCOPES_DEFAUT
 from yourcut.connexion.client_natif import EcouteLoopback
 from yourcut.connexion.clients_officiels import (
-    MANIFESTE, STATUT_A_ENREGISTRER, ManifesteInvalide,
+    MANIFESTE, PREUVES_REQUISES, STATUT_A_ENREGISTRER,
+    STATUT_ENREGISTRE, ManifesteInvalide,
     pret_a_activer, raisons_non_activation, valider_manifeste,
 )
 
@@ -122,6 +123,54 @@ class TestRefusFailClosed(unittest.TestCase):
             client_id_propose="yourcut-natif"))
         self._refuse(lambda m: m["clients"][1].update(
             client_id_propose="mauvais id!"))
+
+
+def _manifeste_pret():
+    """Répétition du jour J (plan §4) : preuves + redirects + statut.
+
+    URI .invalid : répétition locale, aucune origine réelle devinée.
+    """
+    m = _copie()
+    for preuve in m["preuves_serveur"]:
+        m["preuves_serveur"][preuve] = True
+    m["clients"][1]["redirect"]["uris"] = [
+        "https://yourcut.example.invalid/oauth/callback"]
+    m["statut"] = STATUT_ENREGISTRE
+    return m
+
+
+class TestRepetitionActivation(unittest.TestCase):
+    def test_porte_peut_s_ouvrir_quand_tout_est_prouve(self):
+        m = _manifeste_pret()
+        valider_manifeste(m)
+        self.assertEqual(raisons_non_activation(m), [])
+        self.assertTrue(pret_a_activer(m))
+
+    def test_chaque_preuve_manquante_bloque(self):
+        for preuve in sorted(PREUVES_REQUISES):
+            m = _manifeste_pret()
+            m["preuves_serveur"][preuve] = False
+            with self.assertRaises(ManifesteInvalide, msg=preuve):
+                valider_manifeste(m)
+            m["statut"] = STATUT_A_ENREGISTRER
+            self.assertFalse(pret_a_activer(m), preuve)
+            self.assertIn(preuve, " ".join(raisons_non_activation(m)))
+
+    def test_preuve_supprimee_ajoutee_ou_non_booleenne_refusee(self):
+        for mutation in (
+                lambda m: m["preuves_serveur"].pop("whoami_authentifie"),
+                lambda m: m["preuves_serveur"].update(preuve_bonus=True),
+                lambda m: m["preuves_serveur"].update(
+                    scopes_yourcut_live="oui")):
+            m = _manifeste_pret()
+            mutation(m)
+            with self.assertRaises(ManifesteInvalide):
+                valider_manifeste(m)
+
+    def test_redirect_web_vide_bloque_meme_preuves_ok(self):
+        m = _manifeste_pret()
+        m["clients"][1]["redirect"]["uris"] = []
+        self.assertFalse(pret_a_activer(m))
 
 
 if __name__ == "__main__":

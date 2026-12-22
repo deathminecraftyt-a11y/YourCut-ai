@@ -22,14 +22,14 @@ def visible_names(granted, tools=ALL_TOOLS):
 
 
 class TestTable(unittest.TestCase):
-    def test_69_tools_30_read_39_write_scope(self):
-        self.assertEqual(len(TOOL_SCOPES), 69)
+    def test_77_tools_35_read_42_write_scope(self):
+        self.assertEqual(len(TOOL_SCOPES), 77)
         reads = [n for n, s in TOOL_SCOPES.items() if s == SCOPE_READ]
         writes = [n for n, s in TOOL_SCOPES.items() if s == SCOPE_WRITE]
-        # 14 lecture de base + job_status/job_list + 13 canoniques
-        # lecture + music_analyze hors cœur
-        self.assertEqual(len(reads), 30)
-        self.assertEqual(len(writes), 39)  # 22 base + 14 canoniques renforcées + clip_speed_set/text_update plan + job_priority_set
+        # 14 lecture de base + job_status/job_list + 14 canoniques
+        # lecture (dont publish_metric_get) + music_analyze hors cœur
+        self.assertEqual(len(reads), 35)
+        self.assertEqual(len(writes), 42)  # 22 base + 17 canoniques renforcées (dont publish_create/update/cancel) + clip_speed_set/text_update plan + job_priority_set
 
     def test_canonical_waves_read_write_rest_unlisted(self):
         for name in ("yourcut.template_list", "yourcut.preset_list",
@@ -39,7 +39,8 @@ class TestTable(unittest.TestCase):
                      "yourcut.render_estimate_time",
                      "yourcut.export_preview", "yourcut.lut_list",
                      "yourcut.lut_diff_get", "yourcut.color_scope_list",
-                     "yourcut.audio_meter_list", "yourcut.publish_list"):
+                     "yourcut.audio_meter_list", "yourcut.publish_list",
+                     "yourcut.publish_metric_get"):
             self.assertEqual(required_scope(name), SCOPE_READ, name)
             self.assertEqual(TOOL_APPROVAL[name], APPROVAL_NONE, name)
         # Vagues 2+4 écriture : scope write + approbation renforcée.
@@ -54,7 +55,10 @@ class TestTable(unittest.TestCase):
                      "yourcut.preset_create", "yourcut.preset_delete",
                      "yourcut.publish_metadata_generate",
                      "yourcut.captions_generate",
-                     "yourcut.voice_synthesize"):
+                     "yourcut.voice_synthesize",
+                     "yourcut.publish_create",
+                     "yourcut.publish_update",
+                     "yourcut.publish_cancel"):
             self.assertEqual(required_scope(name), SCOPE_WRITE, name)
             self.assertEqual(TOOL_APPROVAL[name], APPROVAL_ENHANCED,
                              name)
@@ -72,13 +76,16 @@ class TestTable(unittest.TestCase):
                          SCOPE_WRITE)
         self.assertEqual(TOOL_APPROVAL["yourcut.job_priority_set"],
                          APPROVAL_NONE)
-        # Les 4 publish_* non branchés : hors table, jamais listés.
-        for name in ("yourcut.publish_metric_get",
-                     "yourcut.publish_create", "yourcut.publish_update",
+        # Les 4 publish_* branchés (34/34) : dans la table, scopes
+        # alignés registre, approbation renforcée sauf métrique.
+        self.assertEqual(required_scope("yourcut.publish_metric_get"),
+                         SCOPE_READ)
+        for name in ("yourcut.publish_create",
+                     "yourcut.publish_update",
                      "yourcut.publish_cancel"):
-            self.assertNotIn(name, TOOL_SCOPES)
-            with self.assertRaises(UnknownToolError):
-                required_scope(name)
+            self.assertEqual(required_scope(name), SCOPE_WRITE, name)
+            self.assertEqual(TOOL_APPROVAL[name], APPROVAL_ENHANCED,
+                             name)
 
     def test_job_tools_scopes_no_plan_approval(self):
         self.assertEqual(required_scope("yourcut.job_status"), SCOPE_READ)
@@ -160,7 +167,7 @@ class TestFilterToolsList(unittest.TestCase):
 
     def test_read_only_sees_no_write(self):
         names = visible_names([SCOPE_READ])
-        self.assertEqual(len(names), 30)
+        self.assertEqual(len(names), 35)
         self.assertNotIn("yourcut.plan_preview", names)
         self.assertNotIn("yourcut.timeline_apply_operations", names)
 

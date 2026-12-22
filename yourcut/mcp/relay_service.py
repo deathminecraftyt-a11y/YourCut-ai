@@ -62,8 +62,9 @@ Sécurité de l'exécution distante (fail-closed, tâche 12b 2026-12-21) :
   localement, sans jamais l'affirmer sans réponse serveur. Signal
   ``device_revoked`` au poll = terminal : effacement + arrêt.
 
-État au 2026-12-21 : le MCP live n'expose aucun outil ``yourcut.*``
-(89 outils, guide v1.16.0, scopes effectifs sans yourcut) : l'appairage
+État au 2026-12-22 (revérifié en lecture seule via le connecteur) :
+le MCP live n'expose aucun outil ``yourcut.*``
+(107 outils, guide v1.21.0, scopes effectifs sans yourcut) : l'appairage
 réel échouera donc côté serveur jusqu'au déploiement final décidé par
 Nlox. Ce module est la préparation locale testée, pas une promesse live.
 """

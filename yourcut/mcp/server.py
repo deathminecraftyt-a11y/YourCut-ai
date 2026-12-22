@@ -11,16 +11,17 @@ Méthodes : ``initialize``, ``notifications/initialized``, ``ping``,
 ``tools/list``, ``tools/call``. Tout le reste reçoit ``-32601``.
 
 Scopes (configuration serveur au lancement, jamais par le client) :
-``quantum:yourcut:read`` (30 outils : 16 de base + 14 canoniques
-lecture dont music_analyze hors cœur), ``quantum:yourcut:write``
-(38 outils d'écriture dont 16 canoniques, inclut read : 68 listés),
+``quantum:yourcut:read`` (35 outils : 16 de base + 19 canoniques/
+hors cœur lecture dont music_analyze + 3 QA P0-3), ``quantum:yourcut:write``
+(42 outils d'écriture, inclut read : 77 listés),
 ``quantum:full``. Défaut : lecture seule. Scope inconnu = lancement
-refusé (fail-closed). Les 4 canoniques publish_* non branchés du cœur 72 ne
-sont jamais listés ; un appel direct reçoit, après contrôle du scope
-du registre, un refus typé ``tool_not_available`` avec la raison
-exacte — jamais un faux succès, jamais une demande d'approbation
-pour une action impossible. Les 14 écritures canoniques vagues 2+4
-n'exécutent que via l'action approuvée signée renforcée
+refusé (fail-closed). Les 4 canoniques publish_* sont branchés
+honnêtement (34/34) : ``publish_create`` prépare un paquet local
+approuvé (P1-10 A, ``published=false``, aucun envoi),
+``publish_metric_get``/``publish_update``/``publish_cancel``
+refusent ``connector_unavailable`` sans connecteur hôte + step-up
+en ligne, avant toute approbation — jamais un faux succès. Les
+écritures canoniques n'exécutent que via l'action approuvée signée renforcée
 (``approval_request_id``, tâche 3), paramètres exacts figés après
 validation métier (assets confinés, révision) — aucun contournement.
 
@@ -39,7 +40,7 @@ Boucle agent (``yourcut.mcp.agent_loop``) :
    ``approval_request_id``. Jobs longs : ``job_start`` →
    ``job_status`` (progression) → ``job_cancel`` coopératif.
 
-Schémas métier complets pour les 69 outils enregistrés (le schéma des opérations
+Schémas métier complets pour les 77 outils enregistrés (le schéma des opérations
 est généré depuis le catalogue fermé ``core.operations`` et validé
 côté serveur). Rendu (``render_create`` : job persistant kind
 ``render``, CRF recommandé, QA loudness/débit, avant/après) et export
@@ -50,7 +51,7 @@ de pertes) sont branchés, en approbation renforcée par
 (dépôt utilisateur via la CLI locale ``yourcut import deposit``,
 puis enregistrement en approbation renforcée signée, paramètres
 exacts validés avant la demande). ``transition_set``,
-``keyframe_set`` (base) et ``text_update`` (canonique, 30/34 avec job_priority_set) sont
+``keyframe_set`` (base) et ``text_update`` (canonique, 34/34 avec publish_*) sont
 branchés en plan approuvé sur les opérations core
 transition.set/keyframe.set/text.set/text.remove, état
 documentaire porté par le bundle ; le rendu local ne les applique
@@ -103,6 +104,7 @@ from typing import Any, BinaryIO, Iterable, Mapping, Optional
 from yourcut.core.operations import CATALOG as _OPERATION_CATALOG
 from yourcut.core.operations import KEYFRAME_VALUE_BOUNDS as _KF_BOUNDS
 from yourcut.core.operations import TEXT_TEMPLATES as _TEXT_TEMPLATES
+from yourcut.core.operations import EFFECT_KINDS as _CORE_EFFECTS
 from yourcut.core.operations import TRANSITION_KINDS as _CORE_TRANSITIONS
 from yourcut.core.read_tools import ReadToolError, ReadTools, tool_specs
 from yourcut.mcp.agent_loop import AgentLoop, AgentLoopError
@@ -186,7 +188,26 @@ _INTENSITY_SCHEMA = {"type": "number", "minimum": 0, "maximum": 1}
 _TEXT_SCHEMA = {"type": "string", "minLength": 1, "maxLength": 500}
 _LANGUAGE_SCHEMA = {"type": "string",
                     "pattern": r"^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$"}
-_EFFECT_KINDS = ["fade_in", "fade_out", "blur", "zoom", "color"]
+_EFFECT_KINDS = sorted(_CORE_EFFECTS)
+_EFFECT_FINE_PROPS = {
+    "preset": {"type": "string", "enum": [
+        "nlox_shake_medium", "nlox_shake_small", "nlox_punch_drop",
+        "nlox_punch_small", "nlox_velocity_u", "nlox_reframe_blur"]},
+    "amplitude_px": {"type": "number", "minimum": 0.5, "maximum": 120},
+    "frequency_hz": {"type": "number", "minimum": 1, "maximum": 30},
+    "decay": {"type": "number", "minimum": 0, "maximum": 30},
+    "seed": {"type": "integer", "minimum": 0, "maximum": 999999},
+    "peak_pct": {"type": "number", "minimum": 0.5, "maximum": 150},
+    "speed_from": {"type": "number", "minimum": 0.125, "maximum": 4},
+    "speed_to": {"type": "number", "minimum": 0.125, "maximum": 4},
+    "speed_mid": {"type": "number", "minimum": 0.125, "maximum": 4},
+    "curve": {"type": "string", "enum": [
+        "linear", "u", "ease_in", "ease_out", "ease_in_out"]},
+    "reframe_mode": {"type": "string", "enum": ["fill", "blur_fill"]},
+    "blur_sigma": {"type": "number", "minimum": 1, "maximum": 100},
+    "focal_x": {"type": "number", "minimum": 0, "maximum": 1},
+    "focal_y": {"type": "number", "minimum": 0, "maximum": 1},
+}
 _TRANSITION_KINDS = ["cut", "crossfade", "fade_to_black",
                      "fade_to_white", "dip_to_color", "wipe", "slide",
                      "zoom"]
@@ -234,6 +255,25 @@ _LOGICAL_SCHEMAS = {
                  "enum": ["center", "lower_third", "top"]},
     "template_id": {"type": "string",
                     "enum": sorted(_TEXT_TEMPLATES)},
+    # Paramètres fins d'effets (P0-4) ; bornes fines par kind en core.
+    "effect_preset": {"type": "string", "enum": [
+        "nlox_shake_medium", "nlox_shake_small", "nlox_punch_drop",
+        "nlox_punch_small", "nlox_velocity_u", "nlox_reframe_blur"]},
+    "amplitude_px": {"type": "number", "minimum": 0.5, "maximum": 120},
+    "frequency_hz": {"type": "number", "minimum": 1, "maximum": 30},
+    "decay": {"type": "number", "minimum": 0, "maximum": 30},
+    "seed": {"type": "integer", "minimum": 0, "maximum": 999999},
+    "peak_pct": {"type": "number", "minimum": 0.5, "maximum": 150},
+    "speed_factor": {"type": "number", "minimum": 0.125, "maximum": 4},
+    "velocity_curve_kind": {"type": "string", "enum": [
+        "linear", "u", "ease_in", "ease_out", "ease_in_out"]},
+    "reframe_mode": {"type": "string",
+                     "enum": ["fill", "blur_fill"]},
+    "blur_sigma": {"type": "number", "minimum": 1, "maximum": 100},
+    "focal": {"type": "number", "minimum": 0, "maximum": 1},
+    "bool": {"type": "boolean"},
+    "reveal": {"type": "string", "enum": ["word_by_word"]},
+    "frames": {"type": "integer", "minimum": 1, "maximum": 120},
 }
 
 
@@ -405,6 +445,9 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
                               "lut", "police"]},
             "sha256": {"type": "string",
                        "pattern": r"^(sha256:)?[0-9a-f]{64}$"},
+            # Son seul depuis un mp4 (P1-7) : kind=audio, piste
+            # audio verrouillée, image interdite.
+            "audio_only": {"type": "boolean"},
         },
         required=["asset_id", "kind", "sha256"]),
     _plan_spec(
@@ -427,12 +470,15 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "yourcut.clip_trim",
         "Raccourcit/allonge un clip (clip.trim ; start_ms, "
         "duration_ms et/ou source_in_ms — source_in_ms avance le "
-        "point d'entrée dans le média, ex. trim de tête)."
+        "point d'entrée dans le média, ex. trim de tête). "
+        "source_duration_ms pose la borne du média source (depuis "
+        "asset_probe) : allonger au-delà est alors refusé."
         + _PLAN_NOTE,
         idempotent=True,
         properties={"clip_id": _ID_SCHEMA, "start_ms": _MS_SCHEMA,
                     "duration_ms": _DURATION_SCHEMA,
-                    "source_in_ms": _MS_SCHEMA},
+                    "source_in_ms": _MS_SCHEMA,
+                    "source_duration_ms": _DURATION_SCHEMA},
         required=["clip_id"]),
     _plan_spec(
         "yourcut.clip_move",
@@ -471,7 +517,7 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         properties={
             "effect_id": _ID_SCHEMA, "clip_id": _ID_SCHEMA,
             "effect_kind": {"type": "string", "enum": _EFFECT_KINDS},
-            "intensity": _INTENSITY_SCHEMA,
+            "intensity": _INTENSITY_SCHEMA, **_EFFECT_FINE_PROPS,
         },
         required=["effect_id", "clip_id", "effect_kind", "intensity"]),
     _plan_spec(
@@ -483,7 +529,7 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         properties={
             "effect_id": _ID_SCHEMA, "clip_id": _ID_SCHEMA,
             "effect_kind": {"type": "string", "enum": _EFFECT_KINDS},
-            "intensity": _INTENSITY_SCHEMA,
+            "intensity": _INTENSITY_SCHEMA, **_EFFECT_FINE_PROPS,
         },
         required=["effect_id", "clip_id", "effect_kind", "intensity"]),
     _plan_spec(
@@ -491,8 +537,8 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "Pose/modifie (upsert par propriété+at_ms relatif au début "
         "du clip) une image-clé sur une propriété d'effet "
         "(keyframe.set ; value bornée par propriété, 3 décimales "
-        "max). État documentaire branché (params keyframes du "
-        "bundle) ; le rendu local n'anime pas encore les keyframes."
+        "max). Rendu local : scale/rotation/opacity animés "
+        "(x/y = fraction du canvas) ; intensity/gain_db = refus ""dès la pose (core), pas au rendu."
         + _PLAN_NOTE,
         idempotent=True,
         properties={
@@ -570,6 +616,10 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
             "fps_den": {"type": "integer", "minimum": 1, "maximum": 1000},
             "crf": {"type": "integer", "minimum": 12, "maximum": 32},
             "include_before_after": {"type": "boolean"},
+            "memory_budget_mb": {"type": "integer", "minimum": 64,
+                                 "maximum": 65536},
+            "priority": {"type": "integer", "minimum": -10,
+                         "maximum": 10},
         },
         required=["preset_id"]),
     _action_spec(
@@ -648,13 +698,13 @@ JOB_READ_SPECS: list[dict[str, Any]] = [
 ]
 
 # Canoniques branchés vagues 1+2+3+4 + vitesse + titres +
-# job_priority_set : specs typées des adaptateurs registry_tools,
-# scopes alignés dans scopes._CANONICAL_READ/WRITE_TOOLS (lecture +
-# 14 écriture approuvée signée renforcée + clip_speed_set/
-# text_update en plan approuvé + job_priority_set en file de jobs).
-# Seuls les branchés sont exposés ; les 4 restants (REFUSAL_REASONS)
-# ne sont
-# ni listés ni dotés d'un schéma, seulement refusés typé à l'appel.
+# job_priority_set + publish_* (34/34) : specs typées des
+# adaptateurs registry_tools, scopes alignés dans
+# scopes._CANONICAL_READ/WRITE_TOOLS (lecture + écriture approuvée
+# signée renforcée dont publish_create en paquet local +
+# clip_speed_set/text_update en plan approuvé + job_priority_set
+# en file de jobs + publish_update/cancel en refus explicite sans
+# connecteur, avant approbation).
 CANONICAL_TOOL_SPECS: list[dict[str, Any]] = _canonical_tool_specs()
 _CANONICAL_WRITE = frozenset(f"yourcut.{n}" for n in WRITE_BRANCHED)
 _CANONICAL_PLAN = frozenset(
@@ -741,9 +791,9 @@ _WRITE_BY_NAME = {spec["name"]: spec for spec in WRITE_TOOL_SPECS}
 _JOB_READ_BY_NAME = {spec["name"]: spec for spec in JOB_READ_SPECS}
 _READ_BY_NAME = {spec["name"]: spec for spec in tool_specs()}
 _CANONICAL_BY_NAME = {spec["name"]: spec for spec in CANONICAL_TOOL_SPECS}
-# Scope du registre gelé pour les 4 non branchés : contrôle scope
-# d'abord (étape 8 §4.1), refus tool_not_available ensuite. Ils ne
-# sont pas dans scopes.TOOL_SCOPES (jamais listés, jamais autorisés).
+# Canoniques non branchés : aucun (34/34, REFUSAL_REASONS vide).
+# Le mécanisme reste pour tout futur canonique gelé avant son
+# adaptateur : scope du registre d'abord, refus typé ensuite.
 _UNAVAILABLE_SCOPES = {
     entry.nom_complet: entry.scope
     for entry in _registry.ENTREES if entry.nom in REFUSAL_REASONS
@@ -1177,7 +1227,7 @@ class McpServer:
                 "internal_error", "Erreur interne du serveur local."))
         return self._tool_result(msg_id, payload, is_error=False)
 
-    # -- canoniques branchés (lecture+écriture approuvée) + 5 refusés ----------------------
+    # -- canoniques branchés (lecture+écriture approuvée) ----------------------
 
     def _call_canonical(self, msg_id: Any, name: str,
                         arguments: dict[str, Any]) -> dict[str, Any]:
@@ -1257,7 +1307,7 @@ class McpServer:
     def _call_canonical_unavailable(
             self, msg_id: Any, name: str,
             arguments: dict[str, Any]) -> dict[str, Any]:
-        """4 canoniques non branchés : jamais listés, refus typé.
+        """Canonique non branché (aucun à ce jour) : refus typé.
 
         Scope du registre contrôlé d'abord (un client lecture seule
         ne sonde pas les écritures) ; ensuite le dispatch canonique
@@ -1582,24 +1632,29 @@ class McpServer:
                 "speed_den": a["speed_den"]}}]
         if name == "yourcut.clip_trim":
             params = {"clip_id": a["clip_id"]}
-            for key in ("start_ms", "duration_ms", "source_in_ms"):
+            for key in ("start_ms", "duration_ms", "source_in_ms",
+                        "source_duration_ms"):
                 if a.get(key) is not None:
                     params[key] = a[key]
             if len(params) == 1:
                 raise _ToolRefusal(
                     "invalid_argument",
-                    "clip_trim : start_ms, duration_ms et/ou "
-                    "source_in_ms requis.")
+                    "clip_trim : start_ms, duration_ms, "
+                    "source_in_ms et/ou source_duration_ms requis.")
             return [{"op": "clip.trim", "params": params}]
         if name == "yourcut.clip_move":
             return [{"op": "clip.move", "params": {
                 "clip_id": a["clip_id"], "track_id": a["track_id"],
                 "start_ms": a["start_ms"]}}]
         if name == "yourcut.effect_add":
-            return [{"op": "effect.add", "params": {
+            params = {
                 "effect_id": a["effect_id"], "clip_id": a["clip_id"],
                 "effect_kind": a["effect_kind"],
-                "intensity": a["intensity"]}}]
+                "intensity": a["intensity"]}
+            for key in _EFFECT_FINE_PROPS:
+                if a.get(key) is not None:
+                    params[key] = a[key]
+            return [{"op": "effect.add", "params": params}]
         if name in ("yourcut.effect_update", "yourcut.color_update"):
             kind = a["effect_kind"] if name == "yourcut.effect_update" \
                 else "color"
@@ -1611,9 +1666,26 @@ class McpServer:
                     "invalid_argument",
                     f"effet inconnu : {a['effect_id']} "
                     "(utiliser effect_add pour le créer).")
-            add = {"op": "effect.add", "params": {
+            add_params = {
                 "effect_id": a["effect_id"], "clip_id": a["clip_id"],
-                "effect_kind": kind, "intensity": a["intensity"]}}
+                "effect_kind": kind, "intensity": a["intensity"]}
+            if name == "yourcut.effect_update":
+                for key in _EFFECT_FINE_PROPS:
+                    if a.get(key) is not None:
+                        add_params[key] = a[key]
+                if not any(k in add_params
+                           for k in _EFFECT_FINE_PROPS) and exists \
+                        and state["effects"][a["effect_id"]].get(
+                            "effect_kind") == kind:
+                    # Aucun paramètre fin fourni : conserver ceux de
+                    # l'effet existant, jamais les perdre en silence
+                    # lors d'un simple changement d'intensité.
+                    for key, value in (state["effects"][
+                            a["effect_id"]].get("params")
+                            or {}).items():
+                        if key in _EFFECT_FINE_PROPS:
+                            add_params[key] = value
+            add = {"op": "effect.add", "params": add_params}
             if exists:
                 ops = [{"op": "effect.remove",
                         "params": {"effect_id": a["effect_id"]}}, add]
@@ -1716,7 +1788,8 @@ class McpServer:
             idempotency_key="render:" + arguments["idempotency_key"]
             + suffix,
             approval_ref=arguments.get("approval_request_id")
-            or "approved-action")
+            or "approved-action",
+            priority=arguments.get("priority", 0))
         return {
             "project_id": clean["project_id"],
             "preset_id": clean["preset_id"],
@@ -1724,6 +1797,9 @@ class McpServer:
             "render_id": "render_" + job["job_id"].removeprefix("job_"),
             "status": job["status"],
             "progress": job["progress"],
+            "priority": job.get("priority", 0),
+            "queue_position": job.get("queue_position"),
+            "queued_total": job.get("queued_total"),
             "message_fr": "Rendu démarré en job persistant : suivre "
                           "avec yourcut.job_status, annuler avec "
                           "yourcut.job_cancel.",
@@ -1757,6 +1833,9 @@ class McpServer:
             # invalides. L'exécuteur (après approbation) démarre le
             # job persistant ; la validation bundle/révision se fait
             # dans le job, état du moment.
+            # priority = file de jobs, pas contenu approuvé du rendu
+            # (comme job_start) : hors params validés/hashés.
+            params.pop("priority", None)
             clean = validate_render_params(params)
             params = clean
             executor = lambda: self._start_render_job(  # noqa: E731

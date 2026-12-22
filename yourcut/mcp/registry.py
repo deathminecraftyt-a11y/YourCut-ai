@@ -19,19 +19,21 @@ Ce module est le registre du produit (pas un prototype de catalogue) :
 :func:`valider_serveur_reel` le confronte aux specs réelles de
 ``yourcut.mcp.server`` / ``yourcut.core.read_tools``. Il ne déploie
 rien. Vagues 1+2+3 (tâche 6/6b/6c, 2026-12-21) + vitesse +
-vague 4 + titres + job_priority_set (2026-12-22) : 30 des 34 canoniques sont branchés par les
-adaptateurs ``yourcut.mcp.registry_tools`` (13 lecture — dont
-scopes/mètres mesurés et publish_list lu au journal du bundle —
-+ 14 écriture moteurs/parseurs/stores réels en approbation
-renforcée signée (tâche 3 ; captions/voix seulement si
-provisionnés par l'hôte, refus typé avant approbation sinon) +
-``clip_speed_set`` en écriture de plan approuvé, opération core
-``clip.set_speed`` rationnelle rendue par le moteur local,
-schémas typés, un test par outil) et exposés dans ``tools/list``
-du serveur local. Les 4 autres (publish_*) restent gelés
-``registered=False``, jamais listés,
-avec refus typé honnête. ``yourcut.*`` rejoindra le MCP Quantum
-unique en toute dernière étape.
+vague 4 + titres + job_priority_set + publish_* (2026-12-22) :
+34 des 34 canoniques sont branchés par les adaptateurs
+``yourcut.mcp.registry_tools`` et exposés dans ``tools/list`` du
+serveur local (lecture dont scopes/mètres mesurés et publish_list
+lu au journal du bundle ; écritures moteurs/parseurs/stores réels
+en approbation renforcée signée, captions/voix seulement si
+provisionnés par l'hôte ; ``clip_speed_set``/``text_update`` en
+plan approuvé ; ``job_priority_set`` en file de jobs).
+Publication honnête sans connecteur ni step-up (P1-10 A) :
+``publish_create`` prépare un paquet local approuvé
+(``published=false``, envoi manuel), ``publish_metric_get``/
+``publish_update``/``publish_cancel`` refusent
+``connector_unavailable`` avant toute approbation. Aucune
+publication réelle. ``yourcut.*`` rejoindra le MCP Quantum unique
+en toute dernière étape.
 
 Plafond dur : 120 outils au total (cœur + hors-cœur). Cible maturité
 ~103. Aucun nouvel enregistrement hors de ce registre : tout nom
@@ -56,9 +58,10 @@ __all__ = [
 
 PLAFOND_DUR = 120
 FORMULE_COEUR = "72 = 38 + 12 + 19 + 1 + 2"
-# Caps hors cœur (jamais dans les 72) : I ≤ 4, K ≤ 2,
+# Caps hors cœur (jamais dans les 72) : I ≤ 5 (P2-9 asset_scene_list,
+# 2026-12-22, après music + 3 QA P0-3), K ≤ 2,
 # collaboration 0 (ui_only, défaut) ou 13 (opt-in), système ≤ 2.
-BUDGETS_HORS_COEUR = {"i": 4, "k": 2, "collab": 13, "systeme": 2}
+BUDGETS_HORS_COEUR = {"i": 5, "k": 2, "collab": 13, "systeme": 2}
 
 READ = "quantum:yourcut:read"
 WRITE = "quantum:yourcut:write"
@@ -75,6 +78,7 @@ VERBES = frozenset({
 EXCEPTIONS_VERBE = frozenset({
     "render_estimate_size", "render_estimate_time",
     "music_analyze",  # hors cœur I, demande Nlox 2026-12-21
+    "qa_sync",  # hors cœur I, P0-3 edit Gojo 2026-12-22
 })
 
 
@@ -180,6 +184,12 @@ _H = [
 # dans les 72, non enregistrés. I (≤4) n'a pas de noms gelés. ---
 _HORS = [
     ("music_analyze", "hors_i", READ, "I-musique"),
+    # P0-3 (2026-12-22) : QA sync/freeze/planche, budget I.
+    ("qa_sync", "hors_i", READ, "I-qa"),
+    ("qa_freeze_check", "hors_i", READ, "I-qa"),
+    ("qa_contact_sheet_generate", "hors_i", READ, "I-qa"),
+    # P2-9 (2026-12-22) : scènes/meilleurs segments, budget I 5/5.
+    ("asset_scene_list", "hors_i", READ, "I-scenes"),
     ("marketplace_item_list", "hors_k", READ, "K"),
     ("plugin_list", "hors_k", READ, "K"),
     ("system_capability_list", "hors_systeme", READ, "systeme"),
@@ -198,15 +208,16 @@ _HORS = [
 ]
 
 # Vagues 1+2+3 tâche 6 + vitesse + vague 4 + titres +
-# job_priority_set (2026-12-22) : canoniques branchés par
-# registry_tools (13 lecture + 14 écriture approuvée signée
-# renforcée + clip_speed_set/text_update en plan +
-# job_priority_set en file de jobs, scope write sans approbation
-# d'artefact comme job_cancel).
+# job_priority_set + publish_* (2026-12-22) : 34 canoniques
+# branchés par registry_tools (lecture + écriture approuvée signée
+# renforcée dont publish_create en paquet local + plan + file de
+# jobs + publish_update/cancel en refus sans connecteur).
 # Doit égaler
 # registry_tools.BRANCHED (vérifié par test) ; tout ajout exige
 # adaptateur réel + schéma typé + test par outil.
-BRANCHES_HORS_COEUR = frozenset({"music_analyze"})
+BRANCHES_HORS_COEUR = frozenset({
+    "music_analyze", "qa_sync", "qa_freeze_check",
+    "qa_contact_sheet_generate", "asset_scene_list"})
 BRANCHES_CANONIQUES = frozenset({
     "template_list", "preset_list", "qa_catalog_list", "qa_check",
     "qa_file_check", "render_estimate_size", "render_estimate_time",
@@ -223,6 +234,10 @@ BRANCHES_CANONIQUES = frozenset({
     "voice_synthesize",
     # File de jobs (2026-12-22).
     "job_priority_set",
+    # Publication P1-10 A (2026-12-22) : paquet local + refus
+    # explicites sans connecteur, aucune publication réelle.
+    "publish_create", "publish_metric_get",
+    "publish_update", "publish_cancel",
 })
 
 
@@ -345,7 +360,7 @@ def valider_registre(entrees=ENTREES, alias=ALIAS) -> list[str]:
     if sum(zones.values()) != 72:
         erreurs.append(f"coeur!=72:{sum(zones.values())}")
     hors = Counter(e.zone for e in entrees if not e.coeur)
-    caps = {"hors_i": 4, "hors_k": 2, "hors_systeme": 2, "hors_collab": 13}
+    caps = {"hors_i": 5, "hors_k": 2, "hors_systeme": 2, "hors_collab": 13}
     for zone, cap in caps.items():
         if hors.get(zone, 0) > cap:
             erreurs.append(f"hors_coeur_hors_cap:{zone}={hors[zone]}>{cap}")

@@ -395,7 +395,8 @@ def load_pin(base: Path) -> dict[str, Any]:
     """Épingle publique de la racine, ou refus fail-closed."""
     path = Path(base) / PIN_FILENAME
     try:
-        if path.is_symlink() or not path.is_file() \
+        if Path(base).is_symlink() or path.is_symlink() \
+                or not path.is_file() \
                 or path.stat().st_size > 65_536:
             raise ValueError("absente")
         pin = json.loads(path.read_text(encoding="utf-8"))
@@ -421,6 +422,10 @@ def ensure_pin(base: Path, key: DeviceKey, approver_id: str) -> dict:
     appareil : la clé locale différente est refusée (clonage fermé),
     la rotation exige un geste manuel explicite hors de ce code.
     """
+    if Path(base).is_symlink():
+        raise _err("dossier d'approbation en lien symbolique : "
+                   "approbation refusée (confinement)",
+                   code="approval_refused")
     path = Path(base) / PIN_FILENAME
     if path.exists() or path.is_symlink():
         pin = load_pin(base)
@@ -649,9 +654,13 @@ class DurableJtiStore:
         self.path = self.base / "approval-jti.jsonl"
 
     def _entries(self) -> list[dict[str, Any]]:
+        # Lien mort compris : exists() est faux sur un symlink
+        # pendant, et l'append suivrait le lien hors de la racine.
+        if self.base.is_symlink() or self.path.is_symlink():
+            raise _err("registre anti-rejeu en lien symbolique : refus")
         if not self.path.exists():
             return []
-        if self.path.is_symlink() or not self.path.is_file():
+        if not self.path.is_file():
             raise _err("registre anti-rejeu illisible : refus")
         entries = []
         try:
@@ -699,7 +708,8 @@ class DurableJtiStore:
             try:
                 self.base.mkdir(parents=True, exist_ok=True)
                 fd = os.open(self.path,
-                             os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+                             os.O_WRONLY | os.O_CREAT | os.O_APPEND
+                             | getattr(os, "O_NOFOLLOW", 0), 0o600)
                 with os.fdopen(fd, "a", encoding="utf-8") as handle:
                     handle.write(json.dumps(record, sort_keys=True) + "\n")
                     handle.flush()

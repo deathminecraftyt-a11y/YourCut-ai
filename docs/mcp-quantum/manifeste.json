@@ -21,37 +21,37 @@
   },
   "counts": {
     "by_approval": {
-      "enhanced": 19,
-      "none": 34,
+      "enhanced": 22,
+      "none": 39,
       "plan": 16
     },
     "by_scope": {
-      "quantum:yourcut:read": 30,
-      "quantum:yourcut:write": 39
+      "quantum:yourcut:read": 35,
+      "quantum:yourcut:write": 42
     },
     "registry": {
       "branche_base": 35,
-      "branche_canonique": 30,
-      "branche_hors_coeur": 1,
-      "branche_reel": 66,
+      "branche_canonique": 34,
+      "branche_hors_coeur": 5,
+      "branche_reel": 74,
       "budgets_hors_coeur": {
         "collab": 13,
-        "i": 4,
+        "i": 5,
         "k": 2,
         "systeme": 2
       },
-      "canonique_non_enregistre": 4,
+      "canonique_non_enregistre": 0,
       "coeur": 72,
       "declare_non_branche": 3,
       "formule": "72 = 38 + 12 + 19 + 1 + 2",
       "hors_coeur_reserve": {
         "hors_collab": 13,
-        "hors_i": 1,
+        "hors_i": 5,
         "hors_k": 2,
         "hors_systeme": 2
       },
       "plafond_dur": 120,
-      "total_max_possible": 93,
+      "total_max_possible": 94,
       "zones": {
         "ad": 12,
         "base": 38,
@@ -60,7 +60,7 @@
         "normalisation": 1
       }
     },
-    "tools_exposed": 69
+    "tools_exposed": 77
   },
   "deployment": {
     "auth": "page d'auth Quantum unique (un compte, un consentement)",
@@ -171,34 +171,6 @@
       "zone": "hors_k"
     },
     {
-      "name": "yourcut.publish_cancel",
-      "scope_cible": "quantum:yourcut:write",
-      "statut": "canonique",
-      "vague": "E-publication",
-      "zone": "e"
-    },
-    {
-      "name": "yourcut.publish_create",
-      "scope_cible": "quantum:yourcut:write",
-      "statut": "canonique",
-      "vague": "E-publication",
-      "zone": "e"
-    },
-    {
-      "name": "yourcut.publish_metric_get",
-      "scope_cible": "quantum:yourcut:read",
-      "statut": "canonique",
-      "vague": "E-publication",
-      "zone": "e"
-    },
-    {
-      "name": "yourcut.publish_update",
-      "scope_cible": "quantum:yourcut:write",
-      "statut": "canonique",
-      "vague": "E-publication",
-      "zone": "e"
-    },
-    {
       "name": "yourcut.share_link_create",
       "scope_cible": "quantum:yourcut:write",
       "statut": "candidat_hors_coeur",
@@ -227,7 +199,7 @@
       "zone": "hors_systeme"
     }
   ],
-  "manifest_sha256": "sha256:9ec65b8d984e3d72fb5267502c06050918fc5a1492f63cd3fe61014b51de2086",
+  "manifest_sha256": "sha256:779e955995be373ff3442a9a02f77bb865a39de75bf188d4dc2c87028f352cc4",
   "manifest_version": "1.0.0",
   "scopes": {
     "quantum:full": {
@@ -259,7 +231,7 @@
       },
       "approval": "enhanced",
       "description_fr": "Enregistre dans le projet un asset déjà déposé par l'utilisateur dans le registre confiné (CLI locale : yourcut import deposit), par asset_id, kind et sha256 exacts (jamais de chemin ni d'URL libre). Approbation renforcée par approval_request_id : premier appel = demande déposée avec les paramètres exacts validés (dépôt, kind et hash vérifiés avant), réappel après approbation humaine hors MCP = enregistrement unique (média copié dans le bundle, visible via asset_list). kind=police : refus typé, aucun sniff de police.",
-      "input_schema_sha256": "sha256:021c3b6a3acacdd2f638eb6eb1b1ca591b2c83e0b54cb0c1c8d4c39a3a701830",
+      "input_schema_sha256": "sha256:7547e95ee21fdc2b608fdde49feea4e82e7ef0648d94c798125df91bba37a20d",
       "name": "yourcut.asset_import",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -304,6 +276,25 @@
         "statut": "branche",
         "vague": "base",
         "zone": "base"
+      },
+      "scope": "quantum:yourcut:read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "approval": "none",
+      "description_fr": "Scènes et meilleurs segments animés d'un asset vidéo pour montage IA, JSON compact : cuts, durée, mouvement, freeze, texte/UI suspect, popup de fin exclu avec raison, meilleurs segments source_in/out classés par score. Source jamais modifiée ni envoyée. Exactement un de file (confiné racine) ou project_id+asset_id.",
+      "input_schema_sha256": "sha256:4b352c8114be637639c87e7efa04ff548be8142bf67aa1890213a3adbe61aed1",
+      "name": "yourcut.asset_scene_list",
+      "output_schema_sha256": "sha256:f69f63df5d09954855bf95a0ef2e06a617bdc9590083745398b2258012bc452b",
+      "registry": {
+        "statut": "branche",
+        "vague": "I-scenes",
+        "zone": "hors_i"
       },
       "scope": "quantum:yourcut:read"
     },
@@ -543,8 +534,8 @@
         "readOnlyHint": false
       },
       "approval": "plan",
-      "description_fr": "Raccourcit/allonge un clip (clip.trim ; start_ms, duration_ms et/ou source_in_ms — source_in_ms avance le point d'entrée dans le média, ex. trim de tête). Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
-      "input_schema_sha256": "sha256:3dee310575cd071e451bab065c2a2576b6488f7ad1fabe0b3ff975eabaad1e4e",
+      "description_fr": "Raccourcit/allonge un clip (clip.trim ; start_ms, duration_ms et/ou source_in_ms — source_in_ms avance le point d'entrée dans le média, ex. trim de tête). source_duration_ms pose la borne du média source (depuis asset_probe) : allonger au-delà est alors refusé. Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
+      "input_schema_sha256": "sha256:80957d50c3575d7fa093d06b788b8895d430fd0576ae4a45fbc14f931fa4fe08",
       "name": "yourcut.clip_trim",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -620,7 +611,7 @@
       },
       "approval": "plan",
       "description_fr": "Ajoute un effet du catalogue à un clip (effect.add). Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
-      "input_schema_sha256": "sha256:e213419478e173e689781e0aaed9aeaaef9dc1e3b0d5c19128f73ac03a5165b3",
+      "input_schema_sha256": "sha256:9f9ddb7848fceab96221ee9d118398b0065b4bbc6d9be5d658de62dc21af568d",
       "name": "yourcut.effect_add",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -658,7 +649,7 @@
       },
       "approval": "plan",
       "description_fr": "Modifie un effet existant (lot atomique effect.remove + effect.add du même effect_id ; le plan_preview doit porter ces deux opérations). Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
-      "input_schema_sha256": "sha256:e213419478e173e689781e0aaed9aeaaef9dc1e3b0d5c19128f73ac03a5165b3",
+      "input_schema_sha256": "sha256:9f9ddb7848fceab96221ee9d118398b0065b4bbc6d9be5d658de62dc21af568d",
       "name": "yourcut.effect_update",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -696,9 +687,9 @@
       },
       "approval": "none",
       "description_fr": "Aperçu d'export sans mutation : paramètres validés, preset, taille estimée, avertissements. Le rendu réel reste render_create approuvé.",
-      "input_schema_sha256": "sha256:dcf1321afb303615cc1c662f6c1b436ba527f2abd916373f2a467f5683a8256a",
+      "input_schema_sha256": "sha256:7fc85d9a6d5bd588d550dd95cd55640b8ef0ad381c3ed0d22d7a0440e75d8cb9",
       "name": "yourcut.export_preview",
-      "output_schema_sha256": "sha256:756238c153b658d5c6f3436b24b234559d6797d937f96c5c222e76af7483ab69",
+      "output_schema_sha256": "sha256:f9dac45c16068adb321c4694c09a103c66c50a9b537f92ec9ddbe15d51b24d18",
       "registry": {
         "statut": "branche",
         "vague": "E-export",
@@ -885,7 +876,7 @@
         "readOnlyHint": false
       },
       "approval": "plan",
-      "description_fr": "Pose/modifie (upsert par propriété+at_ms relatif au début du clip) une image-clé sur une propriété d'effet (keyframe.set ; value bornée par propriété, 3 décimales max). État documentaire branché (params keyframes du bundle) ; le rendu local n'anime pas encore les keyframes. Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
+      "description_fr": "Pose/modifie (upsert par propriété+at_ms relatif au début du clip) une image-clé sur une propriété d'effet (keyframe.set ; value bornée par propriété, 3 décimales max). Rendu local : scale/rotation/opacity animés (x/y = fraction du canvas) ; intensity/gain_db = refus dès la pose (core), pas au rendu. Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
       "input_schema_sha256": "sha256:f1dfa08ad216041725cceab268dc25f7db0b8b398013a774eacd75e64b0397b8",
       "name": "yourcut.keyframe_set",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
@@ -981,7 +972,7 @@
       },
       "approval": "none",
       "description_fr": "Prépare un plan d'écriture réel (diff + hash d'approbation) et dépose la demande d'approbation locale (effet de bord : chaque appel crée un nouveau plan). summary_fr est hors hash, non approuvé. L'utilisateur approuve hors MCP, puis l'outil d'écriture est appelé avec le même lot d'opérations.",
-      "input_schema_sha256": "sha256:3f18ccac7f87c9e6f722bfcd128cb2178a8da7a5317a04c12d1595e082154582",
+      "input_schema_sha256": "sha256:ee81aa2759a2e745cc5694aeaecf04a9a366d6bc1b0257bccaf59652d453f778",
       "name": "yourcut.plan_preview",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1164,14 +1155,52 @@
     },
     {
       "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "approval": "enhanced",
+      "description_fr": "Annulerait une publication distante via un connecteur plateforme hôte + approbation step-up en ligne. Les deux sont absents de ce serveur local : refus typé connector_unavailable avant toute approbation, rien n'est annulé à distance.",
+      "input_schema_sha256": "sha256:e5cfc20210a192b6622c60558e2da9544cac8b276955add0a7b7c20fd8f1c26b",
+      "name": "yourcut.publish_cancel",
+      "output_schema_sha256": "sha256:61bec180a7c1f1970f0aa147c6669cc59a70d47aed3083081bae3f04b63bbab2",
+      "registry": {
+        "statut": "branche",
+        "vague": "E-publication",
+        "zone": "e"
+      },
+      "scope": "quantum:yourcut:write"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "approval": "enhanced",
+      "description_fr": "Prépare un PAQUET LOCAL de publication (décision P1-10 A) : ZIP approuvé signé renforcé contenant la vidéo rendue (artifact_id, hash revérifié), metadata.json exact (plateforme/compte/titre/description/hashtags/visibilité/preset), manifest.json (plan_hash + sha256) et miniature optionnelle (thumbnail_artifact_id). NE PUBLIE RIEN : aucun connecteur plateforme n'est branché dans ce serveur local, aucun envoi réseau, statut package_prepared avec published=false ; l'utilisateur téléverse manuellement. L'envoi direct exigera connecteur hôte + step-up en ligne (yourcut.publish.approve, fermé hors-ligne). Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
+      "input_schema_sha256": "sha256:c028a4af475cef63cb36e1deb4ede00ea505d795b75047266432bd8cfc9b5081",
+      "name": "yourcut.publish_create",
+      "output_schema_sha256": "sha256:fbd1ffbefffff2310bcd8a0d4a9960223687a937266102ebf5188619ec79d4a5",
+      "registry": {
+        "statut": "branche",
+        "vague": "E-publication",
+        "zone": "e"
+      },
+      "scope": "quantum:yourcut:write"
+    },
+    {
+      "annotations": {
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false,
         "readOnlyHint": true
       },
       "approval": "none",
-      "description_fr": "Publications du projet lues au journal chaîné du bundle (événements publish.* de yourcut.export.publish) : un état par plan (preview/approved/started/done/failed), plateforme, compte, titre, visibilité, url/id distant si publié. Lecture seule : aucun compte plateforme n'est contacté, publier reste non branché (publish_create).",
-      "input_schema_sha256": "sha256:adaf729961467b42aa249a1bdda69ae1721f77f1ec544e280d71cc9e793b85fc",
+      "description_fr": "Publications du projet lues au journal chaîné du bundle (événements publish.* de yourcut.export.publish) : un état par plan (preview/package_prepared/approved/started/done/failed…), plateforme, compte, titre, visibilité, url/id distant si publié, paquet local si préparé (published=false). Lecture seule : aucun compte plateforme n'est contacté.",
+      "input_schema_sha256": "sha256:d9b8a0ca687d84f087b796a6591738df4c45ca0ab619d569c739baa765d29003",
       "name": "yourcut.publish_list",
       "output_schema_sha256": "sha256:a9e104ee515651bbb4d7392576dbb53c361d9363e800bf80dc5bd78f56946ee3",
       "registry": {
@@ -1189,10 +1218,48 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Génère des métadonnées de publication (titres, description, hashtags) par gabarit déterministe depuis le projet (nom, durée, captions) et topic/keywords fournis, artefact JSON du bundle. Aucune plateforme contactée, aucune IA revendiquée : texte à relire avant publish_create (non branché). Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
+      "description_fr": "Génère des métadonnées de publication (titres, description, hashtags) par gabarit déterministe depuis le projet (nom, durée, captions) et topic/keywords fournis, artefact JSON du bundle. Aucune plateforme contactée, aucune IA revendiquée : texte à relire avant publish_create (paquet local, aucun envoi). Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
       "input_schema_sha256": "sha256:dce070855e2f7aebc55781d7094b2a1b84a65aa4ed662d73a3f96ab295c7a75e",
       "name": "yourcut.publish_metadata_generate",
       "output_schema_sha256": "sha256:796bafe9f6bdc97ca854516f3c8587dee8cd2ada54875de6dce385c5913dbe31",
+      "registry": {
+        "statut": "branche",
+        "vague": "E-publication",
+        "zone": "e"
+      },
+      "scope": "quantum:yourcut:write"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "approval": "none",
+      "description_fr": "Métriques plateforme d'une publication distante (remote_id du journal). Sans connecteur plateforme injecté côté hôte dans ce serveur local : refus typé connector_unavailable, aucune métrique inventée, aucun compte contacté.",
+      "input_schema_sha256": "sha256:0281a9756c6bfd9f289608cf1b76d5a9ec868ef7a092a8d09679c5ef0a23900c",
+      "name": "yourcut.publish_metric_get",
+      "output_schema_sha256": "sha256:052475961b14b26202acb6a0bd51fe6ac5b7a73edc142ff8844869c8f339848d",
+      "registry": {
+        "statut": "branche",
+        "vague": "E-publication",
+        "zone": "e"
+      },
+      "scope": "quantum:yourcut:read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "approval": "enhanced",
+      "description_fr": "Modifierait les métadonnées d'une publication distante via un connecteur plateforme hôte + approbation step-up en ligne. Les deux sont absents de ce serveur local : refus typé connector_unavailable avant toute approbation, rien n'est modifié (le paquet local se reprépare avec publish_create).",
+      "input_schema_sha256": "sha256:88a5e74ce7f280bf06f164678d76436366b77f39e29a0a4bf5407eafb9fd1737",
+      "name": "yourcut.publish_update",
+      "output_schema_sha256": "sha256:61bec180a7c1f1970f0aa147c6669cc59a70d47aed3083081bae3f04b63bbab2",
       "registry": {
         "statut": "branche",
         "vague": "E-publication",
@@ -1246,6 +1313,25 @@
         "readOnlyHint": true
       },
       "approval": "none",
+      "description_fr": "Planche-contact d'un fichier rendu confiné racine (vignettes horodatées, plafond 60) pour prouver un edit sans sortir de YourCut. Artefact écrit dans le cache QA local .yourcut-qa/ seulement : aucun projet modifié, référence id + sha256, unverified obligatoire.",
+      "input_schema_sha256": "sha256:9c4f73ea8de448ee842634ce99c26a55cebf35cc19e54287fec401f00564b8fe",
+      "name": "yourcut.qa_contact_sheet_generate",
+      "output_schema_sha256": "sha256:b9747d5f7886922a7f0348fd280e20bd979d579c562dd0c6fdc9d3121dc6faf7",
+      "registry": {
+        "statut": "branche",
+        "vague": "I-qa",
+        "zone": "hors_i"
+      },
+      "scope": "quantum:yourcut:read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "approval": "none",
       "description_fr": "Analyse QA réelle d'un fichier rendu confiné à la racine (ffprobe, noir/gel/silence, LUFS/true peak).",
       "input_schema_sha256": "sha256:2c7dfc96add66193f2169c6e31d747ab861fa7343848fc436bfbf2148886049c",
       "name": "yourcut.qa_file_check",
@@ -1265,6 +1351,25 @@
         "readOnlyHint": true
       },
       "approval": "none",
+      "description_fr": "freezedetect direct sur un fichier rendu confiné racine : intervalles gelés (noise_db, min_duration_s), statut pass si aucun gel. crop_center_square ignore letterbox.",
+      "input_schema_sha256": "sha256:5f572963046eab3ea172bac027ac563cf6988557e3f54d0c1a919a713d33ed05",
+      "name": "yourcut.qa_freeze_check",
+      "output_schema_sha256": "sha256:535d5322ef5d9b99ebfc47e010833e7350cb97c1184e1e649b96e9b01920a6c1",
+      "registry": {
+        "statut": "branche",
+        "vague": "I-qa",
+        "zone": "hors_i"
+      },
+      "scope": "quantum:yourcut:read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "approval": "none",
       "description_fr": "Rapport QA stocké, sinon contrôles d'intégrité du bundle étiquetés avec unverified explicite.",
       "input_schema_sha256": "sha256:25b210bfedb4a0d97af88bbc3d360eb5b2a78d28ae04163ddd19931926c30875",
       "name": "yourcut.qa_report",
@@ -1273,6 +1378,25 @@
         "statut": "branche",
         "vague": "base",
         "zone": "base"
+      },
+      "scope": "quantum:yourcut:read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "approval": "none",
+      "description_fr": "QA sync P0-3 : cuts planifiés vs grille beats (music_offset_s = temps musique à 0 timeline, demi-beats optionnels) et vs cuts réels détectés dans le rendu (render_file confiné racine, détection de scènes appariée au plus proche). Écarts ms/frames max/moyenne, verdict ±1 frame (tolerance_frames), détections extra rapportées. beats_s et/ou render_file requis.",
+      "input_schema_sha256": "sha256:51aa845cb7b8014495382b6e1f00708d85e9533f925a661d8e1a65a3302f02d8",
+      "name": "yourcut.qa_sync",
+      "output_schema_sha256": "sha256:cb67f0710d7ebcb23065f795de8c1035148237e2a44b5277930bfd18effb033f",
+      "registry": {
+        "statut": "branche",
+        "vague": "I-qa",
+        "zone": "hors_i"
       },
       "scope": "quantum:yourcut:read"
     },
@@ -1304,7 +1428,7 @@
       },
       "approval": "enhanced",
       "description_fr": "Lance un rendu vidéo local de la timeline (preset du catalogue fermé, CRF recommandé par défaut ou crf borné 12-32, loudnorm deux passes, QA loudness/débit/décodage, aperçu avant/après sauf include_before_after=false). Approbation renforcée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = job persistant démarré (suivre avec job_status, annuler avec job_cancel). L'artefact est publié dans le bundle (exports/) seulement après QA structurelle ; le résultat donne id + hash, jamais de chemin.",
-      "input_schema_sha256": "sha256:d9f024037bef9fefad1d77c2e5b88c848eacb5375688ae9a01ea157f8dd47a2e",
+      "input_schema_sha256": "sha256:6ab46f64b47bf221ac01eacfb8303fa9b616c52e060f256873806a366d1c913c",
       "name": "yourcut.render_create",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1417,7 +1541,7 @@
         "readOnlyHint": false
       },
       "approval": "plan",
-      "description_fr": "Crée/modifie (action=set : track_id, start_ms, end_ms, text, template_id/position optionnels en enums fermés) ou retire (action=remove) un titre/texte à l'écran (opérations core text.set/text.remove, section texts du bundle ; chevauchement sur la même piste refusé). Exige un plan approuvé par l'utilisateur (plan_preview avec l'opération text.set/text.remove exacte, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key. État documentaire : le rendu local n'incruste pas encore les titres.",
+      "description_fr": "Crée/modifie (action=set : track_id, start_ms, end_ms, text, template_id/position optionnels en enums fermés) ou retire (action=remove) un titre/texte à l'écran (opérations core text.set/text.remove, section texts du bundle ; chevauchement sur la même piste refusé). Exige un plan approuvé par l'utilisateur (plan_preview avec l'opération text.set/text.remove exacte, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key. Rendu local : titre incrusté (title_render, style fermé du template).",
       "input_schema_sha256": "sha256:97045de0cd96783df858f8a02ac1afc88e34d9c4d16bfa15a53c7fb6e92fe95b",
       "name": "yourcut.text_update",
       "output_schema_sha256": "sha256:c0c088ba7d3df9fdeaf5187e265f003862cbfcd384077da2a17dc21105665bb5",
@@ -1456,7 +1580,7 @@
       },
       "approval": "plan",
       "description_fr": "Applique un lot atomique d'opérations de timeline (un seul pas d'undo). Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
-      "input_schema_sha256": "sha256:c73d4545002aec426f99fc0fc5de0f17e18ea306edac2578e7cffe0e805a86b7",
+      "input_schema_sha256": "sha256:5b6c78bdf385e769e92f72acc5e56e5058bbcad77e7b06ffa30cb91c1c06a0c6",
       "name": "yourcut.timeline_apply_operations",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {

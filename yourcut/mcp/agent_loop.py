@@ -79,6 +79,7 @@ import json
 import os
 import re
 import secrets
+import stat as _stat
 import tempfile
 import threading
 import unicodedata
@@ -87,10 +88,19 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Any, Callable, Mapping, Optional
 
+from yourcut.core.audio_only import (
+    is_audio_only_asset as _is_audio_only_asset,
+    placement_violations as _audio_only_violations,
+    track_role as _track_role)
 from yourcut.core.bundle import create_bundle, document_hash
 from yourcut.core.confinement import Confinement
 from yourcut.core.journal import file_lock
 from yourcut.core.operations import CATALOG as _OP_CATALOG  # noqa: F401
+from yourcut.core.operations import EFFECT_KINDS as _CORE_EFFECT_KINDS
+from yourcut.core.operations import (
+    EFFECT_PARAM_SPECS as _EFFECT_PARAM_SPECS)
+from yourcut.core.operations import (
+    validate_effect_params as _validate_effect_params)
 from yourcut.core.semantic import CraftCall, Registry, load_registry
 from yourcut.mcp import approval as _approval
 from yourcut.mcp.craft_adapter import CraftAdapter, CraftAdapterError
@@ -121,7 +131,10 @@ INBOX_DIRNAME = ".yourcut-mcp"
 _TICKS_PER_MS = 254_016_000  # 254 016 000 000 ticks/s
 _ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.\-]{0,127}$")
 _PLAN_FILE_RE = re.compile(r"^[A-Za-z0-9_\-]{8,128}$")
-_EFFECT_KINDS = frozenset({"fade_in", "fade_out", "blur", "zoom", "color"})
+# + text_center : présent dans des bundles existants (rendu local),
+# non créable par opération (texte non modélisé) mais ne doit pas
+# bloquer l'écriture du reste du projet.
+_EFFECT_KINDS = _CORE_EFFECT_KINDS | {"text_center"}
 # Transitions/titres/keyframes (2026-12-22) : mêmes enums fermés que
 # core.operations / core.bundle ; le pont bundle <-> état les porte
 # de bout en bout (sections transitions/texts, params.*.keyframes).
@@ -148,8 +161,12 @@ _APPROVAL_LEVELS = frozenset({"plan", "enhanced"})
 # renforcée — il refusait donc toujours via le serveur réel.
 # publish_list/publish_metric_get (lecture) et
 # publish_metadata_generate (local) ne sont pas fermés ;
-# publish_create/update/cancel le restent (step-up en ligne requis,
-# voir yourcut.mcp.publish_tools).
+# publish_update/cancel le restent (envoi distant, step-up en
+# ligne requis, voir yourcut.mcp.publish_tools). publish_create
+# n'est ouvert hors-ligne que pour le PAQUET LOCAL P1-10 A :
+# paramètres figés mode=package_local + delivery=manual_upload
+# (posés par le serveur, jamais un argument MCP), aucun envoi.
+# Toute autre forme de publish_create reste fermée.
 _CLOSED_TOOLS = frozenset({
     "yourcut.voice_generate", "voice_generate",
     "yourcut.publish", "publish",
@@ -164,6 +181,19 @@ def _tool_closed(tool: Any) -> bool:
     return isinstance(tool, str) and (
         tool in _CLOSED_TOOLS or "clone" in tool
         or "clonage" in tool)
+
+
+def _is_local_publish_package(tool: Any, params: Any) -> bool:
+    """Paquet local P1-10 A exact, seul publish_create hors-ligne."""
+    return tool in ("yourcut.publish_create", "publish_create") \
+        and isinstance(params, Mapping) \
+        and params.get("mode") == "package_local" \
+        and params.get("delivery") == "manual_upload"
+
+
+def _closed_for(tool: Any, params: Any = None) -> bool:
+    return _tool_closed(tool) and not _is_local_publish_package(
+        tool, params)
 
 
 class AgentLoopError(Exception):
@@ -257,15 +287,30 @@ def _atomic_write_json(path: Path, payload: Mapping[str, Any],
 
 
 def _read_json_file(path: Path) -> Optional[dict[str, Any]]:
-    """Lit un fichier de la boîte ; symlink/gros/illisible = refusé."""
+    """Lit un fichier de la boîte ; symlink/gros/illisible = refusé.
+
+    ``O_NOFOLLOW`` + ``fstat`` sur le descripteur ouvert : pas de
+    fenêtre TOCTOU entre le contrôle symlink et la lecture (un lien
+    échangé après ``is_symlink()`` ne redirige pas la lecture hors
+    de la racine). Fichier non régulier (FIFO, device) refusé aussi.
+    """
     try:
-        if path.is_symlink() or not path.is_file():
-            return None
-        if path.stat().st_size > _MAX_INBOX_BYTES:
-            return None
-        raw = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+    except OSError:
         return None
+    try:
+        info = os.fstat(fd)
+        if not _stat.S_ISREG(info.st_mode) \
+                or info.st_size > _MAX_INBOX_BYTES:
+            return None
+        with os.fdopen(fd, "rb") as handle:
+            fd = -1
+            raw = json.loads(handle.read().decode("utf-8"))
+    except (OSError, ValueError, UnicodeDecodeError):
+        return None
+    finally:
+        if fd >= 0:
+            os.close(fd)
     return raw if isinstance(raw, dict) else None
 
 
@@ -283,6 +328,22 @@ class ApprovalInbox:
     def _dir(self, name: str) -> Path:
         return self.base / name
 
+    def _check_no_symlink_dirs(self, subdir: str | None = None) -> None:
+        """Refuse une boîte dont un dossier est un lien symbolique.
+
+        Sans ceci, un bundle partagé/copié contenant
+        ``.yourcut-mcp/pending`` -> ailleurs ferait écrire, lire et
+        même supprimer (purge des expirées) hors de la racine.
+        """
+        dirs = [self.base]
+        if subdir is not None:
+            dirs.append(self._dir(subdir))
+        if any(d.is_symlink() for d in dirs):
+            raise _err(
+                "approval_refused",
+                "Dossier d'approbation en lien symbolique : refusé "
+                "(confinement de la racine).")
+
     def _path(self, subdir: str, ident: str) -> Path:
         if not _PLAN_FILE_RE.match(ident or ""):
             raise _err("invalid_argument", "identifiant de demande invalide")
@@ -292,6 +353,7 @@ class ApprovalInbox:
 
     def _purge_expired(self) -> None:
         """Demandes expirées (et leurs décisions) retirées du disque."""
+        self._check_no_symlink_dirs("pending")
         pending_dir = self._dir("pending")
         if not pending_dir.is_dir():
             return
@@ -322,6 +384,7 @@ class ApprovalInbox:
 
     def deposit_plan(self, preview: Mapping[str, Any], *, actor_id: str,
                      operations: Any, summary: Optional[str]) -> None:
+        self._check_no_symlink_dirs("pending")
         self._check_capacity()
         # Liaison contenu (3c) : le hash des opérations figées entre
         # dans la cible que l'assertion signera. Cible fournie sans
@@ -372,6 +435,7 @@ class ApprovalInbox:
         _atomic_write_json(self._path("pending", preview["plan_id"]), record)
 
     def deposit_action(self, record: Mapping[str, Any]) -> None:
+        self._check_no_symlink_dirs("pending")
         self._check_capacity()
         _atomic_write_json(
             self._path("pending", record["approval_request_id"]), record)
@@ -379,16 +443,29 @@ class ApprovalInbox:
     # -- lecture côté serveur ------------------------------------------------
 
     def pending(self, ident: str) -> Optional[dict[str, Any]]:
-        return _read_json_file(self._path("pending", ident))
+        subdir = "pending"
+        if self.base.is_symlink() or self._dir(subdir).is_symlink():
+            return None
+        return _read_json_file(self._path(subdir, ident))
 
     def approval(self, ident: str) -> Optional[dict[str, Any]]:
-        return _read_json_file(self._path("approvals", ident))
+        subdir = "approvals"
+        if self.base.is_symlink() or self._dir(subdir).is_symlink():
+            return None
+        return _read_json_file(self._path(subdir, ident))
 
     def rejection(self, ident: str) -> Optional[dict[str, Any]]:
-        return _read_json_file(self._path("rejections", ident))
+        subdir = "rejections"
+        if self.base.is_symlink() or self._dir(subdir).is_symlink():
+            return None
+        return _read_json_file(self._path(subdir, ident))
 
     def consume(self, ident: str) -> None:
+        if self.base.is_symlink():
+            return
         for subdir in ("pending", "approvals", "rejections"):
+            if self._dir(subdir).is_symlink():
+                continue
             try:
                 self._path(subdir, ident).unlink()
             except OSError:
@@ -397,10 +474,13 @@ class ApprovalInbox:
     # -- résultats d'actions (rejeu idempotent) ------------------------------
 
     def action_result(self, key_hash: str) -> Optional[dict[str, Any]]:
+        if self.base.is_symlink() or self._dir("actions").is_symlink():
+            return None
         return _read_json_file(self._dir("actions") / f"{key_hash}.json")
 
     def store_action_result(self, key_hash: str,
                             record: Mapping[str, Any]) -> None:
+        self._check_no_symlink_dirs("actions")
         _atomic_write_json(self._dir("actions") / f"{key_hash}.json",
                            record)
 
@@ -448,7 +528,7 @@ class ApprovalInbox:
         else:
             raise _err("plan_not_approved",
                        "Demande d'approbation de type inconnu : refusée.")
-        if _tool_closed(record.get("tool")):
+        if _closed_for(record.get("tool"), record.get("params")):
             raise _err("approval_scope_closed",
                        "Publication/clonage fermés pour l'approbation "
                        "hors-ligne : refusés.")
@@ -513,6 +593,7 @@ class ApprovalInbox:
         clé/épingle incohérentes ou racine clonée d'un autre appareil
         = refus fail-closed, jamais d'écrasement.
         """
+        self._check_no_symlink_dirs("approvals")
         approver_id = local_approver_id()
         record = self.pending(ident)
         if record is None:
@@ -526,7 +607,7 @@ class ApprovalInbox:
             raise _err("approval_refused",
                        "Demande sans niveau d'approbation valide : "
                        "refusée.")
-        if _tool_closed(record.get("tool")):
+        if _closed_for(record.get("tool"), record.get("params")):
             raise _err("approval_scope_closed",
                        "Publication/clonage fermés pour l'approbation "
                        "hors-ligne : refusés.")
@@ -614,6 +695,7 @@ class ApprovalInbox:
         return approval
 
     def reject(self, ident: str) -> dict[str, Any]:
+        self._check_no_symlink_dirs("rejections")
         approver_id = local_approver_id()
         record = self.pending(ident)
         if record is None:
@@ -726,6 +808,25 @@ def derive_state(doc: Mapping[str, Any]) -> dict[str, Any]:
             if clips[clip_id]["duration_ms"] <= 0:
                 raise _err("write_not_available",
                            f"clip {clip_id} : durée nulle.")
+            # Verrou audio-only (P1-7) porté dans l'état : un
+            # clip.move ultérieur vers V1 sera refusé par
+            # l'invariant d'état final, même sans re-lire l'asset.
+            _asset_entry = next(
+                (a for a in doc.get("assets") or []
+                 if isinstance(a, dict) and a.get("id") == asset), None)
+            if _is_audio_only_asset(_asset_entry) \
+                    or clip.get("audio_only") is True:
+                clips[clip_id]["audio_only"] = True
+            if "source_duration_ticks" in clip:
+                # Borne média portée par le bundle (probe) : dérivée
+                # exacte, refus si illisible plutôt que borne fausse.
+                clips[clip_id]["source_duration_ms"] = _ticks_to_ms(
+                    clip.get("source_duration_ticks"),
+                    f"clip {clip_id} source_duration")
+                if clips[clip_id]["source_duration_ms"] <= 0:
+                    raise _err(
+                        "write_not_available",
+                        f"clip {clip_id} : source_duration nulle.")
     tracks = [t for t in doc.get("captions") or [] if isinstance(t, dict)]
     with_cues = [t for t in tracks
                  if any(isinstance(c, dict) for c in t.get("cues") or [])]
@@ -776,6 +877,22 @@ def derive_state(doc: Mapping[str, Any]) -> dict[str, Any]:
             "effect_kind": kind,
             "intensity": float(intensity),
         }
+        # Paramètres fins (P0-4) : portés bundle <-> état, validés ;
+        # invalides = écriture refusée plutôt que perte silencieuse.
+        raw_params = entry.get("params") if isinstance(
+            entry.get("params"), dict) else {}
+        known = {f for spec in _EFFECT_PARAM_SPECS.values()
+                 for f in spec} | {"preset"}
+        fine = {k: v for k, v in raw_params.items()
+                if k in known and not isinstance(v, dict)}
+        if fine and kind != "text_center":
+            try:
+                effect_state["params"] = _validate_effect_params(
+                    kind, fine)
+            except ValueError as exc:
+                raise _err(
+                    "write_not_available",
+                    f"effet {effect_id} : {exc}") from None
         frames = _derive_keyframes(entry, effect_id)
         if frames:
             effect_state["keyframes"] = frames
@@ -904,8 +1021,72 @@ def _derive_texts(doc: Mapping[str, Any]) -> dict[str, Any]:
         }
         if "template" in entry:
             state_entry["template_id"] = entry["template"]
+        # Texte mot par mot (P2-11) : round-trip bundle -> état,
+        # valeur hors catalogue = écriture refusée, pas de perte.
+        if "reveal" in entry:
+            if entry["reveal"] != "word_by_word":
+                raise _err("write_not_available",
+                           f"texte {text_id} : reveal hors "
+                           "catalogue, écriture refusée plutôt "
+                           "que perte.")
+            state_entry["reveal"] = entry["reveal"]
+        for key in ("reveal_frames", "opacity"):
+            if key in entry:
+                state_entry[key] = entry[key]
         texts[text_id] = state_entry
     return texts
+
+
+def _check_audio_only_operations(doc: Mapping[str, Any],
+                                 operations: Any) -> None:
+    """Verrou de piste audio-only (P1-7) avant preview/apply.
+
+    Croise les opérations du plan avec les assets du bundle : un
+    asset ``audio_only`` (son seul, image interdite) ne peut être ni
+    ajouté ni déplacé hors piste audio A1/A2…, même si le plan omet
+    le flag ``audio_only`` de clip.add. Refus typé avant toute
+    demande d'approbation / tout commit journal.
+    """
+    audio_only_assets = {
+        a.get("id") for a in doc.get("assets") or []
+        if isinstance(a, dict) and _is_audio_only_asset(a)}
+    if not audio_only_assets or not isinstance(operations, list):
+        return
+    # État courant clip -> (asset, piste), puis simulation du lot.
+    clips: dict[str, tuple[Any, Any]] = {}
+    for timeline in doc.get("timelines") or []:
+        if not isinstance(timeline, dict):
+            continue
+        for clip in timeline.get("clips") or []:
+            if isinstance(clip, dict) and clip.get("id"):
+                clips[clip["id"]] = (
+                    clip.get("asset") or clip.get("asset_id"),
+                    clip.get("track") or clip.get("track_id"))
+    for operation in operations:
+        if not isinstance(operation, dict):
+            continue
+        kind = operation.get("op") or operation.get("kind")
+        params = operation.get("params") or {}
+        if not isinstance(params, dict):
+            continue
+        if kind == "clip.add":
+            clips[params.get("clip_id")] = (
+                params.get("asset_id"), params.get("track_id"))
+        elif kind == "clip.move" and params.get("clip_id") in clips:
+            asset_id, _track = clips[params["clip_id"]]
+            clips[params["clip_id"]] = (asset_id, params.get("track_id"))
+        elif kind == "clip.split" and params.get("clip_id") in clips:
+            clips[params.get("new_clip_id")] = clips[params["clip_id"]]
+        elif kind == "clip.remove":
+            clips.pop(params.get("clip_id"), None)
+    for clip_id, (asset_id, track) in clips.items():
+        if asset_id in audio_only_assets \
+                and _track_role(track) != "audio":
+            raise _err(
+                "audio_only_track_locked",
+                f"Clip {clip_id} : asset audio-only {asset_id} "
+                f"(son seul, image interdite) sur piste {track!r} ; "
+                "placement refusé, piste audio A1/A2… obligatoire.")
 
 
 def _merge_state_into_doc(doc: dict[str, Any], state: Mapping[str, Any],
@@ -945,6 +1126,13 @@ def _merge_state_into_doc(doc: dict[str, Any], state: Mapping[str, Any],
             "effects": sorted(eid for eid, e in effects.items()
                               if e["clip_id"] == clip_id),
         })
+        if "source_duration_ms" in clip:
+            # Borne média réécrite en ticks ; absence dans l'état =
+            # pas de borne, aucun résidu fantôme dans le bundle.
+            entry["source_duration_ticks"] = (
+                clip["source_duration_ms"] * _TICKS_PER_MS)
+        else:
+            entry.pop("source_duration_ticks", None)
         merged_clips.append(entry)
     timelines[0]["clips"] = merged_clips
 
@@ -989,6 +1177,15 @@ def _merge_state_into_doc(doc: dict[str, Any], state: Mapping[str, Any],
         params = entry.get("params") if isinstance(
             entry.get("params"), dict) else {}
         params = {**params, "intensity": effect["intensity"]}
+        # Paramètres fins de l'état -> bundle ; champs connus absents
+        # de l'état retirés (pas de résidu d'un ancien kind/preset).
+        known = {f for spec in _EFFECT_PARAM_SPECS.values()
+                 for f in spec} | {"preset"}
+        for field_name in known:
+            if field_name in (effect.get("params") or {}):
+                params[field_name] = effect["params"][field_name]
+            elif not isinstance(params.get(field_name), dict):
+                params.pop(field_name, None)
         # Keyframes état -> params.<propriété>.keyframes[] (ticks +
         # value_milli) ; les keyframes bundle d'une propriété que
         # l'état ne porte plus sont retirées (pas de résidu fantôme),
@@ -1070,6 +1267,11 @@ def _merge_state_into_doc(doc: dict[str, Any], state: Mapping[str, Any],
                 entry["template"] = txt["template_id"]
             else:
                 entry.pop("template", None)
+            for key in ("reveal", "reveal_frames", "opacity"):
+                if key in txt:
+                    entry[key] = txt[key]
+                else:
+                    entry.pop(key, None)
             merged_txt.append(entry)
         out["texts"] = merged_txt
 
@@ -1089,6 +1291,12 @@ def _merge_state_into_doc(doc: dict[str, Any], state: Mapping[str, Any],
     })
     history["operations"] = operations
     out["history"] = history
+    # Dernier verrou audio-only (P1-7) avant écriture du bundle,
+    # undo/redo inclus : jamais un asset son-seul hors piste audio.
+    _violations = _audio_only_violations(out)
+    if _violations:
+        raise _err("audio_only_track_locked",
+                   _violations[0]["detail_fr"])
     return out
 
 
@@ -1188,8 +1396,8 @@ class AgentLoop:
         if wp is not None and project_id in self._journal_stamps \
                 and wp.journal_stamp() != self._journal_stamps[project_id]:
             # Un autre processus a écrit au journal : reconstruire
-            # l'état plutôt que diverger (les plans en attente de ce
-            # processus sont perdus, refus honnête ensuite).
+            # l'état plutôt que diverger (les plans en attente seront
+            # réhydratés depuis .yourcut-mcp/pending/, P1-6).
             wp = None
             del self._write_paths[project_id]
         if wp is None:
@@ -1278,6 +1486,7 @@ class AgentLoop:
     def _plan_preview_locked(self, project_id, expected_revision,
                          operations, summary, approval_level):
         _bundle_dir, _doc, wp = self._sync(project_id)
+        _check_audio_only_operations(_doc, operations)
         try:
             preview = wp.plan_preview(
                 project_id, expected_revision, operations,
@@ -1324,6 +1533,18 @@ class AgentLoop:
                        expected_revision, operations,
                        idempotency_key, label, tool, approval_level):
         bundle_dir, doc, wp = self._sync(project_id)
+        _check_audio_only_operations(doc, operations)
+        restore_error = None
+        if not wp.is_pending_plan(plan_id):
+            # P1-6 : plan créé par un autre processus (CLI one-shot) —
+            # réhydraté depuis la demande déposée sur disque, hash
+            # recalculé, avant ingestion de l'approbation signée.
+            try:
+                self._restore_pending_from_disk(
+                    wp, plan_id, plan_hash, project_id,
+                    approval_level=approval_level)
+            except AgentLoopError as exc:
+                restore_error = exc
         if wp.is_pending_plan(plan_id):
             self._ingest_plan_approval(
                 wp, plan_id, plan_hash, project_id, tool=tool,
@@ -1335,6 +1556,13 @@ class AgentLoop:
                 actor_id=self.actor_id, tool=tool,
                 approval_level=approval_level)
         except WritePathError as exc:
+            # Restauration refusée (expiré, révision avancée, fichier
+            # altéré) mais rejeu idempotent déjà commité : wp.apply
+            # l'aurait renvoyé ci-dessus sans rien réexécuter. Ici le
+            # refus précis de la restauration prime sur le générique.
+            if restore_error is not None \
+                    and exc.code == "plan_not_approved":
+                raise restore_error from exc
             raise _err(exc.code, exc.message) from exc
         # Réécriture bundle (aussi en rejeu : répare un crash passé).
         fresh = self._load_doc(bundle_dir)
@@ -1348,6 +1576,77 @@ class AgentLoop:
         result = dict(result)
         result["bundle_revision"] = current["revision"]
         return result
+
+    def _restore_pending_from_disk(self, wp: WritePath, plan_id: str,
+                                   plan_hash: str, project_id: str, *,
+                                   approval_level: str) -> bool:
+        """Réhydrate le plan déposé dans ``.yourcut-mcp/pending/``.
+
+        Registre figé revérifié avant restauration : type, id, hash,
+        projet, acteur (= ce client), niveau, outil d'origine, cible
+        exacte (dont ``operations_hash`` recalculé sur les opérations
+        déposées), révisions, dates. La lecture disque refuse déjà
+        symlinks (dossier ou fichier) et fichiers surdimensionnés
+        (``ApprovalInbox.pending``/``_read_json_file``). Le hash du
+        plan est ensuite recalculé par ``WritePath`` sur l'état
+        courant : un fichier altéré après dépôt — avant ou après
+        approbation — ne s'applique jamais. Aucune approbation n'est
+        créée ici ; l'ingestion signée suit son cours normal.
+        """
+        record = self.inbox.pending(plan_id) \
+            if isinstance(plan_id, str) \
+            and _PLAN_FILE_RE.match(plan_id) else None
+        if record is None:
+            return False  # inconnu : wp.apply refusera/rejouera
+        target = record.get("target")
+        try:
+            ops_hash = operations_hash(record.get("operations"))
+        except CraftPlanMappingError:
+            ops_hash = None
+        if record.get("kind") != "plan" \
+                or record.get("plan_id") != plan_id \
+                or record.get("plan_hash") != plan_hash \
+                or record.get("project_id") != project_id \
+                or record.get("actor_id") != self.actor_id \
+                or record.get("approval_level") != approval_level \
+                or record.get("tool") != "yourcut.plan_preview" \
+                or not isinstance(target, dict) \
+                or target.get("project_id") != project_id \
+                or target.get("base_revision") \
+                != record.get("base_revision") \
+                or target.get("result_revision") \
+                != record.get("result_revision") \
+                or ops_hash is None \
+                or target.get("operations_hash") != ops_hash \
+                or record.get("operations_hash") != ops_hash \
+                or not isinstance(record.get("diff"), dict):
+            raise _err(
+                "plan_not_approved",
+                "Plan persisté lié à un autre contenu/acteur/niveau/"
+                "cible : refusé. Présenter un nouveau plan.")
+        try:
+            created_at = datetime.fromisoformat(record["created_at"])
+            expires_at = datetime.fromisoformat(record["expires_at"])
+            if created_at.tzinfo is None or expires_at.tzinfo is None:
+                raise ValueError("sans fuseau")
+        except (KeyError, TypeError, ValueError):
+            raise _err(
+                "plan_not_approved",
+                "Plan persisté illisible (dates) : refusé.") from None
+        try:
+            return wp.restore_pending_plan(
+                plan_id=plan_id, plan_hash=plan_hash,
+                project_id=project_id,
+                base_revision=record.get("base_revision"),
+                result_revision=record.get("result_revision"),
+                actor_id=self.actor_id,
+                approval_level=approval_level,
+                encoded_operations=record.get("operations"),
+                created_at=created_at, expires_at=expires_at,
+                expected_diff=record.get("diff"),
+                summary=record.get("summary_fr"))
+        except WritePathError as exc:
+            raise _err(exc.code, exc.message) from exc
 
     def _ingest_plan_approval(self, wp: WritePath, plan_id: str,
                               plan_hash: str, project_id: str, *,
@@ -1442,7 +1741,7 @@ class AgentLoop:
 
     def is_pending_or_consumed(self, project_id: str,
                                plan_id: Any) -> bool:
-        """Vrai si ce processus connaît le plan (en attente ou consommé)."""
+        """Vrai si le plan est connu : mémoire ou demande disque (P1-6)."""
         with self._lock, self._process_lock():
             try:
                 _dir, _doc, wp = self._sync(project_id)
@@ -1450,8 +1749,15 @@ class AgentLoop:
                 return False
             finally:
                 self._note_stamps()
-            return wp.is_pending_plan(plan_id) \
-                or wp.is_consumed_plan(plan_id)
+            if wp.is_pending_plan(plan_id) \
+                    or wp.is_consumed_plan(plan_id):
+                return True
+            record = self.inbox.pending(plan_id) \
+                if isinstance(plan_id, str) \
+                and _PLAN_FILE_RE.match(plan_id) else None
+            return record is not None \
+                and record.get("kind") == "plan" \
+                and record.get("project_id") == project_id
 
     # -- actions approuvées sans plan (undo/redo/snapshot/création) -----------
 
@@ -1471,7 +1777,7 @@ class AgentLoop:
         if approval_level not in _APPROVAL_LEVELS:
             raise _err("invalid_argument", "approval_level inconnu")
         tool = tool or f"yourcut.{action}"
-        if _tool_closed(tool) or _tool_closed(action):
+        if _closed_for(tool, params) or _closed_for(action, params):
             raise _err("approval_scope_closed",
                        "Publication/clonage fermés pour l'approbation "
                        "hors-ligne : refusés.")

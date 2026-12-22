@@ -39,9 +39,19 @@ _SEQUENCE_PATTERN = re.compile(r"%0?\d*d")
 
 def _looks_like_manifest(head: bytes) -> bool:
     text = head.decode("utf-8", "ignore").lstrip("\ufeff \t\r\n")
-    if text.startswith("#EXTM3U"):            # HLS, any extension
-        return True
-    if text.startswith("ffconcat version"):   # concat demuxer script
+    if text.startswith("#EXTM3U") or "#EXT-X-" in text[:512]:
+        return True                           # HLS, any extension
+    # Concat demuxer script, also behind comment/blank lines.
+    for line in text.splitlines()[:8]:
+        stripped = line.strip()
+        if stripped.startswith("ffconcat version"):
+            return True
+        if stripped and not stripped.startswith("#"):
+            break
+    # SDP: describes external RTP streams (ffmpeg probes it by
+    # content; PyAV in captions has no protocol whitelist).
+    if re.match(r"v=0\r?\n", text) and re.search(
+            r"(?m)^m=(?:audio|video|application) ", text):
         return True
     if text.startswith("[playlist]"):         # PLS
         return True
@@ -49,6 +59,14 @@ def _looks_like_manifest(head: bytes) -> bool:
     if "<mpd" in lowered:                     # DASH manifest XML
         return True
     if "<smil" in lowered or "<asx" in lowered:
+        return True
+    # Other XML playlists/manifests referencing external media,
+    # disguised under a media extension.
+    if "<smoothstreamingmedia" in lowered:    # Smooth Streaming
+        return True
+    if "ns.adobe.com/f4m" in lowered:         # HDS manifest
+        return True
+    if "xspf.org/ns" in lowered:              # XSPF playlist
         return True
     # Cue sheet disguised as media: FILE "..." + TRACK lines.
     if re.search(r"(?im)^\s*FILE\s+\".+\"\s+\w+\s*$", text) \

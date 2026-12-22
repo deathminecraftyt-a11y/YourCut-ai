@@ -1,9 +1,14 @@
 import io
 import json
+import os
+import subprocess
+import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest import mock
 
 from yourcut.cli.main import (call_tool, command_catalog, list_tools,
                               main, skill_markdown)
@@ -93,6 +98,198 @@ class TestCli(unittest.TestCase):
         code, out = self.run_cli(["--root", self.root,
                                   "approve", "list"])
         self.assertEqual(code, 0)
+
+    # -- complétude 72 outils -------------------------------------------
+    def test_catalog_complet_72_plus_1_statuts(self):
+        catalog = command_catalog()
+        self.assertEqual(len({c["tool"] for c in catalog}), 73)
+        self.assertEqual(
+            len({(c["group"], c["command"]) for c in catalog}), 73)
+        statuts = {}
+        for c in catalog:
+            statuts[c["status"]] = statuts.get(c["status"], 0) + 1
+        # Cœur gelé 72 + branchés hors cœur (music_analyze) ; les
+        # statuts suivent le registre (branche / declare_non_branche
+        # / canonique) sans perte ni doublon.
+        self.assertEqual(registry.compteur()["coeur"], 72)
+        self.assertEqual(sum(statuts.values()), len(catalog))
+        self.assertEqual(
+            len(catalog),
+            72 + len(registry.BRANCHES_HORS_COEUR))
+        # Usage annoncé = voie réelle : music est réservé par
+        # ``music analyze <fichier>``, l'outil passe par ``call``.
+        music = next(c for c in catalog
+                     if c["tool"] == "yourcut.music_analyze")
+        self.assertIn("call yourcut.music_analyze", music["usage"])
+        code, out = self.run_cli(
+            ["--root", self.root, "--json", "call",
+             "yourcut.music_analyze", "--args", "{}"])
+        self.assertEqual(code, 1)  # arguments requis, pas usage
+        self.assertIn("error", json.loads(out))
+
+    def test_tools_list_read_write_enregistres(self):
+        names = {t["name"] for t in list_tools(self.root, WRITE)}
+        catalog = {c["tool"] for c in command_catalog()}
+        self.assertTrue(names <= catalog)
+        # Visible = exactement les entrées enregistrées du catalogue ;
+        # le reste (canoniques non branchés) est refusé honnêtement.
+        self.assertEqual(
+            names,
+            {e.nom_complet for e in registry.ENTREES
+             if e.registered
+             and (e.coeur
+                  or e.nom in registry.BRANCHES_HORS_COEUR)})
+        self.assertEqual(
+            catalog - names,
+            {e.nom_complet for e in registry.ENTREES
+             if not e.registered
+             and (e.coeur
+                  or e.nom in registry.BRANCHES_HORS_COEUR)})
+
+    def test_canoniques_refus_honnete_via_cli(self):
+        for e in registry.ENTREES:
+            if e.statut != "canonique":
+                continue
+            code, payload = call_tool(self.root, WRITE,
+                                      e.nom_complet, {})
+            self.assertEqual(code, 1, e.nom)
+            self.assertEqual(payload["error"]["code"],
+                             "not_registered_yet", e.nom)
+
+    def test_scope_invalide_code_2_sans_traceback(self):
+        err = io.StringIO()
+        with redirect_stderr(err):
+            code, _ = self.run_cli(
+                ["--root", self.root, "--scope", "bogus", "--json",
+                 "tools", "list"])
+        self.assertEqual(code, 2)
+        self.assertIn("--scope", err.getvalue())
+        self.assertNotIn("Traceback", err.getvalue())
+
+    # -- approve hash via la CLI yourcut (délégation) -------------------
+    def test_approve_hash_exact_et_faux_via_cli(self):
+        from yourcut.mcp.agent_loop import ApprovalInbox
+        plan_hash = "sha256:" + "c" * 64
+        key_file = Path(self.root) / "config" / "device.key"
+        inbox = ApprovalInbox(self.root)
+        expires = (datetime.now(timezone.utc)
+                   + timedelta(minutes=10)).isoformat()
+        inbox.deposit_plan(
+            {"plan_id": "plan_cli1", "plan_hash": plan_hash,
+             "project_id": "yc_demo", "approval_level": "plan",
+             "target": {"project_id": "yc_demo", "base_revision": 3,
+                        "result_revision": 4},
+             "base_revision": 3, "result_revision": 4,
+             "diff": {"added": 1, "removed": 0, "changed": 0},
+             "created_at": datetime.now(timezone.utc).isoformat(),
+             "expires_at": expires},
+            actor_id="mcp:test",
+            operations=[{"op": "caption.set", "params": {
+                "caption_id": "cue_1", "start_ms": 0, "end_ms": 1500,
+                "text": "Contenu exact CLI"}}],
+            summary="Résumé IA")
+        approval_file = (Path(self.root) / ".yourcut-mcp"
+                         / "approvals" / "plan_cli1.json")
+        env = {"YOURCUT_APPROVAL_KEY_FILE": str(key_file)}
+        with mock.patch.dict(os.environ, env), \
+                mock.patch.object(sys, "stdin", io.StringIO()):
+            # Sans hash, non interactif : refus, rien signé.
+            err = io.StringIO()
+            with redirect_stderr(err):
+                code, out = self.run_cli(
+                    ["--root", self.root, "approve", "approve",
+                     "plan_cli1"])
+            self.assertEqual(code, 1)
+            self.assertIn("Contenu exact CLI", out)
+            self.assertFalse(approval_file.exists())
+            # Hash faux : refus, rien signé.
+            with redirect_stderr(io.StringIO()):
+                code, _ = self.run_cli(
+                    ["--root", self.root, "approve", "approve",
+                     "plan_cli1", "--hash", "sha256:" + "0" * 64])
+            self.assertEqual(code, 1)
+            self.assertFalse(approval_file.exists())
+            # Hash exact : signé, contenu exact affiché avant.
+            code, out = self.run_cli(
+                ["--root", self.root, "approve", "approve",
+                 "plan_cli1", "--hash", plan_hash])
+            self.assertEqual(code, 0, out)
+            self.assertIn(plan_hash, out)
+            self.assertIn("Contenu exact CLI", out)
+            approval = json.loads(
+                approval_file.read_text(encoding="utf-8"))
+            self.assertEqual(approval["plan_hash"], plan_hash)
+            self.assertTrue(approval["assertion"])
+
+
+class TestCliSubprocess(unittest.TestCase):
+    """One-shot (un processus par commande) et session (REPL)."""
+
+    repo = Path(__file__).resolve().parents[3]
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = self.tmp.name
+
+    def run_oneshot(self, *argv, stdin=""):
+        return subprocess.run(
+            [sys.executable, "-m", "yourcut.cli", "--root", self.root,
+             *argv], input=stdin, capture_output=True, text=True,
+            encoding="utf-8", cwd=self.repo, timeout=60)
+
+    def test_one_shot_call_registry_catalog(self):
+        proc = self.run_oneshot("--json", "call",
+                                "yourcut.effect_catalog",
+                                "--args", "{}")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("entries", json.loads(proc.stdout))
+        proc = self.run_oneshot("--json", "registry")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(
+            json.loads(proc.stdout)["compteur"]["coeur"], 72)
+        proc = self.run_oneshot("--json", "catalog")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(len(json.loads(proc.stdout)), 73)
+        # Groupe généré du registre, one-shot.
+        proc = self.run_oneshot("--json", "effect", "catalog",
+                                "--args", "{}")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+
+    def test_one_shot_erreurs_codes_sans_traceback(self):
+        proc = self.run_oneshot("--json", "call",
+                                "yourcut.nimporte_quoi", "--args", "{}")
+        self.assertEqual(proc.returncode, 1)
+        self.assertEqual(json.loads(proc.stdout)["error"]["code"],
+                         "unknown_tool")
+        proc = self.run_oneshot("--json", "call",
+                                "yourcut.effect_catalog",
+                                "--args", "{bad")
+        self.assertEqual(proc.returncode, 2)
+        self.assertNotIn("Traceback", proc.stderr)
+        proc = self.run_oneshot("--scope", "bogus", "--json",
+                                "tools", "list")
+        self.assertEqual(proc.returncode, 2)
+        self.assertNotIn("Traceback", proc.stderr)
+
+    def test_session_repl_json_espaces_et_reprise_erreur(self):
+        stdin = (
+            "tools\n"
+            'call yourcut.effect_catalog {"ignored": 1}\n'
+            "call yourcut.effect_catalog {bad json\n"
+            "call yourcut.effect_catalog [1, 2]\n"
+            "commande_inconnue\n"
+            "registry\n"
+            'call yourcut.project_list {}\n'
+            "quit\n")
+        proc = self.run_oneshot("repl", stdin=stdin)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertNotIn("Traceback", proc.stderr)
+        self.assertIn("yourcut.project_list", proc.stdout)
+        self.assertIn('"coeur": 72', proc.stdout)
+        # La session survit aux erreurs : le dernier call répond.
+        self.assertIn("JSON invalide", proc.stderr)
+        self.assertGreaterEqual(proc.stdout.count("yourcut>"), 7)
 
 
 if __name__ == "__main__":

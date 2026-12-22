@@ -70,7 +70,7 @@ Cœur gelé : 72 = 38 + 12 + 19 + 1 + 2. Compteur : {"formule": "72 = 38 + 12 + 
 | `yourcut.preset_list` | canonique | `quantum:yourcut:read` |  |
 | `yourcut.preset_create` | canonique | `quantum:yourcut:write` |  |
 | `yourcut.preset_delete` | canonique | `quantum:yourcut:write` |  |
-| `yourcut.job_priority_set` | canonique | `quantum:yourcut:write` |  |
+| `yourcut.job_priority_set` | branche | `quantum:yourcut:write` |  |
 | `yourcut.publish_create` | canonique | `quantum:yourcut:write` |  |
 | `yourcut.publish_list` | canonique | `quantum:yourcut:read` |  |
 | `yourcut.publish_metric_get` | canonique | `quantum:yourcut:read` |  |

@@ -24,15 +24,20 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import shlex
 import sys
 from typing import Any, Optional
 
 from yourcut.mcp import registry
 from yourcut.mcp.guard import is_raw_dispatch_name
-from yourcut.mcp.scopes import SCOPE_READ
+from yourcut.mcp.scopes import SCOPE_READ, ScopeError, validate_scopes
 
 __all__ = ["main", "call_tool", "list_tools", "skill_markdown"]
+
+#: Commandes CLI propres : un groupe d'outils du même nom ne peut pas
+#: être exposé en ``yourcut <groupe> <action>`` (collision argparse).
+COMMANDES_RESERVEES = frozenset({
+    "tools", "call", "registry", "approve", "catalog", "skill",
+    "repl", "community", "account", "import", "music"})
 
 
 def _server(root: str, scopes: list[str]):
@@ -135,10 +140,10 @@ def skill_markdown(root: str = ".",
 def _parse_scopes(values: Optional[list[str]]) -> list[str]:
     if values is None:
         env = os.environ.get("YOURCUT_MCP_SCOPES")
-        values = [env] if env is not None else [SCOPE_READ]
+        values = [env] if env and env.strip() else [SCOPE_READ]
     scopes: list[str] = []
     for v in values:
-        scopes.extend(p for p in v.split(",") if p.strip())
+        scopes.extend(p.strip() for p in v.split(",") if p.strip())
     return scopes
 
 
@@ -150,6 +155,13 @@ def _emit(payload: Any, as_json: bool) -> None:
 
 
 def _repl(root: str, scopes: list[str], as_json: bool) -> int:
+    """Session interactive : une erreur de saisie ne tue pas la session.
+
+    ``call <outil> <json>`` : le JSON est le reste de la ligne tel
+    quel (espaces et guillemets internes préservés, pas de découpage
+    shell qui casserait ``{"a": 1}``). JSON invalide ou non-objet =
+    erreur affichée, session poursuivie.
+    """
     print("YourCut CLI — 'tools', 'call <outil> <json>', "
           "'registry', 'quit'")
     while True:
@@ -161,19 +173,36 @@ def _repl(root: str, scopes: list[str], as_json: bool) -> int:
             continue
         if line in ("quit", "exit"):
             return 0
-        parts = shlex.split(line)
-        if parts[0] == "tools":
-            _emit([t["name"] for t in list_tools(root, scopes)], as_json)
-        elif parts[0] == "registry":
-            _emit(registry.compteur(), as_json)
-        elif parts[0] == "call" and len(parts) >= 2:
-            args = json.loads(parts[2]) if len(parts) > 2 else {}
-            code, payload = call_tool(root, scopes, parts[1], args)
-            _emit(payload, as_json)
-            if code:
-                print(f"(code {code})", file=sys.stderr)
-        else:
-            print("Commande inconnue.", file=sys.stderr)
+        head, _, rest = line.partition(" ")
+        rest = rest.strip()
+        try:
+            if head == "tools" and not rest:
+                _emit([t["name"] for t in list_tools(root, scopes)],
+                      as_json)
+            elif head == "registry" and not rest:
+                _emit(registry.compteur(), as_json)
+            elif head == "call" and rest:
+                name, _, raw_args = rest.partition(" ")
+                raw_args = raw_args.strip()
+                try:
+                    args = json.loads(raw_args) if raw_args else {}
+                except ValueError:
+                    print("call : JSON invalide, session poursuivie.",
+                          file=sys.stderr)
+                    continue
+                if not isinstance(args, dict):
+                    print("call : objet JSON attendu, session "
+                          "poursuivie.", file=sys.stderr)
+                    continue
+                code, payload = call_tool(root, scopes, name, args)
+                _emit(payload, as_json)
+                if code:
+                    print(f"(code {code})", file=sys.stderr)
+            else:
+                print("Commande inconnue.", file=sys.stderr)
+        except ScopeError as exc:
+            print(f"Scope refusé : {exc}", file=sys.stderr)
+            return 2
 
 
 def command_catalog() -> list[dict[str, Any]]:
@@ -188,11 +217,17 @@ def command_catalog() -> list[dict[str, Any]]:
         if not e.coeur and e.nom not in registry.BRANCHES_HORS_COEUR:
             continue
         groupe, _, action = e.nom.partition("_")
+        # Groupe réservé par une commande CLI propre (ex. ``music
+        # analyze <fichier>`` = analyse locale, pas l'outil) : l'usage
+        # annoncé doit être la voie réelle, ``call <outil>``.
+        usage = (f"yourcut call {e.nom_complet} --args '{{}}'"
+                 if groupe in COMMANDES_RESERVEES
+                 else f"yourcut {groupe} {action} --args '{{}}'")
         catalog.append({
             "project": "yourcut", "group": groupe,
             "command": action, "tool": e.nom_complet,
             "scope": e.scope, "status": e.statut,
-            "usage": f"yourcut {groupe} {action} --args '{{}}'",
+            "usage": usage,
         })
     return catalog
 
@@ -404,15 +439,23 @@ def main(argv: Optional[list[str]] = None) -> int:
     for entry in command_catalog():
         groupes.setdefault(entry["group"], []).append(entry["command"])
     for groupe, actions in sorted(groupes.items()):
-        if groupe in ("tools", "call", "registry", "approve",
-                      "catalog", "skill", "repl", "community",
-                      "account", "import", "music"):
+        if groupe in COMMANDES_RESERVEES:
             continue
         grp = sub.add_parser(groupe, help=f"Outils {groupe}.*")
         grp.add_argument("action", choices=sorted(actions))
         grp.add_argument("--args", default="{}")
     args = parser.parse_args(argv)
     scopes = _parse_scopes(args.scope)
+    try:
+        validate_scopes(scopes)
+    except ScopeError as exc:
+        # Usage (code 2), jamais de traceback pour un scope fautif.
+        print(f"--scope : {exc}", file=sys.stderr)
+        return 2
+    if not scopes:
+        print("--scope : aucun scope (défaut lecture seule si omis).",
+              file=sys.stderr)
+        return 2
 
     if args.command is None:
         if sys.stdin.isatty():

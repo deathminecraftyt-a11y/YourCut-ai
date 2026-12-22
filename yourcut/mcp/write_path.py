@@ -123,7 +123,18 @@ _MAX_UNDO_DEPTH = 50  # piles undo/redo bornées (états journalisés)
 _MAX_ACTIVE_PLANS = 32  # plafond de plans en attente par WritePath
 _APPROVAL_LEVELS = frozenset({"plan", "enhanced"})
 _FLOAT_PARAMS = {"gain_db": "gain_db_milli", "intensity": "intensity_milli",
-                 "value": "value_milli"}  # value : keyframe.set seul
+                 "value": "value_milli",  # value : keyframe.set seul
+                 # Paramètres fins effets typés (P0-4) : même forme
+                 # milli-entière exacte dans hash/journal, sinon un
+                 # preset shake/punch/reframe casse le plan canonique.
+                 "amplitude_px": "amplitude_px_milli",
+                 "frequency_hz": "frequency_hz_milli",
+                 "decay": "decay_milli", "peak_pct": "peak_pct_milli",
+                 "speed_from": "speed_from_milli",
+                 "speed_to": "speed_to_milli",
+                 "speed_mid": "speed_mid_milli",
+                 "blur_sigma": "blur_sigma_milli",
+                 "focal_x": "focal_x_milli", "focal_y": "focal_y_milli"}
 _MILLI_PARAMS = {v: k for k, v in _FLOAT_PARAMS.items()}
 
 
@@ -300,6 +311,12 @@ def project_state_for_plan(state: Mapping[str, Any]) -> dict:
             if "intensity" in effect:
                 effect["intensity_milli"] = _to_milli(
                     "intensity", effect.pop("intensity"))
+            params = effect.get("params")
+            if isinstance(params, dict):
+                for name in list(params):
+                    if isinstance(params[name], float):
+                        params[name + "_milli"] = _to_milli(
+                            name, params.pop(name))
             frames = effect.get("keyframes")
             if frames == {}:
                 effect.pop("keyframes")

@@ -382,3 +382,30 @@ class RenderPixelsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PlanCanoniquePresetTest(unittest.TestCase):
+    """Régression edit Gojo v3 : un preset shake en plan_preview
+    cassait le hash canonique (params flottants non projetés)."""
+
+    def test_preset_plan_canonique(self):
+        from yourcut.mcp.write_path import (
+            encode_operations, parse_operations,
+            project_state_for_plan)
+        ops = parse_operations([{"op": "effect.add", "params": {
+            "effect_id": "fx1", "clip_id": "c1",
+            "effect_kind": "shake", "intensity": 0.5,
+            "preset": "nlox_shake_medium", "decay": 8.5}}])
+        enc = encode_operations(ops)
+        self.assertEqual(enc[0]["params"]["decay_milli"], 8500)
+        state = {"clips": {}, "captions": {}, "effects": {"fx1": {
+            "clip_id": "c1", "effect_kind": "shake",
+            "intensity": 0.5,
+            "params": {"intensity": 0.5,
+                       "preset": "nlox_shake_medium",
+                       "amplitude_px": 10.0, "decay": 8.5,
+                       "seed": 0}}}}
+        projected = project_state_for_plan(state)
+        params = projected["effects"]["fx1"]["params"]
+        self.assertEqual(params["amplitude_px_milli"], 10000)
+        self.assertEqual(params["decay_milli"], 8500)

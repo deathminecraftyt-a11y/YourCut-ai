@@ -14,9 +14,14 @@ Principes, alignés sur le reste du noyau :
 - timeline rendue telle quelle : clips vidéo séquentiels (trous =
   noir+silence), audio embarqué + pistes audio mixées, gain, vitesse,
   effets du catalogue (fade/blur/zoom/color), sous-titres incrustés
-  si le preset le demande + sidecar SRT. Ce qui n'est pas modélisé
-  (superposition vidéo, transition) est refusé ou signalé en
-  ``warnings``, jamais perdu en silence ;
+  si le preset le demande + sidecar SRT. Transitions du bundle
+  (section ``transitions``) rendues en xfade FFmpeg, fenêtre centrée
+  sur le cut, durée de timeline préservée (handles = première/
+  dernière frame clonées, fondu audio symétrique) ; types non
+  rendables (``dip_to_color`` sans couleur modélisée, kind inconnu,
+  clips non adjacents…) = coupe franche + warning explicite et
+  entrée ``transitions.refused`` dans le résultat, jamais silencieux.
+  Ce qui n'est pas modélisé (superposition vidéo) est refusé ;
 - qualité : CRF recommandé par preset/résolution (table ci-dessous,
   rationale renvoyée), plafond débit VBV du preset, loudnorm
   **deux passes** (mesure sur le mix PCM intermédiaire, puis
@@ -51,7 +56,14 @@ from typing import Any, Callable, Mapping, Optional
 from yourcut.export.interchange import InterchangeError, export_interchange
 from yourcut.export.presets import get_preset as _delivery_preset
 from yourcut.mcp.jobs import JobCancelled, JobError
+from yourcut.mcp.keyframe_render import (KeyframeRenderError,
+                                         keyframe_filters,
+                                         parse_effect_keyframes)
 from yourcut.mcp.previews import PreviewError, Previews
+from yourcut.mcp.title_render import (TitleRenderError,
+                                      build_titles_ass,
+                                      check_titles_within,
+                                      parse_bundle_texts)
 
 __all__ = [
     "RENDER_PRESET_IDS", "recommended_crf", "validate_render_params",
@@ -66,6 +78,20 @@ _MAX_OUTPUT_BYTES = 8 * 1024**3
 _EFFECT_KINDS = ("fade_in", "fade_out", "blur", "zoom", "color",
                  "shake", "punch_zoom", "rotation", "velocity_curve",
                  "flash", "whip", "reframe_fill", "text_center")
+
+# Transitions du modèle (core TRANSITION_KINDS) -> xfade FFmpeg.
+# ``cut`` = coupe franche voulue (rendue telle quelle). ``dip_to_color``
+# n'a aucun paramètre couleur dans le bundle : refusé honnêtement
+# (warning + coupe franche), jamais remplacé par un noir inventé.
+# wipe/slide : direction du modèle accolée au nom xfade
+# (wipeleft = le nouveau clip est révélé depuis la droite).
+_XFADE_BY_KIND = {
+    "crossfade": "fade",
+    "fade_to_black": "fadeblack",
+    "fade_to_white": "fadewhite",
+    "zoom": "zoomin",
+}
+_TRANSITION_DIRECTIONS = ("left", "right", "up", "down")
 
 # Presets de livraison rendables ici (catalogue fermé yourcut.export).
 # Alias FFmpeg historiques acceptés et mappés sur le preset de livraison.
@@ -547,8 +573,20 @@ class RenderEngine:
         if preset.video_codec != "h264":
             crf_used = None
         cues, warnings = self._cues(doc)
+        # Titres du bundle : rendus (ASS translucide) ou refusés,
+        # jamais perdus en silence (voir title_render).
+        try:
+            titles = parse_bundle_texts(doc, TICKS_PER_SECOND)
+        except TitleRenderError as exc:
+            raise _err(exc.code, exc.message) from None
         plan = self._plan_segments(bundle_dir, doc, clips, warnings)
         duration_s = plan["duration_s"]
+        try:
+            warnings.extend(check_titles_within(titles, duration_s))
+            titles_ass = (build_titles_ass(titles, width, height)
+                          if titles else None)
+        except TitleRenderError as exc:
+            raise _err(exc.code, exc.message) from None
         render_id = "render_" + ctx.job_id.removeprefix("job_")
         exports_dir = bundle_dir / "exports"
         exports_dir.mkdir(parents=True, exist_ok=True)
@@ -564,9 +602,13 @@ class RenderEngine:
             if burn:
                 (work / "captions.srt").write_text(
                     _srt_content(cues), encoding="utf-8")
+            if titles_ass:
+                (work / "titles.ass").write_text(
+                    titles_ass, encoding="utf-8")
             video_tmp, audio_tmp = self._render_pass1(
                 ctx, plan, preset, width, height, fps, crf_used,
-                burn, work, duration_s, warnings)
+                burn, work, duration_s, warnings,
+                titles=bool(titles_ass))
             ctx.progress(0.78, "Mesure loudness du mix…")
             loudnorm_filter, loud_warnings = self._loudnorm_filter(
                 preset, audio_tmp)
@@ -626,6 +668,29 @@ class RenderEngine:
                 "crf_rationale_fr": crf_rationale,
                 "artifact": artifact,
                 "captions_sidecar": sidecar,
+                "titles": {
+                    "count": len(titles),
+                    "rendered": bool(titles),
+                    "positions": sorted({t.position
+                                         for t in titles}),
+                    "style_fr": "centre translucide (texte 82 %, "
+                                "cartouche verre royal 45 %, fondu + "
+                                "tracking) ; aucun style libre",
+                },
+                "transitions": {
+                    "count": len(plan.get("transitions") or []),
+                    "rendered": sum(
+                        1 for item in plan.get("transitions") or []
+                        if item["rendered"]),
+                    "refused": [item for item
+                                in plan.get("transitions") or []
+                                if not item["rendered"]],
+                    "items": plan.get("transitions") or [],
+                    "semantics_fr": "xfade FFmpeg, fenêtre centrée "
+                                    "sur le cut, durée de timeline "
+                                    "préservée, handles = frames "
+                                    "clonées, fondu audio symétrique",
+                },
                 "qa": {key: qa[key] for key in
                        ("status", "checks", "loudness", "bitrate",
                         "probe", "frames", "file_sha256")},
@@ -635,8 +700,10 @@ class RenderEngine:
                     "Visionnage complet de la vidéo rendue",
                     "Rendu sur l'appareil réel de Nlox",
                     "Qualité visuelle comparée (pas de VMAF)",
-                    "Transitions/superpositions hors modèle signalées "
-                    "en warnings, non rendues",
+                    "Superpositions hors modèle refusées ; "
+                    "transitions refusées listées dans "
+                    "transitions.refused + warnings, coupe franche "
+                    "rendue à la place",
                 ],
             }
             self._write_metadata(bundle_dir, render_id, result, final)
@@ -691,10 +758,14 @@ class RenderEngine:
             (audio_clips if track[:1].upper() == "A"
              else video_clips).append(clip)
             if clip.get("transition_in") or clip.get("transition"):
+                # Champ legacy hors modèle : la forme rendue est la
+                # section ``transitions`` du bundle (voir
+                # _plan_transitions). Jamais ignoré en silence.
                 warnings.append(
-                    f"Clip {clip.get('id')} : transition déclarée non "
-                    "rendue (coupe franche), à refaire dans un moteur "
-                    "Craft si elle compte.")
+                    f"Clip {clip.get('id')} : champ legacy "
+                    "transition_in/transition non rendu (coupe "
+                    "franche) ; poser la transition via la section "
+                    "transitions du bundle pour la rendre en xfade.")
         if not video_clips:
             raise _err("render_not_available",
                        "Aucun clip vidéo : rendu vidéo impossible "
@@ -730,8 +801,147 @@ class RenderEngine:
         first_video = next((s["file"] for s in segments
                             if s["kind"] == "clip" and s["has_video"]),
                            None)
+        boundaries, transitions = self._plan_transitions(
+            doc, segments, warnings)
         return {"segments": segments, "audio_extras": extras,
-                "duration_s": duration_s, "first_video_file": first_video}
+                "duration_s": duration_s,
+                "first_video_file": first_video,
+                "boundaries": boundaries, "transitions": transitions}
+
+    @staticmethod
+    def _plan_transitions(doc, segments, warnings):
+        """Section ``transitions`` du bundle -> frontières rendables.
+
+        Retourne (boundaries, items) : ``boundaries[i]`` décrit la
+        jonction segments[i] -> segments[i+1] (dict xfade ou None),
+        ``items`` est le compte rendu public (rendues + refusées avec
+        raison). Tout refus ajoute un warning explicite : coupe
+        franche rendue à la place, jamais de perte silencieuse.
+        Les transitions d'une autre timeline sont hors périmètre du
+        rendu demandé (ignorées, ce n'est pas une perte).
+        """
+        raw = doc.get("transitions")
+        boundaries: list[Optional[dict]] = [None] * max(
+            0, len(segments) - 1)
+        items: list[dict] = []
+        if raw is None:
+            return boundaries, items
+        if not isinstance(raw, list):
+            raise _err("invalid_bundle",
+                       "Section transitions du bundle : liste "
+                       "attendue, rendu refusé.")
+        seg_index = {s["clip_id"]: i for i, s in enumerate(segments)
+                     if s["kind"] == "clip" and s.get("clip_id")}
+        # Clips connus d'autres timelines : hors périmètre, pas un refus.
+        other_clips = set()
+        for timeline in doc.get("timelines") or []:
+            if not isinstance(timeline, dict):
+                continue
+            for clip in timeline.get("clips") or []:
+                if isinstance(clip, dict) and clip.get("id") \
+                        and clip["id"] not in seg_index:
+                    other_clips.add(clip["id"])
+
+        def refuse(entry, kind, duration_s, reason):
+            items.append({
+                "id": entry.get("id"), "from_clip": entry.get("from_clip"),
+                "to_clip": entry.get("to_clip"), "kind": kind,
+                "duration_s": duration_s, "rendered": False,
+                "xfade": None, "reason_fr": reason})
+            warnings.append(
+                f"Transition {entry.get('id')} ({kind}) non rendue : "
+                f"{reason} Coupe franche rendue à la place.")
+
+        for entry in raw:
+            if not isinstance(entry, dict):
+                warnings.append(
+                    "Transition illisible dans le bundle (entrée non "
+                    "objet) : ignorée, coupe franche rendue.")
+                continue
+            kind = entry.get("kind")
+            from_clip, to_clip = (entry.get("from_clip"),
+                                  entry.get("to_clip"))
+            ticks = entry.get("duration_ticks")
+            duration_s = (ticks / TICKS_PER_SECOND
+                          if isinstance(ticks, int)
+                          and not isinstance(ticks, bool)
+                          and ticks >= 0 else None)
+            if from_clip in other_clips and to_clip in other_clips:
+                continue  # autre timeline : hors de ce rendu
+            if from_clip not in seg_index or to_clip not in seg_index:
+                refuse(entry, kind, duration_s,
+                       "clips absents de la timeline rendue.")
+                continue
+            index = seg_index[from_clip]
+            if seg_index[to_clip] != index + 1:
+                refuse(entry, kind, duration_s,
+                       "clips non adjacents dans la timeline rendue "
+                       "(trou ou autre clip entre les deux).")
+                continue
+            if boundaries[index] is not None or any(
+                    item["from_clip"] == from_clip
+                    and item["to_clip"] == to_clip for item in items):
+                refuse(entry, kind, duration_s,
+                       "paire de clips déjà en transition, doublon "
+                       "ignoré.")
+                continue
+            if kind == "cut":
+                if duration_s not in (0, 0.0):
+                    warnings.append(
+                        f"Transition {entry.get('id')} (cut) : "
+                        "duration_ticks non nul contraire au modèle, "
+                        "coupe franche rendue quand même.")
+                boundaries[index] = {"id": entry.get("id"),
+                                     "kind": "cut", "xfade": None,
+                                     "duration_s": 0.0}
+                items.append({
+                    "id": entry.get("id"), "from_clip": from_clip,
+                    "to_clip": to_clip, "kind": "cut",
+                    "duration_s": 0.0, "rendered": True,
+                    "xfade": None, "reason_fr": None})
+                continue
+            if kind == "dip_to_color":
+                refuse(entry, kind, duration_s,
+                       "couleur du fondu non modélisée dans le "
+                       "bundle (aucun paramètre couleur), rendu "
+                       "fidèle impossible.")
+                continue
+            if kind in ("wipe", "slide"):
+                direction = entry.get("direction")
+                if direction not in _TRANSITION_DIRECTIONS:
+                    refuse(entry, kind, duration_s,
+                           "direction absente ou hors catalogue "
+                           f"{_TRANSITION_DIRECTIONS}.")
+                    continue
+                xfade_name = f"{kind}{direction}"
+            elif kind in _XFADE_BY_KIND:
+                xfade_name = _XFADE_BY_KIND[kind]
+            else:
+                refuse(entry, kind, duration_s,
+                       "type hors catalogue rendu "
+                       f"{sorted(_XFADE_BY_KIND) + ['wipe', 'slide', 'cut']}.")
+                continue
+            if not duration_s:
+                refuse(entry, kind, duration_s,
+                       "duration_ticks absent, nul ou invalide pour "
+                       "une transition non-cut.")
+                continue
+            limit = min(segments[index]["duration_s"],
+                        segments[index + 1]["duration_s"])
+            if duration_s > limit + 1e-9:
+                refuse(entry, kind, duration_s,
+                       f"durée {duration_s:.3f}s supérieure au plus "
+                       f"court des deux clips ({limit:.3f}s).")
+                continue
+            boundaries[index] = {"id": entry.get("id"), "kind": kind,
+                                 "xfade": xfade_name,
+                                 "duration_s": duration_s}
+            items.append({
+                "id": entry.get("id"), "from_clip": from_clip,
+                "to_clip": to_clip, "kind": kind,
+                "duration_s": round(duration_s, 6), "rendered": True,
+                "xfade": xfade_name, "reason_fr": None})
+        return boundaries, items
 
     def _clip_segment(self, bundle_dir, doc, clip, effects,
                       *, video: bool) -> dict:
@@ -759,6 +969,7 @@ class RenderEngine:
             raise _err("invalid_bundle",
                        f"Clip {clip.get('id')} : gain_db hors [-60, 12].")
         clip_effects = []
+        clip_keyframes: dict = {}
         for effect_id in clip.get("effects") or []:
             entry = effects.get(effect_id)
             if entry is None:
@@ -770,21 +981,39 @@ class RenderEngine:
                 raise _err("render_not_supported",
                            f"Effet {kind!r} hors catalogue rendu "
                            f"{_EFFECT_KINDS} : refus honnête.")
+            params = entry.get("params") if isinstance(
+                entry.get("params"), dict) else {}
+            # Keyframes zoom/rotation/opacité rendues visuellement
+            # (keyframe_render) ; hors zone = refus explicite.
+            try:
+                effect_keyframes = parse_effect_keyframes(
+                    params, str(effect_id), clip["duration_ticks"])
+            except KeyframeRenderError as exc:
+                raise _err(exc.code, exc.message) from None
+            for prop, points in effect_keyframes.items():
+                if prop in clip_keyframes:
+                    raise _err(
+                        "render_not_supported",
+                        f"Clip {clip.get('id')} : keyframes {prop} "
+                        "sur plusieurs effets, ambigu au rendu local.")
+                clip_keyframes[prop] = points
             intensity = entry.get("intensity")
-            if intensity is None and isinstance(entry.get("params"), dict):
-                intensity = entry["params"].get("intensity", 0.5)
+            if intensity is None:
+                raw_intensity = params.get("intensity", 0.5)
+                intensity = raw_intensity if isinstance(
+                    raw_intensity, (int, float)) else 0.5
             if isinstance(intensity, bool) \
                     or not isinstance(intensity, (int, float)) \
                     or not 0 <= intensity <= 1:
                 raise _err("invalid_bundle",
                            f"Effet {effect_id} : intensity hors [0, 1].")
-            params = entry.get("params") if isinstance(
-                entry.get("params"), dict) else {}
             clean_params = {}
             for key in ("amplitude_px", "frequency_hz", "angle_deg",
                         "speed_from", "speed_to", "opacity",
                         "font_size"):
-                if key in params:
+                # Un param dict = keyframes (parsées ci-dessus), pas
+                # une valeur statique.
+                if key in params and not isinstance(params[key], dict):
                     value = params[key]
                     if isinstance(value, bool) or not isinstance(
                             value, (int, float)) or not math.isfinite(value):
@@ -800,6 +1029,11 @@ class RenderEngine:
                                f"Effet {effect_id} : texte invalide.")
                 clean_params["text"] = text.strip()
             clip_effects.append((kind, float(intensity), clean_params))
+        if clip_keyframes and (not video or not has_video):
+            raise _err(
+                "render_not_supported",
+                f"Clip {clip.get('id')} : keyframes visuelles sur un "
+                "clip sans image rendue, refus plutôt que perte.")
         source_duration = clip["duration_ticks"] / TICKS_PER_SECOND \
             * float(speed)
         for kind, _intensity, params in clip_effects:
@@ -818,16 +1052,26 @@ class RenderEngine:
             "source_in_s": clip["source_in_ticks"] / TICKS_PER_SECOND,
             "speed": speed, "gain_db": float(gain),
             "effects": clip_effects, "want_video": video,
+            "keyframes": clip_keyframes,
         }
 
     def _render_pass1(self, ctx, plan, preset, width, height, fps,
-                      crf_used, burn, work, duration_s, warnings):
+                      crf_used, burn, work, duration_s, warnings,
+                      titles=False):
         """Passe 1 : vidéo encodée (CRF) + mix audio PCM, en un FFmpeg."""
         inputs: list[str] = []
         filters: list[str] = []
         input_index = 0
         fps_str = f"{fps.numerator}/{fps.denominator}"
         concat_labels: list[str] = []
+        # Durée xfade par frontière segments[i] -> segments[i+1]
+        # (0 = coupe franche : pas de transition, cut, ou refusée).
+        boundaries = plan.get("boundaries") or []
+        xf_durations = [
+            (boundaries[i]["duration_s"]
+             if i < len(boundaries) and boundaries[i]
+             and boundaries[i].get("xfade") else 0.0)
+            for i in range(max(0, len(plan["segments"]) - 1))]
 
         def add_input(segment) -> int:
             nonlocal input_index
@@ -896,8 +1140,9 @@ class RenderEngine:
                                   f"pad={width}:{height}"
                                   ":(ow-iw)/2:(oh-ih)/2"]
                     chain += [f"fps={fps_str}", "setsar=1"]
-                    chain.extend(self._video_effects(segment, width,
-                                                     height))
+                    chain.extend(self._video_effects(
+                        segment, width, height, fps=fps,
+                        instance=f"kf{n}"))
                     chain += ["setsar=1", f"trim=duration={dur:.3f}",
                               "setpts=PTS-STARTPTS", "format=yuv420p"]
                     filters.append(f"[{idx}:v]" + ",".join(chain)
@@ -907,21 +1152,93 @@ class RenderEngine:
                         f"color=c=black:s={width}x{height}:r={fps_str}"
                         f":d={dur:.3f},format=yuv420p,setsar=1[v{n}]")
                 if segment["has_audio"] and not segment["is_image"]:
+                    audio_chain = self._audio_chain(segment, dur)
+                    # Fondu audio symétrique de la fenêtre xfade
+                    # centrée : sortie sur la dernière demi-fenêtre,
+                    # entrée sur la première (pas de handle audio
+                    # au-delà du clip, durée préservée).
+                    fade_in = (xf_durations[n - 1] / 2 if n else 0.0)
+                    fade_out = (xf_durations[n] / 2
+                                if n < len(xf_durations) else 0.0)
+                    if fade_in:
+                        audio_chain.append(
+                            f"afade=t=in:st=0:d={fade_in:.6f}")
+                    if fade_out:
+                        audio_chain.append(
+                            f"afade=t=out:st={dur - fade_out:.6f}"
+                            f":d={fade_out:.6f}")
                     filters.append(
-                        f"[{idx}:a]" + ",".join(
-                            self._audio_chain(segment, dur)) + f"[a{n}]")
+                        f"[{idx}:a]" + ",".join(audio_chain) + f"[a{n}]")
                 else:
                     filters.append(
                         f"anullsrc=cl=stereo:r=48000,atrim=0:{dur:.3f},"
                         f"asetpts=PTS-STARTPTS[a{n}]")
             concat_labels += [f"[v{n}]", f"[a{n}]"]
         count = len(plan["segments"])
-        filters.append("".join(concat_labels)
-                       + f"concat=n={count}:v=1:a=1[vcat][abase]")
+        if any(xf_durations):
+            # Chaîne xfade, fenêtre centrée sur chaque cut, durée de
+            # timeline préservée : chaque segment est prolongé de
+            # d/2 en handles clonés (dernière frame avant le cut,
+            # première après), xfade offset = cut - d/2. Titres,
+            # captions et pistes audio restent donc synchrones.
+            for n, segment in enumerate(plan["segments"]):
+                pad_in = xf_durations[n - 1] / 2 if n else 0.0
+                pad_out = (xf_durations[n] / 2
+                           if n < len(xf_durations) else 0.0)
+                chain = []
+                if pad_in or pad_out:
+                    tpad = []
+                    if pad_in:
+                        tpad.append("start_mode=clone"
+                                    f":start_duration={pad_in:.6f}")
+                    if pad_out:
+                        tpad.append("stop_mode=clone"
+                                    f":stop_duration={pad_out:.6f}")
+                    chain.append("tpad=" + ":".join(tpad))
+                chain += ["setpts=PTS-STARTPTS", f"fps={fps_str}",
+                          "settb=AVTB", "format=yuv420p", "setsar=1"]
+                filters.append(f"[v{n}]" + ",".join(chain) + f"[vx{n}]")
+            acc_label = "[vx0]"
+            acc_len = (plan["segments"][0]["duration_s"]
+                       + xf_durations[0] / 2)
+            for i, xf_dur in enumerate(xf_durations):
+                next_len = (xf_dur / 2
+                            + plan["segments"][i + 1]["duration_s"]
+                            + (xf_durations[i + 1] / 2
+                               if i + 1 < len(xf_durations) else 0.0))
+                if xf_dur:
+                    filters.append(
+                        f"{acc_label}[vx{i + 1}]xfade=transition="
+                        f"{boundaries[i]['xfade']}"
+                        f":duration={xf_dur:.6f}"
+                        f":offset={acc_len - xf_dur:.6f}"
+                        f",settb=AVTB,format=yuv420p[xf{i + 1}]")
+                    acc_len += next_len - xf_dur
+                else:
+                    filters.append(
+                        f"{acc_label}[vx{i + 1}]"
+                        "concat=n=2:v=1:a=0,settb=AVTB,format=yuv420p"
+                        f"[xf{i + 1}]")
+                    acc_len += next_len
+                acc_label = f"[xf{i + 1}]"
+            filters.append(
+                f"{acc_label}trim=duration={duration_s:.6f},"
+                "setpts=PTS-STARTPTS[vcat]")
+            filters.append(
+                "".join(f"[a{n}]" for n in range(count))
+                + f"concat=n={count}:v=0:a=1[abase]")
+        else:
+            filters.append("".join(concat_labels)
+                           + f"concat=n={count}:v=1:a=1[vcat][abase]")
         video_label = "[vcat]"
         if burn:
             filters.append("[vcat]subtitles=captions.srt:charenc=UTF-8"
-                           "[vout]")
+                           "[vcap]")
+            video_label = "[vcap]"
+        if titles:
+            # Titres après les captions : jamais masqués par elles,
+            # et jamais retirés en repli (échec = rendu refusé).
+            filters.append(f"{video_label}ass=titles.ass[vout]")
             video_label = "[vout]"
         audio_label = "[abase]"
         extras = plan["audio_extras"]
@@ -989,7 +1306,7 @@ class RenderEngine:
                 ": sidecar SRT fourni à la place.")
             return self._render_pass1(
                 ctx, plan, preset, width, height, fps, crf_used,
-                False, work, duration_s, warnings)
+                False, work, duration_s, warnings, titles=titles)
         return video_tmp, audio_tmp
 
     @staticmethod
@@ -1002,10 +1319,18 @@ class RenderEngine:
         return preset.video_bitrate_mbps
 
     @staticmethod
-    def _video_effects(segment, width, height) -> list[str]:
+    def _video_effects(segment, width, height, fps=Fraction(30),
+                       instance: str = "kf0") -> list[str]:
         chain: list[str] = []
         dur = segment["duration_s"]
+        keyframes = segment.get("keyframes") or {}
         for kind, intensity, params in segment["effects"]:
+            # Une propriété keyframée remplace l'effet statique
+            # correspondant (scale=1 = aucun zoom hérité).
+            if kind == "zoom" and "scale" in keyframes:
+                continue
+            if kind == "rotation" and "rotation" in keyframes:
+                continue
             if kind == "fade_in":
                 chain.append(f"fade=t=in:st=0:d={min(dur / 2, 0.2 + intensity * 1.8):.3f}")
             elif kind == "fade_out":
@@ -1083,6 +1408,10 @@ class RenderEngine:
                         ":box=1:boxcolor=black@0.38:boxborderw=34"
                         ":x='(w-text_w)/2':y='(h-text_h)*0.46'")
             # velocity_curve / reframe_fill : traités dans la chaîne de base.
+        # Keyframes zoom -> rotation -> opacité, après les effets
+        # statiques (voir keyframe_render pour la sémantique).
+        chain.extend(keyframe_filters(keyframes, width, height, dur,
+                                      fps, instance))
         return chain
 
     @staticmethod

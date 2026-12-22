@@ -1,0 +1,66 @@
+{
+  "scenario": "rouge 2 s + bleu 2 s, crossfade 0,5 s, 320x240@30, fenêtre centrée sur le cut (2,0 s)",
+  "duree_ffprobe_s": 4.0,
+  "duree_timeline_s": 4.0,
+  "transitions_resultat": {
+    "count": 1,
+    "rendered": 1,
+    "refused": [],
+    "items": [
+      {
+        "id": "tr_1",
+        "from_clip": "clip_1",
+        "to_clip": "clip_2",
+        "kind": "crossfade",
+        "duration_s": 0.5,
+        "rendered": true,
+        "xfade": "fade",
+        "reason_fr": null
+      }
+    ],
+    "semantics_fr": "xfade FFmpeg, fenêtre centrée sur le cut, durée de timeline préservée, handles = frames clonées, fondu audio symétrique"
+  },
+  "warnings": [],
+  "frames": {
+    "1.0": {
+      "png": "frame-1.0s.png",
+      "pixel_moyen_rgb": [
+        253,
+        0,
+        0
+      ]
+    },
+    "1.9": {
+      "png": "frame-1.9s.png",
+      "pixel_moyen_rgb": [
+        177,
+        0,
+        75
+      ]
+    },
+    "2.0": {
+      "png": "frame-2.0s.png",
+      "pixel_moyen_rgb": [
+        127,
+        0,
+        126
+      ]
+    },
+    "2.1": {
+      "png": "frame-2.1s.png",
+      "pixel_moyen_rgb": [
+        76,
+        0,
+        178
+      ]
+    },
+    "3.0": {
+      "png": "frame-3.0s.png",
+      "pixel_moyen_rgb": [
+        0,
+        0,
+        254
+      ]
+    }
+  }
+}

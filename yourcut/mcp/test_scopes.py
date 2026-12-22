@@ -22,14 +22,14 @@ def visible_names(granted, tools=ALL_TOOLS):
 
 
 class TestTable(unittest.TestCase):
-    def test_68_tools_30_read_38_write_scope(self):
-        self.assertEqual(len(TOOL_SCOPES), 68)
+    def test_69_tools_30_read_39_write_scope(self):
+        self.assertEqual(len(TOOL_SCOPES), 69)
         reads = [n for n, s in TOOL_SCOPES.items() if s == SCOPE_READ]
         writes = [n for n, s in TOOL_SCOPES.items() if s == SCOPE_WRITE]
         # 14 lecture de base + job_status/job_list + 13 canoniques
         # lecture + music_analyze hors cœur
         self.assertEqual(len(reads), 30)
-        self.assertEqual(len(writes), 38)  # 22 base + 14 canoniques renforcées + clip_speed_set/text_update plan
+        self.assertEqual(len(writes), 39)  # 22 base + 14 canoniques renforcées + clip_speed_set/text_update plan + job_priority_set
 
     def test_canonical_waves_read_write_rest_unlisted(self):
         for name in ("yourcut.template_list", "yourcut.preset_list",
@@ -67,11 +67,15 @@ class TestTable(unittest.TestCase):
                          SCOPE_WRITE)
         self.assertEqual(TOOL_APPROVAL["yourcut.text_update"],
                          APPROVAL_PLAN)
-        # Les 5 canoniques non branchés : hors table, jamais listés.
+        # job_priority_set : write, pas d'approbation (comme job_cancel).
+        self.assertEqual(required_scope("yourcut.job_priority_set"),
+                         SCOPE_WRITE)
+        self.assertEqual(TOOL_APPROVAL["yourcut.job_priority_set"],
+                         APPROVAL_NONE)
+        # Les 4 publish_* non branchés : hors table, jamais listés.
         for name in ("yourcut.publish_metric_get",
                      "yourcut.publish_create", "yourcut.publish_update",
-                     "yourcut.publish_cancel",
-                     "yourcut.job_priority_set"):
+                     "yourcut.publish_cancel"):
             self.assertNotIn(name, TOOL_SCOPES)
             with self.assertRaises(UnknownToolError):
                 required_scope(name)

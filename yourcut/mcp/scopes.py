@@ -28,7 +28,7 @@ lecture vagues 1+2+3 tâche 6 et music_analyze hors cœur ;
 sensibles est enforced par le gestionnaire de jobs, pas par le scope)
 et refuse tout outil ``yourcut.*`` inconnu plutôt que de le laisser
 passer sans scope.
-Les 5 canoniques non branchés du cœur 72 ne sont **pas** dans cette
+Les 4 canoniques publish_* non branchés du cœur 72 ne sont **pas** dans cette
 table : jamais listés ; le serveur local leur répond un refus typé
 ``tool_not_available`` (après contrôle du scope du registre).
 """
@@ -54,6 +54,9 @@ __all__ = [
     "SCOPE_READ",
     "SCOPE_WRITE",
     "SERVICES",
+    "PUBLISH_APPROVAL_SCOPE",
+    "PUBLISH_TOOL_APPROVAL",
+    "PUBLISH_TOOL_SCOPES",
     "TOOL_APPROVAL",
     "TOOL_SCOPES",
     "AccessDecision",
@@ -152,12 +155,16 @@ _CANONICAL_WRITE_TOOLS = (
     "yourcut.captions_generate", "yourcut.voice_synthesize",
     # Écritures de plan (opérations core), pas renforcées.
     "yourcut.clip_speed_set", "yourcut.text_update",
+    # File de jobs : write sans approbation, comme job_cancel.
+    "yourcut.job_priority_set",
 )
 _CANONICAL_PLAN_TOOLS = frozenset({
     "yourcut.clip_speed_set", "yourcut.text_update"})
+_CANONICAL_JOB_TOOLS = frozenset({"yourcut.job_priority_set"})
 _CANONICAL_ENHANCED_TOOLS = frozenset(
     t for t in _CANONICAL_WRITE_TOOLS
-    if t not in _CANONICAL_PLAN_TOOLS)
+    if t not in _CANONICAL_PLAN_TOOLS
+    and t not in _CANONICAL_JOB_TOOLS)
 # plan_preview ne modifie rien mais exige write : un client lecture seule
 # ne fabrique pas de plans approuvables (précédent chat.message_draft).
 _WRITE_TOOLS = (
@@ -199,7 +206,31 @@ TOOL_SCOPES: Mapping[str, str] = MappingProxyType({
 # annuler un job arrête du travail, n'en crée pas.
 _NO_PLAN_WRITE_TOOLS = frozenset({
     "yourcut.plan_preview", "yourcut.job_start", "yourcut.job_cancel",
+    # Réordonner sa file locale : aucun projet muté, réversible en
+    # file, comme annuler un job. Scope write exigé.
+    "yourcut.job_priority_set",
 })
+# Publication plateforme (publish_tools.py, non branché au serveur
+# local) : scopes/approbation figés ici pour le branchement futur,
+# volontairement ABSENTS de TOOL_SCOPES/TOOL_APPROVAL ci-dessous —
+# jamais listés, jamais autorisés tant que connecteur hôte et
+# approbation step-up en ligne (yourcut.publish.approve, fermé
+# hors-ligne) ne sont pas ouverts. Écritures = renforcée distincte,
+# métrique = lecture sans approbation.
+PUBLISH_TOOL_SCOPES: Mapping[str, str] = MappingProxyType({
+    "yourcut.publish_create": SCOPE_WRITE,
+    "yourcut.publish_metric_get": SCOPE_READ,
+    "yourcut.publish_update": SCOPE_WRITE,
+    "yourcut.publish_cancel": SCOPE_WRITE,
+})
+PUBLISH_TOOL_APPROVAL: Mapping[str, str] = MappingProxyType({
+    "yourcut.publish_create": APPROVAL_ENHANCED,
+    "yourcut.publish_metric_get": APPROVAL_NONE,
+    "yourcut.publish_update": APPROVAL_ENHANCED,
+    "yourcut.publish_cancel": APPROVAL_ENHANCED,
+})
+PUBLISH_APPROVAL_SCOPE = "yourcut.publish.approve"
+
 TOOL_APPROVAL: Mapping[str, str] = MappingProxyType({
     name: (APPROVAL_NONE if scope == SCOPE_READ
            or name in _NO_PLAN_WRITE_TOOLS

@@ -19,7 +19,7 @@ Ce module est le registre du produit (pas un prototype de catalogue) :
 :func:`valider_serveur_reel` le confronte aux specs réelles de
 ``yourcut.mcp.server`` / ``yourcut.core.read_tools``. Il ne déploie
 rien. Vagues 1+2+3 (tâche 6/6b/6c, 2026-12-21) + vitesse +
-vague 4 + titres (2026-12-22) : 29 des 34 canoniques sont branchés par les
+vague 4 + titres + job_priority_set (2026-12-22) : 30 des 34 canoniques sont branchés par les
 adaptateurs ``yourcut.mcp.registry_tools`` (13 lecture — dont
 scopes/mètres mesurés et publish_list lu au journal du bundle —
 + 14 écriture moteurs/parseurs/stores réels en approbation
@@ -28,7 +28,7 @@ provisionnés par l'hôte, refus typé avant approbation sinon) +
 ``clip_speed_set`` en écriture de plan approuvé, opération core
 ``clip.set_speed`` rationnelle rendue par le moteur local,
 schémas typés, un test par outil) et exposés dans ``tools/list``
-du serveur local. Les 6 autres restent gelés
+du serveur local. Les 4 autres (publish_*) restent gelés
 ``registered=False``, jamais listés,
 avec refus typé honnête. ``yourcut.*`` rejoindra le MCP Quantum
 unique en toute dernière étape.
@@ -197,9 +197,12 @@ _HORS = [
     ]
 ]
 
-# Vagues 1+2+3 tâche 6 + vitesse + vague 4 + titres (2026-12-22) :
-# canoniques branchés par registry_tools (13 lecture + 14 écriture
-# approuvée signée renforcée + clip_speed_set/text_update en plan).
+# Vagues 1+2+3 tâche 6 + vitesse + vague 4 + titres +
+# job_priority_set (2026-12-22) : canoniques branchés par
+# registry_tools (13 lecture + 14 écriture approuvée signée
+# renforcée + clip_speed_set/text_update en plan +
+# job_priority_set en file de jobs, scope write sans approbation
+# d'artefact comme job_cancel).
 # Doit égaler
 # registry_tools.BRANCHED (vérifié par test) ; tout ajout exige
 # adaptateur réel + schéma typé + test par outil.
@@ -218,6 +221,8 @@ BRANCHES_CANONIQUES = frozenset({
     "interchange_import", "preset_create", "preset_delete",
     "publish_metadata_generate", "captions_generate",
     "voice_synthesize",
+    # File de jobs (2026-12-22).
+    "job_priority_set",
 })
 
 

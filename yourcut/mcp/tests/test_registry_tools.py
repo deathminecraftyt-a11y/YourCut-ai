@@ -1,4 +1,4 @@
-"""Tests vagues 1+2+3 + vitesse + vague 4 + titres : 29 canoniques branchés, 5 refus honnêtes.
+"""Tests vagues 1+2+3 + vitesse + vague 4 + titres : 30 canoniques branchés, 4 refus honnêtes.
 
 Un test par outil branché, sur moteurs réels (catalogues du dépôt,
 bundle fixture, fichier média synthétique analysé par ffmpeg).
@@ -15,7 +15,8 @@ import unittest
 from yourcut.mcp import registry
 from yourcut.mcp.guard import RawDispatchRefused
 from yourcut.mcp.registry_tools import (
-    BRANCHED, PLAN_WRITE_BRANCHED, READ_BRANCHED, REFUSAL_REASONS,
+    BRANCHED, JOB_WRITE_BRANCHED, PLAN_WRITE_BRANCHED,
+    READ_BRANCHED, REFUSAL_REASONS,
     WRITE_BRANCHED,
     CanonicalToolError, CanonicalTools, tool_specs,
 )
@@ -55,9 +56,10 @@ class RegistryToolsTest(unittest.TestCase):
 
     def test_branche_egale_registre(self):
         self.assertEqual(set(BRANCHED), set(registry.BRANCHES_CANONIQUES) | set(registry.BRANCHES_HORS_COEUR))
-        self.assertEqual(len(BRANCHED), 30)  # 29 cœur + music_analyze hors I
+        self.assertEqual(len(BRANCHED), 31)  # 30 cœur + music_analyze hors I
         self.assertEqual((len(READ_BRANCHED), len(WRITE_BRANCHED),
-                          len(PLAN_WRITE_BRANCHED)), (14, 14, 2))
+                          len(PLAN_WRITE_BRANCHED),
+                          len(JOB_WRITE_BRANCHED)), (14, 14, 2, 1))
         specs = tool_specs()
         self.assertEqual({s["name"] for s in specs},
                          {f"yourcut.{n}" for n in BRANCHED})
@@ -76,12 +78,12 @@ class RegistryToolsTest(unittest.TestCase):
         self.assertEqual((c["coeur"], c["branche_base"],
                           c["branche_canonique"],
                           c["canonique_non_enregistre"]),
-                         (72, 35, 29, 5))
+                         (72, 35, 30, 4))
 
-    def test_5_refus_honnetes_avec_raison(self):
+    def test_4_refus_honnetes_avec_raison(self):
         restants = [e.nom for e in registry.ENTREES
                     if e.statut == "canonique"]
-        self.assertEqual(len(restants), 5)
+        self.assertEqual(len(restants), 4)
         self.assertEqual(set(restants), set(REFUSAL_REASONS))
         for nom in restants:
             with self.assertRaises(CanonicalToolError) as ctx:

@@ -15,7 +15,7 @@ Scopes (configuration serveur au lancement, jamais par le client) :
 lecture dont music_analyze hors cœur), ``quantum:yourcut:write``
 (38 outils d'écriture dont 16 canoniques, inclut read : 68 listés),
 ``quantum:full``. Défaut : lecture seule. Scope inconnu = lancement
-refusé (fail-closed). Les 5 canoniques non branchés du cœur 72 ne
+refusé (fail-closed). Les 4 canoniques publish_* non branchés du cœur 72 ne
 sont jamais listés ; un appel direct reçoit, après contrôle du scope
 du registre, un refus typé ``tool_not_available`` avec la raison
 exacte — jamais un faux succès, jamais une demande d'approbation
@@ -39,7 +39,7 @@ Boucle agent (``yourcut.mcp.agent_loop``) :
    ``approval_request_id``. Jobs longs : ``job_start`` →
    ``job_status`` (progression) → ``job_cancel`` coopératif.
 
-Schémas métier complets pour les 68 outils enregistrés (le schéma des opérations
+Schémas métier complets pour les 69 outils enregistrés (le schéma des opérations
 est généré depuis le catalogue fermé ``core.operations`` et validé
 côté serveur). Rendu (``render_create`` : job persistant kind
 ``render``, CRF recommandé, QA loudness/débit, avant/après) et export
@@ -50,7 +50,7 @@ de pertes) sont branchés, en approbation renforcée par
 (dépôt utilisateur via la CLI locale ``yourcut import deposit``,
 puis enregistrement en approbation renforcée signée, paramètres
 exacts validés avant la demande). ``transition_set``,
-``keyframe_set`` (base) et ``text_update`` (canonique, 29/34) sont
+``keyframe_set`` (base) et ``text_update`` (canonique, 30/34 avec job_priority_set) sont
 branchés en plan approuvé sur les opérations core
 transition.set/keyframe.set/text.set/text.remove, état
 documentaire porté par le bundle ; le rendu local ne les applique
@@ -605,7 +605,9 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "yourcut.job_start",
         "Démarre un job local long (kind allowlisté par le serveur, "
         "ex. qa_report) sans bloquer l'appel ; suivre avec job_status, "
-        "annuler avec job_cancel. Jobs persistés (store local relu "
+        "annuler avec job_cancel, réordonner la file avec "
+        "job_priority_set (priority initiale optionnelle -10..10, "
+        "défaut 0). Jobs persistés (store local relu "
         "au redémarrage). Les kinds à approbation renforcée (render) "
         "sont refusés ici : passer par l'outil dédié approuvé "
         "(render_create).",
@@ -616,6 +618,8 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
             "params": {"type": "object"},
             "idempotency_key": {"type": "string", "minLength": 1,
                                 "maxLength": 256},
+            "priority": {"type": "integer", "minimum": -10,
+                         "maximum": 10},
         },
         required=["kind", "idempotency_key"]),
     _spec(
@@ -643,11 +647,12 @@ JOB_READ_SPECS: list[dict[str, Any]] = [
         required=[]),
 ]
 
-# Canoniques branchés vagues 1+2+3+4 + vitesse + titres : specs
-# typées des adaptateurs registry_tools, scopes alignés dans
-# scopes._CANONICAL_READ/WRITE_TOOLS (lecture + 14 écriture approuvée
-# signée renforcée + clip_speed_set/text_update en plan approuvé).
-# Seuls les branchés sont exposés ; les 5 restants (REFUSAL_REASONS)
+# Canoniques branchés vagues 1+2+3+4 + vitesse + titres +
+# job_priority_set : specs typées des adaptateurs registry_tools,
+# scopes alignés dans scopes._CANONICAL_READ/WRITE_TOOLS (lecture +
+# 14 écriture approuvée signée renforcée + clip_speed_set/
+# text_update en plan approuvé + job_priority_set en file de jobs).
+# Seuls les branchés sont exposés ; les 4 restants (REFUSAL_REASONS)
 # ne sont
 # ni listés ni dotés d'un schéma, seulement refusés typé à l'appel.
 CANONICAL_TOOL_SPECS: list[dict[str, Any]] = _canonical_tool_specs()
@@ -736,7 +741,7 @@ _WRITE_BY_NAME = {spec["name"]: spec for spec in WRITE_TOOL_SPECS}
 _JOB_READ_BY_NAME = {spec["name"]: spec for spec in JOB_READ_SPECS}
 _READ_BY_NAME = {spec["name"]: spec for spec in tool_specs()}
 _CANONICAL_BY_NAME = {spec["name"]: spec for spec in CANONICAL_TOOL_SPECS}
-# Scope du registre gelé pour les 5 non branchés : contrôle scope
+# Scope du registre gelé pour les 4 non branchés : contrôle scope
 # d'abord (étape 8 §4.1), refus tool_not_available ensuite. Ils ne
 # sont pas dans scopes.TOOL_SCOPES (jamais listés, jamais autorisés).
 _UNAVAILABLE_SCOPES = {
@@ -887,8 +892,12 @@ class McpServer:
         # provisionnement d'environnement, voir _media_adapters().
         self._media_adapters = media_adapters
         self._media_adapters_built = media_adapters is not None
+        # Activation différée dans tous les scopes : construire le
+        # serveur (lecture seule comprise) ne crée ni .yourcut-mcp ni
+        # verrou ; la première soumission/persistance/mutation active.
         self._jobs = JobManager(
-            store_path=self.root / ".yourcut-mcp" / "jobs.json")
+            store_path=self.root / ".yourcut-mcp" / "jobs.json",
+            defer_store_activation=True)
         self._register_default_jobs()
         self._render_engine = register_render_job(self._jobs, self.root)
         for kind, handler in (job_handlers or {}).items():
@@ -1190,7 +1199,8 @@ class McpServer:
                 payload = self._dispatch_canonical_write(
                     name, arguments, decision)
             else:
-                payload = CanonicalTools(self.root).call(
+                payload = CanonicalTools(
+                    self.root, job_manager=self._jobs).call(
                     name, arguments)
         except _ToolRefusal as refusal:
             return self._tool_error(msg_id, refusal)
@@ -1247,7 +1257,7 @@ class McpServer:
     def _call_canonical_unavailable(
             self, msg_id: Any, name: str,
             arguments: dict[str, Any]) -> dict[str, Any]:
-        """5 canoniques non branchés : jamais listés, refus typé.
+        """4 canoniques non branchés : jamais listés, refus typé.
 
         Scope du registre contrôlé d'abord (un client lecture seule
         ne sonde pas les écritures) ; ensuite le dispatch canonique
@@ -1463,7 +1473,8 @@ class McpServer:
             if name == "yourcut.job_start":
                 return self._jobs.start(
                     arguments["kind"], arguments.get("params") or {},
-                    idempotency_key=arguments["idempotency_key"])
+                    idempotency_key=arguments["idempotency_key"],
+                    priority=arguments.get("priority", 0))
             return self._jobs.cancel(arguments["job_id"])
         if name == "yourcut.voice_generate":
             return self._dispatch_voice_generate(arguments, decision)

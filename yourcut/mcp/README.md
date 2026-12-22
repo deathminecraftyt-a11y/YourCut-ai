@@ -14,8 +14,8 @@ python3 -m yourcut.mcp.server --root <dossier des bundles> \
 ```
 
 Défaut sans `--scope` : lecture seule (30 outils : 16 base +
-14 canoniques lecture). Avec write : 68 outils (30 lecture +
-38 écriture, dont 29 canoniques branchés sur 34). Un seul serveur
+14 canoniques lecture). Avec write : 69 outils (30 lecture +
+39 écriture, dont 30 canoniques branchés sur 34). Un seul serveur
 par racine à la fois (journal local par projet).
 
 ## La boucle agent
@@ -57,8 +57,13 @@ par racine à la fois (journal local par projet).
 
 ## Jobs longs
 
-`job_start {kind, params, idempotency_key}` → `job_status {job_id}`
-(progression 0..1, message FR, résultat ou erreur typée) →
+`job_start {kind, params, idempotency_key, priority?}` →
+`job_status {job_id}` (progression 0..1, message FR, priorité +
+position de file, résultat ou erreur typée) →
+`job_priority_set {job_id, priority}` (entier -10..10, job en file
+seulement, réordonne réellement l'exécution, FIFO à priorité égale,
+persisté ; depuis la CLI pendant que le serveur vit, le changement
+est relu par le propriétaire avant le prochain job) →
 `job_cancel {job_id}` (coopératif, aucun résultat partiel).
 Kinds branchés : `qa_report {project_id}` et `render` (approbation
 renforcée : refusé en `job_start` direct, démarré uniquement par
@@ -90,8 +95,15 @@ qu'écrasée.
   plan approuvé (état documentaire porté par le bundle) ; le rendu
   local ne les applique pas encore visuellement. `voice_generate`
   sans provisionnement hôte Kokoro → `write_not_available`.
-  5 canoniques restent non branchés (job_priority_set, publish_*)
-  → `tool_not_available` avec raison exacte.
+  4 canoniques restent non branchés (publish_create/metric_get/
+  update/cancel) → `tool_not_available` avec raison exacte. Leur
+  cœur est prêt dans `yourcut/mcp/publish_tools.py` (connecteur
+  plateforme injecté côté hôte uniquement, scopes figés dans
+  `scopes.PUBLISH_TOOL_SCOPES`, écritures en approbation renforcée
+  step-up `yourcut.publish.approve`) mais les deux portes restent
+  fermées : aucun connecteur par défaut, approbation publication
+  fermée hors-ligne (assertion Quantum en ligne requise). Les
+  lister avant l'ouverture des deux portes serait une survente.
 - Rendu : superposition vidéo multi-pistes refusée
   (`render_not_supported`), transitions déclarées signalées en
   `warnings` (coupe franche), effets hors catalogue refusés.

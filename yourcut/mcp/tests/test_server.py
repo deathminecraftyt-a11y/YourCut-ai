@@ -56,13 +56,13 @@ CANONICAL_WRITE_TOOLS = [
     "yourcut.audio_dialogue_restore_create",
     "yourcut.audio_normalize_create", "yourcut.thumbnail_generate",
     "yourcut.render_batch_create",
-    # Vague 4 (2026-12-22) + text_update en plan (29/34).
+    # Vague 4 (2026-12-22) + text_update en plan + job_priority_set (30/34).
     "yourcut.lut_apply", "yourcut.color_match_apply",
     "yourcut.template_render_create", "yourcut.interchange_import",
     "yourcut.preset_create", "yourcut.preset_delete",
     "yourcut.publish_metadata_generate", "yourcut.captions_generate",
     "yourcut.voice_synthesize", "yourcut.clip_speed_set",
-    "yourcut.text_update",
+    "yourcut.text_update", "yourcut.job_priority_set",
 ]
 CANONICAL_TOOLS = CANONICAL_READ_TOOLS + CANONICAL_WRITE_TOOLS
 # Adaptateurs médias candidats refusés par le registre gelé (cœur 72) :
@@ -73,9 +73,9 @@ MEDIA_REFUSED_TOOLS = [
     "yourcut.silences_detect", "yourcut.silences_apply",
     "yourcut.scenes_detect", "yourcut.scenes_apply",
 ]
-# 5 canoniques non branchés : jamais listés, refus typé à l'appel.
+# 4 canoniques publish_* non branchés : jamais listés, refus typé.
 UNAVAILABLE_TOOLS = [
-    "yourcut.job_priority_set", "yourcut.publish_create",
+    "yourcut.publish_create",
     "yourcut.publish_metric_get",
     "yourcut.publish_update", "yourcut.publish_cancel",
 ]
@@ -234,7 +234,7 @@ class McpStdioTest(unittest.TestCase):
         self.assertEqual([t["name"] for t in tools],
                          READ_TOOLS + CANONICAL_READ_TOOLS)
 
-    def test_write_scope_includes_read_68_tools_annotations(self):
+    def test_write_scope_includes_read_69_tools_annotations(self):
         tools = self.list_tools("--scope", "quantum:yourcut:write")
         # Ordre des specs : canoniques lecture, écriture, puis
         # music_analyze (hors cœur, spec en fin de liste canonique).
@@ -314,7 +314,7 @@ class McpStdioTest(unittest.TestCase):
 
     def test_full_scope_lists_everything(self):
         tools = self.list_tools("--scope", "quantum:full")
-        self.assertEqual(len(tools), 68)
+        self.assertEqual(len(tools), 69)
 
     def test_no_scope_lists_nothing_and_refuses_calls(self):
         tools = self.list_tools("--scope", "")
@@ -411,8 +411,8 @@ class McpStdioTest(unittest.TestCase):
         self.assertEqual(result["structuredContent"]["error"]["code"],
                          "raw_command_refused")
 
-    def test_5_unavailable_typed_refusal_write_scope(self):
-        # Un seul processus stdio, 5 appels : refus typé + raison,
+    def test_4_unavailable_typed_refusal_write_scope(self):
+        # Un seul processus stdio, 4 appels : refus typé + raison,
         # jamais listés (vérifié ci-dessus), aucune mutation.
         before = self.bundle_hash()
         messages = [initialize(), INITIALIZED] + [
@@ -420,7 +420,7 @@ class McpStdioTest(unittest.TestCase):
             for i, name in enumerate(UNAVAILABLE_TOOLS)]
         responses, _ = self.run_server(
             messages, "--scope", "quantum:yourcut:write")
-        self.assertEqual(len(responses), 6)
+        self.assertEqual(len(responses), 5)
         for response, name in zip(responses[1:], UNAVAILABLE_TOOLS):
             result = response["result"]
             self.assertTrue(result["isError"], name)

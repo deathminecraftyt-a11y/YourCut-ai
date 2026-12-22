@@ -1,6 +1,6 @@
 """Adaptateurs des outils canoniques ``yourcut.*`` — vagues 1+2+3 + vitesse + vague 4.
 
-Branche **29 des 34 canoniques** du registre gelé
+Branche **30 des 34 canoniques** du registre gelé
 (:mod:`yourcut.mcp.registry`, cœur 72 = 38 + 12 + 19 + 1 + 2) :
 
 - vague 1 (8 lecture) : catalogue templates, presets de livraison,
@@ -62,7 +62,21 @@ bundle portée par le pont agent_loop), appliquées via plan approuvé
 comme ``clip_speed_set``. État documentaire branché ; le rendu local
 n'incruste pas encore les titres (déclaré, pas un faux succès visuel).
 
-Les 5 canoniques restants restent **non branchés** et reçoivent un
+``job_priority_set`` (2026-12-22) est l'écriture canonique de
+**file de jobs** : priorité entière -10..10 d'un job ``queued``
+du store local (``yourcut.mcp.jobs``), ordre d'exécution réel
+(priorité décroissante, FIFO à égalité), persistée avant retour.
+Comme ``job_cancel``/``job_start`` : scope write, pas d'approbation
+d'artefact/plan (aucun projet muté, réversible tant que le job est
+en file ; le store local est mono-utilisateur, sans identité ni
+projet par job). Le dispatch exige le ``JobManager`` vivant du
+serveur local injecté ; sans lui, refus typé
+``engine_unavailable``, jamais un fichier latéral que rien ne lit.
+Depuis la CLI (processus attaché au store), le changement est relu
+par le propriétaire avant le prochain choix de job.
+
+Les 4 canoniques restants (``publish_*``) restent **non branchés**
+et reçoivent un
 refus typé honnête ``tool_not_available`` avec la raison exacte,
 jamais un faux succès, jamais une demande d'approbation pour une
 action impossible.
@@ -97,7 +111,7 @@ from yourcut.mcp.jobs_render import RENDER_PRESET_IDS
 __all__ = [
     "CanonicalToolError", "CanonicalTools", "TOOL_SPECS",
     "BRANCHED", "READ_BRANCHED", "WRITE_BRANCHED",
-    "PLAN_WRITE_BRANCHED", "REFUSAL_REASONS",
+    "PLAN_WRITE_BRANCHED", "JOB_WRITE_BRANCHED", "REFUSAL_REASONS",
     "tool_specs", "validate_write_params", "execute_write",
 ]
 
@@ -127,29 +141,40 @@ WRITE_BRANCHED = (
 #: Écritures canoniques de plan branchées (2026-12-22) : exécutées
 #: par le serveur local via plan approuvé (opérations core), pas ici.
 PLAN_WRITE_BRANCHED = ("clip_speed_set", "text_update")
-#: Les 29 canoniques branchés du cœur (doit égaler
+#: Écriture canonique de file de jobs branchée (2026-12-22) :
+#: exécutée par le JobManager vivant du serveur local injecté ici,
+#: scope write sans approbation d'artefact/plan (comme job_cancel).
+JOB_WRITE_BRANCHED = ("job_priority_set",)
+#: Les 30 canoniques branchés du cœur (doit égaler
 #: ``registry.BRANCHES_CANONIQUES``, vérifié par test).
-BRANCHED = READ_BRANCHED + WRITE_BRANCHED + PLAN_WRITE_BRANCHED
+BRANCHED = (READ_BRANCHED + WRITE_BRANCHED + PLAN_WRITE_BRANCHED
+            + JOB_WRITE_BRANCHED)
 #: Dont hors cœur gelé 72 : music_analyze (budget I), jamais compté
 #: dans les 72 ni dans les 19 canoniques du cœur.
 HORS_COEUR_BRANCHED = ("music_analyze",)
 
-#: Raison exacte du refus pour chacun des 5 canoniques restants.
+#: Raison exacte du refus pour chacun des 4 canoniques restants.
 REFUSAL_REASONS: Mapping[str, str] = {
-    "job_priority_set": "le store de jobs ne porte pas de priorité "
-                        "(yourcut.mcp.jobs, hors zone registry) ; "
-                        "un fichier latéral que rien ne lit serait "
-                        "un faux succès",
-    "publish_create": "aucun connecteur plateforme injecté dans le "
-                      "serveur local (export.publish.publish exige "
-                      "un publisher, absent = refus) ; publish_list "
-                      "(lecture du journal) et "
-                      "publish_metadata_generate (gabarit local) "
-                      "sont branchés, publier ne l'est pas",
-    "publish_metric_get": "aucune métrique plateforme sans compte "
-                          "connecté",
-    "publish_update": "aucun compte plateforme connecté",
-    "publish_cancel": "aucun compte plateforme connecté",
+    # Cœur prêt dans yourcut.mcp.publish_tools (connecteur hôte +
+    # step-up), mais non branché au serveur local : les deux portes
+    # ci-dessous sont fermées, les lister serait une survente.
+    "publish_create": "aucun connecteur plateforme injecté côté "
+                      "hôte et approbation publication fermée "
+                      "hors-ligne (scope yourcut.publish.approve, "
+                      "step-up Quantum en ligne requis) ; cœur "
+                      "prêt dans yourcut.mcp.publish_tools, "
+                      "publish_list/publish_metadata_generate "
+                      "(locaux) sont branchés, publier ne l'est pas",
+    "publish_metric_get": "aucun connecteur plateforme injecté "
+                          "côté hôte : aucune métrique sans compte "
+                          "connecté (cœur prêt dans "
+                          "yourcut.mcp.publish_tools)",
+    "publish_update": "aucun connecteur plateforme injecté côté "
+                      "hôte et approbation publication fermée "
+                      "hors-ligne (step-up en ligne requis)",
+    "publish_cancel": "aucun connecteur plateforme injecté côté "
+                      "hôte et approbation publication fermée "
+                      "hors-ligne (step-up en ligne requis)",
 }
 
 _PRESET_IDS = [p.id for p in list_presets()]
@@ -379,7 +404,8 @@ TOOL_SPECS: list[dict[str, Any]] = [
           _input({"project_id": _ID, "limit": _LIMIT,
                   "status": {"type": "string", "enum": [
                       "preview", "approved", "started", "done",
-                      "failed"]}},
+                      "failed", "updated", "update_failed",
+                      "cancelled", "cancel_failed"]}},
                  ["project_id"]),
           _output({"project_id": _ID,
                    "publications": {"type": "array"},
@@ -745,6 +771,28 @@ TOOL_SPECS: list[dict[str, Any]] = [
                  ["project_id", "action", "text_id", *_PLAN_REQUIRED]),
           _output({"project_id": _ID,
                    "result_revision": {"type": "integer"}}),
+          scope=WRITE),
+    _spec("job_priority_set",
+          "Pose la priorité d'un job local en file (queued) : entier "
+          "-10..10, plus haut = exécuté plus tôt, FIFO à priorité "
+          "égale, aucun vieillissement automatique. Réordonne "
+          "réellement la file du serveur local et persiste avant "
+          "retour (previous_priority + queue_position renvoyés). "
+          "Job en cours/terminé : refus typé job_not_queued, rien "
+          "n'est simulé. Scope write, sans approbation d'artefact "
+          "comme job_cancel ; suivre avec job_status/job_list "
+          "(priority + queue_position).",
+          _input({"job_id": {"type": "string",
+                             "pattern": r"^job_[0-9a-f]{24}$"},
+                  "priority": {"type": "integer", "minimum": -10,
+                               "maximum": 10}},
+                 ["job_id", "priority"]),
+          _output({"job_id": {"type": "string"},
+                   "status": {"type": "string"},
+                   "priority": {"type": "integer"},
+                   "previous_priority": {"type": "integer"},
+                   "queue_position": {"type": ["integer", "null"]},
+                   "queued_total": {"type": "integer"}}),
           scope=WRITE),
     _spec("music_analyze",
           "Analyse complète d'une musique pour IA, JSON compact "
@@ -2701,8 +2749,11 @@ def _loudnorm_stats_window(path: Path, window: list) -> Optional[dict]:
 class CanonicalTools:
     """Dispatch des canoniques branchés sur une racine de bundles."""
 
-    def __init__(self, root: str | Path):
+    def __init__(self, root: str | Path, *, job_manager: Any = None):
         self.root = Path(root)
+        # JobManager vivant du serveur local (job_priority_set) ;
+        # absent = refus typé, jamais d'exécution sur un store mort.
+        self._job_manager = job_manager
 
     # -- dispatch ---------------------------------------------------
 
@@ -2750,6 +2801,8 @@ class CanonicalTools:
                 "l'opération core exacte, approbation humaine hors "
                 "MCP, puis plan_id/plan_hash). "
                 "Rien n'a été exécuté.")
+        if short in JOB_WRITE_BRANCHED:
+            return self._job_priority_set(clean)
         if short in WRITE_BRANCHED:
             # Jamais d'exécution directe : seule l'action approuvée
             # signée du serveur local exécute (tâche 3).
@@ -2762,6 +2815,22 @@ class CanonicalTools:
                 "approval_request_id). Rien n'a été exécuté.")
         handler: Callable[[dict], dict] = getattr(self, f"_{short}")
         return handler(clean)
+
+    # -- file de jobs ----------------------------------------------------
+
+    def _job_priority_set(self, args: dict) -> dict:
+        if self._job_manager is None:
+            raise CanonicalToolError(
+                "engine_unavailable",
+                "yourcut.job_priority_set exige le gestionnaire de "
+                "jobs vivant du serveur local ; cet appel n'y est "
+                "pas branché. Rien n'a été modifié.")
+        from yourcut.mcp.jobs import JobError
+        try:
+            return self._job_manager.set_priority(
+                args["job_id"], args["priority"])
+        except JobError as exc:
+            raise CanonicalToolError(exc.code, exc.message) from exc
 
     # -- catalogues ---------------------------------------------------
 

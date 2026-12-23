@@ -39,8 +39,10 @@ magic-bytes est la barrière d'import ; ffprobe reste la couche moteur.
 """
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
+import math
 import os
 import re
 import secrets
@@ -495,6 +497,106 @@ class ImportApproval:
                    rights=rights)
 
 
+
+# --- Probe / waveform persistés au registre (L14, agent-19 §4.3) -------
+# Même discipline anti-injection que ``rights`` : clés en liste blanche,
+# chaînes bornées sans chemin ni contrôle, nombres finis bornés. Un
+# registre trafiqué ne réinjecte ni chemin ni charge utile dans les
+# sorties publiques. Bornes larges mais finies (panoramas, DSD, etc.) :
+# elles bornent l'injection, elles ne jugent pas le média.
+_PROBE_STR_FIELDS = {
+    "probe_status": {"measured", "unavailable"},
+    "probe_error": {"ffprobe_absent", "ffprobe_timeout", "ffprobe_echec",
+                    "aucun_flux", "decodage_invalide", "decodage_tronque",
+                    "flux_requis_absent"},
+    "probe_source": {"ffprobe_deposit", "ffprobe_import"},
+    "orientation": {"portrait", "landscape", "square"},
+    "decode_status": {"verified", "unavailable", "timeout", "failed"},
+    "decode_error": {"ffmpeg_absent", "ffmpeg_timeout",
+                     "decodeur_absent", "decodage_tronque",
+                     "decodage_echec"},
+    "waveform_status": {"generated", "absent", "unavailable",
+                        "truncated_1h", "failed"},
+}
+_PROBE_CODEC_FIELDS = {"container", "video_codec", "audio_codec"}
+_PROBE_BOOL_FIELDS = {"has_video", "has_audio", "animated",
+                      "audio_stream", "video_stream_ignored"}
+_PROBE_INT_BOUNDS = {
+    "width": 1_000_000, "height": 1_000_000,
+    "display_width": 1_000_000, "display_height": 1_000_000,
+    "rotation_degrees": 359, "frame_count": 10 ** 12,
+    "frame_count_declared": 10 ** 12, "audio_frame_count": 10 ** 12,
+    "audio_frame_count_declared": 10 ** 12,
+    "channels": 256, "sample_rate": 3_072_000,
+}
+_PROBE_FLOAT_BOUNDS = {
+    "duration_s": 100_000_000.0, "audio_duration_s": 100_000_000.0,
+    "audio_decoded_duration_s": 100_000_000.0, "fps": 1000.0,
+}
+_CODEC_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_,.\-]{0,127}$")
+
+
+def _validate_probe_record(probe) -> dict:
+    """Copie nettoyée du probe, ou ``ValueError`` (registre corrompu)."""
+    if not isinstance(probe, dict) or not probe:
+        raise ValueError
+    allowed = (set(_PROBE_STR_FIELDS) | _PROBE_CODEC_FIELDS
+               | _PROBE_BOOL_FIELDS | set(_PROBE_INT_BOUNDS)
+               | set(_PROBE_FLOAT_BOUNDS))
+    if not set(probe) <= allowed or "probe_status" not in probe:
+        raise ValueError
+    out = {}
+    for key, value in probe.items():
+        if key in _PROBE_STR_FIELDS:
+            if value not in _PROBE_STR_FIELDS[key]:
+                raise ValueError
+        elif key in _PROBE_CODEC_FIELDS:
+            if not isinstance(value, str) or not _CODEC_RE.match(value):
+                raise ValueError
+        elif key in _PROBE_BOOL_FIELDS:
+            if not isinstance(value, bool):
+                raise ValueError
+        elif key in _PROBE_INT_BOUNDS:
+            if type(value) is not int \
+                    or not 0 <= value <= _PROBE_INT_BOUNDS[key]:
+                raise ValueError
+        else:  # flottants bornés, finis
+            if isinstance(value, bool) \
+                    or not isinstance(value, (int, float)) \
+                    or not math.isfinite(value) \
+                    or not 0 <= value <= _PROBE_FLOAT_BOUNDS[key]:
+                raise ValueError
+            value = float(value)
+        out[key] = value
+    # Cohérence minimale : mesuré sans erreur, indisponible avec motif.
+    if out["probe_status"] == "measured" and "probe_error" in out:
+        raise ValueError
+    if out["probe_status"] == "unavailable" and "probe_error" not in out:
+        raise ValueError
+    return out
+
+
+def _validate_waveform_record(waveform) -> dict:
+    """Copie nettoyée ``{peaks, source}``, ou ``ValueError``."""
+    if not isinstance(waveform, dict) \
+            or set(waveform) != {"peaks", "source"}:
+        raise ValueError
+    if waveform["source"] not in ("generated_at_deposit",
+                                  "generated_at_import"):
+        raise ValueError
+    peaks = waveform["peaks"]
+    if not isinstance(peaks, list) or not 0 < len(peaks) <= 1000:
+        raise ValueError
+    clean = []
+    for value in peaks:
+        if isinstance(value, bool) \
+                or not isinstance(value, (int, float)) \
+                or not math.isfinite(value) or not 0 <= value <= 1:
+            raise ValueError
+        clean.append(float(value))
+    return {"peaks": clean, "source": waveform["source"]}
+
+
 @dataclass(frozen=True)
 class Asset:
     """Vue publique d'un asset : métadonnées seulement, jamais de chemin."""
@@ -515,6 +617,11 @@ class Asset:
     audio_only: bool = False
     # Preuve de licence (§2) ou None (asset utilisateur sans source).
     rights: dict | None = None
+    # Probe ffprobe + décodage vérifiés dès le dépôt (L14) et waveform
+    # générée, persistés au registre ; None = asset antérieur au lot
+    # ou kind non média (texte/lut), jamais une valeur inventée.
+    probe: dict | None = None
+    waveform: dict | None = None
 
     def to_public_dict(self) -> dict:
         """Sérialisable vers l'IA/MCP : aucun chemin, aucune racine."""
@@ -533,6 +640,9 @@ class Asset:
             "revoked": self.revoked,
             "audio_only": self.audio_only,
             "rights": dict(self.rights) if self.rights else None,
+            "probe": copy.deepcopy(self.probe) if self.probe else None,
+            "waveform": copy.deepcopy(self.waveform)
+                        if self.waveform else None,
         }
 
 
@@ -753,10 +863,21 @@ class AssetRegistry:
                  "format", "sha256", "size", "stored_name",
                  "imported_by", "imported_at", "licence", "storage",
                  "revoked"}
-        if set(rec) not in (_base, _base | {"audio_only"},
-                            _base | {"rights"},
-                            _base | {"audio_only", "rights"}):
+        # Sous-ensembles fermés : audio_only/rights (anciens) et
+        # probe/waveform (L14) seulement quand attachés ; les anciens
+        # registres et les records texte/lut restent lisibles tels quels.
+        # Sens unique assumé : un ancien binaire rejettera un registre
+        # enrichi (registry_corrupt), à noter en notes de version.
+        if not _base <= set(rec) <= _base | {"audio_only", "rights",
+                                             "probe", "waveform"}:
             raise ValueError
+        for _field, _validator in (
+                ("probe", _validate_probe_record),
+                ("waveform", _validate_waveform_record)):
+            if _field in rec and rec[_field] is not None:
+                if rec["kind"] not in ("video", "audio", "image") \
+                        or _validator(rec[_field]) != rec[_field]:
+                    raise ValueError
         if "rights" in rec and rec["rights"] is not None:
             # Preuve relue = preuve revalidée : un registre trafiqué
             # ne réinjecte ni URL piégée ni crédit de contrôle.
@@ -1205,6 +1326,48 @@ class AssetRegistry:
                            "registre illisible") from None
         return self._to_asset(rec)
 
+    def attach_probe(self, asset_id: str, *, project_id: str,
+                     probe: dict,
+                     waveform: dict | None = None) -> Asset:
+        """Persiste probe (+ waveform) mesurés sur le fichier confiné.
+
+        Validés fermés avant écriture (anti-injection registre),
+        sauvegarde sous verrou + rollback mémoire en cas d'échec, sur
+        le modèle de ``_refresh_rights_locked``. ``waveform=None``
+        retire toute waveform antérieure : jamais de peaks périmés
+        appariés à un probe frais.
+        """
+        try:
+            clean_probe = _validate_probe_record(probe)
+            clean_waveform = (_validate_waveform_record(waveform)
+                              if waveform is not None else None)
+        except ValueError:
+            raise _err("invalid_probe", "probe invalide") from None
+        with self._locked():
+            rec = self._lookup_locked(asset_id, project_id)
+            if rec["revoked"]:
+                raise _err("revoked", "asset révoqué")
+            if rec["kind"] not in ("video", "audio", "image"):
+                raise _err("invalid_probe", "probe invalide")
+            previous = {k: rec.get(k) for k in ("probe", "waveform")}
+            present = {k: k in rec for k in ("probe", "waveform")}
+            rec["probe"] = clean_probe
+            if clean_waveform is None:
+                rec.pop("waveform", None)
+            else:
+                rec["waveform"] = clean_waveform
+            try:
+                self._save_locked()
+            except BaseException:
+                for key in ("probe", "waveform"):
+                    if present[key]:
+                        rec[key] = previous[key]
+                    else:
+                        rec.pop(key, None)
+                raise _err("registry_corrupt",
+                           "registre illisible") from None
+            return self._to_asset(rec)
+
     # -- consultation / résolution ---------------------------------------
     @staticmethod
     def _to_asset(rec: dict) -> Asset:
@@ -1216,7 +1379,11 @@ class AssetRegistry:
             licence=rec["licence"], storage=rec["storage"],
             revoked=rec["revoked"],
             audio_only=bool(rec.get("audio_only")),
-            rights=dict(rec["rights"]) if rec.get("rights") else None)
+            rights=dict(rec["rights"]) if rec.get("rights") else None,
+            probe=copy.deepcopy(rec["probe"]) if rec.get("probe")
+                  else None,
+            waveform=copy.deepcopy(rec["waveform"])
+                     if rec.get("waveform") else None)
 
     def _lookup_locked(self, asset_id, project_id) -> dict:
         _validate_asset_id(asset_id)

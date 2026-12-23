@@ -300,5 +300,51 @@ class RegistryTest(unittest.TestCase):
             os.stat(self.root / "registry.json").st_mode & 0o777, 0o600)
 
 
+
+    def test_registry_probe_waveform_roundtrip_et_injection(self):
+        # L14 : probe/waveform persistés, relus après réouverture,
+        # registre forgé rejeté fermé (registry_corrupt).
+        asset = self.import_png()
+        probe = {"probe_status": "measured",
+                 "probe_source": "ffprobe_deposit",
+                 "container": "png_pipe", "has_video": True,
+                 "has_audio": False, "width": 1, "height": 1,
+                 "decode_status": "verified",
+                 "waveform_status": "absent"}
+        waveform = {"peaks": [0.0, 0.5, 1.0],
+                    "source": "generated_at_deposit"}
+        updated = self.reg.attach_probe(
+            asset.asset_id, project_id="yc_projet1",
+            probe=probe, waveform=waveform)
+        self.assertEqual(updated.probe, probe)
+        self.assertEqual(updated.waveform, waveform)
+        reopened = AssetRegistry(self.root).get(
+            asset.asset_id, project_id="yc_projet1")
+        self.assertEqual(reopened.probe, probe)
+        self.assertEqual(reopened.waveform, waveform)
+        public = reopened.to_public_dict()
+        public["probe"]["width"] = 999
+        self.assertEqual(reopened.probe["width"], 1)  # copie, pas alias
+        registry_file = self.root / "registry.json"
+        original = registry_file.read_text()
+        for forge in (
+                lambda rec: rec["probe"].update({"chemin": "/etc/passwd"}),
+                lambda rec: rec["probe"].update(
+                    {"container": "/etc/passwd"}),
+                lambda rec: rec["waveform"].update(
+                    {"peaks": [0.5, 1.5]}),
+                lambda rec: rec.update({"injection": True})):
+            data = json.loads(original)
+            forge(data["assets"][0])
+            registry_file.write_text(json.dumps(data))
+            with self.assertRaises(AssetError) as ctx:
+                AssetRegistry(self.root)
+            self.assertEqual(ctx.exception.code, "registry_corrupt")
+        registry_file.write_text(original)
+        self.assertEqual(
+            AssetRegistry(self.root).get(
+                asset.asset_id, project_id="yc_projet1").probe, probe)
+
+
 if __name__ == "__main__":
     unittest.main()

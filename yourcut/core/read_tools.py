@@ -1540,7 +1540,8 @@ TOOL_SPECS: list[dict[str, Any]] = [
                   "limit": _limit_schema(50, 200)}, ["project_id"]),
           _output({**_PROJECT_PROPS, "assets": {"type": "array"}})),
     _spec("yourcut.asset_probe",
-          "Probe mesuré à l'import (ffprobe : dimensions, fps, durée, "
+          "Probe mesuré au dépôt (à l'import pour les assets "
+          "antérieurs ; ffprobe : dimensions, fps, durée, "
           "codecs, canaux, rotation/orientation, frames, animé), "
           "présence locale et hash vérifié.",
           _input({"project_id": _ID_SCHEMA, "asset_id": _ID_SCHEMA},

@@ -573,9 +573,12 @@ def _import_cmd(args) -> int:
     """Dépôt local d'asset par l'utilisateur (geste sélecteur de fichier).
 
     Le fichier choisi est copié par hash dans le registre confiné
-    (type sondé par contenu) ; la sortie donne asset_id/kind/sha256
-    à transmettre à l'IA pour ``yourcut.asset_import`` (approbation
-    renforcée signée). Aucun chemin n'est stocké ni renvoyé.
+    (type sondé par contenu) ; probe/décodage sont vérifiés dès le
+    dépôt (média non décodable refusé typé ``asset_undecodable``,
+    ffprobe absent signalé non bloquant) ; la sortie donne
+    asset_id/kind/sha256/probe à transmettre à l'IA pour
+    ``yourcut.asset_import`` (approbation renforcée signée). Aucun
+    chemin n'est stocké ni renvoyé.
     """
     from yourcut.mcp.asset_import import (
         AssetImportError, deposit, list_deposited, project_credits,
@@ -884,7 +887,9 @@ def _main(argv: Optional[list[str]] = None) -> int:
                        "via yourcut.asset_import approuvé)")
     imp_sub = imp.add_subparsers(dest="import_command", required=True)
     dep = imp_sub.add_parser(
-        "deposit", help="Déposer un fichier choisi par l'utilisateur")
+        "deposit", help="Déposer un fichier choisi par l'utilisateur "
+                        "(probe/décodage vérifiés dès le dépôt ; "
+                        "non décodable refusé asset_undecodable)")
     dep.add_argument("file", help="Fichier local à déposer")
     dep.add_argument("--project-id", required=True)
     dep.add_argument("--kind", default=None,

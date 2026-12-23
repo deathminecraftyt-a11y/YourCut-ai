@@ -21,9 +21,11 @@ from yourcut.mcp.asset_import import (
     AssetImportError, deposit, execute_import, project_credits,
     project_proof, validate_import)
 
+# PNG 1×1 réellement décodable (l'ancienne fixture avait un IDAT
+# corrompu — CRC/zlib faux — que le gate L14 refuse à juste titre).
 PNG_1PX = base64.b64decode(
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8"
-    "AAwMCAO+ip1sAAAAASUVORK5CYII=")
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNg"
+    "AAIAAAUAAXpeqz8AAAAASUVORK5CYII=")
 RIGHTS = {
     "source": "Uppbeat",
     "source_url": "https://uppbeat.io/track/exemple/titre",

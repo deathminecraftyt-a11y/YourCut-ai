@@ -566,6 +566,9 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "(dépôt, kind et hash vérifiés avant), réappel après "
         "approbation humaine hors MCP = enregistrement unique "
         "(média copié dans le bundle, visible via asset_list). "
+        "Probe/décodage vérifiés dès le dépôt ; asset non décodable "
+        "refusé typé asset_undecodable avant toute demande "
+        "d'approbation ; ffprobe absent = signalé non bloquant. "
         "kind=police : refus typé, aucun sniff de police.",
         properties={
             "asset_id": _ID_SCHEMA,

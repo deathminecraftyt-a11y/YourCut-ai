@@ -184,7 +184,8 @@ Règles du hash, à connaître par cœur :
 En plus du flux §4, une approbation **distincte et nommée**, cible
 exacte montrée, pour :
 
-- `asset_import` (fichier déjà déposé et sondé, par `asset_id` confiné ;
+- `asset_import` (fichier déjà déposé, sondé et décodage vérifié dès le
+  dépôt ; refus `asset_undecodable` avant approbation, par `asset_id` confiné ;
   pas d'URL libre) et `asset_proxy_create` (coût CPU/GPU) ;
 - les suppressions : `clip_delete`, `captions_delete`,
   `marker_delete` — un élément nommé à la fois, diff montré avant,
@@ -607,7 +608,8 @@ résolu par le serveur (jamais fourni par l'IA) :
                  "idempotency_key": "<uuid-neuf>" } }
 ```
 
-`yourcut.asset_import` — asset déjà déposé et sondé par contenu, par
+`yourcut.asset_import` — asset déjà déposé, sondé et décodage vérifié
+dès le dépôt (refus `asset_undecodable` avant approbation), par
 `asset_id` confiné ; pas d'URL libre, pas de chemin :
 
 ```json

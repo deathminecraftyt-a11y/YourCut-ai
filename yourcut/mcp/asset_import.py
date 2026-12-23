@@ -101,6 +101,13 @@ def _public(asset, *, bundle_kind: Optional[str] = None) -> dict[str, Any]:
         # Preuve de licence (§2) : source/URL/auteur/licence/crédit/date.
         "rights": dict(asset.rights) if getattr(asset, "rights", None)
                   else None,
+        # Probe/décodage mesurés dès le dépôt (L14) ; None explicite
+        # pour texte/lut et les dépôts antérieurs au lot. La liste ne
+        # re-sonde jamais (pas de N×ffprobe) : probe + compte seuls.
+        "probe": copy.deepcopy(asset.probe)
+                 if getattr(asset, "probe", None) else None,
+        "waveform_peaks": len(asset.waveform["peaks"])
+                          if getattr(asset, "waveform", None) else 0,
     }
 
 
@@ -147,17 +154,45 @@ def _ratio(value: Any) -> Optional[float]:
     return round(result, 4) if result > 0 else None
 
 
-def _probe_media(source: str | Path) -> dict[str, Any]:
-    """Probe réel ffprobe à l'import (vague 8) : dimensions, fps,
-    durée, codecs, canaux, rotation/orientation, nombre de frames et
-    caractère animé (WebP/GIF multi-frames). Échec honnête :
-    ``probe_status=unavailable`` + code, jamais de valeur inventée ;
-    l'import lui-même n'est pas bloqué (le contenu est déjà sniffé
-    et hashé par le registre)."""
+def _int_or_none(value: Any) -> Optional[int]:
+    if isinstance(value, bool):
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _safe_codec(value: Any) -> Optional[str]:
+    """Nom de codec/conteneur publiable, sinon omis (jamais un chemin)."""
+    if isinstance(value, str) and re.match(
+            r"^[A-Za-z0-9][A-Za-z0-9_,.\-]{0,127}$", value):
+        return value
+    return None
+
+
+def _probe_media(source: str | Path, *, kind: Optional[str] = None,
+                 audio_only: bool = False,
+                 probe_source: str = "ffprobe_deposit") -> dict[str, Any]:
+    """Probe réel ffprobe durci (L14, agent-19 §4.1).
+
+    Mesuré dès le dépôt sur le fichier confiné relu par hash (à
+    l'import pour les assets antérieurs au lot). Le probe naïf
+    déclarait ``measured`` sur des fichiers corrompus : code retour
+    ignoré, dimensions 0×0 acceptées, troncature invisible. Ici :
+    retour ≠ 0 = échec même si du JSON partiel est parsable, timeout
+    distinct, sémantique selon kind (flux requis, dimensions > 0,
+    canaux/sample_rate), frames lues vs déclarées comparées avec
+    tolérance (priming AAC : 94/95 sain). Échec honnête :
+    ``probe_status=unavailable`` + ``probe_error`` typé ; le gate
+    ``_gate_decodable`` décide du refus, ``ffprobe_absent`` et
+    ``ffprobe_timeout`` restent non bloquants signalés.
+    """
     ffprobe = shutil.which("ffprobe")
     if ffprobe is None:
         return {"probe_status": "unavailable",
-                "probe_error": "ffprobe_absent"}
+                "probe_error": "ffprobe_absent",
+                "probe_source": probe_source}
     try:
         proc = subprocess.run(
             [ffprobe, "-v", "error", "-count_frames",
@@ -170,15 +205,30 @@ def _probe_media(source: str | Path) -> dict[str, Any]:
              "-show_entries", "format=format_name,duration",
              "-of", "json", str(source)],
             capture_output=True, text=True, timeout=120, check=False)
-        data = json.loads(proc.stdout or "{}")
-    except (OSError, ValueError, subprocess.TimeoutExpired):
+    except subprocess.TimeoutExpired:
         return {"probe_status": "unavailable",
-                "probe_error": "ffprobe_echec"}
+                "probe_error": "ffprobe_timeout",
+                "probe_source": probe_source}
+    except OSError:
+        return {"probe_status": "unavailable",
+                "probe_error": "ffprobe_echec",
+                "probe_source": probe_source}
+    if proc.returncode != 0:
+        return {"probe_status": "unavailable",
+                "probe_error": "ffprobe_echec",
+                "probe_source": probe_source}
+    try:
+        data = json.loads(proc.stdout or "{}")
+    except ValueError:
+        return {"probe_status": "unavailable",
+                "probe_error": "ffprobe_echec",
+                "probe_source": probe_source}
     streams = [s for s in data.get("streams") or []
                if isinstance(s, dict)]
     if not streams:
         return {"probe_status": "unavailable",
-                "probe_error": "aucun_flux"}
+                "probe_error": "aucun_flux",
+                "probe_source": probe_source}
     video = next((s for s in streams
                   if s.get("codec_type") == "video"), None)
     audio = next((s for s in streams
@@ -186,39 +236,34 @@ def _probe_media(source: str | Path) -> dict[str, Any]:
     fmt = data.get("format") or {}
     out: dict[str, Any] = {
         "probe_status": "measured",
-        "probe_source": "ffprobe_import",
-        "container": fmt.get("format_name"),
+        "probe_source": probe_source,
+        "container": _safe_codec(fmt.get("format_name")),
         "has_video": video is not None,
         "has_audio": audio is not None,
     }
     try:
-        out["duration_s"] = round(float(fmt["duration"]), 3)
+        duration = float(fmt["duration"])
+        if duration >= 0:
+            out["duration_s"] = round(duration, 3)
     except (KeyError, TypeError, ValueError):
         pass
+    frames = frames_declared = None
     if video is not None:
-        width, height = video.get("width"), video.get("height")
+        width = _int_or_none(video.get("width"))
+        height = _int_or_none(video.get("height"))
         rotation = 0
         for side in video.get("side_data_list") or []:
             if isinstance(side, dict) and "rotation" in side:
-                try:
-                    rotation = int(side["rotation"]) % 360
-                except (TypeError, ValueError):
-                    rotation = 0
+                rotation = (_int_or_none(side["rotation"]) or 0) % 360
         if not rotation:
-            try:
-                rotation = int((video.get("tags") or {})
-                               .get("rotate", 0)) % 360
-            except (TypeError, ValueError):
-                rotation = 0
-        frames = None
-        for key in ("nb_read_frames", "nb_frames"):
-            try:
-                frames = int(video[key])
-                break
-            except (KeyError, TypeError, ValueError):
-                continue
+            rotation = (_int_or_none(
+                (video.get("tags") or {}).get("rotate")) or 0) % 360
+        frames = _int_or_none(video.get("nb_read_frames"))
+        frames_declared = _int_or_none(video.get("nb_frames"))
         fps = _ratio(video.get("avg_frame_rate")) \
             or _ratio(video.get("r_frame_rate"))
+        if fps is not None and fps > 1000:
+            fps = None  # hors borne publiable : omis, jamais inventé
         disp_w, disp_h = width, height
         if rotation in (90, 270) and width and height:
             disp_w, disp_h = height, width
@@ -227,54 +272,177 @@ def _probe_media(source: str | Path) -> dict[str, Any]:
             orientation = ("portrait" if disp_h > disp_w else
                            "landscape" if disp_w > disp_h else "square")
         out.update({
-            "video_codec": video.get("codec_name"),
+            "video_codec": _safe_codec(video.get("codec_name")),
             "width": width, "height": height,
             "display_width": disp_w, "display_height": disp_h,
             "rotation_degrees": rotation,
             "orientation": orientation,
             "fps": fps,
             "frame_count": frames,
+            "frame_count_declared": frames_declared,
             "animated": bool(frames and frames > 1),
         })
+    audio_frames = audio_frames_declared = None
+    channels = sample_rate = None
     if audio is not None:
+        channels = _int_or_none(audio.get("channels"))
+        sample_rate = _int_or_none(audio.get("sample_rate"))
+        audio_frames = _int_or_none(audio.get("nb_read_frames"))
+        audio_frames_declared = _int_or_none(audio.get("nb_frames"))
         out.update({
-            "audio_codec": audio.get("codec_name"),
-            "channels": audio.get("channels"),
-            "sample_rate": (int(audio["sample_rate"])
-                            if str(audio.get("sample_rate", ""))
-                            .isdigit() else None),
+            "audio_codec": _safe_codec(audio.get("codec_name")),
+            "channels": channels,
+            "sample_rate": sample_rate,
+            "audio_frame_count": audio_frames,
+            "audio_frame_count_declared": audio_frames_declared,
         })
-    return {k: v for k, v in out.items() if v is not None}
+        try:
+            audio_duration = float(audio["duration"])
+            if audio_duration >= 0:
+                out["audio_duration_s"] = round(audio_duration, 3)
+        except (KeyError, TypeError, ValueError):
+            pass
+    out = {k: v for k, v in out.items() if v is not None}
+    # Sémantique selon kind + troncature (tolérances agent-19 §4.1 ;
+    # déclarées N/A — MKV, MP3 — pas de comparaison, les autres
+    # contrôles prennent le relais).
+    error = None
+    if audio_only or kind == "audio":
+        if audio is None:
+            error = "flux_requis_absent"
+        elif not channels or channels < 1 \
+                or not sample_rate or sample_rate <= 0:
+            error = "decodage_invalide"
+    if error is None and kind in ("video", "image"):
+        if video is None:
+            error = "flux_requis_absent"
+        elif not out.get("width") or not out.get("height"):
+            error = "decodage_invalide"
+        elif kind == "image" and frames is not None and frames < 1:
+            error = "decodage_invalide"
+    if error is None and kind is None and video is not None \
+            and (not out.get("width") or not out.get("height")):
+        error = "decodage_invalide"
+    if error is None and not audio_only \
+            and kind in (None, "video", "image") \
+            and frames is not None and frames_declared \
+            and frames < frames_declared - max(1, frames_declared // 100):
+        error = "decodage_tronque"
+    if error is None and kind in (None, "video", "audio") \
+            and audio_frames is not None and audio_frames_declared \
+            and audio_frames < audio_frames_declared - max(
+                2, audio_frames_declared // 50):
+        error = "decodage_tronque"
+    if error is not None:
+        out["probe_status"] = "unavailable"
+        out["probe_error"] = error
+    return out
 
 
-def _waveform_peaks(source: str | Path, buckets: int = 1000,
-                    ) -> Optional[list[float]]:
-    """Peaks waveform générés à l'import (vague 8) : décodage mono
-    8 kHz borné (timeout 120 s, plafond d'octets, protocole file
-    seul, sans shell). ``None`` honnête si pas d'audio/échec."""
+_DECODER_ABSENT_MARKERS = (
+    "decoder not found", "unknown decoder", "no decoder found",
+    "not found for input stream")
+
+
+def _decode_check(source: str | Path, kind: Optional[str],
+                  audio_only: bool = False) -> dict[str, Any]:
+    """Vrai contrôle de décodage ``ffmpeg -xerror`` (agent-19 §4.2).
+
+    Sans ``-xerror``, ffmpeg sort 0 même tronqué : un contrôle sans
+    ce flag ne prouve rien. Absence d'outil/décodeur et timeout =
+    non bloquants signalés (un build sans librsvg/HEVC ou un gros
+    fichier légitime n'est pas un fichier corrompu) ; tout autre
+    échec = ``failed`` bloquant au gate.
+    """
     ffmpeg = shutil.which("ffmpeg")
     if ffmpeg is None:
-        return None
-    from yourcut.engines._proc import ProcError, run_bounded
+        return {"decode_status": "unavailable",
+                "decode_error": "ffmpeg_absent"}
+    from yourcut.engines._proc import (
+        ProcError, ProcOutputTooLarge, ProcTimeout, run_bounded)
+    if kind == "image":
+        maps = ["-map", "0:v:0", "-frames:v", "1"]
+    elif audio_only or kind == "audio":
+        maps = ["-map", "0:a:0"]
+    elif kind == "video":
+        maps = ["-map", "0:v:0", "-map", "0:a?"]
+    else:
+        maps = []
     try:
         proc = run_bounded(
-            [ffmpeg, "-hide_banner", "-nostdin",
-             "-protocol_whitelist", "file", "-i", str(source),
+            [ffmpeg, "-hide_banner", "-nostdin", "-v", "error",
+             "-xerror", "-protocol_whitelist", "file",
+             "-i", str(source), *maps, "-f", "null", "-"],
+            timeout_s=120, max_stdout_bytes=64 * 1024,
+            max_stderr_bytes=256 * 1024)
+    except ProcTimeout:
+        return {"decode_status": "timeout",
+                "decode_error": "ffmpeg_timeout"}
+    except ProcOutputTooLarge:
+        # Flux d'erreurs de décodage au-delà du plafond sous -v error.
+        return {"decode_status": "failed",
+                "decode_error": "decodage_echec"}
+    except (OSError, ProcError, ValueError):
+        return {"decode_status": "unavailable",
+                "decode_error": "ffmpeg_absent"}
+    if proc.returncode == 0:
+        return {"decode_status": "verified"}
+    stderr = proc.stderr if isinstance(proc.stderr, str) else ""
+    if any(marker in stderr.lower()
+           for marker in _DECODER_ABSENT_MARKERS):
+        return {"decode_status": "unavailable",
+                "decode_error": "decodeur_absent"}
+    return {"decode_status": "failed", "decode_error": "decodage_echec"}
+
+
+def _waveform_measure(source: str | Path, buckets: int = 1000,
+                      ) -> tuple[Optional[list[float]],
+                                 Optional[float], str]:
+    """Waveform mesurée : ``(peaks, durée décodée s, statut)``.
+
+    Décodage mono 8 kHz borné avec ``-xerror`` (protocole file seul,
+    sans shell). Statut explicite, fini le ``None`` silencieux :
+    ``generated`` / ``unavailable`` (outil absent, timeout) /
+    ``truncated_1h`` (plafond stdout, média > 1 h, non bloquant) /
+    ``failed``. La durée décodée sert au croisement anti-troncature
+    audio (MP3 streamable tronqué : ``-xerror`` sort 0, seul ce
+    croisement le détecte).
+    """
+    ffmpeg = shutil.which("ffmpeg")
+    if ffmpeg is None:
+        return None, None, "unavailable"
+    from yourcut.engines._proc import (
+        ProcError, ProcOutputTooLarge, ProcTimeout, run_bounded)
+    try:
+        proc = run_bounded(
+            [ffmpeg, "-hide_banner", "-nostdin", "-v", "error",
+             "-xerror", "-protocol_whitelist", "file",
+             "-i", str(source),
              "-vn", "-map", "0:a:0", "-ac", "1", "-ar", "8000",
              "-f", "s16le", "-"],
             timeout_s=120, binary=True,
-            max_stdout_bytes=8000 * 2 * 3600)
+            max_stdout_bytes=8000 * 2 * 3600,
+            max_stderr_bytes=256 * 1024)
+    except ProcOutputTooLarge:
+        return None, None, "truncated_1h"
+    except ProcTimeout:
+        return None, None, "unavailable"
     except (OSError, ProcError, ValueError):
-        return None
+        return None, None, "unavailable"
     raw = proc.stdout if isinstance(proc.stdout, (bytes, bytearray)) \
         else b""
     if proc.returncode != 0 or len(raw) < 2:
-        return None
+        stderr = proc.stderr if isinstance(proc.stderr, str) else ""
+        if any(marker in stderr.lower()
+               for marker in _DECODER_ABSENT_MARKERS):
+            return None, None, "unavailable"
+        return None, None, "failed"
     import array as _array
     samples = _array.array("h")
     samples.frombytes(bytes(raw[:len(raw) - len(raw) % 2]))
     if not samples:
-        return None
+        return None, None, "failed"
+    decoded_s = round(len(samples) / 8000.0, 3)
     count = min(buckets, len(samples))
     step = len(samples) / count
     peaks = []
@@ -282,8 +450,98 @@ def _waveform_peaks(source: str | Path, buckets: int = 1000,
         chunk = samples[int(i * step):max(int((i + 1) * step),
                                           int(i * step) + 1)]
         peaks.append(round(max(abs(v) for v in chunk) / 32768.0, 4))
+    return peaks, decoded_s, "generated"
+
+
+def _waveform_peaks(source: str | Path, buckets: int = 1000,
+                    ) -> Optional[list[float]]:
+    """Peaks waveform (vague 8) ; ``None`` honnête si échec."""
+    peaks, _decoded_s, _status = _waveform_measure(source, buckets)
     return peaks
 
+
+def _measure_media(source: str | Path, kind: str,
+                   audio_only: bool = False,
+                   probe_source: str = "ffprobe_deposit",
+                   ) -> tuple[dict[str, Any], Optional[dict[str, Any]]]:
+    """Probe + décodage + waveform fusionnés (agent-19 §4.2).
+
+    Waveform tentée découplée du probe (ffprobe absent mais ffmpeg
+    présent : la waveform prouve l'audio), sauf vidéo mesurée sans
+    audio / image (``absent``). Si le probe ou le décodage a expiré,
+    les passes restantes sont sautées : pire cas borné à ~120 s.
+    Croisement durée décodée vs durée audio déclarée : refus de
+    troncature audio streamable, tolérant priming/padding. Référence
+    = durée du flux audio quand connue (une piste audio plus courte
+    que la vidéo est légitime), sinon durée conteneur pour un kind
+    audio pur seulement.
+    """
+    probe = _probe_media(source, kind=kind, audio_only=audio_only,
+                         probe_source=probe_source)
+    timed_out = probe.get("probe_error") == "ffprobe_timeout"
+    if timed_out:
+        probe.update({"decode_status": "timeout",
+                      "decode_error": "ffmpeg_timeout"})
+    else:
+        probe.update(_decode_check(source, kind, audio_only))
+    waveform = None
+    if kind == "image" or (kind == "video"
+                           and probe.get("probe_status") == "measured"
+                           and probe.get("has_audio") is False):
+        probe["waveform_status"] = "absent"
+    elif timed_out or probe.get("decode_status") == "timeout":
+        probe["waveform_status"] = "unavailable"
+    elif kind in ("audio", "video") or audio_only:
+        peaks, decoded_s, status = _waveform_measure(source)
+        probe["waveform_status"] = status
+        if peaks:
+            waveform = {
+                "peaks": peaks,
+                "source": ("generated_at_deposit"
+                           if probe_source == "ffprobe_deposit"
+                           else "generated_at_import"),
+            }
+            if decoded_s is not None:
+                probe["audio_decoded_duration_s"] = decoded_s
+                reference = probe.get("audio_duration_s")
+                if reference is None and kind == "audio" \
+                        and not audio_only:
+                    reference = probe.get("duration_s")
+                if reference and reference <= 3600 and decoded_s < min(
+                        0.95 * reference, reference - 1.0):
+                    probe["decode_status"] = "failed"
+                    probe["decode_error"] = "decodage_tronque"
+    else:
+        probe["waveform_status"] = "absent"
+    return probe, waveform
+
+
+#: Motifs de probe bloquants au gate (agent-19 §4.2). Non bloquants
+#: signalés : ffprobe_absent, ffprobe_timeout, decode unavailable/timeout.
+_BLOCKING_PROBE_ERRORS = frozenset({
+    "ffprobe_echec", "aucun_flux", "decodage_invalide",
+    "decodage_tronque", "flux_requis_absent"})
+
+
+def _gate_decodable(probe: Optional[Mapping[str, Any]]) -> None:
+    """Refus typé ``asset_undecodable`` si décodage prouvé impossible.
+
+    Pas de flag ``allow_unprobed`` dans ce lot : l'échappatoire
+    honnête existante est l'absence d'outil, signalée non bloquante.
+    """
+    if not probe:
+        return
+    motif = None
+    if probe.get("probe_error") in _BLOCKING_PROBE_ERRORS:
+        motif = probe["probe_error"]
+    elif probe.get("decode_status") == "failed":
+        motif = probe.get("decode_error") or "decodage_echec"
+    if motif is not None:
+        raise AssetImportError(
+            "asset_undecodable",
+            f"Asset non décodable ({motif}) : refusé avant toute "
+            "demande d'approbation, rien n'est enregistré. "
+            "Redéposer un fichier sain.")
 
 def deposit(root: str | Path, project_id: str, source: str | Path,
             *, kind: Optional[str] = None,
@@ -301,6 +559,12 @@ def deposit(root: str | Path, project_id: str, source: str | Path,
     ``rights`` (§2) : preuve de licence de l'asset externe (source,
     URL, auteur, licence exacte, crédit, date) — validée avant dépôt,
     persistée au registre puis dans le bundle à l'enregistrement.
+    Média (video/audio/image, L14) : probe + contrôle de décodage
+    ``ffmpeg -xerror`` + waveform dès le dépôt, sur le fichier
+    confiné relu par hash, persistés au registre ; asset prouvé non
+    décodable refusé typé ``asset_undecodable`` (nouvel asset
+    révoqué, rien d'utilisable ne reste déposé) ; ``ffprobe_absent``
+    signalé non bloquant dans le probe.
     """
     clean_rights = None
     if rights is not None:
@@ -315,7 +579,7 @@ def deposit(root: str | Path, project_id: str, source: str | Path,
         except LicenceGuardError as exc:
             raise AssetImportError(
                 "licence_refused", str(exc)) from None
-    probe = None
+    audio_probe_info = None
     if audio_only:
         if kind not in (None, "audio"):
             raise AssetImportError(
@@ -323,7 +587,7 @@ def deposit(root: str | Path, project_id: str, source: str | Path,
                 "audio_only exige kind=audio (son seul, image "
                 "interdite).")
         kind = "audio"
-        probe = _probe_audio_stream(source)
+        audio_probe_info = _probe_audio_stream(source)
     registry_kind = None
     if kind is not None:
         if kind == "police":
@@ -337,8 +601,11 @@ def deposit(root: str | Path, project_id: str, source: str | Path,
                 "invalid_argument",
                 f"kind inconnu : {kind!r} (attendu : "
                 + "/".join(BUNDLE_KINDS) + ").")
+    registry = _registry(root)
     try:
-        asset = _registry(root).import_asset(
+        existing_ids = {a.asset_id for a in registry.list_assets(
+            project_id=project_id, include_revoked=True)}
+        asset = registry.import_asset(
             source, project_id=project_id,
             approval=ImportApproval.by_user(rights=clean_rights),
             kind=registry_kind,
@@ -350,9 +617,53 @@ def deposit(root: str | Path, project_id: str, source: str | Path,
             "kind_mismatch",
             f"Contenu de kind registre {asset.kind!r} sans équivalent "
             "asset de bundle : dépôt refusé pour asset_import.")
+    bundle_kind = _REGISTRY_TO_BUNDLE[asset.kind]
+    waveform = None
+    if bundle_kind in ("video", "audio", "image"):
+        persisted = getattr(asset, "probe", None) or {}
+        if persisted.get("probe_status") == "measured" \
+                and persisted.get("decode_status") == "verified":
+            # Dédupliqué déjà prouvé : réutiliser sans re-sonder.
+            waveform = copy.deepcopy(asset.waveform) \
+                if getattr(asset, "waveform", None) else None
+            _gate_decodable(persisted)
+        else:
+            try:
+                stored = registry.resolve_for_engine(
+                    asset.asset_id, project_id=project_id)
+            except AssetError as exc:
+                raise AssetImportError(exc.code, str(exc)) from None
+            probe, waveform = _measure_media(
+                stored, bundle_kind, audio_only)
+            if audio_probe_info is not None:
+                probe.update(audio_probe_info)
+            try:
+                asset = registry.attach_probe(
+                    asset.asset_id, project_id=project_id,
+                    probe=probe, waveform=waveform)
+            except AssetError as exc:
+                raise AssetImportError(exc.code, str(exc)) from None
+            try:
+                _gate_decodable(probe)
+            except AssetImportError:
+                if asset.asset_id not in existing_ids:
+                    # Nouvel asset prouvé inutilisable : révoqué,
+                    # list_deposited ne le montre pas. Un asset
+                    # préexistant (déduplication legacy) n'est pas
+                    # révoqué — un bundle peut déjà le référencer ;
+                    # le gate de validate_import empêchera l'import.
+                    try:
+                        registry.revoke(asset.asset_id,
+                                        project_id=project_id)
+                    except AssetError:
+                        pass
+                raise
     payload = _public(asset)
-    if probe is not None:
-        payload["probe"] = probe
+    if audio_probe_info is not None and payload.get("probe"):
+        payload["probe"].update(audio_probe_info)
+    if waveform:
+        # L'IA voit durée/dimensions/peaks avant approbation.
+        payload["waveform"] = copy.deepcopy(waveform)
     payload["next_step_fr"] = (
         "Transmettre asset_id, kind et sha256 à l'IA, qui appelle "
         "yourcut.asset_import (approbation renforcée signée) pour "
@@ -464,6 +775,27 @@ def validate_import(root: str | Path,
             "asset_hash_mismatch",
             f"Hash déclaré différent du contenu déposé pour "
             f"{asset_id} : refusé, rien n'est importé.")
+    if kind in ("video", "audio", "image"):
+        # Gate décodage avant toute demande d'approbation (L14) :
+        # probe persisté mesuré+vérifié réutilisé ; legacy sans probe
+        # ou probe non concluant (déposé sans ffprobe) re-mesuré en
+        # lecture seule sur le fichier confiné — rien n'est modifié.
+        probe = getattr(asset, "probe", None)
+        if not probe or probe.get("probe_status") != "measured" \
+                or probe.get("decode_status") != "verified":
+            try:
+                stored = _registry(root).resolve_for_engine(
+                    asset_id, project_id=project_id)
+            except AssetError:
+                raise AssetImportError(
+                    "asset_not_found",
+                    f"Asset {asset_id} indisponible : rien n'est "
+                    "importé, aucune approbation n'est demandée."
+                ) from None
+            probe, _waveform = _measure_media(
+                stored, kind, audio_only,
+                probe_source="ffprobe_import")
+        _gate_decodable(probe)
     # Pas de flag d'état ici : ces paramètres sont figés dans
     # l'empreinte d'approbation/idempotence, un rejeu après import
     # doit produire exactement les mêmes.
@@ -584,6 +916,29 @@ def execute_import(root: str | Path,
     if not _EXT_RE.match(ext):
         raise AssetImportError(
             "invalid_bundle", "Extension canonique du dépôt invalide.")
+    # Probe/waveform persistés au dépôt réutilisés (L14, hash déjà
+    # revérifié) ; legacy sans preuve concluant : mesurés ici.
+    # Gate AVANT publication : un média corrompu legacy n'entre
+    # jamais dans media/ du bundle.
+    measured: dict[str, Any] = {}
+    peaks = None
+    waveform_source = "generated_at_import"
+    if clean["kind"] in ("video", "audio", "image"):
+        persisted = getattr(asset, "probe", None) or {}
+        if persisted.get("probe_status") == "measured" \
+                and persisted.get("decode_status") == "verified":
+            measured = copy.deepcopy(persisted)
+            if getattr(asset, "waveform", None):
+                peaks = list(asset.waveform["peaks"])
+                waveform_source = asset.waveform["source"]
+        else:
+            measured, waveform_rec = _measure_media(
+                stored, clean["kind"], bool(clean.get("audio_only")),
+                probe_source="ffprobe_import")
+            if waveform_rec:
+                peaks = waveform_rec["peaks"]
+                waveform_source = waveform_rec["source"]
+        _gate_decodable(measured)
     relative = _publish_media(bundle, stored, clean["sha256"], ext)
     already_imported = any(
         isinstance(a, dict) and a.get("id") == clean["asset_id"]
@@ -601,12 +956,6 @@ def execute_import(root: str | Path,
         "rights": dict(asset.rights) if getattr(asset, "rights", None)
                   else None,
     }
-    # Probe réel + waveform générés à l'import (vague 8) sur le
-    # fichier confiné du registre ; échec = statut honnête stocké.
-    measured = _probe_media(stored) \
-        if clean["kind"] in ("video", "audio", "image") else {}
-    peaks = _waveform_peaks(stored) \
-        if measured.get("has_audio") else None
     result["probe"] = measured or None
     result["waveform_peaks"] = len(peaks) if peaks else 0
     if already_imported:
@@ -630,7 +979,7 @@ def execute_import(root: str | Path,
                 if peaks and not entry.get("waveform"):
                     entry["waveform"] = {
                         "peaks": peaks,
-                        "source": "generated_at_import"}
+                        "source": waveform_source}
                     changed = True
         if changed:
             _atomic_write_json(bundle / "yourcut.json", out)
@@ -660,7 +1009,7 @@ def execute_import(root: str | Path,
     }
     if peaks:
         entry["waveform"] = {"peaks": peaks,
-                             "source": "generated_at_import"}
+                             "source": waveform_source}
     if clean.get("audio_only"):
         # Verrou porté par le document (P1-7) : validation bundle,
         # plan et rendu refusent tout placement hors piste audio.

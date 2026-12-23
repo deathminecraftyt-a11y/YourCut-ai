@@ -255,6 +255,9 @@ def import_stock(root: str | Path, project_id: str, *,
         "credit_line": candidate["credit_line"]
         if verdict["credit_required"] else None,
         "rights": deposited.get("rights"),
+        # Probe/décodage mesurés dès le dépôt (L14) : l'IA voit
+        # durée/dimensions avant approbation, refus typé propagé.
+        "probe": deposited.get("probe"),
         "next_step_fr": (
             "Enregistrer dans le projet via yourcut.asset_import "
             "(approbation renforcée) avec asset_id/kind/sha256 ; "

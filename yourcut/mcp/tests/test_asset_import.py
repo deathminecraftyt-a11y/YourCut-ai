@@ -13,18 +13,24 @@ import io
 import json
 import os
 import pathlib
+import shutil
+import struct
+import subprocess
 import tempfile
 import unittest
 from unittest import mock
 
 from yourcut.cli.main import main as cli_main
+from yourcut.mcp import asset_import as asset_import_mod
 from yourcut.mcp.asset_import import (
-    AssetImportError, deposit, list_deposited)
+    AssetImportError, deposit, list_deposited, validate_import)
 from yourcut.mcp.server import McpServer
 
+# PNG 1×1 réellement décodable (l'ancienne fixture avait un IDAT
+# corrompu — CRC/zlib faux — que le gate L14 refuse à juste titre).
 PNG_1PX = base64.b64decode(
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8"
-    "AAwMCAO+ip1sAAAAASUVORK5CYII=")
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNg"
+    "AAIAAAUAAXpeqz8AAAAASUVORK5CYII=")
 
 
 def make_bundle(root):
@@ -244,6 +250,206 @@ class AssetImportTest(unittest.TestCase):
                 "start_ms": 0, "duration_ms": 1000}}]})
         self.assertFalse(is_error, payload)
         self.assertIn("plan_id", payload)
+
+
+
+# -- L14 : probe/décodage dès le dépôt (agent-19 §5) --------------------
+
+FFMPEG = shutil.which("ffmpeg")
+FFPROBE = shutil.which("ffprobe")
+
+
+def _ff(*argv):
+    subprocess.run([FFMPEG, "-y", "-v", "error", *argv],
+                   check=True, capture_output=True, timeout=120)
+
+
+def _make_mp4(path, *, faststart=False, container_args=()):
+    argv = ["-f", "lavfi", "-i",
+            "testsrc2=size=320x180:rate=10:duration=2",
+            "-f", "lavfi", "-i",
+            "sine=frequency=440:sample_rate=48000:duration=2",
+            "-ac", "2", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+            "-c:a", "aac"]
+    if faststart:
+        argv += ["-movflags", "+faststart"]
+    argv += [*container_args, "-shortest", str(path)]
+    _ff(*argv)
+    return path
+
+
+def _psd_bytes(width=64, height=48):
+    hdr = (b"8BPS" + struct.pack(">H", 1) + b"\x00" * 6
+           + struct.pack(">HIIHH", 3, height, width, 8, 3))
+    data = hdr + struct.pack(">III", 0, 0, 0) + struct.pack(">H", 0)
+    for value in (200, 30, 30):
+        data += bytes([value]) * (width * height)
+    return data
+
+
+@unittest.skipUnless(FFMPEG and FFPROBE, "ffmpeg/ffprobe requis")
+class DepositProbeTest(unittest.TestCase):
+    """Probe+waveform dès deposit, refus typé si non décodable."""
+
+    setUp = AssetImportTest.setUp
+    call = AssetImportTest.call
+    approved_import = AssetImportTest.approved_import
+    base_args = AssetImportTest.base_args
+
+    def fixture(self, name):
+        return pathlib.Path(self.tmp.name) / name
+
+    def test_deposit_probe_mesure_avant_approbation(self):
+        clip = _make_mp4(self.fixture("ok.mp4"))
+        deposited = deposit(self.root, "yc_demo", clip)
+        probe = deposited["probe"]
+        self.assertEqual(probe["probe_status"], "measured")
+        self.assertEqual(probe["probe_source"], "ffprobe_deposit")
+        self.assertEqual((probe["width"], probe["height"]), (320, 180))
+        self.assertAlmostEqual(probe["duration_s"], 2.0, delta=0.1)
+        self.assertEqual(probe["decode_status"], "verified")
+        self.assertEqual(probe["waveform_status"], "generated")
+        self.assertGreater(deposited["waveform_peaks"], 0)
+        self.assertEqual(len(deposited["waveform"]["peaks"]),
+                         deposited["waveform_peaks"])
+        listed = list_deposited(self.root, "yc_demo")
+        self.assertEqual(listed[0]["probe"], probe)
+        self.assertNotIn("waveform", listed[0])  # compte seul en liste
+        # Aucun import encore : bundle inchangé.
+        doc = json.loads((self.bundle / "yourcut.json").read_text())
+        self.assertEqual(doc["assets"], [])
+
+    def test_deposit_refuse_jpeg_tronque(self):
+        jpg = self.fixture("ok.jpg")
+        _ff("-f", "lavfi", "-i", "color=c=red:s=64x48",
+            "-frames:v", "1", str(jpg))
+        trunc = self.fixture("trunc.jpg")
+        trunc.write_bytes(jpg.read_bytes()[:80])
+        with self.assertRaises(AssetImportError) as ctx:
+            deposit(self.root, "yc_demo", trunc)
+        self.assertEqual(ctx.exception.code, "asset_undecodable")
+        self.assertEqual(list_deposited(self.root, "yc_demo"), [])
+
+    def test_deposit_refuse_mp4_faststart_tronque(self):
+        clip = _make_mp4(self.fixture("fast.mp4"), faststart=True)
+        trunc = self.fixture("fast-trunc.mp4")
+        data = clip.read_bytes()
+        trunc.write_bytes(data[:len(data) // 2])
+        with self.assertRaises(AssetImportError) as ctx:
+            deposit(self.root, "yc_demo", trunc)
+        self.assertEqual(ctx.exception.code, "asset_undecodable")
+        self.assertEqual(list_deposited(self.root, "yc_demo"), [])
+
+    def test_deposit_refuse_mp3_tronque(self):
+        mp3 = self.fixture("ok.mp3")
+        _ff("-f", "lavfi", "-i", "sine=frequency=440:duration=2",
+            "-c:a", "libmp3lame", str(mp3))
+        trunc = self.fixture("trunc.mp3")
+        data = mp3.read_bytes()
+        trunc.write_bytes(data[:len(data) // 3])
+        with self.assertRaises(AssetImportError) as ctx:
+            deposit(self.root, "yc_demo", trunc)
+        self.assertEqual(ctx.exception.code, "asset_undecodable")
+        self.assertEqual(list_deposited(self.root, "yc_demo"), [])
+
+    def test_deposit_ffprobe_absent_non_bloquant(self):
+        clip = _make_mp4(self.fixture("ok.mp4"))
+        with mock.patch.object(asset_import_mod.shutil, "which",
+                               return_value=None):
+            deposited = deposit(self.root, "yc_demo", clip)
+            self.assertEqual(deposited["probe"]["probe_status"],
+                             "unavailable")
+            self.assertEqual(deposited["probe"]["probe_error"],
+                             "ffprobe_absent")
+            self.assertEqual(deposited["probe"]["decode_status"],
+                             "unavailable")
+            clean = validate_import(self.root, {
+                "project_id": "yc_demo", "expected_revision": 3,
+                "asset_id": deposited["asset_id"], "kind": "video",
+                "sha256": deposited["sha256"]})
+            self.assertEqual(clean["asset_id"], deposited["asset_id"])
+
+    def test_validate_import_refuse_legacy_corrompu_sans_demande(self):
+        clip = _make_mp4(self.fixture("fast.mp4"), faststart=True)
+        trunc = self.fixture("fast-trunc.mp4")
+        data = clip.read_bytes()
+        trunc.write_bytes(data[:len(data) // 2])
+        with mock.patch.object(asset_import_mod.shutil, "which",
+                               return_value=None):
+            deposited = deposit(self.root, "yc_demo", trunc)
+        # Outils revenus : re-mesure lecture seule, refus avant demande.
+        payload, is_error = self.call(
+            "yourcut.asset_import",
+            self.base_args(deposited, key="legacy-corrompu"))
+        self.assertTrue(is_error, payload)
+        self.assertEqual(payload["error"]["code"], "asset_undecodable")
+        self.assertFalse(
+            (self.root / ".yourcut-mcp" / "pending").exists())
+
+    def test_execute_reutilise_probe_depot(self):
+        clip = _make_mp4(self.fixture("ok.mp4"))
+        deposited = deposit(self.root, "yc_demo", clip)
+        real_probe = asset_import_mod._probe_media
+        with mock.patch.object(asset_import_mod, "_probe_media",
+                               wraps=real_probe) as counting:
+            payload = self.approved_import(self.base_args(deposited))
+        self.assertEqual(counting.call_count, 0)
+        self.assertEqual(payload["probe"], deposited["probe"])
+        doc = json.loads((self.bundle / "yourcut.json").read_text())
+        entry = doc["assets"][0]
+        for key, value in deposited["probe"].items():
+            self.assertEqual(entry["probe"][key], value, key)
+        self.assertEqual(entry["waveform"]["source"],
+                         "generated_at_deposit")
+        self.assertEqual(entry["waveform"]["peaks"],
+                         deposited["waveform"]["peaks"])
+
+    def test_deposit_svg_psd_non_regresses(self):
+        svg = self.fixture("ok.svg")
+        svg.write_bytes(
+            b'<svg xmlns="http://www.w3.org/2000/svg" width="320" '
+            b'height="180"><rect width="320" height="180" '
+            b'fill="#1d4ed8"/></svg>')
+        psd = self.fixture("ok.psd")
+        psd.write_bytes(_psd_bytes())
+        for source, fmt, dims in ((svg, "svg", (320, 180)),
+                                  (psd, "psd", (64, 48))):
+            deposited = deposit(self.root, "yc_demo", source)
+            self.assertEqual(deposited["format"], fmt)
+            self.assertEqual(deposited["probe"]["probe_status"],
+                             "measured")
+            self.assertEqual(
+                (deposited["probe"]["width"],
+                 deposited["probe"]["height"]), dims)
+            # Décodeur présent : verified ; absent : signalé non
+            # bloquant, jamais un faux refus.
+            self.assertIn(deposited["probe"]["decode_status"],
+                          ("verified", "unavailable"))
+
+    def test_waveform_plus_1h_statut_explicite(self):
+        from yourcut.engines._proc import (
+            ProcOutputTooLarge, ProcResult)
+        clip = _make_mp4(self.fixture("ok.mp4"))
+        # 1er run_bounded = décodage (OK), 2e = waveform (plafond).
+        with mock.patch(
+                "yourcut.engines._proc.run_bounded",
+                side_effect=[ProcResult(0, "", ""),
+                             ProcOutputTooLarge("stdout cap")]):
+            deposited = deposit(self.root, "yc_demo", clip)
+        self.assertEqual(deposited["probe"]["decode_status"],
+                         "verified")
+        self.assertEqual(deposited["probe"]["waveform_status"],
+                         "truncated_1h")
+        self.assertEqual(deposited["waveform_peaks"], 0)
+        self.assertNotIn("waveform", deposited)
+
+    def test_deposit_mkv_aac_sans_faux_refus(self):
+        # MKV : nb_frames souvent N/A ; AAC sain : priming 94/95.
+        mkv = _make_mp4(self.fixture("ok.mkv"))
+        deposited = deposit(self.root, "yc_demo", mkv, kind="video")
+        self.assertEqual(deposited["probe"]["probe_status"], "measured")
+        self.assertEqual(deposited["probe"]["decode_status"],
+                         "verified")
 
 
 if __name__ == "__main__":

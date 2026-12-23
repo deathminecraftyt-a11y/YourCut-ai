@@ -19,7 +19,7 @@
     "id": 266,
     "domain": "5. Effets visuels et filtres",
     "name": "VHS.",
-    "status": "disponible_prouvee_ia",
+    "status": "codee_non_prouvee",
     "evidence": "Vague 31 (2026-12-23, harnais docs/catalogue/vague31/): VHS vhs_strength=1 lignes balayage 68 vs autres 128, écart R/B 113.9 (rgbashift + noise + scanlines geq) / Preuve antérieure: aucune (grep vhs: 0 résultat yourcut/craft/docs; composants noise/grain ec.noise.* Implemented effects.md:265-281); planificateur preset agent_031 | MD 2026-12-22: yourcut/catalogue/tache07d_video_effects/video_effects.py vhs (chromashift+eq saturation+noise temporel+drawgrid balayage, intensité bornée); test réel OK 2026-12-21: test_266 (variance bruit >30 sur aplat gris mesurée, refus intensité 0/source absente); non branché MCP/UI donc codee_non_prouvee strict",
     "ai_tool": "yourcut.color_update",
     "next_action": "Brancher MCP avec approbation + test IA e2e, alors disponible_prouvee_ia",

@@ -115,7 +115,7 @@
     "id": 43,
     "domain": "2. Importation et gestion des médias",
     "name": "Importer des images.",
-    "status": "disponible_prouvee_ia",
+    "status": "codee_non_prouvee",
     "evidence": "yourcut/core/assets.py KINDS image + sniff + test_assets.py; MCP asset_import _NOT_WIRED comme id41 | MD 2026-12-22: Exec 2026-12-22: yourcut.mcp.tests.test_asset_import OK (depot PNG, import approuve, kind=image relu); video/audio NON prouves",
     "ai_tool": "yourcut.asset_import",
     "next_action": "Preuve IA locale acquise 2026-12-22; reste rendu visuel/appareil reel et deploiement MCP final",

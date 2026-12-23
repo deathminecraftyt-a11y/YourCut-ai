@@ -19,7 +19,7 @@
     "id": 230,
     "domain": "4. Transformation et manipulation de l'image",
     "name": "Adaptation automatique au format carré.",
-    "status": "disponible_prouvee_ia",
+    "status": "codee_non_prouvee",
     "evidence": "Vague 8 (2026-12-23, harnais docs/catalogue/vague8/): reframe_fill + rendu 240x240 sondé 240x240 | Preuve antérieure: aucun preset carré dans yourcut/export/presets.py (7 presets, grep square/1080x1080 vide); seul social-square template EffectCraft (docs/parite/effets.md) et blender square-1080; planner agent_027 créé/testé | MD 2026-12-22: yourcut/catalogue/tache07d_video_effects/video_effects.py square_format (crop centré ou pad letterbox, taille paire bornée); test réel OK 2026-12-21: test_230 (96x96 crop+pad,",
     "ai_tool": "yourcut.effect_add",
     "next_action": "Brancher MCP avec approbation + test IA e2e, alors disponible_prouvee_ia",

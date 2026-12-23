@@ -31,7 +31,7 @@
     "id": 91,
     "domain": "2. Importation et gestion des médias",
     "name": "Recherche par couleur dominante.",
-    "status": "disponible_prouvee_ia",
+    "status": "codee_non_prouvee",
     "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): couleur dominante scopes image bleue levels={\"r\": {\"min\": 16, \"max\": 16, \"mean\": 16.0}, \"g\": {\"min\": 30, \"max\": 30, \"mean\": 30.0}, \"b\": {\"min\": 192, \"max\": 192, \"mean\": 192.0}, \"y\": {\"min\": 38.72, \"max\": 38.72, \"mean\": 38.72}, \"clipped_black_percent\": 0.0, \"clipped_white_percent\": 0.0} / Preuve antérieure: aucune extraction/index dominant_rgb trouvée (grep ciblé yourcut/craft/docs); agent_011 search_by_dominant_color testé sur champ indexé seulement | MD 2026-12-22: aucune extraction/index dominant_rgb trouvée (grep ciblé yourcut/craft/docs); agent_011 search_by_dominant_color testé sur champ indexé seulement TACHE7 2026-12-21: index reel yourcut/catalogue/tache07_media_index/media_index.py + test_media_index.py 8 tests OK sur fichiers ffmpeg reels (rotation display-matrix, couleur, nom accent-insensible, usage, cleanup confine); non branche MCP/UI donc codee_non_prouvee strict.",
     "ai_tool": "yourcut.color_scope_list",
     "next_action": "Brancher outil IA sur MediaIndex (lecture/plan approuve) + test MCP e2e, alors disponible_prouvee_ia",

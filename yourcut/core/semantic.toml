@@ -289,6 +289,11 @@ idempotent = false
 description = "Importer un asset déjà déposé et sondé par contenu, par asset_id confiné."
 commands = [{ engine = "filmcraft", id = "file.import" }]
 
+# L15 (2026-12-23) : mapping Craft ci-dessous = cible desktop
+# future, NON branché au serveur MCP (aucun pont asset_id->ItemId).
+# L'outil MCP produit yourcut.asset_proxy_create est natif bundle
+# (yourcut/mcp/asset_proxy.py, FFmpeg proxy-540p) ; ne pas laisser
+# croire que l'appel MCP exécute media.createProxies.
 [[tool]]
 name = "yourcut.asset_proxy_create"
 access = "write"

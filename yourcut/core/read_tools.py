@@ -928,6 +928,46 @@ class ReadTools:
             if digest is not None:
                 result["hash_verified"] = (
                     digest == asset["sha256"].removeprefix("sha256:"))
+        # L15 : consommation du mode proxy en lecture. source_used
+        # dit honnêtement ce que la lecture sert ; l'export/rendu
+        # ne suit jamais proxy_mode (toujours l'original).
+        settings = bundle.doc.get("settings") \
+            if isinstance(bundle.doc, dict) else None
+        mode = settings.get("proxy_mode") \
+            if isinstance(settings, dict) else None
+        mode = mode if mode in ("proxy", "original") else "original"
+        proxy = asset.get("proxy") \
+            if isinstance(asset.get("proxy"), dict) else None
+        proxy_public = None
+        used, reason = "original", None
+        if proxy is not None:
+            stale = proxy.get("source_sha256") != str(
+                asset.get("sha256") or "").removeprefix("sha256:")
+            proxy_path = bundle.inside(proxy.get("path")) \
+                if isinstance(proxy.get("path"), str) \
+                and proxy["path"].startswith("proxies/") else None
+            online = proxy_path is not None \
+                and proxy_path.is_file() \
+                and _sha256_file(proxy_path) == proxy.get("sha256")
+            proxy_public = {
+                "preset": proxy.get("preset"),
+                "width": proxy.get("width"),
+                "height": proxy.get("height"),
+                "sha256": proxy.get("sha256"),
+                "stale": stale, "online": online}
+            if mode == "proxy":
+                if stale:
+                    reason = "proxy_stale"
+                elif not online:
+                    reason = "proxy_offline"
+                else:
+                    used = "proxy"
+        elif mode == "proxy":
+            reason = "proxy_missing"
+        result["proxy_mode"] = mode
+        result["proxy"] = proxy_public
+        result["source_used"] = used
+        result["source_fallback_reason"] = reason
         return result
 
     # -- 6-7. catalogues ---------------------------------------------------

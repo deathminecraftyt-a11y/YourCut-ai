@@ -152,6 +152,8 @@ _CANONICAL_READ_TOOLS = (
     "yourcut.audio_command_list",
     # Texte (vague 2, hors cœur texte), lecture, approbation aucune.
     "yourcut.text_list", "yourcut.text_get",
+    # Proxies natifs bundle (L15), lecture.
+    "yourcut.asset_proxy_status",
 )
 _CANONICAL_WRITE_TOOLS = (
     "yourcut.audio_ducking_create",
@@ -176,6 +178,9 @@ _CANONICAL_WRITE_TOOLS = (
     "yourcut.audio_session_create",
     "yourcut.audio_session_update",
     "yourcut.audio_bounce_create",
+    # Proxies natifs bundle (L15) : coût CPU + bascule de lecture,
+    # approbation renforcée (via _CANONICAL_ENHANCED_TOOLS).
+    "yourcut.asset_proxy_create", "yourcut.asset_proxy_toggle",
 )
 _CANONICAL_PLAN_TOOLS = frozenset({
     "yourcut.clip_speed_set", "yourcut.text_update"})

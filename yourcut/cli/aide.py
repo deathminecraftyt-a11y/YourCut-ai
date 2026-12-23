@@ -1,7 +1,7 @@
 """Aide CLI par paramètre, générée depuis les specs réelles (L11).
 
 Même assemblage de sources que ``docs/mcp-quantum/generer_manifeste.py``
-(``tool_specs`` + specs serveur + scopes) : l'aide décrit les 85 outils
+(``tool_specs`` + specs serveur + scopes) : l'aide décrit les 88 outils
 branchés sans instancier de serveur, sans ``--root`` et sans filtrage
 par scope (le scope requis est annoncé dans l'en-tête). Aucune
 sémantique inventée : type, contraintes du schéma, description d'outil,

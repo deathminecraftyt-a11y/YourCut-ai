@@ -2,7 +2,7 @@
 
 Anti-dérive : le hash de chaque inputSchema affiché par l'aide est
 recalculé (même _hash_json que docs/mcp-quantum/generer_manifeste.py)
-et comparé au manifeste déployé ; chaque paramètre des 85 specs doit
+et comparé au manifeste déployé ; chaque paramètre des 88 specs (85 + 3 asset_proxy_* L15) doit
 apparaître dans l'aide de son outil, aucun oubli silencieux.
 """
 
@@ -44,13 +44,13 @@ class TestAideParParametre(unittest.TestCase):
     def setUpClass(cls):
         cls.specs = specs_toutes()
 
-    def test_85_outils_954_parametres(self):
-        self.assertEqual(len(self.specs), 85)
+    def test_88_outils_967_parametres(self):
+        self.assertEqual(len(self.specs), 88)
         params = sum(len(s["inputSchema"].get("properties") or {})
                      for s in self.specs.values())
         requis = sum(len(s["inputSchema"].get("required") or [])
                      for s in self.specs.values())
-        self.assertEqual((params, requis), (954, 276))
+        self.assertEqual((params, requis), (967, 286))
 
     @unittest.skipUnless(MANIFESTE.exists(),
                          "manifeste absent du paquet installé")
@@ -107,9 +107,9 @@ class TestAideParParametre(unittest.TestCase):
         self.assertIn("yourcut.color_update", texte)
         self.assertIn("yourcut tools list", texte)
 
-    def test_catalogue_enrichi_parite_85(self):
+    def test_catalogue_enrichi_parite_88(self):
         catalog = command_catalog()
-        self.assertEqual(len(catalog), 85)
+        self.assertEqual(len(catalog), 88)
         self.assertEqual({c["tool"] for c in catalog},
                          set(self.specs))
         for entree in catalog:

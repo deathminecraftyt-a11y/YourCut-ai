@@ -620,12 +620,20 @@ dès le dépôt (refus `asset_undecodable` avant approbation), par
                  "idempotency_key": "<uuid-neuf>" } }
 ```
 
-`yourcut.asset_proxy_create` — proxies d'un asset nommé, coût approuvé :
+`yourcut.asset_proxy_create` — proxy de lecture d'un asset vidéo nommé
+(natif bundle FFmpeg, preset fermé `proxy-540p` 960x540, coût CPU
+approuvé en renforcé par `approval_request_id`, pas par `plan_hash` ;
+premier appel = demande déposée, réappel après approbation humaine =
+création unique). Relire avec `yourcut.asset_proxy_status`
+(`project_id` + `asset_id`, lecture), basculer la lecture du projet
+avec `yourcut.asset_proxy_toggle` (`mode` `proxy`|`original`,
+approbation renforcée). L'export reste toujours en pleine résolution
+originale, quel que soit le mode :
 
 ```json
 { "tool": "yourcut.asset_proxy_create",
   "arguments": { "project_id": "proj_demo", "asset_id": "asset_intro",
-                 "plan_hash": "sha256:<hash-du-plan-approuve>",
+                 "preset": "proxy-540p",
                  "expected_revision": 42,
                  "idempotency_key": "<uuid-neuf>" } }
 ```

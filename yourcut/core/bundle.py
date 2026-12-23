@@ -437,6 +437,12 @@ def validate_document(document, *, allow_orphans=False):
             issues.append("settings.language : étiquette BCP-47 requise")
         if not isinstance(settings.get("export_preset"), str):
             issues.append("settings.export_preset : chaîne requise")
+        # L15 : mode de lecture proxies, optionnel (anciens bundles
+        # valides inchangés), enum fermé si présent.
+        if "proxy_mode" in settings and settings["proxy_mode"] \
+                not in ("proxy", "original"):
+            issues.append(
+                "settings.proxy_mode : proxy|original requis")
 
     sections = {}
     for name in ("documents", "assets", "timelines", "effects",
@@ -519,6 +525,35 @@ def validate_document(document, *, allow_orphans=False):
         for field in ("probe", "rights"):
             if field in entry and not isinstance(entry[field], dict):
                 issues.append(f"{where}.{field} : objet requis")
+        # L15 : enregistrement proxy optionnel, confiné sous
+        # proxies/, hash fermés, dimensions > 0. Anciens bundles
+        # sans proxy : valides inchangés.
+        if "proxy" in entry:
+            proxy = entry["proxy"]
+            if not isinstance(proxy, dict):
+                issues.append(f"{where}.proxy : objet requis")
+            else:
+                ppath = proxy.get("path")
+                if not _safe_relative_path(ppath) or not str(
+                        ppath).startswith("proxies/"):
+                    issues.append(
+                        f"{where}.proxy.path : chemin relatif "
+                        "sous proxies/ requis")
+                for field in ("sha256", "source_sha256"):
+                    if not isinstance(proxy.get(field), str) \
+                            or not _HASH_RE.match(proxy[field]):
+                        issues.append(
+                            f"{where}.proxy.{field} : 64 hex requis")
+                if not isinstance(proxy.get("preset"), str) \
+                        or not proxy["preset"]:
+                    issues.append(
+                        f"{where}.proxy.preset : chaîne requise")
+                for field in ("width", "height"):
+                    if not _is_int(proxy.get(field)) \
+                            or proxy[field] <= 0:
+                        issues.append(
+                            f"{where}.proxy.{field} : entier > 0 "
+                            "requis")
         # Preuve de licence complète (§2) : si une URL source est
         # portée, la preuve entière doit être valide (source, auteur,
         # licence, crédit si attribution exigée, date). Les anciens

@@ -58,6 +58,7 @@ CANONICAL_READ_TOOLS = [
     # SoundCraft DAW (2026-12-23), hors cœur audio.
     "yourcut.audio_session_get", "yourcut.audio_plugin_list",
     "yourcut.audio_command_list",
+    "yourcut.asset_proxy_status",  # L15 proxies, hors cœur proxy
 ]
 CANONICAL_WRITE_TOOLS = [
     "yourcut.audio_ducking_create",
@@ -76,6 +77,8 @@ CANONICAL_WRITE_TOOLS = [
     "yourcut.audio_session_create",
     "yourcut.audio_session_update",
     "yourcut.audio_bounce_create",
+    # L15 proxies natifs bundle, approbation renforcée.
+    "yourcut.asset_proxy_create", "yourcut.asset_proxy_toggle",
 ]
 CANONICAL_TOOLS = CANONICAL_READ_TOOLS + CANONICAL_WRITE_TOOLS
 # Adaptateurs médias candidats refusés par le registre gelé (cœur 72) :
@@ -246,7 +249,7 @@ class McpStdioTest(unittest.TestCase):
         self.assertEqual([t["name"] for t in tools],
                          READ_TOOLS + CANONICAL_READ_TOOLS)
 
-    def test_write_scope_includes_read_85_tools_annotations(self):
+    def test_write_scope_includes_read_88_tools_annotations(self):
         tools = self.list_tools("--scope", "quantum:yourcut:write")
         # Ordre des specs : canoniques lecture (sans publish_metric_get
         # ni hors I), écritures, publish_* groupés, puis hors cœur I
@@ -255,7 +258,7 @@ class McpStdioTest(unittest.TestCase):
             {t["name"] for t in tools},
             set(READ_TOOLS + CANONICAL_READ_TOOLS
                 + CANONICAL_WRITE_TOOLS + WRITE_TOOLS))
-        self.assertEqual(len(tools), 85)
+        self.assertEqual(len(tools), 88)  # L15 proxies : 85 -> 88 signalé
         for name in MEDIA_REFUSED_TOOLS:
             self.assertNotIn(name, [t["name"] for t in tools])
         by_name = {t["name"]: t for t in tools}
@@ -327,7 +330,7 @@ class McpStdioTest(unittest.TestCase):
 
     def test_full_scope_lists_everything(self):
         tools = self.list_tools("--scope", "quantum:full")
-        self.assertEqual(len(tools), 85)
+        self.assertEqual(len(tools), 88)  # L15 proxies : 85 -> 88 signalé
 
     def test_no_scope_lists_nothing_and_refuses_calls(self):
         tools = self.list_tools("--scope", "")

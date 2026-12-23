@@ -4,8 +4,9 @@
 YourCut est déployé dans le MCP Quantum unique (au 2026-12-23
 19:09 CET, sonde live agent 38 : guide v1.51.0, 199 outils,
 92 yourcut.* = 85 dispatch + 7 méta relais côté serveur MCP,
-hors manifeste). Ce manifeste décrit les 85 dispatch.
-Ce script ne déploie rien,
+hors manifeste). Ce manifeste décrit 88 dispatch (L15 proxies
+asset_proxy_* 85 -> 88) : 95 yourcut.* / 202 total après le
+prochain déploiement + bump de guide, pas avant. Ce script ne déploie rien,
 n'ouvre aucun réseau et ne contient aucun secret. Le manifeste est
 DÉRIVÉ des sources de vérité locales (registre, table des scopes,
 specs du serveur local) — jamais recopié à la main. Toute dérive
@@ -108,8 +109,11 @@ def construire() -> dict:
         "service": "yourcut",
         "display_name_fr": "YourCut AI by Quantum",
         # Déployé via le MCP Quantum unique (guide v1.51.0 live
-        # au 2026-12-23 19:09 CET, sonde agent 38) ; le manifeste
-        # local peut diverger du live
+        # au 2026-12-23 19:09 CET, sonde agent 38 : 199 outils,
+        # 92 yourcut.* = 85 dispatch + 7 méta) ; ce manifeste décrit
+        # 88 dispatch (L15 proxies) : 95 yourcut.* / 202 total après
+        # prochain déploiement + bump de guide, pas avant. Le
+        # manifeste local peut diverger du live
         # entre deux déploiements : ne jamais annoncer un outil
         # comme utilisable sans preuve tools/list distante.
         "deployment": {

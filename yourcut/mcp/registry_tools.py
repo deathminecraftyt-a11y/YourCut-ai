@@ -149,6 +149,7 @@ READ_BRANCHED = (
     "audio_command_list",
     # Texte (vague 2, hors cœur texte), lecture dédiée des titres.
     "text_list", "text_get",
+    "asset_proxy_status",  # hors cœur proxy (L15), lecture
 )
 #: Canoniques écriture branchés (vague 2) : exécution seulement via
 #: l'action approuvée signée du serveur local, jamais en direct ici.
@@ -166,6 +167,8 @@ WRITE_BRANCHED = (
     # SoundCraft DAW (2026-12-23) : session/édition/bounce.
     "audio_session_create", "audio_session_update",
     "audio_bounce_create",
+    # Proxies natifs bundle (L15) : approbation renforcée signée.
+    "asset_proxy_create", "asset_proxy_toggle",
 )
 #: Écritures distantes branchées en refus explicite sans connecteur
 #: hôte + step-up en ligne (jamais d'approbation demandée pour une
@@ -188,7 +191,9 @@ HORS_COEUR_BRANCHED = ("music_analyze", "qa_sync", "qa_freeze_check",
                        "audio_session_get", "audio_plugin_list",
                        "audio_command_list", "audio_session_create",
                        "audio_session_update", "audio_bounce_create",
-                       "text_list", "text_get")
+                       "text_list", "text_get",
+                       "asset_proxy_status", "asset_proxy_create",
+                       "asset_proxy_toggle")
 
 #: Aucun canonique du cœur ne reste non branché (34/34).
 REFUSAL_REASONS: Mapping[str, str] = {}
@@ -1566,6 +1571,63 @@ TOOL_SPECS: list[dict[str, Any]] = [
                    "artifacts": {"type": "array"},
                    "measurements": {"type": "object"}}),
           scope=WRITE),
+    # -- Proxies natifs bundle (L15, hors cœur proxy) : patron
+    # asset_import, moteur FFmpeg JobKind.PROXY, pas FilmCraft.
+    _spec("asset_proxy_status",
+          "État proxy d'un asset vidéo du projet : mode de lecture "
+          "actif du projet (proxy|original), source réellement "
+          "servie en lecture (source_used + raison de repli), "
+          "proxy présent/périmé/en ligne (preset, dimensions, "
+          "hash, jamais de chemin), original (hash, dimensions). "
+          "Lecture seule ; l'export reste toujours en pleine "
+          "résolution originale.",
+          _input({"project_id": _ID, "asset_id": _ID},
+                 ["project_id", "asset_id"]),
+          _output({"project_id": _ID, "asset_id": _ID,
+                   "mode_actif": {"type": "string"},
+                   "source_used": {"type": "string"},
+                   "proxy": {"type": ["object", "null"]},
+                   "original": {"type": "object"}})),
+    _spec("asset_proxy_create",
+          "Crée le proxy de lecture d'un asset vidéo du projet "
+          "(preset fermé proxy-540p = 960x540, transcode FFmpeg "
+          "synchrone borné après approbation, publié dans le "
+          "bundle par hash, relu par asset_proxy_status). Asset "
+          "non vidéo/hors ligne/hash divergent = refus typé avant "
+          "approbation. Rejeu même source+preset = already_created "
+          "sans re-transcode. N'active pas le mode proxy "
+          "(asset_proxy_toggle) et ne change jamais l'export, "
+          "toujours en pleine résolution originale."
+          + _APPROVAL_NOTE,
+          _input({"project_id": _ID, "asset_id": _ID,
+                  "preset": {"type": "string",
+                             "enum": ["proxy-540p"]},
+                  **_ACTION_PROPS},
+                 ["project_id", "asset_id", *_ACTION_REQUIRED]),
+          _output({"project_id": _ID, "asset_id": _ID,
+                   "preset": {"type": "string"},
+                   "already_created": {"type": "boolean"},
+                   "proxy": {"type": "object"}}),
+          scope=WRITE),
+    _spec("asset_proxy_toggle",
+          "Bascule le mode de lecture du projet entre proxy "
+          "(basse résolution pour les assets avec proxy non "
+          "périmé) et original (pleine résolution). Bascule "
+          "projet, pas par clip ; aucun fichier supprimé ; "
+          "mode=proxy sans proxy utilisable = refus typé "
+          "proxy_missing/proxy_stale nommant asset_proxy_create. "
+          "L'export/rendu final reste toujours en pleine "
+          "résolution originale, quel que soit le mode."
+          + _APPROVAL_NOTE,
+          _input({"project_id": _ID,
+                  "mode": {"type": "string",
+                           "enum": ["proxy", "original"]},
+                  **_ACTION_PROPS},
+                 ["project_id", "mode", *_ACTION_REQUIRED]),
+          _output({"project_id": _ID,
+                   "mode_actif": {"type": "string"},
+                   "mode_precedent": {"type": "string"}}),
+          scope=WRITE),
 ]
 
 
@@ -2058,6 +2120,8 @@ _WRITE_DEFAULTS = {
     "audio_session_update": {},
     "audio_bounce_create": {"mode": "mix", "format": "wav",
                             "bit_depth": 24, "normalize": False},
+    "asset_proxy_create": {"preset": "proxy-540p"},
+    "asset_proxy_toggle": {},
 }
 
 
@@ -2569,6 +2633,23 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
             except BounceQaError as exc:
                 raise CanonicalToolError(
                     exc.code, exc.message_fr) from exc
+    elif name in ("asset_proxy_create", "asset_proxy_toggle"):
+        # L15 : validation complète avant demande (asset vidéo en
+        # ligne au hash exact / proxy utilisable pour mode=proxy),
+        # re-vérifiée à l'exécution par ce même _check_write.
+        from yourcut.mcp.asset_proxy import (
+            ProxyError, validate_create, validate_toggle)
+        try:
+            if name == "asset_proxy_create":
+                clean = validate_create(root, params)
+                # Figer la source exacte dans les params approuvés :
+                # un asset substitué après approbation fait refuser
+                # l'exécution (validate_create recompare le hash).
+                params["source_sha256"] = clean["source_sha256"]
+            else:
+                validate_toggle(root, params)
+        except ProxyError as exc:
+            raise CanonicalToolError(exc.code, exc.message_fr) from exc
     elif name == "captions_generate":
         _captions_provisioning(params.get("model") or "small")
         assets["source"] = _resolve_asset(
@@ -3212,6 +3293,17 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
         return {"project_id": project_id, "artifact": artifact,
                 "at_s": result["at_s"], "clamped": result["clamped"],
                 "source": result["source"]}
+
+    # Proxies natifs bundle (L15) : transcode/bascule post-approbation.
+    if short in ("asset_proxy_create", "asset_proxy_toggle"):
+        from yourcut.mcp.asset_proxy import (
+            ProxyError, execute_create, execute_toggle)
+        try:
+            if short == "asset_proxy_create":
+                return execute_create(root, params)
+            return execute_toggle(root, params)
+        except ProxyError as exc:
+            raise CanonicalToolError(exc.code, exc.message_fr) from exc
 
     # SoundCraft DAW : session/édition pro/bounce (2026-12-23).
     if short in ("audio_session_create", "audio_session_update",
@@ -4817,6 +4909,16 @@ class CanonicalTools:
         except TextOpsError as exc:
             raise CanonicalToolError(exc.code, exc.message) from exc
         return {"project_id": args["project_id"], "text": item}
+
+    # -- Proxies lecture (L15) ------------------------------------
+
+    def _asset_proxy_status(self, args: dict) -> dict:
+        from yourcut.mcp.asset_proxy import ProxyError, proxy_status
+        try:
+            return proxy_status(
+                self.root, args["project_id"], args["asset_id"])
+        except ProxyError as exc:
+            raise CanonicalToolError(exc.code, exc.message_fr) from exc
 
     # -- SoundCraft DAW lecture (2026-12-23) ----------------------
 

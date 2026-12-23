@@ -21,24 +21,25 @@
   },
   "counts": {
     "by_approval": {
-      "enhanced": 25,
-      "none": 44,
+      "enhanced": 27,
+      "none": 45,
       "plan": 16
     },
     "by_scope": {
-      "quantum:yourcut:read": 40,
-      "quantum:yourcut:write": 45
+      "quantum:yourcut:read": 41,
+      "quantum:yourcut:write": 47
     },
     "registry": {
       "branche_base": 38,
       "branche_canonique": 34,
-      "branche_hors_coeur": 13,
-      "branche_reel": 85,
+      "branche_hors_coeur": 16,
+      "branche_reel": 88,
       "budgets_hors_coeur": {
         "audio": 6,
         "collab": 13,
         "i": 5,
         "k": 2,
+        "proxy": 3,
         "systeme": 2,
         "texte": 2
       },
@@ -51,11 +52,12 @@
         "hors_collab": 13,
         "hors_i": 5,
         "hors_k": 2,
+        "hors_proxy": 3,
         "hors_systeme": 2,
         "hors_texte": 2
       },
       "plafond_dur": 120,
-      "total_max_possible": 102,
+      "total_max_possible": 105,
       "zones": {
         "ad": 12,
         "base": 38,
@@ -64,7 +66,7 @@
         "normalisation": 1
       }
     },
-    "tools_exposed": 85
+    "tools_exposed": 88
   },
   "deployment": {
     "auth": "page d'auth Quantum unique (un compte, un consentement)",
@@ -216,7 +218,7 @@
       "zone": "hors_systeme"
     }
   ],
-  "manifest_sha256": "sha256:7ffe3a8e7a1af8f57de2a8175d0fa8d7f242d63060a5529be45ca1107f1f7743",
+  "manifest_sha256": "sha256:cda41e16c0f7eb590292c863b6cc5ffdd39df01596b01d9a02cc2fb1719f3a01",
   "manifest_version": "1.0.0",
   "scopes": {
     "quantum:full": {
@@ -295,6 +297,63 @@
         "zone": "base"
       },
       "scope": "quantum:yourcut:read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "approval": "enhanced",
+      "description_fr": "Crée le proxy de lecture d'un asset vidéo du projet (preset fermé proxy-540p = 960x540, transcode FFmpeg synchrone borné après approbation, publié dans le bundle par hash, relu par asset_proxy_status). Asset non vidéo/hors ligne/hash divergent = refus typé avant approbation. Rejeu même source+preset = already_created sans re-transcode. N'active pas le mode proxy (asset_proxy_toggle) et ne change jamais l'export, toujours en pleine résolution originale. Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
+      "input_schema_sha256": "sha256:d6f6567ffc305342c429a7770ff29e981362e125f8a26de0743cca0de08282db",
+      "name": "yourcut.asset_proxy_create",
+      "output_schema_sha256": "sha256:a690fe2f19bf6fdefebe9668522470da0deddd59889f1238f2d410b9f028dd3f",
+      "registry": {
+        "statut": "branche",
+        "vague": "proxy-lot1",
+        "zone": "hors_proxy"
+      },
+      "scope": "quantum:yourcut:write"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "approval": "none",
+      "description_fr": "État proxy d'un asset vidéo du projet : mode de lecture actif du projet (proxy|original), source réellement servie en lecture (source_used + raison de repli), proxy présent/périmé/en ligne (preset, dimensions, hash, jamais de chemin), original (hash, dimensions). Lecture seule ; l'export reste toujours en pleine résolution originale.",
+      "input_schema_sha256": "sha256:6c0fb899fcee9fa403e69cdd60dc4c300ad1685bbb1acbac33201377fb30c3a3",
+      "name": "yourcut.asset_proxy_status",
+      "output_schema_sha256": "sha256:09c5e5187fba18354d7429ae8ce100656005a10ae4bd91c9302271fad6201516",
+      "registry": {
+        "statut": "branche",
+        "vague": "proxy-lot1",
+        "zone": "hors_proxy"
+      },
+      "scope": "quantum:yourcut:read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "approval": "enhanced",
+      "description_fr": "Bascule le mode de lecture du projet entre proxy (basse résolution pour les assets avec proxy non périmé) et original (pleine résolution). Bascule projet, pas par clip ; aucun fichier supprimé ; mode=proxy sans proxy utilisable = refus typé proxy_missing/proxy_stale nommant asset_proxy_create. L'export/rendu final reste toujours en pleine résolution originale, quel que soit le mode. Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
+      "input_schema_sha256": "sha256:a242b2c396bddea71fd68f97475061f6c4a3370e916bac394d7d5cae710049ca",
+      "name": "yourcut.asset_proxy_toggle",
+      "output_schema_sha256": "sha256:f74cfe9442d2ba3eb000747045c6fceb8d0a5a8a49ff47b210241d0322497e95",
+      "registry": {
+        "statut": "branche",
+        "vague": "proxy-lot1",
+        "zone": "hors_proxy"
+      },
+      "scope": "quantum:yourcut:write"
     },
     {
       "annotations": {

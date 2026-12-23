@@ -1,7 +1,8 @@
-# Intégration YourCut → MCP Quantum unique — déployé (guide v1.24.0)
+# Intégration YourCut → MCP Quantum unique — déployé (guide v1.51.0)
 
-> **État au 2026-12-23 : `yourcut.*` est live dans le MCP Quantum
-> unique** (guide v1.24.0, 197 outils, 90 `yourcut.*` = 83 dispatch
+> **État au 2026-12-23 19:09 CET (sonde live lecture seule, agent 38
+> cycle 5) : `yourcut.*` est live dans le MCP Quantum
+> unique** (guide v1.51.0, 199 outils, 92 `yourcut.*` = 85 dispatch
 > montage de ce dépôt + 7 méta relais côté serveur MCP). Il n'existe
 > pas et il n'existera pas de MCP YourCut séparé, ni de seconde URL,
 > ni de second compte. Ce dossier tient le manifeste dérivé des
@@ -13,7 +14,7 @@
 
 | Fichier | Rôle |
 |---|---|
-| `manifeste.json` | Manifeste machine des **83 outils dispatch** (scopes, approbations, hashes de schémas, 17 exclus) — généré, ne jamais éditer à la main |
+| `manifeste.json` | Manifeste machine des **85 outils dispatch** (scopes, approbations, hashes de schémas, 17 exclus) — généré, ne jamais éditer à la main |
 | `generer_manifeste.py` | Régénère le manifeste depuis le registre + scopes + specs serveur ; **refuse toute dérive** entre sources |
 | `test_manifeste.py` | Tests : dérive, comptes, scope≠approbation, exclus, noms gelés, aucun secret |
 | `ERREURS-PAGINATION.md` | Contrat erreurs/pagination honnête, définitions des compteurs, régénérations intégrateur |
@@ -27,22 +28,22 @@ python3 docs/mcp-quantum/generer_manifeste.py --check
 python3 docs/mcp-quantum/test_manifeste.py
 ```
 
-⚠️ Au 2026-12-23, `--check` **échoue (dérive)** : descriptions
-`transition_set` (xfade) et `timeline_get` (transitions/effets/textes
-relisibles) + schémas effets ont bougé en vague 2 sans régénération.
-Diff exact et ordre des régénérations : `ERREURS-PAGINATION.md` §5.
-Tant que ce n'est pas régénéré/déployé, le MCP en ligne sert encore
-l'ancien texte « le rendu local n'applique pas encore les
-transitions », alors que le xfade FFmpeg est branché depuis `601e5ba`.
+⚠️ Au 2026-12-23 (mesuré sur copie isolée, agent 42 cycle 5),
+`--check` **échoue encore (dérive, exit 1)** mais la dérive est
+réduite à 2 descriptions : `asset_import` et `asset_probe`
+(lot L14). Compteurs inchangés par la régénération d'essai
+(85 outils, 40/45, 44/16/25, aucun outil ajouté/retiré).
+Régénération = lot intégrateur (manifeste + guide + connecteur
+dans le même lot), pas un correctif docs isolé.
 
 ## Ce que le manifeste prouve (2026-12-23)
 
-- **83 outils dispatch** : 38 en `quantum:yourcut:read`,
+- **85 outils dispatch** : 40 en `quantum:yourcut:read`,
   45 en `quantum:yourcut:write` (write inclut read,
-  `quantum:full` inclut YourCut). Registre : `branche_reel: 83`,
+  `quantum:full` inclut YourCut). Registre : `branche_reel: 85`,
   `declare_non_branche: 0` — `voice_generate`, `render_create`,
   `export_interchange` et les 6 `audio_*` SoundCraft sont branchés.
-- Approbations : 42 `none` (38 lecture + 4 exceptions write
+- Approbations : 44 `none` (40 lecture + 4 exceptions write
   documentées), 16 `plan` (plan exact approuvé, hash, usage unique),
   25 `enhanced` (approbation renforcée distincte : rendu, import,
   génération, paquet de publication local).
@@ -58,10 +59,13 @@ transitions », alors que le xfade FFmpeg est branché depuis `601e5ba`.
 - Chaque schéma d'entrée/sortie est hashé (SHA-256 du JSON canonique)
   pour détecter un changement de schéma côté MCP sans relecture.
 - Les **7 méta relais** (`status`, `capabilities`, `device_*`,
-  `pairing_*`, `command_status`) portent le total exposé à 90 mais
+  `pairing_*`, `command_status`) portent le total exposé à 92 mais
   vivent côté serveur MCP : hors manifeste, à déclarer explicitement
   lors de la prochaine régénération (voir ERREURS-PAGINATION §1/§5).
-- Matrice fonctionnalités : **33/1320 prouvées IA** — pas un compteur
+- Matrice fonctionnalités : **574/1320 `disponible_prouvee_ia`**
+  dans `docs/catalogue/MATRICE-1320.md` après requalification L5
+  (harnais local ; décision D1 en attente : 560/555 possibles,
+  revérification Claude sur déployé non faite) — pas un compteur
   d'outils, ne jamais promettre « toutes les fonctionnalités ».
 
 ## Scopes et consentement
@@ -126,16 +130,18 @@ de faux succès ; le relais doit fonctionner téléphone verrouillé
   `docs/mcp-quantum-yourcut-staged.patch` décrivent **12 outils et un
   guide v1.6/v1.7** : périmés. Ne pas les appliquer ; repartir de ce
   manifeste.
-- Compteurs : 197 total / 90 exposés / 83 dispatch / 33-1320 matrice
+- Compteurs : 199 total / 92 exposés / 85 dispatch / 574-1320 matrice
   sont quatre choses différentes (ERREURS-PAGINATION §1). Annoncer
-  « 83 » comme total exposé, ou la matrice comme des outils, est faux.
+  « 85 » comme total exposé, ou la matrice comme des outils, est faux.
 - Rendu local réel (ne plus écrire l'inverse) : transitions appliquées
   en **xfade FFmpeg** (refus déclarés : `dip_to_color`, non-adjacents,
   durée invalide → coupe franche + `transitions.refused`), titres
   **incrustés** (`title_render`), keyframes appliqués. Relecture avant
   rendu via `timeline_get` (clips, transitions, effets, textes).
-- Pagination YourCut : `limit` + `total` + **`truncated`**, aucun
-  offset/cursor — au-delà du max, la suite est inaccessible, le dire.
+- Pagination YourCut : `limit` + `total` + **`truncated`** ; seul
+  `timeline_get` a `offset`/`next_offset` par section (L6), les
+  autres listes plafonnées n'ont pas d'offset — au-delà du max, la
+  suite est inaccessible, le dire.
 - Erreurs : la couche YourCut émet `{code, message, ...}` sans
   `retryable` ; la couche Quantum ajoute `retryable`/`details`.
   Registre des codes et conduite IA : ERREURS-PAGINATION §2.

@@ -1,23 +1,29 @@
 # YourCut → MCP Quantum : erreurs, pagination, compteurs (état 2026-12-23)
 
-Source de vérité de ce document : le code local de ce dépôt + les sondes
-lecture seule de l'agent 14 (guide v1.23.0, 2026-12-23 ~02:23 CET).
-Le MCP Quantum unique est **déployé** : guide **v1.24.0, 197 outils,
-90 `yourcut.*`**. Ce document ne régénère rien : la liste exacte des
-régénérations pour l'intégrateur est en §5.
+Source de vérité de ce document : le code local de ce dépôt.
+Compteurs §1 et pagination §3 mis à jour le 2026-12-23 (agent 42
+cycle 5) d'après la sonde live lecture seule de l'agent 38
+(19:09 CET : guide v1.51.0, 199 outils, 92 `yourcut.*`,
+`wired_tools=85`) et le manifeste local (85, 40/45, 44/16/25).
+Les §4–§6 sont le snapshot vague 2 d'origine : leurs compteurs
+(83/90/197, guide v1.24.0) et leur plan de régénération sont
+**périmés**, sauf le principe « régénérer manifeste + guide +
+connecteur dans le même lot ». Dérive manifeste restante mesurée
+le 2026-12-23 : `--check` exit 1, 2 descriptions seulement
+(`asset_import`, `asset_probe`, lot L14), compteurs inchangés.
 
 ## 1. Compteurs — définitions (ne plus les mélanger)
 
 | Compteur | Valeur | Définition |
 |---|---|---|
-| Outils MCP Quantum | 197 | `tools/list` complet du MCP unique (guide v1.24.0) |
-| `yourcut.*` exposés | 90 | 83 dispatch montage (ce dépôt) + 7 méta relais (`status`, `capabilities`, `device_*`, `pairing_*`, `command_status`) qui vivent côté serveur MCP, **hors manifeste** |
-| Dispatch YourCut | 83 | outils du manifeste / registre / CLI locale (`tools list` CLI = 83, prouvé 2026-12-23) : 38 `quantum:yourcut:read`, 45 `quantum:yourcut:write` ; approbations 42 `none` (38 lecture + 4 exceptions write documentées), 16 `plan`, 25 `enhanced` |
+| Outils MCP Quantum | 199 | `tools/list` complet du MCP unique (guide v1.51.0, sonde agent 38 du 2026-12-23 19:09 CET) |
+| `yourcut.*` exposés | 92 | 85 dispatch montage (ce dépôt) + 7 méta relais (`status`, `capabilities`, `device_*`, `pairing_*`, `command_status`) qui vivent côté serveur MCP, **hors manifeste** |
+| Dispatch YourCut | 85 | outils du manifeste / registre / CLI locale (85, mesuré 2026-12-23) : 40 `quantum:yourcut:read`, 45 `quantum:yourcut:write` ; approbations 44 `none` (40 lecture + 4 exceptions write documentées), 16 `plan`, 25 `enhanced` |
 | Exclus jamais listés | 17 | collab/commentaires/marketplace/plugins/partage/système (`excluded_not_exposed` du manifeste) |
-| Matrice fonctionnalités | 33/1320 | fonctionnalités **prouvées IA** sur 1 320 recensées — ce n'est **pas** un compteur d'outils ; ne jamais dire « toutes les fonctionnalités utilisables » |
+| Matrice fonctionnalités | 574/1320 | lignes `disponible_prouvee_ia` après requalification L5 (harnais local, D1 en attente : 560/555 possibles, pas une revérification déployée) sur 1 320 recensées — ce n'est **pas** un compteur d'outils ; ne jamais dire « toutes les fonctionnalités utilisables » |
 
-Règle : `exposed = len(tools/list yourcut.*)` (= 90). Le manifeste ne
-décrit que les 83 dispatch ; tout compteur qui dit « 83 outils
+Règle : `exposed = len(tools/list yourcut.*)` (= 92). Le manifeste ne
+décrit que les 85 dispatch ; tout compteur qui dit « 85 outils
 branchés » doit être nommé `wired_montage`, pas total exposé
 (ambiguïté relevée par l'agent 14 sur `yourcut.status`).
 
@@ -69,9 +75,11 @@ terminal, avec backoff ; les kinds disponibles se lisent dans
 
 ## 3. Pagination — `limit` + `total` + `truncated`, aucun curseur
 
-Prouvé sur les schémas CLI/MCP locaux (`tools list`, 83 outils) :
+Prouvé sur les schémas CLI/MCP locaux (85 outils) :
 
-- **Aucun `offset`/`cursor` côté YourCut** (0 outil). Au-delà du
+- **`offset` seulement sur `timeline_get`** (L6 : `offset` +
+  `next_offset` par section clips/transitions/effets/textes,
+  offset partagé). Aucun autre outil n'a d'offset/cursor. Au-delà du
   `limit` maximum, on ne peut pas parcourir la suite : le dire, et
   resserrer par les filtres réels quand ils existent
   (`asset_list.kind`, `timeline_get.timeline_id`) — sinon la liste

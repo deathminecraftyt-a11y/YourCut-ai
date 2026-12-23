@@ -17,7 +17,7 @@ assaini avant envoi.
 Capacités : dérivées de la table des scopes
 (``scopes.TOOL_SCOPES`` ; 85 outils au 2026-12-23 : 40 lecture +
 45 écriture, canoniques 34/34, manifeste
-``docs/mcp-quantum/manifeste.json`` régénéré et ``--check`` vert),
+``docs/mcp-quantum/manifeste.json``),
 jamais recopiées à la main — un outil qui entre/sort de la table
 entre/sort du relais dans le même lot. Aucun ``plan_apply``
 inventé : l'écriture distante passe par les outils réels

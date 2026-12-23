@@ -40,7 +40,7 @@ Boucle agent (``yourcut.mcp.agent_loop``) :
    ``approval_request_id``. Jobs longs : ``job_start`` →
    ``job_status`` (progression) → ``job_cancel`` coopératif.
 
-Schémas métier complets pour les 77 outils enregistrés (le schéma des opérations
+Schémas métier complets pour les 85 outils enregistrés (le schéma des opérations
 est généré depuis le catalogue fermé ``core.operations`` et validé
 côté serveur). Rendu (``render_create`` : job persistant kind
 ``render``, CRF recommandé, QA loudness/débit, avant/après) et export

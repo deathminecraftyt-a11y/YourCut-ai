@@ -216,7 +216,7 @@
       "zone": "hors_systeme"
     }
   ],
-  "manifest_sha256": "sha256:2bad007b094e079f02a2a1d7d97eb855258cf4b7c654ec0cf363b0bc6aefaf96",
+  "manifest_sha256": "sha256:7ffe3a8e7a1af8f57de2a8175d0fa8d7f242d63060a5529be45ca1107f1f7743",
   "manifest_version": "1.0.0",
   "scopes": {
     "quantum:full": {
@@ -247,7 +247,7 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Enregistre dans le projet un asset déjà déposé par l'utilisateur dans le registre confiné (CLI locale : yourcut import deposit), par asset_id, kind et sha256 exacts (jamais de chemin ni d'URL libre). Approbation renforcée par approval_request_id : premier appel = demande déposée avec les paramètres exacts validés (dépôt, kind et hash vérifiés avant), réappel après approbation humaine hors MCP = enregistrement unique (média copié dans le bundle, visible via asset_list). kind=police : refus typé, aucun sniff de police.",
+      "description_fr": "Enregistre dans le projet un asset déjà déposé par l'utilisateur dans le registre confiné (CLI locale : yourcut import deposit), par asset_id, kind et sha256 exacts (jamais de chemin ni d'URL libre). Approbation renforcée par approval_request_id : premier appel = demande déposée avec les paramètres exacts validés (dépôt, kind et hash vérifiés avant), réappel après approbation humaine hors MCP = enregistrement unique (média copié dans le bundle, visible via asset_list). Probe/décodage vérifiés dès le dépôt ; asset non décodable refusé typé asset_undecodable avant toute demande d'approbation ; ffprobe absent = signalé non bloquant. kind=police : refus typé, aucun sniff de police.",
       "input_schema_sha256": "sha256:7547e95ee21fdc2b608fdde49feea4e82e7ef0648d94c798125df91bba37a20d",
       "name": "yourcut.asset_import",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
@@ -285,7 +285,7 @@
         "readOnlyHint": true
       },
       "approval": "none",
-      "description_fr": "Probe mesuré à l'import (ffprobe : dimensions, fps, durée, codecs, canaux, rotation/orientation, frames, animé), présence locale et hash vérifié.",
+      "description_fr": "Probe mesuré au dépôt (à l'import pour les assets antérieurs ; ffprobe : dimensions, fps, durée, codecs, canaux, rotation/orientation, frames, animé), présence locale et hash vérifié.",
       "input_schema_sha256": "sha256:25f9f0d97a374e62bc0d9073c129a7df59850b5514d7fad226bd2f5dc2d587b0",
       "name": "yourcut.asset_probe",
       "output_schema_sha256": "sha256:6df16f9bb45011f5edf8e8ce91b499e005d1ac55514abdb970baea0fe31e741d",

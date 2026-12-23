@@ -317,10 +317,10 @@ function normalizeLinkCode(raw) {
    la page perd l'appairage local sans révoquer côté serveur — le
    jour J, révoquer avant de recharger ou depuis le compte Quantum
    (device_status/device_revoke) ; le coffre système reste la voie
-   du backend natif. Les capacités du relais natif (74 branchées)
+   du backend natif. Les capacités du relais natif (85 branchées)
    ne sont jamais annoncées ici : seulement les lectures web
    ci-dessous, noms exacts sans préfixe attendus par le serveur
-   (intersection avec ses 74 actions). */
+   (intersection avec ses 85 actions). */
 var RELAY_CONTRACT = {
   base: QUANTUM_OAUTH.issuer,
   claimPath: "/yourcut/pair/claim",

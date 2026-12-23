@@ -238,10 +238,17 @@ class MatriceStricteTest(unittest.TestCase):
         # directional_blur_strength+angle/radial_blur_strength/
         # video_denoise_strength/digital_noise_strength
         # color_update + revérification séparée 246 grain).
-        self.assertEqual(rapport["compteur"]["prouvees_ia"], 551)
+        # Vague 31 : +5 promotions (harnais docs/catalogue/vague31/,
+        # 551 -> 556 prouvées, 1 candidate non promue dite :
+        # 254 effets de lumière ; branchements
+        # motion_blur_strength/lens_flare_strength/
+        # glitch_strength/vhs_strength/visual_echo_strength
+        # color_update ; lot quantum-mcp toujours bloqué par
+        # avis de sécurité système authentique).
+        self.assertEqual(rapport["compteur"]["prouvees_ia"], 556)
         self.assertEqual(rapport["compteur"]["matrice_statuts"], {
-            "a_creer": 265, "codee_non_prouvee": 370,
-            "disponible_prouvee_ia": 551,
+            "a_creer": 265, "codee_non_prouvee": 365,
+            "disponible_prouvee_ia": 556,
             "materiel_cloud_licence": 52, "moteur_separe": 82})
 
     def test_prouvees_ids_exactes(self):
@@ -256,7 +263,7 @@ class MatriceStricteTest(unittest.TestCase):
                                151, 165, 167, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190,
                                191, 192, 193, 194, 195, 198, 200, 201, 202, 203, 204, 205, 206, 207,
                                208, 211, 212, 216, 218, 222, 228, 229, 230, 231, 233, 234, 236, 237,
-                               238, 239, 240, 241, 244, 245, 246, 247, 248, 249, 250, 251, 252, 268, 269, 271, 272, 273, 275, 280, 281, 282, 285, 288, 289,
+                               238, 239, 240, 241, 242, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 265, 266, 268, 269, 271, 272, 273, 274, 275, 280, 281, 282, 285, 288, 289,
                                294, 306, 307, 311, 312, 313, 315, 316, 317, 324, 325, 336, 344, 345,
                                346, 347, 348, 349, 350, 351, 352, 353, 354, 355, 358, 375, 376, 377,
                                380, 385, 386, 387, 388, 389, 390, 393, 394, 396, 398, 399, 400, 401, 402, 403, 404, 405, 406, 407, 408, 412, 414, 415, 416, 417,

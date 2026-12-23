@@ -99,9 +99,9 @@
     "id": 253,
     "domain": "5. Effets visuels et filtres",
     "name": "Lens flare.",
-    "status": "codee_non_prouvee",
-    "evidence": "craft/effectcraft/docs/effects.md:206 ec.generate.lensflare Implemented GPU; parite declarative",
-    "ai_tool": "yourcut.effects.lens_flare.apply",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 31 (2026-12-23, harnais docs/catalogue/vague31/): lens flare lens_flare_strength=1 centre halo (24, 24, 24) -> (255, 122, 88) (chaud R>B, halos geq axe diagonal fixe), coin (24, 24, 21) quasi stable / Preuve antérieure: craft/effectcraft/docs/effects.md:206 ec.generate.lensflare Implemented GPU; parite declarative",
+    "ai_tool": "yourcut.color_update",
     "next_action": "Prouver bout en bout via outil IA sur asset de test + capture avant/apres (GPU), puis disponible_prouvee_ia",
     "created_files": [
       "yourcut/catalogue/agent_029/spec.json",

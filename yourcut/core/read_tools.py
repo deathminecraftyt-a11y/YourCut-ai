@@ -372,6 +372,16 @@ _FINE_PARAMS = {
                 _param("video_denoise_strength", "number",
                        min=0, max=1),
                 _param("digital_noise_strength", "number",
+                       min=0, max=1),
+                _param("motion_blur_strength", "number",
+                       min=0, max=1),
+                _param("lens_flare_strength", "number",
+                       min=0, max=1),
+                _param("glitch_strength", "number",
+                       min=0, max=1),
+                _param("vhs_strength", "number",
+                       min=0, max=1),
+                _param("visual_echo_strength", "number",
                        min=0, max=1)],
 }
 

@@ -1,0 +1,53 @@
+{
+  "date": "2026-12-23",
+  "vague": 31,
+  "duree_s": 81.1,
+  "prouvees": [
+    242,
+    253,
+    265,
+    266,
+    274
+  ],
+  "non_prouvees": [
+    254
+  ],
+  "resultats": [
+    {
+      "id": 242,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "flou de mouvement motion_blur_strength=1 étalement bord d'attaque carré mobile 24 -> 144 (tblend chaîné 4 passes), loin devant 24 stable"
+    },
+    {
+      "id": 274,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "écho visuel visual_echo_strength=1 zone derrière large 24 -> 249 (traînée lagfun decay 0.990), devant 24 stable"
+    },
+    {
+      "id": 253,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "lens flare lens_flare_strength=1 centre halo (24, 24, 24) -> (255, 122, 88) (chaud R>B, halos geq axe diagonal fixe), coin (24, 24, 21) quasi stable"
+    },
+    {
+      "id": 265,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "glitch glitch_strength=1 écarts bandes rayures [213, 3, 3, 5, 150, 150, 150] (tranches geq décalées + rgbashift, bande inchangée présente)"
+    },
+    {
+      "id": 266,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "VHS vhs_strength=1 lignes balayage 68 vs autres 128, écart R/B 113.9 (rgbashift + noise + scanlines geq)"
+    },
+    {
+      "id": 254,
+      "prouve": false,
+      "outil": "yourcut.color_update",
+      "detail": "Effets de lumière non promu ce lot : même capacité halo que lens flare 253, revérification séparée requise avant promotion"
+    }
+  ]
+}

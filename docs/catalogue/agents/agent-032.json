@@ -17,9 +17,9 @@
     "id": 274,
     "domain": "5. Effets visuels et filtres",
     "name": "Écho visuel.",
-    "status": "codee_non_prouvee",
-    "evidence": "craft/effectcraft/crates/effects/src/time_fx.rs:34-48 ec.time.echo (echoTime/numberOfEchoes/echoOperator), impl l.274",
-    "ai_tool": "yourcut.effect_visual_echo",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 31 (2026-12-23, harnais docs/catalogue/vague31/): écho visuel visual_echo_strength=1 zone derrière large 24 -> 249 (traînée lagfun decay 0.990), devant 24 stable / Preuve antérieure: craft/effectcraft/crates/effects/src/time_fx.rs:34-48 ec.time.echo (echoTime/numberOfEchoes/echoOperator), impl l.274",
+    "ai_tool": "yourcut.color_update",
     "next_action": "Brancher outil IA type via craft_adapter, executer test bout-en-bout + capture avant statut prouvee",
     "created_files": [
       "yourcut/catalogue/agent_032/spec.json",

@@ -303,7 +303,19 @@ EFFECT_PARAM_SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
         "directional_blur_angle_deg": (0.0, 90.0),
         "radial_blur_strength": (0.0, 1.0),
         "video_denoise_strength": (0.0, 1.0),
-        "digital_noise_strength": (0.0, 1.0)}),
+        "digital_noise_strength": (0.0, 1.0),
+        # Vague 31 : flou de mouvement motion_blur_strength
+        # 0..1 (tblend moyenne images successives), lens flare
+        # lens_flare_strength 0..1 (halos geq chauds axe fixe),
+        # glitch glitch_strength 0..1 (tranches geq décalées +
+        # rgbashift), VHS vhs_strength 0..1 (rgbashift + noise
+        # + lignes de balayage geq), écho visuel
+        # visual_echo_strength 0..1 (lagfun traînée). Neutre 0.
+        "motion_blur_strength": (0.0, 1.0),
+        "lens_flare_strength": (0.0, 1.0),
+        "glitch_strength": (0.0, 1.0),
+        "vhs_strength": (0.0, 1.0),
+        "visual_echo_strength": (0.0, 1.0)}),
     # Lot B (2026-12-23) : noms préfixés quand le nom nu collisionne
     # avec les keyframes bundle (scale/x/y/opacity/amount) — un
     # paramètre statique et des keyframes doivent coexister.
@@ -572,7 +584,10 @@ def resolve_effect_params(kind: str, intensity: float,
                          "directional_blur_angle_deg",
                          "radial_blur_strength",
                          "video_denoise_strength",
-                         "digital_noise_strength"}
+                         "digital_noise_strength",
+                         "motion_blur_strength",
+                         "lens_flare_strength", "glitch_strength",
+                         "vhs_strength", "visual_echo_strength"}
                         & set(resolved))
         resolved.setdefault("brightness", 0.0)
         resolved.setdefault(
@@ -629,6 +644,11 @@ def resolve_effect_params(kind: str, intensity: float,
         resolved.setdefault("radial_blur_strength", 0.0)
         resolved.setdefault("video_denoise_strength", 0.0)
         resolved.setdefault("digital_noise_strength", 0.0)
+        resolved.setdefault("motion_blur_strength", 0.0)
+        resolved.setdefault("lens_flare_strength", 0.0)
+        resolved.setdefault("glitch_strength", 0.0)
+        resolved.setdefault("vhs_strength", 0.0)
+        resolved.setdefault("visual_echo_strength", 0.0)
     elif kind == "blur":
         resolved.setdefault("radius", 20.0 * intensity)
     elif kind == "rotation":
@@ -952,6 +972,14 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                                 "video_denoise_strength":
                                     "intensity",
                                 "digital_noise_strength":
+                                    "intensity",
+                                "motion_blur_strength":
+                                    "intensity",
+                                "lens_flare_strength":
+                                    "intensity",
+                                "glitch_strength": "intensity",
+                                "vhs_strength": "intensity",
+                                "visual_echo_strength":
                                     "intensity"}},
     "effect.remove": {"required": {"effect_id": "id"}, "optional": {}},
     # Transition entre deux clips adjacents de la même piste ;

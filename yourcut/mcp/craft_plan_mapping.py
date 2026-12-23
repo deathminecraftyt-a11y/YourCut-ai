@@ -185,6 +185,12 @@ FLOAT_PARAMS = {
     "radial_blur_strength": "radial_blur_strength_milli",
     "video_denoise_strength": "video_denoise_strength_milli",
     "digital_noise_strength": "digital_noise_strength_milli",
+    # Vague 31 : mouvement/flare/glitch/VHS/écho.
+    "motion_blur_strength": "motion_blur_strength_milli",
+    "lens_flare_strength": "lens_flare_strength_milli",
+    "glitch_strength": "glitch_strength_milli",
+    "vhs_strength": "vhs_strength_milli",
+    "visual_echo_strength": "visual_echo_strength_milli",
     "reflection_strength": "reflection_strength_milli"}
 _MILLI_PARAMS = {v: k for k, v in FLOAT_PARAMS.items()}
 _MAX_OPERATIONS = 1000

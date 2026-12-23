@@ -678,6 +678,82 @@ def color_filters(params: Mapping) -> list[str]:
                 f"digital_noise_strength refusé : {_dnoise}")
         _alls = max(1, int(round(50 * _dnoise)))
         chain.append(f"noise=alls={_alls}:allf=t")
+    # Vague 31 : flou de mouvement (tblend moyenne des images
+    # successives, opacité bornée), lens flare (halos geq
+    # chauds sur axe diagonal fixe, additifs), glitch
+    # (tranches horizontales geq décalées selon la bande et
+    # l'image + rgbashift), VHS (rgbashift + noise temporel
+    # + lignes de balayage geq) et écho visuel (lagfun,
+    # traînée des pixels clairs). Nombres bornés construits
+    # par le moteur, jamais d'expression/chemin libre.
+    _mblur = float(params.get("motion_blur_strength", 0.0))
+    if _mblur:
+        if not 0.0 < _mblur <= 1.0:
+            raise ValueError(
+                f"motion_blur_strength refusé : {_mblur}")
+        # tblend chaîné 1..4 fois : traînée proportionnelle
+        # à la force (une passe = 1 image de retard).
+        _passes = 1 + int(round(3 * _mblur))
+        chain.extend(
+            ["tblend=all_mode=average:all_opacity="
+             f"{0.30 + 0.55 * _mblur:.3f}"] * _passes)
+    _flare = float(params.get("lens_flare_strength", 0.0))
+    if _flare:
+        if not 0.0 < _flare <= 1.0:
+            raise ValueError(
+                f"lens_flare_strength refusé : {_flare}")
+        _amp = 110.0 * _flare
+        _discs = []
+        for _fx, _fy, _fr, _fa in (
+                (0.30, 0.35, 0.16, 1.0), (0.45, 0.45, 0.09, 0.7),
+                (0.62, 0.58, 0.22, 0.55), (0.78, 0.70, 0.07, 0.8)):
+            _discs.append(
+                f"{_fa:.2f}*exp(-((X-W*{_fx:.2f})"
+                f"*(X-W*{_fx:.2f})+(Y-H*{_fy:.2f})"
+                f"*(Y-H*{_fy:.2f}))/"
+                f"((W*{_fr:.2f})*(W*{_fr:.2f})))")
+        _glowf = f"{_amp:.1f}*(" + "+".join(_discs) + ")"
+        chain.append(
+            "format=yuv444p,"
+            f"geq=lum='clip(lum(X,Y)+{_glowf},0,255)'"
+            f":cb='clip(cb(X,Y)-0.30*({_glowf}),0,255)'"
+            f":cr='clip(cr(X,Y)+0.55*({_glowf}),0,255)',"
+            "format=yuv420p")
+    _glitch = float(params.get("glitch_strength", 0.0))
+    if _glitch:
+        if not 0.0 < _glitch <= 1.0:
+            raise ValueError(
+                f"glitch_strength refusé : {_glitch}")
+        _shift = int(round(28 * _glitch))
+        _dx = (f"if(eq(mod(floor(Y/36)+N,5),0),{_shift},"
+               f"if(eq(mod(floor(Y/36)+N,5),2),{-_shift // 2},0))")
+        chain.append(
+            "format=yuv444p,"
+            f"geq=lum='lum(X+{_dx},Y)'"
+            f":cb='cb(X+{_dx},Y)':cr='cr(X+{_dx},Y)',"
+            "format=yuv420p,"
+            f"rgbashift=rh={max(1, int(round(8 * _glitch)))}"
+            f":bh={-max(1, int(round(8 * _glitch)))}:rv=0:bv=0")
+    _vhs = float(params.get("vhs_strength", 0.0))
+    if _vhs:
+        if not 0.0 < _vhs <= 1.0:
+            raise ValueError(f"vhs_strength refusé : {_vhs}")
+        _vshift = max(1, int(round(6 * _vhs)))
+        chain.append(
+            f"rgbashift=rh={_vshift}:bh={-_vshift}:rv=0:bv=0,"
+            f"noise=alls={max(1, int(round(18 * _vhs)))}:allf=t,"
+            "format=yuv444p,"
+            "geq=lum='lum(X,Y)*"
+            f"if(eq(mod(Y,3),0),{1.0 - 0.40 * _vhs:.3f},1)'"
+            ":cb='cb(X,Y)':cr='cr(X,Y)',"
+            "format=yuv420p")
+    _echo = float(params.get("visual_echo_strength", 0.0))
+    if _echo:
+        if not 0.0 < _echo <= 1.0:
+            raise ValueError(
+                f"visual_echo_strength refusé : {_echo}")
+        chain.append(
+            f"lagfun=decay={0.88 + 0.11 * _echo:.3f}")
     temp = float(params.get("temperature", 0.0))
     tint = float(params.get("tint", 0.0))
     if temp or tint:

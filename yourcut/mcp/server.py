@@ -788,7 +788,11 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "directional_blur_angle_deg 0..90, flou radial "
         "radial_blur_strength 0..1, réduction du bruit vidéo "
         "video_denoise_strength 0..1, bruit numérique "
-        "digital_noise_strength 0..1) "
+        "digital_noise_strength 0..1, flou de mouvement "
+        "motion_blur_strength 0..1, lens flare "
+        "lens_flare_strength 0..1, glitch glitch_strength "
+        "0..1, VHS vhs_strength 0..1, écho visuel "
+        "visual_echo_strength 0..1) "
         ": les autres "
         "restent neutres et intensity est alors ignorée. "
         "Pas de LUT timeline : yourcut.lut_apply "
@@ -832,7 +836,11 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
                         "directional_blur_angle_deg",
                         "radial_blur_strength",
                         "video_denoise_strength",
-                        "digital_noise_strength")}},
+                        "digital_noise_strength",
+                        "motion_blur_strength",
+                        "lens_flare_strength", "glitch_strength",
+                        "vhs_strength",
+                        "visual_echo_strength")}},
         required=["effect_id", "clip_id", "intensity"]),
     _action_spec(
         "yourcut.voice_generate",
@@ -2045,7 +2053,10 @@ class McpServer:
                     "directional_blur_angle_deg",
                     "radial_blur_strength",
                     "video_denoise_strength",
-                    "digital_noise_strength")
+                    "digital_noise_strength",
+                    "motion_blur_strength", "lens_flare_strength",
+                    "glitch_strength", "vhs_strength",
+                    "visual_echo_strength")
             typed = (self._typed_preset_params(a, kind)
                      if name == "yourcut.effect_update" else None)
             if typed is not None:

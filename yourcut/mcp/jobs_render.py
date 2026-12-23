@@ -410,9 +410,9 @@ def validate_export_params(params: Mapping[str, Any]) -> dict[str, Any]:
         raise _err("invalid_argument",
                    "params export non autorisés : " + ", ".join(unknown))
     fmt = params.get("format")
-    if fmt not in ("otio", "edl", "fcpxml", "srt", "vtt"):
+    if fmt not in ("otio", "edl", "fcpxml", "srt", "vtt", "ass"):
         raise _err("invalid_argument",
-                   "format : otio|edl|fcpxml|srt|vtt attendu")
+                   "format : otio|edl|fcpxml|srt|vtt|ass attendu")
     clean: dict[str, Any] = {
         "project_id": _check_id(params.get("project_id"), "project_id"),
         "format": fmt,
@@ -572,10 +572,45 @@ class RenderEngine:
                     warnings.append(
                         f"Cue {cue.get('id')} ignorée : bornes invalides.")
                     continue
-                cues.append({"id": cue.get("id"),
-                             "start_s": start / TICKS_PER_SECOND,
-                             "end_s": end / TICKS_PER_SECOND,
-                             "text": cue["text"]})
+                entry = {"id": cue.get("id"),
+                         "start_s": start / TICKS_PER_SECOND,
+                         "end_s": end / TICKS_PER_SECOND,
+                         "text": cue["text"]}
+                # Style fermé (vague 12) : relu du bundle, valeurs
+                # hors enum ignorées avec avertissement (jamais
+                # injectées dans l'ASS).
+                style = cue.get("style")
+                if isinstance(style, dict) and style:
+                    clean_style = {}
+                    for field_name, allowed in (
+                            ("font_family", _CAPTION_FONTS),
+                            ("text_color", _CAPTION_COLOR_HEX),
+                            ("background_color",
+                             ("none", "black", "white")),
+                            ("position",
+                             ("bottom", "center", "top"))):
+                        if field_name in style:
+                            if style[field_name] in allowed:
+                                clean_style[field_name] = \
+                                    style[field_name]
+                            else:
+                                warnings.append(
+                                    f"Cue {cue.get('id')} : style "
+                                    f"{field_name} hors catalogue "
+                                    "ignoré.")
+                    size = style.get("font_size_px")
+                    if size is not None:
+                        if isinstance(size, int) \
+                                and not isinstance(size, bool) \
+                                and 12 <= size <= 200:
+                            clean_style["font_size_px"] = size
+                        else:
+                            warnings.append(
+                                f"Cue {cue.get('id')} : style "
+                                "font_size_px invalide ignoré.")
+                    if clean_style:
+                        entry["style"] = clean_style
+                cues.append(entry)
         cues.sort(key=lambda c: (c["start_s"], c["end_s"]))
         return cues, warnings
 
@@ -875,10 +910,20 @@ class RenderEngine:
                 f"Mio, {segments_report['mode']}, estimation "
                 f"{estimate['estimated_seconds_min']:.0f}-"
                 f"{estimate['estimated_seconds_max']:.0f}s…")
-            burn = bool(cues) and preset.subtitles == "burned_optional"
-            if burn:
-                (work / "captions.srt").write_text(
-                    _srt_content(cues), encoding="utf-8")
+            # Burn-in : ASS si au moins une cue porte un style
+            # (vague 12, style réellement rendu), SRT historique
+            # sinon (rendus existants inchangés).
+            burn = ""
+            if cues and preset.subtitles == "burned_optional":
+                if any(cue.get("style") for cue in cues):
+                    burn = "captions.ass"
+                    (work / burn).write_text(
+                        _ass_content(cues, width, height),
+                        encoding="utf-8")
+                else:
+                    burn = "captions.srt"
+                    (work / burn).write_text(
+                        _srt_content(cues), encoding="utf-8")
             if titles_ass:
                 (work / "titles.ass").write_text(
                     titles_ass, encoding="utf-8")
@@ -941,7 +986,7 @@ class RenderEngine:
                     "format": "srt", "cue_count": len(cues),
                     "sha256": "sha256:" + _sha256_file(sidecar_path),
                     "bytes": sidecar_path.stat().st_size,
-                    "burned_in": burn,
+                    "burned_in": bool(burn),
                 }
             result = {
                 "project_id": clean["project_id"],
@@ -1776,7 +1821,7 @@ class RenderEngine:
                            + f"concat=n={count}:v=1:a=1[vcat][abase]")
         video_label = "[vcat]"
         if burn:
-            filters.append("[vcat]subtitles=captions.srt:charenc=UTF-8"
+            filters.append(f"[vcat]subtitles={burn}:charenc=UTF-8"
                            "[vcap]")
             video_label = "[vcap]"
         if titles:
@@ -2227,7 +2272,7 @@ class RenderEngine:
         # échec subtitles retombait dessus).
         video_filter_label = "[0:v]"
         if burn:
-            filters.append("[0:v]subtitles=captions.srt:charenc=UTF-8"
+            filters.append(f"[0:v]subtitles={burn}:charenc=UTF-8"
                            "[vcap]")
             video_filter_label = "[vcap]"
         if titles:
@@ -2477,6 +2522,27 @@ class RenderEngine:
                     f":x='(iw-ow)/2+{offset:.2f}*exp(-t*12)'"
                     ":y='(ih-oh)/2',"
                     f"gblur=sigma={max(0.01, 10.0 * intensity):.2f}")
+            elif kind == "flip_horizontal":
+                chain.append("hflip")
+            elif kind == "flip_vertical":
+                chain.append("vflip")
+            elif kind == "sharpen":
+                resolved = _resolve_effect_params(
+                    kind, intensity, {
+                        k: v for k, v in params.items()
+                        if k in _EFFECT_PARAM_SPECS[kind]})
+                chain.append(
+                    "unsharp=5:5:"
+                    f"{resolved['sharpen_amount']:.4f}:5:5:0")
+            elif kind == "vignette":
+                resolved = _resolve_effect_params(
+                    kind, intensity, {
+                        k: v for k, v in params.items()
+                        if k in _EFFECT_PARAM_SPECS[kind]})
+                # strength 0..1 -> angle 0..1,2 rad (coins de plus
+                # en plus assombris) ; 0 = filtre neutre explicite.
+                angle = 1.2 * resolved["vignette_strength"]
+                chain.append(f"vignette=angle={angle:.4f}")
             elif kind == "text_center":
                 text = params.get("text", "")
                 if text:
@@ -2904,13 +2970,16 @@ class RenderEngine:
         clips = self._clips(timeline)
         cues, warnings = self._cues(doc)
         fmt = clean["format"]
-        if fmt in ("srt", "vtt"):
+        if fmt in ("srt", "vtt", "ass"):
             if not cues:
                 raise _err("export_not_available",
                            "Aucun sous-titre dans le projet : export "
                            f"{fmt.upper()} impossible, rien écrit.")
+            # ASS (vague 12) transporte le style fermé des cues ;
+            # SRT/VTT restent texte seul, dit dans le rapport.
             content = (_srt_content(cues) if fmt == "srt"
-                       else _vtt_content(cues))
+                       else _vtt_content(cues) if fmt == "vtt"
+                       else _ass_content(cues))
             report = [{"code": "captions_only", "severity": "info",
                        "detail_fr": f"{len(cues)} cues exportées ; "
                                     "timeline/clips non transportés "
@@ -3004,6 +3073,89 @@ def _srt_content(cues: list[dict]) -> str:
             f"{_timestamp(cue['end_s'], comma=True)}\n"
             f"{_sanitize_cue_text(cue['text'])}\n")
     return "\n".join(blocks)
+
+
+# Style sous-titres vague 12 : familles génériques -> polices
+# réelles résolues par fontconfig/libass sur la machine de rendu ;
+# couleurs nommées fermées -> BGR ASS (&HAABBGGRR).
+_CAPTION_FONTS = {"sans": "DejaVu Sans", "serif": "DejaVu Serif",
+                  "mono": "DejaVu Sans Mono"}
+_CAPTION_COLOR_HEX = {
+    "white": "FFFFFF", "black": "000000", "yellow": "FFFF00",
+    "cyan": "00FFFF", "green": "00FF00", "red": "FF0000",
+    "blue": "0000FF", "magenta": "FF00FF"}
+_CAPTION_ALIGNMENT = {"bottom": 2, "center": 5, "top": 8}
+
+
+def _ass_color(name: str) -> str:
+    rgb = _CAPTION_COLOR_HEX[name]
+    return f"&H00{rgb[4:6]}{rgb[2:4]}{rgb[0:2]}"
+
+
+def _ass_content(cues: list[dict], width: int = 1920,
+                 height: int = 1080) -> str:
+    """ASS avec un style par combinaison de style de cue (vague 12).
+
+    Défauts = rendu historique approché (sans 48, blanc, contour
+    noir, bas centré) ; chaque champ de style fermé de la cue
+    remplace le défaut correspondant. Texte sanitisé comme SRT
+    (aucun override {..} injectable)."""
+    styles: dict[tuple, str] = {}
+    events = []
+    for cue in cues:
+        style = cue.get("style") or {}
+        key = (style.get("font_family", "sans"),
+               style.get("font_size_px", 48),
+               style.get("text_color", "white"),
+               style.get("background_color", "none"),
+               style.get("position", "bottom"))
+        if key not in styles:
+            styles[key] = f"YC{len(styles)}"
+        text = _sanitize_cue_text(cue["text"]).replace("\n", "\\N")
+        events.append(
+            f"Dialogue: 0,{_ass_timestamp(cue['start_s'])},"
+            f"{_ass_timestamp(cue['end_s'])},{styles[key]},,0,0,0,,"
+            f"{text}")
+    lines = [
+        "[Script Info]", "Title: YourCut captions",
+        "ScriptType: v4.00+", f"PlayResX: {width}",
+        f"PlayResY: {height}", "WrapStyle: 0", "",
+        "[V4+ Styles]",
+        "Format: Name, Fontname, Fontsize, PrimaryColour, "
+        "SecondaryColour, OutlineColour, BackColour, Bold, Italic, "
+        "Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, "
+        "BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, "
+        "MarginV, Encoding",
+    ]
+    for (family, size, color, background, position), name in \
+            styles.items():
+        # background none = contour (BorderStyle 1) ; sinon fond
+        # plein opaque (BorderStyle 3, BackColour = fond).
+        if background == "none":
+            border_style, back = 1, "&H80000000"
+            outline_color = _ass_color(
+                "white" if color == "black" else "black")
+        else:
+            border_style, back = 3, _ass_color(background)
+            outline_color = back
+        lines.append(
+            f"Style: {name},{_CAPTION_FONTS[family]},{size},"
+            f"{_ass_color(color)},{_ass_color(color)},"
+            f"{outline_color},{back},0,0,0,0,100,100,0,0,"
+            f"{border_style},2,0,{_CAPTION_ALIGNMENT[position]},"
+            "40,40,40,1")
+    lines += ["", "[Events]",
+              "Format: Layer, Start, End, Style, Name, MarginL, "
+              "MarginR, MarginV, Effect, Text", *events, ""]
+    return "\n".join(lines)
+
+
+def _ass_timestamp(seconds: float) -> str:
+    total_cs = int(round(seconds * 100))
+    hours, rem = divmod(total_cs, 360_000)
+    minutes, rem = divmod(rem, 6_000)
+    secs, cs = divmod(rem, 100)
+    return f"{hours}:{minutes:02d}:{secs:02d}.{cs:02d}"
 
 
 def _vtt_content(cues: list[dict]) -> str:

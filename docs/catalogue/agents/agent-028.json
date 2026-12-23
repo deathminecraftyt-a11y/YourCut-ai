@@ -93,9 +93,9 @@
     "id": 244,
     "domain": "5. Effets visuels et filtres",
     "name": "Netteté.",
-    "status": "codee_non_prouvee",
-    "evidence": "craft/effectcraft/docs/effects.md:61 ec.blur.sharpen et :63 Unsharp Mask Implemented; docs/parite/couleur-export.md:46 sharpen",
-    "ai_tool": "yourcut.effect.sharpen_apply",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 12 (2026-12-23, harnais docs/catalogue/vague12/): netteté rendue : gradient moyen 3.94 -> 5.27 (unsharp amount 2) / Preuve antérieure: craft/effectcraft/docs/effects.md:61 ec.blur.sharpen et :63 Unsharp Mask Implemented; docs/parite/couleur-export.md:46 sharpen",
+    "ai_tool": "yourcut.effect_add",
     "next_action": "Test e2e anti-halo + capture.",
     "created_files": [
       "yourcut/catalogue/agent_028/__init__.py",

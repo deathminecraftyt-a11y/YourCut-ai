@@ -847,13 +847,23 @@ def derive_state(doc: Mapping[str, Any]) -> dict[str, Any]:
             if not isinstance(text, str) or not text.strip():
                 raise _err("write_not_available",
                            f"cue {cue_id} : texte requis pour écrire.")
-            captions[cue_id] = {
+            entry = {
                 "start_ms": _ticks_to_ms(
                     cue.get("start_ticks"), f"cue {cue_id} début"),
                 "end_ms": _ticks_to_ms(
                     cue.get("end_ticks"), f"cue {cue_id} fin"),
                 "text": text,
             }
+            # Style fermé (vague 12) bundle -> état ; la validation
+            # d'état (core) refuse toute valeur hors catalogue.
+            style = cue.get("style")
+            if isinstance(style, dict):
+                for field_name in ("font_family", "font_size_px",
+                                   "text_color", "background_color",
+                                   "position"):
+                    if field_name in style:
+                        entry[field_name] = style[field_name]
+            captions[cue_id] = entry
     effects: dict[str, Any] = {}
     for entry in doc.get("effects") or []:
         if not isinstance(entry, dict):
@@ -1174,6 +1184,17 @@ def _merge_state_into_doc(doc: dict[str, Any], state: Mapping[str, Any],
             "end_ticks": cue["end_ms"] * _TICKS_PER_MS,
             "text": cue["text"],
         })
+        # Style état -> bundle (vague 12) ; absent = retiré, aucun
+        # résidu d'un ancien style.
+        style = {field_name: cue[field_name]
+                 for field_name in ("font_family", "font_size_px",
+                                    "text_color", "background_color",
+                                    "position")
+                 if field_name in cue}
+        if style:
+            entry["style"] = style
+        else:
+            entry.pop("style", None)
         if changed:
             # Alignement mot à mot périmé : retiré plutôt que faux.
             entry.pop("words", None)

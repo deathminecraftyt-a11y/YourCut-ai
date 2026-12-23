@@ -3,9 +3,9 @@
     "id": 212,
     "domain": "4. Transformation et manipulation de l'image",
     "name": "Retourner verticalement.",
-    "status": "codee_non_prouvee",
-    "evidence": "craft/filmcraft/crates/project/src/effect.rs:874 vertical_flip; render gpufx.rs:501 FxOp::VFlip, preview.rs:430; test flip_and_crop (horizontal) effects.rs:1198 non exécuté ici; aucun outil IA dédié prouvé bout en bout",
-    "ai_tool": "yourcut.transform_flip",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 12 (2026-12-23, harnais docs/catalogue/vague12/): retourner verticalement rendu : centroïde blanc x=50 y=130 / Preuve antérieure: craft/filmcraft/crates/project/src/effect.rs:874 vertical_flip; render gpufx.rs:501 FxOp::VFlip, preview.rs:430; test flip_and_crop (horizontal) effects.rs:1198 non exécuté ici; aucun outil IA dédié prouvé bout en bout",
+    "ai_tool": "yourcut.effect_add",
     "next_action": "Brancher flip_plan -> yourcut.effect_add, rendre 1 frame avant/après et capturer (browser-qa-audit).",
     "created_files": [
       "yourcut/catalogue/agent_025/transform_plan.py",

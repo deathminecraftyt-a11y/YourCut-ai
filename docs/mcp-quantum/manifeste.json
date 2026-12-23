@@ -216,7 +216,7 @@
       "zone": "hors_systeme"
     }
   ],
-  "manifest_sha256": "sha256:dbfd6b4540e59f1c086cd510a2ec1c060d06e8cf8d258f9b64c46d486be25835",
+  "manifest_sha256": "sha256:705277ede2b1074a5014f0d6fe7156621b77092fcb759df7f4311e8f8af8471d",
   "manifest_version": "1.0.0",
   "scopes": {
     "quantum:full": {
@@ -589,8 +589,8 @@
         "readOnlyHint": false
       },
       "approval": "plan",
-      "description_fr": "Crée/modifie (action=set : start_ms, end_ms, text) ou retire (action=remove) un sous-titre (caption.set/remove). Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
-      "input_schema_sha256": "sha256:e44eb5287fabe561361747df8533b6b90427efa7f37437ff1b6fb76adbdcead5",
+      "description_fr": "Crée/modifie (action=set : start_ms, end_ms, text) ou retire (action=remove) un sous-titre (caption.set/remove). Style optionnel fermé (vague 12) : font_family sans/serif/mono, font_size_px 12-200, text_color et background_color none/black/white nommés, position bottom/center/top ; rendu au burn-in ASS et transporté par l'export ASS (export_interchange format=ass), absent = défauts. Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
+      "input_schema_sha256": "sha256:ea0806ff9ec62689d0692271c852abf07ab7e85c75244cac107bbc9cd48feaa2",
       "name": "yourcut.captions_update",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -742,7 +742,7 @@
       },
       "approval": "plan",
       "description_fr": "Ajoute un effet du catalogue à un clip (effect.add). Paramètres fins valides uniquement pour le kind qui les déclare (voir effect_catalog) : combinaison invalide refusée au plan_preview, jamais appliquée. typed_preset (shake_petit/shake_moyen/punch_drop/punch_petit/velocity_u/reframe_fond_flou, voir effect_catalog.typed_presets pour l'expansion exacte à mettre dans le plan_preview) expansé en paramètres explicites ; incompatible avec preset/paramètres fins. Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
-      "input_schema_sha256": "sha256:cc38bfdb444455c141180ade056fea2c074932f4642e6764f77a57ad361b9678",
+      "input_schema_sha256": "sha256:cc338376f1577225d0965714476e8fe070eb2e3556459f18ce5fa6fe07576eb0",
       "name": "yourcut.effect_add",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -780,7 +780,7 @@
       },
       "approval": "plan",
       "description_fr": "Modifie un effet existant (paramètres fins valides uniquement pour le kind qui les déclare, voir effect_catalog ; typed_preset comme effect_add, expansion exacte dans effect_catalog.typed_presets ; lot atomique effect.remove + effect.add du même effect_id ; le plan_preview doit porter ces deux opérations). Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
-      "input_schema_sha256": "sha256:cc38bfdb444455c141180ade056fea2c074932f4642e6764f77a57ad361b9678",
+      "input_schema_sha256": "sha256:cc338376f1577225d0965714476e8fe070eb2e3556459f18ce5fa6fe07576eb0",
       "name": "yourcut.effect_update",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -798,8 +798,8 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Exporte un fichier d'échange (OTIO/EDL/FCPXML/SRT/VTT) dans le bundle (exports/), avec rapport de pertes obligatoire dans le résultat (id + hash, jamais de chemin ni de contenu). Approbation renforcée par approval_request_id, comme render_create.",
-      "input_schema_sha256": "sha256:59f7ba871135e53914185fd2452aeabf3547811085aa2b79ae3678730ed70cd7",
+      "description_fr": "Exporte un fichier d'échange (OTIO/EDL/FCPXML/SRT/VTT/ASS) dans le bundle (exports/), avec rapport de pertes obligatoire dans le résultat (id + hash, jamais de chemin ni de contenu). ASS transporte le style fermé des sous-titres (captions_update) ; SRT/VTT texte seul. Approbation renforcée par approval_request_id, comme render_create.",
+      "input_schema_sha256": "sha256:c9c3d0a88042cebc469f2db2e39d6a808f1e144d143df8d2aabd3952f1a074f2",
       "name": "yourcut.export_interchange",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1103,7 +1103,7 @@
       },
       "approval": "none",
       "description_fr": "Prépare un plan d'écriture réel (diff + hash d'approbation) et dépose la demande d'approbation locale (effet de bord : chaque appel crée un nouveau plan). summary_fr est hors hash, non approuvé. L'utilisateur approuve hors MCP, puis l'outil d'écriture est appelé avec le même lot d'opérations.",
-      "input_schema_sha256": "sha256:9830c47c1b5553167e5f61a9ebda02d4c7f9d06ac4def4741140c77fe5b5f7c0",
+      "input_schema_sha256": "sha256:5af9369540b5adc85b9c87cdc774e31751c1b5b5ece534a2bdc75ee83f2078ab",
       "name": "yourcut.plan_preview",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1349,7 +1349,7 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Génère des métadonnées de publication (titres, description, hashtags) par gabarit déterministe depuis le projet (nom, durée, captions) et topic/keywords fournis, artefact JSON du bundle. Aucune plateforme contactée, aucune IA revendiquée : texte à relire avant publish_create (paquet local, aucun envoi). Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
+      "description_fr": "Génère des métadonnées de publication (titres, description, hashtags, chapitres dérivés des clips de la timeline au format MM:SS Titre dans la description) par gabarit déterministe depuis le projet (nom, durée, captions) et topic/keywords fournis, artefact JSON du bundle. Aucune plateforme contactée, aucune IA revendiquée : texte à relire avant publish_create (paquet local, aucun envoi). Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
       "input_schema_sha256": "sha256:dce070855e2f7aebc55781d7094b2a1b84a65aa4ed662d73a3f96ab295c7a75e",
       "name": "yourcut.publish_metadata_generate",
       "output_schema_sha256": "sha256:796bafe9f6bdc97ca854516f3c8587dee8cd2ada54875de6dce385c5913dbe31",
@@ -1729,8 +1729,8 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Miniature PNG extraite d'un asset vidéo du projet à at_ms (moteur previews du dépôt, largeur bornée), publiée dans le bundle avec id + sha256. Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
-      "input_schema_sha256": "sha256:e311a21147ea1cb1ad9bbf39e54ff1bd2fae814516dd9fe5ff2707bc6a799508",
+      "description_fr": "Miniature extraite d'un asset vidéo du projet à at_ms (largeur bornée), publiée dans le bundle avec id + sha256. format png (défaut, moteur previews), jpeg (image fixe) ou gif (GIF animé depuis at_ms, duration_ms 100-10000 défaut 2000, fps 1-30 défaut 12, palette ffmpeg) — vague 12. Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
+      "input_schema_sha256": "sha256:5075dfd6dc62725381f2bd2c8213aa21c5973d0d87acc7707dbbe9bc09e2afb7",
       "name": "yourcut.thumbnail_generate",
       "output_schema_sha256": "sha256:706c56a5ae4206254adb907317acfd6e265827db55c6b09ee4b9c6f7b7c0f2e1",
       "registry": {
@@ -1749,7 +1749,7 @@
       },
       "approval": "plan",
       "description_fr": "Applique un lot atomique d'opérations de timeline (un seul pas d'undo). Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
-      "input_schema_sha256": "sha256:b85b9b0aed1ead85397ccbfa6ad2f8de72121fadeb0469c83d8548812aff49d2",
+      "input_schema_sha256": "sha256:3809c70e5974254a33a9b647554f05655365a453c082216bed0461d04add884b",
       "name": "yourcut.timeline_apply_operations",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {

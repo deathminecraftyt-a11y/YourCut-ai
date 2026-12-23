@@ -115,9 +115,9 @@
     "id": 211,
     "domain": "4. Transformation et manipulation de l'image",
     "name": "Retourner horizontalement.",
-    "status": "codee_non_prouvee",
-    "evidence": "aucune avant: grep flip/hflip yourcut/*.py = 0; créé agent_024/transform.py flip (sx négatif)+test OK, non intégré",
-    "ai_tool": "yourcut.clip_transform_flip_horizontal",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 12 (2026-12-23, harnais docs/catalogue/vague12/): retourner horizontalement rendu : centroïde blanc x=270 y=50 (source haut-gauche) / Preuve antérieure: aucune avant: grep flip/hflip yourcut/*.py = 0; créé agent_024/transform.py flip (sx négatif)+test OK, non intégré",
+    "ai_tool": "yourcut.effect_add",
     "next_action": "Câbler l'outil MCP au plan approuvé + appliquer la matrice affine au moteur de rendu interne, puis QA vidéo entière 1080x1920 (capture/preuve) avant disponible_prouvee_ia; contrôles UI style Quantum bleu royal",
     "created_files": [
       "yourcut/catalogue/agent_024/spec.json",

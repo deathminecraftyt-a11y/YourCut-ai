@@ -108,9 +108,9 @@
     "id": 580,
     "domain": "11. Sous-titres, transcription et traduction",
     "name": "Modification des couleurs.",
-    "status": "codee_non_prouvee",
-    "evidence": "couleurs codées en dur color/outline/key_word_color captions_job.py export(); captions.setStyle ne prend que style_id (yourcut/core/rules.toml), pas de paramètre couleur IA",
-    "ai_tool": "yourcut.captions_set_colors",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 12 (2026-12-23, harnais docs/catalogue/vague12/): couleurs sous-titres posées et relues captions_get style={'font_family': 'mono', 'font_size_px': 64, 'text_color': 'yellow', 'background_color': 'black', 'position': 'top'} ; couleurs sous-titres brûlées mesurées : 680 px jaunes en haut (position top) / Preuve antérieure: couleurs codées en dur color/outline/key_word_color captions_job.py export(); captions.setStyle ne prend que style_id (yourcut/core/rules.toml), pas de paramètre couleur IA",
+    "ai_tool": "yourcut.render_create",
     "next_action": "Ajouter paramètres couleur typés validés (color_style agent_066) à captions_update, preuve IA",
     "created_files": [
       "yourcut/catalogue/agent_066/spec.json",

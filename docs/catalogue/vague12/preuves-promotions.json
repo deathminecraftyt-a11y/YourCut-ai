@@ -1,0 +1,143 @@
+{
+  "date": "2026-12-23",
+  "vague": 12,
+  "duree_s": 56.0,
+  "prouvees": [
+    56,
+    57,
+    211,
+    212,
+    244,
+    250,
+    580,
+    581,
+    582,
+    589,
+    785,
+    789,
+    835,
+    909
+  ],
+  "non_prouvees": [
+    583,
+    781,
+    783,
+    793
+  ],
+  "resultats": [
+    {
+      "id": 56,
+      "prouve": true,
+      "outil": "yourcut.asset_import",
+      "detail": "import sous-titres SRT : asset asset_zGM-30sg_2WdPiVaqcQa7gUVa8B16NvO importé et relu asset_list (cues non appliquées automatiquement)"
+    },
+    {
+      "id": 57,
+      "prouve": true,
+      "outil": "yourcut.asset_import",
+      "detail": "import sous-titres VTT : asset asset_7Itw7m6Rcs5K_zCRz7mjArkMJ3lsJ5TN importé et relu asset_list (cues non appliquées automatiquement)"
+    },
+    {
+      "id": 211,
+      "prouve": true,
+      "outil": "yourcut.effect_add",
+      "detail": "retourner horizontalement rendu : centroïde blanc x=270 y=50 (source haut-gauche)"
+    },
+    {
+      "id": 212,
+      "prouve": true,
+      "outil": "yourcut.effect_add",
+      "detail": "retourner verticalement rendu : centroïde blanc x=50 y=130"
+    },
+    {
+      "id": 244,
+      "prouve": true,
+      "outil": "yourcut.effect_add",
+      "detail": "netteté rendue : gradient moyen 3.94 -> 5.27 (unsharp amount 2)"
+    },
+    {
+      "id": 250,
+      "prouve": true,
+      "outil": "yourcut.effect_add",
+      "detail": "vignettage rendu : centre=128 coin=0"
+    },
+    {
+      "id": 580,
+      "prouve": true,
+      "outil": "yourcut.captions_update",
+      "detail": "couleurs sous-titres posées et relues captions_get style={'font_family': 'mono', 'font_size_px': 64, 'text_color': 'yellow', 'background_color': 'black', 'position': 'top'}"
+    },
+    {
+      "id": 581,
+      "prouve": true,
+      "outil": "yourcut.captions_update",
+      "detail": "police/taille sous-titres posées et relues style={'font_family': 'mono', 'font_size_px': 64, 'text_color': 'yellow', 'background_color': 'black', 'position': 'top'}"
+    },
+    {
+      "id": 582,
+      "prouve": true,
+      "outil": "yourcut.captions_update",
+      "detail": "position sous-titres posée et relue style={'font_family': 'mono', 'font_size_px': 64, 'text_color': 'yellow', 'background_color': 'black', 'position': 'top'}"
+    },
+    {
+      "id": 580,
+      "prouve": true,
+      "outil": "yourcut.render_create",
+      "detail": "couleurs sous-titres brûlées mesurées : 680 px jaunes en haut (position top)"
+    },
+    {
+      "id": 589,
+      "prouve": true,
+      "outil": "yourcut.export_interchange",
+      "detail": "export ASS style transporté : exp_5ec038fea3c94e02dd71fb30.ass mono 64 jaune BGR relu"
+    },
+    {
+      "id": 583,
+      "prouve": false,
+      "outil": "yourcut.captions_update",
+      "detail": "gestion des lignes non branchée : aucun champ max_lines/rewrap dans captions_update (style couleur/police/position seulement), non promue"
+    },
+    {
+      "id": 789,
+      "prouve": true,
+      "outil": "yourcut.thumbnail_generate",
+      "detail": "JPEG exporté : art_dc1c361dec5c9ce153d799a1.jpg magic FFD8FF, 736 o"
+    },
+    {
+      "id": 835,
+      "prouve": true,
+      "outil": "yourcut.thumbnail_generate",
+      "detail": "exportation GIF animé : art_a1ebeba29c00cc64dbe1b5ba.gif 10 frames relues ffprobe"
+    },
+    {
+      "id": 785,
+      "prouve": true,
+      "outil": "yourcut.thumbnail_generate",
+      "detail": "format GIF : même artefact animé 10 frames"
+    },
+    {
+      "id": 909,
+      "prouve": true,
+      "outil": "yourcut.publish_metadata_generate",
+      "detail": "chapitres générés depuis clips timeline : [{'start_s': 0.0, 'title': 'clip_1'}] + description MM:SS"
+    },
+    {
+      "id": 781,
+      "prouve": false,
+      "outil": "yourcut.preset_create",
+      "detail": "preset WebM refusé : {\"error\": {\"code\": \"invalid_argument\", \"message\": \"preset_create : arguments non autoris\\u00e9s : audio_codec, container, video_codec\"}}"
+    },
+    {
+      "id": 783,
+      "prouve": false,
+      "outil": "yourcut.preset_create",
+      "detail": "VP9 non tenté (preset refusé)"
+    },
+    {
+      "id": 793,
+      "prouve": false,
+      "outil": "yourcut.audio_bounce_create",
+      "detail": "bounce MP3 non prouvé code=1 {\"error\": {\"code\": \"invalid_argument\", \"message\": \"audio_bounce_create.format : valeur hors catalogue ferm\\u00e9\"}}"
+    }
+  ]
+}

@@ -79,6 +79,8 @@ __all__ = [
     "resolve_effect_params",
     "validate_effect_params", "KEYFRAME_VALUE_BOUNDS",
     "KEYFRAME_RENDERED_PROPERTIES", "TEXT_TEMPLATES",
+    "CAPTION_FONT_FAMILIES", "CAPTION_COLORS", "CAPTION_BACKGROUNDS",
+    "CAPTION_POSITIONS", "CAPTION_STYLE_FIELDS",
     "Operation", "BatchResult", "StateInfo",
     "AtomicHistory", "OperationsError", "OperationNotAllowed",
     "OperationLimitExceeded",
@@ -115,7 +117,10 @@ EFFECT_KINDS = frozenset({
     # posables et rendues localement (jobs_render vidéo/audio).
     "brightness_contrast", "saturation", "crop", "scale_position",
     "opacity", "chroma_key", "audio_gain", "audio_fade",
-    "loudness_normalize"})
+    "loudness_normalize",
+    # Vague 12 (2026-12-23) : flip/netteté/vignettage, candidates
+    # matrice 211/212/244/250 non prouvées vague 11 faute de kind.
+    "flip_horizontal", "flip_vertical", "sharpen", "vignette"})
 _EFFECT_KINDS = EFFECT_KINDS
 # Paramètres fins par kind : champ -> (min, max) numérique, ou enum.
 # decay = taux exp(-decay*t), t en secondes (8,5 ≈ 10 % restant après
@@ -181,6 +186,12 @@ EFFECT_PARAM_SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
         "fade_in_ms": (0, 60000), "fade_out_ms": (0, 60000)}),
     "loudness_normalize": MappingProxyType({
         "target_lufs": (-40.0, -6.0)}),
+    # Vague 12 : sharpen_amount = force unsharp luma (0 = aucun,
+    # 1 = netteté franche) ; vignette_strength 0..1 pilote l'angle
+    # du filtre vignette FFmpeg. flip_* binaires : aucun paramètre,
+    # posé = retourné (intensity ignorée, dit au catalogue).
+    "sharpen": MappingProxyType({"sharpen_amount": (0.0, 2.0)}),
+    "vignette": MappingProxyType({"vignette_strength": (0.0, 1.0)}),
 })
 # Champs entiers (pas de flottant silencieux dans l'état approuvé).
 _EFFECT_INT_FIELDS = frozenset({"seed", "fade_in_ms", "fade_out_ms"})
@@ -436,6 +447,11 @@ def resolve_effect_params(kind: str, intensity: float,
     elif kind == "loudness_normalize":
         # intensity 0,5 = -14 LUFS (défaut catalogue historique).
         resolved.setdefault("target_lufs", -20.0 + 12.0 * intensity)
+    elif kind == "sharpen":
+        # intensity 0,5 = amount 1 (unsharp luma franc).
+        resolved.setdefault("sharpen_amount", 2.0 * intensity)
+    elif kind == "vignette":
+        resolved.setdefault("vignette_strength", intensity)
     return resolved
 # Alignés sur DEFAULT_TRANSITION_CATALOG (read_tools) / schéma MCP
 # yourcut.transition_set : source fermée unique côté core.
@@ -463,6 +479,20 @@ _TEXT_POSITIONS = frozenset({"center", "lower_third", "top"})
 TEXT_TEMPLATES = frozenset({
     "title-royal-center", "title-royal-chapter", "lower-third-royal-glass",
     "lower-third-royal-pill", "outro-royal-cta", "outro-royal-credits"})
+# Style sous-titres (vague 12, candidates matrice 580-582) : enums
+# fermés seulement, aucune police/couleur libre (pas d'injection ASS).
+# font_family = famille générique résolue en police réelle par le
+# rendu/export ASS (jobs_render) ; couleurs nommées fermées ;
+# background_color "none" = contour seul, sinon fond plein ASS.
+CAPTION_FONT_FAMILIES = frozenset({"sans", "serif", "mono"})
+CAPTION_COLORS = frozenset({
+    "white", "black", "yellow", "cyan", "green", "red", "blue",
+    "magenta"})
+CAPTION_BACKGROUNDS = frozenset({"none", "black", "white"})
+CAPTION_POSITIONS = frozenset({"bottom", "center", "top"})
+CAPTION_STYLE_FIELDS = frozenset({
+    "font_family", "font_size_px", "text_color", "background_color",
+    "position"})
 
 
 # ---------------------------------------------------------------- erreurs
@@ -560,9 +590,17 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
     "clip.remove": {"required": {"clip_id": "id"}, "optional": {}},
     "audio.set_gain": {"required": {"clip_id": "id", "gain_db": "gain_db"},
                        "optional": {}},
+    # Style optionnel fermé (vague 12) : porté dans l'état, le
+    # bundle, le burn-in ASS et l'export ASS ; absent = défauts
+    # historiques inchangés.
     "caption.set": {"required": {"caption_id": "id", "start_ms": "ms",
                                  "end_ms": "ms", "text": "text"},
-                    "optional": {}},
+                    "optional": {"font_family": "caption_font",
+                                 "font_size_px": "font_size_px",
+                                 "text_color": "caption_color",
+                                 "background_color":
+                                     "caption_background",
+                                 "position": "caption_position"}},
     "caption.remove": {"required": {"caption_id": "id"}, "optional": {}},
     "effect.add": {"required": {"effect_id": "id", "clip_id": "id",
                                 "effect_kind": "effect_kind",
@@ -608,7 +646,10 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                                 "gain_db": "gain_db",
                                 "fade_in_ms": "ms",
                                 "fade_out_ms": "ms",
-                                "target_lufs": "target_lufs"}},
+                                "target_lufs": "target_lufs",
+                                # Vague 12 : netteté/vignettage.
+                                "sharpen_amount": "sharpen_amount",
+                                "vignette_strength": "intensity"}},
     "effect.remove": {"required": {"effect_id": "id"}, "optional": {}},
     # Transition entre deux clips adjacents de la même piste ;
     # direction requise ssi wipe/slide, interdite sinon ; cut => 0 ms.
@@ -743,7 +784,7 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
                    "pop_scale", "pop_overshoot",
                    "blur_radius", "angle_deg", "signed_unit",
                    "saturation_amount", "scale_factor", "target_lufs",
-                   "gamma"):
+                   "gamma", "sharpen_amount"):
         bounds = {"amplitude_px": (0.5, 120.0),
                   "frequency_hz": (1.0, 30.0), "decay": (0.0, 30.0),
                   "peak_pct": (0.5, 150.0),
@@ -757,6 +798,7 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
                   "saturation_amount": (0.0, 3.0),
                   "scale_factor": (0.05, 4.0),
                   "gamma": (0.1, 3.0),
+                  "sharpen_amount": (0.0, 2.0),
                   "target_lufs": (-40.0, -6.0)}[logical]
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise bad("nombre attendu")
@@ -769,10 +811,20 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
                 or not 0 <= value <= 999999:
             raise bad("entier hors bornes [0, 999999]")
         return value
+    if logical == "font_size_px":
+        if isinstance(value, bool) or not isinstance(value, int) \
+                or not 12 <= value <= 200:
+            raise bad("entier hors bornes [12, 200]")
+        return value
     if logical in ("effect_preset", "velocity_curve_kind",
                    "reframe_mode", "pop_easing", "chroma_color",
-                   "bg_style"):
+                   "bg_style", "caption_font", "caption_color",
+                   "caption_background", "caption_position"):
         allowed = {"effect_preset": frozenset(EFFECT_PRESETS),
+                   "caption_font": CAPTION_FONT_FAMILIES,
+                   "caption_color": CAPTION_COLORS,
+                   "caption_background": CAPTION_BACKGROUNDS,
+                   "caption_position": CAPTION_POSITIONS,
                    "velocity_curve_kind": frozenset(
                        {"linear", "u", "ease_in", "ease_out",
                         "ease_in_out"}),
@@ -1015,8 +1067,13 @@ def _h_set_gain(state: dict, p: Mapping) -> None:
 
 
 def _h_caption_set(state: dict, p: Mapping) -> None:
-    state["captions"][p["caption_id"]] = {
-        "start_ms": p["start_ms"], "end_ms": p["end_ms"], "text": p["text"]}
+    entry = {"start_ms": p["start_ms"], "end_ms": p["end_ms"],
+             "text": p["text"]}
+    # Style fermé porté tel quel (vague 12) ; absent = défauts.
+    for field_name in sorted(CAPTION_STYLE_FIELDS):
+        if field_name in p:
+            entry[field_name] = p[field_name]
+    state["captions"][p["caption_id"]] = entry
 
 
 def _h_caption_remove(state: dict, p: Mapping) -> None:
@@ -1215,6 +1272,22 @@ def _validate_state(state: dict) -> None:
     for cid, cap in state["captions"].items():
         if cap["end_ms"] <= cap["start_ms"]:
             raise BatchFailed(f"caption invalide: {cid}")
+        # Style relu du bundle : mêmes enums fermés qu'à la pose,
+        # jamais une valeur libre injectée dans l'ASS de rendu.
+        style_checks = (
+            ("font_family", CAPTION_FONT_FAMILIES),
+            ("text_color", CAPTION_COLORS),
+            ("background_color", CAPTION_BACKGROUNDS),
+            ("position", CAPTION_POSITIONS))
+        for field_name, allowed in style_checks:
+            if field_name in cap and cap[field_name] not in allowed:
+                raise BatchFailed(
+                    f"caption {cid}: {field_name} hors catalogue")
+        if "font_size_px" in cap and (
+                isinstance(cap["font_size_px"], bool)
+                or not isinstance(cap["font_size_px"], int)
+                or not 12 <= cap["font_size_px"] <= 200):
+            raise BatchFailed(f"caption {cid}: font_size_px invalide")
     _validate_transitions(state)
     _validate_texts(state)
 

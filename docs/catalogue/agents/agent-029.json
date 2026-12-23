@@ -51,9 +51,9 @@
     "id": 250,
     "domain": "5. Effets visuels et filtres",
     "name": "Vignettage.",
-    "status": "codee_non_prouvee",
-    "evidence": "craft/effectcraft/docs/effects.md:369 ec.stylize.ccvignette Implemented GPU; yourcut/catalogues/catalogue-filmcraft.json section vignette; parite declarative",
-    "ai_tool": "yourcut.effects.vignette.apply",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 12 (2026-12-23, harnais docs/catalogue/vague12/): vignettage rendu : centre=128 coin=0 / Preuve antérieure: craft/effectcraft/docs/effects.md:369 ec.stylize.ccvignette Implemented GPU; yourcut/catalogues/catalogue-filmcraft.json section vignette; parite declarative",
+    "ai_tool": "yourcut.effect_add",
     "next_action": "Prouver bout en bout via outil IA sur asset de test + capture avant/apres (GPU), puis disponible_prouvee_ia",
     "created_files": [
       "yourcut/catalogue/agent_029/spec.json",

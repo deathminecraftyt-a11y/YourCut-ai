@@ -126,7 +126,10 @@ FLOAT_PARAMS = {
     "similarity": "similarity_milli", "blend": "blend_milli",
     "target_lufs": "target_lufs_milli", "opacity": "opacity_milli",
     "pop_scale": "pop_scale_milli",
-    "pop_overshoot": "pop_overshoot_milli"}
+    "pop_overshoot": "pop_overshoot_milli",
+    # Vague 12 : netteté/vignettage.
+    "sharpen_amount": "sharpen_amount_milli",
+    "vignette_strength": "vignette_strength_milli"}
 _MILLI_PARAMS = {v: k for k, v in FLOAT_PARAMS.items()}
 _MAX_OPERATIONS = 1000
 

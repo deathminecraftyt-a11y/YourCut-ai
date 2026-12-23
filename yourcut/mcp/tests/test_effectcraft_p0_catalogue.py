@@ -64,7 +64,7 @@ def effect_op(kind, intensity=0.5, **fine):
 class CataloguePoseTest(unittest.TestCase):
     def test_22_effets_catalogue_posables_mcp(self):
         ids = [entry["id"] for entry in DEFAULT_EFFECT_CATALOG]
-        self.assertEqual(len(ids), 22)
+        self.assertEqual(len(ids), 26)  # 22 lot B + 4 vague 12
         self.assertEqual(set(ids), set(EFFECT_KINDS))
         self.assertEqual(set(_EFFECT_KINDS), set(EFFECT_KINDS))
         for entry in DEFAULT_EFFECT_CATALOG:

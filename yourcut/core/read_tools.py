@@ -278,6 +278,10 @@ _FINE_PARAMS = {
                           max=60000)],
     "loudness_normalize": [_param("target_lufs", "number",
                                   min=-40, max=-6)],
+    # Vague 12 : alignés sur EFFECT_PARAM_SPECS.
+    "sharpen": [_param("sharpen_amount", "number", min=0, max=2)],
+    "vignette": [_param("vignette_strength", "number",
+                        min=0, max=1)],
     # Vague2 agent-09 : couleur timeline étendue (color_update).
     "color": [_param("brightness", "number", min=-1, max=1),
               _param("contrast", "number", min=-1, max=1),
@@ -288,7 +292,7 @@ _FINE_PARAMS = {
 }
 
 DEFAULT_EFFECT_CATALOG: list[dict[str, Any]] = [
-    # Lot B EffectCraft P0 (2026-12-23) : les 22 entrées sont
+    # Lot B EffectCraft P0 (2026-12-23) + vague 12 : les 26 entrées sont
     # TOUTES posables par plan IA (core.operations.EFFECT_KINDS,
     # yourcut.effect_add/effect_update) et rendues par le moteur
     # local FFmpeg (jobs_render). Avant : 9 annoncées mais refusées
@@ -350,7 +354,20 @@ DEFAULT_EFFECT_CATALOG: list[dict[str, Any]] = [
            "fade_in_ms/fade_out_ms ; sinon intensity x 1 s."),
           ("loudness_normalize", "Normalisation loudness", "audio",
            "loudnorm une passe par clip vers target_lufs "
-           "(défaut -14 à intensity 0,5)."))],
+           "(défaut -14 à intensity 0,5)."),
+          # Vague 12 : flip binaire (intensity ignorée, dit ici),
+          # netteté unsharp, vignettage.
+          ("flip_horizontal", "Retournement horizontal", "image",
+           "Miroir gauche-droite (hflip) ; binaire, intensity "
+           "ignorée."),
+          ("flip_vertical", "Retournement vertical", "image",
+           "Miroir haut-bas (vflip) ; binaire, intensity ignorée."),
+          ("sharpen", "Netteté", "image",
+           "unsharp luma ; sharpen_amount 0-2, sinon 2 x "
+           "intensity."),
+          ("vignette", "Vignettage", "image",
+           "Coins assombris ; vignette_strength 0-1, sinon "
+           "intensity."))],
 ]
 
 
@@ -1149,6 +1166,14 @@ class ReadTools:
                 clean = {k: cue.get(k) for k in
                          ("id", "start_ticks", "end_ticks", "text")
                          if k in cue}
+                # Style fermé relu tel quel (vague 12).
+                if isinstance(cue.get("style"), dict) \
+                        and cue["style"]:
+                    clean["style"] = {
+                        k: cue["style"][k] for k in
+                        ("font_family", "font_size_px",
+                         "text_color", "background_color",
+                         "position") if k in cue["style"]}
                 if include_words and isinstance(cue.get("words"), list):
                     clean["words"] = _sanitize(cue["words"])
                 clean_cues.append(clean)

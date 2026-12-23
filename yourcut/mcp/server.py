@@ -327,6 +327,20 @@ _LOGICAL_SCHEMAS = {
                       "maximum": 0.5},
     "pop_easing": {"type": "string", "enum": [
         "linear", "ease_in", "ease_out", "ease_in_out"]},
+    # Vague 12 : netteté + style sous-titres fermé.
+    "sharpen_amount": {"type": "number", "minimum": 0,
+                       "maximum": 2},
+    "caption_font": {"type": "string",
+                     "enum": ["mono", "sans", "serif"]},
+    "font_size_px": {"type": "integer", "minimum": 12,
+                     "maximum": 200},
+    "caption_color": {"type": "string", "enum": [
+        "black", "blue", "cyan", "green", "magenta", "red",
+        "white", "yellow"]},
+    "caption_background": {"type": "string",
+                           "enum": ["black", "none", "white"]},
+    "caption_position": {"type": "string",
+                         "enum": ["bottom", "center", "top"]},
 }
 
 
@@ -637,7 +651,12 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
     _plan_spec(
         "yourcut.captions_update",
         "Crée/modifie (action=set : start_ms, end_ms, text) ou retire "
-        "(action=remove) un sous-titre (caption.set/remove)."
+        "(action=remove) un sous-titre (caption.set/remove). Style "
+        "optionnel fermé (vague 12) : font_family sans/serif/mono, "
+        "font_size_px 12-200, text_color et background_color "
+        "none/black/white nommés, position bottom/center/top ; "
+        "rendu au burn-in ASS et transporté par l'export ASS "
+        "(export_interchange format=ass), absent = défauts."
         + _PLAN_NOTE,
         idempotent=True,
         properties={
@@ -646,6 +665,17 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
             "start_ms": _MS_SCHEMA,
             "end_ms": _MS_SCHEMA,
             "text": _TEXT_SCHEMA,
+            "font_family": {"type": "string",
+                            "enum": ["mono", "sans", "serif"]},
+            "font_size_px": {"type": "integer", "minimum": 12,
+                             "maximum": 200},
+            "text_color": {"type": "string", "enum": [
+                "black", "blue", "cyan", "green", "magenta", "red",
+                "white", "yellow"]},
+            "background_color": {"type": "string",
+                                 "enum": ["black", "none", "white"]},
+            "position": {"type": "string",
+                         "enum": ["bottom", "center", "top"]},
         },
         required=["action", "caption_id"]),
     _plan_spec(
@@ -711,14 +741,17 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         required=["preset_id"]),
     _action_spec(
         "yourcut.export_interchange",
-        "Exporte un fichier d'échange (OTIO/EDL/FCPXML/SRT/VTT) "
+        "Exporte un fichier d'échange (OTIO/EDL/FCPXML/SRT/VTT/ASS) "
         "dans le bundle (exports/), avec rapport de pertes "
         "obligatoire dans le résultat (id + hash, jamais de chemin "
-        "ni de contenu). Approbation renforcée par "
+        "ni de contenu). ASS transporte le style fermé des "
+        "sous-titres (captions_update) ; SRT/VTT texte seul. "
+        "Approbation renforcée par "
         "approval_request_id, comme render_create.",
         properties={
             "format": {"type": "string",
-                       "enum": ["otio", "edl", "fcpxml", "srt", "vtt"]},
+                       "enum": ["otio", "edl", "fcpxml", "srt", "vtt",
+                                "ass"]},
             "timeline_id": _ID_SCHEMA,
         },
         required=["format"]),
@@ -1944,10 +1977,14 @@ class McpServer:
                 raise _ToolRefusal(
                     "invalid_argument",
                     "captions_update : end_ms doit dépasser start_ms.")
-            return [{"op": "caption.set", "params": {
-                "caption_id": a["caption_id"],
-                "start_ms": a["start_ms"], "end_ms": a["end_ms"],
-                "text": a["text"]}}]
+            params = {"caption_id": a["caption_id"],
+                      "start_ms": a["start_ms"],
+                      "end_ms": a["end_ms"], "text": a["text"]}
+            for key in ("font_family", "font_size_px", "text_color",
+                        "background_color", "position"):
+                if a.get(key) is not None:
+                    params[key] = a[key]
+            return [{"op": "caption.set", "params": params}]
         raise _ToolRefusal(  # pragma: no cover - dispatch fermé
             "write_not_available", f"{name} non branché.")
 

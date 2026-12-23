@@ -33,9 +33,9 @@
     "id": 909,
     "domain": "18. Publication et réseaux sociaux",
     "name": "Génération de chapitres.",
-    "status": "codee_non_prouvee",
-    "evidence": "Aucun chapitre avant (ffmpeg -map_chapters -1 les retire). Créé generate_chapters (0:00 forcé, >=10s, youtube_valid>=3, bloc description) testé; marqueurs timeline non branchés ; 10 tests unittest OK le 2026-12-21",
-    "ai_tool": "yourcut.publish.chapters",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 12 (2026-12-23, harnais docs/catalogue/vague12/): chapitres générés depuis clips timeline : [{'start_s': 0.0, 'title': 'clip_1'}] + description MM:SS / Preuve antérieure: Aucun chapitre avant (ffmpeg -map_chapters -1 les retire). Créé generate_chapters (0:00 forcé, >=10s, youtube_valid>=3, bloc description) testé; marqueurs timeline non branchés ; 10 tests unittest OK le 2026-12-21",
+    "ai_tool": "yourcut.publish_metadata_generate",
     "next_action": "Alimenter depuis marqueurs/segments timeline+captions, prouver bloc collé dans une description réelle.",
     "created_files": [
       "yourcut/catalogue/agent_104/spec.json",

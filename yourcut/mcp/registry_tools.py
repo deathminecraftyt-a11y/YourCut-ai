@@ -551,15 +551,25 @@ TOOL_SPECS: list[dict[str, Any]] = [
                    "measurements": {"type": "object"}}),
           scope=WRITE),
     _spec("thumbnail_generate",
-          "Miniature PNG extraite d'un asset vidéo du projet à "
-          "at_ms (moteur previews du dépôt, largeur bornée), "
-          "publiée dans le bundle avec id + sha256."
+          "Miniature extraite d'un asset vidéo du projet à at_ms "
+          "(largeur bornée), publiée dans le bundle avec id + "
+          "sha256. format png (défaut, moteur previews), jpeg "
+          "(image fixe) ou gif (GIF animé depuis at_ms, "
+          "duration_ms 100-10000 défaut 2000, fps 1-30 défaut 12, "
+          "palette ffmpeg) — vague 12."
           + _APPROVAL_NOTE,
           _input({"project_id": _ID, "asset_id": _ID,
                   "at_ms": {"type": "integer", "minimum": 0,
                             "maximum": 24 * 3600 * 1000},
                   "width": {"type": "integer", "minimum": 90,
                             "maximum": 2160},
+                  "format": {"type": "string",
+                             "enum": ["png", "jpeg", "gif"]},
+                  "duration_ms": {"type": "integer",
+                                  "minimum": 100,
+                                  "maximum": 10000},
+                  "fps": {"type": "integer", "minimum": 1,
+                          "maximum": 30},
                   **_ACTION_PROPS},
                  ["project_id", "asset_id", "at_ms",
                   *_ACTION_REQUIRED]),
@@ -752,7 +762,9 @@ TOOL_SPECS: list[dict[str, Any]] = [
           scope=WRITE),
     _spec("publish_metadata_generate",
           "Génère des métadonnées de publication (titres, description, "
-          "hashtags) par gabarit déterministe depuis le projet "
+          "hashtags, chapitres dérivés des clips de la timeline "
+          "au format MM:SS Titre dans la description) par gabarit "
+          "déterministe depuis le projet "
           "(nom, durée, captions) et topic/keywords fournis, artefact "
           "JSON du bundle. Aucune plateforme contactée, aucune IA "
           "revendiquée : texte à relire avant publish_create "
@@ -1922,7 +1934,8 @@ _WRITE_DEFAULTS = {
         "leveler": False},
     "audio_normalize_create": {"target_lufs": -14.0,
                                "true_peak_dbtp": -1.0},
-    "thumbnail_generate": {"width": 1280},
+    "thumbnail_generate": {"width": 1280, "format": "png",
+                           "duration_ms": 2000, "fps": 12},
     "render_batch_create": {},
     "lut_apply": {"intensity": 1.0},
     "color_match_apply": {"at_ms": 0, "reference_at_ms": 0,
@@ -3001,6 +3014,66 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
                                 "visibilité.",
                 "params": params}
 
+    if short == "thumbnail_generate" \
+            and params.get("format", "png") in ("jpeg", "gif"):
+        # Vague 12 : JPEG fixe / GIF animé réels via ffmpeg borné,
+        # artefact publié id+sha256 comme les autres écritures.
+        from yourcut.engines._proc import ProcError, run_bounded
+        fmt = params["format"]
+        source = assets["source"][2]
+        at_s = params["at_ms"] / 1000.0
+        width = params["width"]
+        work = Path(tempfile.mkdtemp(
+            dir=root / ".yourcut-mcp" / "engine-jobs"
+            if (root / ".yourcut-mcp" / "engine-jobs").is_dir()
+            else None, prefix="thumb-"))
+        try:
+            if fmt == "jpeg":
+                produced = work / "thumbnail.jpg"
+                argv = ["ffmpeg", "-hide_banner", "-nostdin", "-y",
+                        "-protocol_whitelist", "file",
+                        "-ss", f"{at_s:.3f}", "-i", str(source),
+                        "-frames:v", "1", "-vf",
+                        f"scale={width}:-2", "-q:v", "3",
+                        str(produced)]
+                measurements = {"at_s": at_s, "width": width}
+            else:
+                produced = work / "thumbnail.gif"
+                duration_s = params["duration_ms"] / 1000.0
+                fps = params["fps"]
+                graph = (
+                    f"fps={fps},scale={width}:-2:flags=lanczos,"
+                    "split[s0][s1];[s0]palettegen=max_colors=256[p];"
+                    "[s1][p]paletteuse=dither=bayer")
+                argv = ["ffmpeg", "-hide_banner", "-nostdin", "-y",
+                        "-protocol_whitelist", "file",
+                        "-ss", f"{at_s:.3f}", "-t",
+                        f"{duration_s:.3f}", "-i", str(source),
+                        "-filter_complex", graph, "-loop", "0",
+                        str(produced)]
+                measurements = {"at_s": at_s, "width": width,
+                                "duration_s": duration_s,
+                                "fps": fps}
+            try:
+                run_bounded(argv, timeout_s=300)
+            except (OSError, ProcError) as exc:
+                raise CanonicalToolError(
+                    "engine_failed",
+                    f"Miniature {fmt} échouée : {exc}") from exc
+            if not produced.is_file() or produced.stat().st_size == 0:
+                raise CanonicalToolError(
+                    "engine_failed",
+                    f"Miniature {fmt} : aucun fichier produit.")
+            artifact = _publish_artifact(
+                bundle, short, params, produced, "thumbnail",
+                "jpg" if fmt == "jpeg" else "gif", measurements)
+            artifact["format"] = fmt
+            return {"project_id": project_id, "artifact": artifact,
+                    "at_s": at_s, "clamped": False,
+                    "source": "asset"}
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+
     if short == "thumbnail_generate":
         from yourcut.mcp.previews import PreviewError, Previews
         exports = bundle / "exports"
@@ -4000,11 +4073,44 @@ def _metadata_build(doc: dict, params: dict) -> dict:
         if tag and tag.lower() not in {t.lower() for t in tags}:
             tags.append(tag)
     hashtags = ["#" + t for t in tags[:15]]
+    # Chapitres (vague 12, candidate matrice 909) : dérivés des
+    # clips de la première timeline (début réel en ticks, titre =
+    # nom d'asset sinon id de clip), format YouTube "MM:SS Titre"
+    # ajouté à la description ; aucun chapitre inventé sans clip.
+    chapters = []
+    asset_names = {a.get("id"): a.get("name")
+                   for a in doc.get("assets") or []
+                   if isinstance(a, dict)}
+    first_timeline = next((t for t in timelines
+                           if isinstance(t, dict)
+                           and t.get("clips")), None)
+    if first_timeline:
+        clips = [c for c in first_timeline.get("clips") or []
+                 if isinstance(c, dict)
+                 and isinstance(c.get("start_ticks"), int)]
+        for clip in sorted(clips,
+                           key=lambda c: c["start_ticks"]):
+            start_s = clip["start_ticks"] / 254_016_000_000
+            title = str(asset_names.get(clip.get("asset_id"))
+                        or clip.get("id") or "Chapitre")[:80]
+            chapters.append({"start_s": round(start_s, 3),
+                             "title": title})
+    if chapters:
+        lines = []
+        for chapter in chapters:
+            total = int(chapter["start_s"])
+            stamp = (f"{total // 3600:02d}:"
+                     f"{total % 3600 // 60:02d}:{total % 60:02d}"
+                     if total >= 3600 else
+                     f"{total // 60:02d}:{total % 60:02d}")
+            lines.append(f"{stamp} {chapter['title']}")
+        description += "\n\n" + "\n".join(lines)
     if hashtags:
         description += "\n\n" + " ".join(hashtags)
     return {"platform": platform, "language": language,
             "titles": titles, "description": description,
             "hashtags": hashtags, "clip_count": clip_count,
+            "chapters": chapters,
             "method": "gabarit déterministe local (aucune IA, "
                       "aucune plateforme contactée)",
             "note_fr": "Métadonnées à relire et adapter avant "

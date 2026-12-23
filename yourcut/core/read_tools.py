@@ -382,6 +382,16 @@ _FINE_PARAMS = {
                 _param("vhs_strength", "number",
                        min=0, max=1),
                 _param("visual_echo_strength", "number",
+                       min=0, max=1),
+                _param("light_effects_strength", "number",
+                       min=0, max=1),
+                _param("particles_strength", "number",
+                       min=0, max=1),
+                _param("sparks_strength", "number",
+                       min=0, max=1),
+                _param("rain_strength", "number",
+                       min=0, max=1),
+                _param("snow_strength", "number",
                        min=0, max=1)],
 }
 

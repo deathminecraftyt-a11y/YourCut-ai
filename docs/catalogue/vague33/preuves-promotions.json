@@ -1,0 +1,45 @@
+{
+  "date": "2026-12-23",
+  "vague": 33,
+  "duree_s": 72.8,
+  "prouvees": [
+    254,
+    255,
+    258,
+    259,
+    260
+  ],
+  "non_prouvees": [],
+  "resultats": [
+    {
+      "id": 254,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "effets de lumière light_effects_strength=1 rayons haut 98 vs bas 29, modulation colonnes 185, chaud R-B 47 (rayons geq verticaux, distinct halos lens flare 253)"
+    },
+    {
+      "id": 255,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "particules particles_strength=1 poussière 888 px clairs épars, dérive masque 1780 px entre 0,6 s et 1,2 s (geq lent)"
+    },
+    {
+      "id": 258,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "étincelles sparks_strength=1 605 px orangés R>>B, montée masque 1201 px entre 0,6 s et 1,2 s (geq montant rapide)"
+    },
+    {
+      "id": 259,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "pluie rain_strength=1 8040 px de stries diagonales B>=R, chute masque 16030 px entre 0,6 s et 1,2 s (geq segmenté)"
+    },
+    {
+      "id": 260,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "neige snow_strength=1 2751 px de flocons blancs neutres larges, chute masque 5502 px entre 0,6 s et 1,2 s (geq tombant)"
+    }
+  ]
+}

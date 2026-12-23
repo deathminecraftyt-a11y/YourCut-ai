@@ -754,6 +754,83 @@ def color_filters(params: Mapping) -> list[str]:
                 f"visual_echo_strength refusé : {_echo}")
         chain.append(
             f"lagfun=decay={0.88 + 0.11 * _echo:.3f}")
+    # Vague 33 : effets de lumière (rayons geq verticaux
+    # chauds tombant du haut, distincts des halos lens flare),
+    # particules (poussière geq lente), étincelles (points
+    # orangés geq montants), pluie (stries diagonales geq
+    # segmentées), neige (flocons blancs geq larges
+    # tombants). Motifs déterministes construits par le
+    # moteur depuis des nombres bornés, jamais d'expression
+    # ou de chemin libre.
+    _light = float(params.get("light_effects_strength", 0.0))
+    if _light:
+        if not 0.0 < _light <= 1.0:
+            raise ValueError(
+                f"light_effects_strength refusé : {_light}")
+        _amp = 120.0 * _light
+        _rays = (f"{_amp:.1f}*(0.5+0.5*sin(X*0.055+Y*0.008))"
+                 f"*(0.5+0.5*sin(X*0.055+Y*0.008))"
+                 f"*max(0,1-Y/H)")
+        chain.append(
+            "format=yuv444p,"
+            f"geq=lum='clip(lum(X,Y)+{_rays},0,255)'"
+            f":cb='clip(cb(X,Y)-0.25*({_rays}),0,255)'"
+            f":cr='clip(cr(X,Y)+0.35*({_rays}),0,255)',"
+            "format=yuv420p")
+    _part = float(params.get("particles_strength", 0.0))
+    if _part:
+        if not 0.0 < _part <= 1.0:
+            raise ValueError(
+                f"particles_strength refusé : {_part}")
+        _amp = 150.0 * _part
+        _dot = ("lt(mod(X+37*floor(Y/56)+2*N,72),4)"
+                "*lt(mod(Y+23*floor(X/72)+N,56),4)")
+        chain.append(
+            "format=yuv444p,"
+            f"geq=lum='clip(lum(X,Y)+{_amp:.1f}*({_dot}),0,255)'"
+            f":cb='cb(X,Y)':cr='cr(X,Y)',"
+            "format=yuv420p")
+    _spark = float(params.get("sparks_strength", 0.0))
+    if _spark:
+        if not 0.0 < _spark <= 1.0:
+            raise ValueError(
+                f"sparks_strength refusé : {_spark}")
+        _amp = 210.0 * _spark
+        _dot = ("lt(mod(X+29*floor(Y/64),48),3)"
+                "*lt(mod(Y+6*N+41*floor(X/48),64),3)")
+        chain.append(
+            "format=yuv444p,"
+            f"geq=lum='clip(lum(X,Y)+{_amp:.1f}*({_dot}),0,255)'"
+            f":cb='clip(cb(X,Y)-0.55*{_amp:.1f}*({_dot}),0,255)'"
+            f":cr='clip(cr(X,Y)+0.45*{_amp:.1f}*({_dot}),0,255)',"
+            "format=yuv420p")
+    _rain = float(params.get("rain_strength", 0.0))
+    if _rain:
+        if not 0.0 < _rain <= 1.0:
+            raise ValueError(
+                f"rain_strength refusé : {_rain}")
+        _amp = 170.0 * _rain
+        _streak = ("lt(mod(X+2*Y+9*N,48),3)"
+                   "*lt(mod(Y+9*N,72),40)")
+        chain.append(
+            "format=yuv444p,"
+            f"geq=lum='clip(lum(X,Y)+{_amp:.1f}*({_streak}),0,255)'"
+            f":cb='clip(cb(X,Y)+0.30*{_amp:.1f}*({_streak}),0,255)'"
+            f":cr='clip(cr(X,Y)-0.30*{_amp:.1f}*({_streak}),0,255)',"
+            "format=yuv420p")
+    _snow = float(params.get("snow_strength", 0.0))
+    if _snow:
+        if not 0.0 < _snow <= 1.0:
+            raise ValueError(
+                f"snow_strength refusé : {_snow}")
+        _amp = 200.0 * _snow
+        _flake = ("lt(mod(X+31*floor(Y/64)+N,64),7)"
+                  "*lt(mod(Y-4*N+17*floor(X/64),64),7)")
+        chain.append(
+            "format=yuv444p,"
+            f"geq=lum='clip(lum(X,Y)+{_amp:.1f}*({_flake}),0,255)'"
+            f":cb='cb(X,Y)':cr='cr(X,Y)',"
+            "format=yuv420p")
     temp = float(params.get("temperature", 0.0))
     tint = float(params.get("tint", 0.0))
     if temp or tint:

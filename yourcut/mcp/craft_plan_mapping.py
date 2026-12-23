@@ -191,6 +191,12 @@ FLOAT_PARAMS = {
     "glitch_strength": "glitch_strength_milli",
     "vhs_strength": "vhs_strength_milli",
     "visual_echo_strength": "visual_echo_strength_milli",
+    # Vague 33 : lumière/particules/étincelles/pluie/neige.
+    "light_effects_strength": "light_effects_strength_milli",
+    "particles_strength": "particles_strength_milli",
+    "sparks_strength": "sparks_strength_milli",
+    "rain_strength": "rain_strength_milli",
+    "snow_strength": "snow_strength_milli",
     "reflection_strength": "reflection_strength_milli"}
 _MILLI_PARAMS = {v: k for k, v in FLOAT_PARAMS.items()}
 _MAX_OPERATIONS = 1000

@@ -315,7 +315,21 @@ EFFECT_PARAM_SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
         "lens_flare_strength": (0.0, 1.0),
         "glitch_strength": (0.0, 1.0),
         "vhs_strength": (0.0, 1.0),
-        "visual_echo_strength": (0.0, 1.0)}),
+        "visual_echo_strength": (0.0, 1.0),
+        # Vague 33 : effets de lumière light_effects_strength
+        # 0..1 (rayons geq verticaux chauds depuis le haut,
+        # distincts des halos lens flare 253), particules
+        # particles_strength 0..1 (poussière flottante geq
+        # lente), étincelles sparks_strength 0..1 (points
+        # orangés geq montants rapides), pluie rain_strength
+        # 0..1 (stries diagonales geq segmentées tombantes),
+        # neige snow_strength 0..1 (flocons blancs geq
+        # tombants larges). Neutre 0.
+        "light_effects_strength": (0.0, 1.0),
+        "particles_strength": (0.0, 1.0),
+        "sparks_strength": (0.0, 1.0),
+        "rain_strength": (0.0, 1.0),
+        "snow_strength": (0.0, 1.0)}),
     # Lot B (2026-12-23) : noms préfixés quand le nom nu collisionne
     # avec les keyframes bundle (scale/x/y/opacity/amount) — un
     # paramètre statique et des keyframes doivent coexister.
@@ -587,7 +601,10 @@ def resolve_effect_params(kind: str, intensity: float,
                          "digital_noise_strength",
                          "motion_blur_strength",
                          "lens_flare_strength", "glitch_strength",
-                         "vhs_strength", "visual_echo_strength"}
+                         "vhs_strength", "visual_echo_strength",
+                         "light_effects_strength",
+                         "particles_strength", "sparks_strength",
+                         "rain_strength", "snow_strength"}
                         & set(resolved))
         resolved.setdefault("brightness", 0.0)
         resolved.setdefault(
@@ -649,6 +666,11 @@ def resolve_effect_params(kind: str, intensity: float,
         resolved.setdefault("glitch_strength", 0.0)
         resolved.setdefault("vhs_strength", 0.0)
         resolved.setdefault("visual_echo_strength", 0.0)
+        resolved.setdefault("light_effects_strength", 0.0)
+        resolved.setdefault("particles_strength", 0.0)
+        resolved.setdefault("sparks_strength", 0.0)
+        resolved.setdefault("rain_strength", 0.0)
+        resolved.setdefault("snow_strength", 0.0)
     elif kind == "blur":
         resolved.setdefault("radius", 20.0 * intensity)
     elif kind == "rotation":
@@ -980,7 +1002,13 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                                 "glitch_strength": "intensity",
                                 "vhs_strength": "intensity",
                                 "visual_echo_strength":
-                                    "intensity"}},
+                                    "intensity",
+                                "light_effects_strength":
+                                    "intensity",
+                                "particles_strength": "intensity",
+                                "sparks_strength": "intensity",
+                                "rain_strength": "intensity",
+                                "snow_strength": "intensity"}},
     "effect.remove": {"required": {"effect_id": "id"}, "optional": {}},
     # Transition entre deux clips adjacents de la même piste ;
     # direction requise ssi wipe/slide, interdite sinon ; cut => 0 ms.

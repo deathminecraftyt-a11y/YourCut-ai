@@ -366,6 +366,52 @@ class ReadToolsTest(unittest.TestCase):
         self.assertEqual(seen["texts"],
                          [f"txt_{i:03d}" for i in range(n)])
 
+    def test_timeline_get_curseur_principal_sections_inegales(self):
+        # Résidu cycle 6 : 2 clips mais 250 effets / 130 textes.
+        # Suivre le seul next_offset principal (clips) perdait
+        # 150 effets ; il doit vivre jusqu'à épuisement de toutes
+        # les sections. clip.effects stocké à l'envers doit sortir
+        # en ordre de rendu, id pendant visible en fin.
+        make_bundle(
+            self.tmp.name, "inegal.yourcut", "yc_inegal",
+            timelines=[{"id": "tl_main", "name": "Inégal", "clips": [
+                {"id": "clip_0", "asset": "asset_01", "track": "V1",
+                 "start_ticks": 0, "duration_ticks": S,
+                 "effects": [f"fx_{i:03d}"
+                             for i in reversed(range(250))]},
+                {"id": "clip_1", "asset": "asset_01", "track": "V1",
+                 "start_ticks": S, "duration_ticks": S,
+                 "effects": ["fx_absent"]},
+            ]}],
+            effects=[{"id": f"fx_{i:03d}", "clip": "clip_0",
+                      "effect_kind": "blur", "order": i}
+                     for i in range(250)],
+            transitions=[],
+            texts=[{"id": f"txt_{i:03d}", "track": "T1",
+                    "start_ticks": i * S, "end_ticks": (i + 1) * S,
+                    "text": f"T{i}"} for i in range(130)])
+        page1 = self.call("yourcut.timeline_get", project_id="yc_inegal",
+                          limit=100)
+        self.assertEqual((page1["total"], page1["truncated"],
+                          page1["next_offset"]), (2, True, 100))
+        self.assertEqual(page1["clips"][0]["effects"][:3],
+                         ["fx_000", "fx_001", "fx_002"])
+        self.assertEqual(page1["clips"][1]["effects"], ["fx_absent"])
+        seen = {"clips": [], "effects": [], "texts": []}
+        offset = 0
+        while offset is not None:
+            page = self.call("yourcut.timeline_get",
+                             project_id="yc_inegal", limit=100,
+                             offset=offset)
+            for section in seen:
+                seen[section] += [x["id"] for x in page[section]]
+            offset = page["next_offset"]
+        self.assertEqual(seen["clips"], ["clip_0", "clip_1"])
+        self.assertEqual(seen["effects"],
+                         [f"fx_{i:03d}" for i in range(250)])
+        self.assertEqual(seen["texts"],
+                         [f"txt_{i:03d}" for i in range(130)])
+
     # -- assets --------------------------------------------------------------
     def test_asset_list_and_probe(self):
         assets = self.call("yourcut.asset_list", project_id="yc_demo")

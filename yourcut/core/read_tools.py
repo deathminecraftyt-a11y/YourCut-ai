@@ -786,9 +786,12 @@ class ReadTools:
         # montage cassé à montrer, pas à cacher). Les textes n'ont pas
         # de timeline_id dans le modèle : section projet renvoyée telle
         # quelle. Même pagination ``limit``+``offset`` que les clips
-        # (un seul offset partagé, ``next_offset`` par section dit quand
-        # s'arrêter ; vérifier ``revision`` entre deux pages), totaux
-        # explicites par section, sanitisation chemins/secrets incluse.
+        # (un seul offset partagé ; ``next_offset``/``truncated``
+        # principaux restent actifs tant qu'UNE section est tronquée,
+        # sinon suivre le curseur principal perdrait les effets/textes
+        # au-delà du total clips ; les ``*_next_offset`` par section
+        # restent informatifs ; vérifier ``revision`` entre pages),
+        # totaux explicites par section, sanitisation incluse.
         clip_ids = {c.get("id") for c in clips}
         clip_start = {c.get("id"): c.get("start_ticks") or 0
                       for c in clips}
@@ -835,11 +838,30 @@ class ReadTools:
             key=lambda t: (str(t.get("track", "")),
                            t.get("start_ticks") or 0,
                            str(t.get("id", ""))))
+        # La liste ``effects`` de chaque clip renvoyé suit le même
+        # ordre de rendu (empilement, puis id) que la section effets :
+        # un bundle legacy/édité à la main peut la stocker dans un
+        # autre ordre, l'IA ne doit pas lire deux empilements. Les id
+        # pendants (effet absent du bundle) restent visibles, en fin.
+        stack = {e.get("id"): _effect_key(e)[3:] for e in effects}
+        for clip in page:
+            listed = clip.get("effects")
+            if isinstance(listed, list):
+                clip["effects"] = sorted(
+                    listed,
+                    key=lambda fid: (0, *stack[fid]) if fid in stack
+                    else (1, 500, str(fid)))
         transitions_page, transitions_meta = _page(
             _sanitize(transitions), limit, offset)
         effects_page, effects_meta = _page(
             _sanitize(effects), limit, offset)
         texts_page, texts_meta = _page(_sanitize(texts), limit, offset)
+        # Curseur principal = épuisement de TOUTES les sections
+        # (``total`` reste le total clips ; totaux par section à côté).
+        if (transitions_meta["truncated"] or effects_meta["truncated"]
+                or texts_meta["truncated"]):
+            meta["truncated"] = True
+            meta["next_offset"] = offset + limit
         return {
             "project_id": bundle.project_id,
             "revision": bundle.doc.get("revision"),
@@ -1546,8 +1568,10 @@ TOOL_SPECS: list[dict[str, Any]] = [
     _spec("yourcut.timeline_get",
           "Timeline d'un projet : pistes, clips en ticks, transitions, "
           "effets et textes du montage (relecture complète avant rendu), "
-          "paginés par limit+offset (next_offset par section, vérifier "
-          "revision entre pages), effets en ordre timeline puis "
+          "paginés par limit+offset (next_offset principal jusqu'à "
+          "épuisement de toutes les sections, *_next_offset par "
+          "section, vérifier revision entre pages), effets en ordre "
+          "timeline puis "
           "empilement, totaux par section.",
           _input({"project_id": _ID_SCHEMA, "timeline_id": _ID_SCHEMA,
                   "limit": _limit_schema(100, 200),

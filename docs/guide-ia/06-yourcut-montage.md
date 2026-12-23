@@ -209,10 +209,10 @@ exacte montrée, pour :
 ## 6. Lecture : règles de bonne conduite
 
 - Pagination `limit` + `total` (+ `truncated`), sans offset/cursor —
-  sauf `yourcut.timeline_get` : si `truncated=true` (ou
-  `transitions_truncated` / `effects_truncated` / `texts_truncated`),
-  relire avec `offset` = `next_offset` (resp. `transitions_next_offset`
-  / `effects_next_offset` / `texts_next_offset`) jusqu'à `null`, en
+  sauf `yourcut.timeline_get` : si `truncated=true`, relire avec
+  `offset` = `next_offset` jusqu'à `null` (le curseur principal vit
+  jusqu'à épuisement de toutes les sections ; `transitions_next_offset`
+  / `effects_next_offset` / `texts_next_offset` sont informatifs), en
   vérifiant que `revision` n'a pas changé entre deux pages ; les
   effets y sortent en ordre de timeline puis d'empilement (`order`).
   Pour les autres listes, si `truncated=true`, le dire et relire avec

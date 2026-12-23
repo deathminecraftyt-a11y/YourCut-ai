@@ -3912,3 +3912,72 @@ continuation honnête, jamais annoncé terminé.
 - Reste : matrice 585/1320, appareil écran verrouillé non
   prouvé, cloud waiting_pairing, multi-pistes, AAF/ACES/
   grading par nœuds, Kokoro ; schedules toujours actifs.
+
+## Vague 38 — 2026-12-23 ~17:19–17:45 CET (continuation 55 min, séquentiel strict)
+
+- **Resync / anti-collision** : YourCut `main` = `origin/main` =
+  `24addc6` au lancement (fetch avant travail), arbre propre sauf
+  ancien `docs/mcp-quantum-yourcut-staged.patch` (exclu, non
+  touché), aucune vague parallèle détectée. Mémoire disponible
+  ~270 Mio : **séquentiel strict, aucun sous-agent parallèle**.
+- **Nouveau travail prouvé** : six branchements dans le registre
+  gelé 85 outils (`color_update`, 0..1, refus hors bornes avant
+  approbation 6/6) — 292 pack d'effets pro
+  `effect_pack_strength` (bundle contraste+vignette+chaud
+  déclaré), 298 masque main levée `mask_freehand_strength`
+  (contour irrégulier déclaré), 304 suivi de masque
+  `mask_track_strength` (centre en trajectoire), 308
+  rotoscopie manuelle `mask_roto_strength` (rayon keyframé par
+  paliers), 314 luma key `luma_key_strength` (seuil luminance),
+  326 canal alpha `alpha_channel_strength` (vue alpha).
+- **Preuves exécutées** : harnais
+  `docs/catalogue/vague38/harnais-promotions-matrice.py`
+  **6/6 prouvées** (pack centre 121 coin 52 ; main levée centre
+  119 coin 0 ; suivi gauche t0.2 119 droite t1.8 119 gauche
+  t1.8 0 ; roto bord palier1 0 palier2 75 ; luma centre/coin 0 ;
+  alpha centre/coin 255). Matrice **585 → 591/1320 prouvées**
+  (338 codées non prouvées, 257 à créer, 82 moteur séparé, 52
+  matériel/cloud/licence), MD et JSON agents 034/035/036/038
+  réconciliés. Manifeste régénéré `sha256:b68e78b7…` (85
+  outils), parité CLI 85=85 inchangée. Suite MCP complète
+  **868 tests : 2 échecs initiaux = test registre matrice oublié
+  par la vague 37 (579 attendu), corrigé pour 37+38 (591) puis
+  MatriceStricteTest 4/4 OK** ; les 866 autres passaient déjà.
+  Commit YourCut `dd0f209` poussé (resync fetch avant push, un
+  seul push).
+- **Lot quantum-mcp BLOQUÉ ce run par avis de sécurité
+  système** sur le clone frais quantum-mcp (`1ce1cc0`) :
+  interdiction de lancer git/npm, d'éditer ou d'exécuter quoi
+  que ce soit dans ce contenu — **non contourné** : aucun guide
+  v1.50.0, aucun push quantum-mcp, connecteur non aligné
+  (reste v1.49.0). Les schémas vague 38 sont prouvés
+  localement mais **pas encore exposés live** ; déblocage =
+  accord précis de Nlox pour traiter ce dépôt malgré l'avis,
+  comme le 2026-12-23 à 16:16 CET pour les vagues 36/37, ou un
+  run sans avis.
+- **Preuve MCP live lecture seule** (connecteur Quantum,
+  `ecosystem.guide` lu en premier) : guide **v1.49.0** toujours
+  servi, 6 paramètres vague 38 absents des schémas live
+  (conforme au blocage), `yourcut.status` = `wired_tools: 85`,
+  appareil lié (2), **`yourcut.preset_list` réel dispatché**.
+  Écritures live non testées (pas d'approbation exacte), dites
+  telles quelles.
+- **Claude : route indisponible depuis ce run, aucun verdict
+  inventé, lot non clos.** Pack exact (après déblocage
+  quantum-mcp et guide v1.50.0 déployé) : ecosystem.guide
+  1.50.0 phrase vague 38, tools/list 199/92 yourcut.*, schéma
+  color_update contient les 6 paramètres vague 38 (0..1),
+  status 85 appareil lié, preset_list dispatché, écriture
+  approuvée pack/main levée/suivi/roto/luma/alpha + négatif
+  sans approbation et hors bornes (2.0 refusé avant
+  approbation). Matrice attendue : **591/1320 prouvées**.
+- **Prochaines candidates vague 39** (à vérifier non couvertes
+  avant branchement ; d'abord rattraper le lot quantum-mcp
+  vague 38 si accord/avis levé) : 321 compositing
+  multicouche, 322 précomposition, 323 compositions
+  imbriquées, 328 compositing par calques, 329 fusion de
+  plusieurs vidéos, puis lignes suivantes non couvertes.
+- Reste : matrice 591/1320, deadline 10:37 CET dépassée sans
+  fin totale, appareil écran verrouillé non prouvé, cloud
+  `waiting_pairing`, AAF/ACES/grading par nœuds, Kokoro ;
+  schedules 10/55 min toujours actifs, aucun supprimé.

@@ -67,10 +67,10 @@
     "id": 805,
     "domain": "16. Formats vidéo et compatibilité",
     "name": "Export 1080p.",
-    "status": "codee_non_prouvee",
-    "evidence": "Presets codes: ffmpeg youtube-1080p/hevc-1080p 1920x1080, export yourcut-youtube-1080p; mais yourcut.render_create _NOT_WIRED dans yourcut/mcp/server.py, aucun encode 1080p execute dans ce lot (evidence-based: preset != preuve). Skill captions: clip separe meme taille/fps/frames, police 3,2% hauteur, centre 71,5%, largeur max 68%, safe-zone Shorts verifiee a chaque raster dans caption_geometry/export_plan. Exec 2026-12-21: python3 -m unittest yourcut.catalogue.agent_092.test_formats yourcut.export.tests.test_export -> Ran 22 tests OK (9 nouveaux + 13 export existants)",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 6 2026-12-23 EXEC: export preset 1080p sondé 1920x1080 codec=h264 (harnais docs/catalogue/vague6/harnais-promotions-matrice.py, preuves-promotions.json, CLI locale approbations hash exact) | Presets codes: ffmpeg youtube-1080p/hevc-1080p 1920x1080, export yourcut-youtube-1080p; mais yourcut.render_create _NOT_WIRED dans yourcut/mcp/server.py, aucun encode 1080p execute dans ce lot (evidence-based: preset != preuve). Skill captions: clip separe meme taille/fps/frames, police 3,2% hauteur, centre 71,5%, largeur max 68%, safe-zone Shorts verifiee a chaque raster dans caption_geometry/export_plan. Exec 2026-12-21: python3 -m unittest yourcut.catalogue.agent_092.test_formats yourcut.export.tests.test_export -> Ran 22 tests OK (9 nouveaux + 13 export existants)",
     "ai_tool": "yourcut.render_create",
-    "next_action": "Brancher render_create au moteur ffmpeg, encode court + ffprobe 1920x1080/codecs/hash (evidence_gate) avant tout statut prouve",
+    "next_action": "Prouvé vague 6 (exécution réelle); reste revérification Claude du lot et verdict appareil Nlox.",
     "created_files": [
       "yourcut/catalogue/agent_092/spec.json",
       "yourcut/catalogue/agent_092/formats.py",

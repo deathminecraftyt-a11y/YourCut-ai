@@ -35,10 +35,10 @@
     "id": 1006,
     "domain": "21. Automatisation et scripting",
     "name": "API de contrôle.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/mcp/server.py (outils typés), guard.py, scopes.py, jobs.py, tests yourcut/mcp/tests/test_server.py; MCP local non déployé, pas de preuve e2e IA dans ce checkpoint",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 6 2026-12-23 EXEC: job_start=job_a8236c309dfd4f27b160a69e status=running cancel_code=0 cancel=running (harnais docs/catalogue/vague6/harnais-promotions-matrice.py, preuves-promotions.json, CLI locale approbations hash exact) | yourcut/mcp/server.py (outils typés), guard.py, scopes.py, jobs.py, tests yourcut/mcp/tests/test_server.py; MCP local non déployé, pas de preuve e2e IA dans ce checkpoint",
     "ai_tool": "yourcut.job_start / yourcut.job_status / yourcut.job_cancel",
-    "next_action": "Prouver tools/list+appel lecture+écriture approuvée via client MCP réel, puis déployer dans le MCP Quantum unique en dernière étape.",
+    "next_action": "Prouvé vague 6 (exécution réelle); reste revérification Claude du lot et verdict appareil Nlox.",
     "created_files": [
       "yourcut/catalogue/agent_115/spec.json",
       "yourcut/catalogue/agent_115/automation_recipes.py",

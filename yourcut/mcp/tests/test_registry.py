@@ -128,19 +128,26 @@ class MatriceStricteTest(unittest.TestCase):
         self.assertEqual(rapport["lignes"], 1320)
         # Vague 5 : matrice MD/JSON réconciliée sans perte
         # (57 écarts rétro-portés, preuves ajoutées jamais écrasées).
-        self.assertEqual(rapport["compteur"]["prouvees_ia"], 33)
+        # Vague 6 : +38 promotions sur preuve exécutée par ligne
+        # (harnais docs/catalogue/vague6/, 33 -> 71 prouvées).
+        self.assertEqual(rapport["compteur"]["prouvees_ia"], 71)
         self.assertEqual(rapport["compteur"]["matrice_statuts"], {
-            "a_creer": 282, "codee_non_prouvee": 871,
-            "disponible_prouvee_ia": 33,
+            "a_creer": 282, "codee_non_prouvee": 833,
+            "disponible_prouvee_ia": 71,
             "materiel_cloud_licence": 52, "moteur_separe": 82})
 
     def test_prouvees_ids_exactes(self):
         ids = sorted(r["id"] for r in lignes_matrice()
                      if r["status"] == "disponible_prouvee_ia")
-        self.assertEqual(ids, [1, 2, 11, 25, 31, 35, 38, 43, 74, 88,
+        self.assertEqual(ids, [1, 2, 11, 25, 31, 35, 38, 41, 43, 44,
+                               45, 52, 73, 74, 80, 81, 82, 83, 85, 88,
                                116, 121, 127, 135, 136, 137, 138, 139,
-                               140, 192, 200, 289, 344, 386, 418, 494,
-                               585, 657, 667, 820, 1007, 1008, 1010])
+                               140, 192, 200, 289, 344, 386, 418, 432,
+                               434, 435, 452, 455, 494, 553, 585, 657,
+                               667, 805, 812, 813, 814, 815, 816, 817,
+                               819, 820, 824, 842, 844, 1006, 1007,
+                               1008, 1010, 1153, 1154, 1155, 1156,
+                               1157, 1242, 1243, 1244, 1245, 1249])
 
     def test_survente_detectee(self):
         for outil in ("yourcut.collab_member_list",  # candidat hors cœur

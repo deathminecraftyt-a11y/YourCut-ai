@@ -97,9 +97,37 @@ UNMAPPED_OPERATIONS = frozenset({
     "keyframe.set", "keyframe.remove",
 })
 
-_MILLI_PARAMS = {"gain_db_milli": "gain_db",
-                 "intensity_milli": "intensity",
-                 "value_milli": "value"}  # value : keyframe.set
+# Table unique des paramètres flottants encodés en milli-entiers
+# dans la forme de plan figée (hash/journal). write_path importe
+# cette table : les deux encodeurs ne peuvent plus diverger.
+# Vague 6 : les paramètres fins couleur/effets/texte manquaient,
+# tout plan color_update à paramètres fins échouait
+# (invalid_plan puis internal_error, prouvé par harnais).
+FLOAT_PARAMS = {
+    "gain_db": "gain_db_milli", "intensity": "intensity_milli",
+    "value": "value_milli",  # value : keyframe.set seul
+    "amplitude_px": "amplitude_px_milli",
+    "frequency_hz": "frequency_hz_milli", "decay": "decay_milli",
+    "peak_pct": "peak_pct_milli", "speed_from": "speed_from_milli",
+    "speed_to": "speed_to_milli", "speed_mid": "speed_mid_milli",
+    "blur_sigma": "blur_sigma_milli", "focal_x": "focal_x_milli",
+    "focal_y": "focal_y_milli", "temperature": "temperature_milli",
+    "tint": "tint_milli", "gamma": "gamma_milli",
+    "radius": "radius_milli", "angle_deg": "angle_deg_milli",
+    "seed_x": "seed_x_milli", "seed_y": "seed_y_milli",
+    "seed_w": "seed_w_milli", "seed_h": "seed_h_milli",
+    "brightness": "brightness_milli", "contrast": "contrast_milli",
+    "saturation_amount": "saturation_amount_milli",
+    "crop_left": "crop_left_milli", "crop_top": "crop_top_milli",
+    "crop_right": "crop_right_milli",
+    "crop_bottom": "crop_bottom_milli",
+    "scale_factor": "scale_factor_milli", "pos_x": "pos_x_milli",
+    "pos_y": "pos_y_milli", "opacity_amount": "opacity_amount_milli",
+    "similarity": "similarity_milli", "blend": "blend_milli",
+    "target_lufs": "target_lufs_milli", "opacity": "opacity_milli",
+    "pop_scale": "pop_scale_milli",
+    "pop_overshoot": "pop_overshoot_milli"}
+_MILLI_PARAMS = {v: k for k, v in FLOAT_PARAMS.items()}
 _MAX_OPERATIONS = 1000
 
 
@@ -149,7 +177,7 @@ def validate_encoded_operations(encoded: Any) -> list[dict]:
                 raise _fail("craft_plan_invalid",
                             "opération %d : nom de paramètre invalide"
                             % index)
-            if name in ("gain_db", "intensity", "value"):
+            if name in FLOAT_PARAMS:
                 # Forme encodée figée : milli-entiers uniquement,
                 # jamais le flottant brut (hash non canonique).
                 raise _fail(
@@ -177,7 +205,7 @@ def validate_encoded_operations(encoded: Any) -> list[dict]:
         # par le hash canonique).
         encoded_params: dict[str, Any] = {}
         for name, value in sorted(op.params.items()):
-            if name in ("gain_db", "intensity", "value"):
+            if name in FLOAT_PARAMS:
                 milli = round(value * 1000)
                 if abs(value * 1000 - milli) > 1e-9:
                     raise _fail(

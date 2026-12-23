@@ -3782,10 +3782,25 @@ def _fcpxml_ms(value) -> int:
 
 def _parse_fcpxml(text: str) -> tuple:
     import xml.etree.ElementTree as ET
-    if "<!DOCTYPE" in text or "<!ENTITY" in text:
+    # Vague 6 : l'export FCPXML maison émet le DOCTYPE standard
+    # « <!DOCTYPE fcpxml> » que l'import refusait (aller-retour
+    # cassé, prouvé par harnais). On accepte ce DOCTYPE nu exact
+    # (retiré avant parse) et on refuse toujours ENTITY, les
+    # sous-ensembles internes « [ » et les DTD externes
+    # SYSTEM/PUBLIC (XXE/billion-laughs).
+    if "<!ENTITY" in text:
         raise CanonicalToolError(
             "interchange_invalid",
-            "FCPXML avec DOCTYPE/ENTITY refusé (parseur borné).")
+            "FCPXML avec ENTITY refusé (parseur borné).")
+    doctype = re.search(r"<!DOCTYPE[^>]*>", text)
+    if doctype:
+        decl = doctype.group(0)
+        if "[" in decl or "SYSTEM" in decl or "PUBLIC" in decl:
+            raise CanonicalToolError(
+                "interchange_invalid",
+                "FCPXML avec DOCTYPE à sous-ensemble/DTD externe "
+                "refusé (parseur borné).")
+        text = text[:doctype.start()] + text[doctype.end():]
     try:
         root_el = ET.fromstring(text)
     except ET.ParseError as exc:

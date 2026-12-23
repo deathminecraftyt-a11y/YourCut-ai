@@ -103,7 +103,8 @@ from yourcut.core.operations import (
     OperationsError,
 )
 from yourcut.core.plan import PlanError, PlanPreview, PlanStore, canonical_json
-from yourcut.mcp.craft_plan_mapping import operations_hash
+from yourcut.mcp.craft_plan_mapping import (
+    FLOAT_PARAMS as _FLOAT_PARAMS, operations_hash)
 from yourcut.mcp.guard import is_raw_dispatch_name, raw_argument_key
 
 __all__ = [
@@ -122,19 +123,6 @@ _MAX_ID_CHARS = 128
 _MAX_UNDO_DEPTH = 50  # piles undo/redo bornées (états journalisés)
 _MAX_ACTIVE_PLANS = 32  # plafond de plans en attente par WritePath
 _APPROVAL_LEVELS = frozenset({"plan", "enhanced"})
-_FLOAT_PARAMS = {"gain_db": "gain_db_milli", "intensity": "intensity_milli",
-                 "value": "value_milli",  # value : keyframe.set seul
-                 # Paramètres fins effets typés (P0-4) : même forme
-                 # milli-entière exacte dans hash/journal, sinon un
-                 # preset shake/punch/reframe casse le plan canonique.
-                 "amplitude_px": "amplitude_px_milli",
-                 "frequency_hz": "frequency_hz_milli",
-                 "decay": "decay_milli", "peak_pct": "peak_pct_milli",
-                 "speed_from": "speed_from_milli",
-                 "speed_to": "speed_to_milli",
-                 "speed_mid": "speed_mid_milli",
-                 "blur_sigma": "blur_sigma_milli",
-                 "focal_x": "focal_x_milli", "focal_y": "focal_y_milli"}
 _MILLI_PARAMS = {v: k for k, v in _FLOAT_PARAMS.items()}
 
 

@@ -1,0 +1,238 @@
+{
+  "date": "2026-12-23",
+  "vague": 6,
+  "duree_s": 76.5,
+  "prouvees": [
+    41,
+    44,
+    45,
+    52,
+    73,
+    80,
+    81,
+    82,
+    83,
+    85,
+    432,
+    434,
+    435,
+    452,
+    455,
+    553,
+    805,
+    812,
+    813,
+    814,
+    815,
+    816,
+    817,
+    819,
+    824,
+    842,
+    844,
+    1006,
+    1153,
+    1154,
+    1155,
+    1156,
+    1157,
+    1242,
+    1243,
+    1244,
+    1245,
+    1249
+  ],
+  "non_prouvees": [],
+  "resultats": [
+    {
+      "id": 819,
+      "prouve": true,
+      "detail": "project_create 1920x1080 relu: width=1920 height=1080"
+    },
+    {
+      "id": 41,
+      "prouve": true,
+      "detail": "asset_import mp4 kind=video"
+    },
+    {
+      "id": 44,
+      "prouve": true,
+      "detail": "asset_import wav kind=audio"
+    },
+    {
+      "id": 45,
+      "prouve": true,
+      "detail": "asset_import gif kind=image format=gif"
+    },
+    {
+      "id": 73,
+      "prouve": true,
+      "detail": "deposit .txt contenu mp4 -> kind=video format=mp4"
+    },
+    {
+      "id": 80,
+      "prouve": true,
+      "detail": "qa_file_check probe 320x180"
+    },
+    {
+      "id": 81,
+      "prouve": true,
+      "detail": "qa_file_check probe fps=30/1"
+    },
+    {
+      "id": 82,
+      "prouve": true,
+      "detail": "qa_file_check probe codec=h264 audio=aac"
+    },
+    {
+      "id": 83,
+      "prouve": true,
+      "detail": "qa_file_check probe duration_s=2.0"
+    },
+    {
+      "id": 85,
+      "prouve": true,
+      "detail": "qa_file_check probe channels=2"
+    },
+    {
+      "id": 553,
+      "prouve": true,
+      "detail": "mesure LUFS qa_file_check: -21.75"
+    },
+    {
+      "id": 1153,
+      "prouve": true,
+      "detail": "niveaux audio mesurés (LUFS): -21.75"
+    },
+    {
+      "id": 1154,
+      "prouve": true,
+      "detail": "conformité preset=shorts-1080x1920-30 checks=['resolution_mismatch', 'loudness_off_target']"
+    },
+    {
+      "id": 1155,
+      "prouve": true,
+      "detail": "images noires détectées: ['resolution_mismatch', 'black_interval', 'freeze_interval', 'silence', 'loudness_off_target']"
+    },
+    {
+      "id": 1157,
+      "prouve": true,
+      "detail": "silences détectés: ['resolution_mismatch', 'black_interval', 'freeze_interval', 'silence', 'loudness_off_target']"
+    },
+    {
+      "id": 1244,
+      "prouve": true,
+      "detail": "niveau trop faible/muet détecté: ['resolution_mismatch', 'black_interval', 'freeze_interval', 'silence', 'loudness_off_target']"
+    },
+    {
+      "id": 1156,
+      "prouve": true,
+      "detail": "qa_freeze_check freeze_count=1 intervalles=[{'start_s': 0.0, 'end_s': 3.0, 'duration_s': 3.0}]"
+    },
+    {
+      "id": 1245,
+      "prouve": true,
+      "detail": "saturation/écrêtage détecté: ['resolution_mismatch', 'loudness_off_target', 'true_peak']"
+    },
+    {
+      "id": 1243,
+      "prouve": true,
+      "detail": "niveau trop élevé détecté: ['resolution_mismatch', 'loudness_off_target', 'true_peak']"
+    },
+    {
+      "id": 1249,
+      "prouve": true,
+      "detail": "erreur codec détectée: ['resolution_mismatch', 'codec_mismatch', 'codec_mismatch', 'loudness_off_target']"
+    },
+    {
+      "id": 1242,
+      "prouve": true,
+      "detail": "erreurs audio/codec rapportées: webm=['resolution_mismatch', 'codec_mismatch', 'codec_mismatch', 'loudness_off_target'] sature=['resolution_mismatch', 'loudness_off_target', 'true_peak']"
+    },
+    {
+      "id": 432,
+      "prouve": true,
+      "detail": "saturation_amount=0 rendu RGB moyen=(122,122,121)"
+    },
+    {
+      "id": 434,
+      "prouve": true,
+      "detail": "temperature=+1 rendu RGB moyen=(126,126,115) R>B"
+    },
+    {
+      "id": 435,
+      "prouve": true,
+      "detail": "tint=+1 rendu RGB moyen=(113,114,126) vs neutre (113, 127, 127) : G baisse"
+    },
+    {
+      "id": 455,
+      "prouve": true,
+      "detail": "lut_apply artefact=art_e14819263e951a0833cc5cc3"
+    },
+    {
+      "id": 452,
+      "prouve": true,
+      "detail": "LUT .cube 3D (LUT_3D_SIZE 2) appliquée via lut_apply, artefact=art_e14819263e951a0833cc5cc3"
+    },
+    {
+      "id": 842,
+      "prouve": true,
+      "detail": "export fcpxml fichier=exp_5c99e6f53ecea2f1c471ff69.fcpxml début='<?xml version=\"1.0\" encoding=\"UTF-8\"?>\\n<!DOCTYPE fcpxml>\\n<fcpxml version=\"1.11\">'"
+    },
+    {
+      "id": 52,
+      "prouve": true,
+      "detail": "interchange_import fcpxml code=0 timeline=True pertes=0 {\"project_id\": \"yc_01MAGE84RXVDCYR77EXWXS0E37\", \"artifact\": {\"artifact_id\": \"art_9c358c09d48b0076d4e94338\", \"kind\": \"interchange_import\", \"format\": \"json\", \"sha256\": \"sha256:0598231ab45952617d2497dbcb9d54b420f201160b962e0f0b2bd2d85cdff1eb\", \"size_bytes\": 693}, \"timeline\": {\"name\": \"Timeline MCP\", \"t"
+    },
+    {
+      "id": 844,
+      "prouve": true,
+      "detail": "export edl fichier=exp_497920fd0e7069f216f950e3.edl début='TITLE: Timeline MCP\\nFCM: NON-DROP FRAME\\n\\n001  AX       V     C        00:00:00:0'"
+    },
+    {
+      "id": 824,
+      "prouve": true,
+      "detail": "render 640x480 (4:3) sondé 640x480"
+    },
+    {
+      "id": 805,
+      "prouve": true,
+      "detail": "export preset 1080p sondé 1920x1080 codec=h264"
+    },
+    {
+      "id": 812,
+      "prouve": true,
+      "detail": "render fps_num=24 sondé avg_frame_rate=24/1"
+    },
+    {
+      "id": 813,
+      "prouve": true,
+      "detail": "render fps_num=25 sondé avg_frame_rate=25/1"
+    },
+    {
+      "id": 814,
+      "prouve": true,
+      "detail": "render fps_num=30 sondé avg_frame_rate=30/1"
+    },
+    {
+      "id": 815,
+      "prouve": true,
+      "detail": "render fps_num=50 sondé avg_frame_rate=50/1"
+    },
+    {
+      "id": 816,
+      "prouve": true,
+      "detail": "render fps_num=60 sondé avg_frame_rate=60/1"
+    },
+    {
+      "id": 817,
+      "prouve": true,
+      "detail": "render fps_num=120 sondé avg_frame_rate=120/1"
+    },
+    {
+      "id": 1006,
+      "prouve": true,
+      "detail": "job_start=job_a8236c309dfd4f27b160a69e status=running cancel_code=0 cancel=running"
+    }
+  ]
+}

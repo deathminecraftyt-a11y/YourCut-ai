@@ -20,7 +20,8 @@ https://github.com/deathminecraftyt-a11y/YourCut-ai; upstream Craft
 repositories are credited above and in craft/*/UPSTREAM.md only.
 
 Third-party engines keep their own licenses; see THIRD-PARTY.md and
-LICENSES/.
+LICENSES/. Downloadable AI models keep their own licences; see
+THIRD-PARTY.md § Modèles IA.
 
 ---
 

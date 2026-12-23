@@ -188,6 +188,8 @@ SHA-256 (craft-asr's `transcribe::models` in craft-libs, `docs/transcripts.md`).
 | Asset | Author | Source | Licence |
 |---|---|---|---|
 | Whisper tiny / base / small speech-recognition weights (`model.safetensors`, `config.json`, `generation_config.json`, `tokenizer.json`) | OpenAI | `https://huggingface.co/openai/whisper-{tiny,base,small}` (revisions `169d4a43…`, `e37978b9…`, `973afd24…`); weights released with `https://github.com/openai/whisper` | MIT (weights and code, github.com/openai/whisper); the Hugging Face conversion is labelled Apache-2.0 |
+| Kokoro-82M weights + 9 voices (`kokoro-v1_0.pth`, `config.json`, `voices/af_*.pt`, `voices/am_*.pt`) | hexgrad (Kokoro-82M) | `https://huggingface.co/hexgrad/Kokoro-82M` (révision épinglée dans `crates/tts/src/catalog.rs`) | Apache-2.0 as declared on the model card; no LICENSE file in the upstream repository (stated in the catalog) |
+| CMUdict (`cmudict.dict`) | Carnegie Mellon University (CMU Sphinx) | `https://github.com/cmusphinx/cmudict` (révision épinglée dans `crates/tts/src/catalog.rs`) | BSD-style (exact text to be reproduced) |
 
 ## Suite icon catalog
 

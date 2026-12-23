@@ -362,7 +362,10 @@ third = (REPO / "THIRD-PARTY.md").read_text(errors="ignore")
 for needle in ["Embarquement dans les installeurs", "requirements-lock.txt",
                "Polices (OFL-1.1)", "processus séparés, non embarqués",
                "`colored` 2.2.0", "CDLA-Permissive-2.0 seul",
-               "LICENSES/transitives/"]:
+               "LICENSES/transitives/", "## Modèles IA",
+               "MobileSAM", "SAM 2.1", "MediaPipe Face Landmarker",
+               "Kokoro-82M", "CMUdict", "Pocket TTS", "Silero VAD",
+               "MI-GAN"]:
     if needle not in third:
         err(f"THIRD-PARTY.md sans section: {needle} (régénérer licences.sh)")
 # webpki = CDLA seul aux versions du lock (2026-12-22) : une exception
@@ -418,6 +421,8 @@ for needle in ["Based on YourCut AI by Quantum, created by Nlox",
         err(f"LICENSE sans: {needle}")
 if "Based on YourCut AI by Quantum, created by Nlox" not in notice_text:
     err("NOTICE sans le crédit exact")
+if "Downloadable AI models keep their own licences" not in notice_text:
+    err("NOTICE sans renvoi modèles IA (THIRD-PARTY.md § Modèles IA)")
 for app in ["filmcraft", "effectcraft", "soundcraft"]:
     ws_path = REPO / "craft" / app / "Cargo.toml"
     try:

@@ -1,6 +1,6 @@
 # THIRD-PARTY — dépendances tierces de YourCut AI by Quantum
 
-Inventaire généré le 2026-12-22 par `scripts/licences.sh --inventory-only`
+Inventaire généré le 2026-12-23 par `scripts/licences.sh --inventory-only`
 depuis les `Cargo.lock` des 3 apps (`craft/filmcraft`,
 `craft/effectcraft`, `craft/soundcraft`). **Ne pas éditer à la main** :
 régénérer avec le script.
@@ -2938,10 +2938,27 @@ installeurs actuels. Chacun garde sa licence. Toute release qui en
 embarque un doit épingler ici sa version exacte, sa licence et ses
 notices avant publication.
 
-## Modèles IA
+## Modèles IA — téléchargeables, jamais embarqués
 
-Aucun poids de modèle n'est embarqué dans les installeurs actuels ;
-le portage SAM 2 (Apache-2.0) est notifié dans
+Aucun poids de modèle n'est embarqué dans les installeurs actuels
+ni versionné dans le dépôt. Les modèles ci-dessous sont obtenus
+par téléchargement explicite de l'utilisateur, par fichier fourni
+par l'utilisateur, ou restent fournis par l'utilisateur ; chacun
+garde sa licence. Détail épinglé (taille, SHA-256, source) :
+`docs/licence/modeles.md` et les registres cités. Le portage de
+code SAM 2 (Apache-2.0) est notifié dans
 `LICENSES/craft/effectcraft-sam2-NOTICE.txt`, poids non inclus.
-Tout modèle téléchargé ou bundlé plus tard exige licence, taille et
-empreinte épinglées ici avant distribution.
+
+| Modèle | App / régime | Licence déclarée | Notice |
+|---|---|---|---|
+| MobileSAM (`mobile_sam.pt`) | EffectCraft, téléchargement app | Apache-2.0 | `craft/effectcraft/ATTRIBUTION.md` + `<fichier>.NOTICE.txt` à l'installation |
+| SAM 2.1 Tiny/Small/Base+/Large | EffectCraft, fichier fourni par l'utilisateur (SHA-256 vérifié) | Apache-2.0 (Meta AI) | idem |
+| MediaPipe Face Landmarker (BlazeFace + Face Mesh V2) | EffectCraft, téléchargement app | Apache-2.0 (Google LLC, model cards) | idem |
+| Whisper tiny/base/small | FilmCraft, téléchargement après confirmation | MIT (poids OpenAI), conversion HF étiquetée Apache-2.0 | `craft/filmcraft/ATTRIBUTION.md` |
+| Kokoro-82M + 9 voix, CMUdict | FilmCraft, téléchargement après confirmation | Apache-2.0 déclaré (pas de LICENSE amont), CMUdict BSD-style (texte à reproduire) | idem |
+| Kokoro ONNX, Pocket TTS | YourCut voix, poids fournis par l'utilisateur | licence amont de l'utilisateur (à nommer : licence/source/version) | `yourcut/engines/voice/catalog.py` |
+| faster-whisper `small`, Silero VAD v6 | YourCut captions, téléchargement au premier usage | MIT déclaré (poids Whisper), Silero à vérifier sur texte amont | inventaire Python ci-dessus |
+| MI-GAN 512 Places2 ONNX | YourCut reframe, téléchargement explicite | MIT (code et poids) ; réserve Places2 à trancher | `yourcut/reframe/LICENSE-MIGAN.txt` |
+
+Tout modèle téléchargé ou bundlé plus tard exige licence, taille
+et empreinte épinglées ici avant distribution.

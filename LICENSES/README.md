@@ -27,6 +27,15 @@ retirer ces droits.
 Textes copiés tels quels dans ce dossier (copies conformes, vérifiées
 par `cmp` le 2026-12-21, vague 1 tâche 11) :
 
+> Les fichiers `craft/*-ATTRIBUTION.md` de ce dossier sont des copies
+> figées des notices amont au moment de l'import : ne pas les écraser
+> avec les attributions courantes. Celles-ci vivent dans
+> `../craft/*/ATTRIBUTION.md` et peuvent différer volontairement
+> (icônes YourCut, modèles ajoutés) : une divergence entre les deux
+> n'est pas une erreur, c'est l'historique. Les modèles
+> téléchargeables sont notifiés dans `../THIRD-PARTY.md`
+> § Modèles IA, qui part dans le bundle avec ce dossier.
+
 - `Apache-2.0.txt` (texte intégral, identique dans les 3 apps) ;
 - `MIT-filmcraft.txt`, `MIT-effectcraft.txt`, `MIT-soundcraft.txt`
   (un par app : la ligne de copyright diffère) ;

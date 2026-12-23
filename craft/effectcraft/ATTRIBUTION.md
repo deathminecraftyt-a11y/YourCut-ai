@@ -125,17 +125,19 @@ Screenshots of EffectCraft itself, rendered headlessly, showing only procedurall
 
 ## Trained models (optional downloads, not bundled)
 
-The repository and the installers contain no model weights. These models are downloaded only when
-a user asks (Settings ▸ Roto Brush, Settings ▸ Face Tracking, or the `roto.model.*` /
-`face.model.*` commands), unmodified from their authors' official location, checked against a
-pinned SHA-256 and stored in the user's `models` folder with a `<file>.NOTICE.txt` naming their
-authors, licence and source. EffectCraft runs them with its own Rust implementation and is not
+The repository and the installers contain no model weights. MobileSAM and MediaPipe are
+downloaded only when a user asks (Settings ▸ Roto Brush, Settings ▸ Face Tracking, or the
+`roto.model.*` / `face.model.*` commands), unmodified from their authors' official location.
+SAM 2.1 is never downloaded by the app: the user supplies the file (Install from File), and the
+app accepts it only after checking its pinned SHA-256. Every accepted model is stored in the
+user's `models` folder with a `<file>.NOTICE.txt` naming its authors, licence and source. EffectCraft runs them with its own Rust implementation and is not
 affiliated with or endorsed by their authors.
 
 | Model | Authors | Source | Licence |
 |---|---|---|---|
 | MobileSAM (`mobile_sam.pt`) | Chaoning Zhang et al., building on Meta AI's Segment Anything and Microsoft's TinyViT | https://github.com/ChaoningZhang/MobileSAM | Apache-2.0 |
 | MediaPipe Face Landmarker (`face_landmarker.task`: BlazeFace short-range detector, Face Mesh V2, blendshapes) | Google LLC | https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker (model cards: https://storage.googleapis.com/mediapipe-assets/MediaPipe%20BlazeFace%20Model%20Card%20(Short%20Range).pdf, https://storage.googleapis.com/mediapipe-assets/Model%20Card%20MediaPipe%20Face%20Mesh%20V2.pdf) | Apache-2.0 |
+| SAM 2.1 Hiera Tiny / Small / Base+ / Large (`sam2.1-hiera-*.safetensors`) | Meta AI (Nikhila Ravi et al., SAM 2), Hugging Face transformers checkpoints | https://huggingface.co/facebook/sam2.1-hiera-{tiny,small,base-plus,large} (commits épinglés dans `crates/segment/src/lib.rs`) ; code https://github.com/facebookresearch/sam2 | Apache-2.0 |
 
 ## Formats and parameters from other open-source projects
 

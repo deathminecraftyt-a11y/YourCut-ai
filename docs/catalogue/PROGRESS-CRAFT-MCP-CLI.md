@@ -3080,3 +3080,121 @@ honnête, jamais annoncé terminé.
      invalid_argument avant approbation. Verdict écrit consigné ici
      avant clôture.
   Matrice attendue après vague 29 : **545/1320 prouvées**.
+
+## Vague 30 — 2026-12-23 ~12:25–12:40 CET (coordinateur-intégrateur, séquentiel)
+
+Resync : `main = origin/main = f16a48f` au départ, arbre propre sauf
+ancien `docs/mcp-quantum-yourcut-staged.patch` exclu/non touché.
+Mémoire ~324 Mio disponibles, load ~1,1 : séquentiel strict, aucun
+sous-agent parallèle (réduction documentée, règle saturation Nlox —
+15 agents demandés mais jamais au prix de la saturation). Deadline
+initiale 10:37 CET dépassée sans achèvement total : continuation
+honnête, jamais annoncé terminé.
+
+### Nouveau travail prouvé (séparé du préexistant)
+- **Branchements vague 30** dans `color_update` (registre gelé 85
+  dispatch, aucun nouvel outil) : **269 mosaïque**
+  `mosaic_strength` 0..1 (tuiles geq 6..24 px + joints sombres
+  2 px, distincte de la pixelisation 268), **240 flou
+  directionnel** `directional_blur_strength` 0..1 +
+  `directional_blur_angle_deg` 0..90 (avgblur anisotrope
+  longueur 2..30 px répartie selon l'angle), **241 flou radial**
+  `radial_blur_strength` 0..1 (moyenne geq 7 échantillons le
+  long du rayon, centre fixe), **245 réduction du bruit vidéo**
+  `video_denoise_strength` 0..1 (hqdn3d spatial+temporel borné
+  60/45/40/30 max ; premier essai 12/9/8/6 mesuré insuffisant
+  écart-type 23,2→22,7, corrigé à la racine), **247 bruit
+  numérique** `digital_noise_strength` 0..1 (noise RGB temporel,
+  distinct du grain pellicule mono). Plus **revérification
+  séparée 246 grain cinématographique** (`film_grain_strength`
+  0,8 mono, scène et mesure propres à cette vague).
+- **Matrice +6 promotions** sur preuve exécutée par ligne
+  (harnais rejouable `docs/catalogue/vague30/`, 90,3 s, projets
+  jetables, approbations hash exact, média synthétique réel) :
+  **545 → 551/1320 prouvées**, 376 → 370 codées non prouvées,
+  265 à créer, 82 moteur séparé, 52 matériel/cloud/licence
+  inchangés. 240 gradient rayures 42,5 → 1,1 angle 0 vs 42,9
+  angle 90 ; 241 point radial (31,31,31) → (62,62,62),
+  tangentiel inchangé ; 269 transitions damier 79 → 27, joints
+  moyenne 33 vs centres 132 ; 245 écart-type zone bruitée
+  23,2 → 6,7 ; 247 écart-type zone plate 0,0 → 24,1, écart R/B
+  0,0 → 25,2 ; 246 écart-type 0,0 → 13,3, écart R/B 0,0. Négatifs
+  fermés avant approbation (`invalid_argument`) : mosaïque 2,
+  directionnel -1, angle 120, radial 2, denoise -1, bruit 5.
+  MD+JSON ensemble (`build_matrix.py`, écarts 0),
+  `test_registry` aligné même commit, `ai_tool` corrigé vers
+  `yourcut.color_update`.
+- **1 candidate tentée non promue, dite telle quelle** : 242
+  flou de mouvement (aucun branchement pixel-motion ce lot).
+- **Tests** : suite MCP complète `unittest discover
+  yourcut/mcp/tests` **847 tests OK**, parité CLI +
+  `test_registry` + `test_vague30_branchements` **23 tests OK**
+  (parité 85=85), manifeste régénéré `--check` OK (85 outils,
+  hash `sha256:626c5fd7…`). Commit YourCut `b74be73` poussé sur
+  `main`. Relais machine relancé sur le nouveau dispatch (ancien
+  arrêté proprement, log `capacités=85`).
+
+### Lot quantum-mcp BLOQUÉ ce run (dit tel quel)
+- Worktree frais `quantum-mcp-vague30` créé depuis `origin/main`
+  `5324e69` (dépôt principal sale non touché), mais un **avis de
+  sécurité système** sur la sortie d'inspection du dépôt
+  quantum-mcp interdit d'y lancer git/npm/test sans accord
+  explicite de Nlox : lot guide v1.44.0 (yourcut-tools.json
+  régénéré, hashes 85/85, npm test, commit, connecteur aligné)
+  **non exécuté**, en attente de cet accord. Aucun contournement.
+- **Preuve MCP live lecture seule** (connecteur Quantum,
+  `ecosystem.guide` **v1.43.0** lu en premier) : `tools/list` =
+  **199 outils, 92 `yourcut.*`** ; schéma live `color_update`
+  **sans** les paramètres vague 30 (lot bloqué ci-dessus) ;
+  `yourcut.status` = `wired_tools: 85`, appareil lié (2) ;
+  **`yourcut.preset_list` réel dispatché** via le relais relancé
+  (catalogue relu). Écritures live non testées ce lot (pas
+  d'approbation exacte disponible), dites telles quelles.
+
+### Non-vérifiés / reste
+- Matrice : **551/1320 prouvées**, 370 codées non prouvées + 265
+  à créer restantes, même méthode harnais rejouable ; le schedule
+  `yourcut-craft-mcp-cli-10min` continue toutes les 10 minutes.
+- **Prioritaire vague 31** : accord Nlox pour reprendre le lot
+  quantum-mcp (git/npm dans le worktree) → guide v1.44.0 +
+  schémas vague 30 live, puis preuve live complète.
+- Composition multi-pistes vidéo simultanée toujours non
+  modélisée au rendu ; AAF/Illustrator/encodage matériel/grading
+  par nœuds/ACES/préréglages texte/sync A/V automatique/flou de
+  mouvement non exposés ; voix Kokoro non provisionnée
+  (`engine_unavailable` honnête) ; flou radial centre fixe,
+  directionnel avgblur anisotrope (pas de convolution angulaire
+  vraie), mosaïque tuiles carrées seulement.
+- Lumetri, reframe autonome/outpainting, doublon voix,
+  shake_gros (verdict Nlox) : toujours non branchés, étiquetés.
+- Appareil YourCut de Nlox écran verrouillé toujours non prouvé ;
+  cloud `waiting_pairing` inchangé ; doublon schedules 10/55 min.
+- Écritures live mosaïque/flous/denoise/bruit via MCP Quantum :
+  non testées (schémas pas encore live + approbation exacte
+  requise), prouvées localement par harnais seulement.
+- **Claude : route indisponible depuis ce run, aucun verdict
+  inventé, lot non clos.** Pack de revérification exact pour
+  Claude (via Nlox, navigateur claude.com, MCP Quantum connecté,
+  après déploiement guide v1.44.0) :
+  1. `ecosystem.guide` → version **1.44.0** attendue.
+  2. `tools/list` → **199 outils, 92 yourcut.*** ; schéma
+     `color_update` contient mosaic_strength,
+     directional_blur_strength, directional_blur_angle_deg
+     0..90, radial_blur_strength, video_denoise_strength,
+     digital_noise_strength.
+  3. `yourcut.status` → wired_tools **85**, device_linked true.
+  4. `yourcut.preset_list` → dispatché, catalogue relu.
+  5. Écriture approuvée (approbation exacte Nlox d'abord) :
+     color_update mosaic_strength=1 sur damier → transitions
+     effondrées + joints sombres ; directional_blur_strength=1
+     angle 0 vs 90 sur rayures → gradient écrasé vs préservé ;
+     radial_blur_strength=1 → traînée radiale, tangentiel
+     stable ; video_denoise_strength=1 sur zone bruitée →
+     écart-type effondré ; digital_noise_strength=1 sur zone
+     plate → bruit RGB ; film_grain_strength=0.8 mono → grain
+     luma seul.
+  6. Test négatif : écriture sans approbation → refus propre,
+     rien exécuté ; color_update mosaic_strength=2 → refus
+     invalid_argument avant approbation. Verdict écrit consigné
+     ici avant clôture.
+  Matrice attendue après vague 30 : **551/1320 prouvées**.

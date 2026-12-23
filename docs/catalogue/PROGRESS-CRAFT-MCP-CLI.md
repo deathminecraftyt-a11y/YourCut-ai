@@ -648,3 +648,112 @@ parallèle, aucune collision de vague parallèle détectée.
   6. Test négatif : écriture sans approbation → refus propre, rien
      exécuté. Verdict écrit consigné ici §6 avant clôture.
   Matrice attendue après vague 6 : **71/1320 prouvées**.
+
+## Vague 7 — 2026-12-23 ~04:23–05:05 CET (coordinateur-intégrateur, séquentiel)
+
+Resync : YourCut-ai `main` = `origin/main` `273de24`, arbre propre sauf
+l'ancien `docs/mcp-quantum-yourcut-staged.patch` (exclu, non touché) ;
+mémoire ~255 Mo disponibles au lancement → séquentiel strict, aucun
+sous-agent parallèle, aucune collision de vague parallèle détectée.
+
+### Fait prouvé (nouveau travail)
+- **71 promotions matrice sur preuve exécutée par ligne** (harnais
+  rejouable `docs/catalogue/vague7/harnais-promotions-matrice.py`,
+  résultats `docs/catalogue/vague7/preuves-promotions.json`, 159,1 s,
+  projet jetable, approbations hash exact, médias synthétiques réels) :
+  couleur fine luminosité/contraste/gamma/balance des blancs/correction
+  manuelle et primaire mesurées en pixels (427, 428, 430, 431, 442,
+  466), bibliothèque d'effets/flou gaussien/empilement d'effets (234,
+  239, 282), keyframes interpolation linéaire/bézier/position/rotation/
+  échelle/opacité + animation de paramètre (288, 346, 347, 352–355),
+  texte libre/bandeau/crédits/sous-titres manuels + exports SRT/VTT
+  (385, 387, 389, 390, 587, 588, 839), SoundCraft session multipiste/
+  gain/pan/balance/automation volume+pan/keyframes audio/fondus
+  entrant+sortant/EQ/compression/reverb/delay (485, 495–497, 500–504,
+  506, 507, 511, 512 — inserts et automation prouvés en lot approuvé
+  avec bounce modifié, points d'automation et clip_gain non relus dans
+  `audio_session_get`, limites dites dans les preuves),
+  normalisation + LUFS mesuré -15,95 pour cible -16 (528, 529),
+  ducking (537), mixage final/stems/pistes séparées/stéréo/VU-mètres
+  (544, 546, 547, 549, 552, 840, 841), formats WAV/FLAC/AIFF/PCM
+  sondés (792, 795, 796, 799), import haute résolution 3840x2160
+  (803), exports 720p/4K/résolutions et fréquences personnalisées/
+  fréquence constante/choix résolution+FPS/CRF (804, 807, 811, 818,
+  826, 851, 852, 856), ratios 1:1/4:5/21:9 (821–823), profils
+  d'export/file d'attente/rendu par lots/arrière-plan/annulation de
+  rendu/historique/estimation d'espace (847, 856, 867, 870, 871, 875,
+  878, 879), API d'exportation OTIO (1009), détection de piste audio
+  manquante (1247). `ai_tool` de chaque ligne promue corrigé vers
+  l'outil réel branché qui a exécuté la sémantique (exigence
+  `valider_matrice` : une ligne prouvée ne cite que du `branche`).
+  **5 candidates tentées et non prouvées, dites telles quelles** :
+  animations WebP importées comme image sans frames (46), orientation
+  non exposée par probe/QA (84), `audio_waveform`
+  `waveform_unavailable` (492), aucun plugin `limiter` au catalogue
+  32 (508), pas d'ETA dans `job_status` (877,
+  `render_estimate_time` = estimation avant rendu, pas temps
+  restant).
+- **Matrice : 71 → 142 prouvées / 762 codées / 282 à créer / 82 moteur
+  séparé / 52 matériel-cloud-licence** (1320), MD+JSON ensemble (JSON
+  promu avec preuve en tête, MD régénéré `build_matrix.py`), écarts
+  MD/JSON **0**, `valider_matrice()` ok=True, `test_registry.py`
+  aligné (142, ids exactes) dans le même commit.
+- **1 bug réel trouvé par le harnais et corrigé à la racine** : un
+  `plan_id` `token_urlsafe` nu peut commencer par `-` (1/64, observé
+  en vrai) ; la CLI d'approbation documentée
+  `yourcut approve show <id>` le lit comme une option argparse et
+  l'approbation devient impossible. Nouveaux plan_id préfixés
+  `plan_` (comme `req_`/`asset_`) dans `yourcut/core/plan.py` ;
+  régressions `test_vague7_promotions` (2 tests, dont séparateur
+  `--` pour les anciens ids).
+- **Tests relancés sur arbre figé** : suite MCP complète **745 OK**
+  (234,7 s, 743 + 2 vague 7), CLI **32 OK**, manifeste
+  `generer_manifeste.py --check` vert (85 outils, sha256:2b6cbf20…,
+  inchangé : aucun schéma d'outil modifié, donc **aucun lot
+  quantum-mcp ni bump de guide nécessaire** ce lot).
+- **Commit unique poussé** : YourCut-ai `3a17736` sur `main`
+  (`273de24..3a17736`, 37 fichiers). Relais machine relancé sur le
+  nouveau code (`scripts/yourcut-relay-start.sh`, log
+  `capacités=85`) pour que le correctif plan_id soit actif en live.
+- **Preuve MCP live lecture seule** (connecteur Quantum,
+  `ecosystem.guide` **v1.26.0** lu en premier) : `tools/list` =
+  **199 outils, 92 `yourcut.*`** ; `yourcut.status` =
+  `wired_tools: 85`, appareil lié (2) ; **`yourcut.preset_list`
+  réel** (profils catalogue, dont youtube-1080p/4k). Écritures live
+  non testées ce lot (pas d'approbation exacte disponible), dites
+  telles quelles.
+
+### Non-vérifiés / reste
+- Branchements restants non faits ce lot (temps pris par les 71
+  promotions + suite complète) : midi_export artefact confiné,
+  re-mesure bounce fichier publié, heartbeat_age_s, cap lanceur
+  SoundCraft + quota lectures coûteuses — chacun changerait les
+  schémas et exigerait le lot quantum-mcp complet.
+- Matrice : 762 codées non prouvées restantes ; candidates honnêtes
+  suivantes = lignes dont la sémantique est exécutable par un outil
+  branché (même méthode), ou branchements ci-dessus qui débloquent
+  46/84/492/508/877 (probe frames/orientation, génération peaks
+  waveform à l'import, plugin limiter ou alias maximizer documenté,
+  ETA job_status).
+- Écriture live approuvée vague 7 : plan_preview (plan_id préfixé
+  `plan_`) → approbation → effet/texte via MCP live puis relecture.
+- Lumetri 18 paramètres, reframe autonome/outpainting, doublon voix,
+  shake_gros (verdict Nlox) : toujours non branchés, étiquetés.
+- Appareil YourCut de Nlox écran verrouillé toujours non prouvé ;
+  cloud `waiting_pairing` inchangé ; doublon schedules 10/55 min.
+- **Claude : route indisponible depuis ce run, aucun verdict
+  inventé, lot non clos.** Pack de revérification exact pour Claude
+  (via Nlox, navigateur claude.com, MCP Quantum connecté) :
+  1. `ecosystem.guide` → version **1.26.0** attendue.
+  2. `tools/list` → **199 outils, 92 yourcut.***.
+  3. `yourcut.status` → wired_tools **85**, device_linked true.
+  4. `yourcut.preset_list` → 7 profils catalogue ;
+     `yourcut.effect_catalog` → 22 effets + typed_presets.
+  5. Écriture approuvée (approbation exacte Nlox d'abord) :
+     plan_preview → vérifier plan_id préfixé `plan_` → effect_add
+     blur radius=40 plan approuvé → timeline_get relit ; text_update
+     bandeau lower-third → text_list relit ; audio_bounce_create
+     stems approuvé → artefacts stems relus.
+  6. Test négatif : écriture sans approbation → refus propre, rien
+     exécuté. Verdict écrit consigné ici §6 avant clôture.
+  Matrice attendue après vague 7 : **142/1320 prouvées**.

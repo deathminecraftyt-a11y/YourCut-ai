@@ -34,7 +34,7 @@
     "domain": "17. Exportation et rendu",
     "name": "Exportation de sous-titres séparés.",
     "status": "codee_non_prouvee",
-    "evidence": "yourcut/captions/captions_job.py:462-471 ecrit captions.srt/.vtt (test_captions_job.py:56), export/presets.py sidecar_srt; yourcut.export_interchange enum srt|vtt declare mais _NOT_WIRED mcp/server.py:529 (refus write_not_available)",
+    "evidence": "yourcut/captions/captions_job.py:462-471 ecrit captions.srt/.vtt (test_captions_job.py:56), export/presets.py sidecar_srt; yourcut.export_interchange enum srt|vtt declare mais _NOT_WIRED mcp/server.py:529 (refus write_not_available) | MD 2026-12-22: yourcut/captions/captions_job.py:462-471 ecrit captions.srt/.vtt (test_captions_job.py:56), export/presets.py sidecar_srt; yourcut.export_interchange enum srt/v",
     "ai_tool": "yourcut.export_subtitles",
     "next_action": "Brancher export_interchange srt/vtt (ou export_subtitles) sur captions_job, preuve fichier sidecar relu par lecteur externe",
     "created_files": [
@@ -49,7 +49,7 @@
     "domain": "17. Exportation et rendu",
     "name": "Exportation de pistes audio séparées.",
     "status": "codee_non_prouvee",
-    "evidence": "craft/soundcraft file.bounce_stems/export_selected_tracks_as_session (automation/tests/it/automation_roots.rs:267-306), filmcraft export wav|aiff|flac|mp3 (engine commands.rs:2269); aucun outil IA yourcut.* par piste, bounce_mix deny semantique core",
+    "evidence": "craft/soundcraft file.bounce_stems/export_selected_tracks_as_session (automation/tests/it/automation_roots.rs:267-306), filmcraft export wav|aiff|flac|mp3 (engine commands.rs:2269); aucun outil IA yourcut.* par piste, bounce_mix deny semantique core | MD 2026-12-22: craft/soundcraft file.bounce_stems/export_selected_tracks_as_session (automation/tests/it/automation_roots.rs:267-306), filmcraft export wav/aiff/flac/mp3 (engi",
     "ai_tool": "yourcut.export_audio_tracks",
     "next_action": "Brancher yourcut.export_audio_tracks sur SoundCraft bounce confine, preuve un fichier par piste (duree/echantillonnage verifies)",
     "created_files": [
@@ -94,7 +94,7 @@
     "domain": "17. Exportation et rendu",
     "name": "Exportation AAF.",
     "status": "codee_non_prouvee",
-    "evidence": "craft/filmcraft/crates/interchange/src/aaf.rs:61 export() code; yourcut/export refuse aaf (tests/test_export.py:170, formats otio|edl|fcpxml), audit etape10:62,149 AAF non execute/jamais ouvert Media Composer",
+    "evidence": "craft/filmcraft/crates/interchange/src/aaf.rs:61 export() code; yourcut/export refuse aaf (tests/test_export.py:170, formats otio|edl|fcpxml), audit etape10:62,149 AAF non execute/jamais ouvert Media Composer | MD 2026-12-22: craft/filmcraft/crates/interchange/src/aaf.rs:61 export() code; yourcut/export refuse aaf (tests/test_export.py:170, formats otio/edl/fcpxml), audit etape10:62,",
     "ai_tool": "yourcut.export_interchange",
     "next_action": "Exposer format=aaf via FilmCraft interchange confine, preuve ouverture AAF dans outil tiers + pertes rapportees",
     "created_files": [

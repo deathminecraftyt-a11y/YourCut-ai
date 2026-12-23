@@ -20,7 +20,7 @@
     "domain": "1. Gestion des projets et espace de travail",
     "name": "Profils d'utilisation.",
     "status": "a_creer",
-    "evidence": "aucune: aucun profil d'utilisation dans yourcut/ (grep profile = voix/export seulement) ni docs/parite|connexion. Validation profil prouvee: workspace_prefs.validate_profile + tests OK.",
+    "evidence": "aucune: aucun profil d'utilisation dans yourcut/ (grep profile = voix/export seulement) ni docs/parite|connexion. Validation profil prouvee: workspace_prefs.validate_profile + tests OK. | MD 2026-12-22: aucune: aucun profil d'utilisation dans yourcut/ (grep profile = voix/export seulement) ni docs/parite/connexion. Validation profil prouvee: workspace_prefs.val",
     "ai_tool": "yourcut.profile_list / yourcut.profile_upsert (proposes)",
     "next_action": "Persister les profils (store utilisateur) et brancher les outils MCP.",
     "created_files": [

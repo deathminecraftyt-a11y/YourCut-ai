@@ -1,4 +1,9 @@
-"""STATUT VAGUE 3 (2026-12-23) : validation pure NON branchée au MCP/CLI, ne pas compter comme capacité IA.
+"""STATUT VAGUE 5 (2026-12-23) : branché — ``TYPED_OPS_CATALOG`` +
+presets typés servis par ``effect_catalog`` (serveur, donc CLI aussi),
+``typed_preset`` (6 presets validés, hors shake_gros) accepté par
+``effect_add``/``effect_update`` et expansé en paramètres explicites
+dans l'opération du plan approuvé. ``shake_gros`` reste paramètres
+explicites seulement, non validé par Nlox.
 
 EffectCraft typé — vague 2, agent 07 (module disjoint, nouveau).
 

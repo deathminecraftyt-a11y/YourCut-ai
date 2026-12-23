@@ -19,10 +19,10 @@
     "id": 547,
     "domain": "10. Montage et traitement audio",
     "name": "Export de stems.",
-    "status": "a_creer",
-    "evidence": "Aucun regroupement/export stems trouve; seul stem interne: yourcut/engines/ffmpeg/ducking.py music stem mesure, non exporte; logique pure creee+testee: python3 -m unittest yourcut.catalogue.agent_063.test_audio_export_metering -> Ran 9 tests OK (2026-12-21) (plan_stems anti-double-affectation, offset voix captions)",
+    "status": "codee_non_prouvee",
+    "evidence": "Aucun regroupement/export stems trouve; seul stem interne: yourcut/engines/ffmpeg/ducking.py music stem mesure, non exporte; logique pure creee+testee: python3 -m unittest yourcut.catalogue.agent_063.test_audio_export_metering -> Ran 9 tests OK (2026-12-21) (plan_stems anti-double-affectation, offset voix captions) | MD 2026-12-22: yourcut/catalogue/tache07c_audio/audio_tools.py export_stems (1 WAV/groupe, noms assainis, refus écrasement); test réel OK 2026-12-21: test_547_export_stems (aucune fuite entre stems, somme des stems = mix mesurée)",
     "ai_tool": "yourcut.audio_export_stems",
-    "next_action": "Brancher plan_stems sur render_bus par groupe (voice/music/effects), prouver somme des stems = mix",
+    "next_action": "Brancher MCP yourcut.audio_export_stems avec approbation + test IA e2e",
     "created_files": [
       "yourcut/catalogue/agent_063/spec.json",
       "yourcut/catalogue/agent_063/audio_export_metering.py",

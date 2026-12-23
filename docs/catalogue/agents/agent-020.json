@@ -20,7 +20,7 @@
     "domain": "3. Montage vidéo et timeline",
     "name": "Marqueurs avec commentaires.",
     "status": "codee_non_prouvee",
-    "evidence": "meme preuve marqueurs FilmCraft ci-dessus; aucun champ commentaire expose/prouve cote IA | logique pure creee: yourcut/catalogue/agent_020/markers_navigation.py, unittest 3/3 OK (local, non branche MCP/UI)",
+    "evidence": "meme preuve marqueurs FilmCraft ci-dessus; aucun champ commentaire expose/prouve cote IA | logique pure creee: yourcut/catalogue/agent_020/markers_navigation.py, unittest 3/3 OK (local, non branche MCP/UI) | MD 2026-12-22: meme preuve marqueurs FilmCraft ci-dessus; aucun champ commentaire expose/prouve cote IA / logique pure creee: yourcut/catalogue/agent_020/markers_navigation.py",
     "ai_tool": "yourcut.marker_add",
     "next_action": "Exposer comment (kind=comment), round-trip projet + test",
     "created_files": [
@@ -52,7 +52,7 @@
     "domain": "3. Montage vidéo et timeline",
     "name": "Marqueurs de synchronisation.",
     "status": "codee_non_prouvee",
-    "evidence": "docs/parite/montage.md:45 sync marqueurs mentionne; catalogue-filmcraft method=marker; aucun outil sync IA prouve | logique pure creee: yourcut/catalogue/agent_020/markers_navigation.py, unittest 3/3 OK (local, non branche MCP/UI)",
+    "evidence": "docs/parite/montage.md:45 sync marqueurs mentionne; catalogue-filmcraft method=marker; aucun outil sync IA prouve | logique pure creee: yourcut/catalogue/agent_020/markers_navigation.py, unittest 3/3 OK (local, non branche MCP/UI) | MD 2026-12-22: docs/parite/montage.md:45 sync marqueurs mentionne; catalogue-filmcraft method=marker; aucun outil sync IA prouve / logique pure creee: yourcut/catalogue/agent_",
     "ai_tool": "yourcut.marker_nearest_sync",
     "next_action": "Brancher sync marker + alignement asset_id, test sur 2 clips",
     "created_files": [
@@ -68,7 +68,7 @@
     "domain": "3. Montage vidéo et timeline",
     "name": "Repères d'entrée et de sortie.",
     "status": "codee_non_prouvee",
-    "evidence": "server.rs:435 sequence in/out; yourcut/web/app.js scrub/playhead (lecture seule demo); aucun set in/out IA prouve | logique pure creee: yourcut/catalogue/agent_020/markers_navigation.py, unittest 3/3 OK (local, non branche MCP/UI)",
+    "evidence": "server.rs:435 sequence in/out; yourcut/web/app.js scrub/playhead (lecture seule demo); aucun set in/out IA prouve | logique pure creee: yourcut/catalogue/agent_020/markers_navigation.py, unittest 3/3 OK (local, non branche MCP/UI) | MD 2026-12-22: server.rs:435 sequence in/out; yourcut/web/app.js scrub/playhead (lecture seule demo); aucun set in/out IA prouve / logique pure creee: yourcut/catalogue/agent_",
     "ai_tool": "yourcut.timeline_in_out_set",
     "next_action": "Brancher in/out FilmCraft, verifier export borne",
     "created_files": [
@@ -84,7 +84,7 @@
     "domain": "3. Montage vidéo et timeline",
     "name": "Navigation image par image.",
     "status": "a_creer",
-    "evidence": "yourcut/web/app.js: scrub continu 0..1000, aucun pas image par image trouve | logique pure creee: yourcut/catalogue/agent_020/markers_navigation.py, unittest 3/3 OK (local, non branche MCP/UI)",
+    "evidence": "yourcut/web/app.js: scrub continu 0..1000, aucun pas image par image trouve | logique pure creee: yourcut/catalogue/agent_020/markers_navigation.py, unittest 3/3 OK (local, non branche MCP/UI) | MD 2026-12-22: yourcut/web/app.js: scrub continu 0..1000, aucun pas image par image trouve / logique pure creee: yourcut/catalogue/agent_020/markers_navigation.py, unittest 3/",
     "ai_tool": "yourcut.playhead_step",
     "next_action": "UI+outil step +-1/+-10 frames sur grille fps, capture",
     "created_files": [
@@ -116,7 +116,7 @@
     "domain": "3. Montage vidéo et timeline",
     "name": "Zoom de timeline.",
     "status": "a_creer",
-    "evidence": "aucune preuve zoom timeline dans yourcut/web/app.js ni docs/parite (grep zoom) | logique pure creee: yourcut/catalogue/agent_020/markers_navigation.py, unittest 3/3 OK (local, non branche MCP/UI)",
+    "evidence": "aucune preuve zoom timeline dans yourcut/web/app.js ni docs/parite (grep zoom) | logique pure creee: yourcut/catalogue/agent_020/markers_navigation.py, unittest 3/3 OK (local, non branche MCP/UI) | MD 2026-12-22: aucune preuve zoom timeline dans yourcut/web/app.js ni docs/parite (grep zoom) / logique pure creee: yourcut/catalogue/agent_020/markers_navigation.py, unittest",
     "ai_tool": "yourcut.timeline_zoom_set",
     "next_action": "Zoom px/s borne 1..1000 (logique agent_020 testee), UI a brancher",
     "created_files": [
@@ -132,7 +132,7 @@
     "domain": "3. Montage vidéo et timeline",
     "name": "Défilement horizontal.",
     "status": "a_creer",
-    "evidence": "aucune preuve defilement horizontal timeline; web/app.js lanes en % sans scroll | logique pure creee: yourcut/catalogue/agent_020/markers_navigation.py, unittest 3/3 OK (local, non branche MCP/UI)",
+    "evidence": "aucune preuve defilement horizontal timeline; web/app.js lanes en % sans scroll | logique pure creee: yourcut/catalogue/agent_020/markers_navigation.py, unittest 3/3 OK (local, non branche MCP/UI) | MD 2026-12-22: aucune preuve defilement horizontal timeline; web/app.js lanes en % sans scroll / logique pure creee: yourcut/catalogue/agent_020/markers_navigation.py, unittes",
     "ai_tool": "yourcut.timeline_scroll_set",
     "next_action": "Scroll borne centre playhead (logique testee), UI a brancher",
     "created_files": [

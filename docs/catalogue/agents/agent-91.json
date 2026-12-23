@@ -52,7 +52,7 @@
     "domain": "16. Formats vidéo et compatibilité",
     "name": "AIFF.",
     "status": "codee_non_prouvee",
-    "evidence": "export: soundcraft file.rs:110-111 bounce_mix/stems format=aiff bit_depth 16|24|32f; filmcraft commands.rs:2269 format=aiff; import soundcraft mcp.rs:126 AIFF, filmcraft audio.rs:898 aif/aiff/aifc; absence: yourcut/core/assets.py ne sniff pas FORM/AIFF (outil IA non prouve)",
+    "evidence": "export: soundcraft file.rs:110-111 bounce_mix/stems format=aiff bit_depth 16|24|32f; filmcraft commands.rs:2269 format=aiff; import soundcraft mcp.rs:126 AIFF, filmcraft audio.rs:898 aif/aiff/aifc; absence: yourcut/core/assets.py ne sniff pas FORM/AIFF (outil IA non prouve) | MD 2026-12-22: export: soundcraft file.rs:110-111 bounce_mix/stems format=aiff bit_depth 16/24/32f; filmcraft commands.rs:2269 format=aiff; import soundcraft mcp.rs:126 AIFF,",
     "ai_tool": "yourcut.audio.aiff",
     "next_action": "Ajouter sniff FORM/AIFF a assets.py puis brancher yourcut.audio.aiff, test IA import+export + ffprobe",
     "created_files": [

@@ -4,7 +4,7 @@
     "domain": "19. Collaboration et travail en équipe",
     "name": "Permissions par projet.",
     "status": "a_creer",
-    "evidence": "aucune RBAC/équipe dans yourcut/ (grep permission|team|role: bundle/confinement seulement); nouveau core.ProjectPermissions testé 4/4 local, non branché",
+    "evidence": "aucune RBAC/équipe dans yourcut/ (grep permission|team|role: bundle/confinement seulement); nouveau core.ProjectPermissions testé 4/4 local, non branché | MD 2026-12-22: aucune RBAC/équipe dans yourcut/ (grep permission/team/role: bundle/confinement seulement); nouveau core.ProjectPermissions testé 4/4 local, non branché",
     "ai_tool": "yourcut.project.permissions_set",
     "next_action": "Brancher persistance bundle + outil MCP, test bout en bout multi-membres",
     "created_files": [

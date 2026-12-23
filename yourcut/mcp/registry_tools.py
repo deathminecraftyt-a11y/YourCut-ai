@@ -1402,8 +1402,12 @@ TOOL_SPECS: list[dict[str, Any]] = [
     _spec("audio_bounce_create",
           "Bounce SoundCraft du mix ou des stems (wav/aiff/flac, "
           "loudness_preset shorts-youtube|podcast|broadcast-ebu-r128 "
-          "= -14 LUFS Shorts/YouTube), artefacts publiés dans le "
-          "bundle avec LUFS/true-peak mesurés par le moteur."
+          "= -14 LUFS Shorts/YouTube ; preset/normalize refusés en "
+          "stems et ensemble, plage start_s/end_s <= 4 h), artefacts "
+          "confinés publiés dans le bundle, measurements avec "
+          "LUFS/true-peak moteur et verdict qa "
+          "(pass/warn/fail/silent/unmeasured, BS.1770 ; re-mesure du "
+          "fichier non branchée, qa.remeasured_file=false)."
           + _APPROVAL_NOTE,
           _input({"project_id": _ID,
                   "mode": {"type": "string",
@@ -2223,6 +2227,17 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
                                "dans le lot")
             seen.add(key)
     elif name == "lut_apply":
+        # Vague 5 : requête typée fermée effectcraft_color_ops
+        # (ids opaques, asset != LUT, intensity bornée) avant
+        # résolution/approbation.
+        from yourcut.mcp.effectcraft_color_ops import (
+            EffectcraftColorError, LutApplyRequest)
+        try:
+            LutApplyRequest(params["project_id"], params["asset_id"],
+                            params["lut_asset_id"],
+                            params.get("intensity", 1.0))
+        except EffectcraftColorError as exc:
+            raise CanonicalToolError(exc.code, str(exc)) from exc
         assets["source"] = _resolve_asset(
             bundle, doc, params["asset_id"], ("video", "image"))
         assets["lut"] = _resolve_asset(
@@ -2233,6 +2248,16 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
             raise CanonicalToolError(
                 "media_unreadable", "Asset sans piste vidéo/image.")
     elif name == "color_match_apply":
+        from yourcut.mcp.effectcraft_color_ops import (
+            ColorMatchRequest, EffectcraftColorError)
+        try:
+            ColorMatchRequest(
+                params["project_id"], params["asset_id"],
+                params["reference_asset_id"], params.get("at_ms", 0),
+                params.get("reference_at_ms", 0),
+                params.get("strength", 1.0))
+        except EffectcraftColorError as exc:
+            raise CanonicalToolError(exc.code, str(exc)) from exc
         if params["asset_id"] == params["reference_asset_id"]:
             raise _invalid("color_match_apply : source et référence "
                            "doivent être deux assets distincts")
@@ -2365,11 +2390,21 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
                     assets[op["asset_id"]] = _resolve_asset(
                         bundle, doc, op["asset_id"],
                         ("audio", "video", "midi", "other"))
-        if name == "audio_bounce_create" \
-                and params.get("start_s") is not None \
-                and params.get("end_s") is not None \
-                and params["end_s"] <= params["start_s"]:
-            raise _invalid("audio_bounce_create : end_s <= start_s")
+        if name == "audio_bounce_create":
+            # Vague 5 : même validation bounce_qa qu'à l'exécution,
+            # AVANT demande d'approbation (combinaisons ignorées par
+            # le moteur et plage > 4 h refusées sans approbation).
+            from yourcut.mcp.soundcraft_bounce_qa import (
+                BounceQaError, validate_bounce_request)
+            try:
+                validate_bounce_request({
+                    k: params.get(k) for k in (
+                        "mode", "format", "bit_depth",
+                        "loudness_preset", "normalize",
+                        "start_s", "end_s")})
+            except BounceQaError as exc:
+                raise CanonicalToolError(
+                    exc.code, exc.message_fr) from exc
     elif name == "captions_generate":
         _captions_provisioning()
         assets["source"] = _resolve_asset(
@@ -2495,39 +2530,23 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
                 started_ids = [j.get("job_id") for j in jobs
                                if isinstance(j, dict)
                                and j.get("job_id")]
-                cancelled, cancel_failed = [], []
-                for job_id in started_ids:
-                    if render_canceller is None:
-                        cancel_failed.append(job_id)
-                        continue
-                    try:
-                        result = render_canceller(job_id)
-                    except Exception:
-                        cancel_failed.append(job_id)
-                        continue
-                    # Annulation coopérative : seul un statut
-                    # "cancelled" prouvé compte comme annulé ;
-                    # running/terminal = à vérifier, jamais affirmé
-                    # annulé (agent 14, P1-2).
-                    status = result.get("status") if isinstance(
-                        result, dict) else None
-                    if status == "cancelled":
-                        cancelled.append(job_id)
-                    else:
-                        cancel_failed.append(job_id)
+                # Vague 5 : classement honnête render_export_ops —
+                # annulé seulement si statut cancelled prouvé ;
+                # running/queued = demande, terminal = déjà fini
+                # (résultat existant), le reste = à vérifier.
+                from yourcut.mcp.render_export_ops import (
+                    format_batch_partial_failure, rollback_started_jobs)
+                rollback = rollback_started_jobs(
+                    started_ids, render_canceller)
                 code = getattr(exc, "code", "engine_failed")
                 detail = getattr(exc, "message", None) \
                     or getattr(exc, "message_fr", None) or str(exc)
                 raise CanonicalToolError(
                     "render_batch_partial_failure",
-                    f"render_batch_create : échec au démarrage de "
-                    f"l'item {index} ({code} : {detail}). "
-                    f"{len(started_ids)} job(s) déjà démarré(s) : "
-                    f"{started_ids or 'aucun'} ; annulés prouvés "
-                    f"(rollback) : {cancelled or 'aucun'} ; "
-                    "annulation demandée/non prouvée, à vérifier "
-                    f"à vérifier avec job_status/job_cancel : "
-                    f"{cancel_failed or 'aucun'}.") from exc
+                    format_batch_partial_failure(
+                        index=index, code=code, detail=detail,
+                        started_ids=started_ids,
+                        rollback=rollback)) from exc
         return {"project_id": project_id, "jobs": jobs,
                 "total": len(jobs),
                 "message_fr": "Lot de rendus démarré en jobs "

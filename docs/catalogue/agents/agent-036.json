@@ -4,7 +4,7 @@
     "domain": "6. Masques, incrustation et composition",
     "name": "Rotoscopie assistée par IA.",
     "status": "materiel_cloud_licence",
-    "evidence": "aucune : grep ciblé rotoscop|chroma|luma|green screen|rembg|keying sur yourcut/, craft/filmcraft|effectcraft|soundcraft, docs/parite, docs/connexion = 0 résultat ; yourcut/engines/ffmpeg sans filtre chromakey/colorkey/lumakey",
+    "evidence": "aucune : grep ciblé rotoscop|chroma|luma|green screen|rembg|keying sur yourcut/, craft/filmcraft|effectcraft|soundcraft, docs/parite, docs/connexion = 0 résultat ; yourcut/engines/ffmpeg sans filtre chromakey/colorkey/lumakey | MD 2026-12-22: aucune : grep ciblé rotoscop/chroma/luma/green screen/rembg/keying sur yourcut/, craft/filmcraft/effectcraft/soundcraft, docs/parite, docs/connexion = 0 résulta",
     "ai_tool": "yourcut.mask.ai_rotoscope",
     "next_action": "Choisir/licencier un modèle de segmentation vidéo et un moteur séparé (GPU local ou cloud) ; aucun code possible en stdlib.",
     "created_files": []
@@ -14,7 +14,7 @@
     "domain": "6. Masques, incrustation et composition",
     "name": "Suppression d'arrière-plan.",
     "status": "materiel_cloud_licence",
-    "evidence": "aucune : grep ciblé rotoscop|chroma|luma|green screen|rembg|keying sur yourcut/, craft/filmcraft|effectcraft|soundcraft, docs/parite, docs/connexion = 0 résultat ; yourcut/engines/ffmpeg sans filtre chromakey/colorkey/lumakey",
+    "evidence": "aucune : grep ciblé rotoscop|chroma|luma|green screen|rembg|keying sur yourcut/, craft/filmcraft|effectcraft|soundcraft, docs/parite, docs/connexion = 0 résultat ; yourcut/engines/ffmpeg sans filtre chromakey/colorkey/lumakey | MD 2026-12-22: aucune : grep ciblé rotoscop/chroma/luma/green screen/rembg/keying sur yourcut/, craft/filmcraft/effectcraft/soundcraft, docs/parite, docs/connexion = 0 résulta",
     "ai_tool": "yourcut.mask.remove_background",
     "next_action": "Choisir/licencier un modèle de matting (poids + GPU/cloud) en processus séparé ; brancher ensuite sur asset_id.",
     "created_files": []

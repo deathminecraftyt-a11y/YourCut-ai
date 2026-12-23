@@ -4,7 +4,7 @@
     "domain": "2. Importation et gestion des médias",
     "name": "Glisser-déposer des fichiers.",
     "status": "a_creer",
-    "evidence": "aucune pour le dépôt de fichiers: aucun drag/drop fichier dans yourcut/web/app.js|index.html; craft/filmcraft drop = transitions timeline (transition_drop_ui.rs). classify_drop créé+testé (8 tests agent_009 OK) mais UI absente",
+    "evidence": "aucune pour le dépôt de fichiers: aucun drag/drop fichier dans yourcut/web/app.js|index.html; craft/filmcraft drop = transitions timeline (transition_drop_ui.rs). classify_drop créé+testé (8 tests agent_009 OK) mais UI absente | MD 2026-12-22: aucune pour le dépôt de fichiers: aucun drag/drop fichier dans yourcut/web/app.js/index.html; craft/filmcraft drop = transitions timeline (transition_drop_ui.rs",
     "ai_tool": "yourcut.media_drop_classify",
     "next_action": "Brancher ondrop UI web/desktop -> dépôt confiné -> media_drop_classify -> asset_import_batch, capture réelle",
     "created_files": [

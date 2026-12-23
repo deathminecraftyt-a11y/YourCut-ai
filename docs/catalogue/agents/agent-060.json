@@ -78,10 +78,10 @@
     "id": 525,
     "domain": "10. Montage et traitement audio",
     "name": "Suppression des résonances.",
-    "status": "a_creer",
-    "evidence": "aucune dereverb/resonance (grep: rien); seuls notchs hum 50/150/250 dialogue.py; plan notch borne cree agent_060",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune dereverb/resonance (grep: rien); seuls notchs hum 50/150/250 dialogue.py; plan notch borne cree agent_060 | MD 2026-12-22: yourcut/catalogue/tache07c_audio/audio_tools.py suppress_resonances (encoches bandreject aux fréquences fournies, détection auto non revendiquée); test réel OK 2026-12-21: test_525_suppress_resonances (1000 Hz écrasé, 440 Hz préservé)",
     "ai_tool": "yourcut.audio.resonance_suppress",
-    "next_action": "Detection pics spectraux + notchs dynamiques, test synthetique resonance",
+    "next_action": "Détection automatique des pics + branchement MCP avec approbation + test IA e2e",
     "created_files": [
       "yourcut/catalogue/agent_060/spec.json",
       "yourcut/catalogue/agent_060/audio_cleanup_plan.py",

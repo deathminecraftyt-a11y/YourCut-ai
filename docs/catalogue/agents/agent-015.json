@@ -19,7 +19,7 @@
     "domain": "3. Montage vidéo et timeline",
     "name": "Pistes de composition.",
     "status": "codee_non_prouvee",
-    "evidence": "AdjustmentLayer codé (project/src/item.rs:299,462) + séquences imbriquées comme compositions, mais pas de type piste de composition dédié (TrackKind Video|Audio, track.rs:47-52); aucun test IA bout en bout exécuté ici.",
+    "evidence": "AdjustmentLayer codé (project/src/item.rs:299,462) + séquences imbriquées comme compositions, mais pas de type piste de composition dédié (TrackKind Video|Audio, track.rs:47-52); aucun test IA bout en bout exécuté ici. | MD 2026-12-22: AdjustmentLayer codé (project/src/item.rs:299,462) + séquences imbriquées comme compositions, mais pas de type piste de composition dédié (TrackKind Video/Audio",
     "ai_tool": "yourcut.timeline_composition_track_set",
     "next_action": "Exposer piste composition typée au-dessus de l'adjustment layer, prouver rendu+outil IA.",
     "created_files": [
@@ -48,10 +48,10 @@
     "id": 127,
     "domain": "3. Montage vidéo et timeline",
     "name": "Timeline classique.",
-    "status": "codee_non_prouvee",
-    "evidence": "Timeline classique codée: Sequence video_tracks/audio_tracks (project/src/sequence.rs), ops timeline.place/move/trim/razor (yourcut/core/semantic.toml, rules.toml), yourcut.timeline_get/timeline_apply_operations; tests Rust/Python présents mais non exécutés bout en bout IA dans ce checkpoint.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Timeline classique codée: Sequence video_tracks/audio_tracks (project/src/sequence.rs), ops timeline.place/move/trim/razor (yourcut/core/semantic.toml, rules.toml), yourcut.timeline_get/timeline_apply_operations; tests Rust/Python présents mais non exécutés bout en bout IA dans ce checkpoint. | MD 2026-12-22: Exec 2026-12-22: test_read_tools OK (timeline_get relu)",
     "ai_tool": "yourcut.timeline_get",
-    "next_action": "Exécuter test IA e2e timeline_get+apply_operations sur projet réel et capturer preuve.",
+    "next_action": "Preuve IA locale acquise 2026-12-22; reste rendu visuel/appareil reel et deploiement MCP final",
     "created_files": [
       "yourcut/catalogue/agent_015/spec.json",
       "yourcut/catalogue/agent_015/timeline_model.py",

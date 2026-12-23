@@ -126,16 +126,21 @@ class MatriceStricteTest(unittest.TestCase):
         self.assertEqual(rapport["erreurs"], [])
         self.assertTrue(rapport["ok"])
         self.assertEqual(rapport["lignes"], 1320)
-        self.assertEqual(rapport["compteur"]["prouvees_ia"], 10)
+        # Vague 5 : matrice MD/JSON réconciliée sans perte
+        # (57 écarts rétro-portés, preuves ajoutées jamais écrasées).
+        self.assertEqual(rapport["compteur"]["prouvees_ia"], 33)
         self.assertEqual(rapport["compteur"]["matrice_statuts"], {
-            "a_creer": 316, "codee_non_prouvee": 860,
-            "disponible_prouvee_ia": 10,
+            "a_creer": 282, "codee_non_prouvee": 871,
+            "disponible_prouvee_ia": 33,
             "materiel_cloud_licence": 52, "moteur_separe": 82})
 
     def test_prouvees_ids_exactes(self):
         ids = sorted(r["id"] for r in lignes_matrice()
                      if r["status"] == "disponible_prouvee_ia")
-        self.assertEqual(ids, [1, 2, 11, 25, 31, 35, 74, 88, 116, 121])
+        self.assertEqual(ids, [1, 2, 11, 25, 31, 35, 38, 43, 74, 88,
+                               116, 121, 127, 135, 136, 137, 138, 139,
+                               140, 192, 200, 289, 344, 386, 418, 494,
+                               585, 657, 667, 820, 1007, 1008, 1010])
 
     def test_survente_detectee(self):
         for outil in ("yourcut.collab_member_list",  # candidat hors cœur

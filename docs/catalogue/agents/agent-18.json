@@ -116,7 +116,7 @@
     "domain": "3. Montage vidéo et timeline",
     "name": "Synchronisation audio-vidéo.",
     "status": "codee_non_prouvee",
-    "evidence": "catalogue-filmcraft.json:2357 clip.synchronize {method:in|out|timecode|marker|audio,reference}; aucun outil MCP sync; logique pure testée localement: yourcut/catalogue/agent_018/test_timeline_ops.py (12 tests OK, non branchée MCP)",
+    "evidence": "catalogue-filmcraft.json:2357 clip.synchronize {method:in|out|timecode|marker|audio,reference}; aucun outil MCP sync; logique pure testée localement: yourcut/catalogue/agent_018/test_timeline_ops.py (12 tests OK, non branchée MCP) | MD 2026-12-22: catalogue-filmcraft.json:2357 clip.synchronize {method:in/out/timecode/marker/audio,reference}; aucun outil MCP sync; logique pure testée localement: yourcut/ca",
     "ai_tool": "yourcut.clip_synchronize",
     "next_action": "Brancher vers filmcraft, brancher l'outil typé spec.json dans yourcut/mcp (plan approuvé), puis QA navigateur réel (contrôle exercé, effet visible, persistance après rechargement, console/réseau) avant disponible_prouvee_ia",
     "created_files": [

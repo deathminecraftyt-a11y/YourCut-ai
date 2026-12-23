@@ -376,7 +376,9 @@ class SoundcraftToolsTest(unittest.TestCase):
                       loudness_preset="shorts-youtube",
                       normalize=False, start_s=None, end_s=None,
                       work_dir=pathlib.Path(self.tmp.name) / "stems")
-        self.assertEqual(ctx.exception.code, "invalid_argument")
+        # Vague 5 : code typé bounce_qa, plus précis qu'invalid_argument.
+        self.assertEqual(ctx.exception.code,
+                         "unsupported_combination")
 
     def test_refus_typed_sans_session_ni_op_inconnue(self):
         with self.assertRaises(CanonicalToolError) as ctx:

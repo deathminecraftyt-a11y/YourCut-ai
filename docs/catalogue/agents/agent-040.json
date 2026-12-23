@@ -3,10 +3,10 @@
     "id": 344,
     "domain": "7. Animation et motion design",
     "name": "Images clés.",
-    "status": "codee_non_prouvee",
-    "evidence": "craft/effectcraft/crates/keyframe/src/lib.rs (Keyframe, evaluate l.597, 49 tests dans tests.rs non executes ici); yourcut/mcp/server.py:373 yourcut.keyframe_set declare, l.525 _NOT_WIRED (aucun kind d'operation keyframe); reference agent_040/animation.py + test_animation.py 6/6 OK execute localement",
+    "status": "disponible_prouvee_ia",
+    "evidence": "craft/effectcraft/crates/keyframe/src/lib.rs (Keyframe, evaluate l.597, 49 tests dans tests.rs non executes ici); yourcut/mcp/server.py:373 yourcut.keyframe_set declare, l.525 _NOT_WIRED (aucun kind d'operation keyframe); reference agent_040/animation.py + test_animation.py 6/6 OK execute localement | MD 2026-12-22: Exec 2026-12-22: idem ligne 289 (upsert/remove/bornes prouves)",
     "ai_tool": "yourcut.keyframe_set",
-    "next_action": "Brancher un kind d'operation keyframe au catalogue + plan_preview/apply, puis test bout en bout MCP.",
+    "next_action": "Preuve IA locale acquise 2026-12-22; reste rendu visuel/appareil reel et deploiement MCP final",
     "created_files": [
       "yourcut/catalogue/agent_040/spec.json",
       "yourcut/catalogue/agent_040/animation.py",

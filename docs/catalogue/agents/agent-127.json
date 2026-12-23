@@ -19,7 +19,7 @@
     "domain": "24. Accessibilité et compatibilité matérielle",
     "name": "Compatibilité ARM64.",
     "status": "codee_non_prouvee",
-    "evidence": "packaging/macos/build-dmg.sh --arch arm64|x86_64 + .github/workflows/release-test.yml matrice macos arm64 mais linux/windows x86_64 seulement; packaging/README linux-x86_64, MSI windows-x86_64; SoundCraft amont publie arm64 (craft/soundcraft/README.md) mais pas YourCut assemblé; aucun appareil ARM64 réel testé (machine locale x86_64 Linux); agent_127 assess_arm64 testé 12/12",
+    "evidence": "packaging/macos/build-dmg.sh --arch arm64|x86_64 + .github/workflows/release-test.yml matrice macos arm64 mais linux/windows x86_64 seulement; packaging/README linux-x86_64, MSI windows-x86_64; SoundCraft amont publie arm64 (craft/soundcraft/README.md) mais pas YourCut assemblé; aucun appareil ARM64 réel testé (machine locale x86_64 Linux); agent_127 assess_arm64 testé 12/12 | MD 2026-12-22: packaging/macos/build-dmg.sh --arch arm64/x86_64 + .github/workflows/release-test.yml matrice macos arm64 mais linux/windows x86_64 seulement; packaging/README",
     "ai_tool": "yourcut.hardware_arm64_check",
     "next_action": "Builds+tests linux aarch64 et windows arm64 en CI, essai réel Apple Silicon/Snapdragon, publier matrice arch par OS; ne pas annoncer ARM64 global avant preuve appareil.",
     "created_files": [

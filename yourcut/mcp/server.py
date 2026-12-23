@@ -231,6 +231,13 @@ def _effect_fine_props() -> dict[str, Any]:
 
 
 _EFFECT_FINE_PROPS = _effect_fine_props()
+# Vague 5 : presets typés EffectCraft (effectcraft_typed_ops) posables
+# via effect_add/effect_update, expansés en paramètres explicites
+# dans l'opération du plan. shake_gros exclu : non validé par Nlox,
+# paramètres explicites seulement (voir effect_catalog.typed_ops).
+_TYPED_PRESETS = ("shake_petit", "shake_moyen", "punch_drop",
+                  "punch_petit", "velocity_u", "reframe_fond_flou")
+_TYPED_PRESET_SCHEMA = {"type": "string", "enum": list(_TYPED_PRESETS)}
 _TRANSITION_KINDS = ["cut", "crossfade", "fade_to_black",
                      "fade_to_white", "dip_to_color", "wipe", "slide",
                      "zoom"]
@@ -567,27 +574,37 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "Ajoute un effet du catalogue à un clip (effect.add). "
         "Paramètres fins valides uniquement pour le kind qui les "
         "déclare (voir effect_catalog) : combinaison invalide "
-        "refusée au plan_preview, jamais appliquée."
+        "refusée au plan_preview, jamais appliquée. "
+        "typed_preset (shake_petit/shake_moyen/punch_drop/"
+        "punch_petit/velocity_u/reframe_fond_flou, voir "
+        "effect_catalog.typed_presets pour l'expansion exacte à "
+        "mettre dans le plan_preview) expansé en paramètres "
+        "explicites ; incompatible avec preset/paramètres fins."
         + _PLAN_NOTE,
         idempotent=True, destructive=False,
         properties={
             "effect_id": _ID_SCHEMA, "clip_id": _ID_SCHEMA,
             "effect_kind": {"type": "string", "enum": _EFFECT_KINDS},
-            "intensity": _INTENSITY_SCHEMA, **_EFFECT_FINE_PROPS,
+            "intensity": _INTENSITY_SCHEMA,
+            "typed_preset": _TYPED_PRESET_SCHEMA,
+            **_EFFECT_FINE_PROPS,
         },
         required=["effect_id", "clip_id", "effect_kind", "intensity"]),
     _plan_spec(
         "yourcut.effect_update",
         "Modifie un effet existant (paramètres fins valides "
         "uniquement pour le kind qui les déclare, voir "
-        "effect_catalog ; lot atomique effect.remove + "
-        "effect.add du même effect_id ; le plan_preview doit porter "
-        "ces deux opérations)." + _PLAN_NOTE,
+        "effect_catalog ; typed_preset comme effect_add, expansion "
+        "exacte dans effect_catalog.typed_presets ; lot atomique "
+        "effect.remove + effect.add du même effect_id ; le "
+        "plan_preview doit porter ces deux opérations)." + _PLAN_NOTE,
         idempotent=True,
         properties={
             "effect_id": _ID_SCHEMA, "clip_id": _ID_SCHEMA,
             "effect_kind": {"type": "string", "enum": _EFFECT_KINDS},
-            "intensity": _INTENSITY_SCHEMA, **_EFFECT_FINE_PROPS,
+            "intensity": _INTENSITY_SCHEMA,
+            "typed_preset": _TYPED_PRESET_SCHEMA,
+            **_EFFECT_FINE_PROPS,
         },
         required=["effect_id", "clip_id", "effect_kind", "intensity"]),
     _plan_spec(
@@ -1282,6 +1299,35 @@ class McpServer:
                         limit=arguments.get("limit", 50))
             else:
                 payload = self._read_tools.call(name, arguments)
+                if name == "yourcut.effect_catalog":
+                    # Vague 5 : catalogues typés EffectCraft servis
+                    # par l'outil existant (CLI = même serveur, donc
+                    # parité automatique). shake_gros = explicite
+                    # seulement ; Lumetri/reframe autonome = gaps
+                    # nommés dans color_ops, jamais promis.
+                    from yourcut.mcp.effectcraft_color_ops import (
+                        catalog as _color_catalog)
+                    from yourcut.mcp.effectcraft_typed_ops import (
+                        TYPED_OPS_CATALOG, preset as _typed_preset)
+                    payload["typed_ops"] = copy.deepcopy(
+                        TYPED_OPS_CATALOG)
+                    payload["typed_presets"] = {
+                        preset_name: {
+                            "effect_kind": _typed_preset(
+                                preset_name).kind,
+                            "params": _typed_preset(
+                                preset_name).to_params()}
+                        for preset_name in _TYPED_PRESETS}
+                    payload["typed_presets_explicit_only"] = {
+                        "shake_gros": {
+                            "effect_kind": "shake",
+                            "params": _typed_preset(
+                                "shake_gros").to_params(),
+                            "note_fr": "Non validé par Nlox : poser "
+                                       "ces paramètres explicites "
+                                       "via effect_add, pas de "
+                                       "typed_preset."}}
+                    payload["color_ops"] = _color_catalog()
         except _ToolRefusal as refusal:
             return self._tool_error(msg_id, refusal)
         except JobError as exc:
@@ -1694,6 +1740,39 @@ class McpServer:
                 missing=missing, malformed=malformed,
                 approval_level=decision.approval_level)
 
+    def _typed_preset_params(self, arguments: Mapping[str, Any],
+                             kind: str) -> dict[str, Any] | None:
+        """Expansion typed_preset (vague 5) ou None si absent.
+
+        Refus typés : kind incompatible, ou preset/paramètres fins
+        fournis en plus (ambigu : l'expansion doit être l'opération
+        exacte du plan approuvé, rien d'autre).
+        """
+        name = arguments.get("typed_preset")
+        if name is None:
+            return None
+        from yourcut.mcp.effectcraft_typed_ops import (
+            EffectTypedError, preset as _typed_preset)
+        conflicts = [k for k in _EFFECT_FINE_PROPS
+                     if arguments.get(k) is not None]
+        if conflicts:
+            raise _ToolRefusal(
+                "invalid_argument",
+                "typed_preset incompatible avec preset/paramètres "
+                "fins fournis en plus : " + ", ".join(conflicts)
+                + " (expansion exacte seule, voir "
+                "effect_catalog.typed_presets).")
+        try:
+            typed = _typed_preset(name)
+        except EffectTypedError as exc:
+            raise _ToolRefusal("invalid_argument", str(exc)) from exc
+        if typed.kind != kind:
+            raise _ToolRefusal(
+                "invalid_argument",
+                f"typed_preset {name} est pour {typed.kind}, "
+                f"pas {kind}.")
+        return typed.to_params()
+
     def _operations_for(self, name: str,
                         arguments: Mapping[str, Any]) -> list[dict]:
         """Opérations typées reconstruites depuis les paramètres métier.
@@ -1733,9 +1812,13 @@ class McpServer:
                 "effect_id": a["effect_id"], "clip_id": a["clip_id"],
                 "effect_kind": a["effect_kind"],
                 "intensity": a["intensity"]}
-            for key in _EFFECT_FINE_PROPS:
-                if a.get(key) is not None:
-                    params[key] = a[key]
+            typed = self._typed_preset_params(a, a["effect_kind"])
+            if typed is not None:
+                params.update(typed)
+            else:
+                for key in _EFFECT_FINE_PROPS:
+                    if a.get(key) is not None:
+                        params[key] = a[key]
             return [{"op": "effect.add", "params": params}]
         if name in ("yourcut.effect_update", "yourcut.color_update"):
             kind = a["effect_kind"] if name == "yourcut.effect_update" \
@@ -1755,10 +1838,15 @@ class McpServer:
                 if name == "yourcut.effect_update" else (
                     "brightness", "contrast", "saturation_amount",
                     "temperature", "tint", "gamma")
-            for key in fine_keys:
-                if a.get(key) is not None:
-                    add_params[key] = a[key]
-            if not any(k in add_params
+            typed = (self._typed_preset_params(a, kind)
+                     if name == "yourcut.effect_update" else None)
+            if typed is not None:
+                add_params.update(typed)
+            else:
+                for key in fine_keys:
+                    if a.get(key) is not None:
+                        add_params[key] = a[key]
+            if typed is None and not any(k in add_params
                        for k in fine_keys) and exists \
                     and state["effects"][a["effect_id"]].get(
                         "effect_kind") == kind:

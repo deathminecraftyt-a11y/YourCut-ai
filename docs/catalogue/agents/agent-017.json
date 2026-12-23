@@ -36,7 +36,7 @@
     "domain": "3. Montage vidéo et timeline",
     "name": "Montage Ripple.",
     "status": "codee_non_prouvee",
-    "evidence": "catalogue-filmcraft timeline.trim mode=regular|ripple + edit.rippleDelete; docs/parite/montage.md:37-39; yourcut.clip_trim serveur ne porte que start_ms/duration_ms (pas mode ripple); réf. logique testée localement: yourcut/catalogue/agent_017/test_edit_ops.py (9 tests OK, non branchée MCP)",
+    "evidence": "catalogue-filmcraft timeline.trim mode=regular|ripple + edit.rippleDelete; docs/parite/montage.md:37-39; yourcut.clip_trim serveur ne porte que start_ms/duration_ms (pas mode ripple); réf. logique testée localement: yourcut/catalogue/agent_017/test_edit_ops.py (9 tests OK, non branchée MCP) | MD 2026-12-22: catalogue-filmcraft timeline.trim mode=regular/ripple + edit.rippleDelete; docs/parite/montage.md:37-39; yourcut.clip_trim serveur ne porte que start_ms/duratio",
     "ai_tool": "yourcut.clip_ripple_trim",
     "next_action": "Brancher l'outil typé spec.json dans yourcut/mcp (plan approuvé) vers filmcraft:timeline.trim mode=ripple, puis test bout en bout réel + capture avant statut disponible_prouvee_ia",
     "created_files": [

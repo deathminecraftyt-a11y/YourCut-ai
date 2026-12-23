@@ -49,7 +49,7 @@
     "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
     "name": "Gestion des prises.",
     "status": "a_creer",
-    "evidence": "aucun modèle de prise (seul nom d'asset 'prise1' yourcut/export/tests/test_export.py:52); agent_129 Take (scene/shot/take_no/status ok|circled|reject/rating/pic), validation testée, non persisté",
+    "evidence": "aucun modèle de prise (seul nom d'asset 'prise1' yourcut/export/tests/test_export.py:52); agent_129 Take (scene/shot/take_no/status ok|circled|reject/rating/pic), validation testée, non persisté | MD 2026-12-22: aucun modèle de prise (seul nom d'asset 'prise1' yourcut/export/tests/test_export.py:52); agent_129 Take (scene/shot/take_no/status ok/circled/reject/rating/pic",
     "ai_tool": "yourcut.takes_manage",
     "next_action": "Persister prises dans le bundle (métadonnées asset), import nommage scène/plan/prise, UI circled/reject.",
     "created_files": [

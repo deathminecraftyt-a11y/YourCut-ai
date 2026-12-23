@@ -3,10 +3,10 @@
     "id": 221,
     "domain": "4. Transformation et manipulation de l'image",
     "name": "Écran partagé.",
-    "status": "a_creer",
-    "evidence": "aucune preuve d'outil ecran partage: seuls grille multicam moniteur (craft/filmcraft/crates/engine/src/multicam.rs:192) et preset PiP (craft/filmcraft/crates/engine/src/presets.rs:653) ; planificateur cree+teste localement (7 tests OK)",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune preuve d'outil ecran partage: seuls grille multicam moniteur (craft/filmcraft/crates/engine/src/multicam.rs:192) et preset PiP (craft/filmcraft/crates/engine/src/presets.rs:653) ; planificateur cree+teste localement (7 tests OK) | MD 2026-12-22: yourcut/catalogue/tache07d_video_effects/video_effects.py split_screen (2-4 sources, hstack/vstack/xstack grille 2x2, cellule paire); test réel OK 2026-12-21: test_221 (160x90, rouge gauche/bleu droite, grille vert/jaune mesurés, refus grille 2 sources); non branché MCP/UI donc codee_non_prouvee strict",
     "ai_tool": "yourcut.layout.split_screen",
-    "next_action": "Brancher le plan geometry.split_screen_layout sur motion/crop FilmCraft par panneau, rendu de preuve 2 et 4 panneaux, puis exposer l'outil IA.",
+    "next_action": "Brancher MCP avec approbation + test IA e2e, alors disponible_prouvee_ia",
     "created_files": [
       "yourcut/catalogue/agent_026/spec.json",
       "yourcut/catalogue/agent_026/geometry.py",

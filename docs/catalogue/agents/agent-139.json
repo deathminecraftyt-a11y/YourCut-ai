@@ -1,137 +1,137 @@
 [
- {
-  "id": 1215,
-  "domain": "27. Gestion avancée des médias et archivage",
-  "name": "Suppression des ressources inutilisées.",
-  "status": "a_creer",
-  "evidence": "core/assets.py:710 revoke sans suppression du fichier (partagé par hash), core/bundle.py:230 find_orphans = références pendantes (inverse), snapshots gc = blobs seulement; aucune détection d'assets inutilisés ni suppression; agent_139 plan_unused_cleanup testé (dry-run, hash partagé protégé)",
-  "ai_tool": "yourcut.assets_cleanup_unused",
-  "next_action": "Brancher rapport dry-run (clips+générations IA+autres projets) puis suppression sur approbation explicite, corbeille/récupération, test média réel.",
-  "created_files": [
-   "yourcut/catalogue/agent_139/spec.json",
-   "yourcut/catalogue/agent_139/media_archive.py",
-   "yourcut/catalogue/agent_139/test_media_archive.py",
-   "docs/catalogue/agents/agent-139.json"
-  ]
- },
- {
-  "id": 1216,
-  "domain": "27. Gestion avancée des médias et archivage",
-  "name": "Historique de localisation des fichiers.",
-  "status": "a_creer",
-  "evidence": "assets.py Asset: imported_at/by/storage=copied seulement, aucun chemin sérialisé (par design), core/journal.py = transactions projet pas localisations; aucun historique de déplacement; agent_139 location_history_entry testé (type fermé, chemin/secret refusés)",
-  "ai_tool": "yourcut.asset_location_history",
-  "next_action": "Journal d'événements de localisation sans chemin (copied/bundle/quarantine), relink assisté si média déplacé, preuve sur fichier réel déplacé.",
-  "created_files": [
-   "yourcut/catalogue/agent_139/spec.json",
-   "yourcut/catalogue/agent_139/media_archive.py",
-   "yourcut/catalogue/agent_139/test_media_archive.py",
-   "docs/catalogue/agents/agent-139.json"
-  ]
- },
- {
-  "id": 1217,
-  "domain": "27. Gestion avancée des médias et archivage",
-  "name": "Synchronisation des bibliothèques.",
-  "status": "a_creer",
-  "evidence": "aucune bibliothèque ni sync média (grep: sync=fsync/catalogue upstream seulement); connexion/modele.py scope sync:lire/ecrire sans moteur; agent_139 plan_library_sync testé (diff hash, conflit jamais écrasé, suppression non propagée)",
-  "ai_tool": "yourcut.library_sync",
-  "next_action": "Choisir transport (dossier synchronisé/Quantum), plan approuvé push/pull, résolution de conflits UI, preuve deux machines.",
-  "created_files": [
-   "yourcut/catalogue/agent_139/spec.json",
-   "yourcut/catalogue/agent_139/media_archive.py",
-   "yourcut/catalogue/agent_139/test_media_archive.py",
-   "docs/catalogue/agents/agent-139.json"
-  ]
- },
- {
-  "id": 1218,
-  "domain": "27. Gestion avancée des médias et archivage",
-  "name": "Gestion de plusieurs bibliothèques.",
-  "status": "codee_non_prouvee",
-  "evidence": "core/assets.py AssetRegistry multi-projets: scoping project_id strict (IDOR refusé), list_assets par projet, dédup par projet, fichier partagé par hash; mais aucune bibliothèque nommée/partagée entre projets; agent_139 validate_libraries testé",
-  "ai_tool": "yourcut.library_list",
-  "next_action": "Bibliothèques nommées au-dessus du registre (créer/lister/partager entre projets), migration des assets existants, test IA bout en bout.",
-  "created_files": [
-   "yourcut/catalogue/agent_139/spec.json",
-   "yourcut/catalogue/agent_139/media_archive.py",
-   "yourcut/catalogue/agent_139/test_media_archive.py",
-   "docs/catalogue/agents/agent-139.json"
-  ]
- },
- {
-  "id": 1219,
-  "domain": "27. Gestion avancée des médias et archivage",
-  "name": "Sauvegarde incrémentale.",
-  "status": "codee_non_prouvee",
-  "evidence": "core/snapshots.py: blobs adressés par contenu (_write_blob dédup), commit avec parent, gc prudent, outil yourcut.project_snapshot; incrémental au niveau payload seulement, pas sauvegarde externe des médias; agent_139 plan_backup incremental testé",
-  "ai_tool": "yourcut.backup_incremental",
-  "next_action": "Sauvegarde externe incrémentale bundle+médias par hash (destination approuvée), reprise après coupure, restauration prouvée sur gros projet.",
-  "created_files": [
-   "yourcut/catalogue/agent_139/spec.json",
-   "yourcut/catalogue/agent_139/media_archive.py",
-   "yourcut/catalogue/agent_139/test_media_archive.py",
-   "docs/catalogue/agents/agent-139.json"
-  ]
- },
- {
-  "id": 1220,
-  "domain": "27. Gestion avancée des médias et archivage",
-  "name": "Sauvegarde différentielle.",
-  "status": "a_creer",
-  "evidence": "aucun concept de différentielle vs dernière complète dans snapshots.py (chaîne parent seulement); dédup par contenu rend le calcul trivial mais aucune API/plan; agent_139 plan_backup differential testé",
-  "ai_tool": "yourcut.backup_differential",
-  "next_action": "Marquer les sauvegardes complètes, plan différentiel vs complète, chaîne de restauration complète+différentielle prouvée.",
-  "created_files": [
-   "yourcut/catalogue/agent_139/spec.json",
-   "yourcut/catalogue/agent_139/media_archive.py",
-   "yourcut/catalogue/agent_139/test_media_archive.py",
-   "docs/catalogue/agents/agent-139.json"
-  ]
- },
- {
-  "id": 1221,
-  "domain": "27. Gestion avancée des médias et archivage",
-  "name": "Restauration sélective.",
-  "status": "a_creer",
-  "evidence": "snapshots.py:601 restore = payload entier en nouvelle révision, read_payload par snapshot; aucune restauration par fichier/asset; agent_139 plan_selective_restore testé (sous-ensemble du manifeste, inconnu refusé)",
-  "ai_tool": "yourcut.backup_restore_selective",
-  "next_action": "Sélection par asset/document depuis un snapshot, hash revérifié, écriture atomique sans écraser le reste, test sur projet réel.",
-  "created_files": [
-   "yourcut/catalogue/agent_139/spec.json",
-   "yourcut/catalogue/agent_139/media_archive.py",
-   "yourcut/catalogue/agent_139/test_media_archive.py",
-   "docs/catalogue/agents/agent-139.json"
-  ]
- },
- {
-  "id": 1222,
-  "domain": "27. Gestion avancée des médias et archivage",
-  "name": "Migration des projets.",
-  "status": "codee_non_prouvee",
-  "evidence": "core/migrations.py: migrate_document pas à pas, migrate_bundle atomique + backup daté jamais écrasé + recover_bundle, fichier plus récent refusé intact; mais CURRENT_SCHEMA_VERSION=1 et MIGRATIONS={} (aucune migration réelle); agent_139 classify_migration testé",
-  "ai_tool": "yourcut.project_migrate",
-  "next_action": "À la première v2: fixture v1 + migration enregistrée + test de chargement; exposer l'outil IA avec rapport avant/après.",
-  "created_files": [
-   "yourcut/catalogue/agent_139/spec.json",
-   "yourcut/catalogue/agent_139/media_archive.py",
-   "yourcut/catalogue/agent_139/test_media_archive.py",
-   "docs/catalogue/agents/agent-139.json"
-  ]
- },
- {
-  "id": 1223,
-  "domain": "27. Gestion avancée des médias et archivage",
-  "name": "Transfert de projets entre ordinateurs.",
-  "status": "codee_non_prouvee",
-  "evidence": "collab/import_bundle.py import_shared_bundle: zip borné (2000 fichiers/512 Mio, anti-bombe), quarantaine, chemins hostiles/symlinks refusés, rapport hash; mais aucun export zip du bundle+médias; agent_139 validate_transfer_manifest testé (miroir des bornes)",
-  "ai_tool": "yourcut.project_transfer",
-  "next_action": "Export bundle+médias en archive avec manifeste hash (secrets/chemins exclus), import quarantaine existant, aller-retour prouvé entre deux machines.",
-  "created_files": [
-   "yourcut/catalogue/agent_139/spec.json",
-   "yourcut/catalogue/agent_139/media_archive.py",
-   "yourcut/catalogue/agent_139/test_media_archive.py",
-   "docs/catalogue/agents/agent-139.json"
-  ]
- }
+  {
+    "id": 1215,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Suppression des ressources inutilisées.",
+    "status": "codee_non_prouvee",
+    "evidence": "core/assets.py:710 revoke sans suppression du fichier (partagé par hash), core/bundle.py:230 find_orphans = références pendantes (inverse), snapshots gc = blobs seulement; aucune détection d'assets inutilisés ni suppression; agent_139 plan_unused_cleanup testé (dry-run, hash partagé protégé) | MD 2026-12-22: core/assets.py:710 revoke sans suppression du fichier (partagé par hash), core/bundle.py:230 find_orphans = références pendantes (inverse), snapshots gc = blobs Implémenté tâche 7f : plan_unused_cleanup/execute_unused_cleanup (dry-run, confirmation, corbeille récupérable, confinement revérifié), tests réels OK.",
+    "ai_tool": "yourcut.assets_cleanup_unused",
+    "next_action": "Brancher rapport dry-run + approbation explicite au MCP (clips/générations/autres projets) + preuve IA e2e.",
+    "created_files": [
+      "yourcut/catalogue/agent_139/spec.json",
+      "yourcut/catalogue/agent_139/media_archive.py",
+      "yourcut/catalogue/agent_139/test_media_archive.py",
+      "docs/catalogue/agents/agent-139.json"
+    ]
+  },
+  {
+    "id": 1216,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Historique de localisation des fichiers.",
+    "status": "a_creer",
+    "evidence": "assets.py Asset: imported_at/by/storage=copied seulement, aucun chemin sérialisé (par design), core/journal.py = transactions projet pas localisations; aucun historique de déplacement; agent_139 location_history_entry testé (type fermé, chemin/secret refusés)",
+    "ai_tool": "yourcut.asset_location_history",
+    "next_action": "Journal d'événements de localisation sans chemin (copied/bundle/quarantine), relink assisté si média déplacé, preuve sur fichier réel déplacé.",
+    "created_files": [
+      "yourcut/catalogue/agent_139/spec.json",
+      "yourcut/catalogue/agent_139/media_archive.py",
+      "yourcut/catalogue/agent_139/test_media_archive.py",
+      "docs/catalogue/agents/agent-139.json"
+    ]
+  },
+  {
+    "id": 1217,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Synchronisation des bibliothèques.",
+    "status": "a_creer",
+    "evidence": "aucune bibliothèque ni sync média (grep: sync=fsync/catalogue upstream seulement); connexion/modele.py scope sync:lire/ecrire sans moteur; agent_139 plan_library_sync testé (diff hash, conflit jamais écrasé, suppression non propagée)",
+    "ai_tool": "yourcut.library_sync",
+    "next_action": "Choisir transport (dossier synchronisé/Quantum), plan approuvé push/pull, résolution de conflits UI, preuve deux machines.",
+    "created_files": [
+      "yourcut/catalogue/agent_139/spec.json",
+      "yourcut/catalogue/agent_139/media_archive.py",
+      "yourcut/catalogue/agent_139/test_media_archive.py",
+      "docs/catalogue/agents/agent-139.json"
+    ]
+  },
+  {
+    "id": 1218,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Gestion de plusieurs bibliothèques.",
+    "status": "codee_non_prouvee",
+    "evidence": "core/assets.py AssetRegistry multi-projets: scoping project_id strict (IDOR refusé), list_assets par projet, dédup par projet, fichier partagé par hash; mais aucune bibliothèque nommée/partagée entre projets; agent_139 validate_libraries testé",
+    "ai_tool": "yourcut.library_list",
+    "next_action": "Bibliothèques nommées au-dessus du registre (créer/lister/partager entre projets), migration des assets existants, test IA bout en bout.",
+    "created_files": [
+      "yourcut/catalogue/agent_139/spec.json",
+      "yourcut/catalogue/agent_139/media_archive.py",
+      "yourcut/catalogue/agent_139/test_media_archive.py",
+      "docs/catalogue/agents/agent-139.json"
+    ]
+  },
+  {
+    "id": 1219,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Sauvegarde incrémentale.",
+    "status": "codee_non_prouvee",
+    "evidence": "core/snapshots.py: blobs adressés par contenu (_write_blob dédup), commit avec parent, gc prudent, outil yourcut.project_snapshot; incrémental au niveau payload seulement, pas sauvegarde externe des médias; agent_139 plan_backup incremental testé",
+    "ai_tool": "yourcut.backup_incremental",
+    "next_action": "Sauvegarde externe incrémentale bundle+médias par hash (destination approuvée), reprise après coupure, restauration prouvée sur gros projet.",
+    "created_files": [
+      "yourcut/catalogue/agent_139/spec.json",
+      "yourcut/catalogue/agent_139/media_archive.py",
+      "yourcut/catalogue/agent_139/test_media_archive.py",
+      "docs/catalogue/agents/agent-139.json"
+    ]
+  },
+  {
+    "id": 1220,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Sauvegarde différentielle.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucun concept de différentielle vs dernière complète dans snapshots.py (chaîne parent seulement); dédup par contenu rend le calcul trivial mais aucune API/plan; agent_139 plan_backup differential testé | MD 2026-12-22: aucun concept de différentielle vs dernière complète dans snapshots.py (chaîne parent seulement); dédup par contenu rend le calcul trivial mais aucune API/plan; Implémenté tâche 7f : full_backup/differential_backup (nouveaux/modifiés seulement, suppressions consignées, chaîne restaurée prouvée), tests réels OK.",
+    "ai_tool": "yourcut.backup_differential",
+    "next_action": "Brancher yourcut.backup_differential au MCP avec approbation + preuve IA e2e.",
+    "created_files": [
+      "yourcut/catalogue/agent_139/spec.json",
+      "yourcut/catalogue/agent_139/media_archive.py",
+      "yourcut/catalogue/agent_139/test_media_archive.py",
+      "docs/catalogue/agents/agent-139.json"
+    ]
+  },
+  {
+    "id": 1221,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Restauration sélective.",
+    "status": "codee_non_prouvee",
+    "evidence": "snapshots.py:601 restore = payload entier en nouvelle révision, read_payload par snapshot; aucune restauration par fichier/asset; agent_139 plan_selective_restore testé (sous-ensemble du manifeste, inconnu refusé) | MD 2026-12-22: snapshots.py:601 restore = payload entier en nouvelle révision, read_payload par snapshot; aucune restauration par fichier/asset; agent_139 plan_selective_resto Implémenté tâche 7f : restore_backup selection (SHA-256 revérifié, atomique, refus écrasement, corruption détectée), tests réels OK.",
+    "ai_tool": "yourcut.backup_restore_selective",
+    "next_action": "Brancher yourcut.backup_restore_selective au MCP avec approbation + preuve IA e2e.",
+    "created_files": [
+      "yourcut/catalogue/agent_139/spec.json",
+      "yourcut/catalogue/agent_139/media_archive.py",
+      "yourcut/catalogue/agent_139/test_media_archive.py",
+      "docs/catalogue/agents/agent-139.json"
+    ]
+  },
+  {
+    "id": 1222,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Migration des projets.",
+    "status": "codee_non_prouvee",
+    "evidence": "core/migrations.py: migrate_document pas à pas, migrate_bundle atomique + backup daté jamais écrasé + recover_bundle, fichier plus récent refusé intact; mais CURRENT_SCHEMA_VERSION=1 et MIGRATIONS={} (aucune migration réelle); agent_139 classify_migration testé",
+    "ai_tool": "yourcut.project_migrate",
+    "next_action": "À la première v2: fixture v1 + migration enregistrée + test de chargement; exposer l'outil IA avec rapport avant/après.",
+    "created_files": [
+      "yourcut/catalogue/agent_139/spec.json",
+      "yourcut/catalogue/agent_139/media_archive.py",
+      "yourcut/catalogue/agent_139/test_media_archive.py",
+      "docs/catalogue/agents/agent-139.json"
+    ]
+  },
+  {
+    "id": 1223,
+    "domain": "27. Gestion avancée des médias et archivage",
+    "name": "Transfert de projets entre ordinateurs.",
+    "status": "codee_non_prouvee",
+    "evidence": "collab/import_bundle.py import_shared_bundle: zip borné (2000 fichiers/512 Mio, anti-bombe), quarantaine, chemins hostiles/symlinks refusés, rapport hash; mais aucun export zip du bundle+médias; agent_139 validate_transfer_manifest testé (miroir des bornes)",
+    "ai_tool": "yourcut.project_transfer",
+    "next_action": "Export bundle+médias en archive avec manifeste hash (secrets/chemins exclus), import quarantaine existant, aller-retour prouvé entre deux machines.",
+    "created_files": [
+      "yourcut/catalogue/agent_139/spec.json",
+      "yourcut/catalogue/agent_139/media_archive.py",
+      "yourcut/catalogue/agent_139/test_media_archive.py",
+      "docs/catalogue/agents/agent-139.json"
+    ]
+  }
 ]

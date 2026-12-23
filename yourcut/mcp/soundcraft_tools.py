@@ -1329,36 +1329,28 @@ def bounce(bundle: Path, *, mode: str, fmt: str, bit_depth: Any,
            loudness_preset: Optional[str], normalize: bool,
            start_s: Optional[float], end_s: Optional[float],
            work_dir: Path) -> dict:
-    """Bounce mix ou stems dans work_dir (publication par l'appelant)."""
-    if mode not in ("mix", "stems"):
-        raise _invalid("bounce mode : mix|stems")
-    if fmt not in ("wav", "aiff", "flac"):
-        raise _invalid("bounce format : wav|aiff|flac")
-    if bit_depth not in (16, 24, 32):
-        raise _invalid("bounce bit_depth hors catalogue (16|24|32)")
-    if loudness_preset is not None \
-            and loudness_preset not in _LOUDNESS_PRESETS:
-        raise _invalid(f"loudness_preset hors catalogue : "
-                       f"{loudness_preset}")
-    if not isinstance(normalize, bool):
-        raise _invalid("bounce normalize : booléen requis")
-    if mode == "stems" and (loudness_preset is not None or normalize):
-        # Jamais accepté-et-ignoré (audit agent 03) : les stems
-        # sortent au niveau session, sans preset ni normalisation.
-        raise _invalid(
-            "bounce stems : loudness_preset/normalize non "
-            "applicables aux stems (retirer, ou mode=mix)")
-    if loudness_preset is not None and normalize:
-        raise _invalid("bounce : loudness_preset et normalize "
-                       "s'excluent (un seul gain de livraison)")
-    for label, value in (("start_s", start_s), ("end_s", end_s)):
-        if value is not None and (isinstance(value, bool)
-                                  or not isinstance(value, (int, float))
-                                  or not math.isfinite(value)
-                                  or not 0 <= value <= 86400):
-            raise _invalid(f"bounce {label} hors bornes [0, 86400]")
-    if start_s is not None and end_s is not None and end_s <= start_s:
-        raise _invalid("bounce : end_s <= start_s")
+    """Bounce mix ou stems dans work_dir (publication par l'appelant).
+
+    Vague 5 : validation/QA = ``soundcraft_bounce_qa`` (source unique,
+    plus de doublon ici) — combinaisons ignorées par le moteur
+    refusées, plage > 4 h refusée, artefacts confinés vérifiés avant
+    publication, verdict QA loudness joint aux mesures.
+    """
+    from yourcut.mcp.soundcraft_bounce_qa import (
+        BounceQaError, qa_loudness, validate_bounce_artifacts,
+        validate_bounce_request)
+    try:
+        req = validate_bounce_request({
+            "mode": mode, "format": fmt, "bit_depth": bit_depth,
+            "loudness_preset": loudness_preset,
+            "normalize": normalize,
+            "start_s": start_s, "end_s": end_s})
+    except BounceQaError as exc:
+        raise SoundcraftError(exc.code, exc.message_fr) from exc
+    mode, fmt = req["mode"], req["format"]
+    bit_depth, normalize = req["bit_depth"], req["normalize"]
+    loudness_preset = req["loudness_preset"]
+    start_s, end_s = req["start_s"], req["end_s"]
     session = _session_path(bundle)
     if not session.is_file():
         raise SoundcraftError(
@@ -1385,15 +1377,24 @@ def bounce(bundle: Path, *, mode: str, fmt: str, bit_depth: Any,
                     f"{command}={json.dumps(params)}"], cwd=bundle)
     parsed = _parse_run_output(out)
     result = parsed[0]["result"] if parsed else {}
-    files = sorted(p for p in work_dir.iterdir()
-                   if p.is_file() and p.stat().st_size > 0)
-    if not files:
-        raise SoundcraftError(
-            "engine_error",
-            "Bounce SoundCraft sans fichier produit : rien publié.")
+    produced = sorted(p for p in work_dir.iterdir() if p.is_file())
+    try:
+        # Confinement/symlink/extension/.part/homonymes avant toute
+        # publication ; un fichier vide ou en trop = refus, pas tri
+        # silencieux.
+        files = validate_bounce_artifacts(
+            produced, work_dir, mode=mode, fmt=fmt)
+    except BounceQaError as exc:
+        raise SoundcraftError(exc.code, exc.message_fr) from exc
     result = {k: v for k, v in result.items()
               if k not in ("path", "files", "dir")}
     if isinstance(result.get("lufs"), (int, float)):
         # Silence déclaré, jamais un faux succès (moteur : -144).
         result["silent"] = result["lufs"] <= -100
+    # Verdict QA honnête (pass/warn/fail/silent/unmeasured) sur les
+    # mesures moteur ; la re-mesure du fichier publié n'est pas
+    # branchée, donc pas de compare_measurements promis ici.
+    result["qa"] = qa_loudness(
+        result, preset_id=loudness_preset, bit_depth=bit_depth)
+    result["qa"]["remeasured_file"] = False
     return {"result": result, "files": files}

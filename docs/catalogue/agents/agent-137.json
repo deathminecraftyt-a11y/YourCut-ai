@@ -33,10 +33,10 @@
     "id": 1199,
     "domain": "27. Gestion avancée des médias et archivage",
     "name": "Recherche par empreinte numérique.",
-    "status": "a_creer",
-    "evidence": "sha256 stocké et revérifié (assets.py, read_tools asset_probe hash_verified) mais aucune API/outil de recherche par empreinte trouvé (grep core/mcp: asset_list/asset_probe/asset_import seulement) ; agent_137 logique pure testée 4/4, non branchée",
+    "status": "codee_non_prouvee",
+    "evidence": "sha256 stocké et revérifié (assets.py, read_tools asset_probe hash_verified) mais aucune API/outil de recherche par empreinte trouvé (grep core/mcp: asset_list/asset_probe/asset_import seulement) ; agent_137 logique pure testée 4/4, non branchée | MD 2026-12-22: sha256 stocké et revérifié (assets.py, read_tools asset_probe hash_verified) mais aucune API/outil de recherche par empreinte trouvé (grep core/mcp: asset_list/ Implémenté tâche 7f : yourcut/catalogue/tache07f_archive/archive_tools.py build_fingerprint_index/search_by_fingerprint/find_duplicate_fingerprints, tests réels OK (test_archive_tools, 6 tests).",
     "ai_tool": "yourcut.media_search_fingerprint",
-    "next_action": "Brancher search_by_fingerprint (exact/préfixe) sur le registre, scope lecture, preuve MCP.",
+    "next_action": "Brancher yourcut.media_search_fingerprint sur le registre/MCP lecture + preuve IA e2e.",
     "created_files": [
       "yourcut/catalogue/agent_137/spec.json",
       "yourcut/catalogue/agent_137/media_index.py",

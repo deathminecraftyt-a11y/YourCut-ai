@@ -1,4 +1,13 @@
-"""STATUT VAGUE 3 (2026-12-23) : validation pure NON branchée au MCP/CLI, ne pas compter comme capacité IA.
+"""STATUT VAGUE 5 (2026-12-23) : branché partiellement et dit tel
+quel — ``catalog()`` servi par ``effect_catalog`` (serveur/CLI),
+``LutApplyRequest``/``ColorMatchRequest`` valident
+``lut_apply``/``color_match_apply`` avant approbation. NON branchés :
+grade Lumetri 18 paramètres (``ColorGradeRequest.to_craft_operation``,
+aucun outil ne l'exécute), reframe autonome miroir/outpainting
+(artefact seulement, aucun outil), ``parse_unified_request`` (pas de
+surface MCP). La couleur timeline réelle = ``color_update`` avec
+paramètres fins brightness/contrast/saturation_amount/temperature/
+tint/gamma (vague 2 agent-09), pas le curseur intensity seul.
 
 EffectCraft couleur / LUT / reframe — vague 2, agent 08 (module disjoint).
 
@@ -270,8 +279,10 @@ class ColorGradeRequest:
             else:
                 gaps.append(
                     f"{name}={value:g} : aucun équivalent timeline "
-                    "(effet color = intensity seule) — passer par "
-                    "to_craft_operation() / FilmCraft Lumetri")
+                    "exact (color_update = brightness/contrast/"
+                    "saturation_amount/temperature/tint/gamma, "
+                    "échelles différentes) — Lumetri Craft non "
+                    "branché à un outil MCP/CLI à ce jour")
         return {"operations": ops, "gaps": gaps,
                 "fully_representable_in_timeline": not gaps}
 
@@ -604,12 +615,16 @@ def catalog() -> dict:
                        for name, bounds in sorted(LUMETRI_PARAMS.items())},
             "sections": list(LUMETRI_SECTIONS),
             "presets": sorted(COLOR_PRESETS),
-            "craft_tool": "yourcut.color_update (Lumetri, précondition "
-                          "effet lumetri sur le clip)",
+            "craft_tool": None,
+            "lumetri_wired": False,
+            "lumetri_gap": "grade Lumetri 18 paramètres traduit "
+                           "(ColorGradeRequest) mais exécuté par "
+                           "aucun outil MCP/CLI : ne pas le promettre",
+            "timeline_tool": "yourcut.color_update",
+            "timeline_params": ["brightness", "contrast",
+                                "saturation_amount", "temperature",
+                                "tint", "gamma"],
             "timeline_subset": ["saturation", "contrast"],
-            "name_conflict": "yourcut.color_update désigne aussi le "
-                             "curseur timeline intensity seule "
-                             "(server.py) : trancher côté coordinateur",
         },
         "lut_apply": {
             "tool": "yourcut.lut_apply", "asset_id_only": True,
@@ -626,9 +641,10 @@ def catalog() -> dict:
             "modes": list(REFRAME_MODES),
             "bg_styles_autonomous": list(BG_STYLES),
             "timeline_preset": "nlox_reframe_blur",
-            "gap": "fond miroir et outpainting non posables en "
-                   "timeline ; artefact autonome seulement, "
-                   "préflight modèle avant approbation",
+            "gap": "fond miroir timeline posable via effect_add "
+                   "reframe_fill bg_style=mirror ; reframe autonome "
+                   "et outpainting = aucun outil MCP/CLI branché, "
+                   "préflight modèle avant toute approbation future",
         },
         "ui_style": dict(ROYAL_GLASS_TOKENS),
     }

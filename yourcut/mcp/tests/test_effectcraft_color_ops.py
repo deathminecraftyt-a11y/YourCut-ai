@@ -247,7 +247,12 @@ class CatalogueEtParseTest(unittest.TestCase):
         cat = catalog()
         self.assertEqual(cat["color_grade"]["params"]["exposure"],
                          list(LUMETRI_PARAMS["exposure"]))
-        self.assertIn("name_conflict", cat["color_grade"])
+        # Vague 5 : catalogue honnête branché — Lumetri non câblé,
+        # couleur timeline réelle nommée avec ses paramètres fins.
+        self.assertFalse(cat["color_grade"]["lumetri_wired"])
+        self.assertIsNone(cat["color_grade"]["craft_tool"])
+        self.assertEqual(cat["color_grade"]["timeline_tool"],
+                         "yourcut.color_update")
         self.assertTrue(cat["lut_apply"]["asset_id_only"])
         self.assertEqual(cat["ui_style"]["accent_light"], "#1D4ED8")
         self.assertEqual(cat["ui_style"]["accent_dark"], "#3B82F6")

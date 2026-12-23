@@ -108,10 +108,10 @@
     "id": 289,
     "domain": "5. Effets visuels et filtres",
     "name": "Contrôle des effets par images clés.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut.keyframe_set listé yourcut/mcp/tests/test_server.py; bundle.py validation keyframes; docs/parite/effets.md graph editor EffectCraft non vérifié GUI",
+    "status": "disponible_prouvee_ia",
+    "evidence": "yourcut.keyframe_set listé yourcut/mcp/tests/test_server.py; bundle.py validation keyframes; docs/parite/effets.md graph editor EffectCraft non vérifié GUI | MD 2026-12-22: Exec 2026-12-22: test_transition_keyframe_text OK (keyframe sur effet, boucle MCP); rendu visuel NON prouve",
     "ai_tool": "yourcut.keyframe_set",
-    "next_action": "Test e2e keyframe_set + preview aux ticks",
+    "next_action": "Preuve IA locale acquise 2026-12-22; reste rendu visuel/appareil reel et deploiement MCP final",
     "created_files": [
       "yourcut/catalogue/agent_033/spec.json",
       "yourcut/catalogue/agent_033/effect_stack.py",

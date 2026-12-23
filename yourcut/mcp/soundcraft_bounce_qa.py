@@ -1,4 +1,8 @@
-"""STATUT VAGUE 3 (2026-12-23) : validation pure NON branchée au MCP/CLI, ne pas compter comme capacité IA.
+"""STATUT VAGUE 5 (2026-12-23) : branché dans ``audio_bounce_create``
+(validation avant approbation + artefacts confinés + verdict QA dans
+``measurements.qa``) ; ``plan_stem_names``/``compare_measurements``
+restent des briques non exposées (noms moteur, re-mesure fichier non
+branchée), jamais comptées capacités.
 
 Validation bounce/stems SoundCraft + QA loudness BS.1770 (module disjoint).
 

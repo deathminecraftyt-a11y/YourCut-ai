@@ -52,7 +52,7 @@
     "domain": "6. Masques, incrustation et composition",
     "name": "Masques rectangulaires.",
     "status": "codee_non_prouvee",
-    "evidence": "craft/effectcraft/docs/agents.md:436 layer.addMask shape rect|ellipse|rounded; craft/filmcraft/docs/architecture.md §5.3 masks.add cornerRadius; docs/parite/couleur-export.md masques rectangle; agent_034/test_masks.py 3 tests OK (logique pure seulement)",
+    "evidence": "craft/effectcraft/docs/agents.md:436 layer.addMask shape rect|ellipse|rounded; craft/filmcraft/docs/architecture.md §5.3 masks.add cornerRadius; docs/parite/couleur-export.md masques rectangle; agent_034/test_masks.py 3 tests OK (logique pure seulement) | MD 2026-12-22: craft/effectcraft/docs/agents.md:436 layer.addMask shape rect/ellipse/rounded; craft/filmcraft/docs/architecture.md §5.3 masks.add cornerRadius; docs/parite/cou",
     "ai_tool": "yourcut.masks.add_rectangle",
     "next_action": "Prouver bout en bout via MCP FilmCraft/EffectCraft: ajouter, feather/expansion, rendu capturé",
     "created_files": [

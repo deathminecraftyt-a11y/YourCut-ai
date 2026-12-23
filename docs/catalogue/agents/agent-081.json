@@ -88,7 +88,7 @@
     "domain": "14. Génération graphique et ressources créatives",
     "name": "Bibliothèque de stickers.",
     "status": "a_creer",
-    "evidence": "aucune occurrence sticker dans yourcut/, craft/filmcraft|effectcraft|soundcraft, docs/parite, docs/connexion (grep). Créé en zone: registre sticker par asset_id uniquement, doublons rejetés (testé); aucun pack tiers sans licence vérifiée.",
+    "evidence": "aucune occurrence sticker dans yourcut/, craft/filmcraft|effectcraft|soundcraft, docs/parite, docs/connexion (grep). Créé en zone: registre sticker par asset_id uniquement, doublons rejetés (testé); aucun pack tiers sans licence vérifiée. | MD 2026-12-22: aucune occurrence sticker dans yourcut/, craft/filmcraft/effectcraft/soundcraft, docs/parite, docs/connexion (grep). Créé en zone: registre sticker par asset_id",
     "ai_tool": "yourcut.library.stickers.add / .insert",
     "next_action": "Intégrer au modèle projet; pack de stickers originaux YourCut ou import utilisateur par asset_id, preuve rendu.",
     "created_files": [

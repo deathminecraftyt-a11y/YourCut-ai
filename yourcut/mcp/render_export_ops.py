@@ -1,6 +1,10 @@
-"""STATUT VAGUE 3 (2026-12-23) : validation pure NON branchée au MCP/CLI, ne pas compter comme capacité IA.
+"""STATUT VAGUE 5 (2026-12-23) : rollback batch branché dans
+``render_batch_create`` (registry_tools) ; la conversion voix
+(``map_voice_generate_to_synthesize``/``VOICE_DOUBLON``) reste NON
+branchée — doublon voice_generate/voice_synthesize non tranché,
+décision produit/registre en attente, jamais comptée capacité.
 
-Ops disjointes rendu/export (vague 2 agent 14) — NON branché.
+Ops disjointes rendu/export (vague 2 agent 14).
 
 Ce module ne modifie ni n'est importé par les fichiers partagés
 (``registry_tools.py``, ``server.py``, ``jobs_render.py``) : il fournit

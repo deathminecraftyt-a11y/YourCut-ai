@@ -4,7 +4,7 @@
     "domain": "23. Sécurité et protection des données",
     "name": "Stockage cloud facultatif.",
     "status": "materiel_cloud_licence",
-    "evidence": "aucune preuve cloud dans yourcut/connexion|quantum_connection (grep 2026-12-21); politique opt-in créée agent_122/security.py:cloud_policy + test",
+    "evidence": "aucune preuve cloud dans yourcut/connexion|quantum_connection (grep 2026-12-21); politique opt-in créée agent_122/security.py:cloud_policy + test | MD 2026-12-22: aucune preuve cloud dans yourcut/connexion/quantum_connection (grep 2026-12-21); politique opt-in créée agent_122/security.py:cloud_policy + test",
     "ai_tool": "yourcut.security.cloud_configure",
     "next_action": "Brancher un fournisseur cloud au compte de l'utilisateur, chiffrement client, puis test bout en bout.",
     "created_files": [

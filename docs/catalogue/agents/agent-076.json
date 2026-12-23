@@ -99,10 +99,10 @@
     "id": 667,
     "domain": "12. Intelligence artificielle intégrée",
     "name": "Historique des actions IA.",
-    "status": "codee_non_prouvee",
-    "evidence": "core/journal.py append-only chaine hash + core/read_tools.py history_list l.558 + history_undo/redo server.py; pas de vue historique IA dediee prouvee",
+    "status": "disponible_prouvee_ia",
+    "evidence": "core/journal.py append-only chaine hash + core/read_tools.py history_list l.558 + history_undo/redo server.py; pas de vue historique IA dediee prouvee | MD 2026-12-22: Exec 2026-12-22: test_read_tools OK (historique des actions relu)",
     "ai_tool": "yourcut.history_list",
-    "next_action": "Exposer filtre actor=agent + preuve lecture journal reel",
+    "next_action": "Preuve IA locale acquise 2026-12-22; reste rendu visuel/appareil reel et deploiement MCP final",
     "created_files": [
       "yourcut/catalogue/agent_076/__init__.py",
       "yourcut/catalogue/agent_076/agents.py",

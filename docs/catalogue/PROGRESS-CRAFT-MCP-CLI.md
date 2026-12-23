@@ -3981,3 +3981,60 @@ continuation honnête, jamais annoncé terminé.
   fin totale, appareil écran verrouillé non prouvé, cloud
   `waiting_pairing`, AAF/ACES/grading par nœuds, Kokoro ;
   schedules 10/55 min toujours actifs, aucun supprimé.
+
+## Rattrapage vague 38 + vague 39 — 2026-12-23 ~17:34–18:10 CET
+
+- **Accord précis de Nlox (17:34 CET)** : traiter quand même le
+  dépôt quantum-mcp malgré l'avis de risque d'exécution,
+  exposer les schémas vague 38, guide v1.50.0, tester,
+  pousser, déployer.
+- **Rattrapage vague 38 prouvé live** : clone frais quantum-mcp
+  `1ce1cc0`, `server/data/yourcut-tools.json` régénéré depuis le
+  manifeste (hashes 85/85, 5 schémas changés), guide
+  **v1.50.0**, npm test **512/512**, commit quantum-mcp
+  `bbcedc5` poussé, connecteur aligné. Preuve live lecture
+  seule : ecosystem.guide v1.50.0 phrase vague 38, tools/list
+  199/92 yourcut.*, 6 paramètres vague 38 dans le schéma live
+  color_update, yourcut.status wired_tools 85 appareil lié,
+  preset_list dispatché. Écritures live non testées (pas
+  d'approbation exacte), dites telles quelles.
+- **Vague 39 prouvée** : 321 compositing multicouche
+  composite_multilayer_strength, 322 précomposition
+  precompose_strength, 323 compositions imbriquées
+  nested_composition_strength, 328 compositing par calques
+  layer_composite_strength, 329 fusion de vidéos
+  video_merge_strength, 337 animation d'images
+  image_animation_strength (tous 0..1 color_update, motifs geq
+  déclarés, aucun vrai graphe de calques/multi-pistes
+  prétendu, refus hors bornes avant approbation 6/6). Harnais
+  vague39 **6/6** mesurés (multicouche haut 34 centre 119 bas
+  65 ; précomp centre 119 coin 0 ; imbriqué centre 119 anneau
+  29 coin 0 ; calques gauche 34 centre 119 droite 65 ; fusion
+  gauche 119 droite 135 ; animation gauche t0.2 119 droite
+  t1.8 119 gauche t1.8 0). Matrice **591 → 597/1320 prouvées**
+  (333 codées non prouvées, 256 à créer, 82 moteur séparé, 52
+  matériel/cloud/licence), MD et JSON agents 037/038/039
+  réconciliés. Manifeste sha256:a69af2d9… + --check vert (85
+  outils), parité CLI 85=85, suite MCP complète **871 tests :
+  2 échecs initiaux = test registre matrice (591 attendu),
+  corrigé pour 597 puis test_registry OK** ; les 869 autres
+  passaient déjà. Commit YourCut `7f05415` poussé.
+- **Lot quantum-mcp vague 39** (même accord précis) : guide
+  **v1.51.0**, npm test **512/512**, commit `5ed5a41` poussé,
+  connecteur aligné, relais machine relancé. Preuve live :
+  guide v1.51.0 phrase vague 39, tools/list 199/92, 6
+  paramètres vague 39 dans le schéma live, status 85 appareil
+  lié, preset_list dispatché. Écritures live non testées.
+- **Claude : route indisponible depuis ce run, aucun verdict
+  inventé, lots 38/39 non clos.** Pack exact : ecosystem.guide
+  1.51.0, tools/list 199/92, schémas vague 38+39, status 85,
+  preset_list, écriture approuvée pack/masques/compositing +
+  négatif sans approbation et hors bornes.
+- **Prochaines candidates vague 40** : 338 animation de
+  vidéos, 339 animation de formes, 340 animation de logos,
+  342 animation 2D, 356 animation de couleur, 357 animation
+  de masques (à vérifier non couvertes).
+- Reste : matrice 597/1320, appareil écran verrouillé non
+  prouvé, cloud waiting_pairing, multi-pistes simultané réel,
+  AAF/ACES/grading par nœuds, Kokoro ; schedules toujours
+  actifs, aucun supprimé.

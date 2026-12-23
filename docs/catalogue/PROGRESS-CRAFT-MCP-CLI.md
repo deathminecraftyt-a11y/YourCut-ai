@@ -2252,3 +2252,115 @@ quantum-mcp inclus et prouvé live avant la deadline.
      invalid_argument avant approbation. Verdict écrit consigné
      ici avant clôture.
   Matrice attendue après vague 22 : **509/1320 prouvées**.
+
+## Vague 23 — 2026-12-23 ~10:32–10:50 CET (coordinateur-intégrateur, séquentiel)
+
+Resync : `main = origin/main = 9e6d72f` au départ, arbre propre sauf
+ancien `docs/mcp-quantum-yourcut-staged.patch` exclu/non touché.
+Mémoire ~550 Mo disponibles, load faible : séquentiel strict, aucun
+sous-agent parallèle (réduction documentée, règle saturation Nlox —
+15 agents demandés mais jamais au prix de la saturation). Deadline
+initiale 10:37 CET dépassée sans achèvement total : continuation
+honnête, jamais annoncé terminé.
+
+### Nouveau travail prouvé (séparé du préexistant)
+- **Branchements vague 23** dans `color_update` (même patron que
+  vagues 18-22 : core borné, schéma MCP, catalogue, mapping milli,
+  manifeste régénéré) : **465 tone mapping** `tone_map` (enum fermé
+  reinhard/hable/mobius) + `tone_map_strength` 0..1 (filtre ffmpeg
+  tonemap en linéaire float gbrpf32le, peak borné 1..10, desat=0 ;
+  compression des hautes lumières, pas un pipeline HDR complet,
+  limite déclarée) et **478 masques colorimétriques**
+  `color_mask_mode` (enum fermé off/white_black/color_gray) +
+  `color_mask_range` (famille, masque Cb/Cr geq construit par le
+  moteur, jamais d'expression libre).
+- **Matrice +2 promotions** sur preuve exécutée par ligne (harnais
+  rejouable `docs/catalogue/vague23/`, 31,5 s, projets jetables,
+  approbations hash exact, médias synthétiques réels) :
+  **509 → 511/1320 prouvées**, 405 → 403 codées non prouvées, 272 à
+  créer, 82 moteur séparé, 52 matériel/cloud/licence inchangés.
+  465 reinhard strength=1 zone claire rendu 134,8 vs neutre 236,5,
+  zone sombre 42,8 vs 46,5 ; 478 white_black reds gauche 255 droite
+  0, color_gray reds rouge conservé bleu désaturé. Négatifs fermés
+  avant approbation : tone_map_strength=1,5, tone_map=aces,
+  color_mask_mode=invert, color_mask_range=skin, expression libre.
+  MD+JSON ensemble, écarts 0, `test_registry` aligné même commit,
+  `ai_tool` corrigé vers l'outil réel branché.
+- **2 candidates tentées non prouvées, dites telles quelles** :
+  474 corrections sélectives (sémantique déjà comptée ligne 443
+  correction secondaire + sélection HSL vague 19, pas de double
+  comptage), 843 AAF (format fermé).
+- **Tests** : suite MCP complète `unittest discover yourcut/mcp/tests`
+  **OK** (exit 0), CLI `test_cli` + parité CLI **34 tests OK**
+  (parité 85=85), `test_registry` + `test_vague23_branchements`
+  **15 tests OK**, manifeste régénéré `--check` OK (85 outils, hash
+  `sha256:4c70d105…`). Commit YourCut `ff80374` poussé sur `main`.
+  Relais machine relancé sur le nouveau dispatch (ancien arrêté
+  proprement, log `capacités=85` ; un premier relais relancé est mort
+  silencieusement après ~2 min, relancé à nouveau, dispatch live
+  ensuite prouvé done).
+
+### Lot quantum-mcp v1.37.0 prouvé live
+- Worktree frais `quantum-mcp-vague23` depuis `origin/main`
+  `e9d2c84` (dépôt principal sale non touché).
+  `server/data/yourcut-tools.json` régénéré depuis le manifeste
+  YourCut `sha256:4c70d105…` + specs serveur locales : exactement
+  5 schémas changés (color_update, effect_add, effect_update,
+  plan_preview, timeline_apply_operations) et 1 description
+  (color_update), aucun autre écart sur les 85 outils. Guide
+  **v1.37.0** (compteurs exacts inchangés 199 outils, 92 yourcut.*,
+  85 dispatch ; phrase vague 23 ajoutée). **npm test 512/512**
+  (racine). Commit quantum-mcp `b1e92a7` poussé sur `main`.
+  Connecteur `custom.quantum-mcp` aligné v1.37.0 (tests 4/4).
+- **Preuve MCP live lecture seule** (connecteur Quantum,
+  `ecosystem.guide` **v1.37.0** lu en premier, phrase vague 23
+  présente, déploiement prouvé par le guide servi) : `tools/list` =
+  **199 outils, 92 `yourcut.*`**, schéma live `color_update`
+  contient tone_map enum reinhard/hable/mobius,
+  tone_map_strength 0..1, color_mask_mode enum
+  off/white_black/color_gray, color_mask_range enum famille ;
+  `yourcut.status` = `wired_tools: 85`, appareil lié (2) ;
+  **`yourcut.preset_list` réel dispatché** via le relais relancé
+  (commande d'abord pending, `command_status` = done, catalogue
+  relu). Écritures live non testées ce lot (pas d'approbation exacte
+  disponible), dites telles quelles.
+
+### Non-vérifiés / reste
+- Matrice : **511/1320 prouvées**, 403 codées non prouvées + 272 à
+  créer restantes, même méthode harnais rejouable ; le schedule
+  `yourcut-craft-mcp-cli-10min` continue toutes les 10 minutes.
+- Composition multi-pistes vidéo simultanée toujours non modélisée
+  au rendu ; AAF/Illustrator/encodage matériel/grading par nœuds
+  non exposés ; voix Kokoro non provisionnée
+  (`engine_unavailable` honnête) ; tone mapping = filtre tonemap
+  SDR/linéaire (pas pipeline HDR/ACES), masque colorimétrique =
+  masque famille Cb/Cr heuristique (pas qualifier HSL complet avec
+  feather).
+- Lumetri, reframe autonome/outpainting, doublon voix, shake_gros
+  (verdict Nlox) : toujours non branchés, étiquetés.
+- Appareil YourCut de Nlox écran verrouillé toujours non prouvé ;
+  cloud `waiting_pairing` inchangé ; doublon schedules 10/55 min.
+- Écritures live tone_map/color_mask via MCP Quantum : non testées
+  (approbation exacte requise), prouvées localement par harnais
+  seulement.
+- **Claude : route indisponible depuis ce run, aucun verdict
+  inventé, lot non clos.** Pack de revérification exact pour
+  Claude (via Nlox, navigateur claude.com, MCP Quantum connecté,
+  guide v1.37.0 déployé) :
+  1. `ecosystem.guide` → version **1.37.0** attendue.
+  2. `tools/list` → **199 outils, 92 yourcut.*** ; schéma
+     `color_update` contient tone_map enum reinhard/hable/mobius,
+     tone_map_strength 0..1, color_mask_mode enum
+     off/white_black/color_gray, color_mask_range enum famille.
+  3. `yourcut.status` → wired_tools **85**, device_linked true.
+  4. `yourcut.preset_list` → dispatché, catalogue relu.
+  5. Écriture approuvée (approbation exacte Nlox d'abord) :
+     color_update tone_map=reinhard tone_map_strength=1 sur
+     dégradé → hautes lumières compressées mesurées ;
+     color_mask_mode=white_black color_mask_range=reds sur
+     rouge/bleu → gauche blanche, droite noire.
+  6. Test négatif : écriture sans approbation → refus propre,
+     rien exécuté ; color_update tone_map_strength=1.5 → refus
+     invalid_argument avant approbation. Verdict écrit consigné
+     ici avant clôture.
+  Matrice attendue après vague 23 : **511/1320 prouvées**.

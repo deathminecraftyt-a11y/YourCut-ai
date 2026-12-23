@@ -34,7 +34,9 @@ Règles (spec étape 8) :
   champ ``path``/``command``), ni en sortie (les clés de chemin/secret
   sont retirées récursivement ; médias et aperçus par identifiant).
 - **Pagination** convention Quantum MCP : ``limit`` + ``total``
-  (+ ``truncated``), sans offset/cursor.
+  (+ ``truncated``), sans offset/cursor — sauf ``timeline_get`` :
+  ``offset`` + ``next_offset`` par section, car une relecture de
+  montage tronquée à 200 sans suite possible rend l'IA aveugle.
 - Temps en **ticks entiers** (254 016 000 000/s), comme les Craft.
 - Annotations MCP exactes du tableau : ``readOnlyHint=true``,
   ``destructiveHint=false``, ``idempotentHint=true``,
@@ -142,6 +144,14 @@ def _limit(args: dict[str, Any], default: int = 50, maximum: int = 200) -> int:
     return value
 
 
+def _offset(args: dict[str, Any]) -> int:
+    value = args.get("offset", 0)
+    if isinstance(value, bool) or not isinstance(value, int) \
+            or value < 0:
+        raise _invalid("offset : entier >= 0 attendu.")
+    return value
+
+
 def _opt_ticks(args: dict[str, Any], key: str) -> int | None:
     value = args.get(key)
     if value is None:
@@ -167,12 +177,23 @@ def _opt_str(args: dict[str, Any], key: str, max_len: int = 64) -> str | None:
     return value
 
 
-def _page(items: list[Any], limit: int) -> tuple[list[Any], dict[str, Any]]:
-    return items[:limit], {
+def _page(items: list[Any], limit: int,
+          offset: int | None = None) -> tuple[list[Any], dict[str, Any]]:
+    # ``offset=None`` (défaut) : outil sans pagination par offset, meta
+    # historique inchangée — ne pas annoncer un ``next_offset`` que
+    # l'outil refuserait ensuite. Seul ``timeline_get`` pagine.
+    start = offset or 0
+    page = items[start:start + limit]
+    truncated = start + len(page) < len(items)
+    meta: dict[str, Any] = {
         "total": len(items),
         "limit": limit,
-        "truncated": len(items) > limit,
+        "truncated": truncated,
     }
+    if offset is not None:
+        meta["offset"] = offset
+        meta["next_offset"] = offset + limit if truncated else None
+    return page, meta
 
 
 def _sanitize(value: Any) -> Any:
@@ -719,7 +740,7 @@ class ReadTools:
     # -- 3. timeline -------------------------------------------------------
 
     def timeline_get(self, args: dict[str, Any]) -> dict[str, Any]:
-        _check_args(args, {"project_id", "timeline_id", "limit"},
+        _check_args(args, {"project_id", "timeline_id", "limit", "offset"},
                     "yourcut.timeline_get")
         bundle = self._project(_req_id(args, "project_id"))
         timelines = bundle.section("timelines")
@@ -738,7 +759,8 @@ class ReadTools:
         clips = sorted(
             clips,
             key=lambda c: (str(c.get("track", "")),
-                           c.get("start_ticks") or 0))
+                           c.get("start_ticks") or 0,
+                           str(c.get("id", ""))))
         duration = 0
         tracks: dict[str, int] = {}
         for clip in clips:
@@ -749,7 +771,8 @@ class ReadTools:
             track = str(clip.get("track", "?"))
             tracks[track] = tracks.get(track, 0) + 1
         limit = _limit(args, default=100)
-        page, meta = _page(_sanitize(clips), limit)
+        offset = _offset(args)
+        page, meta = _page(_sanitize(clips), limit, offset)
         # Relecture du montage complet (lot A FilmCraft P0) : sans les
         # sections transitions/effects/texts du bundle, l'IA pose une
         # transition ou un effet puis ne peut pas vérifier ce qu'elle a
@@ -758,7 +781,9 @@ class ReadTools:
         # transition dont un seul côté est ici reste visible, c'est un
         # montage cassé à montrer, pas à cacher). Les textes n'ont pas
         # de timeline_id dans le modèle : section projet renvoyée telle
-        # quelle. Même pagination ``limit`` que les clips, totaux
+        # quelle. Même pagination ``limit``+``offset`` que les clips
+        # (un seul offset partagé, ``next_offset`` par section dit quand
+        # s'arrêter ; vérifier ``revision`` entre deux pages), totaux
         # explicites par section, sanitisation chemins/secrets incluse.
         clip_ids = {c.get("id") for c in clips}
         clip_start = {c.get("id"): c.get("start_ticks") or 0
@@ -773,21 +798,44 @@ class ReadTools:
              or t.get("to_clip") in clip_ids),
             key=lambda t: (clip_start.get(t.get("from_clip"), 0),
                            str(t.get("id", ""))))
+        # Ordre des effets = ordre de lecture du montage : position du
+        # clip porteur (piste, start, id), puis empilement ``order``
+        # (absent/invalide = 500, comme le tri de rendu agent_loop),
+        # puis id. Un effet référencé par un clip mais dont le champ
+        # ``clip`` est absent/autre hérite du clip qui le référence.
+        clip_by_id = {c.get("id"): c for c in clips}
+        owner: dict[Any, dict[str, Any]] = {}
+        for clip in clips:
+            for fx_id in clip.get("effects") or []:
+                if isinstance(fx_id, str):
+                    owner.setdefault(fx_id, clip)
+
+        def _effect_key(effect: dict[str, Any]) -> tuple:
+            clip = clip_by_id.get(effect.get("clip")) \
+                or owner.get(effect.get("id")) or {}
+            order = effect.get("order")
+            if isinstance(order, bool) or not isinstance(order, int):
+                order = 500
+            return (str(clip.get("track", "")),
+                    clip.get("start_ticks") or 0,
+                    str(clip.get("id", "")), order,
+                    str(effect.get("id", "")))
+
         effects = sorted(
             (e for e in bundle.section("effects")
              if e.get("clip") in clip_ids
              or e.get("id") in referenced_fx),
-            key=lambda e: (str(e.get("clip", "")),
-                           str(e.get("id", ""))))
+            key=_effect_key)
         texts = sorted(
             bundle.section("texts"),
             key=lambda t: (str(t.get("track", "")),
                            t.get("start_ticks") or 0,
                            str(t.get("id", ""))))
         transitions_page, transitions_meta = _page(
-            _sanitize(transitions), limit)
-        effects_page, effects_meta = _page(_sanitize(effects), limit)
-        texts_page, texts_meta = _page(_sanitize(texts), limit)
+            _sanitize(transitions), limit, offset)
+        effects_page, effects_meta = _page(
+            _sanitize(effects), limit, offset)
+        texts_page, texts_meta = _page(_sanitize(texts), limit, offset)
         return {
             "project_id": bundle.project_id,
             "revision": bundle.doc.get("revision"),
@@ -801,12 +849,15 @@ class ReadTools:
             "transitions": transitions_page,
             "transitions_total": transitions_meta["total"],
             "transitions_truncated": transitions_meta["truncated"],
+            "transitions_next_offset": transitions_meta["next_offset"],
             "effects": effects_page,
             "effects_total": effects_meta["total"],
             "effects_truncated": effects_meta["truncated"],
+            "effects_next_offset": effects_meta["next_offset"],
             "texts": texts_page,
             "texts_total": texts_meta["total"],
             "texts_truncated": texts_meta["truncated"],
+            "texts_next_offset": texts_meta["next_offset"],
             **meta,
         }
 
@@ -1450,22 +1501,33 @@ TOOL_SPECS: list[dict[str, Any]] = [
     _spec("yourcut.timeline_get",
           "Timeline d'un projet : pistes, clips en ticks, transitions, "
           "effets et textes du montage (relecture complète avant rendu), "
-          "paginés par limit, totaux par section.",
+          "paginés par limit+offset (next_offset par section, vérifier "
+          "revision entre pages), effets en ordre timeline puis "
+          "empilement, totaux par section.",
           _input({"project_id": _ID_SCHEMA, "timeline_id": _ID_SCHEMA,
-                  "limit": _limit_schema(100, 200)}, ["project_id"]),
-          _output({**_PROJECT_PROPS, "timeline_id": _ID_SCHEMA,
+                  "limit": _limit_schema(100, 200),
+                  "offset": {"type": "integer", "minimum": 0,
+                             "default": 0}}, ["project_id"]),
+          _output({**_PROJECT_PROPS,
+                   "offset": {"type": "integer"},
+                   "next_offset": {"type": ["integer", "null"]},
+                   "timeline_id": _ID_SCHEMA,
                    "duration_ticks": {"type": "integer"},
                    "tracks": {"type": "array"},
                    "clips": {"type": "array"},
                    "transitions": {"type": "array"},
                    "transitions_total": {"type": "integer"},
                    "transitions_truncated": {"type": "boolean"},
+                   "transitions_next_offset": {
+                       "type": ["integer", "null"]},
                    "effects": {"type": "array"},
                    "effects_total": {"type": "integer"},
                    "effects_truncated": {"type": "boolean"},
+                   "effects_next_offset": {"type": ["integer", "null"]},
                    "texts": {"type": "array"},
                    "texts_total": {"type": "integer"},
-                   "texts_truncated": {"type": "boolean"}})),
+                   "texts_truncated": {"type": "boolean"},
+                   "texts_next_offset": {"type": ["integer", "null"]}})),
     _spec("yourcut.asset_list",
           "Assets d'un projet (par asset_id, jamais par chemin).",
           _input({"project_id": _ID_SCHEMA,

@@ -207,9 +207,15 @@ exacte montrée, pour :
 
 ## 6. Lecture : règles de bonne conduite
 
-- Pagination `limit` + `total` (+ `truncated`), sans offset/cursor :
-  si `truncated=true`, le dire et relire avec un `limit` adapté plutôt
-  que conclure sur une liste partielle.
+- Pagination `limit` + `total` (+ `truncated`), sans offset/cursor —
+  sauf `yourcut.timeline_get` : si `truncated=true` (ou
+  `transitions_truncated` / `effects_truncated` / `texts_truncated`),
+  relire avec `offset` = `next_offset` (resp. `transitions_next_offset`
+  / `effects_next_offset` / `texts_next_offset`) jusqu'à `null`, en
+  vérifiant que `revision` n'a pas changé entre deux pages ; les
+  effets y sortent en ordre de timeline puis d'empilement (`order`).
+  Pour les autres listes, si `truncated=true`, le dire et relire avec
+  un `limit` adapté plutôt que conclure sur une liste partielle.
 - Un outil de lecture ne rend **jamais le média original** : aperçus
   réduits ou références (id + hash), peaks de waveform, probe stocké.
   Un aperçu, une waveform ou un rapport QA absent donne une erreur

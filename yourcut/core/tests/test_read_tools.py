@@ -244,6 +244,128 @@ class ReadToolsTest(unittest.TestCase):
             self.assertIn(key, props)
             self.assertIn(mot_fr, spec["description"])
 
+    def test_timeline_get_offset_et_ordre_effets(self):
+        # >limit éléments : la suite doit être atteignable par offset,
+        # et les effets sortent en ordre timeline puis empilement.
+        clips = [{"id": f"clip_{i}", "asset": "asset_01", "track": "V1",
+                  "start_ticks": i * S, "duration_ticks": S,
+                  "effects": [f"fx_{i}"]} for i in range(5)]
+        # clip_0 porte en plus un empilement à vérifier : fx_z(order 0)
+        # avant fx_0(order 1), malgré l'ordre lexicographique inverse.
+        clips[0]["effects"] = ["fx_z", "fx_0"]
+        effects = [{"id": f"fx_{i}", "clip": f"clip_{i}",
+                    "effect_kind": "blur", "intensity": 0.5,
+                    "order": 1 if i == 0 else 0} for i in range(5)]
+        effects.append({"id": "fx_z", "clip": "clip_0",
+                        "effect_kind": "blur", "intensity": 0.5,
+                        "order": 0})
+        make_bundle(self.tmp.name, "pages.yourcut", "yc_pages",
+                    timelines=[{"id": "tl_main", "name": "Pages",
+                                "clips": clips}], effects=effects)
+        page1 = self.call("yourcut.timeline_get", project_id="yc_pages",
+                          limit=2)
+        self.assertEqual([c["id"] for c in page1["clips"]],
+                         ["clip_0", "clip_1"])
+        self.assertEqual((page1["total"], page1["offset"],
+                          page1["next_offset"]), (5, 0, 2))
+        self.assertEqual([e["id"] for e in page1["effects"]],
+                         ["fx_z", "fx_0"])  # empilement, pas lexicographique
+        page3 = self.call("yourcut.timeline_get", project_id="yc_pages",
+                          limit=2, offset=4)
+        self.assertEqual([c["id"] for c in page3["clips"]], ["clip_4"])
+        self.assertFalse(page3["truncated"])
+        self.assertIsNone(page3["next_offset"])
+        # 6 effets au total (fx_z en plus) : offset partagé, la page
+        # effets n'a pas la même longueur que la page clips.
+        self.assertEqual([e["id"] for e in page3["effects"]],
+                         ["fx_3", "fx_4"])
+        self.assertIsNone(page3["effects_next_offset"])
+        vide = self.call("yourcut.timeline_get", project_id="yc_pages",
+                         limit=2, offset=99)
+        self.assertEqual((vide["clips"], vide["truncated"],
+                          vide["next_offset"]), ([], False, None))
+        for bad in (-1, True, "2"):
+            self.assert_code("invalid_argument", "yourcut.timeline_get",
+                             project_id="yc_pages", offset=bad)
+        spec = next(s for s in tool_specs()
+                    if s["name"] == "yourcut.timeline_get")
+        self.assertIn("offset", spec["inputSchema"]["properties"])
+        for key in ("offset", "next_offset", "transitions_next_offset",
+                    "effects_next_offset", "texts_next_offset"):
+            self.assertIn(key, spec["outputSchema"]["properties"])
+
+    def test_timeline_get_effets_ordre_timeline_pas_lexicographique(self):
+        # Cas de repro cycle 2 : clip_b à t=0 (fx_z order 0, fx_a
+        # order 1, fx_noorder sans order=500), clip_a à t=10 s (fx_m).
+        # L'ancien tri (clip, id) lexicographique donnait l'inverse.
+        make_bundle(
+            self.tmp.name, "ordre.yourcut", "yc_ordre",
+            timelines=[{"id": "tl_main", "name": "Ordre", "clips": [
+                {"id": "clip_b", "asset": "asset_01", "track": "V1",
+                 "start_ticks": 0, "duration_ticks": S,
+                 "effects": ["fx_z", "fx_a", "fx_noorder"]},
+                {"id": "clip_a", "asset": "asset_01", "track": "V1",
+                 "start_ticks": 10 * S, "duration_ticks": S,
+                 "effects": ["fx_m"]},
+            ]}],
+            effects=[
+                {"id": "fx_z", "clip": "clip_b", "effect_kind": "blur",
+                 "order": 0},
+                {"id": "fx_a", "clip": "clip_b", "effect_kind": "blur",
+                 "order": 1},
+                {"id": "fx_noorder", "clip": "clip_b",
+                 "effect_kind": "blur"},
+                {"id": "fx_m", "clip": "clip_a", "effect_kind": "blur",
+                 "order": 0},
+            ])
+        tl = self.call("yourcut.timeline_get", project_id="yc_ordre")
+        self.assertEqual([c["id"] for c in tl["clips"]],
+                         ["clip_b", "clip_a"])
+        self.assertEqual([e["id"] for e in tl["effects"]],
+                         ["fx_z", "fx_a", "fx_noorder", "fx_m"])
+
+    def test_timeline_get_plus_de_200_pagine_sans_perte(self):
+        # Preuve L6 : 250 clips/effets/textes + 249 transitions, paginés
+        # à limit=200 -> union complète, sans doublon ni perte.
+        n = 250
+        clips = [{"id": f"clip_{i:03d}", "asset": "asset_01",
+                  "track": "V1", "start_ticks": i * S,
+                  "duration_ticks": S, "effects": [f"fx_{i:03d}"]}
+                 for i in range(n)]
+        make_bundle(
+            self.tmp.name, "dense.yourcut", "yc_dense",
+            timelines=[{"id": "tl_main", "name": "Dense",
+                        "clips": clips}],
+            effects=[{"id": f"fx_{i:03d}", "clip": f"clip_{i:03d}",
+                      "effect_kind": "blur", "order": 0}
+                     for i in range(n)],
+            transitions=[{"id": f"tr_{i:03d}",
+                          "from_clip": f"clip_{i:03d}",
+                          "to_clip": f"clip_{i + 1:03d}",
+                          "kind": "crossfade", "duration_ticks": S // 2}
+                         for i in range(n - 1)],
+            texts=[{"id": f"txt_{i:03d}", "track": "T1",
+                    "start_ticks": i * S, "end_ticks": (i + 1) * S,
+                    "text": f"T{i}"} for i in range(n)])
+        seen = {"clips": [], "effects": [], "transitions": [],
+                "texts": []}
+        offset = 0
+        while offset is not None:
+            page = self.call("yourcut.timeline_get",
+                             project_id="yc_dense", limit=200,
+                             offset=offset)
+            for section in seen:
+                seen[section] += [x["id"] for x in page[section]]
+            offset = page["next_offset"]
+        self.assertEqual(seen["clips"],
+                         [f"clip_{i:03d}" for i in range(n)])
+        self.assertEqual(seen["effects"],
+                         [f"fx_{i:03d}" for i in range(n)])
+        self.assertEqual(seen["transitions"],
+                         [f"tr_{i:03d}" for i in range(n - 1)])
+        self.assertEqual(seen["texts"],
+                         [f"txt_{i:03d}" for i in range(n)])
+
     # -- assets --------------------------------------------------------------
     def test_asset_list_and_probe(self):
         assets = self.call("yourcut.asset_list", project_id="yc_demo")

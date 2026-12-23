@@ -173,5 +173,82 @@ class WhisperTest(unittest.TestCase):
         self.assertIn("local_files_only=True", src)
 
 
+class BornesBundlePresetTest(unittest.TestCase):
+    """Agent 22 cycle 6 : le bundle borne tout le style connu
+    (pas seulement le preset), _ass_content ne s'injecte pas,
+    dimensions preset bornées ; presets prêts sans Whisper."""
+
+    def _doc(self, style):
+        from yourcut.core.bundle import (TICKS_PER_SECOND,
+                                         new_project)
+        doc = new_project("t", settings={
+            "width": 1080, "height": 1920,
+            "fps": {"num": 30, "den": 1}, "language": "fr",
+            "export_preset": "shorts-1080x1920-30"})
+        doc["captions"] = [{"id": "cap_fr", "language": "fr",
+                            "cues": [{
+                                "id": "cue_01", "start_ticks": 0,
+                                "end_ticks": TICKS_PER_SECOND,
+                                "text": "Bonjour",
+                                "style": style}]}]
+        return doc
+
+    def test_bundle_style_connu_borne(self):
+        from yourcut.core.bundle import validate_document
+        for style in ({"font_size_px": 99999},
+                      {"font_size_px": 11},
+                      {"font_size_px": True},
+                      {"font_size_px": "61,evil"},
+                      {"font_family": "Arial,evil"},
+                      {"text_color": "red;evil"},
+                      {"background_color": "transparent"},
+                      {"position": "partout"},
+                      {"max_lines": 99},
+                      {"rewrap": "oui"},
+                      "shorts-quantum"):
+            with self.assertRaises(Exception, msg=repr(style)):
+                validate_document(self._doc(style),
+                                  allow_orphans=True)
+        # Valide aux bornes + clé inconnue préservée (contrat).
+        validate_document(self._doc({
+            "style_preset": "shorts-quantum", "font_size_px": 200,
+            "font_family": "mono", "text_color": "yellow",
+            "background_color": "none", "position": "bottom",
+            "max_lines": 4, "rewrap": True,
+            "champ_futur": 1}), allow_orphans=True)
+        validate_document(self._doc({"font_size_px": 12}),
+                          allow_orphans=True)
+
+    def test_ass_content_taille_brute_repli(self):
+        for size in (99999, 11, True, "61,&H00FF0000"):
+            ass = _ass_content([_cue(font_size_px=size)],
+                               1080, 1920)
+            self.assertIn("DejaVu Sans,48,", ass)
+            self.assertNotIn("evil", ass)
+        ass = _ass_content(
+            [_cue(style_preset="shorts-quantum",
+                  font_size_px=99999)], 1080, 1920)
+        self.assertIn("Arial Black,61", ass)  # repli preset
+        ass = _ass_content([_cue(font_size_px=200)], 1080, 1920)
+        self.assertIn(",200,", ass)
+
+    def test_preset_dimensions_bornees_sans_whisper(self):
+        from yourcut.engines.captions import CaptionsError
+        from yourcut.engines.captions.engine import \
+            caption_preset_style
+        for width, height in ((0, 1920), (1080, -1), (True, 1920),
+                              (1080.5, 1920), (16385, 1920)):
+            with self.assertRaises(CaptionsError):
+                caption_preset_style("shorts-quantum",
+                                     width, height)
+        # Preset préparé sans Whisper provisionné : ASS direct.
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("YOURCUT_CAPTIONS_PYTHON", None)
+            os.environ.pop("YOURCUT_CAPTIONS_MODEL_DIR", None)
+            ass = _ass_content(
+                [_cue(style_preset="broadcast")], 1080, 1920)
+            self.assertIn("Arial Black,81", ass)
+
+
 if __name__ == "__main__":
     unittest.main()

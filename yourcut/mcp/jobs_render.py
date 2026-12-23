@@ -3414,8 +3414,13 @@ def _ass_content(cues: list[dict], width: int = 1920,
         font_name = (_CAPTION_FONTS[family] if family in _CAPTION_FONTS
                      else preset["font_name"] if preset
                      else _CAPTION_FONTS["sans"])
-        size = style.get("font_size_px") or (
-            preset["font_size"] if preset else 48)
+        # Défense en profondeur : _cues borne déjà 12..200, mais
+        # une taille brute ne doit jamais s'injecter dans la
+        # ligne Style ASS (repli preset/défaut, comme les couleurs).
+        size = style.get("font_size_px")
+        if isinstance(size, bool) or not isinstance(size, int) \
+                or not 12 <= size <= 200:
+            size = preset["font_size"] if preset else 48
         color = style.get("text_color", "white")
         if color not in _CAPTION_COLOR_HEX:
             color = "white"

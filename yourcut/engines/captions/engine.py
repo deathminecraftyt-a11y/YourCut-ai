@@ -58,7 +58,15 @@ def caption_preset_style(style, width, height):
     """Valeurs ASS d'un preset fermé (source unique L9).
 
     Consommé par build_ass (burn-in) et jobs_render._ass_content
-    (timeline) : un seul rendu, test de parité à l'appui."""
+    (timeline) : un seul rendu, test de parité à l'appui.
+    Dimensions bornées comme TranscribeJob/burn-in (16..16384) :
+    la police du preset est un % de la hauteur (skill captions),
+    pas la borne explicite 12..200 px des cues."""
+    for _name, _dim in (("width", width), ("height", height)):
+        if isinstance(_dim, bool) or not isinstance(_dim, int) \
+                or not 16 <= _dim <= 16384:
+            raise CaptionsError(
+                f"{_name} hors bornes [16, 16384]: {_dim!r}")
     if style == "shorts-quantum":
         font_size = max(12, round(height * 0.032))
         return {"font_name": "Arial Black", "font_size": font_size,

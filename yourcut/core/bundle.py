@@ -876,14 +876,46 @@ def validate_document(document, *, allow_orphans=False):
             previous_end = max(previous_end or 0, end)
             if not isinstance(cue.get("text"), str):
                 issues.append(f"{qwhere}.text : chaîne requise")
+            # Style caption fermé (vague 12 + L9) : mêmes bornes
+            # qu'à la pose (core.operations) et au rendu
+            # (jobs_render._cues) ; clés inconnues préservées
+            # (contrat bundle), champs connus bornés.
             cue_style = cue.get("style")
-            if isinstance(cue_style, dict) \
-                    and "style_preset" in cue_style \
-                    and cue_style["style_preset"] not in (
-                        "shorts-quantum", "broadcast"):
-                issues.append(
-                    f"{qwhere}.style.style_preset : preset "
-                    "hors catalogue fermé")
+            if "style" in cue and not isinstance(cue_style, dict):
+                issues.append(f"{qwhere}.style : objet requis")
+            elif isinstance(cue_style, dict):
+                for _key, _allowed in (
+                        ("font_family", ("sans", "serif", "mono")),
+                        ("text_color",
+                         ("white", "black", "yellow", "cyan",
+                          "green", "red", "blue", "magenta")),
+                        ("background_color",
+                         ("none", "black", "white")),
+                        ("position", ("bottom", "center", "top")),
+                        ("style_preset",
+                         ("shorts-quantum", "broadcast"))):
+                    if _key in cue_style \
+                            and cue_style[_key] not in _allowed:
+                        issues.append(
+                            f"{qwhere}.style.{_key} : valeur "
+                            "hors catalogue fermé")
+                if "font_size_px" in cue_style and (
+                        not _is_int(cue_style["font_size_px"])
+                        or not 12 <= cue_style["font_size_px"]
+                        <= 200):
+                    issues.append(
+                        f"{qwhere}.style.font_size_px : entier "
+                        "[12, 200] requis")
+                if "max_lines" in cue_style and (
+                        not _is_int(cue_style["max_lines"])
+                        or not 1 <= cue_style["max_lines"] <= 4):
+                    issues.append(
+                        f"{qwhere}.style.max_lines : entier "
+                        "[1, 4] requis")
+                if "rewrap" in cue_style and not isinstance(
+                        cue_style["rewrap"], bool):
+                    issues.append(
+                        f"{qwhere}.style.rewrap : booléen requis")
             for word in cue.get("words", []) or []:
                 if not isinstance(word, dict) \
                         or not _is_int(word.get("start_ticks")) \

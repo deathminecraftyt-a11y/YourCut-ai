@@ -116,7 +116,8 @@ _TEXT_POSITIONS = {"center", "lower_third", "top"}
 _TEXT_TEMPLATES = {"title-royal-center", "title-royal-chapter",
                    "lower-third-royal-glass", "lower-third-royal-pill",
                    "outro-royal-cta", "outro-royal-credits"}
-_INTERPOLATIONS = {"linear", "hold", "bezier"}
+_INTERPOLATIONS = {"linear", "hold", "bezier",
+                   "ease_in", "ease_out", "ease_in_out"}
 # Bornes value_milli par propriété keyframable (value x 1000).
 _KEYFRAME_VALUE_MILLI_BOUNDS = {
     "opacity": (0, 1000), "intensity": (0, 1000), "scale": (10, 10000),

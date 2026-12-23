@@ -868,7 +868,8 @@ KEYFRAME_VALUE_BOUNDS: Mapping[str, tuple[float, float]] = MappingProxyType({
     "opacity": (0.0, 1.0), "intensity": (0.0, 1.0), "scale": (0.01, 10.0),
     "x": (-2.0, 2.0), "y": (-2.0, 2.0), "rotation": (-360.0, 360.0),
     "gain_db": (-60.0, 12.0)})
-_INTERPOLATIONS = frozenset({"linear", "hold", "bezier"})
+_INTERPOLATIONS = frozenset({"linear", "hold", "bezier",
+                             "ease_in", "ease_out", "ease_in_out"})
 # Propriétés réellement rendues localement (keyframe_render) ; les
 # autres (intensity/gain_db) sont refusées dès keyframe.set (P0-5),
 # pas découvertes au rendu. keyframe.remove reste permis (nettoyage

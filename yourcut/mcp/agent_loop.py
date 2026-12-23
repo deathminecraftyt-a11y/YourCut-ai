@@ -146,7 +146,8 @@ _TRANSITION_KINDS = frozenset({
 _DIRECTIONS = frozenset({"left", "right", "up", "down"})
 _KEYFRAME_PROPERTIES = frozenset({
     "opacity", "intensity", "scale", "x", "y", "rotation", "gain_db"})
-_INTERPOLATIONS = frozenset({"linear", "hold", "bezier"})
+_INTERPOLATIONS = frozenset({"linear", "hold", "bezier",
+                             "ease_in", "ease_out", "ease_in_out"})
 _TEXT_POSITIONS = frozenset({"center", "lower_third", "top"})
 _TEXT_TEMPLATES = frozenset({
     "title-royal-center", "title-royal-chapter", "lower-third-royal-glass",

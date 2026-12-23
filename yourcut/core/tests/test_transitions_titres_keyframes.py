@@ -207,6 +207,23 @@ class Textes(unittest.TestCase):
 
 
 class Keyframes(unittest.TestCase):
+    def test_easing_modes_acceptes_et_stockes(self):
+        # L10 : ease_in/ease_out/ease_in_out acceptés par le core et
+        # stockés tels quels (bezier reste l'alias legacy) ; spring
+        # reste refusé (voir la liste des refus ci-dessus).
+        hist = base_hist()
+        hist.apply_batch("kf easing", [
+            keyframe(at=0, value=1, interpolation="ease_out"),
+            keyframe(at=1000, value=1.25, interpolation="ease_in"),
+            keyframe(at=2000, value=1.5,
+                     interpolation="ease_in_out")])
+        frames = hist.state["effects"]["e1"]["keyframes"]
+        self.assertEqual(frames["scale@0"]["interpolation"], "ease_out")
+        self.assertEqual(frames["scale@1000"]["interpolation"],
+                         "ease_in")
+        self.assertEqual(frames["scale@2000"]["interpolation"],
+                         "ease_in_out")
+
     def test_upsert_remove_bounds_of_clip(self):
         hist = base_hist()
         hist.apply_batch("kf", [keyframe(at=0, value=1),

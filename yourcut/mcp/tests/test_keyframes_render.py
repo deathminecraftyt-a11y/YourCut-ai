@@ -52,6 +52,32 @@ class InterpolationTest(unittest.TestCase):
         depart = [(0.0, 0.0, "linear"), (2.0, 1.0, "bezier")]
         self.assertEqual(sample_keyframes(depart, 0.5), 0.25)
 
+    def test_ease_in_out_asymetriques(self):
+        # L10 : ease_in départ lent, ease_out arrivée lente (pose
+        # « pop »), ease_in_out = alias strict du bezier legacy.
+        # Formules quadratiques alignées sur effect_render._speed_at.
+        ease_in = [(0.0, 0.0, "ease_in"), (2.0, 1.0, "linear")]
+        self.assertAlmostEqual(sample_keyframes(ease_in, 0.5), 0.0625)
+        self.assertAlmostEqual(sample_keyframes(ease_in, 1.0), 0.25)
+        self.assertAlmostEqual(sample_keyframes(ease_in, 1.5), 0.5625)
+        ease_out = [(0.0, 0.0, "ease_out"), (2.0, 1.0, "linear")]
+        self.assertAlmostEqual(sample_keyframes(ease_out, 0.5), 0.4375)
+        self.assertAlmostEqual(sample_keyframes(ease_out, 1.0), 0.75)
+        self.assertAlmostEqual(sample_keyframes(ease_out, 1.5), 0.9375)
+        ease_in_out = [(0.0, 0.0, "ease_in_out"), (2.0, 1.0, "linear")]
+        bezier = [(0.0, 0.0, "bezier"), (2.0, 1.0, "linear")]
+        for t in (0.5, 1.0, 1.5):  # alias legacy strict
+            self.assertEqual(sample_keyframes(ease_in_out, t),
+                             sample_keyframes(bezier, t))
+        # Expression FFmpeg : même courbe que l'échantillonnage.
+        self.assertIn("(1-(1-((t-0.000000)/2.000000))",
+                      keyframe_expr(ease_out))
+        self.assertIn("(((t-0.000000)/2.000000)*"
+                      "((t-0.000000)/2.000000))",
+                      keyframe_expr(ease_in))
+        self.assertEqual(keyframe_expr(ease_in_out),
+                         keyframe_expr(bezier))
+
     def test_expr_piecewise_et_extremite(self):
         expr = keyframe_expr([(1.0, 0.5, "linear"),
                               (2.0, 1.0, "hold"),
@@ -222,6 +248,29 @@ class RenderFramesTest(unittest.TestCase):
         self.assertTrue(180 <= start <= 340, start)
         self.assertTrue(1200 <= middle <= 2000, middle)
         self.assertGreater(end, middle * 1.8, (middle, end))
+
+    def test_easing_modes_frames(self):
+        # L10, 1 rendu pixel par mode : même zoom 0.5 -> 2.0, à
+        # t=0,5 s (u=1/4) l'aire du marqueur suit la courbe :
+        # ease_in scale 0,594 < ease_in_out 0,734 < ease_out 1,156.
+        areas = {}
+        for mode in ("ease_in", "ease_in_out", "ease_out"):
+            rendered = self.render(
+                "color=c=black:s=160x160:r=10:d=2,"
+                "drawbox=x=64:y=64:w=32:h=32:color=white:t=fill",
+                [{"id": "fx_1", "engine": "yourcut", "effect": "zoom",
+                  "effect_kind": "zoom", "clip": "clip_1",
+                  "intensity": 0.5,
+                  "params": {"intensity": 0.5, "scale": {"keyframes": [
+                      kf(0, 500, mode), kf(2, 2000)]}}}],
+                ["fx_1"])
+            frames = self.frames(rendered)
+            self.assertGreaterEqual(len(frames), 19)
+            areas[mode] = self.white_area(frames[5])
+        self.assertLess(areas["ease_in"], areas["ease_in_out"], areas)
+        self.assertLess(areas["ease_in_out"], areas["ease_out"], areas)
+        self.assertGreater(areas["ease_out"], areas["ease_in"] * 2,
+                           areas)
 
     def test_rotation_keyframe_frames(self):
         # Marqueur blanc en haut-centre ; rotation 0 -> 90 degrés :

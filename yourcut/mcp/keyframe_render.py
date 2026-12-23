@@ -34,7 +34,10 @@ Sémantique d'interpolation (alignée sur
 ``craft_adapter_operations.sample_curve``) : l'interpolation portée
 par un point gouverne le segment qui part de ce point ; ``hold``
 tient la valeur, ``linear`` interpole, ``bezier`` sans points de
-contrôle dans le modèle = smoothstep ``u*u*(3-2u)``. Avant le
+contrôle dans le modèle = alias legacy de ``ease_in_out``
+(smoothstep ``u*u*(3-2u)``) ; ``ease_in`` = ``u*u`` (départ lent),
+``ease_out`` = ``1-(1-u)*(1-u)`` (arrivée lente, pose « pop »).
+Formules alignées sur ``effect_render._speed_at``. Avant le
 premier point et après le dernier, la valeur d'extrémité est tenue.
 
 Une propriété keyframée remplace l'effet statique correspondant
@@ -69,7 +72,8 @@ _VALUE_MILLI_BOUNDS = {
     "scale": (10, 10_000), "rotation": (-360_000, 360_000),
     "opacity": (0, 1_000), "x": (-2_000, 2_000), "y": (-2_000, 2_000),
 }
-_INTERPOLATIONS = ("linear", "hold", "bezier")
+_INTERPOLATIONS = ("linear", "hold", "bezier",
+                   "ease_in", "ease_out", "ease_in_out")
 MAX_RENDER_SCALE = 4.0
 _MAX_POINTS = 64
 _MAX_OPACITY_COMMANDS = 900
@@ -168,7 +172,11 @@ def parse_effect_keyframes(params: Mapping, effect_id: str,
 def _ease(kind: str, u: float) -> float:
     if kind == "hold":
         return 0.0
-    if kind == "bezier":
+    if kind == "ease_in":
+        return u * u
+    if kind == "ease_out":
+        return 1.0 - (1.0 - u) * (1.0 - u)
+    if kind in ("bezier", "ease_in_out"):
         return u * u * (3.0 - 2.0 * u)
     return u
 
@@ -202,7 +210,12 @@ def keyframe_expr(points: Sequence[Point]) -> str:
             segment = _num(va)
         else:
             u = f"((t-{_num(ta)})/{_num(tb - ta)})"
-            eased = f"({u}*{u}*(3-2*{u}))" if kind == "bezier" else u
+            eased = {
+                "bezier": f"({u}*{u}*(3-2*{u}))",
+                "ease_in_out": f"({u}*{u}*(3-2*{u}))",
+                "ease_in": f"({u}*{u})",
+                "ease_out": f"(1-(1-{u})*(1-{u}))",
+            }.get(kind, u)
             segment = f"({_num(va)}+{_num(vb - va)}*{eased})"
         expr = f"if(lt(t,{_num(tb)}),{segment},{expr})"
     # Avant le premier point : valeur d'extrémité tenue (le premier

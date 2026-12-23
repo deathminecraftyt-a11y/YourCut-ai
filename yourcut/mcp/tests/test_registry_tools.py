@@ -57,12 +57,12 @@ class RegistryToolsTest(unittest.TestCase):
 
     def test_branche_egale_registre(self):
         self.assertEqual(set(BRANCHED), set(registry.BRANCHES_CANONIQUES) | set(registry.BRANCHES_HORS_COEUR))
-        self.assertEqual(len(BRANCHED), 39)  # 34 cœur + 5 hors I (music + 3 QA + scènes)
+        self.assertEqual(len(BRANCHED), 45)  # 34 cœur + 5 hors I + 6 SoundCraft
         self.assertEqual((len(READ_BRANCHED), len(WRITE_BRANCHED),
                           len(PLAN_WRITE_BRANCHED),
                           len(JOB_WRITE_BRANCHED),
                           len(CONNECTOR_WRITE_BRANCHED)),
-                         (19, 15, 2, 1, 2))  # lecture: 14 cœur + 5 hors I
+                         (22, 18, 2, 1, 2))  # lecture: 14 cœur + 5 hors I + 3 SoundCraft
         specs = tool_specs()
         self.assertEqual({s["name"] for s in specs},
                          {f"yourcut.{n}" for n in BRANCHED})
@@ -76,7 +76,8 @@ class RegistryToolsTest(unittest.TestCase):
             self.assertFalse(
                 spec["inputSchema"]["additionalProperties"])
             self.assertTrue(spec["inputSchema"]["properties"]
-                            or spec["name"].endswith("qa_catalog_list"))
+                            or spec["name"].endswith(("qa_catalog_list",
+                                     "audio_plugin_list")))
         c = registry.compteur()
         self.assertEqual((c["coeur"], c["branche_base"],
                           c["branche_canonique"],

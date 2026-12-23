@@ -141,6 +141,9 @@ READ_BRANCHED = (
     # P0-3 QA sync/freeze/planche (hors cœur I), lecture.
     "qa_sync", "qa_freeze_check", "qa_contact_sheet_generate",
     "asset_scene_list",  # P2-9 hors cœur I (budget I ≤ 5), lecture
+    # SoundCraft DAW (2026-12-23, hors cœur audio), lecture.
+    "audio_session_get", "audio_plugin_list",
+    "audio_command_list",
 )
 #: Canoniques écriture branchés (vague 2) : exécution seulement via
 #: l'action approuvée signée du serveur local, jamais en direct ici.
@@ -155,6 +158,9 @@ WRITE_BRANCHED = (
     "voice_synthesize",
     # Publication P1-10 A : paquet local approuvé, aucun envoi.
     "publish_create",
+    # SoundCraft DAW (2026-12-23) : session/édition/bounce.
+    "audio_session_create", "audio_session_update",
+    "audio_bounce_create",
 )
 #: Écritures distantes branchées en refus explicite sans connecteur
 #: hôte + step-up en ligne (jamais d'approbation demandée pour une
@@ -173,7 +179,10 @@ BRANCHED = (READ_BRANCHED + WRITE_BRANCHED + PLAN_WRITE_BRANCHED
             + JOB_WRITE_BRANCHED + CONNECTOR_WRITE_BRANCHED)
 #: Dont hors cœur gelé 72 : music_analyze + 3 QA P0-3 (budget I), jamais comptés dans les 72 ni les canoniques du cœur.
 HORS_COEUR_BRANCHED = ("music_analyze", "qa_sync", "qa_freeze_check",
-                       "qa_contact_sheet_generate", "asset_scene_list")
+                       "qa_contact_sheet_generate", "asset_scene_list",
+                       "audio_session_get", "audio_plugin_list",
+                       "audio_command_list", "audio_session_create",
+                       "audio_session_update", "audio_bounce_create")
 
 #: Aucun canonique du cœur ne reste non branché (34/34).
 REFUSAL_REASONS: Mapping[str, str] = {}
@@ -1063,7 +1072,171 @@ TOOL_SPECS: list[dict[str, Any]] = [
                    "scenes": {"type": "array"},
                    "best_segments": {"type": "array"},
                    "excluded": {"type": "array"}})),
+    # -- SoundCraft DAW (2026-12-23, hors cœur audio) : édition pro
+    # musique/son pour IA, moteur craft/soundcraft confiné au bundle.
+    _spec("audio_session_get",
+          "Session audio SoundCraft du projet (pistes, clips, "
+          "inserts, sends, tempo, marqueurs) ou exists=false. "
+          "Lecture seule.",
+          _input({"project_id": _ID}, ["project_id"]),
+          _output({"project_id": _ID, "exists": {"type": "boolean"},
+                   "session": {"type": "object"}})),
+    _spec("audio_plugin_list",
+          "Catalogue des 32 plugins built-in SoundCraft (EQ, "
+          "compresseur, gate, de-esser, reverb, delay, chorus, "
+          "saturator, pitch, instruments synthé/batterie/sampler) "
+          "avec chaque paramètre id/min/max/défaut/unité. Lecture.",
+          _input({}, []),
+          _output({"engine": {"type": "string"},
+                   "plugins": {"type": "array"},
+                   "total": {"type": "integer"}})),
+    _spec("audio_command_list",
+          "Catalogue complet du moteur SoundCraft (524 commandes, "
+          "lecture) + opérations typées exécutables via "
+          "audio_session_update. Aucun id libre n'est exécutable.",
+          _input({"query": {"type": "string", "maxLength": 128},
+                  "limit": _LIMIT}, []),
+          _output({"engine": {"type": "string"},
+                   "engine_commands_total": {"type": "integer"},
+                   "engine_commands": {"type": "array"},
+                   "typed_operations": {"type": "array"}})),
+    _spec("audio_session_create",
+          "Crée la session DAW SoundCraft du projet (multipiste, "
+          "sample_rate/bit_depth). replace=true recrée et perd la "
+          "session actuelle." + _APPROVAL_NOTE,
+          _input({"project_id": _ID,
+                  "name": {"type": "string", "minLength": 1,
+                           "maxLength": 128},
+                  "sample_rate": {"type": "integer",
+                                  "enum": [44100, 48000, 88200, 96000]},
+                  "bit_depth": {"type": "integer",
+                                "enum": [16, 24, 32]},
+                  "replace": {"type": "boolean"},
+                  **_ACTION_PROPS},
+                 ["project_id", *_ACTION_REQUIRED]),
+          _output({"project_id": _ID,
+                   "session": {"type": "object"}}),
+          scope=WRITE),
+    _spec("audio_session_update",
+          "Édition pro musique/son SoundCraft : lot ordonné "
+          "d'opérations typées appliqué en une approbation. kinds: "
+          "track_create{track_kind audio|aux|master|midi|instrument|"
+          "vca|folder,name,format,instrument}, track_mix{track_id,"
+          "volume_db,pan,mute,solo}, track_input{track_id,input}, "
+          "bus_create{name,format}, clip_import{asset_id,track_id,"
+          "at_s}, clip_gain{clip_id,gain_db}, fade_create{clip_id,"
+          "side in|out,length_samples,shape}, insert_create{"
+          "track_id,slot,plugin_id,params}, insert_update{track_id,"
+          "slot,params}, insert_delete{track_id,slot}, send_create{"
+          "track_id,slot,bus,level_db,pre_fader}, send_update{"
+          "track_id,slot,level_db}, automation_set{track_id,param,"
+          "at_samples,value}, tempo_set{bpm,at_s}, marker_create{"
+          "name,at_s}, midi_clip_create{track_id,start_samples,"
+          "length_samples}, midi_note_create{clip_id,pitch,"
+          "start_ticks,length_ticks,velocity,channel}, "
+          "process_apply{process normalize|reverse|invert|gain|"
+          "duplicate|time_stretch|pitch_shift|varispeed|speed_ramp|"
+          "signal_generator|<plugin_id>,clip_id,params}, undo, redo. "
+          "Ids piste/clip = ceux retournés par audio_session_get / "
+          "engine_commands, jamais devinés." + _APPROVAL_NOTE,
+          _input({"project_id": _ID,
+                  "operations": {
+                      "type": "array", "minItems": 1, "maxItems": 200,
+                      "items": {
+                          "type": "object",
+                          "properties": {
+                              "kind": {"type": "string",
+                                       "maxLength": 64},
+                              "track_kind": {"type": "string",
+                                             "maxLength": 32},
+                              "name": {"type": "string",
+                                       "maxLength": 128},
+                              "format": {"type": "string",
+                                         "maxLength": 32},
+                              "instrument": {"type": "string",
+                                             "maxLength": 64},
+                              "track_id": {"type": "integer"},
+                              "clip_id": {"type": "integer"},
+                              "asset_id": _ID,
+                              "volume_db": _NUM(-144, 12),
+                              "pan": _NUM(-1, 1),
+                              "mute": {"type": "boolean"},
+                              "solo": {"type": "boolean"},
+                              "input": {"type": "string",
+                                        "maxLength": 128},
+                              "bus": {"type": "string",
+                                      "maxLength": 128},
+                              "at_s": _NUM(0, 86400),
+                              "gain_db": _NUM(-60, 36),
+                              "side": {"type": "string",
+                                       "maxLength": 8},
+                              "length_samples": {"type": "integer"},
+                              "start_samples": {"type": "integer"},
+                              "shape": {"type": "string",
+                                        "maxLength": 32},
+                              "slot": {"type": "integer",
+                                       "minimum": 0, "maximum": 9},
+                              "plugin_id": {"type": "string",
+                                            "maxLength": 64},
+                              "params": {"type": "object",
+                                         "additionalProperties": True},
+                              "level_db": _NUM(-144, 12),
+                              "pre_fader": {"type": "boolean"},
+                              "param": {"type": "string",
+                                        "maxLength": 64},
+                              "at_samples": {"type": "integer"},
+                              "value": _NUM(-144, 1000),
+                              "bpm": _NUM(20, 400),
+                              "pitch": {"type": "integer",
+                                        "minimum": 0, "maximum": 127},
+                              "start_ticks": {"type": "integer"},
+                              "length_ticks": {"type": "integer"},
+                              "velocity": {"type": "integer",
+                                           "minimum": 1,
+                                           "maximum": 127},
+                              "channel": {"type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 15},
+                              "process": {"type": "string",
+                                          "maxLength": 64},
+                          },
+                          "required": ["kind"],
+                          "additionalProperties": False}},
+                  **_ACTION_PROPS},
+                 ["project_id", "operations", *_ACTION_REQUIRED]),
+          _output({"project_id": _ID,
+                   "operations_applied": {"type": "integer"},
+                   "engine_commands": {"type": "array"},
+                   "session": {"type": "object"}}),
+          scope=WRITE),
+    _spec("audio_bounce_create",
+          "Bounce SoundCraft du mix ou des stems (wav/aiff/flac, "
+          "loudness_preset shorts-youtube|podcast|broadcast-ebu-r128 "
+          "= -14 LUFS Shorts/YouTube), artefacts publiés dans le "
+          "bundle avec LUFS/true-peak mesurés par le moteur."
+          + _APPROVAL_NOTE,
+          _input({"project_id": _ID,
+                  "mode": {"type": "string",
+                           "enum": ["mix", "stems"]},
+                  "format": {"type": "string",
+                             "enum": ["wav", "aiff", "flac"]},
+                  "bit_depth": {"type": "integer",
+                                "enum": [16, 24, 32]},
+                  "loudness_preset": {
+                      "type": "string",
+                      "enum": ["shorts-youtube", "podcast",
+                               "broadcast-ebu-r128"]},
+                  "normalize": {"type": "boolean"},
+                  "start_s": _NUM(0, 86400),
+                  "end_s": _NUM(0, 86400),
+                  **_ACTION_PROPS},
+                 ["project_id", *_ACTION_REQUIRED]),
+          _output({"project_id": _ID,
+                   "artifacts": {"type": "array"},
+                   "measurements": {"type": "object"}}),
+          scope=WRITE),
 ]
+
 
 _SPEC_BY_NAME = {s["name"].removeprefix("yourcut."): s
                  for s in TOOL_SPECS}
@@ -1113,6 +1286,8 @@ def _validate_value(tool: str, key: str, value: Any, rule: dict) -> Any:
         if not isinstance(value, Mapping):
             raise _invalid(f"{tool}.{key} : objet requis")
         props = rule.get("properties") or {}
+        if rule.get("additionalProperties") is True and not props:
+            return dict(value)
         unknown = sorted(set(value) - set(props))
         if unknown:
             raise _invalid(f"{tool}.{key} : arguments non autorisés : "
@@ -1466,6 +1641,12 @@ _WRITE_DEFAULTS = {
     "captions_generate": {"language": "fr", "model": "small",
                           "width": 1080, "height": 1920, "fps": 30},
     "voice_synthesize": {"speed": 1.0},
+    "audio_session_create": {"name": "Session YourCut",
+                             "sample_rate": 48000, "bit_depth": 24,
+                             "replace": False},
+    "audio_session_update": {},
+    "audio_bounce_create": {"mode": "mix", "format": "wav",
+                            "bit_depth": 24, "normalize": False},
 }
 
 
@@ -1673,6 +1854,31 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
             assets["thumbnail"] = _resolve_export_artifact(
                 bundle, params["thumbnail_artifact_id"],
                 ("png", "jpg", "jpeg", "webp"))
+    elif name in ("audio_session_create", "audio_session_update",
+                  "audio_bounce_create"):
+        from yourcut.mcp import soundcraft_tools as _sc
+        if _sc.find_binary() is None:
+            raise CanonicalToolError(
+                "engine_unavailable",
+                "Moteur SoundCraft absent sur cet appareil : "
+                "aucune approbation demandée pour une action "
+                "impossible.")
+        if name == "audio_session_update":
+            try:
+                _sc.validate_operations(params["operations"])
+            except _sc.SoundcraftError as exc:
+                raise CanonicalToolError(exc.code,
+                                         exc.message_fr) from exc
+            for op in params["operations"]:
+                if op.get("kind") == "clip_import":
+                    assets[op["asset_id"]] = _resolve_asset(
+                        bundle, doc, op["asset_id"],
+                        ("audio", "video"))
+        if name == "audio_bounce_create" \
+                and params.get("start_s") is not None \
+                and params.get("end_s") is not None \
+                and params["end_s"] <= params["start_s"]:
+            raise _invalid("audio_bounce_create : end_s <= start_s")
     elif name == "captions_generate":
         _captions_provisioning()
         assets["source"] = _resolve_asset(
@@ -2200,6 +2406,50 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
         return {"project_id": project_id, "artifact": artifact,
                 "at_s": result["at_s"], "clamped": result["clamped"],
                 "source": result["source"]}
+
+    # SoundCraft DAW : session/édition pro/bounce (2026-12-23).
+    if short in ("audio_session_create", "audio_session_update",
+                 "audio_bounce_create"):
+        from yourcut.mcp import soundcraft_tools as _sc
+        try:
+            if short == "audio_session_create":
+                result = _sc.create_session(
+                    bundle, name=params["name"],
+                    sample_rate=params["sample_rate"],
+                    bit_depth=params["bit_depth"],
+                    replace=bool(params["replace"]))
+                return {"project_id": project_id, **result}
+            if short == "audio_session_update":
+                asset_paths = {aid: entry[2]
+                               for aid, entry in assets.items()}
+                result = _sc.apply_operations(
+                    bundle, params["operations"], asset_paths)
+                return {"project_id": project_id, **result}
+            jobs_root = root / ".yourcut-mcp" / "engine-jobs"
+            jobs_root.mkdir(parents=True, exist_ok=True)
+            work = Path(tempfile.mkdtemp(dir=jobs_root,
+                                         prefix="bounce-"))
+            bounced = _sc.bounce(
+                bundle, mode=params["mode"], fmt=params["format"],
+                bit_depth=params["bit_depth"],
+                loudness_preset=params.get("loudness_preset"),
+                normalize=bool(params["normalize"]),
+                start_s=params.get("start_s"),
+                end_s=params.get("end_s"), work_dir=work)
+            artifacts = [
+                _publish_artifact(
+                    bundle, short, params, produced, "audio_bounce",
+                    produced.suffix.lstrip(".").lower(),
+                    {"mode": params["mode"],
+                     "file_name": produced.name,
+                     **bounced["result"]})
+                for produced in bounced["files"]]
+            return {"project_id": project_id, "artifacts": artifacts,
+                    "measurements": bounced["result"],
+                    "message_fr": "Bounce SoundCraft publié dans le "
+                                  "bundle (exports/)."}
+        except _sc.SoundcraftError as exc:
+            raise CanonicalToolError(exc.code, exc.message_fr) from exc
 
     # Moteurs audio ffmpeg : ducking / dialogue / normalisation.
     jobs_root = root / ".yourcut-mcp" / "engine-jobs"
@@ -3502,6 +3752,33 @@ class CanonicalTools:
             width, height, raw, args.get("columns", 16),
             args.get("scopes") or
             ["histogram", "waveform", "parade", "vectorscope"])
+
+    # -- SoundCraft DAW lecture (2026-12-23) ----------------------
+
+    def _audio_session_get(self, args: dict) -> dict:
+        from yourcut.mcp import soundcraft_tools as _sc
+        bundle, _doc = _find_bundle(self.root, args["project_id"])
+        try:
+            return {"project_id": args["project_id"],
+                    **_sc.inspect_session(bundle)}
+        except _sc.SoundcraftError as exc:
+            raise CanonicalToolError(exc.code, exc.message_fr) from exc
+
+    def _audio_plugin_list(self, args: dict) -> dict:
+        from yourcut.mcp import soundcraft_tools as _sc
+        try:
+            return _sc.plugin_catalog(self.root)
+        except _sc.SoundcraftError as exc:
+            raise CanonicalToolError(exc.code, exc.message_fr) from exc
+
+    def _audio_command_list(self, args: dict) -> dict:
+        from yourcut.mcp import soundcraft_tools as _sc
+        try:
+            return _sc.command_catalog(
+                self.root, query=args.get("query") or "",
+                limit=args.get("limit", 50))
+        except _sc.SoundcraftError as exc:
+            raise CanonicalToolError(exc.code, exc.message_fr) from exc
 
     def _audio_meter_list(self, args: dict) -> dict:
         bundle, doc = _find_bundle(self.root, args["project_id"])

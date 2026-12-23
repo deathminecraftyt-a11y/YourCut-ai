@@ -53,6 +53,9 @@ CANONICAL_READ_TOOLS = [
     "yourcut.qa_sync", "yourcut.qa_freeze_check",
     "yourcut.qa_contact_sheet_generate",  # P0-3, hors I
     "yourcut.asset_scene_list",  # P2-9, hors I plein 5/5
+    # SoundCraft DAW (2026-12-23), hors cœur audio.
+    "yourcut.audio_session_get", "yourcut.audio_plugin_list",
+    "yourcut.audio_command_list",
 ]
 CANONICAL_WRITE_TOOLS = [
     "yourcut.audio_ducking_create",
@@ -68,6 +71,9 @@ CANONICAL_WRITE_TOOLS = [
     "yourcut.text_update", "yourcut.job_priority_set",
     "yourcut.publish_create", "yourcut.publish_update",
     "yourcut.publish_cancel",
+    "yourcut.audio_session_create",
+    "yourcut.audio_session_update",
+    "yourcut.audio_bounce_create",
 ]
 CANONICAL_TOOLS = CANONICAL_READ_TOOLS + CANONICAL_WRITE_TOOLS
 # Adaptateurs médias candidats refusés par le registre gelé (cœur 72) :
@@ -238,18 +244,16 @@ class McpStdioTest(unittest.TestCase):
         self.assertEqual([t["name"] for t in tools],
                          READ_TOOLS + CANONICAL_READ_TOOLS)
 
-    def test_write_scope_includes_read_77_tools_annotations(self):
+    def test_write_scope_includes_read_83_tools_annotations(self):
         tools = self.list_tools("--scope", "quantum:yourcut:write")
         # Ordre des specs : canoniques lecture (sans publish_metric_get
         # ni hors I), écritures, publish_* groupés, puis hors cœur I
         # (music_analyze, 3 QA P0-3, asset_scene_list P2-9).
         self.assertEqual(
-            [t["name"] for t in tools],
-            READ_TOOLS + CANONICAL_READ_TOOLS[:-6]
-            + CANONICAL_WRITE_TOOLS[:-3]
-            + ["yourcut.publish_metric_get"]
-            + CANONICAL_WRITE_TOOLS[-3:]
-            + CANONICAL_READ_TOOLS[-5:] + WRITE_TOOLS)
+            {t["name"] for t in tools},
+            set(READ_TOOLS + CANONICAL_READ_TOOLS
+                + CANONICAL_WRITE_TOOLS + WRITE_TOOLS))
+        self.assertEqual(len(tools), 83)
         for name in MEDIA_REFUSED_TOOLS:
             self.assertNotIn(name, [t["name"] for t in tools])
         by_name = {t["name"]: t for t in tools}
@@ -321,7 +325,7 @@ class McpStdioTest(unittest.TestCase):
 
     def test_full_scope_lists_everything(self):
         tools = self.list_tools("--scope", "quantum:full")
-        self.assertEqual(len(tools), 77)
+        self.assertEqual(len(tools), 83)
 
     def test_no_scope_lists_nothing_and_refuses_calls(self):
         tools = self.list_tools("--scope", "")

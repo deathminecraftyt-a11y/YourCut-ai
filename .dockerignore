@@ -1,5 +1,7 @@
-# Image cloud YourCut : paquet Python seul.
-craft/
+# Image cloud YourCut : paquet Python + moteur SoundCraft (source).
+craft/filmcraft/
+craft/effectcraft/
+**/target/
 build/
 assets/
 docs/

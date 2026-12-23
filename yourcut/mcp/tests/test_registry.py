@@ -35,7 +35,7 @@ class RegistreTest(unittest.TestCase):
         # publish_* (paquet local + refus sans connecteur, aucune
         # publication réelle) ; transition/keyframe branchés en base
         # (35 base, 3 déclarés historiques voice/render/export).
-        self.assertEqual(c["branche_reel"], 74)  # + 5 hors cœur I (music + 3 QA + scènes P2-9)
+        self.assertEqual(c["branche_reel"], 80)  # + 5 hors I + 6 SoundCraft DAW
         self.assertEqual(c["branche_base"], 35)
         self.assertEqual(c["branche_canonique"], 34)
         self.assertEqual(c["declare_non_branche"], 3)
@@ -52,14 +52,19 @@ class RegistreTest(unittest.TestCase):
 
     def test_hors_coeur_jamais_dans_les_72(self):
         hors = [e for e in ENTREES if not e.coeur]
-        self.assertEqual(len(hors), 22)  # I5 + K2 + système2 + collab13
+        self.assertEqual(len(hors), 28)  # I5 + K2 + système2 + collab13 + audio6
         # Budget I plein (5/5) branché hors cœur : music + 3 QA
         # P0-3 + asset_scene_list P2-9.
         self.assertEqual([e.nom for e in hors if e.registered],
                          ["music_analyze", "qa_sync",
                           "qa_freeze_check",
                           "qa_contact_sheet_generate",
-                          "asset_scene_list"])
+                          "asset_scene_list",
+                          "audio_session_get", "audio_plugin_list",
+                          "audio_command_list",
+                          "audio_session_create",
+                          "audio_session_update",
+                          "audio_bounce_create"])
 
     def test_gel_enregistrement(self):
         self.assertTrue(

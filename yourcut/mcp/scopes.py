@@ -147,6 +147,9 @@ _CANONICAL_READ_TOOLS = (
     "yourcut.qa_sync", "yourcut.qa_freeze_check",
     "yourcut.qa_contact_sheet_generate",
     "yourcut.asset_scene_list",  # P2-9 hors cœur I, lecture seule
+    # SoundCraft DAW (2026-12-23), lecture.
+    "yourcut.audio_session_get", "yourcut.audio_plugin_list",
+    "yourcut.audio_command_list",
 )
 _CANONICAL_WRITE_TOOLS = (
     "yourcut.audio_ducking_create",
@@ -167,6 +170,10 @@ _CANONICAL_WRITE_TOOLS = (
     # connecteur (update/cancel), approbation renforcée.
     "yourcut.publish_create", "yourcut.publish_update",
     "yourcut.publish_cancel",
+    # SoundCraft DAW (2026-12-23) : approbation renforcée.
+    "yourcut.audio_session_create",
+    "yourcut.audio_session_update",
+    "yourcut.audio_bounce_create",
 )
 _CANONICAL_PLAN_TOOLS = frozenset({
     "yourcut.clip_speed_set", "yourcut.text_update"})

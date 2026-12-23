@@ -138,7 +138,7 @@ class ServerDispatch(unittest.TestCase):
             "jsonrpc": "2.0", "id": 2, "method": "tools/list",
             "params": {}})
         names = [t["name"] for t in resp["result"]["tools"]]
-        self.assertEqual(len(names), 77)  # 38 base + 34 canoniques + 5 hors I
+        self.assertEqual(len(names), 83)  # 38 base + 34 canoniques + 5 hors I + 6 SoundCraft
         for name in names:
             self.assertFalse(is_raw_dispatch_name(name), name)
 

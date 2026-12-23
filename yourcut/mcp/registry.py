@@ -61,7 +61,8 @@ FORMULE_COEUR = "72 = 38 + 12 + 19 + 1 + 2"
 # Caps hors cœur (jamais dans les 72) : I ≤ 5 (P2-9 asset_scene_list,
 # 2026-12-22, après music + 3 QA P0-3), K ≤ 2,
 # collaboration 0 (ui_only, défaut) ou 13 (opt-in), système ≤ 2.
-BUDGETS_HORS_COEUR = {"i": 5, "k": 2, "collab": 13, "systeme": 2}
+BUDGETS_HORS_COEUR = {"i": 5, "k": 2, "collab": 13, "systeme": 2,
+                      "audio": 6}  # SoundCraft DAW 2026-12-23
 
 READ = "quantum:yourcut:read"
 WRITE = "quantum:yourcut:write"
@@ -190,6 +191,14 @@ _HORS = [
     ("qa_contact_sheet_generate", "hors_i", READ, "I-qa"),
     # P2-9 (2026-12-22) : scènes/meilleurs segments, budget I 5/5.
     ("asset_scene_list", "hors_i", READ, "I-scenes"),
+    # SoundCraft DAW (2026-12-23, demande Nlox) : édition pro
+    # musique/son pour IA, hors cœur audio (budget 6).
+    ("audio_session_get", "hors_audio", READ, "audio-soundcraft"),
+    ("audio_plugin_list", "hors_audio", READ, "audio-soundcraft"),
+    ("audio_command_list", "hors_audio", READ, "audio-soundcraft"),
+    ("audio_session_create", "hors_audio", WRITE, "audio-soundcraft"),
+    ("audio_session_update", "hors_audio", WRITE, "audio-soundcraft"),
+    ("audio_bounce_create", "hors_audio", WRITE, "audio-soundcraft"),
     ("marketplace_item_list", "hors_k", READ, "K"),
     ("plugin_list", "hors_k", READ, "K"),
     ("system_capability_list", "hors_systeme", READ, "systeme"),
@@ -217,7 +226,10 @@ _HORS = [
 # adaptateur réel + schéma typé + test par outil.
 BRANCHES_HORS_COEUR = frozenset({
     "music_analyze", "qa_sync", "qa_freeze_check",
-    "qa_contact_sheet_generate", "asset_scene_list"})
+    "qa_contact_sheet_generate", "asset_scene_list",
+    "audio_session_get", "audio_plugin_list", "audio_command_list",
+    "audio_session_create", "audio_session_update",
+    "audio_bounce_create"})
 BRANCHES_CANONIQUES = frozenset({
     "template_list", "preset_list", "qa_catalog_list", "qa_check",
     "qa_file_check", "render_estimate_size", "render_estimate_time",
@@ -360,7 +372,8 @@ def valider_registre(entrees=ENTREES, alias=ALIAS) -> list[str]:
     if sum(zones.values()) != 72:
         erreurs.append(f"coeur!=72:{sum(zones.values())}")
     hors = Counter(e.zone for e in entrees if not e.coeur)
-    caps = {"hors_i": 5, "hors_k": 2, "hors_systeme": 2, "hors_collab": 13}
+    caps = {"hors_i": 5, "hors_k": 2, "hors_systeme": 2,
+            "hors_collab": 13, "hors_audio": 6}
     for zone, cap in caps.items():
         if hors.get(zone, 0) > cap:
             erreurs.append(f"hors_coeur_hors_cap:{zone}={hors[zone]}>{cap}")

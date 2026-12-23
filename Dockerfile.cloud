@@ -1,17 +1,27 @@
 # YourCut cloud (relais sans machine personnelle) — voir
 # docs/connexion/yourcut-cloud-sans-machine.md
-# Python pur (zéro dépendance pip) + ffmpeg pour le moteur.
-# On ne copie QUE le paquet yourcut/ : jamais craft/ (65 Go),
-# jamais d'état, jamais de secret (secrets = variables hébergeur).
+# Python pur + ffmpeg + moteur SoundCraft (DAW, édition pro
+# musique/son pour IA) compilé depuis craft/soundcraft.
+FROM rust:1-slim AS soundcraft-build
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends pkg-config libasound2-dev git ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+COPY craft/soundcraft/ ./soundcraft/
+WORKDIR /src/soundcraft
+RUN cargo build --release -p soundcraft-cli \
+ && strip target/release/soundcraft-cli
+
 FROM python:3.12-slim
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ffmpeg \
+ && apt-get install -y --no-install-recommends ffmpeg libasound2 \
  && rm -rf /var/lib/apt/lists/* \
  && useradd --create-home --uid 10001 yourcut
 
 WORKDIR /app
 COPY yourcut/ ./yourcut/
+COPY --from=soundcraft-build /src/soundcraft/target/release/soundcraft-cli /usr/local/bin/soundcraft-cli
 # Catalogue prototypes hors produit : inutile au relais cloud.
 RUN rm -rf yourcut/catalogue \
  && mkdir -p /tmp/yourcut-cloud/state /tmp/yourcut-cloud/projects \
@@ -19,7 +29,8 @@ RUN rm -rf yourcut/catalogue \
 
 USER yourcut
 ENV PYTHONUNBUFFERED=1 \
-    YOURCUT_CLOUD_HOME=/tmp/yourcut-cloud
+    YOURCUT_CLOUD_HOME=/tmp/yourcut-cloud \
+    YOURCUT_SOUNDCRAFT_BIN=/usr/local/bin/soundcraft-cli
 # Render injecte PORT ; 7860 = défaut local / Hugging Face.
 EXPOSE 7860
 CMD ["python3", "-m", "yourcut.mcp.cloud_relay"]

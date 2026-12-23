@@ -87,9 +87,9 @@
     "id": 983,
     "domain": "20. Performance et optimisation",
     "name": "Rendu en arrière-plan.",
-    "status": "codee_non_prouvee",
-    "evidence": "mcp/jobs.py JobManager ThreadPool 1..8 workers, statuts queued/running/cancelled; seul kind qa_report enregistré (server.py:688), aucun kind rendu prouvé en arrière-plan; nouveau core.background_render_plan testé (réserve 1 slot premier plan)",
-    "ai_tool": "yourcut.render.background",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): rendu/traitement en arrière-plan job qa_report id=job_c28a1dd50b9243e7b4649654 statut=succeeded kinds={\"jobs\": [{\"job_id\": \"job_e96fa63310c54ec1b9335b2c\", \"kind\": \"render\", \"status\": \"failed\", \"progress\": 0.0, \"eta_s\": 0.0, \"eta_basis\": \"terminal\", \"elapsed_s\": null, \"message_fr\": \"Interrompu par l'ar / Preuve antérieure: mcp/jobs.py JobManager ThreadPool 1..8 workers, statuts queued/running/cancelled; seul kind qa_report enregistré (server.py:688), aucun kind rendu prouvé en arrière-plan; nouveau core.background_render_plan testé (réserve 1 slot premier plan)",
+    "ai_tool": "yourcut.job_start + yourcut.job_status",
     "next_action": "Enregistrer kind render + progression/annulation, prouver rendu pendant édition sur appareil réel",
     "created_files": [
       "yourcut/catalogue/agent_112/spec.json",

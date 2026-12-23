@@ -45,9 +45,9 @@
     "id": 584,
     "domain": "11. Sous-titres, transcription et traduction",
     "name": "Gestion des limites de caractères.",
-    "status": "codee_non_prouvee",
-    "evidence": "Limite indirecte seulement: max_words=3 + largeur encre max 68% (captions_job.py chunk/fits, README preuve max 67.9%); aucun max_chars_per_line/total dans le code existant",
-    "ai_tool": "yourcut.captions_char_limits_check",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): limites de caractères cues relus longueurs=[17, 14] <= 42 / Preuve antérieure: Limite indirecte seulement: max_words=3 + largeur encre max 68% (captions_job.py chunk/fits, README preuve max 67.9%); aucun max_chars_per_line/total dans le code existant",
+    "ai_tool": "yourcut.captions_get",
     "next_action": "Ajouter contrôle explicite via logic.py:check_char_limits (créé+testé ici) puis outil lecture",
     "created_files": [
       "yourcut/catalogue/agent_067/spec.json",

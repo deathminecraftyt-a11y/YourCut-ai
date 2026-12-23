@@ -83,9 +83,9 @@
     "id": 1044,
     "domain": "22. Interface et ergonomie",
     "name": "Historique des projets récents.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/web/index.html:86 vue projets + demo-projects.json, mais aucun historique/recents (grep recent sans resultat); logique RecentProjects agent_119 testee, persistance a brancher",
-    "ai_tool": "yourcut.projects.recent_list",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): historique projets récents project_list=['Vague10 manipulations', 'Vague10 principal'] / Preuve antérieure: yourcut/web/index.html:86 vue projets + demo-projects.json, mais aucun historique/recents (grep recent sans resultat); logique RecentProjects agent_119 testee, persistance a brancher",
+    "ai_tool": "yourcut.project_list",
     "next_action": "Brancher la logique agent_119 dans l'UI web/desktop, capture telephone/bureau + test bout en bout, puis exposer l'outil IA en lecture/ecriture selon approbation spec.json",
     "created_files": [
       "yourcut/catalogue/agent_119/__init__.py",

@@ -3,9 +3,9 @@
     "id": 828,
     "domain": "16. Formats vidéo et compatibilité",
     "name": "Gestion des métadonnées.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/engines/ffmpeg/engine.py:102 -map_metadata -1/-map_chapters -1 (strip par défaut, idem ducking.py:202 dialogue.py:227); ffprobe format/streams engine.py:50; aucune édition/écriture de métadonnées utilisateur trouvée",
-    "ai_tool": "yourcut.media.metadata.manage",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): métadonnées média hash+probe relus asset_probe / Preuve antérieure: yourcut/engines/ffmpeg/engine.py:102 -map_metadata -1/-map_chapters -1 (strip par défaut, idem ducking.py:202 dialogue.py:227); ffprobe format/streams engine.py:50; aucune édition/écriture de métadonnées utilisateur trouvée",
+    "ai_tool": "yourcut.asset_probe",
     "next_action": "Exposer lecture + strip/keep_safe/write allowlist (agent_095.sanitize_metadata, jamais GPS/appareil/secret) via outil IA, prouver ffprobe avant/après sur asset de test, puis disponible_prouvee_ia",
     "created_files": [
       "yourcut/catalogue/agent_095/spec.json",

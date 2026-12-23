@@ -3,9 +3,9 @@
     "id": 36,
     "domain": "1. Gestion des projets et espace de travail",
     "name": "Gestion des métadonnées.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/core/assets.py Asset.to_public_dict + yourcut/core/read_tools.py asset_list/asset_probe (lecture métadonnées); aucune écriture metadata générique prouvée bout-en-bout IA; agent_005 normalize_metadata testé localement (7 tests OK)",
-    "ai_tool": "yourcut.metadata_update",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): gestion métadonnées asset_probe {\"project_id\": \"yc_01MAGP4WA68TREJ1W757BMM4G4\", \"asset_id\": \"asset_iCMYm3_kwLUm6HbS_xOpLLSnORdnte1Z\", \"kind\": \"video\", \"audio_only\": false, \"online\": true, \"probe\": {\"animated\": true, \"audio_codec\": \"aac\", \"channels\": 2, \"container\": \"mov,mp4,m4a,3gp,3g2,mj2\", \"display_height\": 180, \"display_width\": / Preuve antérieure: yourcut/core/assets.py Asset.to_public_dict + yourcut/core/read_tools.py asset_list/asset_probe (lecture métadonnées); aucune écriture metadata générique prouvée bout-en-bout IA; agent_005 normalize_metadata testé localement (7 tests OK)",
+    "ai_tool": "yourcut.asset_probe",
     "next_action": "Brancher yourcut.metadata_update sur bundle/registre avec plan approuvé, test e2e MCP",
     "created_files": [
       "yourcut/catalogue/agent_005/__init__.py",

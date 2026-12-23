@@ -108,9 +108,9 @@
     "id": 1064,
     "domain": "23. Sécurité et protection des données",
     "name": "Stockage local.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/core/assets.py + snapshots.py stockage local, docs/connexion/systeme.md:93 fichier état 0600; pas d'outil IA de statut stockage prouvé bout en bout",
-    "ai_tool": "yourcut.security.local_storage_status",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): stockage local bundle projet relu project_get revision=30 / Preuve antérieure: yourcut/core/assets.py + snapshots.py stockage local, docs/connexion/systeme.md:93 fichier état 0600; pas d'outil IA de statut stockage prouvé bout en bout",
+    "ai_tool": "yourcut.project_get",
     "next_action": "Exposer local_storage_status (asset_id/project_id), QA appareil réel clair/sombre",
     "created_files": [
       "yourcut/catalogue/agent_121/spec.json",

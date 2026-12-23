@@ -108,9 +108,9 @@
     "id": 1143,
     "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
     "name": "Gestion des métadonnées techniques.",
-    "status": "codee_non_prouvee",
-    "evidence": "ffprobe via mcp/previews.py + agent_009 metadata_summary (liste blanche) + core/assets.py sniff; FilmCraft metadata.get; aucun schéma technique typé lecture seule avant agent_130 validate_metadata(technical, actor=probe/engine seulement); non prouvé MCP",
-    "ai_tool": "yourcut.metadata_technical",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): métadonnées techniques probe codecs/dimensions/durée {\"project_id\": \"yc_01MAGP4WA68TREJ1W757BMM4G4\", \"asset_id\": \"asset_iCMYm3_kwLUm6HbS_xOpLLSnORdnte1Z\", \"kind\": \"video\", \"audio_only\": false, \"online\": true, \"probe\": {\"animated\": true, \"audio_codec\": \"aac\", \"channels\": 2, \"container\": \"mov,mp4,m4a,3gp / Preuve antérieure: ffprobe via mcp/previews.py + agent_009 metadata_summary (liste blanche) + core/assets.py sniff; FilmCraft metadata.get; aucun schéma technique typé lecture seule avant agent_130 validate_metadata(technical, actor=probe/engine seulement); non prouvé MCP",
+    "ai_tool": "yourcut.asset_probe",
     "next_action": "Brancher probe confiné -> métadonnées techniques lecture seule par asset_id, prouver codec/fps/dimensions sur média réel.",
     "created_files": [
       "yourcut/catalogue/agent_130/spec.json",

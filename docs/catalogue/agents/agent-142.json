@@ -78,9 +78,9 @@
     "id": 1246,
     "domain": "28. Gestion de la qualité et contrôle automatique",
     "name": "Détection des bruits parasites.",
-    "status": "codee_non_prouvee",
-    "evidence": "engines/ffmpeg/dialogue.py mesure RMS fenêtre bruit + bande ronflement 50/60Hz et réduit (bandreject/afftdn), tests dialogue_restoration; aucune détection/alerte QC seuillée (SNR/hum) avant qc_detect.parasitic_noise; agent_142 qc_detect.py (subtitle_offscreen/audio_errors/level_too_high/level_too_low/saturation/parasitic_noise/missing_tracks/missing_images/codec_errors/qc_report), unittest 10/10 OK local, non branché MCP/UI, aucun média réel lu par ce module",
-    "ai_tool": "yourcut.qc_noise_detect",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): détection bruits parasites mètres pic/RMS mesurés audio_meter_list / Preuve antérieure: engines/ffmpeg/dialogue.py mesure RMS fenêtre bruit + bande ronflement 50/60Hz et réduit (bandreject/afftdn), tests dialogue_restoration; aucune détection/alerte QC seuillée (SNR/hum) avant qc_detect.parasitic_noise; agent_142 qc_detect.py (subtitle_offscreen/audio_errors/level_too_high/level_too_low/saturation/parasitic_noise/missing_tracks/missing_images/codec_errors/qc_report), unittest 10/10 OK local, non branché MCP/UI, aucun média réel lu par ce module",
+    "ai_tool": "yourcut.audio_meter_list",
     "next_action": "Brancher mesures dialogue.py (noise floor/hum) dans qa/analyze + valider seuils SNR sur voix réelle.",
     "created_files": [
       "yourcut/catalogue/agent_142/spec.json",

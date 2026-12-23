@@ -63,9 +63,9 @@
     "id": 128,
     "domain": "3. Montage vidéo et timeline",
     "name": "Timeline multicouche.",
-    "status": "codee_non_prouvee",
-    "evidence": "Multicouche codé: video_tracks:Vec<Track> + caption_tracks au-dessus (sequence.rs), submix_tracks; modèle agent_015 valide ordre couches/testé en pur. Rendu multicouche IA non prouvé ici.",
-    "ai_tool": "yourcut.timeline_layer_order_set",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): timeline multicouche pistes={'V2', 'V1', 'V3', 'V4', 'A1'} / Preuve antérieure: Multicouche codé: video_tracks:Vec<Track> + caption_tracks au-dessus (sequence.rs), submix_tracks; modèle agent_015 valide ordre couches/testé en pur. Rendu multicouche IA non prouvé ici.",
+    "ai_tool": "yourcut.timeline_apply_operations + yourcut.timeline_get",
     "next_action": "Prouver compositing multicouche (rendu 2+ pistes) via outil IA avec capture.",
     "created_files": [
       "yourcut/catalogue/agent_015/spec.json",

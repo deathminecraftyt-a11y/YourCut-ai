@@ -108,9 +108,9 @@
     "id": 571,
     "domain": "11. Sous-titres, transcription et traduction",
     "name": "Sous-titres multilingues.",
-    "status": "codee_non_prouvee",
-    "evidence": "Pistes par langue: craft/filmcraft/docs/captions.md CaptionTrack.language + captions.newTrack/setTrack language; yourcut/core/read_tools.py captions_get filtre language (testé); modèles Whisper multilingues (transcripts.md). Aucune chaîne de production multi-pistes prouvée; validate_multilingual_tracks créé+testé agent_065.",
-    "ai_tool": "yourcut.captions_multilingual_list",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): sous-titres multilingues cues FR+EN relus captions_get (pas de champ langue dédié) / Preuve antérieure: Pistes par langue: craft/filmcraft/docs/captions.md CaptionTrack.language + captions.newTrack/setTrack language; yourcut/core/read_tools.py captions_get filtre language (testé); modèles Whisper multilingues (transcripts.md). Aucune chaîne de production multi-pistes prouvée; validate_multilingual_tracks créé+testé agent_065.",
+    "ai_tool": "yourcut.captions_update + yourcut.captions_get",
     "next_action": "Prouver 2 pistes (fr+en) dans un bundle, lecture IA par langue, export SRT par piste.",
     "created_files": [
       "yourcut/catalogue/agent_065/spec.json",

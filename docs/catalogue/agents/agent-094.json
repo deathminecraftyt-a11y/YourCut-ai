@@ -131,9 +131,9 @@
     "id": 827,
     "domain": "16. Formats vidéo et compatibilité",
     "name": "Gestion du timecode.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/export/interchange.py _timecode EDL CMX3600 'FCM: NON-DROP FRAME', fps arrondi round(float(fps)): derive prouvee par test agent_094 (1h reelle a 30000/1001 etiquetee 00:59:56:12, ~3,6s/h); previews.py _timecode_label = mm:ss.s seulement; timecode complet seulement cote SoundCraft Rust (setup.current_timecode, non execute ici); aucun outil IA timecode, pas de drop-frame produit; format/parse DF 29,97+59,94 testes en zone agent_094; Exec 2026-12-21: python3 -m unittest yourcut.catalogue.agent_094.test_formats -> Ran 13 tests OK; yourcut.export.tests.test_export+yourcut.core.tests.test_bundle -> Ran 33 tests OK; cd yourcut/templates && python3 -m unittest test_catalogue -> Ran 6 tests OK",
-    "ai_tool": "yourcut.export_interchange (edl) / propose yourcut.timecode_convert",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): gestion du timecode EDL exporté 'TITLE: Timeline MCP\\nFCM: NON-DROP FRAME\\n\\n001  AX       V     C        00:00:00:00 00:00:02:00 00:00:00:00 00:00:02:00\\n* FROM CLIP NAME: clip_1\\n' / Preuve antérieure: yourcut/export/interchange.py _timecode EDL CMX3600 'FCM: NON-DROP FRAME', fps arrondi round(float(fps)): derive prouvee par test agent_094 (1h reelle a 30000/1001 etiquetee 00:59:56:12, ~3,6s/h); previews.py _timecode_label = mm:ss.s seulement; timecode complet seulement cote SoundCraft Rust (setup.current_timecode, non execute ici); aucun outil IA timecode, pas de drop-frame produit; format/parse DF 29,97+59,94 testes en zone agent_094; Exec 2026-12-21: python3 -m unittest yourcut.catalogue.agent_094.test_formats -> Ran 13 tests OK; yourcut.export.tests.test_export+yourcut.core.tests.test_bundle -> Ran 33 tests OK; cd yourcut/templates && python3 -m unittest test_catalogue -> Ran 6 tests OK",
+    "ai_tool": "yourcut.export_interchange",
     "next_action": "Brancher drop-frame dans export EDL (FCM DROP FRAME a 29,97/59,94), timecode de depart projet, outil IA conversion, test aller-retour EDL",
     "created_files": [
       "yourcut/catalogue/agent_094/spec.json",

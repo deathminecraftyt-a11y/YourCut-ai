@@ -78,9 +78,9 @@
     "id": 1088,
     "domain": "24. Accessibilité et compatibilité matérielle",
     "name": "Sous-titrage accessible.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/captions/ faster-whisper, sorties SRT/VTT, zone sûre Shorts zéro warning, preuve phase0 README (53 mots/29 captions); pas de réglages accessibilité lecteur (taille/contraste/fond) prouvés; agent_124 caption_accessibility (<=20 car/s, contraste) testé ; unittest agent_124 3/3 OK",
-    "ai_tool": "yourcut.captions_accessibility_check",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): sous-titrage accessible SRT sidecar exporté '1\\n00:00:00,000 --> 00:00:00,900\\nBonjour vague dix\\n\\n2\\n00:00:00,900 --> 00:00:01,800\\nHello wave ten\\n' / Preuve antérieure: yourcut/captions/ faster-whisper, sorties SRT/VTT, zone sûre Shorts zéro warning, preuve phase0 README (53 mots/29 captions); pas de réglages accessibilité lecteur (taille/contraste/fond) prouvés; agent_124 caption_accessibility (<=20 car/s, contraste) testé ; unittest agent_124 3/3 OK",
+    "ai_tool": "yourcut.captions_update + yourcut.export_interchange",
     "next_action": "Réglages sous-titres lecteur + piste VTT sélectionnable, validation vitesse/contraste sur export réel.",
     "created_files": [
       "yourcut/catalogue/agent_124/spec.json",

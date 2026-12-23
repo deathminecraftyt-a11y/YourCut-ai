@@ -108,9 +108,9 @@
     "id": 228,
     "domain": "4. Transformation et manipulation de l'image",
     "name": "Recadrage intelligent.",
-    "status": "codee_non_prouvee",
-    "evidence": "craft/filmcraft/crates/render/src/vfx/temporal.rs:151 auto_reframe saillance + tests.rs:1796 auto_reframe_follows_the_subject ; crop catalogue yourcut/core/read_tools.py:227 ; docs/parite/montage.md:142 qualite non mesuree ; aucun outil yourcut.*",
-    "ai_tool": "yourcut.crop.smart_reframe",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): recadrage intelligent reframe_fill rendu plein cadre / Preuve antérieure: craft/filmcraft/crates/render/src/vfx/temporal.rs:151 auto_reframe saillance + tests.rs:1796 auto_reframe_follows_the_subject ; crop catalogue yourcut/core/read_tools.py:227 ; docs/parite/montage.md:142 qualite non mesuree ; aucun outil yourcut.*",
+    "ai_tool": "yourcut.effect_add + yourcut.render_create",
     "next_action": "Exposer l'outil IA (16:9->9:16), preuve suivi sujet sur rush reel, comparaison qualite.",
     "created_files": [
       "yourcut/catalogue/agent_026/spec.json",

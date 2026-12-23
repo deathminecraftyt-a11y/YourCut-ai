@@ -78,9 +78,9 @@
     "id": 1132,
     "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
     "name": "Gestion des versions de montage.",
-    "status": "codee_non_prouvee",
-    "evidence": "briques réelles: yourcut/core/snapshots.py (snapshots nommés hashés, restore=nouvelle révision) + yourcut/core/tests/test_snapshots.py + MCP yourcut.project_snapshot branché (server.py _ACTION_TOOLS); pas de notion version de montage (label/parent/comparaison) ni UI; agent_129 compare_versions en appui",
-    "ai_tool": "yourcut.edit_versions_manage",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): gestion versions de montage 2 snapshots nommés / Preuve antérieure: briques réelles: yourcut/core/snapshots.py (snapshots nommés hashés, restore=nouvelle révision) + yourcut/core/tests/test_snapshots.py + MCP yourcut.project_snapshot branché (server.py _ACTION_TOOLS); pas de notion version de montage (label/parent/comparaison) ni UI; agent_129 compare_versions en appui",
+    "ai_tool": "yourcut.project_snapshot",
     "next_action": "Couche versions nommées sur snapshots (parent, note, verrou), liste/restauration via MCP+UI, preuve bout en bout.",
     "created_files": [
       "yourcut/catalogue/agent_129/spec.json",

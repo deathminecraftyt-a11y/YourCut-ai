@@ -3,9 +3,9 @@
     "id": 423,
     "domain": "8. Titres, textes et typographie",
     "name": "Adaptation automatique à la zone de sécurité.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/captions/captions_job.py:325,373-399 (shrink+warning safe zone Shorts); yourcut/mcp/previews.py:63,149-233 check_safe_zones; tests yourcut/mcp/tests/test_previews.py:199-233 non exécutés ici; adaptation titre générique absente. Créé+testé: agent_049 clamp_to_safe_area (5 tests OK).",
-    "ai_tool": "yourcut.title_safe_area_adapt",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): zone de sécurité preset shorts safe_zones_check + texte positionné relu / Preuve antérieure: yourcut/captions/captions_job.py:325,373-399 (shrink+warning safe zone Shorts); yourcut/mcp/previews.py:63,149-233 check_safe_zones; tests yourcut/mcp/tests/test_previews.py:199-233 non exécutés ici; adaptation titre générique absente. Créé+testé: agent_049 clamp_to_safe_area (5 tests OK).",
+    "ai_tool": "yourcut.preset_list + yourcut.text_update",
     "next_action": "Brancher clamp sur les titres FilmCraft et prouver sur capture réelle téléphone/Shorts.",
     "created_files": [
       "yourcut/catalogue/agent_049/spec.json",

@@ -3,9 +3,9 @@
     "id": 467,
     "domain": "9. Étalonnage et correction colorimétrique",
     "name": "Contrôle de gamut.",
-    "status": "codee_non_prouvee",
-    "evidence": "craft/filmcraft/crates/color/src/spaces.rs:19-117 Gamut+gamut_matrix, transform gamut compression; scope CIE absent (docs/parite/couleur-export.md:246); agent_054 gamut_check testé 8/8 local, non intégré MCP",
-    "ai_tool": "yourcut.color_gamut_check",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): contrôle de gamut niveaux par canal mesurés color_scope_list / Preuve antérieure: craft/filmcraft/crates/color/src/spaces.rs:19-117 Gamut+gamut_matrix, transform gamut compression; scope CIE absent (docs/parite/couleur-export.md:246); agent_054 gamut_check testé 8/8 local, non intégré MCP",
+    "ai_tool": "yourcut.color_scope_list",
     "next_action": "Exposer scopes.read+gamut_check dans semantic.toml, prouver sur clip réel",
     "created_files": [
       "yourcut/catalogue/agent_054/spec.json",

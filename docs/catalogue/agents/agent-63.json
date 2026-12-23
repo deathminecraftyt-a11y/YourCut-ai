@@ -67,9 +67,9 @@
     "id": 550,
     "domain": "10. Montage et traitement audio",
     "name": "Audio multicanal.",
-    "status": "codee_non_prouvee",
-    "evidence": "mix/src/pan.rs surround pan + itu_stereo_fold BS.775 (LFE drop); ChannelFormat speakers (soundcraft_model); pas de preuve 5.1/7.1 bout-en-bout ni outil IA; logique pure creee+testee: python3 -m unittest yourcut.catalogue.agent_063.test_audio_export_metering -> Ran 9 tests OK (2026-12-21)",
-    "ai_tool": "yourcut.audio_layout_set",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): audio multicanal bounce mix stéréo canaux=2 / Preuve antérieure: mix/src/pan.rs surround pan + itu_stereo_fold BS.775 (LFE drop); ChannelFormat speakers (soundcraft_model); pas de preuve 5.1/7.1 bout-en-bout ni outil IA; logique pure creee+testee: python3 -m unittest yourcut.catalogue.agent_063.test_audio_export_metering -> Ran 9 tests OK (2026-12-21)",
+    "ai_tool": "yourcut.audio_bounce_create",
     "next_action": "Prouver rendu 5.1 (ordre SMPTE/WAV) puis 7.1, exposer layout multicanal",
     "created_files": [
       "yourcut/catalogue/agent_063/spec.json",

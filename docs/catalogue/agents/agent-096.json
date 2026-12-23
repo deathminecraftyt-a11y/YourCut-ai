@@ -3,9 +3,9 @@
     "id": 837,
     "domain": "17. Exportation et rendu",
     "name": "Exportation d'images fixes.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/mcp/previews.py:466-511 _extract_frame/preview_frame PNG + yourcut.preview_frame lecture (core/read_tools.py:770, tests test_read_tools.py:232 refs seulement); filmcraft file.exportFrame catalogue + format png|jpeg|tiff; aucun export pleine resolution formate via outil IA d'ecriture",
-    "ai_tool": "yourcut.export_still",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): exportation image fixe miniature PNG art_6ba68f83bdae49f778d69f34.png / Preuve antérieure: yourcut/mcp/previews.py:466-511 _extract_frame/preview_frame PNG + yourcut.preview_frame lecture (core/read_tools.py:770, tests test_read_tools.py:232 refs seulement); filmcraft file.exportFrame catalogue + format png|jpeg|tiff; aucun export pleine resolution formate via outil IA d'ecriture",
+    "ai_tool": "yourcut.thumbnail_generate",
     "next_action": "Brancher yourcut.export_still (plan agent_096) sur FilmCraft exportFrame confine, preuve image pleine resolution + QA telephone",
     "created_files": [
       "yourcut/catalogue/agent_096/spec.json",

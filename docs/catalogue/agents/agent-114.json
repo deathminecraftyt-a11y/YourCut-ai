@@ -51,9 +51,9 @@
     "id": 998,
     "domain": "20. Performance et optimisation",
     "name": "Traitement parallèle.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/mcp/jobs.py:43,186 ThreadPoolExecutor max_workers 1..8; docs/parite/ia.md jobs; aucune preuve e2e IA citee dans ce checkpoint",
-    "ai_tool": "yourcut.jobs_parallel_plan",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): traitement parallèle jobs batch=2 / Preuve antérieure: yourcut/mcp/jobs.py:43,186 ThreadPoolExecutor max_workers 1..8; docs/parite/ia.md jobs; aucune preuve e2e IA citee dans ce checkpoint",
+    "ai_tool": "yourcut.render_batch_create",
     "next_action": "Prouver via MCP: 2 jobs paralleles, annulation, plafond respecte",
     "created_files": [
       "yourcut/catalogue/agent_114/__init__.py",

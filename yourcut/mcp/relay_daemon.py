@@ -239,23 +239,47 @@ def _cmd_run(args) -> int:
 
     heartbeat = state_dir / "heartbeat.json"
     cycles = 0
+    # Vague 10 : heartbeat honnête pendant le régime normal. Avant,
+    # le fichier n'était écrit qu'au retour de poll_loop (jamais en
+    # ligne) : heartbeat_age_s côté statut/health restait nul ou
+    # périmé alors que l'appareil pollait. Écriture atomique
+    # (tmp + replace), throttlée à 5 s, dès le démarrage.
+    hb_state = {"last_write": 0.0}
+
+    def _write_heartbeat(stats: dict, *, force: bool = False) -> None:
+        now = time.time()
+        if not force and now - hb_state["last_write"] < 5.0:
+            return
+        hb_state["last_write"] = now
+        tmp = heartbeat.with_suffix(".json.tmp")
+        try:
+            tmp.write_text(json.dumps({
+                "at": int(now),
+                "cycles": cycles + int(stats.get("cycles", 0)),
+                "done": stats.get("done", 0),
+                "failed": stats.get("failed", 0),
+                "errors": stats.get("errors", 0),
+                "last_status": stats.get("last_status", "starting"),
+                "device_id": status["device_id"],
+            }), encoding="utf-8")
+            os.replace(tmp, heartbeat)
+        except OSError:
+            pass  # best-effort : ne jamais tuer le relais pour ça
+
+    _write_heartbeat({}, force=True)
     while not stopping["flag"]:
         try:
             result = service.poll_loop(
                 executor, max_cycles=args.max_cycles,
-                idle_delay_s=args.idle_delay, max_backoff_s=60.0)
+                idle_delay_s=args.idle_delay, max_backoff_s=60.0,
+                on_cycle=_write_heartbeat)
         except KeyboardInterrupt:
             break
         except RelayError as exc:
             _log(f"arrêt typé code={exc.code}")
             return 1 if exc.code not in ("relay_paused",) else 2
+        _write_heartbeat(result, force=True)
         cycles += result["cycles"]
-        heartbeat.write_text(json.dumps({
-            "at": int(time.time()), "cycles": cycles,
-            "done": result["done"], "failed": result["failed"],
-            "errors": result["errors"],
-            "device_id": status["device_id"],
-        }), encoding="utf-8")
         if args.max_cycles is not None:
             _log(f"cycles={result['cycles']} done={result['done']} "
                  f"failed={result['failed']} errors={result['errors']}")

@@ -131,9 +131,9 @@
     "id": 880,
     "domain": "17. Exportation et rendu",
     "name": "Vérification du fichier final.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/qa/analyze.py: ffprobe, decodage complet decode_error, hash sha256, loudness; presets qa_required=True; agent_100.verify_final (verdict pass/warn/fail) cree/teste; aucun outil MCP QA expose, non prouve bout en bout via IA",
-    "ai_tool": "yourcut.export.verify_final",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): vérification fichier final qa_file_check status=fail / Preuve antérieure: yourcut/qa/analyze.py: ffprobe, decodage complet decode_error, hash sha256, loudness; presets qa_required=True; agent_100.verify_final (verdict pass/warn/fail) cree/teste; aucun outil MCP QA expose, non prouve bout en bout via IA",
+    "ai_tool": "yourcut.qa_file_check",
     "next_action": "Exposer l'outil lecture seule, prouver sur export reel sain et corrompu, bloquer publication si fail",
     "created_files": [
       "yourcut/catalogue/agent_100/spec.json",

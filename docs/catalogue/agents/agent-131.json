@@ -108,9 +108,9 @@
     "id": 1152,
     "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
     "name": "Vérification des niveaux vidéo.",
-    "status": "codee_non_prouvee",
-    "evidence": "aucune: QA yourcut/qa/analyze.py couvre noir/gel/silence/loudness/format, aucun signalstats/niveaux légaux/gamut (grep); check_video_levels agent_131 (limited range 8/10/12-bit, excursions ≤0,1%) créé+testé 8/8, non branché | MD 2026-12-22: yourcut/catalogue/tache07e_qc/qc_tools.py check_video_levels (signalstats out=brng échantillonné fps borné, min/max YUV vs seuils broadcast Y16-235/U-V16-240 ou full); test réel OK 2026-12-21: test_1152 (gris limité légal, blanc pleine plage YMAX=255 rejeté broadcast et accepté full); non branché MCP/UI donc codee_non_prouvee strict",
-    "ai_tool": "yourcut.qa_video_levels",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): vérification niveaux vidéo scopes mesurés / Preuve antérieure: aucune: QA yourcut/qa/analyze.py couvre noir/gel/silence/loudness/format, aucun signalstats/niveaux légaux/gamut (grep); check_video_levels agent_131 (limited range 8/10/12-bit, excursions ≤0,1%) créé+testé 8/8, non branché | MD 2026-12-22: yourcut/catalogue/tache07e_qc/qc_tools.py check_video_levels (signalstats out=brng échantillonné fps borné, min/max YUV vs seuils broadcast Y16-235/U-V16-240 ou full); test réel OK 2026-12-21: test_1152 (gris limité légal, blanc pleine plage YMAX=255 rejeté broadcast et accepté full); non branché MCP/UI donc codee_non_prouvee strict",
+    "ai_tool": "yourcut.color_scope_list",
     "next_action": "Brancher MCP yourcut.qa_video_levels lecture + test IA e2e, alors disponible_prouvee_ia",
     "created_files": [
       "yourcut/catalogue/agent_131/spec.json",

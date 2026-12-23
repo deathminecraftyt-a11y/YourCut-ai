@@ -3,9 +3,9 @@
     "id": 1250,
     "domain": "28. Gestion de la qualité et contrôle automatique",
     "name": "Détection des erreurs de durée.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut.qa.analyze:141-148 duration_mismatch warn>0,1s fail>0,5s vs expected_duration_s, probe ffprobe; CLI yourcut.qa; mais analyze non branché au flux export/MCP (qa_report=rapports stockés, read_tools.py:620), seuils contenu réel non vérifiés (qa/README); agent_143 duration_error testé 9/9",
-    "ai_tool": "yourcut.qa_duration_check",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): détection erreurs de durée qa_file_check durée mesurée 2.000000s / Preuve antérieure: yourcut.qa.analyze:141-148 duration_mismatch warn>0,1s fail>0,5s vs expected_duration_s, probe ffprobe; CLI yourcut.qa; mais analyze non branché au flux export/MCP (qa_report=rapports stockés, read_tools.py:620), seuils contenu réel non vérifiés (qa/README); agent_143 duration_error testé 9/9",
+    "ai_tool": "yourcut.qa_file_check",
     "next_action": "Brancher expected_duration depuis la timeline dans le gate pré/post export; prouver sur rendu réel (court/long/intentionnel) + appareil.",
     "created_files": [
       "yourcut/catalogue/agent_143/spec.json",

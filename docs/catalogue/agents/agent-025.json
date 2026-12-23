@@ -63,9 +63,9 @@
     "id": 216,
     "domain": "4. Transformation et manipulation de l'image",
     "name": "Transformation 2D.",
-    "status": "codee_non_prouvee",
-    "evidence": "craft/filmcraft/crates/project/src/effect.rs:515-518 scale/rotation, 877 transform; golden transform_opacity.png (ATTRIBUTION.md:93) = capture moteur, pas preuve IA bout en bout",
-    "ai_tool": "yourcut.transform_2d",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): transformation 2D rotation 12° + échelle 0.8 RGB (76, 79, 83) vs (120, 122, 128) / Preuve antérieure: craft/filmcraft/crates/project/src/effect.rs:515-518 scale/rotation, 877 transform; golden transform_opacity.png (ATTRIBUTION.md:93) = capture moteur, pas preuve IA bout en bout",
+    "ai_tool": "yourcut.effect_add + yourcut.render_create",
     "next_action": "Exposer transform2d_plan via effect_update+keyframe_set; QA navigateur téléphone/bureau.",
     "created_files": [
       "yourcut/catalogue/agent_025/transform_plan.py",

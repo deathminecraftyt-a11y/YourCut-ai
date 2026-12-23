@@ -48,9 +48,9 @@
     "id": 285,
     "domain": "5. Effets visuels et filtres",
     "name": "Prévisualisation des effets.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/mcp/previews.py preview_frame/contact_sheet (ffmpeg); yourcut.preview_frame listé test_server.py; pas de preview d'effet isolé prouvée",
-    "ai_tool": "yourcut.effect_preview_frame",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): prévisualisation des effets rendu 320x180 avec effet appliqué relu / Preuve antérieure: yourcut/mcp/previews.py preview_frame/contact_sheet (ffmpeg); yourcut.preview_frame listé test_server.py; pas de preview d'effet isolé prouvée",
+    "ai_tool": "yourcut.effect_add + yourcut.render_create",
     "next_action": "Prouver preview avant/après effet sur clip réel",
     "created_files": [
       "yourcut/catalogue/agent_033/spec.json",

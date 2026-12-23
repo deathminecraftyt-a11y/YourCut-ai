@@ -67,9 +67,9 @@
     "id": 233,
     "domain": "4. Transformation et manipulation de l'image",
     "name": "Suivi automatique du sujet.",
-    "status": "codee_non_prouvee",
-    "evidence": "docs/parite/effets.md: tracking planar/point crates/track, SAM2 crates/sam2, face track; fidélité/perf non prouvée, GUI non capturée; smooth_track agent_027 testé",
-    "ai_tool": "yourcut.track_subject",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): suivi automatique du sujet subject_track seed posé+rendu ok=True / Preuve antérieure: docs/parite/effets.md: tracking planar/point crates/track, SAM2 crates/sam2, face track; fidélité/perf non prouvée, GUI non capturée; smooth_track agent_027 testé",
+    "ai_tool": "yourcut.effect_add + yourcut.render_create",
     "next_action": "Prouver tracking sur clip réel (précision/perte), modèle SAM2/GPU à cadrer, brancher lissage",
     "created_files": [
       "yourcut/catalogue/agent_027/spec.json",

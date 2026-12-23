@@ -154,7 +154,21 @@ def health_payload(config: CloudConfig, boot: Mapping,
     heartbeat_age = None
     heartbeat = config.state_dir / "heartbeat.json"
     try:
-        heartbeat_age = max(0, int(time.time() - heartbeat.stat().st_mtime))
+        # Vague 10 : l'horodatage `at` écrit par le relais fait foi
+        # (le mtime peut être touché par une copie) ; repli mtime si
+        # le contenu est illisible. Âge jamais négatif, jamais inventé :
+        # fichier absent = None honnête.
+        stamp = None
+        try:
+            data = json.loads(heartbeat.read_text(encoding="utf-8"))
+            if isinstance(data, dict) and isinstance(
+                    data.get("at"), (int, float)):
+                stamp = float(data["at"])
+        except (OSError, ValueError):
+            stamp = None
+        if stamp is None:
+            stamp = heartbeat.stat().st_mtime
+        heartbeat_age = max(0, int(time.time() - stamp))
     except OSError:
         heartbeat_age = None
     paired = boot.get("status") in ("paired", "adopted")

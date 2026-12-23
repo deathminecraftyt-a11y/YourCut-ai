@@ -35,9 +35,9 @@
     "id": 55,
     "domain": "2. Importation et gestion des médias",
     "name": "Importer des projets d'autres logiciels.",
-    "status": "codee_non_prouvee",
-    "evidence": "craft/filmcraft/docs/architecture.md:63,819 interchange EDL/FCP7/FCPXML/OTIO/AAF/OMF + .prproj import; craft/filmcraft/crates/engine/src/prproj_import_tests.rs:47; formats natifs type .drp/.kdenlive non prouvés; pas d'outil IA",
-    "ai_tool": "yourcut.import_project",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): importer projets d'autres logiciels EDL CMX3600 code=0 / Preuve antérieure: craft/filmcraft/docs/architecture.md:63,819 interchange EDL/FCP7/FCPXML/OTIO/AAF/OMF + .prproj import; craft/filmcraft/crates/engine/src/prproj_import_tests.rs:47; formats natifs type .drp/.kdenlive non prouvés; pas d'outil IA",
+    "ai_tool": "yourcut.interchange_import",
     "next_action": "Matrice formats honnête par extension, import via plan approuvé, pertes explicites, tests par format",
     "created_files": [
       "yourcut/catalogue/agent_007/spec.json",

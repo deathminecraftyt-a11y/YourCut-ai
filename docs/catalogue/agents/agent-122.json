@@ -59,9 +59,9 @@
     "id": 1069,
     "domain": "23. Sécurité et protection des données",
     "name": "Journal d'audit.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/core/journal.py + yourcut/core/tests/test_journal.py présents (non exécutés ici); AuditChain.verify testé en agent_122",
-    "ai_tool": "yourcut.security.audit_list",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): journal d'audit history_list append-only relu / Preuve antérieure: yourcut/core/journal.py + yourcut/core/tests/test_journal.py présents (non exécutés ici); AuditChain.verify testé en agent_122",
+    "ai_tool": "yourcut.history_list",
     "next_action": "Exécuter test_journal, exposer yourcut.security.audit_list, preuve IA bout en bout.",
     "created_files": [
       "yourcut/catalogue/agent_122/security.py",

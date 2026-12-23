@@ -18,9 +18,9 @@
     "id": 345,
     "domain": "7. Animation et motion design",
     "name": "Courbes d'animation.",
-    "status": "codee_non_prouvee",
-    "evidence": "craft/effectcraft/crates/keyframe/src/lib.rs (evaluate, Ease speed/influence); aucune lecture courbe exposee dans yourcut/mcp/server.py (grep keyframe: seul keyframe_set non branche); agent_040 AnimationCurve.samples teste 6/6",
-    "ai_tool": "yourcut.animation_curve_get",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): courbes d'animation keyframes linear/bezier/hold relus timeline_get / Preuve antérieure: craft/effectcraft/crates/keyframe/src/lib.rs (evaluate, Ease speed/influence); aucune lecture courbe exposee dans yourcut/mcp/server.py (grep keyframe: seul keyframe_set non branche); agent_040 AnimationCurve.samples teste 6/6",
+    "ai_tool": "yourcut.keyframe_set",
     "next_action": "Exposer lecture courbe + echantillons via MCP apres branchement keyframe.",
     "created_files": [
       "yourcut/catalogue/agent_040/spec.json",

@@ -87,9 +87,9 @@
     "id": 1019,
     "domain": "21. Automatisation et scripting",
     "name": "Traitement par lots.",
-    "status": "codee_non_prouvee",
-    "evidence": "batch_plan() cree (dedup, chunks, cle idempotence) + test OK; execution lot par lot non branchee au moteur",
-    "ai_tool": "yourcut.automation_batch_plan",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): traitement par lots render_batch_create / Preuve antérieure: batch_plan() cree (dedup, chunks, cle idempotence) + test OK; execution lot par lot non branchee au moteur",
+    "ai_tool": "yourcut.render_batch_create",
     "next_action": "Executer les lots via file de jobs avec reprise/idempotence prouvee",
     "created_files": [
       "yourcut/catalogue/agent_116/spec.json",

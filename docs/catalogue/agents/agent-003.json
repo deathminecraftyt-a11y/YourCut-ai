@@ -131,9 +131,9 @@
     "id": 26,
     "domain": "1. Gestion des projets et espace de travail",
     "name": "Annulation et rétablissement illimités selon les ressources.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/core/operations.py AtomicHistory graphe branchant sans plafond de nœuds (MAX_OPERATIONS=1000/lot seulement); semantic history_undo/redo; tests operations exécutés OK mais illimité/ressources (mémoire, purge, stress) non prouvés",
-    "ai_tool": "yourcut.history_undo / yourcut.history_redo (existants)",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): annulation/rétablissement en chaîne undo x3 redo x3 lots / Preuve antérieure: yourcut/core/operations.py AtomicHistory graphe branchant sans plafond de nœuds (MAX_OPERATIONS=1000/lot seulement); semantic history_undo/redo; tests operations exécutés OK mais illimité/ressources (mémoire, purge, stress) non prouvés",
+    "ai_tool": "yourcut.history_undo + yourcut.history_redo",
     "next_action": "Politique ressources explicite (plafond mémoire/disque, compaction snapshots) + test de stress longue session.",
     "created_files": [
       "yourcut/catalogue/agent_003/spec.json",

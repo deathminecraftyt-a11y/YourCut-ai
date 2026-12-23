@@ -18,9 +18,9 @@
     "id": 908,
     "domain": "18. Publication et réseaux sociaux",
     "name": "Génération de tags.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/export/publish.py PublishRequest.hashtags stocke seulement, ne génère pas. Créé generate_tags (plafond 500 car., hashtags sans espace) testé; non branché MCP/plateforme ; 10 tests unittest OK le 2026-12-21",
-    "ai_tool": "yourcut.publish.tags",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): génération de tags hashtags {\"project_id\": \"yc_01MAGP4WA68TREJ1W757BMM4G4\", \"artifact\": {\"artifact_id\": \"art_a1b7c3f994aafd76cefa42a7\", \"kind\": \"publish_metadata\", \"format\": \"json\", \"sha256\": \"sha256:940e72f2823d29ed411f1566bf16d890d81d08dd1c6093eaee285a962f768609\", \"size_bytes\": 607}, \"metadata\": {\"platform\": \"youtube\", \"lang / Preuve antérieure: yourcut/export/publish.py PublishRequest.hashtags stocke seulement, ne génère pas. Créé generate_tags (plafond 500 car., hashtags sans espace) testé; non branché MCP/plateforme ; 10 tests unittest OK le 2026-12-21",
+    "ai_tool": "yourcut.publish_metadata_generate",
     "next_action": "Brancher MCP+aperçu publication, prouver tags acceptés par une plateforme réelle après approbation.",
     "created_files": [
       "yourcut/catalogue/agent_104/spec.json",

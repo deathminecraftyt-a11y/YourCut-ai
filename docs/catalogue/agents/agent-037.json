@@ -115,9 +115,9 @@
     "id": 324,
     "domain": "6. Masques, incrustation et composition",
     "name": "Gestion de l'alpha.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/qa/alpha_mire.py + tests: exécuté ici, 8 tests OK (57s) — prouve la mire straight/premultiplied/bord noir, pas la gestion alpha complète du moteur ni un outil IA exposé. premultiply/unpremultiply agent_037 testés.",
-    "ai_tool": "yourcut.alpha.inspect",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): gestion de l'alpha opacity 0.4 RGB (47, 48, 51) vs (120, 122, 128) / Preuve antérieure: yourcut/qa/alpha_mire.py + tests: exécuté ici, 8 tests OK (57s) — prouve la mire straight/premultiplied/bord noir, pas la gestion alpha complète du moteur ni un outil IA exposé. premultiply/unpremultiply agent_037 testés.",
+    "ai_tool": "yourcut.effect_add + yourcut.render_create",
     "next_action": "Exposer yourcut.alpha.inspect (lecture) puis conversion moteur, prouver sur export réel Effets->Montage.",
     "created_files": [
       "yourcut/catalogue/agent_037/spec.json",

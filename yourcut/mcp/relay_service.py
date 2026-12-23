@@ -435,7 +435,8 @@ class RelayService:
     def poll_loop(self, execute: Callable[[str, Mapping[str, Any]], dict],
                   *, max_cycles: Optional[int] = None,
                   idle_delay_s: float = 2.0,
-                  max_backoff_s: float = 60.0) -> dict:
+                  max_backoff_s: float = 60.0,
+                  on_cycle: Optional[Callable[[dict], None]] = None) -> dict:
         """Boucle de polling sortant bornée/backoff, arrêt propre.
 
         ``max_cycles=None`` = jusqu'à interruption (usage réel) ; les
@@ -443,12 +444,29 @@ class RelayService:
         backoff exponentiel plafonné, compteur d'erreurs rapporté.
         Le jeton est relu du coffre à chaque cycle (rotation/révocation
         locale prises en compte) et n'est jamais journalisé.
+        ``on_cycle`` (vague 10) est appelé après chaque cycle, erreurs
+        comprises, avec les compteurs courants : c'est lui qui rend le
+        heartbeat honnête pendant le régime normal (avant, le fichier
+        n'était écrit qu'au retour de la boucle, donc jamais en ligne,
+        et ``heartbeat_age_s`` restait nul/périmé). Une exception du
+        callback ne tue jamais la boucle.
         """
         device_id = self._read_state().get("device_id")
         if not isinstance(device_id, str) or not device_id:
             raise RelayError("not_paired")
         cycles = done = failed = errors = 0
         backoff = idle_delay_s
+
+        def _notify(last_status: str) -> None:
+            if on_cycle is None:
+                return
+            try:
+                on_cycle({"cycles": cycles, "done": done,
+                          "failed": failed, "errors": errors,
+                          "last_status": last_status})
+            except Exception:
+                pass  # heartbeat best-effort, jamais fatal
+
         while max_cycles is None or cycles < max_cycles:
             if self.paused:
                 # Pause locale : refus avant tout réseau, y compris
@@ -471,6 +489,7 @@ class RelayService:
                     self._wipe_local()
                     raise
                 errors += 1
+                _notify("error")
                 self._sleep(backoff)
                 backoff = min(backoff * 2, max_backoff_s)
                 continue
@@ -478,6 +497,7 @@ class RelayService:
                 # Réseau/serveur indisponible (dont MCP pas encore
                 # déployé avec yourcut.*) : attendre, ne pas boucler sec.
                 errors += 1
+                _notify("error")
                 self._sleep(backoff)
                 backoff = min(backoff * 2, max_backoff_s)
                 continue
@@ -487,7 +507,8 @@ class RelayService:
                 done += 1
             elif status == "failed":
                 failed += 1
-            else:  # idle
+            _notify(str(status or "idle"))
+            if status not in ("done", "failed"):  # idle
                 if max_cycles is None or cycles < max_cycles:
                     self._sleep(idle_delay_s)
         return {"cycles": cycles, "done": done, "failed": failed,

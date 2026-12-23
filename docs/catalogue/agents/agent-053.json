@@ -18,9 +18,9 @@
     "id": 459,
     "domain": "9. Étalonnage et correction colorimétrique",
     "name": "Correspondance automatique des caméras.",
-    "status": "codee_non_prouvee",
-    "evidence": "craft/filmcraft/crates/color/src/log.rs (courbes log Sony/Panasonic/Canon/ARRI/Apple/DJI/Fuji) + craft/filmcraft/crates/color/src/spaces.rs ColorSpace (19 espaces caméra) ; non exposé en outil IA, non testé bout en bout ici",
-    "ai_tool": "yourcut.color.match_cameras",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): correspondance automatique des caméras color_match_apply mesuré code=0 / Preuve antérieure: craft/filmcraft/crates/color/src/log.rs (courbes log Sony/Panasonic/Canon/ARRI/Apple/DJI/Fuji) + craft/filmcraft/crates/color/src/spaces.rs ColorSpace (19 espaces caméra) ; non exposé en outil IA, non testé bout en bout ici",
+    "ai_tool": "yourcut.color_match_apply",
     "next_action": "Exposer Interpret Footage (ColorSpace) via MCP typé, détecter la caméra depuis les métadonnées asset, prouver sur clips réels multi-caméras.",
     "created_files": [
       "yourcut/catalogue/agent_053/spec.json",

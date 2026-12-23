@@ -43,6 +43,7 @@ import os
 import re
 import shutil
 import subprocess
+import threading
 from pathlib import Path
 from typing import Any, Mapping, Optional, Sequence
 
@@ -54,6 +55,15 @@ __all__ = [
 
 _TIMEOUT_S = 300.0
 _MAX_OUTPUT = 8 * 1024 * 1024
+# Vague 10 : cap lanceur. Au plus 2 processus moteur simultanés dans
+# ce processus (lectures coûteuses comprises : inspect, catalogues,
+# bounce) ; attente bornée puis refus typé `engine_busy`, jamais une
+# file illimitée qui sature la machine. Plafond de taille des
+# arguments (un lot d'opérations géant est refusé avant lancement).
+_MAX_ENGINE_PROCS = 2
+_ENGINE_WAIT_S = 30.0
+_MAX_ARGS_BYTES = 1024 * 1024
+_ENGINE_SEMAPHORE = threading.BoundedSemaphore(_MAX_ENGINE_PROCS)
 
 # Processus AudioSuite hors-ligne (destructifs sur le clip, undo moteur).
 PROCESS_KINDS = (
@@ -219,21 +229,37 @@ def _binary() -> Path:
 
 
 def _run_cli(args: Sequence[str], *, cwd: Path) -> str:
+    if sum(len(a.encode("utf-8")) for a in args) > _MAX_ARGS_BYTES:
+        raise SoundcraftError(
+            "invalid_argument",
+            "Lot SoundCraft trop volumineux : découpez les "
+            "opérations en lots plus petits, rien n'a été exécuté.")
     env = {k: v for k, v in os.environ.items()
            if k in ("PATH", "HOME", "TMPDIR", "LANG", "LC_ALL")}
+    if not _ENGINE_SEMAPHORE.acquire(timeout=_ENGINE_WAIT_S):
+        raise SoundcraftError(
+            "engine_busy",
+            "SoundCraft déjà saturé (cap de processus simultanés "
+            "atteint) : réessayez dans un instant, rien n'a été "
+            "exécuté.")
     try:
-        proc = subprocess.run(
-            [str(_binary()), *args], cwd=str(cwd), env=env,
-            stdin=subprocess.DEVNULL, capture_output=True, text=True,
-            timeout=_TIMEOUT_S, shell=False)
-    except subprocess.TimeoutExpired:
-        raise SoundcraftError(
-            "engine_timeout",
-            "SoundCraft n'a pas répondu dans le délai imparti.") from None
-    except OSError as exc:
-        raise SoundcraftError(
-            "engine_unavailable",
-            f"SoundCraft non lançable : {type(exc).__name__}.") from None
+        try:
+            proc = subprocess.run(
+                [str(_binary()), *args], cwd=str(cwd), env=env,
+                stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                timeout=_TIMEOUT_S, shell=False)
+        except subprocess.TimeoutExpired:
+            raise SoundcraftError(
+                "engine_timeout",
+                "SoundCraft n'a pas répondu dans le délai imparti."
+            ) from None
+        except OSError as exc:
+            raise SoundcraftError(
+                "engine_unavailable",
+                f"SoundCraft non lançable : {type(exc).__name__}."
+            ) from None
+    finally:
+        _ENGINE_SEMAPHORE.release()
     if len(proc.stdout) > _MAX_OUTPUT:
         raise SoundcraftError("engine_output_too_large",
                               "Sortie SoundCraft trop volumineuse.")
@@ -397,7 +423,6 @@ def _plugins_cached() -> list:
                 "engine_error",
                 "Catalogue plugins SoundCraft illisible : "
                 "validation impossible, rien n'a été exécuté.")
-        _CATALOG_CACHE.clear()
         _CATALOG_CACHE.update(key=key, plugins=plugins)
     return _CATALOG_CACHE["plugins"]
 
@@ -425,16 +450,34 @@ def plugin_catalog(bundle: Path) -> dict:
                        "op insert_create, régler via insert_update."}
 
 
+def _commands_cached(bundle: Path) -> list:
+    """Catalogue commandes moteur, cache par binaire (vague 10).
+
+    Lecture coûteuse (lancement moteur + 524 commandes) : avant, chaque
+    appel relançait le moteur. Même clé que le catalogue plugins.
+    """
+    binary = _binary()
+    stat = binary.stat()
+    key = (str(binary), stat.st_mtime_ns, stat.st_size)
+    if _CATALOG_CACHE.get("commands_key") != key:
+        out = _run_cli(["commands", "--json"], cwd=bundle)
+        try:
+            commands = json.loads(out)
+        except ValueError:
+            commands = []
+        if isinstance(commands, dict):
+            commands = commands.get("commands", [])
+        if not isinstance(commands, list):
+            commands = []
+        _CATALOG_CACHE["commands_key"] = key
+        _CATALOG_CACHE["commands"] = commands
+    return _CATALOG_CACHE["commands"]
+
+
 def command_catalog(bundle: Path, query: str = "",
                     limit: int = 100) -> dict:
     """Catalogue moteur complet (lecture) + opérations typées offertes."""
-    out = _run_cli(["commands", "--json"], cwd=bundle)
-    try:
-        commands = json.loads(out)
-    except ValueError:
-        commands = []
-    if isinstance(commands, dict):
-        commands = commands.get("commands", [])
+    commands = _commands_cached(bundle)
     needle = query.strip().lower()
     filtered = [c for c in commands
                 if not needle

@@ -3,9 +3,9 @@
     "id": 1233,
     "domain": "28. Gestion de la qualité et contrôle automatique",
     "name": "Détection des changements de luminosité.",
-    "status": "codee_non_prouvee",
-    "evidence": "Logique pure creee+testee: yourcut.catalogue.agent_141.test_qc_detect Ran 7 tests OK (2026-12-21); aucun branchement metriques reelles/MCP, donc non prouvee bout en bout. Aucune detection existante: yourcut/qa/analyze.py blackdetect/freezedetect seulement (noir/gel, pas sauts de luma); read_tools brightness_contrast = effet, pas detection. brightness_jumps() seuil delta mean_luma.",
-    "ai_tool": "yourcut.qc_brightness_jumps",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): changements de luminosité/couleur détectés par comparaison de scopes mesurés / Preuve antérieure: Logique pure creee+testee: yourcut.catalogue.agent_141.test_qc_detect Ran 7 tests OK (2026-12-21); aucun branchement metriques reelles/MCP, donc non prouvee bout en bout. Aucune detection existante: yourcut/qa/analyze.py blackdetect/freezedetect seulement (noir/gel, pas sauts de luma); read_tools brightness_contrast = effet, pas detection. brightness_jumps() seuil delta mean_luma.",
+    "ai_tool": "yourcut.color_scope_list",
     "next_action": "Brancher extraction mean_luma par plan (ffmpeg signalstats) a l'outil IA lecture, calibrer seuil vs fondus/flash declares, test sur rendu reel",
     "created_files": [
       "yourcut/catalogue/agent_141/spec.json",

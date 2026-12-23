@@ -19,9 +19,9 @@
     "id": 794,
     "domain": "16. Formats vidéo et compatibilité",
     "name": "AAC.",
-    "status": "codee_non_prouvee",
-    "evidence": "export: yourcut/export/presets.py:80-122 presets AAC 96-320k/48kHz; yourcut/engines/ffmpeg/presets.py:29-58 aac; filmcraft commands.rs:2269 format=aac audioCodec=aac; sniff yourcut/core/assets.py:200 ADTS aac; QA presets yourcut/qa/presets/shorts-1080x1920-30.json audio_codec=aac (outil IA non prouve)",
-    "ai_tool": "yourcut.audio.aac",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): AAC piste audio du rendu codec=aac / Preuve antérieure: export: yourcut/export/presets.py:80-122 presets AAC 96-320k/48kHz; yourcut/engines/ffmpeg/presets.py:29-58 aac; filmcraft commands.rs:2269 format=aac audioCodec=aac; sniff yourcut/core/assets.py:200 ADTS aac; QA presets yourcut/qa/presets/shorts-1080x1920-30.json audio_codec=aac (outil IA non prouve)",
+    "ai_tool": "yourcut.render_create",
     "next_action": "Brancher yourcut.audio.aac (conteneur mp4/m4a/adts explicite), test IA bout en bout + ffprobe/loudness -14 LUFS",
     "created_files": [
       "yourcut/catalogue/agent_091/spec.json",

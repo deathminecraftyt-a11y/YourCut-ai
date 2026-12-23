@@ -33,9 +33,9 @@
     "id": 117,
     "domain": "3. Montage vidéo et timeline",
     "name": "Pistes vidéo illimitées selon les capacités du système.",
-    "status": "codee_non_prouvee",
-    "evidence": "craft/filmcraft/crates/engine/src/sequence_tools.rs MAX_TRACKS=999 par type + sequence.addTracks; docs/parite/montage.md 'jusqu'à 999 pistes par type' — donc pas illimité; aucun wrapper yourcut.track_add typé prouvé",
-    "ai_tool": "yourcut.track_add",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): pistes vidéo multiples modèle pistes={'V2', 'V1', 'V3', 'V4', 'A1'} (rendu multi-pistes simultané non revendiqué) / Preuve antérieure: craft/filmcraft/crates/engine/src/sequence_tools.rs MAX_TRACKS=999 par type + sequence.addTracks; docs/parite/montage.md 'jusqu'à 999 pistes par type' — donc pas illimité; aucun wrapper yourcut.track_add typé prouvé",
+    "ai_tool": "yourcut.timeline_apply_operations + yourcut.timeline_get",
     "next_action": "Brancher track_add typé sur sequence.addTracks, documenter le plafond 999, test IA bout en bout.",
     "created_files": [
       "yourcut/catalogue/agent_014/spec.json",

@@ -3,9 +3,9 @@
     "id": 1259,
     "domain": "29. Outils de productivité pour les créateurs",
     "name": "Tableau de bord des projets.",
-    "status": "codee_non_prouvee",
-    "evidence": "grille web lecture seule sur démo statique (yourcut/web/demo-projects.json readonly, app.js filterProjects/renderProjects, index.html view-projects) + lecture MCP yourcut.project_list/project_get (yourcut/core/read_tools.py:401, résumés sans statut) ; aucune agrégation réelle branchée à l'UI, style Quantum visé non prouvé sur données réelles ; logique pure agent_144 (dashboard/filter_productions/validate_transition porte QA/validate_hierarchy), unittest 13/13 OK local, non branchée",
-    "ai_tool": "yourcut.creator_dashboard",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): tableau de bord projets project_list=['Vague10 manipulations', 'Vague10 principal'] + project_get compteurs / Preuve antérieure: grille web lecture seule sur démo statique (yourcut/web/demo-projects.json readonly, app.js filterProjects/renderProjects, index.html view-projects) + lecture MCP yourcut.project_list/project_get (yourcut/core/read_tools.py:401, résumés sans statut) ; aucune agrégation réelle branchée à l'UI, style Quantum visé non prouvé sur données réelles ; logique pure agent_144 (dashboard/filter_productions/validate_transition porte QA/validate_hierarchy), unittest 13/13 OK local, non branchée",
+    "ai_tool": "yourcut.project_list + yourcut.project_get",
     "next_action": "Brancher le dashboard sur project_list réel (compteurs par statut/entités, style bleu royal translucide #1D4ED8/#3B82F6 WCAG AA+), prouver sur bundles réels téléphone/bureau, lister le non-vérifié.",
     "created_files": [
       "yourcut/catalogue/agent_144/__init__.py",

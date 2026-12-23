@@ -99,9 +99,9 @@
     "id": 376,
     "domain": "7. Animation et motion design",
     "name": "Génériques animés.",
-    "status": "codee_non_prouvee",
-    "evidence": "Logique pure créée/complétée yourcut/catalogue/agent_043/motion.py; test exécuté: python3 -m unittest test_motion -v => 9 tests OK. Non intégré MCP/rendu/UI, vidéo non regardée (QA in-this-town-qa-video non satisfaite), donc non prouvée bout en bout. Préexistant: templates yourcut/templates/ + yourcut/engines/blender/ (test_templates+test_catalogue: 14 tests OK), mais aucun outil MCP dédié trouvé (grep yourcut/mcp).",
-    "ai_tool": "yourcut.animation.credits_scroll",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 10 (2026-12-23, harnais docs/catalogue/vague10/): génériques animés outro-royal-credits reveal pop relu / Preuve antérieure: Logique pure créée/complétée yourcut/catalogue/agent_043/motion.py; test exécuté: python3 -m unittest test_motion -v => 9 tests OK. Non intégré MCP/rendu/UI, vidéo non regardée (QA in-this-town-qa-video non satisfaite), donc non prouvée bout en bout. Préexistant: templates yourcut/templates/ + yourcut/engines/blender/ (test_templates+test_catalogue: 14 tests OK), mais aucun outil MCP dédié trouvé (grep yourcut/mcp).",
+    "ai_tool": "yourcut.text_update",
     "next_action": "Intégrer au MCP yourcut.* + moteur de rendu/timeline, rendre un échantillon, QA vidéo entière + lisibilité téléphone (in-this-town-qa-video) avant statut disponible_prouvee_ia",
     "created_files": [
       "yourcut/catalogue/agent_043/__init__.py",

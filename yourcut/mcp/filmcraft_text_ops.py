@@ -149,6 +149,13 @@ def texts_get(doc: Mapping[str, Any], *, track_id: str | None = None,
             item["shadow_depth_px"] = cue.shadow_depth_px
         if cue.glow_strength:
             item["glow_strength"] = cue.glow_strength
+        # Vague 27 : police/taille/graisse relues (défauts omis).
+        if cue.font_family != "sans":
+            item["font_family"] = cue.font_family
+        if cue.font_size_px:
+            item["font_size_px"] = cue.font_size_px
+        if cue.font_weight != "bold":
+            item["font_weight"] = cue.font_weight
         out.append(item)
     return {"texts": out[:limit], "total": len(out),
             "limit": limit, "truncated": len(out) > limit}

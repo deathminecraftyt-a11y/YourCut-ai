@@ -1,0 +1,53 @@
+{
+  "date": "2026-12-23",
+  "vague": 27,
+  "duree_s": 50.5,
+  "prouvees": [
+    396,
+    398,
+    399,
+    474
+  ],
+  "non_prouvees": [
+    420,
+    491
+  ],
+  "resultats": [
+    {
+      "id": 396,
+      "prouve": true,
+      "outil": "yourcut.text_update",
+      "detail": "choisir les polices font_family=serif largeur d'encre 307 px vs mono 228 px à taille 64 (enum fermé sans/serif/mono, familles réelles DejaVu)"
+    },
+    {
+      "id": 398,
+      "prouve": true,
+      "outil": "yourcut.text_update",
+      "detail": "modifier la taille font_size_px=96 hauteur d'encre 78 px vs 24 px 20 px (ASS Fontsize 12..160)"
+    },
+    {
+      "id": 399,
+      "prouve": true,
+      "outil": "yourcut.text_update",
+      "detail": "modifier la graisse font_weight=bold encre 6803 px vs normal 4211 px à taille 64 (champ Bold ASS -1/0, enum normal/bold)"
+    },
+    {
+      "id": 474,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "corrections sélectives selective_range=reds selective_cyan=1 : rouge rendu (198, 39, 38) -> (75, 38, 37), vert (39, 180, 39) -> (39, 180, 39) (selectivecolor, famille en enum fermé)"
+    },
+    {
+      "id": 420,
+      "prouve": false,
+      "outil": "yourcut.text_update",
+      "detail": "préréglages texte personnalisés non promus : preset_create couvre les presets d'export, aucun store de style texte branché"
+    },
+    {
+      "id": 491,
+      "prouve": false,
+      "outil": "yourcut.qa_sync",
+      "detail": "synchronisation audio-vidéo automatique non promue : aucune corrélation d'enveloppes branchée à un outil (qa_sync mesure, ne recale pas)"
+    }
+  ]
+}

@@ -338,6 +338,13 @@ _LOGICAL_SCHEMAS = {
                         "maximum": 12},
     "shadow_depth_px": {"type": "integer", "minimum": 0,
                         "maximum": 12},
+    # Vague 27 : police/taille/graisse bornées (text.set).
+    "font_family": {"type": "string",
+                    "enum": ["sans", "serif", "mono"]},
+    "font_size_px": {"type": "integer", "minimum": 12,
+                     "maximum": 160},
+    "font_weight": {"type": "string",
+                    "enum": ["normal", "bold"]},
     # Vague 12 : netteté + style sous-titres fermé.
     "sharpen_amount": {"type": "number", "minimum": 0,
                        "maximum": 2},
@@ -2092,7 +2099,9 @@ class McpServer:
                         "pop_scale", "pop_overshoot", "pop_easing",
                         "letter_spacing_px", "text_align",
                         "text_color", "stroke_width_px",
-                        "shadow_depth_px", "glow_strength"):
+                        "shadow_depth_px", "glow_strength",
+                        "font_family", "font_size_px",
+                        "font_weight"):
                 if a.get(key) is not None:
                     params[key] = a[key]
             return [{"op": "text.set", "params": params}]

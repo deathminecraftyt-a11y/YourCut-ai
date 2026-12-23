@@ -107,9 +107,9 @@
     "id": 396,
     "domain": "8. Titres, textes et typographie",
     "name": "Choisir les polices.",
-    "status": "codee_non_prouvee",
-    "evidence": "craft/filmcraft/assets/fonts/ Inter/JetBrainsMono/NotoSerif + OFL-*.txt vérifiés; param font graphics.newText:1039; liste blanche testée agent_045",
-    "ai_tool": "yourcut.text.choose_font",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 27 (2026-12-23, harnais docs/catalogue/vague27/): choisir les polices font_family=serif largeur d'encre 307 px vs mono 228 px à taille 64 (enum fermé sans/serif/mono, familles réelles DejaVu) / Preuve antérieure: craft/filmcraft/assets/fonts/ Inter/JetBrainsMono/NotoSerif + OFL-*.txt vérifiés; param font graphics.newText:1039; liste blanche testée agent_045",
+    "ai_tool": "yourcut.text_update",
     "next_action": "Exposer liste blanche via MCP, capture chaque famille",
     "created_files": [
       "yourcut/catalogue/agent_045/text_overlays.py",

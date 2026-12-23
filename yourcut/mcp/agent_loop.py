@@ -1048,7 +1048,9 @@ def _derive_texts(doc: Mapping[str, Any]) -> dict[str, Any]:
                     "pop_scale", "pop_overshoot", "pop_easing",
                     "letter_spacing_px", "text_align",
                     "text_color", "stroke_width_px",
-                    "shadow_depth_px", "glow_strength"):
+                    "shadow_depth_px", "glow_strength",
+                    "font_family", "font_size_px",
+                    "font_weight"):
             if key in entry:
                 state_entry[key] = entry[key]
         texts[text_id] = state_entry
@@ -1313,7 +1315,8 @@ def _merge_state_into_doc(doc: dict[str, Any], state: Mapping[str, Any],
                         "pop_easing", "letter_spacing_px",
                         "text_align", "text_color",
                         "stroke_width_px", "shadow_depth_px",
-                        "glow_strength"):
+                        "glow_strength", "font_family",
+                        "font_size_px", "font_weight"):
                 if key in txt:
                     entry[key] = txt[key]
                 else:

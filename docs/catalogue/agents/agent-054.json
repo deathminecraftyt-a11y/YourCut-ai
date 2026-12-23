@@ -108,9 +108,9 @@
     "id": 474,
     "domain": "9. Étalonnage et correction colorimétrique",
     "name": "Corrections sélectives.",
-    "status": "codee_non_prouvee",
-    "evidence": "HSL Secondary panneau lumetri.rs:200-234 + render effects.rs:1614 hsl; yourcut.color_update= lumetri.setSection seulement (couleur-export.md:300-304); agent_054 selective_correction testé",
-    "ai_tool": "yourcut.color_selective_correction",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 27 (2026-12-23, harnais docs/catalogue/vague27/): corrections sélectives selective_range=reds selective_cyan=1 : rouge rendu (198, 39, 38) -> (75, 38, 37), vert (39, 180, 39) -> (39, 180, 39) (selectivecolor, famille en enum fermé) / Preuve antérieure: HSL Secondary panneau lumetri.rs:200-234 + render effects.rs:1614 hsl; yourcut.color_update= lumetri.setSection seulement (couleur-export.md:300-304); agent_054 selective_correction testé",
+    "ai_tool": "yourcut.color_update",
     "next_action": "Exposer paramètres HSL fins typés au MCP avec diff approuvé, prouver avant/après scopes",
     "created_files": [
       "yourcut/catalogue/agent_054/spec.json",

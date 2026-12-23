@@ -922,7 +922,14 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                               "text_color": "text_color",
                               "stroke_width_px": "stroke_width_px",
                               "shadow_depth_px": "shadow_depth_px",
-                              "glow_strength": "intensity"}},
+                              "glow_strength": "intensity",
+                              # Vague 27 : police/taille/graisse
+                              # bornées (famille enum fermé
+                              # sans/serif/mono, taille 12..160 px,
+                              # graisse normal/bold ; rendu ASS).
+                              "font_family": "font_family",
+                              "font_size_px": "font_size_px",
+                              "font_weight": "font_weight"}},
     "text.remove": {"required": {"text_id": "id"}, "optional": {}},
     # Image-clé sur une propriété d'effet, at_ms relatif au début du
     # clip ; upsert par (effect_id, property, at_ms).
@@ -1057,6 +1064,11 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
                 or not 0 <= value <= hi:
             raise bad(f"entier hors bornes [0, {hi}]")
         return value
+    if logical == "font_size_px":
+        if isinstance(value, bool) or not isinstance(value, int) \
+                or not 12 <= value <= 160:
+            raise bad("entier hors bornes [12, 160]")
+        return value
     if logical == "caption_max_lines":
         if isinstance(value, bool) or not isinstance(value, int) \
                 or not 1 <= value <= 4:
@@ -1074,6 +1086,7 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
                    "color_space_convert", "hdr_delivery",
                    "sdr_delivery", "film_look", "film_grain_mode",
                    "light_leak_side", "text_align", "text_color",
+                   "font_family", "font_weight",
                    "bg_style", "caption_font", "caption_color",
                    "caption_background", "caption_position"):
         allowed = {"effect_preset": frozenset(EFFECT_PRESETS),
@@ -1115,6 +1128,8 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
                    "text_color": frozenset({
                        "white", "royal_blue", "yellow", "red",
                        "black"}),
+                   "font_family": CAPTION_FONT_FAMILIES,
+                   "font_weight": frozenset({"normal", "bold"}),
                    "reframe_mode": frozenset({"fill", "blur_fill"}),
                    "bg_style": frozenset({"cover", "mirror"})}[logical]
         if value not in allowed:
@@ -1430,7 +1445,8 @@ def _h_text_set(state: dict, p: Mapping) -> None:
                 "pop_frames", "pop_scale", "pop_overshoot",
                 "pop_easing", "letter_spacing_px", "text_align",
                 "text_color", "stroke_width_px",
-                "shadow_depth_px", "glow_strength"):
+                "shadow_depth_px", "glow_strength",
+                "font_family", "font_size_px", "font_weight"):
         if key in p:
             entry[key] = p[key]
     state.setdefault("texts", {})[p["text_id"]] = entry
@@ -1719,6 +1735,14 @@ def _validate_texts(state: dict) -> None:
                                    or not 0 <= t[k] <= 12)
                        for k in ("stroke_width_px",
                                  "shadow_depth_px")) \
+                or ("font_family" in t
+                    and t["font_family"] not in CAPTION_FONT_FAMILIES) \
+                or ("font_size_px" in t
+                    and (isinstance(t["font_size_px"], bool)
+                         or not isinstance(t["font_size_px"], int)
+                         or not 12 <= t["font_size_px"] <= 160)) \
+                or ("font_weight" in t
+                    and t["font_weight"] not in ("normal", "bold")) \
                 or ("glow_strength" in t
                     and (isinstance(t["glow_strength"], bool)
                          or not isinstance(t["glow_strength"],

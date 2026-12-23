@@ -765,6 +765,20 @@ def validate_document(document, *, allow_orphans=False):
                     or not 0 <= entry[_key] <= 12):
                 issues.append(f"{where}.{_key} : entier [0, 12] "
                               "requis")
+        # Vague 27 : police/taille/graisse bornées.
+        if "font_family" in entry and entry["font_family"] not in (
+                "sans", "serif", "mono"):
+            issues.append(f"{where}.font_family : famille fermée "
+                          "requise")
+        if "font_size_px" in entry and (
+                not _is_int(entry["font_size_px"])
+                or not 12 <= entry["font_size_px"] <= 160):
+            issues.append(f"{where}.font_size_px : entier "
+                          "[12, 160] requis")
+        if "font_weight" in entry and entry["font_weight"] not in (
+                "normal", "bold"):
+            issues.append(f"{where}.font_weight : graisse fermée "
+                          "requise")
         if "glow_strength" in entry and (
                 isinstance(entry["glow_strength"], bool)
                 or not isinstance(entry["glow_strength"],

@@ -90,6 +90,13 @@ TEXT_ALIGNS = frozenset({"left", "center", "right"})
 TEXT_COLORS = {"white": "#F8FAFC", "royal_blue": "#2563EB",
                "yellow": "#FACC15", "red": "#EF4444",
                "black": "#0F172A"}
+# Vague 27 : police/taille/graisse bornées par titre (famille
+# enum fermé sans/serif/mono mappée sur des familles réelles
+# installées, taille 12..160 px ASS Fontsize, graisse
+# normal/bold = champ Bold ASS 0/-1 ; défaut historique gras).
+FONT_FAMILIES = {"sans": "DejaVu Sans", "serif": "DejaVu Serif",
+                 "mono": "DejaVu Sans Mono"}
+FONT_WEIGHTS = frozenset({"normal", "bold"})
 _DEFAULT_POP_FRAMES = 6
 _DEFAULT_POP_SCALE = 0.6
 _DEFAULT_POP_OVERSHOOT = 0.08
@@ -128,6 +135,9 @@ class TitleCue:
     stroke_width_px: int = 0
     shadow_depth_px: int = 0
     glow_strength: float = 0.0
+    font_family: str = "sans"
+    font_size_px: int = 0
+    font_weight: str = "bold"
 
     @property
     def styled(self) -> bool:
@@ -136,7 +146,10 @@ class TitleCue:
                     or self.text_color != "white"
                     or self.stroke_width_px
                     or self.shadow_depth_px
-                    or self.glow_strength)
+                    or self.glow_strength
+                    or self.font_family != "sans"
+                    or self.font_size_px
+                    or self.font_weight != "bold")
 
 
 def _bad(message: str) -> TitleRenderError:
@@ -252,6 +265,21 @@ def parse_bundle_texts(doc: Mapping[str, Any],
                     or not 0 <= _val <= 12:
                 raise _bad(f"Titre {tid} : {_name} entier "
                            "[0, 12] requis")
+        font_family = entry.get("font_family", "sans")
+        if font_family not in FONT_FAMILIES:
+            raise _bad(f"Titre {tid} : font_family hors "
+                       f"{sorted(FONT_FAMILIES)}")
+        font_size_px = entry.get("font_size_px", 0)
+        if isinstance(font_size_px, bool) \
+                or not isinstance(font_size_px, int) \
+                or not (font_size_px == 0
+                        or 12 <= font_size_px <= 160):
+            raise _bad(f"Titre {tid} : font_size_px entier "
+                       "[12, 160] requis")
+        font_weight = entry.get("font_weight", "bold")
+        if font_weight not in FONT_WEIGHTS:
+            raise _bad(f"Titre {tid} : font_weight hors "
+                       f"{sorted(FONT_WEIGHTS)}")
         glow_strength = entry.get("glow_strength", 0.0)
         if isinstance(glow_strength, bool) \
                 or not isinstance(glow_strength, (int, float)) \
@@ -270,7 +298,9 @@ def parse_bundle_texts(doc: Mapping[str, Any],
             text_align=text_align, text_color=text_color,
             stroke_width_px=stroke_width_px,
             shadow_depth_px=shadow_depth_px,
-            glow_strength=float(glow_strength)))
+            glow_strength=float(glow_strength),
+            font_family=font_family, font_size_px=font_size_px,
+            font_weight=font_weight))
     cues.sort(key=lambda c: (c.start_s, c.end_s, c.text_id))
     # Deux titres simultanés à la même position se recouvriraient :
     # refus honnête plutôt qu'un titre illisible.
@@ -518,6 +548,8 @@ def build_titles_ass(cues: Sequence[TitleCue], width: int,
         if not cue.styled:
             continue
         font_size, _pad = styles[cue.position]
+        if cue.font_size_px:
+            font_size = cue.font_size_px
         colour = TEXT_COLORS[cue.text_color]
         outline = (max(cue.stroke_width_px,
                        round(6 * cue.glow_strength))
@@ -527,12 +559,14 @@ def build_titles_ass(cues: Sequence[TitleCue], width: int,
         align = {"left": 4, "center": 5,
                  "right": 6}[cue.text_align]
         lines.append(
-            f"Style: YourCutTitle-{cue.text_id},Arial,{font_size},"
+            f"Style: YourCutTitle-{cue.text_id},"
+            f"{FONT_FAMILIES[cue.font_family]},{font_size},"
             f"{_ass_colour(colour, cue.opacity)},"
             f"{_ass_colour(colour, _DEFAULT_DIM_OPACITY)},"
             f"{_ass_colour(outline_colour, 0.9)},"
             f"{_ass_colour('#000000', 0.8)},"
-            f"-1,0,0,0,100,100,{cue.letter_spacing_px},0,1,"
+            f"{-1 if cue.font_weight == 'bold' else 0},0,0,0,"
+            f"100,100,{cue.letter_spacing_px},0,1,"
             f"{outline},{cue.shadow_depth_px},{align},"
             f"{round(width * 0.08)},{round(width * 0.08)},0,1")
     lines += ["", "[Events]",
@@ -540,6 +574,8 @@ def build_titles_ass(cues: Sequence[TitleCue], width: int,
               "MarginR, MarginV, Effect, Text"]
     for cue in cues:
         font_size, _ = styles[cue.position]
+        if cue.font_size_px:
+            font_size = cue.font_size_px
         wrapped = _wrap(cue, width, font_size)
         duration_ms = round((cue.end_s - cue.start_s) * 1000)
         x, y = width // 2, round(height * _LAYOUT[cue.position]["y"])

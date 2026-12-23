@@ -216,7 +216,7 @@
       "zone": "hors_systeme"
     }
   ],
-  "manifest_sha256": "sha256:87877b6fc9c0df8f01efd695ef43de594b7ba575f1b3ac5080d122750bb9a043",
+  "manifest_sha256": "sha256:b356e3a13a97a6c141632489714bb7f64bf14b8886c3a87ea238db64c9ab0390",
   "manifest_version": "1.0.0",
   "scopes": {
     "quantum:full": {
@@ -1103,7 +1103,7 @@
       },
       "approval": "none",
       "description_fr": "Prépare un plan d'écriture réel (diff + hash d'approbation) et dépose la demande d'approbation locale (effet de bord : chaque appel crée un nouveau plan). summary_fr est hors hash, non approuvé. L'utilisateur approuve hors MCP, puis l'outil d'écriture est appelé avec le même lot d'opérations.",
-      "input_schema_sha256": "sha256:7932b217efc56a8117edfc5c12d7996f025511d3fbafb2f571937f4dee72cbc3",
+      "input_schema_sha256": "sha256:a8f9b5e50d14913b27072031332e70dd47cd289db41b14d9fa3f39adff60ea72",
       "name": "yourcut.plan_preview",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1710,8 +1710,8 @@
         "readOnlyHint": false
       },
       "approval": "plan",
-      "description_fr": "Crée/modifie (action=set : track_id, start_ms, end_ms, text, template_id/position/reveal word_by_word|pop optionnels en enums fermés, reveal_frames/opacity/pop_* bornés comme l'opération core) ou style borné vague 26 (letter_spacing_px 0..40, text_align left|center|right, text_color white|royal_blue|yellow|red|black, stroke_width_px/shadow_depth_px 0..12, glow_strength 0..1, rendu ASS par titre, aucune couleur libre) ou retire (action=remove) un titre/texte à l'écran (opérations core text.set/text.remove, section texts du bundle ; chevauchement sur la même piste refusé). Exige un plan approuvé par l'utilisateur (plan_preview avec l'opération text.set/text.remove exacte, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key. Rendu local : titre incrusté (title_render, style fermé du template).",
-      "input_schema_sha256": "sha256:8f74d907718496803872bf08fc332e210e7a9e127db3c98c496af866defda123",
+      "description_fr": "Crée/modifie (action=set : track_id, start_ms, end_ms, text, template_id/position/reveal word_by_word|pop optionnels en enums fermés, reveal_frames/opacity/pop_* bornés comme l'opération core) ou style borné vague 26 (letter_spacing_px 0..40, text_align left|center|right, text_color white|royal_blue|yellow|red|black, stroke_width_px/shadow_depth_px 0..12, glow_strength 0..1, rendu ASS par titre, aucune couleur libre), police/taille/graisse vague 27 (font_family sans|serif|mono, font_size_px 12..160, font_weight normal|bold, rendu ASS par titre) ou retire (action=remove) un titre/texte à l'écran (opérations core text.set/text.remove, section texts du bundle ; chevauchement sur la même piste refusé). Exige un plan approuvé par l'utilisateur (plan_preview avec l'opération text.set/text.remove exacte, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key. Rendu local : titre incrusté (title_render, style fermé du template).",
+      "input_schema_sha256": "sha256:071c8349429f9b3d173a4100179ac46bd809da1c6a7360e1dd97e33f123c61d1",
       "name": "yourcut.text_update",
       "output_schema_sha256": "sha256:c0c088ba7d3df9fdeaf5187e265f003862cbfcd384077da2a17dc21105665bb5",
       "registry": {
@@ -1749,7 +1749,7 @@
       },
       "approval": "plan",
       "description_fr": "Applique un lot atomique d'opérations de timeline (un seul pas d'undo). Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
-      "input_schema_sha256": "sha256:f00ef414ff2117ac72bd1253526f7ec2ee204aab979bff13dca25ee5643ff634",
+      "input_schema_sha256": "sha256:209a7dfffb718a5882887593aa0a1662b9def8f5055d83454953ecf476f83c80",
       "name": "yourcut.timeline_apply_operations",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {

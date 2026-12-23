@@ -967,3 +967,100 @@ Mémoire faible : séquentiel strict, aucun sous-agent parallèle.
   6. Test négatif : écriture sans approbation → refus propre, rien
      exécuté. Verdict écrit consigné ici avant clôture.
   Matrice attendue après vague 9 : **253/1320 prouvées**.
+
+## Vague 10 — 2026-12-23 ~06:12–06:45 CET (coordinateur-intégrateur, séquentiel)
+
+Resync : `main = origin/main = a7372d0` au départ, arbre propre sauf
+ancien `docs/mcp-quantum-yourcut-staged.patch` exclu/non touché.
+Mémoire faible (~554 Mo disponibles) : séquentiel strict, aucun
+sous-agent parallèle (réduction documentée, règle saturation Nlox).
+
+### Nouveau travail prouvé (séparé du préexistant)
+- **heartbeat_age_s honnête (cause racine)** : `heartbeat.json`
+  n'était écrit qu'au retour de `poll_loop`, donc jamais en régime
+  normal — l'âge côté statut/health restait nul ou périmé alors que
+  l'appareil pollait. Correctif : `poll_loop(on_cycle=...)` notifie
+  chaque cycle (erreurs comprises, callback jamais fatal), le daemon
+  écrit le heartbeat atomiquement (tmp+replace, throttlé 5 s, dès le
+  démarrage, `last_status` inclus), `health_payload` calcule l'âge
+  depuis l'horodatage `at` du fichier (repli mtime, absent = None).
+  Prouvé live après relance relais : `heartbeat.json` âge 0-1 s,
+  cycles croissants, `last_status=done` après dispatch réel.
+- **Cap lanceur SoundCraft + quota lectures coûteuses** : au plus 2
+  processus moteur simultanés par processus (sémaphore, attente
+  bornée 30 s puis refus typé `engine_busy`, rien exécuté), plafond
+  d'arguments 1 Mio refusé avant lancement (`invalid_argument`),
+  catalogue commandes moteur (524) mis en cache par binaire comme
+  les plugins (avant : relancement moteur à chaque lecture) ; le
+  cache plugins ne vide plus le cache commandes. Timeout 300 s et
+  plafond de sortie 8 Mio inchangés. Tests négatifs dédiés.
+- **Aucun changement de schéma/description** : manifeste régénéré
+  `--check` OK, hash inchangé `sha256:dbfd6b45…` (85 outils) — donc
+  pas de lot quantum-mcp, guide live inchangé **v1.28.0**.
+- **Matrice +95 promotions** sur preuve exécutée par ligne (harnais
+  rejouable `docs/catalogue/vague10/`, 102 candidates, 172,3 s,
+  projets jetables, approbations hash exact, médias synthétiques
+  réels) : **253 → 348/1320 prouvées**, 651 → 556 codées non
+  prouvées, 282 à créer, 82 moteur séparé, 52 matériel/cloud/licence
+  inchangés. MD+JSON ensemble, écarts 0, `valider_matrice()` OK,
+  `test_registry.py` aligné même commit, `ai_tool` corrigé vers
+  l'outil réel branché. Thèmes : métadonnées/probe/hash/doublons,
+  scènes/meilleurs plans, miniatures, timeline (pistes multiples
+  modèle, split timecode, insertion/remplacement/écrasement, espaces
+  vides, édition groupée, copie d'effets, remplacement média),
+  effets rendus (position, transform 2D, chroma, alpha, reframe,
+  subject_track seed sur carré rouge), keyframes, texte/captions,
+  scopes, dialogue restore, stems, interchange EDL/OTIO, batch
+  rendus, métadonnées publication, QA, snapshots/historique/
+  isolation, job arrière-plan.
+- **7 candidates tentées non prouvées, dites telles quelles** :
+  106 lecture audio directe (pas de playback), 326 canal alpha
+  (PNG template rgb24), 356 animation de couleur (keyframe
+  intensity refusé à la pose), 781 WebM, 793 MP3, 810 export 8K,
+  854 débit constant CBR.
+- **Tests** : suite MCP complète **763 tests OK** (755 + 8 nouveaux
+  `test_vague10_branchements.py`, parité CLI incluse), manifeste
+  `--check` OK. Commit YourCut `ec21835` poussé sur `main`.
+- **Relais machine relancé** sur le nouveau dispatch
+  (`scripts/yourcut-relay-start.sh`, log `capacités=85`, heartbeat
+  frais prouvé ci-dessus).
+- **Preuve MCP live lecture seule** (connecteur Quantum,
+  `ecosystem.guide` **v1.28.0** lu en premier) : `tools/list` =
+  **199 outils, 92 `yourcut.*`** ; `yourcut.status` =
+  `wired_tools: 85`, appareil lié (2) ; **`yourcut.audio_command_list`
+  réel dispatché** = 524 commandes moteur (chemin cache vague 10) ;
+  **`yourcut.project_list` réel dispatché** = projet relais relu.
+  Écritures live non testées ce lot (pas d'approbation exacte
+  disponible), dites telles quelles.
+
+### Non-vérifiés / reste
+- Matrice : 556 codées non prouvées restantes, même méthode ;
+  composition multi-pistes vidéo simultanée (PiP/écran partagé/
+  fusion) toujours non modélisée au rendu (pistes multiples prouvées
+  au modèle seulement, ligne 117/128 libellées ainsi).
+- Écriture live approuvée vague 10 : audio_command_list répété
+  (cache), saturation moteur `engine_busy`, heartbeat_age_s côté
+  statut méta quantum-mcp (le fichier local est frais, le champ méta
+  serveur reste à confirmer par Claude/Nlox).
+- Lumetri, reframe autonome/outpainting, doublon voix, shake_gros
+  (verdict Nlox) : toujours non branchés, étiquetés.
+- Appareil YourCut de Nlox écran verrouillé toujours non prouvé ;
+  cloud `waiting_pairing` inchangé ; doublon schedules 10/55 min.
+- **Claude : route indisponible depuis ce run, aucun verdict
+  inventé, lot non clos.** Pack de revérification exact pour Claude
+  (via Nlox, navigateur claude.com, MCP Quantum connecté) :
+  1. `ecosystem.guide` → version **1.28.0** attendue.
+  2. `tools/list` → **199 outils, 92 yourcut.***.
+  3. `yourcut.status` → wired_tools **85**, device_linked true ;
+     vérifier `heartbeat_age_s` si exposé (doit être petit, le
+     relais écrit toutes les ~5 s).
+  4. `yourcut.audio_command_list` deux fois → 524 commandes,
+     seconde lecture servie par le cache (même résultat).
+  5. Écriture approuvée (approbation exacte Nlox d'abord) :
+     asset_import d'un média déposé → asset_probe hash/résolution ;
+     clip_split au timecode exact relu timeline_get ; render_batch
+     2 presets → job_status des deux ; publish_metadata_generate →
+     hashtags + variantes de titres.
+  6. Test négatif : écriture sans approbation → refus propre, rien
+     exécuté. Verdict écrit consigné ici avant clôture.
+  Matrice attendue après vague 10 : **348/1320 prouvées**.

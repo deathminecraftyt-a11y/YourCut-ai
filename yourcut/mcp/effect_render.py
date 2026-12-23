@@ -456,6 +456,63 @@ def color_filters(params: Mapping) -> list[str]:
             ":matrix=709:range=limited,format=gbrpf32le,"
             f"tonemap=tonemap=hable:desat=0:peak={_peak},"
             "format=yuv420p")
+    # Vague 25 : simulation pellicule (film_look enum fermé,
+    # courbes/eq construits par le moteur, simulation déclarée),
+    # grain personnalisable (noise, mono = luma seule, color =
+    # trois canaux), scintillement (eq brightness sinusoïdal
+    # d'amplitude bornée, fréquence fixe moteur) et fuite de
+    # lumière (gradient chaud geq borné depuis un bord en enum
+    # fermé). Aucune expression libre.
+    _look = str(params.get("film_look", "off"))
+    if _look != "off":
+        _looks = {
+            "warm_stock":
+                "curves=r='0/0.03 0.5/0.55 1/1':"
+                "b='0/0 0.5/0.45 1/0.92',eq=saturation=1.15",
+            "cool_stock":
+                "curves=b='0/0.03 0.5/0.55 1/1':"
+                "r='0/0 0.5/0.45 1/0.92',eq=saturation=0.9",
+            "noir_stock":
+                "hue=s=0,curves=all='0/0 0.25/0.18 0.75/0.82 1/1'"}
+        if _look not in _looks:
+            raise ValueError(f"film_look refusé : {_look!r}")
+        chain.append(_looks[_look])
+    _grain = float(params.get("film_grain_strength", 0.0))
+    if _grain:
+        if not 0.0 < _grain <= 1.0:
+            raise ValueError(
+                f"film_grain_strength refusé : {_grain}")
+        _gmode = str(params.get("film_grain_mode", "mono"))
+        if _gmode not in ("mono", "color"):
+            raise ValueError(f"film_grain_mode refusé : {_gmode!r}")
+        _alls = int(round(60 * _grain))
+        if _gmode == "mono":
+            chain.append(f"noise=c0s={_alls}:c0f=t+u")
+        else:
+            chain.append(f"noise=alls={_alls}:allf=t+u")
+    _flicker = float(params.get("film_flicker_strength", 0.0))
+    if _flicker:
+        if not 0.0 < _flicker <= 1.0:
+            raise ValueError(
+                f"film_flicker_strength refusé : {_flicker}")
+        _amp = 0.12 * _flicker
+        chain.append(
+            f"eq=brightness='{_amp:.4f}*sin(2*PI*t*8)':eval=frame")
+    _leak = float(params.get("light_leak_strength", 0.0))
+    if _leak:
+        if not 0.0 < _leak <= 1.0:
+            raise ValueError(
+                f"light_leak_strength refusé : {_leak}")
+        _side = str(params.get("light_leak_side", "left"))
+        _grad = {"left": "(1-X/W)", "right": "(X/W)",
+                 "top": "(1-Y/H)"}.get(_side)
+        if _grad is None:
+            raise ValueError(f"light_leak_side refusé : {_side!r}")
+        _k = int(round(120 * _leak))
+        chain.append(
+            f"geq=lum='lum(X,Y)+{_k}*{_grad}*{_grad}'"
+            f":cb='cb(X,Y)-{int(round(30 * _leak))}*{_grad}'"
+            f":cr='cr(X,Y)+{int(round(45 * _leak))}*{_grad}'")
     temp = float(params.get("temperature", 0.0))
     tint = float(params.get("tint", 0.0))
     if temp or tint:

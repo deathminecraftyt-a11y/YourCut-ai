@@ -335,7 +335,20 @@ _FINE_PARAMS = {
                 _param("hdr_delivery", "enum", values=[
                     "off", "pq", "hlg"]),
                 _param("sdr_delivery", "enum", values=[
-                    "off", "from_pq", "from_hlg"])],
+                    "off", "from_pq", "from_hlg"]),
+                _param("film_look", "enum", values=[
+                    "off", "warm_stock", "cool_stock",
+                    "noir_stock"]),
+                _param("film_grain_strength", "number",
+                       min=0, max=1),
+                _param("film_grain_mode", "enum", values=[
+                    "mono", "color"]),
+                _param("film_flicker_strength", "number",
+                       min=0, max=1),
+                _param("light_leak_strength", "number",
+                       min=0, max=1),
+                _param("light_leak_side", "enum", values=[
+                    "left", "right", "top"])],
 }
 
 DEFAULT_EFFECT_CATALOG: list[dict[str, Any]] = [

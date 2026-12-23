@@ -216,7 +216,7 @@
       "zone": "hors_systeme"
     }
   ],
-  "manifest_sha256": "sha256:367fc131e2f1e4310d66984d96c740804ca4f4ccb9153c2aa25b3255ec233293",
+  "manifest_sha256": "sha256:b26c6c2ed1471164a0b4f1056ea8df2324c4b030b959722b8c194387ebf9f8e5",
   "manifest_version": "1.0.0",
   "scopes": {
     "quantum:full": {
@@ -361,8 +361,8 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Restauration dialogue réelle (passe-haut, anti-hum 50/60 Hz, déclick, réduction de bruit spectrale, limiteur ; moteur ffmpeg du dépôt), WAV publié dans le bundle avec mesures avant/après. Fenêtres bruit/voix détectées sur la durée réelle (ou explicites noise_window_*/voice_window_*) et renvoyées dans measurements. Artefact WAV détaché (exports/) : pas posé sur la timeline ni enregistré comme asset. Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
-      "input_schema_sha256": "sha256:734964b5740fd729bd710f4017dbd21ae5ce9449bd98f89f8b852e1fd6773217",
+      "description_fr": "Restauration dialogue réelle (passe-haut, anti-hum 50/60 Hz, déclick, réduction de bruit spectrale, limiteur, suppression du souffle debreath_strength 0..1 par gate borné entre phrases ; moteur ffmpeg du dépôt), WAV publié dans le bundle avec mesures avant/après. Fenêtres bruit/voix détectées sur la durée réelle (ou explicites noise_window_*/voice_window_*) et renvoyées dans measurements. Artefact WAV détaché (exports/) : pas posé sur la timeline ni enregistré comme asset. Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
+      "input_schema_sha256": "sha256:02a9407b19da5fefdf88007686d4d77835e68870672e58192fdfa33e312506aa",
       "name": "yourcut.audio_dialogue_restore_create",
       "output_schema_sha256": "sha256:bbc5918175617a32eff4556d36966b47f7412cccb8e114411b2a281b0e96cc04",
       "registry": {
@@ -722,8 +722,8 @@
         "readOnlyHint": false
       },
       "approval": "plan",
-      "description_fr": "Étalonnage couleur d'un clip (effet color créé ou remplacé en lot atomique). Sans paramètre fin : intensity 0..1 legacy (saturation 1+intensity, contraste couplé). Avec paramètres fins (brightness/contrast -1..1, saturation_amount 0..3, temperature -1 froid..+1 chaud, tint -1 vert..+1 magenta, gamma 0,1..3, vibrance -1..1 saturation sélective, shadows/midtones/highlights -1..1 tons foncés/moyens/clairs, roues chromatiques wheel_shadows/midtones/highlights_red/green/blue -1..1, correction secondaire selective_range (enum fermé reds/yellows/greens/cyans/blues/magentas/whites/neutrals/blacks) + selective_cyan/magenta/yellow/black -1..1, sélection par couleur HSL hsl_range (enum fermé reds/yellows/greens/cyans/blues/magentas) + hsl_hue_shift/hsl_saturation_shift/hsl_intensity_shift -1..1 dans la sélection seule, isolation isolate_range (même enum, autres familles désaturées), plage de luminance luma_min/luma_max 0..1 + luma_shift -1..1 dans la plage seule, correction de peau skin_strength 0..1 + skin_warmth -1..1 (masque tons chair heuristique Cb/Cr, pas détection de visage), bruit chromatique chroma_denoise 0..1, bruit temporel temporal_denoise 0..1, netteté sélective selective_sharpen 0..1 limitée à sharpen_range, tone mapping tone_map reinhard/hable/mobius + tone_map_strength 0..1, masque colorimétrique color_mask_mode off/white_black/color_gray + color_mask_range, conversion d'espace color_space_convert off/bt601_to_bt709/bt709_to_bt2020/bt2020_to_bt709, livraison HDR hdr_delivery off/pq/hlg (zscale BT.2020 PQ/HLG, rendu timeline 8 bits déclaré, pas un master HDR 10 bits certifié), livraison SDR sdr_delivery off/from_pq/from_hlg vers BT.709, jamais HDR et SDR simultanés) : les autres restent neutres et intensity est alors ignorée. Pas de LUT timeline : yourcut.lut_apply produit un artefact à réimporter. Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
-      "input_schema_sha256": "sha256:b5869c3e7117aa9ec5b9cb0910c5e8eb472ab138463738d6e7c4c5970c11791d",
+      "description_fr": "Étalonnage couleur d'un clip (effet color créé ou remplacé en lot atomique). Sans paramètre fin : intensity 0..1 legacy (saturation 1+intensity, contraste couplé). Avec paramètres fins (brightness/contrast -1..1, saturation_amount 0..3, temperature -1 froid..+1 chaud, tint -1 vert..+1 magenta, gamma 0,1..3, vibrance -1..1 saturation sélective, shadows/midtones/highlights -1..1 tons foncés/moyens/clairs, roues chromatiques wheel_shadows/midtones/highlights_red/green/blue -1..1, correction secondaire selective_range (enum fermé reds/yellows/greens/cyans/blues/magentas/whites/neutrals/blacks) + selective_cyan/magenta/yellow/black -1..1, sélection par couleur HSL hsl_range (enum fermé reds/yellows/greens/cyans/blues/magentas) + hsl_hue_shift/hsl_saturation_shift/hsl_intensity_shift -1..1 dans la sélection seule, isolation isolate_range (même enum, autres familles désaturées), plage de luminance luma_min/luma_max 0..1 + luma_shift -1..1 dans la plage seule, correction de peau skin_strength 0..1 + skin_warmth -1..1 (masque tons chair heuristique Cb/Cr, pas détection de visage), bruit chromatique chroma_denoise 0..1, bruit temporel temporal_denoise 0..1, netteté sélective selective_sharpen 0..1 limitée à sharpen_range, tone mapping tone_map reinhard/hable/mobius + tone_map_strength 0..1, masque colorimétrique color_mask_mode off/white_black/color_gray + color_mask_range, conversion d'espace color_space_convert off/bt601_to_bt709/bt709_to_bt2020/bt2020_to_bt709, livraison HDR hdr_delivery off/pq/hlg (zscale BT.2020 PQ/HLG, rendu timeline 8 bits déclaré, pas un master HDR 10 bits certifié), livraison SDR sdr_delivery off/from_pq/from_hlg vers BT.709, jamais HDR et SDR simultanés, simulation pellicule film_look off/warm_stock/cool_stock/noir_stock (simulation déclarée, pas une émulation de stock certifiée), grain film_grain_strength 0..1 + film_grain_mode mono/color, scintillement film_flicker_strength 0..1, fuite de lumière light_leak_strength 0..1 + light_leak_side left/right/top) : les autres restent neutres et intensity est alors ignorée. Pas de LUT timeline : yourcut.lut_apply produit un artefact à réimporter. Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
+      "input_schema_sha256": "sha256:a1cf1d4108d56cbb6228d11c384375402485a1e2a3102902eab6266dc6ecc459",
       "name": "yourcut.color_update",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -742,7 +742,7 @@
       },
       "approval": "plan",
       "description_fr": "Ajoute un effet du catalogue à un clip (effect.add). Paramètres fins valides uniquement pour le kind qui les déclare (voir effect_catalog) : combinaison invalide refusée au plan_preview, jamais appliquée. typed_preset (shake_petit/shake_moyen/punch_drop/punch_petit/velocity_u/reframe_fond_flou, voir effect_catalog.typed_presets pour l'expansion exacte à mettre dans le plan_preview) expansé en paramètres explicites ; incompatible avec preset/paramètres fins. Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
-      "input_schema_sha256": "sha256:83d5e26319ea9b2d6752f8dba6d0251c43c6f09a465340facc56b7b24345e91c",
+      "input_schema_sha256": "sha256:bf47afd37893fbf732cd99524e48ea484911f47c3c4182a74cc7803aa9265458",
       "name": "yourcut.effect_add",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -780,7 +780,7 @@
       },
       "approval": "plan",
       "description_fr": "Modifie un effet existant (paramètres fins valides uniquement pour le kind qui les déclare, voir effect_catalog ; typed_preset comme effect_add, expansion exacte dans effect_catalog.typed_presets ; lot atomique effect.remove + effect.add du même effect_id ; le plan_preview doit porter ces deux opérations). Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
-      "input_schema_sha256": "sha256:83d5e26319ea9b2d6752f8dba6d0251c43c6f09a465340facc56b7b24345e91c",
+      "input_schema_sha256": "sha256:bf47afd37893fbf732cd99524e48ea484911f47c3c4182a74cc7803aa9265458",
       "name": "yourcut.effect_update",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1103,7 +1103,7 @@
       },
       "approval": "none",
       "description_fr": "Prépare un plan d'écriture réel (diff + hash d'approbation) et dépose la demande d'approbation locale (effet de bord : chaque appel crée un nouveau plan). summary_fr est hors hash, non approuvé. L'utilisateur approuve hors MCP, puis l'outil d'écriture est appelé avec le même lot d'opérations.",
-      "input_schema_sha256": "sha256:67bfc60d6cf156930286f492f2c461ca8754917264204295d831c4af94279c9f",
+      "input_schema_sha256": "sha256:69dbc04acfeb7690b319b73059b4392526a3b16c9e509124296782b9e09229a4",
       "name": "yourcut.plan_preview",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1749,7 +1749,7 @@
       },
       "approval": "plan",
       "description_fr": "Applique un lot atomique d'opérations de timeline (un seul pas d'undo). Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
-      "input_schema_sha256": "sha256:2527977ad3b70d1eeaec6b356e56b4b21d4391e6665151a89fff90a9d75e248d",
+      "input_schema_sha256": "sha256:779fa3e388a5eb1f254f0a52bef83e50715205dccde4ccec6b310cef8a1ce467",
       "name": "yourcut.timeline_apply_operations",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {

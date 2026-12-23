@@ -123,9 +123,9 @@
     "id": 774,
     "domain": "16. Formats vidéo et compatibilité",
     "name": "ProRes.",
-    "status": "a_creer",
-    "evidence": "aucun preset/route ProRes (encoders.py: h264/hevc/av1 seulement) ; prores_ks/prores_aw présents dans FFmpeg local, docs/parite/couleur-export.md vague 8 ; créé plan master MOV+PCM sans normalisation loudness, tests OK",
-    "ai_tool": "yourcut.export_prores",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 25 (2026-12-23, harnais docs/catalogue/vague25/): ProRes rendu preset yourcut-master-prores fichier=render_7eea04937710424a9d3b3e4d.mov codec sondé prores profil HQ (prores_ks 422 HQ, pas ProRes RAW) / Preuve antérieure: aucun preset/route ProRes (encoders.py: h264/hevc/av1 seulement) ; prores_ks/prores_aw présents dans FFmpeg local, docs/parite/couleur-export.md vague 8 ; créé plan master MOV+PCM sans normalisation loudness, tests OK",
+    "ai_tool": "yourcut.render_create",
     "next_action": "Ajouter famille prores à encoders.py+presets (422 HQ/4444 alpha), QA probe prores, mention marque Apple non certifié",
     "created_files": [
       "yourcut/catalogue/agent_088/spec.json",

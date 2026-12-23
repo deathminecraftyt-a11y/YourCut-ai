@@ -161,7 +161,11 @@ FLOAT_PARAMS = {
     "temporal_denoise": "temporal_denoise_milli",
     "selective_sharpen": "selective_sharpen_milli",
     # Vague 23 : tone mapping + masque colorimétrique.
-    "tone_map_strength": "tone_map_strength_milli"}
+    "tone_map_strength": "tone_map_strength_milli",
+    # Vague 25 : pellicule (grain/scintillement/fuite).
+    "film_grain_strength": "film_grain_strength_milli",
+    "film_flicker_strength": "film_flicker_strength_milli",
+    "light_leak_strength": "light_leak_strength_milli"}
 _MILLI_PARAMS = {v: k for k, v in FLOAT_PARAMS.items()}
 _MAX_OPERATIONS = 1000
 

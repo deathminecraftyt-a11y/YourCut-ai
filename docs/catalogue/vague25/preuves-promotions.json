@@ -1,0 +1,81 @@
+{
+  "date": "2026-12-23",
+  "vague": 25,
+  "duree_s": 75.4,
+  "prouvees": [
+    458,
+    522,
+    688,
+    691,
+    694,
+    695,
+    774
+  ],
+  "non_prouvees": [
+    519,
+    692,
+    693
+  ],
+  "resultats": [
+    {
+      "id": 688,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "simulation pellicule film_look=warm_stock rouge rendu (214.0, 85.0, 38.0) vs neutre (198.0, 89.0, 58.0), cool_stock bleu (51.0, 89.0, 190.0) vs neutre (59.0, 89.0, 199.0), noir_stock (116.0, 116.0, 116.0) désaturé (simulation déclarée courbes+eq, pas une émulation de stock certifiée)"
+    },
+    {
+      "id": 694,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "fuite de lumière light_leak_strength=1 side=left zone gauche rendu (255.0, 186.2, 120.0) vs neutre (198.0, 89.0, 58.0), droite (64.2, 87.5, 193.9) vs neutre (59.0, 89.0, 199.0) (gradient chaud geq borné construit par le moteur)"
+    },
+    {
+      "id": 691,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "grain de pellicule personnalisable film_grain_strength=1 mono écart-type luma rendu 11.31 vs sans grain 0.0, 0.5 color 6.32 (filtre noise temporel, force et mode bornés)"
+    },
+    {
+      "id": 695,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "scintillement de pellicule film_flicker_strength=1 luminosité moyenne rendu 188.0 (t=40ms) vs 209.0 (t=110ms), sinusoïde 8 Hz d'amplitude bornée construite par le moteur"
+    },
+    {
+      "id": 774,
+      "prouve": true,
+      "outil": "yourcut.render_create",
+      "detail": "ProRes rendu preset yourcut-master-prores fichier=render_7eea04937710424a9d3b3e4d.mov codec sondé prores profil HQ (prores_ks 422 HQ, pas ProRes RAW)"
+    },
+    {
+      "id": 458,
+      "prouve": true,
+      "outil": "yourcut.color_match_apply",
+      "detail": "harmonisation de plans : deux plans sources différents harmonisés vers la même référence via color_match_apply, distances moyennes RGB à la référence avant/après [(190.0, 2.0), (180.0, 3.0)] (statistique globale par plan, pas un étalonnage perceptuel)"
+    },
+    {
+      "id": 522,
+      "prouve": true,
+      "outil": "yourcut.audio_dialogue_restore_create",
+      "detail": "suppression du souffle debreath_strength=1 RMS souffle rendu -56.882299 dB vs sans debreath -30.867015 dB, voix -8.019568 dB vs -8.019568 dB préservée (gate borné entre phrases, pas une détection de souffle par modèle)"
+    },
+    {
+      "id": 692,
+      "prouve": false,
+      "outil": "yourcut.color_update",
+      "detail": "halation non promue : aucun split-blend (flou des hautes lumières recomposé) dans la chaîne couleur linéaire, pas de fausse halation"
+    },
+    {
+      "id": 693,
+      "prouve": false,
+      "outil": "yourcut.color_update",
+      "detail": "bloom cinématographique non promu : même limite split-blend que l'halation, non branché"
+    },
+    {
+      "id": 519,
+      "prouve": false,
+      "outil": "yourcut.audio_dialogue_restore_create",
+      "detail": "correction de tonalité non promue : pas de correction note à note (détection + recalage sur gamme) branchée, pitch_shift déjà compté ligne 518"
+    }
+  ]
+}

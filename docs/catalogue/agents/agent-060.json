@@ -33,9 +33,9 @@
     "id": 522,
     "domain": "10. Montage et traitement audio",
     "name": "Suppression du souffle.",
-    "status": "a_creer",
-    "evidence": "aucune (grep breath/souffle/debreath: rien; silences/expander-gate SoundCraft adjacents seulement); plan agate cree agent_060",
-    "ai_tool": "yourcut.audio.debreath",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 25 (2026-12-23, harnais docs/catalogue/vague25/): suppression du souffle debreath_strength=1 RMS souffle rendu -56.882299 dB vs sans debreath -30.867015 dB, voix -8.019568 dB vs -8.019568 dB préservée (gate borné entre phrases, pas une détection de souffle par modèle) / Preuve antérieure: aucune (grep breath/souffle/debreath: rien; silences/expander-gate SoundCraft adjacents seulement); plan agate cree agent_060",
+    "ai_tool": "yourcut.audio_dialogue_restore_create",
     "next_action": "Implementer moteur agate + detection respirations, QA consonnes",
     "created_files": [
       "yourcut/catalogue/agent_060/spec.json",

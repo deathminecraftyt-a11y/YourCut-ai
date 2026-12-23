@@ -54,6 +54,7 @@ class DialogueParams:
     leveler_target_rms: float = 0.16  # ~ -16 dBFS RMS dialogue
     leveler_max_gain: float = 4.0    # linear, caps how far quiet voice lifts
     ceiling: float = 0.89            # alimiter limit (~ -1 dBFS)
+    debreath_strength: float = 0.0   # vague 25 : gate souffle 0..1
 
     def __post_init__(self):
         if self.hum_hz not in (0, 50, 60) or isinstance(self.hum_hz, bool):
@@ -73,6 +74,7 @@ class DialogueParams:
             "leveler_target_rms": (0.01, 0.5),
             "leveler_max_gain": (1.0, 10.0),
             "ceiling": (0.5, 1.0),
+            "debreath_strength": (0.0, 1.0),
         }
         for name, (low, high) in bounds.items():
             value = getattr(self, name)
@@ -168,6 +170,15 @@ class DialogueRestorer:
             stages.append(
                 f"afftdn=nr={params.noise_reduction_db}"
                 f":nf={params.noise_floor_db}:tn=1")
+        if params.debreath_strength > 0:
+            # Suppression du souffle (vague 25) : gate descendant
+            # sur les passages bas niveau entre phrases ; seuil et
+            # ratio dérivés bornés de la force 0..1, jamais libres.
+            _thr = 0.01 + 0.09 * params.debreath_strength
+            _ratio = 2.0 + 8.0 * params.debreath_strength
+            stages.append(
+                f"agate=threshold={_thr:.4f}:ratio={_ratio:.2f}"
+                ":attack=5:release=120:range=0.05")
         stages.append(f"alimiter=limit={params.ceiling}")
         return ",".join(stages)
 

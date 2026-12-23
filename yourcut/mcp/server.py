@@ -362,6 +362,12 @@ _LOGICAL_SCHEMAS = {
     "hdr_delivery": {"type": "string", "enum": ["off", "pq", "hlg"]},
     "sdr_delivery": {"type": "string", "enum": [
         "off", "from_pq", "from_hlg"]},
+    # Vague 25 : pellicule (look/grain/scintillement/fuite).
+    "film_look": {"type": "string", "enum": [
+        "off", "warm_stock", "cool_stock", "noir_stock"]},
+    "film_grain_mode": {"type": "string", "enum": ["mono", "color"]},
+    "light_leak_side": {"type": "string", "enum": [
+        "left", "right", "top"]},
 }
 
 
@@ -740,7 +746,13 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "(zscale BT.2020 PQ/HLG, rendu timeline 8 bits déclaré, "
         "pas un master HDR 10 bits certifié), livraison SDR "
         "sdr_delivery off/from_pq/from_hlg vers BT.709, jamais "
-        "HDR et SDR simultanés) : les autres "
+        "HDR et SDR simultanés, simulation pellicule film_look "
+        "off/warm_stock/cool_stock/noir_stock (simulation "
+        "déclarée, pas une émulation de stock certifiée), grain "
+        "film_grain_strength 0..1 + film_grain_mode mono/color, "
+        "scintillement film_flicker_strength 0..1, fuite de "
+        "lumière light_leak_strength 0..1 + light_leak_side "
+        "left/right/top) : les autres "
         "restent neutres et intensity est alors ignorée. "
         "Pas de LUT timeline : yourcut.lut_apply "
         "produit un artefact à réimporter." + _PLAN_NOTE,
@@ -770,7 +782,11 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
                         "tone_map", "tone_map_strength",
                         "color_mask_mode", "color_mask_range",
                         "color_space_convert", "hdr_delivery",
-                        "sdr_delivery")}},
+                        "sdr_delivery", "film_look",
+                        "film_grain_strength", "film_grain_mode",
+                        "film_flicker_strength",
+                        "light_leak_strength",
+                        "light_leak_side")}},
         required=["effect_id", "clip_id", "intensity"]),
     _action_spec(
         "yourcut.voice_generate",
@@ -1972,7 +1988,10 @@ class McpServer:
                     "tone_map", "tone_map_strength",
                     "color_mask_mode", "color_mask_range",
                     "color_space_convert", "hdr_delivery",
-                    "sdr_delivery")
+                    "sdr_delivery", "film_look",
+                    "film_grain_strength", "film_grain_mode",
+                    "film_flicker_strength", "light_leak_strength",
+                    "light_leak_side")
             typed = (self._typed_preset_params(a, kind)
                      if name == "yourcut.effect_update" else None)
             if typed is not None:

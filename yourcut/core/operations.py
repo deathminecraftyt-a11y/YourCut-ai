@@ -250,7 +250,24 @@ EFFECT_PARAM_SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
             "bt2020_to_bt709"}),
         "hdr_delivery": frozenset({"off", "pq", "hlg"}),
         "sdr_delivery": frozenset({
-            "off", "from_pq", "from_hlg"})}),
+            "off", "from_pq", "from_hlg"}),
+        # Vague 25 : simulation pellicule (film_look enum fermé
+        # off/warm_stock/cool_stock/noir_stock, courbes+eq construits
+        # par le moteur, simulation déclarée pas une émulation de
+        # stock certifiée), grain personnalisable
+        # (film_grain_strength 0..1 + film_grain_mode mono/color,
+        # filtre noise), scintillement (film_flicker_strength 0..1,
+        # eq brightness sinusoïdal construit par le moteur) et
+        # fuite de lumière (light_leak_strength 0..1 +
+        # light_leak_side left/right/top, gradient chaud geq borné).
+        # Neutres : off/0 partout.
+        "film_look": frozenset({
+            "off", "warm_stock", "cool_stock", "noir_stock"}),
+        "film_grain_strength": (0.0, 1.0),
+        "film_grain_mode": frozenset({"mono", "color"}),
+        "film_flicker_strength": (0.0, 1.0),
+        "light_leak_strength": (0.0, 1.0),
+        "light_leak_side": frozenset({"left", "right", "top"})}),
     # Lot B (2026-12-23) : noms préfixés quand le nom nu collisionne
     # avec les keyframes bundle (scale/x/y/opacity/amount) — un
     # paramètre statique et des keyframes doivent coexister.
@@ -506,7 +523,10 @@ def resolve_effect_params(kind: str, intensity: float,
                          "tone_map", "tone_map_strength",
                          "color_mask_mode", "color_mask_range",
                          "color_space_convert", "hdr_delivery",
-                         "sdr_delivery"}
+                         "sdr_delivery", "film_look",
+                         "film_grain_strength", "film_grain_mode",
+                         "film_flicker_strength",
+                         "light_leak_strength", "light_leak_side"}
                         & set(resolved))
         resolved.setdefault("brightness", 0.0)
         resolved.setdefault(
@@ -545,6 +565,12 @@ def resolve_effect_params(kind: str, intensity: float,
         resolved.setdefault("color_space_convert", "off")
         resolved.setdefault("hdr_delivery", "off")
         resolved.setdefault("sdr_delivery", "off")
+        resolved.setdefault("film_look", "off")
+        resolved.setdefault("film_grain_strength", 0.0)
+        resolved.setdefault("film_grain_mode", "mono")
+        resolved.setdefault("film_flicker_strength", 0.0)
+        resolved.setdefault("light_leak_strength", 0.0)
+        resolved.setdefault("light_leak_side", "left")
     elif kind == "blur":
         resolved.setdefault("radius", 20.0 * intensity)
     elif kind == "rotation":
@@ -843,7 +869,14 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                                 "color_space_convert":
                                     "color_space_convert",
                                 "hdr_delivery": "hdr_delivery",
-                                "sdr_delivery": "sdr_delivery"}},
+                                "sdr_delivery": "sdr_delivery",
+                                "film_look": "film_look",
+                                "film_grain_strength": "intensity",
+                                "film_grain_mode": "film_grain_mode",
+                                "film_flicker_strength": "intensity",
+                                "light_leak_strength": "intensity",
+                                "light_leak_side":
+                                    "light_leak_side"}},
     "effect.remove": {"required": {"effect_id": "id"}, "optional": {}},
     # Transition entre deux clips adjacents de la même piste ;
     # direction requise ssi wipe/slide, interdite sinon ; cut => 0 ms.
@@ -1020,7 +1053,8 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
                    "selective_range", "hsl_range",
                    "tone_map", "color_mask_mode",
                    "color_space_convert", "hdr_delivery",
-                   "sdr_delivery",
+                   "sdr_delivery", "film_look", "film_grain_mode",
+                   "light_leak_side",
                    "bg_style", "caption_font", "caption_color",
                    "caption_background", "caption_position"):
         allowed = {"effect_preset": frozenset(EFFECT_PRESETS),
@@ -1051,6 +1085,12 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
                    "hdr_delivery": frozenset({"off", "pq", "hlg"}),
                    "sdr_delivery": frozenset({
                        "off", "from_pq", "from_hlg"}),
+                   "film_look": frozenset({
+                       "off", "warm_stock", "cool_stock",
+                       "noir_stock"}),
+                   "film_grain_mode": frozenset({"mono", "color"}),
+                   "light_leak_side": frozenset({
+                       "left", "right", "top"}),
                    "reframe_mode": frozenset({"fill", "blur_fill"}),
                    "bg_style": frozenset({"cover", "mirror"})}[logical]
         if value not in allowed:

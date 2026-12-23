@@ -509,7 +509,9 @@ TOOL_SPECS: list[dict[str, Any]] = [
     _spec("audio_dialogue_restore_create",
           "Restauration dialogue réelle (passe-haut, anti-hum "
           "50/60 Hz, déclick, réduction de bruit spectrale, "
-          "limiteur ; moteur ffmpeg du dépôt), WAV publié dans le "
+          "limiteur, suppression du souffle debreath_strength "
+          "0..1 par gate borné entre phrases ; moteur ffmpeg du "
+          "dépôt), WAV publié dans le "
           "bundle avec mesures avant/après. Fenêtres bruit/voix "
           "détectées sur la durée réelle (ou explicites "
           "noise_window_*/voice_window_*) et renvoyées dans "
@@ -525,6 +527,7 @@ TOOL_SPECS: list[dict[str, Any]] = [
                   "declick": {"type": "boolean"},
                   "noise_reduction_db": _NUM(0, 40),
                   "leveler": {"type": "boolean"},
+                  "debreath_strength": _NUM(0, 1),
                   "noise_window_start_s": _NUM(0, 3600),
                   "noise_window_duration_s": _NUM(0.1, 60),
                   "voice_window_start_s": _NUM(0, 3600),
@@ -1962,7 +1965,7 @@ _WRITE_DEFAULTS = {
     "audio_dialogue_restore_create": {
         "highpass_hz": 70.0, "hum_hz": 50, "hum_harmonics": 3,
         "declick": True, "noise_reduction_db": 18.0,
-        "leveler": False},
+        "leveler": False, "debreath_strength": 0.0},
     "audio_normalize_create": {"target_lufs": -14.0,
                                "true_peak_dbtp": -1.0},
     "thumbnail_generate": {"width": 1280, "format": "png",
@@ -3327,7 +3330,8 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
                 params=DialogueParams(**{
                     k: params[k] for k in
                     ("highpass_hz", "hum_hz", "hum_harmonics",
-                     "declick", "noise_reduction_db", "leveler")}),
+                     "declick", "noise_reduction_db", "leveler",
+                     "debreath_strength")}),
                 noise_window=noise_window,
                 voice_window=voice_window))
             produced = Path(result.output_path)

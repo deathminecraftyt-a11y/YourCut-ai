@@ -1568,3 +1568,102 @@ sous-agent parallèle (réduction documentée, règle saturation Nlox).
      invalid_argument avant approbation. Verdict écrit consigné
      ici avant clôture.
   Matrice attendue après vague 15 : **490/1320 prouvées**.
+
+## Vague 16 — 2026-12-23 ~08:56–09:12 CET (coordinateur-intégrateur, séquentiel)
+
+Resync : `main = origin/main = dab283b` au départ, arbre propre sauf
+ancien `docs/mcp-quantum-yourcut-staged.patch` exclu/non touché.
+Mémoire ~1,4 Gio disponibles, load ~1,0 : séquentiel strict, aucun
+sous-agent parallèle (réduction documentée, règle saturation Nlox).
+
+### Priorité 1 — lot quantum-mcp : blocage système répété, non contourné
+- Le dépôt quantum-mcp local a de nouveau échoué un contrôle de
+  risque d'exécution du système dès la lecture de son état git ;
+  son contenu n'a pas été exécuté/cloné/checkouté/modifié. Aucun
+  contournement tenté. Le schéma live `color_update` ne porte donc
+  toujours pas vibrance/shadows/midtones/highlights et le guide
+  reste **v1.31.0** (pas de bump v1.32.0). À reprendre par une route
+  propre approuvée par Nlox (worktree frais depuis origin/main
+  quantum-mcp, `yourcut-tools.json` régénéré depuis le manifeste
+  YourCut `sha256:feab9ddc…`, guide bumpé compteurs exacts
+  199/92/85, npm test, push main, connecteur aligné). Aucun
+  changement de schéma MCP n'a été fait ce lot, pour ne pas creuser
+  l'écart.
+
+### Nouveau travail prouvé (séparé du préexistant)
+- **Import SVG sûr fermé** (ligne 49) : sniff racine `<svg>` +
+  format `svg` en liste blanche registre + validation XML complète
+  à l'import (fichier entier) — DOCTYPE/ENTITY, script,
+  foreignObject, iframe/object/embed, animation SMIL, attributs
+  `on*`, href/src non internes (`#id` seulement), `javascript:`/
+  `data:`/`url(` externe et CSS `@import` refusés fermés, jamais
+  nettoyés en silence ; dimensions width/height ou viewBox bornées
+  1..30000, ≤10000 éléments. Rasterisation au rendu par ffmpeg
+  librsvg (décodeur présent), aucun nouveau schéma MCP.
+- **Matrice +4 promotions** sur preuve exécutée par ligne (harnais
+  rejouable `docs/catalogue/vague16/`, 6 candidates, 66,2 s,
+  projets jetables, approbations hash exact, médias synthétiques
+  réels) : **490 → 494/1320 prouvées**, 282 → 278 à créer, 414
+  codées non prouvées, 82 moteur séparé, 52 matériel/cloud/licence
+  inchangés. Lignes : 49 SVG réel importé relu format=svg 320x180
+  kind=image, rendu timeline coin RGB (30,78,216) = bleu royal
+  rasterisé, SVG script refusé au dépôt ; 806 export 1440p
+  2560x1440, 808 export 5K 5120x2880, 809 export 6K 6144x3456 via
+  presets utilisateur bornés déjà branchés (preset_create +
+  render_create, dimensions/codec h264 relus ffprobe, upscale
+  depuis source 320x180 déclaré, aucun preset catalogue ajouté
+  car cela changerait le pattern de schéma). MD+JSON ensemble,
+  écarts 0, `valider_matrice()` OK, `test_registry.py` aligné
+  même commit, `ai_tool` corrigé vers l'outil réel branché.
+- **2 candidates tentées non prouvées, dites telles quelles** :
+  51 Illustrator (.ai/PDF aucun sniff registre, dépôt refusé),
+  843 AAF (format fermé, aaf2 absent).
+- **Tests** : suite MCP complète **804 tests OK** (800 + 4
+  nouveaux `test_vague16_branchements.py`), suite CLI **32 tests
+  OK**, manifeste `--check` OK inchangé (85 outils, hash
+  `sha256:feab9ddc…`). Commit YourCut `bba5b43` poussé sur `main`.
+  Relais machine relancé sur le nouveau dispatch (ancien arrêté
+  proprement, log `capacités=85`).
+- **Preuve MCP live lecture seule** (connecteur Quantum,
+  `ecosystem.guide` **v1.31.0** lu en premier) : `tools/list` =
+  **199 outils, 92 `yourcut.*`**, schéma live `color_update` sans
+  vibrance (limite priorité 1 ci-dessus, dite telle quelle) ;
+  `yourcut.status` = `wired_tools: 85`, appareil lié (2) ;
+  **`yourcut.preset_list` réel dispatché** via le relais relancé
+  (catalogue relu). Écritures live non testées ce lot (pas
+  d'approbation exacte disponible), dites telles quelles.
+
+### Non-vérifiés / reste
+- **Prioritaire vague 17 : lot quantum-mcp** (schémas vague 15 +
+  guide v1.32.0) par route propre approuvée par Nlox, le contrôle
+  système bloquant le dépôt local depuis la vague 15 ; puis
+  revérification live du schéma color_update.
+- Matrice : 414 codées non prouvées + 278 à créer restantes, même
+  méthode ; composition multi-pistes vidéo simultanée toujours non
+  modélisée au rendu ; AAF/Illustrator/encodage matériel/roues
+  chromatiques/correction secondaire non exposés ; voix Kokoro non
+  provisionnée (`engine_unavailable` honnête).
+- Lumetri, reframe autonome/outpainting, doublon voix, shake_gros
+  (verdict Nlox) : toujours non branchés, étiquetés.
+- Appareil YourCut de Nlox écran verrouillé toujours non prouvé ;
+  cloud `waiting_pairing` inchangé ; doublon schedules 10/55 min.
+- **Claude : route indisponible depuis ce run, aucun verdict
+  inventé, lot non clos.** Pack de revérification exact pour
+  Claude (via Nlox, navigateur claude.com, MCP Quantum connecté,
+  après le lot quantum-mcp v1.32.0) :
+  1. `ecosystem.guide` → version **1.32.0** attendue (1.31.0
+     tant que le lot quantum-mcp est bloqué).
+  2. `tools/list` → **199 outils, 92 yourcut.*** ; schéma
+     `color_update` contient vibrance/shadows/midtones/highlights
+     bornés -1..1.
+  3. `yourcut.status` → wired_tools **85**, device_linked true.
+  4. `yourcut.preset_list` → dispatché, catalogue relu.
+  5. Écriture approuvée (approbation exacte Nlox d'abord) :
+     color_update shadows=1 sur clip sombre → rendu bande foncée
+     relevée ; asset_import d'un SVG déposé → relu format svg,
+     rendu rasterisé ; preset_create user-* 2560x1440 →
+     render_create → probe 2560x1440.
+  6. Test négatif : écriture sans approbation → refus propre,
+     rien exécuté ; SVG avec script → dépôt refusé
+     unsupported_type. Verdict écrit consigné ici avant clôture.
+  Matrice attendue après vague 16 : **494/1320 prouvées**.

@@ -161,6 +161,35 @@ class RegistryToolsTest(unittest.TestCase):
         self.assertIn("pan_left", specs[
             "yourcut.audio_session_update"]["description"])
 
+    def test_soundcraft_contrat_bypass_end_samples_midi_schema(self):
+        # L7 : champs handler acceptés mais absents du schéma fermé
+        # (additionalProperties: false) = opérations impossibles
+        # via MCP. bypass/end_samples + 6 champs MIDI.
+        specs = {s["name"]: s for s in tool_specs()}
+        spec = specs["yourcut.audio_session_update"]
+        ops = spec["inputSchema"]["properties"]["operations"][
+            "items"]["properties"]
+        self.assertEqual(ops["bypass"], {"type": "boolean"})
+        self.assertEqual(ops["end_samples"], {"type": "integer"})
+        self.assertEqual(ops["strength"],
+                         {"type": "number", "minimum": 0,
+                          "maximum": 100})
+        self.assertEqual(ops["swing"],
+                         {"type": "number", "minimum": 0,
+                          "maximum": 100})
+        for champ in ("min", "max"):
+            self.assertEqual(ops[champ],
+                             {"type": "integer", "minimum": 1,
+                              "maximum": 127}, champ)
+        self.assertEqual(ops["legato_gap_ticks"], {"type": "integer"})
+        self.assertEqual(ops["action"],
+                         {"type": "string",
+                          "enum": ["select", "split"]})
+        self.assertIn("insert_bypass{track_id,slot,bypass}",
+                      spec["description"])
+        self.assertIn("end_samples", spec["description"])
+        self.assertIn("legato_gap_ticks", spec["description"])
+
     def test_vague2_anyof_source_exactement_une(self):
         specs = {s["name"]: s for s in tool_specs()}
         attendu = [

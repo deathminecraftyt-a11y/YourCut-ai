@@ -326,7 +326,7 @@ def validate_plugin_params(plugin_id: Any, params: Any,
 
 # -- strip / inserts / sends -------------------------------------------------
 
-def _strip_update(op: Mapping) -> tuple:
+def _strip_update(op: Mapping, pan_len: Optional[int] = None) -> tuple:
     ctx = "strip_update"
     _check_keys(op, {"kind", "track_id", "volume_db", "trim_db", "pan",
                      "pan_index", "mute", "solo", "solo_safe",
@@ -345,14 +345,31 @@ def _strip_update(op: Mapping) -> tuple:
         pan = _num(op["pan"], -1, 1, f"{ctx}.pan")
         if "pan_index" in op:
             index = _int(op["pan_index"], 0, 1, f"{ctx}.pan_index")
+            if pan_len == 1 and index == 1:
+                raise _invalid(f"{ctx}.pan_index : piste mono, "
+                               "seul l'index 0 existe")
             commands.append(("mix.pan", {"tracks": [track], "pan": pan,
                                          "index": index}))
+        elif pan_len == 2:
+            # Balance stéréo à largeur préservée, même convention que
+            # track_mix (_pan_commands) : pan=0 -> [-1, +1],
+            # pan=-0.5 -> [-1, 0], pan=+1 -> [+1, +1].
+            left = -1.0 + 2.0 * max(pan, 0.0)
+            right = 1.0 + 2.0 * min(pan, 0.0)
+            commands.append(("mix.pan", {"tracks": [track],
+                                         "pan": left, "index": 0}))
+            commands.append(("mix.pan", {"tracks": [track],
+                                         "pan": right, "index": 1}))
+        elif pan_len is not None and pan_len > 2:
+            raise _invalid(f"{ctx}.pan : format surround non supporté "
+                           "sans pan_index (mono/stéréo seulement)")
         else:
-            # Piste stéréo : index obligatoire côté moteur ; pan
-            # symétrique L/R (même convention que soundcraft_tools).
-            for index in (0, 1):
-                commands.append(("mix.pan", {"tracks": [track],
-                                             "pan": pan, "index": index}))
+            # Mono, ou forme seulement sans session lue (pan_len
+            # None) : un seul panner index 0. Le pré-vol
+            # d'apply_operations régénère les commandes avec le
+            # format réel avant toute exécution.
+            commands.append(("mix.pan", {"tracks": [track],
+                                         "pan": pan, "index": 0}))
     elif "pan_index" in op:
         raise _invalid(f"{ctx}.pan_index sans pan")
     for field, command in (("mute", "mix.mute"), ("solo", "mix.solo"),
@@ -419,13 +436,13 @@ def _insert_delete(op: Mapping) -> tuple:
 
 def _insert_bypass(op: Mapping) -> tuple:
     ctx = "insert_bypass"
-    _check_keys(op, {"kind", "track_id", "slot", "value"}, ctx)
-    if "value" not in op:
-        raise _invalid(f"{ctx}.value requis (booléen explicite, "
+    _check_keys(op, {"kind", "track_id", "slot", "bypass"}, ctx)
+    if "bypass" not in op:
+        raise _invalid(f"{ctx}.bypass requis (booléen explicite, "
                        "pas de bascule implicite)")
     return [("mix.insert_bypass", {
         "track": _track(op, ctx), "slot": _slot(op, ctx),
-        "value": _bool(op["value"], f"{ctx}.value")})], []
+        "value": _bool(op["bypass"], f"{ctx}.bypass")})], []
 
 
 def _insert_move(op: Mapping) -> tuple:
@@ -672,11 +689,15 @@ _HANDLERS = {
 }
 
 
-def translate_mixer_operation(op: Any) -> dict:
+def translate_mixer_operation(op: Any,
+                              pan_len: Optional[int] = None) -> dict:
     """Opération typée mixer/automation/insert → commandes moteur réelles.
 
     Refus fail-closed (``MixerOpsError`` code ``invalid_argument``) pour
     toute forme hors contrat ; rien n'est exécuté ici.
+    ``pan_len`` = nombre de panners de la piste visée (1 mono, 2
+    stéréo), fourni par le pré-vol de l'intégrateur pour
+    ``strip_update`` ; ``None`` = validation de forme seulement.
     """
     if not isinstance(op, Mapping):
         raise _invalid("opération : objet requis")
@@ -685,5 +706,8 @@ def translate_mixer_operation(op: Any) -> dict:
     if handler is None:
         raise _invalid(f"opération inconnue : {kind!r} "
                        f"(catalogue : {', '.join(OPERATION_KINDS)})")
-    commands, warnings = handler(op)
+    if kind == "strip_update":
+        commands, warnings = _strip_update(op, pan_len)
+    else:
+        commands, warnings = handler(op)
     return {"kind": kind, "commands": commands, "warnings": warnings}

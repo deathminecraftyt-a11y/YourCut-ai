@@ -1353,15 +1353,24 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "duplicate|time_stretch|pitch_shift|varispeed|speed_ramp|"
           "signal_generator|<plugin_id>,clip_id,params}, undo, redo, "
           "strip_update{track_id,volume_db,trim_db,pan,pan_index,mute,"
-          "solo,solo_safe,phase_invert,automation_mode}, "
+          "solo,solo_safe,phase_invert,automation_mode} (pan sans "
+          "pan_index = balance stéréo/panner mono comme track_mix ; "
+          "pan_index = canal explicite), "
           "insert_bypass{track_id,slot,bypass}, insert_move{track_id,"
           "from_slot,to_slot}, send_delete{track_id,slot}, "
-          "automation_write_range/automation_clear{track_id,lane,"
-          "points}, automation_ducking, midi_notes_create{clip_id,"
+          "automation_write_range{track_id,lane,value,start_samples,"
+          "end_samples}, automation_clear{track_id,lane,"
+          "start_samples,end_samples}, automation_ducking, "
+          "midi_notes_create{clip_id,"
           "notes[]}, midi_step_pattern_create, midi_note_edit, "
           "midi_notes_delete/move/velocity{clip_id,indices}, "
-          "midi_quantize/transpose/velocity_change/duration_change/"
-          "remove_duplicates/split_notes{clip_ids}, instrument_set/"
+          "midi_quantize{clip_ids,grid|grid_ticks,strength,swing}, "
+          "midi_transpose{clip_ids,semitones}, "
+          "midi_velocity_change{clip_ids,set|add|scale|min+max}, "
+          "midi_duration_change{clip_ids,set_ticks|add_ticks|scale|"
+          "legato_gap_ticks}, midi_remove_duplicates{clip_ids}, "
+          "midi_split_notes{clip_ids,pitch_from,pitch_to,action "
+          "select|split}, instrument_set/"
           "instrument_param_set/instrument_transfer, sampler_load{"
           "track_id,asset_id}, sampler_clear, meter_set, "
           "key_change_create, midi_import{asset_id}, "
@@ -1406,6 +1415,7 @@ TOOL_SPECS: list[dict[str, Any]] = [
                                        "maxLength": 8},
                               "length_samples": {"type": "integer"},
                               "start_samples": {"type": "integer"},
+                              "end_samples": {"type": "integer"},
                               "shape": {"type": "string",
                                         "maxLength": 32},
                               "slot": {"type": "integer",
@@ -1498,6 +1508,15 @@ TOOL_SPECS: list[dict[str, Any]] = [
                                                    "additionalProperties": True}},
                               "step_ticks": {"type": "integer"},
                               "repeat": {"type": "integer"},
+                              "strength": _NUM(0, 100),
+                              "swing": _NUM(0, 100),
+                              "min": {"type": "integer",
+                                      "minimum": 1, "maximum": 127},
+                              "max": {"type": "integer",
+                                      "minimum": 1, "maximum": 127},
+                              "legato_gap_ticks": {"type": "integer"},
+                              "action": {"type": "string",
+                                         "enum": ["select", "split"]},
                           },
                           "required": ["kind"],
                           "additionalProperties": False}},

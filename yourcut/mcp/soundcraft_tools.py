@@ -1179,8 +1179,16 @@ def _expand(op: Mapping, asset_paths: Mapping[str, Path],
     if kind in _MIXER_KINDS:
         from yourcut.mcp.soundcraft_mixer_ops import (
             MixerOpsError, translate_mixer_operation)
+        pan_len = None
+        if kind == "strip_update" and ctx is not None:
+            tid = op.get("track_id")
+            if isinstance(tid, int) and not isinstance(tid, bool):
+                # Pré-vol : piste inconnue refusée ici (comme
+                # track_mix), format pan réel transmis au handler.
+                pan_len = _ctx_track(ctx, tid, kind)["pan_len"]
         try:
-            return translate_mixer_operation(op)["commands"]
+            return translate_mixer_operation(
+                op, pan_len=pan_len)["commands"]
         except MixerOpsError as exc:
             raise SoundcraftError(exc.code, exc.message_fr) from exc
     if kind != "track_mix":

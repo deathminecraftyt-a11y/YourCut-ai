@@ -15,8 +15,8 @@ def ok(op):
     return ops.translate_mixer_operation(op)
 
 
-def commands(op):
-    return ok(op)["commands"]
+def commands(op, pan_len=None):
+    return ops.translate_mixer_operation(op, pan_len=pan_len)["commands"]
 
 
 class MixerOpsTest(unittest.TestCase):
@@ -31,15 +31,47 @@ class MixerOpsTest(unittest.TestCase):
     def test_strip_volume_pan_mute(self):
         cmds = commands({"kind": "strip_update", "track_id": 3,
                          "volume_db": -10, "pan": -0.5, "mute": True,
-                         "automation_mode": "touch/latch"})
+                         "automation_mode": "touch/latch"}, pan_len=2)
         self.assertEqual(cmds[0], ("mix.volume",
                                    {"tracks": [3], "db": -10}))
-        # Pan sans index : symétrique L/R (stéréo moteur).
-        self.assertEqual(cmds[1][1]["index"], 0)
-        self.assertEqual(cmds[2][1]["index"], 1)
+        # Pan sans index, stéréo : balance à largeur préservée,
+        # valeurs assertées (pas seulement les index).
+        self.assertEqual(cmds[1], ("mix.pan", {"tracks": [3],
+                                               "pan": -1.0, "index": 0}))
+        self.assertEqual(cmds[2], ("mix.pan", {"tracks": [3],
+                                               "pan": 0.0, "index": 1}))
         self.assertEqual(cmds[3], ("mix.mute",
                                    {"tracks": [3], "value": True}))
         self.assertEqual(cmds[4][0], "mix.automation_mode")
+
+    def test_strip_pan_mono_centre_et_index_explicite(self):
+        # Mono : un seul panner, jamais d'index 1 (refus moteur).
+        self.assertEqual(
+            commands({"kind": "strip_update", "track_id": 1,
+                      "pan": -0.5}, pan_len=1),
+            [("mix.pan", {"tracks": [1], "pan": -0.5, "index": 0})])
+        # Centre stéréo : largeur préservée, pas [0, 0].
+        self.assertEqual(
+            [c[1]["pan"] for c in commands(
+                {"kind": "strip_update", "track_id": 1, "pan": 0},
+                pan_len=2)], [-1.0, 1.0])
+        # Sans session (forme seulement) : index 0 seul.
+        self.assertEqual(
+            commands({"kind": "strip_update", "track_id": 1,
+                      "pan": 0.25}),
+            [("mix.pan", {"tracks": [1], "pan": 0.25, "index": 0})])
+        # Index explicite inchangé ; index 1 sur mono refusé ;
+        # surround sans index refusé.
+        self.assertEqual(
+            commands({"kind": "strip_update", "track_id": 1,
+                      "pan": 0.25, "pan_index": 1}, pan_len=2),
+            [("mix.pan", {"tracks": [1], "pan": 0.25, "index": 1})])
+        with self.assertRaises(ops.MixerOpsError):
+            commands({"kind": "strip_update", "track_id": 1,
+                      "pan": 0.25, "pan_index": 1}, pan_len=1)
+        with self.assertRaises(ops.MixerOpsError):
+            commands({"kind": "strip_update", "track_id": 1,
+                      "pan": 0}, pan_len=6)
 
     def test_strip_bounds_refused(self):
         for op in (
@@ -162,7 +194,12 @@ class MixerOpsTest(unittest.TestCase):
                              "slot": 10})
         self.assertEqual(
             commands({"kind": "insert_bypass", "track_id": 1, "slot": 0,
-                      "value": True})[0][0], "mix.insert_bypass")
+                      "bypass": True}),
+            [("mix.insert_bypass",
+              {"track": 1, "slot": 0, "value": True})])
+        # L'ancienne forme value (impossible via MCP) est refusée.
+        self.assert_refused({"kind": "insert_bypass", "track_id": 1,
+                             "slot": 0, "value": True})
         self.assert_refused({"kind": "insert_bypass", "track_id": 1,
                              "slot": 0})  # pas de bascule implicite
         self.assertEqual(

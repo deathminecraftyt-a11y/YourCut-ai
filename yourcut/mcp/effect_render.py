@@ -831,6 +831,109 @@ def color_filters(params: Mapping) -> list[str]:
             f"geq=lum='clip(lum(X,Y)+{_amp:.1f}*({_flake}),0,255)'"
             f":cb='cb(X,Y)':cr='cr(X,Y)',"
             "format=yuv420p")
+    # Vague 34 : fumée (volutes grises geq lentes), feu
+    # (flammes geq orangées bas vacillantes), brouillard
+    # (voile pâle geq dense en bas), éclairs (bolt geq
+    # dentelé clignotant), ondulations (déplacement radial
+    # geq), liquide (déplacement geq bi-axial). Motifs
+    # déterministes bornés construits par le moteur depuis
+    # des nombres bornés, aucune simulation physique
+    # prétendue, jamais d'expression ou de chemin libre.
+    _smoke = float(params.get("smoke_strength", 0.0))
+    if _smoke:
+        if not 0.0 < _smoke <= 1.0:
+            raise ValueError(
+                f"smoke_strength refusé : {_smoke}")
+        _amp = 180.0 * _smoke
+        _cloud = ("(0.5+0.5*sin(X*0.021+1.7*sin(Y*0.017+N*0.05)))"
+                  "*(0.5+0.5*sin(Y*0.013+N*0.07+X*0.004))")
+        chain.append(
+            "format=yuv444p,"
+            f"geq=lum='clip(lum(X,Y)+{_amp:.1f}*({_cloud}),0,255)'"
+            f":cb='cb(X,Y)':cr='cr(X,Y)',"
+            "format=yuv420p")
+    _fire = float(params.get("fire_strength", 0.0))
+    if _fire:
+        if not 0.0 < _fire <= 1.0:
+            raise ValueError(
+                f"fire_strength refusé : {_fire}")
+        _amp = 230.0 * _fire
+        _flame = ("max(0,(Y/H-0.45)/0.55)"
+                  "*(0.45+0.55*(0.5+0.5*sin(X*0.09"
+                  "+2.2*sin(Y*0.05-N*0.9))))")
+        chain.append(
+            "format=yuv444p,"
+            f"geq=lum='clip(lum(X,Y)+{_amp:.1f}*({_flame}),0,255)'"
+            f":cb='clip(cb(X,Y)-0.60*{_amp:.1f}*({_flame}),0,255)'"
+            f":cr='clip(cr(X,Y)+0.50*{_amp:.1f}*({_flame}),0,255)',"
+            "format=yuv420p")
+    _fog = float(params.get("fog_strength", 0.0))
+    if _fog:
+        if not 0.0 < _fog <= 1.0:
+            raise ValueError(
+                f"fog_strength refusé : {_fog}")
+        _k = 0.75 * _fog
+        _veil = f"({_k:.3f}*(0.35+0.65*Y/H))"
+        chain.append(
+            "format=yuv444p,"
+            f"geq=lum='clip(lum(X,Y)+(185-lum(X,Y))*{_veil},0,255)'"
+            f":cb='clip(cb(X,Y)+(128-cb(X,Y))*{_veil},0,255)'"
+            f":cr='clip(cr(X,Y)+(128-cr(X,Y))*{_veil},0,255)',"
+            "format=yuv420p")
+    _bolt = float(params.get("lightning_strength", 0.0))
+    if _bolt:
+        if not 0.0 < _bolt <= 1.0:
+            raise ValueError(
+                f"lightning_strength refusé : {_bolt}")
+        _amp = 235.0 * _bolt
+        _arc = ("lt(abs(X-(W/2+46*sin(Y*0.045)"
+                "+18*sin(Y*0.13))),3)"
+                "*lt(mod(N,15),5)")
+        chain.append(
+            "format=yuv444p,"
+            f"geq=lum='clip(lum(X,Y)+{_amp:.1f}*({_arc}),0,255)'"
+            f":cb='clip(cb(X,Y)+0.25*{_amp:.1f}*({_arc}),0,255)'"
+            f":cr='clip(cr(X,Y)-0.10*{_amp:.1f}*({_arc}),0,255)',"
+            "format=yuv420p")
+    _rip = float(params.get("ripples_strength", 0.0))
+    if _rip:
+        if not 0.0 < _rip <= 1.0:
+            raise ValueError(
+                f"ripples_strength refusé : {_rip}")
+        _a = 14.0 * _rip
+        _dist = "sqrt((X-W/2)*(X-W/2)+(Y-H/2)*(Y-H/2))+1"
+        _dx = (f"{_a:.1f}*sin(({_dist})*0.07-N*0.21)"
+               f"*(X-W/2)/({_dist})")
+        _dy = (f"{_a:.1f}*sin(({_dist})*0.07-N*0.21)"
+               f"*(Y-H/2)/({_dist})")
+        chain.append(
+            "format=yuv444p,"
+            f"geq=lum='lum(clip(X+({_dx}),0,W-1),"
+            f"clip(Y+({_dy}),0,H-1))'"
+            f":cb='cb(clip(X+({_dx}),0,W-1),"
+            f"clip(Y+({_dy}),0,H-1))'"
+            f":cr='cr(clip(X+({_dx}),0,W-1),"
+            f"clip(Y+({_dy}),0,H-1))',"
+            "format=yuv420p")
+    _liq = float(params.get("liquid_strength", 0.0))
+    if _liq:
+        if not 0.0 < _liq <= 1.0:
+            raise ValueError(
+                f"liquid_strength refusé : {_liq}")
+        _a = 22.0 * _liq
+        _dx = (f"{_a:.1f}*sin(Y*0.028+N*0.18)"
+               f"+{_a * 0.6:.1f}*sin((X+Y)*0.011-N*0.11)")
+        _dy = (f"{_a:.1f}*cos(X*0.024-N*0.15)"
+               f"+{_a * 0.6:.1f}*cos((X-Y)*0.013+N*0.09)")
+        chain.append(
+            "format=yuv444p,"
+            f"geq=lum='lum(clip(X+({_dx}),0,W-1),"
+            f"clip(Y+({_dy}),0,H-1))'"
+            f":cb='cb(clip(X+({_dx}),0,W-1),"
+            f"clip(Y+({_dy}),0,H-1))'"
+            f":cr='cr(clip(X+({_dx}),0,W-1),"
+            f"clip(Y+({_dy}),0,H-1))',"
+            "format=yuv420p")
     temp = float(params.get("temperature", 0.0))
     tint = float(params.get("tint", 0.0))
     if temp or tint:

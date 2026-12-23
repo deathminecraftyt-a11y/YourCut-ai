@@ -392,6 +392,18 @@ _FINE_PARAMS = {
                 _param("rain_strength", "number",
                        min=0, max=1),
                 _param("snow_strength", "number",
+                       min=0, max=1),
+                _param("smoke_strength", "number",
+                       min=0, max=1),
+                _param("fire_strength", "number",
+                       min=0, max=1),
+                _param("fog_strength", "number",
+                       min=0, max=1),
+                _param("lightning_strength", "number",
+                       min=0, max=1),
+                _param("ripples_strength", "number",
+                       min=0, max=1),
+                _param("liquid_strength", "number",
                        min=0, max=1)],
 }
 

@@ -796,7 +796,11 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "light_effects_strength 0..1, particules "
         "particles_strength 0..1, étincelles "
         "sparks_strength 0..1, pluie rain_strength 0..1, "
-        "neige snow_strength 0..1) "
+        "neige snow_strength 0..1, fumée smoke_strength "
+        "0..1, feu fire_strength 0..1, brouillard "
+        "fog_strength 0..1, éclairs lightning_strength "
+        "0..1, ondulations ripples_strength 0..1, "
+        "déformation liquide liquid_strength 0..1) "
         ": les autres "
         "restent neutres et intensity est alors ignorée. "
         "Pas de LUT timeline : yourcut.lut_apply "
@@ -847,7 +851,11 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
                         "visual_echo_strength",
                         "light_effects_strength",
                         "particles_strength", "sparks_strength",
-                        "rain_strength", "snow_strength")}},
+                        "rain_strength", "snow_strength",
+                        "smoke_strength", "fire_strength",
+                        "fog_strength", "lightning_strength",
+                        "ripples_strength",
+                        "liquid_strength")}},
         required=["effect_id", "clip_id", "intensity"]),
     _action_spec(
         "yourcut.voice_generate",
@@ -2066,7 +2074,10 @@ class McpServer:
                     "visual_echo_strength",
                     "light_effects_strength",
                     "particles_strength", "sparks_strength",
-                    "rain_strength", "snow_strength")
+                    "rain_strength", "snow_strength",
+                    "smoke_strength", "fire_strength",
+                    "fog_strength", "lightning_strength",
+                    "ripples_strength", "liquid_strength")
             typed = (self._typed_preset_params(a, kind)
                      if name == "yourcut.effect_update" else None)
             if typed is not None:

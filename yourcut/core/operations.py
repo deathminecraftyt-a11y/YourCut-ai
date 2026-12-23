@@ -329,7 +329,24 @@ EFFECT_PARAM_SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
         "particles_strength": (0.0, 1.0),
         "sparks_strength": (0.0, 1.0),
         "rain_strength": (0.0, 1.0),
-        "snow_strength": (0.0, 1.0)}),
+        "snow_strength": (0.0, 1.0),
+        # Vague 34 : fumée smoke_strength 0..1 (volutes grises
+        # geq lentes montantes), feu fire_strength 0..1
+        # (flammes geq orangées bas d'image vacillantes),
+        # brouillard fog_strength 0..1 (voile pâle geq plus
+        # dense en bas), éclairs lightning_strength 0..1
+        # (bolt geq dentelé clignotant), ondulations
+        # ripples_strength 0..1 (déplacement radial geq
+        # sinusoïdal), déformation liquide liquid_strength
+        # 0..1 (déplacement geq bi-axial turbulent). Motifs
+        # déterministes bornés, aucune simulation physique
+        # prétendue. Neutre 0.
+        "smoke_strength": (0.0, 1.0),
+        "fire_strength": (0.0, 1.0),
+        "fog_strength": (0.0, 1.0),
+        "lightning_strength": (0.0, 1.0),
+        "ripples_strength": (0.0, 1.0),
+        "liquid_strength": (0.0, 1.0)}),
     # Lot B (2026-12-23) : noms préfixés quand le nom nu collisionne
     # avec les keyframes bundle (scale/x/y/opacity/amount) — un
     # paramètre statique et des keyframes doivent coexister.
@@ -604,7 +621,10 @@ def resolve_effect_params(kind: str, intensity: float,
                          "vhs_strength", "visual_echo_strength",
                          "light_effects_strength",
                          "particles_strength", "sparks_strength",
-                         "rain_strength", "snow_strength"}
+                         "rain_strength", "snow_strength",
+                         "smoke_strength", "fire_strength",
+                         "fog_strength", "lightning_strength",
+                         "ripples_strength", "liquid_strength"}
                         & set(resolved))
         resolved.setdefault("brightness", 0.0)
         resolved.setdefault(
@@ -671,6 +691,12 @@ def resolve_effect_params(kind: str, intensity: float,
         resolved.setdefault("sparks_strength", 0.0)
         resolved.setdefault("rain_strength", 0.0)
         resolved.setdefault("snow_strength", 0.0)
+        resolved.setdefault("smoke_strength", 0.0)
+        resolved.setdefault("fire_strength", 0.0)
+        resolved.setdefault("fog_strength", 0.0)
+        resolved.setdefault("lightning_strength", 0.0)
+        resolved.setdefault("ripples_strength", 0.0)
+        resolved.setdefault("liquid_strength", 0.0)
     elif kind == "blur":
         resolved.setdefault("radius", 20.0 * intensity)
     elif kind == "rotation":
@@ -1008,7 +1034,15 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                                 "particles_strength": "intensity",
                                 "sparks_strength": "intensity",
                                 "rain_strength": "intensity",
-                                "snow_strength": "intensity"}},
+                                "snow_strength": "intensity",
+                                "smoke_strength": "intensity",
+                                "fire_strength": "intensity",
+                                "fog_strength": "intensity",
+                                "lightning_strength":
+                                    "intensity",
+                                "ripples_strength": "intensity",
+                                "liquid_strength":
+                                    "intensity"}},
     "effect.remove": {"required": {"effect_id": "id"}, "optional": {}},
     # Transition entre deux clips adjacents de la même piste ;
     # direction requise ssi wipe/slide, interdite sinon ; cut => 0 ms.

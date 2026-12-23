@@ -197,6 +197,13 @@ FLOAT_PARAMS = {
     "sparks_strength": "sparks_strength_milli",
     "rain_strength": "rain_strength_milli",
     "snow_strength": "snow_strength_milli",
+    # Vague 34 : fumée/feu/brouillard/éclairs/ondulations/liquide.
+    "smoke_strength": "smoke_strength_milli",
+    "fire_strength": "fire_strength_milli",
+    "fog_strength": "fog_strength_milli",
+    "lightning_strength": "lightning_strength_milli",
+    "ripples_strength": "ripples_strength_milli",
+    "liquid_strength": "liquid_strength_milli",
     "reflection_strength": "reflection_strength_milli"}
 _MILLI_PARAMS = {v: k for k, v in FLOAT_PARAMS.items()}
 _MAX_OPERATIONS = 1000

@@ -1,0 +1,52 @@
+{
+  "date": "2026-12-23",
+  "vague": 33,
+  "duree_s": 128.1,
+  "prouvees": [
+    256,
+    257,
+    261,
+    262,
+    263,
+    264
+  ],
+  "non_prouvees": [],
+  "resultats": [
+    {
+      "id": 256,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "fumée smoke_strength=1 moyenne 63 (brut 24), neutre |R-B| 0, modulation colonnes 63, dérive masque 91883 px (volutes geq lentes, motif déterministe sans simulation physique)"
+    },
+    {
+      "id": 257,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "feu fire_strength=1 bas R 240 vs haut 24, chaud R-B bas 224, vacillement masque 19036 px (flammes geq, motif déterministe)"
+    },
+    {
+      "id": 261,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "brouillard fog_strength=1 moyenne 110, bas 145 vs haut 76, uniformité colonnes 0, neutre |R-B| 0 (voile geq)"
+    },
+    {
+      "id": 262,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "éclairs lightning_strength=1 bolt 2158 px très clairs sur 121 colonnes à 0,6 s, 0 px à 1,2 s (clignotement geq déterministe)"
+    },
+    {
+      "id": 263,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "ondulations ripples_strength=1 damier déplacé 66861 px (29.0%) vs brut, évolution 104980 px (45.6%) entre 0,6/1,2 s (déplacement radial geq déterministe)"
+    },
+    {
+      "id": 264,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "déformation liquide liquid_strength=1 damier déplacé 119734 px (52.0%) vs brut, évolution 121848 px (52.9%) entre 0,6/1,2 s (déplacement geq bi-axial déterministe, sans simulation physique)"
+    }
+  ]
+}

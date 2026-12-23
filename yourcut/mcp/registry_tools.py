@@ -419,7 +419,9 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "image du projet à at_ms (extraction en mémoire, aucun "
           "fichier produit) : niveaux par canal, histogramme 32 "
           "cases, waveform/parade par colonnes, vectorscope "
-          "(Cb/Cr, saturation, teintes). Échantillon réduit à "
+          "(Cb/Cr, saturation, teintes), skin (détection de tons "
+          "chair heuristique Cb/Cr : part de pixels, RGB moyen, "
+          "pas détection de visage). Échantillon réduit à "
           "320 px de large, déclaré dans la réponse.",
           _input({"project_id": _ID, "asset_id": _ID,
                   "at_ms": {"type": "integer", "minimum": 0,
@@ -427,10 +429,10 @@ TOOL_SPECS: list[dict[str, Any]] = [
                   "columns": {"type": "integer", "minimum": 4,
                               "maximum": 32},
                   "scopes": {"type": "array", "minItems": 1,
-                             "maxItems": 4,
+                             "maxItems": 5,
                              "items": {"type": "string", "enum": [
                                  "histogram", "waveform", "parade",
-                                 "vectorscope"]}}},
+                                 "vectorscope", "skin"]}}},
                  ["project_id", "asset_id"]),
           _output({"project_id": _ID, "asset_id": _ID,
                    "at_ms": {"type": "integer"},
@@ -4224,6 +4226,13 @@ def _scopes_from_rgb(project_id, asset_id, at_ms, width, height, raw,
     col_rgb = [[[0, 0] for _ in range(3)] for _ in range(columns)]
     hue_bins = [0.0] * 12
     sat_sum = sat_max = cb_sum = cr_sum = 0.0
+    # Vague 20 : tons chair heuristiques (même masque Cb/Cr que
+    # la correction de peau color_update : cr 138..178,
+    # cb 82..132 BT.601 ; heuristique couleur déclarée, pas une
+    # détection de visage).
+    skin_n = 0
+    skin_rgb = [0, 0, 0]
+    skin_cb = skin_cr = 0.0
     clipped_black = clipped_white = 0
     for i in range(count):
         r, g, b = raw[3 * i], raw[3 * i + 1], raw[3 * i + 2]
@@ -4246,6 +4255,13 @@ def _scopes_from_rgb(project_id, asset_id, at_ms, width, height, raw,
         cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b
         cb_sum += cb
         cr_sum += cr
+        if 138 <= cr <= 178 and 82 <= cb <= 132:
+            skin_n += 1
+            skin_rgb[0] += r
+            skin_rgb[1] += g
+            skin_rgb[2] += b
+            skin_cb += cb
+            skin_cr += cr
         sat = math.hypot(cb - 128, cr - 128)
         sat_sum += sat
         sat_max = max(sat_max, sat)
@@ -4301,6 +4317,19 @@ def _scopes_from_rgb(project_id, asset_id, at_ms, width, height, raw,
             "hue_bins_30deg_percent": [
                 round(100 * n / total_hue, 2) if total_hue else 0.0
                 for n in hue_bins]}
+    if "skin" in wanted:
+        out_scopes["skin"] = {
+            "formula": "masque heuristique Cb/Cr BT.601 "
+                       "(cr 138..178, cb 82..132), pas détection "
+                       "de visage",
+            "skin_percent": round(100 * skin_n / count, 3),
+            "skin_pixels": skin_n,
+            "mean_rgb": ([round(v / skin_n, 2) for v in skin_rgb]
+                         if skin_n else None),
+            "cb_mean": (round(skin_cb / skin_n, 2)
+                        if skin_n else None),
+            "cr_mean": (round(skin_cr / skin_n, 2)
+                        if skin_n else None)}
     alerts = []
     if levels["clipped_white_percent"] > 1:
         alerts.append(

@@ -293,6 +293,39 @@ def color_filters(params: Mapping) -> list[str]:
             "clip(lum(X,Y)+"
             f"{255.0 * _luma_shift:.2f},0,255),lum(X,Y))'"
             ":cb='cb(X,Y)':cr='cr(X,Y)'")
+    # Vague 20 : correction de peau — masque tons chair
+    # heuristique Cb/Cr (cr 138..178, cb 82..132, BT.601) ; dans
+    # le masque seul : luma relevée, chroma ramenée vers le neutre
+    # peau (cb 108, cr 148), warmth déplace cr/cb. Expression geq
+    # construite par le moteur depuis des nombres bornés, jamais
+    # d'expression libre. Heuristique couleur, pas détection de
+    # visage (limite déclarée).
+    _skin = float(params.get("skin_strength", 0.0))
+    _warmth = float(params.get("skin_warmth", 0.0))
+    if _skin or _warmth:
+        if not 0.0 <= _skin <= 1.0 or not -1.0 <= _warmth <= 1.0:
+            raise ValueError(
+                f"peau refusée : strength={_skin} warmth={_warmth}")
+        _s = _skin if _skin else 0.5
+        _m = ("between(cr(X,Y),138,178)"
+              "*between(cb(X,Y),82,132)")
+        chain.append(
+            f"geq=lum='if({_m},clip(lum(X,Y)+{8.0 * _s:.2f},0,255)"
+            ",lum(X,Y))'"
+            f":cb='if({_m},clip(cb(X,Y)"
+            f"-{0.25 * _s:.4f}*(cb(X,Y)-108)"
+            f"-{8.0 * _warmth * _s:.2f},0,255),cb(X,Y))'"
+            f":cr='if({_m},clip(cr(X,Y)"
+            f"-{0.35 * _s:.4f}*(cr(X,Y)-148)"
+            f"+{12.0 * _warmth * _s:.2f},0,255),cr(X,Y))'")
+    # Vague 20 : bruit chromatique (chromanr, seuil borné dérivé
+    # de chroma_denoise 0..1 ; luma non touchée par le filtre).
+    _denoise = float(params.get("chroma_denoise", 0.0))
+    if _denoise:
+        if not 0.0 <= _denoise <= 1.0:
+            raise ValueError(f"chroma_denoise refusé : {_denoise}")
+        chain.append(
+            f"chromanr=thres={20.0 + 180.0 * _denoise:.1f}")
     temp = float(params.get("temperature", 0.0))
     tint = float(params.get("tint", 0.0))
     if temp or tint:

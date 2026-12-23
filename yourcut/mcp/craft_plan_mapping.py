@@ -152,7 +152,11 @@ FLOAT_PARAMS = {
     "hsl_saturation_shift": "hsl_saturation_shift_milli",
     "hsl_intensity_shift": "hsl_intensity_shift_milli",
     "luma_min": "luma_min_milli", "luma_max": "luma_max_milli",
-    "luma_shift": "luma_shift_milli"}
+    "luma_shift": "luma_shift_milli",
+    # Vague 20 : peau + bruit chromatique.
+    "skin_strength": "skin_strength_milli",
+    "skin_warmth": "skin_warmth_milli",
+    "chroma_denoise": "chroma_denoise_milli"}
 _MILLI_PARAMS = {v: k for k, v in FLOAT_PARAMS.items()}
 _MAX_OPERATIONS = 1000
 

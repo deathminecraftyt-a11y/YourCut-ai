@@ -203,7 +203,14 @@ EFFECT_PARAM_SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
             "reds", "yellows", "greens", "cyans", "blues",
             "magentas"}),
         "luma_min": (0.0, 1.0), "luma_max": (0.0, 1.0),
-        "luma_shift": (-1.0, 1.0)}),
+        "luma_shift": (-1.0, 1.0),
+        # Vague 20 : correction de peau (masque tons chair
+        # heuristique Cb/Cr construit par le moteur, geq borné ;
+        # skin_strength 0..1, skin_warmth -1 froid..+1 chaud) et
+        # réduction du bruit chromatique (chroma_denoise 0..1,
+        # filtre chromanr, luma intacte). Neutre 0.
+        "skin_strength": (0.0, 1.0), "skin_warmth": (-1.0, 1.0),
+        "chroma_denoise": (0.0, 1.0)}),
     # Lot B (2026-12-23) : noms préfixés quand le nom nu collisionne
     # avec les keyframes bundle (scale/x/y/opacity/amount) — un
     # paramètre statique et des keyframes doivent coexister.
@@ -447,7 +454,9 @@ def resolve_effect_params(kind: str, intensity: float,
                          "hsl_range", "hsl_hue_shift",
                          "hsl_saturation_shift",
                          "hsl_intensity_shift", "isolate_range",
-                         "luma_min", "luma_max", "luma_shift"}
+                         "luma_min", "luma_max", "luma_shift",
+                         "skin_strength", "skin_warmth",
+                         "chroma_denoise"}
                         & set(resolved))
         resolved.setdefault("brightness", 0.0)
         resolved.setdefault(
@@ -475,6 +484,9 @@ def resolve_effect_params(kind: str, intensity: float,
         resolved.setdefault("hsl_range", "reds")
         resolved.setdefault("luma_min", 0.0)
         resolved.setdefault("luma_max", 1.0)
+        for _skin in ("skin_strength", "skin_warmth",
+                      "chroma_denoise"):
+            resolved.setdefault(_skin, 0.0)
     elif kind == "blur":
         resolved.setdefault("radius", 20.0 * intensity)
     elif kind == "rotation":
@@ -759,7 +771,10 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                                 "isolate_range": "hsl_range",
                                 "luma_min": "focal",
                                 "luma_max": "focal",
-                                "luma_shift": "signed_unit"}},
+                                "luma_shift": "signed_unit",
+                                "skin_strength": "intensity",
+                                "skin_warmth": "signed_unit",
+                                "chroma_denoise": "intensity"}},
     "effect.remove": {"required": {"effect_id": "id"}, "optional": {}},
     # Transition entre deux clips adjacents de la même piste ;
     # direction requise ssi wipe/slide, interdite sinon ; cut => 0 ms.

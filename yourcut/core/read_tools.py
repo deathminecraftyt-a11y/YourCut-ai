@@ -312,7 +312,10 @@ _FINE_PARAMS = {
              + [_param(k, "enum", values=[
                  "reds", "yellows", "greens", "cyans", "blues",
                  "magentas"]) for k in (
-                 "hsl_range", "isolate_range")],
+                 "hsl_range", "isolate_range")]
+             + [_param("skin_strength", "number", min=0, max=1),
+                _param("skin_warmth", "number", min=-1, max=1),
+                _param("chroma_denoise", "number", min=0, max=1)],
 }
 
 DEFAULT_EFFECT_CATALOG: list[dict[str, Any]] = [

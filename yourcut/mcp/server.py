@@ -714,7 +714,10 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "-1..1 dans la sélection seule, isolation isolate_range "
         "(même enum, autres familles désaturées), plage de "
         "luminance luma_min/luma_max 0..1 + luma_shift -1..1 "
-        "dans la plage seule) : les autres "
+        "dans la plage seule, correction de peau skin_strength "
+        "0..1 + skin_warmth -1..1 (masque tons chair heuristique "
+        "Cb/Cr, pas détection de visage), bruit chromatique "
+        "chroma_denoise 0..1) : les autres "
         "restent neutres et intensity est alors ignorée. "
         "Pas de LUT timeline : yourcut.lut_apply "
         "produit un artefact à réimporter." + _PLAN_NOTE,
@@ -737,7 +740,9 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
                         "hsl_range", "hsl_hue_shift",
                         "hsl_saturation_shift",
                         "hsl_intensity_shift", "isolate_range",
-                        "luma_min", "luma_max", "luma_shift")}},
+                        "luma_min", "luma_max", "luma_shift",
+                        "skin_strength", "skin_warmth",
+                        "chroma_denoise")}},
         required=["effect_id", "clip_id", "intensity"]),
     _action_spec(
         "yourcut.voice_generate",
@@ -1925,7 +1930,8 @@ class McpServer:
                     "hsl_range", "hsl_hue_shift",
                     "hsl_saturation_shift", "hsl_intensity_shift",
                     "isolate_range", "luma_min", "luma_max",
-                    "luma_shift")
+                    "luma_shift", "skin_strength", "skin_warmth",
+                    "chroma_denoise")
             typed = (self._typed_preset_params(a, kind)
                      if name == "yourcut.effect_update" else None)
             if typed is not None:

@@ -1,0 +1,53 @@
+{
+  "date": "2026-12-23",
+  "vague": 20,
+  "duree_s": 29.8,
+  "prouvees": [
+    446,
+    447,
+    475
+  ],
+  "non_prouvees": [
+    51,
+    450,
+    843
+  ],
+  "resultats": [
+    {
+      "id": 447,
+      "prouve": true,
+      "outil": "yourcut.color_scope_list",
+      "detail": "détection de tons chair color_scope_list scopes=[skin] skin_percent=50.0 (2 bandes peau/4), mean_rgb=[183.98, 132.36, 85.67], cb_mean=95.95, cr_mean=157.61 (masque heuristique Cb/Cr, pas détection de visage)"
+    },
+    {
+      "id": 446,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "correction de peau skin_strength=1 rendu peau claire RGB (235, 192, 147) vs neutre (229, 181, 136), peau foncée (134, 84, 38) vs (139, 83, 34) (écart 96 vs 105), bleue (29, 57, 190) vs (29, 57, 190), grise (128, 128, 128) vs (128, 128, 128) (masque Cb/Cr, peau seule corrigée)"
+    },
+    {
+      "id": 475,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "réduction du bruit chromatique chroma_denoise=1 écart-type R-B rendu 13.5 vs neutre 32.0 sur clip bruit chroma synthétique (chromanr thres=200, luma intacte)"
+    },
+    {
+      "id": 51,
+      "prouve": false,
+      "outil": "yourcut.asset_import",
+      "detail": "import Illustrator non exposé : dépôt refusé code=1 { \"error\": { \"code\": \"unsupported_type\", \"message\": \"type non autorisé\" } }"
+    },
+    {
+      "id": 843,
+      "prouve": false,
+      "outil": "yourcut.export_interchange",
+      "detail": "export AAF non exposé : format fermé, tentative code=1 {\"error\": {\"code\": \"invalid_argument\", \"message\": \"yourcut.export_interchange : format valeur hors ['otio', 'edl', 'fcpxml', 'srt', 'vtt', 'ass'].\"}}"
+    },
+    {
+      "id": 450,
+      "prouve": false,
+      "outil": "yourcut.color_update",
+      "detail": "color grading par nœuds non exposé : aucun graphe de nœuds branché (pile d'effets color_update en série ne vaut pas graphe), non promu"
+    }
+  ]
+}

@@ -28,6 +28,7 @@ dependencies = []
 [project.scripts]
 yourcut = "yourcut.cli.main:main"
 yourcut-relay = "yourcut.mcp.relay_daemon:main"
+yourcut-cloud-relay = "yourcut.mcp.cloud_relay:main"
 
 [project.urls]
 Homepage = "https://github.com/deathminecraftyt-a11y/YourCut-ai"

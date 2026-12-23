@@ -1,0 +1,26 @@
+# YourCut cloud gratuit (Render Free) — relais toujours en ligne
+# sans machine personnelle. Voir
+# docs/connexion/yourcut-cloud-sans-machine.md pour les limites
+# honnêtes (veille sans ping, disque éphémère, CPU faible).
+#
+# Déploiement : Render > New > Blueprint > ce dépôt.
+# Secrets à définir dans Render (jamais dans ce fichier) :
+#   1er démarrage : YOURCUT_PAIRING_CODE (yourcut.pairing_start)
+#   ensuite       : YOURCUT_DEVICE_ID + YOURCUT_DEVICE_TOKEN,
+#                   et retirer YOURCUT_PAIRING_CODE.
+services:
+  - type: web
+    name: yourcut-cloud
+    runtime: docker
+    dockerfilePath: ./Dockerfile.cloud
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: YOURCUT_DEVICE_NAME
+        value: YourCut (cloud)
+      - key: YOURCUT_PAIRING_CODE
+        sync: false
+      - key: YOURCUT_DEVICE_ID
+        sync: false
+      - key: YOURCUT_DEVICE_TOKEN
+        sync: false

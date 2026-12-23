@@ -281,6 +281,36 @@ class RelayService:
                            "paired_at": int(time.time()), "paused": False})
         return {"status": "paired", "device_id": device_id}
 
+    def adopt_device(self, device_id: str, token: str) -> dict:
+        """Adopte un appareil déjà appairé (déploiement cloud).
+
+        Cas d'usage : le disque d'un hébergeur gratuit est éphémère,
+        l'état local disparaît à chaque redéploiement. La plateforme
+        réinjecte alors ``device_id`` + jeton depuis ses secrets
+        (variables d'environnement chiffrées de l'hébergeur, jamais
+        le dépôt ni les journaux) et cette méthode réécrit l'état
+        local exactement comme ``pair()``. Aucun appel réseau, aucun
+        secret renvoyé ni journalisé. Refus si déjà appairé sur un
+        autre appareil (même garde anti-orphelin que ``pair()``).
+        """
+        if (not isinstance(device_id, str) or not device_id
+                or len(device_id) > 128
+                or not isinstance(token, str) or not token
+                or any(ord(ch) < 0x20 for ch in token)):
+            raise RelayError("invalid_device")
+        current = self.status()
+        if current["paired"] and current["device_id"] != device_id:
+            raise RelayError("already_paired")
+        if self._vault.backend_name() is None:
+            raise RelayError("vault_unavailable")
+        try:
+            self._vault.store(_VAULT_ACCOUNT, token)
+        except VaultError as exc:
+            raise RelayError(exc.code) from None
+        self._write_state({"device_id": device_id, "mcp_url": MCP_URL,
+                           "paired_at": int(time.time()), "paused": False})
+        return {"status": "adopted", "device_id": device_id}
+
     def unpair(self) -> dict:
         """Oublie l'appareil localement (coffre + état). Révocation
         serveur = outil MCP dédié quand il existera ; ici on ne prétend

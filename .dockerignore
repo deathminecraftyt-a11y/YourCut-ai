@@ -1,0 +1,15 @@
+# Image cloud YourCut : paquet Python seul.
+craft/
+build/
+assets/
+docs/
+packaging/
+plugins/
+scripts/
+.git/
+.cache/
+.pytest_cache/
+.tmp-tests/
+yourcut/catalogue/
+**/__pycache__/
+*.egg-info/

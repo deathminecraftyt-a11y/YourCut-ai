@@ -1,0 +1,25 @@
+# YourCut cloud (relais sans machine personnelle) — voir
+# docs/connexion/yourcut-cloud-sans-machine.md
+# Python pur (zéro dépendance pip) + ffmpeg pour le moteur.
+# On ne copie QUE le paquet yourcut/ : jamais craft/ (65 Go),
+# jamais d'état, jamais de secret (secrets = variables hébergeur).
+FROM python:3.12-slim
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ffmpeg \
+ && rm -rf /var/lib/apt/lists/* \
+ && useradd --create-home --uid 10001 yourcut
+
+WORKDIR /app
+COPY yourcut/ ./yourcut/
+# Catalogue prototypes hors produit : inutile au relais cloud.
+RUN rm -rf yourcut/catalogue \
+ && mkdir -p /tmp/yourcut-cloud/state /tmp/yourcut-cloud/projects \
+ && chown -R yourcut:yourcut /app /tmp/yourcut-cloud
+
+USER yourcut
+ENV PYTHONUNBUFFERED=1 \
+    YOURCUT_CLOUD_HOME=/tmp/yourcut-cloud
+# Render injecte PORT ; 7860 = défaut local / Hugging Face.
+EXPOSE 7860
+CMD ["python3", "-m", "yourcut.mcp.cloud_relay"]

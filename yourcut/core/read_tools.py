@@ -352,6 +352,14 @@ _FINE_PARAMS = {
                 _param("halation_strength", "number",
                        min=0, max=1),
                 _param("bloom_strength", "number",
+                       min=0, max=1),
+                _param("distortion_strength", "number",
+                       min=-1, max=1),
+                _param("chromatic_aberration_strength", "number",
+                       min=0, max=1),
+                _param("effect_glow_strength", "number",
+                       min=0, max=1),
+                _param("pixelate_strength", "number",
                        min=0, max=1)],
 }
 

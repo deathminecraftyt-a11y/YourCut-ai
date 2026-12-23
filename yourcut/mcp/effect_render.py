@@ -548,6 +548,58 @@ def color_filters(params: Mapping) -> list[str]:
         chain.append(
             f"geq=lum='clip(lum(X,Y)+{_glow},0,255)'"
             ":cb='cb(X,Y)':cr='cr(X,Y)'")
+    # Vague 29 : glow EffectCraft (halo doux seuil luma 80,
+    # distinct du bloom cinématographique seuil 150), distorsion
+    # optique (lenscorrection k1 borné ±0,20, centre fixe
+    # 0,5/0,5 ; 0,35 mesuré expulsant le sujet du cadre),
+    # aberration chromatique (rgbashift symétrique 1..12 px) et
+    # pixelisation (échantillonnage geq au centre de bloc
+    # 4..24 px en yuv444p, dimensions exactes conservées).
+    # Expressions construites par le moteur depuis des nombres
+    # bornés, jamais d'expression/chemin libre.
+    _eglow = float(params.get("effect_glow_strength", 0.0))
+    if _eglow:
+        if not 0.0 < _eglow <= 1.0:
+            raise ValueError(
+                f"effect_glow_strength refusé : {_eglow}")
+        _glow = _glow_expr(80, _eglow)
+        chain.append(
+            f"geq=lum='clip(lum(X,Y)+{_glow},0,255)'"
+            ":cb='cb(X,Y)':cr='cr(X,Y)'")
+    _dist = float(params.get("distortion_strength", 0.0))
+    if _dist:
+        if not -1.0 <= _dist <= 1.0:
+            raise ValueError(
+                f"distortion_strength refusé : {_dist}")
+        chain.append(
+            "lenscorrection=cx=0.5:cy=0.5:"
+            f"k1={-0.20 * _dist:.4f}:k2=0")
+    _aber = float(
+        params.get("chromatic_aberration_strength", 0.0))
+    if _aber:
+        if not 0.0 < _aber <= 1.0:
+            raise ValueError(
+                "chromatic_aberration_strength refusé : "
+                f"{_aber}")
+        _shift = max(1, int(round(12 * _aber)))
+        chain.append(
+            f"rgbashift=rh={-_shift}:bh={_shift}:rv=0:bv=0")
+    _pix = float(params.get("pixelate_strength", 0.0))
+    if _pix:
+        if not 0.0 < _pix <= 1.0:
+            raise ValueError(
+                f"pixelate_strength refusé : {_pix}")
+        _block = 4 + int(round(20 * _pix))
+        _half = _block // 2
+        chain.append(
+            "format=yuv444p,"
+            f"geq=lum='lum(X-mod(X,{_block})+{_half},"
+            f"Y-mod(Y,{_block})+{_half})'"
+            f":cb='cb(X-mod(X,{_block})+{_half},"
+            f"Y-mod(Y,{_block})+{_half})'"
+            f":cr='cr(X-mod(X,{_block})+{_half},"
+            f"Y-mod(Y,{_block})+{_half})',"
+            "format=yuv420p")
     temp = float(params.get("temperature", 0.0))
     tint = float(params.get("tint", 0.0))
     if temp or tint:

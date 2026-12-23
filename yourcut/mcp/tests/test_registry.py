@@ -226,10 +226,16 @@ class MatriceStricteTest(unittest.TestCase):
         # line_spacing_px/text_gradient/reflection_strength
         # text_update, halation_strength/bloom_strength
         # color_update).
-        self.assertEqual(rapport["compteur"]["prouvees_ia"], 540)
+        # Vague 29 : +5 promotions (harnais docs/catalogue/vague29/,
+        # 540 -> 545 prouvées, 1 candidate non promue dite :
+        # 269 Mosaïque ; branchements distortion_strength/
+        # chromatic_aberration_strength/effect_glow_strength/
+        # pixelate_strength color_update + revérification
+        # séparée 252 Bloom).
+        self.assertEqual(rapport["compteur"]["prouvees_ia"], 545)
         self.assertEqual(rapport["compteur"]["matrice_statuts"], {
-            "a_creer": 265, "codee_non_prouvee": 381,
-            "disponible_prouvee_ia": 540,
+            "a_creer": 265, "codee_non_prouvee": 376,
+            "disponible_prouvee_ia": 545,
             "materiel_cloud_licence": 52, "moteur_separe": 82})
 
     def test_prouvees_ids_exactes(self):
@@ -244,7 +250,7 @@ class MatriceStricteTest(unittest.TestCase):
                                151, 165, 167, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190,
                                191, 192, 193, 194, 195, 198, 200, 201, 202, 203, 204, 205, 206, 207,
                                208, 211, 212, 216, 218, 222, 228, 229, 230, 231, 233, 234, 236, 237,
-                               238, 239, 244, 250, 271, 272, 273, 275, 280, 281, 282, 285, 288, 289,
+                               238, 239, 244, 248, 249, 250, 251, 252, 268, 271, 272, 273, 275, 280, 281, 282, 285, 288, 289,
                                294, 306, 307, 311, 312, 313, 315, 316, 317, 324, 325, 336, 344, 345,
                                346, 347, 348, 349, 350, 351, 352, 353, 354, 355, 358, 375, 376, 377,
                                380, 385, 386, 387, 388, 389, 390, 393, 394, 396, 398, 399, 400, 401, 402, 403, 404, 405, 406, 407, 408, 412, 414, 415, 416, 417,

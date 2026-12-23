@@ -51,9 +51,9 @@
     "id": 268,
     "domain": "5. Effets visuels et filtres",
     "name": "Pixelisation.",
-    "status": "codee_non_prouvee",
-    "evidence": "craft/effectcraft/docs/effects.md:358 ec.stylize.mosaic Implemented (blocs pixels = pixelisation; pas d'outil IA prouvé); block_px validé agent_031",
-    "ai_tool": "yourcut.effect_pixelate_apply",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 29 (2026-12-23, harnais docs/catalogue/vague29/): pixelisation pixelate_strength=1 transitions damier 79 -> 26 (blocs geq 24 px, dimensions exactes) / Preuve antérieure: craft/effectcraft/docs/effects.md:358 ec.stylize.mosaic Implemented (blocs pixels = pixelisation; pas d'outil IA prouvé); block_px validé agent_031",
+    "ai_tool": "yourcut.color_update",
     "next_action": "Exposer mosaic en pixelate via outil IA, rendu avant/après + QA téléphone",
     "created_files": [
       "yourcut/catalogue/agent_031/__init__.py",

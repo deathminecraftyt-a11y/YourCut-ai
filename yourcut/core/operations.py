@@ -273,7 +273,20 @@ EFFECT_PARAM_SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
         # moteur) et bloom cinématographique (halo neutre),
         # forces 0..1, neutre 0.
         "halation_strength": (0.0, 1.0),
-        "bloom_strength": (0.0, 1.0)}),
+        "bloom_strength": (0.0, 1.0),
+        # Vague 29 : effets EffectCraft bornés dans color_update :
+        # distorsion optique distortion_strength -1..1
+        # (lenscorrection k1 construit par le moteur, centre fixe),
+        # aberration chromatique chromatic_aberration_strength
+        # 0..1 (rgbashift symétrique 1..12 px), glow
+        # effect_glow_strength 0..1 (halo geq seuil 80, distinct
+        # du bloom seuil 150) et pixelisation pixelate_strength
+        # 0..1 (échantillonnage geq par bloc 4..24 px, dimensions
+        # exactes). Neutre 0 partout, aucune expression libre.
+        "distortion_strength": (-1.0, 1.0),
+        "chromatic_aberration_strength": (0.0, 1.0),
+        "effect_glow_strength": (0.0, 1.0),
+        "pixelate_strength": (0.0, 1.0)}),
     # Lot B (2026-12-23) : noms préfixés quand le nom nu collisionne
     # avec les keyframes bundle (scale/x/y/opacity/amount) — un
     # paramètre statique et des keyframes doivent coexister.
@@ -533,7 +546,11 @@ def resolve_effect_params(kind: str, intensity: float,
                          "film_grain_strength", "film_grain_mode",
                          "film_flicker_strength",
                          "light_leak_strength", "light_leak_side",
-                         "halation_strength", "bloom_strength"}
+                         "halation_strength", "bloom_strength",
+                         "distortion_strength",
+                         "chromatic_aberration_strength",
+                         "effect_glow_strength",
+                         "pixelate_strength"}
                         & set(resolved))
         resolved.setdefault("brightness", 0.0)
         resolved.setdefault(
@@ -580,6 +597,10 @@ def resolve_effect_params(kind: str, intensity: float,
         resolved.setdefault("light_leak_side", "left")
         resolved.setdefault("halation_strength", 0.0)
         resolved.setdefault("bloom_strength", 0.0)
+        resolved.setdefault("distortion_strength", 0.0)
+        resolved.setdefault("chromatic_aberration_strength", 0.0)
+        resolved.setdefault("effect_glow_strength", 0.0)
+        resolved.setdefault("pixelate_strength", 0.0)
     elif kind == "blur":
         resolved.setdefault("radius", 20.0 * intensity)
     elif kind == "rotation":
@@ -887,7 +908,13 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                                 "light_leak_side":
                                     "light_leak_side",
                                 "halation_strength": "intensity",
-                                "bloom_strength": "intensity"}},
+                                "bloom_strength": "intensity",
+                                "distortion_strength":
+                                    "signed_unit",
+                                "chromatic_aberration_strength":
+                                    "intensity",
+                                "effect_glow_strength": "intensity",
+                                "pixelate_strength": "intensity"}},
     "effect.remove": {"required": {"effect_id": "id"}, "optional": {}},
     # Transition entre deux clips adjacents de la même piste ;
     # direction requise ssi wipe/slide, interdite sinon ; cut => 0 ms.

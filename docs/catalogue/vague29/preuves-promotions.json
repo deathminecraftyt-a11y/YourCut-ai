@@ -1,0 +1,53 @@
+{
+  "date": "2026-12-23",
+  "vague": 29,
+  "duree_s": 64.8,
+  "prouvees": [
+    248,
+    249,
+    251,
+    252,
+    268
+  ],
+  "non_prouvees": [
+    269
+  ],
+  "resultats": [
+    {
+      "id": 251,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "Glow effect_glow_strength=1 pixel voisin du carré blanc (31, 31, 31) -> (93, 93, 93), lointain (31, 31, 31) inchangé (halo geq seuil 80, distinct du bloom seuil 150)"
+    },
+    {
+      "id": 252,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "Bloom bloom_strength=0.8 revérifié séparément pixel voisin (31, 31, 31) -> (58, 58, 58) (halo neutre), lointain (31, 31, 31) inchangé"
+    },
+    {
+      "id": 249,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "aberration chromatique chromatic_aberration_strength=1 frange gauche (253, 31, 24) vs droite (31, 31, 254) (R/B opposés, rgbashift 12 px), brut (31, 31, 31)/(31, 31, 31)"
+    },
+    {
+      "id": 248,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "distorsion distortion_strength=1 centroïde bande verticale x=65.5 -> 24.0 px (lenscorrection k1 borné, centre fixe)"
+    },
+    {
+      "id": 268,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "pixelisation pixelate_strength=1 transitions damier 79 -> 26 (blocs geq 24 px, dimensions exactes)"
+    },
+    {
+      "id": 269,
+      "prouve": false,
+      "outil": "yourcut.color_update",
+      "detail": "Mosaïque non promue ce lot : même capacité bloc que 268 (pixelate_strength color_update), revérification séparée requise avant promotion"
+    }
+  ]
+}

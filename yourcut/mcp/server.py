@@ -777,7 +777,11 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "lumière light_leak_strength 0..1 + light_leak_side "
         "left/right/top, halation halation_strength 0..1 "
         "(halo chaud hautes lumières) et bloom "
-        "cinématographique bloom_strength 0..1 (halo neutre)) "
+        "cinématographique bloom_strength 0..1 (halo neutre), "
+        "distorsion distortion_strength -1..1, aberration "
+        "chromatique chromatic_aberration_strength 0..1, glow "
+        "effect_glow_strength 0..1, pixelisation "
+        "pixelate_strength 0..1) "
         ": les autres "
         "restent neutres et intensity est alors ignorée. "
         "Pas de LUT timeline : yourcut.lut_apply "
@@ -813,7 +817,10 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
                         "film_flicker_strength",
                         "light_leak_strength",
                         "light_leak_side", "halation_strength",
-                        "bloom_strength")}},
+                        "bloom_strength", "distortion_strength",
+                        "chromatic_aberration_strength",
+                        "effect_glow_strength",
+                        "pixelate_strength")}},
         required=["effect_id", "clip_id", "intensity"]),
     _action_spec(
         "yourcut.voice_generate",
@@ -2019,7 +2026,9 @@ class McpServer:
                     "film_grain_strength", "film_grain_mode",
                     "film_flicker_strength", "light_leak_strength",
                     "light_leak_side", "halation_strength",
-                    "bloom_strength")
+                    "bloom_strength", "distortion_strength",
+                    "chromatic_aberration_strength",
+                    "effect_glow_strength", "pixelate_strength")
             typed = (self._typed_preset_params(a, kind)
                      if name == "yourcut.effect_update" else None)
             if typed is not None:

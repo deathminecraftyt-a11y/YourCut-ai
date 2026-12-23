@@ -170,6 +170,12 @@ FLOAT_PARAMS = {
     # Vague 28 : halation/bloom + reflet texte.
     "halation_strength": "halation_strength_milli",
     "bloom_strength": "bloom_strength_milli",
+    # Vague 29 : distorsion/aberration/glow/pixelisation.
+    "distortion_strength": "distortion_strength_milli",
+    "chromatic_aberration_strength":
+        "chromatic_aberration_strength_milli",
+    "effect_glow_strength": "effect_glow_strength_milli",
+    "pixelate_strength": "pixelate_strength_milli",
     "reflection_strength": "reflection_strength_milli"}
 _MILLI_PARAMS = {v: k for k, v in FLOAT_PARAMS.items()}
 _MAX_OPERATIONS = 1000

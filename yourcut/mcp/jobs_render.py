@@ -1458,6 +1458,11 @@ class RenderEngine:
                 raise _err("invalid_bundle",
                            f"Effet {effect_id} introuvable dans le "
                            "bundle : rendu refusé plutôt qu'effet perdu.")
+            # Vague 36 : effet désactivé = conservé dans le
+            # bundle, jamais rendu (aucune validation de kind
+            # audio/vidéo ne doit le refuser).
+            if entry.get("enabled") is False:
+                continue
             kind = entry.get("effect_kind") or entry.get("effect")
             if kind not in _EFFECT_KINDS:
                 raise _err("render_not_supported",

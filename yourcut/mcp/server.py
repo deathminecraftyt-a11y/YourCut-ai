@@ -319,6 +319,8 @@ _LOGICAL_SCHEMAS = {
     "chroma_color": {"type": "string",
                      "enum": ["blue", "green", "magenta"]},
     "bool": {"type": "boolean"},
+    "effect_order": {"type": "integer", "minimum": 0,
+                     "maximum": 999},
     "reveal": {"type": "string",
                "enum": ["word_by_word", "pop"]},
     "frames": {"type": "integer", "minimum": 1, "maximum": 120},
@@ -572,7 +574,12 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
     _plan_spec(
         "yourcut.timeline_apply_operations",
         "Applique un lot atomique d'opérations de timeline (un seul "
-        "pas d'undo)." + _PLAN_NOTE,
+        "pas d'undo). Vague 36 : effect.reorder (effect_order "
+        "0..999), effect.set_enabled (effect_enabled booléen), "
+        "effect.preset_save (preset_id + effect_id, copie dans "
+        "le projet) et effect.preset_apply (preset_id + "
+        "effect_id + clip_id ; plusieurs applies dans un lot = "
+        "application multi-clips atomique)." + _PLAN_NOTE,
         idempotent=True,
         properties={"operations": _OPERATIONS_SCHEMA},
         required=["operations"]),
@@ -645,7 +652,10 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "punch_petit/velocity_u/reframe_fond_flou, voir "
         "effect_catalog.typed_presets pour l'expansion exacte à "
         "mettre dans le plan_preview) expansé en paramètres "
-        "explicites ; incompatible avec preset/paramètres fins."
+        "explicites ; incompatible avec preset/paramètres fins. "
+        "Vague 36 : effect_order 0..999 (ordre d'empilement, "
+        "absent = 500 au tri) et effect_enabled booléen "
+        "(désactivé = conservé mais non rendu)."
         + _PLAN_NOTE,
         idempotent=True, destructive=False,
         properties={
@@ -653,6 +663,9 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
             "effect_kind": {"type": "string", "enum": _EFFECT_KINDS},
             "intensity": _INTENSITY_SCHEMA,
             "typed_preset": _TYPED_PRESET_SCHEMA,
+            "effect_order": {"type": "integer", "minimum": 0,
+                             "maximum": 999},
+            "effect_enabled": {"type": "boolean"},
             **_EFFECT_FINE_PROPS,
         },
         required=["effect_id", "clip_id", "effect_kind", "intensity"]),
@@ -663,13 +676,19 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "effect_catalog ; typed_preset comme effect_add, expansion "
         "exacte dans effect_catalog.typed_presets ; lot atomique "
         "effect.remove + effect.add du même effect_id ; le "
-        "plan_preview doit porter ces deux opérations)." + _PLAN_NOTE,
+        "plan_preview doit porter ces deux opérations). "
+        "Vague 36 : effect_order 0..999 et effect_enabled "
+        "booléen (absents = valeurs existantes conservées)."
+        + _PLAN_NOTE,
         idempotent=True,
         properties={
             "effect_id": _ID_SCHEMA, "clip_id": _ID_SCHEMA,
             "effect_kind": {"type": "string", "enum": _EFFECT_KINDS},
             "intensity": _INTENSITY_SCHEMA,
             "typed_preset": _TYPED_PRESET_SCHEMA,
+            "effect_order": {"type": "integer", "minimum": 0,
+                             "maximum": 999},
+            "effect_enabled": {"type": "boolean"},
             **_EFFECT_FINE_PROPS,
         },
         required=["effect_id", "clip_id", "effect_kind", "intensity"]),
@@ -806,7 +825,10 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "aucune détection prétendue), réflexion "
         "mirror_reflection_strength 0..1, profondeur "
         "depth_strength 0..1, caméra camera_strength "
-        "0..1, mouvement motion_effect_strength 0..1) "
+        "0..1, mouvement motion_effect_strength 0..1, "
+        "masque circulaire mask_circle_radius 0..1 "
+        "(extérieur noir), masque elliptique "
+        "mask_ellipse_rx/mask_ellipse_ry 0..1 ensemble) "
         ": les autres "
         "restent neutres et intensity est alors ignorée. "
         "Pas de LUT timeline : yourcut.lut_apply "
@@ -866,7 +888,9 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
                         "face_warp_strength",
                         "mirror_reflection_strength",
                         "depth_strength", "camera_strength",
-                        "motion_effect_strength")}},
+                        "motion_effect_strength",
+                        "mask_circle_radius", "mask_ellipse_rx",
+                        "mask_ellipse_ry")}},
         required=["effect_id", "clip_id", "intensity"]),
     _action_spec(
         "yourcut.voice_generate",
@@ -2032,6 +2056,9 @@ class McpServer:
                 for key in _EFFECT_FINE_PROPS:
                     if a.get(key) is not None:
                         params[key] = a[key]
+            for key in ("effect_order", "effect_enabled"):
+                if a.get(key) is not None:
+                    params[key] = a[key]
             return [{"op": "effect.add", "params": params}]
         if name in ("yourcut.effect_update", "yourcut.color_update"):
             kind = a["effect_kind"] if name == "yourcut.effect_update" \
@@ -2092,7 +2119,9 @@ class McpServer:
                     "retro_strength", "face_warp_strength",
                     "mirror_reflection_strength",
                     "depth_strength", "camera_strength",
-                    "motion_effect_strength")
+                    "motion_effect_strength",
+                    "mask_circle_radius", "mask_ellipse_rx",
+                    "mask_ellipse_ry")
             typed = (self._typed_preset_params(a, kind)
                      if name == "yourcut.effect_update" else None)
             if typed is not None:
@@ -2113,6 +2142,16 @@ class McpServer:
                         or {}).items():
                     if key in fine_keys:
                         add_params[key] = value
+            if name == "yourcut.effect_update":
+                for key, state_key in (
+                        ("effect_order", "order"),
+                        ("effect_enabled", "enabled")):
+                    if a.get(key) is not None:
+                        add_params[key] = a[key]
+                    elif exists and state_key in state[
+                            "effects"][a["effect_id"]]:
+                        add_params[key] = state["effects"][
+                            a["effect_id"]][state_key]
             add = {"op": "effect.add", "params": add_params}
             if exists:
                 ops = [{"op": "effect.remove",

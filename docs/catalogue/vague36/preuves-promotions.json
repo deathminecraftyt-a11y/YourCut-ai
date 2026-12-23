@@ -1,0 +1,52 @@
+{
+  "date": "2026-12-23",
+  "vague": 36,
+  "duree_s": 67.5,
+  "prouvees": [
+    283,
+    284,
+    286,
+    287,
+    295,
+    296
+  ],
+  "non_prouvees": [],
+  "resultats": [
+    {
+      "id": 295,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "masque circulaire mask_circle_radius=0.8 coin 0 vs brut 119, centre 119 vs brut 119 (extérieur noir geq, centre intact)"
+    },
+    {
+      "id": 283,
+      "prouve": true,
+      "outil": "yourcut.timeline_apply_operations",
+      "detail": "ordre personnalisable effect.reorder flou 20->5 : gradient du bord 116 (flou avant masque, franc) vs 8 (masque avant flou, doux), coin 0"
+    },
+    {
+      "id": 284,
+      "prouve": true,
+      "outil": "yourcut.timeline_apply_operations",
+      "detail": "activation individuelle effect.set_enabled false : coin 119 vs brut 119 (masque conservé mais non rendu), réactivé ensuite"
+    },
+    {
+      "id": 296,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "masque elliptique mask_ellipse_rx=0.9 ry=0.4 : droite 119 vs brut 119, haut 0 (extérieur noir geq)"
+    },
+    {
+      "id": 286,
+      "prouve": true,
+      "outil": "yourcut.timeline_apply_operations",
+      "detail": "sauvegarde préréglage effect.preset_save brightness=0.3 relu après retrait de la source : clip appliqué 208 vs clip source retiré 119"
+    },
+    {
+      "id": 287,
+      "prouve": true,
+      "outil": "yourcut.timeline_apply_operations",
+      "detail": "application multi-clips effect.preset_apply x2 dans un lot atomique : clip2 208, clip3 208, clip1 119"
+    }
+  ]
+}

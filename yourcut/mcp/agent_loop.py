@@ -909,9 +909,56 @@ def derive_state(doc: Mapping[str, Any]) -> dict[str, Any]:
         frames = _derive_keyframes(entry, effect_id)
         if frames:
             effect_state["keyframes"] = frames
+        # Vague 36 : ordre/activation bundle -> état.
+        if "order" in entry:
+            effect_state["order"] = entry["order"]
+        if "enabled" in entry:
+            effect_state["enabled"] = entry["enabled"]
         effects[effect_id] = effect_state
     state: dict[str, Any] = {"clips": clips, "captions": captions,
                              "effects": effects}
+    # Vague 36 : préréglages d'effets du projet bundle -> état.
+    presets: dict[str, Any] = {}
+    for entry in doc.get("effect_presets") or []:
+        if not isinstance(entry, dict):
+            continue
+        preset_id = _check_state_id(entry.get("id"), "préréglage")
+        kind = entry.get("effect_kind") or entry.get("effect")
+        if kind not in _EFFECT_KINDS:
+            raise _err(
+                "write_not_available",
+                f"préréglage {preset_id} : kind {kind!r} hors "
+                "catalogue, écriture refusée plutôt que perte.")
+        intensity = entry.get("intensity")
+        if isinstance(intensity, bool) or not isinstance(
+                intensity, (int, float)):
+            raise _err("write_not_available",
+                       f"préréglage {preset_id} : intensity "
+                       "numérique requise.")
+        preset_state: dict[str, Any] = {
+            "effect_kind": kind, "intensity": float(intensity)}
+        raw_params = entry.get("params") if isinstance(
+            entry.get("params"), dict) else {}
+        known = {f for spec in _EFFECT_PARAM_SPECS.values()
+                 for f in spec} | {"preset"} \
+            | set(_EFFECT_PARAM_ALIASES.get(kind, {}))
+        fine = {k: v for k, v in raw_params.items()
+                if k in known and not isinstance(v, dict)}
+        if fine and kind != "text_center":
+            try:
+                preset_state["params"] = _validate_effect_params(
+                    kind, fine)
+            except ValueError as exc:
+                raise _err(
+                    "write_not_available",
+                    f"préréglage {preset_id} : {exc}") from None
+        if "order" in entry:
+            preset_state["order"] = entry["order"]
+        if "enabled" in entry:
+            preset_state["enabled"] = entry["enabled"]
+        presets[preset_id] = preset_state
+    if presets:
+        state["effect_presets"] = presets
     transitions = _derive_transitions(doc)
     if transitions:
         state["transitions"] = transitions
@@ -1144,8 +1191,13 @@ def _merge_state_into_doc(doc: dict[str, Any], state: Mapping[str, Any],
             # = 1/1) ; le rendu la lit telle quelle.
             "speed": dict(clip.get("speed") or {"num": 1, "den": 1}),
             "gain_db": clip["gain_db"],
-            "effects": sorted(eid for eid, e in effects.items()
-                              if e["clip_id"] == clip_id),
+            # Vague 36 : ordre d'empilement (order, absent=500,
+            # puis id) = ordre de rendu du clip.
+            "effects": sorted(
+                (eid for eid, e in effects.items()
+                 if e["clip_id"] == clip_id),
+                key=lambda eid: (
+                    effects[eid].get("order", 500), eid)),
         })
         if "source_duration_ms" in clip:
             # Borne média réécrite en ticks ; absence dans l'état =
@@ -1262,9 +1314,30 @@ def _merge_state_into_doc(doc: dict[str, Any], state: Mapping[str, Any],
             "intensity": effect["intensity"],
             "params": params,
         })
+        for key in ("order", "enabled"):
+            if key in effect:
+                entry[key] = effect[key]
+            else:
+                entry.pop(key, None)
         entry.setdefault("engine", "yourcut")
         merged_fx.append(entry)
     out["effects"] = merged_fx
+    # Vague 36 : préréglages d'effets état -> bundle.
+    if state.get("effect_presets") or "effect_presets" in out:
+        merged_presets = []
+        for preset_id in sorted(state.get("effect_presets") or {}):
+            preset = state["effect_presets"][preset_id]
+            pentry: dict[str, Any] = {
+                "id": preset_id,
+                "effect_kind": preset["effect_kind"],
+                "intensity": preset["intensity"]}
+            if preset.get("params"):
+                pentry["params"] = copy.deepcopy(preset["params"])
+            for key in ("order", "enabled"):
+                if key in preset:
+                    pentry[key] = preset[key]
+            merged_presets.append(pentry)
+        out["effect_presets"] = merged_presets
 
     # Sections transitions/texts : écrites si l'état en porte ou si
     # le bundle en portait déjà (retrait du dernier = liste vide

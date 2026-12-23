@@ -1056,6 +1056,40 @@ def color_filters(params: Mapping) -> list[str]:
             f"+lum(clip(X-{4 * _d:.1f},0,W-1),Y))/5,0,255)'"
             ":cb='cb(X,Y)':cr='cr(X,Y)',"
             "format=yuv420p")
+    # Vague 36 : masques circulaire/elliptique de visibilité
+    # centrés (extérieur noir, bord franc geq, aucun feather
+    # prétendu). Cercle : rayon = valeur x min(W,H)/2.
+    _mc = float(params.get("mask_circle_radius", 0.0))
+    if _mc:
+        if not 0.0 < _mc <= 1.0:
+            raise ValueError(f"mask_circle_radius refusé : {_mc}")
+        _r = _mc / 2.0
+        # geq : lte() requis, l'opérateur <= est refusé (234).
+        _inside = (f"lte((X-W/2)*(X-W/2)+(Y-H/2)*(Y-H/2),"
+                   f"({_r:.4f}*if(lt(W,H),W,H))"
+                   f"*({_r:.4f}*if(lt(W,H),W,H)))")
+        chain.append(
+            "format=yuv444p,"
+            f"geq=lum='if({_inside},lum(X,Y),16)'"
+            f":cb='if({_inside},128+(cb(X,Y)-128),128)'"
+            f":cr='if({_inside},128+(cr(X,Y)-128),128)',"
+            "format=yuv420p")
+    _erx = float(params.get("mask_ellipse_rx", 0.0))
+    _ery = float(params.get("mask_ellipse_ry", 0.0))
+    if _erx or _ery:
+        if not (0.0 < _erx <= 1.0 and 0.0 < _ery <= 1.0):
+            raise ValueError(
+                f"mask_ellipse refusé : rx={_erx} ry={_ery}")
+        _inside = (f"lte(((X-W/2)/({_erx / 2:.4f}*W))"
+                   f"*((X-W/2)/({_erx / 2:.4f}*W))"
+                   f"+((Y-H/2)/({_ery / 2:.4f}*H))"
+                   f"*((Y-H/2)/({_ery / 2:.4f}*H)),1)")
+        chain.append(
+            "format=yuv444p,"
+            f"geq=lum='if({_inside},lum(X,Y),16)'"
+            f":cb='if({_inside},128+(cb(X,Y)-128),128)'"
+            f":cr='if({_inside},128+(cr(X,Y)-128),128)',"
+            "format=yuv420p")
     temp = float(params.get("temperature", 0.0))
     tint = float(params.get("tint", 0.0))
     if temp or tint:

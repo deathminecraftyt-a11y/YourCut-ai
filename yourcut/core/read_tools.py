@@ -416,6 +416,12 @@ _FINE_PARAMS = {
                 _param("camera_strength", "number",
                        min=0, max=1),
                 _param("motion_effect_strength", "number",
+                       min=0, max=1),
+                _param("mask_circle_radius", "number",
+                       min=0, max=1),
+                _param("mask_ellipse_rx", "number",
+                       min=0, max=1),
+                _param("mask_ellipse_ry", "number",
                        min=0, max=1)],
 }
 

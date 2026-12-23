@@ -285,7 +285,7 @@ def project_state_for_plan(state: Mapping[str, Any]) -> dict:
     Ne mute pas l'état d'origine.
     """
     projected = copy.deepcopy(dict(state))
-    for section in ("transitions", "texts"):
+    for section in ("transitions", "texts", "effect_presets"):
         if projected.get(section) == {}:
             projected.pop(section)
     try:
@@ -313,6 +313,19 @@ def project_state_for_plan(state: Mapping[str, Any]) -> dict:
                     if isinstance(frame, dict) and "value" in frame:
                         frame["value_milli"] = _to_milli(
                             "value", frame.pop("value"))
+        # Vague 36 : préréglages d'effets, flottants en milli.
+        for preset in projected.get("effect_presets", {}).values():
+            if not isinstance(preset, dict):
+                continue
+            if "intensity" in preset:
+                preset["intensity_milli"] = _to_milli(
+                    "intensity", preset.pop("intensity"))
+            pparams = preset.get("params")
+            if isinstance(pparams, dict):
+                for name in list(pparams):
+                    if isinstance(pparams[name], float):
+                        pparams[name + "_milli"] = _to_milli(
+                            name, pparams.pop(name))
         # Vague 26 : flottants texte (opacity/pop_*/glow_strength)
         # en milli-entiers comme les params d'effet ; avant, un
         # titre avec glow rendait l'état non canonique et

@@ -361,7 +361,15 @@ EFFECT_PARAM_SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
         "mirror_reflection_strength": (0.0, 1.0),
         "depth_strength": (0.0, 1.0),
         "camera_strength": (0.0, 1.0),
-        "motion_effect_strength": (0.0, 1.0)}),
+        "motion_effect_strength": (0.0, 1.0),
+        # Vague 36 : masques de visibilité centrés, extérieur
+        # noir au rendu geq. mask_circle_radius 0..1 (0 = off,
+        # rayon = valeur x min(W,H)/2), mask_ellipse_rx/ry
+        # 0..1 (demi-axes en fraction de W/H, vont ensemble,
+        # 0/0 = off). Aucun feather/mode prétendu.
+        "mask_circle_radius": (0.0, 1.0),
+        "mask_ellipse_rx": (0.0, 1.0),
+        "mask_ellipse_ry": (0.0, 1.0)}),
     # Lot B (2026-12-23) : noms préfixés quand le nom nu collisionne
     # avec les keyframes bundle (scale/x/y/opacity/amount) — un
     # paramètre statique et des keyframes doivent coexister.
@@ -643,7 +651,9 @@ def resolve_effect_params(kind: str, intensity: float,
                          "retro_strength", "face_warp_strength",
                          "mirror_reflection_strength",
                          "depth_strength", "camera_strength",
-                         "motion_effect_strength"}
+                         "motion_effect_strength",
+                         "mask_circle_radius", "mask_ellipse_rx",
+                         "mask_ellipse_ry"}
                         & set(resolved))
         resolved.setdefault("brightness", 0.0)
         resolved.setdefault(
@@ -722,6 +732,9 @@ def resolve_effect_params(kind: str, intensity: float,
         resolved.setdefault("depth_strength", 0.0)
         resolved.setdefault("camera_strength", 0.0)
         resolved.setdefault("motion_effect_strength", 0.0)
+        resolved.setdefault("mask_circle_radius", 0.0)
+        resolved.setdefault("mask_ellipse_rx", 0.0)
+        resolved.setdefault("mask_ellipse_ry", 0.0)
     elif kind == "blur":
         resolved.setdefault("radius", 20.0 * intensity)
     elif kind == "rotation":
@@ -1076,7 +1089,38 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                                 "depth_strength": "intensity",
                                 "camera_strength": "intensity",
                                 "motion_effect_strength":
-                                    "intensity"}},
+                                    "intensity",
+                                "mask_circle_radius": "intensity",
+                                "mask_ellipse_rx": "intensity",
+                                "mask_ellipse_ry": "intensity",
+                                # Vague 36 : ordre d'empilement
+                                # (0..999, absent = 500 au tri)
+                                # et activation individuelle.
+                                "effect_order": "effect_order",
+                                "effect_enabled": "bool"}},
+    # Vague 36 : ordre/activation/préréglages d'effets, posables
+    # via timeline_apply_operations (registre 85 gelé).
+    # effect.reorder/set_enabled modifient un effet existant ;
+    # effect.preset_save copie kind/intensity/params/order/
+    # enabled d'un effet dans la section effect_presets du
+    # projet ; effect.preset_apply crée un effet depuis un
+    # préréglage (plusieurs applies dans un lot = application
+    # multi-clips atomique).
+    "effect.reorder": {"required": {"effect_id": "id",
+                                    "clip_id": "id",
+                                    "effect_order": "effect_order"},
+                       "optional": {}},
+    "effect.set_enabled": {"required": {"effect_id": "id",
+                                        "clip_id": "id",
+                                        "effect_enabled": "bool"},
+                           "optional": {}},
+    "effect.preset_save": {"required": {"preset_id": "id",
+                                        "effect_id": "id"},
+                           "optional": {}},
+    "effect.preset_apply": {"required": {"preset_id": "id",
+                                         "effect_id": "id",
+                                         "clip_id": "id"},
+                            "optional": {}},
     "effect.remove": {"required": {"effect_id": "id"}, "optional": {}},
     # Transition entre deux clips adjacents de la même piste ;
     # direction requise ssi wipe/slide, interdite sinon ; cut => 0 ms.
@@ -1229,6 +1273,11 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
         if abs(value * 1000 - round(value * 1000)) > 1e-9:
             raise bad("précision > 3 décimales interdite")
         return round(value, 3)
+    if logical == "effect_order":
+        if isinstance(value, bool) or not isinstance(value, int) \
+                or not 0 <= value <= 999:
+            raise bad("entier hors bornes [0, 999]")
+        return value
     if logical == "bool":
         if not isinstance(value, bool):
             raise bad("booléen requis")
@@ -1395,6 +1444,16 @@ class Operation:
                 "effect.add: luma_min > luma_max, plage de "
                 "luminance vide refusée avant approbation",
                 kind=self.kind)
+        def _pos(name):
+            v = self.params.get(name, 0)
+            return isinstance(v, (int, float)) \
+                and not isinstance(v, bool) and v > 0
+        if self.kind == "effect.add" and _pos(
+                "mask_ellipse_rx") != _pos("mask_ellipse_ry"):
+            raise OperationValidationError(
+                "effect.add: mask_ellipse_rx et mask_ellipse_ry "
+                "vont ensemble (tous deux > 0 ou 0/0), refus "
+                "avant approbation", kind=self.kind)
         if self.kind == "effect.add" \
                 and self.params.get("hdr_delivery", "off") != "off" \
                 and self.params.get("sdr_delivery", "off") != "off":
@@ -1620,12 +1679,60 @@ def _h_effect_add(state: dict, p: Mapping) -> None:
         # Preset résolu en paramètres explicites : l'état approuvé
         # porte les valeurs rendues, pas seulement un nom.
         entry["params"] = validate_effect_params(p["effect_kind"], fine)
+    if "effect_order" in p:
+        entry["order"] = p["effect_order"]
+    if "effect_enabled" in p:
+        entry["enabled"] = p["effect_enabled"]
     state["effects"][p["effect_id"]] = entry
 
 
 def _h_effect_remove(state: dict, p: Mapping) -> None:
     if state["effects"].pop(p["effect_id"], None) is None:
         raise BatchFailed(f"effet inconnu: {p['effect_id']}")
+
+
+def _h_effect_reorder(state: dict, p: Mapping) -> None:
+    _effect_on_clip(state, p)["order"] = p["effect_order"]
+
+
+def _h_effect_set_enabled(state: dict, p: Mapping) -> None:
+    _effect_on_clip(state, p)["enabled"] = p["effect_enabled"]
+
+
+def _h_effect_preset_save(state: dict, p: Mapping) -> None:
+    effect = state["effects"].get(p["effect_id"])
+    if effect is None:
+        raise BatchFailed(f"effet inconnu: {p['effect_id']}")
+    import copy as _copy
+    entry = {"effect_kind": effect["effect_kind"],
+             "intensity": effect["intensity"]}
+    if effect.get("params"):
+        entry["params"] = _copy.deepcopy(effect["params"])
+    if "order" in effect:
+        entry["order"] = effect["order"]
+    if "enabled" in effect:
+        entry["enabled"] = effect["enabled"]
+    state.setdefault("effect_presets", {})[p["preset_id"]] = entry
+
+
+def _h_effect_preset_apply(state: dict, p: Mapping) -> None:
+    _clip(state, p["clip_id"])
+    preset = state.get("effect_presets", {}).get(p["preset_id"])
+    if preset is None:
+        raise BatchFailed(f"préréglage inconnu: {p['preset_id']}")
+    if p["effect_id"] in state["effects"]:
+        raise BatchFailed(f"effet déjà présent: {p['effect_id']}")
+    import copy as _copy
+    entry = {"clip_id": p["clip_id"],
+             "effect_kind": preset["effect_kind"],
+             "intensity": preset["intensity"]}
+    if preset.get("params"):
+        entry["params"] = _copy.deepcopy(preset["params"])
+    if "order" in preset:
+        entry["order"] = preset["order"]
+    if "enabled" in preset:
+        entry["enabled"] = preset["enabled"]
+    state["effects"][p["effect_id"]] = entry
 
 
 def _h_transition_set(state: dict, p: Mapping) -> None:
@@ -1706,6 +1813,10 @@ _HANDLERS: dict[str, Callable[[dict, Mapping], None]] = {
     "clip.remove": _h_clip_remove, "audio.set_gain": _h_set_gain,
     "caption.set": _h_caption_set, "caption.remove": _h_caption_remove,
     "effect.add": _h_effect_add, "effect.remove": _h_effect_remove,
+    "effect.reorder": _h_effect_reorder,
+    "effect.set_enabled": _h_effect_set_enabled,
+    "effect.preset_save": _h_effect_preset_save,
+    "effect.preset_apply": _h_effect_preset_apply,
     "transition.set": _h_transition_set,
     "transition.remove": _h_transition_remove,
     "text.set": _h_text_set, "text.remove": _h_text_remove,
@@ -1721,7 +1832,8 @@ def _validate_state(state: dict) -> None:
     # (absence = vide, états journalisés avant ces kinds) ; toute autre
     # section est refusée.
     if not {"clips", "captions", "effects"} <= set(state) \
-            <= {"clips", "captions", "effects", "transitions", "texts"} \
+            <= {"clips", "captions", "effects", "transitions", "texts",
+                "effect_presets"} \
             or not all(isinstance(state[s], dict) for s in state):
         raise BatchFailed(
             "état: sections clips/captions/effects requises, "
@@ -1800,7 +1912,35 @@ def _validate_state(state: dict) -> None:
                 validate_effect_params(e["effect_kind"], e["params"])
             except ValueError as exc:
                 raise BatchFailed(f"effet {eid}: {exc}") from None
+        if "order" in e and (isinstance(e["order"], bool)
+                             or not isinstance(e["order"], int)
+                             or not 0 <= e["order"] <= 999):
+            raise BatchFailed(f"effet {eid}: order invalide")
+        if "enabled" in e and not isinstance(e["enabled"], bool):
+            raise BatchFailed(f"effet {eid}: enabled invalide")
         _validate_keyframes(eid, e, state["clips"][e["clip_id"]])
+    for pid, preset in state.get("effect_presets", {}).items():
+        if preset.get("effect_kind") not in EFFECT_KINDS:
+            raise BatchFailed(f"préréglage {pid}: kind inconnu")
+        inten = preset.get("intensity")
+        if isinstance(inten, bool) \
+                or not isinstance(inten, (int, float)) \
+                or not 0 <= inten <= 1:
+            raise BatchFailed(f"préréglage {pid}: intensity invalide")
+        if "params" in preset:
+            try:
+                validate_effect_params(
+                    preset["effect_kind"], preset["params"])
+            except ValueError as exc:
+                raise BatchFailed(f"préréglage {pid}: {exc}") from None
+        if "order" in preset and (
+                isinstance(preset["order"], bool)
+                or not isinstance(preset["order"], int)
+                or not 0 <= preset["order"] <= 999):
+            raise BatchFailed(f"préréglage {pid}: order invalide")
+        if "enabled" in preset \
+                and not isinstance(preset["enabled"], bool):
+            raise BatchFailed(f"préréglage {pid}: enabled invalide")
     for cid, cap in state["captions"].items():
         if cap["end_ms"] <= cap["start_ms"]:
             raise BatchFailed(f"caption invalide: {cid}")

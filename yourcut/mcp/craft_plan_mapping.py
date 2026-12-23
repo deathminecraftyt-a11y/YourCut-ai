@@ -95,6 +95,10 @@ UNMAPPED_OPERATIONS = frozenset({
     # branché MCP local, aucune traduction Craft exacte déclarée.
     "transition.set", "transition.remove", "text.set", "text.remove",
     "keyframe.set", "keyframe.remove",
+    # Vague 36 : ordre/activation/préréglages, aucune commande
+    # Craft exacte allowlistée.
+    "effect.reorder", "effect.set_enabled",
+    "effect.preset_save", "effect.preset_apply",
 })
 
 # Table unique des paramètres flottants encodés en milli-entiers
@@ -211,6 +215,9 @@ FLOAT_PARAMS = {
     "depth_strength": "depth_strength_milli",
     "camera_strength": "camera_strength_milli",
     "motion_effect_strength": "motion_effect_strength_milli",
+    "mask_circle_radius": "mask_circle_radius_milli",
+    "mask_ellipse_rx": "mask_ellipse_rx_milli",
+    "mask_ellipse_ry": "mask_ellipse_ry_milli",
     "reflection_strength": "reflection_strength_milli"}
 _MILLI_PARAMS = {v: k for k, v in FLOAT_PARAMS.items()}
 _MAX_OPERATIONS = 1000

@@ -934,6 +934,128 @@ def color_filters(params: Mapping) -> list[str]:
             f":cr='cr(clip(X+({_dx}),0,W-1),"
             f"clip(Y+({_dy}),0,H-1))',"
             "format=yuv420p")
+    # Vague 35 : rétro (postérisation geq + palette chaude
+    # + grain + vignette), déformation de visage
+    # (renflement central geq, aucune détection de visage
+    # prétendue), réflexion (miroir geq du haut dans le
+    # bas), profondeur (flou geq hors bande centrale,
+    # profondeur de champ simulée déclarée), caméra
+    # (panoramique/tremblement geq déterministe), mouvement
+    # (traînées horizontales geq). Nombres bornés seulement,
+    # jamais d'expression ou de chemin libre.
+    _retro = float(params.get("retro_strength", 0.0))
+    if _retro:
+        if not 0.0 < _retro <= 1.0:
+            raise ValueError(
+                f"retro_strength refusé : {_retro}")
+        _steps = max(3.0, 24.0 - 18.0 * _retro)
+        _grain = 26.0 * _retro
+        _vig = 0.45 * _retro
+        _post = (f"(floor(lum(X,Y)/255*{_steps:.1f})"
+                 f"/{_steps:.1f}*255)")
+        _hash = "sin(X*12.9898+Y*78.233+N*37.719)*43758.5453"
+        _noise = f"(({_hash})-floor({_hash})-0.5)"
+        _rad = ("(((X-W/2)/W)*((X-W/2)/W)"
+                "+((Y-H/2)/H)*((Y-H/2)/H))")
+        chain.append(
+            "format=yuv444p,"
+            f"geq=lum='clip(({_post}+{_grain:.1f}*({_noise}))"
+            f"*(1-{_vig:.3f}*4*({_rad})),0,255)'"
+            f":cb='clip(cb(X,Y)-{14.0 * _retro:.1f},0,255)'"
+            f":cr='clip(cr(X,Y)+{16.0 * _retro:.1f},0,255)',"
+            "format=yuv420p")
+    _face = float(params.get("face_warp_strength", 0.0))
+    if _face:
+        if not 0.0 < _face <= 1.0:
+            raise ValueError(
+                f"face_warp_strength refusé : {_face}")
+        _k = 0.38 * _face
+        _r2 = ("((X-W/2)*(X-W/2)+(Y-H/2)*(Y-H/2))"
+               "/(0.045*W*W+1)")
+        _g = f"exp(-({_r2}))"
+        _dx = f"{_k:.3f}*(X-W/2)*({_g})"
+        _dy = f"{_k:.3f}*(Y-H/2)*({_g})"
+        chain.append(
+            "format=yuv444p,"
+            f"geq=lum='lum(clip(X-({_dx}),0,W-1),"
+            f"clip(Y-({_dy}),0,H-1))'"
+            f":cb='cb(clip(X-({_dx}),0,W-1),"
+            f"clip(Y-({_dy}),0,H-1))'"
+            f":cr='cr(clip(X-({_dx}),0,W-1),"
+            f"clip(Y-({_dy}),0,H-1))',"
+            "format=yuv420p")
+    _mir = float(params.get(
+        "mirror_reflection_strength", 0.0))
+    if _mir:
+        if not 0.0 < _mir <= 1.0:
+            raise ValueError(
+                "mirror_reflection_strength refusé : "
+                f"{_mir}")
+        _k = f"({_mir:.3f}*max(0,(Y/H-0.5)*2))"
+        chain.append(
+            "format=yuv444p,"
+            f"geq=lum='clip(lum(X,Y)*(1-{_k})"
+            f"+lum(X,H-1-Y)*{_k},0,255)'"
+            f":cb='clip(cb(X,Y)*(1-{_k})"
+            f"+cb(X,H-1-Y)*{_k},0,255)'"
+            f":cr='clip(cr(X,Y)*(1-{_k})"
+            f"+cr(X,H-1-Y)*{_k},0,255)',"
+            "format=yuv420p")
+    _dep = float(params.get("depth_strength", 0.0))
+    if _dep:
+        if not 0.0 < _dep <= 1.0:
+            raise ValueError(
+                f"depth_strength refusé : {_dep}")
+        _a = 30.0 * _dep
+        _d = f"({_a:.1f}*abs(Y/H-0.5)*2)"
+        chain.append(
+            "format=yuv444p,"
+            f"geq=lum='clip((lum(X,Y)"
+            f"+lum(clip(X-{_d}/2,0,W-1),Y)"
+            f"+lum(clip(X+{_d}/2,0,W-1),Y)"
+            f"+lum(clip(X-{_d},0,W-1),Y)"
+            f"+lum(clip(X+{_d},0,W-1),Y)"
+            f"+lum(X,clip(Y-{_d}/2,0,H-1))"
+            f"+lum(X,clip(Y+{_d}/2,0,H-1))"
+            f"+lum(X,clip(Y-{_d},0,H-1))"
+            f"+lum(X,clip(Y+{_d},0,H-1)))/9,0,255)'"
+            ":cb='cb(X,Y)':cr='cr(X,Y)',"
+            "format=yuv420p")
+    _cam = float(params.get("camera_strength", 0.0))
+    if _cam:
+        if not 0.0 < _cam <= 1.0:
+            raise ValueError(
+                f"camera_strength refusé : {_cam}")
+        _a = 26.0 * _cam
+        _dx = (f"{_a:.1f}*sin(N*0.11)"
+               f"+{_a * 0.35:.1f}*sin(N*0.83)")
+        _dy = (f"{_a * 0.6:.1f}*cos(N*0.09)"
+               f"+{_a * 0.25:.1f}*cos(N*1.07)")
+        chain.append(
+            "format=yuv444p,"
+            f"geq=lum='lum(clip(X+({_dx}),0,W-1),"
+            f"clip(Y+({_dy}),0,H-1))'"
+            f":cb='cb(clip(X+({_dx}),0,W-1),"
+            f"clip(Y+({_dy}),0,H-1))'"
+            f":cr='cr(clip(X+({_dx}),0,W-1),"
+            f"clip(Y+({_dy}),0,H-1))',"
+            "format=yuv420p")
+    _mov = float(params.get("motion_effect_strength", 0.0))
+    if _mov:
+        if not 0.0 < _mov <= 1.0:
+            raise ValueError(
+                "motion_effect_strength refusé : "
+                f"{_mov}")
+        _d = 8.0 * _mov
+        chain.append(
+            "format=yuv444p,"
+            "geq=lum='clip((lum(X,Y)"
+            f"+lum(clip(X-{_d:.1f},0,W-1),Y)"
+            f"+lum(clip(X-{2 * _d:.1f},0,W-1),Y)"
+            f"+lum(clip(X-{3 * _d:.1f},0,W-1),Y)"
+            f"+lum(clip(X-{4 * _d:.1f},0,W-1),Y))/5,0,255)'"
+            ":cb='cb(X,Y)':cr='cr(X,Y)',"
+            "format=yuv420p")
     temp = float(params.get("temperature", 0.0))
     tint = float(params.get("tint", 0.0))
     if temp or tint:

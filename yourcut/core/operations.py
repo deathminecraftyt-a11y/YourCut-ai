@@ -346,7 +346,22 @@ EFFECT_PARAM_SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
         "fog_strength": (0.0, 1.0),
         "lightning_strength": (0.0, 1.0),
         "ripples_strength": (0.0, 1.0),
-        "liquid_strength": (0.0, 1.0)}),
+        "liquid_strength": (0.0, 1.0),
+        # Vague 35 : rétro retro_strength, déformation de
+        # visage face_warp_strength (renflement central geq,
+        # aucune détection de visage prétendue), réflexion
+        # mirror_reflection_strength (miroir bas geq),
+        # profondeur depth_strength (flou geq hors bande
+        # centrale), caméra camera_strength (panoramique/
+        # tremblement geq déterministe), mouvement
+        # motion_effect_strength (traînées horizontales geq).
+        # Tous 0..1, motifs déterministes bornés. Neutre 0.
+        "retro_strength": (0.0, 1.0),
+        "face_warp_strength": (0.0, 1.0),
+        "mirror_reflection_strength": (0.0, 1.0),
+        "depth_strength": (0.0, 1.0),
+        "camera_strength": (0.0, 1.0),
+        "motion_effect_strength": (0.0, 1.0)}),
     # Lot B (2026-12-23) : noms préfixés quand le nom nu collisionne
     # avec les keyframes bundle (scale/x/y/opacity/amount) — un
     # paramètre statique et des keyframes doivent coexister.
@@ -624,7 +639,11 @@ def resolve_effect_params(kind: str, intensity: float,
                          "rain_strength", "snow_strength",
                          "smoke_strength", "fire_strength",
                          "fog_strength", "lightning_strength",
-                         "ripples_strength", "liquid_strength"}
+                         "ripples_strength", "liquid_strength",
+                         "retro_strength", "face_warp_strength",
+                         "mirror_reflection_strength",
+                         "depth_strength", "camera_strength",
+                         "motion_effect_strength"}
                         & set(resolved))
         resolved.setdefault("brightness", 0.0)
         resolved.setdefault(
@@ -697,6 +716,12 @@ def resolve_effect_params(kind: str, intensity: float,
         resolved.setdefault("lightning_strength", 0.0)
         resolved.setdefault("ripples_strength", 0.0)
         resolved.setdefault("liquid_strength", 0.0)
+        resolved.setdefault("retro_strength", 0.0)
+        resolved.setdefault("face_warp_strength", 0.0)
+        resolved.setdefault("mirror_reflection_strength", 0.0)
+        resolved.setdefault("depth_strength", 0.0)
+        resolved.setdefault("camera_strength", 0.0)
+        resolved.setdefault("motion_effect_strength", 0.0)
     elif kind == "blur":
         resolved.setdefault("radius", 20.0 * intensity)
     elif kind == "rotation":
@@ -1042,6 +1067,15 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                                     "intensity",
                                 "ripples_strength": "intensity",
                                 "liquid_strength":
+                                    "intensity",
+                                "retro_strength": "intensity",
+                                "face_warp_strength":
+                                    "intensity",
+                                "mirror_reflection_strength":
+                                    "intensity",
+                                "depth_strength": "intensity",
+                                "camera_strength": "intensity",
+                                "motion_effect_strength":
                                     "intensity"}},
     "effect.remove": {"required": {"effect_id": "id"}, "optional": {}},
     # Transition entre deux clips adjacents de la même piste ;

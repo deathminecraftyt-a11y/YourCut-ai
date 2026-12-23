@@ -1,0 +1,52 @@
+{
+  "date": "2026-12-23",
+  "vague": 35,
+  "duree_s": 192.0,
+  "prouvees": [
+    267,
+    270,
+    276,
+    277,
+    278,
+    279
+  ],
+  "non_prouvees": [],
+  "resultats": [
+    {
+      "id": 267,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "rétro retro_strength=1 niveaux 18 vs brut 25, chaud R-B 49 vs 0, coin 66 vs centre haut 140 (postérisation+grain+vignette geq déterministes)"
+    },
+    {
+      "id": 276,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "réflexion mirror_reflection_strength=1 bas 190 vs brut 39, haut 209 vs 209 (miroir geq du haut dans le bas)"
+    },
+    {
+      "id": 270,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "déformation de visage face_warp_strength=1 diff centre 52.2% vs bord 4.4% (renflement central geq, aucune détection de visage prétendue)"
+    },
+    {
+      "id": 277,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "profondeur depth_strength=1 contraste haut 11 vs brut 23, centre 21 vs 23 (profondeur de champ geq simulée déclarée)"
+    },
+    {
+      "id": 278,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "caméra camera_strength=1 damier déplacé 177909 px (77.2%) vs brut, évolution 113057 px (49.1%) entre 0,6/1,2 s (panoramique/tremblement geq déterministe)"
+    },
+    {
+      "id": 279,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "mouvement motion_effect_strength=1 contraste horizontal 14 vs brut 23, diff 164160 px (71.2%) (traînées horizontales geq déterministes)"
+    }
+  ]
+}

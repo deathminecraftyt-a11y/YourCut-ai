@@ -800,7 +800,13 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "0..1, feu fire_strength 0..1, brouillard "
         "fog_strength 0..1, éclairs lightning_strength "
         "0..1, ondulations ripples_strength 0..1, "
-        "déformation liquide liquid_strength 0..1) "
+        "déformation liquide liquid_strength 0..1, rétro "
+        "retro_strength 0..1, déformation de visage "
+        "face_warp_strength 0..1 (renflement central, "
+        "aucune détection prétendue), réflexion "
+        "mirror_reflection_strength 0..1, profondeur "
+        "depth_strength 0..1, caméra camera_strength "
+        "0..1, mouvement motion_effect_strength 0..1) "
         ": les autres "
         "restent neutres et intensity est alors ignorée. "
         "Pas de LUT timeline : yourcut.lut_apply "
@@ -855,7 +861,12 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
                         "smoke_strength", "fire_strength",
                         "fog_strength", "lightning_strength",
                         "ripples_strength",
-                        "liquid_strength")}},
+                        "liquid_strength",
+                        "retro_strength",
+                        "face_warp_strength",
+                        "mirror_reflection_strength",
+                        "depth_strength", "camera_strength",
+                        "motion_effect_strength")}},
         required=["effect_id", "clip_id", "intensity"]),
     _action_spec(
         "yourcut.voice_generate",
@@ -2077,7 +2088,11 @@ class McpServer:
                     "rain_strength", "snow_strength",
                     "smoke_strength", "fire_strength",
                     "fog_strength", "lightning_strength",
-                    "ripples_strength", "liquid_strength")
+                    "ripples_strength", "liquid_strength",
+                    "retro_strength", "face_warp_strength",
+                    "mirror_reflection_strength",
+                    "depth_strength", "camera_strength",
+                    "motion_effect_strength")
             typed = (self._typed_preset_params(a, kind)
                      if name == "yourcut.effect_update" else None)
             if typed is not None:

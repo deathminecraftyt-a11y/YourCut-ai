@@ -404,6 +404,18 @@ _FINE_PARAMS = {
                 _param("ripples_strength", "number",
                        min=0, max=1),
                 _param("liquid_strength", "number",
+                       min=0, max=1),
+                _param("retro_strength", "number",
+                       min=0, max=1),
+                _param("face_warp_strength", "number",
+                       min=0, max=1),
+                _param("mirror_reflection_strength", "number",
+                       min=0, max=1),
+                _param("depth_strength", "number",
+                       min=0, max=1),
+                _param("camera_strength", "number",
+                       min=0, max=1),
+                _param("motion_effect_strength", "number",
                        min=0, max=1)],
 }
 

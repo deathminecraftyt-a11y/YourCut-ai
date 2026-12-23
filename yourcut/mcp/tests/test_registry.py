@@ -254,10 +254,15 @@ class MatriceStricteTest(unittest.TestCase):
         # 561 -> 567 prouvées ; branchements smoke_strength/
         # fire_strength/fog_strength/lightning_strength/
         # ripples_strength/liquid_strength color_update).
-        self.assertEqual(rapport["compteur"]["prouvees_ia"], 567)
+        # Vague 35 : +6 promotions (harnais docs/catalogue/vague35/,
+        # 567 -> 573 prouvées ; branchements retro_strength/
+        # face_warp_strength/mirror_reflection_strength/
+        # depth_strength/camera_strength/motion_effect_strength
+        # color_update).
+        self.assertEqual(rapport["compteur"]["prouvees_ia"], 573)
         self.assertEqual(rapport["compteur"]["matrice_statuts"], {
-            "a_creer": 265, "codee_non_prouvee": 354,
-            "disponible_prouvee_ia": 567,
+            "a_creer": 263, "codee_non_prouvee": 350,
+            "disponible_prouvee_ia": 573,
             "materiel_cloud_licence": 52, "moteur_separe": 82})
 
     def test_prouvees_ids_exactes(self):
@@ -272,7 +277,7 @@ class MatriceStricteTest(unittest.TestCase):
                                151, 165, 167, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190,
                                191, 192, 193, 194, 195, 198, 200, 201, 202, 203, 204, 205, 206, 207,
                                208, 211, 212, 216, 218, 222, 228, 229, 230, 231, 233, 234, 236, 237,
-                               238, 239, 240, 241, 242, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 268, 269, 271, 272, 273, 274, 275, 280, 281, 282, 285, 288, 289,
+                               238, 239, 240, 241, 242, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 273, 274, 275, 276, 277, 278, 279, 280, 281, 282, 285, 288, 289,
                                294, 306, 307, 311, 312, 313, 315, 316, 317, 324, 325, 336, 344, 345,
                                346, 347, 348, 349, 350, 351, 352, 353, 354, 355, 358, 375, 376, 377,
                                380, 385, 386, 387, 388, 389, 390, 393, 394, 396, 398, 399, 400, 401, 402, 403, 404, 405, 406, 407, 408, 412, 414, 415, 416, 417,

@@ -204,6 +204,13 @@ FLOAT_PARAMS = {
     "lightning_strength": "lightning_strength_milli",
     "ripples_strength": "ripples_strength_milli",
     "liquid_strength": "liquid_strength_milli",
+    # Vague 35 : rétro/visage/réflexion/profondeur/caméra/mouvement.
+    "retro_strength": "retro_strength_milli",
+    "face_warp_strength": "face_warp_strength_milli",
+    "mirror_reflection_strength": "mirror_reflection_strength_milli",
+    "depth_strength": "depth_strength_milli",
+    "camera_strength": "camera_strength_milli",
+    "motion_effect_strength": "motion_effect_strength_milli",
     "reflection_strength": "reflection_strength_milli"}
 _MILLI_PARAMS = {v: k for k, v in FLOAT_PARAMS.items()}
 _MAX_OPERATIONS = 1000

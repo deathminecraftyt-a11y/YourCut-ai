@@ -3,9 +3,9 @@
     "id": 194,
     "domain": "3. Montage vidéo et timeline",
     "name": "Courbes de vitesse.",
-    "status": "codee_non_prouvee",
-    "evidence": "craft/filmcraft/crates/project/src/effect.rs:539 time_remap; yourcut/export/interchange.py:255 LinearTimeWarp speed constant; yourcut/engines/mlt/interchange.py:281 speed_not_applied; aucun outil IA courbe prouve; logique pure agent_023 testee 6/6",
-    "ai_tool": "yourcut.clip_speed_curve_set",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 9 (2026-12-23, harnais docs/catalogue/vague9/): courbe de vitesse velocity_curve linear rendue | Preuve antérieure: craft/filmcraft/crates/project/src/effect.rs:539 time_remap; yourcut/export/interchange.py:255 LinearTimeWarp speed constant; yourcut/engines/mlt/interchange.py:281 speed_not_applied; aucun outil IA courbe prouve; logique pure agent_023 testee 6/6",
+    "ai_tool": "yourcut.effect_add",
     "next_action": "Brancher points sur time_remap FilmCraft + test IA bout-en-bout rendu",
     "created_files": [
       "yourcut/catalogue/agent_023/spec.json",

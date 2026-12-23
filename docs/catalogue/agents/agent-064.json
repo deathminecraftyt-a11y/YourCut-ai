@@ -48,9 +48,9 @@
     "id": 558,
     "domain": "11. Sous-titres, transcription et traduction",
     "name": "Transcription manuelle.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/captions/captions_job.py align/from-windows (texte manuel recale) + yourcut.captions_update (yourcut/mcp/tests/test_agent_loop.py); logique manuelle creee ici: yourcut/catalogue/agent_064/transcript_logic.py normalize_manual, 6 tests OK executes; pas d'editeur manuel integre prouve",
-    "ai_tool": "yourcut.transcript_manual_set",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 9 (2026-12-23, harnais docs/catalogue/vague9/): transcription manuelle captions_update relu {\"project_id\": \"yc_01MAGM9AR76EG93S24KZR235GS\", \"tracks\": [{\"track_id\": \"cap_mcp\", \"language\": \"fr\", \"name\": \"Sous-titres MCP\", \"cues\": [{\"id\": \"cue_a\", \"start_ticks\": 25401600000, \"end_ticks\": 177811200000, \"text\": \"Bonjour corrigé\"}, {\"id\": \"cue_b\" | Preuve antérieure: yourcut/captions/captions_job.py align/from-windows (texte manuel recale) + yourcut.captions_update (yourcut/mcp/tests/test_agent_loop.py); logique manuelle creee ici: yourcut/catalogue/agent_064/transcript_logic.py normalize_manual, 6 tests OK executes; pas d'editeur manuel integre prouve",
+    "ai_tool": "yourcut.captions_update",
     "next_action": "Brancher normalize_manual sur captions_update + UI editeur (feedback/annulation design-premium), test bout en bout.",
     "created_files": [
       "yourcut/catalogue/agent_064/spec.json",

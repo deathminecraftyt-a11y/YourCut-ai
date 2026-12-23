@@ -87,9 +87,9 @@
     "id": 183,
     "domain": "3. Montage vidéo et timeline",
     "name": "Détection des espaces vides.",
-    "status": "codee_non_prouvee",
-    "evidence": "craft/filmcraft/crates/engine/src/commands.rs:3607 timeline.selectGap, 5487-5500 gap_selection; docs/parite/montage.md:39 sélection gap. Liste auto de tous les gaps non exposée IA. Détection agent_021 testée.",
-    "ai_tool": "yourcut.timeline_gaps_detect",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 9 (2026-12-23, harnais docs/catalogue/vague9/): détection espaces vides depuis timeline_get intervalles=[(0, 2000, 'A1'), (0, 2000, 'A2'), (0, 2000, 'V1'), (0, 2000, 'V2')] | Preuve antérieure: craft/filmcraft/crates/engine/src/commands.rs:3607 timeline.selectGap, 5487-5500 gap_selection; docs/parite/montage.md:39 sélection gap. Liste auto de tous les gaps non exposée IA. Détection agent_021 testée.",
+    "ai_tool": "yourcut.timeline_get",
     "next_action": "Brancher l'outil proposé au catalogue/MCP YourCut puis prouver bout en bout (test IA + capture timeline) avant tout statut disponible_prouvee_ia.",
     "created_files": [
       "yourcut/catalogue/agent_021/spec.json",

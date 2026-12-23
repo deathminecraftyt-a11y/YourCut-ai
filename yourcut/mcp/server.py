@@ -1921,7 +1921,11 @@ class McpServer:
                       "track_id": a["track_id"],
                       "start_ms": a["start_ms"],
                       "end_ms": a["end_ms"], "text": a["text"]}
-            for key in ("template_id", "position"):
+            # Vague 9 : reveal/pop branchés (schéma + mapping plan,
+            # sinon plan_hash_mismatch sur text.set avec reveal).
+            for key in ("template_id", "position", "reveal",
+                        "reveal_frames", "opacity", "pop_frames",
+                        "pop_scale", "pop_overshoot", "pop_easing"):
                 if a.get(key) is not None:
                     params[key] = a[key]
             return [{"op": "text.set", "params": params}]

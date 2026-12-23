@@ -17,9 +17,9 @@
     "id": 336,
     "domain": "7. Animation et motion design",
     "name": "Animation de texte.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/templates/ (title/lower-third JSON + catalogue.py), yourcut/captions/captions_job.py, yourcut/engines/blender/bpy_templates/title_3d_alpha_v1.py; preset text_pop cree+teste ici (planification seule)",
-    "ai_tool": "yourcut.animation.text",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 9 (2026-12-23, harnais docs/catalogue/vague9/): animation de texte reveal pop relu+rendu {\"project_id\": \"yc_01MAGM9AR76EG93S24KZR235GS\", \"texts\": [{\"text_id\": \"txt_anim\", \"track_id\": \"T2\", \"start_ms\": 0, \"end_ms\": 700, \"text\": \"Titre animé vague neuf\", \"position\": \"center\", \"template_id\": \"title-royal-center\", \"reveal\": \"pop\", \"pop_frame | Preuve antérieure: yourcut/templates/ (title/lower-third JSON + catalogue.py), yourcut/captions/captions_job.py, yourcut/engines/blender/bpy_templates/title_3d_alpha_v1.py; preset text_pop cree+teste ici (planification seule)",
+    "ai_tool": "yourcut.text_update",
     "next_action": "Brancher le planificateur au rendu, capture/video de preuve bout en bout.",
     "created_files": [
       "yourcut/catalogue/agent_039/spec.json",

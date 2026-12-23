@@ -123,9 +123,9 @@
     "id": 167,
     "domain": "3. Montage vidéo et timeline",
     "name": "Marqueurs.",
-    "status": "codee_non_prouvee",
-    "evidence": "craft/filmcraft/crates/engine/src/commands.rs:3317 markers.add; project_tools/tests.rs:158 markers.add (non exécuté ici); seul yourcut.marker_delete existe dans yourcut/core/semantic.toml:326 + rules.toml:442, pas add/list/edit prouvés IA",
-    "ai_tool": "yourcut.marker_upsert",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 9 (2026-12-23, harnais docs/catalogue/vague9/): marqueurs audio marker_create relu session {\"project_id\": \"yc_01MAGM9AR76EG93S24KZR235GS\", \"exists\": true, \"session\": {\"name\": \"Vague9\", \"sample_rate\": 48000, \"bit_depth\": 24, \"tempo\": [{\"bpm\": 120.0, \"tick\": 0}], \"length_samples\": 0, \"tracks\": [{\"id\": 1, \"name\": \"Voix\", \"kind\": \"audio\", \"format\": \"Stereo\", \"volume_db\": 0.0, \"pan\": [-1.0, 1. | Preuve antérieure: craft/filmcraft/crates/engine/src/commands.rs:3317 markers.add; project_tools/tests.rs:158 markers.add (non exécuté ici); seul yourcut.marker_delete existe dans yourcut/core/semantic.toml:326 + rules.toml:442, pas add/list/edit prouvés IA",
+    "ai_tool": "yourcut.audio_session_update",
     "next_action": "Brancher l'outil sémantique typé (asset_id seulement, approbation write) sur filmcraft:markers.add/edit/delete/list, puis prouver bout en bout IA: appel réel + inspect timeline + capture/test exécuté; ne pas exposer de command_run brut.",
     "created_files": [
       "yourcut/catalogue/agent_019/spec.json",

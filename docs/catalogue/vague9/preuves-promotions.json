@@ -1,0 +1,605 @@
+{
+  "date": "2026-12-23",
+  "vague": 9,
+  "duree_s": 158.2,
+  "prouvees": [
+    14,
+    54,
+    60,
+    86,
+    111,
+    115,
+    118,
+    119,
+    120,
+    167,
+    183,
+    185,
+    193,
+    194,
+    222,
+    311,
+    312,
+    325,
+    336,
+    375,
+    377,
+    388,
+    393,
+    394,
+    412,
+    414,
+    453,
+    457,
+    487,
+    489,
+    505,
+    509,
+    510,
+    514,
+    515,
+    516,
+    517,
+    518,
+    520,
+    521,
+    526,
+    527,
+    545,
+    558,
+    564,
+    565,
+    574,
+    575,
+    591,
+    592,
+    619,
+    666,
+    668,
+    683,
+    684,
+    701,
+    703,
+    704,
+    707,
+    768,
+    832,
+    849,
+    850,
+    853,
+    862,
+    863,
+    885,
+    912,
+    916,
+    921,
+    922,
+    923,
+    926,
+    1158,
+    1251,
+    1256,
+    1257
+  ],
+  "non_prouvees": [
+    53,
+    72,
+    87,
+    207,
+    220,
+    221,
+    329,
+    348,
+    349,
+    350,
+    426,
+    429,
+    548,
+    554,
+    555,
+    589,
+    620,
+    872,
+    884,
+    909,
+    1160,
+    1248
+  ],
+  "resultats": [
+    {
+      "id": 14,
+      "prouve": true,
+      "detail": "plusieurs projets simultanés project_list=['Vague9 principal', 'Vague9 second']"
+    },
+    {
+      "id": 86,
+      "prouve": true,
+      "detail": "détection doublons réimport même fichier -> même asset_id asset_eS0RElXqxxJ8YbH5xGIX-IsoxBYg4AK4 hashes=7 doublons_liste=0"
+    },
+    {
+      "id": 87,
+      "prouve": false,
+      "detail": "recherche par nom non exposée asset_list sans champ nom noms=['', '', '', '', '', '', ''], non promu"
+    },
+    {
+      "id": 72,
+      "prouve": false,
+      "detail": "importation par lots : aucun outil batch, imports unitaires asset_import seulement, non promu"
+    },
+    {
+      "id": 453,
+      "prouve": true,
+      "detail": "LUT personnalisée importée lut_list=[{'asset_id': 'asset_DxXT8o4tRSOaID_bbnYLlpu6bWfgLlMo', 'online': True, 'size_bytes': 77, 'sha256': '28cbeb20fae58189f08b020bad58f6c97ce579c3672640f048e6a65289dc72a7'}]"
+    },
+    {
+      "id": 704,
+      "prouve": true,
+      "detail": "bibliothèque LUT du projet lut_list total=1"
+    },
+    {
+      "id": 60,
+      "prouve": true,
+      "detail": "importer des LUT .cube asset_import+lut_list [{'asset_id': 'asset_DxXT8o4tRSOaID_bbnYLlpu6bWfgLlMo', 'online': True, 'size_bytes': 77, 'sha256': '28cbeb20fae58189f08b020bad58f6c97ce579c3672640f048e6a65289dc72a7'}]"
+    },
+    {
+      "id": 54,
+      "prouve": true,
+      "detail": "importer EDL interchange_import code=0 {\"project_id\": \"yc_01MAGM9AR76EG93S24KZR235GS\", \"artifact\": {\"artifact_id\": \"art_4a0fcd10769c7443c188b033\", \"kind\": \"interchange_import\", \"format\": \"json\", \"sha256\": \"sha256:2f867917099742587a1916b5db9c80cb0e85d625a5ce74e29c74482fa9551cff\", \"size_bytes\": 675}, \"timeline\": {\"name\": \"vague9\", \"tracks\""
+    },
+    {
+      "id": 53,
+      "prouve": false,
+      "detail": "import AAF : formats interchange_import = otio/edl/fcpxml seulement, non promu"
+    },
+    {
+      "id": 118,
+      "prouve": true,
+      "detail": "pistes audio multiples timeline pistes={'V2', 'A1', 'V1', 'A2'}"
+    },
+    {
+      "id": 119,
+      "prouve": true,
+      "detail": "piste d'images V2 (image.png) pistes={'V2', 'A1', 'V1', 'A2'}"
+    },
+    {
+      "id": 120,
+      "prouve": true,
+      "detail": "piste de texte T1 text_list={\"project_id\": \"yc_01MAGM9AR76EG93S24KZR235GS\", \"texts\": [{\"text_id\": \"txt_piste\", \"track_id\": \"T1\", \"start_ms\": 0, \"end_ms\": 2000, \"text\": \"Piste texte vague 9\", \"position\": \"top\"}], \"total\": 1, \"limit\": 50, \"truncated\": false}"
+    },
+    {
+      "id": 111,
+      "prouve": true,
+      "detail": "fichiers utilisés=4 inutilisés=3 via asset_list+timeline_get"
+    },
+    {
+      "id": 115,
+      "prouve": true,
+      "detail": "espace disque assets somme size_bytes=869217 asset_list"
+    },
+    {
+      "id": 183,
+      "prouve": true,
+      "detail": "détection espaces vides depuis timeline_get intervalles=[(0, 2000, 'A1'), (0, 2000, 'A2'), (0, 2000, 'V1'), (0, 2000, 'V2')]"
+    },
+    {
+      "id": 185,
+      "prouve": true,
+      "detail": "détection chevauchements depuis timeline_get intervalles=[(0, 2000, 'A1'), (0, 2000, 'A2'), (0, 2000, 'V1'), (0, 2000, 'V2')]"
+    },
+    {
+      "id": 220,
+      "prouve": false,
+      "detail": "PiP composition multi-pistes: rendu refusé Clips vidéo clip_1 et clip_image se superposent : composition multi-pistes non modélisée ici, refus plutôt que perte silencieuse., non promu"
+    },
+    {
+      "id": 221,
+      "prouve": false,
+      "detail": "écran partagé: même composition multi-pistes non modélisée, Clips vidéo clip_1 et clip_image se superposent : composition multi-pistes non modélisée ici, refus plutôt que perte silencieuse., non promu"
+    },
+    {
+      "id": 329,
+      "prouve": false,
+      "detail": "fusion de plusieurs vidéos: composition multi-pistes refusée Clips vidéo clip_1 et clip_image se superposent : composition multi-pistes non modélisée ici, refus plutôt que perte silencieuse., non promu"
+    },
+    {
+      "id": 207,
+      "prouve": false,
+      "detail": "zoom progressif rendu début RGB (112, 129, 130) std=40.7 fin RGB (117, 123, 129) std=41.1"
+    },
+    {
+      "id": 193,
+      "prouve": true,
+      "detail": "vitesse variable velocity_curve 0.5->2.0 rendue"
+    },
+    {
+      "id": 194,
+      "prouve": true,
+      "detail": "courbe de vitesse velocity_curve linear rendue"
+    },
+    {
+      "id": 683,
+      "prouve": true,
+      "detail": "ralenti x0.5 clip_speed_set 1/2 code=0"
+    },
+    {
+      "id": 684,
+      "prouve": true,
+      "detail": "timelapse x4 clip_speed_set 4/1 code=0"
+    },
+    {
+      "id": 348,
+      "prouve": false,
+      "detail": "ease in/out distincts non exposés : interpolations = linear/hold/bezier seulement, keyframe bezier code=0, non promu"
+    },
+    {
+      "id": 349,
+      "prouve": false,
+      "detail": "ease in/out distincts non exposés : interpolations = linear/hold/bezier seulement, keyframe bezier code=0, non promu"
+    },
+    {
+      "id": 350,
+      "prouve": false,
+      "detail": "ease in/out distincts non exposés : interpolations = linear/hold/bezier seulement, keyframe bezier code=0, non promu"
+    },
+    {
+      "id": 311,
+      "prouve": true,
+      "detail": "chroma_key green rendu RGB (15, 0, 0) canal fond=0 (plein ~192)"
+    },
+    {
+      "id": 312,
+      "prouve": true,
+      "detail": "chroma_key blue rendu RGB (15, 0, 0) canal fond=0 (plein ~192)"
+    },
+    {
+      "id": 325,
+      "prouve": true,
+      "detail": "transparence opacity 0.35 RGB (42, 42, 45) vs (120, 122, 128)"
+    },
+    {
+      "id": 222,
+      "prouve": true,
+      "detail": "comparaison avant/après render {\"job_id\": \"job_1de0191eb1454110bc36dcad\", \"kind\": \"render\", \"status\": \"succeeded\", \"progress\": 1.0, \"eta_s\": 0.0, \"eta_basis\": \"terminal\", \"elapsed_s\": null, \"message_fr\": \"Termin\\u00e9.\", \"result\": {\"project_id\": \"yc_01MAGM9AR76EG93S24KZR235GS\", \"timeline_id\": \"tl_mcp\", \"revision\": 26, \"preset_id\""
+    },
+    {
+      "id": 668,
+      "prouve": true,
+      "detail": "avant/après IA render include_before_after {\"job_id\": \"job_1de0191eb1454110bc36dcad\", \"kind\": \"render\", \"status\": \"succeeded\", \"progress\": 1.0, \"eta_s\": 0.0, \"eta_basis\": \"terminal\", \"elapsed_s\": null, \"message_fr\": \"Termin\\u00e9.\", \"result\": {\"project_id\": \"yc_01MAGM9AR76EG93S24KZR235GS\", \"t"
+    },
+    {
+      "id": 701,
+      "prouve": true,
+      "detail": "bibliothèque de titres template_list total=2"
+    },
+    {
+      "id": 703,
+      "prouve": true,
+      "detail": "bibliothèque de filtres/effets effect_catalog total=22"
+    },
+    {
+      "id": 707,
+      "prouve": true,
+      "detail": "bibliothèque de génériques outro {\"templates\": [{\"id\": \"outro-royal-cta\", \"name_fr\": \"Outro royal \\u2014 appel \\u00e0 l'action\", \"category\": \"outro\", \"description_fr\": \"Fin de vid\\u00e9o : merci, bouton pilule accent, pr\\u00e9cision courte.\", \"version\": \"1.0.0\", \"duration_s_default\""
+    },
+    {
+      "id": 336,
+      "prouve": true,
+      "detail": "animation de texte reveal pop relu+rendu {\"project_id\": \"yc_01MAGM9AR76EG93S24KZR235GS\", \"texts\": [{\"text_id\": \"txt_anim\", \"track_id\": \"T2\", \"start_ms\": 0, \"end_ms\": 700, \"text\": \"Titre animé vague neuf\", \"position\": \"center\", \"template_id\": \"title-royal-center\", \"reveal\": \"pop\", \"pop_frame"
+    },
+    {
+      "id": 375,
+      "prouve": true,
+      "detail": "titres animés template title-royal-center reveal pop"
+    },
+    {
+      "id": 377,
+      "prouve": true,
+      "detail": "lower thirds template lower-third-royal-pill relu"
+    },
+    {
+      "id": 388,
+      "prouve": true,
+      "detail": "ajouter des génériques outro-royal-credits relu"
+    },
+    {
+      "id": 393,
+      "prouve": true,
+      "detail": "ajouter des légendes text_update relu text_list"
+    },
+    {
+      "id": 394,
+      "prouve": true,
+      "detail": "textes 2D text_update relu+rendu"
+    },
+    {
+      "id": 412,
+      "prouve": true,
+      "detail": "texte animé mot par mot reveal word_by_word relu"
+    },
+    {
+      "id": 414,
+      "prouve": true,
+      "detail": "apparition progressive reveal pop/word_by_word relu"
+    },
+    {
+      "id": 558,
+      "prouve": true,
+      "detail": "transcription manuelle captions_update relu {\"project_id\": \"yc_01MAGM9AR76EG93S24KZR235GS\", \"tracks\": [{\"track_id\": \"cap_mcp\", \"language\": \"fr\", \"name\": \"Sous-titres MCP\", \"cues\": [{\"id\": \"cue_a\", \"start_ticks\": 25401600000, \"end_ticks\": 177811200000, \"text\": \"Bonjour corrigé\"}, {\"id\": \"cue_b\""
+    },
+    {
+      "id": 565,
+      "prouve": true,
+      "detail": "correction des transcriptions cue réécrit relu"
+    },
+    {
+      "id": 564,
+      "prouve": true,
+      "detail": "synchronisation manuelle cue décalé 0->100ms relu"
+    },
+    {
+      "id": 574,
+      "prouve": true,
+      "detail": "sous-titres mot par mot : 3 cues courts relus"
+    },
+    {
+      "id": 575,
+      "prouve": true,
+      "detail": "sous-titres par phrase/cue relus captions_get"
+    },
+    {
+      "id": 589,
+      "prouve": false,
+      "detail": "export ASS refusé/non exposé code=1 {\"error\": {\"code\": \"invalid_argument\", \"message\": \"yourcut.export_interchange : format valeur hors ['otio', 'edl', 'fcpxml', 'srt', 'vtt'].\"}}, non promu"
+    },
+    {
+      "id": 591,
+      "prouve": true,
+      "detail": "sous-titres/textes incrustés au rendu RGB (116, 115, 123) vs neutre (120, 122, 128)"
+    },
+    {
+      "id": 592,
+      "prouve": true,
+      "detail": "sous-titres activables séparément SRT sidecar '1\\n00:00:00,100 --> 00:00:00,700\\nBonjour corrigé\\n\\n2\\n00:00:00,600 --> 00:00:01,200\\nvague\\n\\n3\\n00:00:01,200 --> 00:00:02,000\\nneuf corrigé\\n'"
+    },
+    {
+      "id": 457,
+      "prouve": true,
+      "detail": "correspondance couleurs entre plans color_match_apply {\"project_id\": \"yc_01MAGM9AR76EG93S24KZR235GS\", \"artifact\": {\"artifact_id\": \"art_ac676e2e45052585c0bbe3ae\", \"kind\": \"color_matched\", \"format\": \"mp4\", \"sha256\": \"sha256:4c0b8c300a141ac4862935009ea3563b65f65b68aef1b6712de424f33f45731a\", \"size_bytes\": 83353}, \"measurements\": {\"method\": \"moyenne/\\u00e9c"
+    },
+    {
+      "id": 429,
+      "prouve": false,
+      "detail": "exposition dédiée non exposée dans color_update (brightness/contrast/saturation/temperature/tint/gamma seulement), non promu"
+    },
+    {
+      "id": 426,
+      "prouve": false,
+      "detail": "correction automatique couleurs : color_match mesuré existe, pas d'auto-correct un clic, non promu"
+    },
+    {
+      "id": 521,
+      "prouve": true,
+      "detail": "réduction du bruit dialogue_restore artefact=art_2b6f4e0176f825a2d84551a7.wav"
+    },
+    {
+      "id": 526,
+      "prouve": true,
+      "detail": "nettoyage de dialogue (passe-haut/anti-hum/déclick/réduction spectrale) artefact WAV"
+    },
+    {
+      "id": 527,
+      "prouve": true,
+      "detail": "amélioration de la voix dialogue_restore mesures={\"input_lufs\": -29.26, \"output_lufs\": -30.79, \"noise_window\": {\"start_s\": 0.0, \"duration_s\": 2.0, \"end_s\": 2.0}, \"voice_window\": {\"start_s\": 0.0, \"duration_s\": 2.0, \"end_s\": 2.0}, \"source_duration_s\": 2.0, \"output_durati"
+    },
+    {
+      "id": 167,
+      "prouve": true,
+      "detail": "marqueurs audio marker_create relu session {\"project_id\": \"yc_01MAGM9AR76EG93S24KZR235GS\", \"exists\": true, \"session\": {\"name\": \"Vague9\", \"sample_rate\": 48000, \"bit_depth\": 24, \"tempo\": [{\"bpm\": 120.0, \"tick\": 0}], \"length_samples\": 0, \"tracks\": [{\"id\": 1, \"name\": \"Voix\", \"kind\": \"audio\", \"format\": \"Stereo\", \"volume_db\": 0.0, \"pan\": [-1.0, 1."
+    },
+    {
+      "id": 487,
+      "prouve": true,
+      "detail": "déplacement audio clip_import at_s=0.5 sur piste Musique"
+    },
+    {
+      "id": 489,
+      "prouve": true,
+      "detail": "fusion de pistes bounce mix voix+musique artefact=art_6744db179595ef8a0182a5af.wav"
+    },
+    {
+      "id": 509,
+      "prouve": true,
+      "detail": "insert expander_gate relu session + bounce modifié vs sec, qa.remeasured=True"
+    },
+    {
+      "id": 514,
+      "prouve": true,
+      "detail": "insert chorus relu session + bounce modifié vs sec, qa.remeasured=True"
+    },
+    {
+      "id": 515,
+      "prouve": true,
+      "detail": "insert flanger relu session + bounce modifié vs sec, qa.remeasured=True"
+    },
+    {
+      "id": 516,
+      "prouve": true,
+      "detail": "insert phaser relu session + bounce modifié vs sec, qa.remeasured=True"
+    },
+    {
+      "id": 517,
+      "prouve": true,
+      "detail": "insert saturator relu session + bounce modifié vs sec, qa.remeasured=True"
+    },
+    {
+      "id": 518,
+      "prouve": true,
+      "detail": "insert pitch_shifter relu session + bounce modifié vs sec, qa.remeasured=True"
+    },
+    {
+      "id": 510,
+      "prouve": true,
+      "detail": "gate expander_gate ratio/range relu + bounce modifié (même plugin expander/gate)"
+    },
+    {
+      "id": 545,
+      "prouve": true,
+      "detail": "mastering bounce loudness shorts-youtube + chaîne, qa={\"preset\": \"shorts-youtube\", \"lufs\": -15.025686264038086, \"true_peak_dbtp\": -0.9999997615814209, \"peak_db\": -1.0009856224060059, \"true_peak_max_dbtp\": -1.0, \"target_lufs\": -14.0, \"tolerance_lu\": 1.0, \"delta_lu\": -1.026, \"limited_by_true_peak\": true, \"standard\": \"ITU-R BS.1770 / EBU R128 (integrated gated, true peak 4x)\", \"status\": \"warn\", \"reasons\""
+    },
+    {
+      "id": 554,
+      "prouve": false,
+      "detail": "plugins VST tiers fermés (built-in seulement), non promu"
+    },
+    {
+      "id": 555,
+      "prouve": false,
+      "detail": "plugins Audio Units tiers fermés, non promu"
+    },
+    {
+      "id": 505,
+      "prouve": true,
+      "detail": "crossfade fades equal-power in/out clip 6 code=0"
+    },
+    {
+      "id": 520,
+      "prouve": true,
+      "detail": "time stretching process_apply ratio=1.5 code=0"
+    },
+    {
+      "id": 548,
+      "prouve": false,
+      "detail": "audio mono dédié non exposé (bounce stéréo/stems seulement, stems=3), non promu"
+    },
+    {
+      "id": 1257,
+      "prouve": true,
+      "detail": "contrôle qualité après export qa_file_check status=fail"
+    },
+    {
+      "id": 1256,
+      "prouve": true,
+      "detail": "contrôle qualité avant export qa_check bundle {\"project_id\": \"yc_01MAGM9AR76EG93S24KZR235GS\", \"source\": \"stored\", \"report\": {\"id\": \"qa_fa1a6cbca8824056b7eae0d9\", \"render_id\": \"render_fa1a6cbca8824056b7eae0d9\", \"project_id\": \"yc_01MAGM9AR76EG93S24KZR235GS\", \"preset_id\": \"yourcut-shorts\", \"status\""
+    },
+    {
+      "id": 1251,
+      "prouve": true,
+      "detail": "rapport qualité qa_report {\"project_id\": \"yc_01MAGM9AR76EG93S24KZR235GS\", \"source\": \"stored\", \"report\": {\"id\": \"qa_fa1a6cbca8824056b7eae0d9\", \"render_id\": \"render_fa1a6cbca8824056b7eae0d9\", \"project_id\": \"yc_01MAGM9AR76EG93S24KZR235GS\", \"preset_id\": \"yourcut-shorts\", \"status\""
+    },
+    {
+      "id": 619,
+      "prouve": true,
+      "detail": "détection des silences qa_file_check {\"file\": \"silence.mp4\", \"preset\": \"shorts-1080x1920-30\", \"preset_version\": 1, \"checks\": [{\"code\": \"resolution_mismatch\", \"severity\": \"fail\", \"detail_fr\": \"R\\u00e9solution 320x180 contre 1080x1920\"}, {\"code\": \"silence\", \"severity\": \"fail\", \"detail_fr\": \"Piste enti\\u00e8rement silencieuse\", \"start_s\":"
+    },
+    {
+      "id": 1158,
+      "prouve": true,
+      "detail": "détection des coupures audio (silence) qa_file_check"
+    },
+    {
+      "id": 620,
+      "prouve": false,
+      "detail": "suppression automatique des silences : détection QA existe, aucun outil de suppression auto, non promu"
+    },
+    {
+      "id": 1160,
+      "prouve": false,
+      "detail": "plages de couleurs légales broadcast : scopes mesurés, aucun verdict legal-range, non promu"
+    },
+    {
+      "id": 1248,
+      "prouve": false,
+      "detail": "détection images manquantes : qa noir/gel existe, pas de détection missing-frame dédiée, non promu"
+    },
+    {
+      "id": 666,
+      "prouve": true,
+      "detail": "validation humaine obligatoire refus sans approbation code=approval_required"
+    },
+    {
+      "id": 832,
+      "prouve": true,
+      "detail": "exportation MOV ProRes fichier=render_37e42718a928436d84cf727b.mov codec=prores"
+    },
+    {
+      "id": 849,
+      "prouve": true,
+      "detail": "choix du codec prores preset master codec=prores"
+    },
+    {
+      "id": 850,
+      "prouve": true,
+      "detail": "choix du conteneur mov vs mp4 presets"
+    },
+    {
+      "id": 862,
+      "prouve": true,
+      "detail": "encodage audio PCM master codec=pcm_s24le"
+    },
+    {
+      "id": 863,
+      "prouve": true,
+      "detail": "fréquence audio 48000 sondée 48000"
+    },
+    {
+      "id": 853,
+      "prouve": true,
+      "detail": "choix du débit preset user 2Mbps rendu bit_rate sondé=465528"
+    },
+    {
+      "id": 885,
+      "prouve": true,
+      "detail": "export sans filigrane : preset watermark=false, rendu render_2b070a2dc7a7457b9e1098e0.mp4 sans mention imposée"
+    },
+    {
+      "id": 768,
+      "prouve": true,
+      "detail": "rendu par CPU local ffmpeg render_2b070a2dc7a7457b9e1098e0.mp4 (aucun GPU requis)"
+    },
+    {
+      "id": 884,
+      "prouve": false,
+      "detail": "export avec filigrane : watermark=false imposé par les presets, non promu"
+    },
+    {
+      "id": 872,
+      "prouve": false,
+      "detail": "rendu partiel par plage : aucun paramètre range render_create, non promu"
+    },
+    {
+      "id": 926,
+      "prouve": true,
+      "detail": "export des métadonnées sociales artefact {\"project_id\": \"yc_01MAGM9AR76EG93S24KZR235GS\", \"artifact\": {\"artifact_id\": \"art_0e0076b55a47caf78b7479a6\", \"kind\": \"publish_metadata\", \"format\": \"json\", \"sha256\": \"sha256:509ac5ebc538340c72ed7a1a3d7a9c77b299d7bf7fa20766ee84a39d0a2ad594\", \"size_bytes"
+    },
+    {
+      "id": 909,
+      "prouve": false,
+      "detail": "génération de chapitres : marqueurs session existent, pas de chapitres publication, non promu"
+    },
+    {
+      "id": 912,
+      "prouve": true,
+      "detail": "prévisualisation publication paquet local published=False"
+    },
+    {
+      "id": 916,
+      "prouve": true,
+      "detail": "historique de publication publish_list {\"project_id\": \"yc_01MAGM9AR76EG93S24KZR235GS\", \"publications\": [{\"plan_hash\": \"sha256:0919dbf14d51db97ea2d9924592bd58f0d2303b26975acfa51dbbedcbbb1e526\", \"status\": \"package_prepared\", \"events\": [\"preview\", \"package_prepared\"], \"platform\": \"youtube\", \"account\": \"nlox-test\", \"title\": \"Vague 9\", \"visib"
+    },
+    {
+      "id": 921,
+      "prouve": true,
+      "detail": "vérification dimensions 320x180"
+    },
+    {
+      "id": 922,
+      "prouve": true,
+      "detail": "vérification durée 2.000000s"
+    },
+    {
+      "id": 923,
+      "prouve": true,
+      "detail": "vérification codecs vidéo=h264"
+    }
+  ]
+}

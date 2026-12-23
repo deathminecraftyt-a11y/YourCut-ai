@@ -31,9 +31,9 @@
     "id": 707,
     "domain": "14. Génération graphique et ressources créatives",
     "name": "Bibliothèque de génériques.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/templates/outro-royal-credits.json + outro-royal-cta.json (catégorie outro, 2 templates), couverts par les 14 tests templates exécutés OK le 2026-12-21; pas de défilement générique paramétré (liste rôle/nom) ni d'outil IA dédié prouvé.",
-    "ai_tool": "yourcut.library.credits.apply",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 9 (2026-12-23, harnais docs/catalogue/vague9/): bibliothèque de génériques outro {\"templates\": [{\"id\": \"outro-royal-cta\", \"name_fr\": \"Outro royal \\u2014 appel \\u00e0 l'action\", \"category\": \"outro\", \"description_fr\": \"Fin de vid\\u00e9o : merci, bouton pilule accent, pr\\u00e9cision courte.\", \"version\": \"1.0.0\", \"duration_s_default\" | Preuve antérieure: yourcut/templates/outro-royal-credits.json + outro-royal-cta.json (catégorie outro, 2 templates), couverts par les 14 tests templates exécutés OK le 2026-12-21; pas de défilement générique paramétré (liste rôle/nom) ni d'outil IA dédié prouvé.",
+    "ai_tool": "yourcut.template_list",
     "next_action": "Ajouter génération générique défilant depuis liste rôle/nom validée + outil IA, prouver par rendu d'une frame.",
     "created_files": [
       "yourcut/catalogue/agent_081/spec.json",

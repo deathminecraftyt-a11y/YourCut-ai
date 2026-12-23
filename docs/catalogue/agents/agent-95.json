@@ -67,9 +67,9 @@
     "id": 832,
     "domain": "17. Exportation et rendu",
     "name": "Exportation MOV.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/export/presets.py:111 yourcut-master-prores container=mov prores_422_hq/PCM24 déclaré seulement; export/README encodage réel non vérifié; aucun preset mov dans engines/ffmpeg/presets.py ni engines/mlt/runner.py (seul tag hvc1 mp4/mov encoders.py:83) | MD 2026-12-22: yourcut/export/presets.py:111 yourcut-master-prores container=mov prores_422_hq/PCM24 déclaré seulement; export/README encodage réel non vérifié; aucun preset m ; tache07b 2026-12-21 : implemente yourcut/catalogue/tache07b_export/export_tools.py, 6 tests reels ffmpeg OK (test_export_tools), non branche MCP donc pas prouvee IA",
-    "ai_tool": "yourcut.export.mov",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 9 (2026-12-23, harnais docs/catalogue/vague9/): exportation MOV ProRes fichier=render_37e42718a928436d84cf727b.mov codec=prores | Preuve antérieure: yourcut/export/presets.py:111 yourcut-master-prores container=mov prores_422_hq/PCM24 déclaré seulement; export/README encodage réel non vérifié; aucun preset mov dans engines/ffmpeg/presets.py ni engines/mlt/runner.py (seul tag hvc1 mp4/mov encoders.py:83) | MD 2026-12-22: yourcut/export/presets.py:111 yourcut-master-prores container=mov prores_422_hq/PCM24 déclaré seulement; export/README encodage réel non vérifié; aucun preset m ; tache07b 2026-12-21 : implemente yourcut/catalogue/tache07b_export/export_tools.py, 6 tests reels ffmpeg OK (test_export_tools), non branche MCP donc pas prouvee IA",
+    "ai_tool": "yourcut.render_create",
     "next_action": "Brancher outil IA/MCP + test e2e agent, puis disponible_prouvee_ia",
     "created_files": [
       "yourcut/catalogue/agent_095/spec.json",

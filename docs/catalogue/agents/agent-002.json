@@ -78,9 +78,9 @@
     "id": 14,
     "domain": "1. Gestion des projets et espace de travail",
     "name": "Gestion de plusieurs projets simultanément.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/core/read_tools.py project_list test exécuté OK (test_read_tools -k project_list_and_get); WritePath.register_project; édition simultanée multi-projets non prouvée",
-    "ai_tool": "yourcut.project_session_open",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 9 (2026-12-23, harnais docs/catalogue/vague9/): plusieurs projets simultanés project_list=['Vague9 principal', 'Vague9 second'] | Preuve antérieure: yourcut/core/read_tools.py project_list test exécuté OK (test_read_tools -k project_list_and_get); WritePath.register_project; édition simultanée multi-projets non prouvée",
+    "ai_tool": "yourcut.project_list",
     "next_action": "Session multi-projets + concurrence/revisions, test e2e",
     "created_files": [
       "yourcut/catalogue/agent_002/__init__.py",

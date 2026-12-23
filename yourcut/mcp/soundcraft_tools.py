@@ -86,6 +86,9 @@ OPERATION_KINDS = (
     "sampler_load", "sampler_clear",
     "meter_set", "key_change_create", "midi_import",
     "ducking_automation_create",
+    # Vague 9 : midi_export branché, destination = artefact confiné
+    # fourni par l'intégrateur (jamais un chemin de l'appelant).
+    "midi_export",
 )
 _MIXER_KINDS = frozenset({
     "strip_update", "insert_bypass", "insert_move", "send_delete",
@@ -100,7 +103,7 @@ _MIDI_KINDS = frozenset({
     "instrument_set", "instrument_param_set", "instrument_transfer",
     "sampler_load", "sampler_clear", "meter_set",
     "key_change_create", "midi_import",
-    "ducking_automation_create"})
+    "ducking_automation_create", "midi_export"})
 
 _TRACK_KINDS = ("audio", "aux", "master", "midi", "instrument", "vca",
                 "folder")
@@ -1113,8 +1116,21 @@ def _expand(op: Mapping, asset_paths: Mapping[str, Path],
             # Validation de forme avant approbation ; l'exécution
             # revérifie avec le chemin confiné résolu du bundle.
             paths[op["asset_id"]] = Path("/confined")
+        export_path = None
+        if kind == "midi_export":
+            # Destination confinée fournie par l'intégrateur via ctx
+            # (apply_operations) ; en validation de forme, factice.
+            export_dir = (ctx or {}).get("midi_export_dir")
+            if export_dir is None:
+                export_path = Path("/confined.mid")
+            else:
+                exports = ctx.setdefault("midi_export_files", [])
+                export_path = Path(export_dir) / (
+                    f"midi-export-{len(exports) + 1}.mid")
+                exports.append(export_path)
         try:
-            return translate_midi_op(op, paths)
+            return translate_midi_op(op, paths,
+                                     export_path=export_path)
         except MidiOpError as exc:
             raise SoundcraftError(exc.code, exc.message_fr) from exc
     if kind in _MIXER_KINDS:
@@ -1285,8 +1301,19 @@ def _history_restore(bundle: Path, direction: str) -> dict:
     }
 
 
+def _scrub_paths(value: Any) -> Any:
+    """Retire les chemins serveur des résultats moteur renvoyés."""
+    if isinstance(value, dict):
+        return {k: _scrub_paths(v) for k, v in value.items()
+                if k not in ("path", "dir", "directory", "file")}
+    if isinstance(value, list):
+        return [_scrub_paths(v) for v in value]
+    return value
+
+
 def apply_operations(bundle: Path, operations: Sequence[Mapping],
-                     asset_paths: Mapping[str, Path]) -> dict:
+                     asset_paths: Mapping[str, Path],
+                     midi_export_dir: Optional[Path] = None) -> dict:
     operations = list(operations)
     session = _session_path(bundle)
     if not session.is_file():
@@ -1301,6 +1328,17 @@ def apply_operations(bundle: Path, operations: Sequence[Mapping],
     # Pré-vol sur l'état réel : tout le lot est validé (ids, bus,
     # format pan, plugin inséré, bornes) avant la 1re commande.
     ctx = _preflight_ctx(bundle)
+    if any(op.get("kind") == "midi_export" for op in operations):
+        # Artefact(s) .mid confinés : dossier fourni par le registre
+        # (publication bundle ensuite), sinon dossier interne bundle.
+        if midi_export_dir is None:
+            import tempfile as _tempfile
+            midi_export_dir = Path(_tempfile.mkdtemp(
+                dir=bundle, prefix=".midi-export-"))
+        else:
+            midi_export_dir = Path(midi_export_dir)
+            midi_export_dir.mkdir(parents=True, exist_ok=True)
+        ctx["midi_export_dir"] = midi_export_dir
     commands: list[tuple] = []
     for op in operations:
         commands.extend(_expand(op, asset_paths, ctx))
@@ -1326,14 +1364,89 @@ def apply_operations(bundle: Path, operations: Sequence[Mapping],
         snapshot.unlink(missing_ok=True)
         raise
     _history_clear(bundle, "redo")
-    parsed = [p for p in _parse_run_output(out)
+    parsed = [_scrub_paths(p) for p in _parse_run_output(out)
               if p["command"] != "_inspect"]
-    return {
+    result = {
         "operations_applied": len(operations),
         "engine_commands": parsed,
         "session": _summarize(out, bundle),
         "message_fr": "Lot SoundCraft appliqué et session sauvée. "
                       "Exporter le mix avec audio_bounce_create.",
+    }
+    exports = ctx.get("midi_export_files") or []
+    if exports:
+        # Vérification avant publication : fichier confiné, non
+        # symlink, en-tête MIDI standard MThd, taille > 0.
+        verified = []
+        for path in exports:
+            ok = (path.is_file() and not path.is_symlink()
+                  and path.stat().st_size > 14
+                  and path.read_bytes()[:4] == b"MThd")
+            if not ok:
+                raise SoundcraftError(
+                    "engine_error",
+                    "midi_export : artefact .mid absent ou invalide "
+                    "après exécution moteur, rien publié.")
+            verified.append(str(path))
+        # Chemins internes seulement : le registre publie les
+        # artefacts dans le bundle et retire cette clé du résultat.
+        result["midi_export_files"] = verified
+    return result
+
+
+def _remeasure_audio_file(path: Path) -> Optional[dict]:
+    """Re-mesure LUFS/TP du fichier produit (ffmpeg loudnorm).
+
+    Vague 9 : le fichier publié est re-mesuré, pas seulement jugé
+    sur les mesures moteur pendant écriture. ``None`` si ffmpeg
+    absent/échec (déclaré, jamais un faux succès) ; silence =
+    ``lufs=None, silent=True`` (input_i=-inf).
+    """
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        return None
+    try:
+        proc = subprocess.run(
+            [ffmpeg, "-nostdin", "-v", "info", "-i", str(path),
+             "-map", "0:a:0", "-af", "loudnorm=print_format=json",
+             "-f", "null", "-"],
+            capture_output=True, text=True, timeout=_TIMEOUT_S,
+            shell=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    stderr = proc.stderr or ""
+    # loudnorm imprime un bloc JSON indenté en fin de stderr.
+    block = None
+    decoder = json.JSONDecoder()
+    for idx in range(len(stderr)):
+        if stderr[idx] != "{":
+            continue
+        try:
+            # raw_decode : le bloc est suivi de lignes de log ffmpeg.
+            candidate, _end = decoder.raw_decode(stderr[idx:])
+        except ValueError:
+            continue
+        if isinstance(candidate, dict) and "input_i" in candidate:
+            block = candidate
+    if block is None:
+        return None
+
+    def _num(key):
+        try:
+            value = float(block.get(key))
+        except (TypeError, ValueError):
+            return None
+        return value if math.isfinite(value) else None
+
+    lufs = _num("input_i")
+    return {
+        "file_name": path.name,
+        "lufs": lufs,
+        "true_peak_dbtp": _num("input_tp"),
+        "lra": _num("input_lra"),
+        "threshold_lufs": _num("input_thresh"),
+        "silent": lufs is None,
+        "method": "ffmpeg loudnorm (BS.1770)",
     }
 
 
@@ -1349,8 +1462,8 @@ def bounce(bundle: Path, *, mode: str, fmt: str, bit_depth: Any,
     publication, verdict QA loudness joint aux mesures.
     """
     from yourcut.mcp.soundcraft_bounce_qa import (
-        BounceQaError, qa_loudness, validate_bounce_artifacts,
-        validate_bounce_request)
+        BounceQaError, compare_measurements, qa_loudness,
+        validate_bounce_artifacts, validate_bounce_request)
     try:
         req = validate_bounce_request({
             "mode": mode, "format": fmt, "bit_depth": bit_depth,
@@ -1404,9 +1517,27 @@ def bounce(bundle: Path, *, mode: str, fmt: str, bit_depth: Any,
         # Silence déclaré, jamais un faux succès (moteur : -144).
         result["silent"] = result["lufs"] <= -100
     # Verdict QA honnête (pass/warn/fail/silent/unmeasured) sur les
-    # mesures moteur ; la re-mesure du fichier publié n'est pas
-    # branchée, donc pas de compare_measurements promis ici.
+    # mesures moteur, PLUS re-mesure du/des fichier(s) produit(s)
+    # avant publication (vague 9) et comparaison moteur/re-mesure
+    # en mode mix (tolérances 0,3 LU / 0,3 dB, compare_measurements).
     result["qa"] = qa_loudness(
         result, preset_id=loudness_preset, bit_depth=bit_depth)
-    result["qa"]["remeasured_file"] = False
+    remeasured = [_remeasure_audio_file(path) for path in files]
+    result["qa"]["remeasured_file"] = bool(remeasured) and all(
+        entry is not None for entry in remeasured)
+    result["qa"]["remeasured"] = remeasured
+    if mode == "mix" and remeasured and remeasured[0] is not None:
+        result["qa"]["comparison"] = compare_measurements(
+            result, remeasured[0])
+    elif mode == "stems":
+        result["qa"]["comparison"] = {
+            "status": "unmeasured",
+            "message_fr": "Stems : re-mesure par fichier jointe, "
+                          "pas de mesure moteur par stem à comparer."}
+    else:
+        result["qa"]["comparison"] = {
+            "status": "unmeasured",
+            "message_fr": "Re-mesure du fichier impossible "
+                          "(ffmpeg absent ou échec) : cohérence "
+                          "non prouvée, déclaré tel quel."}
     return {"result": result, "files": files}

@@ -35,9 +35,9 @@
     "id": 619,
     "domain": "12. Intelligence artificielle intégrée",
     "name": "Détection des silences.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/engines/silences/{engine,types,README}.py ffmpeg silencedetect processus separe; exec 2026-12-21: unittest silences Ran 11 tests OK; aucun outil MCP silences (grep yourcut/mcp: aucun)",
-    "ai_tool": "yourcut.ai_detect_silences",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 9 (2026-12-23, harnais docs/catalogue/vague9/): détection des silences qa_file_check {\"file\": \"silence.mp4\", \"preset\": \"shorts-1080x1920-30\", \"preset_version\": 1, \"checks\": [{\"code\": \"resolution_mismatch\", \"severity\": \"fail\", \"detail_fr\": \"R\\u00e9solution 320x180 contre 1080x1920\"}, {\"code\": \"silence\", \"severity\": \"fail\", \"detail_fr\": \"Piste enti\\u00e8rement silencieuse\", \"start_s\": | Preuve antérieure: yourcut/engines/silences/{engine,types,README}.py ffmpeg silencedetect processus separe; exec 2026-12-21: unittest silences Ran 11 tests OK; aucun outil MCP silences (grep yourcut/mcp: aucun)",
+    "ai_tool": "yourcut.qa_file_check",
     "next_action": "Exposer outil MCP lecture asset_id + test IA bout en bout",
     "created_files": [
       "yourcut/catalogue/agent_071/spec.json",

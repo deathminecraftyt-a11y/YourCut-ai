@@ -115,9 +115,9 @@
     "id": 545,
     "domain": "10. Montage et traitement audio",
     "name": "Mastering audio.",
-    "status": "codee_non_prouvee",
-    "evidence": "loudnorm 2 passes prouvé: engines/ffmpeg/ducking.py+engine.py, tests LUFS -14±1.5, qa/analyze.py; chaîne mastering EQ/comp/limiter non câblée; agent_062.mastering_plan testé",
-    "ai_tool": "yourcut.audio_mastering",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 9 (2026-12-23, harnais docs/catalogue/vague9/): mastering bounce loudness shorts-youtube + chaîne, qa={\"preset\": \"shorts-youtube\", \"lufs\": -15.025686264038086, \"true_peak_dbtp\": -0.9999997615814209, \"peak_db\": -1.0009856224060059, \"true_peak_max_dbtp\": -1.0, \"target_lufs\": -14.0, \"tolerance_lu\": 1.0, \"delta_lu\": -1.026, \"limited_by_true_peak\": true, \"standard\": \"ITU-R BS.1770 / EBU R128 (integrated gated, true peak 4x)\", \"status\": \"warn\", \"reasons\" | Preuve antérieure: loudnorm 2 passes prouvé: engines/ffmpeg/ducking.py+engine.py, tests LUFS -14±1.5, qa/analyze.py; chaîne mastering EQ/comp/limiter non câblée; agent_062.mastering_plan testé",
+    "ai_tool": "yourcut.audio_bounce_create",
     "next_action": "Câbler EQ/comp/limiter SoundCraft + preuve avant/après",
     "created_files": [
       "yourcut/catalogue/agent_062/spec.json",

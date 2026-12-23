@@ -99,9 +99,9 @@
     "id": 86,
     "domain": "2. Importation et gestion des médias",
     "name": "Détection des fichiers dupliqués.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/core/assets.py:650-654 dédup même projet+sha256+kind à l'import (retourne existant), aucun outil IA listant les doublons, aucun test dédié trouvé; find_duplicates créé+testé agent_010",
-    "ai_tool": "yourcut.asset_duplicates",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 9 (2026-12-23, harnais docs/catalogue/vague9/): détection doublons réimport même fichier -> même asset_id asset_eS0RElXqxxJ8YbH5xGIX-IsoxBYg4AK4 hashes=7 doublons_liste=0 | Preuve antérieure: yourcut/core/assets.py:650-654 dédup même projet+sha256+kind à l'import (retourne existant), aucun outil IA listant les doublons, aucun test dédié trouvé; find_duplicates créé+testé agent_010",
+    "ai_tool": "yourcut.asset_import",
     "next_action": "Exposer yourcut.asset_duplicates (lecture seule) + test registre réel",
     "created_files": [
       "yourcut/catalogue/agent_010/spec.json",

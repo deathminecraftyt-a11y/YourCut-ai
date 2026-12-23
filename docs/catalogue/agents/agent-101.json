@@ -63,9 +63,9 @@
     "id": 885,
     "domain": "17. Exportation et rendu",
     "name": "Export sans filigrane.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/export/presets.py:12,46,51-52 watermark=False force; test_export.py:87 assertFalse; suite relancee 2026-12-21: 11 tests OK; pas d'outil MCP export prouve bout en bout",
-    "ai_tool": "yourcut.export.render",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 9 (2026-12-23, harnais docs/catalogue/vague9/): export sans filigrane : preset watermark=false, rendu render_2b070a2dc7a7457b9e1098e0.mp4 sans mention imposée | Preuve antérieure: yourcut/export/presets.py:12,46,51-52 watermark=False force; test_export.py:87 assertFalse; suite relancee 2026-12-21: 11 tests OK; pas d'outil MCP export prouve bout en bout",
+    "ai_tool": "yourcut.render_create",
     "next_action": "Exposer rendu MCP approuve et prouver un export reel sans filigrane + QA.",
     "created_files": [
       "yourcut/catalogue/agent_101/spec.json",

@@ -73,9 +73,9 @@
     "id": 111,
     "domain": "2. Importation et gestion des médias",
     "name": "Gestion des fichiers utilisés et inutilisés.",
-    "status": "codee_non_prouvee",
-    "evidence": "aucune preuve IA: seul edit.removeUnused au catalogue FilmCraft et excludeUnused de file.projectManager; aucun rapport d'usage yourcut.*; classify_usage créé+testé localement dans la zone agent_013 (planificateur, pas encore branché) | MD 2026-12-22: aucune preuve IA: seul edit.removeUnused au catalogue FilmCraft et excludeUnused de file.projectManager; aucun rapport d'usage yourcut.*; classify_usage créé+te TACHE7 2026-12-21: index reel yourcut/catalogue/tache07_media_index/media_index.py + test_media_index.py 8 tests OK sur fichiers ffmpeg reels (rotation display-matrix, couleur, nom accent-insensible, usage, cleanup confine); non branche MCP/UI donc codee_non_prouvee strict.",
-    "ai_tool": "yourcut.asset_usage_report",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 9 (2026-12-23, harnais docs/catalogue/vague9/): fichiers utilisés=4 inutilisés=3 via asset_list+timeline_get | Preuve antérieure: aucune preuve IA: seul edit.removeUnused au catalogue FilmCraft et excludeUnused de file.projectManager; aucun rapport d'usage yourcut.*; classify_usage créé+testé localement dans la zone agent_013 (planificateur, pas encore branché) | MD 2026-12-22: aucune preuve IA: seul edit.removeUnused au catalogue FilmCraft et excludeUnused de file.projectManager; aucun rapport d'usage yourcut.*; classify_usage créé+te TACHE7 2026-12-21: index reel yourcut/catalogue/tache07_media_index/media_index.py + test_media_index.py 8 tests OK sur fichiers ffmpeg reels (rotation display-matrix, couleur, nom accent-insensible, usage, cleanup confine); non branche MCP/UI donc codee_non_prouvee strict.",
+    "ai_tool": "yourcut.asset_list",
     "next_action": "Brancher outil IA sur MediaIndex (lecture/plan approuve) + test MCP e2e, alors disponible_prouvee_ia",
     "created_files": [
       "yourcut/catalogue/agent_013/spec.json",

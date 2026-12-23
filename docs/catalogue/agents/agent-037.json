@@ -131,9 +131,9 @@
     "id": 325,
     "domain": "6. Masques, incrustation et composition",
     "name": "Transparence.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/mcp/server.py: propriété opacity énumérée; yourcut/core/read_tools.py effet opacity; layer.rs blend_mode. Aucune preuve bout-en-bout exécutée ici; alpha_over avec opacity testé agent_037.",
-    "ai_tool": "yourcut.layer.set_transparency",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 9 (2026-12-23, harnais docs/catalogue/vague9/): transparence opacity 0.35 RGB (42, 42, 45) vs (120, 122, 128) | Preuve antérieure: yourcut/mcp/server.py: propriété opacity énumérée; yourcut/core/read_tools.py effet opacity; layer.rs blend_mode. Aucune preuve bout-en-bout exécutée ici; alpha_over avec opacity testé agent_037.",
+    "ai_tool": "yourcut.effect_add",
     "next_action": "Prouver yourcut.layer.set_transparency sur calque réel (rendu avant/après capturé).",
     "created_files": [
       "yourcut/catalogue/agent_037/spec.json",

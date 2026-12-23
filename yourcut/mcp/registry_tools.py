@@ -842,7 +842,9 @@ TOOL_SPECS: list[dict[str, Any]] = [
           scope=WRITE),
     _spec("text_update",
           "Crée/modifie (action=set : track_id, start_ms, end_ms, "
-          "text, template_id/position optionnels en enums fermés) ou "
+          "text, template_id/position/reveal word_by_word|pop "
+          "optionnels en enums fermés, reveal_frames/opacity/pop_* "
+          "bornés comme l'opération core) ou "
           "retire (action=remove) un titre/texte à l'écran "
           "(opérations core text.set/text.remove, section texts du "
           "bundle ; chevauchement sur la même piste refusé). Exige "
@@ -868,6 +870,21 @@ TOOL_SPECS: list[dict[str, Any]] = [
                       "outro-royal-credits"]},
                   "position": {"type": "string", "enum": [
                       "center", "lower_third", "top"]},
+                  # Vague 9 : reveal core branché au schéma
+                  # (avant : refusé argument non autorisé alors que
+                  # plan_preview/text.set l'acceptait).
+                  "reveal": {"type": "string", "enum": [
+                      "word_by_word", "pop"]},
+                  "reveal_frames": {"type": "integer",
+                                    "minimum": 1, "maximum": 120},
+                  "opacity": _NUM(0, 1),
+                  "pop_frames": {"type": "integer",
+                                 "minimum": 1, "maximum": 120},
+                  "pop_scale": _NUM(0.1, 2),
+                  "pop_overshoot": _NUM(0, 0.5),
+                  "pop_easing": {"type": "string", "enum": [
+                      "linear", "ease_in", "ease_out",
+                      "ease_in_out"]},
                   **_PLAN_PROPS},
                  ["project_id", "action", "text_id", *_PLAN_REQUIRED]),
           _output({"project_id": _ID,
@@ -927,8 +944,12 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "(yourcut.publish.approve, fermé hors-ligne)."
           + _APPROVAL_NOTE,
           _input({"project_id": _ID,
+                  # Vague 9 : render_create rend render_<hex>,
+                  # les autres artefacts art_<hex> ; les deux sont
+                  # des vidéos rendues publiables en paquet local.
                   "artifact_id": {"type": "string",
-                                  "pattern": r"^art_[0-9a-f]{24}$"},
+                                  "pattern":
+                                  r"^(art|render)_[0-9a-f]{24}$"},
                   "thumbnail_artifact_id": {
                       "type": "string",
                       "pattern": r"^art_[0-9a-f]{24}$"},
@@ -1261,7 +1282,9 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "track_id,asset_id}, sampler_clear, meter_set, "
           "key_change_create, midi_import{asset_id}, "
           "ducking_automation_create{track_id,voice_track_id,"
-          "amount_db}. "
+          "amount_db}, midi_export{track_ids?} (artefact .mid "
+          "confiné publié dans le bundle, id+sha256 dans artifacts, "
+          "jamais de chemin de l'appelant). "
           "Ids piste/clip = ceux retournés par audio_session_get / "
           "engine_commands, jamais devinés." + _APPROVAL_NOTE,
           _input({"project_id": _ID,
@@ -1399,7 +1422,9 @@ TOOL_SPECS: list[dict[str, Any]] = [
           _output({"project_id": _ID,
                    "operations_applied": {"type": "integer"},
                    "engine_commands": {"type": "array"},
-                   "session": {"type": "object"}}),
+                   "session": {"type": "object"},
+                   "artifacts": {"type": "array"},
+                   "message_fr": {"type": "string"}}),
           scope=WRITE),
     _spec("audio_bounce_create",
           "Bounce SoundCraft du mix ou des stems (wav/aiff/flac, "
@@ -1408,8 +1433,10 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "stems et ensemble, plage start_s/end_s <= 4 h), artefacts "
           "confinés publiés dans le bundle, measurements avec "
           "LUFS/true-peak moteur et verdict qa "
-          "(pass/warn/fail/silent/unmeasured, BS.1770 ; re-mesure du "
-          "fichier non branchée, qa.remeasured_file=false)."
+          "(pass/warn/fail/silent/unmeasured, BS.1770 ; fichier "
+          "produit re-mesuré avant publication : "
+          "qa.remeasured_file, qa.remeasured[], qa.comparison "
+          "moteur vs re-mesure en mix)."
           + _APPROVAL_NOTE,
           _input({"project_id": _ID,
                   "mode": {"type": "string",
@@ -1686,13 +1713,21 @@ def _resolve_export_artifact(bundle: Path, artifact_id: str,
         raise CanonicalToolError(
             "artifact_invalid",
             f"Sidecar incohérent pour {artifact_id} : refusé.")
-    fmt = str(artifact.get("format") or "").lower()
+    # Artefacts _publish_artifact : format ; rendus render_create :
+    # container + file_name interne au sidecar (vague 9).
+    fmt = str(artifact.get("format")
+              or artifact.get("container") or "").lower()
     if fmt not in formats:
         raise CanonicalToolError(
             "artifact_kind_mismatch",
             f"Artefact {artifact_id} au format {fmt!r} : attendu "
             f"{'/'.join(formats)}.")
-    path = exports / f"{artifact_id}.{fmt}"
+    file_name = sidecar.get("file_name")
+    if isinstance(file_name, str) and Path(file_name).name == file_name \
+            and file_name.endswith(f".{fmt}"):
+        path = exports / file_name
+    else:
+        path = exports / f"{artifact_id}.{fmt}"
     if path.is_symlink() or not path.is_file() \
             or bundle.resolve() not in path.resolve().parents:
         raise CanonicalToolError(
@@ -3004,8 +3039,27 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
             if short == "audio_session_update":
                 asset_paths = {aid: entry[2]
                                for aid, entry in assets.items()}
-                result = _sc.apply_operations(
-                    bundle, params["operations"], asset_paths)
+                # midi_export : destination confinée interne, puis
+                # publication bundle (id+sha256, jamais de chemin).
+                jobs_root = root / ".yourcut-mcp" / "engine-jobs"
+                jobs_root.mkdir(parents=True, exist_ok=True)
+                export_dir = Path(tempfile.mkdtemp(
+                    dir=jobs_root, prefix="midi-export-"))
+                try:
+                    result = _sc.apply_operations(
+                        bundle, params["operations"], asset_paths,
+                        midi_export_dir=export_dir)
+                    produced = [Path(p) for p in
+                                result.pop("midi_export_files", [])]
+                    if produced:
+                        result["artifacts"] = [
+                            _publish_artifact(
+                                bundle, short, params, path,
+                                "midi_export", "mid",
+                                {"file_name": path.name})
+                            for path in produced]
+                finally:
+                    shutil.rmtree(export_dir, ignore_errors=True)
                 return {"project_id": project_id, **result}
             jobs_root = root / ".yourcut-mcp" / "engine-jobs"
             jobs_root.mkdir(parents=True, exist_ok=True)

@@ -216,7 +216,7 @@
       "zone": "hors_systeme"
     }
   ],
-  "manifest_sha256": "sha256:b22bf4afe230c7fc2ab27f3ea44d5cbc1672a7f94cd760d89c87e43a5db2b917",
+  "manifest_sha256": "sha256:dbfd6b4540e59f1c086cd510a2ec1c060d06e8cf8d258f9b64c46d486be25835",
   "manifest_version": "1.0.0",
   "scopes": {
     "quantum:full": {
@@ -323,7 +323,7 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Bounce SoundCraft du mix ou des stems (wav/aiff/flac, loudness_preset shorts-youtube|podcast|broadcast-ebu-r128 = -14 LUFS Shorts/YouTube ; preset/normalize refusés en stems et ensemble, plage start_s/end_s <= 4 h), artefacts confinés publiés dans le bundle, measurements avec LUFS/true-peak moteur et verdict qa (pass/warn/fail/silent/unmeasured, BS.1770 ; re-mesure du fichier non branchée, qa.remeasured_file=false). Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
+      "description_fr": "Bounce SoundCraft du mix ou des stems (wav/aiff/flac, loudness_preset shorts-youtube|podcast|broadcast-ebu-r128 = -14 LUFS Shorts/YouTube ; preset/normalize refusés en stems et ensemble, plage start_s/end_s <= 4 h), artefacts confinés publiés dans le bundle, measurements avec LUFS/true-peak moteur et verdict qa (pass/warn/fail/silent/unmeasured, BS.1770 ; fichier produit re-mesuré avant publication : qa.remeasured_file, qa.remeasured[], qa.comparison moteur vs re-mesure en mix). Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
       "input_schema_sha256": "sha256:0fdb9eb6f84d7972d388a0af258a60cb2047de621d5084be1d2ea0997c0918c4",
       "name": "yourcut.audio_bounce_create",
       "output_schema_sha256": "sha256:902c8d762f938637f870699ebacf4cc500a73b16edf4e26a3658fe2fa7f101a7",
@@ -513,10 +513,10 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Édition pro musique/son SoundCraft : lot ordonné d'opérations typées appliqué en une approbation. kinds: track_create{track_kind audio|aux|master|midi|instrument|vca|folder,name,format,instrument}, track_mix{track_id,volume_db,pan|pan_left+pan_right,mute,solo} (pan = balance stéréo/panner mono, pan_left/pan_right = panners explicites par canal, exclusifs de pan), track_input{track_id,input}, bus_create{name,format}, clip_import{asset_id,track_id,at_s}, clip_gain{clip_id,gain_db}, fade_create{clip_id,side in|out,length_samples,shape}, insert_create{track_id,slot,plugin_id,params}, insert_update{track_id,slot,params}, insert_delete{track_id,slot}, send_create{track_id,slot,bus,level_db,pre_fader}, send_update{track_id,slot,level_db}, automation_set{track_id,param,at_samples,value}, tempo_set{bpm,at_s}, marker_create{name,at_s}, midi_clip_create{track_id,start_samples,length_samples}, midi_note_create{clip_id,pitch,start_ticks,length_ticks,velocity,channel}, process_apply{process normalize|reverse|invert|gain|duplicate|time_stretch|pitch_shift|varispeed|speed_ramp|signal_generator|<plugin_id>,clip_id,params}, undo, redo, strip_update{track_id,volume_db,trim_db,pan,pan_index,mute,solo,solo_safe,phase_invert,automation_mode}, insert_bypass{track_id,slot,bypass}, insert_move{track_id,from_slot,to_slot}, send_delete{track_id,slot}, automation_write_range/automation_clear{track_id,lane,points}, automation_ducking, midi_notes_create{clip_id,notes[]}, midi_step_pattern_create, midi_note_edit, midi_notes_delete/move/velocity{clip_id,indices}, midi_quantize/transpose/velocity_change/duration_change/remove_duplicates/split_notes{clip_ids}, instrument_set/instrument_param_set/instrument_transfer, sampler_load{track_id,asset_id}, sampler_clear, meter_set, key_change_create, midi_import{asset_id}, ducking_automation_create{track_id,voice_track_id,amount_db}. Ids piste/clip = ceux retournés par audio_session_get / engine_commands, jamais devinés. Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
+      "description_fr": "Édition pro musique/son SoundCraft : lot ordonné d'opérations typées appliqué en une approbation. kinds: track_create{track_kind audio|aux|master|midi|instrument|vca|folder,name,format,instrument}, track_mix{track_id,volume_db,pan|pan_left+pan_right,mute,solo} (pan = balance stéréo/panner mono, pan_left/pan_right = panners explicites par canal, exclusifs de pan), track_input{track_id,input}, bus_create{name,format}, clip_import{asset_id,track_id,at_s}, clip_gain{clip_id,gain_db}, fade_create{clip_id,side in|out,length_samples,shape}, insert_create{track_id,slot,plugin_id,params}, insert_update{track_id,slot,params}, insert_delete{track_id,slot}, send_create{track_id,slot,bus,level_db,pre_fader}, send_update{track_id,slot,level_db}, automation_set{track_id,param,at_samples,value}, tempo_set{bpm,at_s}, marker_create{name,at_s}, midi_clip_create{track_id,start_samples,length_samples}, midi_note_create{clip_id,pitch,start_ticks,length_ticks,velocity,channel}, process_apply{process normalize|reverse|invert|gain|duplicate|time_stretch|pitch_shift|varispeed|speed_ramp|signal_generator|<plugin_id>,clip_id,params}, undo, redo, strip_update{track_id,volume_db,trim_db,pan,pan_index,mute,solo,solo_safe,phase_invert,automation_mode}, insert_bypass{track_id,slot,bypass}, insert_move{track_id,from_slot,to_slot}, send_delete{track_id,slot}, automation_write_range/automation_clear{track_id,lane,points}, automation_ducking, midi_notes_create{clip_id,notes[]}, midi_step_pattern_create, midi_note_edit, midi_notes_delete/move/velocity{clip_id,indices}, midi_quantize/transpose/velocity_change/duration_change/remove_duplicates/split_notes{clip_ids}, instrument_set/instrument_param_set/instrument_transfer, sampler_load{track_id,asset_id}, sampler_clear, meter_set, key_change_create, midi_import{asset_id}, ducking_automation_create{track_id,voice_track_id,amount_db}, midi_export{track_ids?} (artefact .mid confiné publié dans le bundle, id+sha256 dans artifacts, jamais de chemin de l'appelant). Ids piste/clip = ceux retournés par audio_session_get / engine_commands, jamais devinés. Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
       "input_schema_sha256": "sha256:e6b1ebe754e989f478e21692407f1eb1138178012a63ed106cc49d24bb4fd040",
       "name": "yourcut.audio_session_update",
-      "output_schema_sha256": "sha256:6ba1dfa3c3647b825c7834adcc3216827fe4ab062efe59cf6fad7e7e7cec9ff7",
+      "output_schema_sha256": "sha256:a8b7cd07e66ef53158cad393c94104e93c18a6131b3fa5bf86cb0ae11328c925",
       "registry": {
         "statut": "branche",
         "vague": "audio-soundcraft",
@@ -1312,7 +1312,7 @@
       },
       "approval": "enhanced",
       "description_fr": "Prépare un PAQUET LOCAL de publication (décision P1-10 A) : ZIP approuvé signé renforcé contenant la vidéo rendue (artifact_id, hash revérifié), metadata.json exact (plateforme/compte/titre/description/hashtags/visibilité/preset), manifest.json (plan_hash + sha256) et miniature optionnelle (thumbnail_artifact_id). NE PUBLIE RIEN : aucun connecteur plateforme n'est branché dans ce serveur local, aucun envoi réseau, statut package_prepared avec published=false ; l'utilisateur téléverse manuellement. L'envoi direct exigera connecteur hôte + step-up en ligne (yourcut.publish.approve, fermé hors-ligne). Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
-      "input_schema_sha256": "sha256:c028a4af475cef63cb36e1deb4ede00ea505d795b75047266432bd8cfc9b5081",
+      "input_schema_sha256": "sha256:c3e11bd8bf56f88e7b6303fc3b4afaaebb8230bf558c09c8ca5a824ebd7414c8",
       "name": "yourcut.publish_create",
       "output_schema_sha256": "sha256:fbd1ffbefffff2310bcd8a0d4a9960223687a937266102ebf5188619ec79d4a5",
       "registry": {
@@ -1710,8 +1710,8 @@
         "readOnlyHint": false
       },
       "approval": "plan",
-      "description_fr": "Crée/modifie (action=set : track_id, start_ms, end_ms, text, template_id/position optionnels en enums fermés) ou retire (action=remove) un titre/texte à l'écran (opérations core text.set/text.remove, section texts du bundle ; chevauchement sur la même piste refusé). Exige un plan approuvé par l'utilisateur (plan_preview avec l'opération text.set/text.remove exacte, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key. Rendu local : titre incrusté (title_render, style fermé du template).",
-      "input_schema_sha256": "sha256:97045de0cd96783df858f8a02ac1afc88e34d9c4d16bfa15a53c7fb6e92fe95b",
+      "description_fr": "Crée/modifie (action=set : track_id, start_ms, end_ms, text, template_id/position/reveal word_by_word|pop optionnels en enums fermés, reveal_frames/opacity/pop_* bornés comme l'opération core) ou retire (action=remove) un titre/texte à l'écran (opérations core text.set/text.remove, section texts du bundle ; chevauchement sur la même piste refusé). Exige un plan approuvé par l'utilisateur (plan_preview avec l'opération text.set/text.remove exacte, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key. Rendu local : titre incrusté (title_render, style fermé du template).",
+      "input_schema_sha256": "sha256:c417a78d994bc93a3f4dacc64040b7ae08793a4e9741e7ecbf63a3b7f9bb59dd",
       "name": "yourcut.text_update",
       "output_schema_sha256": "sha256:c0c088ba7d3df9fdeaf5187e265f003862cbfcd384077da2a17dc21105665bb5",
       "registry": {

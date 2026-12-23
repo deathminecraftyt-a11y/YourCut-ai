@@ -18,9 +18,9 @@
     "id": 222,
     "domain": "4. Transformation et manipulation de l'image",
     "name": "Comparaison avant/après.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/mcp/previews.py:629 before_after_pairs + yourcut/mcp/tests/test_previews.py:108 (tests presents, non relances ici) ; template avant/apres absent selon docs/parite/effets.md:77,174 ; pas de wipe timeline prouve",
-    "ai_tool": "yourcut.compare.before_after",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 9 (2026-12-23, harnais docs/catalogue/vague9/): comparaison avant/après render {\"job_id\": \"job_1de0191eb1454110bc36dcad\", \"kind\": \"render\", \"status\": \"succeeded\", \"progress\": 1.0, \"eta_s\": 0.0, \"eta_basis\": \"terminal\", \"elapsed_s\": null, \"message_fr\": \"Termin\\u00e9.\", \"result\": {\"project_id\": \"yc_01MAGM9AR76EG93S24KZR235GS\", \"timeline_id\": \"tl_mcp\", \"revision\": 26, \"preset_id\" | Preuve antérieure: yourcut/mcp/previews.py:629 before_after_pairs + yourcut/mcp/tests/test_previews.py:108 (tests presents, non relances ici) ; template avant/apres absent selon docs/parite/effets.md:77,174 ; pas de wipe timeline prouve",
+    "ai_tool": "yourcut.render_create",
     "next_action": "Relancer test_previews, ajouter wipe timeline (geometry.before_after_wipe) + labels, capture de preuve, exposer l'outil IA.",
     "created_files": [
       "yourcut/catalogue/agent_026/spec.json",

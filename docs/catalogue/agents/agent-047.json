@@ -115,9 +115,9 @@
     "id": 412,
     "domain": "8. Titres, textes et typographie",
     "name": "Texte animé mot par mot.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/captions/captions_job.py:60-83 (word_timestamps), 163-190 (words_from_windows), chunk/pop 2-3 mots. Animation titre generaliste mot-a-mot non prouvee bout en bout via IA.",
-    "ai_tool": "yourcut.text.animate_words",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 9 (2026-12-23, harnais docs/catalogue/vague9/): texte animé mot par mot reveal word_by_word relu | Preuve antérieure: yourcut/captions/captions_job.py:60-83 (word_timestamps), 163-190 (words_from_windows), chunk/pop 2-3 mots. Animation titre generaliste mot-a-mot non prouvee bout en bout via IA.",
+    "ai_tool": "yourcut.text_update",
     "next_action": "Generaliser le timing captions aux titres, preuve video courte via IA.",
     "created_files": [
       "yourcut/catalogue/agent_047/__init__.py",

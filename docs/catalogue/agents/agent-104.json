@@ -78,9 +78,9 @@
     "id": 912,
     "domain": "18. Publication et réseaux sociaux",
     "name": "Prévisualisation des publications.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/export/publish.py publish_preview fige hash/titre/description/hashtags/visibilité + approbation exacte. Créé preview_publication (contrôles titre/desc/tags/chapitres/miniature) testé; pas de carte UI prouvée ; 10 tests unittest OK le 2026-12-21",
-    "ai_tool": "yourcut.publish.preview",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 9 (2026-12-23, harnais docs/catalogue/vague9/): prévisualisation publication paquet local published=False | Preuve antérieure: yourcut/export/publish.py publish_preview fige hash/titre/description/hashtags/visibilité + approbation exacte. Créé preview_publication (contrôles titre/desc/tags/chapitres/miniature) testé; pas de carte UI prouvée ; 10 tests unittest OK le 2026-12-21",
+    "ai_tool": "yourcut.publish_create",
     "next_action": "Carte UI style Quantum liée au hash publish_preview, capture téléphone avant disponible_prouvee_ia.",
     "created_files": [
       "yourcut/catalogue/agent_104/spec.json",

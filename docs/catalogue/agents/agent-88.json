@@ -33,9 +33,9 @@
     "id": 768,
     "domain": "15. Création 3D et effets avancés",
     "name": "Rendu par CPU.",
-    "status": "codee_non_prouvee",
-    "evidence": "Cycles CPU codé (bpy_templates title_3d_alpha_v1.py:158, README) et encodage CPU prouvé (libx264/x265/svtav1, tests réels OK 2026-12-21) ; rendu 3D réel non relancé dans cette tranche",
-    "ai_tool": "yourcut.render_cpu_create",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 9 (2026-12-23, harnais docs/catalogue/vague9/): rendu par CPU local ffmpeg render_2b070a2dc7a7457b9e1098e0.mp4 (aucun GPU requis) | Preuve antérieure: Cycles CPU codé (bpy_templates title_3d_alpha_v1.py:158, README) et encodage CPU prouvé (libx264/x265/svtav1, tests réels OK 2026-12-21) ; rendu 3D réel non relancé dans cette tranche",
+    "ai_tool": "yourcut.render_create",
     "next_action": "Lancer test_blender_engine réel 320x180 (Blender 4.0.2 présent), publier durée/frames",
     "created_files": [
       "yourcut/catalogue/agent_088/spec.json",

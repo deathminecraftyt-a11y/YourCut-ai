@@ -1,8 +1,8 @@
-"""STATUT VAGUE 5 (2026-12-23) : branché dans ``audio_bounce_create``
+"""STATUT VAGUE 9 (2026-12-23) : branché dans ``audio_bounce_create``
 (validation avant approbation + artefacts confinés + verdict QA dans
-``measurements.qa``) ; ``plan_stem_names``/``compare_measurements``
-restent des briques non exposées (noms moteur, re-mesure fichier non
-branchée), jamais comptées capacités.
+``measurements.qa`` + re-mesure du fichier produit avant publication
+et ``compare_measurements`` en mode mix) ; ``plan_stem_names`` reste
+une brique non exposée (noms moteur), jamais comptée capacité.
 
 Validation bounce/stems SoundCraft + QA loudness BS.1770 (module disjoint).
 

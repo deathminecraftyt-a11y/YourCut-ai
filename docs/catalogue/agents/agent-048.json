@@ -3,9 +3,9 @@
     "id": 414,
     "domain": "8. Titres, textes et typographie",
     "name": "Apparition progressive.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/templates/README.md (entrées ressort décalées, reduced_motion fade-only; aucun moteur de rendu ne les consomme) + nouveau text_animation.progressive_reveal, 6 tests unittest OK exécutés localement, pas de rendu bout en bout",
-    "ai_tool": "yourcut.text_progressive_reveal",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 9 (2026-12-23, harnais docs/catalogue/vague9/): apparition progressive reveal pop/word_by_word relu | Preuve antérieure: yourcut/templates/README.md (entrées ressort décalées, reduced_motion fade-only; aucun moteur de rendu ne les consomme) + nouveau text_animation.progressive_reveal, 6 tests unittest OK exécutés localement, pas de rendu bout en bout",
+    "ai_tool": "yourcut.text_update",
     "next_action": "Brancher le plan au moteur de rendu séparé et prouver par capture/vidéo téléphone.",
     "created_files": [
       "yourcut/catalogue/agent_048/spec.json",

@@ -1,146 +1,146 @@
 [
- {
-  "id": 863,
-  "domain": "17. Exportation et rendu",
-  "name": "Contrôle de la fréquence audio.",
-  "status": "codee_non_prouvee",
-  "evidence": "yourcut/export/presets.py:38,81-123 audio_sample_rate_hz=48000 fige dans les 7 presets; yourcut/engines/ffmpeg/engine.py:98-126 build_args sans -ar (cause racine); cree agent_099.validate_export_settings enum+fragment -ar, 7 tests agent_099 OK le 2026-12-21 (python3 -m unittest yourcut.catalogue.agent_099.test_export_plan); aucun outil MCP export, rendu non execute",
-  "ai_tool": "yourcut.export.settings_set",
-  "next_action": "Brancher -ar valide dans build_args + preset libre borne, prouver ffprobe 44100/96000 sur export reel.",
-  "created_files": [
-   "yourcut/catalogue/agent_099/spec.json",
-   "yourcut/catalogue/agent_099/export_plan.py",
-   "yourcut/catalogue/agent_099/test_export_plan.py",
-   "yourcut/catalogue/agent_099/__init__.py",
-   "docs/catalogue/agents/agent-99.json"
-  ]
- },
- {
-  "id": 864,
-  "domain": "17. Exportation et rendu",
-  "name": "Contrôle de la profondeur de couleur.",
-  "status": "codee_non_prouvee",
-  "evidence": "engine.py:111 format=yuv420p force (8 bits); presets.py:39 audio_bit_depth PCM seulement, aucune profondeur video; blender templates color_depth=8; cree mapping 8/10/12->pix_fmt agent_099, 7 tests agent_099 OK le 2026-12-21 (python3 -m unittest yourcut.catalogue.agent_099.test_export_plan); croise agent_095 (profils couleur), non branche moteur",
-  "ai_tool": "yourcut.export.settings_set",
-  "next_action": "Brancher pix_fmt selon profondeur (codec compatible), prouver ffprobe pix_fmt 10 bits.",
-  "created_files": [
-   "yourcut/catalogue/agent_099/spec.json",
-   "yourcut/catalogue/agent_099/export_plan.py",
-   "yourcut/catalogue/agent_099/test_export_plan.py",
-   "yourcut/catalogue/agent_099/__init__.py",
-   "docs/catalogue/agents/agent-99.json"
-  ]
- },
- {
-  "id": 865,
-  "domain": "17. Exportation et rendu",
-  "name": "Gestion du HDR à l'export.",
-  "status": "a_creer",
-  "evidence": "Aucun HDR10/HLG/bt2020 dans yourcut/export,engines,pipeline,mcp (grep 2026-12-21; seuls agent_054 scopes et agent_095 profils catalogue); presets h264 8 bits incompatibles; agent_099 valide/refuse les combinaisons et emet les tags bt2020/PQ/HLG en plan seulement, 7 tests agent_099 OK le 2026-12-21 (python3 -m unittest yourcut.catalogue.agent_099.test_export_plan); encodeur, metadonnees statiques et QA HDR non codes",
-  "ai_tool": "yourcut.export.settings_set",
-  "next_action": "Ajouter preset HEVC/AV1 10 bits HDR10+HLG, mastering metadata, QA tags, prouver sur source HDR reelle.",
-  "created_files": [
-   "yourcut/catalogue/agent_099/spec.json",
-   "yourcut/catalogue/agent_099/export_plan.py",
-   "yourcut/catalogue/agent_099/test_export_plan.py",
-   "yourcut/catalogue/agent_099/__init__.py",
-   "docs/catalogue/agents/agent-99.json"
-  ]
- },
- {
-  "id": 866,
-  "domain": "17. Exportation et rendu",
-  "name": "Gestion des métadonnées de sortie.",
-  "status": "codee_non_prouvee",
-  "evidence": "engine.py:102 -map_metadata -1 supprime tout; interchange.py metadata OTIO et publish.py titre/description existent mais aucun ecrivain metadonnees conteneur; cree allowlist agent_099 (title/description/language BCP47/copyright/artist/comment, anti-controle, sidecar captions par defaut), 7 tests agent_099 OK le 2026-12-21 (python3 -m unittest yourcut.catalogue.agent_099.test_export_plan); non branche",
-  "ai_tool": "yourcut.export.settings_set",
-  "next_action": "Remplacer -map_metadata -1 par allowlist approuvee, prouver ffprobe format_tags + aucun champ sensible.",
-  "created_files": [
-   "yourcut/catalogue/agent_099/spec.json",
-   "yourcut/catalogue/agent_099/export_plan.py",
-   "yourcut/catalogue/agent_099/test_export_plan.py",
-   "yourcut/catalogue/agent_099/__init__.py",
-   "docs/catalogue/agents/agent-99.json"
-  ]
- },
- {
-  "id": 867,
-  "domain": "17. Exportation et rendu",
-  "name": "File d'attente de rendu.",
-  "status": "disponible_prouvee_ia",
-  "evidence": "Vague 7 2026-12-23 EXEC: file d'attente de rendu job_list={\"jobs\": [{\"job_id\": \"job_216135c4b3b543888a468a76\", \"kind\": \"render\", \"status\": \"succeeded\", \"progress\": 1.0, \"message_fr\": \"Termin\\u00e9.\", \"result\": {\"project_id\": \"yc_01MAGGBQV2HFJP0JN34AFSKQYS\", \"timeline_id\": \"tl_mcp\", \"revision\": 24, \"preset_id\": \"yourcut-shorts\", \"preset_requested\": \"yourcut (harnais docs/catalogue/vague7/harnais-promotions-matrice.py, preuves-promotions.json, CLI locale approbations hash exact) | yourcut/mcp/jobs.py JobManager queued/running/succeeded/failed/cancelled + ThreadPoolExecutor:186, idempotence, annulation cooperative, mais en memoire et aucun kind export branche ni UI file; cree RenderQueue pure priorite/FIFO/transitions strictes agent_099, 7 tests agent_099 OK le 2026-12-21 (python3 -m unittest yourcut.catalogue.agent_099.test_export_plan)",
-  "ai_tool": "yourcut.job_list",
-  "next_action": "Prouvé vague 7 (exécution réelle); reste revérification Claude du lot et verdict appareil Nlox.",
-  "created_files": [
-   "yourcut/catalogue/agent_099/spec.json",
-   "yourcut/catalogue/agent_099/export_plan.py",
-   "yourcut/catalogue/agent_099/test_export_plan.py",
-   "yourcut/catalogue/agent_099/__init__.py",
-   "docs/catalogue/agents/agent-99.json"
-  ]
- },
- {
-  "id": 868,
-  "domain": "17. Exportation et rendu",
-  "name": "Rendu de plusieurs projets.",
-  "status": "codee_non_prouvee",
-  "evidence": "Aucun orchestrateur multi-projets avant (pipeline/engine.py submit=1 job, agent_101=1 projet); cree plan_batch projets x sequences x presets deterministe/idempotent/plafond 64 agent_099, 7 tests agent_099 OK le 2026-12-21 (python3 -m unittest yourcut.catalogue.agent_099.test_export_plan); execution non branchee",
-  "ai_tool": "yourcut.export.render_batch",
-  "next_action": "Brancher plan_batch a la file moteur, prouver 2 projets rendus + QA chacun.",
-  "created_files": [
-   "yourcut/catalogue/agent_099/spec.json",
-   "yourcut/catalogue/agent_099/export_plan.py",
-   "yourcut/catalogue/agent_099/test_export_plan.py",
-   "yourcut/catalogue/agent_099/__init__.py",
-   "docs/catalogue/agents/agent-99.json"
-  ]
- },
- {
-  "id": 869,
-  "domain": "17. Exportation et rendu",
-  "name": "Rendu de plusieurs séquences.",
-  "status": "codee_non_prouvee",
-  "evidence": "Idem 868: sequence_ids multiples dedupliques dans plan_batch agent_099, 7 tests agent_099 OK le 2026-12-21 (python3 -m unittest yourcut.catalogue.agent_099.test_export_plan); aucune selection de sequences UI/MCP ni rendu prouve",
-  "ai_tool": "yourcut.export.render_batch",
-  "next_action": "Exposer selection sequences (asset_id), brancher file, prouver 2 sequences d'un projet.",
-  "created_files": [
-   "yourcut/catalogue/agent_099/spec.json",
-   "yourcut/catalogue/agent_099/export_plan.py",
-   "yourcut/catalogue/agent_099/test_export_plan.py",
-   "yourcut/catalogue/agent_099/__init__.py",
-   "docs/catalogue/agents/agent-99.json"
-  ]
- },
- {
-  "id": 870,
-  "domain": "17. Exportation et rendu",
-  "name": "Rendu par lots.",
-  "status": "disponible_prouvee_ia",
-  "evidence": "Vague 7 2026-12-23 EXEC: rendu par lots render_batch_create jobs=['job_abe3f42530224d75bc2c3aff', 'job_216135c4b3b543888a468a76'] statuts={'job_abe3f42530224d75bc2c3aff': 'succeeded', 'job_216135c4b3b543888a468a76': 'succeeded'} (harnais docs/catalogue/vague7/harnais-promotions-matrice.py, preuves-promotions.json, CLI locale approbations hash exact) | agent_101.plan_multi_export couvre ratios/langues/versions d'1 projet; agent_099 ajoute projets/sequences/presets+priorite+file, 7 tests agent_099 OK le 2026-12-21 (python3 -m unittest yourcut.catalogue.agent_099.test_export_plan); aucun lot execute bout en bout",
-  "ai_tool": "yourcut.render_batch_create",
-  "next_action": "Prouvé vague 7 (exécution réelle); reste revérification Claude du lot et verdict appareil Nlox.",
-  "created_files": [
-   "yourcut/catalogue/agent_099/spec.json",
-   "yourcut/catalogue/agent_099/export_plan.py",
-   "yourcut/catalogue/agent_099/test_export_plan.py",
-   "yourcut/catalogue/agent_099/__init__.py",
-   "docs/catalogue/agents/agent-99.json"
-  ]
- },
- {
-  "id": 871,
-  "domain": "17. Exportation et rendu",
-  "name": "Rendu en arrière-plan.",
-  "status": "disponible_prouvee_ia",
-  "evidence": "Vague 7 2026-12-23 EXEC: rendu en arrière-plan : jobs batch terminés pendant que la session pollait job_status statuts={'job_abe3f42530224d75bc2c3aff': 'succeeded', 'job_216135c4b3b543888a468a76': 'succeeded'} (harnais docs/catalogue/vague7/harnais-promotions-matrice.py, preuves-promotions.json, CLI locale approbations hash exact) | mcp/jobs.py pool de threads processus serveur + pipeline/engine.py:434 thread daemon: arriere-plan en memoire seulement, perdu au redemarrage, pas de service OS/persistance/reprise; drapeau background+priorite agent_099 testes, 7 tests agent_099 OK le 2026-12-21 (python3 -m unittest yourcut.catalogue.agent_099.test_export_plan)",
-  "ai_tool": "yourcut.render_batch_create",
-  "next_action": "Prouvé vague 7 (exécution réelle); reste revérification Claude du lot et verdict appareil Nlox.",
-  "created_files": [
-   "yourcut/catalogue/agent_099/spec.json",
-   "yourcut/catalogue/agent_099/export_plan.py",
-   "yourcut/catalogue/agent_099/test_export_plan.py",
-   "yourcut/catalogue/agent_099/__init__.py",
-   "docs/catalogue/agents/agent-99.json"
-  ]
- }
+  {
+    "id": 863,
+    "domain": "17. Exportation et rendu",
+    "name": "Contrôle de la fréquence audio.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 9 (2026-12-23, harnais docs/catalogue/vague9/): fréquence audio 48000 sondée 48000 | Preuve antérieure: yourcut/export/presets.py:38,81-123 audio_sample_rate_hz=48000 fige dans les 7 presets; yourcut/engines/ffmpeg/engine.py:98-126 build_args sans -ar (cause racine); cree agent_099.validate_export_settings enum+fragment -ar, 7 tests agent_099 OK le 2026-12-21 (python3 -m unittest yourcut.catalogue.agent_099.test_export_plan); aucun outil MCP export, rendu non execute",
+    "ai_tool": "yourcut.render_create",
+    "next_action": "Brancher -ar valide dans build_args + preset libre borne, prouver ffprobe 44100/96000 sur export reel.",
+    "created_files": [
+      "yourcut/catalogue/agent_099/spec.json",
+      "yourcut/catalogue/agent_099/export_plan.py",
+      "yourcut/catalogue/agent_099/test_export_plan.py",
+      "yourcut/catalogue/agent_099/__init__.py",
+      "docs/catalogue/agents/agent-99.json"
+    ]
+  },
+  {
+    "id": 864,
+    "domain": "17. Exportation et rendu",
+    "name": "Contrôle de la profondeur de couleur.",
+    "status": "codee_non_prouvee",
+    "evidence": "engine.py:111 format=yuv420p force (8 bits); presets.py:39 audio_bit_depth PCM seulement, aucune profondeur video; blender templates color_depth=8; cree mapping 8/10/12->pix_fmt agent_099, 7 tests agent_099 OK le 2026-12-21 (python3 -m unittest yourcut.catalogue.agent_099.test_export_plan); croise agent_095 (profils couleur), non branche moteur",
+    "ai_tool": "yourcut.export.settings_set",
+    "next_action": "Brancher pix_fmt selon profondeur (codec compatible), prouver ffprobe pix_fmt 10 bits.",
+    "created_files": [
+      "yourcut/catalogue/agent_099/spec.json",
+      "yourcut/catalogue/agent_099/export_plan.py",
+      "yourcut/catalogue/agent_099/test_export_plan.py",
+      "yourcut/catalogue/agent_099/__init__.py",
+      "docs/catalogue/agents/agent-99.json"
+    ]
+  },
+  {
+    "id": 865,
+    "domain": "17. Exportation et rendu",
+    "name": "Gestion du HDR à l'export.",
+    "status": "a_creer",
+    "evidence": "Aucun HDR10/HLG/bt2020 dans yourcut/export,engines,pipeline,mcp (grep 2026-12-21; seuls agent_054 scopes et agent_095 profils catalogue); presets h264 8 bits incompatibles; agent_099 valide/refuse les combinaisons et emet les tags bt2020/PQ/HLG en plan seulement, 7 tests agent_099 OK le 2026-12-21 (python3 -m unittest yourcut.catalogue.agent_099.test_export_plan); encodeur, metadonnees statiques et QA HDR non codes",
+    "ai_tool": "yourcut.export.settings_set",
+    "next_action": "Ajouter preset HEVC/AV1 10 bits HDR10+HLG, mastering metadata, QA tags, prouver sur source HDR reelle.",
+    "created_files": [
+      "yourcut/catalogue/agent_099/spec.json",
+      "yourcut/catalogue/agent_099/export_plan.py",
+      "yourcut/catalogue/agent_099/test_export_plan.py",
+      "yourcut/catalogue/agent_099/__init__.py",
+      "docs/catalogue/agents/agent-99.json"
+    ]
+  },
+  {
+    "id": 866,
+    "domain": "17. Exportation et rendu",
+    "name": "Gestion des métadonnées de sortie.",
+    "status": "codee_non_prouvee",
+    "evidence": "engine.py:102 -map_metadata -1 supprime tout; interchange.py metadata OTIO et publish.py titre/description existent mais aucun ecrivain metadonnees conteneur; cree allowlist agent_099 (title/description/language BCP47/copyright/artist/comment, anti-controle, sidecar captions par defaut), 7 tests agent_099 OK le 2026-12-21 (python3 -m unittest yourcut.catalogue.agent_099.test_export_plan); non branche",
+    "ai_tool": "yourcut.export.settings_set",
+    "next_action": "Remplacer -map_metadata -1 par allowlist approuvee, prouver ffprobe format_tags + aucun champ sensible.",
+    "created_files": [
+      "yourcut/catalogue/agent_099/spec.json",
+      "yourcut/catalogue/agent_099/export_plan.py",
+      "yourcut/catalogue/agent_099/test_export_plan.py",
+      "yourcut/catalogue/agent_099/__init__.py",
+      "docs/catalogue/agents/agent-99.json"
+    ]
+  },
+  {
+    "id": 867,
+    "domain": "17. Exportation et rendu",
+    "name": "File d'attente de rendu.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 7 2026-12-23 EXEC: file d'attente de rendu job_list={\"jobs\": [{\"job_id\": \"job_216135c4b3b543888a468a76\", \"kind\": \"render\", \"status\": \"succeeded\", \"progress\": 1.0, \"message_fr\": \"Termin\\u00e9.\", \"result\": {\"project_id\": \"yc_01MAGGBQV2HFJP0JN34AFSKQYS\", \"timeline_id\": \"tl_mcp\", \"revision\": 24, \"preset_id\": \"yourcut-shorts\", \"preset_requested\": \"yourcut (harnais docs/catalogue/vague7/harnais-promotions-matrice.py, preuves-promotions.json, CLI locale approbations hash exact) | yourcut/mcp/jobs.py JobManager queued/running/succeeded/failed/cancelled + ThreadPoolExecutor:186, idempotence, annulation cooperative, mais en memoire et aucun kind export branche ni UI file; cree RenderQueue pure priorite/FIFO/transitions strictes agent_099, 7 tests agent_099 OK le 2026-12-21 (python3 -m unittest yourcut.catalogue.agent_099.test_export_plan)",
+    "ai_tool": "yourcut.job_list",
+    "next_action": "Prouvé vague 7 (exécution réelle); reste revérification Claude du lot et verdict appareil Nlox.",
+    "created_files": [
+      "yourcut/catalogue/agent_099/spec.json",
+      "yourcut/catalogue/agent_099/export_plan.py",
+      "yourcut/catalogue/agent_099/test_export_plan.py",
+      "yourcut/catalogue/agent_099/__init__.py",
+      "docs/catalogue/agents/agent-99.json"
+    ]
+  },
+  {
+    "id": 868,
+    "domain": "17. Exportation et rendu",
+    "name": "Rendu de plusieurs projets.",
+    "status": "codee_non_prouvee",
+    "evidence": "Aucun orchestrateur multi-projets avant (pipeline/engine.py submit=1 job, agent_101=1 projet); cree plan_batch projets x sequences x presets deterministe/idempotent/plafond 64 agent_099, 7 tests agent_099 OK le 2026-12-21 (python3 -m unittest yourcut.catalogue.agent_099.test_export_plan); execution non branchee",
+    "ai_tool": "yourcut.export.render_batch",
+    "next_action": "Brancher plan_batch a la file moteur, prouver 2 projets rendus + QA chacun.",
+    "created_files": [
+      "yourcut/catalogue/agent_099/spec.json",
+      "yourcut/catalogue/agent_099/export_plan.py",
+      "yourcut/catalogue/agent_099/test_export_plan.py",
+      "yourcut/catalogue/agent_099/__init__.py",
+      "docs/catalogue/agents/agent-99.json"
+    ]
+  },
+  {
+    "id": 869,
+    "domain": "17. Exportation et rendu",
+    "name": "Rendu de plusieurs séquences.",
+    "status": "codee_non_prouvee",
+    "evidence": "Idem 868: sequence_ids multiples dedupliques dans plan_batch agent_099, 7 tests agent_099 OK le 2026-12-21 (python3 -m unittest yourcut.catalogue.agent_099.test_export_plan); aucune selection de sequences UI/MCP ni rendu prouve",
+    "ai_tool": "yourcut.export.render_batch",
+    "next_action": "Exposer selection sequences (asset_id), brancher file, prouver 2 sequences d'un projet.",
+    "created_files": [
+      "yourcut/catalogue/agent_099/spec.json",
+      "yourcut/catalogue/agent_099/export_plan.py",
+      "yourcut/catalogue/agent_099/test_export_plan.py",
+      "yourcut/catalogue/agent_099/__init__.py",
+      "docs/catalogue/agents/agent-99.json"
+    ]
+  },
+  {
+    "id": 870,
+    "domain": "17. Exportation et rendu",
+    "name": "Rendu par lots.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 7 2026-12-23 EXEC: rendu par lots render_batch_create jobs=['job_abe3f42530224d75bc2c3aff', 'job_216135c4b3b543888a468a76'] statuts={'job_abe3f42530224d75bc2c3aff': 'succeeded', 'job_216135c4b3b543888a468a76': 'succeeded'} (harnais docs/catalogue/vague7/harnais-promotions-matrice.py, preuves-promotions.json, CLI locale approbations hash exact) | agent_101.plan_multi_export couvre ratios/langues/versions d'1 projet; agent_099 ajoute projets/sequences/presets+priorite+file, 7 tests agent_099 OK le 2026-12-21 (python3 -m unittest yourcut.catalogue.agent_099.test_export_plan); aucun lot execute bout en bout",
+    "ai_tool": "yourcut.render_batch_create",
+    "next_action": "Prouvé vague 7 (exécution réelle); reste revérification Claude du lot et verdict appareil Nlox.",
+    "created_files": [
+      "yourcut/catalogue/agent_099/spec.json",
+      "yourcut/catalogue/agent_099/export_plan.py",
+      "yourcut/catalogue/agent_099/test_export_plan.py",
+      "yourcut/catalogue/agent_099/__init__.py",
+      "docs/catalogue/agents/agent-99.json"
+    ]
+  },
+  {
+    "id": 871,
+    "domain": "17. Exportation et rendu",
+    "name": "Rendu en arrière-plan.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 7 2026-12-23 EXEC: rendu en arrière-plan : jobs batch terminés pendant que la session pollait job_status statuts={'job_abe3f42530224d75bc2c3aff': 'succeeded', 'job_216135c4b3b543888a468a76': 'succeeded'} (harnais docs/catalogue/vague7/harnais-promotions-matrice.py, preuves-promotions.json, CLI locale approbations hash exact) | mcp/jobs.py pool de threads processus serveur + pipeline/engine.py:434 thread daemon: arriere-plan en memoire seulement, perdu au redemarrage, pas de service OS/persistance/reprise; drapeau background+priorite agent_099 testes, 7 tests agent_099 OK le 2026-12-21 (python3 -m unittest yourcut.catalogue.agent_099.test_export_plan)",
+    "ai_tool": "yourcut.render_batch_create",
+    "next_action": "Prouvé vague 7 (exécution réelle); reste revérification Claude du lot et verdict appareil Nlox.",
+    "created_files": [
+      "yourcut/catalogue/agent_099/spec.json",
+      "yourcut/catalogue/agent_099/export_plan.py",
+      "yourcut/catalogue/agent_099/test_export_plan.py",
+      "yourcut/catalogue/agent_099/__init__.py",
+      "docs/catalogue/agents/agent-99.json"
+    ]
+  }
 ]

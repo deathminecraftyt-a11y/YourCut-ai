@@ -1,122 +1,122 @@
 [
- {
-  "id": 925,
-  "domain": "18. Publication et réseaux sociaux",
-  "name": "Gestion des Content Credentials.",
-  "status": "moteur_separe",
-  "evidence": "Aucun code C2PA avant (grep c2pa/content credential vide hors agent_106). Cree: plan_content_credentials (assertions c2pa.actions/hash/ai_generated, signed=False) teste OK 2026-12-21; aucun signataire ni verification.",
-  "ai_tool": "yourcut.publish.content_credentials",
-  "next_action": "Brancher moteur C2PA separe (signature+verification), prouver sur export reel, jamais presenter un plan comme signe.",
-  "created_files": [
-   "yourcut/catalogue/agent_106/spec.json",
-   "yourcut/catalogue/agent_106/publish_collab.py",
-   "yourcut/catalogue/agent_106/test_publish_collab.py",
-   "yourcut/catalogue/agent_106/__init__.py"
-  ]
- },
- {
-  "id": 926,
-  "domain": "18. Publication et réseaux sociaux",
-  "name": "Export des métadonnées sociales.",
-  "status": "codee_non_prouvee",
-  "evidence": "yourcut/export/publish.py PublishRequest (titre/description/hashtags/visibilite, hash plan, approbation HMAC) + tests export OK (16 tests export+collab relances 2026-12-21). Cree: export_social_metadata limites par plateforme/hashtags dedup teste OK; aucun outil MCP publish expose.",
-  "ai_tool": "yourcut.publish.export_metadata",
-  "next_action": "Exposer outil MCP lecture/plan, revalider limites contre API autorisee, prouver apercu exact approuve.",
-  "created_files": [
-   "yourcut/catalogue/agent_106/spec.json",
-   "yourcut/catalogue/agent_106/publish_collab.py",
-   "yourcut/catalogue/agent_106/test_publish_collab.py",
-   "yourcut/catalogue/agent_106/__init__.py"
-  ]
- },
- {
-  "id": 927,
-  "domain": "18. Publication et réseaux sociaux",
-  "name": "Création de plusieurs miniatures pour un même contenu.",
-  "status": "codee_non_prouvee",
-  "evidence": "yourcut/mcp/previews.py contact_sheet/frames seulement, pas de miniatures design. Cree: plan_thumbnails variantes 1280x720, texte <=5 mots, min_font 72px, safe-zone 7% (motion-design-premium) teste OK; aucun rendu ni controle visuel.",
-  "ai_tool": "yourcut.publish.thumbnails",
-  "next_action": "Brancher rendu separe style Quantum, capturer variantes clair/sombre mobile, validation humaine avant choix.",
-  "created_files": [
-   "yourcut/catalogue/agent_106/spec.json",
-   "yourcut/catalogue/agent_106/publish_collab.py",
-   "yourcut/catalogue/agent_106/test_publish_collab.py",
-   "yourcut/catalogue/agent_106/__init__.py"
-  ]
- },
- {
-  "id": 928,
-  "domain": "18. Publication et réseaux sociaux",
-  "name": "Génération de variantes de titres.",
-  "status": "codee_non_prouvee",
-  "evidence": "Aucun generateur avant (grep title variant vide). Cree: title_variants deterministe borne par plateforme, dedup teste OK; pas d'IA branchee ni choix UI/MCP.",
-  "ai_tool": "yourcut.publish.title_variants",
-  "next_action": "Exposer outil MCP + UI de choix, option IA BYOK consentie, aucune promesse de performance.",
-  "created_files": [
-   "yourcut/catalogue/agent_106/spec.json",
-   "yourcut/catalogue/agent_106/publish_collab.py",
-   "yourcut/catalogue/agent_106/test_publish_collab.py",
-   "yourcut/catalogue/agent_106/__init__.py"
-  ]
- },
- {
-  "id": 929,
-  "domain": "18. Publication et réseaux sociaux",
-  "name": "Suivi des publications.",
-  "status": "codee_non_prouvee",
-  "evidence": "yourcut/export/publish.py journalise publish.preview/approved/started/done(url)/failed usage unique, tests OK. Cree: track_publications replie les evenements en etats/compteurs teste OK; aucun publisher reel ni tableau de suivi prouve.",
-  "ai_tool": "yourcut.publish.track",
-  "next_action": "Brancher au journal reel + vue suivi, prouver une publication reelle approuvee de bout en bout.",
-  "created_files": [
-   "yourcut/catalogue/agent_106/spec.json",
-   "yourcut/catalogue/agent_106/publish_collab.py",
-   "yourcut/catalogue/agent_106/test_publish_collab.py",
-   "yourcut/catalogue/agent_106/__init__.py"
-  ]
- },
- {
-  "id": 930,
-  "domain": "18. Publication et réseaux sociaux",
-  "name": "Analyse des performances via API autorisée.",
-  "status": "materiel_cloud_licence",
-  "evidence": "Aucune collecte analytics/API plateforme dans yourcut/ (grep analytics vide). Cree: analyse_performance agrege vues/clics/CTR/temps moyen depuis lignes fournies, teste OK; compte/API autorisee et consentement absents.",
-  "ai_tool": "yourcut.publish.performance",
-  "next_action": "Connecter API officielle du compte de Nlox (OAuth, lecture seule), prouver metriques reelles; jamais de scraping.",
-  "created_files": [
-   "yourcut/catalogue/agent_106/spec.json",
-   "yourcut/catalogue/agent_106/publish_collab.py",
-   "yourcut/catalogue/agent_106/test_publish_collab.py",
-   "yourcut/catalogue/agent_106/__init__.py"
-  ]
- },
- {
-  "id": 931,
-  "domain": "19. Collaboration et travail en équipe",
-  "name": "Partage de projets.",
-  "status": "codee_non_prouvee",
-  "evidence": "Reception prouvee: yourcut/collab/import_bundle.py zip borne/quarantaine/anti-traversal, tests collab OK 2026-12-21. Cree: plan_project_share (role, expiration, hash bundle, approbation) teste OK; aucun envoi/lien de partage code.",
-  "ai_tool": "yourcut.collab.share_project",
-  "next_action": "Implementer envoi bundle approuve + lien expire, prouver aller-retour partage/import sandboxe.",
-  "created_files": [
-   "yourcut/catalogue/agent_106/spec.json",
-   "yourcut/catalogue/agent_106/publish_collab.py",
-   "yourcut/catalogue/agent_106/test_publish_collab.py",
-   "yourcut/catalogue/agent_106/__init__.py"
-  ]
- },
- {
-  "id": 932,
-  "domain": "19. Collaboration et travail en équipe",
-  "name": "Invitations de collaborateurs.",
-  "status": "codee_non_prouvee",
-  "evidence": "Aucun systeme d'invitation avant (grep invite vide hors vault). Cree: plan_invite (email valide, roles sans admin, expiration, jeton hash-seulement usage unique) teste OK; aucun envoi, acceptation ni comptes collaborateurs.",
-  "ai_tool": "yourcut.collab.invite",
-  "next_action": "Brancher comptes Quantum + envoi approuve, prouver invitation acceptee/refusee/expiree sans jeton en clair.",
-  "created_files": [
-   "yourcut/catalogue/agent_106/spec.json",
-   "yourcut/catalogue/agent_106/publish_collab.py",
-   "yourcut/catalogue/agent_106/test_publish_collab.py",
-   "yourcut/catalogue/agent_106/__init__.py"
-  ]
- }
+  {
+    "id": 925,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Gestion des Content Credentials.",
+    "status": "moteur_separe",
+    "evidence": "Aucun code C2PA avant (grep c2pa/content credential vide hors agent_106). Cree: plan_content_credentials (assertions c2pa.actions/hash/ai_generated, signed=False) teste OK 2026-12-21; aucun signataire ni verification.",
+    "ai_tool": "yourcut.publish.content_credentials",
+    "next_action": "Brancher moteur C2PA separe (signature+verification), prouver sur export reel, jamais presenter un plan comme signe.",
+    "created_files": [
+      "yourcut/catalogue/agent_106/spec.json",
+      "yourcut/catalogue/agent_106/publish_collab.py",
+      "yourcut/catalogue/agent_106/test_publish_collab.py",
+      "yourcut/catalogue/agent_106/__init__.py"
+    ]
+  },
+  {
+    "id": 926,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Export des métadonnées sociales.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 9 (2026-12-23, harnais docs/catalogue/vague9/): export des métadonnées sociales artefact {\"project_id\": \"yc_01MAGM9AR76EG93S24KZR235GS\", \"artifact\": {\"artifact_id\": \"art_0e0076b55a47caf78b7479a6\", \"kind\": \"publish_metadata\", \"format\": \"json\", \"sha256\": \"sha256:509ac5ebc538340c72ed7a1a3d7a9c77b299d7bf7fa20766ee84a39d0a2ad594\", \"size_bytes | Preuve antérieure: yourcut/export/publish.py PublishRequest (titre/description/hashtags/visibilite, hash plan, approbation HMAC) + tests export OK (16 tests export+collab relances 2026-12-21). Cree: export_social_metadata limites par plateforme/hashtags dedup teste OK; aucun outil MCP publish expose.",
+    "ai_tool": "yourcut.publish_metadata_generate",
+    "next_action": "Exposer outil MCP lecture/plan, revalider limites contre API autorisee, prouver apercu exact approuve.",
+    "created_files": [
+      "yourcut/catalogue/agent_106/spec.json",
+      "yourcut/catalogue/agent_106/publish_collab.py",
+      "yourcut/catalogue/agent_106/test_publish_collab.py",
+      "yourcut/catalogue/agent_106/__init__.py"
+    ]
+  },
+  {
+    "id": 927,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Création de plusieurs miniatures pour un même contenu.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/mcp/previews.py contact_sheet/frames seulement, pas de miniatures design. Cree: plan_thumbnails variantes 1280x720, texte <=5 mots, min_font 72px, safe-zone 7% (motion-design-premium) teste OK; aucun rendu ni controle visuel.",
+    "ai_tool": "yourcut.publish.thumbnails",
+    "next_action": "Brancher rendu separe style Quantum, capturer variantes clair/sombre mobile, validation humaine avant choix.",
+    "created_files": [
+      "yourcut/catalogue/agent_106/spec.json",
+      "yourcut/catalogue/agent_106/publish_collab.py",
+      "yourcut/catalogue/agent_106/test_publish_collab.py",
+      "yourcut/catalogue/agent_106/__init__.py"
+    ]
+  },
+  {
+    "id": 928,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Génération de variantes de titres.",
+    "status": "codee_non_prouvee",
+    "evidence": "Aucun generateur avant (grep title variant vide). Cree: title_variants deterministe borne par plateforme, dedup teste OK; pas d'IA branchee ni choix UI/MCP.",
+    "ai_tool": "yourcut.publish.title_variants",
+    "next_action": "Exposer outil MCP + UI de choix, option IA BYOK consentie, aucune promesse de performance.",
+    "created_files": [
+      "yourcut/catalogue/agent_106/spec.json",
+      "yourcut/catalogue/agent_106/publish_collab.py",
+      "yourcut/catalogue/agent_106/test_publish_collab.py",
+      "yourcut/catalogue/agent_106/__init__.py"
+    ]
+  },
+  {
+    "id": 929,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Suivi des publications.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/export/publish.py journalise publish.preview/approved/started/done(url)/failed usage unique, tests OK. Cree: track_publications replie les evenements en etats/compteurs teste OK; aucun publisher reel ni tableau de suivi prouve.",
+    "ai_tool": "yourcut.publish.track",
+    "next_action": "Brancher au journal reel + vue suivi, prouver une publication reelle approuvee de bout en bout.",
+    "created_files": [
+      "yourcut/catalogue/agent_106/spec.json",
+      "yourcut/catalogue/agent_106/publish_collab.py",
+      "yourcut/catalogue/agent_106/test_publish_collab.py",
+      "yourcut/catalogue/agent_106/__init__.py"
+    ]
+  },
+  {
+    "id": 930,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Analyse des performances via API autorisée.",
+    "status": "materiel_cloud_licence",
+    "evidence": "Aucune collecte analytics/API plateforme dans yourcut/ (grep analytics vide). Cree: analyse_performance agrege vues/clics/CTR/temps moyen depuis lignes fournies, teste OK; compte/API autorisee et consentement absents.",
+    "ai_tool": "yourcut.publish.performance",
+    "next_action": "Connecter API officielle du compte de Nlox (OAuth, lecture seule), prouver metriques reelles; jamais de scraping.",
+    "created_files": [
+      "yourcut/catalogue/agent_106/spec.json",
+      "yourcut/catalogue/agent_106/publish_collab.py",
+      "yourcut/catalogue/agent_106/test_publish_collab.py",
+      "yourcut/catalogue/agent_106/__init__.py"
+    ]
+  },
+  {
+    "id": 931,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Partage de projets.",
+    "status": "codee_non_prouvee",
+    "evidence": "Reception prouvee: yourcut/collab/import_bundle.py zip borne/quarantaine/anti-traversal, tests collab OK 2026-12-21. Cree: plan_project_share (role, expiration, hash bundle, approbation) teste OK; aucun envoi/lien de partage code.",
+    "ai_tool": "yourcut.collab.share_project",
+    "next_action": "Implementer envoi bundle approuve + lien expire, prouver aller-retour partage/import sandboxe.",
+    "created_files": [
+      "yourcut/catalogue/agent_106/spec.json",
+      "yourcut/catalogue/agent_106/publish_collab.py",
+      "yourcut/catalogue/agent_106/test_publish_collab.py",
+      "yourcut/catalogue/agent_106/__init__.py"
+    ]
+  },
+  {
+    "id": 932,
+    "domain": "19. Collaboration et travail en équipe",
+    "name": "Invitations de collaborateurs.",
+    "status": "codee_non_prouvee",
+    "evidence": "Aucun systeme d'invitation avant (grep invite vide hors vault). Cree: plan_invite (email valide, roles sans admin, expiration, jeton hash-seulement usage unique) teste OK; aucun envoi, acceptation ni comptes collaborateurs.",
+    "ai_tool": "yourcut.collab.invite",
+    "next_action": "Brancher comptes Quantum + envoi approuve, prouver invitation acceptee/refusee/expiree sans jeton en clair.",
+    "created_files": [
+      "yourcut/catalogue/agent_106/spec.json",
+      "yourcut/catalogue/agent_106/publish_collab.py",
+      "yourcut/catalogue/agent_106/test_publish_collab.py",
+      "yourcut/catalogue/agent_106/__init__.py"
+    ]
+  }
 ]

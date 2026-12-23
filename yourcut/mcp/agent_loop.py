@@ -1138,6 +1138,14 @@ def _merge_state_into_doc(doc: dict[str, Any], state: Mapping[str, Any],
                 clip["source_duration_ms"] * _TICKS_PER_MS)
         else:
             entry.pop("source_duration_ticks", None)
+        # Verrou audio-only du clip (vague 9, bug trouvé par
+        # harnais) : sans réécriture dans le bundle, derive_state
+        # perdait le flag (asset audio ordinaire sans flag import)
+        # et toute écriture suivante refusait bundle_diverged.
+        if clip.get("audio_only") is True:
+            entry["audio_only"] = True
+        else:
+            entry.pop("audio_only", None)
         merged_clips.append(entry)
     timelines[0]["clips"] = merged_clips
 

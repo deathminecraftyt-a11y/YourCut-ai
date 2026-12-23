@@ -210,7 +210,17 @@ EFFECT_PARAM_SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
         # réduction du bruit chromatique (chroma_denoise 0..1,
         # filtre chromanr, luma intacte). Neutre 0.
         "skin_strength": (0.0, 1.0), "skin_warmth": (-1.0, 1.0),
-        "chroma_denoise": (0.0, 1.0)}),
+        "chroma_denoise": (0.0, 1.0),
+        # Vague 22 : réduction du bruit temporel
+        # (temporal_denoise 0..1, moyenne temporelle tmix 2..5)
+        # et netteté sélective (selective_sharpen 0..1 limité à la
+        # famille sharpen_range en enum fermé, masque Cb/Cr geq
+        # construit par le moteur, jamais d'expression libre).
+        "temporal_denoise": (0.0, 1.0),
+        "selective_sharpen": (0.0, 1.0),
+        "sharpen_range": frozenset({
+            "reds", "yellows", "greens", "cyans", "blues",
+            "magentas"})}),
     # Lot B (2026-12-23) : noms préfixés quand le nom nu collisionne
     # avec les keyframes bundle (scale/x/y/opacity/amount) — un
     # paramètre statique et des keyframes doivent coexister.
@@ -456,7 +466,8 @@ def resolve_effect_params(kind: str, intensity: float,
                          "hsl_intensity_shift", "isolate_range",
                          "luma_min", "luma_max", "luma_shift",
                          "skin_strength", "skin_warmth",
-                         "chroma_denoise"}
+                         "chroma_denoise", "temporal_denoise",
+                         "selective_sharpen", "sharpen_range"}
                         & set(resolved))
         resolved.setdefault("brightness", 0.0)
         resolved.setdefault(
@@ -485,8 +496,10 @@ def resolve_effect_params(kind: str, intensity: float,
         resolved.setdefault("luma_min", 0.0)
         resolved.setdefault("luma_max", 1.0)
         for _skin in ("skin_strength", "skin_warmth",
-                      "chroma_denoise"):
+                      "chroma_denoise", "temporal_denoise",
+                      "selective_sharpen"):
             resolved.setdefault(_skin, 0.0)
+        resolved.setdefault("sharpen_range", "reds")
     elif kind == "blur":
         resolved.setdefault("radius", 20.0 * intensity)
     elif kind == "rotation":
@@ -774,7 +787,10 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                                 "luma_shift": "signed_unit",
                                 "skin_strength": "intensity",
                                 "skin_warmth": "signed_unit",
-                                "chroma_denoise": "intensity"}},
+                                "chroma_denoise": "intensity",
+                                "temporal_denoise": "intensity",
+                                "selective_sharpen": "intensity",
+                                "sharpen_range": "hsl_range"}},
     "effect.remove": {"required": {"effect_id": "id"}, "optional": {}},
     # Transition entre deux clips adjacents de la même piste ;
     # direction requise ssi wipe/slide, interdite sinon ; cut => 0 ms.

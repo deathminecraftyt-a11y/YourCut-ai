@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-23",
+  "vague": 22,
+  "duree_s": 30.1,
+  "prouvees": [
+    476,
+    477
+  ],
+  "non_prouvees": [
+    604,
+    843
+  ],
+  "resultats": [
+    {
+      "id": 477,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "netteté sélective selective_sharpen=1 sharpen_range=reds énergie gradient rendu rouge 7.15 vs neutre 3.75, bleu 2.25 vs 2.25 (masque famille Cb/Cr, rouge seul accentué)"
+    },
+    {
+      "id": 476,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "réduction du bruit temporel temporal_denoise=1 différence moyenne image à image rendu 1.0 vs neutre 3.81 sur clip bruit temporel synthétique (tmix frames=5, moyenne temporelle)"
+    },
+    {
+      "id": 604,
+      "prouve": false,
+      "outil": "yourcut.voice_generate",
+      "detail": "génération de voix non prouvée : tentative code=1 {\"error\": {\"code\": \"invalid_argument\", \"message\": \"Argument(s) requis manquant(s) pour yourcut.voice_generate : voice_id, language.\"}}"
+    },
+    {
+      "id": 843,
+      "prouve": false,
+      "outil": "yourcut.export_interchange",
+      "detail": "export AAF non exposé : format fermé, tentative code=1 {\"error\": {\"code\": \"invalid_argument\", \"message\": \"yourcut.export_interchange : format valeur hors ['otio', 'edl', 'fcpxml', 'srt', 'vtt', 'ass'].\"}}"
+    }
+  ]
+}

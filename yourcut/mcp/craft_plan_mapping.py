@@ -156,7 +156,10 @@ FLOAT_PARAMS = {
     # Vague 20 : peau + bruit chromatique.
     "skin_strength": "skin_strength_milli",
     "skin_warmth": "skin_warmth_milli",
-    "chroma_denoise": "chroma_denoise_milli"}
+    "chroma_denoise": "chroma_denoise_milli",
+    # Vague 22 : bruit temporel + netteté sélective.
+    "temporal_denoise": "temporal_denoise_milli",
+    "selective_sharpen": "selective_sharpen_milli"}
 _MILLI_PARAMS = {v: k for k, v in FLOAT_PARAMS.items()}
 _MAX_OPERATIONS = 1000
 

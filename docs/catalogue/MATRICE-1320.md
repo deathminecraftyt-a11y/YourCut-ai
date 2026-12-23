@@ -4,9 +4,9 @@ Source SHA256 `da0e6fcd74b61e15e3f5b56ee5b54aa3dbf5c39390b45a99ad9ab8a7ce6f0ebc`
 
 ## Totaux
 
-- a_creer : 273
-- codee_non_prouvee : 409
-- disponible_prouvee_ia : 504
+- a_creer : 272
+- codee_non_prouvee : 405
+- disponible_prouvee_ia : 509
 - materiel_cloud_licence : 52
 - moteur_separe : 82
 
@@ -529,8 +529,8 @@ Source SHA256 `da0e6fcd74b61e15e3f5b56ee5b54aa3dbf5c39390b45a99ad9ab8a7ce6f0ebc`
 | 473 | Calibration d'écran. | materiel_cloud_licence | yourcut.display_calibration_plan | aucune: 0 occurrence icc/calibration/display_lut dans craft/filmcraft/crates (grep agent54); couleur-export.md:248-252 monitoring externe absent; sonde matériel | Décision Nlox: sonde + profils ICC + LUT d'affichage, sinon hors périmètre | agent 54 |
 | 474 | Corrections sélectives. | codee_non_prouvee | yourcut.color_selective_correction | HSL Secondary panneau lumetri.rs:200-234 + render effects.rs:1614 hsl; yourcut.color_update= lumetri.setSection seulement (couleur-export.md:300-304); agent_054 | Exposer paramètres HSL fins typés au MCP avec diff approuvé, prouver avant/après scopes | agent 54 |
 | 475 | Réduction du bruit chromatique. | disponible_prouvee_ia | yourcut.color_update | Vague 20 (2026-12-23, harnais docs/catalogue/vague20/): réduction du bruit chromatique chroma_denoise=1 écart-type R-B rendu 13.5 vs neutre 32.0 sur clip bruit chroma synthétique (chromanr thres=200, luma intacte) / Preuve antérieure: aucun denoise chromatique dédié: hsl_denoise=masque (render/effects.rs:1591-1636), denoise audio/vr seulement; agent_054 chroma_denoise CbCr créé+testé 8/8, non | Prouvé vague 20 (exécution réelle); reste revérification Claude du lot et verdict appareil Nlox. | agent 54 |
-| 476 | Réduction du bruit temporel. | codee_non_prouvee | yourcut.color_temporal_denoise | aucun denoise vidéo temporel: denoise=audio (filmcraft audio-dsp restoration.rs), vr_denoise/hsl_denoise=masque (project effect.rs:726, vfx.rs:183); agent_055 t | Porter en effet render temporel (fenêtre ±2 images), mesurer PSNR/ghosting sur clip bruité réel, QA planche avant/après | agent 55 |
-| 477 | Netteté sélective. | codee_non_prouvee | yourcut.color_selective_sharpen | sharpen Lumetri (effect.rs:695) et unsharp_mask globaux existent, pas de netteté limitée à un masque/qualifier; agent_055 selective_sharpen pondéré par masque t | Brancher masque HSL/power-window au sharpen dans render, exposer MCP avec diff approuvé, prouver avant/après | agent 55 |
+| 476 | Réduction du bruit temporel. | disponible_prouvee_ia | yourcut.color_update | Vague 22 (2026-12-23, harnais docs/catalogue/vague22/): réduction du bruit temporel temporal_denoise=1 différence moyenne image à image rendu 1.0 vs neutre 3.81 sur clip bruit temporel synthétique (tmix frames=5, moyenne temporelle) / Preuve antérieure: aucun denoise vidéo temporel: denoise=audio (filmcraft audio-dsp restoration.rs), vr_denoise/hsl_denoise=masque (project effect.rs:726, vfx.rs:183); agent_055 t | Prouvé vague 22 (exécution réelle); reste revérification Claude du lot et verdict appareil Nlox. | agent 55 |
+| 477 | Netteté sélective. | disponible_prouvee_ia | yourcut.color_update | Vague 22 (2026-12-23, harnais docs/catalogue/vague22/): netteté sélective selective_sharpen=1 sharpen_range=reds énergie gradient rendu rouge 7.15 vs neutre 3.75, bleu 2.25 vs 2.25 (masque famille Cb/Cr, rouge seul accentué) / Preuve antérieure: sharpen Lumetri (effect.rs:695) et unsharp_mask globaux existent, pas de netteté limitée à un masque/qualifier; agent_055 selective_sharpen pondéré par masque t | Prouvé vague 22 (exécution réelle); reste revérification Claude du lot et verdict appareil Nlox. | agent 55 |
 | 478 | Masques colorimétriques. | codee_non_prouvee | yourcut.color_mask_create | HSL Secondary + hsl_show_mask Off/Color-Gray/Color-Black/White-Black (effect.rs:725, render effects.rs:1611, panneau lumetri.rs:242); yourcut.color_update=lumet | Exposer qualifier HSL typé au MCP (teinte/plage/feather), capture masque sur clip réel | agent 55 |
 | 479 | Suivi des corrections. | codee_non_prouvee | yourcut.color_correction_track | masks.track engine (masks.rs:61,652-790, keyframes Mask Path, méthodes position/rotation/scale, tests masks_tests.rs:281-298) mais suivi appliqué aux masques d' | Lier masks.track aux corrections Lumetri/power-windows, exposer MCP plan approuvé, prouver erreur px sur clip réel | agent 55 |
 | 480 | Versions d'étalonnage. | codee_non_prouvee | yourcut.color_grade_versions | aucune version/snapshot d'étalonnage trouvée (grep grade/color version craft+yourcut); agent_055 grade_version_create/diff snapshots immuables SHA-256 testés, n | Persister versions par clip au projet (migration), UI A/B royal-glass, restauration annulable journalisée, test e2e IA | agent 55 |

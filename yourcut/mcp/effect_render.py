@@ -326,6 +326,41 @@ def color_filters(params: Mapping) -> list[str]:
             raise ValueError(f"chroma_denoise refusé : {_denoise}")
         chain.append(
             f"chromanr=thres={20.0 + 180.0 * _denoise:.1f}")
+    # Vague 22 : bruit temporel (moyenne temporelle tmix 2..5
+    # images dérivée de temporal_denoise 0..1 ; hqdn3d temporel
+    # mesuré trop faible sur bruit fort, rémanence possible sur
+    # mouvement rapide, limite déclarée) et netteté
+    # sélective (masque famille Cb/Cr + laplacien 4 voisins geq,
+    # expression construite par le moteur depuis des nombres
+    # bornés et un enum fermé, jamais d'expression libre).
+    _temporal = float(params.get("temporal_denoise", 0.0))
+    if _temporal:
+        if not 0.0 <= _temporal <= 1.0:
+            raise ValueError(
+                f"temporal_denoise refusé : {_temporal}")
+        _frames = 2 + round(3.0 * _temporal)
+        chain.append(f"tmix=frames={_frames}")
+    _sharpen = float(params.get("selective_sharpen", 0.0))
+    if _sharpen:
+        if not 0.0 <= _sharpen <= 1.0:
+            raise ValueError(
+                f"selective_sharpen refusé : {_sharpen}")
+        _masks = {
+            "reds": "gt(cr(X,Y),160)",
+            "blues": "gt(cb(X,Y),160)",
+            "greens": "lt(cb(X,Y),100)*lt(cr(X,Y),110)",
+            "yellows": "gt(cr(X,Y),140)*lt(cb(X,Y),100)",
+            "cyans": "gt(cb(X,Y),140)*lt(cr(X,Y),110)",
+            "magentas": "gt(cb(X,Y),140)*gt(cr(X,Y),140)"}
+        _range = str(params.get("sharpen_range", "reds"))
+        if _range not in _masks:
+            raise ValueError(f"sharpen_range refusé : {_range!r}")
+        _k = 1.5 * _sharpen
+        chain.append(
+            "geq=lum='if(" + _masks[_range] + ",clip(lum(X,Y)+"
+            f"{_k:.4f}*(lum(X,Y)-(lum(X-1,Y)+lum(X+1,Y)"
+            "+lum(X,Y-1)+lum(X,Y+1))/4),0,255),lum(X,Y))'"
+            ":cb='cb(X,Y)':cr='cr(X,Y)'")
     temp = float(params.get("temperature", 0.0))
     tint = float(params.get("tint", 0.0))
     if temp or tint:

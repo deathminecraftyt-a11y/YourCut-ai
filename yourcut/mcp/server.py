@@ -717,7 +717,9 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "dans la plage seule, correction de peau skin_strength "
         "0..1 + skin_warmth -1..1 (masque tons chair heuristique "
         "Cb/Cr, pas détection de visage), bruit chromatique "
-        "chroma_denoise 0..1) : les autres "
+        "chroma_denoise 0..1, bruit temporel temporal_denoise "
+        "0..1, netteté sélective selective_sharpen 0..1 limitée "
+        "à sharpen_range) : les autres "
         "restent neutres et intensity est alors ignorée. "
         "Pas de LUT timeline : yourcut.lut_apply "
         "produit un artefact à réimporter." + _PLAN_NOTE,
@@ -742,7 +744,8 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
                         "hsl_intensity_shift", "isolate_range",
                         "luma_min", "luma_max", "luma_shift",
                         "skin_strength", "skin_warmth",
-                        "chroma_denoise")}},
+                        "chroma_denoise", "temporal_denoise",
+                        "selective_sharpen", "sharpen_range")}},
         required=["effect_id", "clip_id", "intensity"]),
     _action_spec(
         "yourcut.voice_generate",
@@ -1931,7 +1934,8 @@ class McpServer:
                     "hsl_saturation_shift", "hsl_intensity_shift",
                     "isolate_range", "luma_min", "luma_max",
                     "luma_shift", "skin_strength", "skin_warmth",
-                    "chroma_denoise")
+                    "chroma_denoise", "temporal_denoise",
+                    "selective_sharpen", "sharpen_range")
             typed = (self._typed_preset_params(a, kind)
                      if name == "yourcut.effect_update" else None)
             if typed is not None:

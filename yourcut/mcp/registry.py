@@ -109,11 +109,10 @@ def _e(nom, zone, statut, scope, vague):
 
 
 # --- Base 38 : outils réels du serveur local (tools/list), gelés. ---
-# 35 branchés (dont asset_import, lot import 2026-12-21, et
-# transition_set/keyframe_set, 2026-12-22 : opérations core
-# transition.set/keyframe.set en plan approuvé) + 3 déclarés-non-
-# branchés au registre (voice/render/export, en réalité routés par
-# le serveur en approbation renforcée ; statut gelé historique).
+# 38 branchés (dont asset_import, transition_set/keyframe_set, et
+# voice_generate/render_create/export_interchange routés par le
+# serveur en approbation renforcée, exposés au MCP Quantum unique
+# le 2026-12-23).
 _BASE_READ = [
     "project_list", "project_get", "timeline_get", "asset_list",
     "asset_probe", "effect_catalog", "transition_catalog",
@@ -129,10 +128,9 @@ _BASE_WRITE_BRANCHES = [
     "audio_mix_update", "captions_update",
     "color_update", "history_undo", "history_redo",
     "project_snapshot", "job_start", "job_cancel",
-]
-_BASE_DECLARE_NON_BRANCHES = [
     "voice_generate", "render_create", "export_interchange",
 ]
+_BASE_DECLARE_NON_BRANCHES: list = []
 
 # --- A–D 12 (8 canoniques du gel + 4 conformes inchangés). ---
 _AD = [

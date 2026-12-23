@@ -35,10 +35,10 @@ class RegistreTest(unittest.TestCase):
         # publish_* (paquet local + refus sans connecteur, aucune
         # publication réelle) ; transition/keyframe branchés en base
         # (35 base, 3 déclarés historiques voice/render/export).
-        self.assertEqual(c["branche_reel"], 80)  # + 5 hors I + 6 SoundCraft DAW
-        self.assertEqual(c["branche_base"], 35)
+        self.assertEqual(c["branche_reel"], 83)  # + 5 hors I + 6 SoundCraft DAW
+        self.assertEqual(c["branche_base"], 38)
         self.assertEqual(c["branche_canonique"], 34)
-        self.assertEqual(c["declare_non_branche"], 3)
+        self.assertEqual(c["declare_non_branche"], 0)
         self.assertEqual(c["canonique_non_enregistre"], 0)
         self.assertLessEqual(c["total_max_possible"], c["plafond_dur"])
 
@@ -137,7 +137,7 @@ class MatriceStricteTest(unittest.TestCase):
         self.assertEqual(ids, [1, 2, 11, 25, 31, 35, 74, 88, 116, 121])
 
     def test_survente_detectee(self):
-        for outil in ("yourcut.render_create",      # déclaré non branché
+        for outil in ("yourcut.collab_member_list",  # candidat hors cœur
                       "yourcut.project_open",       # alias
                       "yourcut.marketplace_item_list",  # candidat hors cœur
                       "yourcut.invente_get"):       # inconnu

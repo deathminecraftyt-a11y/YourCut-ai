@@ -30,10 +30,10 @@
       "quantum:yourcut:write": 45
     },
     "registry": {
-      "branche_base": 35,
+      "branche_base": 38,
       "branche_canonique": 34,
       "branche_hors_coeur": 11,
-      "branche_reel": 80,
+      "branche_reel": 83,
       "budgets_hors_coeur": {
         "audio": 6,
         "collab": 13,
@@ -43,7 +43,7 @@
       },
       "canonique_non_enregistre": 0,
       "coeur": 72,
-      "declare_non_branche": 3,
+      "declare_non_branche": 0,
       "formule": "72 = 38 + 12 + 19 + 1 + 2",
       "hors_coeur_reserve": {
         "hors_audio": 6,
@@ -201,7 +201,7 @@
       "zone": "hors_systeme"
     }
   ],
-  "manifest_sha256": "sha256:8ca28a74fc9a012e03fb9dde3b192a2f2d0639a6c30f47980251d51a1e4e60d1",
+  "manifest_sha256": "sha256:14c261202bb8240b0ae51876477a9e15bb316e174963911db4bce7c9ef93d961",
   "manifest_version": "1.0.0",
   "scopes": {
     "quantum:full": {
@@ -788,7 +788,7 @@
       "name": "yourcut.export_interchange",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
-        "statut": "declare_non_branche",
+        "statut": "branche",
         "vague": "base",
         "zone": "base"
       },
@@ -1548,7 +1548,7 @@
       "name": "yourcut.render_create",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
-        "statut": "declare_non_branche",
+        "statut": "branche",
         "vague": "base",
         "zone": "base"
       },
@@ -1776,7 +1776,7 @@
       "name": "yourcut.voice_generate",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
-        "statut": "declare_non_branche",
+        "statut": "branche",
         "vague": "base",
         "zone": "base"
       },

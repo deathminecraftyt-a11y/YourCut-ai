@@ -216,7 +216,7 @@
       "zone": "hors_systeme"
     }
   ],
-  "manifest_sha256": "sha256:5ec33d532b09d3324a2e511d72bd4fd9cb165ae0108a1b3d7bcb2f5ea2876d3b",
+  "manifest_sha256": "sha256:0bb3802193ce13758f413b6ec40624d6e6105f58802938fad0e1706d35af46fc",
   "manifest_version": "1.0.0",
   "scopes": {
     "quantum:full": {
@@ -1159,8 +1159,8 @@
         "readOnlyHint": true
       },
       "approval": "none",
-      "description_fr": "Les 7 presets de livraison fermés (yourcut.export) + presets utilisateur du store local (preset_create, source=user).",
-      "input_schema_sha256": "sha256:ef149db3634270864a9726495986fc7853a51edb70f9508a07eafce9c2c22f18",
+      "description_fr": "Les 7 presets de livraison fermés (yourcut.export) + presets utilisateur du store local (preset_create, source=user, conteneurs mp4/webm/mov/mkv vague 13).",
+      "input_schema_sha256": "sha256:f456cd5e2529a9195034bc0279365959eff2fa762db2b5f80a1929080eb10d71",
       "name": "yourcut.preset_list",
       "output_schema_sha256": "sha256:f7040ebb6af40d35b707c2c7da8a1cf18b9fd32ddb0851ab23d7ca2f899ed327",
       "registry": {

@@ -1402,7 +1402,8 @@ class ReadTools:
                         k: cue["style"][k] for k in
                         ("font_family", "font_size_px",
                          "text_color", "background_color",
-                         "position", "max_lines", "rewrap")
+                         "position", "max_lines", "rewrap",
+                         "style_preset")
                         if k in cue["style"]}
                 if include_words and isinstance(cue.get("words"), list):
                     clean["words"] = _sanitize(cue["words"])

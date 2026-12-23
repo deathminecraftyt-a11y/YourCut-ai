@@ -2567,7 +2567,7 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
                 raise CanonicalToolError(
                     exc.code, exc.message_fr) from exc
     elif name == "captions_generate":
-        _captions_provisioning()
+        _captions_provisioning(params.get("model") or "small")
         assets["source"] = _resolve_asset(
             bundle, doc, params["asset_id"], ("audio", "video"))
         if not _probe(assets["source"][2]).audio_codec:
@@ -2909,7 +2909,8 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
                 "metadata": metadata, "params": params}
 
     if short == "captions_generate":
-        python_bin, model_dir = _captions_provisioning()
+        python_bin, model_dir = _captions_provisioning(
+            params["model"])
         from yourcut.engines.captions import (
             CaptionsEngine, CaptionsError, TranscribeJob)
         jobs_root = root / ".yourcut-mcp" / "engine-jobs" / "captions"
@@ -4230,24 +4231,33 @@ def _metadata_build(doc: dict, params: dict) -> dict:
                        "publish_create (paquet local, aucun envoi)."}
 
 
-def _captions_provisioning() -> tuple:
+def _captions_provisioning(model: str = "small") -> tuple:
+    """Provisionnement hôte obligatoire (L9) : venv + model_dir +
+    snapshot du modèle demandé présents, sinon refus
+    engine_unavailable nommant le modèle, avant approbation.
+    Rien n'est téléchargé."""
     python_bin = os.environ.get("YOURCUT_CAPTIONS_PYTHON")
-    if not python_bin or not Path(python_bin).is_file():
+    model_dir = os.environ.get("YOURCUT_CAPTIONS_MODEL_DIR")
+    if not python_bin or not Path(python_bin).is_file() \
+            or not model_dir or not Path(model_dir).is_dir():
         raise CanonicalToolError(
             "engine_unavailable",
             "captions_generate non provisionné côté serveur local "
             "(YOURCUT_CAPTIONS_PYTHON : python du venv "
-            "faster-whisper de l'hôte, poids locaux via "
-            "YOURCUT_CAPTIONS_MODEL_DIR). Rien n'est téléchargé, "
-            "aucune approbation demandée.")
-    model_dir = os.environ.get("YOURCUT_CAPTIONS_MODEL_DIR")
-    if model_dir and not Path(model_dir).is_dir():
+            "faster-whisper de l'hôte, et "
+            "YOURCUT_CAPTIONS_MODEL_DIR : dossier de poids "
+            "locaux, tous deux obligatoires). Rien n'est "
+            "téléchargé, aucune approbation demandée.")
+    from yourcut.engines.captions.engine import (
+        whisper_snapshot_present)
+    if not whisper_snapshot_present(model_dir, model):
         raise CanonicalToolError(
             "engine_unavailable",
-            "YOURCUT_CAPTIONS_MODEL_DIR ne désigne pas un dossier "
-            "de poids local existant.")
+            f"Modèle Whisper {model!r} non provisionné "
+            "localement (snapshot absent de "
+            "YOURCUT_CAPTIONS_MODEL_DIR) : refus avant "
+            "approbation, rien n'est téléchargé.")
     return python_bin, model_dir
-
 
 def _voice_provisioning() -> tuple:
     python_bin = os.environ.get("YOURCUT_KOKORO_PYTHON")

@@ -80,7 +80,8 @@ __all__ = [
     "validate_effect_params", "KEYFRAME_VALUE_BOUNDS",
     "KEYFRAME_RENDERED_PROPERTIES", "TEXT_TEMPLATES",
     "CAPTION_FONT_FAMILIES", "CAPTION_COLORS", "CAPTION_BACKGROUNDS",
-    "CAPTION_POSITIONS", "CAPTION_STYLE_FIELDS",
+    "CAPTION_POSITIONS", "CAPTION_STYLE_PRESETS",
+    "CAPTION_STYLE_FIELDS",
     "Operation", "BatchResult", "StateInfo",
     "AtomicHistory", "OperationsError", "OperationNotAllowed",
     "OperationLimitExceeded",
@@ -893,9 +894,12 @@ CAPTION_COLORS = frozenset({
     "magenta"})
 CAPTION_BACKGROUNDS = frozenset({"none", "black", "white"})
 CAPTION_POSITIONS = frozenset({"bottom", "center", "top"})
+# Presets fermés (L9) : mêmes noms que engines/captions STYLES ;
+# le preset pose les défauts ASS, tout champ explicite écrase.
+CAPTION_STYLE_PRESETS = frozenset({"shorts-quantum", "broadcast"})
 CAPTION_STYLE_FIELDS = frozenset({
     "font_family", "font_size_px", "text_color", "background_color",
-    "position", "max_lines", "rewrap"})
+    "position", "max_lines", "rewrap", "style_preset"})
 
 
 # ---------------------------------------------------------------- erreurs
@@ -999,7 +1003,8 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
     "caption.set": {"required": {"caption_id": "id", "start_ms": "ms",
                                  "end_ms": "ms", "text": "text"},
                     "optional": {"font_family": "caption_font",
-                                 "font_size_px": "font_size_px",
+                                 "font_size_px": "caption_font_size_px",
+                                 "style_preset": "caption_style_preset",
                                  "text_color": "caption_color",
                                  "background_color":
                                      "caption_background",
@@ -1421,7 +1426,7 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
                 or not 1 <= value <= 4:
             raise bad("entier hors bornes [1, 4]")
         return value
-    if logical == "font_size_px":
+    if logical == "caption_font_size_px":
         if isinstance(value, bool) or not isinstance(value, int) \
                 or not 12 <= value <= 200:
             raise bad("entier hors bornes [12, 200]")
@@ -1435,12 +1440,14 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
                    "light_leak_side", "text_align", "text_color",
                    "font_family", "font_weight", "text_gradient",
                    "bg_style", "caption_font", "caption_color",
-                   "caption_background", "caption_position"):
+                   "caption_background", "caption_position",
+                   "caption_style_preset"):
         allowed = {"effect_preset": frozenset(EFFECT_PRESETS),
                    "caption_font": CAPTION_FONT_FAMILIES,
                    "caption_color": CAPTION_COLORS,
                    "caption_background": CAPTION_BACKGROUNDS,
                    "caption_position": CAPTION_POSITIONS,
+                   "caption_style_preset": CAPTION_STYLE_PRESETS,
                    "velocity_curve_kind": frozenset(
                        {"linear", "u", "ease_in", "ease_out",
                         "ease_in_out"}),
@@ -2037,7 +2044,8 @@ def _validate_state(state: dict) -> None:
             ("font_family", CAPTION_FONT_FAMILIES),
             ("text_color", CAPTION_COLORS),
             ("background_color", CAPTION_BACKGROUNDS),
-            ("position", CAPTION_POSITIONS))
+            ("position", CAPTION_POSITIONS),
+            ("style_preset", CAPTION_STYLE_PRESETS))
         for field_name, allowed in style_checks:
             if field_name in cap and cap[field_name] not in allowed:
                 raise BatchFailed(

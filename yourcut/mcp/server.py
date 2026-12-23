@@ -364,8 +364,11 @@ _LOGICAL_SCHEMAS = {
                        "maximum": 2},
     "caption_font": {"type": "string",
                      "enum": ["mono", "sans", "serif"]},
-    "font_size_px": {"type": "integer", "minimum": 12,
-                     "maximum": 200},
+    "caption_font_size_px": {"type": "integer", "minimum": 12,
+                             "maximum": 200},
+    "caption_style_preset": {"type": "string",
+                             "enum": ["broadcast",
+                                      "shorts-quantum"]},
     "caption_color": {"type": "string", "enum": [
         "black", "blue", "cyan", "green", "magenta", "red",
         "white", "yellow"]},
@@ -732,6 +735,11 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "optionnel fermé (vague 12) : font_family sans/serif/mono, "
         "font_size_px 12-200, text_color et background_color "
         "none/black/white nommés, position bottom/center/top, "
+        "style_preset fermé shorts-quantum/broadcast (L9 : le "
+        "preset pose les défauts ASS du skill captions, tout champ "
+        "de style explicite écrase le défaut correspondant ; "
+        "shorts-quantum force majuscules et ancre 71,5 %, position "
+        "ignoré), "
         "max_lines 1-4 + rewrap booléen (vague 13 : rewrap=true "
         "redécoupe le texte affiché en au plus max_lines lignes "
         "équilibrées, défaut 2, au burn-in et aux exports "
@@ -760,6 +768,9 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
             "max_lines": {"type": "integer", "minimum": 1,
                           "maximum": 4},
             "rewrap": {"type": "boolean"},
+            "style_preset": {"type": "string",
+                             "enum": ["broadcast",
+                                      "shorts-quantum"]},
         },
         required=["action", "caption_id"]),
     _plan_spec(
@@ -2183,7 +2194,7 @@ class McpServer:
                       "end_ms": a["end_ms"], "text": a["text"]}
             for key in ("font_family", "font_size_px", "text_color",
                         "background_color", "position", "max_lines",
-                        "rewrap"):
+                        "rewrap", "style_preset"):
                 if a.get(key) is not None:
                     params[key] = a[key]
             return [{"op": "caption.set", "params": params}]

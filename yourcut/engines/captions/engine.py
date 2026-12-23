@@ -54,6 +54,49 @@ def _ass_escape(text):
             .replace("\r", " ").replace("\n", " ").strip())
 
 
+def caption_preset_style(style, width, height):
+    """Valeurs ASS d'un preset fermé (source unique L9).
+
+    Consommé par build_ass (burn-in) et jobs_render._ass_content
+    (timeline) : un seul rendu, test de parité à l'appui."""
+    if style == "shorts-quantum":
+        font_size = max(12, round(height * 0.032))
+        return {"font_name": "Arial Black", "font_size": font_size,
+                "outline": max(2, round(font_size * 0.09)),
+                "shadow": max(2, round(font_size * 0.06)),
+                "alignment": 5, "margin_v": 0,
+                "margin_lr": round(width * 0.16),
+                "pos": f"{{\\pos({width // 2},"
+                       f"{round(height * 0.715)})}}",
+                "uppercase": True}
+    if style == "broadcast":
+        font_size = max(12, round(height * 0.042))
+        return {"font_name": "Arial Black", "font_size": font_size,
+                "outline": max(2, round(font_size * 0.07)),
+                "shadow": 1, "alignment": 2,
+                "margin_v": round(height * 0.04),
+                "margin_lr": round(width * 0.16),
+                "pos": "", "uppercase": False}
+    raise CaptionsError(f"style_preset hors catalogue: {style!r}")
+
+
+def whisper_snapshot_present(model_dir, model):
+    """Snapshot local faster-whisper présent pour ``model`` ?
+
+    Layout cache HF : models--Systran--faster-whisper-<model>/
+    snapshots/<rév>/model.bin. Aucun téléchargement, lecture seule."""
+    if not model_dir:
+        return False
+    repo = (Path(model_dir)
+            / f"models--Systran--faster-whisper-{model}"
+            / "snapshots")
+    try:
+        return any((snap / "model.bin").is_file()
+                   for snap in repo.iterdir() if snap.is_dir())
+    except OSError:
+        return False
+
+
 def build_ass(captions, width, height, style="shorts-quantum"):
     """ASS au style du skill captions (shorts-quantum) ou broadcast.
 
@@ -61,19 +104,11 @@ def build_ass(captions, width, height, style="shorts-quantum"):
     milieu des capitales à 71,5 % de la hauteur (\\pos + alignment 5),
     police 3,2 % de la hauteur. broadcast : bas centré classique.
     """
-    if style == "shorts-quantum":
-        font_size = max(12, round(height * 0.032))
-        outline = max(2, round(font_size * 0.09))
-        shadow = max(2, round(font_size * 0.06))
-        alignment, margin_v = 5, 0
-        pos = f"{{\\pos({width // 2},{round(height * 0.715)})}}"
-        uppercase = True
-    else:
-        font_size = max(12, round(height * 0.042))
-        outline = max(2, round(font_size * 0.07))
-        shadow = 1
-        alignment, margin_v = 2, round(height * 0.04)
-        pos, uppercase = "", False
+    preset = caption_preset_style(style, width, height)
+    font_size = preset["font_size"]
+    outline, shadow = preset["outline"], preset["shadow"]
+    alignment, margin_v = preset["alignment"], preset["margin_v"]
+    pos, uppercase = preset["pos"], preset["uppercase"]
     lines = [
         "[Script Info]",
         "ScriptType: v4.00+",
@@ -87,10 +122,11 @@ def build_ass(captions, width, height, style="shorts-quantum"):
         "Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, "
         "BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, "
         "MarginV, Encoding",
-        f"Style: YourCut,Arial Black,{font_size},&H00FFFFFF,"
+        f"Style: YourCut,{preset['font_name']},{font_size},"
+        f"&H00FFFFFF,"
         f"&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,"
         f"{outline},{shadow},{alignment},"
-        f"{round(width * 0.16)},{round(width * 0.16)},{margin_v},1",
+        f"{preset['margin_lr']},{preset['margin_lr']},{margin_v},1",
         "",
         "[Events]",
         "Format: Layer, Start, End, Style, Name, MarginL, MarginR, "
@@ -151,6 +187,16 @@ class CaptionsEngine:
             raise CaptionsError(
                 "venv captions non provisionné: python_bin manquant "
                 "(faster-whisper dédié requis, rien n'est installé)")
+        if not self.model_dir or not Path(self.model_dir).is_dir():
+            raise CaptionsError(
+                "poids Whisper non provisionnés: model_dir "
+                "obligatoire (YOURCUT_CAPTIONS_MODEL_DIR), rien "
+                "n'est téléchargé")
+        if not whisper_snapshot_present(self.model_dir, job.model):
+            raise CaptionsError(
+                f"modèle Whisper {job.model!r} non provisionné "
+                "localement (snapshot absent du model_dir) : "
+                "refus, rien n'est téléchargé")
         audio = self._resolve(job.asset_id)
         script = (self._resolve(job.script_asset_id)
                   if job.script_asset_id else None)
@@ -163,8 +209,7 @@ class CaptionsEngine:
                     "--width", str(job.width),
                     "--height", str(job.height),
                     "--fps", str(job.fps)]
-            if self.model_dir:
-                args += ["--model-dir", self.model_dir]
+            args += ["--model-dir", self.model_dir]
             if script:
                 args += ["--script", str(script)]
             for keep in job.keep_phrases:

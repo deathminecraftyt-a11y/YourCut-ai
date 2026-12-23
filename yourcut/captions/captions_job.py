@@ -54,6 +54,7 @@ def transcribe(audio: Path, out: Path, model_name: str, language: str,
     model = WhisperModel(
         model_name, device="cpu", compute_type="int8",
         cpu_threads=cpu_threads, download_root=str(model_dir),
+        local_files_only=True,
     )
     segments, info = model.transcribe(
         str(audio), language=language, beam_size=5, vad_filter=True,

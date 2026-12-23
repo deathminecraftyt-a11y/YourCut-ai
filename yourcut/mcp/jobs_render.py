@@ -658,7 +658,9 @@ class RenderEngine:
                             ("background_color",
                              ("none", "black", "white")),
                             ("position",
-                             ("bottom", "center", "top"))):
+                             ("bottom", "center", "top")),
+                            ("style_preset",
+                             ("shorts-quantum", "broadcast"))):
                         if field_name in style:
                             if style[field_name] in allowed:
                                 clean_style[field_name] = \
@@ -3385,24 +3387,62 @@ def _ass_content(cues: list[dict], width: int = 1920,
 
     Défauts = rendu historique approché (sans 48, blanc, contour
     noir, bas centré) ; chaque champ de style fermé de la cue
-    remplace le défaut correspondant. Texte sanitisé comme SRT
-    (aucun override {..} injectable)."""
+    remplace le défaut correspondant. ``style_preset`` fermé (L9)
+    pose les défauts de ``caption_preset_style`` (source unique
+    partagée avec le burn-in engines/captions) et tout champ
+    explicite écrase le défaut correspondant ; shorts-quantum
+    force majuscules + ancre 71,5 % (position ignoré). Texte
+    sanitisé comme SRT (aucun override {..} injectable)."""
+    from yourcut.engines.captions.engine import caption_preset_style
     styles: dict[tuple, str] = {}
     events = []
     for cue in cues:
         style = cue.get("style") or {}
-        key = (style.get("font_family", "sans"),
-               style.get("font_size_px", 48),
-               style.get("text_color", "white"),
-               style.get("background_color", "none"),
-               style.get("position", "bottom"))
+        preset_name = style.get("style_preset")
+        preset = (caption_preset_style(preset_name, width, height)
+                  if preset_name in ("shorts-quantum", "broadcast")
+                  else None)
+        family = style.get("font_family")
+        font_name = (_CAPTION_FONTS[family] if family in _CAPTION_FONTS
+                     else preset["font_name"] if preset
+                     else _CAPTION_FONTS["sans"])
+        size = style.get("font_size_px") or (
+            preset["font_size"] if preset else 48)
+        color = style.get("text_color", "white")
+        if color not in _CAPTION_COLOR_HEX:
+            color = "white"
+        background = style.get("background_color", "none")
+        if background not in ("none", "black", "white"):
+            background = "none"
+        if preset_name == "shorts-quantum":
+            alignment, margin_v = preset["alignment"], preset["margin_v"]
+        elif "position" in style \
+                and style["position"] in _CAPTION_ALIGNMENT:
+            alignment = _CAPTION_ALIGNMENT[style["position"]]
+            margin_v = preset["margin_v"] if preset else 40
+        elif preset:
+            alignment, margin_v = preset["alignment"], preset["margin_v"]
+        else:
+            alignment, margin_v = _CAPTION_ALIGNMENT["bottom"], 40
+        outline = preset["outline"] if preset else 2
+        shadow = preset["shadow"] if preset else 0
+        margin_lr = preset["margin_lr"] if preset else 40
+        bold = -1 if preset else 0
+        key = (font_name, size, color, background, alignment,
+               margin_v, outline, shadow, margin_lr, bold,
+               bool(preset))
         if key not in styles:
             styles[key] = f"YC{len(styles)}"
         text = _cue_display_text(cue).replace("\n", "\\N")
+        prefix = ""
+        if preset:
+            prefix = preset["pos"]
+            if preset["uppercase"]:
+                text = text.upper()
         events.append(
             f"Dialogue: 0,{_ass_timestamp(cue['start_s'])},"
             f"{_ass_timestamp(cue['end_s'])},{styles[key]},,0,0,0,,"
-            f"{text}")
+            f"{prefix}{text}")
     lines = [
         "[Script Info]", "Title: YourCut captions",
         "ScriptType: v4.00+", f"PlayResX: {width}",
@@ -3414,28 +3454,30 @@ def _ass_content(cues: list[dict], width: int = 1920,
         "BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, "
         "MarginV, Encoding",
     ]
-    for (family, size, color, background, position), name in \
+    for (font_name, size, color, background, alignment, margin_v,
+         outline, shadow, margin_lr, bold, has_preset), name in \
             styles.items():
         # background none = contour (BorderStyle 1) ; sinon fond
         # plein opaque (BorderStyle 3, BackColour = fond).
         if background == "none":
-            border_style, back = 1, "&H80000000"
+            border_style = 1
+            back = "&H00000000" if has_preset else "&H80000000"
             outline_color = _ass_color(
                 "white" if color == "black" else "black")
         else:
             border_style, back = 3, _ass_color(background)
             outline_color = back
+        secondary = "&H000000FF" if has_preset else _ass_color(color)
         lines.append(
-            f"Style: {name},{_CAPTION_FONTS[family]},{size},"
-            f"{_ass_color(color)},{_ass_color(color)},"
-            f"{outline_color},{back},0,0,0,0,100,100,0,0,"
-            f"{border_style},2,0,{_CAPTION_ALIGNMENT[position]},"
-            "40,40,40,1")
+            f"Style: {name},{font_name},{size},"
+            f"{_ass_color(color)},{secondary},"
+            f"{outline_color},{back},{bold},0,0,0,100,100,0,0,"
+            f"{border_style},{outline},{shadow},{alignment},"
+            f"{margin_lr},{margin_lr},{margin_v},1")
     lines += ["", "[Events]",
               "Format: Layer, Start, End, Style, Name, MarginL, "
               "MarginR, MarginV, Effect, Text", *events, ""]
     return "\n".join(lines)
-
 
 def _ass_timestamp(seconds: float) -> str:
     total_cs = int(round(seconds * 100))

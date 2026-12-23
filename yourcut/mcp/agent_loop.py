@@ -861,7 +861,7 @@ def derive_state(doc: Mapping[str, Any]) -> dict[str, Any]:
             if isinstance(style, dict):
                 for field_name in ("font_family", "font_size_px",
                                    "text_color", "background_color",
-                                   "position", "max_lines", "rewrap"):
+                                   "position", "max_lines", "rewrap", "style_preset"):
                     if field_name in style:
                         entry[field_name] = style[field_name]
             captions[cue_id] = entry
@@ -1248,7 +1248,7 @@ def _merge_state_into_doc(doc: dict[str, Any], state: Mapping[str, Any],
         style = {field_name: cue[field_name]
                  for field_name in ("font_family", "font_size_px",
                                     "text_color", "background_color",
-                                    "position", "max_lines", "rewrap")
+                                    "position", "max_lines", "rewrap", "style_preset")
                  if field_name in cue}
         if style:
             entry["style"] = style

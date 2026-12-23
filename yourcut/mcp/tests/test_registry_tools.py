@@ -1004,9 +1004,16 @@ class RegistryToolsWave4Test(unittest.TestCase):
             "(out / 'captions.srt').write_text('1\\n')\n"
             "(out / 'captions.vtt').write_text('WEBVTT\\n')\n"
             "(out / 'words.json').write_text('{}')\n"))
+        model_dir = pathlib.Path(self.tmp.name) / "whisper"
+        snap = (model_dir
+                / "models--Systran--faster-whisper-small"
+                / "snapshots" / "rev")
+        snap.mkdir(parents=True)
+        (snap / "model.bin").write_bytes(b"fake")
         with mock.patch.dict(
-                os.environ, {"YOURCUT_CAPTIONS_PYTHON": worker}):
-            os.environ.pop("YOURCUT_CAPTIONS_MODEL_DIR", None)
+                os.environ, {"YOURCUT_CAPTIONS_PYTHON": worker,
+                             "YOURCUT_CAPTIONS_MODEL_DIR":
+                                 str(model_dir)}):
             payload = self.run_write("captions_generate",
                                      {"asset_id": "red_1"})
         self.assertEqual(payload["caption_count"], 1)

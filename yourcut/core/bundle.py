@@ -841,6 +841,14 @@ def validate_document(document, *, allow_orphans=False):
             previous_end = max(previous_end or 0, end)
             if not isinstance(cue.get("text"), str):
                 issues.append(f"{qwhere}.text : chaîne requise")
+            cue_style = cue.get("style")
+            if isinstance(cue_style, dict) \
+                    and "style_preset" in cue_style \
+                    and cue_style["style_preset"] not in (
+                        "shorts-quantum", "broadcast"):
+                issues.append(
+                    f"{qwhere}.style.style_preset : preset "
+                    "hors catalogue fermé")
             for word in cue.get("words", []) or []:
                 if not isinstance(word, dict) \
                         or not _is_int(word.get("start_ticks")) \

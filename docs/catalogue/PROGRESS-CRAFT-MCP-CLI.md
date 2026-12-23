@@ -3431,3 +3431,119 @@ continuation honnête, jamais annoncé terminé.
      invalid_argument avant approbation. Verdict écrit consigné
      ici avant clôture.
   Matrice attendue après vague 33 : **561/1320 prouvées**.
+
+## Vague 34 — 2026-12-23 ~12:37–12:52 CET (coordinateur-intégrateur, séquentiel)
+
+- **Resync** : `main` = `673b37d` (= `origin/main`, fetch fait),
+  arbre propre sauf ancien `docs/mcp-quantum-yourcut-staged.patch`
+  (exclu, non touché). Mémoire disponible ~735 Mio au lancement,
+  load ~1,3 : **séquentiel strict, aucun sous-agent parallèle**
+  (réduction documentée, règle anti-saturation de Nlox : les 15
+  agents demandés ne sont jamais lancés au prix de la saturation).
+- **Nouveau travail prouvé (séparé du préexistant)** :
+  branchements vague 34 dans `color_update` (registre gelé 85
+  dispatch, aucun nouvel outil) : **256 fumée** `smoke_strength`
+  0..1 (volutes grises geq lentes, moyenne 63 vs brut 24, neutre
+  |R-B| 0, modulation colonnes 63, dérive masque 91883 px),
+  **257 feu** `fire_strength` 0..1 (flammes geq orangées, bas R
+  240 vs haut 24, chaud R-B 224, vacillement 19036 px), **261
+  brouillard** `fog_strength` 0..1 (voile pâle geq, moyenne 110,
+  bas 145 vs haut 76, uniformité colonnes 0), **262 éclairs**
+  `lightning_strength` 0..1 (bolt geq dentelé clignotant, 2158 px
+  très clairs sur 121 colonnes à 0,6 s, 0 px à 1,2 s), **263
+  ondulations** `ripples_strength` 0..1 (déplacement radial geq
+  du damier 29,0 % vs brut, évolution 45,6 %), **264 déformation
+  liquide** `liquid_strength` 0..1 (déplacement geq bi-axial
+  52,0 % vs brut, évolution 52,9 %). Motifs déterministes bornés
+  construits par le moteur, **aucune simulation physique
+  prétendue**, aucun réglage fin séparé, aucune
+  expression/chemin libre. Premier passage harnais : 256/263 non
+  prouvées (amplitude fumée trop faible, phase ondulations
+  aliasée à 2π entre les deux images) — corrigées à la racine
+  puis re-prouvées au second passage complet.
+- **Matrice +6 promotions** sur preuve exécutée par ligne
+  (harnais rejouable `docs/catalogue/vague34/`, 128,1 s, preuves
+  JSON, négatifs hors bornes refusés `invalid_argument` avant
+  approbation) : **561 → 567/1320 prouvées**, 360 → 354 codées
+  non prouvées, 265 à créer, 82 moteur séparé, 52
+  matériel/cloud/licence inchangés.
+- **Tests arbre figé** : manifeste régénéré + `--check` vert
+  (85 outils, `sha256:c3c23740…`), `test_vague34_branchements` +
+  `test_registry` + parité CLI `test_parite_cli_vague2`
+  **23 tests OK** (parité 85=85), suite MCP complète
+  `unittest discover yourcut/mcp/tests` **856 tests OK**.
+  Commit YourCut `2b4d226` poussé sur `main` (12 fichiers, patch
+  staged exclu). Relais machine relancé sur le nouveau dispatch
+  (ancien arrêté proprement SIGTERM, log `capacités=85`).
+- **Lot quantum-mcp : BLOQUÉ ce run par un avis de sécurité
+  système authentique** (notice système sur un résultat d'outil
+  pendant la localisation du dépôt, interdisant d'exécuter
+  git/npm dans le contenu concerné) — **non contourné**, comme
+  les vagues 30-31. Conséquence honnête : guide live toujours
+  **v1.45.0**, les 6 paramètres vague 34 ne sont **pas encore
+  dans le schéma live** `color_update` (vérifié : `smoke_strength`
+  absent, `snow_strength` présent) ; rattrapage au prochain run
+  sans avis : régénérer `server/data/yourcut-tools.json` depuis
+  le manifeste `sha256:c3c23740…`, guide **v1.46.0** attendu
+  (compteurs inchangés 199 outils, 92 yourcut.*, 85 dispatch),
+  npm test, commit + push, connecteur aligné.
+- **Preuve MCP live lecture seule** (connecteur Quantum,
+  `ecosystem.guide` **v1.45.0** lu en premier) : `tools/list` =
+  **199 outils, 92 `yourcut.*`** ; `yourcut.status` =
+  `wired_tools: 85`, appareil lié (2) ; **`yourcut.preset_list`
+  réel dispatché** via le relais relancé (catalogue relu).
+  Écritures live non testées ce lot (pas d'approbation exacte
+  disponible), dites telles quelles.
+
+### Non-vérifiés / reste
+- Matrice : **567/1320 prouvées**, 354 codées non prouvées + 265
+  à créer restantes, même méthode harnais rejouable ; le schedule
+  `yourcut-craft-mcp-cli-10min` continue toutes les 10 minutes.
+  Prochaines candidates effets : 267 rétro, 270 déformation de
+  visage, 276 réflexion, 277 profondeur, 278 caméra, 279
+  mouvement (même méthode, preuve distincte par ligne ; vérifier
+  d'abord si certaines sont déjà couvertes par un paramètre
+  existant avant de brancher).
+- Lot quantum-mcp vague 34 en attente (guide v1.46.0) : tant
+  qu'il n'est pas déployé, les paramètres vague 34 sont prouvés
+  localement (CLI/harnais, même serveur que le MCP) mais pas
+  exposés dans le schéma live.
+- Composition multi-pistes vidéo simultanée toujours non
+  modélisée au rendu ; AAF/Illustrator/encodage matériel/grading
+  par nœuds/ACES/préréglages texte/sync A/V automatique non
+  exposés ; voix Kokoro non provisionnée (`engine_unavailable`
+  honnête) ; motifs fumée/feu/brouillard/éclairs/ondulations/
+  liquide déterministes à paramètre unique borné (pas de
+  réglages fins séparés ni de simulation physique).
+- Lumetri, reframe autonome/outpainting, doublon voix,
+  shake_gros (verdict Nlox) : toujours non branchés, étiquetés.
+- Appareil YourCut de Nlox écran verrouillé toujours non prouvé ;
+  cloud `waiting_pairing` inchangé ; doublon schedules 10/55 min.
+- Écritures live vague 34 via MCP Quantum : non testées
+  (approbation exacte requise), prouvées localement par harnais
+  seulement.
+- **Claude : route indisponible depuis ce run, aucun verdict
+  inventé, lot non clos.** Pack de revérification exact pour
+  Claude (via Nlox, navigateur claude.com, MCP Quantum connecté,
+  après déploiement guide v1.46.0) :
+  1. `ecosystem.guide` → version **1.46.0** attendue (v1.45.0
+     tant que le lot quantum-mcp vague 34 n'est pas déployé).
+  2. `tools/list` → **199 outils, 92 yourcut.*** ; schéma
+     `color_update` contient smoke_strength, fire_strength,
+     fog_strength, lightning_strength, ripples_strength,
+     liquid_strength (0..1).
+  3. `yourcut.status` → wired_tools **85**, device_linked true.
+  4. `yourcut.preset_list` → dispatché, catalogue relu.
+  5. Écriture approuvée (approbation exacte Nlox d'abord) :
+     color_update smoke_strength=1 sur fond sombre → volutes
+     grises neutres dérivantes ; fire_strength=1 → flammes
+     orangées bas >> haut ; fog_strength=1 → voile pâle bas >
+     haut uniforme ; lightning_strength=1 → bolt étroit
+     clignotant ; ripples_strength=1 sur damier → déplacement
+     radial mobile ; liquid_strength=1 sur damier →
+     déformation bi-axiale mobile.
+  6. Test négatif : écriture sans approbation → refus propre,
+     rien exécuté ; color_update smoke_strength=2 → refus
+     invalid_argument avant approbation. Verdict écrit consigné
+     ici avant clôture.
+  Matrice attendue après vague 34 : **567/1320 prouvées**.

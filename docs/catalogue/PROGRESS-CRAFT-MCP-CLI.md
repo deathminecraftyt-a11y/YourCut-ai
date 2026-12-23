@@ -1150,3 +1150,103 @@ sous-agent parallèle (réduction documentée, règle saturation Nlox).
   6. Test négatif : écriture sans approbation → refus propre, rien
      exécuté. Verdict écrit consigné ici avant clôture.
   Matrice attendue après vague 11 : **463/1320 prouvées**.
+
+## Vague 12 — 2026-12-23 ~07:21–07:55 CET (coordinateur-intégrateur, séquentiel)
+
+Resync : `main = origin/main = 8beca55` au départ, arbre propre sauf
+ancien `docs/mcp-quantum-yourcut-staged.patch` exclu/non touché.
+Mémoire ~840 Mo disponibles : séquentiel strict, aucun sous-agent
+parallèle (réduction documentée, règle saturation Nlox).
+
+### Nouveau travail prouvé (séparé du préexistant)
+- **Branchements (a) vague 11, implémentation réelle mesurée** :
+  kinds `flip_horizontal`/`flip_vertical` (hflip/vflip binaires,
+  intensity ignorée dit au catalogue), `sharpen`
+  (unsharp, `sharpen_amount` 0-2), `vignette`
+  (`vignette_strength` 0-1) au catalogue effets (22 → **26**,
+  posables `effect_add`/`effect_update`, rendus jobs_render) ;
+  style captions fermé dans `captions_update`
+  (font_family sans/serif/mono, font_size_px 12-200, text_color
+  nommé, background_color none/black/white, position
+  bottom/center/top) porté état → bundle → `captions_get` relu,
+  burn-in ASS quand une cue est stylée (SRT historique sinon),
+  export **ASS** (`export_interchange format=ass`, style
+  transporté) ; `thumbnail_generate format=jpeg|gif` (GIF animé
+  palette ffmpeg, duration_ms/fps bornés) ; chapitres dérivés des
+  clips timeline dans `publish_metadata_generate`
+  (`chapters` + description MM:SS). Aucune police/couleur libre
+  (enums fermés, refus à la pose et à la relecture d'état).
+- **Matrice +14 promotions** sur preuve exécutée par ligne
+  (harnais rejouable `docs/catalogue/vague12/`, 18 candidates,
+  56,0 s, projets jetables, approbations hash exact, médias
+  synthétiques réels) : **463 → 477/1320 prouvées**, 441 → 427
+  codées non prouvées, 282 à créer, 82 moteur séparé, 52
+  matériel/cloud/licence inchangés. Lignes : 56/57 import SRT/VTT
+  (asset importé relu, cues non appliquées automatiquement, dit),
+  211/212 flip centroïdes mesurés, 244 netteté gradient
+  3,94 → 5,27, 250 vignettage centre 128 coin 0, 580-582 style
+  posé/relu + 680 px jaunes brûlés en haut, 589 ASS relu
+  (mono 64, jaune BGR), 785/835 GIF 10 frames ffprobe, 789 JPEG
+  magic FFD8FF, 909 chapitres. MD+JSON ensemble, écarts 0,
+  `valider_matrice()` OK, `test_registry.py` aligné même commit,
+  `ai_tool` corrigé vers l'outil réel branché.
+- **4 candidates tentées non prouvées, dites telles quelles** :
+  583 gestion des lignes (aucun max_lines/rewrap), 781 WebM /
+  783 VP9 (preset utilisateur dérivé d'une base, container/codec
+  non surchargeables), 793 MP3 (bounce format fermé sans mp3).
+- **Schémas changés → lot quantum-mcp complet** : manifeste
+  régénéré + `--check` OK (85 outils, hash
+  `sha256:705277ed…`), worktree propre depuis origin/main,
+  `yourcut-tools.json` régénéré depuis les specs (8 outils
+  changés), guide **v1.29.0** (compteurs exacts inchangés
+  199 outils, 92 yourcut.*, 85 dispatch), **npm test 512/512**,
+  commit quantum-mcp `253e346` poussé sur main, connecteur
+  `custom.quantum-mcp` aligné (tests 4/4), relais machine relancé
+  sur le nouveau dispatch (ancien processus arrêté proprement,
+  log `capacités=85`, heartbeat frais).
+- **Tests** : suite MCP complète **773 tests OK** (763 + 10
+  nouveaux `test_vague12_branchements.py`), suite CLI **32 tests
+  OK**, manifeste `--check` OK. Commit YourCut `af464ef` poussé
+  sur `main`.
+- **Preuve MCP live lecture seule** (connecteur Quantum,
+  `ecosystem.guide` **v1.29.0** lu en premier, déploiement Vercel
+  prouvé par le guide servi) : `tools/list` = **199 outils, 92
+  `yourcut.*`**, schéma `export_interchange` contient `ass` ;
+  `yourcut.status` = `wired_tools: 85`, appareil lié (2) ;
+  **`yourcut.effect_catalog` réel dispatché** contient
+  flip_horizontal/flip_vertical/sharpen/vignette. Écritures live
+  non testées ce lot (pas d'approbation exacte disponible),
+  dites telles quelles.
+
+### Non-vérifiés / reste
+- Matrice : 427 codées non prouvées restantes (beaucoup UI/
+  collab/hardware non branchées honnêtement), même méthode ;
+  composition multi-pistes vidéo simultanée toujours non
+  modélisée au rendu ; lignes captions/WebM/VP9/MP3/AAF/
+  multipasse/encodage matériel non exposés (candidates ci-dessus
+  + vague 11) ; voix Kokoro non provisionnée
+  (`engine_unavailable` honnête).
+- Lumetri, reframe autonome/outpainting, doublon voix, shake_gros
+  (verdict Nlox) : toujours non branchés, étiquetés.
+- Appareil YourCut de Nlox écran verrouillé toujours non prouvé ;
+  cloud `waiting_pairing` inchangé ; doublon schedules 10/55 min.
+- **Claude : route indisponible depuis ce run, aucun verdict
+  inventé, lot non clos.** Pack de revérification exact pour
+  Claude (via Nlox, navigateur claude.com, MCP Quantum connecté) :
+  1. `ecosystem.guide` → version **1.29.0** attendue.
+  2. `tools/list` → **199 outils, 92 yourcut.*** ; schéma
+     `export_interchange` contient `ass`, `thumbnail_generate`
+     contient format png/jpeg/gif, `captions_update` contient
+     font_family/font_size_px/text_color/background_color/position.
+  3. `yourcut.status` → wired_tools **85**, device_linked true.
+  4. `yourcut.effect_catalog` → 26 entrées dont
+     flip_horizontal/flip_vertical/sharpen/vignette posables.
+  5. Écriture approuvée (approbation exacte Nlox d'abord) :
+     effect_add flip_horizontal sur clip décentré → rendu,
+     centroïde inversé ; captions_update style yellow/top/mono
+     → captions_get style relu → export_interchange ass relu ;
+     thumbnail_generate format gif → artefact GIF animé ;
+     publish_metadata_generate → chapters MM:SS.
+  6. Test négatif : écriture sans approbation → refus propre,
+     rien exécuté. Verdict écrit consigné ici avant clôture.
+  Matrice attendue après vague 12 : **477/1320 prouvées**.

@@ -2967,3 +2967,116 @@ honnête, jamais annoncé terminé.
      invalid_argument avant approbation. Verdict écrit consigné
      ici avant clôture.
   Matrice attendue après vague 28 : **540/1320 prouvées**.
+
+## Vague 29 — 2026-12-23 ~12:13–12:24 CET (coordinateur-intégrateur, séquentiel)
+
+Resync : `main = origin/main = 795f211` au départ, arbre propre sauf
+ancien `docs/mcp-quantum-yourcut-staged.patch` exclu/non touché.
+Mémoire ~497 Mio disponibles, load ~0,5 : séquentiel strict, aucun
+sous-agent parallèle (réduction documentée, règle saturation Nlox —
+15 agents demandés mais jamais au prix de la saturation). Deadline
+initiale 10:37 CET dépassée sans achèvement total : continuation
+honnête, jamais annoncé terminé.
+
+### Nouveau travail prouvé (séparé du préexistant)
+- **Branchements vague 29** dans `color_update` (registre gelé 85
+  dispatch, aucun nouvel outil) : **248 distorsion**
+  `distortion_strength` -1..1 (lenscorrection k1 ±0,20, centre fixe ;
+  0,35 mesuré expulsant le sujet du cadre, écarté), **249 aberration
+  chromatique** `chromatic_aberration_strength` 0..1 (rgbashift
+  symétrique 1..12 px), **251 Glow** `effect_glow_strength` 0..1
+  (halo geq seuil luma 80, distinct du bloom seuil 150), **268
+  pixelisation** `pixelate_strength` 0..1 (échantillonnage geq par
+  bloc 4..24 px en yuv444p, dimensions exactes). Plus
+  **revérification séparée 252 Bloom** (`bloom_strength` 0,8, scène
+  et mesure propres à cette vague, comme exigé en vague 28).
+- **Matrice +5 promotions** sur preuve exécutée par ligne (harnais
+  rejouable `docs/catalogue/vague29/`, 64,8 s, projets jetables,
+  approbations hash exact, média synthétique réel) :
+  **540 → 545/1320 prouvées**, 381 → 376 codées non prouvées, 265 à
+  créer, 82 moteur séparé, 52 matériel/cloud/licence inchangés. 248
+  centroïde bande verticale x=65,5 → 24,0 px ; 249 frange gauche
+  (253,31,24) vs droite (31,31,254) R/B opposés ; 251 pixel voisin
+  du carré blanc (31,31,31) → (93,93,93), lointain inchangé ; 252
+  voisin → (58,58,58) neutre, lointain inchangé ; 268 transitions
+  damier 79 → 26. Négatifs fermés avant approbation
+  (`invalid_argument`) : distorsion 2, aberration -1, glow 2,
+  pixelisation 5. MD+JSON ensemble (`build_matrix.py`, écarts 0),
+  `test_registry` aligné même commit, `ai_tool` corrigé vers
+  `yourcut.color_update`.
+- **1 candidate tentée non promue, dite telle quelle** : 269
+  Mosaïque (même capacité bloc que 268, revérification séparée
+  requise avant promotion).
+- **Tests** : suite MCP complète `unittest discover
+  yourcut/mcp/tests` **844 tests OK**, parité CLI + `test_registry`
+  + `test_vague29_branchements` **31 tests OK** (parité 85=85),
+  manifeste régénéré `--check` OK (85 outils, hash
+  `sha256:df8827aa…`). Commit YourCut `8f800bc` poussé sur `main`.
+  Relais machine relancé sur le nouveau dispatch (ancien arrêté
+  proprement, log `capacités=85`).
+
+### Lot quantum-mcp v1.43.0 prouvé live
+- Worktree frais `quantum-mcp-vague29` depuis `origin/main`
+  `a7b8619` (dépôt principal sale non touché).
+  `server/data/yourcut-tools.json` régénéré depuis le manifeste
+  YourCut `sha256:df8827aa…` + specs serveur locales (hashes schémas
+  vérifiés 85/85) : exactement 5 schémas changés (color_update,
+  effect_add, effect_update, plan_preview,
+  timeline_apply_operations) et 1 description (color_update), aucun
+  autre écart sur les 85 outils. Guide **v1.43.0** (compteurs exacts
+  inchangés 199 outils, 92 yourcut.*, 85 dispatch ; phrase vague 29
+  ajoutée). **npm test 512/512** (racine). Commit quantum-mcp
+  `5324e69` poussé sur `main`. Connecteur `custom.quantum-mcp` aligné
+  v1.43.0 (tests 4/4).
+- **Preuve MCP live lecture seule** (connecteur Quantum,
+  `ecosystem.guide` **v1.43.0** lu en premier, phrase vague 29
+  présente, déploiement prouvé par le guide servi) : `tools/list` =
+  **199 outils, 92 `yourcut.*`**, schéma live `color_update` contient
+  distortion_strength -1..1, chromatic_aberration_strength,
+  effect_glow_strength, pixelate_strength 0..1 ; `yourcut.status` =
+  `wired_tools: 85`, appareil lié (2) ; **`yourcut.preset_list` réel
+  dispatché** via le relais relancé (catalogue relu). Écritures live
+  non testées ce lot (pas d'approbation exacte disponible), dites
+  telles quelles.
+
+### Non-vérifiés / reste
+- Matrice : **545/1320 prouvées**, 376 codées non prouvées + 265 à
+  créer restantes, même méthode harnais rejouable ; le schedule
+  `yourcut-craft-mcp-cli-10min` continue toutes les 10 minutes.
+- Composition multi-pistes vidéo simultanée toujours non modélisée
+  au rendu ; AAF/Illustrator/encodage matériel/grading par
+  nœuds/ACES/préréglages texte/sync A/V automatique/mosaïque non
+  exposés ; voix Kokoro non provisionnée (`engine_unavailable`
+  honnête) ; distorsion centre fixe (pas de centre paramétrable),
+  glow/bloom/halation rayon fixe moteur 10/18 px, pixelisation
+  blocs carrés seulement.
+- Lumetri, reframe autonome/outpainting, doublon voix, shake_gros
+  (verdict Nlox) : toujours non branchés, étiquetés.
+- Appareil YourCut de Nlox écran verrouillé toujours non prouvé ;
+  cloud `waiting_pairing` inchangé ; doublon schedules 10/55 min.
+- Écritures live distorsion/aberration/glow/pixelisation via MCP
+  Quantum : non testées (approbation exacte requise), prouvées
+  localement par harnais seulement.
+- **Claude : route indisponible depuis ce run, aucun verdict
+  inventé, lot non clos.** Pack de revérification exact pour Claude
+  (via Nlox, navigateur claude.com, MCP Quantum connecté, guide
+  v1.43.0 déployé) :
+  1. `ecosystem.guide` → version **1.43.0** attendue.
+  2. `tools/list` → **199 outils, 92 yourcut.*** ; schéma
+     `color_update` contient distortion_strength -1..1,
+     chromatic_aberration_strength, effect_glow_strength,
+     pixelate_strength 0..1.
+  3. `yourcut.status` → wired_tools **85**, device_linked true.
+  4. `yourcut.preset_list` → dispatché, catalogue relu.
+  5. Écriture approuvée (approbation exacte Nlox d'abord) :
+     color_update distortion_strength=1 sur bande verticale →
+     centroïde déplacé ; chromatic_aberration_strength=1 → franges
+     R/B opposées ; effect_glow_strength=1 sur carré blanc/fond
+     sombre → halo voisin, lointain stable ; bloom_strength=0.8 →
+     halo neutre ; pixelate_strength=1 sur damier → transitions
+     effondrées.
+  6. Test négatif : écriture sans approbation → refus propre, rien
+     exécuté ; color_update pixelate_strength=5 → refus
+     invalid_argument avant approbation. Verdict écrit consigné ici
+     avant clôture.
+  Matrice attendue après vague 29 : **545/1320 prouvées**.

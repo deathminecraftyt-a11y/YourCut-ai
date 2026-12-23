@@ -2485,3 +2485,135 @@ honnête, jamais annoncé terminé.
      sdr_delivery=from_pq → refus invalid_argument avant
      approbation. Verdict écrit consigné ici avant clôture.
   Matrice attendue après vague 24 : **516/1320 prouvées**.
+
+## Vague 25 — 2026-12-23 ~11:00–11:25 CET (coordinateur-intégrateur, séquentiel)
+
+Resync : `main = origin/main = 5f5177e` au départ, arbre propre sauf
+ancien `docs/mcp-quantum-yourcut-staged.patch` exclu/non touché.
+Mémoire ~342 Mo disponibles, load faible : séquentiel strict, aucun
+sous-agent parallèle (réduction documentée, règle saturation Nlox —
+15 agents demandés mais jamais au prix de la saturation). Deadline
+initiale 10:37 CET dépassée sans achèvement total : continuation
+honnête, jamais annoncé terminé.
+
+### Nouveau travail prouvé (séparé du préexistant)
+- **Branchements vague 25** dans `color_update` (même patron que
+  vagues 18-24 : core borné, schéma MCP, catalogue, mapping milli
+  `craft_plan_mapping`, manifeste régénéré) : **688 simulation
+  pellicule** `film_look` (enum fermé off/warm_stock/cool_stock/
+  noir_stock, courbes+eq construits par le moteur, simulation
+  déclarée pas une émulation de stock certifiée), **691 grain de
+  pellicule personnalisable** `film_grain_strength` 0..1 +
+  `film_grain_mode` mono/color (filtre noise temporel), **695
+  scintillement** `film_flicker_strength` 0..1 (eq brightness
+  sinusoïdal 8 Hz d'amplitude bornée construit par le moteur),
+  **694 fuites de lumière** `light_leak_strength` 0..1 +
+  `light_leak_side` left/right/top (gradient chaud geq borné) ;
+  et dans `audio_dialogue_restore_create` : **522 suppression du
+  souffle** `debreath_strength` 0..1 (gate agate borné entre
+  phrases, seuil/ratio dérivés, jamais libres).
+- **Matrice +7 promotions** sur preuve exécutée par ligne (harnais
+  rejouable `docs/catalogue/vague25/`, 75,4 s, projets jetables,
+  approbations hash exact, médias synthétiques réels) :
+  **516 → 523/1320 prouvées**, 399 → 396 codées non prouvées,
+  271 → 267 à créer, 82 moteur séparé, 52 matériel/cloud/licence
+  inchangés. 688 warm_stock rouge (214, 85, 38) vs neutre
+  (198, 89, 58), noir_stock (116, 116, 116) désaturé ; 694 fuite
+  gauche (255, 186, 120) vs neutre, droite quasi inchangée ; 691
+  grain mono écart-type luma 11,31 vs 0,0 sans grain ; 695
+  luminosité moyenne 188,0 (t=40 ms) vs 209,0 (t=110 ms) ; 522
+  souffle RMS -56,9 dB vs -30,9 dB sans debreath, voix -8,02 dB
+  inchangée ; **458 harmonisation de plans** deux plans sources
+  différents harmonisés vers la même référence via
+  `color_match_apply`, distances RGB avant/après réduites pour les
+  deux ; **774 ProRes** rendu preset `yourcut-master-prores`,
+  codec sondé prores profil HQ (pas ProRes RAW). Négatifs fermés
+  avant approbation : film_look libre, grain >1, mode libre,
+  scintillement >1, côté libre, expression libre, debreath >1.
+  MD+JSON ensemble, écarts 0, `test_registry` aligné même commit,
+  `ai_tool` corrigé vers l'outil réel branché.
+- **3 candidates tentées non prouvées, dites telles quelles** :
+  692 halation et 693 bloom (aucun split-blend dans la chaîne
+  couleur linéaire, pas de fausse halation), 519 correction de
+  tonalité note à note (pitch_shift déjà compté ligne 518).
+- **Tests** : suite MCP complète `unittest discover
+  yourcut/mcp/tests` **830 tests OK**, parité CLI
+  `test_parite_cli_vague2` **8 tests OK** (parité 85=85), CLI
+  `yourcut.cli.tests.test_cli` **26 tests OK**, `test_registry` +
+  `test_vague25_branchements` **16 tests OK**, manifeste régénéré
+  `--check` OK (85 outils, hash `sha256:b26c6c2e…`). Commit
+  YourCut `980f020` poussé sur `main`. Relais machine relancé sur
+  le nouveau dispatch (ancien arrêté proprement, log
+  `capacités=85`).
+
+### Lot quantum-mcp v1.39.0 prouvé live
+- Worktree frais `quantum-mcp-vague25` depuis `origin/main`
+  `92b9f57` (dépôt principal sale non touché).
+  `server/data/yourcut-tools.json` régénéré depuis le manifeste
+  YourCut `sha256:b26c6c2e…` + specs serveur locales : exactement
+  6 schémas changés (audio_dialogue_restore_create, color_update,
+  effect_add, effect_update, plan_preview,
+  timeline_apply_operations) et 2 descriptions (color_update,
+  audio_dialogue_restore_create), aucun autre écart sur les 85
+  outils. Guide **v1.39.0** (compteurs exacts inchangés 199
+  outils, 92 yourcut.*, 85 dispatch ; phrase vague 25 ajoutée).
+  **npm test 512/512** (racine). Commit quantum-mcp `d915956`
+  poussé sur `main`. Connecteur `custom.quantum-mcp` aligné
+  v1.39.0 (tests 4/4).
+- **Preuve MCP live lecture seule** (connecteur Quantum,
+  `ecosystem.guide` **v1.39.0** lu en premier, phrase vague 25
+  présente, déploiement prouvé par le guide servi) : `tools/list`
+  = **199 outils, 92 `yourcut.*`**, schéma live `color_update`
+  contient film_look/film_grain_*/light_leak_side en enums
+  fermés et `audio_dialogue_restore_create` contient
+  debreath_strength 0..1 ; `yourcut.status` = `wired_tools: 85`,
+  appareil lié (2) ; **`yourcut.preset_list` réel dispatché**
+  via le relais relancé (catalogue relu). Écritures live non
+  testées ce lot (pas d'approbation exacte disponible), dites
+  telles quelles.
+
+### Non-vérifiés / reste
+- Matrice : **523/1320 prouvées**, 396 codées non prouvées + 267
+  à créer restantes, même méthode harnais rejouable ; le schedule
+  `yourcut-craft-mcp-cli-10min` continue toutes les 10 minutes.
+- Composition multi-pistes vidéo simultanée toujours non
+  modélisée au rendu ; AAF/Illustrator/encodage matériel/grading
+  par nœuds/ACES/halation/bloom/correction de tonalité note à
+  note non exposés ; voix Kokoro non provisionnée
+  (`engine_unavailable` honnête) ; film_look = simulation
+  courbes+eq déclarée (pas émulation de stock certifiée),
+  debreath = gate de niveau (pas détection de souffle par
+  modèle), harmonisation = statistique globale par plan.
+- Lumetri, reframe autonome/outpainting, doublon voix,
+  shake_gros (verdict Nlox) : toujours non branchés, étiquetés.
+- Appareil YourCut de Nlox écran verrouillé toujours non prouvé ;
+  cloud `waiting_pairing` inchangé ; doublon schedules 10/55 min.
+- Écritures live film_look/film_grain/light_leak/debreath via MCP
+  Quantum : non testées (approbation exacte requise), prouvées
+  localement par harnais seulement.
+- **Claude : route indisponible depuis ce run, aucun verdict
+  inventé, lot non clos.** Pack de revérification exact pour
+  Claude (via Nlox, navigateur claude.com, MCP Quantum connecté,
+  guide v1.39.0 déployé) :
+  1. `ecosystem.guide` → version **1.39.0** attendue.
+  2. `tools/list` → **199 outils, 92 yourcut.*** ; schéma
+     `color_update` contient film_look enum
+     off/warm_stock/cool_stock/noir_stock, film_grain_strength
+     0..1, film_grain_mode mono/color, film_flicker_strength
+     0..1, light_leak_strength 0..1, light_leak_side
+     left/right/top ; `audio_dialogue_restore_create` contient
+     debreath_strength 0..1.
+  3. `yourcut.status` → wired_tools **85**, device_linked true.
+  4. `yourcut.preset_list` → dispatché, catalogue relu.
+  5. Écriture approuvée (approbation exacte Nlox d'abord) :
+     color_update film_look=noir_stock sur clip couleur → rendu
+     désaturé mesuré ; film_grain_strength=1 mono sur aplat →
+     écart-type luma relevé ; light_leak_strength=1 side=left →
+     bord gauche éclairci chaud ; audio_dialogue_restore_create
+     debreath_strength=1 sur voix+souffle → souffle réduit,
+     voix préservée.
+  6. Test négatif : écriture sans approbation → refus propre,
+     rien exécuté ; color_update film_grain_strength=1.5 → refus
+     invalid_argument avant approbation. Verdict écrit consigné
+     ici avant clôture.
+  Matrice attendue après vague 25 : **523/1320 prouvées**.

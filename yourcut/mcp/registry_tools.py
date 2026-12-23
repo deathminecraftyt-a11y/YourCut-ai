@@ -724,7 +724,11 @@ TOOL_SPECS: list[dict[str, Any]] = [
           scope=WRITE),
     _spec("preset_create",
           "Crée un preset de livraison utilisateur (id user-*, dérivé "
-          "d'un preset du catalogue fermé, surcharges bornées) dans le "
+          "d'un preset du catalogue fermé, surcharges bornées dont "
+          "container mp4/webm/mov/mkv + video_codec "
+          "h264/vp9/vp8/prores_422_hq + audio_codec "
+          "aac/opus/mp3/pcm_s16le/pcm_s24le en combinaison fermée "
+          "compatible — webm exige vp9/vp8 + opus, vague 13) dans le "
           "store local de la racine : listé par preset_list, utilisable "
           "par render_estimate_size/time, export_preview et le rendu "
           "réel (render_create/render_batch_create, résolution du "
@@ -743,6 +747,13 @@ TOOL_SPECS: list[dict[str, Any]] = [
                                          "maximum": 512},
                   "loudness_lufs": _NUM(-40, -5),
                   "true_peak_dbtp": _NUM(-9, 0),
+                  "container": {"type": "string", "enum": [
+                      "mp4", "webm", "mov", "mkv"]},
+                  "video_codec": {"type": "string", "enum": [
+                      "h264", "vp9", "vp8", "prores_422_hq"]},
+                  "audio_codec": {"type": "string", "enum": [
+                      "aac", "opus", "mp3", "pcm_s16le",
+                      "pcm_s24le"]},
                   **_ACTION_PROPS},
                  ["project_id", "preset_id", "name",
                   "base_preset_id", *_ACTION_REQUIRED]),
@@ -1439,7 +1450,9 @@ TOOL_SPECS: list[dict[str, Any]] = [
                    "message_fr": {"type": "string"}}),
           scope=WRITE),
     _spec("audio_bounce_create",
-          "Bounce SoundCraft du mix ou des stems (wav/aiff/flac, "
+          "Bounce SoundCraft du mix ou des stems (wav/aiff/flac/mp3 "
+          "— mp3 vague 13 : bounce moteur wav transcodé ffmpeg "
+          "libmp3lame 320 kbps, bit_depth sans effet déclaré, "
           "loudness_preset shorts-youtube|podcast|broadcast-ebu-r128 "
           "= -14 LUFS Shorts/YouTube ; preset/normalize refusés en "
           "stems et ensemble, plage start_s/end_s <= 4 h), artefacts "
@@ -1454,7 +1467,7 @@ TOOL_SPECS: list[dict[str, Any]] = [
                   "mode": {"type": "string",
                            "enum": ["mix", "stems"]},
                   "format": {"type": "string",
-                             "enum": ["wav", "aiff", "flac"]},
+                             "enum": ["wav", "aiff", "flac", "mp3"]},
                   "bit_depth": {"type": "integer",
                                 "enum": [16, 24, 32]},
                   "loudness_preset": {
@@ -2357,6 +2370,14 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
         if bool(params.get("width")) != bool(params.get("height")):
             raise _invalid("preset_create : width et height vont "
                            "ensemble")
+        from yourcut.mcp.jobs_render import preset_codec_combo_error
+        _base = get_preset(params["base_preset_id"])
+        _combo = preset_codec_combo_error(
+            params.get("container") or _base.container,
+            params.get("video_codec") or _base.video_codec,
+            params.get("audio_codec") or _base.audio_codec)
+        if _combo:
+            raise _invalid(f"preset_create : {_combo}")
         existing = _load_user_presets(root)
         if any(p.get("id") == params["preset_id"] for p in existing):
             raise CanonicalToolError(
@@ -2736,7 +2757,8 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
                       "base_preset_id": params["base_preset_id"]})
         for key in ("width", "height", "video_bitrate_mbps",
                     "audio_bitrate_kbps", "loudness_lufs",
-                    "true_peak_dbtp"):
+                    "true_peak_dbtp", "container", "video_codec",
+                    "audio_codec"):
             if params.get(key) is not None:
                 entry[key] = params[key]
         if entry.get("width"):

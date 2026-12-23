@@ -216,7 +216,7 @@
       "zone": "hors_systeme"
     }
   ],
-  "manifest_sha256": "sha256:705277ede2b1074a5014f0d6fe7156621b77092fcb759df7f4311e8f8af8471d",
+  "manifest_sha256": "sha256:5ec33d532b09d3324a2e511d72bd4fd9cb165ae0108a1b3d7bcb2f5ea2876d3b",
   "manifest_version": "1.0.0",
   "scopes": {
     "quantum:full": {
@@ -323,8 +323,8 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Bounce SoundCraft du mix ou des stems (wav/aiff/flac, loudness_preset shorts-youtube|podcast|broadcast-ebu-r128 = -14 LUFS Shorts/YouTube ; preset/normalize refusés en stems et ensemble, plage start_s/end_s <= 4 h), artefacts confinés publiés dans le bundle, measurements avec LUFS/true-peak moteur et verdict qa (pass/warn/fail/silent/unmeasured, BS.1770 ; fichier produit re-mesuré avant publication : qa.remeasured_file, qa.remeasured[], qa.comparison moteur vs re-mesure en mix). Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
-      "input_schema_sha256": "sha256:0fdb9eb6f84d7972d388a0af258a60cb2047de621d5084be1d2ea0997c0918c4",
+      "description_fr": "Bounce SoundCraft du mix ou des stems (wav/aiff/flac/mp3 — mp3 vague 13 : bounce moteur wav transcodé ffmpeg libmp3lame 320 kbps, bit_depth sans effet déclaré, loudness_preset shorts-youtube|podcast|broadcast-ebu-r128 = -14 LUFS Shorts/YouTube ; preset/normalize refusés en stems et ensemble, plage start_s/end_s <= 4 h), artefacts confinés publiés dans le bundle, measurements avec LUFS/true-peak moteur et verdict qa (pass/warn/fail/silent/unmeasured, BS.1770 ; fichier produit re-mesuré avant publication : qa.remeasured_file, qa.remeasured[], qa.comparison moteur vs re-mesure en mix). Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
+      "input_schema_sha256": "sha256:c8057ffde8681c67578ffb1dab01fc440e047936426afcbadd8aab5363c5f302",
       "name": "yourcut.audio_bounce_create",
       "output_schema_sha256": "sha256:902c8d762f938637f870699ebacf4cc500a73b16edf4e26a3658fe2fa7f101a7",
       "registry": {
@@ -589,8 +589,8 @@
         "readOnlyHint": false
       },
       "approval": "plan",
-      "description_fr": "Crée/modifie (action=set : start_ms, end_ms, text) ou retire (action=remove) un sous-titre (caption.set/remove). Style optionnel fermé (vague 12) : font_family sans/serif/mono, font_size_px 12-200, text_color et background_color none/black/white nommés, position bottom/center/top ; rendu au burn-in ASS et transporté par l'export ASS (export_interchange format=ass), absent = défauts. Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
-      "input_schema_sha256": "sha256:ea0806ff9ec62689d0692271c852abf07ab7e85c75244cac107bbc9cd48feaa2",
+      "description_fr": "Crée/modifie (action=set : start_ms, end_ms, text) ou retire (action=remove) un sous-titre (caption.set/remove). Style optionnel fermé (vague 12) : font_family sans/serif/mono, font_size_px 12-200, text_color et background_color none/black/white nommés, position bottom/center/top, max_lines 1-4 + rewrap booléen (vague 13 : rewrap=true redécoupe le texte affiché en au plus max_lines lignes équilibrées, défaut 2, au burn-in et aux exports SRT/VTT/ASS, texte stocké inchangé) ; rendu au burn-in ASS et transporté par l'export ASS (export_interchange format=ass), absent = défauts. Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
+      "input_schema_sha256": "sha256:aa75e7415f1f5b7b00f7375419813b7d08bfd2f072a7282d51e524f4a5ccc9de",
       "name": "yourcut.captions_update",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1103,7 +1103,7 @@
       },
       "approval": "none",
       "description_fr": "Prépare un plan d'écriture réel (diff + hash d'approbation) et dépose la demande d'approbation locale (effet de bord : chaque appel crée un nouveau plan). summary_fr est hors hash, non approuvé. L'utilisateur approuve hors MCP, puis l'outil d'écriture est appelé avec le même lot d'opérations.",
-      "input_schema_sha256": "sha256:5af9369540b5adc85b9c87cdc774e31751c1b5b5ece534a2bdc75ee83f2078ab",
+      "input_schema_sha256": "sha256:da17dbf535c8c9f651d9d05c434e057cc3559195d2dc806bc8c9dda3a114f581",
       "name": "yourcut.plan_preview",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1121,8 +1121,8 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Crée un preset de livraison utilisateur (id user-*, dérivé d'un preset du catalogue fermé, surcharges bornées) dans le store local de la racine : listé par preset_list, utilisable par render_estimate_size/time, export_preview et le rendu réel (render_create/render_batch_create, résolution du store avant approbation et dans le job). Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
-      "input_schema_sha256": "sha256:8d408d7406f4c906c5a8a2f10f013297db1ac6c2dc848253279464a684625a67",
+      "description_fr": "Crée un preset de livraison utilisateur (id user-*, dérivé d'un preset du catalogue fermé, surcharges bornées dont container mp4/webm/mov/mkv + video_codec h264/vp9/vp8/prores_422_hq + audio_codec aac/opus/mp3/pcm_s16le/pcm_s24le en combinaison fermée compatible — webm exige vp9/vp8 + opus, vague 13) dans le store local de la racine : listé par preset_list, utilisable par render_estimate_size/time, export_preview et le rendu réel (render_create/render_batch_create, résolution du store avant approbation et dans le job). Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
+      "input_schema_sha256": "sha256:15854163b33e5fb8c3e7a97c9c22115debaf3c76a2dcecf6fc60818688454743",
       "name": "yourcut.preset_create",
       "output_schema_sha256": "sha256:c61b1aa15742fb20a8d755eab106c55599001fe497d412fc8fa04e148be28688",
       "registry": {
@@ -1749,7 +1749,7 @@
       },
       "approval": "plan",
       "description_fr": "Applique un lot atomique d'opérations de timeline (un seul pas d'undo). Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
-      "input_schema_sha256": "sha256:3809c70e5974254a33a9b647554f05655365a453c082216bed0461d04add884b",
+      "input_schema_sha256": "sha256:ef68ec087a9d6d9b0d904280e9eeae1da501e745b6fad90712dfb0477591e145",
       "name": "yourcut.timeline_apply_operations",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {

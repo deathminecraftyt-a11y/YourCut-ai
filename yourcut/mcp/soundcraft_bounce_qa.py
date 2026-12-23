@@ -41,6 +41,7 @@ from typing import Any, Mapping, Optional, Sequence
 
 __all__ = [
     "BounceQaError", "LOUDNESS_PRESETS", "FORMATS", "BIT_DEPTHS",
+    "MP3_BITRATE_KBPS",
     "FORBIDDEN_PATH_KEYS", "MAX_RANGE_S", "SILENCE_LUFS",
     "validate_bounce_request", "plan_loudness_gain", "qa_loudness",
     "compare_measurements", "plan_stem_names",
@@ -57,8 +58,11 @@ LOUDNESS_PRESETS: dict[str, dict[str, float]] = {
                            "true_peak_max_dbtp": -1.0},
 }
 
-# Le moteur n'écrit que wav/aiff/flac (pas de mp3/ogg : à déclarer).
-FORMATS = ("wav", "aiff", "flac")
+# Le moteur n'écrit que wav/aiff/flac ; mp3 (vague 13) = bounce
+# moteur wav transcodé ffmpeg libmp3lame 320 kbps, déclaré dans le
+# résultat (jamais présenté comme écrit par le moteur). ogg non exposé.
+FORMATS = ("wav", "aiff", "flac", "mp3")
+MP3_BITRATE_KBPS = 320
 # 32 = float32 côté moteur ("32"/"32f" -> Float32) ; pas d'entier 32 bits.
 BIT_DEPTHS = (16, 24, 32)
 MODES = ("mix", "stems")
@@ -127,8 +131,9 @@ def validate_bounce_request(params: Mapping[str, Any]) -> dict[str, Any]:
         raise _invalid("mode doit valoir mix ou stems.")
     fmt = params.get("format", "wav")
     if fmt not in FORMATS:
-        raise _invalid("format doit valoir wav, aiff ou flac "
-                       "(le moteur n'écrit ni mp3 ni ogg).")
+        raise _invalid("format doit valoir wav, aiff, flac ou mp3 "
+                       "(mp3 = transcodage ffmpeg du bounce wav, "
+                       "320 kbps ; ogg non exposé).")
     bit_depth = params.get("bit_depth", 24)
     if bit_depth == "32f":
         bit_depth = 32
@@ -373,7 +378,7 @@ def plan_stem_names(session_name: str, track_names: Sequence[str],
     neutralisation des séparateurs de chemin dans les noms de pistes.
     """
     if fmt not in FORMATS:
-        raise _invalid("format doit valoir wav, aiff ou flac.")
+        raise _invalid("format doit valoir wav, aiff, flac ou mp3.")
     session = _UNSAFE_NAME.sub("-", str(session_name)).strip(" .-") \
         or "session"
     seen: dict[str, int] = {}

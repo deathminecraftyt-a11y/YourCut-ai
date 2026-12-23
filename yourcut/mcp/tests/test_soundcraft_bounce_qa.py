@@ -46,7 +46,9 @@ class ValidateRequestTest(unittest.TestCase):
 
     def test_catalogue_strict_sans_coercition(self):
         bad = [
-            {"mode": "master"}, {"format": "mp3"}, {"format": "ogg"},
+            # mp3 accepté depuis vague 13 (transcodage déclaré) ;
+            # ogg toujours hors catalogue fermé.
+            {"mode": "master"}, {"format": "ogg"},
             {"bit_depth": 8}, {"bit_depth": "16"}, {"bit_depth": True},
             {"bit_depth": 20},  # moteur retomberait en 24 en silence
             {"loudness_preset": "-14"}, {"loudness_preset": "youtube"},

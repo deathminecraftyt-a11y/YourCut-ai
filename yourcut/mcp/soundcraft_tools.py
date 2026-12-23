@@ -1493,6 +1493,64 @@ def _remeasure_audio_file(path: Path) -> Optional[dict]:
     }
 
 
+def _transcode_bounce_mp3(files: list[Path],
+                          work_dir: Path) -> list[Path]:
+    """Transcode les wav du bounce en mp3 320 kbps (vague 13).
+
+    Chaque sortie est vérifiée (codec mp3 relu ffprobe, taille > 0,
+    confinée) avant suppression du wav intermédiaire ; tout échec
+    refuse le bounce entier, rien n'est publié à moitié."""
+    from yourcut.mcp.soundcraft_bounce_qa import MP3_BITRATE_KBPS
+    ffmpeg = shutil.which("ffmpeg")
+    ffprobe = shutil.which("ffprobe")
+    if not ffmpeg or not ffprobe:
+        raise SoundcraftError(
+            "engine_unavailable",
+            "ffmpeg/ffprobe absent : transcodage mp3 impossible, "
+            "bounce refusé plutôt que wav renommé.")
+    out_files: list[Path] = []
+    for source in files:
+        target = work_dir / (source.stem + ".mp3")
+        if target.exists() or target.is_symlink():
+            raise SoundcraftError(
+                "engine_error",
+                "Cible mp3 déjà présente dans le dossier de travail "
+                ": refus (aucun écrasement).")
+        try:
+            proc = subprocess.run(
+                [ffmpeg, "-nostdin", "-v", "error",
+                 "-protocol_whitelist", "file", "-i", str(source),
+                 "-map", "0:a:0", "-c:a", "libmp3lame",
+                 "-b:a", f"{MP3_BITRATE_KBPS}k",
+                 "-map_metadata", "-1", str(target)],
+                capture_output=True, text=True, timeout=_TIMEOUT_S,
+                shell=False)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise SoundcraftError(
+                "engine_error",
+                f"Transcodage mp3 échoué : {exc}") from exc
+        if proc.returncode != 0 or not target.is_file() \
+                or target.stat().st_size == 0:
+            raise SoundcraftError(
+                "engine_error",
+                "Transcodage mp3 échoué : sortie absente ou vide, "
+                "rien publié.")
+        probe = subprocess.run(
+            [ffprobe, "-v", "error", "-select_streams", "a:0",
+             "-show_entries", "stream=codec_name", "-of",
+             "csv=p=0", str(target)],
+            capture_output=True, text=True, timeout=60, shell=False)
+        if probe.stdout.strip() != "mp3":
+            raise SoundcraftError(
+                "engine_error",
+                "Sortie mp3 non relue comme codec mp3 par ffprobe "
+                ": rien publié.")
+        out_files.append(target)
+    for source in files:
+        source.unlink()
+    return out_files
+
+
 def bounce(bundle: Path, *, mode: str, fmt: str, bit_depth: Any,
            loudness_preset: Optional[str], normalize: bool,
            start_s: Optional[float], end_s: Optional[float],
@@ -1516,6 +1574,9 @@ def bounce(bundle: Path, *, mode: str, fmt: str, bit_depth: Any,
     except BounceQaError as exc:
         raise SoundcraftError(exc.code, exc.message_fr) from exc
     mode, fmt = req["mode"], req["format"]
+    # Vague 13 : mp3 non écrit par le moteur — bounce wav interne
+    # puis transcodage ffmpeg déclaré (voir plus bas).
+    engine_fmt = "wav" if fmt == "mp3" else fmt
     bit_depth, normalize = req["bit_depth"], req["normalize"]
     loudness_preset = req["loudness_preset"]
     start_s, end_s = req["start_s"], req["end_s"]
@@ -1527,12 +1588,13 @@ def bounce(bundle: Path, *, mode: str, fmt: str, bit_depth: Any,
             "audio_session_create.")
     work_dir.mkdir(parents=True, exist_ok=True)
     if mode == "stems":
-        params: dict[str, Any] = {"dir": str(work_dir), "format": fmt,
+        params: dict[str, Any] = {"dir": str(work_dir),
+                                  "format": engine_fmt,
                                   "bit_depth": bit_depth}
         command = "file.bounce_stems"
     else:
-        params = {"path": str(work_dir / f"bounce.{fmt}"),
-                  "format": fmt, "bit_depth": bit_depth,
+        params = {"path": str(work_dir / f"bounce.{engine_fmt}"),
+                  "format": engine_fmt, "bit_depth": bit_depth,
                   "normalize": normalize}
         if loudness_preset is not None:
             params["loudness_preset"] = loudness_preset
@@ -1551,9 +1613,11 @@ def bounce(bundle: Path, *, mode: str, fmt: str, bit_depth: Any,
         # publication ; un fichier vide ou en trop = refus, pas tri
         # silencieux.
         files = validate_bounce_artifacts(
-            produced, work_dir, mode=mode, fmt=fmt)
+            produced, work_dir, mode=mode, fmt=engine_fmt)
     except BounceQaError as exc:
         raise SoundcraftError(exc.code, exc.message_fr) from exc
+    if fmt == "mp3":
+        files = _transcode_bounce_mp3(files, work_dir)
     result = {k: v for k, v in result.items()
               if k not in ("path", "files", "dir")}
     if isinstance(result.get("lufs"), (int, float)):
@@ -1583,4 +1647,15 @@ def bounce(bundle: Path, *, mode: str, fmt: str, bit_depth: Any,
             "message_fr": "Re-mesure du fichier impossible "
                           "(ffmpeg absent ou échec) : cohérence "
                           "non prouvée, déclaré tel quel."}
+    if fmt == "mp3":
+        from yourcut.mcp.soundcraft_bounce_qa import MP3_BITRATE_KBPS
+        result["format"] = "mp3"
+        result["mp3_bitrate_kbps"] = MP3_BITRATE_KBPS
+        result["mp3_source_format"] = "wav"
+        result["bit_depth_applies"] = False
+        result["message_fr"] = (
+            "MP3 : bounce moteur wav transcodé ffmpeg libmp3lame "
+            f"{MP3_BITRATE_KBPS} kbps (le moteur n'écrit pas le "
+            "mp3) ; bit_depth sans effet sur le mp3, loudness "
+            "appliquée avant transcodage et re-mesurée sur le mp3.")
     return {"result": result, "files": files}

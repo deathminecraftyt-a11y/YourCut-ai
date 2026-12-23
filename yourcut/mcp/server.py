@@ -341,6 +341,8 @@ _LOGICAL_SCHEMAS = {
                            "enum": ["black", "none", "white"]},
     "caption_position": {"type": "string",
                          "enum": ["bottom", "center", "top"]},
+    "caption_max_lines": {"type": "integer", "minimum": 1,
+                          "maximum": 4},
 }
 
 
@@ -654,7 +656,11 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "(action=remove) un sous-titre (caption.set/remove). Style "
         "optionnel fermé (vague 12) : font_family sans/serif/mono, "
         "font_size_px 12-200, text_color et background_color "
-        "none/black/white nommés, position bottom/center/top ; "
+        "none/black/white nommés, position bottom/center/top, "
+        "max_lines 1-4 + rewrap booléen (vague 13 : rewrap=true "
+        "redécoupe le texte affiché en au plus max_lines lignes "
+        "équilibrées, défaut 2, au burn-in et aux exports "
+        "SRT/VTT/ASS, texte stocké inchangé) ; "
         "rendu au burn-in ASS et transporté par l'export ASS "
         "(export_interchange format=ass), absent = défauts."
         + _PLAN_NOTE,
@@ -676,6 +682,9 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
                                  "enum": ["black", "none", "white"]},
             "position": {"type": "string",
                          "enum": ["bottom", "center", "top"]},
+            "max_lines": {"type": "integer", "minimum": 1,
+                          "maximum": 4},
+            "rewrap": {"type": "boolean"},
         },
         required=["action", "caption_id"]),
     _plan_spec(
@@ -1981,7 +1990,8 @@ class McpServer:
                       "start_ms": a["start_ms"],
                       "end_ms": a["end_ms"], "text": a["text"]}
             for key in ("font_family", "font_size_px", "text_color",
-                        "background_color", "position"):
+                        "background_color", "position", "max_lines",
+                        "rewrap"):
                 if a.get(key) is not None:
                     params[key] = a[key]
             return [{"op": "caption.set", "params": params}]

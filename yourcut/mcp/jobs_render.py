@@ -164,6 +164,38 @@ RENDER_PRESET_PATTERN = (
     + r"|user-[a-z0-9][a-z0-9_\-]{1,63})$")
 
 
+# Vague 13 : conteneur/codecs surchargeables bornés (preset_create),
+# matrice de compatibilité fermée — seules les combinaisons que le
+# rendu encode réellement (ffmpeg local) sont acceptées, à la
+# création comme à la relecture du store. h265/av1 non exposés.
+PRESET_CONTAINER_CODECS = {
+    "mp4": (frozenset({"h264"}), frozenset({"aac", "mp3"})),
+    "webm": (frozenset({"vp9", "vp8"}), frozenset({"opus"})),
+    "mov": (frozenset({"prores_422_hq", "h264"}),
+            frozenset({"pcm_s16le", "pcm_s24le", "aac"})),
+    "mkv": (frozenset({"h264", "vp9", "vp8"}),
+            frozenset({"aac", "opus", "mp3", "pcm_s16le",
+                       "pcm_s24le"})),
+}
+
+
+def preset_codec_combo_error(container: Any, video_codec: Any,
+                             audio_codec: Any) -> Optional[str]:
+    """None si la combinaison est rendable, sinon message FR."""
+    combo = PRESET_CONTAINER_CODECS.get(container)
+    if combo is None:
+        return (f"container {container!r} hors catalogue "
+                f"{sorted(PRESET_CONTAINER_CODECS)}")
+    videos, audios = combo
+    if video_codec not in videos:
+        return (f"video_codec {video_codec!r} incompatible avec "
+                f"{container} (autorisés : {sorted(videos)})")
+    if audio_codec not in audios:
+        return (f"audio_codec {audio_codec!r} incompatible avec "
+                f"{container} (autorisés : {sorted(audios)})")
+    return None
+
+
 def is_user_preset_id(preset_id: Any) -> bool:
     return isinstance(preset_id, str) \
         and bool(_USER_PRESET_RE.match(preset_id))
@@ -195,12 +227,10 @@ def _check_user_preset_bounds(preset_id: str, preset: Any) -> None:
                 or not isinstance(value, (int, float))
                 or not math.isfinite(value) or not lo <= value <= hi):
             bad(field, value)
-    if preset.container not in ("mp4", "mov", "webm", "mkv"):
-        bad("container", preset.container)
-    if preset.video_codec not in ("h264", "h265", "vp9", "av1", "prores_422_hq"):
-        bad("video_codec", preset.video_codec)
-    if preset.audio_codec not in ("aac", "opus", "mp3", "pcm_s16le", "pcm_s24le"):
-        bad("audio_codec", preset.audio_codec)
+    combo_error = preset_codec_combo_error(
+        preset.container, preset.video_codec, preset.audio_codec)
+    if combo_error:
+        bad("container/codecs", combo_error)
 
 
 def user_preset_sha256(root: str | Path, preset_id: str) -> Optional[str]:
@@ -293,7 +323,8 @@ def recommended_crf(preset_id: str, width: int, height: int,
             _PRESET_ALIASES.get(preset_id, preset_id))
     if preset.video_codec != "h264":
         return None, (f"Preset {preset.id} en {preset.video_codec} : "
-                      "pas de CRF (codec intra), qualité du preset.")
+                      "pas de CRF x264, débit du preset "
+                      f"({preset.video_bitrate_mbps} Mb/s plafond).")
     pixels = width * height
     if preset.id == "yourcut-apercu-rapide":
         crf, why = 23, "aperçu rapide : CRF 23, fichier léger"
@@ -598,6 +629,24 @@ class RenderEngine:
                                     f"Cue {cue.get('id')} : style "
                                     f"{field_name} hors catalogue "
                                     "ignoré.")
+                    max_lines = style.get("max_lines")
+                    if max_lines is not None:
+                        if isinstance(max_lines, int) \
+                                and not isinstance(max_lines, bool) \
+                                and 1 <= max_lines <= 4:
+                            clean_style["max_lines"] = max_lines
+                        else:
+                            warnings.append(
+                                f"Cue {cue.get('id')} : style "
+                                "max_lines invalide ignoré.")
+                    rewrap = style.get("rewrap")
+                    if rewrap is not None:
+                        if isinstance(rewrap, bool):
+                            clean_style["rewrap"] = rewrap
+                        else:
+                            warnings.append(
+                                f"Cue {cue.get('id')} : style "
+                                "rewrap invalide ignoré.")
                     size = style.get("font_size_px")
                     if size is not None:
                         if isinstance(size, int) \
@@ -1865,24 +1914,8 @@ class RenderEngine:
             args += ["-threads", str(budget.threads),
                      "-max_muxing_queue_size",
                      str(budget.max_muxing_queue_size)]
-        if preset.video_codec == "prores_422_hq":
-            args += ["-c:v", "prores_ks", "-profile:v", "3",
-                     "-pix_fmt", "yuv422p10le"]
-        else:
-            x264_preset = ("veryfast"
-                           if preset.id == "yourcut-apercu-rapide"
-                           else "medium")
-            args += ["-c:v", "libx264", "-profile:v", "high",
-                     "-preset", x264_preset, "-crf", str(crf_used),
-                     "-pix_fmt", "yuv420p",
-                     "-g", str(max(1, int(round(float(fps) * 2))))]
-            if budget:
-                args += ["-x264opts",
-                         f"rc-lookahead={budget.rc_lookahead}"]
-            cap = self._bitrate_cap_mbps(preset, width, height)
-            if cap:
-                args += ["-maxrate", f"{cap:.3f}M",
-                         "-bufsize", f"{cap * 2:.3f}M"]
+        args += self._video_encoder_args(
+            preset, crf_used, fps, budget, width, height)
         args += ["-r", fps_str, "-an", str(video_tmp),
                  "-map", audio_label, "-vn", "-c:a", "pcm_s16le",
                  "-ar", "48000", "-ac", "2", str(audio_tmp)]
@@ -2300,22 +2333,9 @@ class RenderEngine:
                  str(budget.max_muxing_queue_size)]
         if not burn and not titles:
             args += ["-c:v", "copy"]
-        elif preset.video_codec == "prores_422_hq":
-            args += ["-c:v", "prores_ks", "-profile:v", "3",
-                     "-pix_fmt", "yuv422p10le"]
         else:
-            args += ["-c:v", "libx264", "-profile:v", "high",
-                     "-preset", ("veryfast"
-                                 if preset.id
-                                 == "yourcut-apercu-rapide"
-                                 else "medium"),
-                     "-crf", str(crf_used), "-pix_fmt", "yuv420p",
-                     "-x264opts",
-                     f"rc-lookahead={budget.rc_lookahead}"]
-            cap = self._bitrate_cap_mbps(preset, width, height)
-            if cap:
-                args += ["-maxrate", f"{cap:.3f}M",
-                         "-bufsize", f"{cap * 2:.3f}M"]
+            args += self._video_encoder_args(
+                preset, crf_used, fps, budget, width, height)
         fps_str = f"{fps.numerator}/{fps.denominator}"
         args += ["-r", fps_str, "-an", str(video_tmp),
                  "-map", audio_label, "-vn", "-c:a", "pcm_s16le",
@@ -2339,6 +2359,45 @@ class RenderEngine:
                 False, titles, work, duration_s, warnings, budget,
                 chunks)
         return video_tmp, audio_tmp, peak
+
+    @classmethod
+    def _video_encoder_args(cls, preset, crf_used, fps, budget,
+                            width, height) -> list[str]:
+        """Arguments encodeur vidéo fermés par codec du preset.
+
+        h264 = historique (CRF + plafond VBV) ; prores_422_hq =
+        intra ; vp9/vp8 (vague 13, WebM) = libvpx au débit plafond
+        du preset, deadline good/cpu-used 4 (une passe, déclarée :
+        pas de multipasse exposé). Aucun codec libre."""
+        if preset.video_codec == "prores_422_hq":
+            return ["-c:v", "prores_ks", "-profile:v", "3",
+                    "-pix_fmt", "yuv422p10le"]
+        cap = cls._bitrate_cap_mbps(preset, width, height)
+        if preset.video_codec in ("vp9", "vp8"):
+            encoder = ("libvpx-vp9" if preset.video_codec == "vp9"
+                       else "libvpx")
+            args = ["-c:v", encoder, "-pix_fmt", "yuv420p",
+                    "-deadline", "good", "-cpu-used", "4",
+                    "-g", str(max(1, int(round(float(fps) * 2))))]
+            if cap:
+                args += ["-b:v", f"{cap:.3f}M",
+                         "-maxrate", f"{cap:.3f}M",
+                         "-bufsize", f"{cap * 2:.3f}M"]
+            return args
+        x264_preset = ("veryfast"
+                       if preset.id == "yourcut-apercu-rapide"
+                       else "medium")
+        args = ["-c:v", "libx264", "-profile:v", "high",
+                "-preset", x264_preset, "-crf", str(crf_used),
+                "-pix_fmt", "yuv420p",
+                "-g", str(max(1, int(round(float(fps) * 2))))]
+        if budget:
+            args += ["-x264opts",
+                     f"rc-lookahead={budget.rc_lookahead}"]
+        if cap:
+            args += ["-maxrate", f"{cap:.3f}M",
+                     "-bufsize", f"{cap * 2:.3f}M"]
+        return args
 
     @staticmethod
     def _bitrate_cap_mbps(preset, width, height) -> Optional[float]:
@@ -2711,8 +2770,14 @@ class RenderEngine:
                 "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy"]
         if loudnorm_filter:
             args += ["-af", loudnorm_filter]
-        if preset.audio_codec == "pcm_s24le":
-            args += ["-c:a", "pcm_s24le"]
+        if preset.audio_codec in ("pcm_s16le", "pcm_s24le"):
+            args += ["-c:a", preset.audio_codec]
+        elif preset.audio_codec == "opus":
+            args += ["-c:a", "libopus",
+                     "-b:a", f"{preset.audio_bitrate_kbps or 128}k"]
+        elif preset.audio_codec == "mp3":
+            args += ["-c:a", "libmp3lame",
+                     "-b:a", f"{preset.audio_bitrate_kbps or 192}k"]
         else:
             args += ["-c:a", "aac",
                      "-b:a", f"{preset.audio_bitrate_kbps or 192}k"]
@@ -2769,8 +2834,8 @@ class RenderEngine:
                   f"contre {width}x{height} demandées")
         else:
             check("dimensions", "ok", f"Dimensions {width}x{height}")
-        expected_codec = ("prores" if preset.video_codec
-                          == "prores_422_hq" else "h264")
+        expected_codec = {"prores_422_hq": "prores"}.get(
+            preset.video_codec, preset.video_codec)
         if probe["video_codec"] != expected_codec:
             check("video_codec", "fail",
                   f"Codec vidéo {probe['video_codec']} contre "
@@ -3065,13 +3130,55 @@ def _timestamp(seconds: float, *, comma: bool) -> str:
     return f"{hours:02d}:{minutes:02d}:{secs:02d}{sep}{ms:03d}"
 
 
+def _cue_display_text(cue: dict) -> str:
+    """Texte affiché d'une cue (vague 13, gestion des lignes).
+
+    Sans ``rewrap`` : texte sanitisé historique (4 lignes max).
+    Avec ``rewrap=true`` : mots redécoupés en au plus
+    ``max_lines`` lignes (défaut 2, borné 1-4) équilibrées en
+    longueur ; aucun mot perdu, texte stocké inchangé. Un mot
+    plus long que la cible reste entier sur sa ligne."""
+    style = cue.get("style") or {}
+    if not style.get("rewrap"):
+        return _sanitize_cue_text(cue["text"])
+    max_lines = style.get("max_lines", 2)
+    if isinstance(max_lines, bool) or not isinstance(max_lines, int) \
+            or not 1 <= max_lines <= 4:
+        max_lines = 2
+    words = _sanitize_cue_text(cue["text"]).replace("\n", " ").split()
+    if not words:
+        return "…"
+    if max_lines == 1:
+        return " ".join(words)
+    total = sum(len(w) for w in words) + len(words) - 1
+    target = -(-total // max_lines)
+    lines: list[str] = []
+    current = ""
+    for word in words:
+        candidate = f"{current} {word}".strip()
+        # Nouvelle ligne si elle rapproche de la cible et qu'il
+        # reste des lignes ; la dernière ligne prend le reste.
+        if current and len(lines) < max_lines - 1 and \
+                abs(len(candidate) - target) > \
+                abs(len(current) - target):
+            lines.append(current)
+            current = word
+        else:
+            current = candidate
+    if current:
+        lines.append(current)
+    return "\n".join(lines[:max_lines]) if len(lines) <= max_lines \
+        else "\n".join(lines[:max_lines - 1]
+                        + [" ".join(lines[max_lines - 1:])])
+
+
 def _srt_content(cues: list[dict]) -> str:
     blocks = []
     for index, cue in enumerate(cues, 1):
         blocks.append(
             f"{index}\n{_timestamp(cue['start_s'], comma=True)} --> "
             f"{_timestamp(cue['end_s'], comma=True)}\n"
-            f"{_sanitize_cue_text(cue['text'])}\n")
+            f"{_cue_display_text(cue)}\n")
     return "\n".join(blocks)
 
 
@@ -3111,7 +3218,7 @@ def _ass_content(cues: list[dict], width: int = 1920,
                style.get("position", "bottom"))
         if key not in styles:
             styles[key] = f"YC{len(styles)}"
-        text = _sanitize_cue_text(cue["text"]).replace("\n", "\\N")
+        text = _cue_display_text(cue).replace("\n", "\\N")
         events.append(
             f"Dialogue: 0,{_ass_timestamp(cue['start_s'])},"
             f"{_ass_timestamp(cue['end_s'])},{styles[key]},,0,0,0,,"
@@ -3164,7 +3271,7 @@ def _vtt_content(cues: list[dict]) -> str:
         blocks.append(
             f"{_timestamp(cue['start_s'], comma=False)} --> "
             f"{_timestamp(cue['end_s'], comma=False)}\n"
-            f"{_sanitize_cue_text(cue['text'])}\n")
+            f"{_cue_display_text(cue)}\n")
     return "\n".join(blocks)
 
 

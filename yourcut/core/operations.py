@@ -492,7 +492,7 @@ CAPTION_BACKGROUNDS = frozenset({"none", "black", "white"})
 CAPTION_POSITIONS = frozenset({"bottom", "center", "top"})
 CAPTION_STYLE_FIELDS = frozenset({
     "font_family", "font_size_px", "text_color", "background_color",
-    "position"})
+    "position", "max_lines", "rewrap"})
 
 
 # ---------------------------------------------------------------- erreurs
@@ -600,7 +600,9 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                                  "text_color": "caption_color",
                                  "background_color":
                                      "caption_background",
-                                 "position": "caption_position"}},
+                                 "position": "caption_position",
+                                 "max_lines": "caption_max_lines",
+                                 "rewrap": "bool"}},
     "caption.remove": {"required": {"caption_id": "id"}, "optional": {}},
     "effect.add": {"required": {"effect_id": "id", "clip_id": "id",
                                 "effect_kind": "effect_kind",
@@ -810,6 +812,11 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
         if isinstance(value, bool) or not isinstance(value, int) \
                 or not 0 <= value <= 999999:
             raise bad("entier hors bornes [0, 999999]")
+        return value
+    if logical == "caption_max_lines":
+        if isinstance(value, bool) or not isinstance(value, int) \
+                or not 1 <= value <= 4:
+            raise bad("entier hors bornes [1, 4]")
         return value
     if logical == "font_size_px":
         if isinstance(value, bool) or not isinstance(value, int) \
@@ -1288,6 +1295,13 @@ def _validate_state(state: dict) -> None:
                 or not isinstance(cap["font_size_px"], int)
                 or not 12 <= cap["font_size_px"] <= 200):
             raise BatchFailed(f"caption {cid}: font_size_px invalide")
+        if "max_lines" in cap and (
+                isinstance(cap["max_lines"], bool)
+                or not isinstance(cap["max_lines"], int)
+                or not 1 <= cap["max_lines"] <= 4):
+            raise BatchFailed(f"caption {cid}: max_lines invalide")
+        if "rewrap" in cap and not isinstance(cap["rewrap"], bool):
+            raise BatchFailed(f"caption {cid}: rewrap invalide")
     _validate_transitions(state)
     _validate_texts(state)
 

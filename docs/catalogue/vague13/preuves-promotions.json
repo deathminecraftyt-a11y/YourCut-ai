@@ -1,0 +1,74 @@
+{
+  "date": "2026-12-23",
+  "vague": 13,
+  "duree_s": 26.5,
+  "prouvees": [
+    583,
+    781,
+    782,
+    783,
+    793
+  ],
+  "non_prouvees": [
+    843,
+    854,
+    861,
+    975
+  ],
+  "resultats": [
+    {
+      "id": 583,
+      "prouve": true,
+      "outil": "yourcut.captions_update",
+      "detail": "gestion des lignes : style relu {'max_lines': 2, 'rewrap': True}, export SRT 2 lignes équilibrées sans perte ['un deux trois quatre cinq six', 'sept huit neuf dix onze douze']"
+    },
+    {
+      "id": 783,
+      "prouve": true,
+      "outil": "yourcut.render_create",
+      "detail": "VP9 WebM rendu via preset utilisateur : render_9c74664eb4c04fa78d2538ba.webm streams={'video': 'vp9', 'audio': 'opus'} ffprobe"
+    },
+    {
+      "id": 781,
+      "prouve": true,
+      "outil": "yourcut.render_create",
+      "detail": "WebM rendu : conteneur .webm, vidéo vp9, audio opus relus ffprobe {'video': 'vp9', 'audio': 'opus'}"
+    },
+    {
+      "id": 782,
+      "prouve": true,
+      "outil": "yourcut.render_create",
+      "detail": "VP8 WebM rendu via preset utilisateur : render_3b991d8c593d4cd3bab7eced.webm streams={'video': 'vp8', 'audio': 'opus'} ffprobe"
+    },
+    {
+      "id": 793,
+      "prouve": true,
+      "outil": "yourcut.audio_bounce_create",
+      "detail": "MP3 bounce exporté art_bed13cc6702cd6a643b3605e.mp3 codec=mp3 bit_rate=320000 ffprobe, transcodage déclaré MP3 : bounce moteur wav transcodé ffmpeg libmp3lame 320 kbps (le moteur n'écrit pas le mp3) ; bit_depth sans effet sur l"
+    },
+    {
+      "id": 843,
+      "prouve": false,
+      "outil": "yourcut.export_interchange",
+      "detail": "export AAF non exposé : format fermé otio/edl/fcpxml/srt/vtt/ass, tentative code=1 {\"error\": {\"code\": \"invalid_argument\", \"message\": \"yourcut.export_interchange : format valeur hors ['otio', 'edl', 'fcpxml', 'srt', 'vtt', 'ass'].\"}}"
+    },
+    {
+      "id": 854,
+      "prouve": false,
+      "outil": "yourcut.render_create",
+      "detail": "débit constant CBR non exposé : render_create sans bitrate_mode (CRF + plafond VBV seulement), non promue"
+    },
+    {
+      "id": 861,
+      "prouve": false,
+      "outil": "yourcut.render_create",
+      "detail": "encodage multipasse non exposé : rendu une passe (x264 medium / libvpx deadline good), aucun paramètre passes, non promue"
+    },
+    {
+      "id": 975,
+      "prouve": false,
+      "outil": "yourcut.render_create",
+      "detail": "encodage matériel non exposé : aucun encodeur nvenc/qsv/videotoolbox branché ni prouvé sur appareil, non promue"
+    }
+  ]
+}

@@ -1,0 +1,467 @@
+{
+  "date": "2026-12-23",
+  "vague": 7,
+  "duree_s": 159.1,
+  "prouvees": [
+    234,
+    239,
+    282,
+    288,
+    346,
+    347,
+    352,
+    353,
+    354,
+    355,
+    385,
+    387,
+    389,
+    390,
+    427,
+    428,
+    430,
+    431,
+    442,
+    466,
+    485,
+    495,
+    496,
+    497,
+    500,
+    501,
+    502,
+    503,
+    504,
+    506,
+    507,
+    511,
+    512,
+    528,
+    529,
+    537,
+    544,
+    546,
+    547,
+    549,
+    552,
+    587,
+    588,
+    792,
+    795,
+    796,
+    799,
+    803,
+    804,
+    807,
+    811,
+    818,
+    821,
+    822,
+    823,
+    826,
+    839,
+    840,
+    841,
+    847,
+    851,
+    852,
+    856,
+    867,
+    870,
+    871,
+    875,
+    878,
+    879,
+    1009,
+    1247
+  ],
+  "non_prouvees": [
+    46,
+    84,
+    492,
+    508,
+    877
+  ],
+  "resultats": [
+    {
+      "id": 803,
+      "prouve": true,
+      "detail": "asset_import vidéo source sondée 3840x2160 acceptée kind=video deposit={\"asset_id\": \"asset_-f5TqKsKQgxlBn1ocRbbFgl47cb1ORQ-\", \"project_id\": \"yc_01MAGGBQV2HFJP0JN34AFSKQYS\", \"kind\": \"video\", \"format\": \"mp4\", \"sha256\": \"39b9856a896e9b32b1a55a97c4d666c7dfcfab41680baf7348732 asset={\"id\": \"asset_-f5TqKsKQgxlBn1ocRbbFgl47cb1ORQ-\", \"kind\": \"video\", \"sha256\": \"39b9856a896e9b32b1a55a97c4d666c7dfcfab41680baf7348732ef034d9bb19\", \"probe\": {\"format\": \"mp4\", \"size_bytes\": 5389, \"source\":"
+    },
+    {
+      "id": 46,
+      "prouve": false,
+      "detail": "deposit webp animé kind=image format=webp probe={\"format\": \"webp\", \"size_bytes\": 22176, \"source\": \"asset_import\"}"
+    },
+    {
+      "id": 84,
+      "prouve": false,
+      "detail": "asset_probe/qa_file_check sur mp4 rotate=90 : probe={\"format\": \"mp4\", \"size_bytes\": 93621, \"source\": \"asset_import\"} qa_probe={\"duration_s\": 2.0, \"width\": 320, \"height\": 180, \"fps\": \"30/1\", \"vcodec\": \"h264\", \"acodec\": \"aac\", \"sample_rate\": 48000, \"channels\": 2}"
+    },
+    {
+      "id": 492,
+      "prouve": false,
+      "detail": "audio_waveform code=1 peaks=0 erreur=waveform_unavailable"
+    },
+    {
+      "id": 1247,
+      "prouve": true,
+      "detail": "qa_file_check vidéo sans audio : checks=['resolution_mismatch', 'audio_missing']"
+    },
+    {
+      "id": 431,
+      "prouve": true,
+      "detail": "color_update brightness=0.3 RGB (171, 172, 170) vs neutre (120, 122, 128)"
+    },
+    {
+      "id": 430,
+      "prouve": true,
+      "detail": "color_update contrast=0.6 std=54.3 vs neutre 45.4 RGB (118, 121, 128)"
+    },
+    {
+      "id": 466,
+      "prouve": true,
+      "detail": "color_update gamma=2.2 RGB (158, 166, 160) vs neutre (120, 122, 128)"
+    },
+    {
+      "id": 428,
+      "prouve": true,
+      "detail": "balance des blancs temperature=1 tint=0.5 RGB (133, 114, 116) (R>B) vs neutre (120, 122, 128)"
+    },
+    {
+      "id": 442,
+      "prouve": true,
+      "detail": "correction primaire 6 paramètres fins RGB (133, 137, 130) timeline params={\"clip\": \"clip_1\", \"effect\": \"color\", \"effect_kind\": \"color\", \"engine\": \"yourcut\", \"id\": \"eff_color\", \"intensity\": 0.5, \"params\": {\"brightness\": 0.1, \"contrast\": 0.2, \"gamma\": 1.2, \"intensity\": 0.5, \"saturation_amount\": 1.4, \"temperature\": 0.3, \"tint\": -0.2}}"
+    },
+    {
+      "id": 427,
+      "prouve": true,
+      "detail": "correction manuelle color_update paramètres fins explicites RGB (133, 137, 130) vs neutre (120, 122, 128)"
+    },
+    {
+      "id": 234,
+      "prouve": true,
+      "detail": "effect_catalog 22 effets, kinds=['audio_fade', 'audio_gain', 'blur', 'brightness_contrast', 'chroma_key', 'color', 'crop', 'fade_in', 'fade_out', 'flash', 'loudness_normalize', 'opacity', 'punch_zoom', 'reframe_fill', 'rotation', 'saturation', 'scale_position', 'shake', 'subject_track', 'velocity_curve', 'whip', 'zoom']"
+    },
+    {
+      "id": 239,
+      "prouve": true,
+      "detail": "effect_add blur radius=40 std=28.4 vs neutre 45.4"
+    },
+    {
+      "id": 282,
+      "prouve": true,
+      "detail": "empilement effets sur clip_1=['eff_blur', 'eff_op'] RGB empilé (61, 59, 63) vs flou seul (131, 116, 128)"
+    },
+    {
+      "id": 355,
+      "prouve": true,
+      "detail": "keyframe opacity 0.2->1.0 RGB début (12, 12, 13) fin (58, 58, 61)"
+    },
+    {
+      "id": 288,
+      "prouve": true,
+      "detail": "animation de paramètre d'effet par keyframes (opacity) début (12, 12, 13) fin (58, 58, 61)"
+    },
+    {
+      "id": 346,
+      "prouve": true,
+      "detail": "interpolation linéaire relue timeline eff_op={\"clip\": \"clip_1\", \"effect\": \"opacity\", \"effect_kind\": \"opacity\", \"engine\": \"yourcut\", \"id\": \"eff_op\", \"intensity\": 0.5, \"params\": {\"intensity\": 0.5, \"opacity\": {\"keyframes\": [{\"interpolation\": \"linear\", \"ticks\": 0, \"value_milli\": 200}, {\"interpolation\": \"linear\", \"ticks\": 482630400000, \"value_milli"
+    },
+    {
+      "id": 347,
+      "prouve": true,
+      "detail": "interpolation bézier relue timeline eff_zoom={\"clip\": \"clip_1\", \"effect\": \"zoom\", \"effect_kind\": \"zoom\", \"engine\": \"yourcut\", \"id\": \"eff_zoom\", \"intensity\": 0.5, \"params\": {\"intensity\": 0.5, \"rotation\": {\"keyframes\": [{\"interpolation\": \"linear\", \"ticks\": 254016000000, \"value_milli\": 10000}]}, \"scale\": {\"keyframes\": [{\"interpolation\": \"bezier\","
+    },
+    {
+      "id": 354,
+      "prouve": true,
+      "detail": "animation d'échelle keyframes scale 1.0->1.5 {\"clip\": \"clip_1\", \"effect\": \"zoom\", \"effect_kind\": \"zoom\", \"engine\": \"yourcut\", \"id\": \"eff_zoom\", \"intensity\": 0.5, \"params\": {\"intensity\": 0.5, \"rotation\": {\"keyframes\": [{\"interpolation\": \"linear\", \"ticks\": 254016000000, \"value_milli\": 10000}]}, \"scale\": {\"keyframes\": [{\"interpolation\": \"bezier\","
+    },
+    {
+      "id": 352,
+      "prouve": true,
+      "detail": "animation de position keyframes x 0->0.25 {\"clip\": \"clip_1\", \"effect\": \"zoom\", \"effect_kind\": \"zoom\", \"engine\": \"yourcut\", \"id\": \"eff_zoom\", \"intensity\": 0.5, \"params\": {\"intensity\": 0.5, \"rotation\": {\"keyframes\": [{\"interpolation\": \"linear\", \"ticks\": 254016000000, \"value_milli\": 10000}]}, \"scale\": {\"keyframes\": [{\"interpolation\": \"bezier\","
+    },
+    {
+      "id": 353,
+      "prouve": true,
+      "detail": "animation de rotation keyframe 10deg {\"clip\": \"clip_1\", \"effect\": \"zoom\", \"effect_kind\": \"zoom\", \"engine\": \"yourcut\", \"id\": \"eff_zoom\", \"intensity\": 0.5, \"params\": {\"intensity\": 0.5, \"rotation\": {\"keyframes\": [{\"interpolation\": \"linear\", \"ticks\": 254016000000, \"value_milli\": 10000}]}, \"scale\": {\"keyframes\": [{\"interpolation\": \"bezier\","
+    },
+    {
+      "id": 385,
+      "prouve": true,
+      "detail": "text_update texte libre relu={'text_id': 'txt_libre', 'track_id': 'T1', 'start_ms': 0, 'end_ms': 2000, 'text': 'Texte libre vague 7', 'position': 'top'} rendu RGB (117, 117, 124) vs neutre (120, 122, 128)"
+    },
+    {
+      "id": 390,
+      "prouve": true,
+      "detail": "bandeau lower-third relu={'text_id': 'txt_bandeau', 'track_id': 'T2', 'start_ms': 0, 'end_ms': 2000, 'text': 'Bandeau vague 7', 'position': 'lower_third', 'template_id': 'lower-third-royal-glass'}"
+    },
+    {
+      "id": 389,
+      "prouve": true,
+      "detail": "crédits outro-royal-credits relu={'text_id': 'txt_credits', 'track_id': 'T3', 'start_ms': 0, 'end_ms': 2000, 'text': 'Crédits vague 7 — Nlox', 'position': 'center', 'template_id': 'outro-royal-credits'}"
+    },
+    {
+      "id": 387,
+      "prouve": true,
+      "detail": "captions_update manuel relu captions_get={\"project_id\": \"yc_01MAGGBQV2HFJP0JN34AFSKQYS\", \"tracks\": [{\"track_id\": \"cap_mcp\", \"language\": \"fr\", \"name\": \"Sous-titres MCP\", \"cues\": [{\"id\": \"cue_v7\", \"start_ticks\": 50803200000, \"end_ticks\": 457228800000, \"text\": \"Sous-titre manuel vague 7\"}], \"total\": 1, \"limit\": 200, \"truncated\": false}], \"tot"
+    },
+    {
+      "id": 587,
+      "prouve": true,
+      "detail": "export srt fichier=exp_3621b809ef4f20dc84bdee22.srt début='1\\n00:00:00,200 --> 00:00:01,800\\nSous-titre manuel vague 7\\n'"
+    },
+    {
+      "id": 839,
+      "prouve": true,
+      "detail": "export de sous-titres séparés SRT contenant le cue manuel : '1\\n00:00:00,200 --> 00:00:01,800\\nSous-titre manuel vague 7\\n'"
+    },
+    {
+      "id": 588,
+      "prouve": true,
+      "detail": "export vtt fichier=exp_34ba93ba592683093bbcf721.vtt début='WEBVTT\\n\\n00:00:00.200 --> 00:00:01.800\\nSous-titre manuel vague 7\\n'"
+    },
+    {
+      "id": 552,
+      "prouve": true,
+      "detail": "audio_meter_list={\"project_id\": \"yc_01MAGGBQV2HFJP0JN34AFSKQYS\", \"asset_id\": \"asset_c1jTBVR4NcNkG-ZHC_S0qHwhRIYL8_1e\", \"window\": {\"start_ms\": 0, \"duration_ms\": null, \"asset_duration_s\": 2.0}, \"meters\": [{\"name\": \"peak_dbfs\", \"channel\": 1, \"value\": -21.072762, \"unit\": \"dBFS\"}, {\"name\": \"rms_dbfs\", \"channel\": 1, \"valu"
+    },
+    {
+      "id": 528,
+      "prouve": true,
+      "detail": "audio_normalize_create artefact=art_25a017fc2f6ad6066685450c.wav"
+    },
+    {
+      "id": 529,
+      "prouve": true,
+      "detail": "normalisation LUFS cible -16 output_lufs=-15.95 input_lufs=-22.05"
+    },
+    {
+      "id": 537,
+      "prouve": true,
+      "detail": "audio_ducking_create artefact=art_99811ac0dbfbb97434b92032.wav mesures={\"music_lufs\": -21.65, \"voice_lufs\": -22.05, \"unducked_mix_lufs\": -18.85, \"ducked_mix_lufs\": -20.95, \"final_lufs\": -13.96, \"final_true_peak_dbtp\": -10.38, \"voice_window\": {\"start_s\": 0.0, \"duration_s\": 2.0, \"end_s\": 2.0}"
+    },
+    {
+      "id": 485,
+      "prouve": true,
+      "detail": "session SoundCraft 4 pistes, clips Vox/Mus posés, tempo=[{'bpm': 120.0, 'tick': 0}]"
+    },
+    {
+      "id": 496,
+      "prouve": true,
+      "detail": "panoramique track_mix pan=-0.5 relu pan=[-1.0, 0.0]"
+    },
+    {
+      "id": 497,
+      "prouve": true,
+      "detail": "balance stéréo pan_left/right relue pan=[-0.25, 0.75]"
+    },
+    {
+      "id": 544,
+      "prouve": true,
+      "detail": "mixage final bounce mix wav art_4f80905e1b53fcf657f90535.wav 576714 octets mesures={\"applied_gain_db\": 0.0, \"bytes\": 576714, \"limited_by_true_peak\": false, \"loudness_preset\": null, \"loudness_verdict\": null, \"lufs\": -16.996997833251953, \"peak_db\": -15.024646759033203, \"seconds\": 2.0, \"target_lufs\": null"
+    },
+    {
+      "id": 792,
+      "prouve": true,
+      "detail": "export WAV bounce codec=pcm_s24le"
+    },
+    {
+      "id": 799,
+      "prouve": true,
+      "detail": "PCM codec=pcm_s24le sample_rate=48000"
+    },
+    {
+      "id": 549,
+      "prouve": true,
+      "detail": "audio stéréo bounce channels=2"
+    },
+    {
+      "id": 495,
+      "prouve": true,
+      "detail": "gain audio clip_gain=-3 accepté (non relu dans session_get) + track volume_db=-6 relu, bounce modifié hash1=db1166691f78 hash2=26c88b6c9f9f"
+    },
+    {
+      "id": 503,
+      "prouve": true,
+      "detail": "fondu entrant fade_create in 4800 samples, bounce modifié=True session={\"name\": \"Mix vague 7\", \"sample_rate\": 48000, \"bit_depth\": 24, \"tempo\": [{\"bpm\": 120.0, \"tick\": 0}], \"length_samples\": 96000, \"tracks\": [{\"id\": 1, \"name\": \"Vox\", \"kind\": \"audio\", \"format\": \"Stereo\", \"volume_db\": -6.0, \"pan\": [-1.0, 0.0], \"m"
+    },
+    {
+      "id": 504,
+      "prouve": true,
+      "detail": "fondu sortant fade_create out s-curve 4800 samples, bounce modifié=True"
+    },
+    {
+      "id": 506,
+      "prouve": true,
+      "detail": "égaliseur insert eq_7band high_shelf_gain=3, bounce modifié=True"
+    },
+    {
+      "id": 507,
+      "prouve": true,
+      "detail": "compression insert compressor threshold=-18 ratio=4, bounce modifié=True"
+    },
+    {
+      "id": 511,
+      "prouve": true,
+      "detail": "réverbération insert room_reverb mix=35 via bus/send, bounce modifié=True"
+    },
+    {
+      "id": 512,
+      "prouve": true,
+      "detail": "delay insert mod_delay, bounce modifié=True"
+    },
+    {
+      "id": 500,
+      "prouve": true,
+      "detail": "automation volume at_samples=48000 value=-3 acceptée en lot approuvé, bounce modifié ; points non relus dans audio_session_get (limite dite)"
+    },
+    {
+      "id": 501,
+      "prouve": true,
+      "detail": "automation panoramique param=pan at_samples=48000 value=0.5 acceptée en lot approuvé, bounce modifié ; points non relus dans audio_session_get"
+    },
+    {
+      "id": 502,
+      "prouve": true,
+      "detail": "keyframes audio = points d'automation volume/pan acceptés, bounce modifié ; non relus session_get"
+    },
+    {
+      "id": 508,
+      "prouve": false,
+      "detail": "insert limiter code=1 erreur=invalid_argument insert_create : plugin inconnu 'limiter' (catalogue audio_plugin_list, 32 plugins built-in)"
+    },
+    {
+      "id": 547,
+      "prouve": true,
+      "detail": "bounce stems 3 artefacts ['art_5034603685f9da2fe7f52f35.wav', 'art_27bbcb8590e0a53d5d7814c6.wav', 'art_482fab252616a0263e2bcf47.wav']"
+    },
+    {
+      "id": 841,
+      "prouve": true,
+      "detail": "exportation de stems 3 artefacts ['art_5034603685f9da2fe7f52f35.wav', 'art_27bbcb8590e0a53d5d7814c6.wav', 'art_482fab252616a0263e2bcf47.wav']"
+    },
+    {
+      "id": 546,
+      "prouve": true,
+      "detail": "export de pistes séparées stems ['art_5034603685f9da2fe7f52f35.wav', 'art_27bbcb8590e0a53d5d7814c6.wav', 'art_482fab252616a0263e2bcf47.wav']"
+    },
+    {
+      "id": 840,
+      "prouve": true,
+      "detail": "exportation de pistes audio séparées stems ['art_5034603685f9da2fe7f52f35.wav', 'art_27bbcb8590e0a53d5d7814c6.wav', 'art_482fab252616a0263e2bcf47.wav']"
+    },
+    {
+      "id": 795,
+      "prouve": true,
+      "detail": "bounce flac fichier=art_8a48b28c024cd0b03620023a.flac codec=flac"
+    },
+    {
+      "id": 796,
+      "prouve": true,
+      "detail": "bounce aiff fichier=art_8b9cf759cf0c88829d340560.aiff codec=pcm_s24be"
+    },
+    {
+      "id": 847,
+      "prouve": true,
+      "detail": "preset_list 7 profils ['yourcut-youtube-1080p', 'yourcut-youtube-4k', 'yourcut-shorts', 'yourcut-tiktok', 'yourcut-reels', 'yourcut-master-prores', 'yourcut-apercu-rapide']"
+    },
+    {
+      "id": 878,
+      "prouve": true,
+      "detail": "render_estimate_size={\"preset_id\": \"yourcut-shorts\", \"duration_s\": 60.0, \"duration_source\": \"duration_ms\", \"estimated_bytes\": 93268800, \"assumptions_fr\": [\"d\\u00e9bit cible du preset, pas un CRF mesur\\u00e9 : le fichier r\\u00e9el varie avec le contenu\", \"surco\\u00fbt conteneur estim\\u00e9 \\u00e0 2 %\"]}"
+    },
+    {
+      "id": 804,
+      "prouve": true,
+      "detail": "export 720p sondé 1280x720"
+    },
+    {
+      "id": 811,
+      "prouve": true,
+      "detail": "résolution personnalisée sondée 1000x562"
+    },
+    {
+      "id": 851,
+      "prouve": true,
+      "detail": "choix de la résolution render_create width/height libres sondé 1000x562"
+    },
+    {
+      "id": 818,
+      "prouve": true,
+      "detail": "fréquence personnalisée 47/2 sondée avg_frame_rate=47/2"
+    },
+    {
+      "id": 852,
+      "prouve": true,
+      "detail": "choix du FPS fps_num/fps_den sondé avg=23.500"
+    },
+    {
+      "id": 826,
+      "prouve": true,
+      "detail": "fréquence constante avg=47/2 r_frame_rate=47/2"
+    },
+    {
+      "id": 856,
+      "prouve": true,
+      "detail": "contrôle qualité CRF tailles crf12=198716 crf32=83417"
+    },
+    {
+      "id": 870,
+      "prouve": true,
+      "detail": "rendu par lots render_batch_create jobs=['job_abe3f42530224d75bc2c3aff', 'job_216135c4b3b543888a468a76'] statuts={'job_abe3f42530224d75bc2c3aff': 'succeeded', 'job_216135c4b3b543888a468a76': 'succeeded'}"
+    },
+    {
+      "id": 867,
+      "prouve": true,
+      "detail": "file d'attente de rendu job_list={\"jobs\": [{\"job_id\": \"job_216135c4b3b543888a468a76\", \"kind\": \"render\", \"status\": \"succeeded\", \"progress\": 1.0, \"message_fr\": \"Termin\\u00e9.\", \"result\": {\"project_id\": \"yc_01MAGGBQV2HFJP0JN34AFSKQYS\", \"timeline_id\": \"tl_mcp\", \"revision\": 24, \"preset_id\": \"yourcut-shorts\", \"preset_requested\": \"yourcut"
+    },
+    {
+      "id": 871,
+      "prouve": true,
+      "detail": "rendu en arrière-plan : jobs batch terminés pendant que la session pollait job_status statuts={'job_abe3f42530224d75bc2c3aff': 'succeeded', 'job_216135c4b3b543888a468a76': 'succeeded'}"
+    },
+    {
+      "id": 875,
+      "prouve": true,
+      "detail": "annulation rendu job_cancel statut final=cancelled"
+    },
+    {
+      "id": 879,
+      "prouve": true,
+      "detail": "historique des rendus job_list 17 rendus succeeded (render_status rendait none)"
+    },
+    {
+      "id": 877,
+      "prouve": false,
+      "detail": "estimation temps restant job_status eta=None ; render_estimate_time={\"preset_id\": \"yourcut-shorts\", \"duration_s\": 60.0, \"duration_source\": \"duration_ms\", \"width\": 1080, \"height\": 1920, \"fps\": 30.0, \"estimated_seconds_min\": 37.3, \"estimated_seconds_max\": 186.6, \"calibr (estimation avant rendu, pas temps restant)"
+    },
+    {
+      "id": 1009,
+      "prouve": true,
+      "detail": "API d'exportation export_interchange otio exp_41420cc863a3e0ec4c266c74.otio loss_report=True"
+    },
+    {
+      "id": 807,
+      "prouve": true,
+      "detail": "export 4K sondé 3840x2160 codec=h264"
+    },
+    {
+      "id": 821,
+      "prouve": true,
+      "detail": "project_create 1080x1080 relu width=1080 height=1080"
+    },
+    {
+      "id": 822,
+      "prouve": true,
+      "detail": "project_create 1080x1350 relu width=1080 height=1350"
+    },
+    {
+      "id": 823,
+      "prouve": true,
+      "detail": "project_create 2520x1080 relu width=2520 height=1080"
+    }
+  ]
+}

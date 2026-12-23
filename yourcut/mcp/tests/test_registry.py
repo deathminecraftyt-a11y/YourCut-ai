@@ -130,10 +130,12 @@ class MatriceStricteTest(unittest.TestCase):
         # (57 écarts rétro-portés, preuves ajoutées jamais écrasées).
         # Vague 6 : +38 promotions sur preuve exécutée par ligne
         # (harnais docs/catalogue/vague6/, 33 -> 71 prouvées).
-        self.assertEqual(rapport["compteur"]["prouvees_ia"], 71)
+        # Vague 7 : +71 promotions (harnais docs/catalogue/vague7/,
+        # 71 -> 142 prouvées, 5 candidates non prouvées dites).
+        self.assertEqual(rapport["compteur"]["prouvees_ia"], 142)
         self.assertEqual(rapport["compteur"]["matrice_statuts"], {
-            "a_creer": 282, "codee_non_prouvee": 833,
-            "disponible_prouvee_ia": 71,
+            "a_creer": 282, "codee_non_prouvee": 762,
+            "disponible_prouvee_ia": 142,
             "materiel_cloud_licence": 52, "moteur_separe": 82})
 
     def test_prouvees_ids_exactes(self):
@@ -142,12 +144,21 @@ class MatriceStricteTest(unittest.TestCase):
         self.assertEqual(ids, [1, 2, 11, 25, 31, 35, 38, 41, 43, 44,
                                45, 52, 73, 74, 80, 81, 82, 83, 85, 88,
                                116, 121, 127, 135, 136, 137, 138, 139,
-                               140, 192, 200, 289, 344, 386, 418, 432,
-                               434, 435, 452, 455, 494, 553, 585, 657,
-                               667, 805, 812, 813, 814, 815, 816, 817,
-                               819, 820, 824, 842, 844, 1006, 1007,
-                               1008, 1010, 1153, 1154, 1155, 1156,
-                               1157, 1242, 1243, 1244, 1245, 1249])
+                               140, 192, 200, 234, 239, 282, 288, 289,
+                               344, 346, 347, 352, 353, 354, 355, 385,
+                               386, 387, 389, 390, 418, 427, 428, 430,
+                               431, 432, 434, 435, 442, 452, 455, 466,
+                               485, 494, 495, 496, 497, 500, 501, 502,
+                               503, 504, 506, 507, 511, 512, 528, 529,
+                               537, 544, 546, 547, 549, 552, 553, 585,
+                               587, 588, 657, 667, 792, 795, 796, 799,
+                               803, 804, 805, 807, 811, 812, 813, 814,
+                               815, 816, 817, 818, 819, 820, 821, 822,
+                               823, 824, 826, 839, 840, 841, 842, 844,
+                               847, 851, 852, 856, 867, 870, 871, 875,
+                               878, 879, 1006, 1007, 1008, 1009, 1010,
+                               1153, 1154, 1155, 1156, 1157, 1242,
+                               1243, 1244, 1245, 1247, 1249])
 
     def test_survente_detectee(self):
         for outil in ("yourcut.collab_member_list",  # candidat hors cœur

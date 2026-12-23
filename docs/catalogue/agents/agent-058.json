@@ -1,1 +1,128 @@
-[{"ai_tool":"yourcut.audio.keyframes_set","created_files":["yourcut/catalogue/agent_058/spec.json","yourcut/catalogue/agent_058/audio_dynamics.py","yourcut/catalogue/agent_058/test_audio_dynamics.py"],"domain":"10. Montage et traitement audio","evidence":"craft/soundcraft/crates/automation/src/mcp.rs:26,70 (automation in inspect_session/session JSON); craft/soundcraft/crates/engine/src/cmd/mix/tests.rs:1185 (threshold automated); reference logic yourcut/catalogue/agent_058/audio_dynamics.py keyframe_gain_db/apply_keyframes + unittest local; aucun outil yourcut.* cable ni preuve bout-en-bout IA executee","id":502,"name":"Keyframes audio.","next_action":"Cabler yourcut.audio.keyframes_set (spec.json) sur automation SoundCraft, approbation ecrite, test MCP bout-en-bout volume/pan","status":"codee_non_prouvee"},{"ai_tool":"yourcut.audio.fade_in_set","created_files":["yourcut/catalogue/agent_058/spec.json","yourcut/catalogue/agent_058/audio_dynamics.py","yourcut/catalogue/agent_058/test_audio_dynamics.py"],"domain":"10. Montage et traitement audio","evidence":"craft/soundcraft/crates/dsp/src/offline.rs:19,139-147 fade()/FadeShape; craft/soundcraft/crates/engine/src/cmd/edit.rs:901-921 fade_in clip; yourcut/core/operations.py:55 fade_in is video effect kind, not audio; reference logic apply_fade + unittest local; pas de preuve IA bout-en-bout","id":503,"name":"Fondu entrant.","next_action":"Exposer fade_in audio typé distinct de l'effet video, rendu SoundCraft, test MCP + mesure debut de clip","status":"codee_non_prouvee"},{"ai_tool":"yourcut.audio.fade_out_set","created_files":["yourcut/catalogue/agent_058/spec.json","yourcut/catalogue/agent_058/audio_dynamics.py","yourcut/catalogue/agent_058/test_audio_dynamics.py"],"domain":"10. Montage et traitement audio","evidence":"craft/soundcraft/crates/dsp/src/offline.rs:139-147 fade_out; craft/soundcraft/crates/engine/src/cmd/audiosuite.rs:344 test fade-out ends near silence (non execute ici); reference logic apply_fade + unittest local; pas de preuve IA bout-en-bout","id":504,"name":"Fondu sortant.","next_action":"Exposer fade_out audio typé, rendu SoundCraft, test MCP + mesure fin de clip","status":"codee_non_prouvee"},{"ai_tool":"yourcut.audio.crossfade_set","created_files":["yourcut/catalogue/agent_058/spec.json","yourcut/catalogue/agent_058/audio_dynamics.py","yourcut/catalogue/agent_058/test_audio_dynamics.py"],"domain":"10. Montage et traitement audio","evidence":"craft/soundcraft/crates/dsp/src/offline.rs:23 constant-power for crossfades; craft/soundcraft/crates/engine/src/cmd/edit.rs:1424 trim keeps crossfade, more_util.rs:191-200 crossfade halves; yourcut/core/read_tools.py:257 crossfade is video transition catalogue; reference logic crossfade() + unittest local; pas de preuve IA audio bout-en-bout","id":505,"name":"Crossfade.","next_action":"Cabler crossfade audio entre 2 clips (asset_id/clip_id), overlap valide, test MCP + continuite niveau","status":"codee_non_prouvee"},{"ai_tool":"yourcut.audio.eq_set","created_files":["yourcut/catalogue/agent_058/spec.json","yourcut/catalogue/agent_058/audio_dynamics.py","yourcut/catalogue/agent_058/test_audio_dynamics.py"],"domain":"10. Montage et traitement audio","evidence":"craft/soundcraft/crates/dsp/src/plugins/eq.rs:1 EQ 1-Band/EQ 7-Band; craft/soundcraft/crates/dsp/tests/it/plugins.rs:179-211 eq tests, views.rs:26 both_equalizers (non executes ici); reference logic RBJ peaking apply_eq + unittest local; pas d'outil yourcut.* prouve","id":506,"name":"Égaliseur.","next_action":"Exposer eq_set bands typees sur eq_7band, approbation, test MCP + reponse frequencielle mesuree","status":"codee_non_prouvee"},{"ai_tool":"yourcut.audio.compressor_set","created_files":["yourcut/catalogue/agent_058/spec.json","yourcut/catalogue/agent_058/audio_dynamics.py","yourcut/catalogue/agent_058/test_audio_dynamics.py"],"domain":"10. Montage et traitement audio","evidence":"craft/soundcraft/crates/dsp/src/plugins/dynamics.rs:49-58 Compressor/Limiter feed-forward; tests/it/plugins.rs:241 compressor_steady_state_gain_reduction (non execute ici); yourcut/engines/ffmpeg/ducking.py:39 ratio compression (ducking, pas compresseur general); reference logic apply_dynamics compressor + unittest local","id":507,"name":"Compression.","next_action":"Exposer compressor_set insert piste, sidechain asset_id optionnel, test MCP gain-reduction","status":"codee_non_prouvee"},{"ai_tool":"yourcut.audio.limiter_set","created_files":["yourcut/catalogue/agent_058/spec.json","yourcut/catalogue/agent_058/audio_dynamics.py","yourcut/catalogue/agent_058/test_audio_dynamics.py"],"domain":"10. Montage et traitement audio","evidence":"craft/soundcraft/crates/dsp/src/plugins/dynamics.rs:43,497 limiter/lookahead brickwall; tests/it/plugins.rs:262-263 limiter mode (non execute ici); yourcut/engines/ffmpeg/dialogue.py:56,171,265 alimiter ceiling + QA peak (chaine dialogue, pas outil limiteur general); reference logic limiter + unittest local","id":508,"name":"Limiteur.","next_action":"Exposer limiter_set ceiling_db/lookahead, choisir moteur SoundCraft vs FFmpeg alimiter, test MCP pic <= plafond","status":"codee_non_prouvee"},{"ai_tool":"yourcut.audio.expander_set","created_files":["yourcut/catalogue/agent_058/spec.json","yourcut/catalogue/agent_058/audio_dynamics.py","yourcut/catalogue/agent_058/test_audio_dynamics.py"],"domain":"10. Montage et traitement audio","evidence":"craft/soundcraft/crates/dsp/src/plugins/dynamics.rs:213-222 Expander/Gate downward expander with hold; plugins.rs:64 expander_gate registered; reference logic expander static_gain_db + unittest local; aucun test expander distinct ni outil yourcut.* prouve","id":509,"name":"Expander.","next_action":"Exposer expander_set distinct du gate (ratio/range), test MCP attenuation sous seuil","status":"codee_non_prouvee"},{"ai_tool":"yourcut.audio.gate_set","created_files":["yourcut/catalogue/agent_058/spec.json","yourcut/catalogue/agent_058/audio_dynamics.py","yourcut/catalogue/agent_058/test_audio_dynamics.py"],"domain":"10. Montage et traitement audio","evidence":"craft/soundcraft/crates/dsp/src/plugins/dynamics.rs:213-215 Expander/Gate short_name Gate; strip.rs:1,11-14 gate in channel strip; tests/it/plugins.rs:270-282 gate attenuation (non execute ici); reference logic gate + unittest local; pas de preuve IA bout-en-bout","id":510,"name":"Gate.","next_action":"Exposer gate_set threshold/range/hold/release, test MCP silence sous seuil et ouverture au-dessus","status":"codee_non_prouvee"}]
+[
+  {
+    "ai_tool": "yourcut.audio_session_update",
+    "created_files": [
+      "yourcut/catalogue/agent_058/spec.json",
+      "yourcut/catalogue/agent_058/audio_dynamics.py",
+      "yourcut/catalogue/agent_058/test_audio_dynamics.py"
+    ],
+    "domain": "10. Montage et traitement audio",
+    "evidence": "Vague 7 2026-12-23 EXEC: keyframes audio = points d'automation volume/pan acceptés, bounce modifié ; non relus session_get (harnais docs/catalogue/vague7/harnais-promotions-matrice.py, preuves-promotions.json, CLI locale approbations hash exact) | craft/soundcraft/crates/automation/src/mcp.rs:26,70 (automation in inspect_session/session JSON); craft/soundcraft/crates/engine/src/cmd/mix/tests.rs:1185 (threshold automated); reference logic yourcut/catalogue/agent_058/audio_dynamics.py keyframe_gain_db/apply_keyframes + unittest local; aucun outil yourcut.* cable ni preuve bout-en-bout IA executee",
+    "id": 502,
+    "name": "Keyframes audio.",
+    "next_action": "Prouvé vague 7 (exécution réelle); reste revérification Claude du lot et verdict appareil Nlox.",
+    "status": "disponible_prouvee_ia"
+  },
+  {
+    "ai_tool": "yourcut.audio_session_update",
+    "created_files": [
+      "yourcut/catalogue/agent_058/spec.json",
+      "yourcut/catalogue/agent_058/audio_dynamics.py",
+      "yourcut/catalogue/agent_058/test_audio_dynamics.py"
+    ],
+    "domain": "10. Montage et traitement audio",
+    "evidence": "Vague 7 2026-12-23 EXEC: fondu entrant fade_create in 4800 samples, bounce modifié=True session={\"name\": \"Mix vague 7\", \"sample_rate\": 48000, \"bit_depth\": 24, \"tempo\": [{\"bpm\": 120.0, \"tick\": 0}], \"length_samples\": 96000, \"tracks\": [{\"id\": 1, \"name\": \"Vox\", \"kind\": \"audio\", \"format\": \"Stereo\", \"volume_db\": -6.0, \"pan\": [-1.0, 0.0], \"m (harnais docs/catalogue/vague7/harnais-promotions-matrice.py, preuves-promotions.json, CLI locale approbations hash exact) | craft/soundcraft/crates/dsp/src/offline.rs:19,139-147 fade()/FadeShape; craft/soundcraft/crates/engine/src/cmd/edit.rs:901-921 fade_in clip; yourcut/core/operations.py:55 fade_in is video effect kind, not audio; reference logic apply_fade + unittest local; pas de preuve IA bout-en-bout",
+    "id": 503,
+    "name": "Fondu entrant.",
+    "next_action": "Prouvé vague 7 (exécution réelle); reste revérification Claude du lot et verdict appareil Nlox.",
+    "status": "disponible_prouvee_ia"
+  },
+  {
+    "ai_tool": "yourcut.audio_session_update",
+    "created_files": [
+      "yourcut/catalogue/agent_058/spec.json",
+      "yourcut/catalogue/agent_058/audio_dynamics.py",
+      "yourcut/catalogue/agent_058/test_audio_dynamics.py"
+    ],
+    "domain": "10. Montage et traitement audio",
+    "evidence": "Vague 7 2026-12-23 EXEC: fondu sortant fade_create out s-curve 4800 samples, bounce modifié=True (harnais docs/catalogue/vague7/harnais-promotions-matrice.py, preuves-promotions.json, CLI locale approbations hash exact) | craft/soundcraft/crates/dsp/src/offline.rs:139-147 fade_out; craft/soundcraft/crates/engine/src/cmd/audiosuite.rs:344 test fade-out ends near silence (non execute ici); reference logic apply_fade + unittest local; pas de preuve IA bout-en-bout",
+    "id": 504,
+    "name": "Fondu sortant.",
+    "next_action": "Prouvé vague 7 (exécution réelle); reste revérification Claude du lot et verdict appareil Nlox.",
+    "status": "disponible_prouvee_ia"
+  },
+  {
+    "ai_tool": "yourcut.audio.crossfade_set",
+    "created_files": [
+      "yourcut/catalogue/agent_058/spec.json",
+      "yourcut/catalogue/agent_058/audio_dynamics.py",
+      "yourcut/catalogue/agent_058/test_audio_dynamics.py"
+    ],
+    "domain": "10. Montage et traitement audio",
+    "evidence": "craft/soundcraft/crates/dsp/src/offline.rs:23 constant-power for crossfades; craft/soundcraft/crates/engine/src/cmd/edit.rs:1424 trim keeps crossfade, more_util.rs:191-200 crossfade halves; yourcut/core/read_tools.py:257 crossfade is video transition catalogue; reference logic crossfade() + unittest local; pas de preuve IA audio bout-en-bout",
+    "id": 505,
+    "name": "Crossfade.",
+    "next_action": "Cabler crossfade audio entre 2 clips (asset_id/clip_id), overlap valide, test MCP + continuite niveau",
+    "status": "codee_non_prouvee"
+  },
+  {
+    "ai_tool": "yourcut.audio_session_update",
+    "created_files": [
+      "yourcut/catalogue/agent_058/spec.json",
+      "yourcut/catalogue/agent_058/audio_dynamics.py",
+      "yourcut/catalogue/agent_058/test_audio_dynamics.py"
+    ],
+    "domain": "10. Montage et traitement audio",
+    "evidence": "Vague 7 2026-12-23 EXEC: égaliseur insert eq_7band high_shelf_gain=3, bounce modifié=True (harnais docs/catalogue/vague7/harnais-promotions-matrice.py, preuves-promotions.json, CLI locale approbations hash exact) | craft/soundcraft/crates/dsp/src/plugins/eq.rs:1 EQ 1-Band/EQ 7-Band; craft/soundcraft/crates/dsp/tests/it/plugins.rs:179-211 eq tests, views.rs:26 both_equalizers (non executes ici); reference logic RBJ peaking apply_eq + unittest local; pas d'outil yourcut.* prouve",
+    "id": 506,
+    "name": "Égaliseur.",
+    "next_action": "Prouvé vague 7 (exécution réelle); reste revérification Claude du lot et verdict appareil Nlox.",
+    "status": "disponible_prouvee_ia"
+  },
+  {
+    "ai_tool": "yourcut.audio_session_update",
+    "created_files": [
+      "yourcut/catalogue/agent_058/spec.json",
+      "yourcut/catalogue/agent_058/audio_dynamics.py",
+      "yourcut/catalogue/agent_058/test_audio_dynamics.py"
+    ],
+    "domain": "10. Montage et traitement audio",
+    "evidence": "Vague 7 2026-12-23 EXEC: compression insert compressor threshold=-18 ratio=4, bounce modifié=True (harnais docs/catalogue/vague7/harnais-promotions-matrice.py, preuves-promotions.json, CLI locale approbations hash exact) | craft/soundcraft/crates/dsp/src/plugins/dynamics.rs:49-58 Compressor/Limiter feed-forward; tests/it/plugins.rs:241 compressor_steady_state_gain_reduction (non execute ici); yourcut/engines/ffmpeg/ducking.py:39 ratio compression (ducking, pas compresseur general); reference logic apply_dynamics compressor + unittest local",
+    "id": 507,
+    "name": "Compression.",
+    "next_action": "Prouvé vague 7 (exécution réelle); reste revérification Claude du lot et verdict appareil Nlox.",
+    "status": "disponible_prouvee_ia"
+  },
+  {
+    "ai_tool": "yourcut.audio.limiter_set",
+    "created_files": [
+      "yourcut/catalogue/agent_058/spec.json",
+      "yourcut/catalogue/agent_058/audio_dynamics.py",
+      "yourcut/catalogue/agent_058/test_audio_dynamics.py"
+    ],
+    "domain": "10. Montage et traitement audio",
+    "evidence": "craft/soundcraft/crates/dsp/src/plugins/dynamics.rs:43,497 limiter/lookahead brickwall; tests/it/plugins.rs:262-263 limiter mode (non execute ici); yourcut/engines/ffmpeg/dialogue.py:56,171,265 alimiter ceiling + QA peak (chaine dialogue, pas outil limiteur general); reference logic limiter + unittest local",
+    "id": 508,
+    "name": "Limiteur.",
+    "next_action": "Exposer limiter_set ceiling_db/lookahead, choisir moteur SoundCraft vs FFmpeg alimiter, test MCP pic <= plafond",
+    "status": "codee_non_prouvee"
+  },
+  {
+    "ai_tool": "yourcut.audio.expander_set",
+    "created_files": [
+      "yourcut/catalogue/agent_058/spec.json",
+      "yourcut/catalogue/agent_058/audio_dynamics.py",
+      "yourcut/catalogue/agent_058/test_audio_dynamics.py"
+    ],
+    "domain": "10. Montage et traitement audio",
+    "evidence": "craft/soundcraft/crates/dsp/src/plugins/dynamics.rs:213-222 Expander/Gate downward expander with hold; plugins.rs:64 expander_gate registered; reference logic expander static_gain_db + unittest local; aucun test expander distinct ni outil yourcut.* prouve",
+    "id": 509,
+    "name": "Expander.",
+    "next_action": "Exposer expander_set distinct du gate (ratio/range), test MCP attenuation sous seuil",
+    "status": "codee_non_prouvee"
+  },
+  {
+    "ai_tool": "yourcut.audio.gate_set",
+    "created_files": [
+      "yourcut/catalogue/agent_058/spec.json",
+      "yourcut/catalogue/agent_058/audio_dynamics.py",
+      "yourcut/catalogue/agent_058/test_audio_dynamics.py"
+    ],
+    "domain": "10. Montage et traitement audio",
+    "evidence": "craft/soundcraft/crates/dsp/src/plugins/dynamics.rs:213-215 Expander/Gate short_name Gate; strip.rs:1,11-14 gate in channel strip; tests/it/plugins.rs:270-282 gate attenuation (non execute ici); reference logic gate + unittest local; pas de preuve IA bout-en-bout",
+    "id": 510,
+    "name": "Gate.",
+    "next_action": "Exposer gate_set threshold/range/hold/release, test MCP silence sous seuil et ouverture au-dessus",
+    "status": "codee_non_prouvee"
+  }
+]

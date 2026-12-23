@@ -464,9 +464,13 @@ class PlanStore:
                 raise PlanError(
                     "too_many_plans", "trop de plans actifs, réessayer plus tard"
                 )
-            plan_id = secrets.token_urlsafe(24)
+            # Préfixe plan_ : un token_urlsafe nu peut commencer
+            # par "-" (1/64) et casse alors la CLI d'approbation
+            # documentée (argparse le lit comme une option) —
+            # bug prouvé vague 7, approbation impossible.
+            plan_id = "plan_" + secrets.token_urlsafe(24)
             while plan_id in self._plans:  # collision pratiquement impossible
-                plan_id = secrets.token_urlsafe(24)
+                plan_id = "plan_" + secrets.token_urlsafe(24)
             preview = PlanPreview(
                 plan_id=plan_id,
                 plan_hash=plan_hash,

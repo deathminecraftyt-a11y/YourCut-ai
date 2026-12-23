@@ -83,10 +83,10 @@
     "id": 1009,
     "domain": "21. Automatisation et scripting",
     "name": "API d'exportation.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/mcp/server.py export_interchange _NOT_WIRED; yourcut/export/presets.py (7 presets fermés), interchange.py, tests/test_export.py",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 7 2026-12-23 EXEC: API d'exportation export_interchange otio exp_41420cc863a3e0ec4c266c74.otio loss_report=True (harnais docs/catalogue/vague7/harnais-promotions-matrice.py, preuves-promotions.json, CLI locale approbations hash exact) | yourcut/mcp/server.py export_interchange _NOT_WIRED; yourcut/export/presets.py (7 presets fermés), interchange.py, tests/test_export.py",
     "ai_tool": "yourcut.export_interchange",
-    "next_action": "Brancher export sur presets fermés + QA ffprobe/loudness, preuve fichier produit.",
+    "next_action": "Prouvé vague 7 (exécution réelle); reste revérification Claude du lot et verdict appareil Nlox.",
     "created_files": [
       "yourcut/catalogue/agent_115/spec.json",
       "yourcut/catalogue/agent_115/automation_recipes.py",

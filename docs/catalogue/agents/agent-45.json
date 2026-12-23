@@ -16,10 +16,10 @@
     "id": 389,
     "domain": "8. Titres, textes et typographie",
     "name": "Ajouter des crédits.",
-    "status": "codee_non_prouvee",
-    "evidence": "templates/outro-royal-credits.json (crédits centrés); graphics.newText:1039; pas de preuve IA e2e",
-    "ai_tool": "yourcut.text.add_credits",
-    "next_action": "Exposer via MCP, capture rendu",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 7 2026-12-23 EXEC: crédits outro-royal-credits relu={'text_id': 'txt_credits', 'track_id': 'T3', 'start_ms': 0, 'end_ms': 2000, 'text': 'Crédits vague 7 — Nlox', 'position': 'center', 'template_id': 'outro-royal-credits'} (harnais docs/catalogue/vague7/harnais-promotions-matrice.py, preuves-promotions.json, CLI locale approbations hash exact) | templates/outro-royal-credits.json (crédits centrés); graphics.newText:1039; pas de preuve IA e2e",
+    "ai_tool": "yourcut.text_update",
+    "next_action": "Prouvé vague 7 (exécution réelle); reste revérification Claude du lot et verdict appareil Nlox.",
     "created_files": [
       "yourcut/catalogue/agent_045/text_overlays.py",
       "yourcut/catalogue/agent_045/test_text_overlays.py"
@@ -29,10 +29,10 @@
     "id": 390,
     "domain": "8. Titres, textes et typographie",
     "name": "Ajouter des bandeaux.",
-    "status": "codee_non_prouvee",
-    "evidence": "templates/lower-third-royal-glass.json + lower-third-royal-pill.json; graphics.newText:1039; pas de preuve IA e2e",
-    "ai_tool": "yourcut.text.add_lower_third",
-    "next_action": "Exposer via MCP, capture avant/après",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 7 2026-12-23 EXEC: bandeau lower-third relu={'text_id': 'txt_bandeau', 'track_id': 'T2', 'start_ms': 0, 'end_ms': 2000, 'text': 'Bandeau vague 7', 'position': 'lower_third', 'template_id': 'lower-third-royal-glass'} (harnais docs/catalogue/vague7/harnais-promotions-matrice.py, preuves-promotions.json, CLI locale approbations hash exact) | templates/lower-third-royal-glass.json + lower-third-royal-pill.json; graphics.newText:1039; pas de preuve IA e2e",
+    "ai_tool": "yourcut.text_update",
+    "next_action": "Prouvé vague 7 (exécution réelle); reste revérification Claude du lot et verdict appareil Nlox.",
     "created_files": [
       "yourcut/catalogue/agent_045/text_overlays.py",
       "yourcut/catalogue/agent_045/test_text_overlays.py"

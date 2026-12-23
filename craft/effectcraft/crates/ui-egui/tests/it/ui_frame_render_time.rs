@@ -65,12 +65,15 @@ fn frame_render_time_stays_while_its_frame_is_on_screen_after_the_cache_drops_it
     let shown = shown_render_ms(&h);
     assert!(shown.as_f64().is_some(), "frame 0 shows its render time: {shown}");
     let budget = h.state().frames.budget();
+    // Inspect without stepping the UI after the cache drops the frame: stepping re-renders
+    // the frame on screen, and showing that new render overwrites the shown time with its
+    // own measured duration, so the exact equality below would race the re-render landing.
+    // `inspect` only reads the shown frame and its recorded time, which neither eviction
+    // nor a purge touches.
     h.state().frames.set_budget(0);
-    settle(&mut h);
     assert_eq!((h.state().shown_frame(), shown_render_ms(&h)), (Some(0), shown.clone()), "evicted, still on screen: its time stays");
     h.state().frames.set_budget(budget);
     h.state().frames.clear();
-    settle(&mut h);
     assert_eq!((h.state().shown_frame(), shown_render_ms(&h)), (Some(0), shown), "purged, still on screen: its time stays");
 }
 

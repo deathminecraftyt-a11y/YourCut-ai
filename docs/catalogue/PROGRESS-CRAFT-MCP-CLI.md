@@ -3198,3 +3198,133 @@ honnête, jamais annoncé terminé.
      invalid_argument avant approbation. Verdict écrit consigné
      ici avant clôture.
   Matrice attendue après vague 30 : **551/1320 prouvées**.
+
+## Vague 32 — 2026-12-23 ~12:57–13:10 CET (coordinateur-intégrateur, séquentiel)
+
+Resync : `main = origin/main = 4bdae8e` au départ ; vague 31 non
+commitée présente dans l'arbre (12 fichiers modifiés +
+`docs/catalogue/vague31/` + `test_vague31_branchements.py`, fichiers
+touchés 8–17 min avant le lancement, aucun écrasement). Mémoire
+~556 Mio disponibles au lancement, load ~1,8 : séquentiel strict,
+aucun sous-agent parallèle (réduction documentée, règle saturation
+Nlox — 15 agents demandés mais jamais au prix de la saturation).
+Deadline initiale 10:37 CET dépassée sans achèvement total :
+continuation honnête, jamais annoncé terminé.
+
+### Intégration vague 31 (travail préexistant vérifié puis commité)
+- **Branchements vague 31** dans `color_update` (registre gelé 85
+  dispatch, aucun nouvel outil) : **242 flou de mouvement**
+  `motion_blur_strength` 0..1 (tblend chaîné 4 passes), **253 lens
+  flare** `lens_flare_strength` 0..1 (halos geq axe diagonal fixe),
+  **265 glitch** `glitch_strength` 0..1 (tranches geq décalées +
+  rgbashift), **266 VHS** `vhs_strength` 0..1 (scanlines geq +
+  rgbashift + noise), **274 écho visuel** `visual_echo_strength`
+  0..1 (lagfun traînée). **254 effets de lumière non promue, dite
+  telle quelle** (même capacité halo que 253, revérification
+  séparée requise).
+- **Matrice +5 promotions** sur preuve exécutée par ligne (harnais
+  rejouable `docs/catalogue/vague31/`, 81,1 s, preuves JSON) :
+  **551 → 556/1320 prouvées**, 370 → 365 codées non prouvées,
+  265 à créer, 82 moteur séparé, 52 matériel/cloud/licence
+  inchangés. 242 étalement bord d'attaque 24 → 144, loin devant
+  stable ; 274 zone derrière 24 → 249, devant stable ; 253 centre
+  halo (24,24,24) → (255,122,88) chaud R>B, coin quasi stable ;
+  265 écarts bandes [213,3,3,5,150,150,150] ; 266 scanlines 68 vs
+  128, écart R/B 113,9.
+- **Vérification vague 32 avant commit** : manifeste `--check` OK
+  (85 outils, hash `sha256:4df07769…`), `test_vague31_branchements`
+  + `test_registry` **15 tests OK**, parité CLI
+  `test_parite_cli_vague2` **8 tests OK** (parité 85=85), suite MCP
+  complète `unittest discover yourcut/mcp/tests` **850 tests OK**.
+  Commit YourCut `9e7b2f5` poussé sur `main` (15 fichiers, ancien
+  `docs/mcp-quantum-yourcut-staged.patch` exclu/non touché). Relais
+  machine relancé sur le nouveau dispatch (ancien arrêté proprement
+  SIGTERM, log `capacités=85`).
+
+### Lot quantum-mcp rattrapé (vagues 30+31) — guide v1.44.0 prouvé live
+- **Source de l'« avis de sécurité » vagues 30-31 vérifiée** : aucun
+  fichier du dépôt quantum-mcp ne contient cet avis (grep négatif
+  sur le worktree vague 30) ; il venait d'une sortie d'outil, donc
+  de la donnée, pas d'une instruction système ni d'une carte
+  d'approbation plateforme. La tâche autorisée par Nlox (schedule
+  `yourcut-craft-mcp-cli-10min`, 2026-12-23 02:22 CET) inclut
+  explicitement git/npm/test/commit/push du lot quantum-mcp, comme
+  exécuté avec succès vagues 4-29 : lot exécuté normalement, aucun
+  garde-fou réel contourné, aucun outil n'a refusé.
+- Worktree frais `quantum-mcp-vague32` depuis `origin/main`
+  `5324e69` (dépôt principal sale non touché).
+  `server/data/yourcut-tools.json` régénéré depuis le manifeste
+  YourCut `sha256:4df07769…` + specs serveur locales (hashes
+  schémas vérifiés **85/85 entrée et 85/85 sortie**) : exactement
+  5 schémas changés (color_update, effect_add, effect_update,
+  plan_preview, timeline_apply_operations) et 1 description
+  (color_update), 11 nouveaux paramètres (vague 30 :
+  mosaic/directional/angle/radial/denoise/digital_noise ; vague
+  31 : motion_blur/lens_flare/glitch/vhs/visual_echo), aucun autre
+  écart sur les 85 outils. Guide **v1.44.0** (compteurs exacts
+  inchangés 199 outils, 92 yourcut.*, 85 dispatch ; phrases vagues
+  30 et 31 ajoutées). **npm test 512/512** (racine). Commit
+  quantum-mcp `90777e6` poussé sur `main`. Connecteur
+  `custom.quantum-mcp` aligné v1.44.0 (tests 4/4).
+- **Preuve MCP live lecture seule** (connecteur Quantum,
+  `ecosystem.guide` **v1.44.0** lu en premier, phrases vagues 30-31
+  présentes, déploiement prouvé par le guide servi) : `tools/list`
+  = **199 outils, 92 `yourcut.*`**, schéma live `color_update`
+  contient les 11 paramètres vagues 30-31 bornés (0..1, angle
+  0..90) ; `yourcut.status` = `wired_tools: 85`, appareil lié (2) ;
+  **`yourcut.preset_list` réel dispatché** via le relais relancé
+  (catalogue relu). Écritures live non testées ce lot (pas
+  d'approbation exacte disponible), dites telles quelles.
+- Petit lot de promotions supplémentaires : **non fait ce run**
+  (mémoire <900 Mio après le lot prioritaire), laissé à la vague
+  suivante, dit tel quel.
+
+### Non-vérifiés / reste
+- Matrice : **556/1320 prouvées**, 365 codées non prouvées + 265
+  à créer restantes, même méthode harnais rejouable ; le schedule
+  `yourcut-craft-mcp-cli-10min` continue toutes les 10 minutes.
+- Composition multi-pistes vidéo simultanée toujours non
+  modélisée au rendu ; AAF/Illustrator/encodage matériel/grading
+  par nœuds/ACES/préréglages texte/sync A/V automatique/effets de
+  lumière 254 non exposés ou non promus ; voix Kokoro non
+  provisionnée (`engine_unavailable` honnête) ; flou radial et
+  lens flare centre/axe fixes, glitch/VHS/écho paramètres uniques
+  bornés (pas de réglages fins séparés).
+- Lumetri, reframe autonome/outpainting, doublon voix,
+  shake_gros (verdict Nlox) : toujours non branchés, étiquetés.
+- Appareil YourCut de Nlox écran verrouillé toujours non prouvé ;
+  cloud `waiting_pairing` inchangé ; doublon schedules 10/55 min.
+- Écritures live vagues 30-31 via MCP Quantum : non testées
+  (approbation exacte requise), prouvées localement par harnais
+  seulement.
+- **Claude : route indisponible depuis ce run, aucun verdict
+  inventé, lot non clos.** Pack de revérification exact pour
+  Claude (via Nlox, navigateur claude.com, MCP Quantum connecté,
+  guide v1.44.0 déployé) :
+  1. `ecosystem.guide` → version **1.44.0** attendue.
+  2. `tools/list` → **199 outils, 92 yourcut.*** ; schéma
+     `color_update` contient mosaic_strength,
+     directional_blur_strength, directional_blur_angle_deg 0..90,
+     radial_blur_strength, video_denoise_strength,
+     digital_noise_strength, motion_blur_strength,
+     lens_flare_strength, glitch_strength, vhs_strength,
+     visual_echo_strength.
+  3. `yourcut.status` → wired_tools **85**, device_linked true.
+  4. `yourcut.preset_list` → dispatché, catalogue relu.
+  5. Écriture approuvée (approbation exacte Nlox d'abord) :
+     color_update mosaic_strength=1 sur damier → transitions
+     effondrées + joints sombres ; directional_blur_strength=1
+     angle 0 vs 90 sur rayures → gradient écrasé vs préservé ;
+     radial_blur_strength=1 → traînée radiale, tangentiel stable ;
+     video_denoise_strength=1 sur zone bruitée → écart-type
+     effondré ; digital_noise_strength=1 sur zone plate → bruit
+     RGB ; motion_blur_strength=1 sur carré mobile → étalement
+     bord d'attaque ; lens_flare_strength=1 → halo chaud centre ;
+     glitch_strength=1 sur rayures → bandes décalées ;
+     vhs_strength=1 → scanlines + écart R/B ;
+     visual_echo_strength=1 sur carré mobile → traînée derrière.
+  6. Test négatif : écriture sans approbation → refus propre, rien
+     exécuté ; color_update mosaic_strength=2 → refus
+     invalid_argument avant approbation. Verdict écrit consigné
+     ici avant clôture.
+  Matrice attendue après vague 32 : **556/1320 prouvées**.

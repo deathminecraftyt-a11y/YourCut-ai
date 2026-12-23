@@ -97,6 +97,15 @@ TEXT_COLORS = {"white": "#F8FAFC", "royal_blue": "#2563EB",
 FONT_FAMILIES = {"sans": "DejaVu Sans", "serif": "DejaVu Serif",
                  "mono": "DejaVu Sans Mono"}
 FONT_WEIGHTS = frozenset({"normal", "bold"})
+# Vague 28 : espacement des lignes 0..80 px (événements ASS par
+# ligne, pas d'interligne libass natif), dégradés de texte en
+# enum fermé (couleur ASS par caractère interpolée entre deux
+# bornes du moteur, aucune couleur libre) et reflet 0..1 (copie
+# retournée \frx180 sous le titre, alpha+flou bornés).
+TEXT_GRADIENTS = {
+    "royal_violet": ("#2563EB", "#9333EA"),
+    "sunset": ("#F97316", "#EC4899"),
+    "gold": ("#FDE68A", "#D97706")}
 _DEFAULT_POP_FRAMES = 6
 _DEFAULT_POP_SCALE = 0.6
 _DEFAULT_POP_OVERSHOOT = 0.08
@@ -138,6 +147,9 @@ class TitleCue:
     font_family: str = "sans"
     font_size_px: int = 0
     font_weight: str = "bold"
+    line_spacing_px: int = 0
+    text_gradient: str = "off"
+    reflection_strength: float = 0.0
 
     @property
     def styled(self) -> bool:
@@ -149,7 +161,10 @@ class TitleCue:
                     or self.glow_strength
                     or self.font_family != "sans"
                     or self.font_size_px
-                    or self.font_weight != "bold")
+                    or self.font_weight != "bold"
+                    or self.line_spacing_px
+                    or self.text_gradient != "off"
+                    or self.reflection_strength)
 
 
 def _bad(message: str) -> TitleRenderError:
@@ -280,6 +295,28 @@ def parse_bundle_texts(doc: Mapping[str, Any],
         if font_weight not in FONT_WEIGHTS:
             raise _bad(f"Titre {tid} : font_weight hors "
                        f"{sorted(FONT_WEIGHTS)}")
+        line_spacing_px = entry.get("line_spacing_px", 0)
+        if isinstance(line_spacing_px, bool) \
+                or not isinstance(line_spacing_px, int) \
+                or not 0 <= line_spacing_px <= 80:
+            raise _bad(f"Titre {tid} : line_spacing_px entier "
+                       "[0, 80] requis")
+        text_gradient = entry.get("text_gradient", "off")
+        if text_gradient not in ("off", *TEXT_GRADIENTS):
+            raise _bad(f"Titre {tid} : text_gradient hors "
+                       f"{sorted(('off', *TEXT_GRADIENTS))}")
+        reflection_strength = entry.get("reflection_strength", 0.0)
+        if isinstance(reflection_strength, bool) \
+                or not isinstance(reflection_strength, (int, float)) \
+                or not 0 <= reflection_strength <= 1:
+            raise _bad(f"Titre {tid} : reflection_strength hors "
+                       "[0 ; 1]")
+        if reveal == "word_by_word" and (line_spacing_px
+                or text_gradient != "off" or reflection_strength):
+            raise _bad(f"Titre {tid} : espacement des lignes/"
+                       "dégradé/reflet non combinés au sélecteur "
+                       "mot par mot (refus honnête, pas de rendu "
+                       "partiel silencieux)")
         glow_strength = entry.get("glow_strength", 0.0)
         if isinstance(glow_strength, bool) \
                 or not isinstance(glow_strength, (int, float)) \
@@ -300,7 +337,10 @@ def parse_bundle_texts(doc: Mapping[str, Any],
             shadow_depth_px=shadow_depth_px,
             glow_strength=float(glow_strength),
             font_family=font_family, font_size_px=font_size_px,
-            font_weight=font_weight))
+            font_weight=font_weight,
+            line_spacing_px=line_spacing_px,
+            text_gradient=text_gradient,
+            reflection_strength=float(reflection_strength)))
     cues.sort(key=lambda c: (c.start_s, c.end_s, c.text_id))
     # Deux titres simultanés à la même position se recouvriraient :
     # refus honnête plutôt qu'un titre illisible.
@@ -493,6 +533,35 @@ def _pop_override(cue: TitleCue, x: int, y: int,
     return override + "}"
 
 
+def _gradient_lines(cue: TitleCue, wrapped: list[str]) -> list[str]:
+    """Dégradé de texte (vague 28) : couleur ASS par caractère,
+    interpolée entre les deux bornes fermées du dégradé choisi,
+    en continu sur toutes les lignes (espaces non colorés).
+    Sans dégradé, lignes inchangées."""
+    if cue.text_gradient == "off":
+        return list(wrapped)
+    start_hex, end_hex = TEXT_GRADIENTS[cue.text_gradient]
+    def _rgb(hex_rgb):
+        return tuple(int(hex_rgb[i:i + 2], 16) for i in (1, 3, 5))
+    start, end = _rgb(start_hex), _rgb(end_hex)
+    total = sum(len(line.replace(" ", "")) for line in wrapped)
+    out: list[str] = []
+    index = 0
+    for line in wrapped:
+        parts = []
+        for char in line:
+            if char == " ":
+                parts.append(" ")
+                continue
+            ratio = index / max(1, total - 1)
+            index += 1
+            r, g, b = (round(start[i] + (end[i] - start[i]) * ratio)
+                       for i in range(3))
+            parts.append(f"{{\\1c&H{b:02X}{g:02X}{r:02X}&}}{char}")
+        out.append("".join(parts))
+    return out
+
+
 def build_titles_ass(cues: Sequence[TitleCue], width: int,
                      height: int, fps: float = 30.0) -> str:
     """Document ASS complet des titres (un style par position).
@@ -597,23 +666,69 @@ def build_titles_ass(cues: Sequence[TitleCue], width: int,
             override = (f"{{\\pos({x},{y})\\fad(0,{fade_out})"
                         f"\\1a&H{alpha:02X}&\\2a&H{dim_alpha:02X}&"
                         f"{glow}}}")
-        elif cue.reveal == "pop":
-            text = r"\N".join(wrapped)
-            override = _pop_override(cue, x, y, duration_ms, fps)
-            if glow:
-                override = override[:-1] + glow + "}"
-        else:
-            text = r"\N".join(wrapped)
-            fade = min(_FADE_MS, max(0, duration_ms // 4))
+            lines.append(
+                f"Dialogue: 0,{_ass_time(cue.start_s)},"
+                f"{_ass_time(cue.end_s)},{style_name},,"
+                f"0,0,0,,{override}{text}")
+            continue
+        # Vague 28 : dégradé par caractère, espacement des lignes
+        # (événement par ligne décalé du pas + line_spacing_px),
+        # reflet retourné sous le titre. Sans ces champs, un seul
+        # événement historique inchangé.
+        rendered = _gradient_lines(cue, wrapped)
+        pitch = round(font_size * 1.25) + cue.line_spacing_px
+        spaced = bool(cue.line_spacing_px and len(wrapped) > 1)
+        offsets = [(i - (len(wrapped) - 1) / 2) * pitch
+                   if spaced else 0.0
+                   for i in range(len(wrapped))]
+        refl_alpha = round(
+            (1 - cue.opacity * cue.reflection_strength * 0.55)
+            * 255)
+        fade = min(_FADE_MS, max(0, duration_ms // 4))
+
+        def _override(yy: float, reflection: bool = False) -> str:
+            if cue.reveal == "pop":
+                base = _pop_override(cue, x, round(yy),
+                                     duration_ms, fps)
+                extra = glow
+                if reflection:
+                    extra += (f"\\frx180\\1a&H{refl_alpha:02X}&"
+                              "\\blur2")
+                return base[:-1] + extra + "}" if extra else base
+            base = f"{{\\pos({x},{round(yy)})\\fad({fade},{fade})"
+            if reflection:
+                return (base + f"\\frx180\\1a&H{refl_alpha:02X}&"
+                        "\\blur2}")
             tracking = min(_TRACKING_MS, max(0, duration_ms // 3))
             # Révélation tuto : opacité + tracking large -> resserré.
-            override = f"{{\\pos({x},{y})\\fad({fade},{fade})"
             if tracking and not cue.letter_spacing_px:
                 spread = max(2, round(font_size * 0.08))
-                override += f"\\fsp{spread}\\t(0,{tracking},\\fsp0)"
-            override += glow + "}"
-        lines.append(
-            f"Dialogue: 0,{_ass_time(cue.start_s)},"
-            f"{_ass_time(cue.end_s)},{style_name},,"
-            f"0,0,0,,{override}{text}")
+                base += f"\\fsp{spread}\\t(0,{tracking},\\fsp0)"
+            return base + glow + "}"
+
+        def _event(yy: float, text: str,
+                   reflection: bool = False) -> str:
+            return (f"Dialogue: 0,{_ass_time(cue.start_s)},"
+                    f"{_ass_time(cue.end_s)},{style_name},,"
+                    f"0,0,0,,{_override(yy, reflection)}{text}")
+
+        if spaced:
+            for offset, line_text in zip(offsets, rendered):
+                lines.append(_event(y + offset, line_text))
+        else:
+            lines.append(_event(y, r"\N".join(rendered)))
+        if cue.reflection_strength:
+            # Axe miroir juste sous la dernière ligne ; chaque
+            # ligne espacée est reflétée à sa position miroir,
+            # sinon le bloc entier est retourné d'un bloc.
+            axis = (y + (len(wrapped) - 1) * pitch / 2
+                    + font_size * 0.62)
+            if spaced:
+                for offset, line_text in zip(offsets, rendered):
+                    lines.append(_event(2 * axis - (y + offset),
+                                        line_text, reflection=True))
+            else:
+                lines.append(_event(2 * axis - y,
+                                    r"\N".join(rendered),
+                                    reflection=True))
     return "\n".join(lines) + "\n"

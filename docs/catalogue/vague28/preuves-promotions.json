@@ -1,0 +1,53 @@
+{
+  "date": "2026-12-23",
+  "vague": 28,
+  "duree_s": 88.7,
+  "prouvees": [
+    401,
+    404,
+    407,
+    692,
+    693
+  ],
+  "non_prouvees": [
+    252
+  ],
+  "resultats": [
+    {
+      "id": 401,
+      "prouve": true,
+      "outil": "yourcut.text_update",
+      "detail": "espacement des lignes line_spacing_px=60 hauteur d'encre 151 px vs 10 px 101 px (titre 2 lignes taille 48, événements ASS par ligne, 0..80)"
+    },
+    {
+      "id": 404,
+      "prouve": true,
+      "outil": "yourcut.text_update",
+      "detail": "dégradés de texte text_gradient=royal_violet encre gauche (54, 85, 187) vs droite (115, 59, 182) (couleur ASS par caractère, enum fermé off/royal_violet/sunset/gold)"
+    },
+    {
+      "id": 407,
+      "prouve": true,
+      "outil": "yourcut.text_update",
+      "detail": "reflets reflection_strength=0.9 encre sous le titre 8639 px vs sans reflet 0 px (copie retournée frx180 ASS, alpha+flou bornés)"
+    },
+    {
+      "id": 692,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "halation halation_strength=1 pixel voisin du carré blanc (31, 31, 31) -> (76, 49, 42) (halo chaud R>B), lointain (31, 31, 31) inchangé (geq voisin seuil hautes lumières)"
+    },
+    {
+      "id": 693,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "bloom cinématographique bloom_strength=1 pixel voisin (31, 31, 31) -> (65, 65, 65) (halo neutre), lointain (31, 31, 31) inchangé (geq voisin)"
+    },
+    {
+      "id": 252,
+      "prouve": false,
+      "outil": "yourcut.color_update",
+      "detail": "Bloom ligne EffectCraft non promue ce lot : même capacité que 693 (bloom_strength color_update), revérification séparée requise avant promotion"
+    }
+  ]
+}

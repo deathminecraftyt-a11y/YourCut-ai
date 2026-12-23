@@ -345,6 +345,11 @@ _LOGICAL_SCHEMAS = {
                      "maximum": 160},
     "font_weight": {"type": "string",
                     "enum": ["normal", "bold"]},
+    # Vague 28 : espacement lignes/dégradé texte bornés.
+    "line_spacing_px": {"type": "integer", "minimum": 0,
+                        "maximum": 80},
+    "text_gradient": {"type": "string", "enum": [
+        "off", "royal_violet", "sunset", "gold"]},
     # Vague 12 : netteté + style sous-titres fermé.
     "sharpen_amount": {"type": "number", "minimum": 0,
                        "maximum": 2},
@@ -770,7 +775,10 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "film_grain_strength 0..1 + film_grain_mode mono/color, "
         "scintillement film_flicker_strength 0..1, fuite de "
         "lumière light_leak_strength 0..1 + light_leak_side "
-        "left/right/top) : les autres "
+        "left/right/top, halation halation_strength 0..1 "
+        "(halo chaud hautes lumières) et bloom "
+        "cinématographique bloom_strength 0..1 (halo neutre)) "
+        ": les autres "
         "restent neutres et intensity est alors ignorée. "
         "Pas de LUT timeline : yourcut.lut_apply "
         "produit un artefact à réimporter." + _PLAN_NOTE,
@@ -804,7 +812,8 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
                         "film_grain_strength", "film_grain_mode",
                         "film_flicker_strength",
                         "light_leak_strength",
-                        "light_leak_side")}},
+                        "light_leak_side", "halation_strength",
+                        "bloom_strength")}},
         required=["effect_id", "clip_id", "intensity"]),
     _action_spec(
         "yourcut.voice_generate",
@@ -2009,7 +2018,8 @@ class McpServer:
                     "sdr_delivery", "film_look",
                     "film_grain_strength", "film_grain_mode",
                     "film_flicker_strength", "light_leak_strength",
-                    "light_leak_side")
+                    "light_leak_side", "halation_strength",
+                    "bloom_strength")
             typed = (self._typed_preset_params(a, kind)
                      if name == "yourcut.effect_update" else None)
             if typed is not None:
@@ -2101,7 +2111,8 @@ class McpServer:
                         "text_color", "stroke_width_px",
                         "shadow_depth_px", "glow_strength",
                         "font_family", "font_size_px",
-                        "font_weight"):
+                        "font_weight", "line_spacing_px",
+                        "text_gradient", "reflection_strength"):
                 if a.get(key) is not None:
                     params[key] = a[key]
             return [{"op": "text.set", "params": params}]

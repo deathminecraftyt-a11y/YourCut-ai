@@ -267,7 +267,13 @@ EFFECT_PARAM_SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
         "film_grain_mode": frozenset({"mono", "color"}),
         "film_flicker_strength": (0.0, 1.0),
         "light_leak_strength": (0.0, 1.0),
-        "light_leak_side": frozenset({"left", "right", "top"})}),
+        "light_leak_side": frozenset({"left", "right", "top"}),
+        # Vague 28 : halation (halo chaud autour des hautes
+        # lumières, geq à échantillonnage voisin construit par le
+        # moteur) et bloom cinématographique (halo neutre),
+        # forces 0..1, neutre 0.
+        "halation_strength": (0.0, 1.0),
+        "bloom_strength": (0.0, 1.0)}),
     # Lot B (2026-12-23) : noms préfixés quand le nom nu collisionne
     # avec les keyframes bundle (scale/x/y/opacity/amount) — un
     # paramètre statique et des keyframes doivent coexister.
@@ -526,7 +532,8 @@ def resolve_effect_params(kind: str, intensity: float,
                          "sdr_delivery", "film_look",
                          "film_grain_strength", "film_grain_mode",
                          "film_flicker_strength",
-                         "light_leak_strength", "light_leak_side"}
+                         "light_leak_strength", "light_leak_side",
+                         "halation_strength", "bloom_strength"}
                         & set(resolved))
         resolved.setdefault("brightness", 0.0)
         resolved.setdefault(
@@ -571,6 +578,8 @@ def resolve_effect_params(kind: str, intensity: float,
         resolved.setdefault("film_flicker_strength", 0.0)
         resolved.setdefault("light_leak_strength", 0.0)
         resolved.setdefault("light_leak_side", "left")
+        resolved.setdefault("halation_strength", 0.0)
+        resolved.setdefault("bloom_strength", 0.0)
     elif kind == "blur":
         resolved.setdefault("radius", 20.0 * intensity)
     elif kind == "rotation":
@@ -876,7 +885,9 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                                 "film_flicker_strength": "intensity",
                                 "light_leak_strength": "intensity",
                                 "light_leak_side":
-                                    "light_leak_side"}},
+                                    "light_leak_side",
+                                "halation_strength": "intensity",
+                                "bloom_strength": "intensity"}},
     "effect.remove": {"required": {"effect_id": "id"}, "optional": {}},
     # Transition entre deux clips adjacents de la même piste ;
     # direction requise ssi wipe/slide, interdite sinon ; cut => 0 ms.
@@ -929,7 +940,15 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                               # graisse normal/bold ; rendu ASS).
                               "font_family": "font_family",
                               "font_size_px": "font_size_px",
-                              "font_weight": "font_weight"}},
+                              "font_weight": "font_weight",
+                              # Vague 28 : espacement des lignes
+                              # 0..80 px, dégradé de texte en
+                              # enum fermé, reflet 0..1 (rendu
+                              # ASS ; combinaisons avec
+                              # word_by_word refusées).
+                              "line_spacing_px": "line_spacing_px",
+                              "text_gradient": "text_gradient",
+                              "reflection_strength": "intensity"}},
     "text.remove": {"required": {"text_id": "id"}, "optional": {}},
     # Image-clé sur une propriété d'effet, at_ms relatif au début du
     # clip ; upsert par (effect_id, property, at_ms).
@@ -1058,8 +1077,9 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
             raise bad("entier hors bornes [0, 999999]")
         return value
     if logical in ("letter_spacing_px", "stroke_width_px",
-                   "shadow_depth_px"):
-        hi = 40 if logical == "letter_spacing_px" else 12
+                   "shadow_depth_px", "line_spacing_px"):
+        hi = {"letter_spacing_px": 40,
+              "line_spacing_px": 80}.get(logical, 12)
         if isinstance(value, bool) or not isinstance(value, int) \
                 or not 0 <= value <= hi:
             raise bad(f"entier hors bornes [0, {hi}]")
@@ -1086,7 +1106,7 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
                    "color_space_convert", "hdr_delivery",
                    "sdr_delivery", "film_look", "film_grain_mode",
                    "light_leak_side", "text_align", "text_color",
-                   "font_family", "font_weight",
+                   "font_family", "font_weight", "text_gradient",
                    "bg_style", "caption_font", "caption_color",
                    "caption_background", "caption_position"):
         allowed = {"effect_preset": frozenset(EFFECT_PRESETS),
@@ -1130,6 +1150,8 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
                        "black"}),
                    "font_family": CAPTION_FONT_FAMILIES,
                    "font_weight": frozenset({"normal", "bold"}),
+                   "text_gradient": frozenset({
+                       "off", "royal_violet", "sunset", "gold"}),
                    "reframe_mode": frozenset({"fill", "blur_fill"}),
                    "bg_style": frozenset({"cover", "mirror"})}[logical]
         if value not in allowed:
@@ -1446,7 +1468,9 @@ def _h_text_set(state: dict, p: Mapping) -> None:
                 "pop_easing", "letter_spacing_px", "text_align",
                 "text_color", "stroke_width_px",
                 "shadow_depth_px", "glow_strength",
-                "font_family", "font_size_px", "font_weight"):
+                "font_family", "font_size_px", "font_weight",
+                "line_spacing_px", "text_gradient",
+                "reflection_strength"):
         if key in p:
             entry[key] = p[key]
     state.setdefault("texts", {})[p["text_id"]] = entry
@@ -1743,6 +1767,22 @@ def _validate_texts(state: dict) -> None:
                          or not 12 <= t["font_size_px"] <= 160)) \
                 or ("font_weight" in t
                     and t["font_weight"] not in ("normal", "bold")) \
+                or ("line_spacing_px" in t \
+                    and (isinstance(t["line_spacing_px"], bool) \
+                         or not isinstance(t["line_spacing_px"], int) \
+                         or not 0 <= t["line_spacing_px"] <= 80)) \
+                or ("text_gradient" in t \
+                    and t["text_gradient"] not in ( \
+                        "off", "royal_violet", "sunset", "gold")) \
+                or ("reflection_strength" in t \
+                    and (isinstance(t["reflection_strength"], bool) \
+                         or not isinstance( \
+                             t["reflection_strength"], (int, float)) \
+                         or not 0 <= t["reflection_strength"] <= 1)) \
+                or (t.get("reveal") == "word_by_word" \
+                    and (t.get("line_spacing_px") \
+                         or t.get("text_gradient") not in (None, "off") \
+                         or t.get("reflection_strength"))) \
                 or ("glow_strength" in t
                     and (isinstance(t["glow_strength"], bool)
                          or not isinstance(t["glow_strength"],

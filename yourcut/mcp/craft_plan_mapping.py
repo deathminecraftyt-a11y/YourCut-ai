@@ -166,7 +166,11 @@ FLOAT_PARAMS = {
     # Vague 25 : pellicule (grain/scintillement/fuite).
     "film_grain_strength": "film_grain_strength_milli",
     "film_flicker_strength": "film_flicker_strength_milli",
-    "light_leak_strength": "light_leak_strength_milli"}
+    "light_leak_strength": "light_leak_strength_milli",
+    # Vague 28 : halation/bloom + reflet texte.
+    "halation_strength": "halation_strength_milli",
+    "bloom_strength": "bloom_strength_milli",
+    "reflection_strength": "reflection_strength_milli"}
 _MILLI_PARAMS = {v: k for k, v in FLOAT_PARAMS.items()}
 _MAX_OPERATIONS = 1000
 

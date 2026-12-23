@@ -35,9 +35,9 @@
     "id": 407,
     "domain": "8. Titres, textes et typographie",
     "name": "Reflets.",
-    "status": "a_creer",
-    "evidence": "aucune (grep reflet/reflection: uniquement reverb audio craft/filmcraft/crates/audio-dsp/README.md:81-82, hors sujet). Prototype logique cree ce checkpoint: reflection_plan teste unitairement.",
-    "ai_tool": "yourcut.text.set_reflection",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 28 (2026-12-23, harnais docs/catalogue/vague28/): reflets reflection_strength=0.9 encre sous le titre 8639 px vs sans reflet 0 px (copie retournée frx180 ASS, alpha+flou bornés) / Preuve antérieure: aucune (grep reflet/reflection: uniquement reverb audio craft/filmcraft/crates/audio-dsp/README.md:81-82, hors sujet). Prototype logique cree ce checkpoint: reflection_plan teste unitairement.",
+    "ai_tool": "yourcut.text_update",
     "next_action": "Implementer rendu reflet (copie retournee + masque degrade) dans moteur, puis golden.",
     "created_files": [
       "yourcut/catalogue/agent_047/__init__.py",

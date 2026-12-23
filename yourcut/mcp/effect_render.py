@@ -513,6 +513,41 @@ def color_filters(params: Mapping) -> list[str]:
             f"geq=lum='lum(X,Y)+{_k}*{_grad}*{_grad}'"
             f":cb='cb(X,Y)-{int(round(30 * _leak))}*{_grad}'"
             f":cr='cr(X,Y)+{int(round(45 * _leak))}*{_grad}'")
+    # Vague 28 : halation (halo chaud autour des hautes
+    # lumières : échantillonnage voisin geq en anneau 10/18 px,
+    # seuil luma 170, teinte chaude cr+/cb- en yuv444p pour des
+    # coordonnées chroma exactes) et bloom cinématographique
+    # (halo neutre, seuil 150, luma seule). Expressions
+    # construites par le moteur depuis des nombres bornés,
+    # jamais d'expression libre ; rayon fixe moteur déclaré.
+    def _glow_expr(threshold: int, strength: float) -> str:
+        offsets = ((10, 0), (-10, 0), (0, 10), (0, -10),
+                   (7, 7), (-7, 7), (7, -7), (-7, -7),
+                   (18, 0), (-18, 0), (0, 18), (0, -18))
+        samples = "+".join(
+            f"max(0,lum(X{dx:+d},Y{dy:+d})-{threshold})"
+            for dx, dy in offsets)
+        return f"min(90,({samples})*{0.35 * strength:.4f})"
+    _halation = float(params.get("halation_strength", 0.0))
+    if _halation:
+        if not 0.0 < _halation <= 1.0:
+            raise ValueError(
+                f"halation_strength refusé : {_halation}")
+        _glow = _glow_expr(170, _halation)
+        chain.append(
+            "format=yuv444p,"
+            f"geq=lum='clip(lum(X,Y)+{_glow},0,255)'"
+            f":cb='clip(cb(X,Y)-0.30*{_glow},0,255)'"
+            f":cr='clip(cr(X,Y)+0.55*{_glow},0,255)',"
+            "format=yuv420p")
+    _bloom = float(params.get("bloom_strength", 0.0))
+    if _bloom:
+        if not 0.0 < _bloom <= 1.0:
+            raise ValueError(f"bloom_strength refusé : {_bloom}")
+        _glow = _glow_expr(150, _bloom)
+        chain.append(
+            f"geq=lum='clip(lum(X,Y)+{_glow},0,255)'"
+            ":cb='cb(X,Y)':cr='cr(X,Y)'")
     temp = float(params.get("temperature", 0.0))
     tint = float(params.get("tint", 0.0))
     if temp or tint:

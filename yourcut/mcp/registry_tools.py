@@ -889,7 +889,11 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "par titre, aucune couleur libre), police/taille/"
           "graisse vague 27 (font_family sans|serif|mono, "
           "font_size_px 12..160, font_weight normal|bold, "
-          "rendu ASS par titre) ou "
+          "rendu ASS par titre), espacement des lignes/"
+          "dégradé/reflet vague 28 (line_spacing_px 0..80, "
+          "text_gradient off|royal_violet|sunset|gold, "
+          "reflection_strength 0..1, rendu ASS ; non combinés "
+          "au sélecteur mot par mot) ou "
           "retire (action=remove) un titre/texte à l'écran "
           "(opérations core text.set/text.remove, section texts du "
           "bundle ; chevauchement sur la même piste refusé). Exige "
@@ -952,6 +956,12 @@ TOOL_SPECS: list[dict[str, Any]] = [
                                    "maximum": 160},
                   "font_weight": {"type": "string", "enum": [
                       "normal", "bold"]},
+                  "line_spacing_px": {"type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 80},
+                  "text_gradient": {"type": "string", "enum": [
+                      "off", "royal_violet", "sunset", "gold"]},
+                  "reflection_strength": _NUM(0, 1),
                   **_PLAN_PROPS},
                  ["project_id", "action", "text_id", *_PLAN_REQUIRED]),
           _output({"project_id": _ID,

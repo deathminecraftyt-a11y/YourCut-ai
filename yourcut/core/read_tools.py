@@ -348,7 +348,11 @@ _FINE_PARAMS = {
                 _param("light_leak_strength", "number",
                        min=0, max=1),
                 _param("light_leak_side", "enum", values=[
-                    "left", "right", "top"])],
+                    "left", "right", "top"]),
+                _param("halation_strength", "number",
+                       min=0, max=1),
+                _param("bloom_strength", "number",
+                       min=0, max=1)],
 }
 
 DEFAULT_EFFECT_CATALOG: list[dict[str, Any]] = [

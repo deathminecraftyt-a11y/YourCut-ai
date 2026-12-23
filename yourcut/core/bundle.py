@@ -779,6 +779,23 @@ def validate_document(document, *, allow_orphans=False):
                 "normal", "bold"):
             issues.append(f"{where}.font_weight : graisse fermée "
                           "requise")
+        # Vague 28 : espacement lignes/dégradé/reflet bornés.
+        if "line_spacing_px" in entry and (
+                not _is_int(entry["line_spacing_px"])
+                or not 0 <= entry["line_spacing_px"] <= 80):
+            issues.append(f"{where}.line_spacing_px : entier "
+                          "[0, 80] requis")
+        if "text_gradient" in entry and entry["text_gradient"] not in (
+                "off", "royal_violet", "sunset", "gold"):
+            issues.append(f"{where}.text_gradient : dégradé fermé "
+                          "requis")
+        if "reflection_strength" in entry and (
+                isinstance(entry["reflection_strength"], bool)
+                or not isinstance(entry["reflection_strength"],
+                                  (int, float))
+                or not 0 <= entry["reflection_strength"] <= 1):
+            issues.append(f"{where}.reflection_strength : nombre "
+                          "[0, 1] requis")
         if "glow_strength" in entry and (
                 isinstance(entry["glow_strength"], bool)
                 or not isinstance(entry["glow_strength"],

@@ -156,6 +156,13 @@ def texts_get(doc: Mapping[str, Any], *, track_id: str | None = None,
             item["font_size_px"] = cue.font_size_px
         if cue.font_weight != "bold":
             item["font_weight"] = cue.font_weight
+        # Vague 28 : espacement lignes/dégradé/reflet relus.
+        if cue.line_spacing_px:
+            item["line_spacing_px"] = cue.line_spacing_px
+        if cue.text_gradient != "off":
+            item["text_gradient"] = cue.text_gradient
+        if cue.reflection_strength:
+            item["reflection_strength"] = cue.reflection_strength
         out.append(item)
     return {"texts": out[:limit], "total": len(out),
             "limit": limit, "truncated": len(out) > limit}

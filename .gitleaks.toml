@@ -53,4 +53,11 @@ regexes = [
   # triage 2026-12-22 : valeur inventée pour tester redact_secrets,
   # aucun secret réel ; cause du run Secrets rouge sur 46fbae1)
   '''^sk-123456789$''',
+  # Clés d'idempotence de test des vagues Craft (triage 2026-12-23 :
+  # preuve83-*, vague9-*, vague15-* dans docs/catalogue, valeurs
+  # inventées pour les harnais, aucun secret reel ; 12 findings,
+  # cause des runs Secrets rouges à chaque push depuis 02:27)
+  '''^(preuve83|vague[0-9]+)-[a-z0-9_-]+$''',
+  # Faux positif syntaxique : token, now=self.NOW (test sécurité vague2)
+  '''^now=self\.NOW$''',
 ]

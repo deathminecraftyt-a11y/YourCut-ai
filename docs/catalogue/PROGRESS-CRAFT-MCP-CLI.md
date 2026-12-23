@@ -344,3 +344,19 @@ disponibles → séquentiel, aucun sous-agent parallèle.
 3. Brancher/archiver les 4 modules validation pure ; matrice
    MD/JSON 57 écarts ; relais appareil écran verrouillé non prouvé ;
    doublon schedules 10/55 min à trancher (fin totale).
+
+### Commit + preuve live vague 3 (2026-12-23 ~03:35 CET)
+- Commit unique `816ddeb` poussé sur `main`
+  (`3564f4c..816ddeb`, 129 fichiers) ; seul reste non suivi :
+  `docs/mcp-quantum-yourcut-staged.patch` (ancien, 2026-12-21,
+  exclu volontairement).
+- Preuve MCP live lecture seule via connecteur Quantum :
+  `ecosystem.guide` v1.24.0 lu en premier, `tools/list` =
+  **197 outils, 90 yourcut.***, `yourcut.text_list` **absent du
+  live**, `yourcut.status` = `wired_tools: 83`, appareil lié
+  (2 appareils). Donc : 85 dispatch + 48 ops audio sont prouvés
+  **localement seulement**, pas encore utilisables par une IA via
+  le MCP live. Déblocage exact : lot dépôt `quantum-mcp`
+  (allowlist text_list/text_get + guide/examples bump) déployé
+  Vercel + relais machine rechargé sur `816ddeb`, puis re-preuve
+  tools/list/status (85 attendus) et revérification Claude.

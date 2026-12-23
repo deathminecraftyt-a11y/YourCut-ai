@@ -58,7 +58,7 @@ VERSION = "0.2.0"
 COMMANDES_RESERVEES = frozenset({
     "tools", "call", "registry", "approve", "catalog", "skill",
     "repl", "session", "community", "account", "import", "music",
-    "scenes", "sources", "stock"})
+    "scenes", "sources", "stock", "help"})
 
 _JOB_TERMINAL = frozenset({"succeeded", "failed", "cancelled"})
 
@@ -214,6 +214,14 @@ def skill_markdown(root: str = ".",
         specs = {s["name"]: s for s in list_tools(root, scopes)}
     except Exception:
         specs = {}
+    if not specs:
+        # Repli aide (L11) : specs des sources du manifeste, sans
+        # serveur — descriptions et requis restent réels.
+        try:
+            from yourcut.cli.aide import specs_toutes
+            specs = specs_toutes()
+        except Exception:
+            specs = {}
     lines = [
         "# YourCut CLI — skill agent",
         "",
@@ -260,16 +268,25 @@ def skill_markdown(root: str = ".",
         f"Cœur gelé : {registry.FORMULE_COEUR}. "
         f"Compteur : {json.dumps(registry.compteur(), ensure_ascii=False)}",
         "",
-        "| Outil | Statut | Scope | Description |",
-        "|---|---|---|---|",
+        "Aide par paramètre (générée des schémas réels, aucun "
+        "serveur requis) : `yourcut tools show <outil> "
+        "[--filter texte] [--required-only]`, idem "
+        "`yourcut call <outil> --help`, "
+        "`yourcut <groupe> <action> --help`, `yourcut help <outil>`.",
+        "",
+        "| Outil | Statut | Scope | Requis | Description |",
+        "|---|---|---|---|---|",
     ]
     for e in registry.ENTREES:
         if not e.coeur and e.nom not in registry.BRANCHES_HORS_COEUR:
             continue
-        desc = (specs.get(e.nom_complet, {}).get("description") or "")
+        spec = specs.get(e.nom_complet, {})
+        desc = (spec.get("description") or "")
         desc = desc.replace("|", "/")[:120]
+        requis = ", ".join(
+            (spec.get("inputSchema") or {}).get("required") or [])
         lines.append(f"| `{e.nom_complet}` | {e.statut} | "
-                     f"`{e.scope}` | {desc} |")
+                     f"`{e.scope}` | {requis} | {desc} |")
     lines += ["", "Écriture : plan_preview → approbation humaine "
               "(`approve`, contenu exact + hash) → outil d'écriture "
               "avec plan_id/plan_hash/expected_revision/"
@@ -290,7 +307,7 @@ def skill_markdown(root: str = ".",
               "non enregistré est refusé `not_registered_yet` "
               "(jamais simulé). Vérifier toujours `tools list` "
               "plutôt que le seul statut. Parité au moment de la "
-              f"génération : catalogue CLI {len(command_catalog())} "
+              f"génération : catalogue CLI {len(_catalogue_base())} "
               "entrées (72 cœur + hors-cœur branchés), serveur "
               f"{len(specs)} outils visibles en lecture+écriture.", ""]
     return "\n".join(lines)
@@ -449,12 +466,12 @@ def _repl_loop(session: CliSession, as_json: bool) -> int:
             return 2
 
 
-def command_catalog() -> list[dict[str, Any]]:
-    """Catalogue CLI par groupes, généré du registre (anti-dérive).
+def _catalogue_base() -> list[dict[str, Any]]:
+    """Catalogue du seul registre (léger : aucun import serveur).
 
-    Même forme que ``cli.catalog`` du MCP Quantum : projet, groupe,
-    commande, outil cible, scope, statut. Aucune commande hors
-    registre gelé, jamais de dispatch brut.
+    Voie interne pour construire les groupes argparse et compter :
+    l'enrichissement par paramètre (``command_catalog``) importe les
+    specs, inutile à chaque invocation CLI.
     """
     catalog = []
     for e in registry.ENTREES:
@@ -473,6 +490,31 @@ def command_catalog() -> list[dict[str, Any]]:
             "scope": e.scope, "status": e.statut,
             "usage": usage,
         })
+    return catalog
+
+
+def command_catalog() -> list[dict[str, Any]]:
+    """Catalogue CLI par groupes, généré du registre (anti-dérive).
+
+    Même forme que ``cli.catalog`` du MCP Quantum : projet, groupe,
+    commande, outil cible, scope, statut, usage — plus, depuis L11,
+    ``required_params`` (noms), ``optional_params`` (compteur) et
+    ``help`` (aide par paramètre générée des schémas, voir
+    ``yourcut.cli.aide``). Aucune commande hors registre gelé,
+    jamais de dispatch brut.
+    """
+    from yourcut.cli.aide import specs_toutes
+
+    specs = specs_toutes()
+    catalog = _catalogue_base()
+    for entree in catalog:
+        sch = (specs.get(entree["tool"]) or {}).get("inputSchema") \
+            or {}
+        requis = list(sch.get("required") or [])
+        entree["required_params"] = requis
+        entree["optional_params"] = (
+            len(sch.get("properties") or {}) - len(requis))
+        entree["help"] = f"yourcut tools show {entree['tool']}"
     return catalog
 
 
@@ -618,6 +660,16 @@ def _help_delegation(
     globales et on délègue le reste tel quel au parseur propriétaire.
     Renvoie (commande, root, reste) si délégation, sinon None.
     """
+    i, root = _position_commande(argv)
+    if i < len(argv) and argv[i] in ("approve", "stock"):
+        rest = argv[i + 1:]
+        if "-h" in rest or "--help" in rest:
+            return argv[i], root, rest
+    return None
+
+
+def _position_commande(argv: list[str]) -> tuple[int, str]:
+    """Indice de la commande après les options globales, et root."""
     root = os.environ.get("YOURCUT_ROOT", ".")
     i = 0
     while i < len(argv):
@@ -635,10 +687,61 @@ def _help_delegation(
             i += 1
         else:
             break
-    if i < len(argv) and argv[i] in ("approve", "stock"):
-        rest = argv[i + 1:]
-        if "-h" in rest or "--help" in rest:
-            return argv[i], root, rest
+    return i, root
+
+
+def _options_aide(rest: list[str]) -> tuple[Optional[str], bool]:
+    """--filter X / --required-only dans le reste d'une aide déléguée."""
+    filtre: Optional[str] = None
+    requis = False
+    j = 0
+    while j < len(rest):
+        if rest[j] == "--filter" and j + 1 < len(rest):
+            filtre = rest[j + 1]
+            j += 2
+        elif rest[j].startswith("--filter="):
+            filtre = rest[j].split("=", 1)[1]
+            j += 1
+        elif rest[j] == "--required-only":
+            requis = True
+            j += 1
+        else:
+            j += 1
+    return filtre, requis
+
+
+def _aide_delegation(
+        argv: list[str]) -> Optional[tuple[str, Optional[str], bool]]:
+    """Aide par paramètre (L11), avant argparse, sans serveur.
+
+    ``help <outil>``, ``call <outil> --help`` et
+    ``<groupe> <action> --help`` (groupe généré non réservé) renvoient
+    (outil, filtre, requis_seulement) ; argparse n'afficherait sinon
+    que ``--args ARGS`` sans aucun paramètre nommé. ``help`` sans
+    outil retombe sur le parseur (guidance, code 2).
+    """
+    i, _root = _position_commande(argv)
+    if i >= len(argv):
+        return None
+    commande, rest = argv[i], argv[i + 1:]
+    if commande == "help":
+        if rest and not rest[0].startswith("-"):
+            filtre, requis = _options_aide(rest[1:])
+            return rest[0], filtre, requis
+        return None
+    if commande == "call":
+        if rest and not rest[0].startswith("-") \
+                and ("-h" in rest[1:] or "--help" in rest[1:]):
+            filtre, requis = _options_aide(rest[1:])
+            return rest[0], filtre, requis
+        return None
+    if commande not in COMMANDES_RESERVEES and len(rest) >= 2 \
+            and not rest[0].startswith("-") \
+            and ("-h" in rest[1:] or "--help" in rest[1:]):
+        nom = _resolve_group_command(commande, rest[0])
+        if nom is not None:
+            filtre, requis = _options_aide(rest[1:])
+            return f"yourcut.{nom}", filtre, requis
     return None
 
 
@@ -676,6 +779,12 @@ def _main(argv: Optional[list[str]] = None) -> int:
             return stock_main(["--root", root] + rest)
         from yourcut.mcp.approve import main as approve_main
         return approve_main(["--root", root] + rest)
+    aide = _aide_delegation(list(argv))
+    if aide is not None:
+        from yourcut.cli.aide import aide_outil
+        code, texte = aide_outil(aide[0], aide[1], aide[2])
+        print(texte, file=sys.stdout if code == 0 else sys.stderr)
+        return code
     parser = argparse.ArgumentParser(
         prog="yourcut",
         description="CLI locale YourCut AI by Quantum — outils typés "
@@ -702,13 +811,30 @@ def _main(argv: Optional[list[str]] = None) -> int:
     tools = sub.add_parser("tools", help="Outils branchés visibles")
     tools_sub = tools.add_subparsers(dest="tools_command", required=True)
     tools_sub.add_parser("list")
-    show = tools_sub.add_parser("show")
+    show = tools_sub.add_parser(
+        "show", help="Aide par paramètre d'un outil (générée des "
+                     "schémas ; --json = schéma brut)")
     show.add_argument("name")
+    show.add_argument("--filter", default=None,
+                      help="Ne montrer que les paramètres contenant "
+                           "ce texte")
+    show.add_argument("--required-only", action="store_true",
+                      help="Paramètres requis seulement")
 
     call = sub.add_parser("call", help="Appeler un outil typé yourcut.*")
     call.add_argument("name")
     call.add_argument("--args", default="{}",
-                      help="Arguments JSON objet")
+                      help="Arguments JSON objet (voir : yourcut "
+                           "tools show <outil>)")
+    aide_cmd = sub.add_parser(
+        "help", help="Aide par paramètre d'un outil "
+                     "(yourcut help <outil>)")
+    aide_cmd.add_argument("name", nargs="?", default=None)
+    aide_cmd.add_argument("--filter", default=None,
+                          help="Ne montrer que les paramètres "
+                               "contenant ce texte")
+    aide_cmd.add_argument("--required-only", action="store_true",
+                          help="Paramètres requis seulement")
 
     reg = sub.add_parser("registry", help="Registre gelé cœur 72")
     reg.add_argument("--check", action="store_true",
@@ -853,14 +979,18 @@ def _main(argv: Optional[list[str]] = None) -> int:
                                    "sur un seul serveur)")
     # Groupes générés du registre : yourcut <groupe> <action> --args {}
     groupes: dict[str, list[str]] = {}
-    for entry in command_catalog():
+    for entry in _catalogue_base():
         groupes.setdefault(entry["group"], []).append(entry["command"])
     for groupe, actions in sorted(groupes.items()):
         if groupe in COMMANDES_RESERVEES:
             continue
-        grp = sub.add_parser(groupe, help=f"Outils {groupe}.*")
+        grp = sub.add_parser(
+            groupe, help=f"Outils {groupe}.* (aide par paramètre : "
+                         f"yourcut {groupe} <action> --help)")
         grp.add_argument("action", choices=sorted(actions))
-        grp.add_argument("--args", default="{}")
+        grp.add_argument("--args", default="{}",
+                         help="Arguments JSON objet (voir : yourcut "
+                              f"{groupe} <action> --help)")
     args = parser.parse_args(argv)
     scopes = _parse_scopes(args.scope)
     try:
@@ -978,44 +1108,75 @@ def _main(argv: Optional[list[str]] = None) -> int:
             return 0 if not erreurs else 1
         _emit(payload, args.json)
         return 0
+    if args.command == "help":
+        # ``help <outil>`` est délégué avant argparse ; ici, help
+        # sans outil (ou avec options globales après) = guidance.
+        if not args.name:
+            print("Usage : yourcut help <outil> [--filter texte] "
+                  "[--required-only] (voir : yourcut tools list)",
+                  file=sys.stderr)
+            return 2
+        from yourcut.cli.aide import aide_outil
+        code, texte = aide_outil(args.name, args.filter,
+                                 args.required_only)
+        print(texte, file=sys.stdout if code == 0 else sys.stderr)
+        return code
     if args.command == "tools":
-        specs = list_tools(args.root, scopes)
         if args.tools_command == "list":
+            specs = list_tools(args.root, scopes)
             _emit(specs if args.json else
                   "\n".join(s["name"] for s in specs), args.json)
             return 0
-        spec = next((s for s in specs
-                     if s["name"] in (args.name,
-                                      f"yourcut.{args.name}")), None)
+        # show (L11) : aide générée des sources du manifeste, sans
+        # serveur ni filtrage par scope — un outil d'écriture est
+        # visible en lecture (scope requis annoncé), plus de faux
+        # unknown_tool. --json = spec brute, forme inchangée.
+        from yourcut.cli.aide import aide_outil, specs_toutes
+        toutes = specs_toutes()
+        spec = toutes.get(args.name) \
+            or toutes.get(f"yourcut.{args.name}")
         if spec is None:
-            _emit({"error": {"code": "unknown_tool",
-                             "message": args.name}}, args.json)
-            return 1
-        _emit(spec, args.json)
-        return 0
+            if args.json:
+                _emit({"error": {"code": "unknown_tool",
+                                 "message": args.name}}, True)
+                return 1
+            code, texte = aide_outil(args.name)
+            print(texte, file=sys.stderr)
+            return code
+        if args.json:
+            _emit(spec, True)
+            return 0
+        code, texte = aide_outil(args.name, args.filter,
+                                 args.required_only)
+        print(texte)
+        return code
     if args.command == "call":
         try:
             arguments = json.loads(args.args)
         except ValueError:
-            print("--args : JSON invalide", file=sys.stderr)
+            print("--args : JSON invalide (voir : yourcut tools "
+                  f"show {args.name})", file=sys.stderr)
             return 2
         if not isinstance(arguments, dict):
-            print("--args : objet JSON attendu", file=sys.stderr)
+            print("--args : objet JSON attendu (voir : yourcut "
+                  f"tools show {args.name})", file=sys.stderr)
             return 2
         code, payload = call_tool(args.root, scopes, args.name,
                                   arguments, wait_s=args.wait)
         _emit(payload, args.json)
         return code
     if args.command in groupes:
+        nom = _resolve_group_command(args.command, args.action)
         try:
             arguments = json.loads(args.args)
         except ValueError:
-            print("--args : JSON invalide", file=sys.stderr)
+            print("--args : JSON invalide (voir : yourcut tools "
+                  f"show yourcut.{nom})", file=sys.stderr)
             return 2
         if not isinstance(arguments, dict):
-            print("--args : objet JSON attendu", file=sys.stderr)
+            print("--args : objet JSON attendu (voir : yourcut "
+                  f"tools show yourcut.{nom})", file=sys.stderr)
             return 2
-        nom = _resolve_group_command(args.command, args.action)
         if nom is None:
             return 2
         code, payload = call_tool(args.root, scopes,

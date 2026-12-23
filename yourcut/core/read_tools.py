@@ -292,7 +292,18 @@ _FINE_PARAMS = {
               _param("vibrance", "number", min=-1, max=1),
               _param("shadows", "number", min=-1, max=1),
               _param("midtones", "number", min=-1, max=1),
-              _param("highlights", "number", min=-1, max=1)],
+              _param("highlights", "number", min=-1, max=1)]
+             + [_param(k, "number", min=-1, max=1) for k in (
+                 "wheel_shadows_red", "wheel_shadows_green",
+                 "wheel_shadows_blue", "wheel_midtones_red",
+                 "wheel_midtones_green", "wheel_midtones_blue",
+                 "wheel_highlights_red", "wheel_highlights_green",
+                 "wheel_highlights_blue", "selective_cyan",
+                 "selective_magenta", "selective_yellow",
+                 "selective_black")]
+             + [_param("selective_range", "enum", values=[
+                 "reds", "yellows", "greens", "cyans", "blues",
+                 "magentas", "whites", "neutrals", "blacks"])],
 }
 
 DEFAULT_EFFECT_CATALOG: list[dict[str, Any]] = [
@@ -318,7 +329,8 @@ DEFAULT_EFFECT_CATALOG: list[dict[str, Any]] = [
           ("color", "Couleur", "montage_ia",
            "intensity legacy ou paramètres fins brightness/"
            "contrast/saturation_amount/temperature/tint/gamma/"
-           "vibrance/shadows/midtones/highlights ; "
+           "vibrance/shadows/midtones/highlights, roues "
+           "chromatiques wheel_*, secondaire selective_* ; "
            "pas de LUT timeline (yourcut.lut_apply = artefact)."),
           ("shake", "Shake sur accent", "montage_ia", None),
           ("punch_zoom", "Punch zoom", "montage_ia", None),

@@ -1117,7 +1117,11 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "racine, détection de scènes appariée au plus proche). "
           "Écarts ms/frames max/moyenne, verdict ±1 frame "
           "(tolerance_frames), détections extra rapportées. "
-          "beats_s et/ou render_file requis.",
+          "beats_s et/ou render_file requis. av_sync=true "
+          "(render_file requis) : détection des erreurs de "
+          "synchronisation A/V — offset médian audio-image et "
+          "dérive ms/min mesurés (cuts vidéo vs débuts de sons), "
+          "av_tolerance_ms borné 1..2000 (défaut 80).",
           _input({"planned_cuts_s": {"type": "array", "minItems": 1,
                                      "maxItems": 2000,
                                      "items": _NUM(0, 86400)},
@@ -1132,13 +1136,16 @@ TOOL_SPECS: list[dict[str, Any]] = [
                   "tolerance_frames": _NUM(0, 30),
                   "match_window_ms": _NUM(1, 5000),
                   "scene_threshold": _NUM(0.01, 0.99),
-                  "crop_center_square": {"type": "boolean"}},
+                  "crop_center_square": {"type": "boolean"},
+                  "av_sync": {"type": "boolean"},
+                  "av_tolerance_ms": _NUM(1, 2000)},
                  ["planned_cuts_s"]),
           _output({"schema": {"type": "string"},
                    "status": {"enum": ["pass", "warn", "fail"]},
                    "fps": {"type": "number"},
                    "planned_vs_beats": {"type": "object"},
                    "planned_vs_render": {"type": "object"},
+                   "av_sync": {"type": "object"},
                    "warnings": {"type": "array"}})),
     _spec("qa_freeze_check",
           "freezedetect direct sur un fichier rendu confiné racine : "
@@ -5035,7 +5042,10 @@ class CanonicalTools:
                 scene_threshold=float(
                     args.get("scene_threshold", 0.15)),
                 crop_center_square=bool(
-                    args.get("crop_center_square", False)))
+                    args.get("crop_center_square", False)),
+                av_sync=bool(args.get("av_sync", False)),
+                av_tolerance_ms=float(
+                    args.get("av_tolerance_ms", 80)))
         except QaSyncError as exc:
             raise CanonicalToolError(exc.code, exc.message) from exc
 

@@ -212,6 +212,43 @@ def color_filters(params: Mapping) -> list[str]:
             f"0.25/{_y(0.25, shadows):.4f} "
             f"0.5/{_y(0.5, midtones):.4f} "
             f"0.75/{_y(0.75, highlights):.4f} 1/1'")
+    # Vague 18 : roues chromatiques lift/gamma/gain par canal
+    # (colorbalance rs/gs/bs, rm/gm/bm, rh/gh/bh, -1..1 chacun).
+    _w = {k: float(params.get(k, 0.0)) for k in (
+        "wheel_shadows_red", "wheel_shadows_green",
+        "wheel_shadows_blue", "wheel_midtones_red",
+        "wheel_midtones_green", "wheel_midtones_blue",
+        "wheel_highlights_red", "wheel_highlights_green",
+        "wheel_highlights_blue")}
+    if any(_w.values()):
+        chain.append(
+            "colorbalance="
+            f"rs={_w['wheel_shadows_red']:.4f}"
+            f":gs={_w['wheel_shadows_green']:.4f}"
+            f":bs={_w['wheel_shadows_blue']:.4f}"
+            f":rm={_w['wheel_midtones_red']:.4f}"
+            f":gm={_w['wheel_midtones_green']:.4f}"
+            f":bm={_w['wheel_midtones_blue']:.4f}"
+            f":rh={_w['wheel_highlights_red']:.4f}"
+            f":gh={_w['wheel_highlights_green']:.4f}"
+            f":bh={_w['wheel_highlights_blue']:.4f}")
+    # Vague 18 : correction secondaire sélective (selectivecolor,
+    # famille en enum fermé validée par le core, CMYK -1..1 ;
+    # aucun psfile libre n'est jamais construit).
+    _sel = {k: float(params.get(k, 0.0)) for k in (
+        "selective_cyan", "selective_magenta", "selective_yellow",
+        "selective_black")}
+    if any(_sel.values()):
+        _range = str(params.get("selective_range", "reds"))
+        if _range not in ("reds", "yellows", "greens", "cyans",
+                          "blues", "magentas", "whites", "neutrals",
+                          "blacks"):
+            raise ValueError(f"selective_range refusé : {_range!r}")
+        chain.append(
+            f"selectivecolor={_range}='{_sel['selective_cyan']:.4f} "
+            f"{_sel['selective_magenta']:.4f} "
+            f"{_sel['selective_yellow']:.4f} "
+            f"{_sel['selective_black']:.4f}'")
     temp = float(params.get("temperature", 0.0))
     tint = float(params.get("tint", 0.0))
     if temp or tint:

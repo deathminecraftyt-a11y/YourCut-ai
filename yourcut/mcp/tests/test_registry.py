@@ -171,10 +171,16 @@ class MatriceStricteTest(unittest.TestCase):
         # battements/montage au rythme music_analyze+clip_split+
         # qa_sync, priorité jobs job_priority_set ; lot
         # quantum-mcp v1.32.0 débloqué worktree frais, guide live).
-        self.assertEqual(rapport["compteur"]["prouvees_ia"], 498)
+        # Vague 18 : +3 promotions (harnais docs/catalogue/vague18/,
+        # 498 -> 501 prouvées, 3 candidates non prouvées dites :
+        # 51 Illustrator, 843 AAF, 444 sélection par couleur ;
+        # branchements roues chromatiques wheel_* et correction
+        # secondaire selective_* color_update, détection sync A/V
+        # qa_sync av_sync offset/dérive).
+        self.assertEqual(rapport["compteur"]["prouvees_ia"], 501)
         self.assertEqual(rapport["compteur"]["matrice_statuts"], {
-            "a_creer": 274, "codee_non_prouvee": 414,
-            "disponible_prouvee_ia": 498,
+            "a_creer": 273, "codee_non_prouvee": 412,
+            "disponible_prouvee_ia": 501,
             "materiel_cloud_licence": 52, "moteur_separe": 82})
 
     def test_prouvees_ids_exactes(self):
@@ -193,8 +199,7 @@ class MatriceStricteTest(unittest.TestCase):
                                294, 306, 307, 311, 312, 313, 315, 316, 317, 324, 325, 336, 344, 345,
                                346, 347, 348, 349, 350, 351, 352, 353, 354, 355, 358, 375, 376, 377,
                                380, 385, 386, 387, 388, 389, 390, 393, 394, 412, 414, 415, 416, 417,
-                               418, 422, 423, 426, 427, 428, 429, 430, 431, 432, 433, 434, 435, 436, 437, 438, 439, 440,
-                               442, 449, 452, 453, 454, 455, 457, 459, 466, 467, 468, 469, 470, 471,
+                               418, 422, 423, 426, 427, 428, 429, 430, 431, 432, 433, 434, 435, 436, 437, 438, 439, 440, 441, 442, 443, 449, 452, 453, 454, 455, 457, 459, 466, 467, 468, 469, 470, 471,
                                481, 485, 486, 487, 488, 489, 490, 492, 493, 494, 495, 496, 497, 498,
                                499, 500, 501, 502, 503, 504, 505, 506, 507, 508, 509, 510, 511, 512,
                                513, 514, 515, 516, 517, 518, 520, 521, 523, 524, 525, 526, 527, 528,
@@ -211,7 +216,7 @@ class MatriceStricteTest(unittest.TestCase):
                                909, 911, 912, 916, 919, 921, 922, 923, 926, 927, 928, 972, 973, 976,
                                983, 984, 985, 987, 990, 998, 1006, 1007, 1008, 1009, 1010, 1019, 1023, 1044,
                                1064, 1069, 1072, 1073, 1074, 1075, 1088, 1091, 1118, 1121, 1123, 1132, 1133, 1143,
-                               1152, 1153, 1154, 1155, 1156, 1157, 1158, 1160, 1168, 1197, 1198, 1199, 1200, 1210,
+                               1152, 1153, 1154, 1155, 1156, 1157, 1158, 1159, 1160, 1168, 1197, 1198, 1199, 1200, 1210,
                                1211, 1212, 1213, 1215, 1225, 1226, 1227, 1228, 1229, 1230, 1231, 1232, 1233, 1234,
                                1235, 1236, 1237, 1238, 1239, 1240, 1242, 1243, 1244, 1245, 1246, 1247, 1248, 1249,
                                1250, 1251, 1252, 1253, 1255, 1256, 1257, 1259, 1260, 1261, 1265, 1266, 1272, 1276,

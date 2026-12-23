@@ -132,7 +132,21 @@ FLOAT_PARAMS = {
     "vignette_strength": "vignette_strength_milli",
     # Vague 15 : vibrance + tons foncés/moyens/clairs.
     "vibrance": "vibrance_milli", "shadows": "shadows_milli",
-    "midtones": "midtones_milli", "highlights": "highlights_milli"}
+    "midtones": "midtones_milli", "highlights": "highlights_milli",
+    # Vague 18 : roues chromatiques + correction secondaire.
+    "wheel_shadows_red": "wheel_shadows_red_milli",
+    "wheel_shadows_green": "wheel_shadows_green_milli",
+    "wheel_shadows_blue": "wheel_shadows_blue_milli",
+    "wheel_midtones_red": "wheel_midtones_red_milli",
+    "wheel_midtones_green": "wheel_midtones_green_milli",
+    "wheel_midtones_blue": "wheel_midtones_blue_milli",
+    "wheel_highlights_red": "wheel_highlights_red_milli",
+    "wheel_highlights_green": "wheel_highlights_green_milli",
+    "wheel_highlights_blue": "wheel_highlights_blue_milli",
+    "selective_cyan": "selective_cyan_milli",
+    "selective_magenta": "selective_magenta_milli",
+    "selective_yellow": "selective_yellow_milli",
+    "selective_black": "selective_black_milli"}
 _MILLI_PARAMS = {v: k for k, v in FLOAT_PARAMS.items()}
 _MAX_OPERATIONS = 1000
 

@@ -164,7 +164,28 @@ EFFECT_PARAM_SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
         # unités signées -1..1, neutre 0. Effet color timeline
         # locale, pas Lumetri (verdict Nlox inchangé).
         "vibrance": (-1.0, 1.0), "shadows": (-1.0, 1.0),
-        "midtones": (-1.0, 1.0), "highlights": (-1.0, 1.0)}),
+        "midtones": (-1.0, 1.0), "highlights": (-1.0, 1.0),
+        # Vague 18 : roues chromatiques (lift/gamma/gain par canal
+        # RGB, filtre colorbalance rs/gs/bs rm/gm/bm rh/gh/bh) et
+        # correction secondaire sélective (famille de couleur en
+        # enum fermé + CMYK -1..1, filtre selectivecolor, jamais de
+        # fichier .asv/psfile libre). Neutre 0, bornés -1..1.
+        "wheel_shadows_red": (-1.0, 1.0),
+        "wheel_shadows_green": (-1.0, 1.0),
+        "wheel_shadows_blue": (-1.0, 1.0),
+        "wheel_midtones_red": (-1.0, 1.0),
+        "wheel_midtones_green": (-1.0, 1.0),
+        "wheel_midtones_blue": (-1.0, 1.0),
+        "wheel_highlights_red": (-1.0, 1.0),
+        "wheel_highlights_green": (-1.0, 1.0),
+        "wheel_highlights_blue": (-1.0, 1.0),
+        "selective_range": frozenset({
+            "reds", "yellows", "greens", "cyans", "blues",
+            "magentas", "whites", "neutrals", "blacks"}),
+        "selective_cyan": (-1.0, 1.0),
+        "selective_magenta": (-1.0, 1.0),
+        "selective_yellow": (-1.0, 1.0),
+        "selective_black": (-1.0, 1.0)}),
     # Lot B (2026-12-23) : noms préfixés quand le nom nu collisionne
     # avec les keyframes bundle (scale/x/y/opacity/amount) — un
     # paramètre statique et des keyframes doivent coexister.
@@ -392,7 +413,16 @@ def resolve_effect_params(kind: str, intensity: float,
         explicit = bool({"brightness", "contrast",
                          "saturation_amount", "temperature", "tint",
                          "gamma", "vibrance", "shadows", "midtones",
-                         "highlights"} & set(resolved))
+                         "highlights", "wheel_shadows_red",
+                         "wheel_shadows_green", "wheel_shadows_blue",
+                         "wheel_midtones_red", "wheel_midtones_green",
+                         "wheel_midtones_blue",
+                         "wheel_highlights_red",
+                         "wheel_highlights_green",
+                         "wheel_highlights_blue", "selective_range",
+                         "selective_cyan", "selective_magenta",
+                         "selective_yellow", "selective_black"}
+                        & set(resolved))
         resolved.setdefault("brightness", 0.0)
         resolved.setdefault(
             "contrast", 0.0 if explicit else 0.2 * intensity)
@@ -404,6 +434,15 @@ def resolve_effect_params(kind: str, intensity: float,
         resolved.setdefault("gamma", 1.0)
         for _tone in ("vibrance", "shadows", "midtones", "highlights"):
             resolved.setdefault(_tone, 0.0)
+        for _wheel in ("wheel_shadows_red", "wheel_shadows_green",
+                       "wheel_shadows_blue", "wheel_midtones_red",
+                       "wheel_midtones_green", "wheel_midtones_blue",
+                       "wheel_highlights_red", "wheel_highlights_green",
+                       "wheel_highlights_blue", "selective_cyan",
+                       "selective_magenta", "selective_yellow",
+                       "selective_black"):
+            resolved.setdefault(_wheel, 0.0)
+        resolved.setdefault("selective_range", "reds")
     elif kind == "blur":
         resolved.setdefault("radius", 20.0 * intensity)
     elif kind == "rotation":
@@ -666,7 +705,21 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                                 "vibrance": "signed_unit",
                                 "shadows": "signed_unit",
                                 "midtones": "signed_unit",
-                                "highlights": "signed_unit"}},
+                                "highlights": "signed_unit",
+                                "wheel_shadows_red": "signed_unit",
+                                "wheel_shadows_green": "signed_unit",
+                                "wheel_shadows_blue": "signed_unit",
+                                "wheel_midtones_red": "signed_unit",
+                                "wheel_midtones_green": "signed_unit",
+                                "wheel_midtones_blue": "signed_unit",
+                                "wheel_highlights_red": "signed_unit",
+                                "wheel_highlights_green": "signed_unit",
+                                "wheel_highlights_blue": "signed_unit",
+                                "selective_range": "selective_range",
+                                "selective_cyan": "signed_unit",
+                                "selective_magenta": "signed_unit",
+                                "selective_yellow": "signed_unit",
+                                "selective_black": "signed_unit"}},
     "effect.remove": {"required": {"effect_id": "id"}, "optional": {}},
     # Transition entre deux clips adjacents de la même piste ;
     # direction requise ssi wipe/slide, interdite sinon ; cut => 0 ms.
@@ -840,6 +893,7 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
         return value
     if logical in ("effect_preset", "velocity_curve_kind",
                    "reframe_mode", "pop_easing", "chroma_color",
+                   "selective_range",
                    "bg_style", "caption_font", "caption_color",
                    "caption_background", "caption_position"):
         allowed = {"effect_preset": frozenset(EFFECT_PRESETS),
@@ -854,6 +908,9 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
                        {"linear", "ease_in", "ease_out",
                         "ease_in_out"}),
                    "chroma_color": frozenset({"green", "blue", "magenta"}),
+                   "selective_range": frozenset({
+                       "reds", "yellows", "greens", "cyans", "blues",
+                       "magentas", "whites", "neutrals", "blacks"}),
                    "reframe_mode": frozenset({"fill", "blur_fill"}),
                    "bg_style": frozenset({"cover", "mirror"})}[logical]
         if value not in allowed:

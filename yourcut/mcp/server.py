@@ -343,6 +343,10 @@ _LOGICAL_SCHEMAS = {
                          "enum": ["bottom", "center", "top"]},
     "caption_max_lines": {"type": "integer", "minimum": 1,
                           "maximum": 4},
+    # Vague 18 : famille de la correction secondaire (enum fermé).
+    "selective_range": {"type": "string", "enum": [
+        "reds", "yellows", "greens", "cyans", "blues", "magentas",
+        "whites", "neutrals", "blacks"]},
 }
 
 
@@ -696,7 +700,12 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "saturation_amount 0..3, temperature -1 froid..+1 chaud, "
         "tint -1 vert..+1 magenta, gamma 0,1..3, vibrance -1..1 "
         "saturation sélective, shadows/midtones/highlights -1..1 "
-        "tons foncés/moyens/clairs) : les autres "
+        "tons foncés/moyens/clairs, roues chromatiques "
+        "wheel_shadows/midtones/highlights_red/green/blue -1..1, "
+        "correction secondaire selective_range (enum fermé "
+        "reds/yellows/greens/cyans/blues/magentas/whites/"
+        "neutrals/blacks) + selective_cyan/magenta/yellow/black "
+        "-1..1) : les autres "
         "restent neutres et intensity est alors ignorée. "
         "Pas de LUT timeline : yourcut.lut_apply "
         "produit un artefact à réimporter." + _PLAN_NOTE,
@@ -707,7 +716,15 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
                         "brightness", "contrast",
                         "saturation_amount", "temperature", "tint",
                         "gamma", "vibrance", "shadows", "midtones",
-                        "highlights")}},
+                        "highlights", "wheel_shadows_red",
+                        "wheel_shadows_green", "wheel_shadows_blue",
+                        "wheel_midtones_red", "wheel_midtones_green",
+                        "wheel_midtones_blue",
+                        "wheel_highlights_red",
+                        "wheel_highlights_green",
+                        "wheel_highlights_blue", "selective_range",
+                        "selective_cyan", "selective_magenta",
+                        "selective_yellow", "selective_black")}},
         required=["effect_id", "clip_id", "intensity"]),
     _action_spec(
         "yourcut.voice_generate",
@@ -1884,7 +1901,14 @@ class McpServer:
                 if name == "yourcut.effect_update" else (
                     "brightness", "contrast", "saturation_amount",
                     "temperature", "tint", "gamma", "vibrance",
-                    "shadows", "midtones", "highlights")
+                    "shadows", "midtones", "highlights",
+                    "wheel_shadows_red", "wheel_shadows_green",
+                    "wheel_shadows_blue", "wheel_midtones_red",
+                    "wheel_midtones_green", "wheel_midtones_blue",
+                    "wheel_highlights_red", "wheel_highlights_green",
+                    "wheel_highlights_blue", "selective_range",
+                    "selective_cyan", "selective_magenta",
+                    "selective_yellow", "selective_black")
             typed = (self._typed_preset_params(a, kind)
                      if name == "yourcut.effect_update" else None)
             if typed is not None:

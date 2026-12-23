@@ -35,7 +35,8 @@ from ..engines._confinement import reject_nested_manifest
 from .runner import QaError, Runner
 
 __all__ = ["QaSyncError", "qa_sync", "freeze_check", "contact_sheet",
-           "match_cuts", "compare_to_beats", "detect_scene_cuts"]
+           "match_cuts", "compare_to_beats", "detect_scene_cuts",
+           "detect_audio_onsets", "measure_av_sync"]
 
 SCHEMA = "yourcut.qa_sync/1"
 MAX_CUTS = 2000
@@ -275,6 +276,117 @@ def detect_scene_cuts(path: Any, *, scene_threshold: float = 0.15,
     return sorted(t for t in times if t > 0)
 
 
+def detect_audio_onsets(path: Any, *, runner: Optional[Runner] = None,
+                        threshold_ratio: float = 0.25,
+                        refractory_s: float = 0.25) -> list[float]:
+    """Débuts de sons (s) : enveloppe RMS 10 ms du flux audio mono
+    8 kHz décodé confiné, franchissement montant de 25 % du pic RMS
+    avec période réfractaire. Aucun modèle, mesure déterministe."""
+    render = _checked_file(path)
+    runner = runner or Runner()
+    try:
+        proc = runner.run(runner.ffmpeg, [
+            "-nostdin", "-protocol_whitelist", "file",
+            "-i", str(render), "-vn", "-ac", "1", "-ar", "8000",
+            "-f", "s16le", "-"])
+    except QaError as exc:
+        raise QaSyncError("audio_onset_failed", str(exc)) from exc
+    if proc.returncode != 0:
+        raise QaSyncError(
+            "audio_onset_failed",
+            "Décodage audio échoué (piste audio absente ?) : "
+            + proc.stderr.decode("utf-8", "replace")[-300:])
+    raw = proc.stdout
+    n = len(raw) // 2
+    if n < 800:
+        raise QaSyncError("audio_onset_failed",
+                          "Piste audio trop courte ou absente.")
+    import struct as _struct
+    samples = _struct.unpack(f"<{n}h", raw[:2 * n])
+    win = 80  # 10 ms à 8 kHz
+    rms = []
+    for i in range(0, n - win + 1, win):
+        seg = samples[i:i + win]
+        rms.append(math.sqrt(sum(v * v for v in seg) / win) / 32768.0)
+    peak = max(rms) if rms else 0.0
+    if peak < 0.01:
+        return []
+    seuil = max(0.02, threshold_ratio * peak)
+    onsets, last = [], -1e9
+    for i, v in enumerate(rms):
+        prev = rms[i - 1] if i else 0.0
+        t = i * win / 8000.0
+        if v >= seuil and prev < seuil and t - last >= refractory_s:
+            onsets.append(_r(t, 6))
+            last = t
+    return onsets
+
+
+def measure_av_sync(video_events_s: Sequence[float],
+                    audio_events_s: Sequence[float], *,
+                    tolerance_ms: float = 80.0,
+                    match_window_ms: float = 1000.0) -> dict[str, Any]:
+    """Offset A/V médian + dérive (régression linéaire des offsets)
+    entre événements vidéo (cuts/flashs) et débuts de sons appariés
+    au plus proche, sans réutilisation. Offset signé = audio - vidéo
+    (positif : le son arrive après l'image)."""
+    tol = _num(tolerance_ms, "av_tolerance_ms", 1, 2000)
+    window = _num(match_window_ms, "match_window_ms", 1, 5000) / 1000.0
+    candidates = sorted(
+        (abs(a - v), vi, ai)
+        for vi, v in enumerate(video_events_s)
+        for ai, a in enumerate(audio_events_s)
+        if abs(a - v) <= window)
+    used_v: dict[int, int] = {}
+    used_a: set[int] = set()
+    for _e, vi, ai in candidates:
+        if vi not in used_v and ai not in used_a:
+            used_v[vi] = ai
+            used_a.add(ai)
+    rows = []
+    for vi in sorted(used_v):
+        v, a = video_events_s[vi], audio_events_s[used_v[vi]]
+        rows.append({"video_s": _r(v, 6), "audio_s": _r(a, 6),
+                     "offset_ms": _r((a - v) * 1000.0, 1)})
+    offsets = sorted(r["offset_ms"] for r in rows)
+    if not offsets:
+        return {"rows": [], "matched": 0, "median_offset_ms": None,
+                "drift_ms_per_min": None, "tolerance_ms": tol,
+                "verdict": "fail",
+                "unmatched_video_s": [_r(v, 6)
+                                      for v in video_events_s],
+                "extra_audio_s": [_r(a, 6) for a in audio_events_s]}
+    mid = len(offsets) // 2
+    median = (offsets[mid] if len(offsets) % 2
+              else (offsets[mid - 1] + offsets[mid]) / 2)
+    drift = None
+    if len(rows) >= 2:
+        xs = [r["video_s"] / 60.0 for r in rows]
+        ys = [r["offset_ms"] for r in rows]
+        mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
+        den = sum((x - mx) ** 2 for x in xs)
+        drift = (_r(sum((x - mx) * (y - my) for x, y in zip(xs, ys))
+                    / den, 2) if den > 0 else 0.0)
+    ecart_max = max(abs(o - median) for o in offsets)
+    if abs(median) <= tol and ecart_max <= tol:
+        verdict = "pass"
+    elif abs(median) <= 2 * tol:
+        verdict = "warn"
+    else:
+        verdict = "fail"
+    return {"rows": rows, "matched": len(rows),
+            "median_offset_ms": _r(median, 1),
+            "max_deviation_from_median_ms": _r(ecart_max, 1),
+            "drift_ms_per_min": drift,
+            "tolerance_ms": tol, "verdict": verdict,
+            "unmatched_video_s": [_r(v, 6) for vi, v
+                                  in enumerate(video_events_s)
+                                  if vi not in used_v],
+            "extra_audio_s": [_r(a, 6) for ai, a
+                              in enumerate(audio_events_s)
+                              if ai not in used_a]}
+
+
 def freeze_check(path: Any, *, noise_db: float = -50.0,
                  min_duration_s: float = 0.4,
                  crop_center_square: bool = False,
@@ -361,6 +473,8 @@ def qa_sync(planned_cuts_s: Any, *, beats_s: Any = None,
             match_window_ms: float = 100.0,
             scene_threshold: float = 0.15,
             crop_center_square: bool = False,
+            av_sync: bool = False,
+            av_tolerance_ms: float = 80.0,
             runner: Optional[Runner] = None) -> dict[str, Any]:
     """Verdict sync complet : planifié vs beats et vs rendu réel.
 
@@ -368,6 +482,11 @@ def qa_sync(planned_cuts_s: Any, *, beats_s: Any = None,
     ``fps`` explicite, le fps du rendu sondé fait foi (défaut 30).
     """
     planned = _times(planned_cuts_s, "planned_cuts_s", MAX_CUTS)
+    if av_sync and render_path is None:
+        raise QaSyncError(
+            "invalid_argument",
+            "qa_sync : av_sync exige render_file (mesure offset/"
+            "dérive A/V sur le rendu réel).")
     if beats_s is None and render_path is None:
         raise QaSyncError(
             "invalid_argument",
@@ -432,6 +551,22 @@ def qa_sync(planned_cuts_s: Any, *, beats_s: Any = None,
                             for d in section["extra_detected_s"]))
             if "warn" not in verdicts and "fail" not in verdicts:
                 verdicts.append("warn")
+        if av_sync:
+            onsets = detect_audio_onsets(render, runner=runner)
+            av = measure_av_sync(
+                detected, onsets,
+                tolerance_ms=av_tolerance_ms,
+                match_window_ms=max(window, 1000.0))
+            av["video_events_s"] = [_r(d, 6) for d in detected]
+            av["audio_onsets_s"] = onsets
+            result["av_sync"] = av
+            verdicts.append(av["verdict"])
+            if av["verdict"] != "pass":
+                result["warnings"].append(
+                    "Sync A/V : offset médian "
+                    f"{av['median_offset_ms']} ms, dérive "
+                    f"{av['drift_ms_per_min']} ms/min "
+                    f"(tolérance {av['tolerance_ms']} ms).")
         if section["unmatched_planned_s"]:
             result["warnings"].append(
                 f"{len(section['unmatched_planned_s'])} cut(s) "

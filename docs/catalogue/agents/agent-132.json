@@ -99,9 +99,9 @@
     "id": 1159,
     "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
     "name": "Détection des erreurs de synchronisation.",
-    "status": "a_creer",
-    "evidence": "Aucune mesure offset/dérive A/V dans le dépôt (grep sync/drift QA vide); seule la logique agent_132.sync_error (seuils 40/80ms, dérive projetée, correction proposée; convention offset>0=audio en retard) est créée/testée",
-    "ai_tool": "yourcut.qa_report",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 18 (2026-12-23, harnais docs/catalogue/vague18/): détection erreurs sync A/V qa_sync av_sync : fichier décalé connu +120..+150 ms -> offset médian mesuré 135.0 ms, dérive 600.0 ms/min, verdict warn ; fichier aligné -> offset 0.0 ms verdict pass (cuts vidéo vs débuts de sons) / Preuve antérieure: Aucune mesure offset/dérive A/V dans le dépôt (grep sync/drift QA vide); seule la logique agent_132.sync_error (seuils 40/80ms, dérive projetée, correction proposée; convention offset>0=audio en retard) est créée/testée",
+    "ai_tool": "yourcut.qa_sync",
     "next_action": "Mesurer offset A/V (corrélation onset audio/événement image ou timecodes), brancher sync_error, prouver sur fichiers décalés +100ms et dérive",
     "created_files": [
       "yourcut/catalogue/agent_132/spec.json",

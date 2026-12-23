@@ -1,0 +1,53 @@
+{
+  "date": "2026-12-23",
+  "vague": 18,
+  "duree_s": 22.0,
+  "prouvees": [
+    441,
+    443,
+    1159
+  ],
+  "non_prouvees": [
+    51,
+    444,
+    843
+  ],
+  "resultats": [
+    {
+      "id": 441,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "roues chromatiques wheel_shadows_red=+1 rendu bande foncée RGB (182, 30, 29) vs neutre (31, 31, 31), wheel_highlights_blue=+1 bande claire RGB (188, 188, 254) vs neutre (189, 189, 189) (colorbalance lift/gain par canal, bornés -1..1)"
+    },
+    {
+      "id": 443,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "correction secondaire selective_range=reds selective_cyan=+1 rendu bande rouge RGB (71, 30, 28) vs neutre (190, 31, 30), bande grise (128, 128, 128) vs (128, 128, 128) (selectivecolor, enum fermé, aucun psfile libre)"
+    },
+    {
+      "id": 1159,
+      "prouve": true,
+      "outil": "yourcut.qa_sync",
+      "detail": "détection erreurs sync A/V qa_sync av_sync : fichier décalé connu +120..+150 ms -> offset médian mesuré 135.0 ms, dérive 600.0 ms/min, verdict warn ; fichier aligné -> offset 0.0 ms verdict pass (cuts vidéo vs débuts de sons)"
+    },
+    {
+      "id": 51,
+      "prouve": false,
+      "outil": "yourcut.asset_import",
+      "detail": "import Illustrator non exposé : dépôt refusé code=1 { \"error\": { \"code\": \"unsupported_type\", \"message\": \"type non autorisé\" } }"
+    },
+    {
+      "id": 843,
+      "prouve": false,
+      "outil": "yourcut.export_interchange",
+      "detail": "export AAF non exposé : format fermé, tentative code=1 {\"error\": {\"code\": \"invalid_argument\", \"message\": \"yourcut.export_interchange : format valeur hors ['otio', 'edl', 'fcpxml', 'srt', 'vtt', 'ass'].\"}}"
+    },
+    {
+      "id": 444,
+      "prouve": false,
+      "outil": "yourcut.color_update",
+      "detail": "sélection par couleur non exposée : aucun masque HSL/plage de teinte branché ; la correction secondaire selectivecolor (443) ne vaut pas sélection, non promue"
+    }
+  ]
+}

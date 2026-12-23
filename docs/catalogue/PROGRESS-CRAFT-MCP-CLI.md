@@ -2138,3 +2138,117 @@ que nouveau chantier à moitié fait.
      invalid_argument avant approbation. Verdict écrit consigné
      ici avant clôture.
   Matrice attendue après vague 21 : **507/1320 prouvées**.
+
+## Vague 22 — 2026-12-23 ~10:15–10:32 CET (coordinateur-intégrateur, séquentiel)
+
+Resync : `main = origin/main = 7641fd0` au départ, arbre propre sauf
+ancien `docs/mcp-quantum-yourcut-staged.patch` exclu/non touché.
+Mémoire ~728 Mo disponibles, load ~0,5-1,0 : séquentiel strict,
+aucun sous-agent parallèle (réduction documentée, règle saturation
+Nlox — 15 agents demandés mais jamais au prix de la saturation).
+Deadline Nlox 10:37 CET : lot petit terminé+prouvé+poussé, lot
+quantum-mcp inclus et prouvé live avant la deadline.
+
+### Nouveau travail prouvé (séparé du préexistant)
+- **Branchements vague 22** dans `color_update` (même patron que
+  vagues 18-20 : core borné, schéma MCP, catalogue, mapping milli,
+  manifeste régénéré) : **476 réduction du bruit temporel**
+  `temporal_denoise` 0..1 (moyenne temporelle tmix 2..5 images ;
+  hqdn3d temporel mesuré trop faible sur bruit fort — diff image à
+  image 34,3 vs 36,5 neutre en direct — remplacé par tmix, rémanence
+  possible sur mouvement rapide, limite déclarée) et **477 netteté
+  sélective** `selective_sharpen` 0..1 limitée à `sharpen_range`
+  (enum fermé reds/yellows/greens/cyans/blues/magentas, masque
+  famille Cb/Cr + laplacien 4 voisins geq construit par le moteur,
+  jamais d'expression libre).
+- **Matrice +2 promotions** sur preuve exécutée par ligne (harnais
+  rejouable `docs/catalogue/vague22/`, 30,1 s, projets jetables,
+  approbations hash exact, médias synthétiques réels) :
+  **507 → 509/1320 prouvées**, 407 → 405 codées non prouvées, 272 à
+  créer, 82 moteur séparé, 52 matériel/cloud/licence inchangés.
+  477 selective_sharpen=1 sharpen_range=reds énergie gradient rendu
+  rouge 7,15 vs neutre 3,75, bleu 2,25 vs 2,25 ; 476
+  temporal_denoise=1 différence moyenne image à image rendu 1,0 vs
+  neutre 3,81. Négatifs fermés avant approbation :
+  temporal_denoise=1,5, selective_sharpen=2, sharpen_range=skin,
+  expression libre. MD+JSON ensemble, écarts 0, `test_registry`
+  aligné même commit, `ai_tool` corrigé vers l'outil réel branché.
+  **En-tête « Totaux » de la matrice resynchronisé** (il affichait
+  encore 504/409/273, périmé depuis la vague 20 ; lignes réelles
+  509/405/272).
+- **2 candidates tentées non prouvées, dites telles quelles** :
+  604 génération de voix (tentative refusée, Kokoro non
+  provisionné), 843 AAF (format fermé).
+- **Tests** : suite MCP complète `unittest discover yourcut/mcp/tests`
+  **OK** (exit 0, nombre exact non capturé dans la sortie tronquée —
+  dit tel quel, non réinventé), CLI `test_cli` **26 tests OK**,
+  `test_registry` + `test_vague22_branchements` **15 tests OK**,
+  manifeste régénéré `--check` OK (85 outils, hash
+  `sha256:293c9ac5…`). Commit YourCut `5d7646c` poussé sur `main`.
+  Relais machine relancé sur le nouveau dispatch (ancien arrêté
+  proprement, log `capacités=85`).
+
+### Lot quantum-mcp v1.36.0 prouvé live
+- Worktree frais `quantum-mcp-vague22` depuis `origin/main`
+  `95c3884` (dépôt principal non touché).
+  `server/data/yourcut-tools.json` régénéré depuis le manifeste
+  YourCut `sha256:293c9ac5…` + specs serveur locales : exactement
+  5 schémas changés (color_update, effect_add, effect_update,
+  plan_preview, timeline_apply_operations) et 1 description
+  (color_update), aucun autre écart sur les 85 outils (le schéma
+  voice_generate du WRITE spec restauré après un écrasement par la
+  spec média détecté au diff). Guide **v1.36.0** (compteurs exacts
+  inchangés 199 outils, 92 yourcut.*, 85 dispatch ; phrase vague 22
+  ajoutée). **npm test 512/512** (racine). Commit quantum-mcp
+  `e9d2c84` poussé sur `main`. Connecteur `custom.quantum-mcp`
+  aligné v1.36.0 (tests 4/4).
+- **Preuve MCP live lecture seule** (connecteur Quantum,
+  `ecosystem.guide` **v1.36.0** lu en premier, phrase vague 22
+  présente, déploiement prouvé par le guide servi) : `tools/list` =
+  **199 outils, 92 `yourcut.*`**, schéma live `color_update`
+  contient temporal_denoise 0..1, selective_sharpen 0..1,
+  sharpen_range enum fermé ; `yourcut.status` = `wired_tools: 85`,
+  appareil lié (2) ; **`yourcut.preset_list` réel dispatché** via
+  le relais relancé (catalogue relu). Écritures live non testées ce
+  lot (pas d'approbation exacte disponible), dites telles quelles.
+
+### Non-vérifiés / reste (deadline 10:37 honnête)
+- **Deadline 10:37 CET : le lot vague 22 est terminé et prouvé
+  avant, mais YourCut total n'est PAS terminé** : matrice
+  509/1320 prouvées, 405 codées non prouvées + 272 à créer
+  restantes, même méthode harnais rejouable ; le schedule
+  `yourcut-craft-mcp-cli-10min` continue toutes les 10 minutes.
+- Composition multi-pistes vidéo simultanée toujours non modélisée
+  au rendu ; AAF/Illustrator/encodage matériel/grading par nœuds
+  non exposés ; voix Kokoro non provisionnée
+  (`engine_unavailable` honnête) ; netteté sélective = masque
+  famille Cb/Cr heuristique (pas qualifier HSL complet), bruit
+  temporel = moyenne tmix (rémanence mouvement rapide).
+- Lumetri, reframe autonome/outpainting, doublon voix, shake_gros
+  (verdict Nlox) : toujours non branchés, étiquetés.
+- Appareil YourCut de Nlox écran verrouillé toujours non prouvé ;
+  cloud `waiting_pairing` inchangé ; doublon schedules 10/55 min.
+- Écritures live temporal_denoise/selective_sharpen via MCP
+  Quantum : non testées (approbation exacte requise), prouvées
+  localement par harnais seulement.
+- **Claude : route indisponible depuis ce run, aucun verdict
+  inventé, lot non clos.** Pack de revérification exact pour
+  Claude (via Nlox, navigateur claude.com, MCP Quantum connecté,
+  guide v1.36.0 déployé) :
+  1. `ecosystem.guide` → version **1.36.0** attendue.
+  2. `tools/list` → **199 outils, 92 yourcut.*** ; schéma
+     `color_update` contient temporal_denoise 0..1,
+     selective_sharpen 0..1, sharpen_range enum fermé
+     reds/yellows/greens/cyans/blues/magentas.
+  3. `yourcut.status` → wired_tools **85**, device_linked true.
+  4. `yourcut.preset_list` → dispatché, catalogue relu.
+  5. Écriture approuvée (approbation exacte Nlox d'abord) :
+     color_update temporal_denoise=1 sur clip bruité temporel →
+     différence image à image réduite mesurée ;
+     selective_sharpen=1 sharpen_range=reds sur damier rouge/bleu
+     → énergie gradient rouge relevée, bleu inchangé.
+  6. Test négatif : écriture sans approbation → refus propre,
+     rien exécuté ; color_update temporal_denoise=1.5 → refus
+     invalid_argument avant approbation. Verdict écrit consigné
+     ici avant clôture.
+  Matrice attendue après vague 22 : **509/1320 prouvées**.

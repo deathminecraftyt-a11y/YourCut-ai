@@ -211,11 +211,38 @@ class _Job:
     seq: int = 0  # ordre d'arrivée, départage FIFO à priorité égale
 
     def public(self) -> dict[str, Any]:
+        # ETA honnête (vague 8) : extrapolée de la progression réelle
+        # seulement si le job tourne avec une progression mesurable ;
+        # sinon null + base explicite, jamais un chiffre inventé.
+        eta_s: Optional[float] = None
+        elapsed_s: Optional[float] = None
+        if self.status in ("succeeded", "failed", "cancelled"):
+            eta_s, eta_basis = 0.0, "terminal"
+        elif self.status == "running" and self.started_at:
+            try:
+                started = datetime.fromisoformat(self.started_at)
+                elapsed_s = max(
+                    0.0, (datetime.now(timezone.utc)
+                          - started).total_seconds())
+            except ValueError:
+                elapsed_s = None
+            if elapsed_s is not None and self.progress >= 0.02:
+                eta_s = round(
+                    elapsed_s * (1.0 - self.progress) / self.progress, 1)
+                eta_basis = "progression_lineaire"
+            else:
+                eta_basis = "progression_insuffisante"
+        else:
+            eta_basis = "en_attente"
         return {
             "job_id": self.job_id,
             "kind": self.kind,
             "status": self.status,
             "progress": round(self.progress, 4),
+            "eta_s": eta_s,
+            "eta_basis": eta_basis,
+            "elapsed_s": (round(elapsed_s, 1)
+                          if elapsed_s is not None else None),
             "message_fr": self.message_fr,
             "result": copy.deepcopy(self.result),
             "error": copy.deepcopy(self.error),

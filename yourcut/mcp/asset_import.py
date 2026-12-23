@@ -138,6 +138,153 @@ def _probe_audio_stream(source: str | Path) -> dict[str, Any]:
             "video_stream_ignored": "video" in kinds}
 
 
+def _ratio(value: Any) -> Optional[float]:
+    try:
+        num, _, den = str(value).partition("/")
+        result = float(num) / float(den or 1)
+    except (TypeError, ValueError, ZeroDivisionError):
+        return None
+    return round(result, 4) if result > 0 else None
+
+
+def _probe_media(source: str | Path) -> dict[str, Any]:
+    """Probe réel ffprobe à l'import (vague 8) : dimensions, fps,
+    durée, codecs, canaux, rotation/orientation, nombre de frames et
+    caractère animé (WebP/GIF multi-frames). Échec honnête :
+    ``probe_status=unavailable`` + code, jamais de valeur inventée ;
+    l'import lui-même n'est pas bloqué (le contenu est déjà sniffé
+    et hashé par le registre)."""
+    ffprobe = shutil.which("ffprobe")
+    if ffprobe is None:
+        return {"probe_status": "unavailable",
+                "probe_error": "ffprobe_absent"}
+    try:
+        proc = subprocess.run(
+            [ffprobe, "-v", "error", "-count_frames",
+             "-show_entries",
+             "stream=codec_type,codec_name,width,height,"
+             "avg_frame_rate,r_frame_rate,duration,nb_frames,"
+             "nb_read_frames,channels,sample_rate",
+             "-show_entries", "stream_tags=rotate",
+             "-show_entries", "stream_side_data=rotation",
+             "-show_entries", "format=format_name,duration",
+             "-of", "json", str(source)],
+            capture_output=True, text=True, timeout=120, check=False)
+        data = json.loads(proc.stdout or "{}")
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return {"probe_status": "unavailable",
+                "probe_error": "ffprobe_echec"}
+    streams = [s for s in data.get("streams") or []
+               if isinstance(s, dict)]
+    if not streams:
+        return {"probe_status": "unavailable",
+                "probe_error": "aucun_flux"}
+    video = next((s for s in streams
+                  if s.get("codec_type") == "video"), None)
+    audio = next((s for s in streams
+                  if s.get("codec_type") == "audio"), None)
+    fmt = data.get("format") or {}
+    out: dict[str, Any] = {
+        "probe_status": "measured",
+        "probe_source": "ffprobe_import",
+        "container": fmt.get("format_name"),
+        "has_video": video is not None,
+        "has_audio": audio is not None,
+    }
+    try:
+        out["duration_s"] = round(float(fmt["duration"]), 3)
+    except (KeyError, TypeError, ValueError):
+        pass
+    if video is not None:
+        width, height = video.get("width"), video.get("height")
+        rotation = 0
+        for side in video.get("side_data_list") or []:
+            if isinstance(side, dict) and "rotation" in side:
+                try:
+                    rotation = int(side["rotation"]) % 360
+                except (TypeError, ValueError):
+                    rotation = 0
+        if not rotation:
+            try:
+                rotation = int((video.get("tags") or {})
+                               .get("rotate", 0)) % 360
+            except (TypeError, ValueError):
+                rotation = 0
+        frames = None
+        for key in ("nb_read_frames", "nb_frames"):
+            try:
+                frames = int(video[key])
+                break
+            except (KeyError, TypeError, ValueError):
+                continue
+        fps = _ratio(video.get("avg_frame_rate")) \
+            or _ratio(video.get("r_frame_rate"))
+        disp_w, disp_h = width, height
+        if rotation in (90, 270) and width and height:
+            disp_w, disp_h = height, width
+        orientation = None
+        if disp_w and disp_h:
+            orientation = ("portrait" if disp_h > disp_w else
+                           "landscape" if disp_w > disp_h else "square")
+        out.update({
+            "video_codec": video.get("codec_name"),
+            "width": width, "height": height,
+            "display_width": disp_w, "display_height": disp_h,
+            "rotation_degrees": rotation,
+            "orientation": orientation,
+            "fps": fps,
+            "frame_count": frames,
+            "animated": bool(frames and frames > 1),
+        })
+    if audio is not None:
+        out.update({
+            "audio_codec": audio.get("codec_name"),
+            "channels": audio.get("channels"),
+            "sample_rate": (int(audio["sample_rate"])
+                            if str(audio.get("sample_rate", ""))
+                            .isdigit() else None),
+        })
+    return {k: v for k, v in out.items() if v is not None}
+
+
+def _waveform_peaks(source: str | Path, buckets: int = 1000,
+                    ) -> Optional[list[float]]:
+    """Peaks waveform générés à l'import (vague 8) : décodage mono
+    8 kHz borné (timeout 120 s, plafond d'octets, protocole file
+    seul, sans shell). ``None`` honnête si pas d'audio/échec."""
+    ffmpeg = shutil.which("ffmpeg")
+    if ffmpeg is None:
+        return None
+    from yourcut.engines._proc import ProcError, run_bounded
+    try:
+        proc = run_bounded(
+            [ffmpeg, "-hide_banner", "-nostdin",
+             "-protocol_whitelist", "file", "-i", str(source),
+             "-vn", "-map", "0:a:0", "-ac", "1", "-ar", "8000",
+             "-f", "s16le", "-"],
+            timeout_s=120, binary=True,
+            max_stdout_bytes=8000 * 2 * 3600)
+    except (OSError, ProcError, ValueError):
+        return None
+    raw = proc.stdout if isinstance(proc.stdout, (bytes, bytearray)) \
+        else b""
+    if proc.returncode != 0 or len(raw) < 2:
+        return None
+    import array as _array
+    samples = _array.array("h")
+    samples.frombytes(bytes(raw[:len(raw) - len(raw) % 2]))
+    if not samples:
+        return None
+    count = min(buckets, len(samples))
+    step = len(samples) / count
+    peaks = []
+    for i in range(count):
+        chunk = samples[int(i * step):max(int((i + 1) * step),
+                                          int(i * step) + 1)]
+        peaks.append(round(max(abs(v) for v in chunk) / 32768.0, 4))
+    return peaks
+
+
 def deposit(root: str | Path, project_id: str, source: str | Path,
             *, kind: Optional[str] = None,
             audio_only: bool = False,
@@ -454,17 +601,38 @@ def execute_import(root: str | Path,
         "rights": dict(asset.rights) if getattr(asset, "rights", None)
                   else None,
     }
+    # Probe réel + waveform générés à l'import (vague 8) sur le
+    # fichier confiné du registre ; échec = statut honnête stocké.
+    measured = _probe_media(stored) \
+        if clean["kind"] in ("video", "audio", "image") else {}
+    peaks = _waveform_peaks(stored) \
+        if measured.get("has_audio") else None
+    result["probe"] = measured or None
+    result["waveform_peaks"] = len(peaks) if peaks else 0
     if already_imported:
         # Preuve rafraîchie au dépôt (réimport même contenu) : le
         # bundle suit, sinon il garderait une preuve périmée.
-        if getattr(asset, "rights", None):
-            out = copy.deepcopy(doc)
-            for entry in out.get("assets") or []:
-                if isinstance(entry, dict) \
-                        and entry.get("id") == clean["asset_id"]:
+        # Idem probe/waveform absents (assets importés avant vague 8).
+        out = copy.deepcopy(doc)
+        changed = False
+        for entry in out.get("assets") or []:
+            if isinstance(entry, dict) \
+                    and entry.get("id") == clean["asset_id"]:
+                if getattr(asset, "rights", None):
                     entry["rights"] = {
                         **asset.rights, "sha256": clean["sha256"],
                         "imported_at": asset.imported_at}
+                    changed = True
+                if measured and not (entry.get("probe") or {}).get(
+                        "probe_status"):
+                    entry.setdefault("probe", {}).update(measured)
+                    changed = True
+                if peaks and not entry.get("waveform"):
+                    entry["waveform"] = {
+                        "peaks": peaks,
+                        "source": "generated_at_import"}
+                    changed = True
+        if changed:
             _atomic_write_json(bundle / "yourcut.json", out)
         result["message_fr"] = (
             "Asset déjà enregistré dans le projet (même id, même "
@@ -481,7 +649,7 @@ def execute_import(root: str | Path,
         "sha256": clean["sha256"],
         "paths": [relative],
         "probe": {"format": asset.format, "size_bytes": asset.size,
-                  "source": "asset_import"},
+                  "source": "asset_import", **measured},
         # Preuve complète persistée dans le bundle (§2) : elle voyage
         # avec le projet, exportable pour contester un Content ID.
         "rights": ({**asset.rights, "sha256": clean["sha256"],
@@ -490,6 +658,9 @@ def execute_import(root: str | Path,
                    else {"licence": asset.licence} if asset.licence
                    else {}),
     }
+    if peaks:
+        entry["waveform"] = {"peaks": peaks,
+                             "source": "generated_at_import"}
     if clean.get("audio_only"):
         # Verrou porté par le document (P1-7) : validation bundle,
         # plan et rendu refusent tout placement hors piste audio.

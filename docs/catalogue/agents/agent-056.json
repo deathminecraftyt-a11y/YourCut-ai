@@ -108,8 +108,8 @@
     "id": 492,
     "domain": "10. Montage et traitement audio",
     "name": "Formes d'onde.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/core/read_tools.py:819 audio_waveform (peaks stockes seulement, 'jamais de decodage en lecture' l.1103) + mcp/tests/test_server.py:27 yourcut.audio_waveform; docs/parite/montage.md:93 waveforms a l'import wired:false; soundcraft track.view waveform (cmd/track.rs:154); agent_056 waveform_peaks+test OK",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 8 (2026-12-23, harnais docs/catalogue/vague8/): formes d'onde audio_waveform buckets=50 peaks=50 | Preuve antérieure: yourcut/core/read_tools.py:819 audio_waveform (peaks stockes seulement, 'jamais de decodage en lecture' l.1103) + mcp/tests/test_server.py:27 yourcut.audio_waveform; docs/parite/montage.md:93 waveforms a l'import wired:false; soundcraft track.view waveform (cmd/track.rs:154); agent_056 waveform_peaks+test OK",
     "ai_tool": "yourcut.audio_waveform",
     "next_action": "Generer peaks a l'import (wired) puis prouver lecture MCP sur asset reel.",
     "created_files": [

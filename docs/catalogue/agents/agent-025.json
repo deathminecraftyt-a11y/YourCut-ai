@@ -93,9 +93,9 @@
     "id": 218,
     "domain": "4. Transformation et manipulation de l'image",
     "name": "Réglage de l'opacité.",
-    "status": "codee_non_prouvee",
-    "evidence": "craft/filmcraft/crates/project/src/effect.rs:528-532 opacity 0-100%; golden transform_opacity.png/mask_opacity.png; pas de preuve IA exécutée ici",
-    "ai_tool": "yourcut.transform_opacity",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 8 (2026-12-23, harnais docs/catalogue/vague8/): effect_add opacité 0.4 rendu RGB (47, 48, 51) std=18.0 vs neutre (120, 122, 128) std=45.4 | Preuve antérieure: craft/filmcraft/crates/project/src/effect.rs:528-532 opacity 0-100%; golden transform_opacity.png/mask_opacity.png; pas de preuve IA exécutée ici",
+    "ai_tool": "yourcut.effect_add",
     "next_action": "Brancher opacity_plan -> effect_update; vérifier persistance après rechargement (browser-qa-audit).",
     "created_files": [
       "yourcut/catalogue/agent_025/transform_plan.py",

@@ -411,6 +411,11 @@ def plugin_catalog(bundle: Path) -> dict:
     plugins = copy.deepcopy(_plugins_cached())
     return {"engine": "soundcraft", "plugins": plugins,
             "total": len(plugins),
+            "aliases": dict(PLUGIN_ALIASES),
+            "alias_note_fr": "limiter = alias documenté du plugin "
+                             "maximizer (brickwall, ceiling borné) : "
+                             "insert_create plugin_id=limiter "
+                             "l'insère comme maximizer.",
             "note_fr": "Plugins built-in SoundCraft (EQ, dynamics, "
                        "reverb, delay, modulation, harmonic, pitch, "
                        "instruments). Insérer via audio_session_update "
@@ -699,8 +704,15 @@ def _validate_plugin_params(plugin: Mapping, params: Mapping,
                        f"(sidechain audible dans le rendu)")
 
 
+PLUGIN_ALIASES = {"limiter": "maximizer"}
+
+
 def _require_plugin(plugin_id: str, *, context: str,
                     instrument: Optional[bool] = None) -> dict:
+    # Alias documenté vague 8 : limiter -> maximizer (brickwall).
+    # Avant ce correctif, l'alias n'existait que dans la validation
+    # mixer_ops : insert_create plugin_id=limiter était refusé.
+    plugin_id = PLUGIN_ALIASES.get(plugin_id, plugin_id)
     plugin = _plugin_by_id(plugin_id)
     if plugin is None:
         raise _invalid(
@@ -849,7 +861,7 @@ def _translate(op: Mapping, asset_paths: Mapping[str, Path],
         slot = _int(op, "slot", 0, 9)
         params = {"track": track_id,
                   "slot": 0 if slot is None else slot,
-                  "plugin": plugin_id}
+                  "plugin": plugin.get("id") or plugin_id}
         if plugin_params:
             params["params"] = plugin_params
         return "mix.insert", params

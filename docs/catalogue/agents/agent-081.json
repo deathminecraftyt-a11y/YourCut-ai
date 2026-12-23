@@ -3,9 +3,9 @@
     "id": 705,
     "domain": "14. Génération graphique et ressources créatives",
     "name": "Bibliothèque de modèles vidéo.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/templates/ (6 templates JSON title/lower-third/outro, index.json, catalogue.py, validate_templates.py) + yourcut/web/templates-catalogue.json; tests exécutés 2026-12-21: cd yourcut/templates && python3 -m unittest test_templates test_catalogue -> 14 tests OK. Aucun outil IA yourcut.* template trouvé dans yourcut/mcp/*.py ni core (grep template: seulement file.saveastemplate bloqué dans core/catalog.py) -> pas prouvée côté IA bout en bout.",
-    "ai_tool": "yourcut.library.templates.list / .apply",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 8 (2026-12-23, harnais docs/catalogue/vague8/): template_list 6 modèles [{\"id\": \"title-royal-center\", \"name_fr\": \"Titre royal centr\\u00e9\", \"category\": \"title\", \"description_fr\": \"Carton titre plein \\u00e9cran, panneau verre bleu royal, une id\\u00e9e par sc\\u00e8ne.\", \"ve | Preuve antérieure: yourcut/templates/ (6 templates JSON title/lower-third/outro, index.json, catalogue.py, validate_templates.py) + yourcut/web/templates-catalogue.json; tests exécutés 2026-12-21: cd yourcut/templates && python3 -m unittest test_templates test_catalogue -> 14 tests OK. Aucun outil IA yourcut.* template trouvé dans yourcut/mcp/*.py ni core (grep template: seulement file.saveastemplate bloqué dans cor",
+    "ai_tool": "yourcut.template_list",
     "next_action": "Brancher list/apply sur le MCP local, appliquer un template dans un projet de test et prouver le rendu (capture/frame) avant statut prouvée.",
     "created_files": [
       "yourcut/catalogue/agent_081/spec.json",

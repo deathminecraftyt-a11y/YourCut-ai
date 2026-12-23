@@ -19,8 +19,8 @@
     "id": 46,
     "domain": "2. Importation et gestion des médias",
     "name": "Importer des animations.",
-    "status": "codee_non_prouvee",
-    "evidence": "craft/filmcraft/crates/media/src/lib.rs:390-391 APNG/GIF/WebP animes jouent comme movies; craft/filmcraft/crates/media/src/animated/tests.rs tests APNG/GIF/WebP; asset_import IA non branche (yourcut/mcp/server.py _NOT_WIRED)",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 8 (2026-12-23, harnais docs/catalogue/vague8/): asset_import webp animé probe animated=True frames=10 fps=10.0 | Preuve antérieure: craft/filmcraft/crates/media/src/lib.rs:390-391 APNG/GIF/WebP animes jouent comme movies; craft/filmcraft/crates/media/src/animated/tests.rs tests APNG/GIF/WebP; asset_import IA non branche (yourcut/mcp/server.py _NOT_WIRED)",
     "ai_tool": "yourcut.asset_import",
     "next_action": "Brancher asset_import IA et prouver APNG+WebP anime+GIF via l'outil IA, pas seulement tests Rust.",
     "created_files": [

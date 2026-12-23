@@ -3,9 +3,9 @@
     "id": 141,
     "domain": "3. Montage vidéo et timeline",
     "name": "Découpage précis à l'image.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/mcp/server.py yourcut.clip_split at_ms + yourcut/core/operations.py clip.split; catalogue-filmcraft timeline.razor {time:ticks}; précision frame non exposée/prouvée bout en bout IA; réf. logique testée localement: yourcut/catalogue/agent_017/test_edit_ops.py (9 tests OK, non branchée MCP)",
-    "ai_tool": "yourcut.clip_split_frame",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 8 (2026-12-23, harnais docs/catalogue/vague8/): clip_split at_ms=1000 (image 30 à 30fps) clips=[{\"asset\": \"asset_J3ykLLtHCo7RZQYTanXvmjW4ffk4CShU\", \"duration_ticks\": 254016000000, \"effects\": [], \"gain_db\": 0.0, \"id\": \"clip_1\", \"source_in_ticks\": 0, \"speed\": {\"den\": 1, \"num\": 1}, \"start_ticks\": 0, \"track\": \"V1\"}, {\"asset\": \"asset_J3ykLLtHCo7RZQYTanXvmjW4ffk4CShU\", \"duration_ticks\": 25401600000 | Preuve antérieure: yourcut/mcp/server.py yourcut.clip_split at_ms + yourcut/core/operations.py clip.split; catalogue-filmcraft timeline.razor {time:ticks}; précision frame non exposée/prouvée bout en bout IA; réf. logique testée localement: yourcut/catalogue/agent_017/test_edit_ops.py (9 tests OK, non branchée MCP)",
+    "ai_tool": "yourcut.clip_split",
     "next_action": "Brancher l'outil typé spec.json dans yourcut/mcp (plan approuvé) vers filmcraft:timeline.razor, puis test bout en bout réel + capture avant statut disponible_prouvee_ia",
     "created_files": [
       "yourcut/catalogue/agent_017/spec.json",

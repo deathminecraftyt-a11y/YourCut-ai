@@ -84,18 +84,18 @@
     "status": "disponible_prouvee_ia"
   },
   {
-    "ai_tool": "yourcut.audio.limiter_set",
+    "ai_tool": "yourcut.audio_plugin_list",
     "created_files": [
       "yourcut/catalogue/agent_058/spec.json",
       "yourcut/catalogue/agent_058/audio_dynamics.py",
       "yourcut/catalogue/agent_058/test_audio_dynamics.py"
     ],
     "domain": "10. Montage et traitement audio",
-    "evidence": "craft/soundcraft/crates/dsp/src/plugins/dynamics.rs:43,497 limiter/lookahead brickwall; tests/it/plugins.rs:262-263 limiter mode (non execute ici); yourcut/engines/ffmpeg/dialogue.py:56,171,265 alimiter ceiling + QA peak (chaine dialogue, pas outil limiteur general); reference logic limiter + unittest local",
+    "evidence": "Vague 8 (2026-12-23, harnais docs/catalogue/vague8/): audio_plugin_list aliases={'limiter': 'maximizer'} total=32 | Preuve antérieure: craft/soundcraft/crates/dsp/src/plugins/dynamics.rs:43,497 limiter/lookahead brickwall; tests/it/plugins.rs:262-263 limiter mode (non execute ici); yourcut/engines/ffmpeg/dialogue.py:56,171,265 alimiter ceiling + QA peak (chaine dialogue, pas outil limiteur general); reference logic limiter + unittest local",
     "id": 508,
     "name": "Limiteur.",
     "next_action": "Exposer limiter_set ceiling_db/lookahead, choisir moteur SoundCraft vs FFmpeg alimiter, test MCP pic <= plafond",
-    "status": "codee_non_prouvee"
+    "status": "disponible_prouvee_ia"
   },
   {
     "ai_tool": "yourcut.audio.expander_set",

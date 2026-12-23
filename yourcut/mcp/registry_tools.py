@@ -1190,10 +1190,12 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "Catalogue des 32 plugins built-in SoundCraft (EQ, "
           "compresseur, gate, de-esser, reverb, delay, chorus, "
           "saturator, pitch, instruments synthé/batterie/sampler) "
-          "avec chaque paramètre id/min/max/défaut/unité. Lecture.",
+          "avec chaque paramètre id/min/max/défaut/unité ; alias "
+          "documenté limiter = maximizer (brickwall). Lecture.",
           _input({}, []),
           _output({"engine": {"type": "string"},
                    "plugins": {"type": "array"},
+                   "aliases": {"type": "object"},
                    "total": {"type": "integer"}})),
     _spec("audio_command_list",
           "Catalogue complet du moteur SoundCraft (524 commandes, "

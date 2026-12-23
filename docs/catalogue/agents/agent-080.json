@@ -99,9 +99,9 @@
     "id": 702,
     "domain": "14. Génération graphique et ressources créatives",
     "name": "Bibliothèque de transitions.",
-    "status": "codee_non_prouvee",
-    "evidence": "craft/filmcraft/crates/render/src/transitions.rs + crates/project/src/vtransition.rs; yourcut/mcp/server.py yourcut.transition_set + scopes.py; catalogue listable par IA non prouvé",
-    "ai_tool": "yourcut.transition_library_list",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 8 (2026-12-23, harnais docs/catalogue/vague8/): transition_catalog 8 transitions ['crossfade', 'cut', 'dip_to_color', 'fade_to_black', 'fade_to_white', 'slide', 'wipe', 'zoom'] | Preuve antérieure: craft/filmcraft/crates/render/src/transitions.rs + crates/project/src/vtransition.rs; yourcut/mcp/server.py yourcut.transition_set + scopes.py; catalogue listable par IA non prouvé",
+    "ai_tool": "yourcut.transition_catalog",
     "next_action": "Lister les kinds réels depuis transitions.rs via IA + transition rendue prouvée",
     "created_files": [
       "yourcut/catalogue/agent_080/spec.json",

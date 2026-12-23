@@ -99,9 +99,9 @@
     "id": 623,
     "domain": "12. Intelligence artificielle intégrée",
     "name": "Détection des scènes.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/engines/scenes/{engine,worker,README}.py PySceneDetect BSD-3 sidecar, repli ffmpeg; exec: unittest scenes Ran 11 tests OK (ffmpeg reel, PySceneDetect absent, faux worker); aucun outil MCP scenes",
-    "ai_tool": "yourcut.ai_detect_scenes",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 8 (2026-12-23, harnais docs/catalogue/vague8/): asset_scene_list détection scènes {\"project_id\": \"yc_01MAGHYZK7NV9BY1Y5K45FXVMX\", \"asset_id\": \"asset_J3ykLLtHCo7RZQYTanXvmjW4ffk4CShU\", \"schema\": \"yourcut.asset_scenes/1\", \"dur_s\": 2.0, \"sample_fps\": 10.0, \"params\": {\"threshold\": 0.35, \"min_scene_len_s\": 0.5, \"min_usable_s\": 0.5, \"ta | Preuve antérieure: yourcut/engines/scenes/{engine,worker,README}.py PySceneDetect BSD-3 sidecar, repli ffmpeg; exec: unittest scenes Ran 11 tests OK (ffmpeg reel, PySceneDetect absent, faux worker); aucun outil MCP scenes",
+    "ai_tool": "yourcut.asset_scene_list",
     "next_action": "Installer PySceneDetect env dedie+notices, exposer MCP, prouver IA",
     "created_files": [
       "yourcut/catalogue/agent_071/spec.json",

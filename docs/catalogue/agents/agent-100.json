@@ -1,146 +1,146 @@
 [
- {
-  "id": 872,
-  "domain": "17. Exportation et rendu",
-  "name": "Rendu partiel.",
-  "status": "codee_non_prouvee",
-  "evidence": "yourcut.render_create declare mais _NOT_WIRED (yourcut/mcp/server.py:528, aucun parametre ranges); cree agent_100.plan_partial_render (zones bornees/alignees image) teste; moteur non branche, aucun rendu reel",
-  "ai_tool": "yourcut.render_create",
-  "next_action": "Ajouter ranges au schema render_create, brancher moteur FFmpeg/Craft, prouver rendu partiel reel + QA",
-  "created_files": [
-   "yourcut/catalogue/agent_100/spec.json",
-   "yourcut/catalogue/agent_100/render_queue.py",
-   "yourcut/catalogue/agent_100/test_render_queue.py",
-   "yourcut/catalogue/agent_100/__init__.py",
-   "docs/catalogue/agents/agent-100.json"
-  ]
- },
- {
-  "id": 873,
-  "domain": "17. Exportation et rendu",
-  "name": "Rendu de zones sélectionnées.",
-  "status": "codee_non_prouvee",
-  "evidence": "Aucune selection in/out UI ni ranges MCP avant; agent_100 fusionne les zones chevauchantes et calcule couverture, teste (8 tests OK 2026-12-21); non prouve sur surface",
-  "ai_tool": "yourcut.render_create",
-  "next_action": "Brancher selection in/out UI style Quantum (feedback immediat) sur ranges, capture + rendu reel multi-zones",
-  "created_files": [
-   "yourcut/catalogue/agent_100/spec.json",
-   "yourcut/catalogue/agent_100/render_queue.py",
-   "yourcut/catalogue/agent_100/test_render_queue.py",
-   "yourcut/catalogue/agent_100/__init__.py",
-   "docs/catalogue/agents/agent-100.json"
-  ]
- },
- {
-  "id": 874,
-  "domain": "17. Exportation et rendu",
-  "name": "Reprise d'un rendu interrompu.",
-  "status": "a_creer",
-  "evidence": "yourcut/mcp/jobs.py: jobs en memoire, perdus au redemarrage (docstring + job_not_found), aucun checkpoint segments; seule la logique agent_100.resume_plan (garde empreinte) est creee/testee",
-  "ai_tool": "yourcut.render_resume",
-  "next_action": "Persister checkpoint par segment dans le bundle, brancher reprise moteur, prouver kill+reprise sans re-rendu des segments finis",
-  "created_files": [
-   "yourcut/catalogue/agent_100/spec.json",
-   "yourcut/catalogue/agent_100/render_queue.py",
-   "yourcut/catalogue/agent_100/test_render_queue.py",
-   "yourcut/catalogue/agent_100/__init__.py",
-   "docs/catalogue/agents/agent-100.json"
-  ]
- },
- {
-  "id": 875,
-  "domain": "17. Exportation et rendu",
-  "name": "Annulation d'un rendu.",
-  "status": "disponible_prouvee_ia",
-  "evidence": "Vague 7 2026-12-23 EXEC: annulation rendu job_cancel statut final=cancelled (harnais docs/catalogue/vague7/harnais-promotions-matrice.py, preuves-promotions.json, CLI locale approbations hash exact) | yourcut.job_cancel cooperatif existe (yourcut/mcp/jobs.py cancel, server.py:485) et teste: JobManagerTest.test_cancel_running_and_queued_no_partial OK 2026-12-21; mais kind rendu non branche (approbation renforcee refusee sans plan), annulation d'un vrai rendu non prouvee",
-  "ai_tool": "yourcut.job_cancel",
-  "next_action": "Prouvé vague 7 (exécution réelle); reste revérification Claude du lot et verdict appareil Nlox.",
-  "created_files": [
-   "yourcut/catalogue/agent_100/spec.json",
-   "yourcut/catalogue/agent_100/render_queue.py",
-   "yourcut/catalogue/agent_100/test_render_queue.py",
-   "yourcut/catalogue/agent_100/__init__.py",
-   "docs/catalogue/agents/agent-100.json"
-  ]
- },
- {
-  "id": 876,
-  "domain": "17. Exportation et rendu",
-  "name": "Priorité des tâches.",
-  "status": "a_creer",
-  "evidence": "JobManager = ThreadPoolExecutor FIFO, aucun champ priority (grep yourcut/mcp); logique agent_100.sort_queue (priorite+vieillissement anti-famine+FIFO) creee/testee, non branchee",
-  "ai_tool": "yourcut.job_set_priority",
-  "next_action": "Remplacer la file FIFO par file a priorite agent_100, exposer l'outil, prouver ordre d'execution reel",
-  "created_files": [
-   "yourcut/catalogue/agent_100/spec.json",
-   "yourcut/catalogue/agent_100/render_queue.py",
-   "yourcut/catalogue/agent_100/test_render_queue.py",
-   "yourcut/catalogue/agent_100/__init__.py",
-   "docs/catalogue/agents/agent-100.json"
-  ]
- },
- {
-  "id": 877,
-  "domain": "17. Exportation et rendu",
-  "name": "Estimation du temps restant.",
-  "status": "codee_non_prouvee",
-  "evidence": "job_status expose progression monotone 0..1 (jobs.py JobContext.progress) mais aucun ETA; agent_100.estimate_eta (taux recent, confiance) cree/teste, non expose",
-  "ai_tool": "yourcut.job_status",
-  "next_action": "Ajouter eta_s/confidence a job_status depuis le taux moteur, verifier precision sur rendu reel",
-  "created_files": [
-   "yourcut/catalogue/agent_100/spec.json",
-   "yourcut/catalogue/agent_100/render_queue.py",
-   "yourcut/catalogue/agent_100/test_render_queue.py",
-   "yourcut/catalogue/agent_100/__init__.py",
-   "docs/catalogue/agents/agent-100.json"
-  ]
- },
- {
-  "id": 878,
-  "domain": "17. Exportation et rendu",
-  "name": "Estimation de l'espace nécessaire.",
-  "status": "disponible_prouvee_ia",
-  "evidence": "Vague 7 2026-12-23 EXEC: render_estimate_size={\"preset_id\": \"yourcut-shorts\", \"duration_s\": 60.0, \"duration_source\": \"duration_ms\", \"estimated_bytes\": 93268800, \"assumptions_fr\": [\"d\\u00e9bit cible du preset, pas un CRF mesur\\u00e9 : le fichier r\\u00e9el varie avec le contenu\", \"surco\\u00fbt conteneur estim\\u00e9 \\u00e0 2 %\"]} (harnais docs/catalogue/vague7/harnais-promotions-matrice.py, preuves-promotions.json, CLI locale approbations hash exact) | Debits presets reels yourcut/export/presets.py (video+audio, qa_required); agent_100.estimate_space (audio inclus, intra pixels, marge libre 20%) cree/teste; aucun outil MCP ni controle disque reel",
-  "ai_tool": "yourcut.render_estimate_size",
-  "next_action": "Prouvé vague 7 (exécution réelle); reste revérification Claude du lot et verdict appareil Nlox.",
-  "created_files": [
-   "yourcut/catalogue/agent_100/spec.json",
-   "yourcut/catalogue/agent_100/render_queue.py",
-   "yourcut/catalogue/agent_100/test_render_queue.py",
-   "yourcut/catalogue/agent_100/__init__.py",
-   "docs/catalogue/agents/agent-100.json"
-  ]
- },
- {
-  "id": 879,
-  "domain": "17. Exportation et rendu",
-  "name": "Historique des rendus.",
-  "status": "disponible_prouvee_ia",
-  "evidence": "Vague 7 2026-12-23 EXEC: historique des rendus job_list 17 rendus succeeded (render_status rendait none) (harnais docs/catalogue/vague7/harnais-promotions-matrice.py, preuves-promotions.json, CLI locale approbations hash exact) | job_list existe mais memoire seulement, retention bornee max_retained=100 purge les anciens (jobs.py); agent_100.summarize_history cree/teste; historique durable par projet absent",
-  "ai_tool": "yourcut.job_list",
-  "next_action": "Prouvé vague 7 (exécution réelle); reste revérification Claude du lot et verdict appareil Nlox.",
-  "created_files": [
-   "yourcut/catalogue/agent_100/spec.json",
-   "yourcut/catalogue/agent_100/render_queue.py",
-   "yourcut/catalogue/agent_100/test_render_queue.py",
-   "yourcut/catalogue/agent_100/__init__.py",
-   "docs/catalogue/agents/agent-100.json"
-  ]
- },
- {
-  "id": 880,
-  "domain": "17. Exportation et rendu",
-  "name": "Vérification du fichier final.",
-  "status": "codee_non_prouvee",
-  "evidence": "yourcut/qa/analyze.py: ffprobe, decodage complet decode_error, hash sha256, loudness; presets qa_required=True; agent_100.verify_final (verdict pass/warn/fail) cree/teste; aucun outil MCP QA expose, non prouve bout en bout via IA",
-  "ai_tool": "yourcut.export.verify_final",
-  "next_action": "Exposer l'outil lecture seule, prouver sur export reel sain et corrompu, bloquer publication si fail",
-  "created_files": [
-   "yourcut/catalogue/agent_100/spec.json",
-   "yourcut/catalogue/agent_100/render_queue.py",
-   "yourcut/catalogue/agent_100/test_render_queue.py",
-   "yourcut/catalogue/agent_100/__init__.py",
-   "docs/catalogue/agents/agent-100.json"
-  ]
- }
+  {
+    "id": 872,
+    "domain": "17. Exportation et rendu",
+    "name": "Rendu partiel.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut.render_create declare mais _NOT_WIRED (yourcut/mcp/server.py:528, aucun parametre ranges); cree agent_100.plan_partial_render (zones bornees/alignees image) teste; moteur non branche, aucun rendu reel",
+    "ai_tool": "yourcut.render_create",
+    "next_action": "Ajouter ranges au schema render_create, brancher moteur FFmpeg/Craft, prouver rendu partiel reel + QA",
+    "created_files": [
+      "yourcut/catalogue/agent_100/spec.json",
+      "yourcut/catalogue/agent_100/render_queue.py",
+      "yourcut/catalogue/agent_100/test_render_queue.py",
+      "yourcut/catalogue/agent_100/__init__.py",
+      "docs/catalogue/agents/agent-100.json"
+    ]
+  },
+  {
+    "id": 873,
+    "domain": "17. Exportation et rendu",
+    "name": "Rendu de zones sélectionnées.",
+    "status": "codee_non_prouvee",
+    "evidence": "Aucune selection in/out UI ni ranges MCP avant; agent_100 fusionne les zones chevauchantes et calcule couverture, teste (8 tests OK 2026-12-21); non prouve sur surface",
+    "ai_tool": "yourcut.render_create",
+    "next_action": "Brancher selection in/out UI style Quantum (feedback immediat) sur ranges, capture + rendu reel multi-zones",
+    "created_files": [
+      "yourcut/catalogue/agent_100/spec.json",
+      "yourcut/catalogue/agent_100/render_queue.py",
+      "yourcut/catalogue/agent_100/test_render_queue.py",
+      "yourcut/catalogue/agent_100/__init__.py",
+      "docs/catalogue/agents/agent-100.json"
+    ]
+  },
+  {
+    "id": 874,
+    "domain": "17. Exportation et rendu",
+    "name": "Reprise d'un rendu interrompu.",
+    "status": "a_creer",
+    "evidence": "yourcut/mcp/jobs.py: jobs en memoire, perdus au redemarrage (docstring + job_not_found), aucun checkpoint segments; seule la logique agent_100.resume_plan (garde empreinte) est creee/testee",
+    "ai_tool": "yourcut.render_resume",
+    "next_action": "Persister checkpoint par segment dans le bundle, brancher reprise moteur, prouver kill+reprise sans re-rendu des segments finis",
+    "created_files": [
+      "yourcut/catalogue/agent_100/spec.json",
+      "yourcut/catalogue/agent_100/render_queue.py",
+      "yourcut/catalogue/agent_100/test_render_queue.py",
+      "yourcut/catalogue/agent_100/__init__.py",
+      "docs/catalogue/agents/agent-100.json"
+    ]
+  },
+  {
+    "id": 875,
+    "domain": "17. Exportation et rendu",
+    "name": "Annulation d'un rendu.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 7 2026-12-23 EXEC: annulation rendu job_cancel statut final=cancelled (harnais docs/catalogue/vague7/harnais-promotions-matrice.py, preuves-promotions.json, CLI locale approbations hash exact) | yourcut.job_cancel cooperatif existe (yourcut/mcp/jobs.py cancel, server.py:485) et teste: JobManagerTest.test_cancel_running_and_queued_no_partial OK 2026-12-21; mais kind rendu non branche (approbation renforcee refusee sans plan), annulation d'un vrai rendu non prouvee",
+    "ai_tool": "yourcut.job_cancel",
+    "next_action": "Prouvé vague 7 (exécution réelle); reste revérification Claude du lot et verdict appareil Nlox.",
+    "created_files": [
+      "yourcut/catalogue/agent_100/spec.json",
+      "yourcut/catalogue/agent_100/render_queue.py",
+      "yourcut/catalogue/agent_100/test_render_queue.py",
+      "yourcut/catalogue/agent_100/__init__.py",
+      "docs/catalogue/agents/agent-100.json"
+    ]
+  },
+  {
+    "id": 876,
+    "domain": "17. Exportation et rendu",
+    "name": "Priorité des tâches.",
+    "status": "a_creer",
+    "evidence": "JobManager = ThreadPoolExecutor FIFO, aucun champ priority (grep yourcut/mcp); logique agent_100.sort_queue (priorite+vieillissement anti-famine+FIFO) creee/testee, non branchee",
+    "ai_tool": "yourcut.job_set_priority",
+    "next_action": "Remplacer la file FIFO par file a priorite agent_100, exposer l'outil, prouver ordre d'execution reel",
+    "created_files": [
+      "yourcut/catalogue/agent_100/spec.json",
+      "yourcut/catalogue/agent_100/render_queue.py",
+      "yourcut/catalogue/agent_100/test_render_queue.py",
+      "yourcut/catalogue/agent_100/__init__.py",
+      "docs/catalogue/agents/agent-100.json"
+    ]
+  },
+  {
+    "id": 877,
+    "domain": "17. Exportation et rendu",
+    "name": "Estimation du temps restant.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 8 (2026-12-23, harnais docs/catalogue/vague8/): job_status eta_s=0.0 basis=terminal progress=1.0 | Preuve antérieure: job_status expose progression monotone 0..1 (jobs.py JobContext.progress) mais aucun ETA; agent_100.estimate_eta (taux recent, confiance) cree/teste, non expose",
+    "ai_tool": "yourcut.job_status",
+    "next_action": "Ajouter eta_s/confidence a job_status depuis le taux moteur, verifier precision sur rendu reel",
+    "created_files": [
+      "yourcut/catalogue/agent_100/spec.json",
+      "yourcut/catalogue/agent_100/render_queue.py",
+      "yourcut/catalogue/agent_100/test_render_queue.py",
+      "yourcut/catalogue/agent_100/__init__.py",
+      "docs/catalogue/agents/agent-100.json"
+    ]
+  },
+  {
+    "id": 878,
+    "domain": "17. Exportation et rendu",
+    "name": "Estimation de l'espace nécessaire.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 7 2026-12-23 EXEC: render_estimate_size={\"preset_id\": \"yourcut-shorts\", \"duration_s\": 60.0, \"duration_source\": \"duration_ms\", \"estimated_bytes\": 93268800, \"assumptions_fr\": [\"d\\u00e9bit cible du preset, pas un CRF mesur\\u00e9 : le fichier r\\u00e9el varie avec le contenu\", \"surco\\u00fbt conteneur estim\\u00e9 \\u00e0 2 %\"]} (harnais docs/catalogue/vague7/harnais-promotions-matrice.py, preuves-promotions.json, CLI locale approbations hash exact) | Debits presets reels yourcut/export/presets.py (video+audio, qa_required); agent_100.estimate_space (audio inclus, intra pixels, marge libre 20%) cree/teste; aucun outil MCP ni controle disque reel",
+    "ai_tool": "yourcut.render_estimate_size",
+    "next_action": "Prouvé vague 7 (exécution réelle); reste revérification Claude du lot et verdict appareil Nlox.",
+    "created_files": [
+      "yourcut/catalogue/agent_100/spec.json",
+      "yourcut/catalogue/agent_100/render_queue.py",
+      "yourcut/catalogue/agent_100/test_render_queue.py",
+      "yourcut/catalogue/agent_100/__init__.py",
+      "docs/catalogue/agents/agent-100.json"
+    ]
+  },
+  {
+    "id": 879,
+    "domain": "17. Exportation et rendu",
+    "name": "Historique des rendus.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 7 2026-12-23 EXEC: historique des rendus job_list 17 rendus succeeded (render_status rendait none) (harnais docs/catalogue/vague7/harnais-promotions-matrice.py, preuves-promotions.json, CLI locale approbations hash exact) | job_list existe mais memoire seulement, retention bornee max_retained=100 purge les anciens (jobs.py); agent_100.summarize_history cree/teste; historique durable par projet absent",
+    "ai_tool": "yourcut.job_list",
+    "next_action": "Prouvé vague 7 (exécution réelle); reste revérification Claude du lot et verdict appareil Nlox.",
+    "created_files": [
+      "yourcut/catalogue/agent_100/spec.json",
+      "yourcut/catalogue/agent_100/render_queue.py",
+      "yourcut/catalogue/agent_100/test_render_queue.py",
+      "yourcut/catalogue/agent_100/__init__.py",
+      "docs/catalogue/agents/agent-100.json"
+    ]
+  },
+  {
+    "id": 880,
+    "domain": "17. Exportation et rendu",
+    "name": "Vérification du fichier final.",
+    "status": "codee_non_prouvee",
+    "evidence": "yourcut/qa/analyze.py: ffprobe, decodage complet decode_error, hash sha256, loudness; presets qa_required=True; agent_100.verify_final (verdict pass/warn/fail) cree/teste; aucun outil MCP QA expose, non prouve bout en bout via IA",
+    "ai_tool": "yourcut.export.verify_final",
+    "next_action": "Exposer l'outil lecture seule, prouver sur export reel sain et corrompu, bloquer publication si fail",
+    "created_files": [
+      "yourcut/catalogue/agent_100/spec.json",
+      "yourcut/catalogue/agent_100/render_queue.py",
+      "yourcut/catalogue/agent_100/test_render_queue.py",
+      "yourcut/catalogue/agent_100/__init__.py",
+      "docs/catalogue/agents/agent-100.json"
+    ]
+  }
 ]

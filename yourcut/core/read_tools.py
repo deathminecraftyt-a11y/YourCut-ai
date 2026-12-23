@@ -1273,7 +1273,9 @@ TOOL_SPECS: list[dict[str, Any]] = [
                   "limit": _limit_schema(50, 200)}, ["project_id"]),
           _output({**_PROJECT_PROPS, "assets": {"type": "array"}})),
     _spec("yourcut.asset_probe",
-          "Probe stocké d'un asset, présence locale et hash vérifié.",
+          "Probe mesuré à l'import (ffprobe : dimensions, fps, durée, "
+          "codecs, canaux, rotation/orientation, frames, animé), "
+          "présence locale et hash vérifié.",
           _input({"project_id": _ID_SCHEMA, "asset_id": _ID_SCHEMA},
                  ["project_id", "asset_id"]),
           _output({"project_id": _ID_SCHEMA, "asset_id": _ID_SCHEMA,
@@ -1329,8 +1331,9 @@ TOOL_SPECS: list[dict[str, Any]] = [
                    "contact_sheet": {"type": ["object", "null"]},
                    "frames": {"type": "array"}})),
     _spec("yourcut.audio_waveform",
-          "Peaks de forme d'onde stockés, réduits à buckets ; "
-          "waveform_unavailable si aucun, jamais de décodage en lecture.",
+          "Peaks de forme d'onde générés à l'import (décodage borné) "
+          "ou stockés, réduits à buckets ; waveform_unavailable si "
+          "aucun, jamais de décodage en lecture.",
           _input({"project_id": _ID_SCHEMA, "asset_id": _ID_SCHEMA,
                   "timeline_id": _ID_SCHEMA,
                   "buckets": {"type": "integer", "minimum": 1,

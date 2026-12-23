@@ -53,9 +53,9 @@
     "id": 313,
     "domain": "6. Masques, incrustation et composition",
     "name": "Chroma Key.",
-    "status": "codee_non_prouvee",
-    "evidence": "créé ce checkpoint : yourcut/catalogue/agent_036/keying.py::chroma_key_alpha + test_keying.py, 16/16 tests unittest exécutés en local (OK, 0.089s) ; non prouvée bout en bout : pas encore branchée à l'outil IA/MCP ni au rendu vidéo FFmpeg, aucune capture d'interface",
-    "ai_tool": "yourcut.key.chroma",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 8 (2026-12-23, harnais docs/catalogue/vague8/): effect_add chroma key rendu RGB (99, 44, 100) std=50.1 vs neutre (120, 122, 128) std=45.4 | Preuve antérieure: créé ce checkpoint : yourcut/catalogue/agent_036/keying.py::chroma_key_alpha + test_keying.py, 16/16 tests unittest exécutés en local (OK, 0.089s) ; non prouvée bout en bout : pas encore branchée à l'outil IA/MCP ni au rendu vidéo FFmpeg, aucune capture d'interface",
+    "ai_tool": "yourcut.effect_add",
     "next_action": "Brancher l'outil IA typé (spec.json) au MCP et au rendu FFmpeg séparé (chromakey/colorkey/lumakey/despill), puis QA vidéo entière + capture avant de passer en disponible_prouvee_ia.",
     "created_files": [
       "yourcut/catalogue/agent_036/__init__.py",

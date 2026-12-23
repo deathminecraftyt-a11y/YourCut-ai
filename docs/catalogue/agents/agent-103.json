@@ -1,137 +1,137 @@
 [
- {
-  "id": 898,
-  "domain": "18. Publication et réseaux sociaux",
-  "name": "Publication X.",
-  "status": "a_creer",
-  "evidence": "Cadre générique yourcut/export/publish.py (PublishRequest platform/account/title/description/hashtags, aperçu hashé, approbation, publisher injecté, aucun connecteur plateforme; tests export 13 OK le 2026-12-21). Créé agent_103.publish_plan testé (12 tests OK): validation X 280 total + plan privé refusé sans QA/accord; aucun connecteur X, aucun preset X (presets youtube/tiktok/reels), aucune publication réelle.",
-  "ai_tool": "yourcut.publish.x",
-  "next_action": "Brancher connecteur officiel X (OAuth au coffre) comme publisher injecté, prouver publication privée de test approuvée.",
-  "created_files": [
-   "yourcut/catalogue/agent_103/spec.json",
-   "yourcut/catalogue/agent_103/publish_plan.py",
-   "yourcut/catalogue/agent_103/test_publish_plan.py",
-   "yourcut/catalogue/agent_103/__init__.py"
-  ]
- },
- {
-  "id": 899,
-  "domain": "18. Publication et réseaux sociaux",
-  "name": "Publication LinkedIn.",
-  "status": "a_creer",
-  "evidence": "Cadre générique yourcut/export/publish.py (PublishRequest platform/account/title/description/hashtags, aperçu hashé, approbation, publisher injecté, aucun connecteur plateforme; tests export 13 OK le 2026-12-21). Créé agent_103.publish_plan testé (12 tests OK): validation LinkedIn + canal/page; aucun connecteur LinkedIn, aucune publication réelle.",
-  "ai_tool": "yourcut.publish.linkedin",
-  "next_action": "Brancher connecteur officiel LinkedIn, prouver publication de test approuvée sur compte/page de test.",
-  "created_files": [
-   "yourcut/catalogue/agent_103/spec.json",
-   "yourcut/catalogue/agent_103/publish_plan.py",
-   "yourcut/catalogue/agent_103/test_publish_plan.py",
-   "yourcut/catalogue/agent_103/__init__.py"
-  ]
- },
- {
-  "id": 900,
-  "domain": "18. Publication et réseaux sociaux",
-  "name": "Publication sur d'autres plateformes compatibles.",
-  "status": "a_creer",
-  "evidence": "Cadre générique yourcut/export/publish.py (PublishRequest platform/account/title/description/hashtags, aperçu hashé, approbation, publisher injecté, aucun connecteur plateforme; tests export 13 OK le 2026-12-21). Créé agent_103.publish_plan testé (12 tests OK): registre fermé x/linkedin/youtube/tiktok/instagram, plateforme inconnue refusée; seuls presets export youtube/tiktok/reels existent, aucun publisher plateforme branché.",
-  "ai_tool": "yourcut.publish.platform",
-  "next_action": "Brancher chaque connecteur officiel un par un derrière publish.py, prouver par plateforme; ne pas ouvrir de plateforme sans connecteur testé.",
-  "created_files": [
-   "yourcut/catalogue/agent_103/spec.json",
-   "yourcut/catalogue/agent_103/publish_plan.py",
-   "yourcut/catalogue/agent_103/test_publish_plan.py",
-   "yourcut/catalogue/agent_103/__init__.py"
-  ]
- },
- {
-  "id": 901,
-  "domain": "18. Publication et réseaux sociaux",
-  "name": "Connexion OAuth.",
-  "status": "codee_non_prouvee",
-  "evidence": "OAuth Quantum unique codé (yourcut/connexion, PKCE S256 web, intention native incomplète: test expectedFailure test_accueil_securite.py) mais pas OAuth plateformes. Créé: build_oauth_intention PKCE S256/state/redirect HTTPS/scopes minimaux sans secret, testé OK; aucun échange de code réel.",
-  "ai_tool": "yourcut.accounts.connect_oauth",
-  "next_action": "Brancher flux navigateur + échange code côté connecteur officiel par plateforme, jeton au coffre seulement, prouver connexion/révocation réelles.",
-  "created_files": [
-   "yourcut/catalogue/agent_103/spec.json",
-   "yourcut/catalogue/agent_103/publish_plan.py",
-   "yourcut/catalogue/agent_103/test_publish_plan.py",
-   "yourcut/catalogue/agent_103/__init__.py"
-  ]
- },
- {
-  "id": 902,
-  "domain": "18. Publication et réseaux sociaux",
-  "name": "Gestion des comptes connectés.",
-  "status": "codee_non_prouvee",
-  "evidence": "Existant: Compte Quantum unique yourcut/connexion/modele.py + champ account libre dans PublishRequest. Créé: AccountRegistry multi-plateformes sans jeton, scopes minimaux, expiration fail-closed, révocation, testé OK; non persisté ni branché UI/MCP.",
-  "ai_tool": "yourcut.accounts.list",
-  "next_action": "Persister le registre (sans secret) + UI Quantum + outil MCP lecture, prouver ajout/expiration/révocation sur compte réel.",
-  "created_files": [
-   "yourcut/catalogue/agent_103/spec.json",
-   "yourcut/catalogue/agent_103/publish_plan.py",
-   "yourcut/catalogue/agent_103/test_publish_plan.py",
-   "yourcut/catalogue/agent_103/__init__.py"
-  ]
- },
- {
-  "id": 903,
-  "domain": "18. Publication et réseaux sociaux",
-  "name": "Gestion des chaînes.",
-  "status": "codee_non_prouvee",
-  "evidence": "Aucun concept chaîne/page avant (grep). Créé: channels par compte + sélection validée dans plan_publication, testé OK; non alimenté par les API plateformes.",
-  "ai_tool": "yourcut.accounts.channels",
-  "next_action": "Alimenter chaînes/pages depuis l'API officielle après OAuth, prouver sélection sur chaîne réelle.",
-  "created_files": [
-   "yourcut/catalogue/agent_103/spec.json",
-   "yourcut/catalogue/agent_103/publish_plan.py",
-   "yourcut/catalogue/agent_103/test_publish_plan.py",
-   "yourcut/catalogue/agent_103/__init__.py"
-  ]
- },
- {
-  "id": 904,
-  "domain": "18. Publication et réseaux sociaux",
-  "name": "Génération de titres.",
-  "status": "codee_non_prouvee",
-  "evidence": "Champ title requis dans PublishRequest, aucun générateur avant. Créé: generate_titles déterministe (gabarits, troncature par plateforme), testé OK; pas de génération IA branchée.",
-  "ai_tool": "yourcut.publish.generate_title",
-  "next_action": "Brancher génération IA (BYOK/consentement) avec repli gabarits, prouver titres sur vraie vidéo + choix utilisateur.",
-  "created_files": [
-   "yourcut/catalogue/agent_103/spec.json",
-   "yourcut/catalogue/agent_103/publish_plan.py",
-   "yourcut/catalogue/agent_103/test_publish_plan.py",
-   "yourcut/catalogue/agent_103/__init__.py"
-  ]
- },
- {
-  "id": 905,
-  "domain": "18. Publication et réseaux sociaux",
-  "name": "Génération de descriptions.",
-  "status": "codee_non_prouvee",
-  "evidence": "Champ description dans PublishRequest, aucun générateur avant. Créé: generate_description résumé+chapitres validés+hashtags, limite plateforme, testé OK; pas d'IA branchée.",
-  "ai_tool": "yourcut.publish.generate_description",
-  "next_action": "Brancher génération IA depuis transcript/chapitres réels, prouver description relue/approuvée avant aperçu.",
-  "created_files": [
-   "yourcut/catalogue/agent_103/spec.json",
-   "yourcut/catalogue/agent_103/publish_plan.py",
-   "yourcut/catalogue/agent_103/test_publish_plan.py",
-   "yourcut/catalogue/agent_103/__init__.py"
-  ]
- },
- {
-  "id": 906,
-  "domain": "18. Publication et réseaux sociaux",
-  "name": "Génération de hashtags.",
-  "status": "codee_non_prouvee",
-  "evidence": "Hashtags normalisés (# retiré) dans PublishRequest, aucun générateur avant. Créé: generate_hashtags accents/dédup/plafond par plateforme, testé OK; source mots-clés non branchée.",
-  "ai_tool": "yourcut.publish.generate_hashtags",
-  "next_action": "Alimenter depuis mots-clés/transcript réels, prouver pertinence et plafond par plateforme sur vidéo réelle.",
-  "created_files": [
-   "yourcut/catalogue/agent_103/spec.json",
-   "yourcut/catalogue/agent_103/publish_plan.py",
-   "yourcut/catalogue/agent_103/test_publish_plan.py",
-   "yourcut/catalogue/agent_103/__init__.py"
-  ]
- }
+  {
+    "id": 898,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Publication X.",
+    "status": "a_creer",
+    "evidence": "Cadre générique yourcut/export/publish.py (PublishRequest platform/account/title/description/hashtags, aperçu hashé, approbation, publisher injecté, aucun connecteur plateforme; tests export 13 OK le 2026-12-21). Créé agent_103.publish_plan testé (12 tests OK): validation X 280 total + plan privé refusé sans QA/accord; aucun connecteur X, aucun preset X (presets youtube/tiktok/reels), aucune publication réelle.",
+    "ai_tool": "yourcut.publish.x",
+    "next_action": "Brancher connecteur officiel X (OAuth au coffre) comme publisher injecté, prouver publication privée de test approuvée.",
+    "created_files": [
+      "yourcut/catalogue/agent_103/spec.json",
+      "yourcut/catalogue/agent_103/publish_plan.py",
+      "yourcut/catalogue/agent_103/test_publish_plan.py",
+      "yourcut/catalogue/agent_103/__init__.py"
+    ]
+  },
+  {
+    "id": 899,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Publication LinkedIn.",
+    "status": "a_creer",
+    "evidence": "Cadre générique yourcut/export/publish.py (PublishRequest platform/account/title/description/hashtags, aperçu hashé, approbation, publisher injecté, aucun connecteur plateforme; tests export 13 OK le 2026-12-21). Créé agent_103.publish_plan testé (12 tests OK): validation LinkedIn + canal/page; aucun connecteur LinkedIn, aucune publication réelle.",
+    "ai_tool": "yourcut.publish.linkedin",
+    "next_action": "Brancher connecteur officiel LinkedIn, prouver publication de test approuvée sur compte/page de test.",
+    "created_files": [
+      "yourcut/catalogue/agent_103/spec.json",
+      "yourcut/catalogue/agent_103/publish_plan.py",
+      "yourcut/catalogue/agent_103/test_publish_plan.py",
+      "yourcut/catalogue/agent_103/__init__.py"
+    ]
+  },
+  {
+    "id": 900,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Publication sur d'autres plateformes compatibles.",
+    "status": "a_creer",
+    "evidence": "Cadre générique yourcut/export/publish.py (PublishRequest platform/account/title/description/hashtags, aperçu hashé, approbation, publisher injecté, aucun connecteur plateforme; tests export 13 OK le 2026-12-21). Créé agent_103.publish_plan testé (12 tests OK): registre fermé x/linkedin/youtube/tiktok/instagram, plateforme inconnue refusée; seuls presets export youtube/tiktok/reels existent, aucun publisher plateforme branché.",
+    "ai_tool": "yourcut.publish.platform",
+    "next_action": "Brancher chaque connecteur officiel un par un derrière publish.py, prouver par plateforme; ne pas ouvrir de plateforme sans connecteur testé.",
+    "created_files": [
+      "yourcut/catalogue/agent_103/spec.json",
+      "yourcut/catalogue/agent_103/publish_plan.py",
+      "yourcut/catalogue/agent_103/test_publish_plan.py",
+      "yourcut/catalogue/agent_103/__init__.py"
+    ]
+  },
+  {
+    "id": 901,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Connexion OAuth.",
+    "status": "codee_non_prouvee",
+    "evidence": "OAuth Quantum unique codé (yourcut/connexion, PKCE S256 web, intention native incomplète: test expectedFailure test_accueil_securite.py) mais pas OAuth plateformes. Créé: build_oauth_intention PKCE S256/state/redirect HTTPS/scopes minimaux sans secret, testé OK; aucun échange de code réel.",
+    "ai_tool": "yourcut.accounts.connect_oauth",
+    "next_action": "Brancher flux navigateur + échange code côté connecteur officiel par plateforme, jeton au coffre seulement, prouver connexion/révocation réelles.",
+    "created_files": [
+      "yourcut/catalogue/agent_103/spec.json",
+      "yourcut/catalogue/agent_103/publish_plan.py",
+      "yourcut/catalogue/agent_103/test_publish_plan.py",
+      "yourcut/catalogue/agent_103/__init__.py"
+    ]
+  },
+  {
+    "id": 902,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Gestion des comptes connectés.",
+    "status": "codee_non_prouvee",
+    "evidence": "Existant: Compte Quantum unique yourcut/connexion/modele.py + champ account libre dans PublishRequest. Créé: AccountRegistry multi-plateformes sans jeton, scopes minimaux, expiration fail-closed, révocation, testé OK; non persisté ni branché UI/MCP.",
+    "ai_tool": "yourcut.accounts.list",
+    "next_action": "Persister le registre (sans secret) + UI Quantum + outil MCP lecture, prouver ajout/expiration/révocation sur compte réel.",
+    "created_files": [
+      "yourcut/catalogue/agent_103/spec.json",
+      "yourcut/catalogue/agent_103/publish_plan.py",
+      "yourcut/catalogue/agent_103/test_publish_plan.py",
+      "yourcut/catalogue/agent_103/__init__.py"
+    ]
+  },
+  {
+    "id": 903,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Gestion des chaînes.",
+    "status": "codee_non_prouvee",
+    "evidence": "Aucun concept chaîne/page avant (grep). Créé: channels par compte + sélection validée dans plan_publication, testé OK; non alimenté par les API plateformes.",
+    "ai_tool": "yourcut.accounts.channels",
+    "next_action": "Alimenter chaînes/pages depuis l'API officielle après OAuth, prouver sélection sur chaîne réelle.",
+    "created_files": [
+      "yourcut/catalogue/agent_103/spec.json",
+      "yourcut/catalogue/agent_103/publish_plan.py",
+      "yourcut/catalogue/agent_103/test_publish_plan.py",
+      "yourcut/catalogue/agent_103/__init__.py"
+    ]
+  },
+  {
+    "id": 904,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Génération de titres.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 8 (2026-12-23, harnais docs/catalogue/vague8/): publish_metadata_generate titres {\"project_id\": \"yc_01MAGHYZK7NV9BY1Y5K45FXVMX\", \"artifact\": {\"artifact_id\": \"art_762758d8fdfe178bc24b28f4\", \"kind\": \"publish_metadata\", \"format\": \"json\", \"sha256\": \"sha256:95501a306fa750c72d8a476f7c57908b4d0fe9b5be345dfe17fe1a1933505fcc\", \"size_bytes | Preuve antérieure: Champ title requis dans PublishRequest, aucun générateur avant. Créé: generate_titles déterministe (gabarits, troncature par plateforme), testé OK; pas de génération IA branchée.",
+    "ai_tool": "yourcut.publish_metadata_generate",
+    "next_action": "Brancher génération IA (BYOK/consentement) avec repli gabarits, prouver titres sur vraie vidéo + choix utilisateur.",
+    "created_files": [
+      "yourcut/catalogue/agent_103/spec.json",
+      "yourcut/catalogue/agent_103/publish_plan.py",
+      "yourcut/catalogue/agent_103/test_publish_plan.py",
+      "yourcut/catalogue/agent_103/__init__.py"
+    ]
+  },
+  {
+    "id": 905,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Génération de descriptions.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 8 (2026-12-23, harnais docs/catalogue/vague8/): publish_metadata_generate description {\"project_id\": \"yc_01MAGHYZK7NV9BY1Y5K45FXVMX\", \"artifact\": {\"artifact_id\": \"art_762758d8fdfe178bc24b28f4\", \"kind\": \"publish_metadata\", \"format\": \"json\", \"sha256\": \"sha256:95501a306fa750c72d8a476f7c57908b4d0fe9b5be345dfe17fe1a1933505fcc\", \"size_bytes | Preuve antérieure: Champ description dans PublishRequest, aucun générateur avant. Créé: generate_description résumé+chapitres validés+hashtags, limite plateforme, testé OK; pas d'IA branchée.",
+    "ai_tool": "yourcut.publish_metadata_generate",
+    "next_action": "Brancher génération IA depuis transcript/chapitres réels, prouver description relue/approuvée avant aperçu.",
+    "created_files": [
+      "yourcut/catalogue/agent_103/spec.json",
+      "yourcut/catalogue/agent_103/publish_plan.py",
+      "yourcut/catalogue/agent_103/test_publish_plan.py",
+      "yourcut/catalogue/agent_103/__init__.py"
+    ]
+  },
+  {
+    "id": 906,
+    "domain": "18. Publication et réseaux sociaux",
+    "name": "Génération de hashtags.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 8 (2026-12-23, harnais docs/catalogue/vague8/): publish_metadata_generate hashtags {\"project_id\": \"yc_01MAGHYZK7NV9BY1Y5K45FXVMX\", \"artifact\": {\"artifact_id\": \"art_762758d8fdfe178bc24b28f4\", \"kind\": \"publish_metadata\", \"format\": \"json\", \"sha256\": \"sha256:95501a306fa750c72d8a476f7c57908b4d0fe9b5be345dfe17fe1a1933505fcc\", \"size_bytes | Preuve antérieure: Hashtags normalisés (# retiré) dans PublishRequest, aucun générateur avant. Créé: generate_hashtags accents/dédup/plafond par plateforme, testé OK; source mots-clés non branchée.",
+    "ai_tool": "yourcut.publish_metadata_generate",
+    "next_action": "Alimenter depuis mots-clés/transcript réels, prouver pertinence et plafond par plateforme sur vidéo réelle.",
+    "created_files": [
+      "yourcut/catalogue/agent_103/spec.json",
+      "yourcut/catalogue/agent_103/publish_plan.py",
+      "yourcut/catalogue/agent_103/test_publish_plan.py",
+      "yourcut/catalogue/agent_103/__init__.py"
+    ]
+  }
 ]

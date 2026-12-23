@@ -1,0 +1,257 @@
+{
+  "date": "2026-12-23",
+  "vague": 8,
+  "duree_s": 99.7,
+  "prouvees": [
+    46,
+    78,
+    84,
+    141,
+    201,
+    202,
+    203,
+    204,
+    205,
+    206,
+    218,
+    229,
+    230,
+    231,
+    313,
+    380,
+    468,
+    469,
+    470,
+    471,
+    481,
+    492,
+    508,
+    513,
+    530,
+    531,
+    623,
+    702,
+    705,
+    877,
+    904,
+    905,
+    906,
+    907
+  ],
+  "non_prouvees": [
+    7,
+    493,
+    704,
+    882,
+    908,
+    927,
+    1226
+  ],
+  "resultats": [
+    {
+      "id": 481,
+      "prouve": true,
+      "detail": "import audio (flux AAC du clip) probe={'animated': True, 'audio_codec': 'aac', 'channels': 2, 'container': 'mov,mp4,m4a,3gp,3g2,mj2', 'display_height': 180, 'display_width': 320, 'duration_s': 2.0, 'format': 'mp4', 'fps': 30.0, 'frame_count': 60, 'has_audio': True, 'has_video': True, 'height': 180, 'orientation': 'landscape', 'probe_source': 'ffprobe_import', 'probe_status': 'measured', 'rotation_degrees': 0, 'sample_rate': 48000, 'size_bytes': 93621, 'source': 'asset_import', 'video_codec': 'h264', 'width': 320}"
+    },
+    {
+      "id": 46,
+      "prouve": true,
+      "detail": "asset_import webp animé probe animated=True frames=10 fps=10.0"
+    },
+    {
+      "id": 84,
+      "prouve": true,
+      "detail": "asset_probe rotate=90 -> rotation=90 orientation=portrait display=180x320"
+    },
+    {
+      "id": 78,
+      "prouve": true,
+      "detail": "génération waveform à l'import: audio_waveform peaks=50 max=0.088 source=index"
+    },
+    {
+      "id": 492,
+      "prouve": true,
+      "detail": "formes d'onde audio_waveform buckets=50 peaks=50"
+    },
+    {
+      "id": 702,
+      "prouve": true,
+      "detail": "transition_catalog 8 transitions ['crossfade', 'cut', 'dip_to_color', 'fade_to_black', 'fade_to_white', 'slide', 'wipe', 'zoom']"
+    },
+    {
+      "id": 468,
+      "prouve": true,
+      "detail": "color_scope_list histogram={\"bins\": 32, \"bin_width\": 8, \"percent\": {\"r\": [45.288, 0.637, 0.28, 0.203, 0.2, 0.174, 0.234, 1.797, 1.398, 0.351, 0.215, 0.189, 0.217, 0.177, 0.2, 0.288, 2.896, 0.229, 0.219, 0.20"
+    },
+    {
+      "id": 469,
+      "prouve": true,
+      "detail": "color_scope_list waveform={\"columns\": 16, \"unit\": \"percent_luma_rec709\", \"min\": [3.92, 4.17, 4.34, 13.75, 8.69, 13.46, 49.23, 61.8, 6.85, 6.85, 5.44, 14.5, 22.73, 23.79, 21.74, 20.74], \"max\": [63.59, 92.33,"
+    },
+    {
+      "id": 470,
+      "prouve": true,
+      "detail": "color_scope_list vectorscope={\"formula\": \"Cb/Cr BT.601 depuis RGB 8 bits\", \"cb_mean\": 131.55, \"cr_mean\": 126.4, \"saturation_mean\": 119.21, \"saturation_max\": 136.14, \"hue_bins_30deg_percent\": [0.59, 16.17, 0.54"
+    },
+    {
+      "id": 471,
+      "prouve": true,
+      "detail": "color_scope_list parade={\"columns\": 16, \"unit\": \"mean_0_255\", \"r\": [223.4, 214.62, 152.24, 28.11, 26.8, 136.27, 226.89, 230.61, 0.25, 0.17, 73.82, 229.76, 227.86, 108.63, 22.61, 22.48], \"g\": [12.35, 24.48"
+    },
+    {
+      "id": 705,
+      "prouve": true,
+      "detail": "template_list 6 modèles [{\"id\": \"title-royal-center\", \"name_fr\": \"Titre royal centr\\u00e9\", \"category\": \"title\", \"description_fr\": \"Carton titre plein \\u00e9cran, panneau verre bleu royal, une id\\u00e9e par sc\\u00e8ne.\", \"ve"
+    },
+    {
+      "id": 904,
+      "prouve": true,
+      "detail": "publish_metadata_generate titres {\"project_id\": \"yc_01MAGHYZK7NV9BY1Y5K45FXVMX\", \"artifact\": {\"artifact_id\": \"art_762758d8fdfe178bc24b28f4\", \"kind\": \"publish_metadata\", \"format\": \"json\", \"sha256\": \"sha256:95501a306fa750c72d8a476f7c57908b4d0fe9b5be345dfe17fe1a1933505fcc\", \"size_bytes"
+    },
+    {
+      "id": 905,
+      "prouve": true,
+      "detail": "publish_metadata_generate description {\"project_id\": \"yc_01MAGHYZK7NV9BY1Y5K45FXVMX\", \"artifact\": {\"artifact_id\": \"art_762758d8fdfe178bc24b28f4\", \"kind\": \"publish_metadata\", \"format\": \"json\", \"sha256\": \"sha256:95501a306fa750c72d8a476f7c57908b4d0fe9b5be345dfe17fe1a1933505fcc\", \"size_bytes"
+    },
+    {
+      "id": 906,
+      "prouve": true,
+      "detail": "publish_metadata_generate hashtags {\"project_id\": \"yc_01MAGHYZK7NV9BY1Y5K45FXVMX\", \"artifact\": {\"artifact_id\": \"art_762758d8fdfe178bc24b28f4\", \"kind\": \"publish_metadata\", \"format\": \"json\", \"sha256\": \"sha256:95501a306fa750c72d8a476f7c57908b4d0fe9b5be345dfe17fe1a1933505fcc\", \"size_bytes"
+    },
+    {
+      "id": 907,
+      "prouve": true,
+      "detail": "publish_metadata_generate mots-clés {\"project_id\": \"yc_01MAGHYZK7NV9BY1Y5K45FXVMX\", \"artifact\": {\"artifact_id\": \"art_762758d8fdfe178bc24b28f4\", \"kind\": \"publish_metadata\", \"format\": \"json\", \"sha256\": \"sha256:95501a306fa750c72d8a476f7c57908b4d0fe9b5be345dfe17fe1a1933505fcc\", \"size_bytes"
+    },
+    {
+      "id": 908,
+      "prouve": false,
+      "detail": "tags: pas de champ tags distinct des hashtags, non promu; publish_metadata_generate tags {\"project_id\": \"yc_01MAGHYZK7NV9BY1Y5K45FXVMX\", \"artifact\": {\"artifact_id\": \"art_762758d8fdfe178bc24b28f4\", \"kind\": \"publish_metadata\", \"format\": \"json\", \"sha256\": \"sha256:95501a306fa750c72d8a476f7c57908b4d0fe9b5be345dfe17fe1a1933505fcc\", \"size_bytes"
+    },
+    {
+      "id": 203,
+      "prouve": true,
+      "detail": "effect_add rotation 15 rendu RGB (116, 122, 124) std=46.7 vs neutre (120, 122, 128) std=45.4"
+    },
+    {
+      "id": 205,
+      "prouve": true,
+      "detail": "effect_add recadrage 25% rendu RGB (98, 137, 154) std=39.3 vs neutre (120, 122, 128) std=45.4"
+    },
+    {
+      "id": 206,
+      "prouve": true,
+      "detail": "effect_add zoom intensity 1 rendu RGB (116, 125, 136) std=40.1 vs neutre (120, 122, 128) std=45.4"
+    },
+    {
+      "id": 204,
+      "prouve": true,
+      "detail": "effect_add échelle 0.5 rendu RGB (30, 30, 32) std=58.2 vs neutre (120, 122, 128) std=45.4"
+    },
+    {
+      "id": 201,
+      "prouve": true,
+      "detail": "effect_add déplacement horizontal rendu RGB (30, 30, 32) std=58.1 vs neutre (120, 122, 128) std=45.4"
+    },
+    {
+      "id": 202,
+      "prouve": true,
+      "detail": "effect_add déplacement vertical rendu RGB (30, 30, 32) std=58.1 vs neutre (120, 122, 128) std=45.4"
+    },
+    {
+      "id": 218,
+      "prouve": true,
+      "detail": "effect_add opacité 0.4 rendu RGB (47, 48, 51) std=18.0 vs neutre (120, 122, 128) std=45.4"
+    },
+    {
+      "id": 313,
+      "prouve": true,
+      "detail": "effect_add chroma key rendu RGB (99, 44, 100) std=50.1 vs neutre (120, 122, 128) std=45.4"
+    },
+    {
+      "id": 229,
+      "prouve": true,
+      "detail": "reframe_fill + rendu 180x320 sondé 180x320"
+    },
+    {
+      "id": 230,
+      "prouve": true,
+      "detail": "reframe_fill + rendu 240x240 sondé 240x240"
+    },
+    {
+      "id": 231,
+      "prouve": true,
+      "detail": "reframe_fill + rendu 320x180 sondé 320x180"
+    },
+    {
+      "id": 141,
+      "prouve": true,
+      "detail": "clip_split at_ms=1000 (image 30 à 30fps) clips=[{\"asset\": \"asset_J3ykLLtHCo7RZQYTanXvmjW4ffk4CShU\", \"duration_ticks\": 254016000000, \"effects\": [], \"gain_db\": 0.0, \"id\": \"clip_1\", \"source_in_ticks\": 0, \"speed\": {\"den\": 1, \"num\": 1}, \"start_ticks\": 0, \"track\": \"V1\"}, {\"asset\": \"asset_J3ykLLtHCo7RZQYTanXvmjW4ffk4CShU\", \"duration_ticks\": 25401600000"
+    },
+    {
+      "id": 508,
+      "prouve": true,
+      "detail": "audio_plugin_list aliases={'limiter': 'maximizer'} total=32"
+    },
+    {
+      "id": 513,
+      "prouve": true,
+      "detail": "echo mod_delay inséré relu session True"
+    },
+    {
+      "id": 530,
+      "prouve": true,
+      "detail": "contrôle des crêtes: bounce avec limiter ceiling=-3 fichier=/tmp/yourcut-vague8-0obwcrjd/vague7-principal-2ff417dc.yourcut/exports/art_e12e63d95ba74f4457e0eb74.json"
+    },
+    {
+      "id": 531,
+      "prouve": true,
+      "detail": "audio_meter_list crêtes {\"project_id\": \"yc_01MAGHYZK7NV9BY1Y5K45FXVMX\", \"asset_id\": \"asset_2cuJbXMA2CCVpvef3MFeAcaNN341jtcs\", \"window\": {\"start_ms\": 0, \"duration_ms\": null, \"asset_duration_s\": 2.0}, \"meters\": [{\"name\": \"peak_dbfs\", \"channel\": 1, \"value\": -21.072762, \"unit\":"
+    },
+    {
+      "id": 493,
+      "prouve": false,
+      "detail": "spectrogramme: music_analyze ne rend pas de spectrogramme, non promu; music_analyze (spectre/énergie) {\"project_id\": \"yc_01MAGHYZK7NV9BY1Y5K45FXVMX\", \"asset_id\": \"asset_oKyRdT5IFVgoz8RutnGkHJ-xvUIpwSSY\", \"schema\": \"yourcut.music_analyze/1\", \"dur_s\": 2.0, \"bpm\": 184.2, \"bpm_conf\": 0.86, \"beat_s\": 0.326, \"phase_s\": 0.047, \"beats\": [0.047, 0.373, 0.699,"
+    },
+    {
+      "id": 623,
+      "prouve": true,
+      "detail": "asset_scene_list détection scènes {\"project_id\": \"yc_01MAGHYZK7NV9BY1Y5K45FXVMX\", \"asset_id\": \"asset_J3ykLLtHCo7RZQYTanXvmjW4ffk4CShU\", \"schema\": \"yourcut.asset_scenes/1\", \"dur_s\": 2.0, \"sample_fps\": 10.0, \"params\": {\"threshold\": 0.35, \"min_scene_len_s\": 0.5, \"min_usable_s\": 0.5, \"ta"
+    },
+    {
+      "id": 877,
+      "prouve": true,
+      "detail": "job_status eta_s=0.0 basis=terminal progress=1.0"
+    },
+    {
+      "id": 7,
+      "prouve": false,
+      "detail": "snapshot créé mais pas de liste historique, non promu; project_snapshot historique versions {\"snapshot_id\": \"vague8-rev21\", \"project_id\": \"yc_01MAGHYZK7NV9BY1Y5K45FXVMX\", \"revision\": 21, \"state_hash\": \"sha256:7a4170aad90065e39df154f33d31759a3df8bf8dc01f2d1eb2bc33ed11c4199f\", \"created_at\": \"2026-12-23T04:20:16.884847+00:00\", \"replayed\": fals"
+    },
+    {
+      "id": 927,
+      "prouve": false,
+      "detail": "une miniature, pas plusieurs variantes, non promu; thumbnail_generate miniature=/tmp/yourcut-vague8-0obwcrjd/vague7-principal-2ff417dc.yourcut/exports/art_8494542cb0b44cf26c3c3dc5.png {\"project_id\": \"yc_01MAGHYZK7NV9BY1Y5K45FXVMX\", \"artifact\": {\"artifact_id\": \"art_8494542cb0b44cf26c3c3dc5\", \"kind\": \"thumbnail\", \"format\": \"png\", \"sha256\": \"sha256:432aeb68643d9d637b4736423cc2fd26aa3e"
+    },
+    {
+      "id": 380,
+      "prouve": true,
+      "detail": "template_render_create title-royal-center -> /tmp/yourcut-vague8-0obwcrjd/vague7-principal-2ff417dc.yourcut/exports/art_2d1d51c15ccfdb8ed5c72b33.png {\"project_id\": \"yc_01MAGHYZK7NV9BY1Y5K45FXVMX\", \"artifact\": {\"artifact_id\": \"art_2d1d51c15ccfdb8ed5c72b33\", \"kind\": \"template_render\", \"format\": \"png\", \"sha256\": \"sha256:16f0c0aa7b508b1fecbcc7ed41a2e6"
+    },
+    {
+      "id": 882,
+      "prouve": false,
+      "detail": "export_preview sans lecture du fichier exporté, non promu; export_preview {\"project_id\": \"yc_01MAGHYZK7NV9BY1Y5K45FXVMX\", \"params_valides\": {\"project_id\": \"yc_01MAGHYZK7NV9BY1Y5K45FXVMX\", \"preset_id\": \"yourcut-shorts\", \"width\": 320, \"height\": 180, \"include_before_after\": true, \"expected_revision\": 21}, \"preset\": {\"id\": \"yo"
+    },
+    {
+      "id": 1226,
+      "prouve": false,
+      "detail": "qa_catalog_list catalogue, pas vérification exécutée, non promu; qa_catalog_list vérification montage {\"presets\": [{\"black\": {\"fail_duration_s\": 2.0, \"min_duration_s\": 0.5, \"pix_th\": 0.1}, \"expected\": {\"audio_codec\": \"aac\", \"channels\": 2, \"fps\": null, \"height\": null, \"sample_rate\": 48000, \"video_codec\": null, \"width\": null}, \"freeze\": {\"min_duration_"
+    },
+    {
+      "id": 704,
+      "prouve": false,
+      "detail": "lut_list vide (aucune LUT importée), non promu; lut_list bibliothèque LUT projet {\"project_id\": \"yc_01MAGHYZK7NV9BY1Y5K45FXVMX\", \"luts\": [], \"total\": 0, \"limit\": 50, \"truncated\": false, \"note_fr\": \"Seules les LUT assets du projet ; aucun catalogue global.\"}"
+    }
+  ]
+}

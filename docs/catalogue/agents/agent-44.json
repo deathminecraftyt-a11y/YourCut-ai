@@ -19,9 +19,9 @@
     "id": 380,
     "domain": "7. Animation et motion design",
     "name": "Templates de motion design.",
-    "status": "codee_non_prouvee",
-    "evidence": "Preexistant partiel hors zone: yourcut/captions/captions_job.py (sous-titres auto, skill captions) et templates Blender titre/lower-third, mais aucun outil IA cible pour cette fonctionnalite; cree logique pure yourcut/catalogue/agent_044/motion_text.py; test execute: cd yourcut/catalogue/agent_044 && python3 -m unittest test_motion_text -v => 14 tests OK. Non prouve bout en bout: non integre MCP/render/UI/appareil.",
-    "ai_tool": "yourcut.motion.template",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 8 (2026-12-23, harnais docs/catalogue/vague8/): template_render_create title-royal-center -> /tmp/yourcut-vague8-0obwcrjd/vague7-principal-2ff417dc.yourcut/exports/art_2d1d51c15ccfdb8ed5c72b33.png {\"project_id\": \"yc_01MAGHYZK7NV9BY1Y5K45FXVMX\", \"artifact\": {\"artifact_id\": \"art_2d1d51c15ccfdb8ed5c72b33\", \"kind\": \"template_render\", \"format\": \"png\", \"sha256\": \"sha256:16f0c0aa7b508b1fecbcc7ed41a2e6 | Preuve antérieure: Preexistant partiel hors zone: yourcut/captions/captions_job.py (sous-titres auto, skill captions) et templates Blender titre/lower-third, mais aucun outil IA cible pour cette fonctionnalite; cree logique pure yourcut/catalogue/agent_044/motion_text.py; test execute: cd yourcut/catalogue/agent_044 && python3 -m unittest test_motion_text -v => 14 tests OK. Non prouve bout en bout: non integre MCP/r",
+    "ai_tool": "yourcut.template_render_create",
     "next_action": "Integrer au MCP yourcut.* + timeline/rendu/UI, verifier sur surface reelle (evidence-based-completion) avant disponible_prouvee_ia",
     "created_files": [
       "yourcut/catalogue/agent_044/__init__.py",

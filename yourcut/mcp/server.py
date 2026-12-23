@@ -772,7 +772,8 @@ JOB_READ_SPECS: list[dict[str, Any]] = [
     _spec(
         "yourcut.job_status",
         "État d'un job local : statut, progression 0..1, message, "
-        "résultat ou erreur typée.",
+        "eta_s honnête (extrapolée si progression mesurable, sinon "
+        "null + eta_basis), résultat ou erreur typée.",
         SCOPE_READ, idempotent=True, read_only=True,
         properties={"job_id": _ID_SCHEMA}, required=["job_id"]),
     _spec(

@@ -108,9 +108,9 @@
     "id": 78,
     "domain": "2. Importation et gestion des médias",
     "name": "Génération de formes d'onde audio.",
-    "status": "codee_non_prouvee",
-    "evidence": "lecture seule prouvée: read_tools audio_waveform lit peaks stockés, jamais de décodage (waveform_unavailable sinon), test_waveform dans 35 tests OK; génération absente (aucun waveform dans engines/ffmpeg ni previews.py). waveform_peaks min/max/RMS/dBFS créé+testé",
-    "ai_tool": "yourcut.audio_waveform_generate",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 8 (2026-12-23, harnais docs/catalogue/vague8/): génération waveform à l'import: audio_waveform peaks=50 max=0.088 source=index | Preuve antérieure: lecture seule prouvée: read_tools audio_waveform lit peaks stockés, jamais de décodage (waveform_unavailable sinon), test_waveform dans 35 tests OK; génération absente (aucun waveform dans engines/ffmpeg ni previews.py). waveform_peaks min/max/RMS/dBFS créé+testé",
+    "ai_tool": "yourcut.asset_import",
     "next_action": "Décoder PCM via moteur ffmpeg séparé puis waveform_peaks, stocker peaks, test sur WAV réel",
     "created_files": [
       "yourcut/catalogue/agent_009/spec.json",

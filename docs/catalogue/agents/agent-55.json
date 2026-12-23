@@ -1,137 +1,137 @@
 [
- {
-  "id": 476,
-  "domain": "9. Étalonnage et correction colorimétrique",
-  "name": "Réduction du bruit temporel.",
-  "status": "codee_non_prouvee",
-  "evidence": "aucun denoise vidéo temporel: denoise=audio (filmcraft audio-dsp restoration.rs), vr_denoise/hsl_denoise=masque (project effect.rs:726, vfx.rs:183); agent_055 temporal_denoise protection mouvement testé 10/10, non intégré render/MCP",
-  "ai_tool": "yourcut.color_temporal_denoise",
-  "next_action": "Porter en effet render temporel (fenêtre ±2 images), mesurer PSNR/ghosting sur clip bruité réel, QA planche avant/après",
-  "created_files": [
-   "yourcut/catalogue/agent_055/spec.json",
-   "yourcut/catalogue/agent_055/grade_audio_logic.py",
-   "yourcut/catalogue/agent_055/test_grade_audio_logic.py",
-   "docs/catalogue/agents/agent-55.json"
-  ]
- },
- {
-  "id": 477,
-  "domain": "9. Étalonnage et correction colorimétrique",
-  "name": "Netteté sélective.",
-  "status": "codee_non_prouvee",
-  "evidence": "sharpen Lumetri (effect.rs:695) et unsharp_mask globaux existent, pas de netteté limitée à un masque/qualifier; agent_055 selective_sharpen pondéré par masque testé",
-  "ai_tool": "yourcut.color_selective_sharpen",
-  "next_action": "Brancher masque HSL/power-window au sharpen dans render, exposer MCP avec diff approuvé, prouver avant/après",
-  "created_files": [
-   "yourcut/catalogue/agent_055/spec.json",
-   "yourcut/catalogue/agent_055/grade_audio_logic.py",
-   "yourcut/catalogue/agent_055/test_grade_audio_logic.py",
-   "docs/catalogue/agents/agent-55.json"
-  ]
- },
- {
-  "id": 478,
-  "domain": "9. Étalonnage et correction colorimétrique",
-  "name": "Masques colorimétriques.",
-  "status": "codee_non_prouvee",
-  "evidence": "HSL Secondary + hsl_show_mask Off/Color-Gray/Color-Black/White-Black (effect.rs:725, render effects.rs:1611, panneau lumetri.rs:242); yourcut.color_update=lumetri.setSection seulement (semantic.toml:196); agent_055 color_mask poids/feather testé",
-  "ai_tool": "yourcut.color_mask_create",
-  "next_action": "Exposer qualifier HSL typé au MCP (teinte/plage/feather), capture masque sur clip réel",
-  "created_files": [
-   "yourcut/catalogue/agent_055/spec.json",
-   "yourcut/catalogue/agent_055/grade_audio_logic.py",
-   "yourcut/catalogue/agent_055/test_grade_audio_logic.py",
-   "docs/catalogue/agents/agent-55.json"
-  ]
- },
- {
-  "id": 479,
-  "domain": "9. Étalonnage et correction colorimétrique",
-  "name": "Suivi des corrections.",
-  "status": "codee_non_prouvee",
-  "evidence": "masks.track engine (masks.rs:61,652-790, keyframes Mask Path, méthodes position/rotation/scale, tests masks_tests.rs:281-298) mais suivi appliqué aux masques d'effets, pas exposé IA ni lié explicitement aux corrections couleur; agent_055 tracked_correction interpolation testé",
-  "ai_tool": "yourcut.color_correction_track",
-  "next_action": "Lier masks.track aux corrections Lumetri/power-windows, exposer MCP plan approuvé, prouver erreur px sur clip réel",
-  "created_files": [
-   "yourcut/catalogue/agent_055/spec.json",
-   "yourcut/catalogue/agent_055/grade_audio_logic.py",
-   "yourcut/catalogue/agent_055/test_grade_audio_logic.py",
-   "docs/catalogue/agents/agent-55.json"
-  ]
- },
- {
-  "id": 480,
-  "domain": "9. Étalonnage et correction colorimétrique",
-  "name": "Versions d'étalonnage.",
-  "status": "codee_non_prouvee",
-  "evidence": "aucune version/snapshot d'étalonnage trouvée (grep grade/color version craft+yourcut); agent_055 grade_version_create/diff snapshots immuables SHA-256 testés, non persistés",
-  "ai_tool": "yourcut.color_grade_versions",
-  "next_action": "Persister versions par clip au projet (migration), UI A/B royal-glass, restauration annulable journalisée, test e2e IA",
-  "created_files": [
-   "yourcut/catalogue/agent_055/spec.json",
-   "yourcut/catalogue/agent_055/grade_audio_logic.py",
-   "yourcut/catalogue/agent_055/test_grade_audio_logic.py",
-   "docs/catalogue/agents/agent-55.json"
-  ]
- },
- {
-  "id": 481,
-  "domain": "10. Montage et traitement audio",
-  "name": "Importation audio.",
-  "status": "codee_non_prouvee",
-  "evidence": "yourcut.asset_import approbation enhanced -> filmcraft file.import (semantic.toml:283-290), sniff audio wav/mp3/flac/m4a/aac/ogg (core/assets.py:65,170-200), soundcraft file.import_audio + tests (engine cmd/file.rs:381); pas de preuve IA bout-en-bout spécifique audio; agent_055 audio_import_plan testé",
-  "ai_tool": "yourcut.audio_import",
-  "next_action": "Prouver import WAV/MP3 réel via MCP (asset_id confiné), placement piste audio, QA durée/crête",
-  "created_files": [
-   "yourcut/catalogue/agent_055/spec.json",
-   "yourcut/catalogue/agent_055/grade_audio_logic.py",
-   "yourcut/catalogue/agent_055/test_grade_audio_logic.py",
-   "docs/catalogue/agents/agent-55.json"
-  ]
- },
- {
-  "id": 482,
-  "domain": "10. Montage et traitement audio",
-  "name": "Enregistrement vocal.",
-  "status": "codee_non_prouvee",
-  "evidence": "filmcraft voiceover.rs:1-22 audio.voiceover.settings/start/sync/stop, pre-roll/punch-in-out, WAV mono float placé en 1 undo; headless=SyntheticInput, desktop=cpal; absent semantic.toml; agent_055 voice_recording_plan+analyze_voice_take (crête/silence) testés",
-  "ai_tool": "yourcut.audio_voice_record",
-  "next_action": "Exposer voiceover au MCP approbation renforcée, prouver prise réelle micro Nlox, QA -16 LUFS/crête<=-1,5dBFS + écoute",
-  "created_files": [
-   "yourcut/catalogue/agent_055/spec.json",
-   "yourcut/catalogue/agent_055/grade_audio_logic.py",
-   "yourcut/catalogue/agent_055/test_grade_audio_logic.py",
-   "docs/catalogue/agents/agent-55.json"
-  ]
- },
- {
-  "id": 483,
-  "domain": "10. Montage et traitement audio",
-  "name": "Enregistrement direct depuis un microphone.",
-  "status": "materiel_cloud_licence",
-  "evidence": "capture réelle = cpal desktop (voiceover.rs AudioInput) + permission micro OS + matériel; headless seulement SyntheticInput déterministe, aucun getUserMedia/MediaRecorder trouvé; agent_055 mic_capture_plan bloque sans permission+approbation explicite",
-  "ai_tool": "yourcut.audio_mic_capture",
-  "next_action": "Prouver sur appareil réel de Nlox (permission OS, device choisi, latence/niveau), jamais démarrage sans approbation explicite",
-  "created_files": [
-   "yourcut/catalogue/agent_055/spec.json",
-   "yourcut/catalogue/agent_055/grade_audio_logic.py",
-   "yourcut/catalogue/agent_055/test_grade_audio_logic.py",
-   "docs/catalogue/agents/agent-55.json"
-  ]
- },
- {
-  "id": 484,
-  "domain": "10. Montage et traitement audio",
-  "name": "Enregistrement multipiste.",
-  "status": "codee_non_prouvee",
-  "evidence": "soundcraft mix.record_arm multi-pistes (cmd/mix.rs:51), transport.record (cmd/transport.rs:21), takes io/record.rs armed_tracks_get_new_take_files, entrées io.rs:2455; non exposé IA YourCut et interface multi-entrées réelle non prouvée; agent_055 multitrack_record_plan anti-conflit testé",
-  "ai_tool": "yourcut.audio_multitrack_record",
-  "next_action": "Exposer arm/record multipiste MCP approbation renforcée, prouver 2+ entrées réelles simultanées sans conflit ni dérive",
-  "created_files": [
-   "yourcut/catalogue/agent_055/spec.json",
-   "yourcut/catalogue/agent_055/grade_audio_logic.py",
-   "yourcut/catalogue/agent_055/test_grade_audio_logic.py",
-   "docs/catalogue/agents/agent-55.json"
-  ]
- }
+  {
+    "id": 476,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Réduction du bruit temporel.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucun denoise vidéo temporel: denoise=audio (filmcraft audio-dsp restoration.rs), vr_denoise/hsl_denoise=masque (project effect.rs:726, vfx.rs:183); agent_055 temporal_denoise protection mouvement testé 10/10, non intégré render/MCP",
+    "ai_tool": "yourcut.color_temporal_denoise",
+    "next_action": "Porter en effet render temporel (fenêtre ±2 images), mesurer PSNR/ghosting sur clip bruité réel, QA planche avant/après",
+    "created_files": [
+      "yourcut/catalogue/agent_055/spec.json",
+      "yourcut/catalogue/agent_055/grade_audio_logic.py",
+      "yourcut/catalogue/agent_055/test_grade_audio_logic.py",
+      "docs/catalogue/agents/agent-55.json"
+    ]
+  },
+  {
+    "id": 477,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Netteté sélective.",
+    "status": "codee_non_prouvee",
+    "evidence": "sharpen Lumetri (effect.rs:695) et unsharp_mask globaux existent, pas de netteté limitée à un masque/qualifier; agent_055 selective_sharpen pondéré par masque testé",
+    "ai_tool": "yourcut.color_selective_sharpen",
+    "next_action": "Brancher masque HSL/power-window au sharpen dans render, exposer MCP avec diff approuvé, prouver avant/après",
+    "created_files": [
+      "yourcut/catalogue/agent_055/spec.json",
+      "yourcut/catalogue/agent_055/grade_audio_logic.py",
+      "yourcut/catalogue/agent_055/test_grade_audio_logic.py",
+      "docs/catalogue/agents/agent-55.json"
+    ]
+  },
+  {
+    "id": 478,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Masques colorimétriques.",
+    "status": "codee_non_prouvee",
+    "evidence": "HSL Secondary + hsl_show_mask Off/Color-Gray/Color-Black/White-Black (effect.rs:725, render effects.rs:1611, panneau lumetri.rs:242); yourcut.color_update=lumetri.setSection seulement (semantic.toml:196); agent_055 color_mask poids/feather testé",
+    "ai_tool": "yourcut.color_mask_create",
+    "next_action": "Exposer qualifier HSL typé au MCP (teinte/plage/feather), capture masque sur clip réel",
+    "created_files": [
+      "yourcut/catalogue/agent_055/spec.json",
+      "yourcut/catalogue/agent_055/grade_audio_logic.py",
+      "yourcut/catalogue/agent_055/test_grade_audio_logic.py",
+      "docs/catalogue/agents/agent-55.json"
+    ]
+  },
+  {
+    "id": 479,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Suivi des corrections.",
+    "status": "codee_non_prouvee",
+    "evidence": "masks.track engine (masks.rs:61,652-790, keyframes Mask Path, méthodes position/rotation/scale, tests masks_tests.rs:281-298) mais suivi appliqué aux masques d'effets, pas exposé IA ni lié explicitement aux corrections couleur; agent_055 tracked_correction interpolation testé",
+    "ai_tool": "yourcut.color_correction_track",
+    "next_action": "Lier masks.track aux corrections Lumetri/power-windows, exposer MCP plan approuvé, prouver erreur px sur clip réel",
+    "created_files": [
+      "yourcut/catalogue/agent_055/spec.json",
+      "yourcut/catalogue/agent_055/grade_audio_logic.py",
+      "yourcut/catalogue/agent_055/test_grade_audio_logic.py",
+      "docs/catalogue/agents/agent-55.json"
+    ]
+  },
+  {
+    "id": 480,
+    "domain": "9. Étalonnage et correction colorimétrique",
+    "name": "Versions d'étalonnage.",
+    "status": "codee_non_prouvee",
+    "evidence": "aucune version/snapshot d'étalonnage trouvée (grep grade/color version craft+yourcut); agent_055 grade_version_create/diff snapshots immuables SHA-256 testés, non persistés",
+    "ai_tool": "yourcut.color_grade_versions",
+    "next_action": "Persister versions par clip au projet (migration), UI A/B royal-glass, restauration annulable journalisée, test e2e IA",
+    "created_files": [
+      "yourcut/catalogue/agent_055/spec.json",
+      "yourcut/catalogue/agent_055/grade_audio_logic.py",
+      "yourcut/catalogue/agent_055/test_grade_audio_logic.py",
+      "docs/catalogue/agents/agent-55.json"
+    ]
+  },
+  {
+    "id": 481,
+    "domain": "10. Montage et traitement audio",
+    "name": "Importation audio.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 8 (2026-12-23, harnais docs/catalogue/vague8/): import audio (flux AAC du clip) probe={'animated': True, 'audio_codec': 'aac', 'channels': 2, 'container': 'mov,mp4,m4a,3gp,3g2,mj2', 'display_height': 180, 'display_width': 320, 'duration_s': 2.0, 'format': 'mp4', 'fps': 30.0, 'frame_count': 60, 'has_audio': True, 'has_video': True, 'height': 180, 'orientation': 'landscape', 'probe_source': 'ffprobe_import', 'probe_status': 'measured', 'rotation_degrees': 0, 'sample_rate': 48000, 'size_bytes': 93621, 'source': 'asset_import', 'video_codec': 'h264', 'width': 320} | Preuve antérieure: yourcut.asset_import approbation enhanced -> filmcraft file.import (semantic.toml:283-290), sniff audio wav/mp3/flac/m4a/aac/ogg (core/assets.py:65,170-200), soundcraft file.import_audio + tests (engine cmd/file.rs:381); pas de preuve IA bout-en-bout spécifique audio; agent_055 audio_import_plan testé",
+    "ai_tool": "yourcut.asset_import",
+    "next_action": "Prouver import WAV/MP3 réel via MCP (asset_id confiné), placement piste audio, QA durée/crête",
+    "created_files": [
+      "yourcut/catalogue/agent_055/spec.json",
+      "yourcut/catalogue/agent_055/grade_audio_logic.py",
+      "yourcut/catalogue/agent_055/test_grade_audio_logic.py",
+      "docs/catalogue/agents/agent-55.json"
+    ]
+  },
+  {
+    "id": 482,
+    "domain": "10. Montage et traitement audio",
+    "name": "Enregistrement vocal.",
+    "status": "codee_non_prouvee",
+    "evidence": "filmcraft voiceover.rs:1-22 audio.voiceover.settings/start/sync/stop, pre-roll/punch-in-out, WAV mono float placé en 1 undo; headless=SyntheticInput, desktop=cpal; absent semantic.toml; agent_055 voice_recording_plan+analyze_voice_take (crête/silence) testés",
+    "ai_tool": "yourcut.audio_voice_record",
+    "next_action": "Exposer voiceover au MCP approbation renforcée, prouver prise réelle micro Nlox, QA -16 LUFS/crête<=-1,5dBFS + écoute",
+    "created_files": [
+      "yourcut/catalogue/agent_055/spec.json",
+      "yourcut/catalogue/agent_055/grade_audio_logic.py",
+      "yourcut/catalogue/agent_055/test_grade_audio_logic.py",
+      "docs/catalogue/agents/agent-55.json"
+    ]
+  },
+  {
+    "id": 483,
+    "domain": "10. Montage et traitement audio",
+    "name": "Enregistrement direct depuis un microphone.",
+    "status": "materiel_cloud_licence",
+    "evidence": "capture réelle = cpal desktop (voiceover.rs AudioInput) + permission micro OS + matériel; headless seulement SyntheticInput déterministe, aucun getUserMedia/MediaRecorder trouvé; agent_055 mic_capture_plan bloque sans permission+approbation explicite",
+    "ai_tool": "yourcut.audio_mic_capture",
+    "next_action": "Prouver sur appareil réel de Nlox (permission OS, device choisi, latence/niveau), jamais démarrage sans approbation explicite",
+    "created_files": [
+      "yourcut/catalogue/agent_055/spec.json",
+      "yourcut/catalogue/agent_055/grade_audio_logic.py",
+      "yourcut/catalogue/agent_055/test_grade_audio_logic.py",
+      "docs/catalogue/agents/agent-55.json"
+    ]
+  },
+  {
+    "id": 484,
+    "domain": "10. Montage et traitement audio",
+    "name": "Enregistrement multipiste.",
+    "status": "codee_non_prouvee",
+    "evidence": "soundcraft mix.record_arm multi-pistes (cmd/mix.rs:51), transport.record (cmd/transport.rs:21), takes io/record.rs armed_tracks_get_new_take_files, entrées io.rs:2455; non exposé IA YourCut et interface multi-entrées réelle non prouvée; agent_055 multitrack_record_plan anti-conflit testé",
+    "ai_tool": "yourcut.audio_multitrack_record",
+    "next_action": "Exposer arm/record multipiste MCP approbation renforcée, prouver 2+ entrées réelles simultanées sans conflit ni dérive",
+    "created_files": [
+      "yourcut/catalogue/agent_055/spec.json",
+      "yourcut/catalogue/agent_055/grade_audio_logic.py",
+      "yourcut/catalogue/agent_055/test_grade_audio_logic.py",
+      "docs/catalogue/agents/agent-55.json"
+    ]
+  }
 ]

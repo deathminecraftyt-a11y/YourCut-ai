@@ -124,6 +124,14 @@ class SessionNatif:
     # False = mémoire seule, reconnexion au prochain lancement ;
     # l'UI doit le dire, jamais le masquer.
     refresh_persiste: bool = False
+    # Identité du compte prouvée par whoami (e-mail normalisé
+    # serveur), jamais saisie localement. Sert de garde
+    # d'isolation A/B : un renouvellement qui aboutirait sur un
+    # autre compte est refusé (voir renouveler), jamais absorbé
+    # silencieusement sous l'ancien e-mail/rôle affichés.
+    # None = whoami sans e-mail : connecté sans identité
+    # vérifiable, la garde ne peut alors rien comparer.
+    email_compte: str | None = field(default=None, repr=False)
     _access_token: str | None = field(default=None, repr=False)
     _refresh_token: str | None = field(default=None, repr=False)
     _expire_a: float = field(default=0.0, repr=False)
@@ -164,6 +172,7 @@ class SessionNatif:
         self._refresh_token = None
         self._expire_a = 0.0
         self.refresh_persiste = False
+        self.email_compte = None
 
 
 class ClientQuantumNatif:
@@ -417,6 +426,7 @@ class ClientQuantumNatif:
             session = self.echanger_code(
                 echange, code, scopes_demandes)
             payload = self.whoami(session)
+            session.email_compte = payload.get("email")
             # Coffre avant CONNECTE : si le refresh token ne peut
             # pas être persisté au coffre OS, pas de session du
             # tout (révoquée ci-dessous), aucun repli fichier/env.
@@ -479,6 +489,7 @@ class ClientQuantumNatif:
                 enveloppe["refresh_token"])
             self._absorber_rotation(session, enveloppe["refresh_token"])
             payload = self.whoami(session)
+            session.email_compte = payload.get("email")
             accueil.confirmer_whoami(payload)
             if accueil.etat is not EtatAccueil.CONNECTE:
                 raise ErreurServeurQuantum(
@@ -519,7 +530,24 @@ class ClientQuantumNatif:
             nouvelle = self._echanger_refresh(
                 session.client_id, session.scopes, ancien_refresh)
             self._absorber_rotation(nouvelle, ancien_refresh)
-            self.whoami(nouvelle)
+            payload = self.whoami(nouvelle)
+            # Isolation A/B : le refresh doit rester sur le même
+            # compte que la session prouvée. Un whoami d'un autre
+            # compte (jeton échangé, enveloppe coffre remplacée,
+            # bug serveur) refuse le renouvellement entier —
+            # révocation + effacement par le except ci-dessous —
+            # au lieu de continuer sous l'ancien e-mail/rôle.
+            # Comparaison seulement si les deux e-mails serveur
+            # existent ; absent d'un côté = rien de vérifiable,
+            # comportement inchangé (noté dans la file de preuves).
+            email_nouveau = payload.get("email")
+            if session.email_compte and email_nouveau \
+                    and email_nouveau != session.email_compte:
+                raise ErreurServeurQuantum(
+                    "compte différent au renouvellement : "
+                    "reconnexion requise")
+            nouvelle.email_compte = email_nouveau \
+                or session.email_compte
         except Exception:
             # Ni l'ancienne ni la nouvelle session ne survivent à
             # un renouvellement refusé (refresh peut-être tourné).
@@ -535,6 +563,7 @@ class ClientQuantumNatif:
         session._refresh_token = nouvelle._refresh_token
         session._expire_a = nouvelle._expire_a
         session.refresh_persiste = nouvelle.refresh_persiste
+        session.email_compte = nouvelle.email_compte
         return session
 
     # -- révocation serveur ------------------------------------------------

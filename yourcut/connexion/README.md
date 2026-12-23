@@ -45,6 +45,16 @@ client + spec serveur (activation 2026-12-22) :
 python3 -m unittest yourcut.connexion.tests.test_connexion -v
 ```
 
+## Compte unique : file de preuves (L23)
+
+Isolation A/B côté client préparée et testée en local
+(`tests/test_isolation_ab.py` : changement de compte sans héritage,
+renouvellement sur un autre compte refusé+révoqué) ; la file de
+preuves réelles (compte frais, A/B live, 390 px, déliaison,
+révocation mesurée) et les décisions D8 non tranchées sont dans
+`docs/connexion/file-preuves-compte-unique.md`. Rien n'y est prouvé
+en live par le harnais local.
+
 ## Reste à brancher (hors prototype)
 
 Vrai backend Quantum (client officiel, whoami/refresh live —

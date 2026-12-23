@@ -1364,3 +1364,113 @@ Mémoire faible : séquentiel strict, aucun sous-agent parallèle
      invalid_argument avant approbation. Verdict écrit consigné
      ici avant clôture.
   Matrice attendue après vague 13 : **482/1320 prouvées**.
+
+## Vague 14 — 2026-12-23 ~08:16–08:37 CET (coordinateur-intégrateur, séquentiel)
+
+Resync : `main = origin/main = 9beecec` au départ, arbre propre sauf
+ancien `docs/mcp-quantum-yourcut-staged.patch` exclu/non touché.
+Mémoire faible (~577 Mo disponibles) : séquentiel strict, aucun
+sous-agent parallèle (réduction documentée, règle saturation Nlox).
+
+### Nouveau travail prouvé (séparé du préexistant)
+- **Branchements restants vague 13, implémentation réelle mesurée,
+  enums fermés, aucune valeur libre** : (a) **CBR** :
+  `bitrate_mode` vbr/cbr dans `preset_create` (+ store relu,
+  `DeliveryPreset` validé) ; cbr = débit constant strict au
+  `video_bitrate_mbps` borné 0,5-200 (b:v=minrate=maxrate,
+  bufsize 1 s, x264 `nal-hrd=cbr` filler, libvpx min/max pour
+  vp9/vp8, aucun CRF, refus prores intra avant approbation),
+  résultat `encoding{bitrate_mode,passes,cible,mesuré}` + QA
+  `deviation_pct` ; (b) **multipasse** : `passes` 1/2 borné,
+  passes=2 = vrai deux passes x264 (passe 1 vidéo+audio jetable
+  vers null, passlog confiné au dossier de travail puis supprimé,
+  passe 2 normale ; chemin segmenté idem à l'assemblage ré-encodé,
+  copie de flux sinon), exige cbr+h264 (un deux-passes CRF n'a pas
+  de sémantique x264 ; vp9/vp8/prores refusés avant approbation) ;
+  (c) **E-AC-3** : `audio_codec=eac3` fermé mp4/mkv (encodeur
+  natif ffmpeg, refus webm/mov) ; estimations taille/temps
+  déclarent bitrate_mode/passes (temps doublé si passes=2).
+  (d) **AAF** : aucun écrivain AAF libre installé/relisible
+  (`aaf2` absent) → non exposé, étiqueté, pas forcé.
+  (e) **Encodage matériel** : encodeurs nvenc/qsv/vaapi listés par
+  ffmpeg mais inutilisables sur cette machine (h264_nvenc échec
+  réel code 255, pas de `/dev/dri`) → non exposé, étiqueté.
+- **Matrice +3 promotions** sur preuve exécutée par ligne
+  (harnais rejouable `docs/catalogue/vague14/`, 5 candidates,
+  21,7 s, projets jetables, approbations hash exact, médias
+  synthétiques réels testsrc2 3 s) : **482 → 485/1320 prouvées**,
+  422 → 419 codées non prouvées, 282 à créer, 82 moteur séparé,
+  52 matériel/cloud/licence inchangés. Lignes : 854 CBR rendu
+  preset utilisateur bit_rate vidéo mesuré 1 002 272 bit/s
+  ffprobe (cible 1 000 000, écart +0,2 %), 861 multipasse x264
+  deux passes bit_rate 1 009 517 bit/s, 801 E-AC-3 audio
+  codec=eac3 192 000 bit/s ffprobe ; `preset_list` relit
+  bitrate_mode=cbr/passes=2 du store ; refus fermés avant
+  approbation prouvés (cbr+prores, passes=2 vbr, passes=2 vp9).
+  MD+JSON ensemble, écarts 0, `valider_matrice()` OK,
+  `test_registry.py` aligné même commit, `ai_tool` corrigé vers
+  `yourcut.render_create`.
+- **2 candidates tentées non prouvées, dites telles quelles** :
+  843 AAF (format fermé otio/edl/fcpxml/srt/vtt/ass, tentative
+  refusée), 975 encodage matériel (échec nvenc réel ci-dessus).
+- **Schémas changés → lot quantum-mcp complet** : manifeste
+  régénéré + `--check` OK (85 outils, hash
+  `sha256:47ce1491…`), worktree propre `quantum-mcp-vague14`
+  depuis origin/main `79e04b1`, `yourcut-tools.json` régénéré
+  depuis les specs (2 outils changés : preset_create,
+  preset_list), guide **v1.31.0** (compteurs exacts inchangés
+  199 outils, 92 yourcut.*, 85 dispatch), **npm test 512/512**,
+  commit quantum-mcp `cdd2bc6` poussé sur main, connecteur
+  `custom.quantum-mcp` aligné (tests 4/4), relais machine relancé
+  sur le nouveau dispatch (ancien processus arrêté proprement,
+  log `capacités=85`).
+- **Tests** : suite MCP complète **791 tests OK** (783 + 8
+  nouveaux `test_vague14_branchements.py` : refus fermés,
+  arguments encodeur CBR/passlog, rendus réels CBR/deux-passes/
+  E-AC-3 mesurés, aucun passlog publié), suite CLI **32 tests
+  OK**, manifeste `--check` OK. Commit YourCut `fbdba23` poussé
+  sur `main`.
+- **Preuve MCP live lecture seule** (connecteur Quantum,
+  `ecosystem.guide` **v1.31.0** lu en premier, déploiement Vercel
+  prouvé par le guide servi) : `tools/list` = **199 outils, 92
+  `yourcut.*`**, schéma `preset_create` contient
+  bitrate_mode vbr/cbr, passes [1,2], audio_codec inclut eac3 ;
+  `yourcut.status` = `wired_tools: 85`, appareil lié (2) ;
+  **`yourcut.preset_list` réel dispatché** (presets catalogue
+  relus avec bitrate_mode=vbr/passes=1). Écritures live non
+  testées ce lot (pas d'approbation exacte disponible), dites
+  telles quelles.
+
+### Non-vérifiés / reste
+- Matrice : 419 codées non prouvées restantes (beaucoup UI/
+  collab/hardware non branchées honnêtement), même méthode ;
+  composition multi-pistes vidéo simultanée toujours non
+  modélisée au rendu ; AAF/encodage matériel non exposés
+  (candidates ci-dessus) ; voix Kokoro non provisionnée
+  (`engine_unavailable` honnête).
+- Lumetri, reframe autonome/outpainting, doublon voix, shake_gros
+  (verdict Nlox) : toujours non branchés, étiquetés.
+- Appareil YourCut de Nlox écran verrouillé toujours non prouvé ;
+  cloud `waiting_pairing` inchangé ; doublon schedules 10/55 min.
+- **Claude : route indisponible depuis ce run, aucun verdict
+  inventé, lot non clos.** Pack de revérification exact pour
+  Claude (via Nlox, navigateur claude.com, MCP Quantum connecté) :
+  1. `ecosystem.guide` → version **1.31.0** attendue.
+  2. `tools/list` → **199 outils, 92 yourcut.*** ; schéma
+     `preset_create` contient bitrate_mode vbr/cbr, passes [1,2],
+     audio_codec inclut eac3.
+  3. `yourcut.status` → wired_tools **85**, device_linked true.
+  4. `yourcut.preset_list` → dispatché, presets avec
+     bitrate_mode/passes relus.
+  5. Écriture approuvée (approbation exacte Nlox d'abord) :
+     preset_create user-* bitrate_mode=cbr
+     video_bitrate_mbps=1 width/height du projet →
+     render_create court → probe bit_rate vidéo ≈1 Mb/s
+     (±15 %) et encoding.bitrate_mode=cbr ; preset passes=2
+     cbr → rendu encoding.passes=2 ; preset audio_codec=eac3 →
+     probe audio eac3.
+  6. Test négatif : écriture sans approbation → refus propre,
+     rien exécuté ; preset_create cbr+prores et passes=2 sans
+     cbr → refus invalid_argument avant approbation. Verdict
+     écrit consigné ici avant clôture.
+  Matrice attendue après vague 14 : **485/1320 prouvées**.

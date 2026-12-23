@@ -2740,3 +2740,110 @@ existant, comme les vagues précédentes.
      invalid_argument avant approbation. Verdict écrit consigné
      ici avant clôture.
   Matrice attendue après vague 26 : **531/1320 prouvées**.
+
+## Vague 27 — 2026-12-23 ~11:41–11:58 CET (coordinateur-intégrateur, séquentiel)
+
+Resync : `main = origin/main = 95225a4` au départ, arbre propre sauf
+ancien `docs/mcp-quantum-yourcut-staged.patch` exclu/non touché.
+Mémoire ~248 Mio disponibles : séquentiel strict, aucun sous-agent
+parallèle (réduction documentée, règle saturation Nlox — 15 agents
+demandés mais jamais au prix de la saturation). Deadline initiale
+10:37 CET dépassée sans achèvement total : continuation honnête,
+jamais annoncé terminé.
+
+### Nouveau travail prouvé (séparé du préexistant)
+- **Branchements vague 27** dans `text_update` (même patron que
+  vagues 18-26 : core borné, schéma MCP, catalogue, manifeste
+  régénéré) : **396 choisir les polices** `font_family`
+  sans/serif/mono (familles réelles DejaVu Sans/Serif/Sans Mono),
+  **398 modifier la taille** `font_size_px` 12..160, **399
+  modifier la graisse** `font_weight` normal/bold (défaut
+  historique gras, rendu ASS par titre, relu `text_list`).
+- **Matrice +4 promotions** sur preuve exécutée par ligne (harnais
+  rejouable `docs/catalogue/vague27/`, 50,5 s, projets jetables,
+  approbations hash exact, médias synthétiques réels) :
+  **531 → 535/1320 prouvées**, 388 → 384 codées non prouvées,
+  267 à créer, 82 moteur séparé, 52 matériel/cloud/licence
+  inchangés. 396 serif largeur d'encre 307 px vs mono 228 à
+  taille 64 ; 398 hauteur d'encre 78 px à 96 vs 20 à 24 ; 399
+  encre gras 6803 px vs normal 4211 à taille 64 ; **474
+  corrections sélectives** selective_range=reds +
+  selective_cyan=1 : rouge (198,39,38) → (75,38,37), vert
+  inchangé (39,180,39). Négatifs fermés avant approbation :
+  police libre, chemin de police, taille 8/200, graisse libre.
+  MD+JSON ensemble, écarts 0, `test_registry` aligné même commit,
+  `ai_tool` corrigé vers l'outil réel branché.
+- **2 candidates tentées non prouvées, dites telles quelles** :
+  420 préréglages texte personnalisés (preset_create = presets
+  d'export, aucun store de style texte), 491 synchronisation
+  audio-vidéo automatique (qa_sync mesure, ne recale pas).
+- **Tests** : suite MCP complète `unittest discover
+  yourcut/mcp/tests` **837 tests OK**, parité CLI + CLI +
+  `test_registry` + `test_vague27_branchements` **30 tests OK**
+  (parité 85=85), manifeste régénéré `--check` OK (85 outils,
+  hash `sha256:b356e3a1…`). Commit YourCut `7312db5` poussé sur
+  `main`. Relais machine relancé sur le nouveau dispatch (ancien
+  arrêté proprement, log `capacités=85`).
+
+### Lot quantum-mcp v1.41.0 prouvé live
+- Worktree frais `quantum-mcp-vague27` depuis `origin/main`
+  `317d413` (dépôt principal sale non touché).
+  `server/data/yourcut-tools.json` régénéré depuis le manifeste
+  YourCut `sha256:b356e3a1…` + specs serveur locales : exactement
+  3 schémas changés (plan_preview, text_update,
+  timeline_apply_operations) et 1 description (text_update),
+  aucun autre écart sur les 85 outils. Guide **v1.41.0**
+  (compteurs exacts inchangés 199 outils, 92 yourcut.*, 85
+  dispatch ; phrase vague 27 ajoutée). **npm test 512/512**
+  (racine). Commit quantum-mcp `07b8b96` poussé sur `main`.
+  Connecteur `custom.quantum-mcp` aligné v1.41.0 (tests 4/4).
+- **Preuve MCP live lecture seule** (connecteur Quantum,
+  `ecosystem.guide` **v1.41.0** lu en premier, phrase vague 27
+  présente, déploiement prouvé par le guide servi) : `tools/list`
+  = **199 outils, 92 `yourcut.*`**, schéma live `text_update`
+  contient font_family sans/serif/mono, font_size_px 12..160,
+  font_weight normal/bold ; `yourcut.status` = `wired_tools: 85`,
+  appareil lié (2) ; **`yourcut.preset_list` réel dispatché**
+  via le relais relancé (catalogue relu). Écritures live non
+  testées ce lot (pas d'approbation exacte disponible), dites
+  telles quelles.
+
+### Non-vérifiés / reste
+- Matrice : **535/1320 prouvées**, 384 codées non prouvées + 267
+  à créer restantes, même méthode harnais rejouable ; le schedule
+  `yourcut-craft-mcp-cli-10min` continue toutes les 10 minutes.
+- Composition multi-pistes vidéo simultanée toujours non
+  modélisée au rendu ; AAF/Illustrator/encodage matériel/grading
+  par nœuds/ACES/halation/bloom/espacement des lignes/dégradés
+  de texte/reflets/préréglages texte/sync A/V automatique non
+  exposés ; voix Kokoro non provisionnée
+  (`engine_unavailable` honnête) ; polices = 3 familles DejaVu
+  fermées (pas de police libre ni de poids intermédiaires).
+- Lumetri, reframe autonome/outpainting, doublon voix,
+  shake_gros (verdict Nlox) : toujours non branchés, étiquetés.
+- Appareil YourCut de Nlox écran verrouillé toujours non prouvé ;
+  cloud `waiting_pairing` inchangé ; doublon schedules 10/55 min.
+- Écritures live police/taille/graisse via MCP Quantum : non
+  testées (approbation exacte requise), prouvées localement par
+  harnais seulement.
+- **Claude : route indisponible depuis ce run, aucun verdict
+  inventé, lot non clos.** Pack de revérification exact pour
+  Claude (via Nlox, navigateur claude.com, MCP Quantum connecté,
+  guide v1.41.0 déployé) :
+  1. `ecosystem.guide` → version **1.41.0** attendue.
+  2. `tools/list` → **199 outils, 92 yourcut.*** ; schéma
+     `text_update` contient font_family enum sans/serif/mono,
+     font_size_px 12..160, font_weight enum normal/bold.
+  3. `yourcut.status` → wired_tools **85**, device_linked true.
+  4. `yourcut.preset_list` → dispatché, catalogue relu.
+  5. Écriture approuvée (approbation exacte Nlox d'abord) :
+     text_update font_family=serif puis mono à taille 64 →
+     largeur d'encre différente mesurée ; font_size_px=96 vs 24
+     → hauteur d'encre relevée ; font_weight=normal vs bold →
+     encre réduite ; color_update selective_range=reds
+     selective_cyan=1 sur rouge/vert → rouge chute, vert stable.
+  6. Test négatif : écriture sans approbation → refus propre,
+     rien exécuté ; text_update font_size_px=200 → refus
+     invalid_argument avant approbation. Verdict écrit consigné
+     ici avant clôture.
+  Matrice attendue après vague 27 : **535/1320 prouvées**.

@@ -150,8 +150,99 @@ class ReadToolsTest(unittest.TestCase):
         self.assertEqual(tl["duration_ticks"], 3 * S)
         self.assertEqual(tl["duration_s"], 3.0)
         self.assertEqual(tl["total"], 2)
+        # Sections absentes du bundle : listes vides explicites, pas
+        # de clés manquantes (l'IA distingue « rien posé » de « aveugle »).
+        self.assertEqual(tl["transitions"], [])
+        self.assertEqual(tl["effects"], [])
+        self.assertEqual(tl["texts"], [])
+        self.assertEqual(
+            (tl["transitions_total"], tl["effects_total"],
+             tl["texts_total"]), (0, 0, 0))
         self.assert_code("timeline_not_found", "yourcut.timeline_get",
                          project_id="yc_demo", timeline_id="tl_absente")
+
+    def test_timeline_get_returns_transitions_effects_texts(self):
+        # Lot A FilmCraft P0 : timeline avec transition + effet + texte
+        # posés -> timeline_get les renvoie (relecture du montage).
+        # Une deuxième timeline prouve le filtrage par timeline.
+        make_bundle(
+            self.tmp.name, "montage.yourcut", "yc_montage",
+            timelines=[
+                {"id": "tl_main", "name": "Principal", "clips": [
+                    {"id": "clip_a", "asset": "asset_01", "track": "V1",
+                     "start_ticks": 0, "duration_ticks": 2 * S,
+                     "effects": ["fx_blur"]},
+                    {"id": "clip_b", "asset": "asset_01", "track": "V1",
+                     "start_ticks": 2 * S, "duration_ticks": 2 * S,
+                     "effects": []},
+                ]},
+                {"id": "tl_autre", "name": "Autre", "clips": [
+                    {"id": "clip_x", "asset": "asset_01", "track": "V1",
+                     "start_ticks": 0, "duration_ticks": S,
+                     "effects": ["fx_autre"]},
+                    {"id": "clip_y", "asset": "asset_01", "track": "V1",
+                     "start_ticks": S, "duration_ticks": S,
+                     "effects": []},
+                ]},
+            ],
+            transitions=[
+                {"id": "tr_fondu", "from_clip": "clip_a",
+                 "to_clip": "clip_b", "kind": "crossfade",
+                 "duration_ticks": S // 2},
+                {"id": "tr_autre", "from_clip": "clip_x",
+                 "to_clip": "clip_y", "kind": "wipe",
+                 "duration_ticks": S // 4, "direction": "left"},
+            ],
+            effects=[
+                {"id": "fx_blur", "clip": "clip_a", "engine": "yourcut",
+                 "effect": "blur", "effect_kind": "blur",
+                 "intensity": 0.5, "params": {"intensity": 0.5},
+                 "path": "/secret/ne-doit-pas-fuiter"},
+                {"id": "fx_autre", "clip": "clip_x", "engine": "yourcut",
+                 "effect": "blur", "effect_kind": "blur",
+                 "intensity": 0.9, "params": {}},
+            ],
+            texts=[
+                {"id": "txt_titre", "track": "T1", "start_ticks": 0,
+                 "end_ticks": 2 * S, "text": "Titre",
+                 "position": "center"},
+            ])
+        tl = self.call("yourcut.timeline_get", project_id="yc_montage",
+                       timeline_id="tl_main")
+        self.assertEqual([t["id"] for t in tl["transitions"]],
+                         ["tr_fondu"])
+        tr = tl["transitions"][0]
+        self.assertEqual(
+            (tr["from_clip"], tr["to_clip"], tr["kind"],
+             tr["duration_ticks"]),
+            ("clip_a", "clip_b", "crossfade", S // 2))
+        self.assertEqual([e["id"] for e in tl["effects"]], ["fx_blur"])
+        fx = tl["effects"][0]
+        self.assertEqual(
+            (fx["clip"], fx["effect_kind"], fx["intensity"]),
+            ("clip_a", "blur", 0.5))
+        self.assertEqual([t["id"] for t in tl["texts"]], ["txt_titre"])
+        self.assertEqual(tl["texts"][0]["text"], "Titre")
+        self.assertEqual(
+            (tl["transitions_total"], tl["effects_total"],
+             tl["texts_total"]), (1, 1, 1))
+        self.assertFalse(tl["transitions_truncated"])
+        self.assertNotIn("ne-doit-pas-fuiter", json.dumps(tl))
+        # L'autre timeline voit ses propres transition/effet, pas ceux-ci.
+        autre = self.call("yourcut.timeline_get",
+                          project_id="yc_montage", timeline_id="tl_autre")
+        self.assertEqual([t["id"] for t in autre["transitions"]],
+                         ["tr_autre"])
+        self.assertEqual([e["id"] for e in autre["effects"]],
+                         ["fx_autre"])
+        # Spec MCP alignée : la sortie déclare les trois sections.
+        spec = next(s for s in tool_specs()
+                    if s["name"] == "yourcut.timeline_get")
+        props = spec["outputSchema"]["properties"]
+        for key, mot_fr in (("transitions", "transitions"),
+                            ("effects", "effets"), ("texts", "textes")):
+            self.assertIn(key, props)
+            self.assertIn(mot_fr, spec["description"])
 
     # -- assets --------------------------------------------------------------
     def test_asset_list_and_probe(self):
@@ -269,8 +360,14 @@ class ReadToolsTest(unittest.TestCase):
     def test_not_linked_and_invalid_bundle(self):
         empty = Path(self.tmp.name) / "vide"
         empty.mkdir()
+        # Vague 2 : racine existante sans bundle = liste vide,
+        # pas « pas lié » ; les autres outils gardent not_linked.
+        listing = ReadTools(empty).project_list()
+        self.assertEqual(listing["projects"], [])
+        self.assertEqual(listing["total"], 0)
+        self.assertFalse(listing["truncated"])
         with self.assertRaises(ReadToolError) as ctx:
-            ReadTools(empty).project_list()
+            ReadTools(empty).project_get({"project_id": "yc_x"})
         self.assertEqual(ctx.exception.code, "yourcut_not_linked")
         with self.assertRaises(ReadToolError) as ctx:
             ReadTools(Path(self.tmp.name) / "absent").project_list()

@@ -29,10 +29,10 @@ class TestManifeste(unittest.TestCase):
     def test_manifeste_a_jour_sans_derive(self):
         self.assertEqual(generer_manifeste.construire(), self.m)
 
-    def test_non_deploye_par_defaut(self):
+    def test_deploye_mcp_unique(self):
         d = self.m["deployment"]
-        self.assertEqual(d["status"], "not_deployed")
-        self.assertIs(d["feature_flag_default"], False)
+        self.assertEqual(d["status"], "deployed")
+        self.assertIs(d["feature_flag_default"], True)
         self.assertIs(d["second_mcp_forbidden"], True)
         self.assertEqual(d["endpoint_unique"],
                          "https://quantum-mcp-nlox.vercel.app/mcp")
@@ -73,7 +73,7 @@ class TestManifeste(unittest.TestCase):
                     "yourcut.publish_metric_get", "yourcut.publish_update",
                     "yourcut.publish_cancel"):
             self.assertIn(nom, self.outils)
-        self.assertEqual(len(self.outils), 83)
+        self.assertEqual(len(self.outils), 85)
         self.assertEqual(len(self.m["excluded_not_exposed"]), 17)
 
     def test_noms_geles_et_hashes(self):

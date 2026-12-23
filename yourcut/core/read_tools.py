@@ -240,60 +240,119 @@ _FINE_PARAMS = {
                             values=["nlox_reframe_blur"]),
                      _param("reframe_mode", "enum",
                             values=["fill", "blur_fill"]),
+                     _param("bg_style", "enum",
+                            values=["cover", "mirror"]),
                      _param("blur_sigma", "number", min=1, max=100),
                      _param("focal_x", "number", min=0, max=1),
                      _param("focal_y", "number", min=0, max=1)],
+    # Lot B EffectCraft P0 (2026-12-23) : alignés sur
+    # core.operations.EFFECT_PARAM_SPECS (source de vérité pose).
+    "blur": [_param("radius", "number", min=0, max=50)],
+    "rotation": [_param("angle_deg", "number", min=-15, max=15),
+                 _param("decay", "number", min=0, max=30)],
+    "subject_track": [_param("seed_x", "number", min=0, max=1),
+                      _param("seed_y", "number", min=0, max=1),
+                      _param("seed_w", "number", min=0.01, max=1),
+                      _param("seed_h", "number", min=0.01, max=1)],
+    "brightness_contrast": [
+        _param("brightness", "number", min=-1, max=1),
+        _param("contrast", "number", min=-1, max=1)],
+    "saturation": [_param("saturation_amount", "number",
+                          min=0, max=3)],
+    "crop": [_param("crop_left", "number", min=0, max=0.9),
+             _param("crop_top", "number", min=0, max=0.9),
+             _param("crop_right", "number", min=0, max=0.9),
+             _param("crop_bottom", "number", min=0, max=0.9)],
+    "scale_position": [_param("scale_factor", "number",
+                              min=0.05, max=4),
+                       _param("pos_x", "number", min=-1, max=1),
+                       _param("pos_y", "number", min=-1, max=1)],
+    "opacity": [_param("opacity_amount", "number", min=0, max=1)],
+    "chroma_key": [_param("similarity", "number", min=0.01, max=1),
+                   _param("blend", "number", min=0, max=1),
+                   _param("chroma_color", "enum",
+                          values=["green", "blue", "magenta"])],
+    "audio_gain": [_param("gain_db", "number", min=-60, max=12)],
+    "audio_fade": [_param("fade_in_ms", "integer", min=0, max=60000),
+                   _param("fade_out_ms", "integer", min=0,
+                          max=60000)],
+    "loudness_normalize": [_param("target_lufs", "number",
+                                  min=-40, max=-6)],
+    # Vague2 agent-09 : couleur timeline étendue (color_update).
+    "color": [_param("brightness", "number", min=-1, max=1),
+              _param("contrast", "number", min=-1, max=1),
+              _param("saturation_amount", "number", min=0, max=3),
+              _param("temperature", "number", min=-1, max=1),
+              _param("tint", "number", min=-1, max=1),
+              _param("gamma", "number", min=0.1, max=3)],
 }
 
 DEFAULT_EFFECT_CATALOG: list[dict[str, Any]] = [
-    # Kinds posables par plan IA (core.operations.EFFECT_KINDS) et
-    # rendus par le moteur local ; intensity 0..1 pilote l'effet.
-    *[{"id": kind, "name_fr": name, "category": "montage_ia",
+    # Lot B EffectCraft P0 (2026-12-23) : les 22 entrées sont
+    # TOUTES posables par plan IA (core.operations.EFFECT_KINDS,
+    # yourcut.effect_add/effect_update) et rendues par le moteur
+    # local FFmpeg (jobs_render). Avant : 9 annoncées mais refusées
+    # à la pose, blur annonçait radius sans l'accepter, subject_track
+    # sans seed posable. intensity 0..1 pilote chaque effet quand
+    # aucun paramètre fin n'est fourni (défauts dans
+    # core.operations.resolve_effect_params) ; flash/whip respectent
+    # désormais intensity (amplitude/offset+flou proportionnels).
+    *[{"id": kind, "name_fr": name, "category": category,
+       "posable": True, "rendered": True,
+       **({"note_fr": note} if note else {}),
        "params": [_param("intensity", "number", min=0, max=1,
                          default=0.5),
                   *_FINE_PARAMS.get(kind, [])]}
-      for kind, name in (
-          ("fade_in", "Fondu entrant"), ("fade_out", "Fondu sortant"),
-          ("zoom", "Zoom"), ("color", "Couleur"),
-          ("shake", "Shake sur accent"), ("punch_zoom", "Punch zoom"),
-          ("rotation", "Rotation"), ("velocity_curve", "Velocity"),
-          ("flash", "Flash"), ("whip", "Whip pan"),
-          ("reframe_fill", "Reframe plein cadre"),
-          ("subject_track", "Tracking sujet"))],
-    {"id": "blur", "name_fr": "Flou", "category": "image",
-     "params": [_param("radius", "number", min=0, max=100, default=8)]},
-    {"id": "brightness_contrast", "name_fr": "Luminosité / contraste",
-     "category": "couleur",
-     "params": [_param("brightness", "number", min=-1, max=1, default=0),
-                _param("contrast", "number", min=-1, max=1, default=0)]},
-    {"id": "saturation", "name_fr": "Saturation", "category": "couleur",
-     "params": [_param("amount", "number", min=0, max=3, default=1)]},
-    {"id": "crop", "name_fr": "Recadrage", "category": "image",
-     "params": [_param("left", "number", min=0, max=1, default=0),
-                _param("top", "number", min=0, max=1, default=0),
-                _param("right", "number", min=0, max=1, default=0),
-                _param("bottom", "number", min=0, max=1, default=0)]},
-    {"id": "scale_position", "name_fr": "Échelle / position",
-     "category": "image",
-     "params": [_param("scale", "number", min=0.01, max=10, default=1),
-                _param("x", "number", default=0),
-                _param("y", "number", default=0)]},
-    {"id": "opacity", "name_fr": "Opacité", "category": "image",
-     "params": [_param("amount", "number", min=0, max=1, default=1)]},
-    {"id": "chroma_key", "name_fr": "Incrustation chroma",
-     "category": "image",
-     "params": [_param("similarity", "number", min=0, max=1, default=0.3),
-                _param("blend", "number", min=0, max=1, default=0.1)]},
-    {"id": "audio_gain", "name_fr": "Gain audio", "category": "audio",
-     "params": [_param("gain_db", "number", min=-60, max=24, default=0)]},
-    {"id": "audio_fade", "name_fr": "Fondu audio", "category": "audio",
-     "params": [_param("in_ticks", "integer", min=0, default=0),
-                _param("out_ticks", "integer", min=0, default=0)]},
-    {"id": "loudness_normalize", "name_fr": "Normalisation loudness",
-     "category": "audio",
-     "params": [_param("target_lufs", "number", min=-40, max=-6,
-                       default=-14)]},
+      for kind, name, category, note in (
+          ("fade_in", "Fondu entrant", "montage_ia", None),
+          ("fade_out", "Fondu sortant", "montage_ia", None),
+          ("zoom", "Zoom", "montage_ia", None),
+          ("color", "Couleur", "montage_ia",
+           "intensity legacy ou paramètres fins brightness/"
+           "contrast/saturation_amount/temperature/tint/gamma ; "
+           "pas de LUT timeline (yourcut.lut_apply = artefact)."),
+          ("shake", "Shake sur accent", "montage_ia", None),
+          ("punch_zoom", "Punch zoom", "montage_ia", None),
+          ("rotation", "Rotation", "montage_ia", None),
+          ("velocity_curve", "Velocity", "montage_ia", None),
+          ("flash", "Flash", "montage_ia",
+           "Amplitude proportionnelle à intensity (0 = aucun flash)."),
+          ("whip", "Whip pan", "montage_ia",
+           "Décalage et flou proportionnels à intensity."),
+          ("reframe_fill", "Reframe plein cadre", "montage_ia",
+           "blur_fill + bg_style mirror (reflet vertical, raccord "
+           "continu) ou cover (fond zoomé, défaut)."),
+          ("subject_track", "Tracking sujet", "montage_ia",
+           "seed_x/y/w/h requis ensemble pour rendre ; sans seed "
+           "le rendu refuse honnêtement (pas de modèle visage)."),
+          ("blur", "Flou", "image",
+           "radius (sigma) optionnel ; sinon 20 x intensity."),
+          ("brightness_contrast", "Luminosité / contraste",
+           "couleur", "intensity 0,5 = neutre."),
+          ("saturation", "Saturation", "couleur",
+           "saturation_amount 0 = niveaux de gris, 1 = neutre ; "
+           "sinon 2 x intensity."),
+          ("crop", "Recadrage", "image",
+           "Fractions rognées par bord, recadré plein cadre ; "
+           "gauche+droite et haut+bas < 1."),
+          ("scale_position", "Échelle / position", "image",
+           "scale_factor 0,05-4, pos_x/pos_y en fraction du "
+           "canvas, fond noir révélé."),
+          ("opacity", "Opacité", "image",
+           "Opacité sur fond noir (pas de compositing multi-pistes "
+           "dans le rendu local)."),
+          ("chroma_key", "Incrustation chroma", "image",
+           "Couleur clé rendue transparente sur fond noir "
+           "(pas de compositing multi-pistes local)."),
+          ("audio_gain", "Gain audio", "audio",
+           "gain_db -60..+12 ; sinon ±12 dB selon intensity."),
+          ("audio_fade", "Fondu audio", "audio",
+           "fade_in_ms/fade_out_ms ; sinon intensity x 1 s."),
+          ("loudness_normalize", "Normalisation loudness", "audio",
+           "loudnorm une passe par clip vers target_lufs "
+           "(défaut -14 à intensity 0,5)."))],
 ]
+
 
 DEFAULT_TRANSITION_CATALOG: list[dict[str, Any]] = [
     {"id": "cut", "name_fr": "Coupe franche", "category": "base",
@@ -384,7 +443,10 @@ class ReadTools:
     """Les 14 outils de lecture sur une racine de bundles locale.
 
     ``root`` : dossier contenant des bundles ``*.yourcut/`` (ou un bundle
-    unique). Racine absente/vide → ``yourcut_not_linked`` honnête.
+    unique). Racine absente → ``yourcut_not_linked`` honnête ; racine
+    existante sans bundle → ``project_list`` répond liste vide
+    (``total: 0``, vague 2), les autres outils gardent
+    ``yourcut_not_linked``.
     """
 
     def __init__(self, root: str | Path):
@@ -392,7 +454,7 @@ class ReadTools:
 
     # -- découverte ------------------------------------------------------
 
-    def _bundle_dirs(self) -> list[Path]:
+    def _bundle_dirs(self, *, allow_empty: bool = False) -> list[Path]:
         if not self.root.is_dir():
             raise ReadToolError(
                 "yourcut_not_linked",
@@ -404,14 +466,15 @@ class ReadTools:
             if child.is_dir() and (child / "yourcut.json").is_file()
             and not child.is_symlink()
         ]
-        if not dirs:
+        if not dirs and not allow_empty:
             raise ReadToolError(
                 "yourcut_not_linked",
                 "Aucun projet YourCut lié dans la racine locale.")
         return dirs
 
-    def _bundles(self) -> list[_Bundle]:
-        return [_Bundle(d) for d in self._bundle_dirs()]
+    def _bundles(self, *, allow_empty: bool = False) -> list[_Bundle]:
+        return [_Bundle(d)
+                for d in self._bundle_dirs(allow_empty=allow_empty)]
 
     def _project(self, project_id: str) -> _Bundle:
         for bundle in self._bundles():
@@ -446,7 +509,10 @@ class ReadTools:
         args = args or {}
         _check_args(args, {"limit"}, "yourcut.project_list")
         limit = _limit(args)
-        summaries = [self._project_summary(b) for b in self._bundles()]
+        # Racine existante sans bundle = zéro projet (liste vide),
+        # pas « pas lié » ; racine absente = yourcut_not_linked.
+        summaries = [self._project_summary(b)
+                     for b in self._bundles(allow_empty=True)]
         page, meta = _page(summaries, limit)
         return {"projects": page, **meta}
 
@@ -491,7 +557,46 @@ class ReadTools:
                 duration = max(duration, int(end))
             track = str(clip.get("track", "?"))
             tracks[track] = tracks.get(track, 0) + 1
-        page, meta = _page(_sanitize(clips), _limit(args, default=100))
+        limit = _limit(args, default=100)
+        page, meta = _page(_sanitize(clips), limit)
+        # Relecture du montage complet (lot A FilmCraft P0) : sans les
+        # sections transitions/effects/texts du bundle, l'IA pose une
+        # transition ou un effet puis ne peut pas vérifier ce qu'elle a
+        # fait sans rendre. Transitions et effets sont filtrés sur les
+        # clips de CETTE timeline (une autre timeline ne fuit pas ; une
+        # transition dont un seul côté est ici reste visible, c'est un
+        # montage cassé à montrer, pas à cacher). Les textes n'ont pas
+        # de timeline_id dans le modèle : section projet renvoyée telle
+        # quelle. Même pagination ``limit`` que les clips, totaux
+        # explicites par section, sanitisation chemins/secrets incluse.
+        clip_ids = {c.get("id") for c in clips}
+        clip_start = {c.get("id"): c.get("start_ticks") or 0
+                      for c in clips}
+        referenced_fx = {
+            fx_id for clip in clips
+            for fx_id in (clip.get("effects") or [])
+            if isinstance(fx_id, str)}
+        transitions = sorted(
+            (t for t in bundle.section("transitions")
+             if t.get("from_clip") in clip_ids
+             or t.get("to_clip") in clip_ids),
+            key=lambda t: (clip_start.get(t.get("from_clip"), 0),
+                           str(t.get("id", ""))))
+        effects = sorted(
+            (e for e in bundle.section("effects")
+             if e.get("clip") in clip_ids
+             or e.get("id") in referenced_fx),
+            key=lambda e: (str(e.get("clip", "")),
+                           str(e.get("id", ""))))
+        texts = sorted(
+            bundle.section("texts"),
+            key=lambda t: (str(t.get("track", "")),
+                           t.get("start_ticks") or 0,
+                           str(t.get("id", ""))))
+        transitions_page, transitions_meta = _page(
+            _sanitize(transitions), limit)
+        effects_page, effects_meta = _page(_sanitize(effects), limit)
+        texts_page, texts_meta = _page(_sanitize(texts), limit)
         return {
             "project_id": bundle.project_id,
             "revision": bundle.doc.get("revision"),
@@ -502,6 +607,15 @@ class ReadTools:
             "tracks": [{"track": t, "clips": n}
                        for t, n in sorted(tracks.items())],
             "clips": page,
+            "transitions": transitions_page,
+            "transitions_total": transitions_meta["total"],
+            "transitions_truncated": transitions_meta["truncated"],
+            "effects": effects_page,
+            "effects_total": effects_meta["total"],
+            "effects_truncated": effects_meta["truncated"],
+            "texts": texts_page,
+            "texts_total": texts_meta["total"],
+            "texts_truncated": texts_meta["truncated"],
             **meta,
         }
 
@@ -592,8 +706,43 @@ class ReadTools:
         return {"source": source, "entries": page, **meta}
 
     def effect_catalog(self, args: dict[str, Any] | None = None) -> dict[str, Any]:
-        return self._catalog(args or {}, "yourcut.effect_catalog",
-                             "effects.json", DEFAULT_EFFECT_CATALOG)
+        result = self._catalog(args or {}, "yourcut.effect_catalog",
+                               "effects.json", DEFAULT_EFFECT_CATALOG)
+        # Honnêteté catalogue (lot B) : un bundle peut remplacer le
+        # catalogue servi ; chaque entrée est annotée posable/rendue
+        # selon la source unique core.operations.EFFECT_KINDS, pour
+        # qu'une IA ne tente jamais un effet refusé à la pose sans
+        # le savoir. Import local : évite tout cycle au chargement.
+        from yourcut.core.operations import EFFECT_KINDS
+        builtin = {e["id"]: e for e in DEFAULT_EFFECT_CATALOG}
+        for entry in result.get("entries") or []:
+            if isinstance(entry, dict):
+                posable = entry.get("id") in EFFECT_KINDS
+                entry["posable"] = posable
+                if posable:
+                    # Params/note du bundle jamais servis tels quels
+                    # pour un effet posable : sinon un bundle peut
+                    # annoncer des paramètres refusés à la pose
+                    # (annoncé != utilisable). Nom/catégorie du
+                    # bundle conservés, contrat = builtin.
+                    entry["params"] = copy.deepcopy(
+                        builtin[entry["id"]]["params"])
+                    if "note_fr" in builtin[entry["id"]]:
+                        entry["note_fr"] = builtin[entry["id"]][
+                            "note_fr"]
+                    else:
+                        entry.pop("note_fr", None)
+                # text_center : rendu legacy, volontairement non
+                # créable (les titres passent par text.set).
+                entry["rendered"] = posable \
+                    or entry.get("id") == "text_center"
+                if not posable:
+                    entry["note_fr"] = (
+                        "Non posable par yourcut.effect_add"
+                        + (" (rendu legacy seulement)."
+                           if entry["rendered"] else
+                           " ni rendu localement : non disponible."))
+        return result
 
     def transition_catalog(self, args: dict[str, Any] | None = None) -> dict[str, Any]:
         return self._catalog(args or {}, "yourcut.transition_catalog",
@@ -1099,13 +1248,24 @@ TOOL_SPECS: list[dict[str, Any]] = [
                    "documents": {"type": "array"},
                    "counts": {"type": "object"}})),
     _spec("yourcut.timeline_get",
-          "Timeline d'un projet : pistes et clips en ticks, paginés.",
+          "Timeline d'un projet : pistes, clips en ticks, transitions, "
+          "effets et textes du montage (relecture complète avant rendu), "
+          "paginés par limit, totaux par section.",
           _input({"project_id": _ID_SCHEMA, "timeline_id": _ID_SCHEMA,
                   "limit": _limit_schema(100, 200)}, ["project_id"]),
           _output({**_PROJECT_PROPS, "timeline_id": _ID_SCHEMA,
                    "duration_ticks": {"type": "integer"},
                    "tracks": {"type": "array"},
-                   "clips": {"type": "array"}})),
+                   "clips": {"type": "array"},
+                   "transitions": {"type": "array"},
+                   "transitions_total": {"type": "integer"},
+                   "transitions_truncated": {"type": "boolean"},
+                   "effects": {"type": "array"},
+                   "effects_total": {"type": "integer"},
+                   "effects_truncated": {"type": "boolean"},
+                   "texts": {"type": "array"},
+                   "texts_total": {"type": "integer"},
+                   "texts_truncated": {"type": "boolean"}})),
     _spec("yourcut.asset_list",
           "Assets d'un projet (par asset_id, jamais par chemin).",
           _input({"project_id": _ID_SCHEMA,

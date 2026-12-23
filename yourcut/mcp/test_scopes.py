@@ -22,14 +22,14 @@ def visible_names(granted, tools=ALL_TOOLS):
 
 
 class TestTable(unittest.TestCase):
-    def test_83_tools_38_read_45_write_scope(self):
-        self.assertEqual(len(TOOL_SCOPES), 83)
+    def test_85_tools_40_read_45_write_scope(self):
+        self.assertEqual(len(TOOL_SCOPES), 85)
         reads = [n for n, s in TOOL_SCOPES.items() if s == SCOPE_READ]
         writes = [n for n, s in TOOL_SCOPES.items() if s == SCOPE_WRITE]
         # 14 lecture de base + job_status/job_list + 14 canoniques
         # lecture (dont publish_metric_get) + music_analyze hors cœur
-        # + 3 SoundCraft DAW lecture (2026-12-23)
-        self.assertEqual(len(reads), 38)
+        # + 3 SoundCraft DAW lecture + text_list/text_get (vague 2)
+        self.assertEqual(len(reads), 40)
         self.assertEqual(len(writes), 45)  # 42 + 3 SoundCraft DAW écriture renforcée (2026-12-23)
 
     def test_canonical_waves_read_write_rest_unlisted(self):
@@ -168,7 +168,7 @@ class TestFilterToolsList(unittest.TestCase):
 
     def test_read_only_sees_no_write(self):
         names = visible_names([SCOPE_READ])
-        self.assertEqual(len(names), 38)
+        self.assertEqual(len(names), 40)
         self.assertNotIn("yourcut.plan_preview", names)
         self.assertNotIn("yourcut.timeline_apply_operations", names)
 

@@ -21,7 +21,11 @@ YourCut **en ligne**, avec ses capacités annoncées, et que
   solution téléphone, plus tard.
 - **Relais sur machine toujours allumée** (machine Muse, serveur
   maison) : la solution fiable immédiate, ci-dessous. C'est elle
-  qui annonce les 74 capacités branchées du moteur local.
+  qui annonce les capacités branchées du moteur local, dérivées de
+  `yourcut/mcp/scopes.py` (`TOOL_SCOPES`, jamais recopiées ici :
+  83 outils au 2026-12-23, 38 lecture + 45 écriture ; le compte qui
+  fait foi est celui annoncé par l'appareil, `yourcut.device_status`,
+  pas cette prose).
 
 ## Relais machine (`yourcut-relay`)
 

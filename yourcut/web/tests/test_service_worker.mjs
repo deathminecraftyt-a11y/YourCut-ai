@@ -13,6 +13,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 const SOURCE = readFileSync(join(here, "..", "service-worker.js"), "utf8");
 const ORIGIN = "https://example.test";
 const SCOPE = ORIGIN + "/app/";
+/* Nom du cache courant lu dans la source : le test suit les bumps. */
+const CACHE_NAME = SOURCE.match(/CACHE_NAME = "([^"]+)"/)[1];
 
 /* Charge un SW neuf. `routes` : url -> {status, body} | "offline".
    Toute URL absente répond 404. Retourne listeners, caches et journal fetch. */
@@ -179,7 +181,7 @@ test("navigation en ligne : l'index en cache est rafraîchi", async () => {
 test("code (styles.css) : réseau d'abord, jamais l'ancien JS/CSS", async () => {
   const routes = { ...ALL_OK, [SCOPE + "styles.css"]: { body: "css v2" } };
   const sw = loadSW(routes);
-  sw.seedCache("yourcut-web-v16", { [SCOPE + "styles.css"]: "css v1" });
+  sw.seedCache(CACHE_NAME, { [SCOPE + "styles.css"]: "css v1" });
   const first = await sw.fire("fetch", sw.req("styles.css"));
   assert.equal(await first.response.text(), "css v2"); // frais dès le 1er fetch
 });
@@ -187,7 +189,7 @@ test("code (styles.css) : réseau d'abord, jamais l'ancien JS/CSS", async () => 
 test("no-cache (demo-projects.json) : réseau d'abord, cache en repli", async () => {
   const routes = { ...ALL_OK, [SCOPE + "demo-projects.json"]: { body: "démo fraîche" } };
   const sw = loadSW(routes);
-  sw.seedCache("yourcut-web-v16", { [SCOPE + "demo-projects.json"]: "démo périmée" });
+  sw.seedCache(CACHE_NAME, { [SCOPE + "demo-projects.json"]: "démo périmée" });
   const fresh = await sw.fire("fetch", sw.req("demo-projects.json", { cache: "no-cache" }));
   assert.equal(await fresh.response.text(), "démo fraîche");
   sw.setOnline(false);

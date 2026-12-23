@@ -19,7 +19,7 @@ const { formatDuration, isValidProject, filterProjects, clipAtTime,
         normalizeLinkCode, LOGIN_HINT_KEY, DEFAULT_LOGIN_HINT,
         WELCOME_INTENTS, normalizeLoginHintEmail, resolvePrefillEmail,
         resolveAccountRole, resolveWhoami, validateTokenResponse, isFirstLaunch,
-        isPendingFresh, readBoundedJson } =
+        isPendingFresh, readBoundedJson, resolveStateBadge } =
   require(join(here, "..", "app.js"));
 const ETAT = "e".repeat(43);
 const DEFI = "d".repeat(43);
@@ -803,4 +803,20 @@ test("sfxGuard + buildSfxUrl : Freesound CC0, NC/ND/SA/provenance refusés", () 
   assert.equal(proof.kind, "sfx");
   assert.equal(proof.provenance, "freesound");
   assert.equal(proof.sha256.length, 64);
+});
+
+test("resolveStateBadge : état réel, jamais démo figée", () => {
+  assert.equal(resolveStateBadge({}).label, "Démo locale · lecture seule");
+  assert.equal(resolveStateBadge({ localMode: true }).label,
+    "Local sans compte · projets démo");
+  assert.equal(resolveStateBadge({ connected: true, localMode: true }).label,
+    "Connecté à Quantum · projets démo locaux");
+  assert.equal(resolveStateBadge({ paired: true }).label,
+    "Appareil appairé · heartbeat en cours");
+  assert.equal(resolveStateBadge({ paired: true, paused: true, online: true }).label,
+    "Appareil appairé · en pause");
+  assert.equal(resolveStateBadge({ paired: true, online: true, connected: true }).label,
+    "Appareil appairé · en ligne");
+  assert.match(resolveStateBadge({ paired: true, online: true }).title,
+    /project_list/);
 });

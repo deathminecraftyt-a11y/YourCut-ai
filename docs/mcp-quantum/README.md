@@ -1,49 +1,68 @@
-# Intégration YourCut → MCP Quantum unique — préparation (NON déployé)
+# Intégration YourCut → MCP Quantum unique — déployé (guide v1.24.0)
 
-> **État au 2026-12-22 : préparation seulement. Aucun déploiement.**
-> Décision de Nlox : `yourcut.*` rejoint le MCP Quantum unique en
-> **toute dernière étape**, quand tout le reste est fini et prouvé.
-> Ce dossier prépare cette étape sans la franchir : manifeste dérivé
-> des sources de vérité, scopes, guide et portes de vérification.
-> Il n'existe pas et il n'existera pas de MCP YourCut séparé, ni de
-> seconde URL, ni de second compte.
+> **État au 2026-12-23 : `yourcut.*` est live dans le MCP Quantum
+> unique** (guide v1.24.0, 197 outils, 90 `yourcut.*` = 83 dispatch
+> montage de ce dépôt + 7 méta relais côté serveur MCP). Il n'existe
+> pas et il n'existera pas de MCP YourCut séparé, ni de seconde URL,
+> ni de second compte. Ce dossier tient le manifeste dérivé des
+> sources de vérité, les scopes et les portes de vérification.
+> Erreurs, pagination/`truncated`, compteurs et liste exacte des
+> régénérations : voir **`ERREURS-PAGINATION.md`** (même dossier).
 
 ## Fichiers
 
 | Fichier | Rôle |
 |---|---|
-| `manifeste.json` | Manifeste machine de l'intégration (77 outils, scopes, approbations, hashes de schémas, exclus, état `not_deployed`) |
-| `generer_manifeste.py` | Régénère le manifeste depuis le registre gelé + scopes + specs serveur ; **refuse toute dérive** entre sources |
-| `test_manifeste.py` | 8 tests : dérive, non-déploiement, comptes, scope≠approbation, exclus, noms gelés, aucun secret |
-| `AUDIT-CRITIC-LOOP.md` | Revue adversariale de cette préparation (failles trouvées, corrigées ou assumées) |
+| `manifeste.json` | Manifeste machine des **83 outils dispatch** (scopes, approbations, hashes de schémas, 17 exclus) — généré, ne jamais éditer à la main |
+| `generer_manifeste.py` | Régénère le manifeste depuis le registre + scopes + specs serveur ; **refuse toute dérive** entre sources |
+| `test_manifeste.py` | Tests : dérive, comptes, scope≠approbation, exclus, noms gelés, aucun secret |
+| `ERREURS-PAGINATION.md` | Contrat erreurs/pagination honnête, définitions des compteurs, régénérations intégrateur |
+| `AUDIT-CRITIC-LOOP.md` | Revue adversariale **datée 2026-12-22** (préparation, avant déploiement) — historique, ne décrit plus l'état |
 
-Vérifier / régénérer :
+Vérifier / régénérer (régénération = lot intégrateur, avec bump de
+guide et connecteur dans le même lot) :
 
 ```text
 python3 docs/mcp-quantum/generer_manifeste.py --check
 python3 docs/mcp-quantum/test_manifeste.py
 ```
 
-## Ce que le manifeste prouve (2026-12-22)
+⚠️ Au 2026-12-23, `--check` **échoue (dérive)** : descriptions
+`transition_set` (xfade) et `timeline_get` (transitions/effets/textes
+relisibles) + schémas effets ont bougé en vague 2 sans régénération.
+Diff exact et ordre des régénérations : `ERREURS-PAGINATION.md` §5.
+Tant que ce n'est pas régénéré/déployé, le MCP en ligne sert encore
+l'ancien texte « le rendu local n'applique pas encore les
+transitions », alors que le xfade FFmpeg est branché depuis `601e5ba`.
 
-- **77 outils exposables** : 35 en `quantum:yourcut:read`,
-  42 en `quantum:yourcut:write` (write inclut read,
-  `quantum:full` inclut YourCut). Canoniques 34/34 branchés.
-- Approbations : 39 `none` (lecture + 4 exceptions documentées),
-  16 `plan` (plan exact approuvé, hash, usage unique),
-  22 `enhanced` (approbation renforcée distincte : rendu, import,
+## Ce que le manifeste prouve (2026-12-23)
+
+- **83 outils dispatch** : 38 en `quantum:yourcut:read`,
+  45 en `quantum:yourcut:write` (write inclut read,
+  `quantum:full` inclut YourCut). Registre : `branche_reel: 83`,
+  `declare_non_branche: 0` — `voice_generate`, `render_create`,
+  `export_interchange` et les 6 `audio_*` SoundCraft sont branchés.
+- Approbations : 42 `none` (38 lecture + 4 exceptions write
+  documentées), 16 `plan` (plan exact approuvé, hash, usage unique),
+  25 `enhanced` (approbation renforcée distincte : rendu, import,
   génération, paquet de publication local).
 - Cohérence exacte, vérifiée par le générateur : specs du serveur
-  local = table des scopes = capacités du relais = registre gelé
+  local = table des scopes = capacités du relais = registre
   (scope par outil). Toute divergence fait échouer la génération.
-- **17 entrées exclues, jamais listées** : candidats hors cœur
-  (collaboration, marketplace/plugins, système). Les 4 publish_*
-  sont exposés en mode honnête sans connecteur : `publish_create`
-  prépare un paquet local (`published=false`, envoi manuel),
-  `publish_metric_get`/`publish_update`/`publish_cancel` refusent
-  `connector_unavailable` avant toute approbation.
+- **17 entrées exclues, jamais listées** : collaboration,
+  commentaires, marketplace/plugins, partage, système. Les 4
+  publish_* sont exposés en mode honnête sans connecteur :
+  `publish_create` prépare un paquet local (`published=false`, envoi
+  manuel), `publish_metric_get`/`publish_update`/`publish_cancel`
+  refusent `connector_unavailable` avant toute approbation.
 - Chaque schéma d'entrée/sortie est hashé (SHA-256 du JSON canonique)
   pour détecter un changement de schéma côté MCP sans relecture.
+- Les **7 méta relais** (`status`, `capabilities`, `device_*`,
+  `pairing_*`, `command_status`) portent le total exposé à 90 mais
+  vivent côté serveur MCP : hors manifeste, à déclarer explicitement
+  lors de la prochaine régénération (voir ERREURS-PAGINATION §1/§5).
+- Matrice fonctionnalités : **33/1320 prouvées IA** — pas un compteur
+  d'outils, ne jamais promettre « toutes les fonctionnalités ».
 
 ## Scopes et consentement
 
@@ -66,7 +85,7 @@ quantum:full            inclut yourcut
   `job_cancel` (arrête du travail),
   `job_priority_set` (réordonne la file seulement).
 
-## Architecture cible (rappel)
+## Architecture
 
 ```text
 IA (Claude…) ── MCP Quantum unique ── relais ── backend YourCut local lié
@@ -76,41 +95,47 @@ IA (Claude…) ── MCP Quantum unique ── relais ── backend YourCut lo
 
 Sans backend local lié : erreur `yourcut_not_linked`, proposer
 l'appairage, ne rien inventer. Les médias ne partent pas sur un
-serveur par défaut.
+serveur par défaut. Appareil hors ligne = refus typé honnête, jamais
+de faux succès ; le relais doit fonctionner téléphone verrouillé
+(pas éteint).
 
-## Portes obligatoires avant tout déploiement (dernière étape)
+## Portes à chaque lot touchant la surface (règle du guide)
 
-1. [ ] Décision explicite de Nlox de déployer (dernière étape absolue).
-2. [ ] `generer_manifeste.py --check` vert sur le commit déployé ;
-       hash du manifeste cité dans le commit MCP.
-3. [ ] Chapitre guide IA `06-yourcut-montage.md` **régénéré depuis ce
-       manifeste** (l'actuel décrit 41 outils, périmé) et version du
-       guide incrémentée côté MCP, parité guide ↔ `tools/list` prouvée
-       par test.
-4. [ ] Côté MCP Quantum : service `yourcut` dans l'énumération,
-       scopes ci-dessus, feature flag **défaut off**, dispatch relais
-       limité aux 68 capacités du manifeste (fail-closed hors liste).
-5. [ ] Tests MCP : filtrage `tools/list` par scope, `insufficient_scope`,
-       `yourcut_not_linked`, approbation requise sur écriture,
-       révocation d'appareil, aucun outil exclu listé.
-6. [ ] Preuve live authentifiée : `tools/list` réel + un appel lecture
-       + un cycle écriture approuvée sur appareil réel, journal vérifié.
-7. [ ] Rollback prêt : flag off = `yourcut.*` disparaît de
-       `tools/list` sans toucher aux autres services (déjà vécu :
-       retrait du live le 2026-12-21, revert propre).
+1. [ ] Sources d'abord : registre/specs/scopes alignés (schémas,
+       descriptions) — liste courante dans ERREURS-PAGINATION §5.1
+       (`pan_left`/`pan_right`, `anyOf` music_analyze/asset_scene_list,
+       docstring text_update, outputSchema des listes).
+2. [ ] Manifeste régénéré, `--check` vert, hash cité ; statut de
+       déploiement et méta hors manifeste à jour dans le générateur.
+3. [ ] Guide MCP : `GUIDE_VERSION` incrémentée **dans le même lot**
+       que manifeste et connecteur, chapitre YourCut régénéré depuis
+       le manifeste (l'ancien `docs/guide-ia/06-yourcut-montage.md`
+       décrit 41 outils : périmé), parité guide ↔ `tools/list` prouvée.
+4. [ ] Tests MCP : filtrage par scope, `insufficient_scope`,
+       `yourcut_not_linked`, approbation sur écriture, révocation
+       d'appareil, aucun exclu listé, erreurs/pagination conformes à
+       ERREURS-PAGINATION.
+5. [ ] Preuve live authentifiée après déploiement : guide +
+       `tools/list` relus, une lecture, un cycle écriture approuvée.
+6. [ ] Rollback prêt : flag off = `yourcut.*` disparaît de
+       `tools/list` sans toucher aux autres services.
 
 ## Pièges connus (ne pas retomber dedans)
 
 - `docs/mcp-quantum-yourcut-preparation.patch` et
   `docs/mcp-quantum-yourcut-staged.patch` décrivent **12 outils et un
-  guide v1.6/v1.7** : périmés (le MCP live est bien au-delà, 0
-  `yourcut.*`). Ne pas les appliquer tels quels ; repartir de ce
+  guide v1.6/v1.7** : périmés. Ne pas les appliquer ; repartir de ce
   manifeste.
-- `voice_generate`, `render_create`, `export_interchange` portent le
-  statut historique `declare_non_branche` au registre alors qu'ils
-  sont routés par le serveur en approbation renforcée : le manifeste
-  les expose avec leur statut réel de registre, à ne pas « corriger »
-  sans passer par le registre gelé.
-- Le rendu local n'applique pas encore visuellement transitions/
-  titres/keyframes (état documentaire) : le guide ne doit pas
-  promettre l'inverse avant preuve visuelle.
+- Compteurs : 197 total / 90 exposés / 83 dispatch / 33-1320 matrice
+  sont quatre choses différentes (ERREURS-PAGINATION §1). Annoncer
+  « 83 » comme total exposé, ou la matrice comme des outils, est faux.
+- Rendu local réel (ne plus écrire l'inverse) : transitions appliquées
+  en **xfade FFmpeg** (refus déclarés : `dip_to_color`, non-adjacents,
+  durée invalide → coupe franche + `transitions.refused`), titres
+  **incrustés** (`title_render`), keyframes appliqués. Relecture avant
+  rendu via `timeline_get` (clips, transitions, effets, textes).
+- Pagination YourCut : `limit` + `total` + **`truncated`**, aucun
+  offset/cursor — au-delà du max, la suite est inaccessible, le dire.
+- Erreurs : la couche YourCut émet `{code, message, ...}` sans
+  `retryable` ; la couche Quantum ajoute `retryable`/`details`.
+  Registre des codes et conduite IA : ERREURS-PAGINATION §2.

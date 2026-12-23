@@ -57,12 +57,12 @@ class RegistryToolsTest(unittest.TestCase):
 
     def test_branche_egale_registre(self):
         self.assertEqual(set(BRANCHED), set(registry.BRANCHES_CANONIQUES) | set(registry.BRANCHES_HORS_COEUR))
-        self.assertEqual(len(BRANCHED), 45)  # 34 cœur + 5 hors I + 6 SoundCraft
+        self.assertEqual(len(BRANCHED), 47)  # 34 cœur + 5 hors I + 6 SoundCraft + 2 texte
         self.assertEqual((len(READ_BRANCHED), len(WRITE_BRANCHED),
                           len(PLAN_WRITE_BRANCHED),
                           len(JOB_WRITE_BRANCHED),
                           len(CONNECTOR_WRITE_BRANCHED)),
-                         (22, 18, 2, 1, 2))  # lecture: 14 cœur + 5 hors I + 3 SoundCraft
+                         (24, 18, 2, 1, 2))  # lecture: 14 cœur + 5 hors I + 3 SoundCraft + 2 texte
         specs = tool_specs()
         self.assertEqual({s["name"] for s in specs},
                          {f"yourcut.{n}" for n in BRANCHED})
@@ -79,10 +79,12 @@ class RegistryToolsTest(unittest.TestCase):
                             or spec["name"].endswith(("qa_catalog_list",
                                      "audio_plugin_list")))
         c = registry.compteur()
+        # branche_base 38 depuis 3564f4c (voice/render/export
+        # declare_non_branche -> branche, agent 11 vague 1 §7.1).
         self.assertEqual((c["coeur"], c["branche_base"],
                           c["branche_canonique"],
                           c["canonique_non_enregistre"]),
-                         (72, 35, 34, 0))
+                         (72, 38, 34, 0))
 
     def test_aucun_canonique_restant_refus_connecteur(self):
         restants = [e.nom for e in registry.ENTREES
@@ -145,6 +147,91 @@ class RegistryToolsTest(unittest.TestCase):
                                     "extra": 1})):
             with self.assertRaises(CanonicalToolError, msg=f"{nom}{args}"):
                 self.tools.call(f"yourcut.{nom}", args)
+
+    # -- intégration vague 2 (agent 13) -------------------------------
+
+    def test_vague2_pan_left_right_schema(self):
+        specs = {s["name"]: s for s in tool_specs()}
+        ops = specs["yourcut.audio_session_update"]["inputSchema"][
+            "properties"]["operations"]["items"]["properties"]
+        for champ in ("pan", "pan_left", "pan_right"):
+            self.assertEqual(ops[champ],
+                             {"type": "number", "minimum": -1,
+                              "maximum": 1}, champ)
+        self.assertIn("pan_left", specs[
+            "yourcut.audio_session_update"]["description"])
+
+    def test_vague2_anyof_source_exactement_une(self):
+        specs = {s["name"]: s for s in tool_specs()}
+        attendu = [
+            {"required": ["file"],
+             "not": {"anyOf": [{"required": ["project_id"]},
+                               {"required": ["asset_id"]}]}},
+            {"required": ["project_id", "asset_id"],
+             "not": {"required": ["file"]}}]
+        for nom in ("music_analyze", "asset_scene_list"):
+            schema = specs[f"yourcut.{nom}"]["inputSchema"]
+            self.assertEqual(schema["anyOf"], attendu, nom)
+            self.assertEqual(schema["required"], [], nom)
+            # Ni l'un ni l'autre, les deux, ou moitié de paire :
+            # refus typé avant tout moteur.
+            for args in ({}, {"file": "x.wav", "project_id": "yc_demo",
+                               "asset_id": "a1"},
+                         {"project_id": "yc_demo"},
+                         {"file": "x.wav", "asset_id": "a1"}):
+                with self.assertRaises(CanonicalToolError) as ctx:
+                    self.tools.call(f"yourcut.{nom}", args)
+                self.assertEqual(ctx.exception.code,
+                                 "invalid_argument", (nom, args))
+        # Aucun anyOf inventé ailleurs.
+        for name, spec in specs.items():
+            if name not in ("yourcut.music_analyze",
+                            "yourcut.asset_scene_list"):
+                self.assertNotIn("anyOf", spec["inputSchema"], name)
+
+    def test_vague2_text_list_get(self):
+        doc = json.loads((self.bundle / "yourcut.json").read_text(
+            encoding="utf-8"))
+        tpm = TICKS // 1000
+        doc["texts"] = [
+            {"id": "txt_1", "track": "T1", "start_ticks": 0,
+             "end_ticks": 3000 * tpm, "text": "Titre",
+             "position": "center", "template": "title-royal-center",
+             "chemin_secret": "/ne/doit/pas/fuiter"},
+            {"id": "txt_2", "track": "T2",
+             "start_ticks": 4000 * tpm, "end_ticks": 6000 * tpm,
+             "text": "Bas", "position": "lower_third",
+             "reveal": "pop", "pop_frames": 6, "opacity": 0.9}]
+        (self.bundle / "yourcut.json").write_text(
+            json.dumps(doc), encoding="utf-8")
+        result = self.tools.call("yourcut.text_list",
+                                 {"project_id": "yc_demo"})
+        self.assertEqual(result["total"], 2)
+        self.assertEqual(result["texts"][0]["template_id"],
+                         "title-royal-center")
+        self.assertNotIn("chemin_secret",
+                         json.dumps(result))
+        self.assertEqual(
+            self.tools.call("yourcut.text_list",
+                            {"project_id": "yc_demo",
+                             "position": "lower_third"})["total"], 1)
+        page = self.tools.call("yourcut.text_list",
+                               {"project_id": "yc_demo", "limit": 1})
+        self.assertTrue(page["truncated"])
+        got = self.tools.call("yourcut.text_get",
+                              {"project_id": "yc_demo",
+                               "text_id": "txt_2"})
+        self.assertEqual(got["text"]["text"], "Bas")
+        self.assertEqual(got["text"]["start_ms"], 4000)
+        with self.assertRaises(CanonicalToolError) as ctx:
+            self.tools.call("yourcut.text_get",
+                            {"project_id": "yc_demo",
+                             "text_id": "absent"})
+        self.assertEqual(ctx.exception.code, "text_not_found")
+        with self.assertRaises(CanonicalToolError) as ctx:
+            self.tools.call("yourcut.text_list",
+                            {"project_id": "yc_absent"})
+        self.assertEqual(ctx.exception.code, "project_not_found")
 
     # -- un test par outil branché ------------------------------------
 

@@ -1,12 +1,18 @@
 #!/usr/bin/env python3
 """Génère le manifeste d'intégration YourCut -> MCP Quantum UNIQUE.
 
-Préparation seulement : ce script ne déploie rien, n'ouvre aucun réseau
-et ne contient aucun secret. Le manifeste est DÉRIVÉ des sources de
-vérité locales (registre gelé, table des scopes, specs du serveur
-local) — jamais recopié à la main. Toute dérive entre ces sources
-fait échouer la génération (fail-closed) plutôt que de produire un
-manifeste mensonger.
+YourCut est déployé dans le MCP Quantum unique (guide v1.24.0,
+197 outils, 90 yourcut.* = 83 dispatch + 7 méta relais côté
+serveur MCP, hors manifeste). Ce manifeste décrit 85 dispatch
+(intégration vague 2, + text_list/text_get) : 92 yourcut.* après
+le prochain déploiement + bump de guide, pas avant. Ce script ne déploie rien,
+n'ouvre aucun réseau et ne contient aucun secret. Le manifeste est
+DÉRIVÉ des sources de vérité locales (registre, table des scopes,
+specs du serveur local) — jamais recopié à la main. Toute dérive
+entre ces sources fait échouer la génération (fail-closed) plutôt
+que de produire un manifeste mensonger. Régénérer uniquement dans
+le lot intégrateur : manifeste + bump GUIDE_VERSION + connecteur
+dans le même lot (voir ERREURS-PAGINATION.md §5).
 
 Usage :
     python3 docs/mcp-quantum/generer_manifeste.py           # écrit manifeste.json
@@ -101,11 +107,13 @@ def construire() -> dict:
         "manifest_version": VERSION_MANIFESTE,
         "service": "yourcut",
         "display_name_fr": "YourCut AI by Quantum",
-        # État honnête : préparation, AUCUN déploiement. Le passage en
-        # live est la toute dernière étape, sur décision de Nlox.
+        # Déployé via le MCP Quantum unique (guide v1.24.0 live,
+        # 2026-12-23) ; le manifeste local peut diverger du live
+        # entre deux déploiements : ne jamais annoncer un outil
+        # comme utilisable sans preuve tools/list distante.
         "deployment": {
-            "status": "not_deployed",
-            "feature_flag_default": False,
+            "status": "deployed",
+            "feature_flag_default": True,
             "endpoint_unique": "https://quantum-mcp-nlox.vercel.app/mcp",
             "second_mcp_forbidden": True,
             "auth": "page d'auth Quantum unique (un compte, un consentement)",
@@ -164,16 +172,55 @@ def construire() -> dict:
              "scope_cible": e.scope, "vague": e.vague}
             for e in sorted(exclus, key=lambda x: x.nom_complet)
         ],
+        # Codes réellement émis (grep yourcut/mcp + yourcut/core,
+        # 2026-12-23) ; conduite IA détaillée : ERREURS-PAGINATION.md
+        # §2. Forme : couche YourCut {code, message, ...} sans
+        # retryable ; couche Quantum ajoute retryable/details.
         "errors_contract": {
             "insufficient_scope": "nommer le scope manquant, proposer la "
                                   "reconnexion via l'auth unique, ne pas "
                                   "réessayer en boucle",
             "yourcut_not_linked": "aucun backend local lié : le dire, "
                                   "proposer l'appairage, rien inventer",
-            "tool_not_available": "outil gelé non branché : refus typé, "
+            "tool_not_available": "outil non branché : refus typé, "
                                   "jamais de faux succès",
             "approval_required": "émettre la demande, attendre "
                                  "l'approbation humaine hors MCP",
+            "enhanced_approval_required": "approbation renforcée "
+                                          "distincte requise, attendre "
+                                          "l'humain hors MCP",
+            "plan_approval_required": "plan exact approuvé requis : "
+                                      "plan_preview puis approbation "
+                                      "humaine, jamais forcer",
+            "approval_refused": "approbation refusée ou expirée : "
+                                "refaire un aperçu, ne pas réessayer "
+                                "à l'identique",
+            "invalid_argument": "corriger l'argument nommé dans le "
+                                "message, ne pas réessayer à "
+                                "l'identique",
+            "plan_not_found": "plan introuvable/consommé/expiré ou hash "
+                              "invalide : relire l'état, refaire "
+                              "plan_preview",
+            "revision_conflict": "la révision a bougé : relire "
+                                 "project_get/timeline_get, refaire "
+                                 "le plan sur la révision courante",
+            "job_not_found": "job inconnu : relire job_list, ne pas "
+                             "inventer d'état",
+            "job_not_queued": "priorité/cancel seulement sur un job "
+                              "queued ; relire job_status",
+            "job_interrupted": "job arrêté par l'arrêt de l'appareil, "
+                               "jamais relancé seul : relancer "
+                               "seulement sur demande",
+            "render_failed": "rendu échoué, raison dans le message : "
+                             "corriger puis relancer sur demande",
+            "engine_unavailable": "moteur non provisionné/indisponible : "
+                                  "le dire, ne pas promettre le "
+                                  "résultat",
+            "engine_refusal": "refus typé du moteur : raison dans le "
+                              "message, corriger l'appel",
+            "connector_unavailable": "aucun connecteur (publish_*) : "
+                                     "paquet local + envoi manuel, "
+                                     "pas de publication promise",
         },
     }
     manifeste["manifest_sha256"] = _hash_json(

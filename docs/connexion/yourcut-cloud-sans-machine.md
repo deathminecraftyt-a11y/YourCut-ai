@@ -12,7 +12,9 @@ MCP Quantum unique, comme Wiki.
 
 - `yourcut/mcp/cloud_relay.py` : santé HTTP `GET /health`
   (aucun secret) + supervision du relais existant (poll sortant,
-  74 capacités réelles, approbations plan/enhanced inchangées).
+  capacités dérivées de `TOOL_SCOPES` — 83 outils au 2026-12-23,
+  38 lecture + 45 écriture, compte annoncé par l'appareil qui fait
+  foi — approbations plan/enhanced inchangées).
 - `Dockerfile.cloud` : `python:3.12-slim` + ffmpeg, utilisateur
   non-root, copie du seul paquet `yourcut/` (jamais `craft/`).
 - `render.yaml` : blueprint Render Free (service web Docker).
@@ -23,6 +25,23 @@ MCP Quantum unique, comme Wiki.
   dans le dépôt, le chat ou les journaux.
 - Sans appairage : `waiting_pairing` honnête, aucun faux
   appareil « en ligne » côté MCP.
+
+## État réel au 2026-12-23 (vérifié en lecture seule)
+
+`GET https://yourcut-cloud.onrender.com/health` répond HTTP 200 :
+`{"service":"yourcut-cloud","status":"waiting_pairing","paired":false,"device_id":null,"relay_alive":false,"heartbeat_age_s":null,"error":null}`.
+Donc aujourd'hui : **0 capacité cloud** — tant que l'appairage n'est
+pas fait, aucun outil `yourcut.*` ne répond depuis le cloud, et
+`/health` (comme `/`, même payload) ne révèle aucun identifiant
+d'appareil (`device_id: null` ; une fois appairé, `device_id` non
+secret sera visible publiquement sur cette URL, c'est assumé).
+
+L'appairage restant est un **geste parent/Nlox uniquement** : générer
+le code via `yourcut.pairing_start` dans le MCP Quantum, puis le
+coller comme secret `YOURCUT_PAIRING_CODE` **dans Render** (jamais
+dans le dépôt, le chat ou un rapport) et redéployer aussitôt (code
+10 min, usage unique). Aucun agent ne génère ni ne manipule ce code
+à sa place.
 
 ## Déploiement (gestes restants)
 

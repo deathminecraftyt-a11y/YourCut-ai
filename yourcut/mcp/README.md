@@ -13,9 +13,9 @@ python3 -m yourcut.mcp.server --root <dossier des bundles> \
     --scope quantum:yourcut:write
 ```
 
-Défaut sans `--scope` : lecture seule (35 outils : 16 base +
-19 canoniques/hors cœur lecture). Avec write : 77 outils (35 lecture +
-42 écriture, dont 34 canoniques branchés sur 34). Un seul serveur
+Défaut sans `--scope` : lecture seule (38 outils : 16 base +
+22 canoniques/hors cœur lecture). Avec write : 83 outils (38 lecture +
+45 écriture, dont 34 canoniques branchés sur 34). Un seul serveur
 par racine à la fois (journal local par projet).
 
 ## La boucle agent

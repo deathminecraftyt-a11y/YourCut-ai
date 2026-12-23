@@ -53,9 +53,12 @@ puis enregistrement en approbation renforcée signée, paramètres
 exacts validés avant la demande). ``transition_set``,
 ``keyframe_set`` (base) et ``text_update`` (canonique, 34/34 avec publish_*) sont
 branchés en plan approuvé sur les opérations core
-transition.set/keyframe.set/text.set/text.remove, état
-documentaire porté par le bundle ; le rendu local ne les applique
-pas encore visuellement (déclaré dans les descriptions).
+transition.set/keyframe.set/text.set/text.remove, état porté
+par le bundle et relu par ``timeline_get`` (transitions/effets/
+textes) ; le rendu local les applique (transitions en xfade
+FFmpeg depuis ``601e5ba``, titres incrustés, keyframes animés —
+refus explicites déclarés dans les descriptions, ex.
+``dip_to_color`` sans couleur modélisée).
 
 Registre gelé (``yourcut.mcp.registry``, cœur 72) branché ici :
 chaque spec candidate (lecture, jobs, canoniques, écriture, médias
@@ -105,6 +108,9 @@ from yourcut.core.operations import CATALOG as _OPERATION_CATALOG
 from yourcut.core.operations import KEYFRAME_VALUE_BOUNDS as _KF_BOUNDS
 from yourcut.core.operations import TEXT_TEMPLATES as _TEXT_TEMPLATES
 from yourcut.core.operations import EFFECT_KINDS as _CORE_EFFECTS
+from yourcut.core.operations import (
+    EFFECT_PARAM_SPECS as _CORE_EFFECT_SPECS,
+    EFFECT_PRESETS as _CORE_EFFECT_PRESETS)
 from yourcut.core.operations import TRANSITION_KINDS as _CORE_TRANSITIONS
 from yourcut.core.read_tools import ReadToolError, ReadTools, tool_specs
 from yourcut.mcp.agent_loop import AgentLoop, AgentLoopError
@@ -112,6 +118,7 @@ from yourcut.mcp.guard import is_raw_dispatch_name, raw_argument_key
 from yourcut.mcp.jobs import JobError, JobManager
 from yourcut.mcp.jobs_render import (
     RENDER_PRESET_IDS,
+    RENDER_PRESET_PATTERN,
     register_render_job,
     validate_export_params,
     validate_render_params,
@@ -189,25 +196,41 @@ _TEXT_SCHEMA = {"type": "string", "minLength": 1, "maxLength": 500}
 _LANGUAGE_SCHEMA = {"type": "string",
                     "pattern": r"^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$"}
 _EFFECT_KINDS = sorted(_CORE_EFFECTS)
-_EFFECT_FINE_PROPS = {
-    "preset": {"type": "string", "enum": [
-        "nlox_shake_medium", "nlox_shake_small", "nlox_punch_drop",
-        "nlox_punch_small", "nlox_velocity_u", "nlox_reframe_blur"]},
-    "amplitude_px": {"type": "number", "minimum": 0.5, "maximum": 120},
-    "frequency_hz": {"type": "number", "minimum": 1, "maximum": 30},
-    "decay": {"type": "number", "minimum": 0, "maximum": 30},
-    "seed": {"type": "integer", "minimum": 0, "maximum": 999999},
-    "peak_pct": {"type": "number", "minimum": 0.5, "maximum": 150},
-    "speed_from": {"type": "number", "minimum": 0.125, "maximum": 4},
-    "speed_to": {"type": "number", "minimum": 0.125, "maximum": 4},
-    "speed_mid": {"type": "number", "minimum": 0.125, "maximum": 4},
-    "curve": {"type": "string", "enum": [
-        "linear", "u", "ease_in", "ease_out", "ease_in_out"]},
-    "reframe_mode": {"type": "string", "enum": ["fill", "blur_fill"]},
-    "blur_sigma": {"type": "number", "minimum": 1, "maximum": 100},
-    "focal_x": {"type": "number", "minimum": 0, "maximum": 1},
-    "focal_y": {"type": "number", "minimum": 0, "maximum": 1},
-}
+def _effect_fine_props() -> dict[str, Any]:
+    """Schéma MCP des paramètres fins, dérivé de la source unique
+    core.operations.EFFECT_PARAM_SPECS/EFFECT_PRESETS (lot B) :
+    tout nouveau paramètre posable apparaît ici sans duplication.
+    Bornes par kind enforced par le core (l'enveloppe publiée est
+    l'union des bornes des kinds portant le champ)."""
+    props: dict[str, Any] = {
+        "preset": {"type": "string",
+                   "enum": sorted(_CORE_EFFECT_PRESETS)}}
+    for spec in _CORE_EFFECT_SPECS.values():
+        for field_name, bound in spec.items():
+            if isinstance(bound, frozenset):
+                schema = {"type": "string", "enum": sorted(bound)}
+            elif field_name in ("seed", "fade_in_ms", "fade_out_ms"):
+                schema = {"type": "integer",
+                          "minimum": bound[0], "maximum": bound[1]}
+            else:
+                # Le plan canonique encode les paramètres fins en
+                # milli-entiers (write_path.project_state_for_plan) :
+                # >3 décimales = refus plan_preview. Le schéma le
+                # déclare au lieu de promettre un number libre.
+                schema = {"type": "number", "multipleOf": 0.001,
+                          "minimum": bound[0], "maximum": bound[1]}
+            existing = props.get(field_name)
+            if existing is None:
+                props[field_name] = schema
+            elif "minimum" in schema:
+                existing["minimum"] = min(existing["minimum"],
+                                          schema["minimum"])
+                existing["maximum"] = max(existing["maximum"],
+                                          schema["maximum"])
+    return props
+
+
+_EFFECT_FINE_PROPS = _effect_fine_props()
 _TRANSITION_KINDS = ["cut", "crossfade", "fade_to_black",
                      "fade_to_white", "dip_to_color", "wipe", "slide",
                      "zoom"]
@@ -269,8 +292,23 @@ _LOGICAL_SCHEMAS = {
         "linear", "u", "ease_in", "ease_out", "ease_in_out"]},
     "reframe_mode": {"type": "string",
                      "enum": ["fill", "blur_fill"]},
+    # Vague2 agent-09 : fond miroir reframe + gamma couleur.
+    "bg_style": {"type": "string", "enum": ["cover", "mirror"]},
+    "gamma": {"type": "number", "minimum": 0.1, "maximum": 3},
     "blur_sigma": {"type": "number", "minimum": 1, "maximum": 100},
     "focal": {"type": "number", "minimum": 0, "maximum": 1},
+    # Lot B : types logiques des paramètres fins des 9 effets rendus.
+    "blur_radius": {"type": "number", "minimum": 0, "maximum": 50},
+    "angle_deg": {"type": "number", "minimum": -15, "maximum": 15},
+    "signed_unit": {"type": "number", "minimum": -1, "maximum": 1},
+    "saturation_amount": {"type": "number", "minimum": 0,
+                          "maximum": 3},
+    "scale_factor": {"type": "number", "minimum": 0.05,
+                     "maximum": 4},
+    "target_lufs": {"type": "number", "minimum": -40,
+                    "maximum": -6},
+    "chroma_color": {"type": "string",
+                     "enum": ["blue", "green", "magenta"]},
     "bool": {"type": "boolean"},
     "reveal": {"type": "string",
                "enum": ["word_by_word", "pop"]},
@@ -501,9 +539,16 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "Pose/modifie (upsert par transition_id) une transition "
         "entre deux clips adjacents de la même piste "
         "(transition.set ; direction requise ssi wipe/slide, cut "
-        "=> duration_ms 0, durée ≤ plus petit clip). État "
-        "documentaire branché (section transitions du bundle) ; "
-        "le rendu local n'applique pas encore les transitions."
+        "=> duration_ms 0, durée ≤ plus petit clip). Relisible "
+        "ensuite via timeline_get (section transitions). Rendu "
+        "local : appliquée en xfade FFmpeg (fenêtre centrée sur "
+        "le cut, durée de timeline préservée, handles = frames "
+        "clonées, fondu audio symétrique) pour crossfade, "
+        "fade_to_black, fade_to_white, wipe/slide et zoom ; "
+        "dip_to_color (aucune couleur modélisée), clips non "
+        "adjacents ou durée invalide = coupe franche + warning "
+        "et transitions.refused dans le résultat du rendu, "
+        "jamais une perte silencieuse."
         + _PLAN_NOTE,
         idempotent=True,
         properties={
@@ -519,7 +564,10 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
                   "transition_kind", "duration_ms"]),
     _plan_spec(
         "yourcut.effect_add",
-        "Ajoute un effet du catalogue à un clip (effect.add)."
+        "Ajoute un effet du catalogue à un clip (effect.add). "
+        "Paramètres fins valides uniquement pour le kind qui les "
+        "déclare (voir effect_catalog) : combinaison invalide "
+        "refusée au plan_preview, jamais appliquée."
         + _PLAN_NOTE,
         idempotent=True, destructive=False,
         properties={
@@ -530,7 +578,9 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         required=["effect_id", "clip_id", "effect_kind", "intensity"]),
     _plan_spec(
         "yourcut.effect_update",
-        "Modifie un effet existant (lot atomique effect.remove + "
+        "Modifie un effet existant (paramètres fins valides "
+        "uniquement pour le kind qui les déclare, voir "
+        "effect_catalog ; lot atomique effect.remove + "
         "effect.add du même effect_id ; le plan_preview doit porter "
         "ces deux opérations)." + _PLAN_NOTE,
         idempotent=True,
@@ -583,11 +633,22 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         required=["action", "caption_id"]),
     _plan_spec(
         "yourcut.color_update",
-        "Étalonnage couleur d'un clip (effet color, intensity 0..1 ; "
-        "créé ou remplacé en lot atomique)." + _PLAN_NOTE,
+        "Étalonnage couleur d'un clip (effet color créé ou remplacé "
+        "en lot atomique). Sans paramètre fin : intensity 0..1 "
+        "legacy (saturation 1+intensity, contraste couplé). Avec "
+        "paramètres fins (brightness/contrast -1..1, "
+        "saturation_amount 0..3, temperature -1 froid..+1 chaud, "
+        "tint -1 vert..+1 magenta, gamma 0,1..3) : les autres "
+        "restent neutres et intensity est alors ignorée. "
+        "Pas de LUT timeline : yourcut.lut_apply "
+        "produit un artefact à réimporter." + _PLAN_NOTE,
         idempotent=True,
         properties={"effect_id": _ID_SCHEMA, "clip_id": _ID_SCHEMA,
-                    "intensity": _INTENSITY_SCHEMA},
+                    "intensity": _INTENSITY_SCHEMA,
+                    **{k: _EFFECT_FINE_PROPS[k] for k in (
+                        "brightness", "contrast",
+                        "saturation_amount", "temperature", "tint",
+                        "gamma")}},
         required=["effect_id", "clip_id", "intensity"]),
     _action_spec(
         "yourcut.voice_generate",
@@ -604,7 +665,8 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
     _action_spec(
         "yourcut.render_create",
         "Lance un rendu vidéo local de la timeline (preset du "
-        "catalogue fermé, CRF recommandé par défaut ou crf borné "
+        "catalogue fermé ou utilisateur user-* de preset_create, "
+        "CRF recommandé par défaut ou crf borné "
         "12-32, loudnorm deux passes, QA loudness/débit/décodage, "
         "aperçu avant/après sauf include_before_after=false). "
         "Approbation renforcée par approval_request_id : premier "
@@ -616,7 +678,7 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "jamais de chemin.",
         properties={
             "preset_id": {"type": "string",
-                          "enum": list(RENDER_PRESET_IDS)},
+                          "pattern": RENDER_PRESET_PATTERN},
             "timeline_id": _ID_SCHEMA,
             "width": {"type": "integer", "minimum": 16, "maximum": 7680},
             "height": {"type": "integer", "minimum": 16, "maximum": 7680},
@@ -1303,7 +1365,13 @@ class McpServer:
                 name, self.root, params,
                 render_starter=lambda clean, index:
                 self._start_render_job(
-                    clean, arguments, suffix=f":{index}"))
+                    {k: v for k, v in clean.items()
+                     if k != "priority"},
+                    {**arguments,
+                     "priority": clean.get("priority", 0)},
+                    suffix=f":{index}"),
+                render_canceller=lambda job_id:
+                self._jobs.cancel(job_id))
 
         return self.agent_loop.execute_approved_action(
             action, params,
@@ -1479,10 +1547,16 @@ class McpServer:
             raise _ToolRefusal(
                 "write_not_available",
                 "yourcut.voice_generate : runner voix Kokoro non "
-                "provisionné par l'hôte (adaptateur injecté ou "
-                "YOURCUT_KOKORO_MODEL_DIR au lancement). Rien n'a "
-                "été généré, aucune approbation n'est demandée pour "
-                "une action impossible.",
+                "provisionné par l'hôte. Provisionnement : définir "
+                "YOURCUT_KOKORO_MODEL_DIR (dossier contenant "
+                "kokoro-v1.0.onnx + voices-v1.0.bin, poids de "
+                "l'utilisateur) et YOURCUT_KOKORO_PYTHON (python "
+                "avec kokoro-onnx) au lancement du serveur, ou "
+                "injecter l'adaptateur média. Rien n'est téléchargé, "
+                "rien n'a été généré, aucune approbation n'est "
+                "demandée pour une action impossible. Alternative "
+                "branchée : voice_synthesize (même provisionnement, "
+                "artefact bundle).",
                 approval_level=decision.approval_level)
         business = {key: arguments[key] for key in _VOICE_PROPS
                     if key in arguments}
@@ -1677,22 +1751,25 @@ class McpServer:
             add_params = {
                 "effect_id": a["effect_id"], "clip_id": a["clip_id"],
                 "effect_kind": kind, "intensity": a["intensity"]}
-            if name == "yourcut.effect_update":
-                for key in _EFFECT_FINE_PROPS:
-                    if a.get(key) is not None:
-                        add_params[key] = a[key]
-                if not any(k in add_params
-                           for k in _EFFECT_FINE_PROPS) and exists \
-                        and state["effects"][a["effect_id"]].get(
-                            "effect_kind") == kind:
-                    # Aucun paramètre fin fourni : conserver ceux de
-                    # l'effet existant, jamais les perdre en silence
-                    # lors d'un simple changement d'intensité.
-                    for key, value in (state["effects"][
-                            a["effect_id"]].get("params")
-                            or {}).items():
-                        if key in _EFFECT_FINE_PROPS:
-                            add_params[key] = value
+            fine_keys = _EFFECT_FINE_PROPS \
+                if name == "yourcut.effect_update" else (
+                    "brightness", "contrast", "saturation_amount",
+                    "temperature", "tint", "gamma")
+            for key in fine_keys:
+                if a.get(key) is not None:
+                    add_params[key] = a[key]
+            if not any(k in add_params
+                       for k in fine_keys) and exists \
+                    and state["effects"][a["effect_id"]].get(
+                        "effect_kind") == kind:
+                # Aucun paramètre fin fourni : conserver ceux de
+                # l'effet existant, jamais les perdre en silence
+                # lors d'un simple changement d'intensité.
+                for key, value in (state["effects"][
+                        a["effect_id"]].get("params")
+                        or {}).items():
+                    if key in fine_keys:
+                        add_params[key] = value
             add = {"op": "effect.add", "params": add_params}
             if exists:
                 ops = [{"op": "effect.remove",
@@ -1845,6 +1922,16 @@ class McpServer:
             # (comme job_start) : hors params validés/hashés.
             params.pop("priority", None)
             clean = validate_render_params(params)
+            # Preset user-* inconnu : refus avant de déposer une
+            # demande d'approbation pour un rendu impossible.
+            from yourcut.mcp.jobs_render import user_preset_sha256
+            # Empreinte figée dans les params approuvés : un store
+            # modifié après approbation fait refuser le job
+            # (preset_changed_since_approval, agent 14 P1-1).
+            fingerprint = user_preset_sha256(
+                self.root, clean["preset_id"])
+            if fingerprint is not None:
+                clean["preset_sha256"] = fingerprint
             params = clean
             executor = lambda: self._start_render_job(  # noqa: E731
                 clean, arguments)

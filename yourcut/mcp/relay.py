@@ -15,8 +15,8 @@ validées, aucune exécution sans command_id corrélable, code d'erreur
 assaini avant envoi.
 
 Capacités : dérivées de la table des scopes
-(``scopes.TOOL_SCOPES`` ; 77 outils au 2026-12-22 : 35 lecture +
-42 écriture, canoniques 34/34, manifeste
+(``scopes.TOOL_SCOPES`` ; 85 outils au 2026-12-23 : 40 lecture +
+45 écriture, canoniques 34/34, manifeste
 ``docs/mcp-quantum/manifeste.json`` régénéré et ``--check`` vert),
 jamais recopiées à la main — un outil qui entre/sort de la table
 entre/sort du relais dans le même lot. Aucun ``plan_apply``

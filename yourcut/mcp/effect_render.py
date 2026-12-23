@@ -27,7 +27,7 @@ __all__ = [
     "shake_filters", "punch_filters", "velocity_profile",
     "velocity_source_duration", "velocity_setpts",
     "velocity_audio_graph", "reframe_blur_graph",
-    "velocity_params",
+    "velocity_params", "color_filters",
 ]
 
 _SEGMENTS = 8
@@ -173,21 +173,104 @@ def velocity_audio_graph(p: Mapping, duration_s: float,
     return parts
 
 
+def color_filters(params: Mapping) -> list[str]:
+    """Étalonnage timeline étendu (vague2 agent-09).
+
+    ``params`` résolus par core.operations.resolve_effect_params
+    ("color", ...) : brightness/contrast/saturation_amount/gamma
+    via ``eq`` (contrast stocké en écart, rendu 1+contrast),
+    temperature (+1 chaud : R monte, B descend) et tint
+    (+1 magenta : G descend ; -1 vert) via ``colorbalance``
+    ombres/médiums/hautes lumières décroissants. Sans paramètre
+    fin, resolve rend les défauts legacy intensity : le filtre
+    produit est alors identique à l'ancien eq couplé.
+    """
+    brightness = float(params.get("brightness", 0.0))
+    contrast = 1.0 + float(params.get("contrast", 0.0))
+    saturation = float(params.get("saturation_amount", 1.0))
+    gamma = float(params.get("gamma", 1.0))
+    chain = [f"eq=brightness={brightness:.4f}"
+             f":contrast={contrast:.4f}"
+             f":saturation={saturation:.4f}:gamma={gamma:.4f}"]
+    temp = float(params.get("temperature", 0.0))
+    tint = float(params.get("tint", 0.0))
+    if temp or tint:
+        chain.append(
+            "colorbalance="
+            f"rs={0.30 * temp:.4f}:gs={-0.30 * tint:.4f}"
+            f":bs={-0.30 * temp:.4f}"
+            f":rm={0.20 * temp:.4f}:gm={-0.20 * tint:.4f}"
+            f":bm={-0.20 * temp:.4f}"
+            f":rh={0.12 * temp:.4f}:gh={-0.12 * tint:.4f}"
+            f":bh={-0.12 * temp:.4f}")
+    return chain
+
+
 def reframe_blur_graph(params: Mapping, width: int, height: int,
-                       label_in: str, label_out: str) -> list[str]:
-    """Fond flou plein cadre + sujet fit centré, jamais zoomé/coupé."""
+                       label_in: str, label_out: str,
+                       src_width: int | None = None,
+                       src_height: int | None = None) -> list[str]:
+    """Fond flou plein cadre + sujet fit centré, jamais zoomé/coupé.
+
+    ``bg_style="cover"`` (défaut historique) : fond = source zoomée
+    plein cadre, crop au focal, flou. ``bg_style="mirror"``
+    (vague2 agent-09, repris de yourcut.reframe) : les bandes
+    haut/bas sont le reflet vertical de l'avant-plan, raccord
+    continu aux coutures — exige les dimensions source et un
+    avant-plan pleine largeur avec bandes ; sinon repli cover
+    (géométrie où le miroir vertical n'a pas de bande à remplir).
+    Dans les deux cas le fond est réduit au quart avant ``gblur``
+    puis ré-agrandi : flou doux et rapide (le plein cadre 1080x1920
+    d'avant coûtait cher pour le même rendu).
+    """
     sigma = float(params.get("blur_sigma", 24.0))
     focal_x = float(params.get("focal_x", 0.5))
     focal_y = float(params.get("focal_y", 0.5))
+    qw, qh = max(16, _even(width / 4)), max(16, _even(height / 4))
+    sigma_q = max(2.0, sigma / 4)
+    blur_tail = (f"scale={qw}:{qh}:flags=bilinear,"
+                 f"gblur=sigma={sigma_q:.2f},"
+                 f"scale={width}:{height}:flags=lanczos,"
+                 f"eq=brightness=-0.08[{label_out}blur]")
+    fg = (f"[{label_out}fg]scale={width}:{height}"
+          f":force_original_aspect_ratio=decrease[{label_out}fit]")
+    overlay = (f"[{label_out}blur][{label_out}fit]"
+               f"overlay=(W-w)/2:(H-h)/2[{label_out}]")
+    if params.get("bg_style") == "mirror" and src_width \
+            and src_height:
+        scale = min(width / src_width, height / src_height)
+        fg_w = min(_even(src_width * scale), width)
+        fg_h = min(_even(src_height * scale), height)
+        # Bandes paires obligatoires (vstack yuv420), même règle
+        # que yourcut.reframe.plan_reframe.
+        if (height - fg_h) % 4 and fg_h + 2 <= height:
+            fg_h += 2
+        band_top = (height - fg_h) // 2
+        band_bot = height - band_top - fg_h
+        if fg_w >= width - 2 and band_top > 0 and band_bot > 0:
+            return [
+                f"[{label_in}]split=2[{label_out}bg][{label_out}fg]",
+                f"[{label_out}bg]scale={width}:{fg_h}:flags=lanczos,"
+                f"split=3[{label_out}mt][{label_out}mm]"
+                f"[{label_out}mb]",
+                f"[{label_out}mt]vflip,scale={width}:{band_top}"
+                f":flags=lanczos[{label_out}top]",
+                f"[{label_out}mb]vflip,scale={width}:{band_bot}"
+                f":flags=lanczos[{label_out}bot]",
+                f"[{label_out}top][{label_out}mm][{label_out}bot]"
+                f"vstack=inputs=3," + blur_tail,
+                # Avant-plan aux dimensions exactes des bandes
+                # (fit decrease arrondirait à 1 px de la couture).
+                f"[{label_out}fg]scale={width}:{fg_h}:flags=lanczos"
+                f"[{label_out}fit]",
+                overlay,
+            ]
     return [
         f"[{label_in}]split=2[{label_out}bg][{label_out}fg]",
         f"[{label_out}bg]scale={width}:{height}"
         ":force_original_aspect_ratio=increase,"
         f"crop={width}:{height}"
         f":x='(iw-ow)*{focal_x:.4f}':y='(ih-oh)*{focal_y:.4f}',"
-        f"gblur=sigma={sigma:.1f},eq=brightness=-0.08[{label_out}blur]",
-        f"[{label_out}fg]scale={width}:{height}"
-        f":force_original_aspect_ratio=decrease[{label_out}fit]",
-        f"[{label_out}blur][{label_out}fit]"
-        f"overlay=(W-w)/2:(H-h)/2[{label_out}]",
+        + blur_tail,
+        fg, overlay,
     ]

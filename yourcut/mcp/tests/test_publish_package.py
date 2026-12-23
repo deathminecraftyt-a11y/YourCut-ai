@@ -96,10 +96,10 @@ class PublishPackageTest(unittest.TestCase):
         self.assertEqual(
             (c["coeur"], c["branche_canonique"],
              c["canonique_non_enregistre"], c["branche_reel"]),
-            (72, 34, 0, 80))
+            (72, 34, 0, 85))
         read = list_tools(self.root, ["quantum:yourcut:read"])
         write = list_tools(self.root, ["quantum:yourcut:write"])
-        self.assertEqual((len(read), len(write)), (38, 83))
+        self.assertEqual((len(read), len(write)), (40, 85))
         names = {t["name"] for t in write}
         for name in ("yourcut.publish_create",
                      "yourcut.publish_metric_get",

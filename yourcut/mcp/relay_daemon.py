@@ -127,10 +127,10 @@ def choose_vault(state_dir: str | Path, mode: str = "auto"):
 def ensure_root(root: str | Path, *, init_if_empty: bool = False) -> Path:
     """Racine de bundles ; ``init_if_empty`` crée un vrai projet vide.
 
-    Sans bundle, ``project_list`` répond honnêtement
-    ``yourcut_not_linked`` : pour un relais neuf on crée donc un
-    bundle réel (``create_bundle``) plutôt que de prétendre une
-    liste vide « done ».
+    Sans bundle, ``project_list`` répond liste vide (vague 2) :
+    pour un relais neuf on crée quand même un bundle réel
+    (``create_bundle``) pour que l'IA ait un projet de travail
+    dès l'appairage, pas seulement une liste vide.
     """
     root = Path(root).expanduser()
     root.mkdir(parents=True, exist_ok=True)

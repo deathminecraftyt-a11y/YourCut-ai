@@ -138,7 +138,7 @@ class ServerDispatch(unittest.TestCase):
             "jsonrpc": "2.0", "id": 2, "method": "tools/list",
             "params": {}})
         names = [t["name"] for t in resp["result"]["tools"]]
-        self.assertEqual(len(names), 83)  # 38 base + 34 canoniques + 5 hors I + 6 SoundCraft
+        self.assertEqual(len(names), 85)  # 38 base + 34 canoniques + 5 hors I + 6 SoundCraft + 2 texte
         for name in names:
             self.assertFalse(is_raw_dispatch_name(name), name)
 
@@ -164,12 +164,14 @@ class ServerDispatch(unittest.TestCase):
                     "invalid_argument")
 
     def test_legit_read_still_dispatches(self):
-        # Dossier vide : l'appel légitime traverse garde + scope et
-        # atteint read_tools, qui répond son erreur métier typée.
+        # Dossier vide existant : l'appel légitime traverse garde +
+        # scope et atteint read_tools, qui répond liste vide
+        # (vague 2 : racine existante sans bundle = zéro projet).
         resp = self.call("yourcut.project_list")
-        self.assertEqual(
-            resp["result"]["structuredContent"]["error"]["code"],
-            "yourcut_not_linked")
+        self.assertFalse(resp["result"]["isError"])
+        payload = resp["result"]["structuredContent"]
+        self.assertEqual(payload["projects"], [])
+        self.assertEqual(payload["total"], 0)
 
 
 class RelayDispatch(unittest.TestCase):

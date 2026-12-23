@@ -64,6 +64,10 @@ def _load(stem: str, relative: str):
         return None
 
 
+# bundle.py charge audio_only en top-level quand il est lui-même
+# chargé par fichier (fallback prévu dans bundle.py) : son dossier
+# doit être importable, sinon make_bundle échoue avant tout test.
+sys.path.insert(0, str(REPO / "yourcut" / "core"))
 bundle = _load("bundle", "yourcut/core/bundle.py")
 confinement_mod = _load("confinement", "yourcut/core/confinement.py")
 assets_mod = _load("assets", "yourcut/core/assets.py")
@@ -733,11 +737,11 @@ class SymlinkTests(SecuriteBase):
         # disparaît de la découverte, aucune lecture du canari comme projet.
         shutil.rmtree(self.projet / "demo.yourcut")
         self.make_symlink(self.projet / "demo.yourcut", self.secret)
-        with self.assertRaises(Exception) as ctx:
-            self.read_tools().project_list({})
-        self.assertEqual(getattr(ctx.exception, "code", None),
-                         "yourcut_not_linked")
-        self.assert_sans_fuite(ctx.exception)
+        # Vague 2 : racine existante, bundle symlink exclu de la
+        # découverte = liste vide, aucune lecture du canari.
+        listing = self.read_tools().project_list({})
+        self.assertEqual(listing["projects"], [])
+        self.assertEqual(listing["total"], 0)
         # Confinement : racine remplacée par un lien après approbation =
         # refus ; sans racines ou racine trop large = fail-closed.
         conf_mod = self.require(confinement_mod,

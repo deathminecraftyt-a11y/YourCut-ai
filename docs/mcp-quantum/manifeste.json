@@ -22,24 +22,25 @@
   "counts": {
     "by_approval": {
       "enhanced": 25,
-      "none": 42,
+      "none": 44,
       "plan": 16
     },
     "by_scope": {
-      "quantum:yourcut:read": 38,
+      "quantum:yourcut:read": 40,
       "quantum:yourcut:write": 45
     },
     "registry": {
       "branche_base": 38,
       "branche_canonique": 34,
-      "branche_hors_coeur": 11,
-      "branche_reel": 83,
+      "branche_hors_coeur": 13,
+      "branche_reel": 85,
       "budgets_hors_coeur": {
         "audio": 6,
         "collab": 13,
         "i": 5,
         "k": 2,
-        "systeme": 2
+        "systeme": 2,
+        "texte": 2
       },
       "canonique_non_enregistre": 0,
       "coeur": 72,
@@ -50,10 +51,11 @@
         "hors_collab": 13,
         "hors_i": 5,
         "hors_k": 2,
-        "hors_systeme": 2
+        "hors_systeme": 2,
+        "hors_texte": 2
       },
       "plafond_dur": 120,
-      "total_max_possible": 100,
+      "total_max_possible": 102,
       "zones": {
         "ad": 12,
         "base": 38,
@@ -62,22 +64,35 @@
         "normalisation": 1
       }
     },
-    "tools_exposed": 83
+    "tools_exposed": 85
   },
   "deployment": {
     "auth": "page d'auth Quantum unique (un compte, un consentement)",
     "backend": "local lié au compte Quantum (relais), médias sur l'appareil par défaut",
     "endpoint_unique": "https://quantum-mcp-nlox.vercel.app/mcp",
-    "feature_flag_default": false,
+    "feature_flag_default": true,
     "guide_chapter": "06-yourcut-montage.md (à régénérer depuis ce manifeste avant tout déploiement)",
     "second_mcp_forbidden": true,
-    "status": "not_deployed"
+    "status": "deployed"
   },
   "display_name_fr": "YourCut AI by Quantum",
   "errors_contract": {
+    "approval_refused": "approbation refusée ou expirée : refaire un aperçu, ne pas réessayer à l'identique",
     "approval_required": "émettre la demande, attendre l'approbation humaine hors MCP",
+    "connector_unavailable": "aucun connecteur (publish_*) : paquet local + envoi manuel, pas de publication promise",
+    "engine_refusal": "refus typé du moteur : raison dans le message, corriger l'appel",
+    "engine_unavailable": "moteur non provisionné/indisponible : le dire, ne pas promettre le résultat",
+    "enhanced_approval_required": "approbation renforcée distincte requise, attendre l'humain hors MCP",
     "insufficient_scope": "nommer le scope manquant, proposer la reconnexion via l'auth unique, ne pas réessayer en boucle",
-    "tool_not_available": "outil gelé non branché : refus typé, jamais de faux succès",
+    "invalid_argument": "corriger l'argument nommé dans le message, ne pas réessayer à l'identique",
+    "job_interrupted": "job arrêté par l'arrêt de l'appareil, jamais relancé seul : relancer seulement sur demande",
+    "job_not_found": "job inconnu : relire job_list, ne pas inventer d'état",
+    "job_not_queued": "priorité/cancel seulement sur un job queued ; relire job_status",
+    "plan_approval_required": "plan exact approuvé requis : plan_preview puis approbation humaine, jamais forcer",
+    "plan_not_found": "plan introuvable/consommé/expiré ou hash invalide : relire l'état, refaire plan_preview",
+    "render_failed": "rendu échoué, raison dans le message : corriger puis relancer sur demande",
+    "revision_conflict": "la révision a bougé : relire project_get/timeline_get, refaire le plan sur la révision courante",
+    "tool_not_available": "outil non branché : refus typé, jamais de faux succès",
     "yourcut_not_linked": "aucun backend local lié : le dire, proposer l'appairage, rien inventer"
   },
   "excluded_not_exposed": [
@@ -201,7 +216,7 @@
       "zone": "hors_systeme"
     }
   ],
-  "manifest_sha256": "sha256:14c261202bb8240b0ae51876477a9e15bb316e174963911db4bce7c9ef93d961",
+  "manifest_sha256": "sha256:adbbe2d49195405bff8c5e679c04d647836e898547f791f3de8131f1b970f250",
   "manifest_version": "1.0.0",
   "scopes": {
     "quantum:full": {
@@ -290,7 +305,7 @@
       },
       "approval": "none",
       "description_fr": "Scènes et meilleurs segments animés d'un asset vidéo pour montage IA, JSON compact : cuts, durée, mouvement, freeze, texte/UI suspect, popup de fin exclu avec raison, meilleurs segments source_in/out classés par score. Source jamais modifiée ni envoyée. Exactement un de file (confiné racine) ou project_id+asset_id.",
-      "input_schema_sha256": "sha256:4b352c8114be637639c87e7efa04ff548be8142bf67aa1890213a3adbe61aed1",
+      "input_schema_sha256": "sha256:4b720614943c84f78a91a62fec5f4d53de6241fbf539aa37acd4ca73094e1eca",
       "name": "yourcut.asset_scene_list",
       "output_schema_sha256": "sha256:f69f63df5d09954855bf95a0ef2e06a617bdc9590083745398b2258012bc452b",
       "registry": {
@@ -346,8 +361,8 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Restauration dialogue réelle (passe-haut, anti-hum 50/60 Hz, déclick, réduction de bruit spectrale, limiteur ; moteur ffmpeg du dépôt), WAV publié dans le bundle avec mesures avant/après. Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
-      "input_schema_sha256": "sha256:6802a94e5f65b902911706663e10797bbeceec991682cbfd1f235b2fd25904f5",
+      "description_fr": "Restauration dialogue réelle (passe-haut, anti-hum 50/60 Hz, déclick, réduction de bruit spectrale, limiteur ; moteur ffmpeg du dépôt), WAV publié dans le bundle avec mesures avant/après. Fenêtres bruit/voix détectées sur la durée réelle (ou explicites noise_window_*/voice_window_*) et renvoyées dans measurements. Artefact WAV détaché (exports/) : pas posé sur la timeline ni enregistré comme asset. Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
+      "input_schema_sha256": "sha256:734964b5740fd729bd710f4017dbd21ae5ce9449bd98f89f8b852e1fd6773217",
       "name": "yourcut.audio_dialogue_restore_create",
       "output_schema_sha256": "sha256:bbc5918175617a32eff4556d36966b47f7412cccb8e114411b2a281b0e96cc04",
       "registry": {
@@ -365,8 +380,8 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Mixage ducking sidechain réel (musique sous la voix, moteur ffmpeg du dépôt) + loudnorm mesurée, WAV publié dans le bundle avec mesures avant/après. Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
-      "input_schema_sha256": "sha256:7ade5c1f615a6b48b5f2a7be55860f08a84f8d70182bbf3273d26eea2921ba26",
+      "description_fr": "Mixage ducking sidechain réel (musique sous la voix, moteur ffmpeg du dépôt) + loudnorm mesurée, WAV publié dans le bundle avec mesures avant/après. Fenêtres de mesure sur la durée réelle : segment vocal détecté (RMS 100 ms) et fenêtre calme hors voix, ou fenêtres explicites voice_window_*/quiet_window_* ; measurements renvoie fenêtres utilisées, music_reduction_db (sous voix) et quiet_change_db (hors voix, ~0 = vrai sidechain). Artefact WAV détaché (exports/) : pas posé sur la timeline ni enregistré comme asset. Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
+      "input_schema_sha256": "sha256:00662e6ebf7637db7dac2f436de83c2da1213a940702a137b33dd2b4c6ab5134",
       "name": "yourcut.audio_ducking_create",
       "output_schema_sha256": "sha256:bbc5918175617a32eff4556d36966b47f7412cccb8e114411b2a281b0e96cc04",
       "registry": {
@@ -422,7 +437,7 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Normalisation loudness deux passes mesurée (loudnorm ffmpeg) d'un asset audio du projet vers target_lufs / true_peak_dbtp, WAV publié dans le bundle avec LUFS avant/après mesurés. Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
+      "description_fr": "Normalisation loudness deux passes mesurée (loudnorm ffmpeg) d'un asset audio du projet vers target_lufs / true_peak_dbtp, WAV publié dans le bundle avec LUFS avant/après mesurés sur la durée réelle, warnings QA si sortie loin de la cible ou true peak au-dessus du plafond. Artefact WAV détaché (exports/) : pas posé sur la timeline ni enregistré comme asset. Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
       "input_schema_sha256": "sha256:040b166982600563963295b5a2fe6ecf9c219579ce08cb2d032f232ea17a8416",
       "name": "yourcut.audio_normalize_create",
       "output_schema_sha256": "sha256:bbc5918175617a32eff4556d36966b47f7412cccb8e114411b2a281b0e96cc04",
@@ -498,8 +513,8 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Édition pro musique/son SoundCraft : lot ordonné d'opérations typées appliqué en une approbation. kinds: track_create{track_kind audio|aux|master|midi|instrument|vca|folder,name,format,instrument}, track_mix{track_id,volume_db,pan,mute,solo}, track_input{track_id,input}, bus_create{name,format}, clip_import{asset_id,track_id,at_s}, clip_gain{clip_id,gain_db}, fade_create{clip_id,side in|out,length_samples,shape}, insert_create{track_id,slot,plugin_id,params}, insert_update{track_id,slot,params}, insert_delete{track_id,slot}, send_create{track_id,slot,bus,level_db,pre_fader}, send_update{track_id,slot,level_db}, automation_set{track_id,param,at_samples,value}, tempo_set{bpm,at_s}, marker_create{name,at_s}, midi_clip_create{track_id,start_samples,length_samples}, midi_note_create{clip_id,pitch,start_ticks,length_ticks,velocity,channel}, process_apply{process normalize|reverse|invert|gain|duplicate|time_stretch|pitch_shift|varispeed|speed_ramp|signal_generator|<plugin_id>,clip_id,params}, undo, redo. Ids piste/clip = ceux retournés par audio_session_get / engine_commands, jamais devinés. Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
-      "input_schema_sha256": "sha256:26f505addcfaa2e1efaddeefbd16f3f0a99b55918c497dea75b2e8e52ec1f5df",
+      "description_fr": "Édition pro musique/son SoundCraft : lot ordonné d'opérations typées appliqué en une approbation. kinds: track_create{track_kind audio|aux|master|midi|instrument|vca|folder,name,format,instrument}, track_mix{track_id,volume_db,pan|pan_left+pan_right,mute,solo} (pan = balance stéréo/panner mono, pan_left/pan_right = panners explicites par canal, exclusifs de pan), track_input{track_id,input}, bus_create{name,format}, clip_import{asset_id,track_id,at_s}, clip_gain{clip_id,gain_db}, fade_create{clip_id,side in|out,length_samples,shape}, insert_create{track_id,slot,plugin_id,params}, insert_update{track_id,slot,params}, insert_delete{track_id,slot}, send_create{track_id,slot,bus,level_db,pre_fader}, send_update{track_id,slot,level_db}, automation_set{track_id,param,at_samples,value}, tempo_set{bpm,at_s}, marker_create{name,at_s}, midi_clip_create{track_id,start_samples,length_samples}, midi_note_create{clip_id,pitch,start_ticks,length_ticks,velocity,channel}, process_apply{process normalize|reverse|invert|gain|duplicate|time_stretch|pitch_shift|varispeed|speed_ramp|signal_generator|<plugin_id>,clip_id,params}, undo, redo, strip_update{track_id,volume_db,trim_db,pan,pan_index,mute,solo,solo_safe,phase_invert,automation_mode}, insert_bypass{track_id,slot,bypass}, insert_move{track_id,from_slot,to_slot}, send_delete{track_id,slot}, automation_write_range/automation_clear{track_id,lane,points}, automation_ducking, midi_notes_create{clip_id,notes[]}, midi_step_pattern_create, midi_note_edit, midi_notes_delete/move/velocity{clip_id,indices}, midi_quantize/transpose/velocity_change/duration_change/remove_duplicates/split_notes{clip_ids}, instrument_set/instrument_param_set/instrument_transfer, sampler_load{track_id,asset_id}, sampler_clear, meter_set, key_change_create, midi_import{asset_id}, ducking_automation_create{track_id,voice_track_id,amount_db}. Ids piste/clip = ceux retournés par audio_session_get / engine_commands, jamais devinés. Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
+      "input_schema_sha256": "sha256:e6b1ebe754e989f478e21692407f1eb1138178012a63ed106cc49d24bb4fd040",
       "name": "yourcut.audio_session_update",
       "output_schema_sha256": "sha256:6ba1dfa3c3647b825c7834adcc3216827fe4ab062efe59cf6fad7e7e7cec9ff7",
       "registry": {
@@ -707,8 +722,8 @@
         "readOnlyHint": false
       },
       "approval": "plan",
-      "description_fr": "Étalonnage couleur d'un clip (effet color, intensity 0..1 ; créé ou remplacé en lot atomique). Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
-      "input_schema_sha256": "sha256:e214f392fd1096b464d3a19adbcd503b5fd384ca327e6b5fa111b62618ae108a",
+      "description_fr": "Étalonnage couleur d'un clip (effet color créé ou remplacé en lot atomique). Sans paramètre fin : intensity 0..1 legacy (saturation 1+intensity, contraste couplé). Avec paramètres fins (brightness/contrast -1..1, saturation_amount 0..3, temperature -1 froid..+1 chaud, tint -1 vert..+1 magenta, gamma 0,1..3) : les autres restent neutres et intensity est alors ignorée. Pas de LUT timeline : yourcut.lut_apply produit un artefact à réimporter. Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
+      "input_schema_sha256": "sha256:caa48b7c9ef9081bcaebe482f68f7c69f3b90b2fd2700ac25fff9b2cfe3649ca",
       "name": "yourcut.color_update",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -726,8 +741,8 @@
         "readOnlyHint": false
       },
       "approval": "plan",
-      "description_fr": "Ajoute un effet du catalogue à un clip (effect.add). Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
-      "input_schema_sha256": "sha256:9f9ddb7848fceab96221ee9d118398b0065b4bbc6d9be5d658de62dc21af568d",
+      "description_fr": "Ajoute un effet du catalogue à un clip (effect.add). Paramètres fins valides uniquement pour le kind qui les déclare (voir effect_catalog) : combinaison invalide refusée au plan_preview, jamais appliquée. Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
+      "input_schema_sha256": "sha256:b1b187f56acb8fb4fed56d3f27aab6492c1f6dea95a2daf97b18c2c6ce7b28e3",
       "name": "yourcut.effect_add",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -764,8 +779,8 @@
         "readOnlyHint": false
       },
       "approval": "plan",
-      "description_fr": "Modifie un effet existant (lot atomique effect.remove + effect.add du même effect_id ; le plan_preview doit porter ces deux opérations). Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
-      "input_schema_sha256": "sha256:9f9ddb7848fceab96221ee9d118398b0065b4bbc6d9be5d658de62dc21af568d",
+      "description_fr": "Modifie un effet existant (paramètres fins valides uniquement pour le kind qui les déclare, voir effect_catalog ; lot atomique effect.remove + effect.add du même effect_id ; le plan_preview doit porter ces deux opérations). Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
+      "input_schema_sha256": "sha256:b1b187f56acb8fb4fed56d3f27aab6492c1f6dea95a2daf97b18c2c6ce7b28e3",
       "name": "yourcut.effect_update",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -803,7 +818,7 @@
       },
       "approval": "none",
       "description_fr": "Aperçu d'export sans mutation : paramètres validés, preset, taille estimée, avertissements. Le rendu réel reste render_create approuvé.",
-      "input_schema_sha256": "sha256:7fc85d9a6d5bd588d550dd95cd55640b8ef0ad381c3ed0d22d7a0440e75d8cb9",
+      "input_schema_sha256": "sha256:5f0fed2f4bf7a66b12882f4ec9cd159fb42a59fa035a34b7f9d7035f62305f9d",
       "name": "yourcut.export_preview",
       "output_schema_sha256": "sha256:f9dac45c16068adb321c4694c09a103c66c50a9b537f92ec9ddbe15d51b24d18",
       "registry": {
@@ -878,8 +893,8 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Importe un fichier d'échange confiné à la racine locale (OTIO JSON, EDL CMX 3600 ou FCPXML, parseurs bornés) en timeline JSON normalisée publiée comme artefact du bundle, avec pertes explicites. La timeline du projet n'est pas modifiée : aucun clip n'est appliqué sans plan approuvé. Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
-      "input_schema_sha256": "sha256:7d7a35c54c6f758d42cadead2d5f299c5007933d10e667b860d71271942709f0",
+      "description_fr": "Importe un fichier d'échange confiné à la racine locale (OTIO JSON, EDL CMX 3600 ou FCPXML, parseurs bornés) en timeline JSON normalisée publiée comme artefact du bundle, avec pertes explicites. apply=false (défaut) : artefact seulement, timeline du projet inchangée. apply=true : la timeline importée est ajoutée comme NOUVELLE timeline du projet (révision +1, timeline existante intacte) sous la même approbation renforcée portant sur apply=true ; chaque média doit correspondre à un asset existant du bundle (id, chemin ou nom de fichier, correspondance unique), sinon refus typé avant approbation, rien n'est appliqué. Captions importées non appliquées (perte déclarée). Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
+      "input_schema_sha256": "sha256:efc272f748dadcb21ce8a4a3d2fe9b3c2206293ba6d57aff69274cf205505732",
       "name": "yourcut.interchange_import",
       "output_schema_sha256": "sha256:663452ff1210377ac57b36e0947490ae81f26a628ac7c03501a35b20d0af1209",
       "registry": {
@@ -1068,10 +1083,10 @@
         "readOnlyHint": true
       },
       "approval": "none",
-      "description_fr": "Analyse complète d'une musique pour IA, JSON compact économe en tokens : BPM, grille beats/downbeats, drop, accents, sections, énergie, waveform, loudness, puissance par beat/accent, recommandations cuts/shakes (plus puissants seulement)/velocity/texte centre translucide et sfx large bande déjà présents dans le mix ([t,force,type,conf,dur_s], impact/boom/pop/whoosh/riser, distincts des beats, cuts inchangés ; sfx=false pour couper). Musique jamais modifiée ni envoyée. Exactement un de file (confiné racine) ou project_id+asset_id.",
-      "input_schema_sha256": "sha256:35f3454c30cd48fb2d5029c1b4d5167725fd39bc1628cdd1913b645e0b14d376",
+      "description_fr": "Analyse complète d'une musique pour IA, JSON compact économe en tokens : BPM, grille beats/downbeats, drop, accents, sections, énergie, waveform, loudness, puissance par beat/accent, band_power_top (parts d'énergie 6 bandes 20-10500 Hz + type kick/snare/hat/accent + conf, aligné accent_power_top), recommandations cuts/shakes (plus puissants seulement)/velocity/texte centre translucide et sfx large bande déjà présents dans le mix ([t,force,type,conf,dur_s], impact/boom/pop/whoosh/riser, distincts des beats, cuts inchangés ; sfx=false pour couper). Musique jamais modifiée ni envoyée. Exactement un de file (confiné racine) ou project_id+asset_id.",
+      "input_schema_sha256": "sha256:778b396fd92c7d1afb88d5605f85096f3911ea3e27e1db50596deda3ca736701",
       "name": "yourcut.music_analyze",
-      "output_schema_sha256": "sha256:c4cba2908712ed88c1520f88e59abb1c58949ebafbd86d36887f70e36dbce2b9",
+      "output_schema_sha256": "sha256:a20f2b033fa0cddc8a5d2065f6d9134c8193ae4b6645ffa0be11643a4a1f76d7",
       "registry": {
         "statut": "branche",
         "vague": "I-musique",
@@ -1088,7 +1103,7 @@
       },
       "approval": "none",
       "description_fr": "Prépare un plan d'écriture réel (diff + hash d'approbation) et dépose la demande d'approbation locale (effet de bord : chaque appel crée un nouveau plan). summary_fr est hors hash, non approuvé. L'utilisateur approuve hors MCP, puis l'outil d'écriture est appelé avec le même lot d'opérations.",
-      "input_schema_sha256": "sha256:c56bb6bbb6ddd6b018d0ac7c9de7b71189f43c0ec16741565025a92eb248ec48",
+      "input_schema_sha256": "sha256:9830c47c1b5553167e5f61a9ebda02d4c7f9d06ac4def4741140c77fe5b5f7c0",
       "name": "yourcut.plan_preview",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1106,7 +1121,7 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Crée un preset de livraison utilisateur (id user-*, dérivé d'un preset du catalogue fermé, surcharges bornées) dans le store local de la racine : listé par preset_list, utilisable par render_estimate_size/time. Le rendu réel (render_create/render_batch_create) reste au catalogue fermé, déclaré. Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
+      "description_fr": "Crée un preset de livraison utilisateur (id user-*, dérivé d'un preset du catalogue fermé, surcharges bornées) dans le store local de la racine : listé par preset_list, utilisable par render_estimate_size/time, export_preview et le rendu réel (render_create/render_batch_create, résolution du store avant approbation et dans le job). Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
       "input_schema_sha256": "sha256:8d408d7406f4c906c5a8a2f10f013297db1ac6c2dc848253279464a684625a67",
       "name": "yourcut.preset_create",
       "output_schema_sha256": "sha256:c61b1aa15742fb20a8d755eab106c55599001fe497d412fc8fa04e148be28688",
@@ -1524,8 +1539,8 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Lot de rendus (1 à 8 presets du catalogue fermé, mêmes paramètres que render_create par item) démarrés comme jobs persistants après une seule approbation renforcée portant sur le lot exact ; suivre chaque job avec job_status, annuler avec job_cancel. Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
-      "input_schema_sha256": "sha256:6e08e409c007640b0518632bf6cd4a34ac9b8d39db7664fc0f4aea3ad6b94334",
+      "description_fr": "Lot de rendus (1 à 8 presets du catalogue fermé ou utilisateur user-* de preset_create, mêmes paramètres que render_create par item) démarrés comme jobs persistants après une seule approbation renforcée portant sur le lot exact ; suivre chaque job avec job_status, annuler avec job_cancel. Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
+      "input_schema_sha256": "sha256:ba12db87849022cabadb12afe6549392eb82840d29194bf0b26dfb241f6994a4",
       "name": "yourcut.render_batch_create",
       "output_schema_sha256": "sha256:265de46bc4bd45f6dfdd3c9a8dfd74d8eb0194c830962ead509f7919c98bcf9b",
       "registry": {
@@ -1543,8 +1558,8 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Lance un rendu vidéo local de la timeline (preset du catalogue fermé, CRF recommandé par défaut ou crf borné 12-32, loudnorm deux passes, QA loudness/débit/décodage, aperçu avant/après sauf include_before_after=false). Approbation renforcée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = job persistant démarré (suivre avec job_status, annuler avec job_cancel). L'artefact est publié dans le bundle (exports/) seulement après QA structurelle ; le résultat donne id + hash, jamais de chemin.",
-      "input_schema_sha256": "sha256:6ab46f64b47bf221ac01eacfb8303fa9b616c52e060f256873806a366d1c913c",
+      "description_fr": "Lance un rendu vidéo local de la timeline (preset du catalogue fermé ou utilisateur user-* de preset_create, CRF recommandé par défaut ou crf borné 12-32, loudnorm deux passes, QA loudness/débit/décodage, aperçu avant/après sauf include_before_after=false). Approbation renforcée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = job persistant démarré (suivre avec job_status, annuler avec job_cancel). L'artefact est publié dans le bundle (exports/) seulement après QA structurelle ; le résultat donne id + hash, jamais de chemin.",
+      "input_schema_sha256": "sha256:6015957ae106921eb1bd0baa7f6f4a7147f81fb1ae6d9e6c277e343ca791d3e8",
       "name": "yourcut.render_create",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1654,6 +1669,44 @@
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "approval": "none",
+      "description_fr": "Un titre à l'écran par text_id (même lecture typée validée rendu que text_list) ; absent = text_not_found typé, jamais un null muet.",
+      "input_schema_sha256": "sha256:38043d99fe8975932543c01034f23dc38b62be65a0e56b7d7ad9e033db877461",
+      "name": "yourcut.text_get",
+      "output_schema_sha256": "sha256:634920a727d94e53e2d3f1c312e2da4bf159ab8f1f359bcb3b373583a5033cd1",
+      "registry": {
+        "statut": "branche",
+        "vague": "texte-vague2",
+        "zone": "hors_texte"
+      },
+      "scope": "quantum:yourcut:read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "approval": "none",
+      "description_fr": "Titres à l'écran du projet (section texts du bundle), lecture typée validée par le parseur de rendu (title_render) : id, piste, start/end ms, texte, position, template, reveal. Filtres track_id/position, pagination limit/truncated. Liste vide = total 0 honnête. Écriture par text_update (plan approuvé).",
+      "input_schema_sha256": "sha256:65b4ff093951d275d254791c6b747686a10a797531a018e2c37031c8b8f4dbce",
+      "name": "yourcut.text_list",
+      "output_schema_sha256": "sha256:c9e8fa44227a0ce3778df974e95d36810425f5a2a1527ea6f32466df7e7ceccf",
+      "registry": {
+        "statut": "branche",
+        "vague": "texte-vague2",
+        "zone": "hors_texte"
+      },
+      "scope": "quantum:yourcut:read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
         "readOnlyHint": false
       },
       "approval": "plan",
@@ -1696,7 +1749,7 @@
       },
       "approval": "plan",
       "description_fr": "Applique un lot atomique d'opérations de timeline (un seul pas d'undo). Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
-      "input_schema_sha256": "sha256:423e67c43bdaaaafd34077475a0f690652f727b45baa3bb02b688d35cf112f9c",
+      "input_schema_sha256": "sha256:b85b9b0aed1ead85397ccbfa6ad2f8de72121fadeb0469c83d8548812aff49d2",
       "name": "yourcut.timeline_apply_operations",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1714,10 +1767,10 @@
         "readOnlyHint": true
       },
       "approval": "none",
-      "description_fr": "Timeline d'un projet : pistes et clips en ticks, paginés.",
+      "description_fr": "Timeline d'un projet : pistes, clips en ticks, transitions, effets et textes du montage (relecture complète avant rendu), paginés par limit, totaux par section.",
       "input_schema_sha256": "sha256:9f94e91df45cef1c7146a5bab98ec090a729e72accb3f3630210bc3806d39453",
       "name": "yourcut.timeline_get",
-      "output_schema_sha256": "sha256:6cac2cc15f09191f07eaa88f40ac315d9dadd1024a83e73cfe7c90bb4a3edcc2",
+      "output_schema_sha256": "sha256:084634525fa51922c02cd2526427ce754c583ff824fff5a59d09913f9ab82414",
       "registry": {
         "statut": "branche",
         "vague": "base",
@@ -1752,7 +1805,7 @@
         "readOnlyHint": false
       },
       "approval": "plan",
-      "description_fr": "Pose/modifie (upsert par transition_id) une transition entre deux clips adjacents de la même piste (transition.set ; direction requise ssi wipe/slide, cut => duration_ms 0, durée ≤ plus petit clip). État documentaire branché (section transitions du bundle) ; le rendu local n'applique pas encore les transitions. Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
+      "description_fr": "Pose/modifie (upsert par transition_id) une transition entre deux clips adjacents de la même piste (transition.set ; direction requise ssi wipe/slide, cut => duration_ms 0, durée ≤ plus petit clip). Relisible ensuite via timeline_get (section transitions). Rendu local : appliquée en xfade FFmpeg (fenêtre centrée sur le cut, durée de timeline préservée, handles = frames clonées, fondu audio symétrique) pour crossfade, fade_to_black, fade_to_white, wipe/slide et zoom ; dip_to_color (aucune couleur modélisée), clips non adjacents ou durée invalide = coupe franche + warning et transitions.refused dans le résultat du rendu, jamais une perte silencieuse. Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
       "input_schema_sha256": "sha256:eccd88edd159974c30b93ca48ee7749f33456344a56dad29ba02b3bf0ab1599c",
       "name": "yourcut.transition_set",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",

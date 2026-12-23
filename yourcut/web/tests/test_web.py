@@ -513,6 +513,39 @@ class TestConnexionQuantum(unittest.TestCase):
 
     def test_textes_badge_et_readme_a_jour(self):
         self.assertIn("Démo locale · lecture seule", self.html)
+        # Badge d'état réel (vague2 agent 11) : ids + fonction pure,
+        # jamais figé « lecture seule » une fois connecté/appairé.
+        self.assertIn('id="state-badge"', self.html)
+        self.assertIn('id="state-badge-text"', self.html)
+        self.assertIn("resolveStateBadge", self.js)
+        self.assertIn("Appareil appairé · en ligne", self.js)
+        self.assertIn("Connecté à Quantum · projets démo locaux", self.js)
+        self.assertNotIn("Consultation démo · lecture seule", self.html)
+        # QR inerte expliqué en texte visible, pas seulement en title.
+        self.assertIn('id="link-scan-note"', self.html)
+        self.assertIn("scan QR n'est pas", self.html)
+        # Origines tierces honnêtes dans le README (pas « seule »).
+        self.assertNotIn("seule origine tierce", self.readme)
+        for hote in ("api.openverse.org", "commons.wikimedia.org",
+                     "quantum-mcp-nlox.vercel.app"):
+            self.assertIn(hote, self.readme)
+
+    def test_entetes_securite_vercel(self):
+        config = json.loads(read("vercel.json"))
+        regles = {r["source"]: {h["key"]: h["value"]
+                                 for h in r["headers"]}
+                  for r in config["headers"]}
+        globaux = regles["/(.*)"]
+        csp = globaux["Content-Security-Policy"]
+        self.assertIn("script-src 'self'", csp)
+        self.assertIn("object-src 'none'", csp)
+        self.assertIn("frame-ancestors 'none'", csp)
+        self.assertNotIn("unsafe-eval", csp)
+        self.assertEqual(globaux["X-Content-Type-Options"], "nosniff")
+        self.assertEqual(globaux["Referrer-Policy"], "no-referrer")
+        self.assertIn("camera=()", globaux["Permissions-Policy"])
+        self.assertIn("screen-wake-lock=(self)",
+                      globaux["Permissions-Policy"])
         self.assertNotIn("Sans backend", self.html + self.readme)
         self.assertIn("huit vues", self.readme)
         self.assertIn("activation", self.readme.lower())

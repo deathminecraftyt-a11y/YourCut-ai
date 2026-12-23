@@ -1,5 +1,11 @@
 # Audit critic-loop — préparation MCP Quantum YourCut (2026-12-22, agent 19/20)
 
+> **Historique daté — ne décrit plus l'état.** Depuis, `yourcut.*` est
+> déployé dans le MCP Quantum unique (guide v1.24.0, 197 outils,
+> 90 `yourcut.*` = 83 dispatch + 7 méta). État courant, erreurs,
+> pagination et régénérations : `README.md` et
+> `ERREURS-PAGINATION.md` de ce dossier (2026-12-23).
+
 Revue adversariale de la zone « manifeste / guide / scopes, aucun
 déploiement ». Chaque faille est corrigée avec preuve ou documentée
 comme limite assumée.

@@ -5,8 +5,9 @@ Opérations core ``transition.set``/``keyframe.set``/``text.set``
 ``yourcut.keyframe_set`` (base) et ``yourcut.text_update``
 (canonique 29/34). Plan_preview → approbation CLI réelle → apply →
 bundle réécrit (sections transitions/texts, params keyframes en
-value_milli) → rejeu idempotent. État documentaire branché ; le
-rendu local ne les applique pas encore visuellement (déclaré).
+value_milli) → rejeu idempotent. Rendu local branché depuis
+``601e5ba`` (transitions xfade, titres incrustés) ; relecture du
+montage posé via ``timeline_get`` prouvée ci-dessous (vague 2).
 
 Lancer : python3 -m unittest yourcut.mcp.tests.test_transition_keyframe_text -v
 """
@@ -21,7 +22,7 @@ from pathlib import Path
 from yourcut.core.operations import AtomicHistory, Operation
 from yourcut.mcp.agent_loop import _merge_state_into_doc, derive_state
 from yourcut.mcp.registry_tools import CanonicalToolError, CanonicalTools
-from yourcut.mcp.server import McpServer
+from yourcut.mcp.server import WRITE_TOOL_SPECS, McpServer
 from yourcut.mcp.write_path import encode_operations, parse_operations
 
 REPO = Path(__file__).resolve().parents[3]
@@ -335,6 +336,73 @@ class McpTransitionKeyframeText(unittest.TestCase):
                 "operations": ops})
             self.assertTrue(is_error, ops)
         self.assertEqual(self.bundle_doc()["revision"], 3)
+
+    def test_poser_transition_et_effet_puis_timeline_get_relit(self):
+        # Vague 2 agent 02 : l'IA pose une transition + un effet en
+        # plan approuvé, puis relit son montage via timeline_get
+        # (avant : ni transitions ni effets renvoyés, relecture
+        # impossible sans rendre).
+        self.approve_and_apply(
+            3,
+            [{"op": "transition.set", "params": {
+                "transition_id": "tr_relu", "from_clip_id": "clip_1",
+                "to_clip_id": "clip_2",
+                "transition_kind": "wipe", "duration_ms": 600,
+                "direction": "right"}}],
+            "yourcut.transition_set",
+            {"transition_id": "tr_relu", "clip_id": "clip_1",
+             "next_clip_id": "clip_2", "transition_kind": "wipe",
+             "duration_ms": 600, "direction": "right"},
+            "tr-relu-1")
+        self.approve_and_apply(
+            4,
+            [{"op": "effect.add", "params": {
+                "effect_id": "fx_relu", "clip_id": "clip_2",
+                "effect_kind": "shake", "intensity": 0.7}}],
+            "yourcut.effect_add",
+            {"effect_id": "fx_relu", "clip_id": "clip_2",
+             "effect_kind": "shake", "intensity": 0.7},
+            "fx-relu-1")
+        reader = self.make_server(("quantum:yourcut:read",))
+        self.addCleanup(reader.close)
+        payload, is_error = self.call(
+            "yourcut.timeline_get", {"project_id": "yc_demo"},
+            server=reader)
+        self.assertFalse(is_error, payload)
+        self.assertEqual(payload["revision"], 5)
+        transitions = {t["id"]: t for t in payload["transitions"]}
+        self.assertEqual(set(transitions), {"tr_relu"})
+        tr = transitions["tr_relu"]
+        self.assertEqual(
+            (tr["from_clip"], tr["to_clip"], tr["kind"],
+             tr["direction"], tr["duration_ticks"]),
+            ("clip_1", "clip_2", "wipe", "right", 600 * TPM))
+        effects = {e["id"]: e for e in payload["effects"]}
+        # fx_1 préexistant (clip_1) + fx_relu posé (clip_2) : les
+        # deux sont relisibles, avec clip/kind/intensité exacts.
+        self.assertEqual(set(effects), {"fx_1", "fx_relu"})
+        fx = effects["fx_relu"]
+        self.assertEqual(
+            (fx["clip"], fx["effect_kind"], fx["intensity"]),
+            ("clip_2", "shake", 0.7))
+        self.assertEqual(
+            (payload["transitions_total"], payload["effects_total"]),
+            (1, 2))
+        self.assertEqual(payload["texts"], [])
+
+    def test_description_transition_set_dit_le_rendu_xfade(self):
+        # Garde anti-régression : la description MCP disait « le
+        # rendu local n'applique pas encore les transitions » alors
+        # que le xfade est branché depuis 601e5ba. Une IA lisant
+        # tools/list doit voir le réel, refus dip_to_color inclus.
+        spec = next(s for s in WRITE_TOOL_SPECS
+                    if s["name"] == "yourcut.transition_set")
+        description = spec["description"]
+        self.assertNotIn("n'applique pas encore", description)
+        self.assertIn("xfade", description)
+        self.assertIn("dip_to_color", description)
+        self.assertIn("transitions.refused", description)
+        self.assertIn("timeline_get", description)
 
 
 if __name__ == "__main__":

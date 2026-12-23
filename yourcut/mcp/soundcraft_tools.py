@@ -19,9 +19,24 @@ Binaire : ``YOURCUT_SOUNDCRAFT_BIN`` (hôte), sinon
 ``craft/soundcraft/target/{release,debug}/soundcraft-cli`` du dépôt,
 sinon ``/usr/local/bin/soundcraft-cli`` (image cloud), sinon PATH.
 Absent = ``engine_unavailable`` honnête, aucun faux succès.
+
+Correctifs P0 vague 2 (2026-12-23, audit agent 01) : positions
+``at_s``/``start_s``/``end_s`` envoyées en ``{"seconds": x}`` (un
+nombre brut = samples côté moteur) ; pan mono = 1 panner, pan stéréo
+= balance à largeur préservée (+ ``pan_left``/``pan_right``
+explicites, à ajouter au schéma registre) ; aucun ``or <défaut>``
+(``level_db=0`` reste 0 dB) ; undo/redo entre lots par snapshots
+``audio/history/`` (la pile moteur meurt avec chaque processus CLI) ;
+nom de session conservé (fichier ``<nom>.scraft`` + pointeur
+``audio/session.pointer.json``, repli legacy ``session.scraft``) ;
+validation avant approbation contre le catalogue plugins réel
+(id + bornes min/max), processus fermés, champs inconnus refusés,
+``track_input`` limité à ``none`` + bus existants (pré-vol sur
+l'état réel de la session avant toute commande du lot).
 """
 from __future__ import annotations
 
+import copy
 import json
 import math
 import os
@@ -56,12 +71,103 @@ OPERATION_KINDS = (
     "automation_set", "tempo_set", "marker_create",
     "midi_clip_create", "midi_note_create", "process_apply",
     "undo", "redo",
+    # Vague 3 : ops MIDI/mixer des modules disjoints vague 2,
+    # branchées ici (une seule implémentation par sujet ; les
+    # doublons insert_*/send_*/automation_set restent ceux-ci).
+    "strip_update", "insert_bypass", "insert_move", "send_delete",
+    "automation_write_range", "automation_clear",
+    "automation_ducking",
+    "midi_notes_create", "midi_step_pattern_create",
+    "midi_note_edit", "midi_notes_delete", "midi_notes_move",
+    "midi_notes_velocity", "midi_quantize", "midi_transpose",
+    "midi_velocity_change", "midi_duration_change",
+    "midi_remove_duplicates", "midi_split_notes",
+    "instrument_set", "instrument_param_set", "instrument_transfer",
+    "sampler_load", "sampler_clear",
+    "meter_set", "key_change_create", "midi_import",
+    "ducking_automation_create",
 )
+_MIXER_KINDS = frozenset({
+    "strip_update", "insert_bypass", "insert_move", "send_delete",
+    "automation_write_range", "automation_clear",
+    "automation_ducking"})
+_MIDI_KINDS = frozenset({
+    "midi_notes_create", "midi_step_pattern_create",
+    "midi_note_edit", "midi_notes_delete", "midi_notes_move",
+    "midi_notes_velocity", "midi_quantize", "midi_transpose",
+    "midi_velocity_change", "midi_duration_change",
+    "midi_remove_duplicates", "midi_split_notes",
+    "instrument_set", "instrument_param_set", "instrument_transfer",
+    "sampler_load", "sampler_clear", "meter_set",
+    "key_change_create", "midi_import",
+    "ducking_automation_create"})
 
 _TRACK_KINDS = ("audio", "aux", "master", "midi", "instrument", "vca",
                 "folder")
 _FADE_SHAPES = ("linear", "equal power", "s-curve", "exponential",
                 "logarithmic")
+_LOUDNESS_PRESETS = ("shorts-youtube", "podcast", "broadcast-ebu-r128")
+_HISTORY_MAX = 50
+
+# Champs acceptés par opération typée : tout le reste est refusé
+# (fail-closed) plutôt qu'ignoré silencieusement.
+_ALLOWED_FIELDS = {
+    "track_create": {"kind", "track_kind", "name", "format",
+                     "instrument"},
+    "track_mix": {"kind", "track_id", "volume_db", "pan", "pan_left",
+                  "pan_right", "mute", "solo"},
+    "track_input": {"kind", "track_id", "input"},
+    "bus_create": {"kind", "name", "format"},
+    "clip_import": {"kind", "asset_id", "track_id", "at_s"},
+    "clip_gain": {"kind", "clip_id", "gain_db"},
+    "fade_create": {"kind", "clip_id", "side", "length_samples",
+                    "shape"},
+    "insert_create": {"kind", "track_id", "slot", "plugin_id",
+                      "params"},
+    "insert_update": {"kind", "track_id", "slot", "params"},
+    "insert_delete": {"kind", "track_id", "slot"},
+    "send_create": {"kind", "track_id", "slot", "bus", "level_db",
+                    "pre_fader"},
+    "send_update": {"kind", "track_id", "slot", "level_db"},
+    "automation_set": {"kind", "track_id", "param", "at_samples",
+                       "value"},
+    "tempo_set": {"kind", "bpm", "at_s"},
+    "marker_create": {"kind", "name", "at_s"},
+    "midi_clip_create": {"kind", "track_id", "start_samples",
+                         "length_samples"},
+    "midi_note_create": {"kind", "clip_id", "pitch", "start_ticks",
+                         "length_ticks", "velocity", "channel"},
+    "process_apply": {"kind", "process", "clip_id", "params"},
+    "undo": {"kind"},
+    "redo": {"kind"},
+}
+
+# Paramètres fermés des processus AudioSuite non-plugin (bornes =
+# clamps moteur de crates/engine/src/cmd/audiosuite.rs, resserrées
+# quand le moteur ne borne pas, ex. normalize target_db).
+_PROCESS_PARAMS = {
+    "normalize": {"target_db": (-60.0, 0.0)},
+    "reverse": {},
+    "invert": {},
+    "duplicate": {},
+    "gain": {"db": (-60.0, 36.0)},
+    "time_stretch": {"ratio": (0.25, 4.0)},
+    "pitch_shift": {"semitones": (-24.0, 24.0)},
+    "varispeed": {"speed": (0.25, 4.0)},
+    "speed_ramp": {"change": (0.0, 1.0), "selection": (0.0, 1.0),
+                   "fades": (0.0, 1.0)},
+}
+
+# Bornes par lane d'automation (le moteur ne borne pas `value`).
+_AUTOMATION_BOUNDS = {
+    "volume": (-144.0, 12.0),
+    "pan": (-1.0, 1.0),
+    "mute": (0.0, 1.0),
+    "send_a_level": (-144.0, 12.0),
+}
+
+# Cache du catalogue plugins (clé : binaire + mtime + taille).
+_CATALOG_CACHE: dict = {}
 
 
 class SoundcraftError(Exception):
@@ -162,8 +268,107 @@ def _parse_run_output(stdout: str) -> list[dict]:
     return results
 
 
+def _audio_dir(bundle: Path) -> Path:
+    return bundle / "audio"
+
+
+def _pointer_path(bundle: Path) -> Path:
+    return _audio_dir(bundle) / "session.pointer.json"
+
+
+def _read_pointer(bundle: Path) -> Optional[dict]:
+    """Pointeur {file, name} écrit par create_session, sinon None."""
+    try:
+        data = json.loads(_pointer_path(bundle).read_text(
+            encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict):
+        return None
+    file_name = data.get("file")
+    if not isinstance(file_name, str) \
+            or Path(file_name).name != file_name \
+            or not file_name.endswith(".scraft") \
+            or file_name.startswith("."):
+        return None
+    name = data.get("name")
+    return {"file": file_name,
+            "name": name if isinstance(name, str) and name else None}
+
+
 def _session_path(bundle: Path) -> Path:
-    return bundle / "audio" / "session.scraft"
+    """Fichier session courant : pointeur, sinon legacy session.scraft.
+
+    Le moteur renomme la session d'après le stem du fichier sauvé :
+    create_session nomme donc le fichier d'après le nom demandé et
+    pose le pointeur. Les sessions d'avant ce correctif
+    (``session.scraft`` sans pointeur) restent lisibles.
+    """
+    pointer = _read_pointer(bundle)
+    legacy = _audio_dir(bundle) / "session.scraft"
+    if pointer is not None:
+        target = _audio_dir(bundle) / pointer["file"]
+        if target.is_file() or not legacy.is_file():
+            return target
+    return legacy
+
+
+def _session_file_name(name: str) -> str:
+    """Nom de fichier sûr portant le nom de session demandé."""
+    cleaned = "".join(
+        ch if (ch.isalnum() or ch in " -_.") else "-"
+        for ch in name.strip())
+    cleaned = re.sub(r"\s+", " ", cleaned).strip(" .-_")[:80]
+    cleaned = cleaned.strip(" .-_")
+    if not cleaned or cleaned.upper() in (
+            "CON", "PRN", "AUX", "NUL",
+            *(f"COM{i}" for i in range(1, 10)),
+            *(f"LPT{i}" for i in range(1, 10))):
+        cleaned = (cleaned + "-session") if cleaned else "session"
+    return cleaned + ".scraft"
+
+
+# -- historique undo/redo entre lots (snapshots du .scraft) ---------------
+# Le .scraft est léger (médias dans audio/Audio Files/, référencés) :
+# un snapshot par lot appliqué, restauré par copie atomique. Les
+# médias créés par un lot défait restent orphelins dans le bundle
+# (inoffensifs, jamais référencés par la session restaurée).
+
+def _history_dir(bundle: Path, stack: str) -> Path:
+    return _audio_dir(bundle) / "history" / stack
+
+
+def _history_files(bundle: Path, stack: str) -> list:
+    folder = _history_dir(bundle, stack)
+    if not folder.is_dir():
+        return []
+    return sorted(p for p in folder.glob("*.scraft") if p.is_file())
+
+
+def _history_counts(bundle: Path) -> dict:
+    return {"undo_available": len(_history_files(bundle, "undo")),
+            "redo_available": len(_history_files(bundle, "redo"))}
+
+
+def _history_push(bundle: Path, stack: str, session: Path) -> Path:
+    folder = _history_dir(bundle, stack)
+    folder.mkdir(parents=True, exist_ok=True)
+    seqs = [int(p.stem) for p in _history_files(bundle, stack)
+            if p.stem.isdigit()]
+    target = folder / f"{(max(seqs) + 1) if seqs else 1:06d}.scraft"
+    tmp = folder / (target.name + ".tmp")
+    shutil.copyfile(session, tmp)
+    os.replace(tmp, target)
+    files = _history_files(bundle, stack)
+    for old in files[:-_HISTORY_MAX]:
+        old.unlink(missing_ok=True)
+    return target
+
+
+def _history_clear(bundle: Path, stack: Optional[str] = None) -> None:
+    for name in (stack,) if stack else ("undo", "redo"):
+        for path in _history_files(bundle, name):
+            path.unlink(missing_ok=True)
 
 
 def engine_info() -> dict:
@@ -172,16 +377,40 @@ def engine_info() -> dict:
             "binary_name": binary.name if binary else None}
 
 
+def _plugins_cached() -> list:
+    """Catalogue plugins réel du moteur, mis en cache par binaire."""
+    binary = _binary()
+    stat = binary.stat()
+    key = (str(binary), stat.st_mtime_ns, stat.st_size)
+    if _CATALOG_CACHE.get("key") != key:
+        repo = Path(__file__).resolve().parents[2]
+        out = _run_cli(["run", "--cmd", "engine.plugins={}"], cwd=repo)
+        parsed = _parse_run_output(out)
+        plugins: Any = parsed[0]["result"] if parsed else []
+        if isinstance(plugins, dict):
+            plugins = plugins.get("plugins", plugins)
+        if not isinstance(plugins, list) or not plugins:
+            raise SoundcraftError(
+                "engine_error",
+                "Catalogue plugins SoundCraft illisible : "
+                "validation impossible, rien n'a été exécuté.")
+        _CATALOG_CACHE.clear()
+        _CATALOG_CACHE.update(key=key, plugins=plugins)
+    return _CATALOG_CACHE["plugins"]
+
+
+def _plugin_by_id(plugin_id: str) -> Optional[dict]:
+    for plugin in _plugins_cached():
+        if isinstance(plugin, dict) and plugin.get("id") == plugin_id:
+            return plugin
+    return None
+
+
 def plugin_catalog(bundle: Path) -> dict:
     """32 plugins built-in + paramètres (engine.plugins)."""
-    out = _run_cli(["run", "--cmd", "engine.plugins={}"],
-                   cwd=bundle)
-    parsed = _parse_run_output(out)
-    plugins: Any = parsed[0]["result"] if parsed else []
-    if isinstance(plugins, dict):
-        plugins = plugins.get("plugins", plugins)
+    plugins = copy.deepcopy(_plugins_cached())
     return {"engine": "soundcraft", "plugins": plugins,
-            "total": len(plugins) if isinstance(plugins, list) else None,
+            "total": len(plugins),
             "note_fr": "Plugins built-in SoundCraft (EQ, dynamics, "
                        "reverb, delay, modulation, harmonic, pitch, "
                        "instruments). Insérer via audio_session_update "
@@ -218,13 +447,27 @@ def command_catalog(bundle: Path, query: str = "",
 
 def create_session(bundle: Path, *, name: str, sample_rate: int,
                    bit_depth: int, replace: bool) -> dict:
-    session = _session_path(bundle)
-    if session.is_file() and not replace:
+    if not isinstance(name, str) or not name.strip() \
+            or len(name) > 128:
+        raise _invalid("name : chaîne de 1 à 128 caractères requise")
+    if sample_rate not in (44100, 48000, 88200, 96000):
+        raise _invalid("sample_rate hors catalogue "
+                       "(44100|48000|88200|96000)")
+    if bit_depth not in (16, 24, 32):
+        raise _invalid("bit_depth hors catalogue (16|24|32)")
+    if not isinstance(replace, bool):
+        raise _invalid("replace : booléen requis")
+    existing = _session_path(bundle)
+    if existing.is_file() and not replace:
         raise SoundcraftError(
             "session_exists",
             "Une session audio existe déjà dans ce projet : "
             "replace=true requis pour la recréer (perte de la "
             "session actuelle).")
+    # Le moteur renomme la session d'après le stem du fichier sauvé :
+    # le fichier porte le nom demandé, le pointeur garde le nom exact
+    # (caractères non sûrs en nom de fichier compris).
+    session = _audio_dir(bundle) / _session_file_name(name)
     session.parent.mkdir(parents=True, exist_ok=True)
     params = {"name": name, "sample_rate": sample_rate,
               "bit_depth": bit_depth}
@@ -232,6 +475,21 @@ def create_session(bundle: Path, *, name: str, sample_rate: int,
         ["run", "--cmd", "session.new=" + json.dumps(params),
          "--save", str(session), "--inspect", "--compact"],
         cwd=bundle)
+    try:
+        pointer_tmp = _pointer_path(bundle).with_suffix(".json.tmp")
+        pointer_tmp.write_text(json.dumps(
+            {"file": session.name, "name": name}, ensure_ascii=False),
+            encoding="utf-8")
+        os.replace(pointer_tmp, _pointer_path(bundle))
+        if existing.is_file() and existing != session:
+            existing.unlink(missing_ok=True)
+        _history_clear(bundle)
+    except OSError:
+        raise SoundcraftError(
+            "engine_error",
+            "Session créée mais pointeur/historique non "
+            "inscriptible dans le bundle : vérifier les droits, "
+            "puis replace=true.") from None
     return {"session": _summarize(out, bundle),
             "message_fr": "Session SoundCraft créée dans le projet. "
                           "Ajouter pistes/clips/plugins via "
@@ -248,6 +506,34 @@ def inspect_session(bundle: Path) -> dict:
     out = _run_cli(["run", "--in", str(session),
                     "--inspect", "--compact"], cwd=bundle)
     return {"exists": True, "session": _summarize(out, bundle)}
+
+
+def _inspect_raw(bundle: Path) -> dict:
+    """Inspect moteur complet (pré-vol validation, jamais exposé tel quel)."""
+    session = _session_path(bundle)
+    out = _run_cli(["run", "--in", str(session),
+                    "--inspect", "--compact"], cwd=bundle)
+    parsed = _parse_run_output(out)
+    inspect = next((p["result"] for p in reversed(parsed)
+                    if p["command"] == "_inspect"
+                    and isinstance(p["result"], dict)
+                    and "tracks" in p["result"]), None)
+    if inspect is None:
+        raise SoundcraftError(
+            "engine_error",
+            "Session SoundCraft illisible : rien n'a été exécuté.")
+    return inspect
+
+
+def _bit_depth_int(value: Any) -> Optional[int]:
+    """Moteur : "Int16"/"Int24"/"Float32" -> 16/24/32."""
+    if isinstance(value, int) and not isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        digits = re.search(r"(16|24|32)", value)
+        if digits:
+            return int(digits.group(1))
+    return None
 
 
 def _summarize(stdout: str, bundle: Path) -> dict:
@@ -272,18 +558,25 @@ def _summarize(stdout: str, bundle: Path) -> dict:
             "inserts": track.get("inserts", []),
             "sends": track.get("sends", []),
         })
+    inspect = inspect if isinstance(inspect, dict) else {}
+    pointer = _read_pointer(bundle)
+    name = inspect.get("name")
+    if pointer is not None and pointer["name"] \
+            and (_audio_dir(bundle) / pointer["file"]).is_file():
+        name = pointer["name"]
     return {
-        "name": inspect.get("name") if isinstance(inspect, dict) else None,
-        "sample_rate": inspect.get("sample_rate")
-        if isinstance(inspect, dict) else None,
-        "bit_depth": inspect.get("bit_depth")
-        if isinstance(inspect, dict) else None,
-        "tempo": inspect.get("tempo") if isinstance(inspect, dict) else None,
-        "length_samples": inspect.get("length_samples")
-        if isinstance(inspect, dict) else None,
+        "name": name,
+        "sample_rate": inspect.get("sample_rate"),
+        "bit_depth": _bit_depth_int(inspect.get("bit_depth")),
+        "tempo": inspect.get("tempo"),
+        "length_samples": inspect.get("length_samples"),
         "tracks": tracks,
-        "markers": inspect.get("markers", [])
-        if isinstance(inspect, dict) else [],
+        "busses": [{
+            "id": b.get("id"), "name": b.get("name"),
+            "format": b.get("format"),
+        } for b in inspect.get("busses", []) if isinstance(b, dict)],
+        "markers": inspect.get("markers", []),
+        "history": _history_counts(bundle),
     }
 
 
@@ -327,7 +620,9 @@ def _str(op: Mapping, key: str, *, required: bool = False,
 
 
 def _params_obj(op: Mapping, key: str = "params") -> dict:
-    value = op.get(key) or {}
+    value = op.get(key)
+    if value is None:
+        value = {}
     if not isinstance(value, Mapping) or len(value) > 64:
         raise _invalid(f"op {op.get('kind')}.{key} : objet requis")
     clean = {}
@@ -342,217 +637,683 @@ def _params_obj(op: Mapping, key: str = "params") -> dict:
     return clean
 
 
-def _translate(op: Mapping, asset_paths: Mapping[str, Path]) -> tuple:
-    """Op typée -> (commande moteur allowlistée, params JSON)."""
+def _check_fields(op: Mapping) -> str:
     kind = op.get("kind")
     if kind not in OPERATION_KINDS:
         raise _invalid(f"opération inconnue : {kind!r} "
                        f"(catalogue : {', '.join(OPERATION_KINDS)})")
+    unknown = set(op) - _ALLOWED_FIELDS[kind]
+    if unknown:
+        raise _invalid(
+            f"op {kind} : champ(s) inconnu(s) "
+            f"{', '.join(sorted(str(u) for u in unknown))} "
+            f"(acceptés : {', '.join(sorted(_ALLOWED_FIELDS[kind]))})")
+    return kind
+
+
+def _bool_field(op: Mapping, key: str, *,
+                default: Optional[bool] = None) -> Optional[bool]:
+    value = op.get(key)
+    if value is None:
+        return default
+    if not isinstance(value, bool):
+        raise _invalid(f"op {op.get('kind')}.{key} : booléen requis")
+    return value
+
+
+def _seconds(value: float) -> dict:
+    """Position moteur en secondes (un nombre brut = samples)."""
+    return {"seconds": value}
+
+
+def _validate_plugin_params(plugin: Mapping, params: Mapping,
+                            *, context: str) -> None:
+    """Chaque param existe dans le catalogue et tient dans [min, max]."""
+    specs = {p.get("id"): p for p in plugin.get("params", [])
+             if isinstance(p, dict)}
+    for key, value in params.items():
+        spec = specs.get(key)
+        if spec is None:
+            raise _invalid(
+                f"{context} : paramètre {key!r} inconnu pour le "
+                f"plugin {plugin.get('id')} (catalogue : "
+                f"{', '.join(sorted(specs)) or 'aucun'})")
+        lo, hi = spec.get("min"), spec.get("max")
+        if isinstance(lo, (int, float)) and isinstance(hi, (int, float)):
+            # Tolérance float32 du catalogue (ex. min 0.10000000149).
+            tol = 1e-6 * max(1.0, abs(lo), abs(hi))
+            if not lo - tol <= value <= hi + tol:
+                raise _invalid(
+                    f"{context} : paramètre {key}={value} hors "
+                    f"bornes catalogue [{lo}, {hi}] "
+                    f"({plugin.get('id')})")
+        if spec.get("unit") in ("Choice", "Toggle") \
+                and int(value) != value:
+            raise _invalid(
+                f"{context} : paramètre {key} : entier requis "
+                f"(choix du catalogue {plugin.get('id')})")
+    # De-esser en écoute sidechain = signal de détection dans le
+    # rendu final : interdit via MCP (audit agent 02).
+    if plugin.get("id") == "de_esser" and params.get("listen"):
+        raise _invalid(f"{context} : de_esser listen=1 interdit "
+                       f"(sidechain audible dans le rendu)")
+
+
+def _require_plugin(plugin_id: str, *, context: str,
+                    instrument: Optional[bool] = None) -> dict:
+    plugin = _plugin_by_id(plugin_id)
+    if plugin is None:
+        raise _invalid(
+            f"{context} : plugin inconnu {plugin_id!r} "
+            f"(catalogue audio_plugin_list, "
+            f"{len(_plugins_cached())} plugins built-in)")
+    if instrument is not None \
+            and bool(plugin.get("instrument")) is not instrument:
+        raise _invalid(
+            f"{context} : {plugin_id} "
+            + ("n'est pas un instrument" if instrument
+               else "est un instrument, pas un effet insérable"))
+    return plugin
+
+
+def _ctx_track(ctx: Optional[dict], track_id: int, kind: str) -> Optional[dict]:
+    """Pré-vol : la piste visée existe dans la session réelle."""
+    if ctx is None:
+        return None
+    track = ctx["tracks"].get(track_id)
+    if track is None:
+        raise _invalid(
+            f"op {kind} : piste {track_id} inconnue dans la session "
+            f"(ids retournés par audio_session_get, jamais devinés)")
+    return track
+
+
+def _ctx_clip(ctx: Optional[dict], clip_id: int, kind: str) -> None:
+    if ctx is not None and clip_id not in ctx["clips"]:
+        raise _invalid(
+            f"op {kind} : clip {clip_id} inconnu dans la session "
+            f"(ids retournés par audio_session_get, jamais devinés)")
+
+
+def _translate(op: Mapping, asset_paths: Mapping[str, Path],
+               ctx: Optional[dict] = None) -> tuple:
+    """Op typée -> (commande moteur allowlistée, params JSON).
+
+    ``ctx`` (pré-vol apply_operations, état réel de la session)
+    active les contrôles dépendants de la session : ids existants,
+    bus existants, plugin déjà inséré, bornes sample-rate. Sans ctx
+    (validation avant approbation), forme + catalogue plugins.
+    """
+    kind = _check_fields(op)
     if kind == "track_create":
         track_kind = _str(op, "track_kind", required=True)
         if track_kind not in _TRACK_KINDS:
             raise _invalid(f"track_kind hors catalogue : {track_kind}")
         params: dict[str, Any] = {"kind": track_kind}
-        if op.get("name"):
+        if op.get("name") is not None:
             params["name"] = _str(op, "name")
         fmt = op.get("format")
         if fmt is not None:
             if fmt not in ("mono", "stereo"):
                 raise _invalid("format : mono|stereo")
             params["format"] = fmt
-        if op.get("instrument"):
-            params["instrument"] = _str(op, "instrument")
+        if op.get("instrument") is not None:
+            instrument = _str(op, "instrument")
+            if track_kind != "instrument":
+                raise _invalid(
+                    "track_create.instrument : seulement pour "
+                    "track_kind=instrument")
+            _require_plugin(instrument, context="track_create",
+                            instrument=True)
+            params["instrument"] = instrument
         return "track.new", params
     if kind == "track_mix":
-        # Une op = un réglage ; volume/pan/mute/solo combinables ici
-        # en plusieurs commandes via apply_operations (liste).
+        # Une op = plusieurs commandes via _expand (volume/pan/...).
         raise _invalid("track_mix interne")  # géré en amont
     if kind == "track_input":
-        return "track.input", {
-            "tracks": [_int(op, "track_id", 1, 10 ** 6, required=True)],
-            "input": _str(op, "input", required=True)}
+        track_id = _int(op, "track_id", 1, 10 ** 6, required=True)
+        _ctx_track(ctx, track_id, kind)
+        source = _str(op, "input", required=True)
+        # Jamais de périphérique matériel ni MIDI libre via MCP :
+        # "none" ou un bus existant (créé avant dans le même lot
+        # accepté, simulation du pré-vol). Sans ctx, le contrôle
+        # bus se fait au pré-vol, avant toute commande du lot.
+        if ctx is not None and source != "none" \
+                and source not in ctx["busses"]:
+            raise _invalid(
+                f"track_input : entrée {source!r} refusée "
+                f"(accepté : none ou bus existant "
+                f"{sorted(ctx['busses']) or 'aucun'} ; matériel/MIDI "
+                f"hors allowlist MCP)")
+        return "track.input", {"tracks": [track_id], "input": source}
     if kind == "bus_create":
         params = {"name": _str(op, "name", required=True)}
-        if op.get("format") in ("mono", "stereo"):
-            params["format"] = op["format"]
+        fmt = op.get("format")
+        if fmt is not None:
+            if fmt not in ("mono", "stereo"):
+                raise _invalid("bus_create.format : mono|stereo")
+            params["format"] = fmt
         return "mix.new_bus", params
     if kind == "clip_import":
         asset_id = _str(op, "asset_id", required=True)
         path = asset_paths.get(asset_id)
         if path is None:
             raise _invalid(f"clip_import : asset inconnu {asset_id}")
+        if ctx is not None and not ctx.get("validate_only") \
+                and not Path(path).is_file():
+            raise _invalid(f"clip_import : asset {asset_id} "
+                           f"introuvable dans le bundle")
+        track_id = _int(op, "track_id", 1, 10 ** 6, required=True)
+        _ctx_track(ctx, track_id, kind)
         params = {"path": str(path), "new_tracks": False,
-                  "track": _int(op, "track_id", 1, 10 ** 6,
-                                required=True)}
+                  "track": track_id}
         at = _num(op, "at_s", 0, 86400)
         if at is not None:
-            params["at"] = at
+            params["at"] = _seconds(at)
         return "file.import_audio", params
     if kind == "clip_gain":
+        clip_id = _int(op, "clip_id", 1, 10 ** 6, required=True)
+        _ctx_clip(ctx, clip_id, kind)
         return "clip.gain", {
-            "clips": [_int(op, "clip_id", 1, 10 ** 6, required=True)],
+            "clips": [clip_id],
             "db": _num(op, "gain_db", -60, 36, required=True)}
     if kind == "fade_create":
+        clip_id = _int(op, "clip_id", 1, 10 ** 6, required=True)
+        _ctx_clip(ctx, clip_id, kind)
         side = _str(op, "side", required=True)
         if side not in ("in", "out"):
             raise _invalid("fade side : in|out")
-        shape = op.get("shape") or "equal power"
+        shape = op.get("shape")
+        if shape is None:
+            shape = "equal power"
         if shape not in _FADE_SHAPES:
             raise _invalid(f"fade shape hors catalogue : {shape}")
+        length = _int(op, "length_samples", 1, 192000 * 60,
+                      required=True)
+        if ctx is not None and length > 60 * ctx["sample_rate"]:
+            raise _invalid(
+                f"fade_create.length_samples={length} > 60 s à "
+                f"{ctx['sample_rate']} Hz")
         return "edit.fades_create", {
-            "clip": _int(op, "clip_id", 1, 10 ** 6, required=True),
-            "side": side,
-            "length": _int(op, "length_samples", 1, 48000 * 60,
-                           required=True),
+            "clip": clip_id, "side": side, "length": length,
             "shape": shape}
     if kind == "insert_create":
-        params = {"track": _int(op, "track_id", 1, 10 ** 6,
-                                required=True),
-                  "slot": _int(op, "slot", 0, 9) or 0,
-                  "plugin": _str(op, "plugin_id", required=True)}
+        track_id = _int(op, "track_id", 1, 10 ** 6, required=True)
+        _ctx_track(ctx, track_id, kind)
+        plugin_id = _str(op, "plugin_id", required=True)
+        plugin = _require_plugin(plugin_id, context="insert_create",
+                                 instrument=False)
         plugin_params = _params_obj(op)
+        _validate_plugin_params(plugin, plugin_params,
+                                context="insert_create")
+        slot = _int(op, "slot", 0, 9)
+        params = {"track": track_id,
+                  "slot": 0 if slot is None else slot,
+                  "plugin": plugin_id}
         if plugin_params:
             params["params"] = plugin_params
         return "mix.insert", params
     if kind == "insert_update":
-        params = {"track": _int(op, "track_id", 1, 10 ** 6,
-                                required=True),
-                  "slot": _int(op, "slot", 0, 9, required=True),
-                  "params": _params_obj(op)}
-        if not params["params"]:
+        track_id = _int(op, "track_id", 1, 10 ** 6, required=True)
+        track = _ctx_track(ctx, track_id, kind)
+        slot = _int(op, "slot", 0, 9, required=True)
+        plugin_params = _params_obj(op)
+        if not plugin_params:
             raise _invalid("insert_update : params vide")
-        return "mix.insert_params", params
+        if track is not None:
+            plugin_id = track["inserts"].get(slot)
+            if plugin_id is None:
+                raise _invalid(
+                    f"insert_update : aucun insert au slot {slot} "
+                    f"de la piste {track_id}")
+            plugin = _require_plugin(plugin_id,
+                                     context="insert_update")
+            _validate_plugin_params(plugin, plugin_params,
+                                    context="insert_update")
+        return "mix.insert_params", {
+            "track": track_id, "slot": slot, "params": plugin_params}
     if kind == "insert_delete":
-        return "mix.insert_remove", {
-            "track": _int(op, "track_id", 1, 10 ** 6, required=True),
-            "slot": _int(op, "slot", 0, 9, required=True)}
+        track_id = _int(op, "track_id", 1, 10 ** 6, required=True)
+        track = _ctx_track(ctx, track_id, kind)
+        slot = _int(op, "slot", 0, 9, required=True)
+        if track is not None and slot not in track["inserts"]:
+            raise _invalid(
+                f"insert_delete : aucun insert au slot {slot} "
+                f"de la piste {track_id}")
+        return "mix.insert_remove", {"track": track_id, "slot": slot}
     if kind == "send_create":
+        track_id = _int(op, "track_id", 1, 10 ** 6, required=True)
+        _ctx_track(ctx, track_id, kind)
+        bus = _str(op, "bus", required=True)
+        if ctx is not None and bus not in ctx["busses"]:
+            raise _invalid(
+                f"send_create : bus {bus!r} inconnu "
+                f"(bus existants : {sorted(ctx['busses']) or 'aucun'}"
+                f" ; créer avant dans le lot avec bus_create)")
+        slot = _int(op, "slot", 0, 9)
+        level = _num(op, "level_db", -144, 12)
         return "mix.send", {
-            "track": _int(op, "track_id", 1, 10 ** 6, required=True),
-            "slot": _int(op, "slot", 0, 9) or 0,
-            "bus": _str(op, "bus", required=True),
-            "level_db": _num(op, "level_db", -144, 12) or -12.0,
-            "pre_fader": bool(op.get("pre_fader"))}
+            "track": track_id,
+            "slot": 0 if slot is None else slot,
+            "bus": bus,
+            # Défaut documenté -12 dB si absent ; 0 reste 0 dB.
+            "level_db": -12.0 if level is None else level,
+            "pre_fader": _bool_field(op, "pre_fader", default=False)}
     if kind == "send_update":
+        track_id = _int(op, "track_id", 1, 10 ** 6, required=True)
+        track = _ctx_track(ctx, track_id, kind)
+        slot = _int(op, "slot", 0, 9, required=True)
+        if track is not None and slot not in track["sends"]:
+            raise _invalid(
+                f"send_update : aucun send au slot {slot} "
+                f"de la piste {track_id}")
         return "mix.send_level", {
-            "track": _int(op, "track_id", 1, 10 ** 6, required=True),
-            "slot": _int(op, "slot", 0, 9, required=True),
+            "track": track_id, "slot": slot,
             "level_db": _num(op, "level_db", -144, 12, required=True)}
     if kind == "automation_set":
+        track_id = _int(op, "track_id", 1, 10 ** 6, required=True)
+        track = _ctx_track(ctx, track_id, kind)
         param = _str(op, "param", required=True)
-        if param not in ("volume", "pan", "mute", "send_a_level") \
-                and not re.fullmatch(r"plugin:[a-j]:[a-z0-9_]+", param):
+        value = _num(op, "value", -10 ** 6, 10 ** 6, required=True)
+        plugin_match = re.fullmatch(r"plugin:([a-j]):([a-z0-9_]+)",
+                                    param)
+        if param in _AUTOMATION_BOUNDS:
+            lo, hi = _AUTOMATION_BOUNDS[param]
+            if not lo <= value <= hi:
+                raise _invalid(
+                    f"automation_set {param}={value} hors bornes "
+                    f"[{lo}, {hi}]")
+            if param == "mute" and value not in (0, 1):
+                raise _invalid("automation_set mute : 0 ou 1")
+        elif plugin_match:
+            if track is not None:
+                slot = ord(plugin_match.group(1)) - ord("a")
+                plugin_id = track["inserts"].get(slot)
+                if plugin_id is None:
+                    raise _invalid(
+                        f"automation_set : aucun insert au slot "
+                        f"{slot} de la piste {track_id}")
+                plugin = _require_plugin(
+                    plugin_id, context="automation_set")
+                _validate_plugin_params(
+                    plugin, {plugin_match.group(2): value},
+                    context="automation_set")
+        else:
             raise _invalid(f"automation param hors catalogue : {param}")
+        at = _int(op, "at_samples", 0, 192000 * 86400, required=True)
+        if ctx is not None and at > 86400 * ctx["sample_rate"]:
+            raise _invalid(
+                f"automation_set.at_samples={at} > 24 h à "
+                f"{ctx['sample_rate']} Hz")
         return "automation.set_point", {
-            "track": _int(op, "track_id", 1, 10 ** 6, required=True),
-            "param": param,
-            "at": _int(op, "at_samples", 0, 48000 * 86400,
-                       required=True),
-            "value": _num(op, "value", -144, 1000, required=True)}
+            "track": track_id, "param": param, "at": at,
+            "value": value}
     if kind == "tempo_set":
+        at = _num(op, "at_s", 0, 86400)
         return "event.tempo", {
             "bpm": _num(op, "bpm", 20, 400, required=True),
-            "at": _num(op, "at_s", 0, 86400) or 0}
+            "at": _seconds(0 if at is None else at)}
     if kind == "marker_create":
+        at = _num(op, "at_s", 0, 86400)
         return "markers.add", {
             "name": _str(op, "name", required=True),
-            "at": _num(op, "at_s", 0, 86400) or 0}
+            "at": _seconds(0 if at is None else at)}
     if kind == "midi_clip_create":
+        track_id = _int(op, "track_id", 1, 10 ** 6, required=True)
+        _ctx_track(ctx, track_id, kind)
+        start = _int(op, "start_samples", 0, 192000 * 86400)
+        length = _int(op, "length_samples", 1, 192000 * 3600,
+                      required=True)
+        if ctx is not None:
+            if start is not None \
+                    and start > 86400 * ctx["sample_rate"]:
+                raise _invalid("midi_clip_create.start_samples "
+                               "> 24 h au sample-rate de la session")
+            if length > 3600 * ctx["sample_rate"]:
+                raise _invalid("midi_clip_create.length_samples "
+                               "> 1 h au sample-rate de la session")
         return "midi.new_clip", {
-            "track": _int(op, "track_id", 1, 10 ** 6, required=True),
-            "start": _int(op, "start_samples", 0, 48000 * 86400) or 0,
-            "length": _int(op, "length_samples", 1, 48000 * 3600,
-                           required=True)}
+            "track": track_id,
+            "start": 0 if start is None else start,
+            "length": length}
     if kind == "midi_note_create":
+        clip_id = _int(op, "clip_id", 1, 10 ** 6, required=True)
+        _ctx_clip(ctx, clip_id, kind)
+        length_ticks = _int(op, "length_ticks", 1, 10 ** 6)
+        velocity = _int(op, "velocity", 1, 127)
+        channel = _int(op, "channel", 0, 15)
         return "midi.note_add", {
-            "clip": _int(op, "clip_id", 1, 10 ** 6, required=True),
+            "clip": clip_id,
             "pitch": _int(op, "pitch", 0, 127, required=True),
             "start_ticks": _int(op, "start_ticks", 0, 10 ** 7,
                                 required=True),
-            "length_ticks": _int(op, "length_ticks", 1, 10 ** 6) or 480,
-            "velocity": _int(op, "velocity", 1, 127) or 100,
-            "channel": _int(op, "channel", 0, 15) or 0}
+            "length_ticks": 480 if length_ticks is None
+            else length_ticks,
+            "velocity": 100 if velocity is None else velocity,
+            "channel": 0 if channel is None else channel}
     if kind == "process_apply":
+        clip_id = _int(op, "clip_id", 1, 10 ** 6, required=True)
+        _ctx_clip(ctx, clip_id, kind)
         process = _str(op, "process", required=True)
-        # Plugin built-in ou processus AudioSuite fermé ; le moteur
-        # valide le plugin, les params inconnus sont refusés ici
-        # seulement en forme (clés/nombres), jamais de chemin.
-        if not re.fullmatch(r"[a-z][a-z0-9_]*", process):
-            raise _invalid(f"process invalide : {process}")
+        plugin_params = _params_obj(op)
+        if process in _PROCESS_PARAMS:
+            specs = _PROCESS_PARAMS[process]
+            for key, value in plugin_params.items():
+                if key not in specs:
+                    raise _invalid(
+                        f"process_apply {process} : paramètre "
+                        f"{key!r} inconnu (acceptés : "
+                        f"{', '.join(sorted(specs)) or 'aucun'})")
+                lo, hi = specs[key]
+                if not lo <= value <= hi:
+                    raise _invalid(
+                        f"process_apply {process}.{key}={value} "
+                        f"hors bornes [{lo}, {hi}]")
+                if process == "speed_ramp" and value not in (0, 1):
+                    raise _invalid(
+                        f"process_apply speed_ramp.{key} : 0 ou 1")
+        else:
+            # Plugin built-in hors-ligne (signal_generator,
+            # dc_offset_removal, EQ...) : catalogue réel, bornes
+            # réelles, jamais un instrument ni un id libre.
+            plugin = _require_plugin(process,
+                                     context="process_apply",
+                                     instrument=False)
+            _validate_plugin_params(plugin, plugin_params,
+                                    context="process_apply")
         return "audiosuite.process", {
-            "process": process,
-            "clips": [_int(op, "clip_id", 1, 10 ** 6, required=True)],
-            "params": _params_obj(op)}
+            "process": process, "clips": [clip_id],
+            "params": plugin_params}
     if kind in ("undo", "redo"):
+        # Jamais dispatché au moteur (pile en mémoire du processus,
+        # vide à chaque lot) : snapshots history/, voir
+        # apply_operations. Ici, validation de forme seulement.
         return f"edit.{kind}", {}
     raise _invalid(f"opération non traduite : {kind}")
 
 
-def _expand(op: Mapping, asset_paths: Mapping[str, Path]) -> list:
-    """track_mix se déplie en volume/pan/mute/solo (commandes réelles)."""
-    if op.get("kind") != "track_mix":
-        return [_translate(op, asset_paths)]
-    track = _int(op, "track_id", 1, 10 ** 6, required=True)
+def _pan_commands(op: Mapping, track_id: int,
+                  track: Optional[dict]) -> list:
+    """Pan mono/stéréo correct (audit agent 01, défaut 2).
+
+    ``pan`` seul : mono -> son unique panner ; stéréo -> balance à
+    largeur préservée (pan=-0.5 -> [-1, 0], pan=0 -> [-1, +1],
+    pan=+1 -> [+1, +1]), jamais les deux canaux au même endroit.
+    ``pan_left``/``pan_right`` : panners explicites par canal.
+    Sans ctx (validation avant approbation), forme seulement ; le
+    format réel est tranché au pré-vol d'apply_operations.
+    """
+    pan = _num(op, "pan", -1, 1)
+    pan_left = _num(op, "pan_left", -1, 1)
+    pan_right = _num(op, "pan_right", -1, 1)
+    if pan is not None and (pan_left is not None
+                            or pan_right is not None):
+        raise _invalid("track_mix : pan exclusif de "
+                       "pan_left/pan_right")
+    if pan is None and pan_left is None and pan_right is None:
+        return []
+    pan_len = track["pan_len"] if track is not None else None
+    if pan_len is not None and pan_len > 2:
+        raise _invalid(
+            "track_mix pan : format surround non supporté par "
+            "l'opération typée (mono/stéréo seulement)")
     commands = []
-    if op.get("volume_db") is not None:
-        commands.append(("mix.volume", {
-            "tracks": [track],
-            "db": _num(op, "volume_db", -144, 12, required=True)}))
-    if op.get("pan") is not None:
-        pan = _num(op, "pan", -1, 1, required=True)
-        # Stéréo : index obligatoire (0=L, 1=R) — pan symétrique.
-        commands.append(("mix.pan", {"tracks": [track], "pan": pan,
-                                     "index": 0}))
-        commands.append(("mix.pan", {"tracks": [track], "pan": pan,
-                                     "index": 1}))
-    if op.get("mute") is not None:
-        if not isinstance(op["mute"], bool):
-            raise _invalid("track_mix.mute : booléen requis")
-        commands.append(("mix.mute", {"tracks": [track],
-                                      "value": op["mute"]}))
-    if op.get("solo") is not None:
-        if not isinstance(op["solo"], bool):
-            raise _invalid("track_mix.solo : booléen requis")
-        commands.append(("mix.solo", {"tracks": [track],
-                                      "value": op["solo"]}))
-    if not commands:
-        raise _invalid("track_mix : aucun réglage "
-                       "(volume_db/pan/mute/solo)")
+    if pan is not None:
+        if pan_len == 1:
+            commands.append(("mix.pan", {"tracks": [track_id],
+                                         "pan": pan, "index": 0}))
+        elif pan_len == 2:
+            left = -1.0 + 2.0 * max(pan, 0.0)
+            right = 1.0 + 2.0 * min(pan, 0.0)
+            commands.append(("mix.pan", {"tracks": [track_id],
+                                         "pan": left, "index": 0}))
+            commands.append(("mix.pan", {"tracks": [track_id],
+                                         "pan": right, "index": 1}))
+        else:
+            # Forme seulement (pas de session lue) : le pré-vol
+            # régénérera les commandes avec le format réel.
+            commands.append(("mix.pan", {"tracks": [track_id],
+                                         "pan": pan, "index": 0}))
+        return commands
+    if pan_left is not None:
+        commands.append(("mix.pan", {"tracks": [track_id],
+                                     "pan": pan_left, "index": 0}))
+    if pan_right is not None:
+        if pan_len == 1:
+            raise _invalid(
+                "track_mix pan_right : piste mono, un seul panner "
+                "(utiliser pan ou pan_left)")
+        commands.append(("mix.pan", {"tracks": [track_id],
+                                     "pan": pan_right, "index": 1}))
     return commands
 
 
-def validate_operations(operations: Any) -> list:
+def _expand(op: Mapping, asset_paths: Mapping[str, Path],
+            ctx: Optional[dict] = None) -> list:
+    """track_mix se déplie en volume/pan/mute/solo (commandes réelles)."""
+    kind = op.get("kind")
+    if kind in _MIDI_KINDS:
+        from yourcut.mcp.soundcraft_midi_ops import (
+            MidiOpError, translate_midi_op)
+        paths = dict(asset_paths)
+        if isinstance(op.get("asset_id"), str) \
+                and op["asset_id"] not in paths:
+            # Validation de forme avant approbation ; l'exécution
+            # revérifie avec le chemin confiné résolu du bundle.
+            paths[op["asset_id"]] = Path("/confined")
+        try:
+            return translate_midi_op(op, paths)
+        except MidiOpError as exc:
+            raise SoundcraftError(exc.code, exc.message_fr) from exc
+    if kind in _MIXER_KINDS:
+        from yourcut.mcp.soundcraft_mixer_ops import (
+            MixerOpsError, translate_mixer_operation)
+        try:
+            return translate_mixer_operation(op)["commands"]
+        except MixerOpsError as exc:
+            raise SoundcraftError(exc.code, exc.message_fr) from exc
+    if kind != "track_mix":
+        return [_translate(op, asset_paths, ctx)]
+    _check_fields(op)
+    track_id = _int(op, "track_id", 1, 10 ** 6, required=True)
+    track = _ctx_track(ctx, track_id, "track_mix")
+    commands = []
+    if op.get("volume_db") is not None:
+        commands.append(("mix.volume", {
+            "tracks": [track_id],
+            "db": _num(op, "volume_db", -144, 12, required=True)}))
+    commands.extend(_pan_commands(op, track_id, track))
+    mute = _bool_field(op, "mute")
+    if mute is not None:
+        commands.append(("mix.mute", {"tracks": [track_id],
+                                      "value": mute}))
+    solo = _bool_field(op, "solo")
+    if solo is not None:
+        commands.append(("mix.solo", {"tracks": [track_id],
+                                      "value": solo}))
+    if not commands:
+        raise _invalid("track_mix : aucun réglage "
+                       "(volume_db/pan/pan_left/pan_right/mute/solo)")
+    return commands
+
+
+def validate_operations(operations: Any,
+                        bundle: Optional[Path] = None) -> list:
+    """Validation avant approbation : forme + catalogue réel.
+
+    Avec ``bundle`` (à brancher côté registre, une ligne), les
+    contrôles dépendants de l'état de session (bus/piste/clip
+    existants, format pan, plugin inséré) sont aussi faits avant
+    approbation. Sans bundle, ils sont refaits en pré-vol par
+    apply_operations, avant toute commande du lot.
+    """
     if not isinstance(operations, list) or not operations \
             or len(operations) > 200:
         raise _invalid("operations : liste de 1 à 200 opérations "
                        "typées requise")
+    ctx = None
+    if bundle is not None and _session_path(bundle).is_file():
+        ctx = _preflight_ctx(bundle)
+        ctx["validate_only"] = True
     for op in operations:
         if not isinstance(op, Mapping):
             raise _invalid("operations : chaque opération est un objet")
-        # Validation de forme sans assets (clip_import revérifié à
+        # Validation sans assets réels (clip_import revérifié à
         # l'exécution avec les chemins résolus du bundle).
         _expand(op, {op.get("asset_id"): Path("/confined")}
-                if op.get("kind") == "clip_import" else {})
+                if op.get("kind") == "clip_import" else {}, ctx)
+        if ctx is not None:
+            _simulate(ctx, op)
+    kinds = [op.get("kind") for op in operations]
+    if any(k in ("undo", "redo") for k in kinds) and len(kinds) > 1:
+        raise _invalid(
+            "undo/redo : opération seule dans son lot (restaure le "
+            "snapshot du lot précédent, pas une op du même lot)")
     return operations
+
+
+def _preflight_ctx(bundle: Path) -> dict:
+    """État réel de la session pour valider le lot avant exécution."""
+    inspect = _inspect_raw(bundle)
+    tracks = {}
+    clips = set()
+    for track in inspect.get("tracks", []):
+        if not isinstance(track, dict) or track.get("id") is None:
+            continue
+        pan = track.get("pan")
+        tracks[track["id"]] = {
+            "format": track.get("format"),
+            "pan_len": len(pan) if isinstance(pan, list) else None,
+            "inserts": {i["slot"]: i.get("plugin")
+                        for i in track.get("inserts", [])
+                        if isinstance(i, dict)
+                        and i.get("slot") is not None},
+            "sends": {s["slot"] for s in track.get("sends", [])
+                      if isinstance(s, dict)
+                      and s.get("slot") is not None},
+        }
+        for clip in track.get("clips", []):
+            if isinstance(clip, dict) and clip.get("id") is not None:
+                clips.add(clip["id"])
+    sample_rate = inspect.get("sample_rate")
+    return {
+        "tracks": tracks,
+        "clips": clips,
+        "busses": {b["name"] for b in inspect.get("busses", [])
+                   if isinstance(b, dict) and b.get("name")},
+        "sample_rate": sample_rate
+        if isinstance(sample_rate, int) and sample_rate > 0 else 48000,
+    }
+
+
+def _simulate(ctx: dict, op: Mapping) -> None:
+    """Met à jour l'état simulé après une op du lot (bus/insert/send
+    créés plus haut dans le même lot utilisables ensuite)."""
+    kind = op.get("kind")
+    if kind == "bus_create" and op.get("name"):
+        ctx["busses"].add(op["name"])
+    elif kind == "insert_create":
+        track = ctx["tracks"].get(op.get("track_id"))
+        if track is not None:
+            slot = op.get("slot")
+            track["inserts"][0 if slot is None else slot] = \
+                op.get("plugin_id")
+    elif kind == "insert_delete":
+        track = ctx["tracks"].get(op.get("track_id"))
+        if track is not None:
+            track["inserts"].pop(op.get("slot"), None)
+    elif kind == "send_create":
+        track = ctx["tracks"].get(op.get("track_id"))
+        if track is not None:
+            slot = op.get("slot")
+            track["sends"].add(0 if slot is None else slot)
+
+
+def _history_restore(bundle: Path, direction: str) -> dict:
+    """Undo/redo entre lots par snapshot (pile moteur éphémère)."""
+    session = _session_path(bundle)
+    stack = "undo" if direction == "undo" else "redo"
+    opposite = "redo" if direction == "undo" else "undo"
+    files = _history_files(bundle, stack)
+    if not files:
+        raise SoundcraftError(
+            f"nothing_to_{direction}",
+            "Rien à défaire : aucun lot précédent dans "
+            "l'historique de la session." if direction == "undo"
+            else "Rien à refaire : aucun undo récent dans "
+                 "l'historique de la session.")
+    snapshot = files[-1]
+    pushed = _history_push(bundle, opposite, session)
+    tmp = session.with_name(".restore-check.scraft")
+    try:
+        shutil.copyfile(snapshot, tmp)
+        # Snapshot vérifié lisible par le moteur avant remplacement :
+        # un snapshot corrompu ne doit jamais écraser la session.
+        _run_cli(["run", "--in", str(tmp), "--inspect", "--compact"],
+                 cwd=bundle)
+        os.replace(tmp, session)
+    except (OSError, SoundcraftError):
+        tmp.unlink(missing_ok=True)
+        pushed.unlink(missing_ok=True)
+        raise SoundcraftError(
+            "engine_error",
+            "Restauration de session impossible (snapshot "
+            "illisible) : session inchangée.") from None
+    snapshot.unlink(missing_ok=True)
+    return {
+        "operations_applied": 1,
+        "engine_commands": [{
+            "command": f"edit.{direction}",
+            "result": {"restored": True,
+                       "source": "history_snapshot"}}],
+        "session": inspect_session(bundle)["session"],
+        "message_fr": ("Lot précédent défait (snapshot restauré)."
+                       if direction == "undo" else
+                       "Lot refait (snapshot restauré)."),
+    }
 
 
 def apply_operations(bundle: Path, operations: Sequence[Mapping],
                      asset_paths: Mapping[str, Path]) -> dict:
+    operations = list(operations)
     session = _session_path(bundle)
     if not session.is_file():
         raise SoundcraftError(
             "session_not_found",
             "Aucune session audio : créer d'abord avec "
             "audio_session_create.")
+    validate_operations(operations)
+    if len(operations) == 1 \
+            and operations[0].get("kind") in ("undo", "redo"):
+        return _history_restore(bundle, operations[0]["kind"])
+    # Pré-vol sur l'état réel : tout le lot est validé (ids, bus,
+    # format pan, plugin inséré, bornes) avant la 1re commande.
+    ctx = _preflight_ctx(bundle)
     commands: list[tuple] = []
     for op in operations:
-        commands.extend(_expand(op, asset_paths))
+        commands.extend(_expand(op, asset_paths, ctx))
+        _simulate(ctx, op)
+    # Snapshot pré-lot = undo entre lots. Échec du lot : snapshot
+    # retiré, session et redo inchangés (fichier moteur atomique).
+    try:
+        snapshot = _history_push(bundle, "undo", session)
+    except OSError:
+        raise SoundcraftError(
+            "engine_error",
+            "Historique de session non inscriptible : lot non "
+            "exécuté (undo garanti avant toute modification).") \
+            from None
     args = ["run", "--in", str(session)]
     for command_id, params in commands:
         args += ["--cmd", f"{command_id}={json.dumps(params)}"]
     args += ["--save", str(session), "--in-place",
              "--inspect", "--compact"]
-    out = _run_cli(args, cwd=bundle)
+    try:
+        out = _run_cli(args, cwd=bundle)
+    except SoundcraftError:
+        snapshot.unlink(missing_ok=True)
+        raise
+    _history_clear(bundle, "redo")
     parsed = [p for p in _parse_run_output(out)
               if p["command"] != "_inspect"]
     return {
@@ -569,6 +1330,35 @@ def bounce(bundle: Path, *, mode: str, fmt: str, bit_depth: Any,
            start_s: Optional[float], end_s: Optional[float],
            work_dir: Path) -> dict:
     """Bounce mix ou stems dans work_dir (publication par l'appelant)."""
+    if mode not in ("mix", "stems"):
+        raise _invalid("bounce mode : mix|stems")
+    if fmt not in ("wav", "aiff", "flac"):
+        raise _invalid("bounce format : wav|aiff|flac")
+    if bit_depth not in (16, 24, 32):
+        raise _invalid("bounce bit_depth hors catalogue (16|24|32)")
+    if loudness_preset is not None \
+            and loudness_preset not in _LOUDNESS_PRESETS:
+        raise _invalid(f"loudness_preset hors catalogue : "
+                       f"{loudness_preset}")
+    if not isinstance(normalize, bool):
+        raise _invalid("bounce normalize : booléen requis")
+    if mode == "stems" and (loudness_preset is not None or normalize):
+        # Jamais accepté-et-ignoré (audit agent 03) : les stems
+        # sortent au niveau session, sans preset ni normalisation.
+        raise _invalid(
+            "bounce stems : loudness_preset/normalize non "
+            "applicables aux stems (retirer, ou mode=mix)")
+    if loudness_preset is not None and normalize:
+        raise _invalid("bounce : loudness_preset et normalize "
+                       "s'excluent (un seul gain de livraison)")
+    for label, value in (("start_s", start_s), ("end_s", end_s)):
+        if value is not None and (isinstance(value, bool)
+                                  or not isinstance(value, (int, float))
+                                  or not math.isfinite(value)
+                                  or not 0 <= value <= 86400):
+            raise _invalid(f"bounce {label} hors bornes [0, 86400]")
+    if start_s is not None and end_s is not None and end_s <= start_s:
+        raise _invalid("bounce : end_s <= start_s")
     session = _session_path(bundle)
     if not session.is_file():
         raise SoundcraftError(
@@ -584,13 +1374,13 @@ def bounce(bundle: Path, *, mode: str, fmt: str, bit_depth: Any,
         params = {"path": str(work_dir / f"bounce.{fmt}"),
                   "format": fmt, "bit_depth": bit_depth,
                   "normalize": normalize}
-        if loudness_preset:
+        if loudness_preset is not None:
             params["loudness_preset"] = loudness_preset
         command = "file.bounce_mix"
     if start_s is not None:
-        params["start"] = start_s
+        params["start"] = _seconds(start_s)
     if end_s is not None:
-        params["end"] = end_s
+        params["end"] = _seconds(end_s)
     out = _run_cli(["run", "--in", str(session), "--cmd",
                     f"{command}={json.dumps(params)}"], cwd=bundle)
     parsed = _parse_run_output(out)
@@ -601,5 +1391,9 @@ def bounce(bundle: Path, *, mode: str, fmt: str, bit_depth: Any,
         raise SoundcraftError(
             "engine_error",
             "Bounce SoundCraft sans fichier produit : rien publié.")
-    result = {k: v for k, v in result.items() if k not in ("path", "files", "dir")}
+    result = {k: v for k, v in result.items()
+              if k not in ("path", "files", "dir")}
+    if isinstance(result.get("lufs"), (int, float)):
+        # Silence déclaré, jamais un faux succès (moteur : -144).
+        result["silent"] = result["lufs"] <= -100
     return {"result": result, "files": files}

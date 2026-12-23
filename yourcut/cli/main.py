@@ -28,7 +28,8 @@ lancé en one-shot meurt avec le processus, sauf ``--wait
 (``yourcut session``, JSONL ; ``repl`` idem) reste la voie confort
 pour enchaîner montage + suivi de jobs sur un seul serveur.
 
-Codes de retour : 0 ok, 1 refus/erreur outil, 2 usage.
+Codes de retour : 0 ok, 1 refus/erreur outil, 2 usage, 141 sortie
+pipée fermée par le lecteur (``| head``) sans traceback.
 """
 
 from __future__ import annotations
@@ -59,6 +60,11 @@ COMMANDES_RESERVEES = frozenset({
     "scenes", "sources", "stock"})
 
 _JOB_TERMINAL = frozenset({"succeeded", "failed", "cancelled"})
+
+# anyOf source exactement une (music_analyze / asset_scene_list) :
+# émis par le registre partagé (registry_tools) depuis
+# l'intégration vague 2 — le shim CLI de l'agent 04 est retiré,
+# tools list/show annoncent le schéma du serveur tel quel.
 
 
 def _server(root: str, scopes: list[str]):
@@ -108,7 +114,7 @@ class CliSession:
 
     def list_tools(self) -> list[dict[str, Any]]:
         resp = self._handle("tools/list", {})
-        return resp["result"]["tools"]
+        return list(resp["result"]["tools"])
 
     def call(self, name: str, arguments: dict[str, Any],
              wait_s: float = 0.0) -> tuple[int, dict[str, Any]]:
@@ -596,14 +602,16 @@ def _account_status(args) -> int:
     return 0
 
 
-def _approve_help_delegation(
-        argv: list[str]) -> Optional[tuple[str, list[str]]]:
-    """``yourcut [--root X] approve ... --help`` → aide de approve.
+def _help_delegation(
+        argv: list[str]) -> Optional[tuple[str, str, list[str]]]:
+    """``yourcut [--root X] approve|stock ... --help`` → aide réelle.
 
-    argparse intercepterait ``--help`` avant le REMAINDER de la
-    sous-commande approve ; on repère la commande en sautant les
-    options globales et on délègue le reste tel quel. Renvoie
-    (root, reste) si délégation, sinon None.
+    argparse intercepterait ``--help`` avant le REMAINDER des
+    sous-commandes approve/stock (``stock --help`` n'affichait que
+    l'aide creuse du REMAINDER, jamais sources/search/import/
+    credits/sfx) ; on repère la commande en sautant les options
+    globales et on délègue le reste tel quel au parseur propriétaire.
+    Renvoie (commande, root, reste) si délégation, sinon None.
     """
     root = os.environ.get("YOURCUT_ROOT", ".")
     i = 0
@@ -622,20 +630,46 @@ def _approve_help_delegation(
             i += 1
         else:
             break
-    if i < len(argv) and argv[i] == "approve":
+    if i < len(argv) and argv[i] in ("approve", "stock"):
         rest = argv[i + 1:]
         if "-h" in rest or "--help" in rest:
-            return root, rest
+            return argv[i], root, rest
     return None
 
 
 def main(argv: Optional[list[str]] = None) -> int:
+    """Point d'entrée CLI (console ``yourcut`` et ``-m yourcut.cli``).
+
+    Sortie pipée fermée par le lecteur (``yourcut catalog --json |
+    head``) : ``BrokenPipeError`` intercepté, stdout redirigé vers
+    /dev/null pour que le flush de fin d'interpréteur ne réémette pas
+    « Exception ignored … Broken pipe », code 141 (128 + SIGPIPE),
+    aucun traceback. Vaut aussi pour les mains déléguées
+    (approve/stock) et les sessions.
+    """
+    try:
+        code = _main(argv)
+        sys.stdout.flush()
+        return code
+    except BrokenPipeError:
+        try:
+            devnull = os.open(os.devnull, os.O_WRONLY)
+            os.dup2(devnull, sys.stdout.fileno())
+        except (OSError, ValueError, AttributeError):
+            pass
+        return 141
+
+
+def _main(argv: Optional[list[str]] = None) -> int:
     if argv is None:
         argv = sys.argv[1:]
-    delegation = _approve_help_delegation(list(argv))
+    delegation = _help_delegation(list(argv))
     if delegation is not None:
+        commande, root, rest = delegation
+        if commande == "stock":
+            from yourcut.stock.cli import main as stock_main
+            return stock_main(["--root", root] + rest)
         from yourcut.mcp.approve import main as approve_main
-        root, rest = delegation
         return approve_main(["--root", root] + rest)
     parser = argparse.ArgumentParser(
         prog="yourcut",

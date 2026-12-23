@@ -1,0 +1,346 @@
+# PROGRESS — YourCut Craft MCP / CLI
+
+Journal de progression partagé de la vague « Craft MCP CLI » (décision Nlox, 2026-12-23).
+Ce fichier est la source unique d'état entre les 15 agents permanents, l'intégrateur
+et Claude (revérificateur externe). Il survit aux compactions et remplacements de VM :
+toute reprise commence par sa relecture, jamais par la mémoire d'une session.
+
+- **Règle d'or** : rien n'est « terminé » sans preuve exécutée (sortie de test, appel
+  MCP réel, capture, URL vérifiée). Le non-vérifié est listé explicitement.
+- **Un seul intégrateur** touche les fichiers partagés (registre MCP, scopes, manifeste,
+  ce journal). Les autres agents travaillent dans leur zone et rapportent.
+- **Aucun faux succès** : un outil listé ≠ un outil prouvé ; un appareil hors ligne
+  se dit hors ligne.
+
+## État au 2026-12-23 (point de départ de la vague)
+
+| Indicateur | État |
+|---|---|
+| Capacités YourCut en ligne (MCP Quantum unique) | **74 capacités en ligne** |
+| SoundCraft branché au MCP | **Non — SoundCraft non branché MCP** (écart prioritaire, lot C) |
+| Matrice fonctionnalités prouvées | **33 / 1320 prouvées** (le reste : codé non prouvé, à créer, moteur séparé, matériel/cloud/licence — voir `MATRICE-1320.md`) |
+| Agents | **15 agents permanents** jusqu'à terminer totalement (vagues contrôlées, voir §4) |
+| Revérification | **Claude revérifie à chaque lot** (protocole §3, aucun lot clos sans son verdict) |
+| Rythme | Schedule **10 min** déjà créé : `yourcut-craft-mcp-cli-10min` (critères d'arrêt §5) |
+
+Contexte honnête hérité (à ne pas contredire sans nouvelle preuve) : le MCP Quantum
+unique est la seule porte d'entrée (jamais un deuxième MCP) ; les appareils
+YourCut/Search ont été vus hors ligne lors du dernier retest Claude rapporté par
+Nlox le 2026-12-23 — le relais appareil n'est donc pas prouvé tant qu'un retest
+live ne le montre pas. Les chiffres ci-dessus sont ceux transmis au lancement de
+la vague ; chaque lot les met à jour avec sa preuve, ou les laisse inchangés.
+
+## 1. Plan d'intégration — lots A à H
+
+Ordre de principe : brancher ce qui manque (C), prouver ce qui est codé (E),
+sécuriser (F), documenter (G), puis intégrer/déployer (H). A, B, D avancent en
+parallèle de C car leurs zones sont disjointes ; E suit chaque lot, pas seulement
+la fin. Un lot = une zone = un agent responsable + l'intégrateur pour les
+fichiers partagés.
+
+| Lot | Zone | Contenu | Sortie prouvée exigée |
+|---|---|---|---|
+| **A** | FilmCraft → MCP/CLI | Exposer les capacités FilmCraft (timeline, clips, transitions, titres, keyframes) en outils `yourcut.*` MCP + commandes CLI équivalentes | Appels MCP réels lecture + écriture approuvée, parité CLI démontrée sur les mêmes opérations, tests verts |
+| **B** | EffectCraft → MCP/CLI | Exposer les effets (shake/punch typés, velocity, reframe fond flou, etc.) en outils MCP + CLI, paramètres typés plutôt que contournements keyframes | Rendu visuel avant/après vérifié, pas seulement un appel accepté |
+| **C** | **SoundCraft → MCP/CLI (priorité)** | Brancher SoundCraft au MCP : analyse musique/beats, audio, loudness, ducking, SFX — aujourd'hui **non branché MCP** | Outils SoundCraft visibles dans `tools/list` live, appel réel sur un fichier audio de test, sortie compacte (économie de tokens pour les IA) |
+| **D** | Registre, scopes, parité CLI | Cohérence registre d'outils / scopes lecture-écriture / manifeste ; chaque outil MCP a sa commande CLI, chaque scope est honnête (favoris/draft en lecture, écritures en write) | Diff registre ↔ manifeste = 0, tests de scopes verts, aucun outil fantôme ni manquant |
+| **E** | Preuves et matrice 1320 | Transformer « codé non prouvé » en « prouvé » lot par lot ; mettre à jour `MATRICE-1320.md` uniquement avec preuve jointe | Compteur prouvées qui monte avec lien de preuve par ligne ; jamais de reclassement sans exécution |
+| **F** | Sécurité et approbations | Permissions acceptées/refusées dans l'app IA utilisée, élicitation fail-closed, révocations, aucun repli opérateur silencieux, secrets hors code/chat | Tests négatifs : écriture sans approbation refusée, scope insuffisant refusé, révocation effective |
+| **G** | Guide MCP et documentation | Guide écosystème à jour (version, nombre d'outils réel, spaces), doc CLI, exemples d'appels vérifiés tels quels | Guide live = réalité live (comptage outils concordant), exemples rejoués sans erreur |
+| **H** | Intégration finale et déploiement | Fusion des lots A–G dans le MCP Quantum unique, déploiement, retest complet de bout en bout | Revérification Claude complète (§3) verte + verdict Nlox sur appareil réel avant de dire « terminé totalement » |
+
+Dépendances : H attend A–G. G attend D (chiffres du guide). E et F accompagnent
+chaque lot. Si un lot bloque, il le signale dans ce journal avec l'action exacte
+qui débloque, sans bloquer les zones indépendantes.
+
+## 2. Organisation des 15 agents permanents
+
+- **Zones étroites, un agent par zone**, skill adapté à la zone ; les lectures
+  indépendantes se parallélisent, les écritures partagées se sérialisent chez
+  l'intégrateur (registre, scopes, manifeste, ce journal, push unique).
+- **Vagues contrôlées** : même à 15 agents demandés, on monte par vagues en
+  vérifiant fluidité et timeouts ; au premier signe de saturation (lag, crash,
+  timeouts répétés), on réduit immédiatement, on inventorie
+  running/finished/lost, puis on relance — jamais de relance aveugle qui
+  duplique le travail.
+- **Checkpoint par zone** avant toute montée en charge : état, fichiers touchés,
+  prochaine étape, écrits ici (§6) pour reprendre sans repartir de zéro.
+- **Agent debug séparé** une fois les zones intégrées : il reçoit les tests et
+  logs en échec, plutôt que chaque agent de zone débogue l'ensemble.
+- **Rapports** : un rapport par agent dans
+  `docs/catalogue/agents-20261223/agent-NN-<zone>.md`, avec preuves et
+  non-vérifiés explicites. L'agent 15 (intégration + protocole Claude) tient ce
+  journal et le §3.
+
+## 3. Protocole de revérification Claude à chaque lot
+
+Claude est le revérificateur externe : **aucun lot n'est clos sans son verdict**.
+La surface exacte est nommée à chaque fois (session Claude, compte, lien/identifiant
+de la discussion) et consignée dans le journal — le travail placé sur une surface
+est invisible depuis les autres. Nlox se connecte lui-même à son compte Claude
+grand public ; les agents observent/lisent et préparent, ils n'automatisent pas
+cette connexion.
+
+Pour chaque lot, dans l'ordre :
+
+1. **Pack de passation lisible** : un pack par lot, jamais deux projets mélangés ;
+   manifeste court de l'inclus/exclu ; aucun secret ni configuration privée dans
+   le pack ; format que Claude prouve pouvoir lire avant le transfert complet
+   (il rapporte le nombre de fichiers, quelques noms, un détail connu de
+   l'intérieur). Un lien/zip non lu reste « non lu » jusqu'à ce contrôle.
+2. **Annonce du test live** : Nlox est prévenu quand le retest démarre, pour
+   pouvoir vérifier lui-même en direct.
+3. **Retest live par Claude** sur le MCP Quantum unique, au minimum :
+   - guide écosystème lu en premier (obligatoire avant tout outil) ;
+   - `tools/list` : comptage réel concordant avec le lot (ex. SoundCraft présent
+     après le lot C, total mis à jour) ;
+   - `whoami` honnête (compte, scopes) ;
+   - un appel lecture réel et, si le lot l'autorise, un appel écriture avec
+     approbation du contenu exact, puis relecture du résultat ;
+   - un test négatif (écriture sans approbation ou hors scope → refus propre) ;
+   - état des appareils dit tel quel (en ligne / hors ligne, capacités
+     annoncées ou non) — jamais présenté comme prouvé si hors ligne.
+4. **Verdict écrit de Claude** consigné dans §6 : lot accepté / accepté avec
+   réserves listées / refusé avec causes. Les réserves deviennent des tâches du
+   lot suivant ou un correctif immédiat, pas des notes perdues.
+5. **Mise à jour des compteurs** (capacités en ligne, matrice prouvées) ici et
+   dans `MATRICE-1320.md` uniquement sur la base du verdict + preuves.
+6. **Timebox** : si Claude ou un agent stalle au-delà du délai convenu sans
+   sortie utilisable, on bascule tôt (autre agent, reprise en interne) plutôt
+   que d'étendre la route en silence ; après deux échecs de lecture de pack avec
+   formats différents, on arrête de reconditionner et on fait le travail en
+   interne ou en parallèle.
+
+## 4. Rythme — schedule 10 minutes
+
+- Schedule déjà créé : **`yourcut-craft-mcp-cli-10min`** (toutes les 10 minutes).
+- À chaque tick : relire ce journal, inventorier les agents
+  (running/finished/blocked/lost), vérifier la progression réelle par la
+  dernière activité/sortie (pas le seul statut « running »), relancer les zones
+  finies sur la prochaine étape du lot, signaler tout blocage avec l'action qui
+  débloque. Silence long sans sortie = run calé à diagnostiquer, pas à attendre.
+- Rapports à Nlox : état concret (fait / en cours / reste) quand un lot se
+  termine, un blocage nouveau apparaît, ou une permission attend — pas de
+  check-in vide.
+
+## 5. Critères d'arrêt du schedule
+
+Le schedule `yourcut-craft-mcp-cli-10min` s'arrête quand **toutes** ces
+conditions sont vraies, ou sur ordre explicite de Nlox :
+
+1. Lots A à H clos, chacun avec verdict Claude consigné (§3) sans réserve ouverte.
+2. SoundCraft branché MCP et prouvé live (lot C) ; parité CLI démontrée (lot D).
+3. Matrice : chaque ligne soit prouvée avec preuve, soit explicitement classée
+   hors périmètre prouvable (moteur séparé, matériel/cloud/licence) avec raison
+   — le compteur final est celui prouvé, pas un objectif arrondi.
+4. Guide MCP live concordant avec la réalité (outils, scopes, spaces).
+5. Tests de sécurité négatifs verts (lot F) et aucune écriture sans approbation.
+6. Verdict de Nlox sur appareil réel obtenu pour le lot H.
+7. Journal final complété (§6) avec preuves, non-vérifiés restants assumés, et
+   prochaine étape éventuelle hors vague.
+
+Arrêt anticipé aussi si : Nlox dit d'arrêter ; la règle crédits impose la pause
+(checkpoint complet ici d'abord, reprise au reset) ; ou un blocage externe
+(compte, appareil, service) rend tout tick inutile — dans ce cas on le dit une
+fois, plainement, avec ce qui débloque, au lieu de boucler en silence.
+
+## 6. Journal des lots (à remplir à chaque tick / verdict)
+
+| Date (CET) | Lot | Agent(s) | État | Preuve | Verdict Claude | Prochaine étape |
+|---|---|---|---|---|---|---|
+| 2026-12-23 | — | 15/15 | Journal initial créé ; état de départ : 74 capacités en ligne, SoundCraft non branché MCP, matrice 33/1320 prouvées | Ce fichier + rapport agent 15 | En attente (premier lot à revérifier : C) | Lancer les zones A–D en vagues contrôlées, priorité C (SoundCraft) |
+
+### Non-vérifiés assumés au 2026-12-23
+
+- Relais appareil YourCut/Search écran verrouillé : non prouvé (appareils vus
+  hors ligne au dernier retest Claude rapporté).
+- Rendu visuel complet des effets (lot B) et parité CLI exhaustive (lot D).
+- Les 1287 lignes de matrice non prouvées (1320 − 33) : à prouver ou classer,
+  lot E.
+- Verdict Nlox sur appareil réel pour l'ensemble Craft MCP/CLI (lot H).
+
+## 7. Deadline 8 h — décision Nlox 2026-12-23 02:37 CET
+
+- **Deadline : 2026-12-23 10:37 CET** — tout terminé, revérification Claude à chaque lot.
+- État live au lancement : guide v1.24.0, 197 outils, 90 `yourcut.*`, relais machine
+  en ligne 83 capacités, SoundCraft DAW branché (6 outils typés, 524 commandes moteur,
+  32 plugins). Matrice toujours 33/1320 prouvées — le reste à prouver/classer.
+- Schedules actifs : `yourcut-craft-mcp-cli-10min` (10 min) +
+  `continuation-tous-projets-55min` (55 min), retrait à la fin totale.
+- Vague 2 (02:37, mémoire machine tendue donc 4 agents, zones disjointes) :
+  C SoundCraft P0 (samples/pan/level/undo/nom/validation/stems loudness),
+  A FilmCraft (timeline_get transitions+effets), B EffectCraft (22 effets posables
+  ou honnêtes, intensité flash/whip), D/F (tests CLI 77->83, schémas, BrokenPipe,
+  music_analyze protocol whitelist). Pas de push par les agents de zone :
+  intégrateur unique relit, teste, pousse, déploie.
+- **Revérification Claude par lot** : dès qu'un lot est intégré+déployé, pack de
+  commandes exactes préparé, test live sur claude.com par l'agent principal
+  (navigateur), verdict consigné ici §6 avant de clore le lot. Aucun lot clos
+  sans verdict Claude ; réserves = correctif immédiat.
+- Honnête : 1287 lignes matrice non prouvées ne seront pas toutes prouvées une à
+  une en 8 h ; objectif = P0 corrigés, outils branchés prouvés par commandes,
+  CLI complète, matrice classée avec preuves par lots, Claude OK par lot.
+
+## 8. État vague 2 — inventaire agent 15, 2026-12-23 ~03:10 CET (rien commité/poussé/déployé)
+
+Rapport complet : `docs/catalogue/vague2/agent-15-integration.md`. Le tableau
+« État au 2026-12-23 » en tête (74 capacités, SoundCraft non branché) est
+**périmé** : remplacé par §7 puis cet état. Critique agent 14 : rapport
+**absent** au moment de l'inventaire ; intégration = décision coordinateur
+après cette critique. Arbre partagé vivant : 32 fichiers modifiés
+(+3145/−432), 34 non suivis, 0 staged, HEAD `3564f4c`.
+
+| Indicateur | État vague 2 (honnête) |
+|---|---|
+| Dispatch YourCut | **83** (CLI catalog : 83 entrées `branche`, 0 doublon ; aucun nouvel outil exposé) |
+| Harnais preuves agent 06 | 83 exécutés en local CLI : **74 ok, 9 refus structurés honnêtes, 0 échec** |
+| Matrice | **33/1320 inchangée** — aucune promotion sans preuve MCP live ; 57 écarts MD/JSON à réconcilier sans perte (agent 06) |
+| Manifeste | **Dérive confirmée** (`--check` exit 1 ; 12 outils + 13 codes d'erreur, 83 outils avant/après) — régénération par l'intégrateur dans le même lot que le code, pas avant |
+| Tests intégration agent 15 | parité CLI + registre 41 OK ; manifeste 7/8 (1 échec = la dérive attendue) ; py_compile OK |
+| Texte/captions agent 08 | module prêt, **non branché** MCP/CLI (`unknown_tool` prouvé) |
+| Schedules | `yourcut-craft-mcp-cli-10min` **et** `continuation-tous-projets-55min` tous deux enabled, même owner, périmètres YourCut qui se recouvrent = **risque doublon signalé, non modifiés** (55 min signalée durcie anti-collision ; retrait à la fin totale) |
+| Appareils | YourCut/Search de Nlox toujours hors ligne/non prouvés ; seul le relais machine Muse est en ligne (lecture) |
+| Revérification Claude | pack de commandes exactes prêt (rapport agent 15 §5 : guide → tools/list → whoami/status → lectures → écriture approuvée → test négatif) ; exécution navigateur = agent principal, aucun lot clos sans verdict consigné §6 |
+
+Lots restants : (1) critique agent 14 puis intégration unique (diff relu,
+manifeste+guide même lot, suite complète, un push, déploiement) ;
+(2) câblage texte/captions si retenu ; (3) revérification Claude par lot ;
+(4) réconciliation matrice MD/JSON puis promotions prouvées seulement ;
+(5) relais appareil écran verrouillé prouvé live ; (6) trancher/retirer les
+schedules à la fin totale. Deadline Nlox : 2026-12-23 10:37 CET (§7) —
+1287 lignes de matrice non prouvées ne seront pas toutes prouvées une à une.
+
+## Vague 2 (2026-12-23 ~02:35–03:10 CET, coordinateur schedule 10 min)
+
+15 agents en sous-vagues contrôlées (5+5+3+2, mémoire/load vérifiés, réduction
+à 3 quand load 7,9). Zones disjointes, fichiers partagés réservés intégrateur.
+Rapports : `agents-20261223/vague2-agent-01..15-*.md` (03/08 dans `vague2/`).
+
+### État prouvé (remplace le point de départ ci-dessus)
+- MCP Quantum live : guide **v1.24.0, 197 outils, 90 `yourcut.*`** = 83 dispatch
+  (38 read/45 write, parité CLI locale 83=83 prouvée par exécution, 8 tests)
+  + 7 méta relais. SoundCraft **branché** (6 `audio_*`, moteur 524 commandes/
+  32 plugins, lecture live prouvée ; écritures audio live non testées).
+- Matrice : **33/1320 prouvées inchangé** (871 codées, 282 à créer, 82 moteur
+  séparé, 52 matériel/cloud/licence ; `valider_matrice()` ok=True ; 0
+  reclassement justifié par la vague 2 tant que modules non branchés).
+- 9 modules disjoints livrés NON branchés (branchement = lot intégration,
+  plan agent-15 §2, dans les outils existants car registre gelé/budgets pleins) :
+  soundcraft_session_ops, soundcraft_mixer_ops, soundcraft_midi_ops,
+  soundcraft_bounce_qa, filmcraft_timeline_ops, filmcraft_text_ops,
+  effectcraft_typed_ops, effectcraft_color_ops, render_export_ops.
+- **Preuve collective relancée par le coordinateur : 150 tests OK en 7,2 s**
+  (11 modules de tests vague 2, dont moteur SoundCraft réel, rendu crossfade/
+  shake/reframe FFmpeg mesurés, 29 tests négatifs sécurité).
+- Sécurité : P1 music_analyze corrigé par agent parallèle et re-prouvé
+  (manifest refusé avant spawn, protocol_whitelist, run_bounded) ; plugin
+  tiers fermé ; reste quota lectures coûteuses, cap lanceur SoundCraft.
+- Relais machine 83 capacités annoncé, cloud Render `waiting_pairing`
+  (0 capacité cloud), heartbeat_age_s null P1, docs 74 périmées.
+- Guide live parité exacte ensembles ; P1 : CONNECTOR.md 101/87 périmé,
+  manifeste `not_deployed` contredit le live, truncated/job_not_found absents
+  du guide, outputSchema sous-déclarés.
+- Rendu/export : 14/14 outils, presets/batch/interchange prouvés localement,
+  faux succès rollback trouvé + module correctif, doublon voix non tranché,
+  Kokoro non provisionné.
+
+### Claude
+Route Claude indisponible depuis ce run (ni session ni navigateur) : **aucun
+verdict inventé, aucun lot clos**. Vérification équivalente lecture seule via
+connecteur MCP Quantum (agents 12/15 : guide d'abord, parité, sondes lecture).
+Protocole de demande par lot : rapport agent-15 §6. À demander à Claude via
+Nlox dès le premier lot branché+déployé.
+
+### Blocage intégration / prochaines étapes
+Arbre de travail sale par une vague parallèle simultanée (40+ fichiers partagés
+modifiés non commités : registry/server/soundcraft_tools/cli/core/web...) :
+**aucun commit/push par ce coordinateur** pour ne pas écraser/race. Prochain
+run : (1) vérifier si la vague parallèle a commité, resync ; (2) brancher les
+9 modules selon plan agent-15 §2 (bounce_qa → session → mixer → midi →
+timeline → texte → typed → couleur → render) dans outils existants ;
+(3) manifeste régénéré, parité CLI relancée, guide/connecteur alignés ;
+(4) déploiement + preuve MCP live lecture puis écriture approuvée ;
+(5) revérification Claude, verdict consigné ici ; (6) matrice sur preuve.
+Décisions Nlox en attente : outils nouveaux éventuels (registre gelé),
+shake_gros preset, doublon voix, appairage cloud (secrets), relais write défaut.
+
+### Tick schedule 2026-12-23 03:09 CET — pas de nouvelle vague (intégration en cours)
+- Vérifié : HEAD `3564f4c`, 81 entrées git, fichiers partagés modifiés il y a
+  <5 min (registry/server/cli/core) = intégrateur de la vague parallèle actif
+  en direct. Lancer une 2e vague = collision : **non lancée** (règle du job).
+- Changement prouvé depuis §8 : critique agent 14 livrée
+  (`docs/catalogue/vague2/agent-14-critique.md`, fenêtre 03:03–03:08 CET) :
+  **85 outils** (text_list/text_get branchés), manifeste `--check` vert.
+  P0 intégration : implémentations concurrentes divergentes (SoundCraft
+  session_ops vs soundcraft_tools pan/undo/nom, timeline_ops, text doublon) —
+  l'intégrateur doit choisir UNE implémentation par sujet et retirer les
+  perdantes avant commit ; 3 failles approbation/vérité à corriger.
+- Mémoire machine tendue (~986 Mo disponibles, load 3,8) : réduction respectée.
+- Aucun commit/push/déploiement par ce tick, aucun verdict Claude inventé.
+  Prochain tick : si l'intégrateur a commité/poussé, resync, preuve MCP live
+  (guide d'abord), revérification Claude du lot, matrice sur preuve seulement.
+
+## Vague 3 intégration — 2026-12-23 ~03:15–03:35 CET (coordinateur-intégrateur)
+
+Resync : `origin/main` = HEAD `3564f4c` (aucun commit concurrent),
+fichiers partagés non touchés depuis >10 min, mémoire ~300–380 Mo
+disponibles → séquentiel, aucun sous-agent parallèle.
+
+### Fait prouvé (local, avant commit)
+- **P0 doublons tranchés** (agent 14) : `soundcraft_session_ops`,
+  `filmcraft_timeline_ops`, `text_caption_tools` + leurs tests
+  archivés hors produit dans
+  `docs/catalogue/vague2/modules-non-branches/` (README décision) ;
+  implémentations branchées conservées (`soundcraft_tools`,
+  `core/read_tools`, `filmcraft_text_ops`).
+- **Branchement MIDI/mixer** : 28 nouvelles ops typées dans
+  `audio_session_update` existant (48 kinds au total) —
+  `soundcraft_midi_ops` (22 kinds, hors `midi_export` qui exige un
+  artefact de destination : non branché, dit tel quel) et
+  `soundcraft_mixer_ops` (strip_update, insert_bypass/move,
+  send_delete, automation_write_range/clear/ducking) ; schéma MCP
+  étendu, asset résolu confiné pour sampler_load/midi_import,
+  description outil à jour. Parité CLI : même outil, catalogue CLI
+  **85 = manifeste 85**.
+- **3 failles agent 14 corrigées** : P1-1 preset utilisateur borné
+  au store relu (dimensions/bitrates/loudness/codecs, doublon d'id
+  refusé) + empreinte sha256 figée dans les params approuvés
+  (render_create + render_batch_create), job refusé
+  `preset_changed_since_approval` si le store change ;
+  P1-2 rollback batch honnête (annulé seulement si statut prouvé
+  `cancelled`) ; P1-3 interchange validé (start/source_in ≥ 0,
+  speed fini ≤ 16, pistes dupliquées kinds différents refusées)
+  et appliqué AVANT publication de l'artefact (« rien écrit » vrai).
+  P1-4 manifeste `status: deployed` (était `not_deployed` mensonger),
+  P1-5 descriptions effect_add/update + color_update corrigées.
+  Contre-preuves agent 14 rejouées : dims/bitrate/doublon refusés,
+  empreinte change détectée, interchange négatif/inf/dupliqué refusé.
+- Modules restants non branchés marqués en tête :
+  `soundcraft_bounce_qa`, `effectcraft_typed_ops`,
+  `effectcraft_color_ops`, `render_export_ops` (validation pure,
+  jamais comptés capacités) — lot suivant : brancher ou archiver.
+- **Tests relancés sur arbre figé** : MCP **730 OK** (197 s),
+  core **393 OK**, CLI **32 OK**, manifeste **8 OK**,
+  `generer_manifeste.py --check` vert (85 outils,
+  sha256:adbbe2d4…), catalogue CLI 85 entrées.
+- Matrice : **33/1320 inchangée** (aucune preuve MCP live nouvelle
+  dans ce lot tant que déploiement/relais non revérifiés).
+
+### Reste / blocages exacts
+1. Déploiement : le serveur MCP Quantum est un dépôt séparé
+   (`quantum-mcp`, guide v1.24.0, 197 outils, 90 yourcut.* dont
+   83 dispatch live) ; ce lot porte le dispatch local à **85**
+   (text_list/text_get) + 28 ops audio — le guide/connecteur live
+   restent à 83 dispatch tant que le lot quantum-mcp correspondant
+   (allowlist + guide + exemples) n'est pas déployé et que le relais
+   machine n'a pas rechargé ce code. Ne pas annoncer 85/48 ops
+   comme utilisables par une IA avant preuve `tools/list` distante.
+2. Revérification Claude : route indisponible depuis ce run,
+   **aucun verdict inventé, lot non clos**. Pack exact : rapport
+   agent-15 §5 + ajouts vague 3 — `audio_session_update` avec
+   `midi_notes_create` (1 note) et `send_delete` refus propre hors
+   session, preset user-* modifié après approbation refusé,
+   interchange négatif refusé sans artefact publié.
+3. Brancher/archiver les 4 modules validation pure ; matrice
+   MD/JSON 57 écarts ; relais appareil écran verrouillé non prouvé ;
+   doublon schedules 10/55 min à trancher (fin totale).

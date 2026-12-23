@@ -75,7 +75,8 @@ from typing import Any, Callable, Mapping, Optional, Sequence
 
 __all__ = [
     "CATALOG", "MAX_OPERATIONS", "TRANSITION_KINDS", "EFFECT_KINDS",
-    "EFFECT_PARAM_SPECS", "EFFECT_PRESETS", "resolve_effect_params",
+    "EFFECT_PARAM_SPECS", "EFFECT_PRESETS", "EFFECT_PARAM_ALIASES",
+    "resolve_effect_params",
     "validate_effect_params", "KEYFRAME_VALUE_BOUNDS",
     "KEYFRAME_RENDERED_PROPERTIES", "TEXT_TEMPLATES",
     "Operation", "BatchResult", "StateInfo",
@@ -105,10 +106,16 @@ EFFECT_KINDS = frozenset({
     "fade_in", "fade_out", "blur", "zoom", "color",
     "shake", "punch_zoom", "rotation", "velocity_curve",
     "flash", "whip", "reframe_fill",
-    # Tracking sujet/recentrage (P2-10) : seed_box porté par les
-    # params du bundle (seed_x/y/w/h) ; sans seed, le rendu refuse
-    # honnêtement (pas de modèle visage dans l'environnement).
-    "subject_track"})
+    # Tracking sujet/recentrage (P2-10) : seed posable typé
+    # (seed_x/y/w/h, lot B 2026-12-23) ; sans seed, le rendu
+    # refuse honnêtement (pas de modèle visage dans l'environnement).
+    "subject_track",
+    # Lot B EffectCraft P0 (2026-12-23) : les 9 entrées autrefois
+    # annoncées au catalogue mais refusées à la pose sont désormais
+    # posables et rendues localement (jobs_render vidéo/audio).
+    "brightness_contrast", "saturation", "crop", "scale_position",
+    "opacity", "chroma_key", "audio_gain", "audio_fade",
+    "loudness_normalize"})
 _EFFECT_KINDS = EFFECT_KINDS
 # Paramètres fins par kind : champ -> (min, max) numérique, ou enum.
 # decay = taux exp(-decay*t), t en secondes (8,5 ≈ 10 % restant après
@@ -127,9 +134,71 @@ EFFECT_PARAM_SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                             "ease_in_out"})}),
     "reframe_fill": MappingProxyType({
         "reframe_mode": frozenset({"fill", "blur_fill"}),
+        # Fond du blur_fill (vague2 agent-09) : "cover" = fond zoomé
+        # historique (défaut, rendus existants inchangés) ; "mirror" =
+        # reflet vertical du module yourcut.reframe, raccord continu
+        # aux coutures, enfin posable par plan MCP/CLI.
+        "bg_style": frozenset({"cover", "mirror"}),
         "blur_sigma": (1.0, 100.0), "focal_x": (0.0, 1.0),
         "focal_y": (0.0, 1.0)}),
+    # Couleur timeline étendue (vague2 agent-09) : yourcut.color_update
+    # ne portait que intensity (saturation/contraste couplés, aucune
+    # désaturation ni balance). Noms/bornes partagés avec
+    # brightness_contrast/saturation quand ils existent déjà ;
+    # temperature (+1 chaud / -1 froid) et tint (+1 magenta /
+    # -1 vert) en unité signée, gamma neutre 1. Sans paramètre fin,
+    # le défaut legacy intensity est inchangé (resolve ci-dessous).
+    "color": MappingProxyType({
+        "brightness": (-1.0, 1.0), "contrast": (-1.0, 1.0),
+        "saturation_amount": (0.0, 3.0),
+        "temperature": (-1.0, 1.0), "tint": (-1.0, 1.0),
+        "gamma": (0.1, 3.0)}),
+    # Lot B (2026-12-23) : noms préfixés quand le nom nu collisionne
+    # avec les keyframes bundle (scale/x/y/opacity/amount) — un
+    # paramètre statique et des keyframes doivent coexister.
+    "blur": MappingProxyType({"radius": (0.0, 50.0)}),
+    "rotation": MappingProxyType({
+        "angle_deg": (-15.0, 15.0), "decay": (0.0, 30.0)}),
+    "subject_track": MappingProxyType({
+        "seed_x": (0.0, 1.0), "seed_y": (0.0, 1.0),
+        "seed_w": (0.01, 1.0), "seed_h": (0.01, 1.0)}),
+    "brightness_contrast": MappingProxyType({
+        "brightness": (-1.0, 1.0), "contrast": (-1.0, 1.0)}),
+    "saturation": MappingProxyType({
+        "saturation_amount": (0.0, 3.0)}),
+    "crop": MappingProxyType({
+        "crop_left": (0.0, 0.9), "crop_top": (0.0, 0.9),
+        "crop_right": (0.0, 0.9), "crop_bottom": (0.0, 0.9)}),
+    "scale_position": MappingProxyType({
+        "scale_factor": (0.05, 4.0), "pos_x": (-1.0, 1.0),
+        "pos_y": (-1.0, 1.0)}),
+    "opacity": MappingProxyType({"opacity_amount": (0.0, 1.0)}),
+    "chroma_key": MappingProxyType({
+        "similarity": (0.01, 1.0), "blend": (0.0, 1.0),
+        "chroma_color": frozenset({"green", "blue", "magenta"})}),
+    "audio_gain": MappingProxyType({"gain_db": (-60.0, 12.0)}),
+    "audio_fade": MappingProxyType({
+        "fade_in_ms": (0, 60000), "fade_out_ms": (0, 60000)}),
+    "loudness_normalize": MappingProxyType({
+        "target_lufs": (-40.0, -6.0)}),
 })
+# Champs entiers (pas de flottant silencieux dans l'état approuvé).
+_EFFECT_INT_FIELDS = frozenset({"seed", "fade_in_ms", "fade_out_ms"})
+# Anciens noms du catalogue d'avant le lot B (jamais posables, mais
+# un bundle peut les porter) : traduits en noms canoniques au lieu
+# d'être ignorés en silence au rendu/à l'écriture.
+EFFECT_PARAM_ALIASES: Mapping[str, Mapping[str, str]] = MappingProxyType({
+    "crop": MappingProxyType({
+        "left": "crop_left", "top": "crop_top",
+        "right": "crop_right", "bottom": "crop_bottom"}),
+    "scale_position": MappingProxyType({
+        "scale": "scale_factor", "x": "pos_x", "y": "pos_y"}),
+    "opacity": MappingProxyType({"amount": "opacity_amount"}),
+    "saturation": MappingProxyType({"amount": "saturation_amount"}),
+    "audio_fade": MappingProxyType({
+        "in_ticks": "fade_in_ms", "out_ticks": "fade_out_ms"}),
+})
+_TICKS_PER_MS = 254_016_000
 # Presets recette Nlox (edit Gojo v2 validée) : shake moyen seulement
 # drop/downbeats, petit sur accents forts, aucun ailleurs (choix de
 # l'IA qui pose, jamais automatique) ; punch +6,5 %.
@@ -170,6 +239,20 @@ def validate_effect_params(kind: Any, params: Any) -> dict[str, Any]:
     if not isinstance(params, Mapping):
         raise ValueError("params d'effet: objet requis")
     params = dict(params)
+    for alias, canonical in EFFECT_PARAM_ALIASES.get(kind, {}).items():
+        if alias in params and not isinstance(params[alias], dict):
+            if canonical in params:
+                raise ValueError(
+                    f"{alias} et {canonical} fournis ensemble pour "
+                    f"{kind} : ambigu, refus")
+            value = params.pop(alias)
+            if alias.endswith("_ticks"):
+                if isinstance(value, bool) \
+                        or not isinstance(value, (int, float)) \
+                        or not math.isfinite(value) or value < 0:
+                    raise ValueError(f"{alias} invalide: {value!r}")
+                value = int(round(value / _TICKS_PER_MS))
+            params[canonical] = value
     resolved: dict[str, Any] = {}
     preset = params.pop("preset", None)
     if preset is not None:
@@ -195,11 +278,12 @@ def validate_effect_params(kind: Any, params: Any) -> dict[str, Any]:
                 raise ValueError(
                     f"{name}={value!r} hors {sorted(bound)}")
             resolved[name] = value
-        elif name == "seed":
+        elif name in _EFFECT_INT_FIELDS:
             if isinstance(value, bool) or not isinstance(value, int) \
                     or not bound[0] <= value <= bound[1]:
                 raise ValueError(
-                    f"seed entier requis dans [{bound[0]}, {bound[1]}]")
+                    f"{name} entier requis dans "
+                    f"[{bound[0]}, {bound[1]}]")
             resolved[name] = value
         else:
             if isinstance(value, bool) \
@@ -220,6 +304,33 @@ def validate_effect_params(kind: Any, params: Any) -> dict[str, Any]:
         raise ValueError(
             "blur_sigma exige reframe_mode='blur_fill', sinon refus "
             "plutôt que paramètre ignoré")
+    if kind == "reframe_fill" and "bg_style" in resolved \
+            and resolved.get("reframe_mode", "fill") != "blur_fill":
+        raise ValueError(
+            "bg_style exige reframe_mode='blur_fill', sinon refus "
+            "plutôt que paramètre ignoré")
+    if kind == "crop":
+        if resolved.get("crop_left", 0.0) \
+                + resolved.get("crop_right", 0.0) >= 1.0:
+            raise ValueError(
+                "crop_left + crop_right >= 1 : image vide, refus")
+        if resolved.get("crop_top", 0.0) \
+                + resolved.get("crop_bottom", 0.0) >= 1.0:
+            raise ValueError(
+                "crop_top + crop_bottom >= 1 : image vide, refus")
+    if kind == "subject_track":
+        seed = {"seed_x", "seed_y", "seed_w", "seed_h"} & set(resolved)
+        if seed and len(seed) != 4:
+            raise ValueError(
+                "subject_track : seed_x/y/w/h vont ensemble "
+                f"(reçus: {sorted(seed)}), refus plutôt que seed "
+                "partiel deviné")
+        if len(seed) == 4 and (
+                resolved["seed_x"] + resolved["seed_w"] > 1.0
+                or resolved["seed_y"] + resolved["seed_h"] > 1.0):
+            raise ValueError(
+                "subject_track : seed hors cadre "
+                "(x+w et y+h doivent rester <= 1)")
     return resolved
 
 
@@ -251,9 +362,80 @@ def resolve_effect_params(kind: str, intensity: float,
                                resolved["speed_to"]) * 0.6))
     elif kind == "reframe_fill":
         resolved.setdefault("reframe_mode", "fill")
+        resolved.setdefault("bg_style", "cover")
         resolved.setdefault("blur_sigma", 24.0)
         resolved.setdefault("focal_x", 0.5)
         resolved.setdefault("focal_y", 0.5)
+    elif kind == "color":
+        # Un paramètre fin explicite rend les autres neutres (pas de
+        # surprise) ; sans aucun, défaut legacy intensity inchangé :
+        # saturation 1+intensity, contraste 1+0,2*intensity (eq
+        # contrast = 1+contrast, d'où 0,2*intensity ci-dessous).
+        explicit = bool({"brightness", "contrast",
+                         "saturation_amount", "temperature", "tint",
+                         "gamma"} & set(resolved))
+        resolved.setdefault("brightness", 0.0)
+        resolved.setdefault(
+            "contrast", 0.0 if explicit else 0.2 * intensity)
+        resolved.setdefault(
+            "saturation_amount",
+            1.0 if explicit else 1.0 + intensity)
+        resolved.setdefault("temperature", 0.0)
+        resolved.setdefault("tint", 0.0)
+        resolved.setdefault("gamma", 1.0)
+    elif kind == "blur":
+        resolved.setdefault("radius", 20.0 * intensity)
+    elif kind == "rotation":
+        resolved.setdefault(
+            "angle_deg", 6.0 if intensity >= 0.5 else -6.0)
+        resolved.setdefault("decay", 4.0)
+    elif kind == "brightness_contrast":
+        # intensity 0,5 = neutre ; 0 = sombre/plat, 1 = clair/contrasté.
+        # Un champ explicite rend l'autre neutre (pas de surprise).
+        explicit = bool({"brightness", "contrast"} & set(resolved))
+        resolved.setdefault(
+            "brightness",
+            0.0 if explicit else 0.6 * (intensity - 0.5))
+        resolved.setdefault(
+            "contrast",
+            0.0 if explicit else 0.8 * (intensity - 0.5))
+    elif kind == "saturation":
+        # intensity 0,5 = saturation 1 (neutre), 0 = niveaux de gris.
+        resolved.setdefault("saturation_amount", 2.0 * intensity)
+    elif kind == "crop":
+        # Un bord explicite rend les autres bords nuls.
+        explicit = any(k.startswith("crop_") for k in resolved)
+        side = 0.0 if explicit else 0.25 * intensity
+        for field_name in ("crop_left", "crop_top", "crop_right",
+                           "crop_bottom"):
+            resolved.setdefault(field_name, side)
+    elif kind == "scale_position":
+        # intensity 0,5 = échelle 1 centrée ; position explicite
+        # seule = échelle 1 (pas de zoom surprise).
+        resolved.setdefault(
+            "scale_factor",
+            1.0 if {"pos_x", "pos_y"} & set(resolved)
+            else 0.5 + intensity)
+        resolved.setdefault("pos_x", 0.0)
+        resolved.setdefault("pos_y", 0.0)
+    elif kind == "opacity":
+        resolved.setdefault("opacity_amount", intensity)
+    elif kind == "chroma_key":
+        resolved.setdefault("similarity", 0.1 + 0.4 * intensity)
+        resolved.setdefault("blend", 0.1)
+        resolved.setdefault("chroma_color", "green")
+    elif kind == "audio_gain":
+        # intensity 0,5 = 0 dB ; plage ±12 dB.
+        resolved.setdefault("gain_db", 24.0 * (intensity - 0.5))
+    elif kind == "audio_fade":
+        # Un côté explicite rend l'autre nul.
+        explicit = bool({"fade_in_ms", "fade_out_ms"} & set(resolved))
+        fade_ms = 0 if explicit else int(round(1000.0 * intensity))
+        resolved.setdefault("fade_in_ms", fade_ms)
+        resolved.setdefault("fade_out_ms", fade_ms)
+    elif kind == "loudness_normalize":
+        # intensity 0,5 = -14 LUFS (défaut catalogue historique).
+        resolved.setdefault("target_lufs", -20.0 + 12.0 * intensity)
     return resolved
 # Alignés sur DEFAULT_TRANSITION_CATALOG (read_tools) / schéma MCP
 # yourcut.transition_set : source fermée unique côté core.
@@ -395,8 +577,38 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                                 "speed_mid": "speed_factor",
                                 "curve": "velocity_curve_kind",
                                 "reframe_mode": "reframe_mode",
+                                "bg_style": "bg_style",
+                                "temperature": "signed_unit",
+                                "tint": "signed_unit",
+                                "gamma": "gamma",
                                 "blur_sigma": "blur_sigma",
-                                "focal_x": "focal", "focal_y": "focal"}},
+                                "focal_x": "focal", "focal_y": "focal",
+                                # Lot B : paramètres fins des
+                                # 9 effets rendus + blur/rotation/
+                                # subject_track (bornes fines par
+                                # kind dans EFFECT_PARAM_SPECS).
+                                "radius": "blur_radius",
+                                "angle_deg": "angle_deg",
+                                "seed_x": "focal", "seed_y": "focal",
+                                "seed_w": "focal", "seed_h": "focal",
+                                "brightness": "signed_unit",
+                                "contrast": "signed_unit",
+                                "saturation_amount": "saturation_amount",
+                                "crop_left": "focal",
+                                "crop_top": "focal",
+                                "crop_right": "focal",
+                                "crop_bottom": "focal",
+                                "scale_factor": "scale_factor",
+                                "pos_x": "signed_unit",
+                                "pos_y": "signed_unit",
+                                "opacity_amount": "intensity",
+                                "similarity": "intensity",
+                                "blend": "intensity",
+                                "chroma_color": "chroma_color",
+                                "gain_db": "gain_db",
+                                "fade_in_ms": "ms",
+                                "fade_out_ms": "ms",
+                                "target_lufs": "target_lufs"}},
     "effect.remove": {"required": {"effect_id": "id"}, "optional": {}},
     # Transition entre deux clips adjacents de la même piste ;
     # direction requise ssi wipe/slide, interdite sinon ; cut => 0 ms.
@@ -479,6 +691,17 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
         return value
     if logical == "effect_kind":
         if value not in _EFFECT_KINDS:
+            if value in ("lut", "lut_apply", "color_lut"):
+                # Refus honnête guidé (vague2 agent-09) : aucune LUT
+                # attachée à un clip n'est rendue par la timeline ;
+                # le parcours réel est l'artefact yourcut.lut_apply
+                # (asset .cube du bundle -> MP4/PNG), à réimporter.
+                raise bad(
+                    "LUT timeline non rendue : pas d'effet 'lut' "
+                    "posable ; utiliser yourcut.lut_apply (artefact "
+                    "MP4/PNG depuis un asset .cube du bundle, "
+                    "intensity 0..1) puis réimporter l'artefact, ou "
+                    "l'effet 'color' pour un étalonnage timeline")
             raise bad(f"effet inconnu, autorisés: {sorted(_EFFECT_KINDS)}")
         return value
     if logical == "frames":
@@ -517,14 +740,24 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
         return value
     if logical in ("amplitude_px", "frequency_hz", "decay", "peak_pct",
                    "speed_factor", "blur_sigma", "focal",
-                   "pop_scale", "pop_overshoot"):
+                   "pop_scale", "pop_overshoot",
+                   "blur_radius", "angle_deg", "signed_unit",
+                   "saturation_amount", "scale_factor", "target_lufs",
+                   "gamma"):
         bounds = {"amplitude_px": (0.5, 120.0),
                   "frequency_hz": (1.0, 30.0), "decay": (0.0, 30.0),
                   "peak_pct": (0.5, 150.0),
                   "speed_factor": (0.125, 4.0),
                   "blur_sigma": (1.0, 100.0), "focal": (0.0, 1.0),
                   "pop_scale": (0.1, 2.0),
-                  "pop_overshoot": (0.0, 0.5)}[logical]
+                  "pop_overshoot": (0.0, 0.5),
+                  "blur_radius": (0.0, 50.0),
+                  "angle_deg": (-15.0, 15.0),
+                  "signed_unit": (-1.0, 1.0),
+                  "saturation_amount": (0.0, 3.0),
+                  "scale_factor": (0.05, 4.0),
+                  "gamma": (0.1, 3.0),
+                  "target_lufs": (-40.0, -6.0)}[logical]
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise bad("nombre attendu")
         value = float(value)
@@ -537,7 +770,8 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
             raise bad("entier hors bornes [0, 999999]")
         return value
     if logical in ("effect_preset", "velocity_curve_kind",
-                   "reframe_mode", "pop_easing"):
+                   "reframe_mode", "pop_easing", "chroma_color",
+                   "bg_style"):
         allowed = {"effect_preset": frozenset(EFFECT_PRESETS),
                    "velocity_curve_kind": frozenset(
                        {"linear", "u", "ease_in", "ease_out",
@@ -545,7 +779,9 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
                    "pop_easing": frozenset(
                        {"linear", "ease_in", "ease_out",
                         "ease_in_out"}),
-                   "reframe_mode": frozenset({"fill", "blur_fill"})}[logical]
+                   "chroma_color": frozenset({"green", "blue", "magenta"}),
+                   "reframe_mode": frozenset({"fill", "blur_fill"}),
+                   "bg_style": frozenset({"cover", "mirror"})}[logical]
         if value not in allowed:
             raise bad(f"valeur inconnue, autorisées: {sorted(allowed)}")
         return value

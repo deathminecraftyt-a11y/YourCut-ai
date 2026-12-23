@@ -44,8 +44,8 @@ déclaré), ``interchange_import`` (parseurs bornés OTIO/EDL/FCPXML
 vers timeline JSON normalisée en artefact, **non appliquée** à la
 timeline du projet), ``preset_create``/``preset_delete`` (store de
 presets utilisateur sous ``<root>/.yourcut-mcp/``, listés par
-``preset_list`` et utilisables par ``render_estimate_*`` ; le rendu
-reste au catalogue fermé), ``publish_metadata_generate``
+``preset_list`` et utilisables par ``render_estimate_*`` et le rendu
+réel render_create/render_batch_create, empreinte figée à l'approbation), ``publish_metadata_generate``
 (métadonnées déterministes par gabarit, aucune plateforme contactée,
 aucune IA revendiquée), ``captions_generate`` (faster-whisper via
 venv/poids provisionnés par l'hôte : ``YOURCUT_CAPTIONS_PYTHON`` /
@@ -59,8 +59,10 @@ d'approbation.
 **plan** : opérations core ``text.set``/``text.remove`` (titre à
 l'écran, template/position en enums fermés, section ``texts`` du
 bundle portée par le pont agent_loop), appliquées via plan approuvé
-comme ``clip_speed_set``. État documentaire branché ; le rendu local
-n'incruste pas encore les titres (déclaré, pas un faux succès visuel).
+comme ``clip_speed_set``. Rendu local : titres incrustés en
+ASS/libass (``title_render``, style fermé, reveal pop/mot-par-mot
+opt-in), relisibles via ``text_list``/``text_get`` (hors cœur texte,
+vague 2) et ``timeline_get`` (section texts).
 
 ``job_priority_set`` (2026-12-22) est l'écriture canonique de
 **file de jobs** : priorité entière -10..10 d'un job ``queued``
@@ -117,7 +119,8 @@ from yourcut.export.presets import get_preset, list_presets
 from yourcut.mcp import registry
 from yourcut.engines._confinement import reject_nested_manifest
 from yourcut.mcp.guard import check_dispatch_name, check_no_raw_arguments
-from yourcut.mcp.jobs_render import RENDER_PRESET_IDS
+from yourcut.mcp.jobs_render import (
+    RENDER_PRESET_IDS, RENDER_PRESET_PATTERN)
 
 __all__ = [
     "CanonicalToolError", "CanonicalTools", "TOOL_SPECS",
@@ -144,6 +147,8 @@ READ_BRANCHED = (
     # SoundCraft DAW (2026-12-23, hors cœur audio), lecture.
     "audio_session_get", "audio_plugin_list",
     "audio_command_list",
+    # Texte (vague 2, hors cœur texte), lecture dédiée des titres.
+    "text_list", "text_get",
 )
 #: Canoniques écriture branchés (vague 2) : exécution seulement via
 #: l'action approuvée signée du serveur local, jamais en direct ici.
@@ -182,7 +187,8 @@ HORS_COEUR_BRANCHED = ("music_analyze", "qa_sync", "qa_freeze_check",
                        "qa_contact_sheet_generate", "asset_scene_list",
                        "audio_session_get", "audio_plugin_list",
                        "audio_command_list", "audio_session_create",
-                       "audio_session_update", "audio_bounce_create")
+                       "audio_session_update", "audio_bounce_create",
+                       "text_list", "text_get")
 
 #: Aucun canonique du cœur ne reste non branché (34/34).
 REFUSAL_REASONS: Mapping[str, str] = {}
@@ -218,9 +224,26 @@ _DIM = {"type": "integer", "minimum": 16, "maximum": 7680}
 _FPS = {"type": "number", "minimum": 1, "maximum": 240, "default": 30}
 
 
-def _input(props: dict, required: list) -> dict:
-    return {"type": "object", "properties": props,
-            "required": required, "additionalProperties": False}
+def _input(props: dict, required: list,
+           any_of: Optional[list] = None) -> dict:
+    schema = {"type": "object", "properties": props,
+              "required": required, "additionalProperties": False}
+    if any_of:
+        schema["anyOf"] = copy.deepcopy(any_of)
+    return schema
+
+
+#: Source exactement une (music_analyze / asset_scene_list) : le
+#: handler exige file XOR project_id+asset_id ; le schéma l'annonce
+#: désormais lui-même (vague 2, intégrateur — le shim CLI agent 04
+#: qui injectait cet anyOf côté CLI est retiré).
+_ANYOF_SOURCE_EXACTEMENT_UNE = [
+    {"required": ["file"],
+     "not": {"anyOf": [{"required": ["project_id"]},
+                       {"required": ["asset_id"]}]}},
+    {"required": ["project_id", "asset_id"],
+     "not": {"required": ["file"]}},
+]
 
 
 def _output(props: dict) -> dict:
@@ -350,7 +373,8 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "preset, taille estimée, avertissements. Le rendu réel "
           "reste render_create approuvé.",
           _input({"project_id": _ID,
-                  "preset_id": {"type": "string", "enum": _PRESET_IDS},
+                  "preset_id": {"type": "string",
+                                "pattern": RENDER_PRESET_PATTERN},
                   "timeline_id": _ID,
                   "width": _DIM, "height": _DIM,
                   "fps_num": {"type": "integer", "minimum": 1,
@@ -451,7 +475,14 @@ TOOL_SPECS: list[dict[str, Any]] = [
     _spec("audio_ducking_create",
           "Mixage ducking sidechain réel (musique sous la voix, "
           "moteur ffmpeg du dépôt) + loudnorm mesurée, WAV publié "
-          "dans le bundle avec mesures avant/après."
+          "dans le bundle avec mesures avant/après. Fenêtres de "
+          "mesure sur la durée réelle : segment vocal détecté "
+          "(RMS 100 ms) et fenêtre calme hors voix, ou fenêtres "
+          "explicites voice_window_*/quiet_window_* ; measurements "
+          "renvoie fenêtres utilisées, music_reduction_db (sous "
+          "voix) et quiet_change_db (hors voix, ~0 = vrai "
+          "sidechain). Artefact WAV détaché (exports/) : pas posé "
+          "sur la timeline ni enregistré comme asset."
           + _APPROVAL_NOTE,
           _input({"project_id": _ID, "voice_asset_id": _ID,
                   "music_asset_id": _ID,
@@ -461,6 +492,10 @@ TOOL_SPECS: list[dict[str, Any]] = [
                   "release_ms": _NUM(10, 3000),
                   "target_lufs": _NUM(-40, -5),
                   "true_peak_dbtp": _NUM(-9, 0),
+                  "voice_window_start_s": _NUM(0, 3600),
+                  "voice_window_duration_s": _NUM(0.1, 60),
+                  "quiet_window_start_s": _NUM(0, 3600),
+                  "quiet_window_duration_s": _NUM(0.1, 60),
                   **_ACTION_PROPS},
                  ["project_id", "voice_asset_id", "music_asset_id",
                   *_ACTION_REQUIRED]),
@@ -472,7 +507,12 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "Restauration dialogue réelle (passe-haut, anti-hum "
           "50/60 Hz, déclick, réduction de bruit spectrale, "
           "limiteur ; moteur ffmpeg du dépôt), WAV publié dans le "
-          "bundle avec mesures avant/après." + _APPROVAL_NOTE,
+          "bundle avec mesures avant/après. Fenêtres bruit/voix "
+          "détectées sur la durée réelle (ou explicites "
+          "noise_window_*/voice_window_*) et renvoyées dans "
+          "measurements. Artefact WAV détaché (exports/) : pas "
+          "posé sur la timeline ni enregistré comme asset."
+          + _APPROVAL_NOTE,
           _input({"project_id": _ID, "asset_id": _ID,
                   "highpass_hz": _NUM(20, 150),
                   "hum_hz": {"type": "integer",
@@ -482,6 +522,10 @@ TOOL_SPECS: list[dict[str, Any]] = [
                   "declick": {"type": "boolean"},
                   "noise_reduction_db": _NUM(0, 40),
                   "leveler": {"type": "boolean"},
+                  "noise_window_start_s": _NUM(0, 3600),
+                  "noise_window_duration_s": _NUM(0.1, 60),
+                  "voice_window_start_s": _NUM(0, 3600),
+                  "voice_window_duration_s": _NUM(0.1, 60),
                   **_ACTION_PROPS},
                  ["project_id", "asset_id", *_ACTION_REQUIRED]),
           _output({"project_id": _ID,
@@ -492,7 +536,11 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "Normalisation loudness deux passes mesurée (loudnorm "
           "ffmpeg) d'un asset audio du projet vers target_lufs / "
           "true_peak_dbtp, WAV publié dans le bundle avec LUFS "
-          "avant/après mesurés." + _APPROVAL_NOTE,
+          "avant/après mesurés sur la durée réelle, warnings QA "
+          "si sortie loin de la cible ou true peak au-dessus du "
+          "plafond. Artefact WAV détaché (exports/) : pas posé "
+          "sur la timeline ni enregistré comme asset."
+          + _APPROVAL_NOTE,
           _input({"project_id": _ID, "asset_id": _ID,
                   "target_lufs": _NUM(-40, -5),
                   "true_peak_dbtp": _NUM(-9, 0),
@@ -520,7 +568,8 @@ TOOL_SPECS: list[dict[str, Any]] = [
                    "at_s": {"type": "number"}}),
           scope=WRITE),
     _spec("render_batch_create",
-          "Lot de rendus (1 à 8 presets du catalogue fermé, mêmes "
+          "Lot de rendus (1 à 8 presets du catalogue fermé ou "
+          "utilisateur user-* de preset_create, mêmes "
           "paramètres que render_create par item) démarrés comme "
           "jobs persistants après une seule approbation renforcée "
           "portant sur le lot exact ; suivre chaque job avec "
@@ -533,7 +582,7 @@ TOOL_SPECS: list[dict[str, Any]] = [
                           "properties": {
                               "preset_id": {
                                   "type": "string",
-                                  "enum": list(RENDER_PRESET_IDS)},
+                                  "pattern": RENDER_PRESET_PATTERN},
                               "timeline_id": _ID,
                               "width": _DIM, "height": _DIM,
                               "fps_num": {"type": "integer",
@@ -546,6 +595,13 @@ TOOL_SPECS: list[dict[str, Any]] = [
                                       "minimum": 12, "maximum": 32},
                               "include_before_after": {
                                   "type": "boolean"},
+                              "memory_budget_mb": {
+                                  "type": "integer",
+                                  "minimum": 64,
+                                  "maximum": 65536},
+                              "priority": {"type": "integer",
+                                           "minimum": -10,
+                                           "maximum": 10},
                           },
                           "required": ["preset_id"],
                           "additionalProperties": False}},
@@ -631,8 +687,15 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "Importe un fichier d'échange confiné à la racine locale "
           "(OTIO JSON, EDL CMX 3600 ou FCPXML, parseurs bornés) en "
           "timeline JSON normalisée publiée comme artefact du bundle, "
-          "avec pertes explicites. La timeline du projet n'est pas "
-          "modifiée : aucun clip n'est appliqué sans plan approuvé."
+          "avec pertes explicites. apply=false (défaut) : artefact "
+          "seulement, timeline du projet inchangée. apply=true : la "
+          "timeline importée est ajoutée comme NOUVELLE timeline du "
+          "projet (révision +1, timeline existante intacte) sous la "
+          "même approbation renforcée portant sur apply=true ; chaque "
+          "média doit correspondre à un asset existant du bundle "
+          "(id, chemin ou nom de fichier, correspondance unique), "
+          "sinon refus typé avant approbation, rien n'est appliqué. "
+          "Captions importées non appliquées (perte déclarée)."
           + _APPROVAL_NOTE,
           _input({"project_id": _ID,
                   "file": {"type": "string", "minLength": 1,
@@ -641,6 +704,7 @@ TOOL_SPECS: list[dict[str, Any]] = [
                       "auto", "otio", "edl", "fcpxml"]},
                   "fps": {"type": "integer",
                           "enum": [24, 25, 30, 50, 60]},
+                  "apply": {"type": "boolean"},
                   **_ACTION_PROPS},
                  ["project_id", "file", *_ACTION_REQUIRED]),
           _output({"project_id": _ID,
@@ -652,9 +716,9 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "Crée un preset de livraison utilisateur (id user-*, dérivé "
           "d'un preset du catalogue fermé, surcharges bornées) dans le "
           "store local de la racine : listé par preset_list, utilisable "
-          "par render_estimate_size/time. Le rendu réel "
-          "(render_create/render_batch_create) reste au catalogue "
-          "fermé, déclaré." + _APPROVAL_NOTE,
+          "par render_estimate_size/time, export_preview et le rendu "
+          "réel (render_create/render_batch_create, résolution du "
+          "store avant approbation et dans le job)." + _APPROVAL_NOTE,
           _input({"project_id": _ID,
                   "preset_id": {"type": "string",
                                 "pattern": r"^user-[a-z0-9][a-z0-9_\-]{1,63}$"},
@@ -946,7 +1010,10 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "Analyse complète d'une musique pour IA, JSON compact "
           "économe en tokens : BPM, grille beats/downbeats, drop, "
           "accents, sections, énergie, waveform, loudness, "
-          "puissance par beat/accent, recommandations "
+          "puissance par beat/accent, band_power_top (parts "
+          "d'énergie 6 bandes 20-10500 Hz + type kick/snare/hat/"
+          "accent + conf, aligné accent_power_top), "
+          "recommandations "
           "cuts/shakes (plus puissants seulement)/velocity/"
           "texte centre "
           "translucide et sfx large bande déjà présents dans le "
@@ -971,15 +1038,25 @@ TOOL_SPECS: list[dict[str, Any]] = [
                               "maximum": 100},
                   "max_shakes": {"type": "integer", "minimum": 0,
                                  "maximum": 100}},
-                 []),
+                 [], any_of=_ANYOF_SOURCE_EXACTEMENT_UNE),
           _output({"schema": {"type": "string"},
+                   "dur_s": {"type": "number"},
                    "bpm": {"type": "number"},
+                   "bpm_conf": {"type": "number"},
                    "beats": {"type": "array"},
+                   "downbeats": {"type": "array"},
                    "accents": {"type": "array"},
+                   "beat_power": {"type": "array"},
+                   "accent_power_top": {"type": "array"},
+                   "band_power_top": {"type": "array"},
+                   "band_legend": {"type": "string"},
                    "sfx": {"type": "array"},
+                   "grid": {"type": "object"},
+                   "loud": {"type": "object"},
                    "drop": {"type": ["object", "null"]},
                    "sections": {"type": "array"},
-                   "rec": {"type": "object"}})),
+                   "rec": {"type": "object"},
+                   "warn": {"type": "array"}})),
     _spec("qa_sync",
           "QA sync P0-3 : cuts planifiés vs grille beats (music_offset_s "
           "= temps musique à 0 timeline, demi-beats optionnels) et vs "
@@ -1066,12 +1143,40 @@ TOOL_SPECS: list[dict[str, Any]] = [
                   "include_ui_truncated": {"type": "boolean"},
                   "max_segments": {"type": "integer", "minimum": 1,
                                    "maximum": 300}},
-                 []),
+                 [], any_of=_ANYOF_SOURCE_EXACTEMENT_UNE),
           _output({"schema": {"type": "string"},
                    "counts": {"type": "object"},
                    "scenes": {"type": "array"},
                    "best_segments": {"type": "array"},
                    "excluded": {"type": "array"}})),
+    # -- Texte (vague 2, hors cœur texte) : lecture dédiée des titres.
+    # Cœur unique choisi par l'intégrateur : filmcraft_text_ops
+    # (validation par le parseur de rendu title_render) ; le cœur
+    # text_caption_tools (agent 08) n'est pas branché pour ces noms.
+    _spec("text_list",
+          "Titres à l'écran du projet (section texts du bundle), "
+          "lecture typée validée par le parseur de rendu "
+          "(title_render) : id, piste, start/end ms, texte, position, "
+          "template, reveal. Filtres track_id/position, pagination "
+          "limit/truncated. Liste vide = total 0 honnête. Écriture "
+          "par text_update (plan approuvé).",
+          _input({"project_id": _ID, "track_id": _ID,
+                  "position": {"type": "string",
+                               "enum": ["center", "lower_third",
+                                        "top"]},
+                  "limit": _LIMIT},
+                 ["project_id"]),
+          _output({"project_id": _ID, "texts": {"type": "array"},
+                   "total": {"type": "integer"},
+                   "limit": {"type": "integer"},
+                   "truncated": {"type": "boolean"}})),
+    _spec("text_get",
+          "Un titre à l'écran par text_id (même lecture typée "
+          "validée rendu que text_list) ; absent = text_not_found "
+          "typé, jamais un null muet.",
+          _input({"project_id": _ID, "text_id": _ID},
+                 ["project_id", "text_id"]),
+          _output({"project_id": _ID, "text": {"type": "object"}})),
     # -- SoundCraft DAW (2026-12-23, hors cœur audio) : édition pro
     # musique/son pour IA, moteur craft/soundcraft confiné au bundle.
     _spec("audio_session_get",
@@ -1122,7 +1227,10 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "d'opérations typées appliqué en une approbation. kinds: "
           "track_create{track_kind audio|aux|master|midi|instrument|"
           "vca|folder,name,format,instrument}, track_mix{track_id,"
-          "volume_db,pan,mute,solo}, track_input{track_id,input}, "
+          "volume_db,pan|pan_left+pan_right,mute,solo} (pan = "
+          "balance stéréo/panner mono, pan_left/pan_right = panners "
+          "explicites par canal, exclusifs de pan), "
+          "track_input{track_id,input}, "
           "bus_create{name,format}, clip_import{asset_id,track_id,"
           "at_s}, clip_gain{clip_id,gain_db}, fade_create{clip_id,"
           "side in|out,length_samples,shape}, insert_create{"
@@ -1136,7 +1244,22 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "start_ticks,length_ticks,velocity,channel}, "
           "process_apply{process normalize|reverse|invert|gain|"
           "duplicate|time_stretch|pitch_shift|varispeed|speed_ramp|"
-          "signal_generator|<plugin_id>,clip_id,params}, undo, redo. "
+          "signal_generator|<plugin_id>,clip_id,params}, undo, redo, "
+          "strip_update{track_id,volume_db,trim_db,pan,pan_index,mute,"
+          "solo,solo_safe,phase_invert,automation_mode}, "
+          "insert_bypass{track_id,slot,bypass}, insert_move{track_id,"
+          "from_slot,to_slot}, send_delete{track_id,slot}, "
+          "automation_write_range/automation_clear{track_id,lane,"
+          "points}, automation_ducking, midi_notes_create{clip_id,"
+          "notes[]}, midi_step_pattern_create, midi_note_edit, "
+          "midi_notes_delete/move/velocity{clip_id,indices}, "
+          "midi_quantize/transpose/velocity_change/duration_change/"
+          "remove_duplicates/split_notes{clip_ids}, instrument_set/"
+          "instrument_param_set/instrument_transfer, sampler_load{"
+          "track_id,asset_id}, sampler_clear, meter_set, "
+          "key_change_create, midi_import{asset_id}, "
+          "ducking_automation_create{track_id,voice_track_id,"
+          "amount_db}. "
           "Ids piste/clip = ceux retournés par audio_session_get / "
           "engine_commands, jamais devinés." + _APPROVAL_NOTE,
           _input({"project_id": _ID,
@@ -1160,6 +1283,8 @@ TOOL_SPECS: list[dict[str, Any]] = [
                               "asset_id": _ID,
                               "volume_db": _NUM(-144, 12),
                               "pan": _NUM(-1, 1),
+                              "pan_left": _NUM(-1, 1),
+                              "pan_right": _NUM(-1, 1),
                               "mute": {"type": "boolean"},
                               "solo": {"type": "boolean"},
                               "input": {"type": "string",
@@ -1199,6 +1324,71 @@ TOOL_SPECS: list[dict[str, Any]] = [
                                           "maximum": 15},
                               "process": {"type": "string",
                                           "maxLength": 64},
+                              "notes": {"type": "array",
+                                        "maxItems": 512,
+                                        "items": {"type": "object",
+                                                  "additionalProperties": True}},
+                              "steps": {"type": "array",
+                                        "maxItems": 1024},
+                              "velocities": {"type": "array",
+                                             "maxItems": 1024},
+                              "indices": {"type": "array",
+                                          "maxItems": 4096,
+                                          "items": {"type": "integer"}},
+                              "clip_ids": {"type": "array",
+                                           "maxItems": 256,
+                                           "items": {"type": "integer"}},
+                              "track_ids": {"type": "array",
+                                            "maxItems": 256,
+                                            "items": {"type": "integer"}},
+                              "index": {"type": "integer"},
+                              "ticks": {"type": "integer"},
+                              "semitones": _NUM(-48, 48),
+                              "set": _NUM(-100000, 100000),
+                              "add": _NUM(-100000, 100000),
+                              "values": {"type": "array",
+                                         "maxItems": 4096},
+                              "grid": {"type": "string",
+                                       "maxLength": 32},
+                              "grid_ticks": {"type": "integer"},
+                              "scale": _NUM(0, 10),
+                              "set_ticks": {"type": "integer"},
+                              "add_ticks": {"type": "integer"},
+                              "pitch_from": {"type": "integer"},
+                              "pitch_to": {"type": "integer"},
+                              "instrument_id": {"type": "string",
+                                                "maxLength": 64},
+                              "to_track_id": {"type": "integer"},
+                              "copy": {"type": "boolean"},
+                              "numerator": {"type": "integer"},
+                              "denominator": {"type": "integer"},
+                              "key": {"type": "string",
+                                      "maxLength": 16},
+                              "voice_track_id": {"type": "integer"},
+                              "amount_db": _NUM(0, 24),
+                              "attack_ms": _NUM(0, 5000),
+                              "release_ms": _NUM(0, 10000),
+                              "merge_gap_ms": _NUM(0, 10000),
+                              "trim_db": _NUM(-24, 24),
+                              "pan_index": {"type": "integer",
+                                            "minimum": 0, "maximum": 1},
+                              "solo_safe": {"type": "boolean"},
+                              "phase_invert": {"type": "boolean"},
+                              "automation_mode": {"type": "string",
+                                                  "maxLength": 16},
+                              "bypass": {"type": "boolean"},
+                              "from_slot": {"type": "integer",
+                                            "minimum": 0, "maximum": 9},
+                              "to_slot": {"type": "integer",
+                                          "minimum": 0, "maximum": 9},
+                              "lane": {"type": "string",
+                                       "maxLength": 64},
+                              "points": {"type": "array",
+                                         "maxItems": 4096,
+                                         "items": {"type": "object",
+                                                   "additionalProperties": True}},
+                              "step_ticks": {"type": "integer"},
+                              "repeat": {"type": "integer"},
                           },
                           "required": ["kind"],
                           "additionalProperties": False}},
@@ -1315,6 +1505,21 @@ def _validate_value(tool: str, key: str, value: Any, rule: dict) -> Any:
     return value
 
 
+def _schema_branch_ok(branch: Mapping[str, Any],
+                      args: Mapping[str, Any]) -> bool:
+    """Sous-ensemble anyOf des specs : required / not / anyOf."""
+    if any(key not in args for key in branch.get("required") or []):
+        return False
+    negation = branch.get("not")
+    if negation is not None and _schema_branch_ok(negation, args):
+        return False
+    sub = branch.get("anyOf")
+    if sub is not None and not any(
+            _schema_branch_ok(b, args) for b in sub):
+        return False
+    return True
+
+
 def _validate(tool: str, args: Mapping[str, Any]) -> dict:
     """Validation stricte du sous-ensemble JSON Schema des specs."""
     schema = _SPEC_BY_NAME[tool]["inputSchema"]
@@ -1326,6 +1531,11 @@ def _validate(tool: str, args: Mapping[str, Any]) -> dict:
     for key in schema["required"]:
         if key not in args:
             raise _invalid(f"{tool} : argument requis manquant : {key}")
+    any_of = schema.get("anyOf")
+    if any_of and not any(_schema_branch_ok(b, args) for b in any_of):
+        raise _invalid(
+            f"{tool} : exactement un de file ou project_id+asset_id "
+            "requis (anyOf du schéma)")
     return {key: _validate_value(tool, key, value, props[key])
             for key, value in args.items()}
 
@@ -1509,6 +1719,56 @@ def _probe(path: Path):
             f"Média illisible par ffprobe : {exc}") from exc
 
 
+def _explicit_window(params: dict, prefix: str,
+                     duration_s: float, tool: str):
+    """Fenêtre explicite ``<prefix>_window_start_s/duration_s`` ou None.
+
+    Les deux paramètres vont ensemble et la fenêtre doit tenir dans
+    la durée réelle de l'asset (contrôlé avant approbation ET avant
+    exécution via ``_check_write``).
+    """
+    start = params.get(f"{prefix}_window_start_s")
+    dur = params.get(f"{prefix}_window_duration_s")
+    if start is None and dur is None:
+        return None
+    if start is None or dur is None:
+        raise _invalid(
+            f"{tool} : {prefix}_window_start_s et "
+            f"{prefix}_window_duration_s requis ensemble")
+    if start + dur > duration_s + 0.05:
+        raise _invalid(
+            f"{tool} : fenêtre {prefix} {start}-{start + dur:.3f} s "
+            f"au-delà de la durée réelle de l'asset "
+            f"({duration_s:.3f} s)")
+    return (float(start), float(dur))
+
+
+def _measure_windows(path: Path, duration_s: float) -> dict:
+    """Fenêtres voix/calme détectées sur la durée réelle (agent-04).
+
+    Remplace l'ancienne fenêtre codée en dur (0, 1 s). Échec de
+    détection = fenêtres None + warning, jamais un faux (0, 1).
+    """
+    from yourcut.engines.ffmpeg.measure_windows import (
+        detect_measure_windows)
+    try:
+        return detect_measure_windows(path, duration_s=duration_s)
+    except ValueError as exc:
+        return {"voice_window": None, "quiet_window": None,
+                "voice_mean_db": None, "quiet_mean_db": None,
+                "threshold_db": None, "voice_segments": 0,
+                "duration_s": round(duration_s, 3),
+                "warnings": [f"fenêtres de mesure non détectées : "
+                             f"{exc}"]}
+
+
+def _window_json(window):
+    if window is None:
+        return None
+    return {"start_s": window[0], "duration_s": window[1],
+            "end_s": round(window[0] + window[1], 3)}
+
+
 def _check_revision(doc: dict, expected: int) -> None:
     if doc.get("revision") != expected:
         raise CanonicalToolError(
@@ -1628,7 +1888,8 @@ _WRITE_DEFAULTS = {
                           "strength": 1.0},
     "template_render_create": {"format": "landscape_16_9",
                                "texts": []},
-    "interchange_import": {"format": "auto", "fps": 30},
+    "interchange_import": {"format": "auto", "fps": 30,
+                           "apply": False},
     "preset_create": {}, "preset_delete": {},
     "publish_metadata_generate": {"keywords": [], "language": "fr"},
     # mode/delivery figés par le serveur (jamais un argument MCP) :
@@ -1675,6 +1936,211 @@ def _loudnorm_stats(path: Path) -> Optional[dict]:
     return values
 
 
+def _batch_item_clean(project_id: str, expected_revision: int,
+                      item: dict) -> tuple:
+    """Item de lot validé : (params rendu propres, priority).
+
+    ``priority`` = file de jobs (comme render_create), pas un
+    paramètre du rendu : validée ici, retirée des params hashés du
+    job, transmise au démarreur. Preset user-* : existence résolue
+    par l'appelant (racine requise).
+    """
+    from yourcut.mcp.jobs import JobError
+    from yourcut.mcp.jobs_render import validate_render_params
+    item = dict(item)
+    priority = item.pop("priority", 0)
+    if isinstance(priority, bool) or not isinstance(priority, int) \
+            or not -10 <= priority <= 10:
+        raise _invalid("render_batch_create : priority entier "
+                       "entre -10 et 10")
+    try:
+        clean = validate_render_params({
+            "project_id": project_id,
+            "expected_revision": expected_revision, **item})
+    except JobError as exc:
+        raise CanonicalToolError(exc.code, exc.message) from exc
+    return clean, priority
+
+
+def _check_user_preset_exists(root: Path, preset_id: str):
+    """user-* inconnu = refus AVANT demande d'approbation.
+
+    Retourne l'empreinte du preset résolu (None catalogue) à figer
+    dans les paramètres approuvés (agent 14, P1-1)."""
+    from yourcut.mcp.jobs import JobError
+    from yourcut.mcp.jobs_render import user_preset_sha256
+    try:
+        return user_preset_sha256(root, preset_id)
+    except JobError as exc:
+        raise CanonicalToolError(exc.code, exc.message) from exc
+
+
+def _interchange_apply_plan(doc: dict, parsed: dict) -> list:
+    """Correspondance médias importés -> assets existants du bundle.
+
+    Retourne [(track_name, kind, [(clip, asset_id), ...]), ...].
+    Refus typé ``interchange_media_unmatched`` si un média est
+    absent, ambigu ou de durée nulle : application tout-ou-rien,
+    jamais de clip perdu ni de média inventé. Correspondance par
+    id d'asset, chemin relatif exact, ou nom de fichier unique.
+    """
+    assets = [a for a in doc.get("assets") or []
+              if isinstance(a, dict) and isinstance(a.get("id"), str)]
+    by_id = {a["id"]: a for a in assets}
+    by_path: dict = {}
+    by_name: dict = {}
+    for asset in assets:
+        for rel in asset.get("paths") or []:
+            if isinstance(rel, str) and rel:
+                by_path.setdefault(rel, []).append(asset["id"])
+                by_name.setdefault(
+                    rel.rsplit("/", 1)[-1], []).append(asset["id"])
+    plan, unmatched, ambiguous = [], [], []
+    seen_tracks: dict = {}
+    for track in parsed["timeline"].get("tracks") or []:
+        track_name = str(track.get("name") or "")
+        track_kind = str(track.get("kind") or "")
+        if track_name:
+            previous = seen_tracks.get(track_name)
+            if previous is not None and previous != track_kind:
+                raise CanonicalToolError(
+                    "interchange_media_unmatched",
+                    "interchange_import apply=true refusé : piste "
+                    f"{track_name} dupliquée avec des kinds "
+                    f"différents ({previous} / {track_kind}).")
+            seen_tracks[track_name] = track_kind
+        items = []
+        for clip in track.get("clips") or []:
+            media = clip.get("media")
+            label = str(media or clip.get("name") or "?")[:120]
+            speed = clip.get("speed")
+            if not isinstance(clip.get("duration_ms"), int) \
+                    or isinstance(clip.get("duration_ms"), bool) \
+                    or clip["duration_ms"] <= 0 \
+                    or not isinstance(clip.get("start_ms"), int) \
+                    or isinstance(clip.get("start_ms"), bool) \
+                    or clip["start_ms"] < 0 \
+                    or (clip.get("source_in_ms") is not None and (
+                        not isinstance(clip.get("source_in_ms"), int)
+                        or isinstance(clip.get("source_in_ms"), bool)
+                        or clip["source_in_ms"] < 0)) \
+                    or (speed is not None and (
+                        isinstance(speed, bool)
+                        or not isinstance(speed, (int, float))
+                        or not math.isfinite(speed)
+                        or not 0 < speed <= 16)):
+                unmatched.append(
+                    f"{label} (durée/start/source_in/speed invalide)")
+                continue
+            candidates: list = []
+            if isinstance(media, str) and media:
+                normalized = media.replace("\\", "/")
+                if normalized in by_id:
+                    candidates = [normalized]
+                elif normalized in by_path:
+                    candidates = by_path[normalized]
+                else:
+                    base = normalized.rsplit("/", 1)[-1]
+                    candidates = by_name.get(base, [])
+            unique = sorted(set(candidates))
+            if len(unique) == 1:
+                items.append((clip, unique[0]))
+            elif len(unique) > 1:
+                ambiguous.append(label)
+            else:
+                unmatched.append(label)
+        if items or (track.get("clips")):
+            plan.append((str(track.get("name") or ""),
+                         str(track.get("kind") or ""), items))
+    if unmatched or ambiguous:
+        parts = []
+        if unmatched:
+            parts.append("sans asset correspondant : "
+                         + ", ".join(unmatched[:10]))
+        if ambiguous:
+            parts.append("correspondance ambiguë : "
+                         + ", ".join(ambiguous[:10]))
+        raise CanonicalToolError(
+            "interchange_media_unmatched",
+            "interchange_import apply=true refusé, rien appliqué ("
+            + " ; ".join(parts)
+            + "). Importer d'abord les médias comme assets du "
+              "projet, ou apply=false pour l'artefact seul.")
+    if not any(items for _n, _k, items in plan):
+        raise CanonicalToolError(
+            "interchange_media_unmatched",
+            "interchange_import apply=true : aucun clip applicable.")
+    return plan
+
+
+def _apply_interchange(bundle: Path, doc: dict, parsed: dict,
+                       params: dict) -> dict:
+    """Ajoute la timeline importée comme nouvelle timeline du projet.
+
+    Écriture par ``core.bundle.save_bundle`` (révision +1,
+    parent_revision_hash, validation complète du document) : en cas
+    de conflit ou de document invalide, rien n'est écrit.
+    """
+    plan = _interchange_apply_plan(doc, parsed)
+    ticks_per_ms = 254_016_000_000 // 1000
+    seed = json.dumps({"params": params, "parsed": parsed,
+                       "revision": doc.get("revision")},
+                      sort_keys=True, ensure_ascii=False)
+    tag = hashlib.sha256(seed.encode("utf-8")).hexdigest()[:12]
+    existing_ids = {t.get("id") for t in doc.get("timelines") or []
+                    if isinstance(t, dict)}
+    timeline_id = f"tl_ix_{tag}"
+    suffix = 2
+    while timeline_id in existing_ids:
+        timeline_id = f"tl_ix_{tag}_{suffix}"
+        suffix += 1
+    clips, video_n, audio_n, index = [], 0, 0, 0
+    for track_name, kind, items in plan:
+        if re.fullmatch(r"[VA][0-9]+", track_name or ""):
+            track = track_name
+        elif kind.lower().startswith("audio"):
+            audio_n += 1
+            track = f"A{audio_n}"
+        else:
+            video_n += 1
+            track = f"V{video_n}"
+        for clip, asset_id in items:
+            index += 1
+            speed = clip.get("speed")
+            clips.append({
+                "id": f"clip_ix_{tag}_{index}",
+                "track": track, "asset": asset_id,
+                "start_ticks": int(clip["start_ms"]) * ticks_per_ms,
+                "source_in_ticks": int(
+                    clip.get("source_in_ms") or 0) * ticks_per_ms,
+                "duration_ticks": int(
+                    clip["duration_ms"]) * ticks_per_ms,
+                "speed": speed if isinstance(speed, (int, float))
+                and not isinstance(speed, bool) and speed > 0 else 1,
+                "effects": [], "gain_db": 0})
+    new_doc = copy.deepcopy(doc)
+    timelines = new_doc.get("timelines")
+    if not isinstance(timelines, list):
+        timelines = []
+        new_doc["timelines"] = timelines
+    timelines.append({
+        "id": timeline_id,
+        "name": str(parsed["timeline"].get("name")
+                    or "Import interchange")[:200],
+        "sequence_id": timeline_id, "clips": clips})
+    from yourcut.core.bundle import BundleError, save_bundle
+    try:
+        written = save_bundle(bundle, new_doc)
+    except BundleError as exc:
+        raise CanonicalToolError(
+            "interchange_apply_failed",
+            "Application refusée, rien écrit : "
+            f"{exc}") from exc
+    return {"applied_timeline_id": timeline_id,
+            "applied_clip_count": len(clips),
+            "result_revision": written.get("revision")}
+
+
 def _check_write(name: str, root: Path, params: dict) -> tuple:
     """Contrôles métier avant demande ET avant exécution (TOCTOU).
 
@@ -1696,6 +2162,12 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
                 raise CanonicalToolError(
                     "media_unreadable",
                     f"Asset {role} sans piste audio.")
+        # Fenêtres explicites bornées par la durée réelle des deux
+        # assets (la mesure lit musique ET voix aux mêmes temps).
+        bound = min(_probe(assets["voice"][2]).duration_s,
+                    _probe(assets["music"][2]).duration_s)
+        _explicit_window(params, "voice", bound, name)
+        _explicit_window(params, "quiet", bound, name)
     elif name in ("audio_dialogue_restore_create",
                   "audio_normalize_create"):
         assets["source"] = _resolve_asset(
@@ -1703,6 +2175,10 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
         if not _probe(assets["source"][2]).audio_codec:
             raise CanonicalToolError(
                 "media_unreadable", "Asset sans piste audio.")
+        if name == "audio_dialogue_restore_create":
+            bound = _probe(assets["source"][2]).duration_s
+            _explicit_window(params, "noise", bound, name)
+            _explicit_window(params, "voice", bound, name)
         if name == "audio_normalize_create" \
                 and _loudnorm_stats(assets["source"][2]) is None:
             raise CanonicalToolError(
@@ -1723,17 +2199,24 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
                 f"au-delà de la durée de l'asset "
                 f"({probe.duration_s:.3f} s)")
     elif name == "render_batch_create":
-        from yourcut.mcp.jobs import JobError
-        from yourcut.mcp.jobs_render import validate_render_params
         seen = set()
         for item in params["items"]:
-            try:
-                validate_render_params({
-                    "project_id": params["project_id"],
-                    "expected_revision": params["expected_revision"],
-                    **item})
-            except JobError as exc:
-                raise CanonicalToolError(exc.code, exc.message) from exc
+            clean, _priority = _batch_item_clean(
+                params["project_id"], params["expected_revision"],
+                item)
+            fingerprint = _check_user_preset_exists(
+                root, clean["preset_id"])
+            if fingerprint is not None:
+                frozen = item.get("preset_sha256")
+                if frozen is None:
+                    # Avant approbation : figer dans les params hashés.
+                    item["preset_sha256"] = fingerprint
+                elif frozen != fingerprint:
+                    raise CanonicalToolError(
+                        "preset_changed_since_approval",
+                        "render_batch_create : le preset utilisateur "
+                        f"{clean['preset_id']} a changé depuis "
+                        "l'approbation, lot refusé.")
             key = json.dumps(item, sort_keys=True)
             if key in seen:
                 raise _invalid("render_batch_create : item dupliqué "
@@ -1787,6 +2270,10 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
         path = _confined_root_file(root, params["file"])
         parsed = _parse_interchange(
             path, params["format"], params["fps"])
+        if params.get("apply"):
+            # Tout-ou-rien vérifié AVANT approbation (et re-vérifié
+            # à l'exécution via ce même _check_write).
+            _interchange_apply_plan(doc, parsed)
         assets["interchange"] = (parsed, params["file"], path)
     elif name == "preset_create":
         if params["preset_id"] in _PRESET_IDS:
@@ -1865,7 +2352,7 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
                 "impossible.")
         if name == "audio_session_update":
             try:
-                _sc.validate_operations(params["operations"])
+                _sc.validate_operations(params["operations"], bundle=bundle)
             except _sc.SoundcraftError as exc:
                 raise CanonicalToolError(exc.code,
                                          exc.message_fr) from exc
@@ -1874,6 +2361,10 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
                     assets[op["asset_id"]] = _resolve_asset(
                         bundle, doc, op["asset_id"],
                         ("audio", "video"))
+                elif op.get("kind") in ("sampler_load", "midi_import"):
+                    assets[op["asset_id"]] = _resolve_asset(
+                        bundle, doc, op["asset_id"],
+                        ("audio", "video", "midi", "other"))
         if name == "audio_bounce_create" \
                 and params.get("start_s") is not None \
                 and params.get("end_s") is not None \
@@ -1957,7 +2448,8 @@ def _publish_artifact(bundle: Path, tool: str, params: dict,
 
 
 def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
-                  *, render_starter: Optional[Callable] = None) -> dict:
+                  *, render_starter: Optional[Callable] = None,
+                  render_canceller: Optional[Callable] = None) -> dict:
     """Exécuteur d'une écriture canonique **déjà approuvée signée**.
 
     Appelé uniquement par le serveur local comme exécuteur de
@@ -1983,14 +2475,59 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
                 "engine_unavailable",
                 "render_batch_create : démarreur de jobs render "
                 "absent côté serveur.")
-        from yourcut.mcp.jobs_render import validate_render_params
+        # Tous les items validés (preset user-* résolu) AVANT le
+        # premier démarrage : un item invalide ne laisse aucun job.
+        prepared = []
+        for item in params["items"]:
+            clean, priority = _batch_item_clean(
+                project_id, params["expected_revision"], item)
+            _check_user_preset_exists(root, clean["preset_id"])
+            prepared.append((clean, priority))
         jobs = []
-        for index, item in enumerate(params["items"]):
-            clean = validate_render_params({
-                "project_id": project_id,
-                "expected_revision": params["expected_revision"],
-                **item})
-            jobs.append(render_starter(clean, index))
+        for index, (clean, priority) in enumerate(prepared):
+            try:
+                jobs.append(render_starter(
+                    {**clean, "priority": priority}, index))
+            except Exception as exc:
+                # Rollback partiel : annuler les jobs déjà démarrés
+                # (best effort déclaré), rapporter lesquels, jamais
+                # d'échec muet laissant des rendus orphelins.
+                started_ids = [j.get("job_id") for j in jobs
+                               if isinstance(j, dict)
+                               and j.get("job_id")]
+                cancelled, cancel_failed = [], []
+                for job_id in started_ids:
+                    if render_canceller is None:
+                        cancel_failed.append(job_id)
+                        continue
+                    try:
+                        result = render_canceller(job_id)
+                    except Exception:
+                        cancel_failed.append(job_id)
+                        continue
+                    # Annulation coopérative : seul un statut
+                    # "cancelled" prouvé compte comme annulé ;
+                    # running/terminal = à vérifier, jamais affirmé
+                    # annulé (agent 14, P1-2).
+                    status = result.get("status") if isinstance(
+                        result, dict) else None
+                    if status == "cancelled":
+                        cancelled.append(job_id)
+                    else:
+                        cancel_failed.append(job_id)
+                code = getattr(exc, "code", "engine_failed")
+                detail = getattr(exc, "message", None) \
+                    or getattr(exc, "message_fr", None) or str(exc)
+                raise CanonicalToolError(
+                    "render_batch_partial_failure",
+                    f"render_batch_create : échec au démarrage de "
+                    f"l'item {index} ({code} : {detail}). "
+                    f"{len(started_ids)} job(s) déjà démarré(s) : "
+                    f"{started_ids or 'aucun'} ; annulés prouvés "
+                    f"(rollback) : {cancelled or 'aucun'} ; "
+                    "annulation demandée/non prouvée, à vérifier "
+                    f"à vérifier avec job_status/job_cancel : "
+                    f"{cancel_failed or 'aucun'}.") from exc
         return {"project_id": project_id, "jobs": jobs,
                 "total": len(jobs),
                 "message_fr": "Lot de rendus démarré en jobs "
@@ -2084,19 +2621,42 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
         produced = work / "timeline.json"
         produced.write_text(json.dumps(
             parsed, ensure_ascii=False, indent=2), encoding="utf-8")
+        # Appliquer AVANT de publier l'artefact : un échec d'apply
+        # ne laisse alors rien d'écrit, message vrai (agent 14 P1-3).
+        applied = None
+        if params.get("apply"):
+            applied = _apply_interchange(
+                bundle, _doc, parsed, params)
         artifact = _publish_artifact(
             bundle, short, params, produced, "interchange_import",
             "json", {"clip_count": parsed["clip_count"],
                      "duration_ms": parsed["duration_ms"],
                      "source_format": parsed["source_format"]})
-        return {"project_id": project_id, "artifact": artifact,
-                "timeline": parsed["timeline"],
-                "captions": parsed["captions"],
-                "losses": parsed["losses"],
-                "clip_count": parsed["clip_count"],
-                "duration_ms": parsed["duration_ms"],
-                "applied_to_project_timeline": False,
-                "note_fr": parsed["note_fr"], "params": params}
+        result = {"project_id": project_id, "artifact": artifact,
+                  "timeline": parsed["timeline"],
+                  "captions": parsed["captions"],
+                  "losses": list(parsed["losses"]),
+                  "clip_count": parsed["clip_count"],
+                  "duration_ms": parsed["duration_ms"],
+                  "applied_to_project_timeline": False,
+                  "note_fr": parsed["note_fr"], "params": params}
+        if applied is not None:
+            result.update(applied)
+            result["applied_to_project_timeline"] = True
+            if parsed["captions"]:
+                result["losses"].append(
+                    f"{len(parsed['captions'])} caption(s) "
+                    "importée(s) non appliquée(s) au projet "
+                    "(artefact seulement).")
+            result["note_fr"] = (
+                "Timeline importée ajoutée comme nouvelle timeline "
+                f"{applied['applied_timeline_id']} "
+                f"({applied['applied_clip_count']} clips, révision "
+                f"{applied['result_revision']}) ; timelines "
+                "existantes intactes. La rendre : render_create "
+                "avec timeline_id="
+                f"{applied['applied_timeline_id']}.")
+        return result
 
     if short == "preset_create":
         base = get_preset(params["base_preset_id"])
@@ -2133,8 +2693,9 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
         _save_user_presets(root, existing + [entry])
         return {"project_id": project_id, "preset": entry,
                 "note_fr": "Preset utilisateur listé par preset_list "
-                           "et utilisable par render_estimate_* ; "
-                           "render_create reste au catalogue fermé.",
+                           "et utilisable par render_estimate_*, "
+                           "export_preview, render_create et "
+                           "render_batch_create.",
                 "params": params}
 
     if short == "preset_delete":
@@ -2463,7 +3024,41 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
                 bundle, jobs_root,
                 {params["voice_asset_id"]: assets["voice"][1],
                  params["music_asset_id"]: assets["music"][1]})
-            window = min(1.0, _probe(assets["voice"][2]).duration_s)
+            # Fenêtres sur la durée réelle (agent-04) : segment
+            # vocal détecté + fenêtre calme, ou explicites bornées
+            # (déjà validées par _check_write). Plus jamais (0, 1 s).
+            voice_dur = _probe(assets["voice"][2]).duration_s
+            music_dur = _probe(assets["music"][2]).duration_s
+            bound = min(voice_dur, music_dur)
+            detected = _measure_windows(assets["voice"][2],
+                                        voice_dur)
+            voice_window = _explicit_window(
+                params, "voice", bound, short) \
+                or detected["voice_window"]
+            quiet_window = _explicit_window(
+                params, "quiet", bound, short) \
+                or detected["quiet_window"]
+            window_warnings = list(detected["warnings"])
+            if voice_window is None:
+                # Voix silencieuse/non détectée : mesurer sur la
+                # durée réelle commune et le dire, pas inventer
+                # une fenêtre voix.
+                voice_window = (0.0, round(min(bound, 60.0), 3))
+                window_warnings.append(
+                    "aucun segment vocal détecté : réduction "
+                    "mesurée sur la durée commune, ducking non "
+                    "prouvé")
+            elif voice_window[0] + voice_window[1] > bound:
+                voice_window = (voice_window[0], round(
+                    max(0.1, bound - voice_window[0]), 3))
+                window_warnings.append(
+                    "fenêtre voix bornée à la durée de la musique")
+            if quiet_window is not None and \
+                    quiet_window[0] + quiet_window[1] > bound:
+                quiet_window = None
+                window_warnings.append(
+                    "fenêtre calme hors durée musique : "
+                    "quiet_change_db indisponible")
             result = DuckingMixer(engine).run(DuckingJob(
                 voice_asset_id=params["voice_asset_id"],
                 music_asset_id=params["music_asset_id"],
@@ -2472,7 +3067,8 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
                     k: params[k] for k in
                     ("threshold", "ratio", "attack_ms", "release_ms",
                      "target_lufs", "true_peak_dbtp")}),
-                voice_window=(0.0, max(window, 0.1))))
+                voice_window=voice_window,
+                quiet_window=quiet_window))
             produced = Path(result.output_path)
             measurements = {
                 "music_lufs": result.music_lufs,
@@ -2481,9 +3077,26 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
                 "ducked_mix_lufs": result.ducked_mix_lufs,
                 "final_lufs": result.final_lufs,
                 "final_true_peak_dbtp": result.final_true_peak_dbtp,
+                "voice_window": _window_json(voice_window),
+                "quiet_window": _window_json(quiet_window),
+                "voice_duration_s": round(voice_dur, 3),
+                "music_duration_s": round(music_dur, 3),
+                "output_duration_s": round(
+                    result.probe.duration_s, 3),
+                "music_rms_voice_window_db":
+                    result.music_rms_voice_window_db,
+                "ducked_music_rms_voice_window_db":
+                    result.ducked_music_rms_voice_window_db,
                 "music_reduction_db": result.music_reduction_db,
+                "music_rms_quiet_window_db":
+                    result.music_rms_quiet_window_db,
+                "ducked_music_rms_quiet_window_db":
+                    result.ducked_music_rms_quiet_window_db,
+                "quiet_change_db": result.quiet_change_db,
+                "detached_artifact": True,
+                "attached_to_timeline": False,
                 "elapsed_ms": result.duration_ms,  # calcul, pas durée média
-                "warnings": result.warnings,
+                "warnings": window_warnings + result.warnings,
                 "unverified": result.unverified}
             kind = "audio_ducking"
         elif short == "audio_dialogue_restore_create":
@@ -2492,7 +3105,24 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
             engine = FfmpegEngine(
                 bundle, jobs_root,
                 {params["asset_id"]: assets["source"][1]})
-            window = min(1.0, _probe(assets["source"][2]).duration_s)
+            # Même correction durée réelle : bruit mesuré dans la
+            # fenêtre calme détectée, voix dans le segment vocal.
+            source_dur = _probe(assets["source"][2]).duration_s
+            detected = _measure_windows(assets["source"][2],
+                                        source_dur)
+            noise_window = _explicit_window(
+                params, "noise", source_dur, short) \
+                or detected["quiet_window"]
+            voice_window = _explicit_window(
+                params, "voice", source_dur, short) \
+                or detected["voice_window"]
+            window_warnings = list(detected["warnings"])
+            if noise_window is None:
+                noise_window = (0.0, round(
+                    min(source_dur, 60.0), 3))
+                window_warnings.append(
+                    "aucune fenêtre calme détectée : bruit mesuré "
+                    "sur la durée réelle, réduction non isolée")
             result = DialogueRestorer(engine).run(DialogueJob(
                 asset_id=params["asset_id"],
                 output_name="dialogue",
@@ -2500,18 +3130,26 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
                     k: params[k] for k in
                     ("highpass_hz", "hum_hz", "hum_harmonics",
                      "declick", "noise_reduction_db", "leveler")}),
-                noise_window=(0.0, max(window, 0.1))))
+                noise_window=noise_window,
+                voice_window=voice_window))
             produced = Path(result.output_path)
             measurements = {
                 "input_lufs": result.input_lufs,
                 "output_lufs": result.output_lufs,
+                "noise_window": _window_json(noise_window),
+                "voice_window": _window_json(voice_window),
+                "source_duration_s": round(source_dur, 3),
+                "output_duration_s": round(
+                    result.probe.duration_s, 3),
                 "noise_reduction_db": result.noise_reduction_db,
                 "voice_change_db": result.voice_change_db,
                 "hum_reduction_db": result.hum_reduction_db,
                 "output_peak_db": result.output_peak_db,
                 "leveler_gain_db": result.leveler_gain_db,
+                "detached_artifact": True,
+                "attached_to_timeline": False,
                 "elapsed_ms": result.duration_ms,  # calcul, pas durée média
-                "warnings": result.warnings,
+                "warnings": window_warnings + result.warnings,
                 "unverified": result.unverified}
             kind = "audio_dialogue_restore"
         else:  # audio_normalize_create
@@ -2563,6 +3201,23 @@ def _run_normalize(source: Path, params: dict,
         raise CanonicalToolError(
             "engine_failed", "Normalisation échouée : sortie vide.")
     after = _loudnorm_stats(produced)
+    # Porte QA de sortie (agent-04 P2) : comme le ducking, une
+    # sortie loin de la cible ou au-dessus du plafond TP est dite
+    # explicitement au lieu d'être renvoyée en silence.
+    warnings = []
+    if after is None:
+        warnings.append("loudness de sortie non mesurable")
+    else:
+        if abs(after["input_i"] - params["target_lufs"]) > 1.0:
+            warnings.append(
+                f"QA normalisation : LUFS de sortie "
+                f"{after['input_i']:.2f} à plus de 1 LU de la "
+                f"cible {params['target_lufs']}")
+        if after["input_tp"] > params["true_peak_dbtp"] + 0.3:
+            warnings.append(
+                f"QA normalisation : true peak de sortie "
+                f"{after['input_tp']:.2f} dBTP au-dessus du "
+                f"plafond {params['true_peak_dbtp']} + 0,3")
     measurements = {
         "input_lufs": before["input_i"],
         "input_true_peak_dbtp": before["input_tp"],
@@ -2570,8 +3225,11 @@ def _run_normalize(source: Path, params: dict,
         "target_true_peak_dbtp": params["true_peak_dbtp"],
         "output_lufs": after["input_i"] if after else None,
         "output_true_peak_dbtp": after["input_tp"] if after else None,
-        "warnings": ([] if after else
-                     ["loudness de sortie non mesurable"]),
+        "source_duration_s": round(_probe(source).duration_s, 3),
+        "output_duration_s": round(_probe(produced).duration_s, 3),
+        "detached_artifact": True,
+        "attached_to_timeline": False,
+        "warnings": warnings,
         "unverified": ["qualité perceptuelle non comparée"]}
     return produced, measurements
 
@@ -3289,10 +3947,12 @@ def _voice_provisioning() -> tuple:
             or not model_dir or not Path(model_dir).is_dir():
         raise CanonicalToolError(
             "engine_unavailable",
-            "voice_synthesize non provisionné côté serveur local "
-            "(YOURCUT_KOKORO_PYTHON + YOURCUT_KOKORO_MODEL_DIR, "
-            "poids Kokoro de l'utilisateur). Rien n'est téléchargé, "
-            "aucune approbation demandée.")
+            "voice_synthesize non provisionné côté serveur local : "
+            "définir YOURCUT_KOKORO_PYTHON (python avec kokoro-onnx) "
+            "et YOURCUT_KOKORO_MODEL_DIR (dossier contenant "
+            "kokoro-v1.0.onnx + voices-v1.0.bin, poids de "
+            "l'utilisateur), puis relancer le serveur. Rien n'est "
+            "téléchargé, aucune approbation demandée.")
     for name in ("kokoro-v1.0.onnx", "voices-v1.0.bin"):
         if not (Path(model_dir) / name).is_file():
             raise CanonicalToolError(
@@ -3520,7 +4180,7 @@ class CanonicalTools:
                              and short not in HORS_COEUR_BRANCHED):
             raise CanonicalToolError(
                 "tool_not_available",
-                "Nom hors cœur gelé 72 et hors budget I branché : refusé.")
+                "Nom hors cœur gelé 72 et hors cœur branché : refusé.")
         if entry.zone == "base":
             raise CanonicalToolError(
                 "tool_not_available",
@@ -3752,6 +4412,33 @@ class CanonicalTools:
             width, height, raw, args.get("columns", 16),
             args.get("scopes") or
             ["histogram", "waveform", "parade", "vectorscope"])
+
+    # -- Texte lecture (vague 2, hors cœur texte) ------------------
+    # Cœur unique : filmcraft_text_ops (parseur de rendu). Le cœur
+    # text_caption_tools.text_list_from_doc n'est pas branché.
+
+    def _text_list(self, args: dict) -> dict:
+        from yourcut.mcp.filmcraft_text_ops import (
+            TextOpsError, texts_get)
+        _bundle, doc = _find_bundle(self.root, args["project_id"])
+        try:
+            result = texts_get(
+                doc, track_id=args.get("track_id"),
+                position=args.get("position"),
+                limit=args.get("limit", 50))
+        except TextOpsError as exc:
+            raise CanonicalToolError(exc.code, exc.message) from exc
+        return {"project_id": args["project_id"], **result}
+
+    def _text_get(self, args: dict) -> dict:
+        from yourcut.mcp.filmcraft_text_ops import (
+            TextOpsError, text_get)
+        _bundle, doc = _find_bundle(self.root, args["project_id"])
+        try:
+            item = text_get(doc, args["text_id"])
+        except TextOpsError as exc:
+            raise CanonicalToolError(exc.code, exc.message) from exc
+        return {"project_id": args["project_id"], "text": item}
 
     # -- SoundCraft DAW lecture (2026-12-23) ----------------------
 
@@ -4022,6 +4709,13 @@ class CanonicalTools:
                 max_shakes=args.get("max_shakes"))
         except MusicAnalyzeError as exc:
             raise CanonicalToolError(exc.code, exc.message) from exc
+        # Bandes kick/snare/hat (agent-04 P1) : module séparé,
+        # analyze.py (sécurité agent 5) non touché. Échec =
+        # band_power_top vide + warn, jamais de type inventé.
+        from yourcut.engines.music.bands import enrich_result
+        enrich_result(result, path,
+                      start_s=float(args.get("start_s", 0)),
+                      duration_s=args.get("duration_s"))
         return {**source, **result}
 
     # -- QA sync P0-3 (hors cœur I, lecture) ---------------------------
@@ -4254,7 +4948,13 @@ class CanonicalTools:
             clean = validate_render_params(params)
         except JobError as exc:
             raise CanonicalToolError(exc.code, str(exc)) from exc
-        preset = get_preset(clean["preset_id"])
+        from yourcut.mcp.jobs import JobError as _JobError
+        from yourcut.mcp.jobs_render import resolve_render_preset
+        try:
+            preset = resolve_render_preset(
+                self.root, clean["preset_id"])
+        except _JobError as exc:
+            raise CanonicalToolError(exc.code, exc.message) from exc
         duration_s = float(timeline["duration_s"])
         warnings = [
             "Aperçu seulement : aucun rendu lancé, aucune mutation.",

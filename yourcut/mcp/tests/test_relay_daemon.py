@@ -52,12 +52,14 @@ class EnsureRootTests(unittest.TestCase):
             self.assertEqual(ReadTools(root).project_list()["total"], 1)
 
     def test_sans_init_racine_vide_honnete(self):
+        # Vague 2 : racine existante sans bundle = liste vide
+        # honnête (total 0), plus yourcut_not_linked.
         with tempfile.TemporaryDirectory() as tmp:
             root = ensure_root(Path(tmp) / "projets")
             from yourcut.core.read_tools import ReadTools
-            with self.assertRaises(Exception) as ctx:
-                ReadTools(root).project_list()
-            self.assertEqual(ctx.exception.code, "yourcut_not_linked")
+            listing = ReadTools(root).project_list()
+            self.assertEqual(listing["projects"], [])
+            self.assertEqual(listing["total"], 0)
 
 
 class DaemonCliTests(unittest.TestCase):

@@ -53,6 +53,8 @@ CANONICAL_READ_TOOLS = [
     "yourcut.qa_sync", "yourcut.qa_freeze_check",
     "yourcut.qa_contact_sheet_generate",  # P0-3, hors I
     "yourcut.asset_scene_list",  # P2-9, hors I plein 5/5
+    # Texte (vague 2), hors cœur texte (ordre des specs registre).
+    "yourcut.text_list", "yourcut.text_get",
     # SoundCraft DAW (2026-12-23), hors cœur audio.
     "yourcut.audio_session_get", "yourcut.audio_plugin_list",
     "yourcut.audio_command_list",
@@ -244,7 +246,7 @@ class McpStdioTest(unittest.TestCase):
         self.assertEqual([t["name"] for t in tools],
                          READ_TOOLS + CANONICAL_READ_TOOLS)
 
-    def test_write_scope_includes_read_83_tools_annotations(self):
+    def test_write_scope_includes_read_85_tools_annotations(self):
         tools = self.list_tools("--scope", "quantum:yourcut:write")
         # Ordre des specs : canoniques lecture (sans publish_metric_get
         # ni hors I), écritures, publish_* groupés, puis hors cœur I
@@ -253,7 +255,7 @@ class McpStdioTest(unittest.TestCase):
             {t["name"] for t in tools},
             set(READ_TOOLS + CANONICAL_READ_TOOLS
                 + CANONICAL_WRITE_TOOLS + WRITE_TOOLS))
-        self.assertEqual(len(tools), 83)
+        self.assertEqual(len(tools), 85)
         for name in MEDIA_REFUSED_TOOLS:
             self.assertNotIn(name, [t["name"] for t in tools])
         by_name = {t["name"]: t for t in tools}
@@ -325,7 +327,7 @@ class McpStdioTest(unittest.TestCase):
 
     def test_full_scope_lists_everything(self):
         tools = self.list_tools("--scope", "quantum:full")
-        self.assertEqual(len(tools), 83)
+        self.assertEqual(len(tools), 85)
 
     def test_no_scope_lists_nothing_and_refuses_calls(self):
         tools = self.list_tools("--scope", "")

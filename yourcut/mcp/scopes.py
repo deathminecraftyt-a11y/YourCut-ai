@@ -150,6 +150,8 @@ _CANONICAL_READ_TOOLS = (
     # SoundCraft DAW (2026-12-23), lecture.
     "yourcut.audio_session_get", "yourcut.audio_plugin_list",
     "yourcut.audio_command_list",
+    # Texte (vague 2, hors cœur texte), lecture, approbation aucune.
+    "yourcut.text_list", "yourcut.text_get",
 )
 _CANONICAL_WRITE_TOOLS = (
     "yourcut.audio_ducking_create",

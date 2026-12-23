@@ -83,7 +83,8 @@ class TestCli(unittest.TestCase):
 
     def test_catalog_72_groupes(self):
         catalog = command_catalog()
-        self.assertEqual(len(catalog), 77)  # 72 cœur + 5 hors I (music + 3 QA + scènes)
+        self.assertEqual(len(catalog),
+                         72 + len(registry.BRANCHES_HORS_COEUR))
         self.assertTrue(all(c["project"] == "yourcut"
                             for c in catalog))
         self.assertFalse(any("command_run" in c["tool"]
@@ -104,9 +105,11 @@ class TestCli(unittest.TestCase):
     # -- complétude 72 outils -------------------------------------------
     def test_catalog_complet_72_plus_1_statuts(self):
         catalog = command_catalog()
-        self.assertEqual(len({c["tool"] for c in catalog}), 77)
+        self.assertEqual(len({c["tool"] for c in catalog}),
+                         72 + len(registry.BRANCHES_HORS_COEUR))
         self.assertEqual(
-            len({(c["group"], c["command"]) for c in catalog}), 77)
+            len({(c["group"], c["command"]) for c in catalog}),
+            72 + len(registry.BRANCHES_HORS_COEUR))
         statuts = {}
         for c in catalog:
             statuts[c["status"]] = statuts.get(c["status"], 0) + 1
@@ -256,7 +259,8 @@ class TestCliSubprocess(unittest.TestCase):
             json.loads(proc.stdout)["compteur"]["coeur"], 72)
         proc = self.run_oneshot("--json", "catalog")
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertEqual(len(json.loads(proc.stdout)), 77)
+        self.assertEqual(len(json.loads(proc.stdout)),
+                         72 + len(registry.BRANCHES_HORS_COEUR))
         # Groupe généré du registre, one-shot.
         proc = self.run_oneshot("--json", "effect", "catalog",
                                 "--args", "{}")
@@ -384,6 +388,103 @@ class TestCliPariteSession(unittest.TestCase):
         self.assertIn("Plans persistants", md)
         self.assertIn(".yourcut-mcp/pending/", md)
         self.assertIn("yourcut.music_analyze", md)
+
+
+class TestCliVague2(unittest.TestCase):
+    """Vague 2 agent 4 : anyOf source, stock --help, BrokenPipe."""
+
+    repo = Path(__file__).resolve().parents[3]
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = self.tmp.name
+
+    def run_oneshot(self, *argv):
+        return subprocess.run(
+            [sys.executable, "-m", "yourcut.cli", "--root", self.root,
+             *argv], capture_output=True, text=True,
+            encoding="utf-8", cwd=self.repo, timeout=60)
+
+    def test_schemas_source_exactement_une_anyof(self):
+        specs = {t["name"]: t for t in list_tools(self.root, READ)}
+        for name in ("yourcut.music_analyze",
+                     "yourcut.asset_scene_list"):
+            schema = specs[name]["inputSchema"]
+            # Le registre annonce required: [] + anyOf (exactement
+            # un de file ou project_id+asset_id) depuis
+            # l'intégration vague 2 ; la CLI le relaie tel quel
+            # (shim agent 04 retiré).
+            self.assertEqual(schema["required"], [], name)
+            self.assertEqual(
+                schema["anyOf"],
+                [{"required": ["file"],
+                  "not": {"anyOf": [{"required": ["project_id"]},
+                                    {"required": ["asset_id"]}]}},
+                 {"required": ["project_id", "asset_id"],
+                  "not": {"required": ["file"]}}], name)
+            # tools show passe par la même surface.
+            proc = self.run_oneshot("--json", "tools", "show", name)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("anyOf",
+                          json.loads(proc.stdout)["inputSchema"])
+        # Aucun anyOf inventé sur les autres outils.
+        self.assertNotIn(
+            "anyOf", specs["yourcut.project_list"]["inputSchema"])
+        # Le handler refuse toujours {} (schéma et réel alignés).
+        for name in ("yourcut.music_analyze",
+                     "yourcut.asset_scene_list"):
+            code, payload = call_tool(self.root, READ, name, {})
+            self.assertEqual(code, 1, name)
+            self.assertIn("exactement un de file",
+                          json.dumps(payload, ensure_ascii=False))
+
+    def test_stock_help_delegue_aide_reelle(self):
+        for argv in (("stock", "--help"), ("stock", "-h")):
+            proc = self.run_oneshot(*argv)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            for mot in ("sources", "search", "import", "credits",
+                        "sfx"):
+                self.assertIn(mot, proc.stdout)
+            self.assertNotIn("stock_args", proc.stdout)
+        # Sous-commande : aide inchangée.
+        proc = self.run_oneshot("stock", "search", "--help")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("--kind", proc.stdout)
+        # Sans --help, stock fonctionne toujours (sources local).
+        proc = self.run_oneshot("stock", "sources")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("sources", json.loads(proc.stdout))
+
+    def test_broken_pipe_code_141_sans_traceback(self):
+        # Unitaire déterministe : stdout qui casse à l'écriture.
+        class TuyauCasse:
+            def write(self, *_):
+                raise BrokenPipeError(32, "Broken pipe")
+
+            def flush(self):
+                raise BrokenPipeError(32, "Broken pipe")
+
+            def fileno(self):
+                raise ValueError("pas de fd")
+
+        with mock.patch.object(sys, "stdout", TuyauCasse()):
+            self.assertEqual(main(["--json", "catalog"]), 141)
+        # Réel : sortie > tampon du pipe, lecteur fermé tôt (head).
+        proc = subprocess.Popen(
+            [sys.executable, "-m", "yourcut.cli", "--root", self.root,
+             "--scope", "quantum:yourcut:read",
+             "--scope", "quantum:yourcut:write",
+             "--json", "tools", "list"],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            text=True, encoding="utf-8", cwd=self.repo)
+        proc.stdout.read(200)
+        proc.stdout.close()
+        stderr = proc.stderr.read()
+        proc.stderr.close()
+        self.assertEqual(proc.wait(timeout=60), 141)
+        self.assertNotIn("BrokenPipeError", stderr)
+        self.assertNotIn("Traceback", stderr)
 
 
 if __name__ == "__main__":

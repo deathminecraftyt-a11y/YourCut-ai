@@ -985,6 +985,40 @@ function isFirstLaunch(storedChoice) {
   return storedChoice !== "local";
 }
 
+/* Badge d'état de la topbar : reflète l'état réel, jamais figé sur
+   « démo lecture seule » quand la page est connectée ou appairée.
+   Priorité : appairage (en ligne > pause > heartbeat) > session
+   Quantum > choix local sans compte > démo locale initiale. */
+function resolveStateBadge(state) {
+  var s = state || {};
+  if (s.paired && s.online && !s.paused) return {
+    label: "Appareil appairé · en ligne",
+    title: "Cet appareil répond au MCP Quantum (4 lectures web : " +
+      "project_list, project_get, timeline_get, template_list, " +
+      "projets démo étiquetés). Écran verrouillé : hors ligne " +
+      "après ~90 s possible." };
+  if (s.paired && s.paused) return {
+    label: "Appareil appairé · en pause",
+    title: "Appairage conservé, relais en pause locale : aucune " +
+      "commande traitée. Ce n'est pas une révocation." };
+  if (s.paired) return {
+    label: "Appareil appairé · heartbeat en cours",
+    title: "Appairé, heartbeat pas encore confirmé (poll toutes " +
+      "les 5 s, en ligne serveur si dernier poll < 90 s)." };
+  if (s.connected) return {
+    label: "Connecté à Quantum · projets démo locaux",
+    title: "Session Quantum active en mémoire seule ; les projets " +
+      "affichés restent les projets démo locaux en lecture seule." };
+  if (s.localMode) return {
+    label: "Local sans compte · projets démo",
+    title: "Mode local sans compte : projets démo en lecture " +
+      "seule, ajouts et preuves sur cet appareil seulement." };
+  return {
+    label: "Démo locale · lecture seule",
+    title: "Projets démo locaux en lecture seule ; la connexion " +
+      "Quantum (vue Quantum) est optionnelle et explicite" };
+}
+
 /* ----- Ressources clips/musique/SFX (yourcut.resources-catalogue/1) -----
    Catalogue de sources avec licence/statut, import direct gratuit sans
    clé (Openverse audio/image, Wikimedia Commons clip/audio/image),
@@ -1323,6 +1357,7 @@ if (typeof module !== "undefined" && module.exports) {
     isPendingFresh: isPendingFresh,
     readBoundedJson: readBoundedJson,
     isFirstLaunch: isFirstLaunch,
+    resolveStateBadge: resolveStateBadge,
     COMMUNITY_TYPES: COMMUNITY_TYPES,
     COMMUNITY_SEED: COMMUNITY_SEED,
     validateCommunityItem: validateCommunityItem,
@@ -1904,6 +1939,25 @@ if (typeof document !== "undefined") {
       return resolveConsent(selection);
     }
 
+    function renderStateBadge() {
+      var badge = $("state-badge");
+      var text = $("state-badge-text");
+      if (!badge || !text) return;
+      var link = (typeof deviceLink !== "undefined" && deviceLink)
+        ? deviceLink.status() : {};
+      var view = resolveStateBadge({
+        connected: Boolean(quantumSession),
+        localMode: !quantumSession && accueilChoice === "local",
+        paired: Boolean(link.paired),
+        paused: Boolean(link.paused),
+        online: Boolean(link.paired && !link.paused &&
+          link.last_poll_ok_at &&
+          (Date.now() - link.last_poll_ok_at < 90000))
+      });
+      text.textContent = view.label;
+      badge.title = view.title;
+    }
+
     function renderConnexion() {
       var configured = isOAuthConfigured();
       var granted = quantumSession ? quantumSession.scopes : [];
@@ -1980,6 +2034,7 @@ if (typeof document !== "undefined") {
           : "Aucun privilège local : l'e-mail ne donne aucun " +
             "droit dans YourCut. Un rôle administrateur n'existe que " +
             "s'il est confirmé par le whoami du serveur Quantum.";
+      renderStateBadge();
     }
 
     function clearSession(message) {
@@ -2389,6 +2444,7 @@ if (typeof document !== "undefined") {
       $("link-forget").hidden = !(linkForgetVisible && s.paired);
       $("link-forget").disabled = linkBusy;
       if (typeof note === "string") $("link-note").textContent = note;
+      renderStateBadge();
       refreshWakeLock();
     }
 

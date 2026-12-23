@@ -802,6 +802,17 @@ class ColorOperation:
     jeté en silence (l'adaptateur refuse toute autre forme).
     Précondition honnête : l'effet Lumetri doit exister sur le clip
     (``yourcut.effect_add`` effect_id=lumetri) ; l'aperçu le rappelle.
+
+    Nom d'outil partagé, sémantiques distinctes (vague2 agent-09) :
+    ``yourcut.color_update`` côté serveur MCP = effet ``color`` de
+    la timeline locale (intensity + brightness/contrast/
+    saturation_amount/temperature/tint/gamma en unités signées,
+    rendu FFmpeg jobs_render) ; ici, même nom canonique dispatché
+    vers le moteur FilmCraft (lumetri.setSection + effects.setParam,
+    valeurs à l'échelle Lumetri -100..100). Le registre sémantique
+    autorise ce dispatch par (outil, moteur, commande) : renommer
+    ici casserait l'allowlist, donc la désambiguïsation est le
+    moteur cible, jamais le seul nom.
     """
 
     clip_id: str

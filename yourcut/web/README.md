@@ -108,9 +108,33 @@ python3 -m http.server 8000
 
 Sur `localhost` ou en HTTPS, la PWA est installable (manifest +
 service worker) et fonctionne hors-ligne après la première visite :
-tous les fichiers du dossier sont mis en cache ; la seule origine tierce
-jamais contactée est celle de l'auth Quantum, uniquement lors d'une
-connexion explicite (jamais mise en cache par le service worker).
+tous les fichiers du dossier sont mis en cache. Origines tierces
+contactées, **uniquement sur action explicite de l'utilisateur**
+(jamais au chargement, jamais mises en cache par le service worker) :
+
+- `quantum-mcp-nlox.vercel.app` : auth Quantum (OAuth PKCE) et relais
+  appareil, lors d'une connexion / d'un appairage explicite ;
+- `api.openverse.org` : recherche Ressources et Sons (Freesound CC0
+  via Openverse), au clic sur Rechercher ;
+- `commons.wikimedia.org` : recherche Ressources, au clic.
+
+Les aperçus et le téléchargement d'un asset **choisi** dans ces
+résultats peuvent en outre charger le fichier depuis son hôte
+d'origine (https uniquement, ex. Wikimedia/Flickr) : c'est pourquoi la
+CSP de `vercel.json` autorise `https:` pour `img-src`/`media-src`/
+`connect-src`, tout en gardant `script-src 'self'` (aucun script
+tiers ni inline), `object-src 'none'` et `frame-ancestors 'none'`,
+plus `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`
+et `Permissions-Policy` (caméra/micro/géolocalisation/paiement coupés,
+`screen-wake-lock` pour cette origine seule — le scan QR, pas encore
+branché, exigera de rouvrir `camera` le jour où il marchera). Ces
+en-têtes ne sont actifs qu'après déploiement Vercel du `vercel.json`
+à jour : vérifier par `curl -I https://yourcut-web.vercel.app/`.
+
+Le badge de la topbar reflète l'état réel (`resolveStateBadge`) :
+démo locale, local sans compte, connecté à Quantum, ou appareil
+appairé (en ligne / en pause / heartbeat en cours) — jamais « lecture
+seule » figé quand la page est connectée ou appairée.
 
 ## Responsive — classes de fenêtre Material 3
 

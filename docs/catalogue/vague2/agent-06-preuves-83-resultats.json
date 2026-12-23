@@ -1,0 +1,1601 @@
+{
+  "bilan": {
+    "dispatch_total": 83,
+    "executes": 83,
+    "manquants": [],
+    "en_trop": [],
+    "doublons_comptes": [],
+    "ok": 74,
+    "refus_structure": 9,
+    "echec": 0,
+    "duree_s": 105.0
+  },
+  "resultats": [
+    {
+      "outil": "yourcut.effect_catalog",
+      "mode": "lecture one-shot",
+      "args": {
+        "limit": 5
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"source\": \"builtin\", \"entries\": [{\"id\": \"fade_in\", \"name_fr\": \"Fondu entrant\", \"category\": \"montage_ia\", \"posable\": true, \"rendered\": true, \"params\": [{\"name\": \"intensity\", \"type\": \"number\", \"min\": 0, \"max\": 1, \"default\": 0.5}]}, {\"id\": \"fade_out\", \"name_fr\": \"Fondu sortant\", \"category\": \"montage_ia\", \"posable\": true, \"rendered\": true, \"params\": [{\"name\": \"intensity\", \"type\": \"number\", \"min\": 0, \"max\": 1, \"default\": 0.5}]}, {\"id\": \"zoom\", \"name_fr\": \"Zoom\", \"category\": \"montage_ia\", \"posable\": true, \"rendered\": true, \"params\": [{\"name\": \"intensity\", \"type\": \"number\", \"min\": 0, \"max\": 1, \"defa"
+    },
+    {
+      "outil": "yourcut.transition_catalog",
+      "mode": "lecture one-shot",
+      "args": {
+        "limit": 5
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"source\": \"builtin\", \"entries\": [{\"id\": \"cut\", \"name_fr\": \"Coupe franche\", \"category\": \"base\", \"params\": []}, {\"id\": \"crossfade\", \"name_fr\": \"Fondu enchaîné\", \"category\": \"fondu\", \"params\": [{\"name\": \"duration_ticks\", \"type\": \"integer\", \"min\": 0}]}, {\"id\": \"fade_to_black\", \"name_fr\": \"Fondu au noir\", \"category\": \"fondu\", \"params\": [{\"name\": \"duration_ticks\", \"type\": \"integer\", \"min\": 0}]}, {\"id\": \"fade_to_white\", \"name_fr\": \"Fondu au blanc\", \"category\": \"fondu\", \"params\": [{\"name\": \"duration_ticks\", \"type\": \"integer\", \"min\": 0}]}, {\"id\": \"dip_to_color\", \"name_fr\": \"Fondu couleur\", \"category\":"
+    },
+    {
+      "outil": "yourcut.template_list",
+      "mode": "lecture one-shot",
+      "args": {},
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"templates\": [{\"id\": \"title-royal-center\", \"name_fr\": \"Titre royal centré\", \"category\": \"title\", \"description_fr\": \"Carton titre plein écran, panneau verre bleu royal, une idée par scène.\", \"version\": \"1.0.0\", \"duration_s_default\": 3.5, \"formats\": [\"landscape_16_9\", \"portrait_9_16\", \"square_1_1\"], \"props\": [\"eyebrow\", \"title\", \"subtitle\"]}, {\"id\": \"title-royal-chapter\", \"name_fr\": \"Titre de chapitre royal\", \"category\": \"title\", \"description_fr\": \"Chapitre aligné à gauche, grand numéro en accent pâle, barre verticale.\", \"version\": \"1.0.0\", \"duration_s_default\": 3.5, \"formats\": [\"landscape_16_9"
+    },
+    {
+      "outil": "yourcut.preset_list",
+      "mode": "lecture one-shot",
+      "args": {},
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"presets\": [{\"id\": \"yourcut-youtube-1080p\", \"name\": \"YourCut YouTube 1080p\", \"version\": 1, \"base\": \"YouTube 1080p Full HD\", \"container\": \"mp4\", \"width\": 1920, \"height\": 1080, \"scale\": null, \"video_codec\": \"h264\", \"video_profile\": \"high\", \"video_bitrate_mbps\": 16.0, \"audio_codec\": \"aac\", \"audio_bitrate_kbps\": 320, \"audio_sample_rate_hz\": 48000, \"audio_bit_depth\": null, \"loudness_lufs\": -14.0, \"true_peak_dbtp\": -1.0, \"subtitles\": \"sidecar_srt\", \"safe_zones_check\": false, \"fps_policy\": \"sequence\", \"qa_required\": true, \"watermark\": false, \"source\": \"catalogue\"}, {\"id\": \"yourcut-youtube-4k\", \"name"
+    },
+    {
+      "outil": "yourcut.qa_catalog_list",
+      "mode": "lecture one-shot",
+      "args": {},
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"presets\": [{\"black\": {\"fail_duration_s\": 2.0, \"min_duration_s\": 0.5, \"pix_th\": 0.1}, \"expected\": {\"audio_codec\": \"aac\", \"channels\": 2, \"fps\": null, \"height\": null, \"sample_rate\": 48000, \"video_codec\": null, \"width\": null}, \"freeze\": {\"min_duration_s\": 2.0, \"noise_db\": -60}, \"id\": \"podcast-audio\", \"loudness\": {\"fail_tolerance_lu\": 2, \"target_lufs\": -16, \"tolerance_lu\": 1, \"true_peak_max_dbtp\": -1}, \"silence\": {\"leading_max_s\": 0.5, \"min_duration_s\": 0.8, \"noise_db\": -50}, \"version\": 1}, {\"black\": {\"fail_duration_s\": 2.0, \"min_duration_s\": 0.5, \"pix_th\": 0.1}, \"expected\": {\"audio_codec\": \"aac\""
+    },
+    {
+      "outil": "yourcut.audio_plugin_list",
+      "mode": "lecture one-shot",
+      "args": {},
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"engine\": \"soundcraft\", \"plugins\": [{\"category\": \"Eq\", \"id\": \"eq_1band\", \"instrument\": false, \"name\": \"EQ 1-Band\", \"params\": [{\"choices\": [\"Peak\", \"Low Shelf\", \"High Shelf\", \"High Pass\", \"Low Pass\", \"Notch\", \"Band Pass\"], \"default\": 0.0, \"id\": \"type\", \"max\": 6.0, \"min\": 0.0, \"name\": \"Type\", \"taper\": \"Linear\", \"unit\": \"Choice\"}, {\"choices\": [], \"default\": 1000.0, \"id\": \"freq\", \"max\": 20000.0, \"min\": 20.0, \"name\": \"Freq\", \"taper\": \"Log\", \"unit\": \"Hz\"}, {\"choices\": [], \"default\": 0.0, \"id\": \"gain\", \"max\": 24.0, \"min\": -24.0, \"name\": \"Gain\", \"taper\": \"Linear\", \"unit\": \"Db\"}, {\"choices\": [], \"defa"
+    },
+    {
+      "outil": "yourcut.audio_command_list",
+      "mode": "lecture one-shot",
+      "args": {
+        "query": "mix.",
+        "limit": 5
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"engine\": \"soundcraft\", \"engine_commands_total\": 524, \"engine_commands\": [{\"id\": \"file.bounce_mix\", \"label\": \"Bounce Mix...\", \"menu\": [\"File\"], \"shortcut\": \"Cmd+Alt+B\", \"params\": \"{path, format?: wav|aiff|flac, bit_depth?: 16|24|32f, start?, end?, source?: main|bus name, normalize?: false, loudness_preset?: shorts-youtube|podcast|broadcast-ebu-r128, dither?: true, fold_down?: stereo}\", \"enabled\": true, \"disabled_reason\": null}, {\"id\": \"mix.volume\", \"label\": \"Set Volume\", \"menu\": [], \"shortcut\": null, \"params\": \"{tracks?, db: -144..12 | delta_db}\", \"enabled\": false, \"disabled_reason\": \"nothing"
+    },
+    {
+      "outil": "yourcut.render_estimate_size",
+      "mode": "lecture one-shot",
+      "args": {
+        "preset_id": "yourcut-shorts",
+        "duration_ms": 60000
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"preset_id\": \"yourcut-shorts\", \"duration_s\": 60.0, \"duration_source\": \"duration_ms\", \"estimated_bytes\": 93268800, \"assumptions_fr\": [\"débit cible du preset, pas un CRF mesuré : le fichier réel varie avec le contenu\", \"surcoût conteneur estimé à 2 %\"]}"
+    },
+    {
+      "outil": "yourcut.render_estimate_time",
+      "mode": "lecture one-shot",
+      "args": {
+        "preset_id": "yourcut-shorts",
+        "duration_ms": 60000
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"preset_id\": \"yourcut-shorts\", \"duration_s\": 60.0, \"duration_source\": \"duration_ms\", \"width\": 1080, \"height\": 1920, \"fps\": 30.0, \"estimated_seconds_min\": 37.3, \"estimated_seconds_max\": 186.6, \"calibrated\": false, \"assumptions_fr\": [\"modèle megapixels-images/s non calibré sur l'appareil : intervalle large, pas une promesse\", \"effets, décodage source et disque non modélisés\"]}"
+    },
+    {
+      "outil": "yourcut.qa_sync",
+      "mode": "lecture one-shot",
+      "args": {
+        "planned_cuts_s": [
+          0.5,
+          1.0
+        ],
+        "beats_s": [
+          0.5,
+          1.0
+        ]
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"schema\": \"yourcut.qa_sync/1\", \"fps\": 30.0, \"planned_cuts_s\": [0.5, 1.0], \"music_offset_s\": 0.0, \"tolerance_frames\": 1.0, \"warnings\": [], \"unverified\": [\"Sync perçue à l'écoute (verdict = mesures, pas oreille)\", \"Visionnage complet du rendu sur l'appareil de Nlox\"], \"planned_vs_beats\": {\"rows\": [{\"planned_s\": 0.5, \"nearest_beat_timeline_s\": 0.5, \"nearest_beat_music_s\": 0.5, \"kind\": \"beat\", \"error_ms\": 0.0, \"error_frames\": 0.0, \"within_tolerance\": true}, {\"planned_s\": 1.0, \"nearest_beat_timeline_s\": 1.0, \"nearest_beat_music_s\": 1.0, \"kind\": \"beat\", \"error_ms\": 0.0, \"error_frames\": 0.0, \"within"
+    },
+    {
+      "outil": "yourcut.job_list",
+      "mode": "lecture one-shot",
+      "args": {
+        "limit": 5
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"jobs\": [], \"total\": 0, \"limit\": 5, \"truncated\": false, \"persistent_store\": true, \"attached\": false, \"store_warning_fr\": null, \"kinds\": [{\"kind\": \"qa_report\", \"approval_level\": \"none\"}, {\"kind\": \"render\", \"approval_level\": \"enhanced\"}]}"
+    },
+    {
+      "outil": "yourcut.qa_file_check",
+      "mode": "lecture one-shot",
+      "args": {
+        "file": "clip.mp4"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"file\": \"clip.mp4\", \"preset\": \"shorts-1080x1920-30\", \"preset_version\": 1, \"checks\": [{\"code\": \"resolution_mismatch\", \"severity\": \"fail\", \"detail_fr\": \"Résolution 180x320 contre 1080x1920\"}, {\"code\": \"audio_format\", \"severity\": \"warn\", \"detail_fr\": \"Audio 48000 Hz 1 canaux\"}, {\"code\": \"loudness_off_target\", \"severity\": \"warn\", \"detail_fr\": \"-21.8 LUFS contre cible -14, correction proposée +7.8 dB\"}], \"unverified\": [\"Visionnage complet\", \"Langue de la voix\", \"Rendu sur l'appareil de Nlox\"], \"file_sha256\": \"93aa425b0bf7b23a5fe090fa46993d2d8a052b2fba5788b322e4b802cdbb55d7\", \"probe\": {\"duration_s\""
+    },
+    {
+      "outil": "yourcut.qa_freeze_check",
+      "mode": "lecture one-shot",
+      "args": {
+        "file": "clip.mp4"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"schema\": \"yourcut.qa_freeze_check/1\", \"file\": \"clip.mp4\", \"probe\": {\"duration_s\": 2.0, \"width\": 180, \"height\": 320, \"fps\": 30.0}, \"noise_db\": -50.0, \"min_duration_s\": 0.4, \"crop_center_square\": false, \"freeze_intervals\": [], \"freeze_count\": 0, \"status\": \"pass\", \"unverified\": [\"Gel intentionnel éventuel non déclaré\", \"Visionnage complet du rendu\"]}"
+    },
+    {
+      "outil": "yourcut.qa_contact_sheet_generate",
+      "mode": "lecture one-shot",
+      "args": {
+        "file": "clip.mp4"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"kind\": \"contact_sheet\", \"sheet\": {\"id\": \"art_f146a0a22f5e07277205426d\", \"sha256\": \"c486e34fb7e140db82a9d88b6d682942e7bbcd4e32582541a40c3a02f69c718e\", \"kind\": \"contact_sheet\", \"mime\": \"image/jpeg\", \"width\": 552, \"height\": 488, \"bytes\": 49392}, \"tile_count\": 2, \"columns\": 2, \"rows\": 1, \"tile_width\": 270, \"tile_height\": 480, \"interval_s\": 1.0, \"timestamps_s\": [0.0, 1.0], \"flagged\": [], \"safe_zone_profile\": null, \"source\": {\"width\": 180, \"height\": 320, \"duration_s\": 2.0, \"fps\": {\"num\": 30, \"den\": 1}}, \"risks\": [], \"unverified\": [\"Visionnage complet de la vidéo (les aperçus ne le remplacent pas)\""
+    },
+    {
+      "outil": "yourcut.music_analyze",
+      "mode": "lecture one-shot",
+      "args": {
+        "file": "music.wav"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"file\": \"music.wav\", \"schema\": \"yourcut.music_analyze/1\", \"dur_s\": 2.0, \"bpm\": 184.2, \"bpm_conf\": 0.86, \"beat_s\": 0.326, \"phase_s\": 0.047, \"beats\": [0.047, 0.373, 0.699, 1.025, 1.35, 1.676], \"downbeats\": [0.047, 1.35], \"accents\": [[0.0, 0.97, \"kick\", 0.0, null, 34, 0.14], [0.129, 0.89, \"kick\", 0.117, 0.129, -12, 0.61], [0.373, 0.98, \"kick\", 0.364, 0.373, -10, 0.65], [0.699, 0.85, \"accent\", 0.717, 0.699, 19, 0.47], [0.862, 1.0, \"kick\", 0.827, 0.862, -34, 0.13], [1.269, 0.96, \"accent\", 1.251, 1.269, -18, 0.48], [1.35, 0.96, \"kick\", 1.364, 1.35, 13, 0.58], [1.757, 0.94, \"accent\", 1.784, 1.757, 2"
+    },
+    {
+      "outil": "yourcut.asset_scene_list",
+      "mode": "lecture one-shot",
+      "args": {
+        "file": "clip.mp4"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"file\": \"clip.mp4\", \"schema\": \"yourcut.asset_scenes/1\", \"dur_s\": 2.0, \"sample_fps\": 10.0, \"params\": {\"threshold\": 0.35, \"min_scene_len_s\": 0.5, \"min_usable_s\": 0.5, \"target_segment_s\": 1.5, \"ui_safety_s\": 0.3, \"include_ui_truncated\": false}, \"counts\": {\"scenes\": 1, \"usable\": 1, \"excluded\": 0}, \"scenes\": [{\"i\": 0, \"s\": 0.0, \"e\": 2.0, \"d\": 2.0, \"mot\": 0.6, \"mot_peak\": 0.186, \"frz\": 0.0, \"ui\": 0.0, \"txt\": 0.7, \"use\": true, \"flags\": [\"text_ui_suspect\"], \"best\": {\"s\": 0.2, \"e\": 1.7, \"score\": 0.603}}], \"best_segments\": [{\"scene\": 0, \"s\": 0.2, \"e\": 1.7, \"score\": 0.603, \"mot\": 0.6, \"flags\": [\"text_ui"
+    },
+    {
+      "outil": "yourcut.project_create",
+      "mode": "action approuvée",
+      "args": {
+        "name": "Preuve 83",
+        "width": 180,
+        "height": 320
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "refus sans approbation puis approuvé hash exact",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"name\": \"Preuve 83\", \"revision\": 1, \"settings\": {\"width\": 180, \"height\": 320, \"fps\": {\"num\": 30, \"den\": 1}, \"color\": {\"working\": \"rec709\", \"output\": \"rec709\"}, \"language\": \"fr\", \"export_preset\": \"default\"}, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.asset_import",
+      "mode": "action approuvée",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "expected_revision": 1,
+        "idempotency_key": "preuve83-asset_import-17-0",
+        "asset_id": "asset_1R1Q6HqJkA-OkEsCNSL25Y99KQIX7x_i",
+        "kind": "video",
+        "sha256": "93aa425b0bf7b23a5fe090fa46993d2d8a052b2fba5788b322e4b802cdbb55d7"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "refus sans approbation vérifié (approval_required), puis approuvé hash exact",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"asset_id\": \"asset_1R1Q6HqJkA-OkEsCNSL25Y99KQIX7x_i\", \"kind\": \"video\", \"format\": \"mp4\", \"sha256\": \"93aa425b0bf7b23a5fe090fa46993d2d8a052b2fba5788b322e4b802cdbb55d7\", \"size_bytes\": 82852, \"revision\": 1, \"already_imported\": false, \"audio_only\": false, \"rights\": null, \"message_fr\": \"Asset enregistré dans le projet : visible via asset_list / asset_probe, utilisable par clip.add (plan approuvé).\", \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.project_list",
+      "mode": "lecture one-shot",
+      "args": {
+        "limit": 10
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "avant création : refus yourcut_not_linked observé au 1er passage",
+      "sortie_resume": "{\"projects\": [{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"name\": \"Preuve 83\", \"schema_version\": 1, \"revision\": 1, \"settings\": {\"color\": {\"output\": \"rec709\", \"working\": \"rec709\"}, \"export_preset\": \"default\", \"fps\": {\"den\": 1, \"num\": 30}, \"height\": 320, \"language\": \"fr\", \"width\": 180}, \"counts\": {\"documents\": 0, \"assets\": 5, \"timelines\": 0, \"effects\": 0, \"caption_tracks\": 0}}], \"total\": 1, \"limit\": 10, \"truncated\": false}"
+    },
+    {
+      "outil": "yourcut.project_get",
+      "mode": "lecture one-shot",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"name\": \"Preuve 83\", \"schema_version\": 1, \"revision\": 1, \"settings\": {\"color\": {\"output\": \"rec709\", \"working\": \"rec709\"}, \"export_preset\": \"default\", \"fps\": {\"den\": 1, \"num\": 30}, \"height\": 320, \"language\": \"fr\", \"width\": 180}, \"counts\": {\"documents\": 0, \"assets\": 5, \"timelines\": 0, \"effects\": 0, \"caption_tracks\": 0}, \"documents\": [], \"history_head\": null, \"generator\": \"yourcut-core/1\"}"
+    },
+    {
+      "outil": "yourcut.asset_list",
+      "mode": "lecture one-shot",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"assets\": [{\"id\": \"asset_1R1Q6HqJkA-OkEsCNSL25Y99KQIX7x_i\", \"kind\": \"video\", \"sha256\": \"93aa425b0bf7b23a5fe090fa46993d2d8a052b2fba5788b322e4b802cdbb55d7\", \"probe\": {\"format\": \"mp4\", \"size_bytes\": 82852, \"source\": \"asset_import\"}, \"rights\": {}, \"online\": true}, {\"id\": \"asset_ns10IKRLKoE_0RZme1XIIm1Owr1Cs2sD\", \"kind\": \"audio\", \"sha256\": \"542f89f700270455e5f92747ca6e5160918e60f6bb7cbe6621fb92e70f38e557\", \"probe\": {\"format\": \"wav\", \"size_bytes\": 384078, \"source\": \"asset_import\"}, \"rights\": {}, \"online\": true}, {\"id\": \"asset_vP9GlAUCXW505y-c4QZTrCKV7J"
+    },
+    {
+      "outil": "yourcut.asset_probe",
+      "mode": "lecture one-shot",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "asset_id": "asset_1R1Q6HqJkA-OkEsCNSL25Y99KQIX7x_i"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"asset_id\": \"asset_1R1Q6HqJkA-OkEsCNSL25Y99KQIX7x_i\", \"kind\": \"video\", \"audio_only\": false, \"online\": true, \"probe\": {\"format\": \"mp4\", \"size_bytes\": 82852, \"source\": \"asset_import\"}, \"probe_status\": \"stored\", \"sha256\": \"93aa425b0bf7b23a5fe090fa46993d2d8a052b2fba5788b322e4b802cdbb55d7\", \"size_bytes\": 82852, \"hash_verified\": true}"
+    },
+    {
+      "outil": "yourcut.history_list",
+      "mode": "lecture one-shot",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"head\": null, \"operations\": [{\"created_at\": \"2026-12-23T02:00:40.056877+00:00\", \"id\": \"op_import_5Y99KQIX7x_i\", \"label\": \"Import asset asset_1R1Q6HqJkA-OkEsCNSL25Y99KQIX7x_i (video)\", \"revision_after\": 1}, {\"created_at\": \"2026-12-23T02:00:41.801772+00:00\", \"id\": \"op_import_Im1Owr1Cs2sD\", \"label\": \"Import asset asset_ns10IKRLKoE_0RZme1XIIm1Owr1Cs2sD (audio)\", \"revision_after\": 1}, {\"created_at\": \"2026-12-23T02:00:44.006718+00:00\", \"id\": \"op_import_rCKV7JnMAhRa\", \"label\": \"Import asset asset_vP9GlAUCXW505y-c4QZTrCKV7JnMAhRa (audio)\", \"revision_afte"
+    },
+    {
+      "outil": "yourcut.render_status",
+      "mode": "lecture one-shot",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"status\": \"none\", \"renders\": [], \"total\": 0, \"limit\": 50, \"truncated\": false}"
+    },
+    {
+      "outil": "yourcut.qa_report",
+      "mode": "lecture one-shot",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"source\": \"bundle_checks\", \"report\": {\"status\": \"pass\", \"checks\": [{\"code\": \"bundle_integrity\", \"severity\": \"ok\", \"detail\": \"Aucun problème d'intégrité détecté.\"}], \"audio_only\": {\"ok\": true, \"audio_only_assets\": [], \"tracks\": [], \"violations\": [], \"proof_fr\": \"Séparation V1/A1 prouvée depuis le document : chaque asset audio-only n'a de clips que sur des pistes audio (video_placements=0), donc aucune de ses frames ne peut apparaître à l'écran.\", \"unverified\": [\"Pixels du rendu non analysés : preuve structurelle (placements), pas une détection d'i"
+    },
+    {
+      "outil": "yourcut.lut_list",
+      "mode": "lecture one-shot",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"luts\": [{\"asset_id\": \"asset_uKILXffXHEMEXuJukwr-5Oig2mf56wJe\", \"online\": true, \"size_bytes\": 79, \"sha256\": \"05370677ca3bb4395e89dc509c70c096363eb16aebdffcda1050309b4024e46e\"}], \"total\": 1, \"limit\": 50, \"truncated\": false, \"note_fr\": \"Seules les LUT assets du projet ; aucun catalogue global.\"}"
+    },
+    {
+      "outil": "yourcut.lut_diff_get",
+      "mode": "lecture one-shot",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "asset_id_a": "asset_uKILXffXHEMEXuJukwr-5Oig2mf56wJe",
+        "asset_id_b": "asset_uKILXffXHEMEXuJukwr-5Oig2mf56wJe"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"a\": {\"asset_id\": \"asset_uKILXffXHEMEXuJukwr-5Oig2mf56wJe\", \"title\": \"identite\", \"size_3d\": 2, \"entries\": 8, \"domain_min\": [0.0, 0.0, 0.0], \"domain_max\": [1.0, 1.0, 1.0]}, \"b\": {\"asset_id\": \"asset_uKILXffXHEMEXuJukwr-5Oig2mf56wJe\", \"title\": \"identite\", \"size_3d\": 2, \"entries\": 8, \"domain_min\": [0.0, 0.0, 0.0], \"domain_max\": [1.0, 1.0, 1.0]}, \"diff\": {\"comparable\": true, \"entries_compared\": 8, \"entries_identical\": 8, \"mean_abs_delta_rgb\": [0.0, 0.0, 0.0], \"max_abs_delta_rgb\": [0.0, 0.0, 0.0], \"domain_equal\": true}}"
+    },
+    {
+      "outil": "yourcut.color_scope_list",
+      "mode": "lecture one-shot",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "asset_id": "asset_1R1Q6HqJkA-OkEsCNSL25Y99KQIX7x_i"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"asset_id\": \"asset_1R1Q6HqJkA-OkEsCNSL25Y99KQIX7x_i\", \"at_ms\": 0, \"sample\": {\"width\": 180, \"height\": 320, \"pixels\": 57600, \"note_fr\": \"Échantillon réduit à 320 px de large max, image extraite en mémoire, aucun fichier produit.\"}, \"levels\": {\"r\": {\"min\": 0, \"max\": 255, \"mean\": 119.32}, \"g\": {\"min\": 0, \"max\": 255, \"mean\": 123.03}, \"b\": {\"min\": 0, \"max\": 255, \"mean\": 124.48}, \"y\": {\"min\": 1.28, \"max\": 237.61, \"mean\": 122.35}, \"clipped_black_percent\": 0.0, \"clipped_white_percent\": 0.0}, \"scopes\": {\"histogram\": {\"bins\": 32, \"bin_width\": 8, \"percent\": "
+    },
+    {
+      "outil": "yourcut.audio_meter_list",
+      "mode": "lecture one-shot",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "asset_id": "asset_ns10IKRLKoE_0RZme1XIIm1Owr1Cs2sD"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"asset_id\": \"asset_ns10IKRLKoE_0RZme1XIIm1Owr1Cs2sD\", \"window\": {\"start_ms\": 0, \"duration_ms\": null, \"asset_duration_s\": 2.0}, \"meters\": [{\"name\": \"peak_dbfs\", \"channel\": 1, \"value\": -21.072762, \"unit\": \"dBFS\"}, {\"name\": \"rms_dbfs\", \"channel\": 1, \"value\": -24.084224, \"unit\": \"dBFS\"}, {\"name\": \"rms_peak_dbfs\", \"channel\": 1, \"value\": -24.052905, \"unit\": \"dBFS\"}, {\"name\": \"dc_offset\", \"channel\": 1, \"value\": -0.0, \"unit\": \"ratio\"}, {\"name\": \"crest_factor_db\", \"channel\": 1, \"value\": 3.011, \"unit\": \"dB\"}, {\"name\": \"peak_dbfs\", \"channel\": 2, \"value\": -2"
+    },
+    {
+      "outil": "yourcut.publish_list",
+      "mode": "lecture one-shot",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"publications\": [], \"total\": 0, \"limit\": 50, \"truncated\": false, \"note_fr\": \"Lu au journal chaîné du bundle (publish.*) ; aucune plateforme contactée. package_prepared = paquet local prêt, published=false, envoi manuel par l'utilisateur.\"}"
+    },
+    {
+      "outil": "yourcut.publish_metric_get",
+      "mode": "lecture one-shot",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "platform": "youtube",
+        "account_id": "preuve",
+        "remote_id": "preuve"
+      },
+      "code_retour": 1,
+      "statut": "refus_structure",
+      "erreur_code": "connector_unavailable",
+      "erreur_message": "yourcut.publish_metric_get refusé : aucun connecteur plateforme injecté côté hôte dans ce serveur local : aucune métrique sans compte connecté, aucune valeur inventée (cœur prêt dans yourcut.mcp.publish_tools).",
+      "note": "connecteur distant absent attendu",
+      "sortie_resume": "{\"error\": {\"code\": \"connector_unavailable\", \"message\": \"yourcut.publish_metric_get refusé : aucun connecteur plateforme injecté côté hôte dans ce serveur local : aucune métrique sans compte connecté, aucune valeur inventée (cœur prêt dans yourcut.mcp.publish_tools).\"}}"
+    },
+    {
+      "outil": "yourcut.qa_check",
+      "mode": "lecture one-shot",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"source\": \"bundle_checks\", \"report\": {\"status\": \"pass\", \"checks\": [{\"code\": \"bundle_integrity\", \"severity\": \"ok\", \"detail\": \"Aucun problème d'intégrité détecté.\"}], \"audio_only\": {\"ok\": true, \"audio_only_assets\": [], \"tracks\": [], \"violations\": [], \"proof_fr\": \"Séparation V1/A1 prouvée depuis le document : chaque asset audio-only n'a de clips que sur des pistes audio (video_placements=0), donc aucune de ses frames ne peut apparaître à l'écran.\", \"unverified\": [\"Pixels du rendu non analysés : preuve structurelle (placements), pas une détection d'i"
+    },
+    {
+      "outil": "yourcut.plan_preview",
+      "mode": "plan (création)",
+      "args": {
+        "operations": [
+          {
+            "op": "clip.add",
+            "params": {
+              "clip_id": "clip_1",
+              "track_id": "V1",
+              "asset_id": "asset_1R1Q6HqJkA-OkEsCNSL25Y99KQIX7x_i",
+              "start_ms": 0,
+              "duration_ms": 2000
+            }
+          },
+          {
+            "op": "caption.set",
+            "params": {
+              "caption_id": "cue_1",
+              "start_ms": 200,
+              "end_ms": 1000,
+              "text": "Bonjour preuve 83"
+            }
+          }
+        ]
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"plan_id\": \"rba4V7rq3aPW5bEveSDNT4PFg2YDhjSu\", \"plan_hash\": \"sha256:7f26760824ce5c55f29236d72e8ad7ed51667c8da03744ecb415a133b9447dbd\", \"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"base_revision\": 1, \"result_revision\": 2, \"diff\": {\"changes\": [{\"path\": [\"captions\", \"cue_1\"], \"kind\": \"added\", \"after\": {\"start_ms\": 200, \"end_ms\": 1000, \"text\": \"Bonjour preuve 83\"}}, {\"path\": [\"clips\", \"clip_1\"], \"kind\": \"added\", \"after\": {\"track_id\": \"V1\", \"asset_id\": \"asset_1R1Q6HqJkA-OkEsCNSL25Y99KQIX7x_i\", \"start_ms\": 0, \"duration_ms\": 2000, \"source_in_ms\": 0, \"speed\": {\"num\": 1, \"den\": 1}, \"gain_db_milli\":"
+    },
+    {
+      "outil": "yourcut.timeline_apply_operations",
+      "mode": "plan approuvé",
+      "args": {
+        "operations": [
+          {
+            "op": "clip.add",
+            "params": {
+              "clip_id": "clip_1",
+              "track_id": "V1",
+              "asset_id": "asset_1R1Q6HqJkA-OkEsCNSL25Y99KQIX7x_i",
+              "start_ms": 0,
+              "duration_ms": 2000
+            }
+          },
+          {
+            "op": "caption.set",
+            "params": {
+              "caption_id": "cue_1",
+              "start_ms": 200,
+              "end_ms": 1000,
+              "text": "Bonjour preuve 83"
+            }
+          }
+        ]
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"applied_at\": \"2026-12-23T02:00:55.219702+00:00\", \"base_revision\": 1, \"journal_tx\": \"3543e4ad51bc44b39886874c1e017228\", \"operation_count\": 2, \"plan_hash\": \"sha256:7f26760824ce5c55f29236d72e8ad7ed51667c8da03744ecb415a133b9447dbd\", \"plan_id\": \"rba4V7rq3aPW5bEveSDNT4PFg2YDhjSu\", \"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"replayed\": false, \"result_revision\": 2, \"state_id\": \"state_000002\", \"bundle_revision\": 2}"
+    },
+    {
+      "outil": "yourcut.timeline_get",
+      "mode": "lecture one-shot",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"revision\": 2, \"timeline_id\": \"tl_mcp\", \"name\": \"Timeline MCP\", \"duration_ticks\": 508032000000, \"duration_s\": 2.0, \"tracks\": [{\"track\": \"V1\", \"clips\": 1}], \"clips\": [{\"asset\": \"asset_1R1Q6HqJkA-OkEsCNSL25Y99KQIX7x_i\", \"duration_ticks\": 508032000000, \"effects\": [], \"gain_db\": 0.0, \"id\": \"clip_1\", \"source_in_ticks\": 0, \"speed\": {\"den\": 1, \"num\": 1}, \"start_ticks\": 0, \"track\": \"V1\"}], \"transitions\": [], \"transitions_total\": 0, \"transitions_truncated\": false, \"effects\": [], \"effects_total\": 0, \"effects_truncated\": false, \"texts\": [], \"texts_total\": 0"
+    },
+    {
+      "outil": "yourcut.captions_get",
+      "mode": "lecture one-shot",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"tracks\": [{\"track_id\": \"cap_mcp\", \"language\": \"fr\", \"name\": \"Sous-titres MCP\", \"cues\": [{\"id\": \"cue_1\", \"start_ticks\": 50803200000, \"end_ticks\": 254016000000, \"text\": \"Bonjour preuve 83\"}], \"total\": 1, \"limit\": 200, \"truncated\": false}], \"total\": 1, \"limit\": 200, \"truncated\": false}"
+    },
+    {
+      "outil": "yourcut.export_preview",
+      "mode": "lecture one-shot",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "preset_id": "yourcut-shorts"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"params_valides\": {\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"preset_id\": \"yourcut-shorts\", \"include_before_after\": true, \"expected_revision\": 2}, \"preset\": {\"id\": \"yourcut-shorts\", \"name\": \"YourCut Shorts\", \"version\": 1, \"base\": \"YouTube Shorts 1080×1920\", \"container\": \"mp4\", \"width\": 1080, \"height\": 1920, \"scale\": null, \"video_codec\": \"h264\", \"video_profile\": \"high\", \"video_bitrate_mbps\": 12.0, \"audio_codec\": \"aac\", \"audio_bitrate_kbps\": 192, \"audio_sample_rate_hz\": 48000, \"audio_bit_depth\": null, \"loudness_lufs\": -14.0, \"true_peak_dbtp\": "
+    },
+    {
+      "outil": "yourcut.preview_frame",
+      "mode": "lecture one-shot",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4"
+      },
+      "code_retour": 1,
+      "statut": "refus_structure",
+      "erreur_code": "preview_unavailable",
+      "erreur_message": "Aucun aperçu stocké dans le bundle ; la lecture ne rend pas d'image.",
+      "note": "aperçu stocké ou refus structuré honnête (la lecture ne rend pas d'image)",
+      "sortie_resume": "{\"error\": {\"code\": \"preview_unavailable\", \"message\": \"Aucun aperçu stocké dans le bundle ; la lecture ne rend pas d'image.\"}}"
+    },
+    {
+      "outil": "yourcut.preview_contact_sheet",
+      "mode": "lecture one-shot",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4"
+      },
+      "code_retour": 1,
+      "statut": "refus_structure",
+      "erreur_code": "preview_unavailable",
+      "erreur_message": "Aucune planche-contact ni aperçu stocké dans le bundle.",
+      "note": "planche stockée ou refus structuré honnête",
+      "sortie_resume": "{\"error\": {\"code\": \"preview_unavailable\", \"message\": \"Aucune planche-contact ni aperçu stocké dans le bundle.\"}}"
+    },
+    {
+      "outil": "yourcut.audio_waveform",
+      "mode": "lecture one-shot",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "asset_id": "asset_ns10IKRLKoE_0RZme1XIIm1Owr1Cs2sD"
+      },
+      "code_retour": 1,
+      "statut": "refus_structure",
+      "erreur_code": "waveform_unavailable",
+      "erreur_message": "Aucune forme d'onde stockée dans le bundle ; la lecture ne décode pas l'audio.",
+      "note": "forme d'onde stockée ou refus structuré honnête (la lecture ne décode pas)",
+      "sortie_resume": "{\"error\": {\"code\": \"waveform_unavailable\", \"message\": \"Aucune forme d'onde stockée dans le bundle ; la lecture ne décode pas l'audio.\"}}"
+    },
+    {
+      "outil": "yourcut.clip_split",
+      "mode": "plan approuvé",
+      "args": {
+        "clip_id": "clip_1",
+        "new_clip_id": "clip_2",
+        "at_ms": 1000,
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "plan_id": "Jn-rnQwRtxdsx1gI4nOjwJ7ESFV5dG-S",
+        "plan_hash": "sha256:bb56296a3ce9a55e8e5993d8161a9aed77e0b55deaa35fdcad7bf8d1a2fbddc7",
+        "expected_revision": 2,
+        "idempotency_key": "preuve83-clip_split-40-4"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "plan approuvé hash exact",
+      "sortie_resume": "{\"applied_at\": \"2026-12-23T02:00:58.546258+00:00\", \"base_revision\": 2, \"journal_tx\": \"13b7ce64c3a14be783717f8c84a8801b\", \"operation_count\": 1, \"plan_hash\": \"sha256:bb56296a3ce9a55e8e5993d8161a9aed77e0b55deaa35fdcad7bf8d1a2fbddc7\", \"plan_id\": \"Jn-rnQwRtxdsx1gI4nOjwJ7ESFV5dG-S\", \"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"replayed\": false, \"result_revision\": 3, \"state_id\": \"state_000003\", \"bundle_revision\": 3}"
+    },
+    {
+      "outil": "yourcut.clip_trim",
+      "mode": "plan approuvé",
+      "args": {
+        "clip_id": "clip_2",
+        "duration_ms": 900,
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "plan_id": "Y2UpzyCNThA5ayLCxhcf3ug3AoBScOCF",
+        "plan_hash": "sha256:b8450d22f3a636013e0b0005d52f4fbad1421a21ce88a44a7d3d90f7cd95b2ee",
+        "expected_revision": 3,
+        "idempotency_key": "preuve83-clip_trim-41-4"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "plan approuvé hash exact",
+      "sortie_resume": "{\"applied_at\": \"2026-12-23T02:00:59.914057+00:00\", \"base_revision\": 3, \"journal_tx\": \"2a1b53bf6ae64c729ef37d12e4d352e4\", \"operation_count\": 1, \"plan_hash\": \"sha256:b8450d22f3a636013e0b0005d52f4fbad1421a21ce88a44a7d3d90f7cd95b2ee\", \"plan_id\": \"Y2UpzyCNThA5ayLCxhcf3ug3AoBScOCF\", \"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"replayed\": false, \"result_revision\": 4, \"state_id\": \"state_000004\", \"bundle_revision\": 4}"
+    },
+    {
+      "outil": "yourcut.clip_move",
+      "mode": "plan approuvé",
+      "args": {
+        "clip_id": "clip_2",
+        "track_id": "V1",
+        "start_ms": 1050,
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "plan_id": "mf3T6DlvMz0JV3uAAL0NQ-uT32gwwwla",
+        "plan_hash": "sha256:f9b667630bb2d8439ccf2a85722d343418032c2bb51b2b2872b8b44b12e88f98",
+        "expected_revision": 4,
+        "idempotency_key": "preuve83-clip_move-42-4"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "déplacement réel avant pose de la transition (après, batch_failed adjacence observé au 1er passage) plan approuvé hash exact",
+      "sortie_resume": "{\"applied_at\": \"2026-12-23T02:01:01.278043+00:00\", \"base_revision\": 4, \"journal_tx\": \"99bb0cf2f0394e8bb327073202b367d6\", \"operation_count\": 1, \"plan_hash\": \"sha256:f9b667630bb2d8439ccf2a85722d343418032c2bb51b2b2872b8b44b12e88f98\", \"plan_id\": \"mf3T6DlvMz0JV3uAAL0NQ-uT32gwwwla\", \"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"replayed\": false, \"result_revision\": 5, \"state_id\": \"state_000005\", \"bundle_revision\": 5}"
+    },
+    {
+      "outil": "yourcut.transition_set",
+      "mode": "plan approuvé",
+      "args": {
+        "transition_id": "tr_1",
+        "clip_id": "clip_1",
+        "next_clip_id": "clip_2",
+        "transition_kind": "crossfade",
+        "duration_ms": 300,
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "plan_id": "ekPNF-e33f7-djfcbKO69BTqpkg7R3sI",
+        "plan_hash": "sha256:031dea907cb4d917820970d1de49d7a410e19f7f11c35ff03fae73ab14f0d0f8",
+        "expected_revision": 6,
+        "idempotency_key": "preuve83-transition_set-43-5"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "plan approuvé hash exact",
+      "sortie_resume": "{\"applied_at\": \"2026-12-23T02:01:04.112709+00:00\", \"base_revision\": 6, \"journal_tx\": \"16d9c7a674a7481db82932748a6d58c2\", \"operation_count\": 1, \"plan_hash\": \"sha256:031dea907cb4d917820970d1de49d7a410e19f7f11c35ff03fae73ab14f0d0f8\", \"plan_id\": \"ekPNF-e33f7-djfcbKO69BTqpkg7R3sI\", \"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"replayed\": false, \"result_revision\": 7, \"state_id\": \"state_000007\", \"bundle_revision\": 7}"
+    },
+    {
+      "outil": "yourcut.effect_add",
+      "mode": "plan approuvé",
+      "args": {
+        "effect_id": "eff_1",
+        "clip_id": "clip_1",
+        "effect_kind": "blur",
+        "intensity": 0.5,
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "plan_id": "CAr-lm0qEbYh3GTp73BLQw0YV-2tPfLz",
+        "plan_hash": "sha256:fa5c6df0dd485ebc16f1e58fe73441bf22e9ceb961a9c4d4f556ef33d330affa",
+        "expected_revision": 7,
+        "idempotency_key": "preuve83-effect_add-44-5"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "plan approuvé hash exact",
+      "sortie_resume": "{\"applied_at\": \"2026-12-23T02:01:05.460639+00:00\", \"base_revision\": 7, \"journal_tx\": \"823db87e774247c5907b8f3c446a776a\", \"operation_count\": 1, \"plan_hash\": \"sha256:fa5c6df0dd485ebc16f1e58fe73441bf22e9ceb961a9c4d4f556ef33d330affa\", \"plan_id\": \"CAr-lm0qEbYh3GTp73BLQw0YV-2tPfLz\", \"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"replayed\": false, \"result_revision\": 8, \"state_id\": \"state_000008\", \"bundle_revision\": 8}"
+    },
+    {
+      "outil": "yourcut.effect_update",
+      "mode": "plan approuvé",
+      "args": {
+        "effect_id": "eff_1",
+        "clip_id": "clip_1",
+        "effect_kind": "blur",
+        "intensity": 0.7,
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "plan_id": "lERsj-LtkEtJlu83O-LGT0W4BiUulKtq",
+        "plan_hash": "sha256:a1b06231cbfc64bde44ab95121c80696d6e1dbd74d8c4ddf7b90a3c1a372435d",
+        "expected_revision": 8,
+        "idempotency_key": "preuve83-effect_update-45-5"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "plan approuvé hash exact",
+      "sortie_resume": "{\"applied_at\": \"2026-12-23T02:01:06.834623+00:00\", \"base_revision\": 8, \"journal_tx\": \"034872f8e0d34f29bb9f62f50683578e\", \"operation_count\": 2, \"plan_hash\": \"sha256:a1b06231cbfc64bde44ab95121c80696d6e1dbd74d8c4ddf7b90a3c1a372435d\", \"plan_id\": \"lERsj-LtkEtJlu83O-LGT0W4BiUulKtq\", \"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"replayed\": false, \"result_revision\": 9, \"state_id\": \"state_000009\", \"bundle_revision\": 9}"
+    },
+    {
+      "outil": "yourcut.keyframe_set",
+      "mode": "plan approuvé",
+      "args": {
+        "effect_id": "eff_1",
+        "clip_id": "clip_1",
+        "property": "opacity",
+        "at_ms": 0,
+        "value": 0.5,
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "plan_id": "XIGZlYxrpeWZKZPE1s-8hXUc8m3UeSc4",
+        "plan_hash": "sha256:b42db67421fcd23d76f8c43c5d1633050d6510dc468411b2898e264537602ef5",
+        "expected_revision": 9,
+        "idempotency_key": "preuve83-keyframe_set-46-5"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "plan approuvé hash exact",
+      "sortie_resume": "{\"applied_at\": \"2026-12-23T02:01:08.226951+00:00\", \"base_revision\": 9, \"journal_tx\": \"850cebcc16b3481c9f81503a9c38e128\", \"operation_count\": 1, \"plan_hash\": \"sha256:b42db67421fcd23d76f8c43c5d1633050d6510dc468411b2898e264537602ef5\", \"plan_id\": \"XIGZlYxrpeWZKZPE1s-8hXUc8m3UeSc4\", \"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"replayed\": false, \"result_revision\": 10, \"state_id\": \"state_000010\", \"bundle_revision\": 10}"
+    },
+    {
+      "outil": "yourcut.color_update",
+      "mode": "plan approuvé",
+      "args": {
+        "effect_id": "eff_color",
+        "clip_id": "clip_1",
+        "intensity": 0.5,
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "plan_id": "hZzSI9U_DmWLuaaUNAveQ_Hfms0Q4AbP",
+        "plan_hash": "sha256:6877471945fa4bb8f42666981cfddf94c29fed6d3edd882c44f3784c083dee41",
+        "expected_revision": 10,
+        "idempotency_key": "preuve83-color_update-47-5"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "plan approuvé hash exact",
+      "sortie_resume": "{\"applied_at\": \"2026-12-23T02:01:09.654789+00:00\", \"base_revision\": 10, \"journal_tx\": \"53804289ac7d47ad8e44661219fc84f2\", \"operation_count\": 1, \"plan_hash\": \"sha256:6877471945fa4bb8f42666981cfddf94c29fed6d3edd882c44f3784c083dee41\", \"plan_id\": \"hZzSI9U_DmWLuaaUNAveQ_Hfms0Q4AbP\", \"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"replayed\": false, \"result_revision\": 11, \"state_id\": \"state_000011\", \"bundle_revision\": 11}"
+    },
+    {
+      "outil": "yourcut.audio_mix_update",
+      "mode": "plan approuvé",
+      "args": {
+        "clip_id": "clip_1",
+        "gain_db": -3,
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "plan_id": "_WmFJbxPfKg3qgXPMg0spiQidrVvfkP-",
+        "plan_hash": "sha256:b35b4f40bb78544cb52ee1d8581354dd8aa7763f718df491117de74b35dcffed",
+        "expected_revision": 11,
+        "idempotency_key": "preuve83-audio_mix_update-48-5"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "plan approuvé hash exact",
+      "sortie_resume": "{\"applied_at\": \"2026-12-23T02:01:11.034752+00:00\", \"base_revision\": 11, \"journal_tx\": \"46ad2c5fb9184042902f379bbbcf4558\", \"operation_count\": 1, \"plan_hash\": \"sha256:b35b4f40bb78544cb52ee1d8581354dd8aa7763f718df491117de74b35dcffed\", \"plan_id\": \"_WmFJbxPfKg3qgXPMg0spiQidrVvfkP-\", \"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"replayed\": false, \"result_revision\": 12, \"state_id\": \"state_000012\", \"bundle_revision\": 12}"
+    },
+    {
+      "outil": "yourcut.captions_update",
+      "mode": "plan approuvé",
+      "args": {
+        "action": "set",
+        "caption_id": "cue_2",
+        "start_ms": 1100,
+        "end_ms": 1800,
+        "text": "Deuxième sous-titre",
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "plan_id": "thQdiKqsGYOL0EVoKVVN-4E1cb0Pfhr1",
+        "plan_hash": "sha256:c7c10cc58c978827628fb4a8ecfc2a5f079fc155e5c0dccece6a2ad34a93f251",
+        "expected_revision": 12,
+        "idempotency_key": "preuve83-captions_update-49-5"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "plan approuvé hash exact",
+      "sortie_resume": "{\"applied_at\": \"2026-12-23T02:01:12.417322+00:00\", \"base_revision\": 12, \"journal_tx\": \"8e55f8ee720f42f28b439b64f8ae91d0\", \"operation_count\": 1, \"plan_hash\": \"sha256:c7c10cc58c978827628fb4a8ecfc2a5f079fc155e5c0dccece6a2ad34a93f251\", \"plan_id\": \"thQdiKqsGYOL0EVoKVVN-4E1cb0Pfhr1\", \"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"replayed\": false, \"result_revision\": 13, \"state_id\": \"state_000013\", \"bundle_revision\": 13}"
+    },
+    {
+      "outil": "yourcut.text_update",
+      "mode": "plan approuvé",
+      "args": {
+        "action": "set",
+        "text_id": "txt_1",
+        "track_id": "T1",
+        "start_ms": 0,
+        "end_ms": 1500,
+        "text": "Titre preuve 83",
+        "template_id": "title-royal-center",
+        "position": "center",
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "plan_id": "GysAPqYDy1stIcQI-LMKrJ9xMjTWq-nH",
+        "plan_hash": "sha256:6cccf50af4f462c1cfdee98af40d593f884020f31663d7e8e213be1928949f75",
+        "expected_revision": 13,
+        "idempotency_key": "preuve83-text_update-50-5"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "plan approuvé hash exact",
+      "sortie_resume": "{\"applied_at\": \"2026-12-23T02:01:13.885484+00:00\", \"base_revision\": 13, \"journal_tx\": \"49fd54c992bd4f56b55c57cfe729aca6\", \"operation_count\": 1, \"plan_hash\": \"sha256:6cccf50af4f462c1cfdee98af40d593f884020f31663d7e8e213be1928949f75\", \"plan_id\": \"GysAPqYDy1stIcQI-LMKrJ9xMjTWq-nH\", \"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"replayed\": false, \"result_revision\": 14, \"state_id\": \"state_000014\", \"bundle_revision\": 14}"
+    },
+    {
+      "outil": "yourcut.clip_speed_set",
+      "mode": "plan approuvé",
+      "args": {
+        "clip_id": "clip_2",
+        "speed_num": 1,
+        "speed_den": 2,
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "plan_id": "tEe8hpccyPgA3FRExNfZnUkQqbnedMsf",
+        "plan_hash": "sha256:d0ee33c8e28544c9f14fcde234e0a3e36a4cc796bfb66dbb55e7360772fdedad",
+        "expected_revision": 14,
+        "idempotency_key": "preuve83-clip_speed_set-51-5"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "plan approuvé hash exact",
+      "sortie_resume": "{\"applied_at\": \"2026-12-23T02:01:15.427102+00:00\", \"base_revision\": 14, \"journal_tx\": \"bedfceba26814c3192d409eb4adf3dfe\", \"operation_count\": 1, \"plan_hash\": \"sha256:d0ee33c8e28544c9f14fcde234e0a3e36a4cc796bfb66dbb55e7360772fdedad\", \"plan_id\": \"tEe8hpccyPgA3FRExNfZnUkQqbnedMsf\", \"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"replayed\": false, \"result_revision\": 15, \"state_id\": \"state_000015\", \"bundle_revision\": 15}"
+    },
+    {
+      "outil": "yourcut.audio_normalize_create",
+      "mode": "action approuvée",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "expected_revision": 15,
+        "idempotency_key": "preuve83-audio_normalize_create-52-5",
+        "asset_id": "asset_ns10IKRLKoE_0RZme1XIIm1Owr1Cs2sD"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "refus sans approbation vérifié (approval_required), puis approuvé hash exact",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"artifact\": {\"artifact_id\": \"art_bb7274526c958a0adabb679a\", \"kind\": \"audio_normalize\", \"format\": \"wav\", \"sha256\": \"sha256:b770fdf2aacef8d225b2775a93512e7d221da0b638e8b703047db85abcac8113\", \"size_bytes\": 384078}, \"measurements\": {\"input_lufs\": -22.05, \"input_true_peak_dbtp\": -21.07, \"target_lufs\": -14.0, \"target_true_peak_dbtp\": -1.0, \"output_lufs\": -13.95, \"output_true_peak_dbtp\": -13.02, \"warnings\": [], \"unverified\": [\"qualité perceptuelle non comparée\"]}, \"params\": {\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"expected_revision\": 15, \"asset_"
+    },
+    {
+      "outil": "yourcut.audio_dialogue_restore_create",
+      "mode": "action approuvée",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "expected_revision": 15,
+        "idempotency_key": "preuve83-audio_dialogue_restore_create-53-5",
+        "asset_id": "asset_ns10IKRLKoE_0RZme1XIIm1Owr1Cs2sD",
+        "hum_hz": 50
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "refus sans approbation vérifié (approval_required), puis approuvé hash exact",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"artifact\": {\"artifact_id\": \"art_02dfc1b8bc5e0e9811bd986c\", \"kind\": \"audio_dialogue_restore\", \"format\": \"wav\", \"sha256\": \"sha256:38f05ddbac556981cec8c32626e3215d72160fb2f6e5c7e2daba624c8e29d283\", \"size_bytes\": 384078}, \"measurements\": {\"input_lufs\": -22.05, \"output_lufs\": -21.39, \"noise_reduction_db\": -0.40856199999999987, \"voice_change_db\": null, \"hum_reduction_db\": -0.35598600000000147, \"output_peak_db\": -20.194883, \"leveler_gain_db\": 0.0, \"elapsed_ms\": 3854, \"warnings\": [\"weak cleanup: noise reduction -0.4 dB < 3 dB in noise window\"], \"unverif"
+    },
+    {
+      "outil": "yourcut.audio_ducking_create",
+      "mode": "action approuvée",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "expected_revision": 15,
+        "idempotency_key": "preuve83-audio_ducking_create-54-5",
+        "voice_asset_id": "asset_ns10IKRLKoE_0RZme1XIIm1Owr1Cs2sD",
+        "music_asset_id": "asset_vP9GlAUCXW505y-c4QZTrCKV7JnMAhRa"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "refus sans approbation vérifié (approval_required), puis approuvé hash exact",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"artifact\": {\"artifact_id\": \"art_ce5101ed9d5fb253a500f8a4\", \"kind\": \"audio_ducking\", \"format\": \"wav\", \"sha256\": \"sha256:12af8227f660e8ef7c694374d6afe746222f77c76bb47630551780b236b1ed2c\", \"size_bytes\": 384078}, \"measurements\": {\"music_lufs\": -21.65, \"voice_lufs\": -22.05, \"unducked_mix_lufs\": -18.85, \"ducked_mix_lufs\": -20.95, \"final_lufs\": -13.96, \"final_true_peak_dbtp\": -10.38, \"music_reduction_db\": 5.73396, \"elapsed_ms\": 2170, \"warnings\": [], \"unverified\": [\"perceptual quality on real voice/music not judged (measurements are signal-level only)\"]"
+    },
+    {
+      "outil": "yourcut.thumbnail_generate",
+      "mode": "action approuvée",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "expected_revision": 15,
+        "idempotency_key": "preuve83-thumbnail_generate-55-5",
+        "asset_id": "asset_1R1Q6HqJkA-OkEsCNSL25Y99KQIX7x_i",
+        "at_ms": 500,
+        "width": 180
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "refus sans approbation vérifié (approval_required), puis approuvé hash exact",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"artifact\": {\"artifact_id\": \"art_14b8a8047663a2d459ec1418\", \"kind\": \"thumbnail\", \"format\": \"png\", \"sha256\": \"sha256:d2c33467db2100e55b4c3cfd9619bb622ba9ddf57044a630c7951f12609319d3\", \"size_bytes\": 23349, \"width\": 180, \"height\": 320}, \"at_s\": 0.5, \"clamped\": false, \"source\": {\"width\": 180, \"height\": 320, \"duration_s\": 2.0, \"fps\": {\"num\": 30, \"den\": 1}}, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.lut_apply",
+      "mode": "action approuvée",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "expected_revision": 15,
+        "idempotency_key": "preuve83-lut_apply-56-5",
+        "asset_id": "asset_1R1Q6HqJkA-OkEsCNSL25Y99KQIX7x_i",
+        "lut_asset_id": "asset_uKILXffXHEMEXuJukwr-5Oig2mf56wJe",
+        "intensity": 0.5
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "refus sans approbation vérifié (approval_required), puis approuvé hash exact",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"artifact\": {\"artifact_id\": \"art_312b15ebded17b717cd81cfe\", \"kind\": \"lut_applied\", \"format\": \"mp4\", \"sha256\": \"sha256:fb2a20c2fc70615758e5a037d90091680ea6f467ac98ff2c1d3fe56ae61eb292\", \"size_bytes\": 103921}, \"measurements\": {\"lut_asset_id\": \"asset_uKILXffXHEMEXuJukwr-5Oig2mf56wJe\", \"lut_title\": \"identite\", \"lut_size_3d\": 2, \"intensity\": 0.5, \"width\": 180, \"height\": 320, \"duration_s\": 2.0, \"unverified\": [\"rendu couleur non comparé perceptuellement\"]}, \"params\": {\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"expected_revision\": 15, \"asset_id\": \"a"
+    },
+    {
+      "outil": "yourcut.color_match_apply",
+      "mode": "action approuvée",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "expected_revision": 15,
+        "idempotency_key": "preuve83-color_match_apply-57-5",
+        "asset_id": "asset_1R1Q6HqJkA-OkEsCNSL25Y99KQIX7x_i",
+        "reference_asset_id": "asset_7nVIcJHEqsptmSGnpOpkCTMHsAVZOlqD"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "refus sans approbation vérifié (approval_required), puis approuvé hash exact",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"artifact\": {\"artifact_id\": \"art_49a903aae1e22128b51270e3\", \"kind\": \"color_matched\", \"format\": \"mp4\", \"sha256\": \"sha256:a118dffaec0286fda02e87cfb4b491f4f4387696bb85febc2bcaa7ac377eb55e\", \"size_bytes\": 57943}, \"measurements\": {\"method\": \"moyenne/écart-type par canal (affine, LUT .cube 17^3 générée)\", \"strength\": 1.0, \"before\": {\"mean_rgb\": [118.082, 123.689, 124.855], \"std_rgb\": [119.222, 120.496, 122.415], \"sample_width\": 160, \"sample_height\": 284}, \"reference\": {\"mean_rgb\": [31.0, 62.0, 191.0], \"std_rgb\": [0.0, 0.0, 0.0], \"sample_width\": 160, \"s"
+    },
+    {
+      "outil": "yourcut.template_render_create",
+      "mode": "action approuvée",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "expected_revision": 15,
+        "idempotency_key": "preuve83-template_render_create-58-5",
+        "template_id": "title-royal-center",
+        "format": "portrait_9_16",
+        "width": 360,
+        "texts": [
+          {
+            "name": "title",
+            "value": "Preuve 83"
+          }
+        ]
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "refus sans approbation vérifié (approval_required), puis approuvé hash exact",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"artifact\": {\"artifact_id\": \"art_44949c197e6bd3ba455dafd0\", \"kind\": \"template_render\", \"format\": \"png\", \"sha256\": \"sha256:01a0a829ffa961177c257daef572bc2cc510dc959a867cb998bc9a8553399115\", \"size_bytes\": 25761}, \"measurements\": {\"template_id\": \"title-royal-center\", \"format\": \"portrait_9_16\", \"width\": 360, \"height\": 640, \"texts\": {\"eyebrow\": \"QUANTUM PRÉSENTE\", \"title\": \"Preuve 83\", \"subtitle\": \"Une phrase courte qui précise le sujet\"}, \"animation_rendered\": false, \"note_fr\": \"PNG statique état final : formes et textes du template validé, animation"
+    },
+    {
+      "outil": "yourcut.preset_create",
+      "mode": "action approuvée",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "expected_revision": 15,
+        "idempotency_key": "preuve83-preset_create-59-5",
+        "preset_id": "user-preuve83",
+        "name": "Preuve 83",
+        "base_preset_id": "yourcut-shorts"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "refus sans approbation vérifié (approval_required), puis approuvé hash exact",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"preset\": {\"id\": \"user-preuve83\", \"name\": \"Preuve 83\", \"version\": 1, \"base\": \"YouTube Shorts 1080×1920\", \"container\": \"mp4\", \"width\": 1080, \"height\": 1920, \"scale\": null, \"video_codec\": \"h264\", \"video_profile\": \"high\", \"video_bitrate_mbps\": 12.0, \"audio_codec\": \"aac\", \"audio_bitrate_kbps\": 192, \"audio_sample_rate_hz\": 48000, \"audio_bit_depth\": null, \"loudness_lufs\": -14.0, \"true_peak_dbtp\": -1.0, \"subtitles\": \"burned_optional\", \"safe_zones_check\": true, \"fps_policy\": \"sequence\", \"qa_required\": true, \"watermark\": false, \"source\": \"user\", \"base_pre"
+    },
+    {
+      "outil": "yourcut.preset_delete",
+      "mode": "action approuvée",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "expected_revision": 15,
+        "idempotency_key": "preuve83-preset_delete-60-5",
+        "preset_id": "user-preuve83"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "refus sans approbation vérifié (approval_required), puis approuvé hash exact",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"deleted_preset_id\": \"user-preuve83\", \"params\": {\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"expected_revision\": 15, \"preset_id\": \"user-preuve83\"}, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.publish_metadata_generate",
+      "mode": "action approuvée",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "expected_revision": 15,
+        "idempotency_key": "preuve83-publish_metadata_generate-61-5",
+        "platform": "youtube",
+        "topic": "preuve 83",
+        "language": "fr"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "refus sans approbation vérifié (approval_required), puis approuvé hash exact",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"artifact\": {\"artifact_id\": \"art_821d0349fae1276820f67ac1\", \"kind\": \"publish_metadata\", \"format\": \"json\", \"sha256\": \"sha256:9ac12a10959415ba39783823b3fe4a606bec9c71c8d285a8e799eec4ff3915a0\", \"size_bytes\": 523}, \"metadata\": {\"platform\": \"youtube\", \"language\": \"fr\", \"titles\": [\"preuve 83\", \"preuve 83 — vidéo complète\", \"À voir : preuve 83\"], \"description\": \"preuve 83\\n\\nMontage réalisé avec YourCut AI by Quantum.\\n\\nBonjour preuve 83 Deuxième sous-titre\\n\\n#preuve83\", \"hashtags\": [\"#preuve83\"], \"clip_count\": 2, \"method\": \"gabarit déterministe local"
+    },
+    {
+      "outil": "yourcut.captions_generate",
+      "mode": "action approuvée",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "expected_revision": 15,
+        "idempotency_key": "preuve83-captions_generate-62-5",
+        "asset_id": "asset_1R1Q6HqJkA-OkEsCNSL25Y99KQIX7x_i"
+      },
+      "code_retour": 1,
+      "statut": "refus_structure",
+      "erreur_code": "engine_unavailable",
+      "erreur_message": "captions_generate non provisionné côté serveur local (YOURCUT_CAPTIONS_PYTHON : python du venv faster-whisper de l'hôte, poids locaux via YOURCUT_CAPTIONS_MODEL_DIR). Rien n'est téléchargé, aucune approbation demandée.",
+      "note": "moteur whisper provisionné ou refus structuré honnête",
+      "sortie_resume": "{\"error\": {\"code\": \"engine_unavailable\", \"message\": \"captions_generate non provisionné côté serveur local (YOURCUT_CAPTIONS_PYTHON : python du venv faster-whisper de l'hôte, poids locaux via YOURCUT_CAPTIONS_MODEL_DIR). Rien n'est téléchargé, aucune approbation demandée.\"}}"
+    },
+    {
+      "outil": "yourcut.voice_synthesize",
+      "mode": "action approuvée",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "expected_revision": 15,
+        "idempotency_key": "preuve83-voice_synthesize-63-5",
+        "text": "Bonjour preuve",
+        "voice_id": "ff_siwis",
+        "language": "fr"
+      },
+      "code_retour": 1,
+      "statut": "refus_structure",
+      "erreur_code": "engine_unavailable",
+      "erreur_message": "voice_synthesize non provisionné côté serveur local : définir YOURCUT_KOKORO_PYTHON (python avec kokoro-onnx) et YOURCUT_KOKORO_MODEL_DIR (dossier contenant kokoro-v1.0.onnx + voices-v1.0.bin, poids de l'utilisateur), puis relancer le serveur. Rien n'est téléchargé, aucune approbation demandée.",
+      "note": "moteur voix provisionné ou refus structuré honnête",
+      "sortie_resume": "{\"error\": {\"code\": \"engine_unavailable\", \"message\": \"voice_synthesize non provisionné côté serveur local : définir YOURCUT_KOKORO_PYTHON (python avec kokoro-onnx) et YOURCUT_KOKORO_MODEL_DIR (dossier contenant kokoro-v1.0.onnx + voices-v1.0.bin, poids de l'utilisateur), puis relancer le serveur. Rien n'est téléchargé, aucune approbation demandée.\"}}"
+    },
+    {
+      "outil": "yourcut.voice_generate",
+      "mode": "action approuvée",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "expected_revision": 15,
+        "idempotency_key": "preuve83-voice_generate-64-5",
+        "text": "Bonjour preuve",
+        "voice_id": "ff_siwis",
+        "language": "fr"
+      },
+      "code_retour": 1,
+      "statut": "refus_structure",
+      "erreur_code": "write_not_available",
+      "erreur_message": "yourcut.voice_generate : runner voix Kokoro non provisionné par l'hôte. Provisionnement : définir YOURCUT_KOKORO_MODEL_DIR (dossier contenant kokoro-v1.0.onnx + voices-v1.0.bin, poids de l'utilisateur) et YOURCUT_KOKORO_PYTHON (python avec kokoro-onnx) au lancement du serveur, ou injecter l'adaptate",
+      "note": "moteur voix provisionné ou refus structuré honnête",
+      "sortie_resume": "{\"error\": {\"code\": \"write_not_available\", \"message\": \"yourcut.voice_generate : runner voix Kokoro non provisionné par l'hôte. Provisionnement : définir YOURCUT_KOKORO_MODEL_DIR (dossier contenant kokoro-v1.0.onnx + voices-v1.0.bin, poids de l'utilisateur) et YOURCUT_KOKORO_PYTHON (python avec kokoro-onnx) au lancement du serveur, ou injecter l'adaptateur média. Rien n'est téléchargé, rien n'a été généré, aucune approbation n'est demandée pour une action impossible. Alternative branchée : voice_synthesize (même provisionnement, artefact bundle).\", \"approval_level\": \"enhanced\"}}"
+    },
+    {
+      "outil": "yourcut.audio_session_create",
+      "mode": "action approuvée",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "expected_revision": 15,
+        "idempotency_key": "preuve83-audio_session_create-65-5",
+        "name": "Mix preuve 83"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "refus sans approbation vérifié (approval_required), puis approuvé hash exact",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"session\": {\"name\": \"Mix preuve 83\", \"sample_rate\": 48000, \"bit_depth\": 24, \"tempo\": [{\"bpm\": 120.0, \"tick\": 0}], \"length_samples\": 0, \"tracks\": [], \"busses\": [], \"markers\": [], \"history\": {\"undo_available\": 0, \"redo_available\": 0}}, \"message_fr\": \"Session SoundCraft créée dans le projet. Ajouter pistes/clips/plugins via audio_session_update, exporter via audio_bounce_create.\", \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.audio_session_get",
+      "mode": "lecture one-shot",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"exists\": true, \"session\": {\"name\": \"Mix preuve 83\", \"sample_rate\": 48000, \"bit_depth\": 24, \"tempo\": [{\"bpm\": 120.0, \"tick\": 0}], \"length_samples\": 0, \"tracks\": [], \"busses\": [], \"markers\": [], \"history\": {\"undo_available\": 0, \"redo_available\": 0}}}"
+    },
+    {
+      "outil": "yourcut.audio_session_update",
+      "mode": "action approuvée",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "expected_revision": 15,
+        "idempotency_key": "preuve83-audio_session_update-67-5",
+        "operations": [
+          {
+            "kind": "tempo_set",
+            "bpm": 120
+          },
+          {
+            "kind": "track_create",
+            "track_kind": "audio",
+            "format": "stereo",
+            "name": "Vox"
+          }
+        ]
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "refus sans approbation vérifié (approval_required), puis approuvé hash exact",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"operations_applied\": 2, \"engine_commands\": [{\"command\": \"event.tempo\", \"result\": {\"bpm\": 120.0, \"tick\": 0}}, {\"command\": \"track.new\", \"result\": {\"tracks\": [1]}}], \"session\": {\"name\": \"Mix preuve 83\", \"sample_rate\": 48000, \"bit_depth\": 24, \"tempo\": [{\"bpm\": 120.0, \"tick\": 0}], \"length_samples\": 0, \"tracks\": [{\"id\": 1, \"name\": \"Vox\", \"kind\": \"audio\", \"format\": \"Stereo\", \"volume_db\": 0.0, \"pan\": [-1.0, 1.0], \"mute\": false, \"solo\": false, \"clips\": [], \"inserts\": [], \"sends\": []}], \"busses\": [], \"markers\": [], \"history\": {\"undo_available\": 1, \"redo_a"
+    },
+    {
+      "outil": "yourcut.audio_bounce_create",
+      "mode": "action approuvée",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "expected_revision": 15,
+        "idempotency_key": "preuve83-audio_bounce_create-68-5",
+        "loudness_preset": "shorts-youtube"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "refus sans approbation vérifié (approval_required), puis approuvé hash exact",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"artifacts\": [{\"artifact_id\": \"art_cdfc43f9aea4558627096eb1\", \"kind\": \"audio_bounce\", \"format\": \"wav\", \"sha256\": \"sha256:756b383c5562e560ea1854af61b2eca7789458a728b83ef41320167941085b10\", \"size_bytes\": 720}], \"measurements\": {\"applied_gain_db\": 0.0, \"bytes\": 720, \"limited_by_true_peak\": false, \"loudness_preset\": \"shorts-youtube\", \"loudness_verdict\": \"fail\", \"lufs\": -144.0, \"peak_db\": -144.0, \"seconds\": 2.0833333333333333e-05, \"target_lufs\": -14.0, \"tolerance_lu\": 1.0, \"true_peak_db\": -144.0, \"true_peak_max_dbtp\": -1.0, \"silent\": true}, \"message_f"
+    },
+    {
+      "outil": "yourcut.export_interchange",
+      "mode": "action approuvée",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "expected_revision": 15,
+        "idempotency_key": "preuve83-export_interchange-69-5",
+        "format": "otio"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "refus sans approbation vérifié (approval_required), puis approuvé hash exact",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"timeline_id\": \"tl_mcp\", \"revision\": 15, \"format\": \"otio\", \"artifact\": {\"artifact_id\": \"exp_987d1dd2af7d471b3b01117b\", \"export_id\": \"exp_987d1dd2af7d471b3b01117b\", \"format\": \"otio\", \"sha256\": \"sha256:36b743d19f7f591964869f35f859a4938ad4719be9d32842b713aea7b8b566e5\", \"bytes\": 4614}, \"loss_report\": [{\"code\": \"effects_in_metadata\", \"severity\": \"info\", \"detail_fr\": \"clip clip_1: effets ['eff_1', 'eff_color'] préservés en metadata yourcut, non interprétés par les lecteurs OTIO standards.\", \"clip_id\": \"clip_1\", \"track\": \"V1\"}, {\"code\": \"captions_as_mar"
+    },
+    {
+      "outil": "yourcut.interchange_import",
+      "mode": "action approuvée",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "expected_revision": 15,
+        "idempotency_key": "preuve83-interchange_import-70-5",
+        "file": "preuve83.otio",
+        "format": "otio"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "refus sans approbation vérifié (approval_required), puis approuvé hash exact",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"artifact\": {\"artifact_id\": \"art_ba613dd6f0459431da8f2d4d\", \"kind\": \"interchange_import\", \"format\": \"json\", \"sha256\": \"sha256:79c5428e636e52bd3d8ef9a2aa9fa2d99bc5529989fed3cd1496f5452c7a6c77\", \"size_bytes\": 1225}, \"timeline\": {\"name\": \"Timeline MCP\", \"tracks\": [{\"name\": \"V1\", \"kind\": \"Video\", \"clips\": [{\"name\": \"clip_1\", \"media\": \"media/93aa425b0bf7b23a5fe090fa46993d2d8a052b2fba5788b322e4b802cdbb55d7.mp4\", \"start_ms\": 0, \"duration_ms\": 1050, \"source_in_ms\": 0, \"speed\": 1.0}, {\"name\": \"clip_2\", \"media\": \"media/93aa425b0bf7b23a5fe090fa46993d2d8a052"
+    },
+    {
+      "outil": "yourcut.render_create",
+      "mode": "action approuvée",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "expected_revision": 15,
+        "idempotency_key": "preuve83-render_create-71-5",
+        "preset_id": "yourcut-shorts",
+        "width": 180,
+        "height": 320
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "rendu ffmpeg réel attendu (wait session one-shot) refus sans approbation vérifié (approval_required), puis approuvé hash exact",
+      "sortie_resume": "{\"job_id\": \"job_7ead5c2d1cf94a339e86e84b\", \"kind\": \"render\", \"status\": \"succeeded\", \"progress\": 1.0, \"message_fr\": \"Terminé.\", \"result\": {\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"timeline_id\": \"tl_mcp\", \"revision\": 15, \"preset_id\": \"yourcut-shorts\", \"preset_requested\": \"yourcut-shorts\", \"crf_recommended\": 21, \"crf_used\": 21, \"crf_rationale_fr\": \"petite résolution : CRF 21 ; plafond débit 12.0 Mb/s.\", \"artifact\": {\"artifact_id\": \"render_7ead5c2d1cf94a339e86e84b\", \"render_id\": \"render_7ead5c2d1cf94a339e86e84b\", \"container\": \"mp4\", \"sha256\": \"sha256:27ff57e19c901827cdd0f50a0eda23805c88b815"
+    },
+    {
+      "outil": "yourcut.render_batch_create",
+      "mode": "action approuvée",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "expected_revision": 15,
+        "idempotency_key": "preuve83-render_batch_create-72-5",
+        "items": [
+          {
+            "preset_id": "yourcut-apercu-rapide"
+          }
+        ]
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "jobs de lot lancés en one-shot (meurent avec le processus, documenté CLI) refus sans approbation vérifié (approval_required), puis approuvé hash exact",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"jobs\": [{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"preset_id\": \"yourcut-apercu-rapide\", \"job_id\": \"job_2e54f4adc8374fa79aa04267\", \"render_id\": \"render_2e54f4adc8374fa79aa04267\", \"status\": \"queued\", \"progress\": 0.0, \"priority\": 0, \"queue_position\": 1, \"queued_total\": 1, \"message_fr\": \"Rendu démarré en job persistant : suivre avec yourcut.job_status, annuler avec yourcut.job_cancel.\", \"replayed\": false}], \"total\": 1, \"message_fr\": \"Lot de rendus démarré en jobs persistants : suivre avec yourcut.job_status, annuler avec yourcut.job_cancel.\", "
+    },
+    {
+      "outil": "yourcut.publish_create",
+      "mode": "action approuvée",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "expected_revision": 15,
+        "idempotency_key": "preuve83-publish_create-73-5",
+        "artifact_id": "art_312b15ebded17b717cd81cfe",
+        "platform": "youtube",
+        "account_id": "preuve",
+        "title": "Preuve 83"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "paquet local seulement (artefact art_* mp4 de lut_apply ; render_* refusé format invalide au 1er passage), aucune publication réelle refus sans approbation vérifié (approval_required), puis approuvé hash exact",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"status\": \"package_prepared\", \"published\": false, \"platform\": \"youtube\", \"account_id\": \"preuve\", \"artifact\": {\"artifact_id\": \"art_e5793225de8157ea7b7a8d93\", \"kind\": \"publish_package\", \"format\": \"zip\", \"sha256\": \"sha256:1cf118ccbddf53c14a901635d926b65fcc14c5d5d500e84a674cf78a7628be2c\", \"size_bytes\": 105619}, \"plan_hash\": \"sha256:1c92f214300c96c9df8f1adc39bbbef2356302874eccc887427246eae6e7ec7c\", \"source_artifact_id\": \"art_312b15ebded17b717cd81cfe\", \"file_sha256\": \"sha256:fb2a20c2fc70615758e5a037d90091680ea6f467ac98ff2c1d3fe56ae61eb292\", \"metadata\":"
+    },
+    {
+      "outil": "yourcut.publish_update",
+      "mode": "action approuvée",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "expected_revision": 15,
+        "idempotency_key": "preuve83-publish_update-74-5",
+        "platform": "youtube",
+        "account_id": "preuve",
+        "remote_id": "preuve",
+        "title": "Preuve 83"
+      },
+      "code_retour": 1,
+      "statut": "refus_structure",
+      "erreur_code": "connector_unavailable",
+      "erreur_message": "yourcut.publish_update refusé : aucun connecteur plateforme injecté côté hôte et approbation publication fermée hors-ligne (scope yourcut.publish.approve, step-up Quantum en ligne requis) : rien n'est modifié à distance.",
+      "note": "connecteur distant absent attendu",
+      "sortie_resume": "{\"error\": {\"code\": \"connector_unavailable\", \"message\": \"yourcut.publish_update refusé : aucun connecteur plateforme injecté côté hôte et approbation publication fermée hors-ligne (scope yourcut.publish.approve, step-up Quantum en ligne requis) : rien n'est modifié à distance.\"}}"
+    },
+    {
+      "outil": "yourcut.publish_cancel",
+      "mode": "action approuvée",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "expected_revision": 15,
+        "idempotency_key": "preuve83-publish_cancel-75-5",
+        "platform": "youtube",
+        "account_id": "preuve",
+        "remote_id": "preuve"
+      },
+      "code_retour": 1,
+      "statut": "refus_structure",
+      "erreur_code": "connector_unavailable",
+      "erreur_message": "yourcut.publish_cancel refusé : aucun connecteur plateforme injecté côté hôte et approbation publication fermée hors-ligne (scope yourcut.publish.approve, step-up Quantum en ligne requis) : rien n'est annulé à distance.",
+      "note": "connecteur distant absent attendu",
+      "sortie_resume": "{\"error\": {\"code\": \"connector_unavailable\", \"message\": \"yourcut.publish_cancel refusé : aucun connecteur plateforme injecté côté hôte et approbation publication fermée hors-ligne (scope yourcut.publish.approve, step-up Quantum en ligne requis) : rien n'est annulé à distance.\"}}"
+    },
+    {
+      "outil": "yourcut.history_undo",
+      "mode": "action approuvée",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "expected_revision": 15,
+        "idempotency_key": "preuve83-history_undo-76-5"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "refus sans approbation vérifié (approval_required), puis approuvé hash exact",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"action\": \"undo\", \"result_revision\": 16, \"state_hash\": \"sha256:722b296e99343e3c839c27898898e4e70c67c2990035da78b5fdbb7ee5b558f8\", \"undo_depth\": 13, \"redo_depth\": 1, \"replayed\": false, \"bundle_revision\": 16}"
+    },
+    {
+      "outil": "yourcut.history_redo",
+      "mode": "action approuvée",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "expected_revision": 16,
+        "idempotency_key": "preuve83-history_redo-77-5"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "refus sans approbation vérifié (approval_required), puis approuvé hash exact",
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"action\": \"redo\", \"result_revision\": 17, \"state_hash\": \"sha256:04e52b29cfef14981c477a2bf80aa3faf66abb2e1b48eb66ee2fe608813a4417\", \"undo_depth\": 14, \"redo_depth\": 0, \"replayed\": false, \"bundle_revision\": 17}"
+    },
+    {
+      "outil": "yourcut.project_snapshot",
+      "mode": "action approuvée",
+      "args": {
+        "project_id": "yc_01MAGA22K9RA04H1MXRB4043H4",
+        "expected_revision": 17,
+        "idempotency_key": "preuve83-project_snapshot-78-5",
+        "label": "preuve83"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "refus sans approbation vérifié (approval_required), puis approuvé hash exact",
+      "sortie_resume": "{\"snapshot_id\": \"preuve83-rev17\", \"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"revision\": 17, \"state_hash\": \"sha256:04e52b29cfef14981c477a2bf80aa3faf66abb2e1b48eb66ee2fe608813a4417\", \"created_at\": \"2026-12-23T02:02:07.329187+00:00\", \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start",
+      "mode": "session CLI JSONL",
+      "args": {
+        "kind": "qa_report"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"job_id\": \"job_29f6b7d4c6dd4f81a986d47c\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:08.414762+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 10, \"queued_total\": 10, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_priority_set",
+      "mode": "session CLI JSONL",
+      "args": {
+        "job_id": "job_29f6b7d4c6dd4f81a986d47c",
+        "priority": 5
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"job_id\": \"job_29f6b7d4c6dd4f81a986d47c\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:08.414762+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 5, \"queue_position\": 1, \"queued_total\": 9, \"previous_priority\": 0}"
+    },
+    {
+      "outil": "yourcut.job_status",
+      "mode": "session CLI JSONL",
+      "args": {
+        "job_id": "job_29f6b7d4c6dd4f81a986d47c"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "",
+      "sortie_resume": "{\"job_id\": \"job_29f6b7d4c6dd4f81a986d47c\", \"kind\": \"qa_report\", \"status\": \"succeeded\", \"progress\": 1.0, \"message_fr\": \"Terminé.\", \"result\": {\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"source\": \"stored\", \"report\": {\"id\": \"qa_7ead5c2d1cf94a339e86e84b\", \"render_id\": \"render_7ead5c2d1cf94a339e86e84b\", \"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"preset_id\": \"yourcut-shorts\", \"status\": \"pass\", \"checks\": [{\"code\": \"dimensions\", \"severity\": \"ok\", \"detail_fr\": \"Dimensions 180x320\"}, {\"code\": \"duration\", \"severity\": \"ok\", \"detail_fr\": \"Durée 1.95s\"}, {\"code\": \"decode\", \"severity\": \"ok\", \"detail"
+    },
+    {
+      "outil": "yourcut.job_cancel",
+      "mode": "session CLI JSONL",
+      "args": {
+        "job_id": "job_29f6b7d4c6dd4f81a986d47c"
+      },
+      "code_retour": 0,
+      "statut": "ok",
+      "erreur_code": null,
+      "erreur_message": "",
+      "note": "job déjà terminé : annulation idempotente ou refus structuré",
+      "sortie_resume": "{\"job_id\": \"job_29f6b7d4c6dd4f81a986d47c\", \"kind\": \"qa_report\", \"status\": \"succeeded\", \"progress\": 1.0, \"message_fr\": \"Terminé.\", \"result\": {\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"source\": \"stored\", \"report\": {\"id\": \"qa_7ead5c2d1cf94a339e86e84b\", \"render_id\": \"render_7ead5c2d1cf94a339e86e84b\", \"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"preset_id\": \"yourcut-shorts\", \"status\": \"pass\", \"checks\": [{\"code\": \"dimensions\", \"severity\": \"ok\", \"detail_fr\": \"Dimensions 180x320\"}, {\"code\": \"duration\", \"severity\": \"ok\", \"detail_fr\": \"Durée 1.95s\"}, {\"code\": \"decode\", \"severity\": \"ok\", \"detail"
+    }
+  ],
+  "setup": [
+    {
+      "outil": "yourcut.asset_import (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"asset_id\": \"asset_ns10IKRLKoE_0RZme1XIIm1Owr1Cs2sD\", \"kind\": \"audio\", \"format\": \"wav\", \"sha256\": \"542f89f700270455e5f92747ca6e5160918e60f6bb7cbe6621fb92e70f38e557\", \"size_bytes\": 384078, \"revision\": 1, \"already_imported\": false, \"audio_only\": false, \"rights\": null, \"message_fr\": \"Asset enregistré dans le projet : visible via asset_list / asset_probe, utilisable par clip.add (plan approuvé).\", \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.asset_import (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"asset_id\": \"asset_vP9GlAUCXW505y-c4QZTrCKV7JnMAhRa\", \"kind\": \"audio\", \"format\": \"wav\", \"sha256\": \"88a661e46865949c25c05e266bebcd6adc01b620362f302f48512c5ec11e7031\", \"size_bytes\": 384078, \"revision\": 1, \"already_imported\": false, \"audio_only\": false, \"rights\": null, \"message_fr\": \"Asset enregistré dans le projet : visible via asset_list / asset_probe, utilisable par clip.add (plan approuvé).\", \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.asset_import (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"asset_id\": \"asset_7nVIcJHEqsptmSGnpOpkCTMHsAVZOlqD\", \"kind\": \"image\", \"format\": \"png\", \"sha256\": \"72be605f24677989cb3d5c21d5e0b7221faf9798e7f50115f069127e674c4e39\", \"size_bytes\": 834, \"revision\": 1, \"already_imported\": false, \"audio_only\": false, \"rights\": null, \"message_fr\": \"Asset enregistré dans le projet : visible via asset_list / asset_probe, utilisable par clip.add (plan approuvé).\", \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.asset_import (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"asset_id\": \"asset_uKILXffXHEMEXuJukwr-5Oig2mf56wJe\", \"kind\": \"lut\", \"format\": \"cube\", \"sha256\": \"05370677ca3bb4395e89dc509c70c096363eb16aebdffcda1050309b4024e46e\", \"size_bytes\": 79, \"revision\": 1, \"already_imported\": false, \"audio_only\": false, \"rights\": null, \"message_fr\": \"Asset enregistré dans le projet : visible via asset_list / asset_probe, utilisable par clip.add (plan approuvé).\", \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.timeline_apply_operations (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"applied_at\": \"2026-12-23T02:01:02.688744+00:00\", \"base_revision\": 5, \"journal_tx\": \"3db8e61b7d064781891fb10d1c31d2d4\", \"operation_count\": 1, \"plan_hash\": \"sha256:14acc696c0c3b985d47341d9eb151c7ec762545082a2fc9c11c36c7d2bdc0cf8\", \"plan_id\": \"bCPUII86kY0cVE5yBq8BMXH53zGSDY9K\", \"project_id\": \"yc_01MAGA22K9RA04H1MXRB4043H4\", \"replayed\": false, \"result_revision\": 6, \"state_id\": \"state_000006\", \"bundle_revision\": 6}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_051f01c9b7504812ae7395cc\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:07.680280+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 1, \"queued_total\": 1, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_645b3ad099c04c22b0269613\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:07.684415+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 1, \"queued_total\": 1, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_0ade7e975eb44a1a9251ba65\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:07.688302+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 1, \"queued_total\": 1, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_4c1840b8fa6e4383984e5e1c\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:07.695528+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 2, \"queued_total\": 2, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_e09f2ee951b542bca6c5d4dc\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:07.699150+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 3, \"queued_total\": 3, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_6fc6f125b13942738e8ed027\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:07.706269+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 3, \"queued_total\": 3, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_9b793d20d26c4365b60c4ce6\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:07.724011+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 2, \"queued_total\": 2, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_cfc7c1601bcc4cdc82455a9c\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:07.731439+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 3, \"queued_total\": 3, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_c1762adf907d41a18c8fb2e5\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:07.736185+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 4, \"queued_total\": 4, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_f66469914da34f8e99dfde92\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:07.744669+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 4, \"queued_total\": 4, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_af19cc29d8c5473bb1b86a73\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:07.755481+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 4, \"queued_total\": 4, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_bdcbf710f3ba47fd97c56a26\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:07.760668+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 5, \"queued_total\": 5, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_5b3068580e5542cfb0cf9b41\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:07.780238+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 5, \"queued_total\": 5, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_c68eecb7ed504eda8f2130cf\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:07.793475+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 5, \"queued_total\": 5, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_a040319eee7a48c38dbe6852\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:07.819549+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 4, \"queued_total\": 4, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_34a803673b724e95bffe7c2c\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:07.825364+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 5, \"queued_total\": 5, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_9288a1f65db540329f41695b\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:07.856602+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 4, \"queued_total\": 4, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_1cc2858d37724fb696adeb29\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:07.865868+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 5, \"queued_total\": 5, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_0311fb3c3d0a43778c226614\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:07.894611+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 4, \"queued_total\": 4, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_8de7e423acc54934be260912\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:07.904308+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 5, \"queued_total\": 5, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_212b8c11dd5845a58d7f2ca9\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:07.914653+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 6, \"queued_total\": 6, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_8afed71952d744ec8baa4ef5\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:07.972436+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 4, \"queued_total\": 4, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_872ddeb023394894bed93ed5\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:07.983998+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 5, \"queued_total\": 5, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_e946f69a04324d1aab3075fe\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:07.991725+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 6, \"queued_total\": 6, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_3b07c637a08c4a97a41ee259\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:08.008663+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 6, \"queued_total\": 6, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_4771cec4107945609e05a07b\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:08.038276+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 6, \"queued_total\": 6, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_f39d42ccfb2a4444b246ef95\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:08.046470+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 7, \"queued_total\": 7, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_ddd0368363af40c1b3e4e4f0\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:08.064792+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 7, \"queued_total\": 7, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_bc0c40833ee14be5bc22a839\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:08.095546+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 7, \"queued_total\": 7, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_aeec58bfa95a493b9a104b0b\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:08.124752+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 7, \"queued_total\": 7, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_6956d8af671042a48bbd0e76\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:08.147153+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 7, \"queued_total\": 7, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_8e157aff1e5b48d89c32989e\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:08.157268+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 8, \"queued_total\": 8, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_5378f9259f8e47cf90cee89a\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:08.170655+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 9, \"queued_total\": 9, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_7f132c77a8074bf4b7d8ecde\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:08.282542+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 6, \"queued_total\": 6, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_cd26d6b50298409f9e78f87c\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:08.298476+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 7, \"queued_total\": 7, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_5d84e909ed5646c09e8b05f1\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:08.309617+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 8, \"queued_total\": 8, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_68e7619da0b7440d8d5d7732\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:08.333152+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 8, \"queued_total\": 8, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_9644d1939e0e4c96bfbeaee7\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:08.361468+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 8, \"queued_total\": 8, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_a12aa880d0d142869c6f9884\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:08.376979+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 9, \"queued_total\": 9, \"replayed\": false}"
+    },
+    {
+      "outil": "yourcut.job_start (setup)",
+      "code_retour": 0,
+      "sortie_resume": "{\"job_id\": \"job_80a72c9ecd704927836e017f\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T02:02:08.388745+00:00\", \"started_at\": null, \"finished_at\": null, \"cancel_requested\": false, \"approval_ref\": null, \"priority\": 0, \"queue_position\": 10, \"queued_total\": 10, \"replayed\": false}"
+    }
+  ]
+}

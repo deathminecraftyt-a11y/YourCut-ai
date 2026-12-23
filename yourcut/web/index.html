@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="YourCut AI by Quantum — PWA de consultation de projets démo et de connexion au compte Quantum (OAuth PKCE, tokens en mémoire seule), responsive téléphone, tablette et bureau.">
+  <meta name="description" content="YourCut AI by Quantum — PWA : projets démo locaux, ajouts et preuves sur cet appareil, connexion optionnelle au compte Quantum (OAuth PKCE, tokens en mémoire seule), responsive téléphone, tablette et bureau.">
   <meta name="theme-color" content="#1d4ed8">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="YourCut">
-  <title>YourCut AI by Quantum — Projets démo</title>
+  <title>YourCut AI by Quantum</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" sizes="180x180">
@@ -34,12 +34,13 @@
         <img class="brand-logo" src="icons/icon.svg" alt="" width="40" height="40">
         <div class="brand-text">
           <p class="brand-name">YourCut <span>AI by Quantum</span></p>
-          <p class="brand-sub">Consultation démo · lecture seule</p>
+          <p class="brand-sub">Projets démo locaux · Quantum optionnel</p>
         </div>
       </div>
       <div class="topbar-actions">
-        <span class="badge badge-readonly" title="Projets démo locaux en lecture seule ; la connexion Quantum (vue Quantum) est optionnelle et explicite">
-          <span class="badge-dot" aria-hidden="true"></span>Démo locale · lecture seule
+        <span class="badge badge-readonly" id="state-badge" role="status"
+              title="Projets démo locaux en lecture seule ; la connexion Quantum (vue Quantum) est optionnelle et explicite">
+          <span class="badge-dot" aria-hidden="true"></span><span id="state-badge-text">Démo locale · lecture seule</span>
         </span>
         <button id="install-btn" class="btn btn-glass" type="button" hidden>Installer</button>
         <button id="theme-btn" class="btn btn-glass btn-icon" type="button"
@@ -653,8 +654,11 @@
               <button id="link-forget" class="btn btn-glass" type="button" hidden>
                 Oublier ici seulement (révocation serveur non faite)</button>
               <button id="link-scan" class="btn btn-glass" type="button" disabled
-                      title="Scan QR pas encore branché">Scanner le QR (bientôt)</button>
+                      aria-describedby="link-scan-note">Scanner le QR (bientôt)</button>
             </div>
+            <p class="status-line" id="link-scan-note">Le scan QR n'est pas
+              encore branché : ce bouton est désactivé, saisissez le code
+              XXXX-XXXX à la main ci-dessus.</p>
             <p class="status-line">Pause et Révoquer restent désactivés tant
               qu'aucun appareil n'est appairé dans cette page : c'est l'état
               réel, pas un bouton cassé. Révoquer cet appareil est distinct

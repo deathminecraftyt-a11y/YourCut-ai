@@ -98,6 +98,8 @@ from yourcut.core.journal import file_lock
 from yourcut.core.operations import CATALOG as _OP_CATALOG  # noqa: F401
 from yourcut.core.operations import EFFECT_KINDS as _CORE_EFFECT_KINDS
 from yourcut.core.operations import (
+    EFFECT_PARAM_ALIASES as _EFFECT_PARAM_ALIASES)
+from yourcut.core.operations import (
     EFFECT_PARAM_SPECS as _EFFECT_PARAM_SPECS)
 from yourcut.core.operations import (
     validate_effect_params as _validate_effect_params)
@@ -882,7 +884,8 @@ def derive_state(doc: Mapping[str, Any]) -> dict[str, Any]:
         raw_params = entry.get("params") if isinstance(
             entry.get("params"), dict) else {}
         known = {f for spec in _EFFECT_PARAM_SPECS.values()
-                 for f in spec} | {"preset"}
+                 for f in spec} | {"preset"} \
+            | set(_EFFECT_PARAM_ALIASES.get(kind, {}))
         fine = {k: v for k, v in raw_params.items()
                 if k in known and not isinstance(v, dict)}
         if fine and kind != "text_center":
@@ -1181,8 +1184,12 @@ def _merge_state_into_doc(doc: dict[str, Any], state: Mapping[str, Any],
         params = {**params, "intensity": effect["intensity"]}
         # Paramètres fins de l'état -> bundle ; champs connus absents
         # de l'état retirés (pas de résidu d'un ancien kind/preset).
+        # Alias legacy inclus : retirés du bundle quand le nom
+        # canonique est écrit (sinon alias+canonique = ambigu).
         known = {f for spec in _EFFECT_PARAM_SPECS.values()
-                 for f in spec} | {"preset"}
+                 for f in spec} | {"preset"} | {
+                     alias for aliases in
+                     _EFFECT_PARAM_ALIASES.values() for alias in aliases}
         for field_name in known:
             if field_name in (effect.get("params") or {}):
                 params[field_name] = effect["params"][field_name]

@@ -57,6 +57,8 @@ from yourcut.core.audio_only import (
     placement_violations as _audio_only_violations)
 from yourcut.core.operations import EFFECT_KINDS as _CORE_EFFECT_KINDS
 from yourcut.core.operations import (
+    EFFECT_PARAM_ALIASES as _EFFECT_PARAM_ALIASES)
+from yourcut.core.operations import (
     EFFECT_PARAM_SPECS as _EFFECT_PARAM_SPECS)
 from yourcut.core.operations import (
     resolve_effect_params as _resolve_effect_params)
@@ -64,6 +66,7 @@ from yourcut.mcp.effect_render import (
     punch_filters as _punch_filters)
 from yourcut.mcp.effect_render import (
     reframe_blur_graph as _reframe_blur_graph)
+from yourcut.mcp.effect_render import color_filters as _color_filters
 from yourcut.mcp.effect_render import shake_filters as _shake_filters
 from yourcut.mcp.effect_render import (
     velocity_audio_graph as _velocity_audio_graph)
@@ -94,8 +97,11 @@ from yourcut.mcp.title_render import (TitleRenderError,
                                       parse_bundle_texts)
 
 __all__ = [
-    "RENDER_PRESET_IDS", "recommended_crf", "validate_render_params",
-    "validate_export_params", "RenderEngine", "register_render_job",
+    "RENDER_PRESET_IDS", "RENDER_PRESET_PATTERN",
+    "USER_PRESET_ID_PATTERN", "is_user_preset_id",
+    "resolve_render_preset", "user_preset_sha256", "recommended_crf",
+    "validate_render_params", "validate_export_params",
+    "RenderEngine", "register_render_job",
 ]
 
 TICKS_PER_SECOND = 254_016_000_000
@@ -106,6 +112,15 @@ _MAX_OUTPUT_BYTES = 8 * 1024**3
 # Source unique core.operations.EFFECT_KINDS + text_center legacy
 # (bundle existant, non créable par opération : texte non modélisé).
 _EFFECT_KINDS = tuple(sorted(_CORE_EFFECT_KINDS | {"text_center"}))
+# Effets purement audio / purement vidéo (fade_in/fade_out sont
+# mixtes) : posés sur un clip qui ne porte pas le flux concerné,
+# le rendu refuse honnêtement au lieu de les perdre en silence
+# (silence généré ou fond noir à la place).
+_AUDIO_EFFECT_KINDS = frozenset({
+    "audio_gain", "audio_fade", "loudness_normalize"})
+_VIDEO_EFFECT_KINDS = frozenset(
+    set(_EFFECT_KINDS) - _AUDIO_EFFECT_KINDS
+    - {"fade_in", "fade_out"})
 
 # Transitions du modèle (core TRANSITION_KINDS) -> xfade FFmpeg.
 # ``cut`` = coupe franche voulue (rendue telle quelle). ``dip_to_color``
@@ -134,6 +149,132 @@ RENDER_PRESET_IDS = (
     "yourcut-tiktok", "yourcut-reels", "yourcut-master-prores",
     "yourcut-apercu-rapide", *_PRESET_ALIASES,
 )
+# Presets utilisateur (preset_create, store local de la racine) :
+# rendables comme le catalogue fermé, existence vérifiée à la
+# résolution (avant approbation côté serveur, et dans le job).
+USER_PRESET_ID_PATTERN = r"^user-[a-z0-9][a-z0-9_\-]{1,63}$"
+_USER_PRESET_RE = re.compile(USER_PRESET_ID_PATTERN)
+# Schéma publié (render_create / render_batch_create /
+# export_preview) : catalogue fermé + alias + user-* borné. Le
+# validateur de schéma enforce pattern ET enum ensemble, donc un
+# pattern unique, jamais les deux.
+RENDER_PRESET_PATTERN = (
+    r"^(?:"
+    + "|".join(re.escape(pid) for pid in RENDER_PRESET_IDS)
+    + r"|user-[a-z0-9][a-z0-9_\-]{1,63})$")
+
+
+def is_user_preset_id(preset_id: Any) -> bool:
+    return isinstance(preset_id, str) \
+        and bool(_USER_PRESET_RE.match(preset_id))
+
+
+def _check_user_preset_bounds(preset_id: str, preset: Any) -> None:
+    """Mêmes bornes que preset_create, appliquées au store relu.
+
+    Le store est un fichier local modifiable hors approbation : sans
+    ce contrôle, width=100000/bitrate=99999 passaient tels quels
+    (critique vague 2 agent 14, P1-1)."""
+    def bad(field: str, value: Any) -> None:
+        raise _err("preset_store_corrupt",
+                   f"Preset utilisateur {preset_id} : {field}="
+                   f"{value!r} hors bornes preset_create, refusé.")
+    for field in ("width", "height"):
+        value = getattr(preset, field)
+        if value is not None and (isinstance(value, bool)
+                or not isinstance(value, int)
+                or not 16 <= value <= 7680 or value % 2):
+            bad(field, value)
+    checks = (("video_bitrate_mbps", 0.5, 200),
+              ("audio_bitrate_kbps", 32, 512),
+              ("loudness_lufs", -40, -5),
+              ("true_peak_dbtp", -9, 0))
+    for field, lo, hi in checks:
+        value = getattr(preset, field)
+        if value is not None and (isinstance(value, bool)
+                or not isinstance(value, (int, float))
+                or not math.isfinite(value) or not lo <= value <= hi):
+            bad(field, value)
+    if preset.container not in ("mp4", "mov", "webm", "mkv"):
+        bad("container", preset.container)
+    if preset.video_codec not in ("h264", "h265", "vp9", "av1", "prores_422_hq"):
+        bad("video_codec", preset.video_codec)
+    if preset.audio_codec not in ("aac", "opus", "mp3", "pcm_s16le", "pcm_s24le"):
+        bad("audio_codec", preset.audio_codec)
+
+
+def user_preset_sha256(root: str | Path, preset_id: str) -> Optional[str]:
+    """Empreinte du preset utilisateur résolu (None si catalogue).
+
+    Figée dans les paramètres approuvés : si le store change entre
+    approbation et exécution du job, le rendu refuse
+    ``preset_changed_since_approval`` au lieu de rendre autre chose
+    que ce qui a été approuvé (agent 14, P1-1)."""
+    if not is_user_preset_id(preset_id):
+        return None
+    preset = resolve_render_preset(root, preset_id)
+    payload = json.dumps(preset.to_dict(), sort_keys=True,
+                         ensure_ascii=False)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def resolve_render_preset(root: str | Path, preset_id: str):
+    """Preset de rendu : catalogue fermé, alias, ou store utilisateur.
+
+    Refus typés : ``preset_not_found`` (user-* absent du store),
+    ``preset_store_corrupt`` (store illisible/incohérent),
+    ``invalid_argument`` (id hors catalogue et hors user-*).
+    Mêmes bornes que ``registry_tools._load_user_presets`` (100 max,
+    pas de symlink) ; validation par le type fermé DeliveryPreset,
+    champs inconnus ignorés comme côté estimate.
+    """
+    canonical = _PRESET_ALIASES.get(preset_id, preset_id)
+    if canonical in RENDER_PRESET_IDS:
+        return _delivery_preset(canonical)
+    if not is_user_preset_id(preset_id):
+        raise _err("invalid_argument",
+                   f"preset_id inconnu : {preset_id} (catalogue "
+                   f"fermé : {', '.join(RENDER_PRESET_IDS)} ; ou "
+                   "preset utilisateur user-* de preset_create)")
+    path = Path(root) / ".yourcut-mcp" / "user-presets.json"
+    entries: list = []
+    if path.is_file() and not path.is_symlink():
+        try:
+            doc = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise _err("preset_store_corrupt",
+                       "Store de presets utilisateur illisible : "
+                       f"{exc}") from exc
+        entries = doc.get("presets") if isinstance(doc, dict) else None
+        if not isinstance(entries, list) or len(entries) > 100 \
+                or not all(isinstance(p, dict) and isinstance(
+                    p.get("id"), str) for p in entries):
+            raise _err("preset_store_corrupt",
+                       "Store de presets utilisateur incohérent : "
+                       "refusé.")
+    matches = [e for e in entries if e.get("id") == preset_id]
+    if len(matches) > 1:
+        raise _err("preset_store_corrupt",
+                   f"Preset utilisateur {preset_id} en double dans "
+                   "le store : refusé (aucun premier gagnant silencieux).")
+    for entry in matches:
+        from dataclasses import fields as _dc_fields
+
+        from yourcut.export.presets import DeliveryPreset
+        allowed = {f.name for f in _dc_fields(DeliveryPreset)}
+        try:
+            preset = DeliveryPreset(**{
+                k: v for k, v in entry.items() if k in allowed})
+        except (TypeError, ValueError) as exc:
+            raise _err("preset_store_corrupt",
+                       f"Preset utilisateur {preset_id} "
+                       f"invalide : {exc}") from exc
+        _check_user_preset_bounds(preset_id, preset)
+        return preset
+    raise _err("preset_not_found",
+               f"Preset utilisateur introuvable : {preset_id} "
+               "(le créer avec preset_create, le lister avec "
+               "preset_list).")
 
 
 def _err(code: str, message: str) -> JobError:
@@ -141,11 +282,15 @@ def _err(code: str, message: str) -> JobError:
 
 
 def recommended_crf(preset_id: str, width: int, height: int,
-                    fps: Fraction) -> tuple[Optional[int], str]:
+                    fps: Fraction,
+                    preset: Any = None) -> tuple[Optional[int], str]:
     """CRF x264 recommandé : qualité visuellement quasi sans perte
     pour la livraison, plus léger pour l'aperçu. Le plafond VBV du
-    preset borne le débit dans tous les cas."""
-    preset = _delivery_preset(_PRESET_ALIASES.get(preset_id, preset_id))
+    preset borne le débit dans tous les cas. ``preset`` = objet déjà
+    résolu (preset utilisateur) ; sinon résolution catalogue/alias."""
+    if preset is None:
+        preset = _delivery_preset(
+            _PRESET_ALIASES.get(preset_id, preset_id))
     if preset.video_codec != "h264":
         return None, (f"Preset {preset.id} en {preset.video_codec} : "
                       "pas de CRF (codec intra), qualité du preset.")
@@ -179,7 +324,7 @@ def validate_render_params(params: Mapping[str, Any]) -> dict[str, Any]:
     allowed = {"project_id", "preset_id", "timeline_id", "width",
                "height", "fps_num", "fps_den", "crf",
                "include_before_after", "expected_revision",
-               "memory_budget_mb"}
+               "memory_budget_mb", "preset_sha256"}
     unknown = sorted(set(params) - allowed)
     if unknown:
         raise _err("invalid_argument",
@@ -188,10 +333,13 @@ def validate_render_params(params: Mapping[str, Any]) -> dict[str, Any]:
         "project_id": _check_id(params.get("project_id"), "project_id"),
         "preset_id": _check_id(params.get("preset_id"), "preset_id"),
     }
-    if clean["preset_id"] not in RENDER_PRESET_IDS:
+    if clean["preset_id"] not in RENDER_PRESET_IDS \
+            and not is_user_preset_id(clean["preset_id"]):
         raise _err("invalid_argument",
                    f"preset_id inconnu : {clean['preset_id']} (catalogue "
-                   f"fermé : {', '.join(RENDER_PRESET_IDS)})")
+                   f"fermé : {', '.join(RENDER_PRESET_IDS)} ; ou "
+                   "preset utilisateur user-* de preset_create, "
+                   "existence vérifiée à la résolution)")
     if params.get("timeline_id") is not None:
         clean["timeline_id"] = _check_id(params["timeline_id"],
                                          "timeline_id")
@@ -232,6 +380,14 @@ def validate_render_params(params: Mapping[str, Any]) -> dict[str, Any]:
                        "(plafond mémoire du rendu ; défaut : 50 % de "
                        "la RAM disponible)")
         clean["memory_budget_mb"] = value
+    if params.get("preset_sha256") is not None:
+        value = params["preset_sha256"]
+        if not isinstance(value, str) or not re.fullmatch(
+                r"[0-9a-f]{64}", value):
+            raise _err("invalid_argument",
+                       "preset_sha256 : empreinte hexadécimale "
+                       "de 64 caractères attendue")
+        clean["preset_sha256"] = value
     include = params.get("include_before_after", True)
     if not isinstance(include, bool):
         raise _err("invalid_argument",
@@ -632,15 +788,21 @@ class RenderEngine:
         clean = validate_render_params(params)
         bundle_dir, doc = self._find_bundle(clean["project_id"])
         self._check_revision(doc, clean["expected_revision"])
-        preset = _delivery_preset(
-            _PRESET_ALIASES.get(clean["preset_id"], clean["preset_id"]))
+        preset = resolve_render_preset(self.root, clean["preset_id"])
+        frozen = clean.get("preset_sha256")
+        if frozen is not None and frozen != user_preset_sha256(
+                self.root, clean["preset_id"]):
+            raise _err("preset_changed_since_approval",
+                       "Le preset utilisateur a changé depuis "
+                       "l'approbation : rendu refusé, redemander "
+                       "une approbation sur le preset actuel.")
         timeline = self._timeline(doc, clean.get("timeline_id"))
         clips = self._clips(timeline)
         settings = doc.get("settings") or {}
         width, height = self._dimensions(clean, preset, settings)
         fps = self._fps(clean, settings)
         crf_recommended, crf_rationale = recommended_crf(
-            clean["preset_id"], width, height, fps)
+            clean["preset_id"], width, height, fps, preset=preset)
         crf_used = clean.get("crf", crf_recommended)
         if preset.video_codec != "h264":
             crf_used = None
@@ -1202,7 +1364,9 @@ class RenderEngine:
             # défauts intensity inchangés.
             if kind in _EFFECT_PARAM_SPECS:
                 fine = {k: v for k, v in params.items()
-                        if (k in _EFFECT_PARAM_SPECS[kind] or k == "preset")
+                        if (k in _EFFECT_PARAM_SPECS[kind]
+                            or k == "preset"
+                            or k in _EFFECT_PARAM_ALIASES.get(kind, {}))
                         and not isinstance(v, dict)}
                 # Un paramètre fin d'un autre kind présent dans le
                 # bundle = refus, pas un ignoré silencieux.
@@ -1224,6 +1388,22 @@ class RenderEngine:
                         "invalid_bundle",
                         f"Effet {effect_id} : {exc}") from None
             clip_effects.append((kind, float(intensity), clean_params))
+        for kind, _intensity, _params in clip_effects:
+            if kind in _AUDIO_EFFECT_KINDS and (
+                    not has_audio or asset.get("kind") == "image"):
+                raise _err(
+                    "render_not_supported",
+                    f"Clip {clip.get('id')} : effet audio {kind} sur "
+                    "un clip sans piste audio, refus plutôt que "
+                    "perte silencieuse.")
+            if kind in _VIDEO_EFFECT_KINDS and (
+                    not video or not has_video
+                    or asset.get("kind") == "audio"):
+                raise _err(
+                    "render_not_supported",
+                    f"Clip {clip.get('id')} : effet vidéo {kind} "
+                    "sur un clip sans image rendue, refus plutôt "
+                    "que perte silencieuse.")
         if clip_keyframes and (not video or not has_video):
             raise _err(
                 "render_not_supported",
@@ -1495,7 +1675,9 @@ class RenderEngine:
                             + f"[rf{n}in]")
                         filters.extend(_reframe_blur_graph(
                             reframe, width, height,
-                            f"rf{n}in", f"rf{n}"))
+                            f"rf{n}in", f"rf{n}",
+                            src_width=segment.get("src_width"),
+                            src_height=segment.get("src_height")))
                         video_in = f"rf{n}"
                         chain = []
                     elif reframe:
@@ -2140,16 +2322,115 @@ class RenderEngine:
                 chain.append(f"fade=t=out:st={max(0.0, dur - fade_dur):.3f}"
                              f":d={fade_dur:.3f}")
             elif kind == "blur":
-                chain.append(f"gblur=sigma={intensity * 20:.2f}")
+                resolved = _resolve_effect_params(
+                    kind, intensity, {
+                        k: v for k, v in params.items()
+                        if k in _EFFECT_PARAM_SPECS[kind]})
+                chain.append(
+                    f"gblur=sigma={max(0.01, resolved['radius']):.2f}")
+            elif kind == "brightness_contrast":
+                resolved = _resolve_effect_params(
+                    kind, intensity, {
+                        k: v for k, v in params.items()
+                        if k in _EFFECT_PARAM_SPECS[kind]})
+                chain.append(
+                    f"eq=brightness={resolved['brightness']:.4f}"
+                    f":contrast={1.0 + resolved['contrast']:.4f}")
+            elif kind == "saturation":
+                resolved = _resolve_effect_params(
+                    kind, intensity, {
+                        k: v for k, v in params.items()
+                        if k in _EFFECT_PARAM_SPECS[kind]
+                        or k in _EFFECT_PARAM_ALIASES.get(kind, {})})
+                chain.append(
+                    "eq=saturation="
+                    f"{resolved['saturation_amount']:.4f}")
+            elif kind == "crop":
+                resolved = _resolve_effect_params(
+                    kind, intensity, {
+                        k: v for k, v in params.items()
+                        if k in _EFFECT_PARAM_SPECS[kind]
+                        or k in _EFFECT_PARAM_ALIASES.get(kind, {})})
+                keep_w = 1.0 - resolved["crop_left"] \
+                    - resolved["crop_right"]
+                keep_h = 1.0 - resolved["crop_top"] \
+                    - resolved["crop_bottom"]
+                # max(2,...) : un crop extrême sur petit canvas ne
+                # doit pas produire une taille 0 rejetée par FFmpeg.
+                chain.append(
+                    f"crop=w='max(2,trunc(iw*{keep_w:.6f}/2)*2)'"
+                    f":h='max(2,trunc(ih*{keep_h:.6f}/2)*2)'"
+                    f":x='min(iw*{resolved['crop_left']:.6f},iw-2)'"
+                    f":y='min(ih*{resolved['crop_top']:.6f},ih-2)',"
+                    f"scale={width}:{height}")
+            elif kind == "scale_position":
+                resolved = _resolve_effect_params(
+                    kind, intensity, {
+                        k: v for k, v in params.items()
+                        if k in _EFFECT_PARAM_SPECS[kind]
+                        or k in _EFFECT_PARAM_ALIASES.get(kind, {})})
+                factor = resolved["scale_factor"]
+                scaled_w = max(2, int(width * factor) // 2 * 2)
+                scaled_h = max(2, int(height * factor) // 2 * 2)
+                pos_x = resolved["pos_x"] * width
+                pos_y = resolved["pos_y"] * height
+                if factor <= 1.0:
+                    chain.append(
+                        f"scale={scaled_w}:{scaled_h},"
+                        f"pad={width}:{height}"
+                        f":x='max(0,min(ow-iw,(ow-iw)/2+{pos_x:.2f}))'"
+                        f":y='max(0,min(oh-ih,(oh-ih)/2+{pos_y:.2f}))'"
+                        ":color=black")
+                else:
+                    # Image agrandie : déplacer l'image vers la
+                    # droite = fenêtre de crop vers la gauche.
+                    chain.append(
+                        f"scale={scaled_w}:{scaled_h},"
+                        f"crop={width}:{height}"
+                        f":x='max(0,min(iw-ow,(iw-ow)/2-{pos_x:.2f}))'"
+                        f":y='max(0,min(ih-oh,(ih-oh)/2-{pos_y:.2f}))'")
+            elif kind == "opacity":
+                resolved = _resolve_effect_params(
+                    kind, intensity, {
+                        k: v for k, v in params.items()
+                        if k in _EFFECT_PARAM_SPECS[kind]
+                        or k in _EFFECT_PARAM_ALIASES.get(kind, {})})
+                amount = resolved["opacity_amount"]
+                # Opacité sur fond noir (même sémantique que la
+                # keyframe opacity) : gain RGB, pas de compositing
+                # multi-pistes dans le rendu local.
+                chain.append(
+                    f"colorchannelmixer=rr={amount:.4f}"
+                    f":gg={amount:.4f}:bb={amount:.4f}")
+            elif kind == "chroma_key":
+                resolved = _resolve_effect_params(
+                    kind, intensity, {
+                        k: v for k, v in params.items()
+                        if k in _EFFECT_PARAM_SPECS[kind]})
+                key_hex = {"green": "0x00FF00", "blue": "0x0000FF",
+                           "magenta": "0xFF00FF"}[
+                               resolved["chroma_color"]]
+                # Clé -> transparent, prémultiplié sur fond noir.
+                chain.append(
+                    f"format=rgba,chromakey={key_hex}"
+                    f":{resolved['similarity']:.4f}"
+                    f":{resolved['blend']:.4f},"
+                    "premultiply_dynamic=inplace=1")
             elif kind == "zoom":
                 zoom = 1 + 0.5 * intensity
                 chain.append(
                     f"scale={int(width * zoom) // 2 * 2}:"
                     f"{int(height * zoom) // 2 * 2},crop={width}:{height}")
             elif kind == "color":
-                chain.append(
-                    f"eq=saturation={1 + intensity:.3f}"
-                    f":contrast={1 + 0.2 * intensity:.3f}")
+                # Paramètres fins étendus (vague2 agent-09) ;
+                # sans eux resolve rend le défaut legacy intensity
+                # (saturation 1+intensity, contraste 1+0,2*intensity),
+                # rendu identique à l'ancien eq couplé.
+                resolved = _resolve_effect_params(
+                    kind, intensity, {
+                        k: v for k, v in params.items()
+                        if k in _EFFECT_PARAM_SPECS[kind]})
+                chain.extend(_color_filters(resolved))
             elif kind == "punch_zoom":
                 resolved = _resolve_effect_params(
                     kind, intensity, {
@@ -2164,25 +2445,38 @@ class RenderEngine:
                                  "decay", "seed", "preset")})
                 chain.extend(_shake_filters(resolved, width, height))
             elif kind == "rotation":
-                angle = min(15.0, max(-15.0, params.get(
-                    "angle_deg", 6.0 if intensity >= 0.5 else -6.0)))
+                resolved = _resolve_effect_params(
+                    kind, intensity, {
+                        k: v for k, v in params.items()
+                        if k in _EFFECT_PARAM_SPECS[kind]})
+                angle = resolved["angle_deg"]
                 chain.append(
                     f"scale={int(width * 1.14) // 2 * 2}:"
                     f"{int(height * 1.14) // 2 * 2},"
-                    f"rotate=a='{angle * math.pi / 180:.6f}*exp(-t*4)'"
+                    f"rotate=a='{angle * math.pi / 180:.6f}"
+                    f"*exp(-t*{resolved['decay']:.4f})'"
                     f":ow={int(width * 1.14) // 2 * 2}"
                     f":oh={int(height * 1.14) // 2 * 2}"
                     f":fillcolor=black,crop={width}:{height}")
             elif kind == "flash":
+                # Amplitude proportionnelle à intensity (lot B) :
+                # 0,5 = 0,22 historique, 0 = aucun flash, 1 = 0,44.
                 chain.append(
-                    "eq=brightness='0.22*exp(-t*18)':eval=frame")
+                    f"eq=brightness='{0.44 * intensity:.4f}"
+                    "*exp(-t*18)':eval=frame")
             elif kind == "whip":
+                # Offset + flou proportionnels à intensity (lot B),
+                # overscan dimensionné pour que la fenêtre reste
+                # dans l'image (0,5 ≈ rendu historique).
+                overscan = 1.0 + 0.24 * intensity
+                offset = width * 0.10 * intensity
                 chain.append(
-                    f"scale={int(width * 1.12) // 2 * 2}:"
-                    f"{int(height * 1.12) // 2 * 2},"
+                    f"scale={int(width * overscan) // 2 * 2}:"
+                    f"{int(height * overscan) // 2 * 2},"
                     f"crop={width}:{height}"
-                    ":x='(iw-ow)/2+90*exp(-t*12)':y='(ih-oh)/2',"
-                    "gblur=sigma=5")
+                    f":x='(iw-ow)/2+{offset:.2f}*exp(-t*12)'"
+                    ":y='(ih-oh)/2',"
+                    f"gblur=sigma={max(0.01, 10.0 * intensity):.2f}")
             elif kind == "text_center":
                 text = params.get("text", "")
                 if text:
@@ -2255,7 +2549,22 @@ class RenderEngine:
                   ":channel_layouts=stereo"]
         if segment["gain_db"]:
             chain.append(f"volume={segment['gain_db']:.2f}dB")
-        for kind, intensity, _params in segment["effects"]:
+        # Loudness par clip (lot B) avant gain/fades posés : une
+        # passe loudnorm, puis retour 48 kHz stéréo (loudnorm sort
+        # en 192 kHz, le concat exige un format uniforme).
+        for kind, intensity, params in segment["effects"]:
+            if kind == "loudness_normalize":
+                resolved = _resolve_effect_params(
+                    kind, intensity, {
+                        k: v for k, v in params.items()
+                        if k in _EFFECT_PARAM_SPECS[kind]})
+                chain.append(
+                    f"loudnorm=I={resolved['target_lufs']:.2f}"
+                    ":TP=-1.5:LRA=11")
+                chain += ["aresample=48000",
+                          "aformat=sample_fmts=fltp"
+                          ":channel_layouts=stereo"]
+        for kind, intensity, params in segment["effects"]:
             fade_dur = min(dur / 2, 0.2 + intensity * 1.8)
             if kind == "fade_in":
                 chain.append(f"afade=t=in:st=0:d={fade_dur:.3f}")
@@ -2263,6 +2572,29 @@ class RenderEngine:
                 chain.append(
                     f"afade=t=out:st={max(0.0, dur - fade_dur):.3f}"
                     f":d={fade_dur:.3f}")
+            elif kind == "audio_gain":
+                resolved = _resolve_effect_params(
+                    kind, intensity, {
+                        k: v for k, v in params.items()
+                        if k in _EFFECT_PARAM_SPECS[kind]})
+                chain.append(
+                    f"volume={resolved['gain_db']:.2f}dB")
+            elif kind == "audio_fade":
+                resolved = _resolve_effect_params(
+                    kind, intensity, {
+                        k: v for k, v in params.items()
+                        if k in _EFFECT_PARAM_SPECS[kind]
+                        or k in _EFFECT_PARAM_ALIASES.get(kind, {})})
+                fade_in_s = min(dur, resolved["fade_in_ms"] / 1000.0)
+                fade_out_s = min(dur, resolved["fade_out_ms"] / 1000.0)
+                if fade_in_s > 0:
+                    chain.append(
+                        f"afade=t=in:st=0:d={fade_in_s:.3f}")
+                if fade_out_s > 0:
+                    chain.append(
+                        "afade=t=out:"
+                        f"st={max(0.0, dur - fade_out_s):.3f}"
+                        f":d={fade_out_s:.3f}")
         chain += ["apad", f"atrim=0:{dur:.3f}", "asetpts=PTS-STARTPTS"]
         return chain
 

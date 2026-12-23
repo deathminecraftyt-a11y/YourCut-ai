@@ -53,9 +53,11 @@ from __future__ import annotations
 import json
 import math
 import re
-import subprocess
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Optional
+
+from .._confinement import reject_nested_manifest
+from .._proc import ProcError, run_bounded
 
 if TYPE_CHECKING:  # annotations seulement ; import réel ci-dessous
     import numpy as np
@@ -70,6 +72,17 @@ HOP = 512            # ~23 ms : résolution des accents
 WIN = 2048
 MAX_DURATION_S = 600.0
 SCHEMA = "yourcut.music_analyze/1"
+#: Garde-fous d'exécution ffmpeg (P1 audit sécurité 2026-12-23) :
+#: même régime que les autres moteurs — refus des manifests
+#: imbriqués, ``-protocol_whitelist file`` et lanceur borné
+#: ``run_bounded`` (env minimal sans secrets, timeout dur avec kill
+#: du groupe, caps stdout/stderr streamés pendant l'exécution).
+FFMPEG_TIMEOUT_S = 120.0
+#: Marge au-delà du PCM exact attendu (durée × SR × 4 octets f32le).
+_DECODE_STDOUT_MARGIN_BYTES = 1024 * 1024
+_DECODE_STDERR_CAP_BYTES = 1024 * 1024
+_LOUDNESS_STDOUT_CAP_BYTES = 1024 * 1024
+_LOUDNESS_STDERR_CAP_BYTES = 4 * 1024 * 1024
 #: En dessous de ce pic (~-80 dBFS), le signal est traité comme silence :
 #: aucune section « drop » ni recommandation ne doit en sortir.
 SILENCE_PEAK = 1e-4
@@ -166,20 +179,49 @@ def _r(x: float, n: int = 3) -> float:
     return round(float(x), n)
 
 
-def _decode(path: Path, start_s: float, duration_s: Optional[float],
-            ffmpeg: str) -> np.ndarray:
+def _guard_media_file(path: Path) -> None:
+    """Refus avant tout ffmpeg : absent, symlink, manifest imbriqué.
+
+    Un playlist/manifest (HLS/DASH/ffconcat/cue/SDP…) déguisé en
+    média, même confiné dans la racine par l'appelant, ferait ouvrir
+    à ffmpeg des segments ``../``, absolus ou distants (http) :
+    lecture hors racine + egress réseau depuis un outil lecture
+    seule. Même refus que les autres moteurs
+    (``engines/_confinement.py``), par suffixe et par sniff du
+    contenu. Le message d'erreur ne porte aucun chemin serveur.
+    """
     if not path.is_file() or path.is_symlink():
         raise MusicAnalyzeError("music_not_found",
                                 "Fichier musique introuvable.")
+    try:
+        reject_nested_manifest(path)
+    except ValueError:
+        raise MusicAnalyzeError(
+            "music_manifest_refused",
+            "Playlist/manifest refusé : les références imbriquées "
+            "sortiraient du fichier analysé.") from None
+
+
+def _decode(path: Path, start_s: float, duration_s: Optional[float],
+            ffmpeg: str) -> np.ndarray:
+    _guard_media_file(path)
     dur = min(duration_s or MAX_DURATION_S, MAX_DURATION_S)
-    cmd = [ffmpeg, "-v", "error", "-nostdin"]
+    cmd = [ffmpeg, "-v", "error", "-nostdin", "-nostats",
+           "-protocol_whitelist", "file"]
     if start_s > 0:
         cmd += ["-ss", f"{start_s:.3f}"]
     cmd += ["-i", str(path), "-t", f"{dur:.3f}", "-vn",
             "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"]
+    # Cap stdout calculé sur le PCM exact attendu : un décodeur qui
+    # produit plus (fichier hostile/pathologique) est tué pendant
+    # l'exécution par run_bounded, pas bufferisé sans borne.
+    stdout_cap = int(dur * SR * 4) + _DECODE_STDOUT_MARGIN_BYTES
     try:
-        proc = subprocess.run(cmd, capture_output=True, timeout=120)
-    except (OSError, subprocess.TimeoutExpired) as exc:
+        proc = run_bounded(cmd, timeout_s=FFMPEG_TIMEOUT_S,
+                           max_stdout_bytes=stdout_cap,
+                           max_stderr_bytes=_DECODE_STDERR_CAP_BYTES,
+                           binary=True)
+    except (OSError, ProcError) as exc:
         raise MusicAnalyzeError("music_decode_failed",
                                 f"Décodage impossible : {exc}") from exc
     if proc.returncode != 0 or len(proc.stdout) < SR // 2 * 4:
@@ -191,17 +233,28 @@ def _decode(path: Path, start_s: float, duration_s: Optional[float],
 
 def _loudness(path: Path, start_s: float, duration_s: Optional[float],
               ffmpeg: str) -> dict[str, Any]:
-    """LUFS/true peak via loudnorm (mesure seule, aucun rendu)."""
-    cmd = [ffmpeg, "-v", "info", "-nostdin"]
+    """LUFS/true peak via loudnorm (mesure seule, aucun rendu).
+
+    Même confinement que ``_decode`` (manifest refusé avant ffmpeg,
+    whitelist file, lanceur borné) et ``-t`` systématique : sans
+    durée demandée, la mesure est bornée à ``MAX_DURATION_S`` comme
+    le décodage, jamais au fichier entier. Un échec de mesure reste
+    non fatal (loudness ``None``), mais un refus de confinement,
+    lui, se propage.
+    """
+    _guard_media_file(path)
+    dur = min(duration_s or MAX_DURATION_S, MAX_DURATION_S)
+    cmd = [ffmpeg, "-v", "info", "-nostdin", "-nostats",
+           "-protocol_whitelist", "file"]
     if start_s > 0:
         cmd += ["-ss", f"{start_s:.3f}"]
-    if duration_s:
-        cmd += ["-t", f"{duration_s:.3f}"]
-    cmd += ["-i", str(path), "-vn", "-af",
+    cmd += ["-t", f"{dur:.3f}", "-i", str(path), "-vn", "-af",
             "loudnorm=print_format=json", "-f", "null", "-"]
     try:
-        proc = subprocess.run(cmd, capture_output=True, timeout=120,
-                              text=True)
+        proc = run_bounded(
+            cmd, timeout_s=FFMPEG_TIMEOUT_S,
+            max_stdout_bytes=_LOUDNESS_STDOUT_CAP_BYTES,
+            max_stderr_bytes=_LOUDNESS_STDERR_CAP_BYTES)
         blocks = re.findall(r"\{[^{}]*\"input_i\"[^{}]*\}", proc.stderr)
         data = json.loads(blocks[-1]) if blocks else {}
         return {"lufs": _r(float(data["input_i"]), 2),

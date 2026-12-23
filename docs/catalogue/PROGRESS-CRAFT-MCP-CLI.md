@@ -2364,3 +2364,124 @@ honnête, jamais annoncé terminé.
      invalid_argument avant approbation. Verdict écrit consigné
      ici avant clôture.
   Matrice attendue après vague 23 : **511/1320 prouvées**.
+
+## Vague 24 — 2026-12-23 ~10:46–11:00 CET (coordinateur-intégrateur, séquentiel)
+
+Resync : `main = origin/main = e2e2ec5` au départ, arbre propre sauf
+ancien `docs/mcp-quantum-yourcut-staged.patch` exclu/non touché.
+Mémoire ~1,0 Go disponibles, load faible : séquentiel strict, aucun
+sous-agent parallèle (réduction documentée, règle saturation Nlox —
+15 agents demandés mais jamais au prix de la saturation). Deadline
+initiale 10:37 CET dépassée sans achèvement total : continuation
+honnête, jamais annoncé terminé.
+
+### Nouveau travail prouvé (séparé du préexistant)
+- **Branchements vague 24** dans `color_update` (même patron que
+  vagues 18-23 : core borné, schéma MCP, catalogue, manifeste
+  régénéré) : **461 gestion colorimétrique avancée**
+  `color_space_convert` (enum fermé off/bt601_to_bt709/
+  bt709_to_bt2020/bt2020_to_bt709, filtre ffmpeg colorspace
+  primaires+matrice), **463 HDR** `hdr_delivery` (off/pq/hlg,
+  zscale BT.709 SDR vers BT.2020 PQ ST2084 / HLG ARIB STD-B67 ;
+  rendu timeline 8 bits déclaré, pas un master HDR 10 bits
+  certifié ni métadonnées MaxCLL, limite déclarée) et **464 SDR**
+  `sdr_delivery` (off/from_pq/from_hlg, source déclarée HDR
+  BT.2020, zscale inverse + tonemap hable vers BT.709 ; HDR et
+  SDR simultanés refusés avant approbation).
+- **Matrice +5 promotions** sur preuve exécutée par ligne (harnais
+  rejouable `docs/catalogue/vague24/`, 80,1 s, projets jetables,
+  approbations hash exact, médias synthétiques réels) :
+  **511 → 516/1320 prouvées**, 403 → 399 codées non prouvées,
+  272 → 271 à créer, 82 moteur séparé, 52 matériel/cloud/licence
+  inchangés. 463 pq zone claire rendu 124,5 vs neutre 236,5, hlg
+  151,9 ; 464 from_hlg zones (6,0 ; 255,0) vs neutre
+  (46,5 ; 236,5) ; 461 bt709_to_bt2020 rouge (170, 69, 39) vs
+  neutre (198, 28, 29), bt2020_to_bt709 (253, 0, 11) ; **456
+  comparaison de LUT** `lut_diff_get` existant prouvé (identité vs
+  chaud, 8 entrées comparées, 1 identique, écart moyen RGB
+  [0,05 ; 0,05 ; 0,025]) ; **451 grading par calques** deux effets
+  color empilés sur le même clip (calque1 brightness=0,2 rendu
+  (255, 86, 87), calque1+calque2 saturation_amount=0 rendu
+  (136, 138, 135) gris, pas un calque d'ajustement multi-clips).
+  Négatifs fermés avant approbation : color_space_convert=aces,
+  hdr_delivery=dolby_vision, sdr_delivery=bt709, hdr+sdr
+  simultanés, primaires libres, expression libre. MD+JSON
+  ensemble, écarts 0, `test_registry` aligné même commit,
+  `ai_tool` corrigé vers l'outil réel branché.
+- **2 candidates tentées non prouvées, dites telles quelles** :
+  460 ACES (aucun pipeline IDT/ODT/RRT branché, enum libre
+  refusé, pas de faux ACES), 462 espaces personnalisés (aucun
+  paramètre primaires libres accepté).
+- **Tests** : suite MCP complète `unittest discover
+  yourcut/mcp/tests` **826 tests OK**, parité CLI
+  `test_parite_cli_vague2` **8 tests OK**, CLI `test_cli`
+  **26 tests OK**, `test_registry` + `test_vague24_branchements`
+  **15 tests OK**, manifeste régénéré `--check` OK (85 outils,
+  hash `sha256:367fc131…`). Commit YourCut `cad51e9` poussé sur
+  `main`. Relais machine relancé sur le nouveau dispatch (ancien
+  arrêté proprement, log `capacités=85`).
+
+### Lot quantum-mcp v1.38.0 prouvé live
+- Worktree frais `quantum-mcp-vague24` depuis `origin/main`
+  `b1e92a7` (dépôt principal sale non touché).
+  `server/data/yourcut-tools.json` régénéré depuis le manifeste
+  YourCut `sha256:367fc131…` + specs serveur locales : exactement
+  5 schémas changés (color_update, effect_add, effect_update,
+  plan_preview, timeline_apply_operations) et 1 description
+  (color_update), aucun autre écart sur les 85 outils. Guide
+  **v1.38.0** (compteurs exacts inchangés 199 outils, 92
+  yourcut.*, 85 dispatch ; phrase vague 24 ajoutée). **npm test
+  512/512** (racine). Commit quantum-mcp `92b9f57` poussé sur
+  `main`. Connecteur `custom.quantum-mcp` aligné v1.38.0
+  (tests 4/4).
+- **Preuve MCP live lecture seule** (connecteur Quantum,
+  `ecosystem.guide` **v1.38.0** lu en premier, phrase vague 24
+  présente, déploiement prouvé par le guide servi) : `tools/list`
+  = **199 outils, 92 `yourcut.*`**, schéma live `color_update`
+  contient color_space_convert/hdr_delivery/sdr_delivery en
+  enums fermés ; `yourcut.status` = `wired_tools: 85`, appareil
+  lié (2) ; **`yourcut.preset_list` réel dispatché** via le
+  relais relancé (catalogue relu). Écritures live non testées ce
+  lot (pas d'approbation exacte disponible), dites telles
+  quelles.
+
+### Non-vérifiés / reste
+- Matrice : **516/1320 prouvées**, 399 codées non prouvées + 271
+  à créer restantes, même méthode harnais rejouable ; le schedule
+  `yourcut-craft-mcp-cli-10min` continue toutes les 10 minutes.
+- Composition multi-pistes vidéo simultanée toujours non
+  modélisée au rendu ; AAF/Illustrator/encodage matériel/grading
+  par nœuds/ACES/espaces personnalisés non exposés ; voix Kokoro
+  non provisionnée (`engine_unavailable` honnête) ; HDR = zscale
+  PQ/HLG en rendu timeline 8 bits (pas master 10 bits, pas
+  MaxCLL/mastering, pas écran HDR réel), calques = effets color
+  empilés sur un clip (pas calque d'ajustement multi-clips).
+- Lumetri, reframe autonome/outpainting, doublon voix,
+  shake_gros (verdict Nlox) : toujours non branchés, étiquetés.
+- Appareil YourCut de Nlox écran verrouillé toujours non prouvé ;
+  cloud `waiting_pairing` inchangé ; doublon schedules 10/55 min.
+- Écritures live color_space_convert/hdr_delivery/sdr_delivery
+  via MCP Quantum : non testées (approbation exacte requise),
+  prouvées localement par harnais seulement.
+- **Claude : route indisponible depuis ce run, aucun verdict
+  inventé, lot non clos.** Pack de revérification exact pour
+  Claude (via Nlox, navigateur claude.com, MCP Quantum connecté,
+  guide v1.38.0 déployé) :
+  1. `ecosystem.guide` → version **1.38.0** attendue.
+  2. `tools/list` → **199 outils, 92 yourcut.*** ; schéma
+     `color_update` contient color_space_convert enum
+     off/bt601_to_bt709/bt709_to_bt2020/bt2020_to_bt709,
+     hdr_delivery off/pq/hlg, sdr_delivery off/from_pq/from_hlg.
+  3. `yourcut.status` → wired_tools **85**, device_linked true.
+  4. `yourcut.preset_list` → dispatché, catalogue relu.
+  5. Écriture approuvée (approbation exacte Nlox d'abord) :
+     color_update hdr_delivery=pq sur dégradé → zone claire
+     codée PQ assombrie mesurée ; sdr_delivery=from_hlg →
+     remappage SDR BT.709 mesuré ; color_space_convert=
+     bt709_to_bt2020 sur rouge saturé → canal vert relevé ;
+     lut_diff_get sur deux .cube → écart mesuré.
+  6. Test négatif : écriture sans approbation → refus propre,
+     rien exécuté ; color_update hdr_delivery=pq +
+     sdr_delivery=from_pq → refus invalid_argument avant
+     approbation. Verdict écrit consigné ici avant clôture.
+  Matrice attendue après vague 24 : **516/1320 prouvées**.

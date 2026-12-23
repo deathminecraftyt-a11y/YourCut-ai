@@ -5,9 +5,11 @@
 #
 # Déploiement : Render > New > Blueprint > ce dépôt.
 # Secrets à définir dans Render (jamais dans ce fichier) :
-#   1er démarrage : YOURCUT_PAIRING_CODE (yourcut.pairing_start)
-#   ensuite       : YOURCUT_DEVICE_ID + YOURCUT_DEVICE_TOKEN,
-#                   et retirer YOURCUT_PAIRING_CODE.
+#   voie durable (recommandée) : appairer d'abord en local dédié
+#   (voir la doc), puis YOURCUT_DEVICE_ID + YOURCUT_DEVICE_TOKEN,
+#   et laisser YOURCUT_PAIRING_CODE absent.
+#   YOURCUT_PAIRING_CODE direct = repli seulement : code 10 min
+#   contre un rebuild Docker, jeton non extractible du conteneur.
 services:
   - type: web
     name: yourcut-cloud

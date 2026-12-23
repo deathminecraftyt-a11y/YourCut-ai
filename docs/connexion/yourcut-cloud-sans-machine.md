@@ -19,11 +19,16 @@ MCP Quantum unique, comme Wiki.
 - `Dockerfile.cloud` : `python:3.12-slim` + ffmpeg, utilisateur
   non-root, copie du seul paquet `yourcut/` (jamais `craft/`).
 - `render.yaml` : blueprint Render Free (service web Docker).
-- Appairage par secrets de l'hébergeur uniquement :
-  `YOURCUT_PAIRING_CODE` au premier démarrage, puis
-  `YOURCUT_DEVICE_ID` + `YOURCUT_DEVICE_TOKEN` (réinjection à
-  chaque redéploiement, disque éphémère oblige). Aucun secret
-  dans le dépôt, le chat ou les journaux.
+- Appairage par secrets de l'hébergeur uniquement, voie
+  durable recommandée : appairer d'abord en local dans un état
+  dédié, puis poser `YOURCUT_DEVICE_ID` + `YOURCUT_DEVICE_TOKEN`
+  dans Render (réinjection à chaque redéploiement, disque
+  éphémère oblige) et laisser `YOURCUT_PAIRING_CODE` absent.
+  Le code direct dans Render n'est qu'un repli : code de 10 min
+  contre un rebuild Docker complet, et jeton créé dans le
+  conteneur jamais extractible (nouvel appairage à chaque
+  redéploiement). Aucun secret dans le dépôt, le chat ou les
+  journaux.
 - Sans appairage : `waiting_pairing` honnête, aucun faux
   appareil « en ligne » côté MCP.
 
@@ -37,29 +42,74 @@ pas fait, aucun outil `yourcut.*` ne répond depuis le cloud, et
 d'appareil (`device_id: null` ; une fois appairé, `device_id` non
 secret sera visible publiquement sur cette URL, c'est assumé).
 
-L'appairage restant est un **geste parent/Nlox uniquement** : générer
-le code via `yourcut.pairing_start` dans le MCP Quantum, puis le
-coller comme secret `YOURCUT_PAIRING_CODE` **dans Render** (jamais
-dans le dépôt, le chat ou un rapport) et redéployer aussitôt (code
-10 min, usage unique). Aucun agent ne génère ni ne manipule ce code
-à sa place.
+L'appairage restant est un **geste Nlox uniquement** : aucun agent
+ne génère, ne voit ni ne manipule le code d'appairage ou le jeton.
+La séquence exacte (voie durable, sans course contre les 10 min du
+code) est ci-dessous ; tant que ses 3 preuves ne sont pas vertes,
+l'état annoncé est « secrets posés, en cours de preuve », jamais
+« connecté ».
 
-## Déploiement (gestes restants)
+## Déploiement (gestes restants, séquence exacte)
 
 1. Render (compte existant de Nlox) > New > Blueprint > dépôt
-   `YourCut-ai` → service `yourcut-cloud` (plan Free).
-2. Dans Claude / MCP Quantum : `yourcut.pairing_start` → code
-   10 min. Le coller **dans Render** comme secret
-   `YOURCUT_PAIRING_CODE`, redéployer immédiatement.
-3. Vérifier `https://yourcut-cloud.onrender.com/health`
-   (`paired: true`, `relay_alive: true`), puis
-   `yourcut.device_status` : « YourCut (cloud) » en ligne.
-4. Durcir : récupérer device_id + jeton ? Le jeton ne ressort
-   jamais du conteneur par design. Voie durable sans extraction :
-   laisser le code d'appairage consommé (usage unique, il ne sert
-   plus) — **mais** au prochain redéploiement l'état éphémère est
-   perdu et il faudra un nouveau code (nouvel appareil, ancien à
-   révoquer). Pour éviter ça : phase 2 ci-dessous.
+   `YourCut-ai` → service `yourcut-cloud` (plan Free). **Déjà
+   fait** au 2026-12-23 : le service répond `waiting_pairing`.
+2. Précondition sans secret : `/health` répond toujours
+   `waiting_pairing` / `paired: false` ; sinon s'arrêter et
+   relire l'état réel. Machine contrôlée par Nlox, écran non
+   partagé, aucun agent dans la session terminal. État dédié
+   cloud (ne pas réutiliser l'état du relais machine : même
+   identité pollant des deux côtés), coffre fichier explicite.
+3. Appairage local dédié (Nlox seul, dans la fenêtre de 10 min) :
+   générer le code via `yourcut.pairing_start` dans le MCP
+   Quantum, puis aussitôt, depuis le dépôt `YourCut-ai` :
+
+   ```bash
+   read -rsp 'Code appairage: ' CODE; printf '%s\n' "$CODE" | python3 -m yourcut.mcp.relay_daemon --state-dir ~/.local/state/yourcut-cloud-pairing --vault file pair --device-name "YourCut (cloud)"; unset CODE
+   ```
+
+   Code lu sur stdin (jamais en argv, visible dans `ps`), masqué
+   à la saisie, absent de l'historique shell. En cas d'échec,
+   noter le seul `code` d'erreur ; un seul nouvel essai avec un
+   code frais, puis arrêt et diagnostic après deux échecs sans
+   nouveau diagnostic. Ne jamais lancer `run`/`supervise` depuis
+   cet état : cette identité ne doit poller que depuis le cloud.
+4. Preuve locale sans secret :
+   `python3 -m yourcut.mcp.relay_daemon --state-dir ~/.local/state/yourcut-cloud-pairing --vault file status`
+   → `paired: true`, `device_id` non nul (non secret, à
+   conserver), `token_in_vault: true`,
+   `vault_backend: "file-0600"`, `revocation: "not_checked"`.
+5. Injection Render (Nlox seul, sans expiration) : dashboard
+   Render → service `yourcut-cloud` → Environment/secrets.
+   `YOURCUT_DEVICE_ID` = le `device_id` de l'étape 4.
+   `YOURCUT_DEVICE_TOKEN` = contenu du fichier
+   `~/.local/state/yourcut-cloud-pairing/device-token`, ouvert
+   par Nlox seul dans un éditeur (pas de `cat` : scrollback et
+   captures), copié-collé directement dans le champ secret,
+   éditeur fermé sans enregistrer, presse-papiers écrasé
+   ensuite. Vérifier `YOURCUT_PAIRING_CODE` **absent** (le
+   retirer s'il traîne d'un essai antérieur).
+   `YOURCUT_DEVICE_NAME` vaut déjà `YourCut (cloud)`.
+   Enregistrer, redéployer une fois, attendre la fin : aucune
+   course, l'identité adoptée (`adopt_device`) n'expire pas.
+6. Preuves dans cet ordre, avant toute annonce « connecté » :
+   (a) `GET https://yourcut-cloud.onrender.com/health` →
+   `status: "online"`, `paired: true`, `relay_alive: true`,
+   `heartbeat_age_s` petit, `device_id` égal à celui de
+   l'étape 4, `error: null` ; (b) `yourcut.device_status` via
+   le MCP Quantum unique → « YourCut (cloud) » en ligne ;
+   (c) une lecture réelle, ex. `yourcut.project_list`, réponse
+   réelle (liste même vide). Pour attribuer (c) au cloud sans
+   ambiguïté, mettre le relais machine Muse en pause le temps
+   du contrôle : les deux appareils annoncent les mêmes
+   capacités. Une fois le cloud prouvé, éteindre/révoquer le
+   relais machine pour n'avoir qu'un seul YourCut.
+7. Nettoyage après preuves vertes (décision Nlox, défaut
+   recommandé) : supprimer le fichier local `device-token` et
+   l'état dédié en gardant le `device_id` noté ; la copie de
+   référence devient le secret Render. Contrepartie : secret
+   Render perdu = nouvel appairage et révocation de l'ancien.
+   Supprimer le fichier local ne révoque rien côté serveur.
 
 ## Limites honnêtes du gratuit
 

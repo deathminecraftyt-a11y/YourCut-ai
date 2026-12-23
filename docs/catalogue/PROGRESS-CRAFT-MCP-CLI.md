@@ -437,3 +437,115 @@ aucun sous-agent.
      interchange négatif → refus sans artefact.
   6. Test négatif : écriture sans approbation → refus propre,
      rien exécuté. Verdict écrit consigné ici §6 avant clôture.
+
+## Vague 5 — 2026-12-23 ~03:40–03:58 CET (coordinateur-intégrateur, séquentiel)
+
+Resync : YourCut-ai `main` = `origin/main` `cd412ae`, arbre propre sauf
+l'ancien `docs/mcp-quantum-yourcut-staged.patch` (exclu, non touché) ;
+mémoire ~444–585 Mo disponibles, load faible → séquentiel, aucun
+sous-agent parallèle, aucune collision de vague parallèle détectée.
+
+### Fait prouvé (nouveau travail)
+- **4 modules validation pure branchés dans les outils existants**
+  (registre gelé, 85 dispatch inchangés, parité CLI automatique même
+  serveur) :
+  1. `soundcraft_bounce_qa` → `audio_bounce_create` : validation
+     source unique avant approbation (stems+preset/normalize =
+     `unsupported_combination`, preset+normalize, plage > 4 h refusés),
+     artefacts confinés vérifiés avant publication (symlink/.part/
+     extension/homonymes), `measurements.qa` = verdict loudness
+     BS.1770 pass/warn/fail/silent/unmeasured. Non branchés dits tels
+     quels : re-mesure du fichier publié (`qa.remeasured_file=false`,
+     pas de `compare_measurements`), `plan_stem_names` (noms moteur).
+  2. `effectcraft_typed_ops` → `effect_catalog` sert `typed_ops` +
+     `typed_presets` (expansion exacte) et `effect_add`/`effect_update`
+     acceptent `typed_preset` (shake_petit/shake_moyen/punch_drop/
+     punch_petit/velocity_u/reframe_fond_flou) expansé en paramètres
+     explicites de l'opération du plan approuvé ; conflit avec
+     preset/paramètres fins et kind incompatible = refus typés.
+     `shake_gros` exclu du schéma (non validé Nlox) : paramètres
+     explicites seulement, étiqueté dans le catalogue.
+  3. `effectcraft_color_ops` → `effect_catalog.color_ops` (catalogue
+     corrigé : couleur timeline réelle = `color_update` paramètres
+     fins brightness/contrast/saturation_amount/temperature/tint/
+     gamma) + `LutApplyRequest`/`ColorMatchRequest` valident
+     `lut_apply`/`color_match_apply` avant approbation. Non branchés
+     dits tels quels : grade Lumetri 18 paramètres
+     (`lumetri_wired=false`, aucun outil ne l'exécute), reframe
+     autonome miroir/outpainting, `parse_unified_request`.
+  4. `render_export_ops` → rollback `render_batch_create` classé
+     honnêtement (annulé prouvé / annulation demandée / déjà terminal
+     / à vérifier) via `rollback_started_jobs` +
+     `format_batch_partial_failure`. Non branchée dite telle quelle :
+     conversion voix, doublon voice_generate/voice_synthesize non
+     tranché (décision produit/registre).
+- **Matrice MD/JSON réconciliée sans perte** : 57 écarts de statut
+  rétro-portés MD → JSON (preuves ajoutées, jamais écrasées) + 28
+  preuves MD anciennes absentes du JSON aussi rétro-portées ;
+  preuves JSON 320189 → 334735 caractères, 0 preuve perdue vérifiée
+  par comparaison HEAD, 1320 lignes des deux côtés, écarts restants
+  **0**, `valider_matrice()` ok=True. Compteurs concordants :
+  **33 prouvées / 871 codées / 282 à créer / 82 moteur séparé /
+  52 matériel-cloud-licence**. Aucune promotion nouvelle : le 33 est
+  celui déjà affirmé par le MD avec preuves du 2026-12-22, pas un
+  reclassement de cette vague ; `test_registry.py` aligné (33, ids
+  exactes) dans le même commit.
+- **Tests relancés sur arbre figé** : MCP **737 OK** (193 s, dont
+  nouveau `test_vague5_modules_branches` 7 tests, bounce SoundCraft
+  réel, rollback batch), CLI **32 OK**, manifeste régénéré
+  (85 outils, sha256:2b6cbf20…) `--check` vert, parité CLI incluse.
+- **Commits poussés** : YourCut-ai `03c6da7` sur `main` ;
+  quantum-mcp `ee6eb5f` sur `main` (worktree propre
+  `quantum-mcp-vague5` depuis `origin/main` `ed8aa2f`,
+  `yourcut-tools.json` régénéré depuis le manifeste, hashes de
+  schémas concordants 85/85, seuls effect_add/effect_update/
+  audio_bounce_create changés ; guide **v1.26.0**, compteurs exacts
+  inchangés **199 outils, 92 `yourcut.*` (7 méta + 85 dispatch)** ;
+  `npm test` **512/512 OK**). Connecteur `custom.quantum-mcp` aligné
+  v1.26.0 (allowlist inchangée, aucun nouvel outil), tests 4/4 OK.
+- **Relais machine relancé** sur le nouveau code (ancien processus
+  arrêté proprement, `scripts/yourcut-relay-start.sh`, log
+  `capacités=85`).
+- **Preuve MCP live lecture seule** (connecteur Quantum,
+  `ecosystem.guide` **v1.26.0** lu en premier) : `tools/list` =
+  **199 outils, 92 `yourcut.*`**, `effect_add`/`effect_update`
+  déclarent `typed_preset` (6 presets, sans shake_gros),
+  `audio_bounce_create` déclare le verdict qa ; `yourcut.status` =
+  `wired_tools: 85`, appareil lié ; **`yourcut.effect_catalog` réel**
+  = 22 entrées + `typed_presets` (shake_petit expansé : amplitude 5,
+  fréquence 14, decay 10, preset nlox_shake_small) + `color_ops`
+  (`lumetri_wired=false`) ; `cli.catalog {project:yourcut}` = **92
+  commandes**. Donc les branchements vague 5 sont utilisables par une
+  IA via le MCP live en lecture ; écritures live (typed_preset en
+  plan approuvé, bounce QA réel) non testées ce lot (pas
+  d'approbation exacte disponible), dites telles quelles.
+
+### Non-vérifiés / reste
+- Écriture live approuvée vague 5 : effect_add typed_preset en plan
+  approuvé puis relecture timeline, audio_bounce_create réel avec
+  `measurements.qa`, refus live stems+preset avant approbation.
+- Matrice **33/1320 inchangée** en promotions ; 871 codées non
+  prouvées restantes, promotions uniquement sur preuve par ligne.
+- Lumetri 18 paramètres, reframe autonome/outpainting, doublon voix,
+  re-mesure bounce fichier, shake_gros (verdict Nlox) : non branchés.
+- Appareil YourCut de Nlox écran verrouillé toujours non prouvé ;
+  cloud `waiting_pairing` inchangé ; doublon schedules 10/55 min.
+- **Claude : route indisponible depuis ce run, aucun verdict
+  inventé, lot non clos.** Pack de revérification exact pour Claude
+  (via Nlox, navigateur claude.com, MCP Quantum connecté) :
+  1. `ecosystem.guide` → version **1.26.0** attendue.
+  2. `tools/list` → **199 outils, 92 yourcut.*** ;
+     effect_add/effect_update portent `typed_preset` (6 valeurs,
+     pas shake_gros).
+  3. `yourcut.status` → wired_tools **85**, device_linked true.
+  4. `yourcut.effect_catalog` → `typed_presets.shake_petit.params`
+     (amplitude_px 5, preset nlox_shake_small), `color_ops`
+     lumetri_wired=false.
+  5. Écriture approuvée (approbation exacte Nlox d'abord) :
+     plan_preview effect.add expansé shake_petit → effect_add
+     `typed_preset=shake_petit` plan approuvé → timeline_get relit ;
+     audio_bounce_create mix preset shorts-youtube approuvé →
+     measurements.qa.status lu ; stems+preset → refus
+     `unsupported_combination` sans approbation demandée.
+  6. Test négatif : écriture sans approbation → refus propre, rien
+     exécuté. Verdict écrit consigné ici §6 avant clôture.

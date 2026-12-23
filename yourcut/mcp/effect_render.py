@@ -249,6 +249,50 @@ def color_filters(params: Mapping) -> list[str]:
             f"{_sel['selective_magenta']:.4f} "
             f"{_sel['selective_yellow']:.4f} "
             f"{_sel['selective_black']:.4f}'")
+    # Vague 19 : sélection par couleur HSL (huesaturation, famille
+    # en enum fermé validée par le core ; strength interne fixe 2,
+    # teinte divisée d'autant pour garder ±180° à shift ±1),
+    # isolation d'une couleur (complément désaturé), plage de
+    # luminance (geq à expression construite par le moteur depuis
+    # des nombres bornés, jamais d'expression libre).
+    _HSL = {"reds": "r", "yellows": "y", "greens": "g",
+            "cyans": "c", "blues": "b", "magentas": "m"}
+    _hsl = {k: float(params.get(k, 0.0)) for k in (
+        "hsl_hue_shift", "hsl_saturation_shift",
+        "hsl_intensity_shift")}
+    if any(_hsl.values()):
+        _range = str(params.get("hsl_range", "reds"))
+        if _range not in _HSL:
+            raise ValueError(f"hsl_range refusé : {_range!r}")
+        chain.append(
+            f"huesaturation=colors={_HSL[_range]}"
+            f":hue={90.0 * _hsl['hsl_hue_shift']:.4f}"
+            f":saturation={_hsl['hsl_saturation_shift']:.4f}"
+            f":intensity={_hsl['hsl_intensity_shift']:.4f}"
+            ":strength=2")
+    _isolate = params.get("isolate_range")
+    if _isolate is not None:
+        if str(_isolate) not in _HSL:
+            raise ValueError(
+                f"isolate_range refusé : {_isolate!r}")
+        _others = "+".join(v for k, v in _HSL.items()
+                            if k != str(_isolate))
+        chain.append(
+            f"huesaturation=colors={_others}"
+            ":saturation=-1:strength=2")
+    _luma_shift = float(params.get("luma_shift", 0.0))
+    if _luma_shift:
+        _lo = float(params.get("luma_min", 0.0))
+        _hi = float(params.get("luma_max", 1.0))
+        if not 0.0 <= _lo <= _hi <= 1.0:
+            raise ValueError(
+                f"plage de luminance refusée : {_lo}..{_hi}")
+        chain.append(
+            "geq=lum='if(between(lum(X,Y),"
+            f"{255.0 * _lo:.2f},{255.0 * _hi:.2f}),"
+            "clip(lum(X,Y)+"
+            f"{255.0 * _luma_shift:.2f},0,255),lum(X,Y))'"
+            ":cb='cb(X,Y)':cr='cr(X,Y)'")
     temp = float(params.get("temperature", 0.0))
     tint = float(params.get("tint", 0.0))
     if temp or tint:

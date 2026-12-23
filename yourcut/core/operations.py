@@ -185,7 +185,25 @@ EFFECT_PARAM_SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
         "selective_cyan": (-1.0, 1.0),
         "selective_magenta": (-1.0, 1.0),
         "selective_yellow": (-1.0, 1.0),
-        "selective_black": (-1.0, 1.0)}),
+        "selective_black": (-1.0, 1.0),
+        # Vague 19 : sélection par couleur HSL (famille en enum
+        # fermé + décalages teinte/saturation/intensité -1..1
+        # appliqués dans la sélection seule, filtre huesaturation),
+        # isolation d'une couleur (les autres familles désaturées),
+        # sélection par plage de luminance (luma_min/max 0..1,
+        # décalage de luminance -1..1 dans la plage seule, geq
+        # borné construit par le moteur, jamais d'expression libre).
+        "hsl_range": frozenset({
+            "reds", "yellows", "greens", "cyans", "blues",
+            "magentas"}),
+        "hsl_hue_shift": (-1.0, 1.0),
+        "hsl_saturation_shift": (-1.0, 1.0),
+        "hsl_intensity_shift": (-1.0, 1.0),
+        "isolate_range": frozenset({
+            "reds", "yellows", "greens", "cyans", "blues",
+            "magentas"}),
+        "luma_min": (0.0, 1.0), "luma_max": (0.0, 1.0),
+        "luma_shift": (-1.0, 1.0)}),
     # Lot B (2026-12-23) : noms préfixés quand le nom nu collisionne
     # avec les keyframes bundle (scale/x/y/opacity/amount) — un
     # paramètre statique et des keyframes doivent coexister.
@@ -357,6 +375,10 @@ def validate_effect_params(kind: Any, params: Any) -> dict[str, Any]:
                 + resolved.get("crop_bottom", 0.0) >= 1.0:
             raise ValueError(
                 "crop_top + crop_bottom >= 1 : image vide, refus")
+    if kind == "color" and resolved.get("luma_min", 0.0) \
+            > resolved.get("luma_max", 1.0):
+        raise ValueError(
+            "luma_min > luma_max : plage de luminance vide, refus")
     if kind == "subject_track":
         seed = {"seed_x", "seed_y", "seed_w", "seed_h"} & set(resolved)
         if seed and len(seed) != 4:
@@ -421,7 +443,11 @@ def resolve_effect_params(kind: str, intensity: float,
                          "wheel_highlights_green",
                          "wheel_highlights_blue", "selective_range",
                          "selective_cyan", "selective_magenta",
-                         "selective_yellow", "selective_black"}
+                         "selective_yellow", "selective_black",
+                         "hsl_range", "hsl_hue_shift",
+                         "hsl_saturation_shift",
+                         "hsl_intensity_shift", "isolate_range",
+                         "luma_min", "luma_max", "luma_shift"}
                         & set(resolved))
         resolved.setdefault("brightness", 0.0)
         resolved.setdefault(
@@ -443,6 +469,12 @@ def resolve_effect_params(kind: str, intensity: float,
                        "selective_black"):
             resolved.setdefault(_wheel, 0.0)
         resolved.setdefault("selective_range", "reds")
+        for _hsl in ("hsl_hue_shift", "hsl_saturation_shift",
+                     "hsl_intensity_shift", "luma_shift"):
+            resolved.setdefault(_hsl, 0.0)
+        resolved.setdefault("hsl_range", "reds")
+        resolved.setdefault("luma_min", 0.0)
+        resolved.setdefault("luma_max", 1.0)
     elif kind == "blur":
         resolved.setdefault("radius", 20.0 * intensity)
     elif kind == "rotation":
@@ -719,7 +751,15 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                                 "selective_cyan": "signed_unit",
                                 "selective_magenta": "signed_unit",
                                 "selective_yellow": "signed_unit",
-                                "selective_black": "signed_unit"}},
+                                "selective_black": "signed_unit",
+                                "hsl_range": "hsl_range",
+                                "hsl_hue_shift": "signed_unit",
+                                "hsl_saturation_shift": "signed_unit",
+                                "hsl_intensity_shift": "signed_unit",
+                                "isolate_range": "hsl_range",
+                                "luma_min": "focal",
+                                "luma_max": "focal",
+                                "luma_shift": "signed_unit"}},
     "effect.remove": {"required": {"effect_id": "id"}, "optional": {}},
     # Transition entre deux clips adjacents de la même piste ;
     # direction requise ssi wipe/slide, interdite sinon ; cut => 0 ms.
@@ -893,7 +933,7 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
         return value
     if logical in ("effect_preset", "velocity_curve_kind",
                    "reframe_mode", "pop_easing", "chroma_color",
-                   "selective_range",
+                   "selective_range", "hsl_range",
                    "bg_style", "caption_font", "caption_color",
                    "caption_background", "caption_position"):
         allowed = {"effect_preset": frozenset(EFFECT_PRESETS),
@@ -911,6 +951,9 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
                    "selective_range": frozenset({
                        "reds", "yellows", "greens", "cyans", "blues",
                        "magentas", "whites", "neutrals", "blacks"}),
+                   "hsl_range": frozenset({
+                       "reds", "yellows", "greens", "cyans", "blues",
+                       "magentas"}),
                    "reframe_mode": frozenset({"fill", "blur_fill"}),
                    "bg_style": frozenset({"cover", "mirror"})}[logical]
         if value not in allowed:
@@ -954,6 +997,15 @@ class Operation:
             raise OperationValidationError(
                 "clip.trim: start_ms, duration_ms, source_in_ms "
                 "et/ou source_duration_ms requis", kind=self.kind)
+        if self.kind == "effect.add" and isinstance(
+                self.params.get("luma_min"), (int, float)) \
+                and isinstance(self.params.get("luma_max"),
+                               (int, float)) \
+                and self.params["luma_min"] > self.params["luma_max"]:
+            raise OperationValidationError(
+                "effect.add: luma_min > luma_max, plage de "
+                "luminance vide refusée avant approbation",
+                kind=self.kind)
         if self.kind in ("caption.set", "text.set"):
             start, end = self.params["start_ms"], self.params["end_ms"]
             if (isinstance(start, int) and isinstance(end, int)

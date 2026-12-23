@@ -347,6 +347,9 @@ _LOGICAL_SCHEMAS = {
     "selective_range": {"type": "string", "enum": [
         "reds", "yellows", "greens", "cyans", "blues", "magentas",
         "whites", "neutrals", "blacks"]},
+    # Vague 19 : famille HSL (sélection/isolation, enum fermé).
+    "hsl_range": {"type": "string", "enum": [
+        "reds", "yellows", "greens", "cyans", "blues", "magentas"]},
 }
 
 
@@ -705,7 +708,13 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "correction secondaire selective_range (enum fermé "
         "reds/yellows/greens/cyans/blues/magentas/whites/"
         "neutrals/blacks) + selective_cyan/magenta/yellow/black "
-        "-1..1) : les autres "
+        "-1..1, sélection par couleur HSL hsl_range (enum fermé "
+        "reds/yellows/greens/cyans/blues/magentas) + "
+        "hsl_hue_shift/hsl_saturation_shift/hsl_intensity_shift "
+        "-1..1 dans la sélection seule, isolation isolate_range "
+        "(même enum, autres familles désaturées), plage de "
+        "luminance luma_min/luma_max 0..1 + luma_shift -1..1 "
+        "dans la plage seule) : les autres "
         "restent neutres et intensity est alors ignorée. "
         "Pas de LUT timeline : yourcut.lut_apply "
         "produit un artefact à réimporter." + _PLAN_NOTE,
@@ -724,7 +733,11 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
                         "wheel_highlights_green",
                         "wheel_highlights_blue", "selective_range",
                         "selective_cyan", "selective_magenta",
-                        "selective_yellow", "selective_black")}},
+                        "selective_yellow", "selective_black",
+                        "hsl_range", "hsl_hue_shift",
+                        "hsl_saturation_shift",
+                        "hsl_intensity_shift", "isolate_range",
+                        "luma_min", "luma_max", "luma_shift")}},
         required=["effect_id", "clip_id", "intensity"]),
     _action_spec(
         "yourcut.voice_generate",
@@ -1908,7 +1921,11 @@ class McpServer:
                     "wheel_highlights_red", "wheel_highlights_green",
                     "wheel_highlights_blue", "selective_range",
                     "selective_cyan", "selective_magenta",
-                    "selective_yellow", "selective_black")
+                    "selective_yellow", "selective_black",
+                    "hsl_range", "hsl_hue_shift",
+                    "hsl_saturation_shift", "hsl_intensity_shift",
+                    "isolate_range", "luma_min", "luma_max",
+                    "luma_shift")
             typed = (self._typed_preset_params(a, kind)
                      if name == "yourcut.effect_update" else None)
             if typed is not None:

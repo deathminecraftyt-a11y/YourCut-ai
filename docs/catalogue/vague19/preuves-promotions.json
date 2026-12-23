@@ -1,0 +1,53 @@
+{
+  "date": "2026-12-23",
+  "vague": 19,
+  "duree_s": 25.5,
+  "prouvees": [
+    444,
+    445,
+    448
+  ],
+  "non_prouvees": [
+    51,
+    446,
+    843
+  ],
+  "resultats": [
+    {
+      "id": 444,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "sélection par couleur HSL hsl_range=reds hsl_saturation_shift=-1 rendu bande rouge RGB (82, 82, 82) vs neutre (190, 31, 30) (écart 0 vs 160), bande bleue (28, 56, 189) vs (29, 57, 190) (huesaturation, enum fermé, sélection seule corrigée)"
+    },
+    {
+      "id": 445,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "sélection par plage de luminance luma_min=0.4 luma_max=0.6 luma_shift=+0.25 rendu bande grise RGB (201, 201, 201) vs neutre (128, 128, 128), bande rouge (190, 31, 30) vs (190, 31, 30), foncée (31, 31, 31) vs (31, 31, 31) (geq borné moteur, plage seule)"
+    },
+    {
+      "id": 448,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "isolation d'une couleur isolate_range=reds rendu bande rouge RGB (188, 30, 29) (écart 159, conservée) vs neutre (190, 31, 30), bande bleue (90, 90, 90) (écart 0 vs 161, désaturée)"
+    },
+    {
+      "id": 51,
+      "prouve": false,
+      "outil": "yourcut.asset_import",
+      "detail": "import Illustrator non exposé : dépôt refusé code=1 { \"error\": { \"code\": \"unsupported_type\", \"message\": \"type non autorisé\" } }"
+    },
+    {
+      "id": 843,
+      "prouve": false,
+      "outil": "yourcut.export_interchange",
+      "detail": "export AAF non exposé : format fermé, tentative code=1 {\"error\": {\"code\": \"invalid_argument\", \"message\": \"yourcut.export_interchange : format valeur hors ['otio', 'edl', 'fcpxml', 'srt', 'vtt', 'ass'].\"}}"
+    },
+    {
+      "id": 446,
+      "prouve": false,
+      "outil": "yourcut.color_update",
+      "detail": "correction de peau non exposée : aucun preset peau branché ; la sélection HSL (444) ne vaut pas correction de peau dédiée, non promue"
+    }
+  ]
+}

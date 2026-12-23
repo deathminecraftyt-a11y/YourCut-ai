@@ -303,7 +303,16 @@ _FINE_PARAMS = {
                  "selective_black")]
              + [_param("selective_range", "enum", values=[
                  "reds", "yellows", "greens", "cyans", "blues",
-                 "magentas", "whites", "neutrals", "blacks"])],
+                 "magentas", "whites", "neutrals", "blacks"])]
+             + [_param(k, "number", min=-1, max=1) for k in (
+                 "hsl_hue_shift", "hsl_saturation_shift",
+                 "hsl_intensity_shift", "luma_shift")]
+             + [_param(k, "number", min=0, max=1) for k in (
+                 "luma_min", "luma_max")]
+             + [_param(k, "enum", values=[
+                 "reds", "yellows", "greens", "cyans", "blues",
+                 "magentas"]) for k in (
+                 "hsl_range", "isolate_range")],
 }
 
 DEFAULT_EFFECT_CATALOG: list[dict[str, Any]] = [

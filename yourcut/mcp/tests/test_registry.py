@@ -177,10 +177,15 @@ class MatriceStricteTest(unittest.TestCase):
         # branchements roues chromatiques wheel_* et correction
         # secondaire selective_* color_update, détection sync A/V
         # qa_sync av_sync offset/dérive).
-        self.assertEqual(rapport["compteur"]["prouvees_ia"], 501)
+        # Vague 19 : +3 promotions (harnais docs/catalogue/vague19/,
+        # 501 -> 504 prouvées, 3 candidates non prouvées dites :
+        # 51 Illustrator, 843 AAF, 446 correction de peau ;
+        # branchements sélection HSL hsl_*, plage de luminance
+        # luma_*, isolation isolate_range color_update).
+        self.assertEqual(rapport["compteur"]["prouvees_ia"], 504)
         self.assertEqual(rapport["compteur"]["matrice_statuts"], {
-            "a_creer": 273, "codee_non_prouvee": 412,
-            "disponible_prouvee_ia": 501,
+            "a_creer": 273, "codee_non_prouvee": 409,
+            "disponible_prouvee_ia": 504,
             "materiel_cloud_licence": 52, "moteur_separe": 82})
 
     def test_prouvees_ids_exactes(self):
@@ -199,7 +204,7 @@ class MatriceStricteTest(unittest.TestCase):
                                294, 306, 307, 311, 312, 313, 315, 316, 317, 324, 325, 336, 344, 345,
                                346, 347, 348, 349, 350, 351, 352, 353, 354, 355, 358, 375, 376, 377,
                                380, 385, 386, 387, 388, 389, 390, 393, 394, 412, 414, 415, 416, 417,
-                               418, 422, 423, 426, 427, 428, 429, 430, 431, 432, 433, 434, 435, 436, 437, 438, 439, 440, 441, 442, 443, 449, 452, 453, 454, 455, 457, 459, 466, 467, 468, 469, 470, 471,
+                               418, 422, 423, 426, 427, 428, 429, 430, 431, 432, 433, 434, 435, 436, 437, 438, 439, 440, 441, 442, 443, 444, 445, 448, 449, 452, 453, 454, 455, 457, 459, 466, 467, 468, 469, 470, 471,
                                481, 485, 486, 487, 488, 489, 490, 492, 493, 494, 495, 496, 497, 498,
                                499, 500, 501, 502, 503, 504, 505, 506, 507, 508, 509, 510, 511, 512,
                                513, 514, 515, 516, 517, 518, 520, 521, 523, 524, 525, 526, 527, 528,

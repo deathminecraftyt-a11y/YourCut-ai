@@ -146,7 +146,13 @@ FLOAT_PARAMS = {
     "selective_cyan": "selective_cyan_milli",
     "selective_magenta": "selective_magenta_milli",
     "selective_yellow": "selective_yellow_milli",
-    "selective_black": "selective_black_milli"}
+    "selective_black": "selective_black_milli",
+    # Vague 19 : sélection HSL, isolation, plage de luminance.
+    "hsl_hue_shift": "hsl_hue_shift_milli",
+    "hsl_saturation_shift": "hsl_saturation_shift_milli",
+    "hsl_intensity_shift": "hsl_intensity_shift_milli",
+    "luma_min": "luma_min_milli", "luma_max": "luma_max_milli",
+    "luma_shift": "luma_shift_milli"}
 _MILLI_PARAMS = {v: k for k, v in FLOAT_PARAMS.items()}
 _MAX_OPERATIONS = 1000
 

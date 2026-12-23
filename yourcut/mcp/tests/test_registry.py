@@ -35,7 +35,7 @@ class RegistreTest(unittest.TestCase):
         # publish_* (paquet local + refus sans connecteur, aucune
         # publication réelle) ; transition/keyframe branchés en base
         # (35 base, 3 déclarés historiques voice/render/export).
-        self.assertEqual(c["branche_reel"], 90)  # + 5 hors I + 6 SoundCraft + 2 texte + 3 proxy (L15) + 2 multicam (L16, 85 -> 90)
+        self.assertEqual(c["branche_reel"], 92)  # + 5 hors I + 6 SoundCraft + 2 texte + 3 proxy (L15) + 2 multicam (L16) + 2 Lottie (L18)
         self.assertEqual(c["branche_base"], 38)
         self.assertEqual(c["branche_canonique"], 34)
         self.assertEqual(c["declare_non_branche"], 0)
@@ -52,7 +52,7 @@ class RegistreTest(unittest.TestCase):
 
     def test_hors_coeur_jamais_dans_les_72(self):
         hors = [e for e in ENTREES if not e.coeur]
-        self.assertEqual(len(hors), 35)  # I5 + K2 + système2 + collab13 + audio6 + texte2 + proxy3 (L15) + multicam2 (L16)
+        self.assertEqual(len(hors), 37)  # I5 + K2 + système2 + collab13 + audio6 + texte2 + proxy3 (L15) + multicam2 (L16) + lottie2 (L18)
         # Budget I plein (5/5) branché hors cœur : music + 3 QA
         # P0-3 + asset_scene_list P2-9.
         self.assertEqual([e.nom for e in hors if e.registered],
@@ -71,7 +71,9 @@ class RegistreTest(unittest.TestCase):
                           "asset_proxy_create",
                           "asset_proxy_toggle",
                           # L16 multicam hors cœur (budget 4).
-                          "multicam_create", "multicam_get"])
+                          "multicam_create", "multicam_get",
+                          # L18 Lottie hors cœur (budget 2).
+                          "lottie_import", "lottie_export"])
 
     def test_gel_enregistrement(self):
         self.assertTrue(

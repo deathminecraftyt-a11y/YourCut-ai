@@ -96,10 +96,10 @@ class PublishPackageTest(unittest.TestCase):
         self.assertEqual(
             (c["coeur"], c["branche_canonique"],
              c["canonique_non_enregistre"], c["branche_reel"]),
-            (72, 34, 0, 90))  # L15 proxies + L16 multicam : 85 -> 90
+            (72, 34, 0, 92))  # L15 + L16 + L18 : 85 -> 88 -> 90 -> 92
         read = list_tools(self.root, ["quantum:yourcut:read"])
         write = list_tools(self.root, ["quantum:yourcut:write"])
-        self.assertEqual((len(read), len(write)), (42, 90))
+        self.assertEqual((len(read), len(write)), (42, 92))
         names = {t["name"] for t in write}
         for name in ("yourcut.publish_create",
                      "yourcut.publish_metric_get",

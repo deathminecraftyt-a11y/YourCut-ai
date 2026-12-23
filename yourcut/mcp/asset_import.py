@@ -67,6 +67,9 @@ BUNDLE_KINDS = ("video", "audio", "image", "texte", "lut", "police")
 _BUNDLE_TO_REGISTRY = {
     "video": "video", "audio": "audio", "image": "image",
     "lut": "lut", "texte": "captions",
+    # L18 : depot kind lottie pour yourcut.lottie_import seulement ;
+    # asset_import (media timeline) refuse ce kind (validate_import).
+    "lottie": "lottie",
 }
 _REGISTRY_TO_BUNDLE = {v: k for k, v in _BUNDLE_TO_REGISTRY.items()}
 _REGISTRY_DIRNAME = "asset-registry"
@@ -664,10 +667,17 @@ def deposit(root: str | Path, project_id: str, source: str | Path,
     if waveform:
         # L'IA voit durée/dimensions/peaks avant approbation.
         payload["waveform"] = copy.deepcopy(waveform)
-    payload["next_step_fr"] = (
-        "Transmettre asset_id, kind et sha256 à l'IA, qui appelle "
-        "yourcut.asset_import (approbation renforcée signée) pour "
-        "enregistrer l'asset dans le projet.")
+    if asset.kind == "lottie":
+        payload["next_step_fr"] = (
+            "Transmettre asset_id et sha256 à l'IA, qui appelle "
+            "yourcut.lottie_import (approbation renforcée signée) "
+            "pour importer l'animation dans le projet EffectCraft "
+            "du bundle.")
+    else:
+        payload["next_step_fr"] = (
+            "Transmettre asset_id, kind et sha256 à l'IA, qui appelle "
+            "yourcut.asset_import (approbation renforcée signée) pour "
+            "enregistrer l'asset dans le projet.")
     return payload
 
 
@@ -711,6 +721,11 @@ def validate_import(root: str | Path,
             "yourcut.asset_import kind=police : aucun sniff de "
             "police dans le registre d'assets ; rien n'est importé, "
             "aucune approbation n'est demandée.")
+    if kind == "lottie":
+        raise AssetImportError(
+            "invalid_argument",
+            "yourcut.asset_import ne prend pas kind=lottie (pas un "
+            "média timeline) : utiliser yourcut.lottie_import.")
     registry_kind = _BUNDLE_TO_REGISTRY.get(kind)
     if registry_kind is None:
         raise AssetImportError(

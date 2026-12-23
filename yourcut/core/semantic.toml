@@ -388,3 +388,23 @@ commands = [
   { engine = "filmcraft", id = "file.exportFcpxml" },
   { engine = "filmcraft", id = "captions.export" },
 ]
+
+[[tool]]
+name = "yourcut.lottie_import"
+access = "write"
+scope = "quantum:yourcut:write"
+approval = "enhanced"
+destructive = false
+idempotent = false
+description = "Importer une animation Lottie (.json/.lottie) deja deposee, par asset_id confine ; cree une composition EffectCraft dans le bundle. Warnings moteur remontes."
+commands = [{ engine = "effectcraft", id = "file.importLottie" }]
+
+[[tool]]
+name = "yourcut.lottie_export"
+access = "write"
+scope = "quantum:yourcut:write"
+approval = "enhanced"
+destructive = false
+idempotent = false
+description = "Exporter une composition EffectCraft en Lottie JSON ou dotLottie dans le bundle (export_id + hash, jamais de chemin). Pertes non exprimables listees en warnings."
+commands = [{ engine = "effectcraft", id = "file.exportLottie" }]

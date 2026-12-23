@@ -204,6 +204,7 @@ _WRITE_TOOLS = (
     "yourcut.audio_mix_update", "yourcut.captions_update",
     "yourcut.color_update", "yourcut.voice_generate",
     "yourcut.render_create", "yourcut.export_interchange",
+    "yourcut.lottie_import", "yourcut.lottie_export",
     "yourcut.history_undo", "yourcut.history_redo",
     "yourcut.project_snapshot", "yourcut.job_start",
     "yourcut.job_cancel",
@@ -216,6 +217,7 @@ _WRITE_TOOLS = (
 _ENHANCED_TOOLS = frozenset({
     "yourcut.asset_import", "yourcut.render_create",
     "yourcut.voice_generate", "yourcut.export_interchange",
+    "yourcut.lottie_import", "yourcut.lottie_export",
     "yourcut.project_create",
     # Canoniques écriture vagues 2+4 : génération/rendu média.
     # clip_speed_set/text_update restent en plan, comme clip_split.

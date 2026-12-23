@@ -21,24 +21,25 @@
   },
   "counts": {
     "by_approval": {
-      "enhanced": 28,
+      "enhanced": 30,
       "none": 46,
       "plan": 16
     },
     "by_scope": {
       "quantum:yourcut:read": 42,
-      "quantum:yourcut:write": 48
+      "quantum:yourcut:write": 50
     },
     "registry": {
       "branche_base": 38,
       "branche_canonique": 34,
-      "branche_hors_coeur": 18,
-      "branche_reel": 90,
+      "branche_hors_coeur": 20,
+      "branche_reel": 92,
       "budgets_hors_coeur": {
         "audio": 6,
         "collab": 13,
         "i": 5,
         "k": 2,
+        "lottie": 2,
         "multicam": 4,
         "proxy": 3,
         "systeme": 2,
@@ -53,13 +54,14 @@
         "hors_collab": 13,
         "hors_i": 5,
         "hors_k": 2,
+        "hors_lottie": 2,
         "hors_multicam": 2,
         "hors_proxy": 3,
         "hors_systeme": 2,
         "hors_texte": 2
       },
       "plafond_dur": 120,
-      "total_max_possible": 109,
+      "total_max_possible": 111,
       "zones": {
         "ad": 12,
         "base": 38,
@@ -68,7 +70,7 @@
         "normalisation": 1
       }
     },
-    "tools_exposed": 90
+    "tools_exposed": 92
   },
   "deployment": {
     "auth": "page d'auth Quantum unique (un compte, un consentement)",
@@ -220,7 +222,7 @@
       "zone": "hors_systeme"
     }
   ],
-  "manifest_sha256": "sha256:25d10e9ec7072af451ba3d8bce238bc500470555e679660d523f62c51111d613",
+  "manifest_sha256": "sha256:f6c54ef95f3ec0cc2af2a7d7c68f5e058a04483df115459244874c71303bccf3",
   "manifest_version": "1.0.0",
   "scopes": {
     "quantum:full": {
@@ -1076,6 +1078,44 @@
         "statut": "branche",
         "vague": "base",
         "zone": "base"
+      },
+      "scope": "quantum:yourcut:write"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "approval": "enhanced",
+      "description_fr": "Exporte une composition du projet EffectCraft du bundle en Lottie JSON (format=json) ou dotLottie (format=lottie) dans exports/ via le moteur réel file.exportLottie ; comp_id opaque de lottie_import, absent = composition active. Approbation renforcée par approval_request_id. Retourne export_id, format, bytes, sha256 et warnings (pertes non exprimables), jamais de chemin ni de contenu, jamais d'écrasement.",
+      "input_schema_sha256": "sha256:81ccf0c2fe3d2782d4648d6b179eff31cb2d69b6b2dc929207da839e5cd19e5e",
+      "name": "yourcut.lottie_export",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "lottie",
+        "zone": "hors_lottie"
+      },
+      "scope": "quantum:yourcut:write"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "approval": "enhanced",
+      "description_fr": "Importe une animation Lottie (.json ou .lottie dotLottie) déjà déposée par l'utilisateur (CLI locale : yourcut import deposit --kind lottie, contenu sondé), par asset_id et sha256 exacts (jamais de chemin ni d'URL libre), dans le projet EffectCraft du bundle via le moteur réel file.importLottie. Approbation renforcée par approval_request_id : premier appel = demande déposée après validation complète (dépôt, kind, hash, moteur présent), réappel après approbation humaine = import unique. Retourne comp_id opaque, items_count et warnings moteur. Le rendu timeline de la comp n'est pas promis.",
+      "input_schema_sha256": "sha256:71d8ad8f6ab831d2f49e6f12b30f5f185dc21003283ccc27823ce4a3aafc2582",
+      "name": "yourcut.lottie_import",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "lottie",
+        "zone": "hors_lottie"
       },
       "scope": "quantum:yourcut:write"
     },

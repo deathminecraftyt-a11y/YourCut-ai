@@ -532,3 +532,22 @@ approval = "enhanced"
 allowed_params = ["sequence_id"]
 required_params = ["sequence_id"]
 server_params = ["path"]
+
+# Lottie type (L18) : import/export EffectCraft, approbation renforcee.
+[[command]]
+engine = "effectcraft"
+id = "file.importLottie"
+access = "write"
+approval = "enhanced"
+allowed_params = ["asset_id", "sha256"]
+required_params = ["asset_id", "sha256"]
+server_params = ["path"]
+
+[[command]]
+engine = "effectcraft"
+id = "file.exportLottie"
+access = "write"
+approval = "enhanced"
+allowed_params = ["comp_id", "format", "include_expressions", "text_as_shapes"]
+required_params = ["format"]
+server_params = ["path"]

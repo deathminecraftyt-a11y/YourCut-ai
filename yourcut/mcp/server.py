@@ -945,6 +945,44 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         },
         required=["format"]),
     _action_spec(
+        "yourcut.lottie_import",
+        "Importe une animation Lottie (.json ou .lottie dotLottie) "
+        "déjà déposée par l'utilisateur (CLI locale : yourcut "
+        "import deposit --kind lottie, contenu sondé), par asset_id "
+        "et sha256 exacts (jamais de chemin ni d'URL libre), dans "
+        "le projet EffectCraft du bundle via le moteur réel "
+        "file.importLottie. Approbation renforcée par "
+        "approval_request_id : premier appel = demande déposée "
+        "après validation complète (dépôt, kind, hash, moteur "
+        "présent), réappel après approbation humaine = import "
+        "unique. Retourne comp_id opaque, items_count et warnings "
+        "moteur. Le rendu timeline de la comp n'est pas promis.",
+        properties={
+            "asset_id": _ID_SCHEMA,
+            "sha256": {"type": "string",
+                       "pattern": r"^(sha256:)?[0-9a-f]{64}$"},
+        },
+        required=["asset_id", "sha256"]),
+    _action_spec(
+        "yourcut.lottie_export",
+        "Exporte une composition du projet EffectCraft du bundle "
+        "en Lottie JSON (format=json) ou dotLottie (format=lottie) "
+        "dans exports/ via le moteur réel file.exportLottie ; "
+        "comp_id opaque de lottie_import, absent = composition "
+        "active. Approbation renforcée par approval_request_id. "
+        "Retourne export_id, format, bytes, sha256 et warnings "
+        "(pertes non exprimables), jamais de chemin ni de contenu, "
+        "jamais d'écrasement.",
+        properties={
+            "comp_id": {"type": "string",
+                        "pattern": r"^comp_[0-9]{1,18}$"},
+            "format": {"type": "string",
+                       "enum": ["json", "lottie"]},
+            "include_expressions": {"type": "boolean"},
+            "text_as_shapes": {"type": "boolean"},
+        },
+        required=["format"]),
+    _action_spec(
         "yourcut.history_undo",
         "Annule le dernier lot appliqué (révision monotone). "
         "Approbation par approval_request_id, comme project_create.",
@@ -1128,7 +1166,8 @@ _ACTION_TOOLS = frozenset({
     "yourcut.project_create", "yourcut.history_undo",
     "yourcut.history_redo", "yourcut.project_snapshot",
     "yourcut.render_create", "yourcut.export_interchange",
-    "yourcut.asset_import",
+    "yourcut.asset_import", "yourcut.lottie_import",
+    "yourcut.lottie_export",
 })
 
 _FORBIDDEN_ARG_KEYS = {
@@ -2303,6 +2342,36 @@ class McpServer:
                 try:
                     return execute_import(self.root, clean)
                 except AssetImportError as exc:
+                    raise _ToolRefusal(
+                        exc.code, exc.message_fr,
+                        approval_level=decision.approval_level) from None
+        elif name in ("yourcut.lottie_import",
+                      "yourcut.lottie_export"):
+            # Validation complete avant demande (depot/kind/hash ou
+            # projet EffectCraft present, moteur present) : jamais
+            # d'approbation pour une action impossible.
+            from yourcut.mcp.lottie_tools import (
+                LottieToolError, execute_lottie_export,
+                execute_lottie_import, validate_lottie_export,
+                validate_lottie_import)
+            validate = (validate_lottie_import
+                        if name.endswith("import")
+                        else validate_lottie_export)
+            execute = (execute_lottie_import
+                       if name.endswith("import")
+                       else execute_lottie_export)
+            try:
+                clean = validate(self.root, params)
+            except LottieToolError as exc:
+                raise _ToolRefusal(
+                    exc.code, exc.message_fr,
+                    approval_level=decision.approval_level) from None
+            params = clean
+
+            def executor() -> dict[str, Any]:
+                try:
+                    return execute(self.root, clean)
+                except LottieToolError as exc:
                     raise _ToolRefusal(
                         exc.code, exc.message_fr,
                         approval_level=decision.approval_level) from None

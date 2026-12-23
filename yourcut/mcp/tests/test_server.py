@@ -36,6 +36,7 @@ WRITE_TOOLS = [
     "yourcut.audio_mix_update", "yourcut.captions_update",
     "yourcut.color_update", "yourcut.voice_generate",
     "yourcut.render_create", "yourcut.export_interchange",
+    "yourcut.lottie_import", "yourcut.lottie_export",
     "yourcut.history_undo", "yourcut.history_redo",
     "yourcut.project_snapshot", "yourcut.job_start",
     "yourcut.job_cancel",
@@ -251,7 +252,7 @@ class McpStdioTest(unittest.TestCase):
         self.assertEqual([t["name"] for t in tools],
                          READ_TOOLS + CANONICAL_READ_TOOLS)
 
-    def test_write_scope_includes_read_90_tools_annotations(self):
+    def test_write_scope_includes_read_92_tools_annotations(self):
         tools = self.list_tools("--scope", "quantum:yourcut:write")
         # Ordre des specs : canoniques lecture (sans publish_metric_get
         # ni hors I), écritures, publish_* groupés, puis hors cœur I
@@ -260,7 +261,7 @@ class McpStdioTest(unittest.TestCase):
             {t["name"] for t in tools},
             set(READ_TOOLS + CANONICAL_READ_TOOLS
                 + CANONICAL_WRITE_TOOLS + WRITE_TOOLS))
-        self.assertEqual(len(tools), 90)  # L15 proxies + L16 multicam : 85 -> 90 signalé
+        self.assertEqual(len(tools), 92)  # L15 + L16 + L18 : 85 -> 88 -> 90 -> 92 signalé
         for name in MEDIA_REFUSED_TOOLS:
             self.assertNotIn(name, [t["name"] for t in tools])
         by_name = {t["name"]: t for t in tools}
@@ -332,7 +333,7 @@ class McpStdioTest(unittest.TestCase):
 
     def test_full_scope_lists_everything(self):
         tools = self.list_tools("--scope", "quantum:full")
-        self.assertEqual(len(tools), 90)  # L15 proxies + L16 multicam : 85 -> 90 signalé
+        self.assertEqual(len(tools), 92)  # L15 + L16 + L18 : 85 -> 88 -> 90 -> 92 signalé
 
     def test_no_scope_lists_nothing_and_refuses_calls(self):
         tools = self.list_tools("--scope", "")

@@ -10,10 +10,10 @@ Diff prouvé par exécution, pas par lecture de doc : catalogue CLI
 scopes. Aucun réseau, aucun push, fichiers partagés CLI non touchés.
 
 Compteurs au 2026-12-23 (rapport vague2-agent-09-parite-cli.md) :
-72 cœur gelé + 18 branchés hors cœur = 90 dispatchables partout en
-local (vague 2 + L15 proxies asset_proxy_* + L16 multicam_* :
-85 -> 90 signalé) ;
-+ 7 méta du MCP Quantum = 97 ``yourcut.*`` après déploiement (live encore 92
+72 cœur gelé + 20 branchés hors cœur = 92 dispatchables partout en
+local (vague 2 + L15 proxies asset_proxy_* + L16 multicam_* +
+L18 Lottie : 85 -> 88 -> 90 -> 92) ;
++ 7 méta du MCP Quantum = 99 ``yourcut.*`` après déploiement (live encore 92
 au 2026-12-23). Les compteurs 77/83 sont périmés : ils ne doivent
 plus servir d'attendu nulle part.
 """
@@ -89,23 +89,23 @@ class PariteCliVague2Test(unittest.TestCase):
         cls.registre_branche = {
             e.nom_complet for e in registry.ENTREES if e.statut == "branche"}
 
-    def test_compteurs_77_90_97(self):
+    def test_compteurs_77_92_99(self):
         attendu = 72 + len(registry.BRANCHES_HORS_COEUR)
-        # Instantané daté : si ce 90 bouge, mettre à jour le rapport
-        # et régénérer le manifeste dans le même lot (L15+L16 : 85 -> 90).
-        self.assertEqual(attendu, 90)
+        # Instantané daté : si ce 92 bouge, mettre à jour le rapport
+        # et régénérer le manifeste dans le même lot (L15+L16+L18 : 85 -> 92).
+        self.assertEqual(attendu, 92)
         self.assertEqual(len(self.cli), attendu)
         self.assertEqual(len(self.cli) - 77,
-                         len(AUDIO_HORS_COEUR) + 2 + 3 + 2)
-        # + text_list/get + asset_proxy_* (L15) + multicam_* (L16)
+                         len(AUDIO_HORS_COEUR) + 2 + 3 + 2 + 2)
+        # + text_list/get + asset_proxy_* (L15) + multicam_* (L16) + Lottie (L18)
         self.assertTrue(AUDIO_HORS_COEUR <= set(self.cli))
         self.assertEqual(
             {e.nom_complet for e in registry.ENTREES
              if e.zone == "hors_audio"}, AUDIO_HORS_COEUR)
-        # 97 = 90 dispatch + 7 méta Quantum, disjoints (après
+        # 99 = 92 dispatch + 7 méta Quantum, disjoints (après
         # déploiement ; live v1.24.0 encore 83 + 7 = 90).
         self.assertEqual(len(META_QUANTUM), 7)
-        self.assertEqual(len(self.cli) + len(META_QUANTUM), 97)
+        self.assertEqual(len(self.cli) + len(META_QUANTUM), 99)
         self.assertFalse(set(META_QUANTUM) & set(self.cli))
 
     def test_ensembles_identiques_toutes_surfaces_locales(self):
@@ -143,10 +143,10 @@ class PariteCliVague2Test(unittest.TestCase):
                     entree["status"],
                     self.man[nom]["registry"]["statut"])
         self.assertEqual(Counter(e["scope"] for e in self.catalog),
-                         Counter({READ: 42, WRITE: 48}))
-        self.assertEqual(self.manifeste["counts"]["tools_exposed"], 90)
+                         Counter({READ: 42, WRITE: 50}))
+        self.assertEqual(self.manifeste["counts"]["tools_exposed"], 92)
         self.assertEqual(self.manifeste["counts"]["by_scope"],
-                         {READ: 42, WRITE: 48})
+                         {READ: 42, WRITE: 50})
 
     def test_visibilite_par_scope_defaut(self):
         # Piège n°1 (agent-07) : sans scope write, on ne voit que les

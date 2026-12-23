@@ -110,7 +110,7 @@ __all__ = [
 ]
 
 KINDS = ("video", "audio", "image", "captions", "lut", "preset",
-         "template", "project")
+         "template", "project", "lottie")
 
 # Limites par défaut (octets). Surchargeables à la construction, mais
 # jamais au-delà du plafond dur : une config piégée ne peut pas ouvrir
@@ -125,6 +125,7 @@ DEFAULT_LIMITS = {
     "preset": 5 * _MIB,
     "template": 16 * _MIB,
     "project": 64 * _MIB,
+    "lottie": 64 * _MIB,
 }
 _HARD_CAP = 8 * 1024 * _MIB
 _SAMPLE_BYTES = 64 * 1024
@@ -133,7 +134,7 @@ _CHUNK = _MIB
 _ASSET_ID_RE = re.compile(r"^asset_[A-Za-z0-9_-]{32,64}$")
 _PROJECT_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$")
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
-_STORED_NAME_RE = re.compile(r"^([0-9a-f]{64})\.([a-z0-9]{2,5})$")
+_STORED_NAME_RE = re.compile(r"^([0-9a-f]{64})\.([a-z0-9]{2,6})$")
 _PLAN_RE = re.compile(r"^ai-plan:[0-9a-f]{64}$")
 _FORMAT_EXTS = {
     "mp4": {"mp4"}, "mov": {"mov"}, "m4a": {"m4a"}, "avif": {"avif"},
@@ -142,7 +143,8 @@ _FORMAT_EXTS = {
     "mp3": {"mp3"}, "aac": {"aac"}, "png": {"png"}, "jpeg": {"jpg"},
     "gif": {"gif"}, "tiff": {"tif"}, "bmp": {"bmp"}, "webvtt": {"vtt"},
     "srt": {"srt"}, "cube": {"cube"}, "json": {"json"}, "psd": {"psd"},
-    "svg": {"svg"},
+    "svg": {"svg"}, "lottie-json": {"json"},
+    "dotlottie": {"lottie"},
 }
 
 
@@ -201,6 +203,16 @@ def sniff_content(sample: bytes) -> SniffedType | None:
     """Type d'après le contenu seul. ``None`` = hors liste blanche."""
     s = sample
     if len(s) < 4:
+        return None
+    # dotLottie (L18) : seul zip admis, et seulement si l'echantillon
+    # nomme manifest.json + animations/*.json ; la validation complete
+    # du fichier entier (central directory, bornes, JSON Lottie de
+    # chaque animation) tranche a l'import, jamais le seul sniff.
+    if s.startswith((b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08")):
+        if b"manifest.json" in s and b"animations/" in s:
+            return SniffedType("dotlottie", "lottie",
+                               frozenset({"lottie"}),
+                               "application/vnd.dotlottie+zip")
         return None
     for magic in _EXECUTABLE_MAGICS:
         if s.startswith(magic):
@@ -329,6 +341,13 @@ def _sniff_text(sample: bytes) -> SniffedType | None:
     if _CUBE_HEAD.search(text):
         return SniffedType("cube", "cube", frozenset({"lut"}),
                            "application/x-cube-lut")
+    if stripped[:1] == "{" and all(
+            _LOTTIE_KEY_RES[key].search(text)
+            for key in ("v", "fr", "ip", "op", "w", "h", "layers")):
+        # Lottie JSON (L18) : cles d'en-tete v/fr/ip/op/w/h/layers
+        # ensemble dans l'echantillon ; validation complete a l'import.
+        return SniffedType("lottie-json", "json",
+                           frozenset({"lottie"}), "application/json")
     if stripped[:1] in ("{", "["):
         # JSON : preset/template/project indiscernables par le contenu,
         # le kind déclaré tranchera ; le parse complet est fait à l'import.
@@ -419,6 +438,100 @@ def _validate_svg_payload(text: str) -> bool:
     return True
 
 
+_LOTTIE_KEY_RES = {
+    key: re.compile(r'"' + key + r'"\s*:')
+    for key in ("v", "fr", "ip", "op", "w", "h", "layers")}
+
+
+def _is_finite_number(value: object) -> bool:
+    return (isinstance(value, (int, float))
+            and not isinstance(value, bool)
+            and value == value and abs(value) != float("inf"))
+
+
+def _validate_lottie_document(doc: object) -> bool:
+    """Document Lottie borne : en-tete reel, jamais un JSON quelconque."""
+    if not isinstance(doc, dict):
+        return False
+    if not isinstance(doc.get("v"), str) or not doc["v"]:
+        return False
+    for key in ("fr", "ip", "op", "w", "h"):
+        if not _is_finite_number(doc.get(key)):
+            return False
+    if not (0 < doc["fr"] <= 240 and 0 <= doc["ip"] < doc["op"]
+            and 1 <= doc["w"] <= 16384 and 1 <= doc["h"] <= 16384):
+        return False
+    layers = doc.get("layers")
+    if not isinstance(layers, list) or len(layers) > 10000:
+        return False
+    if not all(isinstance(layer, dict) for layer in layers):
+        return False
+    assets = doc.get("assets", [])
+    return isinstance(assets, list) and len(assets) <= 10000
+
+
+def _validate_lottie_json_payload(data: bytes) -> bool:
+    text = _decode_text(data)
+    if text is None:
+        return False
+    try:
+        return _validate_lottie_document(
+            json.loads(text.lstrip("\ufeff")))
+    except (ValueError, RecursionError):
+        return False
+
+
+def _validate_dotlottie_payload(data: bytes) -> bool:
+    """dotLottie ferme : manifest + animations Lottie, bornes zip.
+
+    Refuse traversal, entrees executables, ratio de decompression
+    absurde et toute animation qui n'est pas un document Lottie.
+    """
+    import io
+    import zipfile
+    try:
+        archive = zipfile.ZipFile(io.BytesIO(data))
+        infos = archive.infolist()
+    except Exception:
+        return False
+    if not infos or len(infos) > 512:
+        return False
+    total = 0
+    names = set()
+    for info in infos:
+        name = info.filename
+        if (not name or name.startswith(("/", "\\"))
+                or ".." in name.split("/") or "\\" in name
+                or name in names):
+            return False
+        names.add(name)
+        total += info.file_size
+        if info.file_size > 256 * _MIB or total > 256 * _MIB:
+            return False
+        if (info.compress_size > 0
+                and info.file_size > 100 * info.compress_size
+                and info.file_size > _MIB):
+            return False
+    if "manifest.json" not in names:
+        return False
+    animations = [n for n in names
+                  if n.startswith("animations/") and n.endswith(".json")
+                  and "/" not in n[len("animations/"):]]
+    if not animations:
+        return False
+    try:
+        manifest = json.loads(archive.read("manifest.json"))
+        if not isinstance(manifest, dict):
+            return False
+        for name in animations:
+            if not _validate_lottie_document(
+                    json.loads(archive.read(name))):
+                return False
+    except Exception:
+        return False
+    return True
+
+
 def _validate_text_payload(fmt: str, data: bytes) -> bool:
     """Validation du fichier entier pour les formats texte (bornés)."""
     text = _decode_text(data)
@@ -437,6 +550,10 @@ def _validate_text_payload(fmt: str, data: bytes) -> bool:
         return bool(_CUBE_HEAD.search(text))
     if fmt == "svg":
         return _validate_svg_payload(text)
+    if fmt == "lottie-json":
+        return _validate_lottie_json_payload(data)
+    if fmt == "dotlottie":
+        return _validate_dotlottie_payload(data)
     return False
 
 
@@ -1115,7 +1232,7 @@ class AssetRegistry:
                     and digest != approval.expected_sha256:
                 raise _err("hash_mismatch", "contenu différent de l'approuvé")
             if sniffed.format in ("json", "webvtt", "srt", "cube",
-                                  "svg"):
+                                  "svg", "lottie-json", "dotlottie"):
                 if not _validate_text_payload(
                         sniffed.format, Path(tmp_path).read_bytes()):
                     raise _err("unsupported_type", "type non autorisé")

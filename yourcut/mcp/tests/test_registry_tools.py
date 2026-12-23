@@ -56,7 +56,9 @@ class RegistryToolsTest(unittest.TestCase):
     # -- cohérence registre / adaptateurs ----------------------------
 
     def test_branche_egale_registre(self):
-        self.assertEqual(set(BRANCHED), set(registry.BRANCHES_CANONIQUES) | set(registry.BRANCHES_HORS_COEUR))
+        # L18 : lottie_* sont des specs d'action serveur (ACTION_HORS_COEUR),
+        # pas des specs canoniques registry_tools.
+        self.assertEqual(set(BRANCHED), set(registry.BRANCHES_CANONIQUES) | (set(registry.BRANCHES_HORS_COEUR) - set(registry.ACTION_HORS_COEUR)))
         self.assertEqual(len(BRANCHED), 52)  # 34 cœur + 5 hors I + 6 SoundCraft + 2 texte + 3 proxy L15 + 2 multicam L16
         self.assertEqual((len(READ_BRANCHED), len(WRITE_BRANCHED),
                           len(PLAN_WRITE_BRANCHED),

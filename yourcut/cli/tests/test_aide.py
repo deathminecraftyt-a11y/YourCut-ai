@@ -2,7 +2,7 @@
 
 Anti-dérive : le hash de chaque inputSchema affiché par l'aide est
 recalculé (même _hash_json que docs/mcp-quantum/generer_manifeste.py)
-et comparé au manifeste déployé ; chaque paramètre des 90 specs (85 + 3 asset_proxy_* L15 + 2 multicam_* L16) doit
+et comparé au manifeste déployé ; chaque paramètre des 92 specs (85 + 3 asset_proxy_* L15 + 2 multicam_* L16 + 2 Lottie L18) doit
 apparaître dans l'aide de son outil, aucun oubli silencieux.
 """
 
@@ -44,13 +44,13 @@ class TestAideParParametre(unittest.TestCase):
     def setUpClass(cls):
         cls.specs = specs_toutes()
 
-    def test_90_outils_981_parametres(self):
-        self.assertEqual(len(self.specs), 90)
+    def test_92_outils_995_parametres(self):
+        self.assertEqual(len(self.specs), 92)
         params = sum(len(s["inputSchema"].get("properties") or {})
                      for s in self.specs.values())
         requis = sum(len(s["inputSchema"].get("required") or [])
                      for s in self.specs.values())
-        self.assertEqual((params, requis), (981, 292))
+        self.assertEqual((params, requis), (995, 301))  # +14 params L18 lottie_import/export
 
     @unittest.skipUnless(MANIFESTE.exists(),
                          "manifeste absent du paquet installé")
@@ -107,9 +107,9 @@ class TestAideParParametre(unittest.TestCase):
         self.assertIn("yourcut.color_update", texte)
         self.assertIn("yourcut tools list", texte)
 
-    def test_catalogue_enrichi_parite_90(self):
+    def test_catalogue_enrichi_parite_92(self):
         catalog = command_catalog()
-        self.assertEqual(len(catalog), 90)
+        self.assertEqual(len(catalog), 92)
         self.assertEqual({c["tool"] for c in catalog},
                          set(self.specs))
         for entree in catalog:

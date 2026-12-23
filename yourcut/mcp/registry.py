@@ -67,7 +67,8 @@ BUDGETS_HORS_COEUR = {"i": 5, "k": 2, "collab": 13, "systeme": 2,
                       "proxy": 3,  # asset_proxy_* L15 2026-12-23
                       # Multicam L16 : create/get branchés, budget 4
                       # (réserve switch/preview, jamais dans les 72).
-                      "multicam": 4}
+                      "multicam": 4,
+                      "lottie": 2}  # L18 lottie_import/export
 
 READ = "quantum:yourcut:read"
 WRITE = "quantum:yourcut:write"
@@ -77,6 +78,7 @@ WRITE = "quantum:yourcut:write"
 VERBES = frozenset({
     "get", "list", "create", "update", "set", "apply", "preview",
     "generate", "synthesize", "check", "cancel", "delete", "import",
+    "export",  # L18 lottie_export
     "revoke", "acquire", "release", "decide",  # collaboration (plan §5.3)
     "restore",  # archives seulement, voir valider_registre
 })
@@ -219,6 +221,10 @@ _HORS = [
     # aplatie bundle natif, hors cœur multicam (budget 4).
     ("multicam_create", "hors_multicam", WRITE, "multicam-L16"),
     ("multicam_get", "hors_multicam", READ, "multicam-L16"),
+    # Lottie type (L18, 2026-12-23) : import/export EffectCraft en
+    # approbation renforcee, hors coeur (budget 2).
+    ("lottie_import", "hors_lottie", WRITE, "lottie"),
+    ("lottie_export", "hors_lottie", WRITE, "lottie"),
     ("marketplace_item_list", "hors_k", READ, "K"),
     ("plugin_list", "hors_k", READ, "K"),
     ("system_capability_list", "hors_systeme", READ, "systeme"),
@@ -251,7 +257,11 @@ BRANCHES_HORS_COEUR = frozenset({
     "audio_session_create", "audio_session_update",
     "audio_bounce_create", "text_list", "text_get",
     "asset_proxy_status", "asset_proxy_create",
-    "asset_proxy_toggle", "multicam_create", "multicam_get"})
+    "asset_proxy_toggle", "multicam_create", "multicam_get",
+    "lottie_import", "lottie_export"})
+# Hors-coeur exposes en specs d'action serveur (patron asset_import),
+# pas en specs canoniques registry_tools : parite serveur ci-dessous.
+ACTION_HORS_COEUR = frozenset({"lottie_import", "lottie_export"})
 BRANCHES_CANONIQUES = frozenset({
     "template_list", "preset_list", "qa_catalog_list", "qa_check",
     "qa_file_check", "render_estimate_size", "render_estimate_time",
@@ -396,7 +406,7 @@ def valider_registre(entrees=ENTREES, alias=ALIAS) -> list[str]:
     hors = Counter(e.zone for e in entrees if not e.coeur)
     caps = {"hors_i": 5, "hors_k": 2, "hors_systeme": 2,
             "hors_collab": 13, "hors_audio": 6, "hors_texte": 2,
-            "hors_proxy": 3, "hors_multicam": 4}
+            "hors_proxy": 3, "hors_multicam": 4, "hors_lottie": 2}
     for zone, cap in caps.items():
         if hors.get(zone, 0) > cap:
             erreurs.append(f"hors_coeur_hors_cap:{zone}={hors[zone]}>{cap}")
@@ -448,7 +458,9 @@ def valider_serveur_reel() -> list[str]:
         for spec in CANONICAL_TOOL_SPECS}
     # Parité canonique exacte (durcissement tâche 6c) : le serveur
     # expose exactement les branchés du registre, scope aligné.
-    if set(canoniques_reels) != set(BRANCHES_CANONIQUES) | set(BRANCHES_HORS_COEUR):
+    if set(canoniques_reels) != (set(BRANCHES_CANONIQUES)
+                                 | (set(BRANCHES_HORS_COEUR)
+                                    - set(ACTION_HORS_COEUR))):
         erreurs_parite = [
             f"canoniques_serveur!={sorted(BRANCHES_CANONIQUES | BRANCHES_HORS_COEUR)}:"
             f"{sorted(canoniques_reels)}"]

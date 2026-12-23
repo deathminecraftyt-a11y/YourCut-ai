@@ -1474,3 +1474,97 @@ sous-agent parallèle (réduction documentée, règle saturation Nlox).
      cbr → refus invalid_argument avant approbation. Verdict
      écrit consigné ici avant clôture.
   Matrice attendue après vague 14 : **485/1320 prouvées**.
+
+## Vague 15 — 2026-12-23 ~08:38–08:56 CET (coordinateur-intégrateur, séquentiel)
+
+Resync : `main = origin/main = a003394` au départ, arbre propre sauf
+ancien `docs/mcp-quantum-yourcut-staged.patch` exclu/non touché.
+Mémoire très faible (~186 Mio disponibles) : séquentiel strict, aucun
+sous-agent parallèle (réduction documentée, règle saturation Nlox).
+
+### Nouveau travail prouvé (séparé du préexistant)
+- **Branchements couleur/PSD, implémentation réelle mesurée, bornes
+  fermées, aucune valeur libre** : (a) `color_update` gagne
+  `vibrance`/`shadows`/`midtones`/`highlights` signés -1..1 (effet
+  `color` timeline locale, **pas Lumetri**, verdict Nlox inchangé ;
+  vibrance = filtre ffmpeg `vibrance` saturation sélective, tons =
+  courbe de luminance `curves` par zone, ancrages 0,25/0,5/0,75
+  déplacés de 0,2×paramètre, extrémités fixes ; catalogue
+  d'opérations, milli-entiers plan, catalogue d'effets et schéma
+  alignés ; paramètre fin explicite = autres neutres, legacy
+  intensity inchangé) ; (b) import PSD : sniff `8BPS` en-tête validé
+  (version 1, réservés nuls, canaux 1..56, dimensions bornées,
+  profondeur/mode fermés) + format `psd` en liste blanche registre,
+  composite aplati seulement (décodeur ffmpeg psd), calques séparés
+  non promis.
+- **Matrice +5 promotions** sur preuve exécutée par ligne (harnais
+  rejouable `docs/catalogue/vague15/`, 7 candidates, 29,3 s, projets
+  jetables, approbations hash exact, clip synthétique à bandes
+  mesurables) : **485 → 490/1320 prouvées**, 419 → 414 codées non
+  prouvées, 282 à créer, 82 moteur séparé, 52 matériel/cloud/licence
+  inchangés. Lignes : 436 tons foncés bande RGB (115,115,115) vs
+  neutre (64,64,64), 437 tons moyens (179,179,179) vs (128,128,128),
+  438 tons clairs (138,138,138) vs (189,189,189), 433 vibrance
+  écart max-min 105 vs 48, 50 PSD réel importé relu format=psd
+  64x48 kind=image ; refus hors bornes avant approbation prouvé
+  (vibrance=2). MD+JSON ensemble, écarts 0, `valider_matrice()` OK,
+  `test_registry.py` aligné même commit.
+- **2 candidates tentées non prouvées, dites telles quelles** :
+  441 roues chromatiques (aucun paramètre wheels, tons = luminance
+  par zone seulement), 843 AAF (format fermé, aaf2 absent).
+- **Tests** : suite MCP complète **800 tests OK** (791 + 9 nouveaux
+  `test_vague15_branchements.py`, parité CLI incluse), suite CLI
+  **32 tests OK**, manifeste régénéré + `--check` OK (85 outils,
+  hash `sha256:feab9ddc…`). Commit YourCut `68749b3` poussé sur
+  `main`. Relais machine relancé sur le nouveau dispatch (ancien
+  arrêté proprement, log `capacités=85`).
+- **Lot quantum-mcp NON fait ce run, blocage nouveau** : le worktree
+  quantum-mcp vague14 a échoué un contrôle de risque d'exécution du
+  système ; son contenu n'a pas été exécuté/cloné/checkouté. Le
+  schéma live `color_update` ne porte donc pas encore
+  vibrance/shadows/midtones/highlights et le guide reste **v1.31.0**
+  (pas de bump v1.32.0). À reprendre par une route propre approuvée
+  (worktree frais depuis origin/main quantum-mcp, yourcut-tools.json
+  régénéré depuis le manifeste `feab9ddc…`, guide bumpé compteurs
+  exacts 199/92/85, npm test, push main, connecteur aligné).
+- **Preuve MCP live lecture seule** (connecteur Quantum,
+  `ecosystem.guide` **v1.31.0** lu en premier) : `tools/list` =
+  **199 outils, 92 `yourcut.*`**, schéma live `color_update` sans
+  vibrance (limite ci-dessus, dite telle quelle) ; `yourcut.status`
+  = `wired_tools: 85`, appareil lié (2) ; **`yourcut.preset_list`
+  réel dispatché** via le relais relancé (catalogue relu). Écritures
+  live non testées ce lot (pas d'approbation exacte disponible),
+  dites telles quelles.
+
+### Non-vérifiés / reste
+- **Prioritaire vague 16 : lot quantum-mcp** (schémas vague 15 +
+  guide v1.32.0) par route propre approuvée, puis revérification
+  live du schéma color_update.
+- Matrice : 414 codées non prouvées restantes, même méthode ;
+  composition multi-pistes vidéo simultanée toujours non modélisée
+  au rendu ; AAF/encodage matériel/roues chromatiques/correction
+  secondaire non exposés ; voix Kokoro non provisionnée
+  (`engine_unavailable` honnête).
+- Lumetri, reframe autonome/outpainting, doublon voix, shake_gros
+  (verdict Nlox) : toujours non branchés, étiquetés.
+- Appareil YourCut de Nlox écran verrouillé toujours non prouvé ;
+  cloud `waiting_pairing` inchangé ; doublon schedules 10/55 min.
+- **Claude : route indisponible depuis ce run, aucun verdict
+  inventé, lot non clos.** Pack de revérification exact pour
+  Claude (via Nlox, navigateur claude.com, MCP Quantum connecté,
+  après le lot quantum-mcp v1.32.0) :
+  1. `ecosystem.guide` → version **1.32.0** attendue.
+  2. `tools/list` → **199 outils, 92 yourcut.*** ; schéma
+     `color_update` contient vibrance/shadows/midtones/highlights
+     bornés -1..1.
+  3. `yourcut.status` → wired_tools **85**, device_linked true.
+  4. `yourcut.preset_list` → dispatché, catalogue relu.
+  5. Écriture approuvée (approbation exacte Nlox d'abord) :
+     color_update shadows=1 sur clip sombre → rendu bande foncée
+     relevée ; vibrance=1 → saturation sélective mesurée ;
+     asset_import d'un PSD déposé → relu format psd.
+  6. Test négatif : écriture sans approbation → refus propre,
+     rien exécuté ; color_update vibrance=2 → refus
+     invalid_argument avant approbation. Verdict écrit consigné
+     ici avant clôture.
+  Matrice attendue après vague 15 : **490/1320 prouvées**.

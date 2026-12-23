@@ -1,0 +1,60 @@
+{
+  "date": "2026-12-23",
+  "vague": 30,
+  "duree_s": 90.3,
+  "prouvees": [
+    240,
+    241,
+    245,
+    246,
+    247,
+    269
+  ],
+  "non_prouvees": [
+    242
+  ],
+  "resultats": [
+    {
+      "id": 240,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "flou directionnel directional_blur_strength=1 gradient rayures brut 42.5 -> angle0 1.1 (écrasé) vs angle90 42.9 (préservé, avgblur anisotrope)"
+    },
+    {
+      "id": 241,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "flou radial radial_blur_strength=1 point radial (31, 31, 31) -> (62, 62, 62) (traînée le long du rayon), point tangentiel (31, 31, 31) stable (geq 7 échantillons, centre fixe)"
+    },
+    {
+      "id": 269,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "mosaïque mosaic_strength=1 transitions damier 79 -> 27, joints tuiles moyenne 33 vs centres 132 (tuiles geq 24 px + joints sombres, distincte de la pixelisation 268)"
+    },
+    {
+      "id": 245,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "réduction du bruit vidéo video_denoise_strength=1 écart-type zone bruitée 23.2 -> 6.7 (hqdn3d spatial+temporel borné)"
+    },
+    {
+      "id": 247,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "bruit numérique digital_noise_strength=1 écart-type zone plate 0.0 -> 24.1, écart R/B 0.0 -> 25.2 (noise RGB temporel, distinct du grain pellicule mono)"
+    },
+    {
+      "id": 246,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "grain cinématographique film_grain_strength=0.8 mono revérifié séparément écart-type zone plate 0.0 -> 13.3, écart R/B 0.0 < bruit numérique 25.2 (grain luma seul)"
+    },
+    {
+      "id": 242,
+      "prouve": false,
+      "outil": "yourcut.color_update",
+      "detail": "Flou de mouvement non promu ce lot : aucun branchement pixel-motion ce lot, revérification séparée requise avant promotion"
+    }
+  ]
+}

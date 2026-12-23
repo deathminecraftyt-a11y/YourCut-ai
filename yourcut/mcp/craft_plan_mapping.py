@@ -176,6 +176,15 @@ FLOAT_PARAMS = {
         "chromatic_aberration_strength_milli",
     "effect_glow_strength": "effect_glow_strength_milli",
     "pixelate_strength": "pixelate_strength_milli",
+    # Vague 30 : mosaïque/flous/débruitage/bruit numérique.
+    "mosaic_strength": "mosaic_strength_milli",
+    "directional_blur_strength":
+        "directional_blur_strength_milli",
+    "directional_blur_angle_deg":
+        "directional_blur_angle_deg_milli",
+    "radial_blur_strength": "radial_blur_strength_milli",
+    "video_denoise_strength": "video_denoise_strength_milli",
+    "digital_noise_strength": "digital_noise_strength_milli",
     "reflection_strength": "reflection_strength_milli"}
 _MILLI_PARAMS = {v: k for k, v in FLOAT_PARAMS.items()}
 _MAX_OPERATIONS = 1000

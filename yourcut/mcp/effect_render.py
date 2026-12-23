@@ -600,6 +600,84 @@ def color_filters(params: Mapping) -> list[str]:
             f":cr='cr(X-mod(X,{_block})+{_half},"
             f"Y-mod(Y,{_block})+{_half})',"
             "format=yuv420p")
+    # Vague 30 : mosaïque (tuiles geq 6..24 px échantillonnées
+    # au centre + joints sombres 2 px entre tuiles, distincte
+    # de la pixelisation sans joints), flou directionnel
+    # (avgblur anisotrope : longueur 2..30 px répartie selon
+    # l'angle 0..90 deg), flou radial (moyenne geq de 7
+    # échantillons le long du rayon, centre fixe, écart
+    # proportionnel à la force), réduction du bruit vidéo
+    # (hqdn3d spatial+temporel borné) et bruit numérique
+    # (noise RGB temporel seul, distinct du grain pellicule
+    # mono t+u). Expressions construites par le moteur depuis
+    # des nombres bornés, jamais d'expression/chemin libre.
+    _mos = float(params.get("mosaic_strength", 0.0))
+    if _mos:
+        if not 0.0 < _mos <= 1.0:
+            raise ValueError(
+                f"mosaic_strength refusé : {_mos}")
+        _tile = 6 + int(round(18 * _mos))
+        _half = _tile // 2
+        _cx = f"X-mod(X,{_tile})+{_half}"
+        _cy = f"Y-mod(Y,{_tile})+{_half}"
+        _joint = (f"if(lt(mod(X,{_tile}),2)"
+                  f"+lt(mod(Y,{_tile}),2),0.30,1)")
+        chain.append(
+            "format=yuv444p,"
+            f"geq=lum='lum({_cx},{_cy})*{_joint}'"
+            f":cb='128+(cb({_cx},{_cy})-128)*{_joint}'"
+            f":cr='128+(cr({_cx},{_cy})-128)*{_joint}',"
+            "format=yuv420p")
+    _dir = float(params.get("directional_blur_strength", 0.0))
+    if _dir:
+        if not 0.0 < _dir <= 1.0:
+            raise ValueError(
+                f"directional_blur_strength refusé : {_dir}")
+        _ang = float(
+            params.get("directional_blur_angle_deg", 0.0))
+        if not 0.0 <= _ang <= 90.0:
+            raise ValueError(
+                "directional_blur_angle_deg refusé : "
+                f"{_ang}")
+        _len = 2.0 + 28.0 * _dir
+        _rad = math.radians(_ang)
+        _sx = max(1, int(round(_len * math.cos(_rad))))
+        _sy = int(round(_len * math.sin(_rad)))
+        chain.append(f"avgblur=sizeX={_sx}:sizeY={_sy}")
+    _radial = float(params.get("radial_blur_strength", 0.0))
+    if _radial:
+        if not 0.0 < _radial <= 1.0:
+            raise ValueError(
+                f"radial_blur_strength refusé : {_radial}")
+        def _taps(fn):
+            parts = []
+            for _k in (0.88, 0.92, 0.96, 1.0, 1.04, 1.08, 1.12):
+                _f = 1.0 + (_k - 1.0) * _radial
+                parts.append(
+                    f"{fn}(W/2+(X-W/2)*{_f:.4f},"
+                    f"H/2+(Y-H/2)*{_f:.4f})")
+            return "(" + "+".join(parts) + ")/7"
+        chain.append(
+            "format=yuv444p,"
+            f"geq=lum='{_taps('lum')}'"
+            f":cb='{_taps('cb')}'"
+            f":cr='{_taps('cr')}',"
+            "format=yuv420p")
+    _vden = float(params.get("video_denoise_strength", 0.0))
+    if _vden:
+        if not 0.0 < _vden <= 1.0:
+            raise ValueError(
+                f"video_denoise_strength refusé : {_vden}")
+        chain.append(
+            f"hqdn3d={60.0 * _vden:.2f}:{45.0 * _vden:.2f}:"
+            f"{40.0 * _vden:.2f}:{30.0 * _vden:.2f}")
+    _dnoise = float(params.get("digital_noise_strength", 0.0))
+    if _dnoise:
+        if not 0.0 < _dnoise <= 1.0:
+            raise ValueError(
+                f"digital_noise_strength refusé : {_dnoise}")
+        _alls = max(1, int(round(50 * _dnoise)))
+        chain.append(f"noise=alls={_alls}:allf=t")
     temp = float(params.get("temperature", 0.0))
     tint = float(params.get("tint", 0.0))
     if temp or tint:

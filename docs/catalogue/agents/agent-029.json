@@ -3,9 +3,9 @@
     "id": 247,
     "domain": "5. Effets visuels et filtres",
     "name": "Bruit numérique.",
-    "status": "codee_non_prouvee",
-    "evidence": "craft/effectcraft/docs/effects.md:276 ec.noise.noise Implemented GPU; docs/parite/effets.md:99 parite declarative, GUI non verifiee",
-    "ai_tool": "yourcut.effects.noise.apply",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 30 (2026-12-23, harnais docs/catalogue/vague30/): bruit numérique digital_noise_strength=1 écart-type zone plate 0.0 -> 24.1, écart R/B 0.0 -> 25.2 (noise RGB temporel, distinct du grain pellicule mono) / Preuve antérieure: craft/effectcraft/docs/effects.md:276 ec.noise.noise Implemented GPU; docs/parite/effets.md:99 parite declarative, GUI non verifiee",
+    "ai_tool": "yourcut.color_update",
     "next_action": "Prouver bout en bout via outil IA sur asset de test + capture avant/apres (GPU), puis disponible_prouvee_ia",
     "created_files": [
       "yourcut/catalogue/agent_029/spec.json",

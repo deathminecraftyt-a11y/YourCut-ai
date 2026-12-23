@@ -307,6 +307,8 @@ _LOGICAL_SCHEMAS = {
     # Lot B : types logiques des paramètres fins des 9 effets rendus.
     "blur_radius": {"type": "number", "minimum": 0, "maximum": 50},
     "angle_deg": {"type": "number", "minimum": -15, "maximum": 15},
+    "directional_angle_deg": {"type": "number", "minimum": 0,
+                              "maximum": 90},
     "signed_unit": {"type": "number", "minimum": -1, "maximum": 1},
     "saturation_amount": {"type": "number", "minimum": 0,
                           "maximum": 3},
@@ -781,7 +783,12 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "distorsion distortion_strength -1..1, aberration "
         "chromatique chromatic_aberration_strength 0..1, glow "
         "effect_glow_strength 0..1, pixelisation "
-        "pixelate_strength 0..1) "
+        "pixelate_strength 0..1, mosaïque mosaic_strength 0..1, "
+        "flou directionnel directional_blur_strength 0..1 + "
+        "directional_blur_angle_deg 0..90, flou radial "
+        "radial_blur_strength 0..1, réduction du bruit vidéo "
+        "video_denoise_strength 0..1, bruit numérique "
+        "digital_noise_strength 0..1) "
         ": les autres "
         "restent neutres et intensity est alors ignorée. "
         "Pas de LUT timeline : yourcut.lut_apply "
@@ -820,7 +827,12 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
                         "bloom_strength", "distortion_strength",
                         "chromatic_aberration_strength",
                         "effect_glow_strength",
-                        "pixelate_strength")}},
+                        "pixelate_strength", "mosaic_strength",
+                        "directional_blur_strength",
+                        "directional_blur_angle_deg",
+                        "radial_blur_strength",
+                        "video_denoise_strength",
+                        "digital_noise_strength")}},
         required=["effect_id", "clip_id", "intensity"]),
     _action_spec(
         "yourcut.voice_generate",
@@ -2028,7 +2040,12 @@ class McpServer:
                     "light_leak_side", "halation_strength",
                     "bloom_strength", "distortion_strength",
                     "chromatic_aberration_strength",
-                    "effect_glow_strength", "pixelate_strength")
+                    "effect_glow_strength", "pixelate_strength",
+                    "mosaic_strength", "directional_blur_strength",
+                    "directional_blur_angle_deg",
+                    "radial_blur_strength",
+                    "video_denoise_strength",
+                    "digital_noise_strength")
             typed = (self._typed_preset_params(a, kind)
                      if name == "yourcut.effect_update" else None)
             if typed is not None:

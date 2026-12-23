@@ -67,9 +67,9 @@
     "id": 269,
     "domain": "5. Effets visuels et filtres",
     "name": "Mosaïque.",
-    "status": "codee_non_prouvee",
-    "evidence": "craft/effectcraft/docs/effects.md:358 ec.stylize.mosaic Implemented; presets hexMosaic/mosaicFadeIn craft/effectcraft/crates/engine/presets/; pas d'outil IA prouvé",
-    "ai_tool": "yourcut.effect_mosaic_apply",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 30 (2026-12-23, harnais docs/catalogue/vague30/): mosaïque mosaic_strength=1 transitions damier 79 -> 27, joints tuiles moyenne 33 vs centres 132 (tuiles geq 24 px + joints sombres, distincte de la pixelisation 268) / Preuve antérieure: craft/effectcraft/docs/effects.md:358 ec.stylize.mosaic Implemented; presets hexMosaic/mosaicFadeIn craft/effectcraft/crates/engine/presets/; pas d'outil IA prouvé",
+    "ai_tool": "yourcut.color_update",
     "next_action": "Exposer via outil IA, rendu test + capture",
     "created_files": [
       "yourcut/catalogue/agent_031/__init__.py",

@@ -360,6 +360,18 @@ _FINE_PARAMS = {
                 _param("effect_glow_strength", "number",
                        min=0, max=1),
                 _param("pixelate_strength", "number",
+                       min=0, max=1),
+                _param("mosaic_strength", "number",
+                       min=0, max=1),
+                _param("directional_blur_strength", "number",
+                       min=0, max=1),
+                _param("directional_blur_angle_deg", "number",
+                       min=0, max=90),
+                _param("radial_blur_strength", "number",
+                       min=0, max=1),
+                _param("video_denoise_strength", "number",
+                       min=0, max=1),
+                _param("digital_noise_strength", "number",
                        min=0, max=1)],
 }
 

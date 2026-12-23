@@ -286,7 +286,24 @@ EFFECT_PARAM_SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
         "distortion_strength": (-1.0, 1.0),
         "chromatic_aberration_strength": (0.0, 1.0),
         "effect_glow_strength": (0.0, 1.0),
-        "pixelate_strength": (0.0, 1.0)}),
+        "pixelate_strength": (0.0, 1.0),
+        # Vague 30 : mosaïque mosaic_strength 0..1 (tuiles geq
+        # 6..24 px + joints sombres, distincte de la
+        # pixelisation), flou directionnel
+        # directional_blur_strength 0..1 + angle 0..90 deg
+        # (avgblur anisotrope construit par le moteur), flou
+        # radial radial_blur_strength 0..1 (échantillonnage geq
+        # le long du rayon, centre fixe), réduction du bruit
+        # vidéo video_denoise_strength 0..1 (hqdn3d spatial+
+        # temporel borné) et bruit numérique
+        # digital_noise_strength 0..1 (noise RGB temporel,
+        # distinct du grain pellicule mono t+u). Neutre 0.
+        "mosaic_strength": (0.0, 1.0),
+        "directional_blur_strength": (0.0, 1.0),
+        "directional_blur_angle_deg": (0.0, 90.0),
+        "radial_blur_strength": (0.0, 1.0),
+        "video_denoise_strength": (0.0, 1.0),
+        "digital_noise_strength": (0.0, 1.0)}),
     # Lot B (2026-12-23) : noms préfixés quand le nom nu collisionne
     # avec les keyframes bundle (scale/x/y/opacity/amount) — un
     # paramètre statique et des keyframes doivent coexister.
@@ -550,7 +567,12 @@ def resolve_effect_params(kind: str, intensity: float,
                          "distortion_strength",
                          "chromatic_aberration_strength",
                          "effect_glow_strength",
-                         "pixelate_strength"}
+                         "pixelate_strength", "mosaic_strength",
+                         "directional_blur_strength",
+                         "directional_blur_angle_deg",
+                         "radial_blur_strength",
+                         "video_denoise_strength",
+                         "digital_noise_strength"}
                         & set(resolved))
         resolved.setdefault("brightness", 0.0)
         resolved.setdefault(
@@ -601,6 +623,12 @@ def resolve_effect_params(kind: str, intensity: float,
         resolved.setdefault("chromatic_aberration_strength", 0.0)
         resolved.setdefault("effect_glow_strength", 0.0)
         resolved.setdefault("pixelate_strength", 0.0)
+        resolved.setdefault("mosaic_strength", 0.0)
+        resolved.setdefault("directional_blur_strength", 0.0)
+        resolved.setdefault("directional_blur_angle_deg", 0.0)
+        resolved.setdefault("radial_blur_strength", 0.0)
+        resolved.setdefault("video_denoise_strength", 0.0)
+        resolved.setdefault("digital_noise_strength", 0.0)
     elif kind == "blur":
         resolved.setdefault("radius", 20.0 * intensity)
     elif kind == "rotation":
@@ -914,7 +942,17 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                                 "chromatic_aberration_strength":
                                     "intensity",
                                 "effect_glow_strength": "intensity",
-                                "pixelate_strength": "intensity"}},
+                                "pixelate_strength": "intensity",
+                                "mosaic_strength": "intensity",
+                                "directional_blur_strength":
+                                    "intensity",
+                                "directional_blur_angle_deg":
+                                    "directional_angle_deg",
+                                "radial_blur_strength": "intensity",
+                                "video_denoise_strength":
+                                    "intensity",
+                                "digital_noise_strength":
+                                    "intensity"}},
     "effect.remove": {"required": {"effect_id": "id"}, "optional": {}},
     # Transition entre deux clips adjacents de la même piste ;
     # direction requise ssi wipe/slide, interdite sinon ; cut => 0 ms.
@@ -1074,7 +1112,8 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
     if logical in ("amplitude_px", "frequency_hz", "decay", "peak_pct",
                    "speed_factor", "blur_sigma", "focal",
                    "pop_scale", "pop_overshoot",
-                   "blur_radius", "angle_deg", "signed_unit",
+                   "blur_radius", "angle_deg",
+                   "directional_angle_deg", "signed_unit",
                    "saturation_amount", "scale_factor", "target_lufs",
                    "gamma", "sharpen_amount"):
         bounds = {"amplitude_px": (0.5, 120.0),
@@ -1086,6 +1125,7 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
                   "pop_overshoot": (0.0, 0.5),
                   "blur_radius": (0.0, 50.0),
                   "angle_deg": (-15.0, 15.0),
+                  "directional_angle_deg": (0.0, 90.0),
                   "signed_unit": (-1.0, 1.0),
                   "saturation_amount": (0.0, 3.0),
                   "scale_factor": (0.05, 4.0),

@@ -549,3 +549,102 @@ sous-agent parallèle, aucune collision de vague parallèle détectée.
      `unsupported_combination` sans approbation demandée.
   6. Test négatif : écriture sans approbation → refus propre, rien
      exécuté. Verdict écrit consigné ici §6 avant clôture.
+
+## Vague 6 — 2026-12-23 ~03:58–04:25 CET (coordinateur-intégrateur, séquentiel)
+
+Resync : YourCut-ai `main` = `origin/main` `3cae2cd`, arbre propre sauf
+l'ancien `docs/mcp-quantum-yourcut-staged.patch` (exclu, non touché) ;
+mémoire ~323–327 Mo disponibles → séquentiel strict, aucun sous-agent
+parallèle, aucune collision de vague parallèle détectée.
+
+### Fait prouvé (nouveau travail)
+- **38 promotions matrice sur preuve exécutée par ligne** (harnais
+  rejouable `docs/catalogue/vague6/harnais-promotions-matrice.py`,
+  résultats `docs/catalogue/vague6/preuves-promotions.json`, 76,5 s,
+  projet jetable, approbations hash exact, médias synthétiques réels) :
+  imports vidéo/audio/GIF/détection par contenu (41, 44, 45, 73),
+  import XML FCPXML aller-retour (52), détection résolution/fps/
+  codec/durée/canaux via `qa_file_check` (80, 81, 82, 83, 85 —
+  `asset_probe` ne rend que le probe stocké, dit tel quel dans la
+  preuve), saturation/température/teinte rendues et mesurées en
+  pixels (432, 434, 435), LUT 3D appliquée (452, 455), mesure LUFS
+  (553), export 1080p sondé 1920x1080 (805), fréquences
+  24/25/30/50/60/120 fps sondées sur les rendus (812–817), ratio
+  16:9 (819) et ratio personnalisé 640x480 (824), export FCPXML
+  (842) et EDL (844), API de contrôle jobs start/status/cancel
+  (1006), QA niveaux/conformité/noir/figé/silence (1153–1157) et
+  détections erreurs audio/niveaux/saturation/pistes/codec
+  (1242–1245, 1249). Aucun reclassement sans exécution : les lignes
+  candidates non prouvables par l'outil cité (ex. courbes/roues
+  Lumetri, waveform stockée, voix non provisionnée, AU macOS,
+  undo « illimité ») restent `codee_non_prouvee`.
+- **Matrice : 33 → 71 prouvées / 833 codées / 282 à créer / 82 moteur
+  séparé / 52 matériel-cloud-licence** (1320), MD+JSON ensemble
+  (JSON promu avec preuve en tête, MD régénéré `build_matrix.py`),
+  écarts MD/JSON **0**, `valider_matrice()` ok=True,
+  `test_registry.py` aligné (71, ids exactes) dans le même commit.
+- **2 bugs réels trouvés par le harnais et corrigés à la racine** :
+  1. Tout plan `color_update` à paramètres fins échouait
+     (`invalid_plan` « nombre flottant refusé », puis
+     `internal_error`) : `saturation_amount`/`temperature`/`tint`/
+     `gamma` et les autres paramètres fins flottants manquaient des
+     tables milli-entières de `write_path` ET `craft_plan_mapping`.
+     Table unique `FLOAT_PARAMS` désormais définie dans
+     `craft_plan_mapping` et importée par `write_path` (les deux
+     encodeurs ne peuvent plus diverger).
+  2. Aller-retour FCPXML cassé : l'export maison émet
+     `<!DOCTYPE fcpxml>` que l'import refusait. DOCTYPE nu standard
+     accepté (retiré avant parse) ; ENTITY, sous-ensemble interne et
+     DTD externe SYSTEM/PUBLIC toujours refusés (XXE).
+  Régressions : nouveau `test_vague6_promotions` (6 tests).
+- **Tests relancés sur arbre figé** : suite MCP complète **743 OK**
+  (193 s, dont sécurité/guard/scopes/parité CLI), manifeste
+  `generer_manifeste.py --check` vert (85 outils, sha256:2b6cbf20…,
+  inchangé : aucun schéma d'outil modifié, donc **aucun lot
+  quantum-mcp ni bump de guide nécessaire** ce lot).
+- **Commit unique poussé** : YourCut-ai `78f8077` sur `main`
+  (`3cae2cd..78f8077`, 22 fichiers). Relais machine relancé sur le
+  nouveau code (`scripts/yourcut-relay-start.sh`, log
+  `capacités=85`) pour que le correctif couleur soit actif en live.
+- **Preuve MCP live lecture seule** (connecteur Quantum,
+  `ecosystem.guide` **v1.26.0** lu en premier) : `tools/list` =
+  **199 outils, 92 `yourcut.*`** (`color_update` et `qa_file_check`
+  présents) ; `yourcut.status` = `wired_tools: 85`, appareil lié
+  (2) ; `yourcut.project_list` réel (1 projet, 1920x1080). Écritures
+  live non testées ce lot (pas d'approbation exacte disponible),
+  dites telles quelles.
+
+### Non-vérifiés / reste
+- Écriture live approuvée vague 6 : `color_update`
+  `saturation_amount=0` en plan approuvé via MCP live puis relecture
+  timeline (le correctif est prouvé en local CLI + relais relancé,
+  pas encore exercé par une IA distante), `interchange_import`
+  FCPXML exporté via MCP live.
+- Matrice : 833 codées non prouvées restantes ; prochain lot de
+  promotions = lignes dont l'outil cité est branché et la sémantique
+  réellement exécutable (même méthode harnais par ligne), ou
+  branchements restants (midi_export artefact confiné, re-mesure
+  bounce fichier publié, cap lanceur SoundCraft + quota lectures
+  coûteuses, heartbeat_age_s, guide truncated/job_not_found +
+  outputSchema) — aucun n'a été forcé ce lot.
+- Lumetri 18 paramètres, reframe autonome/outpainting, doublon voix,
+  shake_gros (verdict Nlox) : toujours non branchés, étiquetés.
+- Appareil YourCut de Nlox écran verrouillé toujours non prouvé ;
+  cloud `waiting_pairing` inchangé ; doublon schedules 10/55 min.
+- **Claude : route indisponible depuis ce run, aucun verdict
+  inventé, lot non clos.** Pack de revérification exact pour Claude
+  (via Nlox, navigateur claude.com, MCP Quantum connecté) :
+  1. `ecosystem.guide` → version **1.26.0** attendue.
+  2. `tools/list` → **199 outils, 92 yourcut.***.
+  3. `yourcut.status` → wired_tools **85**, device_linked true.
+  4. `yourcut.project_list` → projet réel ; `yourcut.qa_file_check`
+     sur un fichier du projet si disponible → probe + checks.
+  5. Écriture approuvée (approbation exacte Nlox d'abord) :
+     plan_preview color saturation_amount=0 → `color_update`
+     plan approuvé → timeline_get relit l'effet (avant vague 6 :
+     invalid_plan/internal_error) ; export fcpxml →
+     `interchange_import` du fichier exporté (avant vague 6 :
+     refus DOCTYPE).
+  6. Test négatif : écriture sans approbation → refus propre, rien
+     exécuté. Verdict écrit consigné ici §6 avant clôture.
+  Matrice attendue après vague 6 : **71/1320 prouvées**.

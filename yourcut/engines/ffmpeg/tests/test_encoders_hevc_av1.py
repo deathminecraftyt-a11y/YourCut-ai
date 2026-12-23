@@ -9,7 +9,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
 from yourcut.engines.ffmpeg import (PRESETS, EncoderUnavailable, FfmpegEngine,
                                     FfmpegJob, JobKind, available_encoders,
                                     get_preset, resolve_routes)
-from yourcut.engines.ffmpeg.encoders import parse_encoders
+from yourcut.engines.ffmpeg.encoders import (
+    HardwareEncoderUnavailable, encoder_report, parse_encoders,
+    probe_usable)
 
 HAS_FFMPEG = shutil.which("ffmpeg") and shutil.which("ffprobe")
 AVAILABLE = available_encoders() if HAS_FFMPEG else frozenset()
@@ -47,6 +49,74 @@ class RouteUnitTests(unittest.TestCase):
             resolve_routes("hevc", 24, "medium", "mp4", available=set())
         self.assertIn("libx265", str(ctx.exception))
         self.assertIn("youtube-1080p", str(ctx.exception))
+
+    def test_hardware_listed_but_unusable_typed_refusal(self):
+        # L12 : listé != utilisable. Sonde mockée en échec ->
+        # refus typé, aucun repli logiciel silencieux.
+        probe = lambda name: (False, "Cannot load libcuda.so.1")
+        with self.assertRaises(HardwareEncoderUnavailable) as ctx:
+            resolve_routes(
+                "hevc", 24, "medium", "mp4",
+                available={"libx265", "hevc_nvenc", "hevc_qsv"},
+                preference="hardware", probe=probe)
+        self.assertEqual(ctx.exception.code,
+                         "hardware_encoder_unavailable")
+        self.assertIn("hevc_nvenc listé mais inutilisable",
+                      str(ctx.exception))
+        self.assertIn("preference=auto", str(ctx.exception))
+
+    def test_hardware_probe_ok_route_first_and_software_only(self):
+        probe = lambda name: (name == "hevc_nvenc", "pas de GPU")
+        routes = resolve_routes(
+            "hevc", 24, "medium", "mp4",
+            available={"libx265", "hevc_nvenc", "hevc_qsv"},
+            preference="hardware", probe=probe)
+        self.assertEqual([r.encoder for r in routes], ["hevc_nvenc"])
+        self.assertTrue(routes[0].hardware)
+        self.assertFalse(routes[0].fallback)
+        soft = resolve_routes(
+            "hevc", 24, "medium", "mp4",
+            available={"libx265", "hevc_nvenc"},
+            preference="software")
+        self.assertEqual([r.encoder for r in soft], ["libx265"])
+        auto = resolve_routes(
+            "hevc", 24, "medium", "mp4",
+            available={"libx265", "hevc_nvenc"})
+        self.assertEqual([r.encoder for r in auto],
+                         ["libx265", "hevc_nvenc"])  # repli annoncé
+        self.assertTrue(auto[1].fallback and auto[1].hardware)
+
+    def test_hardware_h264_no_candidate_and_bad_preference(self):
+        with self.assertRaises(HardwareEncoderUnavailable) as ctx:
+            resolve_routes("h264", 23, "medium", "mp4",
+                           available={"libx264"},
+                           preference="hardware",
+                           probe=lambda name: (True, ""))
+        self.assertIn("table fermée", str(ctx.exception))
+        with self.assertRaises(EncoderUnavailable):
+            resolve_routes("hevc", 24, "medium", "mp4",
+                           available={"libx265"}, preference="gpu")
+
+    def test_encoder_report_listed_vs_usable(self):
+        report = encoder_report(
+            available={"libx264", "libx265", "hevc_nvenc"},
+            probe=lambda name: (name.startswith("lib"),
+                                "Cannot load libcuda.so.1"))
+        self.assertFalse(report["hardware_proven"])
+        hevc = {r["encoder"]: r for r in report["families"]["hevc"]}
+        self.assertTrue(hevc["hevc_nvenc"]["listed"])
+        self.assertFalse(hevc["hevc_nvenc"]["usable"])
+        self.assertIn("libcuda", hevc["hevc_nvenc"]["reason"])
+        self.assertFalse(hevc["hevc_qsv"]["listed"])
+        report_ok = encoder_report(
+            available={"hevc_nvenc"},
+            probe=lambda name: (True, ""))
+        self.assertTrue(report_ok["hardware_proven"])
+
+    def test_probe_usable_refuses_free_form_name(self):
+        usable, reason = probe_usable("evil_encoder; rm -rf /")
+        self.assertFalse(usable)
+        self.assertIn("table fermée", reason)
 
     def test_catalogue_hevc_av1_presets(self):
         for preset_id, family in (("hevc-1080p", "hevc"), ("hevc-4k", "hevc"),

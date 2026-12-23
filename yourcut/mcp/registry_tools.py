@@ -711,7 +711,10 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "média doit correspondre à un asset existant du bundle "
           "(id, chemin ou nom de fichier, correspondance unique), "
           "sinon refus typé avant approbation, rien n'est appliqué. "
-          "Captions importées non appliquées (perte déclarée)."
+          "Captions importées non appliquées (perte déclarée). "
+          "AAF/OMF binaire (CFB) reconnu et refusé typé "
+          "(interchange_binary_unsupported), aucun clip importé : "
+          "import AAF non branché."
           + _APPROVAL_NOTE,
           _input({"project_id": _ID,
                   "file": {"type": "string", "minLength": 1,
@@ -4079,8 +4082,30 @@ def _parse_fcpxml(text: str) -> tuple:
 
 def _parse_interchange(path: Path, fmt: str, fps: int) -> dict:
     try:
-        text = path.read_text(encoding="utf-8", errors="strict")
-    except (OSError, UnicodeDecodeError) as exc:
+        raw = path.read_bytes()
+    except OSError as exc:
+        raise CanonicalToolError(
+            "interchange_invalid",
+            f"Fichier d'échange illisible : {exc}") from exc
+    if len(raw) > _INTERCHANGE_MAX_BYTES:
+        raise CanonicalToolError(
+            "interchange_invalid",
+            "Fichier d'échange au-delà du plafond 16 Mio.")
+    # Sniff binaire AVANT tout décodage : un AAF/OMF (conteneur CFB)
+    # valide ne doit pas être confondu avec un texte corrompu. Refus
+    # typé honnête : format reconnu, import non branché, aucun clip
+    # importé (pont craft-aaf = chantier séparé).
+    if raw[:8] == bytes.fromhex("d0cf11e0a1b11ae1") \
+            or (isinstance(fmt, str) and fmt.lower() in ("aaf", "omf")) \
+            or path.suffix.lower() in (".aaf", ".omf"):
+        raise CanonicalToolError(
+            "interchange_binary_unsupported",
+            "Fichier AAF/OMF binaire (conteneur CFB) reconnu mais "
+            "import non branché : aucun clip importé. Alternatives "
+            "prouvées : OTIO, EDL, FCPXML.")
+    try:
+        text = raw.decode("utf-8", errors="strict")
+    except UnicodeDecodeError as exc:
         raise CanonicalToolError(
             "interchange_invalid",
             f"Fichier d'échange illisible (UTF-8 attendu) : {exc}"
@@ -4111,8 +4136,15 @@ def _parse_interchange(path: Path, fmt: str, fps: int) -> dict:
             timeline, captions, losses = _parse_otio(doc)
         elif detected == "edl":
             timeline, captions, losses = _parse_edl(text, fps)
-        else:
+        elif detected == "fcpxml":
             timeline, captions, losses = _parse_fcpxml(text)
+        else:
+            # Jamais de FCPXML par défaut : un format inconnu est
+            # refusé typé, pas parsé comme autre chose.
+            raise CanonicalToolError(
+                "interchange_invalid",
+                f"Format d'échange inconnu : {detected!r} "
+                "(auto|otio|edl|fcpxml)")
     except (ValueError, UnicodeDecodeError) as exc:
         raise CanonicalToolError(
             "interchange_invalid",

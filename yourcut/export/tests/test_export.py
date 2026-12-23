@@ -166,8 +166,15 @@ class TestEdlFcpxmlLosses(unittest.TestCase):
         with self.assertRaises(Exception) as ctx:
             export_otio(bad, ASSETS)
         self.assertIn("chevauchent", str(ctx.exception))
+        # L12 : aaf/omf connus mais binaires CFB non branchés =
+        # refus typé, pas « format inconnu » ; xyz reste inconnu.
+        for fmt in ("aaf", "omf", "AAF"):
+            with self.assertRaises(Exception) as ctx:
+                export_interchange(fmt, timeline())
+            self.assertEqual(ctx.exception.code,
+                             "binary_format_unsupported", fmt)
         with self.assertRaises(Exception) as ctx:
-            export_interchange("aaf", timeline())
+            export_interchange("xyz", timeline())
         self.assertEqual(ctx.exception.code, "unknown_format")
         ok = export_interchange("otio", timeline(), assets=ASSETS)
         self.assertEqual(ok.format, "otio")

@@ -26,6 +26,19 @@ CANDIDATES = {
 # ffprobe codec_name expected per family (QA in engine.run).
 PROBE_CODEC = {"h264": "h264", "hevc": "hevc", "av1": "av1"}
 
+# Hardware candidates inside the closed table above. Listed by
+# ``ffmpeg -encoders`` does NOT mean usable (no GPU/driver): only a
+# real opening probe (probe_usable) proves it. H.264 has no hardware
+# candidate in the table yet, so preference="hardware" for h264 is a
+# typed refusal, never a silent software fallback.
+HARDWARE_ENCODERS = frozenset({
+    "hevc_nvenc", "hevc_qsv", "hevc_videotoolbox",
+    "av1_nvenc", "av1_qsv",
+})
+
+_ALL_CANDIDATES = frozenset(
+    name for names in CANDIDATES.values() for name in names)
+
 # What to suggest when a family has no usable encoder (never a dead end).
 _ALTERNATIVE = {
     "hevc": "use an H.264 preset (youtube-1080p) or install an FFmpeg "
@@ -41,6 +54,16 @@ _ENCODER_LINE = re.compile(r"^\s*[VAS.][A-Z.]{5}\s+(\S+)\s")
 class EncoderUnavailable(RuntimeError):
     """No candidate encoder for the family is present on this machine."""
 
+    code = "encoder_unavailable"
+
+
+class HardwareEncoderUnavailable(EncoderUnavailable):
+    """Hardware encoding was explicitly requested but no hardware
+    encoder in the closed table proved usable on this machine
+    (listed != usable). Never a silent software fallback."""
+
+    code = "hardware_encoder_unavailable"
+
 
 @dataclass(frozen=True)
 class EncoderRoute:
@@ -48,6 +71,7 @@ class EncoderRoute:
     encoder: str
     args: tuple  # quality arguments, already translated for this encoder
     fallback: bool  # True when not the first (preferred) candidate
+    hardware: bool = False  # True for HARDWARE_ENCODERS members
 
 
 def parse_encoders(text: str) -> frozenset:
@@ -68,6 +92,87 @@ def available_encoders(ffmpeg_bin: str = "ffmpeg") -> frozenset:
     except (OSError, ProcError):
         return frozenset()
     return parse_encoders(proc.stdout) if proc.returncode == 0 else frozenset()
+
+
+def _probe_reason(stderr: str) -> str:
+    """One short honest reason from ffmpeg stderr, paths stripped."""
+    lines = [ln.strip() for ln in (stderr or "").splitlines() if ln.strip()]
+    picked = ""
+    for ln in lines:
+        low = ln.lower()
+        if any(k in low for k in ("error", "cannot", "failed",
+                                  "no such", "invalid", "not found")):
+            picked = ln
+            break
+    if not picked and lines:
+        picked = lines[-1]
+    picked = re.sub(r"(?:[A-Za-z]:)?(?:/[\w.\-]+)+", "<chemin>", picked)
+    picked = re.sub(r"\s*@\s*0x[0-9a-fA-F]+", "", picked)
+    return picked[:160]
+
+
+@functools.lru_cache(maxsize=32)
+def probe_usable(encoder: str, ffmpeg_bin: str = "ffmpeg"):
+    """Real opening probe: encode 3 tiny lavfi frames to null.
+
+    Returns (True, "") only when ffmpeg actually encoded with this
+    encoder; otherwise (False, short reason). Closed table only: a
+    free-form encoder name is refused, never passed to ffmpeg.
+    """
+    if encoder not in _ALL_CANDIDATES:
+        return (False, "encodeur hors table fermée, refusé")
+    try:
+        proc = run_bounded(
+            [ffmpeg_bin, "-hide_banner", "-nostdin",
+             "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=10",
+             "-frames:v", "3", "-pix_fmt", "yuv420p",
+             "-c:v", encoder, "-f", "null", "-"],
+            timeout_s=15, max_stdout_bytes=1024**2,
+            max_stderr_bytes=1024**2)
+    except (OSError, ProcError) as exc:
+        return (False, f"sonde impossible : {type(exc).__name__}"[:160])
+    if proc.returncode == 0:
+        return (True, "")
+    return (False, _probe_reason(proc.stderr)
+            or f"ffmpeg rc={proc.returncode}")
+
+
+def encoder_report(ffmpeg_bin: str = "ffmpeg", available=None,
+                   probe=None) -> dict:
+    """Per-family listed vs usable report (listed != usable).
+
+    ``hardware_proven`` is True only when a hardware encoder really
+    encoded during its probe. ``probe`` is injectable for tests:
+    callable(encoder) -> (usable: bool, reason: str).
+    """
+    if available is None:
+        available = available_encoders(ffmpeg_bin)
+    if probe is None:
+        probe = lambda name: probe_usable(name, ffmpeg_bin)  # noqa: E731
+    families = {}
+    hardware_proven = False
+    for family, names in CANDIDATES.items():
+        rows = []
+        for name in names:
+            listed = name in available
+            if listed:
+                usable, reason = probe(name)
+            else:
+                usable, reason = False, "non listé par ffmpeg -encoders"
+            hardware = name in HARDWARE_ENCODERS
+            if hardware and usable:
+                hardware_proven = True
+            rows.append({"encoder": name, "hardware": hardware,
+                         "listed": listed, "usable": bool(usable),
+                         "reason": "" if usable else str(reason)[:160]})
+        families[family] = rows
+    return {
+        "families": families,
+        "hardware_proven": hardware_proven,
+        "note_fr": "Listé par ffmpeg -encoders ne veut pas dire GPU "
+                   "utilisable : seul usable=true (sonde d'ouverture "
+                   "réelle, 3 frames encodées) le prouve.",
+    }
 
 
 def _clamp(value, low, high):
@@ -114,12 +219,24 @@ def nominal_route(family, encoder, crf, preset, extension):
     """The preset's preferred encoder, without probing (pure arg build)."""
     return EncoderRoute(family, encoder,
                         _quality_args(encoder, crf, preset, extension),
-                        fallback=False)
+                        fallback=False,
+                        hardware=encoder in HARDWARE_ENCODERS)
 
 
 def resolve_routes(family, crf, preset, extension, available=None,
-                   ffmpeg_bin="ffmpeg"):
-    """Ordered usable routes for a family, preferred encoder first.
+                   ffmpeg_bin="ffmpeg", preference="auto", probe=None):
+    """Ordered routes for a family, preferred encoder first.
+
+    preference:
+    - "auto" (default, legacy): software first, hardware fallbacks
+      listed after; the engine retries the next route if one fails
+      to start, and ``route.fallback``/``route.hardware`` announce it.
+    - "software": software candidates only, no hardware route.
+    - "hardware": hardware candidates only, each proven by a real
+      opening probe (``probe`` injectable for tests). If none proves
+      usable, raises HardwareEncoderUnavailable naming what was
+      listed and why the probe failed — never a silent software
+      fallback when hardware was explicitly requested.
 
     Raises EncoderUnavailable with a concrete alternative when the
     machine has none of the candidates (the format must explain itself
@@ -127,13 +244,50 @@ def resolve_routes(family, crf, preset, extension, available=None,
     """
     if family not in CANDIDATES:
         raise EncoderUnavailable(f"unknown codec family: {family!r}")
+    if preference not in ("auto", "software", "hardware"):
+        raise EncoderUnavailable(
+            f"unknown encoder preference: {preference!r} "
+            "(auto|software|hardware)")
     if available is None:
         available = available_encoders(ffmpeg_bin)
+    if preference == "hardware":
+        if probe is None:
+            probe = lambda name: probe_usable(name, ffmpeg_bin)  # noqa: E731
+        hw_names = [n for n in CANDIDATES[family]
+                    if n in HARDWARE_ENCODERS]
+        usable, refusals = [], []
+        for name in hw_names:
+            if name not in available:
+                refusals.append(f"{name} non listé")
+                continue
+            ok, reason = probe(name)
+            if ok:
+                usable.append(name)
+            else:
+                refusals.append(
+                    f"{name} listé mais inutilisable : {reason}")
+        if not usable:
+            detail = ("; ".join(refusals) if refusals else
+                      f"aucun encodeur matériel {family} dans la "
+                      "table fermée (h264 matériel non branché)")
+            raise HardwareEncoderUnavailable(
+                f"encodage matériel {family} demandé mais aucun "
+                f"encodeur matériel utilisable sur cette machine "
+                f"({detail}) ; aucun repli logiciel silencieux. "
+                f"Alternative : preference=auto ou software, ou "
+                f"{_ALTERNATIVE[family]}")
+        return [EncoderRoute(family, name,
+                             _quality_args(name, crf, preset, extension),
+                             fallback=index > 0, hardware=True)
+                for index, name in enumerate(usable)]
     routes = [EncoderRoute(family, name,
                            _quality_args(name, crf, preset, extension),
-                           fallback=index > 0)
+                           fallback=index > 0,
+                           hardware=name in HARDWARE_ENCODERS)
               for index, name in enumerate(CANDIDATES[family])
-              if name in available]
+              if name in available
+              and (preference == "auto"
+                   or name not in HARDWARE_ENCODERS)]
     if not routes:
         raise EncoderUnavailable(
             f"no {family} encoder on this machine "

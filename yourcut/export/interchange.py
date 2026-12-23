@@ -536,6 +536,17 @@ def export_interchange(fmt: str, timeline: Mapping, **kwargs,
                        ) -> InterchangeResult:
     """Point d'entrée unique (futur outil ``yourcut.export_interchange``) :
     le rapport de pertes fait partie du retour, toujours."""
+    # AAF/OMF sont des formats connus mais binaires (conteneur CFB) :
+    # refus typé honnête, pas « format inconnu ». Aucun format ouvert
+    # ici ; le pont vers l'écrivain libre craft-aaf (FilmCraft) reste
+    # un chantier séparé (conversion de modèle + canal binaire).
+    if isinstance(fmt, str) and fmt.lower() in ("aaf", "omf"):
+        raise InterchangeError(
+            f"format {fmt.lower()!r} connu mais non branché : binaire "
+            "CFB, pipeline actuel texte (otio|edl|fcpxml) ; écrivain "
+            "libre craft-aaf présent côté FilmCraft, pont à faire. "
+            "Aucun fichier exporté.",
+            code="binary_format_unsupported")
     try:
         fn = _FORMATS[fmt]
     except KeyError:

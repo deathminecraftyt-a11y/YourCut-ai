@@ -480,6 +480,14 @@ def validate_export_params(params: Mapping[str, Any]) -> dict[str, Any]:
         raise _err("invalid_argument",
                    "params export non autorisés : " + ", ".join(unknown))
     fmt = params.get("format")
+    if isinstance(fmt, str) and fmt.lower() in ("aaf", "omf"):
+        # Connu mais binaire CFB non branché : refus typé, jamais
+        # confondu avec un format inconnu, aucun fichier exporté.
+        raise _err("binary_format_unsupported",
+                   f"format {fmt.lower()!r} connu mais non branché : "
+                   "binaire CFB, pipeline actuel texte "
+                   "(otio|edl|fcpxml|srt|vtt|ass) ; aucun fichier "
+                   "exporté")
     if fmt not in ("otio", "edl", "fcpxml", "srt", "vtt", "ass"):
         raise _err("invalid_argument",
                    "format : otio|edl|fcpxml|srt|vtt|ass attendu")

@@ -549,11 +549,17 @@ class TestConnexionQuantum(unittest.TestCase):
         # Contrat relais branché (activation) : endpoints serveur.
         for marqueur in ("RELAY_CONTRACT", "wired: true",
                          "/yourcut/pair/claim", "/yourcut/device/revoke",
+                         "/yourcut/device/poll", "/yourcut/device/result",
+                         "WEB_RELAY_CAPABILITIES", "project_list",
+                         "wakePolling", "visibilitychange", "wakeLock",
                          "createDeviceLink", "buildRelayTransport",
                          "already_paired", "still_paired",
                          "not_performed", "not_checked",
                          "relay_not_wired"):
             self.assertIn(marqueur, self.js)
+        # Limite écran verrouillé dite honnêtement dans la page.
+        self.assertIn("écran", self.html)
+        self.assertIn("hors ligne après ~90 s", self.html)
         # Aucun secret dans un stockage : le jeton d'appareil ne vit
         # qu'en mémoire (fermeture), jamais local/sessionStorage.
         for ligne in self.js.splitlines():

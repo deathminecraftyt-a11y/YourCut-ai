@@ -62,7 +62,8 @@ est affiché sur la carte et dans le badge de la vue.
   Révoquer cet appareil** branchés sur le contrat relais préparé
   (miroir de `yourcut/mcp/relay_service.py`, contrat
   `docs/plan-concret/tache-12c-revocation.md` §3.2/§4 : mêmes
-  endpoints `/yourcut/pair/claim` et `/yourcut/device/revoke`, mêmes
+  endpoints `/yourcut/pair/claim`, `/yourcut/device/poll`,
+  `/yourcut/device/result` et `/yourcut/device/revoke`, mêmes
   codes d'erreur assainis, `already_paired` avant réseau, révocation
   jamais affirmée sans réponse serveur, pause locale ≠ révocation,
   état `revocation: not_checked`). `RELAY_CONTRACT.wired` vaut
@@ -70,9 +71,18 @@ est affiché sur la carte et dans le badge de la vue.
   est envoyé une fois au serveur, effacé du champ dès la tentative,
   jamais conservé ; Pause et Révoquer restent désactivés tant
   qu'aucun appareil n'est appairé dans la page. Le jeton d'appareil
-  ne vit qu'en mémoire (jamais affiché/journalisé/stocké), capacités
-  annoncées par la PWA : aucune (elle ne poll pas les commandes de
-  montage ; celles du relais sont celles du backend natif).
+  ne vit qu'en mémoire (jamais affiché/journalisé/stocké).
+- **Heartbeat web (2026-12-23)** : après appairage, poll toutes les
+  5 s (backoff 60 s max, reprise immédiate sur `visibilitychange`
+  visible / `online` / focus, WakeLock écran quand visible) :
+  l'appareil apparaît **en ligne** côté MCP (dernier poll < 90 s)
+  avec les seules capacités web réelles annoncées
+  (`project_list`, `project_get`, `timeline_get`, `template_list`,
+  projets démo étiquetés `yourcut-web-demo`). Limite honnête : un
+  navigateur écran verrouillé peut être suspendu → hors ligne après
+  ~90 s ; le toujours-en-ligne fiable est le relais
+  `yourcut-relay` sur machine allumée
+  (`docs/connexion/relais-toujours-actif.md`).
 - **Activation client (2026-12-22, feu vert Nlox)** :
   `QUANTUM_OAUTH.clientId = "yourcut-web"` épinglé (allowlist
   issuer+clientId exacts, scopes `QUANTUM_SCOPE_RE` = 6 services

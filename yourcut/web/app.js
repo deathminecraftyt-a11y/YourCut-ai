@@ -300,9 +300,16 @@ function normalizeLinkCode(raw) {
    Le serveur MCP Quantum unique expose ces endpoints depuis
    l'activation YourCut (2026-12-22) : RELAY_CONTRACT.wired vaut
    true, le transport fetch est construit et le code d'appairage
-   part au serveur (usage unique, 10 minutes). Capacités annoncées
-   par cette PWA : aucune ([]) — elle ne poll pas les commandes de
-   montage, le backend natif reste l'appareil d'exécution.
+   part au serveur (usage unique, 10 minutes). Depuis le
+   2026-12-23, cette PWA poll aussi le relais (heartbeat : en ligne
+   serveur si dernier poll < 90 s) et annonce uniquement les
+   lectures qu'elle exécute réellement sur ses données locales
+   (WEB_RELAY_CAPABILITIES : project_list/project_get/timeline_get/
+   template_list, projets démo étiquetés comme tels). Le montage
+   complet reste l'appareil natif / relais machine toujours allumée :
+   un navigateur, écran verrouillé, ne garantit pas le fond
+   (iOS surtout) — WakeLock + reprise visibilitychange/online
+   durcissent le visible, sans promettre l'impossible.
    Secret : le jeton d'appareil renvoyé par claim ne vit que dans la
    fermeture de createDeviceLink (mémoire seule, jamais affiché,
    jamais journalisé, jamais dans un stockage) ; status() n'expose
@@ -310,15 +317,102 @@ function normalizeLinkCode(raw) {
    la page perd l'appairage local sans révoquer côté serveur — le
    jour J, révoquer avant de recharger ou depuis le compte Quantum
    (device_status/device_revoke) ; le coffre système reste la voie
-   du backend natif. Capacités annoncées par cette PWA : aucune
-   ([]) — les 46 capacités du relais sont celles du backend local
-   natif, les annoncer ici serait faux. */
+   du backend natif. Les capacités du relais natif (74 branchées)
+   ne sont jamais annoncées ici : seulement les lectures web
+   ci-dessous, noms exacts sans préfixe attendus par le serveur
+   (intersection avec ses 74 actions). */
 var RELAY_CONTRACT = {
   base: QUANTUM_OAUTH.issuer,
   claimPath: "/yourcut/pair/claim",
+  pollPath: "/yourcut/device/poll",
+  resultPath: "/yourcut/device/result",
   revokePath: "/yourcut/device/revoke",
   wired: true
 };
+var WEB_RELAY_CAPABILITIES = [
+  "project_list", "project_get", "timeline_get", "template_list"
+];
+var RELAY_POLL_INTERVAL_MS = 5000;
+var RELAY_POLL_MAX_BACKOFF_MS = 60000;
+
+function relayActionError(code) {
+  var err = new Error(code);
+  err.code = code;
+  return err;
+}
+
+/* Exécuteur web honnête : lectures sur les données locales de la
+   PWA (projets démo + catalogue templates), étiquetées
+   source="yourcut-web" ; tout le reste = unsupported_action typé,
+   jamais un faux succès de montage. */
+function executeWebRelayAction(action, args, data) {
+  var projects = (data && Array.isArray(data.projects) ? data.projects : [])
+    .filter(isValidProject);
+  var templates = (data && Array.isArray(data.templates) ? data.templates : [])
+    .filter(isValidTemplate);
+  args = args && typeof args === "object" ? args : {};
+  function summary(p) {
+    return {
+      project_id: p.id, name: p.title, format: p.format,
+      duration_s: p.duration_s, status: p.status || null,
+      source: "yourcut-web-demo"
+    };
+  }
+  function findProject() {
+    var id = args.project_id;
+    if (typeof id !== "string" || !id) {
+      throw relayActionError("invalid_argument");
+    }
+    var found = projects.filter(function (p) { return p.id === id; })[0];
+    if (!found) throw relayActionError("project_not_found");
+    return found;
+  }
+  if (action === "project_list") {
+    return {
+      projects: projects.map(summary), total: projects.length,
+      limit: projects.length, truncated: false,
+      source: "yourcut-web-demo",
+      note: "Projets d'exemple de la PWA web ; le montage complet " +
+        "vit sur l'appareil natif / relais machine."
+    };
+  }
+  if (action === "project_get") {
+    var p = findProject();
+    var out = summary(p);
+    out.description = p.description || null;
+    out.tracks = p.tracks.map(function (t) {
+      return { name: t.name, kind: t.kind || null, clips: t.clips.length };
+    });
+    return out;
+  }
+  if (action === "timeline_get") {
+    var tp = findProject();
+    return {
+      project_id: tp.id, name: tp.title, duration_s: tp.duration_s,
+      source: "yourcut-web-demo",
+      tracks: tp.tracks.map(function (t) {
+        return {
+          name: t.name, kind: t.kind || null,
+          clips: t.clips.map(function (c) {
+            return { label: c.label, start_s: c.start_s, end_s: c.end_s };
+          })
+        };
+      })
+    };
+  }
+  if (action === "template_list") {
+    return {
+      templates: templates.map(function (t) {
+        return {
+          id: t.id, name_fr: t.name_fr, category: t.category,
+          duration_s_default: t.duration_s_default, formats: t.formats
+        };
+      }),
+      total: templates.length, source: "yourcut-web"
+    };
+  }
+  throw relayActionError("unsupported_action");
+}
 
 /* Codes d'erreur serveur relayables tels quels (allowlist 12c §4,
    identique à relay._SERVER_ERROR_CODES). Tout autre code devient
@@ -417,8 +511,23 @@ function buildRelayTransport(fetchFn, contract) {
   return {
     claim: function (code, deviceName) {
       return post(c.claimPath, {
-        code: code, device_name: deviceName, capabilities: []
+        code: code, device_name: deviceName,
+        capabilities: WEB_RELAY_CAPABILITIES.slice()
       }, null);
+    },
+    /* Heartbeat + commandes : capacités ré-annoncées à chaque poll
+       (le serveur les re-intersecte et met à jour last_seen). */
+    poll: function (deviceId, deviceToken) {
+      return post(c.pollPath, {
+        device_id: deviceId,
+        capabilities: WEB_RELAY_CAPABILITIES.slice()
+      }, deviceToken);
+    },
+    result: function (deviceId, deviceToken, commandId, ok, result) {
+      return post(c.resultPath, {
+        device_id: deviceId, command_id: commandId,
+        ok: Boolean(ok), result: result
+      }, deviceToken);
     },
     revoke: function (deviceId, deviceToken) {
       return post(c.revokePath, { device_id: deviceId }, deviceToken);
@@ -430,11 +539,23 @@ function buildRelayTransport(fetchFn, contract) {
    injectable (faux serveur en tests, fetch le jour J, null tant que
    non branché). Toutes les méthodes renvoient des objets affichables
    sans secret. */
-function createDeviceLink(transport) {
+function createDeviceLink(transport, executor) {
   var deviceId = null;
   var deviceName = null;
   var deviceToken = null; /* mémoire seule, jamais exposé */
   var paused = false;
+  var polling = false;
+  var pollTimer = null;
+  var pollInFlight = false;
+  var pollBackoffMs = RELAY_POLL_INTERVAL_MS;
+  var lastPollOkAt = null;
+  var lastPollErrorCode = null;
+  var timerFns = {
+    setTimeout: function (fn, ms) { return setTimeout(fn, ms); },
+    clearTimeout: function (id) { clearTimeout(id); },
+    now: function () { return Date.now(); },
+    onStatus: null
+  };
 
   function status() {
     return {
@@ -443,23 +564,181 @@ function createDeviceLink(transport) {
       device_name: deviceName,
       paused: paused,
       revocation: "not_checked",
-      transport_wired: Boolean(transport)
+      transport_wired: Boolean(transport),
+      capabilities: WEB_RELAY_CAPABILITIES.slice(),
+      polling: polling,
+      last_poll_ok_at: lastPollOkAt,
+      last_poll_error_code: lastPollErrorCode
     };
   }
+  function notify() {
+    if (typeof timerFns.onStatus === "function") {
+      try { timerFns.onStatus(status()); } catch (e) { /* UI seule */ }
+    }
+  }
+  function stopTimer() {
+    if (pollTimer !== null) timerFns.clearTimeout(pollTimer);
+    pollTimer = null;
+  }
   function wipeLocal() {
+    stopTimer();
+    polling = false;
     deviceId = null;
     deviceName = null;
     deviceToken = null;
     paused = false;
+    lastPollOkAt = null;
+    lastPollErrorCode = null;
   }
   function transportCode(err) {
     var code = err && err.code;
     if (code === "network_error") return code;
     return sanitizeRelayErrorCode(code, null);
   }
+  function canPoll() {
+    return Boolean(status().paired && !paused && transport &&
+      typeof transport.poll === "function" &&
+      typeof transport.result === "function" &&
+      typeof executor === "function");
+  }
 
-  return {
+  /* Un cycle heartbeat/commande. Ne rejette jamais : renvoie un
+     état affichable sans secret. Révocation signalée = terminal,
+     effacement local, arrêt du poll. */
+  function pollOnce() {
+    if (!status().paired) return Promise.resolve({ status: "not_paired" });
+    if (paused) return Promise.resolve({ status: "paused" });
+    if (!canPoll()) return Promise.resolve({ status: "not_wired" });
+    if (pollInFlight) return Promise.resolve({ status: "in_flight" });
+    pollInFlight = true;
+    var id = deviceId;
+    var token = deviceToken;
+    return transport.poll(id, token).then(function (data) {
+      lastPollOkAt = timerFns.now();
+      lastPollErrorCode = null;
+      pollBackoffMs = RELAY_POLL_INTERVAL_MS;
+      if (data && (data.revoked === true || data.status === "revoked")) {
+        wipeLocal();
+        notify();
+        return { status: "revoked" };
+      }
+      var cmd = data && data.command;
+      if (!cmd) { notify(); return { status: "idle" }; }
+      var commandId = cmd.command_id || cmd.id;
+      var action = typeof cmd.action === "string" ? cmd.action
+        : (typeof cmd.tool === "string"
+          ? cmd.tool.replace(/^yourcut\./, "") : "");
+      if (typeof commandId !== "string" || !commandId ||
+          commandId.length > 128 || /\s/.test(commandId)) {
+        /* Sans id corrélable : rien exécuté (anti double exécution). */
+        notify();
+        return { status: "failed", code: "invalid_command" };
+      }
+      var result;
+      var ok = true;
+      if (WEB_RELAY_CAPABILITIES.indexOf(action) === -1) {
+        ok = false;
+        result = { error: { code: "unsupported_action" } };
+      } else {
+        try {
+          result = executor(action,
+            cmd.args && typeof cmd.args === "object" ? cmd.args : {});
+          if (!result || typeof result !== "object") {
+            ok = false;
+            result = { error: { code: "invalid_result" } };
+          }
+        } catch (err) {
+          ok = false;
+          var code = err && typeof err.code === "string" &&
+            /^[a-z][a-z0-9_]{0,63}$/.test(err.code)
+            ? err.code : "backend_error";
+          result = { error: { code: code } };
+        }
+      }
+      return transport.result(id, token, commandId, ok, result)
+        .then(function () {
+          notify();
+          return { status: ok ? "done" : "failed", action: action };
+        });
+    }).catch(function (err) {
+      var code = transportCode(err);
+      lastPollErrorCode = code;
+      if (code === "device_revoked" || code === "device_not_linked") {
+        wipeLocal();
+        notify();
+        return { status: "revoked", code: code };
+      }
+      notify();
+      return { status: "error", code: code };
+    }).then(function (outcome) {
+      pollInFlight = false;
+      return outcome;
+    });
+  }
+
+  function scheduleNext(delayMs) {
+    stopTimer();
+    if (!polling) return;
+    pollTimer = timerFns.setTimeout(function () {
+      pollTimer = null;
+      runCycle();
+    }, delayMs);
+  }
+  function runCycle() {
+    if (!polling) return Promise.resolve({ status: "stopped" });
+    return pollOnce().then(function (outcome) {
+      if (!polling) return outcome;
+      if (outcome.status === "error") {
+        scheduleNext(pollBackoffMs);
+        pollBackoffMs = Math.min(pollBackoffMs * 2,
+          RELAY_POLL_MAX_BACKOFF_MS);
+      } else if (outcome.status === "done" ||
+                 outcome.status === "failed") {
+        scheduleNext(250); /* commande traitée : re-poll rapide */
+      } else {
+        scheduleNext(RELAY_POLL_INTERVAL_MS);
+      }
+      return outcome;
+    });
+  }
+
+  var api = {
     status: status,
+    pollOnce: pollOnce,
+
+    /* Démarre le heartbeat (5 s). opts injectables pour les tests :
+       setTimeout/clearTimeout/now/onStatus. Sans exécuteur ou sans
+       transport poll : refus honnête, aucun timer. */
+    startPolling: function (opts) {
+      if (opts && typeof opts === "object") {
+        ["setTimeout", "clearTimeout", "now", "onStatus"].forEach(
+          function (key) {
+            if (typeof opts[key] === "function") timerFns[key] = opts[key];
+          });
+      }
+      if (!canPoll()) return { ok: false, code: "not_wired" };
+      if (polling) return { ok: true, status: "already_polling" };
+      polling = true;
+      pollBackoffMs = RELAY_POLL_INTERVAL_MS;
+      notify();
+      runCycle();
+      return { ok: true, status: "polling" };
+    },
+    stopPolling: function () {
+      polling = false;
+      stopTimer();
+      notify();
+      return { ok: true, status: "stopped" };
+    },
+    /* Reprise immédiate (visibilitychange visible, online, focus) :
+       annule l'attente/backoff et poll tout de suite. */
+    wakePolling: function () {
+      if (!polling || !canPoll()) return { ok: false, code: "not_polling" };
+      pollBackoffMs = RELAY_POLL_INTERVAL_MS;
+      stopTimer();
+      runCycle();
+      return { ok: true, status: "woken" };
+    },
 
     pair: function (rawCode, rawName) {
       var code = normalizeLinkCode(rawCode);
@@ -487,6 +766,8 @@ function createDeviceLink(transport) {
         deviceName = name;
         deviceToken = data.device_token;
         paused = false;
+        /* En ligne dès l'appairage : premier heartbeat immédiat. */
+        api.startPolling();
         return { ok: true, status: "paired", device_id: deviceId,
                  device_name: deviceName };
       }).catch(function (err) {
@@ -495,16 +776,18 @@ function createDeviceLink(transport) {
     },
 
     /* Pause locale (12b) : l'appairage et le jeton sont conservés,
-       aucune commande ne serait traitée ; ≠ pause serveur, ≠
-       révocation. Sans appairage : refus honnête, aucun état créé. */
+       le heartbeat s'arrête (l'appareil repassera hors ligne
+       serveur après 90 s) ; ≠ pause serveur, ≠ révocation. */
     pause: function () {
       if (!status().paired) return relayFailure("not_paired");
       paused = true;
+      api.stopPolling();
       return { ok: true, status: "paused" };
     },
     resume: function () {
       if (!status().paired) return relayFailure("not_paired");
       paused = false;
+      api.startPolling();
       return { ok: true, status: "resumed" };
     },
 
@@ -533,6 +816,7 @@ function createDeviceLink(transport) {
           code: "relay_not_wired", server_revocation: "not_performed",
           message: relayErrorMessage("relay_not_wired") });
       }
+      api.stopPolling();
       return transport.revoke(deviceId, deviceToken).then(function () {
         wipeLocal();
         return { ok: true, status: "revoked",
@@ -554,6 +838,8 @@ function createDeviceLink(transport) {
               "serveur non confirmée, révoquez aussi depuis votre " +
               "compte Quantum." };
         }
+        /* Échec : reprendre le heartbeat, l'appareil reste lié. */
+        api.startPolling();
         return { ok: false, status: "still_paired", code: code,
           server_revocation: "not_performed",
           message: relayErrorMessage(code) +
@@ -561,6 +847,7 @@ function createDeviceLink(transport) {
       });
     }
   };
+  return api;
 }
 
 /* ----- Accueil premier lancement (fonctions pures) -----
@@ -644,7 +931,7 @@ function validateTokenResponse(data, requestedScopes) {
   else if (typeof data.scope === "string") {
     scopes = data.scope.split(/\s+/).filter(Boolean);
     /* La page de consentement Quantum peut accorder plus que la
-       demande initiale (« Tout accepter » = les 12 scopes read/write
+       demande initiale (acceptation globale = les 12 scopes read/write
        des 6 services, écriture incluse) : c'est le choix explicite
        de l'utilisateur sur la page d'auth unique, pas une escalade.
        On accepte donc tout scope de l'allowlist des 6 services ;
@@ -1022,6 +1309,9 @@ if (typeof module !== "undefined" && module.exports) {
     relayErrorMessage: relayErrorMessage,
     buildRelayTransport: buildRelayTransport,
     createDeviceLink: createDeviceLink,
+    WEB_RELAY_CAPABILITIES: WEB_RELAY_CAPABILITIES,
+    RELAY_POLL_INTERVAL_MS: RELAY_POLL_INTERVAL_MS,
+    executeWebRelayAction: executeWebRelayAction,
     LOGIN_HINT_KEY: LOGIN_HINT_KEY,
     DEFAULT_LOGIN_HINT: DEFAULT_LOGIN_HINT,
     WELCOME_INTENTS: WELCOME_INTENTS,
@@ -2004,7 +2294,52 @@ if (typeof document !== "undefined") {
        journalisé) ; le jeton d'appareil ne vit qu'en mémoire dans
        la fermeture. */
     var deviceLink = createDeviceLink(
-      buildRelayTransport(window.fetch && window.fetch.bind(window)));
+      buildRelayTransport(window.fetch && window.fetch.bind(window)),
+      function (action, args) {
+        return executeWebRelayAction(action, args, {
+          projects: state.projects, templates: state.templates
+        });
+      });
+    /* WakeLock écran quand appairé + visible : retarde la veille
+       tant que la page est au premier plan. Honnête : ne survit
+       pas à l'écran verrouillé / onglet tué — pour du toujours-en-
+       ligne, relais sur machine allumée (yourcut-relay). */
+    var wakeLockSentinel = null;
+    function refreshWakeLock() {
+      var s = deviceLink.status();
+      var wanted = s.paired && !s.paused &&
+        document.visibilityState === "visible" &&
+        navigator.wakeLock && navigator.wakeLock.request;
+      if (wanted && !wakeLockSentinel) {
+        navigator.wakeLock.request("screen").then(function (sentinel) {
+          wakeLockSentinel = sentinel;
+          sentinel.addEventListener("release", function () {
+            if (wakeLockSentinel === sentinel) wakeLockSentinel = null;
+          });
+        }).catch(function () { /* refus navigateur : poll continue */ });
+      } else if (!wanted && wakeLockSentinel) {
+        var old = wakeLockSentinel;
+        wakeLockSentinel = null;
+        old.release().catch(function () { /* déjà relâché */ });
+      }
+    }
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible") {
+        deviceLink.wakePolling();
+      }
+      refreshWakeLock();
+    });
+    window.addEventListener("online", function () {
+      deviceLink.wakePolling();
+    });
+    window.addEventListener("focus", function () {
+      deviceLink.wakePolling();
+    });
+    /* onStatus enregistré avant l'appairage (startPolling sans
+       appairage échoue honnêtement mais mémorise le callback). */
+    deviceLink.startPolling({
+      onStatus: function () { renderLink(); refreshWakeLock(); }
+    });
     var linkCodeInput = $("link-code");
     var linkBusy = false;
     var linkRevokeArmed = false;
@@ -2012,16 +2347,28 @@ if (typeof document !== "undefined") {
 
     function renderLink(note) {
       var s = deviceLink.status();
+      var online = s.paired && !s.paused && s.last_poll_ok_at &&
+        (Date.now() - s.last_poll_ok_at < 90000);
       $("link-state").textContent = s.paired
         ? (s.paused ? "⏸ Appairé · en pause locale"
-                    : "✓ Appairé (révocation non vérifiée)")
+          : online ? "● En ligne · heartbeat actif"
+                    : "✓ Appairé · heartbeat en cours…")
         : "○ Non appairé";
       $("link-device-line").textContent = s.paired
         ? "Appareil : " + s.device_name + " · identifiant " +
-          s.device_id + " · pause locale " +
-          (s.paused ? "active" : "inactive") +
-          ". Jeton en mémoire seule : recharger la page perd " +
-          "l'appairage local sans révoquer côté serveur."
+          s.device_id + " · capacités web : " +
+          s.capabilities.join(", ") +
+          (s.last_poll_ok_at
+            ? " · dernier heartbeat " +
+              new Date(s.last_poll_ok_at).toLocaleTimeString("fr-FR")
+            : " · heartbeat pas encore confirmé") +
+          (s.last_poll_error_code
+            ? " · dernière erreur " + s.last_poll_error_code : "") +
+          ". Écran verrouillé : le navigateur peut suspendre cette " +
+          "page (hors ligne après ~90 s) ; pour du toujours-en-ligne, " +
+          "relais YourCut sur une machine allumée. Jeton en mémoire " +
+          "seule : recharger la page perd l'appairage local sans " +
+          "révoquer côté serveur."
         : "Aucun appareil appairé dans cette page. " +
           (s.transport_wired
             ? "Saisissez le code donné par votre IA pour appairer."
@@ -2042,6 +2389,7 @@ if (typeof document !== "undefined") {
       $("link-forget").hidden = !(linkForgetVisible && s.paired);
       $("link-forget").disabled = linkBusy;
       if (typeof note === "string") $("link-note").textContent = note;
+      refreshWakeLock();
     }
 
     if (linkCodeInput) {

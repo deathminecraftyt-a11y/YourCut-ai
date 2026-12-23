@@ -376,14 +376,19 @@ test("durcissement 2026-12-22 : callback dupliqué, pending, JSON borné", async
 
 /* ----- Tâche 12d : appairage, contrat relais préparé ----- */
 const { RELAY_CONTRACT, RELAY_ERROR_CODES, sanitizeRelayErrorCode,
-        relayErrorMessage, buildRelayTransport, createDeviceLink } =
+        relayErrorMessage, buildRelayTransport, createDeviceLink,
+        WEB_RELAY_CAPABILITIES, executeWebRelayAction } =
   require(join(here, "..", "app.js"));
 
 test("12d contrat : branché (activation), base épinglée, repointage refusé", () => {
   assert.equal(RELAY_CONTRACT.wired, true);
   assert.equal(RELAY_CONTRACT.base, QUANTUM_OAUTH.issuer);
   assert.equal(RELAY_CONTRACT.claimPath, "/yourcut/pair/claim");
+  assert.equal(RELAY_CONTRACT.pollPath, "/yourcut/device/poll");
+  assert.equal(RELAY_CONTRACT.resultPath, "/yourcut/device/result");
   assert.equal(RELAY_CONTRACT.revokePath, "/yourcut/device/revoke");
+  assert.deepEqual(WEB_RELAY_CAPABILITIES,
+    ["project_list", "project_get", "timeline_get", "template_list"]);
   let appels = 0;
   const fetchInterdit = () => { appels++; return Promise.reject(new Error("live")); };
   assert.ok(buildRelayTransport(fetchInterdit));
@@ -406,7 +411,8 @@ test("12d sans transport : appairage honnête, aucun état créé", async () => 
   const lien = createDeviceLink(null);
   assert.deepEqual(lien.status(), { paired: false, device_id: null,
     device_name: null, paused: false, revocation: "not_checked",
-    transport_wired: false });
+    transport_wired: false, capabilities: WEB_RELAY_CAPABILITIES,
+    polling: false, last_poll_ok_at: null, last_poll_error_code: null });
   const r = await lien.pair("ABCD-EFGH", "Tablette");
   assert.equal(r.ok, false);
   assert.equal(r.code, "relay_not_wired");
@@ -509,7 +515,8 @@ test("12d transport fetch branché (faux fetch) : jeton en en-tête seul", async
   const [urlClaim, optsClaim] = requetes[0];
   assert.equal(urlClaim, QUANTUM_OAUTH.issuer + "/yourcut/pair/claim");
   assert.deepEqual(JSON.parse(optsClaim.body),
-    { code: "ABCD-EFGH", device_name: "Tablette", capabilities: [] });
+    { code: "ABCD-EFGH", device_name: "Tablette",
+      capabilities: WEB_RELAY_CAPABILITIES });
   assert.equal(optsClaim.headers.Authorization, undefined);
   const [urlRevoke, optsRevoke] = requetes[1];
   assert.equal(urlRevoke, QUANTUM_OAUTH.issuer + "/yourcut/device/revoke");
@@ -529,6 +536,111 @@ test("12d transport fetch branché (faux fetch) : jeton en en-tête seul", async
   const r = await lienErr.pair("ABCD-EFGH", "PC");
   assert.equal(r.code, "http_error");
   assert.ok(!r.message.includes("secret"));
+});
+
+
+test("heartbeat web : poll annonce capacités, project_list done, unsupported typé", async () => {
+  const demo = JSON.parse(readFileSync(join(here, "..", "demo-projects.json"), "utf8"));
+  const executor = (action, args) => executeWebRelayAction(action, args,
+    { projects: demo.projects, templates: [] });
+  const commandes = [
+    { command_id: "cmd-1", action: "project_list", args: {} },
+    { command_id: "cmd-2", action: "clip_split", args: {} },
+    null,
+  ];
+  const resultats = [];
+  const transport = {
+    claim: async () => ({ device_id: "dev-web-1",
+      device_token: "jeton-test-0123456789abcdef" }),
+    poll: async (id, token) => {
+      assert.equal(id, "dev-web-1");
+      assert.ok(token.startsWith("jeton-test"));
+      return { status: commandes.length ? "command" : "idle",
+               command: commandes.shift() ?? null };
+    },
+    result: async (id, token, commandId, ok, result) => {
+      resultats.push([commandId, ok, result]);
+      return { status: ok ? "done" : "failed" };
+    },
+    revoke: async () => ({ status: "revoked" }),
+  };
+  const lien = createDeviceLink(transport, executor);
+  // Timers factices : aucun vrai poll en boucle pendant le test.
+  const timers = [];
+  lien.startPolling({ setTimeout: (fn, ms) => { timers.push([fn, ms]); return timers.length; },
+                      clearTimeout: () => {}, now: () => 1000 });
+  await lien.pair("ABCD-EFGH", "Téléphone");
+  // Laisser le premier cycle (déclenché par pair) se terminer.
+  await new Promise((r) => setImmediate(r));
+  await new Promise((r) => setImmediate(r));
+  assert.equal(resultats.length, 1);
+  assert.equal(resultats[0][0], "cmd-1");
+  assert.equal(resultats[0][1], true);
+  assert.ok(resultats[0][2].total >= 1);
+  assert.equal(resultats[0][2].source, "yourcut-web-demo");
+  assert.equal(lien.status().last_poll_ok_at, 1000);
+  assert.equal(lien.status().polling, true);
+  const second = await lien.pollOnce();
+  assert.equal(second.status, "failed");
+  assert.deepEqual(resultats[1][2], { error: { code: "unsupported_action" } });
+  const idle = await lien.pollOnce();
+  assert.equal(idle.status, "idle");
+  lien.pause();
+  assert.equal(lien.status().polling, false);
+  assert.equal((await lien.pollOnce()).status, "paused");
+  lien.resume();
+  assert.equal(lien.status().polling, true);
+  lien.stopPolling();
+});
+
+test("heartbeat web : erreur réseau backoff puis reprise wake, révocation terminale", async () => {
+  let polls = 0;
+  const transport = {
+    claim: async () => ({ device_id: "dev-web-2",
+      device_token: "jeton-test-0123456789abcdef" }),
+    poll: async () => {
+      polls++;
+      if (polls === 1) { const e = new Error("x"); e.code = "network_error"; throw e; }
+      if (polls === 2) return { status: "idle", command: null };
+      return { status: "revoked", revoked: true };
+    },
+    result: async () => ({}),
+    revoke: async () => ({}),
+  };
+  const lien = createDeviceLink(transport, () => ({}));
+  const timers = [];
+  lien.startPolling({ setTimeout: (fn, ms) => { timers.push([fn, ms]); return timers.length; },
+                      clearTimeout: () => {}, now: () => 2000 });
+  await lien.pair("ABCD-EFGH", "Téléphone");
+  await new Promise((r) => setImmediate(r));
+  await new Promise((r) => setImmediate(r));
+  assert.equal(lien.status().last_poll_error_code, "network_error");
+  assert.ok(timers.length >= 1); // relance planifiée (backoff)
+  assert.equal(lien.wakePolling().ok, true); // reprise immédiate
+  await new Promise((r) => setImmediate(r));
+  await new Promise((r) => setImmediate(r));
+  assert.equal(lien.status().last_poll_ok_at, 2000);
+  const rev = await lien.pollOnce();
+  assert.equal(rev.status, "revoked");
+  assert.equal(lien.status().paired, false);
+  assert.equal(lien.status().polling, false);
+});
+
+test("exécuteur web : lectures réelles, refus typés, aucun montage inventé", () => {
+  const demo = JSON.parse(readFileSync(join(here, "..", "demo-projects.json"), "utf8"));
+  const data = { projects: demo.projects, templates: [] };
+  const liste = executeWebRelayAction("project_list", {}, data);
+  assert.ok(liste.projects.length >= 1);
+  const id = liste.projects[0].project_id;
+  assert.equal(executeWebRelayAction("project_get", { project_id: id }, data).project_id, id);
+  assert.ok(executeWebRelayAction("timeline_get", { project_id: id }, data).tracks.length >= 1);
+  assert.equal(executeWebRelayAction("template_list", {}, data).total, 0);
+  assert.throws(() => executeWebRelayAction("project_get", {}, data),
+    (e) => e.code === "invalid_argument");
+  assert.throws(() => executeWebRelayAction("project_get", { project_id: "nope" }, data),
+    (e) => e.code === "project_not_found");
+  assert.throws(() => executeWebRelayAction("render_batch_create", {}, data),
+    (e) => e.code === "unsupported_action");
 });
 
 /* ----- Ressources clips/musique/SFX ----- */

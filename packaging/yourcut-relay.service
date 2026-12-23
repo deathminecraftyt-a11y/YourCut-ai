@@ -1,0 +1,22 @@
+# YourCut — relais toujours actif (unité systemd utilisateur).
+# Adapter les chemins, appairer d'abord (yourcut-relay pair, code
+# sur stdin), puis :
+#   cp packaging/yourcut-relay.service ~/.config/systemd/user/
+#   systemctl --user enable --now yourcut-relay
+# Voir docs/connexion/relais-toujours-actif.md.
+[Unit]
+Description=YourCut relais Quantum (poll sortant, capacités réelles)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/workspace/YourCut-ai
+ExecStart=/usr/bin/python3 -m yourcut.mcp.relay_daemon --root %h/workspace/yourcut-projects run --init-if-empty
+Restart=on-failure
+RestartSec=5
+# Arrêt propre sur SIGTERM (défaut systemd) : pas de faux en-ligne.
+TimeoutStopSec=10
+
+[Install]
+WantedBy=default.target

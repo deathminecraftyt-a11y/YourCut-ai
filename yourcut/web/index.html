@@ -619,9 +619,14 @@
               passe, aucun second serveur. Le relais est branché sur le
               MCP Quantum unique : le code saisi est envoyé une fois au
               serveur (usage unique), jamais conservé ici, et le champ
-              est effacé dès la tentative. Cette PWA n'exécute pas les
-              commandes de montage (capacités : aucune) ; l'appareil
-              d'exécution reste YourCut natif. Pause = pause locale
+              est effacé dès la tentative. Cette PWA reste en ligne
+              par heartbeat (poll toutes les 5 s) et répond aux
+              lectures web annoncées (project_list, project_get,
+              timeline_get, template_list — projets d'exemple
+              étiquetés) ; le montage complet reste YourCut natif /
+              relais sur machine allumée, car un navigateur écran
+              verrouillé peut être suspendu (hors ligne après ~90 s).
+              Pause = pause locale
               (appairage conservé) ; Révoquer = coupure définitive côté
               Quantum, jamais affirmée sans réponse du serveur.</p>
             <p class="status-line" id="link-device-line" role="status"></p>

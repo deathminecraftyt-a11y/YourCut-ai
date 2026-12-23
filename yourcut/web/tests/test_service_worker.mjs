@@ -179,7 +179,7 @@ test("navigation en ligne : l'index en cache est rafraîchi", async () => {
 test("code (styles.css) : réseau d'abord, jamais l'ancien JS/CSS", async () => {
   const routes = { ...ALL_OK, [SCOPE + "styles.css"]: { body: "css v2" } };
   const sw = loadSW(routes);
-  sw.seedCache("yourcut-web-v15", { [SCOPE + "styles.css"]: "css v1" });
+  sw.seedCache("yourcut-web-v16", { [SCOPE + "styles.css"]: "css v1" });
   const first = await sw.fire("fetch", sw.req("styles.css"));
   assert.equal(await first.response.text(), "css v2"); // frais dès le 1er fetch
 });
@@ -187,7 +187,7 @@ test("code (styles.css) : réseau d'abord, jamais l'ancien JS/CSS", async () => 
 test("no-cache (demo-projects.json) : réseau d'abord, cache en repli", async () => {
   const routes = { ...ALL_OK, [SCOPE + "demo-projects.json"]: { body: "démo fraîche" } };
   const sw = loadSW(routes);
-  sw.seedCache("yourcut-web-v15", { [SCOPE + "demo-projects.json"]: "démo périmée" });
+  sw.seedCache("yourcut-web-v16", { [SCOPE + "demo-projects.json"]: "démo périmée" });
   const fresh = await sw.fire("fetch", sw.req("demo-projects.json", { cache: "no-cache" }));
   assert.equal(await fresh.response.text(), "démo fraîche");
   sw.setOnline(false);

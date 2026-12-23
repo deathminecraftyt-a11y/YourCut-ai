@@ -100,6 +100,7 @@ __all__ = [
     "RENDER_PRESET_IDS", "RENDER_PRESET_PATTERN",
     "USER_PRESET_ID_PATTERN", "is_user_preset_id",
     "resolve_render_preset", "user_preset_sha256", "recommended_crf",
+    "preset_codec_combo_error", "preset_encoding_error",
     "validate_render_params", "validate_export_params",
     "RenderEngine", "register_render_job",
 ]
@@ -169,12 +170,13 @@ RENDER_PRESET_PATTERN = (
 # rendu encode réellement (ffmpeg local) sont acceptées, à la
 # création comme à la relecture du store. h265/av1 non exposés.
 PRESET_CONTAINER_CODECS = {
-    "mp4": (frozenset({"h264"}), frozenset({"aac", "mp3"})),
+    # eac3 (vague 14, ligne 801) : encodeur natif ffmpeg, mp4/mkv.
+    "mp4": (frozenset({"h264"}), frozenset({"aac", "mp3", "eac3"})),
     "webm": (frozenset({"vp9", "vp8"}), frozenset({"opus"})),
     "mov": (frozenset({"prores_422_hq", "h264"}),
             frozenset({"pcm_s16le", "pcm_s24le", "aac"})),
     "mkv": (frozenset({"h264", "vp9", "vp8"}),
-            frozenset({"aac", "opus", "mp3", "pcm_s16le",
+            frozenset({"aac", "opus", "mp3", "eac3", "pcm_s16le",
                        "pcm_s24le"})),
 }
 
@@ -193,6 +195,36 @@ def preset_codec_combo_error(container: Any, video_codec: Any,
     if audio_codec not in audios:
         return (f"audio_codec {audio_codec!r} incompatible avec "
                 f"{container} (autorisés : {sorted(audios)})")
+    return None
+
+
+def preset_encoding_error(video_codec: Any, bitrate_mode: Any,
+                          passes: Any,
+                          video_bitrate_mbps: Any) -> Optional[str]:
+    """None si le mode d'encodage (vague 14) est rendable.
+
+    Mêmes règles que ``DeliveryPreset.__post_init__``, vérifiées
+    avant approbation dans preset_create et à la relecture du
+    store : cbr exige un débit cible et un codec à débit
+    (pas prores intra) ; passes=2 exige cbr + h264 (deux passes
+    x264 réel, passlog confiné)."""
+    if bitrate_mode not in ("vbr", "cbr"):
+        return (f"bitrate_mode {bitrate_mode!r} hors catalogue "
+                "['cbr', 'vbr']")
+    if isinstance(passes, bool) or passes not in (1, 2):
+        return f"passes {passes!r} hors bornes [1, 2]"
+    if bitrate_mode == "cbr":
+        if video_codec == "prores_422_hq":
+            return ("bitrate_mode=cbr incompatible avec "
+                    "prores_422_hq (codec intra, pas de débit cible)")
+        if not video_bitrate_mbps:
+            return ("bitrate_mode=cbr exige video_bitrate_mbps "
+                    "(débit constant cible borné 0,5-200 Mb/s)")
+    if passes == 2 and not (bitrate_mode == "cbr"
+                            and video_codec == "h264"):
+        return ("passes=2 exige bitrate_mode=cbr et "
+                "video_codec=h264 (deux passes x264 réel ; "
+                "vp9/vp8/prores non exposés en multipasse)")
     return None
 
 
@@ -231,6 +263,13 @@ def _check_user_preset_bounds(preset_id: str, preset: Any) -> None:
         preset.container, preset.video_codec, preset.audio_codec)
     if combo_error:
         bad("container/codecs", combo_error)
+    encoding_error = preset_encoding_error(
+        preset.video_codec,
+        getattr(preset, "bitrate_mode", "vbr"),
+        getattr(preset, "passes", 1),
+        preset.video_bitrate_mbps)
+    if encoding_error:
+        bad("bitrate_mode/passes", encoding_error)
 
 
 def user_preset_sha256(root: str | Path, preset_id: str) -> Optional[str]:
@@ -888,7 +927,9 @@ class RenderEngine:
         crf_recommended, crf_rationale = recommended_crf(
             clean["preset_id"], width, height, fps, preset=preset)
         crf_used = clean.get("crf", crf_recommended)
-        if preset.video_codec != "h264":
+        if preset.video_codec != "h264" \
+                or getattr(preset, "bitrate_mode", "vbr") == "cbr":
+            # CBR (vague 14) : aucun CRF, débit constant cible.
             crf_used = None
         cues, warnings = self._cues(doc)
         # Titres du bundle : rendus (ASS translucide) ou refusés,
@@ -1046,6 +1087,27 @@ class RenderEngine:
                 "crf_recommended": crf_recommended,
                 "crf_used": crf_used,
                 "crf_rationale_fr": crf_rationale,
+                "encoding": {
+                    "bitrate_mode": getattr(
+                        preset, "bitrate_mode", "vbr"),
+                    "passes": getattr(preset, "passes", 1),
+                    "target_video_bitrate_mbps": (
+                        round(self._bitrate_cap_mbps(
+                            preset, width, height), 3)
+                        if self._bitrate_cap_mbps(
+                            preset, width, height) else None),
+                    "measured_video_kbps": qa["bitrate"].get(
+                        "video_kbps"),
+                    "note_fr": (
+                        "CBR strict (b:v=minrate=maxrate, bufsize "
+                        "1 s, nal-hrd=cbr x264) ; passes=2 = deux "
+                        "passes x264 réel, passlog confiné au "
+                        "dossier de travail puis supprimé"
+                        if getattr(preset, "bitrate_mode",
+                                   "vbr") == "cbr" else
+                        "VBR historique (CRF + plafond VBV h264, "
+                        "débit plafond libvpx) ; une passe"),
+                },
                 "artifact": artifact,
                 "captions_sidecar": sidecar,
                 "titles": {
@@ -1908,26 +1970,61 @@ class RenderEngine:
         thread_args = (["-filter_threads", str(budget.filter_threads),
                         "-filter_complex_threads",
                         str(budget.filter_threads)] if budget else [])
-        args = [*inputs, *thread_args, "-filter_complex",
+        head = [*inputs, *thread_args, "-filter_complex",
                 ";".join(filters), "-map", video_label]
         if budget:
-            args += ["-threads", str(budget.threads),
+            head += ["-threads", str(budget.threads),
                      "-max_muxing_queue_size",
                      str(budget.max_muxing_queue_size)]
-        args += self._video_encoder_args(
-            preset, crf_used, fps, budget, width, height)
-        args += ["-r", fps_str, "-an", str(video_tmp),
-                 "-map", audio_label, "-vn", "-c:a", "pcm_s16le",
-                 "-ar", "48000", "-ac", "2", str(audio_tmp)]
+        # Vague 14 : passes=2 (cbr+h264 validé au preset) = vrai
+        # deux passes x264 : passe 1 vidéo seule vers null avec
+        # passlog confiné au dossier de travail, passe 2 normale.
+        two_pass = getattr(preset, "passes", 1) == 2
+        passlog = work / "x264-passlog"
+
+        def build(pass_number):
+            args = [*head, *self._video_encoder_args(
+                preset, crf_used, fps, budget, width, height,
+                pass_number=pass_number,
+                passlog=passlog if pass_number else None)]
+            if pass_number == 1:
+                # Audio mappé vers un WAV jetable : le graphe
+                # filter_complex produit les deux labels, un
+                # label non connecté fait échouer FFmpeg.
+                args += ["-r", fps_str, "-an", "-f", "null",
+                         str(work / "x264-pass1.null"),
+                         "-map", audio_label, "-vn",
+                         "-c:a", "pcm_s16le", "-ar", "48000",
+                         "-ac", "2", str(work / "x264-pass1.wav")]
+            else:
+                args += ["-r", fps_str, "-an", str(video_tmp),
+                         "-map", audio_label, "-vn",
+                         "-c:a", "pcm_s16le",
+                         "-ar", "48000", "-ac", "2", str(audio_tmp)]
+            return args
+
         timeout = min(7200.0, max(300.0, 120 + duration_s * 30))
         try:
-            peak_rss = self._run_ffmpeg(
-                args, work=work, duration_s=duration_s, timeout=timeout,
+            peak_rss = 0
+            if two_pass:
+                peak_rss = self._run_ffmpeg(
+                    build(1), work=work, duration_s=duration_s,
+                    timeout=timeout,
+                    cancelled=lambda: ctx.cancelled,
+                    on_progress=lambda f: ctx.progress(
+                        progress_base + progress_span * 0.5 * f,
+                        "Encodage x264 passe 1/2 (analyse)…"),
+                    watch=())
+            peak_rss = max(peak_rss, self._run_ffmpeg(
+                build(2 if two_pass else None), work=work,
+                duration_s=duration_s, timeout=timeout,
                 cancelled=lambda: ctx.cancelled,
                 on_progress=lambda f: ctx.progress(
-                    progress_base + progress_span * f,
-                    "Rendu vidéo + mix audio…"),
-                watch=(video_tmp, audio_tmp))
+                    progress_base + progress_span * (
+                        0.5 + 0.5 * f if two_pass else f),
+                    "Encodage x264 passe 2/2 + mix audio…"
+                    if two_pass else "Rendu vidéo + mix audio…"),
+                watch=(video_tmp, audio_tmp)))
         except JobError as exc:
             if not burn or getattr(exc, "failure", {}).get(
                     "cause") == "oom_killed":
@@ -1970,6 +2067,11 @@ class RenderEngine:
             "revision": clean["expected_revision"],
             "preset_id": preset.id, "width": width, "height": height,
             "fps": [fps.numerator, fps.denominator], "crf": crf_used,
+            "bitrate_mode": getattr(preset, "bitrate_mode", "vbr"),
+            "passes": getattr(preset, "passes", 1),
+            "video_bitrate_mbps": preset.video_bitrate_mbps,
+            "video_codec": preset.video_codec,
+            "audio_codec": preset.audio_codec,
             "segments": [seg_sig(sg) for sg in plan["segments"]],
             "audio_extras": [seg_sig(sg)
                              for sg in plan["audio_extras"]],
@@ -2323,26 +2425,60 @@ class RenderEngine:
             audio_label = "[aout]"
         video_tmp = work / f"video.{preset.container}"
         audio_tmp = work / "mix.wav"
-        args = [*inputs, "-filter_threads",
+        head = [*inputs, "-filter_threads",
                 str(budget.filter_threads),
                 "-filter_complex_threads", str(budget.filter_threads)]
         if filters:
-            args += ["-filter_complex", ";".join(filters)]
-        args += ["-map", video_label, "-threads", str(budget.threads),
+            head += ["-filter_complex", ";".join(filters)]
+        head += ["-map", video_label, "-threads",
+                 str(budget.threads),
                  "-max_muxing_queue_size",
                  str(budget.max_muxing_queue_size)]
-        if not burn and not titles:
-            args += ["-c:v", "copy"]
-        else:
-            args += self._video_encoder_args(
-                preset, crf_used, fps, budget, width, height)
         fps_str = f"{fps.numerator}/{fps.denominator}"
-        args += ["-r", fps_str, "-an", str(video_tmp),
-                 "-map", audio_label, "-vn", "-c:a", "pcm_s16le",
-                 "-ar", "48000", "-ac", "2", str(audio_tmp)]
+        # Ré-encodage d'assemblage (burn/titres) en passes=2 :
+        # même deux passes x264 réel que la passe principale ;
+        # en copie de flux, les segments sont déjà deux-passes.
+        reencode = bool(burn or titles)
+        two_pass = reencode and getattr(preset, "passes", 1) == 2
+        passlog = work / "x264-passlog-assemble"
+
+        def build(pass_number):
+            args = list(head)
+            if not reencode:
+                args += ["-c:v", "copy"]
+            else:
+                args += self._video_encoder_args(
+                    preset, crf_used, fps, budget, width, height,
+                    pass_number=pass_number,
+                    passlog=passlog if pass_number else None)
+            if pass_number == 1:
+                args += ["-r", fps_str, "-an", "-f", "null",
+                         str(work / "x264-pass1-assemble.null"),
+                         "-map", audio_label, "-vn",
+                         "-c:a", "pcm_s16le", "-ar", "48000",
+                         "-ac", "2",
+                         str(work / "x264-pass1-assemble.wav")]
+            else:
+                args += ["-r", fps_str, "-an", str(video_tmp),
+                         "-map", audio_label, "-vn",
+                         "-c:a", "pcm_s16le",
+                         "-ar", "48000", "-ac", "2",
+                         str(audio_tmp)]
+            return args
+
         try:
+            if two_pass:
+                peak = max(peak, self._run_ffmpeg(
+                    build(1), work=work, duration_s=duration_s,
+                    timeout=1800,
+                    cancelled=lambda: ctx.cancelled,
+                    on_progress=lambda f: ctx.progress(
+                        0.72 + 0.025 * f,
+                        "Assemblage x264 passe 1/2…"),
+                    watch=()))
             peak = max(peak, self._run_ffmpeg(
-                args, work=work, duration_s=duration_s, timeout=1800,
+                build(2 if two_pass else None), work=work,
+                duration_s=duration_s, timeout=1800,
                 cancelled=lambda: ctx.cancelled,
                 on_progress=lambda f: ctx.progress(
                     0.72 + 0.05 * f, "Assemblage des segments…"),
@@ -2362,24 +2498,37 @@ class RenderEngine:
 
     @classmethod
     def _video_encoder_args(cls, preset, crf_used, fps, budget,
-                            width, height) -> list[str]:
+                            width, height, pass_number=None,
+                            passlog=None) -> list[str]:
         """Arguments encodeur vidéo fermés par codec du preset.
 
-        h264 = historique (CRF + plafond VBV) ; prores_422_hq =
-        intra ; vp9/vp8 (vague 13, WebM) = libvpx au débit plafond
-        du preset, deadline good/cpu-used 4 (une passe, déclarée :
-        pas de multipasse exposé). Aucun codec libre."""
+        vbr (défaut) : h264 = historique (CRF + plafond VBV) ;
+        prores_422_hq = intra ; vp9/vp8 (vague 13, WebM) = libvpx
+        au débit plafond du preset, deadline good/cpu-used 4.
+        cbr (vague 14) : débit constant strict — b:v=minrate=
+        maxrate=débit cible, bufsize = 1 s de débit, x264
+        nal-hrd=cbr (filler, débit mesuré ffprobe proche cible
+        même sur image fixe) ; pas de CRF. passes=2 (cbr+h264
+        seulement) : -pass 1|2 + passlog confiné au dossier de
+        travail du rendu, jamais un chemin libre. Aucun codec
+        libre, aucun encodeur matériel branché."""
         if preset.video_codec == "prores_422_hq":
             return ["-c:v", "prores_ks", "-profile:v", "3",
                     "-pix_fmt", "yuv422p10le"]
         cap = cls._bitrate_cap_mbps(preset, width, height)
+        cbr = getattr(preset, "bitrate_mode", "vbr") == "cbr"
         if preset.video_codec in ("vp9", "vp8"):
             encoder = ("libvpx-vp9" if preset.video_codec == "vp9"
                        else "libvpx")
             args = ["-c:v", encoder, "-pix_fmt", "yuv420p",
                     "-deadline", "good", "-cpu-used", "4",
                     "-g", str(max(1, int(round(float(fps) * 2))))]
-            if cap:
+            if cap and cbr:
+                args += ["-b:v", f"{cap:.3f}M",
+                         "-minrate", f"{cap:.3f}M",
+                         "-maxrate", f"{cap:.3f}M",
+                         "-bufsize", f"{cap:.3f}M"]
+            elif cap:
                 args += ["-b:v", f"{cap:.3f}M",
                          "-maxrate", f"{cap:.3f}M",
                          "-bufsize", f"{cap * 2:.3f}M"]
@@ -2388,15 +2537,28 @@ class RenderEngine:
                        if preset.id == "yourcut-apercu-rapide"
                        else "medium")
         args = ["-c:v", "libx264", "-profile:v", "high",
-                "-preset", x264_preset, "-crf", str(crf_used),
-                "-pix_fmt", "yuv420p",
-                "-g", str(max(1, int(round(float(fps) * 2))))]
+                "-preset", x264_preset]
+        if not cbr:
+            args += ["-crf", str(crf_used)]
+        args += ["-pix_fmt", "yuv420p",
+                 "-g", str(max(1, int(round(float(fps) * 2))))]
+        x264opts = []
         if budget:
-            args += ["-x264opts",
-                     f"rc-lookahead={budget.rc_lookahead}"]
-        if cap:
+            x264opts.append(f"rc-lookahead={budget.rc_lookahead}")
+        if cbr and cap:
+            args += ["-b:v", f"{cap:.3f}M",
+                     "-minrate", f"{cap:.3f}M",
+                     "-maxrate", f"{cap:.3f}M",
+                     "-bufsize", f"{cap:.3f}M"]
+            x264opts.append("nal-hrd=cbr")
+        elif cap:
             args += ["-maxrate", f"{cap:.3f}M",
                      "-bufsize", f"{cap * 2:.3f}M"]
+        if x264opts:
+            args += ["-x264opts", ":".join(x264opts)]
+        if pass_number in (1, 2):
+            args += ["-pass", str(pass_number),
+                     "-passlogfile", str(passlog)]
         return args
 
     @staticmethod
@@ -2778,6 +2940,9 @@ class RenderEngine:
         elif preset.audio_codec == "mp3":
             args += ["-c:a", "libmp3lame",
                      "-b:a", f"{preset.audio_bitrate_kbps or 192}k"]
+        elif preset.audio_codec == "eac3":
+            args += ["-c:a", "eac3",
+                     "-b:a", f"{preset.audio_bitrate_kbps or 192}k"]
         else:
             args += ["-c:a", "aac",
                      "-b:a", f"{preset.audio_bitrate_kbps or 192}k"]
@@ -2871,7 +3036,17 @@ class RenderEngine:
             "audio_kbps": stream_kbps(audio) if audio else None,
             "cap_mbps": round(cap_mbps, 3) if cap_mbps else None,
             "within_cap": None,
+            "bitrate_mode": getattr(preset, "bitrate_mode", "vbr"),
+            "passes": getattr(preset, "passes", 1),
+            "target_video_kbps": (
+                round(cap_mbps * 1000, 1) if cap_mbps else None),
+            "deviation_pct": None,
         }
+        if getattr(preset, "bitrate_mode", "vbr") == "cbr" \
+                and cap_mbps and bitrate["video_kbps"]:
+            bitrate["deviation_pct"] = round(
+                (bitrate["video_kbps"] - cap_mbps * 1000)
+                / (cap_mbps * 1000) * 100, 2)
         if cap_mbps and bitrate["video_kbps"] is not None:
             within = bitrate["video_kbps"] <= cap_mbps * 1000 * 1.15
             bitrate["within_cap"] = within

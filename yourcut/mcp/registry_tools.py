@@ -320,7 +320,7 @@ TOOL_SPECS: list[dict[str, Any]] = [
           _output({"templates": {"type": "array"},
                    "total": {"type": "integer"}})),
     _spec("preset_list",
-          "Les 7 presets de livraison fermés (yourcut.export) + presets utilisateur du store local (preset_create, source=user, conteneurs mp4/webm/mov/mkv vague 13).",
+          "Les 7 presets de livraison fermés (yourcut.export) + presets utilisateur du store local (preset_create, source=user, conteneurs mp4/webm/mov/mkv vague 13, bitrate_mode vbr/cbr + passes 1/2 + audio eac3 vague 14 relus tels quels).",
           _input({"container": {"type": "string",
                                 "enum": ["mp4", "webm", "mov",
                                          "mkv"]}}, []),
@@ -728,8 +728,13 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "d'un preset du catalogue fermé, surcharges bornées dont "
           "container mp4/webm/mov/mkv + video_codec "
           "h264/vp9/vp8/prores_422_hq + audio_codec "
-          "aac/opus/mp3/pcm_s16le/pcm_s24le en combinaison fermée "
-          "compatible — webm exige vp9/vp8 + opus, vague 13) dans le "
+          "aac/opus/mp3/eac3/pcm_s16le/pcm_s24le en combinaison "
+          "fermée compatible — webm exige vp9/vp8 + opus, vague 13 ; "
+          "bitrate_mode vbr/cbr + passes 1/2 vague 14 : cbr = débit "
+          "constant strict au video_bitrate_mbps borné (b:v=minrate="
+          "maxrate, bufsize 1 s, nal-hrd=cbr x264, refus prores), "
+          "passes=2 = deux passes x264 réel exigeant cbr + h264, "
+          "passlog confiné) dans le "
           "store local de la racine : listé par preset_list, utilisable "
           "par render_estimate_size/time, export_preview et le rendu "
           "réel (render_create/render_batch_create, résolution du "
@@ -753,8 +758,11 @@ TOOL_SPECS: list[dict[str, Any]] = [
                   "video_codec": {"type": "string", "enum": [
                       "h264", "vp9", "vp8", "prores_422_hq"]},
                   "audio_codec": {"type": "string", "enum": [
-                      "aac", "opus", "mp3", "pcm_s16le",
+                      "aac", "opus", "mp3", "eac3", "pcm_s16le",
                       "pcm_s24le"]},
+                  "bitrate_mode": {"type": "string", "enum": [
+                      "vbr", "cbr"]},
+                  "passes": {"type": "integer", "enum": [1, 2]},
                   **_ACTION_PROPS},
                  ["project_id", "preset_id", "name",
                   "base_preset_id", *_ACTION_REQUIRED]),
@@ -2371,7 +2379,8 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
         if bool(params.get("width")) != bool(params.get("height")):
             raise _invalid("preset_create : width et height vont "
                            "ensemble")
-        from yourcut.mcp.jobs_render import preset_codec_combo_error
+        from yourcut.mcp.jobs_render import (
+            preset_codec_combo_error, preset_encoding_error)
         _base = get_preset(params["base_preset_id"])
         _combo = preset_codec_combo_error(
             params.get("container") or _base.container,
@@ -2379,6 +2388,15 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
             params.get("audio_codec") or _base.audio_codec)
         if _combo:
             raise _invalid(f"preset_create : {_combo}")
+        _encoding = preset_encoding_error(
+            params.get("video_codec") or _base.video_codec,
+            params.get("bitrate_mode") or _base.bitrate_mode,
+            params.get("passes") or _base.passes,
+            params.get("video_bitrate_mbps")
+            if params.get("video_bitrate_mbps") is not None
+            else _base.video_bitrate_mbps)
+        if _encoding:
+            raise _invalid(f"preset_create : {_encoding}")
         existing = _load_user_presets(root)
         if any(p.get("id") == params["preset_id"] for p in existing):
             raise CanonicalToolError(
@@ -2759,7 +2777,7 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
         for key in ("width", "height", "video_bitrate_mbps",
                     "audio_bitrate_kbps", "loudness_lufs",
                     "true_peak_dbtp", "container", "video_codec",
-                    "audio_codec"):
+                    "audio_codec", "bitrate_mode", "passes"):
             if params.get(key) is not None:
                 entry[key] = params[key]
         if entry.get("width"):
@@ -5117,9 +5135,16 @@ class CanonicalTools:
             "render_estimate_size", args)
         estimated, assumptions = self._size_bytes(
             preset, duration_s, args)
+        if getattr(preset, "bitrate_mode", "vbr") == "cbr":
+            assumptions.append(
+                "CBR strict : taille proche du débit constant "
+                "cible (écart mesuré au rendu, QA deviation_pct)")
         return {"preset_id": preset.id, "duration_s": duration_s,
                 "duration_source": source,
                 "estimated_bytes": estimated,
+                "bitrate_mode": getattr(preset, "bitrate_mode",
+                                        "vbr"),
+                "passes": getattr(preset, "passes", 1),
                 "assumptions_fr": assumptions}
 
     def _render_estimate_time(self, args: dict) -> dict:
@@ -5130,18 +5155,24 @@ class CanonicalTools:
         fps = float(args.get("fps", 30))
         megapixel_frames = width * height / 1e6 * fps * duration_s
         slow, fast = _THROUGHPUT.get(preset.video_codec, (20.0, 100.0))
+        passes = getattr(preset, "passes", 1)
         return {
             "preset_id": preset.id, "duration_s": duration_s,
             "duration_source": source,
             "width": width, "height": height, "fps": fps,
-            "estimated_seconds_min": round(megapixel_frames / fast, 1),
-            "estimated_seconds_max": round(megapixel_frames / slow, 1),
+            "bitrate_mode": getattr(preset, "bitrate_mode", "vbr"),
+            "passes": passes,
+            "estimated_seconds_min": round(
+                megapixel_frames / fast * passes, 1),
+            "estimated_seconds_max": round(
+                megapixel_frames / slow * passes, 1),
             "calibrated": False,
             "assumptions_fr": [
                 "modèle megapixels-images/s non calibré sur "
                 "l'appareil : intervalle large, pas une promesse",
                 "effets, décodage source et disque non modélisés",
-            ],
+            ] + (["passes=2 : estimation doublée (deux passes "
+                   "x264 réel)"] if passes == 2 else []),
         }
 
     def _export_preview(self, args: dict) -> dict:

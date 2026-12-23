@@ -1,0 +1,46 @@
+{
+  "date": "2026-12-23",
+  "vague": 14,
+  "duree_s": 21.7,
+  "prouvees": [
+    801,
+    854,
+    861
+  ],
+  "non_prouvees": [
+    843,
+    975
+  ],
+  "resultats": [
+    {
+      "id": 854,
+      "prouve": true,
+      "outil": "yourcut.render_create",
+      "detail": "CBR strict rendu preset utilisateur : bit_rate vidéo mesuré 1002272 bit/s ffprobe (cible 1000000, écart +0.2 %), encoding={'bitrate_mode': 'cbr', 'passes': 1, 'target_video_bitrate_mbps': 1.0, 'measured_video_kbps': 1002.3, 'note_fr': 'CBR strict (b:v=minrate=maxrate, bufsize 1 s, nal-hrd=cbr x264) ; passes=2 = deux passes x264 réel, passlog confiné au dossier de travail puis supprimé'}"
+    },
+    {
+      "id": 861,
+      "prouve": true,
+      "outil": "yourcut.render_create",
+      "detail": "multipasse x264 deux passes réel rendu : passes=2 bit_rate mesuré 1009517 bit/s ffprobe (cible CBR 1000000), passlog confiné supprimé, encoding={'bitrate_mode': 'cbr', 'passes': 2, 'target_video_bitrate_mbps': 1.0, 'measured_video_kbps': 1009.5, 'note_fr': 'CBR strict (b:v=minrate=maxrate, bufsize 1 s, nal-hrd=cbr x264) ; passes=2 = deux passes x264 réel, passlog confiné au dossier de travail puis supprimé'}"
+    },
+    {
+      "id": 801,
+      "prouve": true,
+      "outil": "yourcut.render_create",
+      "detail": "E-AC-3 rendu via preset utilisateur : audio codec=eac3 bit_rate=192000 ffprobe, conteneur .mp4"
+    },
+    {
+      "id": 843,
+      "prouve": false,
+      "outil": "yourcut.export_interchange",
+      "detail": "export AAF non exposé : format fermé otio/edl/fcpxml/srt/vtt/ass, aucun écrivain AAF libre installé (aaf2 absent), tentative code=1 {\"error\": {\"code\": \"invalid_argument\", \"message\": \"yourcut.export_interchange : format valeur hors ['otio', 'edl', 'fcpxml', 'srt', 'vtt', 'ass'].\"}}"
+    },
+    {
+      "id": 975,
+      "prouve": false,
+      "outil": "yourcut.render_create",
+      "detail": "encodage matériel non exposé : h264_nvenc listé par ffmpeg mais échec réel code=255 (pas de GPU, /dev/dri absent : True), aucun encodeur matériel branché ni prouvé, non promue"
+    }
+  ]
+}

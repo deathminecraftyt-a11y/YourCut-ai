@@ -152,10 +152,14 @@ class MatriceStricteTest(unittest.TestCase):
         # 843 AAF, 854 CBR, 861 multipasse, 975 matériel ;
         # branchements captions max_lines/rewrap, preset
         # conteneur/codecs WebM VP9/VP8, bounce MP3 transcodé).
-        self.assertEqual(rapport["compteur"]["prouvees_ia"], 482)
+        # Vague 14 : +3 promotions (harnais docs/catalogue/vague14/,
+        # 482 -> 485 prouvées, 2 candidates non prouvées dites :
+        # 843 AAF, 975 matériel ; branchements CBR strict,
+        # multipasse x264 deux passes, E-AC-3 via preset_create).
+        self.assertEqual(rapport["compteur"]["prouvees_ia"], 485)
         self.assertEqual(rapport["compteur"]["matrice_statuts"], {
-            "a_creer": 282, "codee_non_prouvee": 422,
-            "disponible_prouvee_ia": 482,
+            "a_creer": 282, "codee_non_prouvee": 419,
+            "disponible_prouvee_ia": 485,
             "materiel_cloud_licence": 52, "moteur_separe": 82})
 
     def test_prouvees_ids_exactes(self):
@@ -183,10 +187,10 @@ class MatriceStricteTest(unittest.TestCase):
                                555, 558, 564, 565, 571, 574, 575, 578, 580, 581, 582, 583, 584, 585,
                                587, 588, 589, 591, 592, 617, 618, 619, 620, 623, 638, 639, 652, 656,
                                657, 666, 667, 668, 683, 684, 701, 702, 703, 704, 705, 707, 712, 768,
-                               781, 782, 783, 785, 788, 789, 792, 793, 794, 795, 796, 799, 803, 804,
+                               781, 782, 783, 785, 788, 789, 792, 793, 794, 795, 796, 799, 801, 803, 804,
                                805, 807, 810, 811, 812, 813, 814, 815, 816, 817, 818, 819, 820, 821,
                                822, 823, 824, 826, 827, 828, 832, 835, 837, 838, 839, 840, 841, 842,
-                               844, 847, 849, 850, 851, 852, 853, 855, 856, 858, 860, 862, 863, 864,
+                               844, 847, 849, 850, 851, 852, 853, 854, 855, 856, 858, 860, 861, 862, 863, 864,
                                866, 867, 868, 869, 870, 871, 872, 873, 875, 877, 878, 879, 880, 881,
                                882, 883, 884, 885, 886, 887, 888, 889, 890, 904, 905, 906, 907, 908,
                                909, 911, 912, 916, 919, 921, 922, 923, 926, 927, 928, 972, 973, 976,

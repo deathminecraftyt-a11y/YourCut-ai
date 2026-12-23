@@ -44,6 +44,14 @@ class DeliveryPreset:
     fps_policy: str = "sequence"
     qa_required: bool = True
     watermark: bool = False
+    # Vague 14 : mode de débit fermé. "vbr" = historique (CRF x264
+    # + plafond VBV, ou débit plafond libvpx) ; "cbr" = débit
+    # constant strict (b:v=minrate=maxrate, bufsize 1 s, nal-hrd=cbr
+    # x264). passes=2 = encodage x264 deux passes réel (passlog
+    # confiné au dossier de travail du rendu), exige cbr + h264 :
+    # un deux-passes CRF n'a pas de sémantique x264.
+    bitrate_mode: str = "vbr"
+    passes: int = 1
 
     def __post_init__(self) -> None:
         if self.fps_policy != "sequence":
@@ -56,6 +64,31 @@ class DeliveryPreset:
             raise ValueError("sans dimensions fixes, scale dans (0, 1] requis")
         if self.subtitles not in ("sidecar_srt", "burned_optional", "none"):
             raise ValueError(f"subtitles inconnu: {self.subtitles!r}")
+        if self.bitrate_mode not in ("vbr", "cbr"):
+            raise ValueError(
+                f"bitrate_mode inconnu: {self.bitrate_mode!r} "
+                "(vbr|cbr, catalogue fermé)")
+        if isinstance(self.passes, bool) \
+                or not isinstance(self.passes, int) \
+                or self.passes not in (1, 2):
+            raise ValueError(
+                f"passes inconnu: {self.passes!r} (1|2, borné)")
+        if self.bitrate_mode == "cbr":
+            if self.video_codec == "prores_422_hq":
+                raise ValueError(
+                    "bitrate_mode=cbr incompatible avec "
+                    "prores_422_hq (codec intra, pas de débit cible)")
+            if not self.video_bitrate_mbps:
+                raise ValueError(
+                    "bitrate_mode=cbr exige video_bitrate_mbps "
+                    "(débit constant cible borné)")
+        if self.passes == 2 and not (
+                self.bitrate_mode == "cbr"
+                and self.video_codec == "h264"):
+            raise ValueError(
+                "passes=2 exige bitrate_mode=cbr et "
+                "video_codec=h264 (deux passes x264 réel ; "
+                "vp9/vp8/prores non exposés en multipasse)")
 
     def to_dict(self) -> dict:
         return asdict(self)

@@ -910,7 +910,19 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                               "pop_frames": "frames",
                               "pop_scale": "pop_scale",
                               "pop_overshoot": "pop_overshoot",
-                              "pop_easing": "pop_easing"}},
+                              "pop_easing": "pop_easing",
+                              # Vague 26 : style de texte borné
+                              # (espacement lettres 0..40 px,
+                              # alignement/couleur enums fermés,
+                              # contour/ombre 0..12 px, halo
+                              # 0..1 ; rendu ASS par titre,
+                              # aucune couleur/style libre).
+                              "letter_spacing_px": "letter_spacing_px",
+                              "text_align": "text_align",
+                              "text_color": "text_color",
+                              "stroke_width_px": "stroke_width_px",
+                              "shadow_depth_px": "shadow_depth_px",
+                              "glow_strength": "intensity"}},
     "text.remove": {"required": {"text_id": "id"}, "optional": {}},
     # Image-clé sur une propriété d'effet, at_ms relatif au début du
     # clip ; upsert par (effect_id, property, at_ms).
@@ -1038,6 +1050,13 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
                 or not 0 <= value <= 999999:
             raise bad("entier hors bornes [0, 999999]")
         return value
+    if logical in ("letter_spacing_px", "stroke_width_px",
+                   "shadow_depth_px"):
+        hi = 40 if logical == "letter_spacing_px" else 12
+        if isinstance(value, bool) or not isinstance(value, int) \
+                or not 0 <= value <= hi:
+            raise bad(f"entier hors bornes [0, {hi}]")
+        return value
     if logical == "caption_max_lines":
         if isinstance(value, bool) or not isinstance(value, int) \
                 or not 1 <= value <= 4:
@@ -1054,7 +1073,7 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
                    "tone_map", "color_mask_mode",
                    "color_space_convert", "hdr_delivery",
                    "sdr_delivery", "film_look", "film_grain_mode",
-                   "light_leak_side",
+                   "light_leak_side", "text_align", "text_color",
                    "bg_style", "caption_font", "caption_color",
                    "caption_background", "caption_position"):
         allowed = {"effect_preset": frozenset(EFFECT_PRESETS),
@@ -1091,6 +1110,11 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
                    "film_grain_mode": frozenset({"mono", "color"}),
                    "light_leak_side": frozenset({
                        "left", "right", "top"}),
+                   "text_align": frozenset({
+                       "left", "center", "right"}),
+                   "text_color": frozenset({
+                       "white", "royal_blue", "yellow", "red",
+                       "black"}),
                    "reframe_mode": frozenset({"fill", "blur_fill"}),
                    "bg_style": frozenset({"cover", "mirror"})}[logical]
         if value not in allowed:
@@ -1404,7 +1428,9 @@ def _h_text_set(state: dict, p: Mapping) -> None:
         entry["template_id"] = p["template_id"]
     for key in ("reveal", "reveal_frames", "opacity",
                 "pop_frames", "pop_scale", "pop_overshoot",
-                "pop_easing"):
+                "pop_easing", "letter_spacing_px", "text_align",
+                "text_color", "stroke_width_px",
+                "shadow_depth_px", "glow_strength"):
         if key in p:
             entry[key] = p[key]
     state.setdefault("texts", {})[p["text_id"]] = entry
@@ -1677,6 +1703,27 @@ def _validate_texts(state: dict) -> None:
                     and t["pop_easing"] not in (
                         "linear", "ease_in", "ease_out",
                         "ease_in_out")) \
+                or ("letter_spacing_px" in t
+                    and (isinstance(t["letter_spacing_px"], bool)
+                         or not isinstance(t["letter_spacing_px"], int)
+                         or not 0 <= t["letter_spacing_px"] <= 40)) \
+                or ("text_align" in t
+                    and t["text_align"] not in (
+                        "left", "center", "right")) \
+                or ("text_color" in t
+                    and t["text_color"] not in (
+                        "white", "royal_blue", "yellow", "red",
+                        "black")) \
+                or any(k in t and (isinstance(t[k], bool)
+                                   or not isinstance(t[k], int)
+                                   or not 0 <= t[k] <= 12)
+                       for k in ("stroke_width_px",
+                                 "shadow_depth_px")) \
+                or ("glow_strength" in t
+                    and (isinstance(t["glow_strength"], bool)
+                         or not isinstance(t["glow_strength"],
+                                           (int, float))
+                         or not 0 <= t["glow_strength"] <= 1)) \
                 or not isinstance(t.get("track_id"), str):
             raise BatchFailed(f"texte invalide: {tid}")
         by_track.setdefault(t["track_id"], []).append(

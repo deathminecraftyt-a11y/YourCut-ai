@@ -1,0 +1,88 @@
+{
+  "date": "2026-12-23",
+  "vague": 26,
+  "duree_s": 66.7,
+  "prouvees": [
+    400,
+    402,
+    403,
+    405,
+    406,
+    408,
+    646,
+    651
+  ],
+  "non_prouvees": [
+    401,
+    404,
+    407
+  ],
+  "resultats": [
+    {
+      "id": 400,
+      "prouve": true,
+      "outil": "yourcut.text_update",
+      "detail": "espacement des lettres letter_spacing_px=30 largeur d'encre rendue 334 px vs sans espacement 175 px (ASS Spacing par titre, 0..40 borné)"
+    },
+    {
+      "id": 402,
+      "prouve": true,
+      "outil": "yourcut.text_update",
+      "detail": "alignement text_align=left encre x_min=53, right x_max=588, centre x_min=232 sur 640 px (ancre ASS 4/5/6)"
+    },
+    {
+      "id": 403,
+      "prouve": true,
+      "outil": "yourcut.text_update",
+      "detail": "couleur du texte text_color=yellow pixels jaunes rendus 1371 vs blanc 0 (palette fermée white/royal_blue/yellow/red/black)"
+    },
+    {
+      "id": 405,
+      "prouve": true,
+      "outil": "yourcut.text_update",
+      "detail": "contours stroke_width_px=10 pixels noirs rendus 5052 vs sans contour 0 (ASS Outline BorderStyle 1, 0..12 borné)"
+    },
+    {
+      "id": 406,
+      "prouve": true,
+      "outil": "yourcut.text_update",
+      "detail": "ombres portées shadow_depth_px=12 pixels sombres rendus 1147 vs sans ombre 0 (ASS Shadow, 0..12 borné)"
+    },
+    {
+      "id": 408,
+      "prouve": true,
+      "outil": "yourcut.text_update",
+      "detail": "effets lumineux glow_strength=1 jaune pixels lumineux rendus 7251 vs jaune sans halo 1371 (contour coloré + flou ASS bornés)"
+    },
+    {
+      "id": 646,
+      "prouve": true,
+      "outil": "yourcut.effect_add",
+      "detail": "amélioration de la netteté effet sharpen sharpen_amount=2 énergie de gradient rendue 977604 vs brut 302812 (unsharp classique, pas une IA)"
+    },
+    {
+      "id": 651,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "réduction du bruit temporal_denoise=1 + chroma_denoise=1 écart-type zone rendue 6.01 vs brut bruité 12.95 (filtres classiques tmix/chromanr déclarés, pas un modèle IA)"
+    },
+    {
+      "id": 401,
+      "prouve": false,
+      "outil": "yourcut.text_update",
+      "detail": "espacement des lignes non promu : ASS/libass sans line-height par titre branché, pas de faux espacement"
+    },
+    {
+      "id": 404,
+      "prouve": false,
+      "outil": "yourcut.text_update",
+      "detail": "dégradés de texte non promus : aucun remplissage dégradé ASS branché (couleur unie palette fermée seulement)"
+    },
+    {
+      "id": 407,
+      "prouve": false,
+      "outil": "yourcut.text_update",
+      "detail": "reflets de texte non promus : aucune réflexion miroir du titre branchée au rendu"
+    }
+  ]
+}

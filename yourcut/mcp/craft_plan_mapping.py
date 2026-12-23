@@ -126,6 +126,7 @@ FLOAT_PARAMS = {
     "similarity": "similarity_milli", "blend": "blend_milli",
     "target_lufs": "target_lufs_milli", "opacity": "opacity_milli",
     "pop_scale": "pop_scale_milli",
+    "glow_strength": "glow_strength_milli",
     "pop_overshoot": "pop_overshoot_milli",
     # Vague 12 : netteté/vignettage.
     "sharpen_amount": "sharpen_amount_milli",

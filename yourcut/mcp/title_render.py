@@ -79,6 +79,17 @@ _DEFAULT_DIM_OPACITY = 0.18
 # le demande explicitement.
 POP_EASINGS = frozenset({"linear", "ease_in", "ease_out",
                          "ease_in_out"})
+# Vague 26 : style de texte borné par titre (espacement lettres
+# 0..40 px ASS Spacing, alignement horizontal fermé, couleur en
+# palette fermée, contour/ombre 0..12 px, halo 0..1 = contour
+# coloré + flou ASS). Sans aucun de ces champs, le style
+# historique (cartouche translucide) est inchangé ; dès qu'un
+# champ de style est posé, un style ASS dédié BorderStyle 1 est
+# émis pour ce titre (contour/ombre/halo réels, pas de cartouche).
+TEXT_ALIGNS = frozenset({"left", "center", "right"})
+TEXT_COLORS = {"white": "#F8FAFC", "royal_blue": "#2563EB",
+               "yellow": "#FACC15", "red": "#EF4444",
+               "black": "#0F172A"}
 _DEFAULT_POP_FRAMES = 6
 _DEFAULT_POP_SCALE = 0.6
 _DEFAULT_POP_OVERSHOOT = 0.08
@@ -111,6 +122,21 @@ class TitleCue:
     pop_scale: float = _DEFAULT_POP_SCALE
     pop_overshoot: float = _DEFAULT_POP_OVERSHOOT
     pop_easing: str = _DEFAULT_POP_EASING
+    letter_spacing_px: int = 0
+    text_align: str = "center"
+    text_color: str = "white"
+    stroke_width_px: int = 0
+    shadow_depth_px: int = 0
+    glow_strength: float = 0.0
+
+    @property
+    def styled(self) -> bool:
+        return bool(self.letter_spacing_px
+                    or self.text_align != "center"
+                    or self.text_color != "white"
+                    or self.stroke_width_px
+                    or self.shadow_depth_px
+                    or self.glow_strength)
 
 
 def _bad(message: str) -> TitleRenderError:
@@ -203,6 +229,34 @@ def parse_bundle_texts(doc: Mapping[str, Any],
         if pop_easing not in POP_EASINGS:
             raise _bad(f"Titre {tid} : pop_easing hors "
                        f"{sorted(POP_EASINGS)}")
+        letter_spacing_px = entry.get("letter_spacing_px", 0)
+        if isinstance(letter_spacing_px, bool) \
+                or not isinstance(letter_spacing_px, int) \
+                or not 0 <= letter_spacing_px <= 40:
+            raise _bad(f"Titre {tid} : letter_spacing_px entier "
+                       "[0, 40] requis")
+        text_align = entry.get("text_align", "center")
+        if text_align not in TEXT_ALIGNS:
+            raise _bad(f"Titre {tid} : text_align hors "
+                       f"{sorted(TEXT_ALIGNS)}")
+        text_color = entry.get("text_color", "white")
+        if text_color not in TEXT_COLORS:
+            raise _bad(f"Titre {tid} : text_color hors palette "
+                       f"fermée {sorted(TEXT_COLORS)}")
+        stroke_width_px = entry.get("stroke_width_px", 0)
+        shadow_depth_px = entry.get("shadow_depth_px", 0)
+        for _name, _val in (("stroke_width_px", stroke_width_px),
+                            ("shadow_depth_px", shadow_depth_px)):
+            if isinstance(_val, bool) \
+                    or not isinstance(_val, int) \
+                    or not 0 <= _val <= 12:
+                raise _bad(f"Titre {tid} : {_name} entier "
+                           "[0, 12] requis")
+        glow_strength = entry.get("glow_strength", 0.0)
+        if isinstance(glow_strength, bool) \
+                or not isinstance(glow_strength, (int, float)) \
+                or not 0 <= glow_strength <= 1:
+            raise _bad(f"Titre {tid} : glow_strength hors [0 ; 1]")
         cues.append(TitleCue(
             text_id=tid, start_s=start / ticks_per_second,
             end_s=end / ticks_per_second, text=text.strip(),
@@ -211,7 +265,12 @@ def parse_bundle_texts(doc: Mapping[str, Any],
             dim_opacity=float(dim_opacity), pop_frames=pop_frames,
             pop_scale=float(pop_scale),
             pop_overshoot=float(pop_overshoot),
-            pop_easing=pop_easing))
+            pop_easing=pop_easing,
+            letter_spacing_px=letter_spacing_px,
+            text_align=text_align, text_color=text_color,
+            stroke_width_px=stroke_width_px,
+            shadow_depth_px=shadow_depth_px,
+            glow_strength=float(glow_strength)))
     cues.sort(key=lambda c: (c.start_s, c.end_s, c.text_id))
     # Deux titres simultanés à la même position se recouvriraient :
     # refus honnête plutôt qu'un titre illisible.
@@ -451,6 +510,31 @@ def build_titles_ass(cues: Sequence[TitleCue], width: int,
             f"{_ass_colour(_BOX_COLOUR, _BOX_OPACITY)},"
             f"-1,0,0,0,100,100,0,0,3,{box_pad},0,5,"
             f"{round(width * 0.08)},{round(width * 0.08)},0,1")
+    # Vague 26 : un style dédié par titre stylé (BorderStyle 1 :
+    # contour/ombre réels ; halo = contour de la couleur du texte
+    # + flou \blur dans l'override ; alignement = ancre ASS
+    # 4/5/6 milieu-gauche/centre/droite).
+    for cue in cues:
+        if not cue.styled:
+            continue
+        font_size, _pad = styles[cue.position]
+        colour = TEXT_COLORS[cue.text_color]
+        outline = (max(cue.stroke_width_px,
+                       round(6 * cue.glow_strength))
+                   if cue.glow_strength else cue.stroke_width_px)
+        outline_colour = (colour if cue.glow_strength
+                          else "#000000")
+        align = {"left": 4, "center": 5,
+                 "right": 6}[cue.text_align]
+        lines.append(
+            f"Style: YourCutTitle-{cue.text_id},Arial,{font_size},"
+            f"{_ass_colour(colour, cue.opacity)},"
+            f"{_ass_colour(colour, _DEFAULT_DIM_OPACITY)},"
+            f"{_ass_colour(outline_colour, 0.9)},"
+            f"{_ass_colour('#000000', 0.8)},"
+            f"-1,0,0,0,100,100,{cue.letter_spacing_px},0,1,"
+            f"{outline},{cue.shadow_depth_px},{align},"
+            f"{round(width * 0.08)},{round(width * 0.08)},0,1")
     lines += ["", "[Events]",
               "Format: Layer, Start, End, Style, Name, MarginL, "
               "MarginR, MarginV, Effect, Text"]
@@ -459,6 +543,14 @@ def build_titles_ass(cues: Sequence[TitleCue], width: int,
         wrapped = _wrap(cue, width, font_size)
         duration_ms = round((cue.end_s - cue.start_s) * 1000)
         x, y = width // 2, round(height * _LAYOUT[cue.position]["y"])
+        if cue.styled and cue.text_align == "left":
+            x = round(width * 0.08)
+        elif cue.styled and cue.text_align == "right":
+            x = width - round(width * 0.08)
+        style_name = (f"YourCutTitle-{cue.text_id}" if cue.styled
+                      else f"YourCutTitle-{cue.position}")
+        glow = (f"\\blur{round(2 + 8 * cue.glow_strength)}"
+                if cue.glow_strength else "")
         if cue.reveal == "word_by_word":
             text, reveal_ms = _word_by_word_text(cue, wrapped, fps)
             # Sortie symétrique (skill : copier les keyframes
@@ -467,22 +559,25 @@ def build_titles_ass(cues: Sequence[TitleCue], width: int,
             alpha = round((1 - cue.opacity) * 255)
             dim_alpha = round((1 - cue.dim_opacity) * 255)
             override = (f"{{\\pos({x},{y})\\fad(0,{fade_out})"
-                        f"\\1a&H{alpha:02X}&\\2a&H{dim_alpha:02X}&}}")
+                        f"\\1a&H{alpha:02X}&\\2a&H{dim_alpha:02X}&"
+                        f"{glow}}}")
         elif cue.reveal == "pop":
             text = r"\N".join(wrapped)
             override = _pop_override(cue, x, y, duration_ms, fps)
+            if glow:
+                override = override[:-1] + glow + "}"
         else:
             text = r"\N".join(wrapped)
             fade = min(_FADE_MS, max(0, duration_ms // 4))
             tracking = min(_TRACKING_MS, max(0, duration_ms // 3))
             # Révélation tuto : opacité + tracking large -> resserré.
             override = f"{{\\pos({x},{y})\\fad({fade},{fade})"
-            if tracking:
+            if tracking and not cue.letter_spacing_px:
                 spread = max(2, round(font_size * 0.08))
                 override += f"\\fsp{spread}\\t(0,{tracking},\\fsp0)"
-            override += "}"
+            override += glow + "}"
         lines.append(
             f"Dialogue: 0,{_ass_time(cue.start_s)},"
-            f"{_ass_time(cue.end_s)},YourCutTitle-{cue.position},,"
+            f"{_ass_time(cue.end_s)},{style_name},,"
             f"0,0,0,,{override}{text}")
     return "\n".join(lines) + "\n"

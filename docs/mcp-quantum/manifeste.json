@@ -216,7 +216,7 @@
       "zone": "hors_systeme"
     }
   ],
-  "manifest_sha256": "sha256:b26c6c2ed1471164a0b4f1056ea8df2324c4b030b959722b8c194387ebf9f8e5",
+  "manifest_sha256": "sha256:87877b6fc9c0df8f01efd695ef43de594b7ba575f1b3ac5080d122750bb9a043",
   "manifest_version": "1.0.0",
   "scopes": {
     "quantum:full": {
@@ -1103,7 +1103,7 @@
       },
       "approval": "none",
       "description_fr": "Prépare un plan d'écriture réel (diff + hash d'approbation) et dépose la demande d'approbation locale (effet de bord : chaque appel crée un nouveau plan). summary_fr est hors hash, non approuvé. L'utilisateur approuve hors MCP, puis l'outil d'écriture est appelé avec le même lot d'opérations.",
-      "input_schema_sha256": "sha256:69dbc04acfeb7690b319b73059b4392526a3b16c9e509124296782b9e09229a4",
+      "input_schema_sha256": "sha256:7932b217efc56a8117edfc5c12d7996f025511d3fbafb2f571937f4dee72cbc3",
       "name": "yourcut.plan_preview",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1710,8 +1710,8 @@
         "readOnlyHint": false
       },
       "approval": "plan",
-      "description_fr": "Crée/modifie (action=set : track_id, start_ms, end_ms, text, template_id/position/reveal word_by_word|pop optionnels en enums fermés, reveal_frames/opacity/pop_* bornés comme l'opération core) ou retire (action=remove) un titre/texte à l'écran (opérations core text.set/text.remove, section texts du bundle ; chevauchement sur la même piste refusé). Exige un plan approuvé par l'utilisateur (plan_preview avec l'opération text.set/text.remove exacte, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key. Rendu local : titre incrusté (title_render, style fermé du template).",
-      "input_schema_sha256": "sha256:c417a78d994bc93a3f4dacc64040b7ae08793a4e9741e7ecbf63a3b7f9bb59dd",
+      "description_fr": "Crée/modifie (action=set : track_id, start_ms, end_ms, text, template_id/position/reveal word_by_word|pop optionnels en enums fermés, reveal_frames/opacity/pop_* bornés comme l'opération core) ou style borné vague 26 (letter_spacing_px 0..40, text_align left|center|right, text_color white|royal_blue|yellow|red|black, stroke_width_px/shadow_depth_px 0..12, glow_strength 0..1, rendu ASS par titre, aucune couleur libre) ou retire (action=remove) un titre/texte à l'écran (opérations core text.set/text.remove, section texts du bundle ; chevauchement sur la même piste refusé). Exige un plan approuvé par l'utilisateur (plan_preview avec l'opération text.set/text.remove exacte, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key. Rendu local : titre incrusté (title_render, style fermé du template).",
+      "input_schema_sha256": "sha256:8f74d907718496803872bf08fc332e210e7a9e127db3c98c496af866defda123",
       "name": "yourcut.text_update",
       "output_schema_sha256": "sha256:c0c088ba7d3df9fdeaf5187e265f003862cbfcd384077da2a17dc21105665bb5",
       "registry": {
@@ -1749,7 +1749,7 @@
       },
       "approval": "plan",
       "description_fr": "Applique un lot atomique d'opérations de timeline (un seul pas d'undo). Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
-      "input_schema_sha256": "sha256:779fa3e388a5eb1f254f0a52bef83e50715205dccde4ccec6b310cef8a1ce467",
+      "input_schema_sha256": "sha256:f00ef414ff2117ac72bd1253526f7ec2ee204aab979bff13dca25ee5643ff634",
       "name": "yourcut.timeline_apply_operations",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {

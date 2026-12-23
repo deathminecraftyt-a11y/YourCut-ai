@@ -327,6 +327,17 @@ _LOGICAL_SCHEMAS = {
                       "maximum": 0.5},
     "pop_easing": {"type": "string", "enum": [
         "linear", "ease_in", "ease_out", "ease_in_out"]},
+    # Vague 26 : style de texte borné (text.set).
+    "letter_spacing_px": {"type": "integer", "minimum": 0,
+                          "maximum": 40},
+    "text_align": {"type": "string",
+                   "enum": ["left", "center", "right"]},
+    "text_color": {"type": "string", "enum": [
+        "white", "royal_blue", "yellow", "red", "black"]},
+    "stroke_width_px": {"type": "integer", "minimum": 0,
+                        "maximum": 12},
+    "shadow_depth_px": {"type": "integer", "minimum": 0,
+                        "maximum": 12},
     # Vague 12 : netteté + style sous-titres fermé.
     "sharpen_amount": {"type": "number", "minimum": 0,
                        "maximum": 2},
@@ -2078,7 +2089,10 @@ class McpServer:
             # sinon plan_hash_mismatch sur text.set avec reveal).
             for key in ("template_id", "position", "reveal",
                         "reveal_frames", "opacity", "pop_frames",
-                        "pop_scale", "pop_overshoot", "pop_easing"):
+                        "pop_scale", "pop_overshoot", "pop_easing",
+                        "letter_spacing_px", "text_align",
+                        "text_color", "stroke_width_px",
+                        "shadow_depth_px", "glow_strength"):
                 if a.get(key) is not None:
                     params[key] = a[key]
             return [{"op": "text.set", "params": params}]

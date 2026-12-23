@@ -209,10 +209,16 @@ class MatriceStricteTest(unittest.TestCase):
         # branchements film_look/film_grain_*/film_flicker_*/
         # light_leak_* color_update, debreath_strength dialogue,
         # harmonisation multi-plans, ProRes).
-        self.assertEqual(rapport["compteur"]["prouvees_ia"], 523)
+        # Vague 26 : +8 promotions (harnais docs/catalogue/vague26/,
+        # 523 -> 531 prouvées, 3 candidates non prouvées dites :
+        # 401 espacement lignes, 404 dégradés, 407 reflets ;
+        # branchements style texte letter_spacing_px/text_align/
+        # text_color/stroke_width_px/shadow_depth_px/glow_strength
+        # text_update, netteté sharpen, débruitage temporal/chroma).
+        self.assertEqual(rapport["compteur"]["prouvees_ia"], 531)
         self.assertEqual(rapport["compteur"]["matrice_statuts"], {
-            "a_creer": 267, "codee_non_prouvee": 396,
-            "disponible_prouvee_ia": 523,
+            "a_creer": 267, "codee_non_prouvee": 388,
+            "disponible_prouvee_ia": 531,
             "materiel_cloud_licence": 52, "moteur_separe": 82})
 
     def test_prouvees_ids_exactes(self):
@@ -230,14 +236,14 @@ class MatriceStricteTest(unittest.TestCase):
                                238, 239, 244, 250, 271, 272, 273, 275, 280, 281, 282, 285, 288, 289,
                                294, 306, 307, 311, 312, 313, 315, 316, 317, 324, 325, 336, 344, 345,
                                346, 347, 348, 349, 350, 351, 352, 353, 354, 355, 358, 375, 376, 377,
-                               380, 385, 386, 387, 388, 389, 390, 393, 394, 412, 414, 415, 416, 417,
+                               380, 385, 386, 387, 388, 389, 390, 393, 394, 400, 402, 403, 405, 406, 408, 412, 414, 415, 416, 417,
                                418, 422, 423, 426, 427, 428, 429, 430, 431, 432, 433, 434, 435, 436, 437, 438, 439, 440, 441, 442, 443, 444, 445, 446, 447, 448, 449, 451, 452, 453, 454, 455, 456, 457, 458, 459, 461, 463, 464, 465, 466, 467, 468, 469, 470, 471, 475, 476, 477, 478,
                                481, 485, 486, 487, 488, 489, 490, 492, 493, 494, 495, 496, 497, 498,
                                499, 500, 501, 502, 503, 504, 505, 506, 507, 508, 509, 510, 511, 512,
                                513, 514, 515, 516, 517, 518, 520, 521, 522, 523, 524, 525, 526, 527, 528,
                                529, 530, 531, 537, 539, 540, 541, 544, 545, 546, 547, 548, 549, 550, 552, 553, 554,
                                555, 558, 564, 565, 571, 574, 575, 578, 580, 581, 582, 583, 584, 585,
-                               587, 588, 589, 591, 592, 617, 618, 619, 620, 623, 638, 639, 652, 656,
+                               587, 588, 589, 591, 592, 617, 618, 619, 620, 623, 638, 639, 646, 651, 652, 656,
                                657, 666, 667, 668, 683, 684, 688, 691, 694, 695, 701, 702, 703, 704, 705, 707, 712, 768, 774,
                                781, 782, 783, 785, 788, 789, 792, 793, 794, 795, 796, 799, 801, 803, 804,
                                805, 806, 807, 808, 809, 810, 811, 812, 813, 814, 815, 816, 817, 818, 819, 820, 821,

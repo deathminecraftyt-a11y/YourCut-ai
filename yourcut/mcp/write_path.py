@@ -313,6 +313,16 @@ def project_state_for_plan(state: Mapping[str, Any]) -> dict:
                     if isinstance(frame, dict) and "value" in frame:
                         frame["value_milli"] = _to_milli(
                             "value", frame.pop("value"))
+        # Vague 26 : flottants texte (opacity/pop_*/glow_strength)
+        # en milli-entiers comme les params d'effet ; avant, un
+        # titre avec glow rendait l'état non canonique et
+        # refusait tout plan suivant.
+        for text in projected.get("texts", {}).values():
+            if isinstance(text, dict):
+                for name in list(text):
+                    if isinstance(text[name], float):
+                        text[name + "_milli"] = _to_milli(
+                            name, text.pop(name))
     except WritePathError:
         raise
     except (AttributeError, TypeError) as exc:

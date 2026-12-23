@@ -882,6 +882,11 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "text, template_id/position/reveal word_by_word|pop "
           "optionnels en enums fermés, reveal_frames/opacity/pop_* "
           "bornés comme l'opération core) ou "
+          "style borné vague 26 (letter_spacing_px 0..40, "
+          "text_align left|center|right, text_color "
+          "white|royal_blue|yellow|red|black, stroke_width_px/"
+          "shadow_depth_px 0..12, glow_strength 0..1, rendu ASS "
+          "par titre, aucune couleur libre) ou "
           "retire (action=remove) un titre/texte à l'écran "
           "(opérations core text.set/text.remove, section texts du "
           "bundle ; chevauchement sur la même piste refusé). Exige "
@@ -922,6 +927,21 @@ TOOL_SPECS: list[dict[str, Any]] = [
                   "pop_easing": {"type": "string", "enum": [
                       "linear", "ease_in", "ease_out",
                       "ease_in_out"]},
+                  "letter_spacing_px": {"type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 40},
+                  "text_align": {"type": "string", "enum": [
+                      "left", "center", "right"]},
+                  "text_color": {"type": "string", "enum": [
+                      "white", "royal_blue", "yellow", "red",
+                      "black"]},
+                  "stroke_width_px": {"type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 12},
+                  "shadow_depth_px": {"type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 12},
+                  "glow_strength": _NUM(0, 1),
                   **_PLAN_PROPS},
                  ["project_id", "action", "text_id", *_PLAN_REQUIRED]),
           _output({"project_id": _ID,

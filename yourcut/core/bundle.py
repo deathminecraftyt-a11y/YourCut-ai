@@ -745,6 +745,33 @@ def validate_document(document, *, allow_orphans=False):
                 "linear", "ease_in", "ease_out", "ease_in_out"):
             issues.append(f"{where}.pop_easing : easing fermé "
                           "requis")
+        # Vague 26 : style de texte borné (mêmes bornes que core).
+        if "letter_spacing_px" in entry and (
+                not _is_int(entry["letter_spacing_px"])
+                or not 0 <= entry["letter_spacing_px"] <= 40):
+            issues.append(f"{where}.letter_spacing_px : entier "
+                          "[0, 40] requis")
+        if "text_align" in entry and entry["text_align"] not in (
+                "left", "center", "right"):
+            issues.append(f"{where}.text_align : alignement fermé "
+                          "requis")
+        if "text_color" in entry and entry["text_color"] not in (
+                "white", "royal_blue", "yellow", "red", "black"):
+            issues.append(f"{where}.text_color : couleur fermée "
+                          "requise")
+        for _key in ("stroke_width_px", "shadow_depth_px"):
+            if _key in entry and (
+                    not _is_int(entry[_key])
+                    or not 0 <= entry[_key] <= 12):
+                issues.append(f"{where}.{_key} : entier [0, 12] "
+                              "requis")
+        if "glow_strength" in entry and (
+                isinstance(entry["glow_strength"], bool)
+                or not isinstance(entry["glow_strength"],
+                                  (int, float))
+                or not 0 <= entry["glow_strength"] <= 1):
+            issues.append(f"{where}.glow_strength : nombre "
+                          "[0 ; 1] requis")
         for _key in ("opacity", "dim_opacity"):
             if _key in entry and (
                     isinstance(entry[_key], bool)

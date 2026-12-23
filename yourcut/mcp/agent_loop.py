@@ -1045,7 +1045,10 @@ def _derive_texts(doc: Mapping[str, Any]) -> dict[str, Any]:
                            "que perte.")
             state_entry["reveal"] = entry["reveal"]
         for key in ("reveal_frames", "opacity", "pop_frames",
-                    "pop_scale", "pop_overshoot", "pop_easing"):
+                    "pop_scale", "pop_overshoot", "pop_easing",
+                    "letter_spacing_px", "text_align",
+                    "text_color", "stroke_width_px",
+                    "shadow_depth_px", "glow_strength"):
             if key in entry:
                 state_entry[key] = entry[key]
         texts[text_id] = state_entry
@@ -1307,7 +1310,10 @@ def _merge_state_into_doc(doc: dict[str, Any], state: Mapping[str, Any],
                 entry.pop("template", None)
             for key in ("reveal", "reveal_frames", "opacity",
                         "pop_frames", "pop_scale", "pop_overshoot",
-                        "pop_easing"):
+                        "pop_easing", "letter_spacing_px",
+                        "text_align", "text_color",
+                        "stroke_width_px", "shadow_depth_px",
+                        "glow_strength"):
                 if key in txt:
                     entry[key] = txt[key]
                 else:

@@ -136,6 +136,19 @@ def texts_get(doc: Mapping[str, Any], *, track_id: str | None = None,
                             pop_overshoot=cue.pop_overshoot,
                             pop_easing=cue.pop_easing)
             item["opacity"] = cue.opacity
+        # Vague 26 : style relu tel que posé (défauts omis).
+        if cue.letter_spacing_px:
+            item["letter_spacing_px"] = cue.letter_spacing_px
+        if cue.text_align != "center":
+            item["text_align"] = cue.text_align
+        if cue.text_color != "white":
+            item["text_color"] = cue.text_color
+        if cue.stroke_width_px:
+            item["stroke_width_px"] = cue.stroke_width_px
+        if cue.shadow_depth_px:
+            item["shadow_depth_px"] = cue.shadow_depth_px
+        if cue.glow_strength:
+            item["glow_strength"] = cue.glow_strength
         out.append(item)
     return {"texts": out[:limit], "total": len(out),
             "limit": limit, "truncated": len(out) > limit}

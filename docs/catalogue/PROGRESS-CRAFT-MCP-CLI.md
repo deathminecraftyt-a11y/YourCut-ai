@@ -2617,3 +2617,126 @@ honnête, jamais annoncé terminé.
      invalid_argument avant approbation. Verdict écrit consigné
      ici avant clôture.
   Matrice attendue après vague 25 : **523/1320 prouvées**.
+
+## Vague 26 — 2026-12-23 ~11:23–11:40 CET (coordinateur-intégrateur, séquentiel)
+
+Resync : `main = origin/main = a705127` au départ, arbre propre sauf
+ancien `docs/mcp-quantum-yourcut-staged.patch` exclu/non touché.
+Mémoire ~263 Mio disponibles, load faible : séquentiel strict, aucun
+sous-agent parallèle (réduction documentée, règle saturation Nlox —
+15 agents demandés mais jamais au prix de la saturation). Deadline
+initiale 10:37 CET dépassée sans achèvement total : continuation
+honnête, jamais annoncé terminé. Note : un clone frais quantum-mcp
+dans /tmp a été signalé par le contrôle de risque d'exécution et
+n'a pas été utilisé ; lot fait en worktree frais du dépôt local
+existant, comme les vagues précédentes.
+
+### Nouveau travail prouvé (séparé du préexistant)
+- **Branchements vague 26** dans `text_update` (même patron que
+  vagues 18-25 : core borné, schéma MCP, catalogue, mapping milli
+  `craft_plan_mapping`, manifeste régénéré) : **400 espacement des
+  lettres** `letter_spacing_px` 0..40, **402 alignement**
+  `text_align` left/center/right, **403 couleur** `text_color`
+  palette fermée white/royal_blue/yellow/red/black, **405
+  contours** `stroke_width_px` 0..12, **406 ombres portées**
+  `shadow_depth_px` 0..12, **408 effets lumineux**
+  `glow_strength` 0..1 (rendu ASS par titre BorderStyle 1 dès
+  qu'un champ de style est posé, cartouche historique inchangée
+  sinon, relu `text_list`). Correctif réel au passage :
+  `project_state_for_plan` convertit les flottants texte
+  (opacity/pop_*/glow_strength) en milli-entiers — avant, un
+  titre avec glow rendait l'état non canonique et refusait tout
+  plan suivant (prouvé par le harnais, première passe en échec).
+- **Matrice +8 promotions** sur preuve exécutée par ligne (harnais
+  rejouable `docs/catalogue/vague26/`, 66,7 s, projets jetables,
+  approbations hash exact, médias synthétiques réels) :
+  **523 → 531/1320 prouvées**, 396 → 388 codées non prouvées,
+  267 à créer, 82 moteur séparé, 52 matériel/cloud/licence
+  inchangés. 400 largeur d'encre 334 px vs 175 sans espacement ;
+  402 left x_min=53, right x_max=588, centre x_min=232 sur 640 ;
+  403 pixels jaunes 1371 vs 0 ; 405 pixels noirs 5052 vs 0 ; 406
+  pixels sombres 1147 vs 0 ; 408 pixels lumineux 7251 vs 1371
+  sans halo ; **646 netteté** effet sharpen énergie de gradient
+  977604 vs brut 302812 (unsharp classique, pas une IA) ; **651
+  réduction du bruit** temporal+chroma denoise écart-type 6,01 vs
+  12,95 bruité (filtres classiques déclarés, pas un modèle IA).
+  Négatifs fermés avant approbation : espacement >40, alignement
+  libre, couleur hex libre, contour/ombre >12, halo >1, style
+  libre. MD+JSON ensemble, écarts 0, `test_registry` aligné même
+  commit, `ai_tool` corrigé vers l'outil réel branché.
+- **3 candidates tentées non prouvées, dites telles quelles** :
+  401 espacement des lignes (ASS sans line-height par titre),
+  404 dégradés de texte (aucun remplissage dégradé ASS), 407
+  reflets (aucune réflexion miroir branchée).
+- **Tests** : suite MCP complète `unittest discover
+  yourcut/mcp/tests` **834 tests OK**, parité CLI + CLI +
+  `test_registry` + `test_vague26_branchements` **50 tests OK**
+  (parité 85=85), manifeste régénéré `--check` OK (85 outils,
+  hash `sha256:87877b6f…`). Commit YourCut `05c3030` poussé sur
+  `main`. Relais machine relancé sur le nouveau dispatch (ancien
+  arrêté proprement, log `capacités=85`).
+
+### Lot quantum-mcp v1.40.0 prouvé live
+- Worktree frais `quantum-mcp-vague26` depuis `origin/main`
+  `d915956` (dépôt principal sale non touché).
+  `server/data/yourcut-tools.json` régénéré depuis le manifeste
+  YourCut `sha256:87877b6f…` + specs serveur locales : exactement
+  3 schémas changés (plan_preview, text_update,
+  timeline_apply_operations) et 1 description (text_update),
+  aucun autre écart sur les 85 outils. Guide **v1.40.0**
+  (compteurs exacts inchangés 199 outils, 92 yourcut.*, 85
+  dispatch ; phrase vague 26 ajoutée). **npm test 512/512**
+  (racine). Commit quantum-mcp `317d413` poussé sur `main`.
+  Connecteur `custom.quantum-mcp` aligné v1.40.0 (tests 4/4).
+- **Preuve MCP live lecture seule** (connecteur Quantum,
+  `ecosystem.guide` **v1.40.0** lu en premier, phrase vague 26
+  présente, déploiement prouvé par le guide servi) : `tools/list`
+  = **199 outils, 92 `yourcut.*`**, schéma live `text_update`
+  contient letter_spacing_px 0..40, text_align/text_color en
+  enums fermés, stroke/shadow 0..12, glow_strength 0..1 ;
+  `yourcut.status` = `wired_tools: 85`, appareil lié (2) ;
+  **`yourcut.preset_list` réel dispatché** via le relais relancé
+  (catalogue relu). Écritures live non testées ce lot (pas
+  d'approbation exacte disponible), dites telles quelles.
+
+### Non-vérifiés / reste
+- Matrice : **531/1320 prouvées**, 388 codées non prouvées + 267
+  à créer restantes, même méthode harnais rejouable ; le schedule
+  `yourcut-craft-mcp-cli-10min` continue toutes les 10 minutes.
+- Composition multi-pistes vidéo simultanée toujours non
+  modélisée au rendu ; AAF/Illustrator/encodage matériel/grading
+  par nœuds/ACES/halation/bloom/espacement des lignes/dégradés
+  de texte/reflets non exposés ; voix Kokoro non provisionnée
+  (`engine_unavailable` honnête) ; style texte = ASS par titre
+  (pas de dégradé/reflet/line-height), netteté/débruitage =
+  filtres classiques déclarés (pas IA).
+- Lumetri, reframe autonome/outpainting, doublon voix,
+  shake_gros (verdict Nlox) : toujours non branchés, étiquetés.
+- Appareil YourCut de Nlox écran verrouillé toujours non prouvé ;
+  cloud `waiting_pairing` inchangé ; doublon schedules 10/55 min.
+- Écritures live style texte via MCP Quantum : non testées
+  (approbation exacte requise), prouvées localement par harnais
+  seulement.
+- **Claude : route indisponible depuis ce run, aucun verdict
+  inventé, lot non clos.** Pack de revérification exact pour
+  Claude (via Nlox, navigateur claude.com, MCP Quantum connecté,
+  guide v1.40.0 déployé) :
+  1. `ecosystem.guide` → version **1.40.0** attendue.
+  2. `tools/list` → **199 outils, 92 yourcut.*** ; schéma
+     `text_update` contient letter_spacing_px 0..40, text_align
+     enum left/center/right, text_color enum
+     white/royal_blue/yellow/red/black, stroke_width_px et
+     shadow_depth_px 0..12, glow_strength 0..1.
+  3. `yourcut.status` → wired_tools **85**, device_linked true.
+  4. `yourcut.preset_list` → dispatché, catalogue relu.
+  5. Écriture approuvée (approbation exacte Nlox d'abord) :
+     text_update letter_spacing_px=30 → titre élargi mesuré ;
+     text_align=left puis right → encre aux bords ; text_color=
+     yellow → pixels jaunes ; stroke_width_px=10 → contour noir ;
+     shadow_depth_px=12 → ombre sombre ; glow_strength=1 jaune →
+     halo lumineux élargi.
+  6. Test négatif : écriture sans approbation → refus propre,
+     rien exécuté ; text_update letter_spacing_px=99 → refus
+     invalid_argument avant approbation. Verdict écrit consigné
+     ici avant clôture.
+  Matrice attendue après vague 26 : **531/1320 prouvées**.

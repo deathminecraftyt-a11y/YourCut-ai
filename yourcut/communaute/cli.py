@@ -88,8 +88,13 @@ def main(argv: list[str] | None = None) -> int:
             reg.report(args.id, args.reason, by=args.by)
             print("signalement enregistré (modération après coup)")
         elif args.cmd == "moderate":
-            r = reg.moderate(args.id, args.action, reason=args.reason, by=args.by)
-            print(f"{r['id']} : {r['status']}")
+            # Portée locale assumée : cette CLI modère le registre de
+            # cette machine seulement, jamais un service public
+            # (celui-ci exigera un whoami admin serveur).
+            r = reg.moderate(args.id, args.action, reason=args.reason,
+                             by=args.by, local_owner=True)
+            print(f"{r['id']} : {r['status']} (modération locale, "
+                  "registre de cette machine uniquement)")
         elif args.cmd == "catalogue":
             json.dump(reg.catalogue(), sys.stdout, ensure_ascii=False, indent=2)
             print()

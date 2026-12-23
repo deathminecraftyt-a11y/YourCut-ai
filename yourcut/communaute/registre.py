@@ -201,15 +201,44 @@ class Registry:
         return entry
 
     def moderate(self, pack_id: str, action: str, reason: str = "",
-                 by: str = "admin") -> dict:
-        """action: hide | restore | remove. remove = tombstone définitif."""
+                 by: str = "admin", whoami_serveur=None,
+                 local_owner: bool = False) -> dict:
+        """action: hide | restore | remove. remove = tombstone définitif.
+
+        Autorisation explicite, jamais implicite (fusion avec les
+        ajouts, préparée pour le branchement serveur) : soit
+        ``whoami_serveur`` authentifié avec role == "admin" exact
+        (portée serveur, l'acteur est dérivé du whoami, ``by`` est
+        ignoré), soit ``local_owner=True`` assumé par l'appelant
+        pour le registre local de la machine du propriétaire
+        (portée locale, ne modère aucun service public). Sans l'un
+        des deux : refus — un futur branchement serveur ne peut pas
+        modérer par oubli d'authentification."""
+        if whoami_serveur is not None:
+            if not isinstance(whoami_serveur, dict) \
+                    or whoami_serveur.get("authenticated") is not True \
+                    or whoami_serveur.get("role") != "admin":
+                raise RegistryError(
+                    "admin_serveur_requis: rôle admin confirmé par "
+                    "le serveur requis")
+            by = (whoami_serveur.get("compte_id")
+                  or whoami_serveur.get("email") or "admin")
+            portee = "serveur"
+        elif local_owner is True:
+            portee = "locale"
+        else:
+            raise RegistryError(
+                "admin_serveur_requis: modération sans autorisation "
+                "explicite refusée (whoami admin serveur, ou "
+                "local_owner=True pour le registre local seulement)")
         if action not in ("hide", "restore", "remove"):
             raise RegistryError("action: hide | restore | remove")
         moderation = self._moderation()
         if action == "restore":
             moderation.pop(pack_id, None)
             self._write_json(self.root / "moderation.json", moderation)
-            return {"id": pack_id, "status": "published"}
+            return {"id": pack_id, "status": "published",
+                    "by": by, "portee": portee}
         status = "hidden" if action == "hide" else "removed"
         moderation[pack_id] = {"status": status, "reason": reason,
                                "by": by, "at": _now()}
@@ -224,7 +253,8 @@ class Registry:
                     f.unlink()
                 pack_dir.rmdir()
             self.uninstall(pack_id)
-        return {"id": pack_id, "status": status, "reason": reason, "by": by}
+        return {"id": pack_id, "status": status, "reason": reason,
+                "by": by, "portee": portee}
 
     def catalogue(self) -> dict:
         """Catalogue public exportable (JSON) pour l'interface web."""

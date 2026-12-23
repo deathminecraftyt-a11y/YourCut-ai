@@ -27,6 +27,7 @@ from .ajouts import valider as valider_ajout
 from .magasin import Catalogue, Refus
 from .pack import KINDS_FR, SCHEMA, PackError, pack_hash, validate_pack
 from .registre import Registry, RegistryError
+from .service import ServiceCommunaute
 
 __all__ = [
     # packs
@@ -36,4 +37,6 @@ __all__ = [
     "LICENCES_AJOUT", "MENTION", "SCHEMA_AJOUT", "TYPES_AJOUT",
     "AjoutInvalide", "Catalogue", "Refus", "apercu", "empreinte",
     "valider_ajout",
+    # façade serveur préparée, fermée par défaut (voir service.py)
+    "ServiceCommunaute",
 ]

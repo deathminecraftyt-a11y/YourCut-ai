@@ -107,9 +107,13 @@ class TestCatalogue(unittest.TestCase):
                       "email": "admin@exemple.fr"}):  # e-mail ≠ rôle
             with self.assertRaises(Refus):
                 self.cat.supprimer_admin("flou-royal", faux)
+        with self.assertRaises(Refus):  # raison obligatoire
+            self.cat.supprimer_admin(
+                "flou-royal", {"authenticated": True, "role": "admin"})
         ok = self.cat.supprimer_admin(
             "flou-royal", {"authenticated": True, "role": "admin",
-                           "email": "a@exemple.fr"})
+                           "email": "a@exemple.fr"},
+            raison="droits tiers")
         self.assertEqual(ok["statut"], "supprime")
         self.assertEqual(self.cat.parcourir(), [])
 

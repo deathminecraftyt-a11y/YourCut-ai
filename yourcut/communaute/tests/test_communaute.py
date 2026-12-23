@@ -115,16 +115,16 @@ class RegistryTest(unittest.TestCase):
     def test_moderation_hide_restore_remove_tombstone(self):
         self.seed()
         self.reg.report("vignette-royale", "Contenu à vérifier", by="visiteur")
-        self.reg.moderate("vignette-royale", "hide", reason="vérification")
+        self.reg.moderate("vignette-royale", "hide", reason="vérification", local_owner=True)
         self.assertNotIn("vignette-royale",
                          [e["id"] for e in self.reg.list_packs()])
         self.assertIn("vignette-royale",
                       [e["id"] for e in self.reg.list_packs(include_hidden=True)])
-        self.reg.moderate("vignette-royale", "restore")
+        self.reg.moderate("vignette-royale", "restore", local_owner=True)
         self.assertIn("vignette-royale", [e["id"] for e in self.reg.list_packs()])
 
         self.reg.install("vignette-royale")
-        self.reg.moderate("vignette-royale", "remove", reason="droits tiers")
+        self.reg.moderate("vignette-royale", "remove", reason="droits tiers", local_owner=True)
         self.assertNotIn("vignette-royale",
                          [e["id"] for e in self.reg.list_packs(include_hidden=True)])
         self.assertEqual(self.reg.installed(), [])  # désinstallé par la suppression

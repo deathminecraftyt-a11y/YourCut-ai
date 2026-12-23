@@ -149,6 +149,29 @@ Outils proposés hors cœur gelé 72 (budget collab), scopes
 | `yourcut.community_delete_admin` | suppression après publication | rôle admin serveur (whoami) |
 | `yourcut.community_journal` | journal chaîné | lecture |
 
+## Branchement serveur préparé, fermé par défaut (lot L21)
+
+`service.py` (`ServiceCommunaute`) est la façade du futur service
+public : mêmes règles que ci-dessus, `auteur.compte_id` forcé
+depuis la session Quantum dès `plan_preview`, signalement par
+compte connecté, révocation auteur, suppression admin serveur
+avec raison obligatoire et **tombstone définitif** (ajouts comme
+packs : republication et réinstallation refusées pour tout
+compte). La modération des packs exige désormais une autorisation
+explicite : whoami admin serveur, ou `local_owner=True` assumé
+pour le registre local de cette machine (CLI `moderate`, portée
+locale affichée) — plus aucune modération implicite.
+
+**Fermé par défaut** : sans activation explicite, toute opération
+de la façade (lecture comprise) est refusée
+(`service_non_active`). Décisions restantes pour Nlox avant toute
+ouverture publique : hébergement sur le backend du compte Quantum
+unique, lecture publique sans compte, format unique
+`yourcut.community/1` (migration des packs). Aucun outil MCP
+ajouté, rien déployé, rien publié de public par ce lot ; la
+matrice communauté reste à 0/40 prouvées tant que le protocole de
+preuve n'a pas tourné sur la surface déployée.
+
 ## Ce qui n'est pas encore branché (honnête)
 
 - **Backend public** : le registre est local. Le même format/règles

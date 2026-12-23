@@ -51,6 +51,18 @@ jamais un faux ``cancelled``). Create, lui, journalise
 ``started`` avant l'appel et bloque tout renvoi en
 ``outcome_unknown``.
 
+Limites par plateforme (matrice 920, agent-28) : vérifiées dans
+``validate()`` **avant** le connecteur et avant toute demande
+d'approbation — jamais d'approbation demandée pour une action
+impossible, jamais de troncature silencieuse du titre ou de la
+description. Seules les limites YouTube sont codées (premier
+connecteur prévu, un par un) ; ``publish_create``/``publish_update``
+vers une autre plateforme refusent ``platform_limits_unverified``
+tant que ses limites n'ont pas été vérifiées contre la
+documentation officielle de la plateforme et prouvées par test.
+``publish_metric_get``/``publish_cancel`` ne portent pas de
+métadonnées : ils ne sont pas bloqués par les limites.
+
 Honnêteté des résultats : une création n'est journalisée
 ``publish.done`` que si le connecteur rend un ``id`` ou une ``url``
 https sans identifiants ; une réponse vide, une exception ou un
@@ -87,7 +99,8 @@ from yourcut.core.licence_guards import (
     LicenceGuardError, evaluate_licence_guards)
 
 __all__ = [
-    "APPROVAL_SCOPE", "PLATFORMS", "TOOL_APPROVAL", "TOOL_SCOPES",
+    "APPROVAL_SCOPE", "PLATFORM_LIMITS", "PLATFORMS", "TOOL_APPROVAL",
+    "TOOL_SCOPES", "check_platform_limits", "platform_limits",
     "ConnectorDescriptor", "ConnectorRegistry", "PublishConnector",
     "PublishToolError", "PublishTools", "tool_specs",
 ]
@@ -125,6 +138,76 @@ _FORBIDDEN_ARG_KEYS = frozenset({
     "credential", "credentials", "path", "file_path", "url",
     "command", "shell"})
 _MAX_PROOF_TTL_S = 600
+
+#: Limites métadonnées par plateforme (920). Bornes prudentes
+#: YourCut, à revérifier contre la documentation officielle de la
+#: plateforme avant le branchement réel du connecteur (quotas,
+#: durée et poids max dépendent du compte : non codés ici, donc
+#: non promis). Une plateforme absente = limites non vérifiées =
+#: create/update refusés, jamais devinés.
+PLATFORM_LIMITS: Mapping[str, Mapping[str, Any]] = {
+    "youtube": {
+        "title_max_chars": 100,
+        "description_max_chars": 5000,
+        "hashtags_max": 15,
+        "visibilities": VISIBILITIES,
+        "formats": tuple(sorted(_VIDEO_FORMATS)),
+        "duration_max_s": None,   # dépend du compte : non vérifié
+        "file_size_max_bytes": None,  # idem : non vérifié
+    },
+}
+
+
+def platform_limits(platform: str) -> Optional[dict]:
+    """Limites codées de la plateforme (copie), ou None si non
+    vérifiées — l'appelant ne doit alors rien promettre."""
+    limits = PLATFORM_LIMITS.get(platform)
+    return dict(limits) if limits is not None else None
+
+
+def check_platform_limits(tool: str, params: Mapping[str, Any]) -> dict:
+    """Refuse avant approbation toute métadonnée hors limites.
+
+    ``tool`` = publish_create/publish_update ; seuls les champs
+    présents sont contrôlés (update partiel). Rend les limites
+    appliquées, pour l'écran d'approbation. Aucune troncature :
+    l'utilisateur corrige, puis nouvel aperçu + nouvel accord.
+    """
+    platform = params["platform"]
+    limits = platform_limits(platform)
+    if limits is None:
+        raise PublishToolError(
+            "platform_limits_unverified",
+            f"Limites {platform} non vérifiées (matrice 920) : "
+            f"{tool} refusé avant toute approbation, rien n'est "
+            "publié. Vérifier les limites officielles de la "
+            "plateforme, les coder et les prouver par test, "
+            "plateforme par plateforme (YouTube d'abord).")
+    checks = (
+        ("title", "title_max_chars", "titre"),
+        ("description", "description_max_chars", "description"),
+        ("hashtags", "hashtags_max", "hashtags"),
+    )
+    for field_name, limit_key, label in checks:
+        if field_name not in params:
+            continue
+        actual = len(params[field_name])
+        if actual > limits[limit_key]:
+            raise PublishToolError(
+                "platform_limit_exceeded",
+                f"Limite {platform} dépassée : {label} de "
+                f"{actual} (max {limits[limit_key]}) : refusé "
+                "avant approbation, aucune troncature silencieuse. "
+                "Corriger puis redemander un aperçu.")
+    if "visibility" in params \
+            and params["visibility"] not in limits["visibilities"]:
+        raise PublishToolError(
+            "platform_limit_exceeded",
+            f"Visibilité {params['visibility']!r} non acceptée "
+            f"par {platform} (acceptées : "
+            f"{', '.join(limits['visibilities'])}) : refusé avant "
+            "approbation.")
+    return limits
 _SECRET_RE = re.compile(
     r"(?i)(token|password|secret|api[_-]?key|authorization|bearer)"
     r"\s*[:=]?\s*\S+")
@@ -613,6 +696,10 @@ class PublishTools:
                 f"{name} n'est pas un des 4 outils publish_* de "
                 "cette zone.")
         params = _validate(short, dict(args))
+        # Limites plateforme (920) avant bundle/connecteur :
+        # une action impossible ne demande jamais d'approbation.
+        limits = check_platform_limits(short, params) \
+            if short in ("publish_create", "publish_update") else None
         bundle, doc = self._find_bundle(params["project_id"])
         capability = {"publish_create": "create",
                       "publish_metric_get": "metric",
@@ -666,7 +753,8 @@ class PublishTools:
                             f["message"] for f in verdict["findings"]
                             if f["severity"] == "refuse"))
             plan_hash = compute_plan_hash(request, file_hash, size)
-            extra = {"licence_findings": licence_findings,
+            extra = {"platform_limits": limits,
+                     "licence_findings": licence_findings,
                      "plan_hash": plan_hash, "file_sha256": file_hash,
                      "file_size": size, "_path": str(path)}
             self._check_not_already_published(bundle, plan_hash)
@@ -675,6 +763,8 @@ class PublishTools:
                 self._check_revision(doc, params)
             done = self._target_publication(bundle, params)
             extra = {"plan_hash": done.get("plan_hash")}
+            if limits is not None:
+                extra["platform_limits"] = limits
         return {"tool": f"yourcut.{short}", "params": params,
                 "action_hash": _action_hash(short, params),
                 "connector_id": connector.descriptor.connector_id,

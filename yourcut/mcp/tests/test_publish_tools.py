@@ -17,8 +17,9 @@ from datetime import datetime, timedelta, timezone
 
 from yourcut.mcp import registry, scopes
 from yourcut.mcp.publish_tools import (
-    APPROVAL_SCOPE, TOOL_APPROVAL, TOOL_SCOPES, ConnectorDescriptor,
-    ConnectorRegistry, PublishToolError, PublishTools, tool_specs)
+    APPROVAL_SCOPE, PLATFORM_LIMITS, TOOL_APPROVAL, TOOL_SCOPES,
+    ConnectorDescriptor, ConnectorRegistry, PublishToolError,
+    PublishTools, platform_limits, tool_specs)
 from yourcut.mcp.registry_tools import CanonicalTools, REFUSAL_REASONS
 
 ARTIFACT_ID = "art_" + "a" * 24
@@ -433,6 +434,78 @@ class PublishToolsTest(unittest.TestCase):
                                 account_id="nlox")
         self.assertEqual(registry2.descriptors()[0]["connector_id"],
                          "fake-youtube")
+
+    # -- limites plateforme 920 : avant connecteur/approbation -------
+
+    def test_limites_youtube_refusees_avant_approbation(self):
+        # Titre 101 > 100 (schéma générique : 200), 16 hashtags
+        # > 15 (schéma : 30) : refus limites typé. Description
+        # 5001 > 5000 : déjà refusée par le schéma fermé
+        # (invalid_argument) avant les limites — défense en
+        # profondeur des deux côtés. Aucun appel connecteur,
+        # aucun journal, aucune troncature silencieuse.
+        for over in ({"title": "x" * 101},
+                     {"hashtags": [f"tag{i}" for i in range(16)]}):
+            self.assertEqual(
+                self.code_of(lambda o=over: self.create(**o)),
+                "platform_limit_exceeded", over.keys())
+        self.assertEqual(
+            self.code_of(lambda: self.create(
+                description="x" * 5001)),
+            "invalid_argument")
+        self.assertEqual(self.connector.calls, [])
+        self.assertFalse((self.bundle / "history").exists())
+        # Bornes exactes acceptées à la validation (sans publier).
+        validated = self.tools.validate(
+            "yourcut.publish_create",
+            {**CREATE_ARGS, "title": "x" * 100,
+             "description": "x" * 5000,
+             "hashtags": [f"tag{i}" for i in range(15)]})
+        self.assertEqual(validated["platform_limits"]["title_max_chars"],
+                         100)
+        self.assertEqual(self.connector.calls, [])
+
+    def test_limites_autres_plateformes_non_verifiees(self):
+        # Une plateforme à la fois (agent-28) : create/update hors
+        # YouTube refusés honnêtement, même avant le connecteur.
+        for platform in ("tiktok", "instagram", "x", "facebook"):
+            self.assertIsNone(platform_limits(platform), platform)
+            self.assertEqual(
+                self.code_of(lambda pl=platform: self.create(
+                    platform=pl)),
+                "platform_limits_unverified", platform)
+            self.assertEqual(
+                self.code_of(lambda pl=platform: self.tools.call(
+                    "yourcut.publish_update",
+                    {**TARGET_ARGS, "platform": pl, "title": "X",
+                     "expected_revision": 3,
+                     "idempotency_key": "upd-lim"},
+                    approval_proof="preuve-step-up")),
+                "platform_limits_unverified", platform)
+        self.assertEqual(set(PLATFORM_LIMITS), {"youtube"})
+        self.assertEqual(self.connector.calls, [])
+        # metric/cancel ne portent pas de métadonnées : pas de
+        # blocage limites (ici : refus connecteur, l'ordre prouve
+        # que les limites ne s'appliquent pas à la lecture).
+        self.assertEqual(
+            self.code_of(lambda: self.tools.call(
+                "yourcut.publish_metric_get",
+                {**TARGET_ARGS, "platform": "tiktok"})),
+            "connector_unavailable")
+
+    def test_limites_update_partiel(self):
+        self.create()
+        self.assertEqual(
+            self.code_of(lambda: self.tools.call(
+                "yourcut.publish_update",
+                {**TARGET_ARGS, "title": "x" * 101,
+                 "expected_revision": 3, "idempotency_key": "upd-lim2"},
+                approval_proof="preuve-step-up")),
+            "platform_limit_exceeded")
+        # Seul l'appel create a eu lieu : update refusé avant
+        # approbation (nonce non consommé, connecteur non appelé).
+        self.assertEqual([c[0] for c in self.connector.calls],
+                         ["create"])
 
 
 if __name__ == "__main__":

@@ -187,6 +187,20 @@ version attendues des deux, et le statut des voix prédéfinies (données
 d'entraînement) et des voix clonées (droits de la personne, au-delà du
 consentement technique déjà en place).
 
+**Provisionnement Kokoro attendu (épinglé, pas encore exécuté)** :
+release `model-files-v1.0` du dépôt `thewh1teagle/kokoro-onnx`,
+`kokoro-v1.0.onnx` (~310 Mio) + `voices-v1.0.bin` (~27 Mio), soit
+~337 Mio, destination durable hors dépôt
+(`~/workspace/yourcut-modeles/kokoro`, jamais bundlés), via
+`scripts/provision-kokoro.sh` qui refuse tout téléchargement sans
+accord explicite (`--accord-telechargement-337-mio`). Modèle
+Kokoro-82M Apache-2.0, wrapper kokoro-onnx MIT (venv épinglé :
+kokoro-onnx 0.6.1, onnxruntime 1.32.0) ; phonémisation eSpeak NG
+GPL-3.0 via espeakng-loader : usage local, à documenter avant toute
+distribution. SHA-256 des deux fichiers : **à relever au
+téléchargement** et à consigner ici (aucune empreinte n'est affirmée
+avant exécution). Pocket TTS reste non épinglé (ci-dessus).
+
 ### 2.6 Modèles distants éventuels — `craft-ai-agents`
 
 Les trois `Cargo.lock` contiennent `craft-ai-agents` 0.1.0 (git

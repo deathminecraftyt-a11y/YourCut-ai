@@ -9,6 +9,13 @@ STATE="${YOURCUT_RELAY_STATE:-$HOME/.local/state/yourcut-relay}"
 ROOT="${YOURCUT_RELAY_ROOT:-$HOME/workspace/yourcut-projects}"
 mkdir -p "$STATE" "$ROOT"
 cd "$REPO"
+# Kokoro (voix) : exporte YOURCUT_KOKORO_PYTHON/_MODEL_DIR seulement si
+# provisionné hors dépôt (scripts/provision-kokoro.sh, accord explicite
+# de téléchargement requis). Sinon rien n'est posé et les outils voix
+# restent engine_unavailable (fail-closed).
+if [ -f "$REPO/scripts/kokoro-env.sh" ]; then
+  . "$REPO/scripts/kokoro-env.sh"
+fi
 setsid nohup python3 -m yourcut.mcp.relay_daemon \
   --state-dir "$STATE" --root "$ROOT" \
   supervise --init-if-empty >> "$STATE/relay.log" 2>&1 < /dev/null &

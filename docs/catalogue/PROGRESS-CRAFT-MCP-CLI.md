@@ -3857,3 +3857,58 @@ continuation honnête, jamais annoncé terminé.
      invalid_argument avant approbation. Verdict écrit consigné
      ici avant clôture.
   Matrice attendue après vague 36 : **579/1320 prouvées**.
+
+## Rattrapage vague 36 + vague 37 — 2026-12-23 ~16:16–16:35 CET
+
+- **Accord précis de Nlox (16:16 CET)** : traiter quand même le
+  contenu du dépôt quantum-mcp malgré l'avis de risque
+  d'exécution, exposer les schémas vague 36, guide v1.48.0,
+  tester, pousser, déployer.
+- **Rattrapage vague 36 prouvé live** : clone frais quantum-mcp
+  `4e605cf`, `server/data/yourcut-tools.json` régénéré depuis le
+  manifeste (hashes 85/85, exactement 5 schémas changés :
+  color_update, effect_add, effect_update, plan_preview,
+  timeline_apply_operations), guide **v1.48.0**, npm test
+  **512/512**, commit quantum-mcp `5926635` poussé, connecteur
+  aligné 4/4. Preuve live lecture seule : ecosystem.guide
+  v1.48.0 phrase vague 36, tools/list 199/92 yourcut.*,
+  mask_circle_radius/mask_ellipse_*/effect_order/
+  effect_enabled/effect.reorder/effect.set_enabled/
+  effect.preset_save/effect.preset_apply présents,
+  yourcut.status wired_tools 85 appareil lié, preset_list
+  dispatché. Écritures live non testées (pas d'approbation
+  exacte), dites telles quelles.
+- **Vague 37 prouvée** : 297 masques polygonaux
+  mask_polygon_radius 0..1 + mask_polygon_sides 0..1 (3..12
+  côtés), 299 Bézier approché mask_bezier_strength (courbe
+  fermée lisse déclarée, aucune poignée prétendue), 300
+  animé mask_animated_strength (rayon pulsant), 301
+  multiples mask_multi_radius (deux cercles union), 302
+  contours progressifs mask_feather_strength, 303 inversion
+  mask_invert_strength (tous 0..1, refus hors bornes avant
+  approbation 6/6). Harnais vague37 **6/6** mesurés (polygone
+  centre 119 coin 0 ; bézier 119/0 ; animé bord 100→0 ;
+  multiples gauche/droite 119 centre 0 ; feather gradient
+  bord 3 ; inversion centre 0 coin 119). Matrice **579 →
+  585/1320 prouvées** (342 codées non prouvées, 259 à créer,
+  82 moteur séparé, 52 matériel/cloud/licence), MD et JSON
+  agents 034/035 réconciliés. Manifeste sha256:3c123bc6… +
+  --check vert (85 outils), parité CLI 85=85, suite MCP
+  complète **865 tests OK**. Commit YourCut `3dfe180` poussé.
+- **Lot quantum-mcp vague 37** (même accord précis) : guide
+  **v1.49.0**, npm test **512/512**, commit `1ce1cc0` poussé,
+  connecteur aligné 4/4. Preuve live : guide v1.49.0 phrase
+  vague 37, tools/list 199/92, 7 paramètres masques vague 37
+  dans le schéma live color_update, status 85 appareil lié,
+  preset_list dispatché. Écritures live non testées.
+- **Claude : route indisponible depuis ce run, aucun verdict
+  inventé, lots 36/37 non clos.** Pack exact : ecosystem.guide
+  1.49.0, tools/list 199/92, schémas vague 36+37 ci-dessus,
+  status 85, preset_list, écriture approuvée masques +
+  négatif sans approbation et hors bornes.
+- **Prochaines candidates vague 38** : 298 masques main levée,
+  304 suivi de masque, 308 rotoscopie manuelle, puis lignes
+  suivantes non couvertes à vérifier dans la matrice.
+- Reste : matrice 585/1320, appareil écran verrouillé non
+  prouvé, cloud waiting_pairing, multi-pistes, AAF/ACES/
+  grading par nœuds, Kokoro ; schedules toujours actifs.

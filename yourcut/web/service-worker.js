@@ -21,7 +21,7 @@
 "use strict";
 
 var CACHE_PREFIX = "yourcut-web-";
-var CACHE_NAME = "yourcut-web-v17";
+var CACHE_NAME = "yourcut-web-v18";
 var STATIC_FILES = [
   "index.html",
   "styles.css",

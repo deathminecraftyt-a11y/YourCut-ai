@@ -165,6 +165,27 @@ class TestCssResponsive(unittest.TestCase):
         self.assertRegex(self.css, r"\.chip\s*\{[^}]*min-height:\s*48px")
         self.assertRegex(self.css, r"\.nav-item\s*\{[^}]*min-width:\s*48px")
 
+    def test_barre_compacte_tient_sous_390px(self):
+        # Régression L27 (QA PWA 390px) : 8 destinations x min-width:48px
+        # + 4px de padding = 388px, donc dépassement certain à 360/375px
+        # et marge de 2px seulement à 390px ; de plus le bloc compact
+        # écrasait la safe-area latérale posée par la règle de base.
+        bloc = self.css.rsplit("@media (max-width: 599px)", 1)[1]
+        self.assertIn("padding-left: calc(2px + env(safe-area-inset-left))", bloc)
+        self.assertIn("padding-right: calc(2px + env(safe-area-inset-right))", bloc)
+        # flex partage la largeur réelle ; la hauteur tactile reste 56px.
+        self.assertRegex(bloc, r"\.nav-item\s*\{[^}]*min-width:\s*0")
+        self.assertRegex(self.css, r"\.nav-item\s*\{[^}]*min-height:\s*56px")
+        # « Ressources » ne peut plus chevaucher ses voisins.
+        self.assertRegex(bloc, r"\.nav-label\s*\{[^}]*text-overflow:\s*ellipsis")
+        # Arithmétique : la cellule compacte tient à chaque largeur cible,
+        # là où l'ancien plancher de 48px dépassait sous 388px.
+        for largeur in (320, 360, 375, 390, 393, 412):
+            cellule = (largeur - 4) / 8
+            self.assertGreaterEqual(cellule, 39)
+            self.assertLessEqual(8 * cellule + 4, largeur)
+        self.assertGreater(8 * 48 + 4, 375)
+
     def test_mouvement_reduit_et_zones_sures(self):
         self.assertIn("prefers-reduced-motion", self.css)
         self.assertIn("env(safe-area-inset-bottom)", self.css)

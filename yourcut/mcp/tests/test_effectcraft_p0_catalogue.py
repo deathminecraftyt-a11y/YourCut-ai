@@ -89,6 +89,24 @@ class CataloguePoseTest(unittest.TestCase):
             for field_name in spec:
                 self.assertIn(field_name, _EFFECT_FINE_PROPS)
 
+    def test_note_color_honnete_geq_declare(self):
+        # L4/R9 : note_fr ne doit plus s'arreter a la vague 18 ;
+        # les motifs compositing sont declares geq sur un clip.
+        color = next(e for e in DEFAULT_EFFECT_CATALOG
+                     if e["id"] == "color")
+        self.assertIn("motifs geq déclarés sur un seul clip",
+                      color["note_fr"])
+        self.assertIn("aucun graphe de calques",
+                      color["note_fr"])
+        noms = {p["name"] for p in color["params"]}
+        for nom in ("composite_multilayer_strength",
+                    "precompose_strength",
+                    "nested_composition_strength",
+                    "layer_composite_strength",
+                    "video_merge_strength",
+                    "image_animation_strength"):
+            self.assertIn(nom, noms)
+
     def test_refus_honnetes(self):
         refus = [
             ("crop", {"crop_left": 0.6, "crop_right": 0.6}),

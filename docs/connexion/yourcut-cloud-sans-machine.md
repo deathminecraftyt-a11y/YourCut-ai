@@ -12,9 +12,10 @@ MCP Quantum unique, comme Wiki.
 
 - `yourcut/mcp/cloud_relay.py` : santé HTTP `GET /health`
   (aucun secret) + supervision du relais existant (poll sortant,
-  capacités dérivées de `TOOL_SCOPES` — 83 outils au 2026-12-23,
-  38 lecture + 45 écriture, compte annoncé par l'appareil qui fait
-  foi — approbations plan/enhanced inchangées).
+  capacités dérivées de `TOOL_SCOPES` — 85 outils au 2026-12-23,
+  40 lecture + 45 écriture (dont les outils audio SoundCraft
+  compilés dans le paquet), compte annoncé par l'appareil qui
+  fait foi — approbations plan/enhanced inchangées).
 - `Dockerfile.cloud` : `python:3.12-slim` + ffmpeg, utilisateur
   non-root, copie du seul paquet `yourcut/` (jamais `craft/`).
 - `render.yaml` : blueprint Render Free (service web Docker).

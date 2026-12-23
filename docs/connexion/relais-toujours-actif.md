@@ -23,7 +23,7 @@ YourCut **en ligne**, avec ses capacités annoncées, et que
   maison) : la solution fiable immédiate, ci-dessous. C'est elle
   qui annonce les capacités branchées du moteur local, dérivées de
   `yourcut/mcp/scopes.py` (`TOOL_SCOPES`, jamais recopiées ici :
-  83 outils au 2026-12-23, 38 lecture + 45 écriture ; le compte qui
+  85 outils au 2026-12-23, 40 lecture + 45 écriture ; le compte qui
   fait foi est celui annoncé par l'appareil, `yourcut.device_status`,
   pas cette prose).
 

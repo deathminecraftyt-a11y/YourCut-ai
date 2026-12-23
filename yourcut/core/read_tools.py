@@ -505,11 +505,15 @@ DEFAULT_EFFECT_CATALOG: list[dict[str, Any]] = [
           ("fade_out", "Fondu sortant", "montage_ia", None),
           ("zoom", "Zoom", "montage_ia", None),
           ("color", "Couleur", "montage_ia",
-           "intensity legacy ou paramètres fins brightness/"
-           "contrast/saturation_amount/temperature/tint/gamma/"
-           "vibrance/shadows/midtones/highlights, roues "
-           "chromatiques wheel_*, secondaire selective_* ; "
-           "pas de LUT timeline (yourcut.lut_apply = artefact)."),
+           "intensity legacy ou paramètres fins : la liste "
+           "exhaustive est dans params (couleur, roues, "
+           "secondaire, film, masques, compositing). Les "
+           "paramètres mask_*/composite_*/precompose_*/"
+           "nested_*/layer_*/video_merge_*/image_animation_* "
+           "sont des motifs geq déclarés sur un seul clip : "
+           "aucun graphe de calques ni compositing "
+           "multi-pistes réel. Pas de LUT timeline "
+           "(yourcut.lut_apply = artefact)."),
           ("shake", "Shake sur accent", "montage_ia", None),
           ("punch_zoom", "Punch zoom", "montage_ia", None),
           ("rotation", "Rotation", "montage_ia", None),

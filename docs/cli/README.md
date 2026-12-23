@@ -27,7 +27,7 @@ yourcut --root <bundles> --json effect catalog --args '{}'   # groupe généré
 yourcut --root <bundles> approve list
 yourcut --root <bundles> approve show <id>
 yourcut --root <bundles> approve approve <id> --hash sha256:<hash exact>
-yourcut --json catalog    # 77 entrées par groupes, parité cli.catalog MCP
+yourcut --json catalog    # 85 entrées par groupes, parité cli.catalog MCP
 yourcut registry --check
 yourcut skill             # SKILL.md généré depuis le registre
 yourcut repl              # interactif, session persistante
@@ -78,25 +78,21 @@ one-shot seulement, `--wait <secondes>` attend son état terminal
 avant de sortir (délai dépassé : code 1, `wait_timeout`, job annulé
 à la fermeture).
 
-## Parité CLI / serveur MCP local / registre (2026-12-22)
+## Parité CLI / serveur MCP local / registre (2026-12-23)
 
-- Registre gelé cœur 72 = 38 + 12 + 19 + 1 + 2, plus
-  `music_analyze` + 3 QA P0-3 (`qa_sync`, `qa_freeze_check`,
-  `qa_contact_sheet_generate`) + `asset_scene_list` P2-9 hors cœur
-  branchés (budget I 5/5) : **catalogue CLI 77 entrées**,
-  généré du registre (anti-dérive), groupes `yourcut <groupe>
-  <action>` sauf groupes réservés (`music`, `import`, …) qui
-  passent par `call`.
-- Serveur local en lecture+écriture : **77 outils visibles**
-  (35 en lecture seule), soit exactement les entrées enregistrées
-  du catalogue. Tout écart futur catalogue/serveur est refusé
-  `not_registered_yet`, jamais simulé (test de parité).
-- 74 `branche` + 3 `declare_non_branche`
-  (`voice_generate`, `render_create`, `export_interchange`) :
-  statut du registre en retard sur le réel, les trois sont
-  enregistrés au serveur et `render_create`/`export_interchange`
-  sont prouvés par les tests jobs et l'e2e CLI ; `voice_generate`
-  dépend du provisionnement de l'hôte.
+- Registre gelé cœur 72 = 38 + 12 + 19 + 1 + 2, plus 13
+  hors cœur branchés au manifeste (dont audio SoundCraft) :
+  **catalogue CLI 85 entrées**, généré du registre (anti-dérive),
+  groupes `yourcut <groupe> <action>` sauf groupes réservés
+  (`music`, `import`, …) qui passent par `call`.
+- Serveur local en lecture+écriture : **85 outils visibles**
+  (40 en lecture, 45 en écriture), soit exactement les entrées
+  enregistrées du catalogue. Tout écart futur catalogue/serveur
+  est refusé `not_registered_yet`, jamais simulé (test de parité).
+- 85 `branche`, 0 `declare_non_branche` au manifeste
+  (`docs/mcp-quantum/manifeste.json`) ; `voice_generate` reste
+  dépendant du provisionnement Kokoro de l'hôte (refus typé
+  sans provisionnement, jamais simulé).
 - 17 candidats hors cœur (collab/système/intégration) réservés,
   refusés honnêtement, jamais absorbés dans les 72.
 - Scopes au lancement, défaut lecture seule. Écriture : plan →

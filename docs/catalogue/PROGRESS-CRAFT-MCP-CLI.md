@@ -2058,3 +2058,83 @@ Nlox : 15 agents demandés, mémoire tendue).
      invalid_argument avant approbation. Verdict écrit consigné
      ici avant clôture.
   Matrice attendue après vague 20 : **507/1320 prouvées**.
+
+## Vague 21 — 2026-12-23 ~10:09–10:20 CET (coordinateur-intégrateur, séquentiel)
+
+Resync : `main = origin/main = 25e0f3c` au départ, arbre propre sauf
+ancien `docs/mcp-quantum-yourcut-staged.patch` exclu/non touché.
+Mémoire ~301 Mo disponibles, load ~1,1 : séquentiel strict, aucun
+sous-agent parallèle (réduction documentée, règle saturation Nlox).
+Deadline Nlox 10:37 CET : lot prioritaire terminé et prouvé plutôt
+que nouveau chantier à moitié fait.
+
+### Priorité 1 — lot quantum-mcp v1.35.0 DÉBLOQUÉ et prouvé live
+- Cause du blocage vague 20 (contrôle système sur le worktree
+  `quantum-mcp-vague20`) non reproduite : worktree frais
+  `quantum-mcp-vague21` créé depuis `origin/main` `290991e` du dépôt
+  quantum-mcp (dépôt principal sale, non touché ; aucun contournement).
+- `server/data/yourcut-tools.json` régénéré depuis le manifeste
+  YourCut `sha256:3cb23c2e…` + specs serveur locales : exactement
+  6 schémas changés (color_update, effect_add, effect_update,
+  plan_preview, timeline_apply_operations, color_scope_list) et
+  2 descriptions (color_update, color_scope_list), aucun autre écart
+  sur les 85 outils. Guide **v1.35.0** (compteurs exacts inchangés
+  199 outils, 92 yourcut.*, 85 dispatch ; phrase vague 20 ajoutée :
+  correction de peau skin_strength/skin_warmth masque heuristique
+  Cb/Cr, chroma_denoise, scope skin). **npm test 512/512** (racine).
+  Commit quantum-mcp `95c3884` poussé sur `main`. Connecteur
+  `custom.quantum-mcp` aligné v1.35.0 (tests 4/4).
+- **Preuve MCP live lecture seule** (connecteur Quantum,
+  `ecosystem.guide` **v1.35.0** lu en premier, phrase vague 20
+  présente, déploiement Vercel prouvé par le guide servi) :
+  `tools/list` = **199 outils, 92 `yourcut.*`**, schéma live
+  `color_update` contient skin_strength 0..1, skin_warmth -1..1,
+  chroma_denoise 0..1 ; `color_scope_list` scopes enum contient
+  "skin" (maxItems 5) ; `yourcut.status` = `wired_tools: 85`,
+  appareil lié (2) ; **`yourcut.preset_list` réel dispatché**
+  (catalogue relu). Écritures live non testées ce lot (pas
+  d'approbation exacte disponible), dites telles quelles.
+- Manifeste YourCut `--check` relancé vert (85 outils,
+  `sha256:3cb23c2e…`). Relais machine non relancé : dispatch YourCut
+  inchangé ce lot (aucun code YourCut touché, relais vague 20 déjà
+  sur le nouveau dispatch).
+- **Matrice inchangée ce lot** : **507/1320 prouvées**, 272 à créer,
+  407 codées non prouvées, 82 moteur séparé, 52 matériel/cloud/
+  licence. Aucun compteur gonflé : le déploiement rend les 3 lignes
+  vague 20 (446/447/475) utilisables via le MCP Quantum en ligne,
+  déjà comptées prouvées en vague 20 sur preuve locale.
+
+### Non-vérifiés / reste
+- Matrice : 407 codées non prouvées + 272 à créer restantes, même
+  méthode harnais rejouable ; composition multi-pistes vidéo
+  simultanée toujours non modélisée au rendu ; AAF/Illustrator/
+  encodage matériel/grading par nœuds non exposés ; voix Kokoro non
+  provisionnée (`engine_unavailable` honnête).
+- Lumetri, reframe autonome/outpainting, doublon voix, shake_gros
+  (verdict Nlox) : toujours non branchés, étiquetés.
+- Appareil YourCut de Nlox écran verrouillé toujours non prouvé ;
+  cloud `waiting_pairing` inchangé ; doublon schedules 10/55 min.
+- Écritures live skin_*/chroma_denoise/scope skin via MCP Quantum :
+  non testées (approbation exacte requise), prouvées localement
+  vague 20 seulement.
+- **Claude : route indisponible depuis ce run, aucun verdict
+  inventé, lot non clos.** Pack de revérification exact pour
+  Claude (via Nlox, navigateur claude.com, MCP Quantum connecté,
+  guide v1.35.0 désormais déployé) :
+  1. `ecosystem.guide` → version **1.35.0** attendue.
+  2. `tools/list` → **199 outils, 92 yourcut.*** ; schéma
+     `color_update` contient skin_strength 0..1, skin_warmth
+     -1..1, chroma_denoise 0..1 ; `color_scope_list` scopes
+     contient "skin".
+  3. `yourcut.status` → wired_tools **85**, device_linked true.
+  4. `yourcut.preset_list` → dispatché, catalogue relu.
+  5. Écriture approuvée (approbation exacte Nlox d'abord) :
+     color_update skin_strength=1 sur clip peau/bleu → peau
+     relevée/adoucie seule ; color_scope_list scopes=["skin"] →
+     part peau mesurée ; chroma_denoise=1 sur clip bruité chroma
+     → bruit chromatique réduit mesuré.
+  6. Test négatif : écriture sans approbation → refus propre,
+     rien exécuté ; color_update skin_strength=1.5 → refus
+     invalid_argument avant approbation. Verdict écrit consigné
+     ici avant clôture.
+  Matrice attendue après vague 21 : **507/1320 prouvées**.

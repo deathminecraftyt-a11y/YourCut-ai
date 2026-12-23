@@ -68,9 +68,15 @@ from typing import Any, Mapping, Optional
 
 from yourcut.core.operations import validate_effect_params
 from yourcut.mcp.craft_adapter_operations import (
+    LUMETRI_BOOLS,
+    LUMETRI_CHOICES,
+    LUMETRI_COLORS,
+    LUMETRI_CURVES,
     LUMETRI_PARAMS,
     LUMETRI_SECTIONS,
+    LUMETRI_WHEELS,
     ColorOperation,
+    validate_lumetri_value,
 )
 from yourcut.mcp.effect_render import reframe_blur_graph
 from yourcut.reframe.core import (
@@ -217,7 +223,7 @@ class ColorGradeRequest:
         if not isinstance(self.values, Mapping):
             raise _fail("invalid_values", "values: objet requis")
         _check_no_free_path_keys(self.values, "color_grade.values")
-        resolved: dict[str, float] = {}
+        resolved: dict = {}
         if self.preset is not None:
             if self.preset not in COLOR_PRESETS:
                 raise _fail("unknown_preset",
@@ -225,13 +231,13 @@ class ColorGradeRequest:
                             f"{sorted(COLOR_PRESETS)}")
             resolved.update(COLOR_PRESETS[self.preset])
         for name, value in self.values.items():
-            if name not in LUMETRI_PARAMS:
-                raise _fail(
-                    "unknown_param",
-                    f"paramètre couleur {name!r} hors catalogue fermé "
-                    f"(autorisés: {sorted(LUMETRI_PARAMS)})")
-            lo, hi = LUMETRI_PARAMS[name]
-            resolved[name] = _num(value, f"values.{name}", lo, hi)
+            try:
+                resolved[name] = validate_lumetri_value(name, value)
+            except Exception as exc:  # OperationError -> code stable
+                raise _fail("unknown_param", str(exc)) from exc
+        if (resolved.get("hsl_luma_min", 0) > resolved.get("hsl_luma_max", 100)
+                and "hsl_luma_min" in resolved and "hsl_luma_max" in resolved):
+            raise _fail("invalid_values", "hsl_luma_min > hsl_luma_max")
         if not resolved:
             raise _fail("empty_grade",
                         "étalonnage vide : preset ou au moins un "
@@ -278,7 +284,7 @@ class ColorGradeRequest:
                     "intensity": 0.5, **params}})
             else:
                 gaps.append(
-                    f"{name}={value:g} : aucun équivalent timeline "
+                    f"{name}={value!r} : aucun équivalent timeline "
                     "exact (color_update = brightness/contrast/"
                     "saturation_amount/temperature/tint/gamma, "
                     "échelles différentes) — Lumetri Craft non "
@@ -613,11 +619,19 @@ def catalog() -> dict:
         "color_grade": {
             "params": {name: list(bounds)
                        for name, bounds in sorted(LUMETRI_PARAMS.items())},
+            "wheels": list(LUMETRI_WHEELS),
+            "curves": list(LUMETRI_CURVES),
+            "choices": {k: list(v) for k, v in LUMETRI_CHOICES.items()},
+            "bools": list(LUMETRI_BOOLS),
+            "colors": list(LUMETRI_COLORS),
+            "excluded_text_params": ["input_lut", "look_lut"],
+            "aces_wired": False,
+            "node_graph_wired": False,
             "sections": list(LUMETRI_SECTIONS),
             "presets": sorted(COLOR_PRESETS),
             "craft_tool": None,
             "lumetri_wired": False,
-            "lumetri_gap": "grade Lumetri 18 paramètres traduit "
+            "lumetri_gap": "grade Lumetri typé complet (61/63, hors LUT texte) traduit "
                            "(ColorGradeRequest) mais exécuté par "
                            "aucun outil MCP/CLI : ne pas le promettre",
             "timeline_tool": "yourcut.color_update",

@@ -58,7 +58,9 @@ from typing import Any, Mapping, Optional, Sequence
 from yourcut.core.semantic import CraftCall, Registry, SemanticError
 
 __all__ = [
-    "REGISTRY_GAPS",
+    "REGISTRY_GAPS", "LUMETRI_PARAMS", "LUMETRI_WHEELS",
+    "LUMETRI_CURVES", "LUMETRI_CHOICES", "LUMETRI_BOOLS",
+    "LUMETRI_COLORS", "validate_lumetri_value",
     "ColorOperation",
     "DuckingOperation",
     "EditPlan",
@@ -776,18 +778,96 @@ class SpeedOperation:
 
 # --------------------------------------------------------------- couleur/scopes
 # Bornes lues dans la définition Lumetri du moteur (project/effect.rs).
+# Catalogue complet lu dans effect.rs (63 params) sauf input_lut/look_lut
+# (texte libre moteur : jamais un chemin IA, route lib:/builtin: séparée).
 LUMETRI_PARAMS: Mapping[str, tuple] = {
     "temperature": (-100.0, 100.0), "tint": (-100.0, 100.0),
     "exposure": (-5.0, 5.0), "contrast": (-100.0, 100.0),
     "highlights": (-100.0, 100.0), "shadows": (-100.0, 100.0),
     "whites": (-100.0, 100.0), "blacks": (-100.0, 100.0),
-    "saturation": (0.0, 200.0), "vibrance": (-100.0, 100.0),
-    "sharpen": (-100.0, 100.0), "faded_film": (0.0, 100.0),
-    "look_intensity": (0.0, 200.0), "creative_sat": (0.0, 200.0),
+    "saturation": (0.0, 200.0), "hdr_white": (100.0, 10000.0),
+    "hdr_specular": (-100.0, 100.0),
+    "look_intensity": (0.0, 200.0), "faded_film": (0.0, 100.0),
+    "sharpen": (-100.0, 100.0), "vibrance": (-100.0, 100.0),
+    "creative_sat": (0.0, 200.0), "curves_hdr_range": (100.0, 10000.0),
+    "wheel_shadows_l": (-100.0, 100.0),
+    "wheel_midtones_l": (-100.0, 100.0),
+    "wheel_highlights_l": (-100.0, 100.0),
+    # HSL Secondary moteur : pas de hsl_sat_max (absent d'effect.rs).
+    "hsl_hue": (0.0, 360.0), "hsl_hue_range": (1.0, 180.0),
+    "hsl_sat_min": (0.0, 100.0), "hsl_luma_min": (0.0, 100.0),
+    "hsl_luma_max": (0.0, 100.0), "hsl_soft": (0.0, 100.0),
+    "hsl_denoise": (0.0, 100.0), "hsl_blur": (0.0, 100.0),
+    "hsl_clean_black": (0.0, 100.0), "hsl_clean_white": (0.0, 100.0),
+    "hsl_matte_finesse": (-100.0, 100.0), "hsl_temp": (-100.0, 100.0),
+    "hsl_tint": (-100.0, 100.0), "hsl_sat": (0.0, 200.0),
+    "hsl_hue_shift": (-180.0, 180.0),
     "vignette_amount": (-5.0, 5.0), "vignette_midpoint": (0.0, 100.0),
     "vignette_roundness": (-100.0, 100.0),
     "vignette_feather": (0.0, 100.0),
 }
+LUMETRI_WHEELS = ("wheel_shadows", "wheel_midtones", "wheel_highlights")
+LUMETRI_CURVES = ("curve_luma", "curve_red", "curve_green", "curve_blue",
+                  "hue_vs_sat", "hue_vs_hue", "hue_vs_luma",
+                  "luma_vs_sat", "sat_vs_sat")
+LUMETRI_CHOICES: Mapping[str, tuple] = {
+    "look": ("None", "Teal & Orange", "Warm Film", "Cool Blue",
+             "Bleach Bypass", "Faded Matte", "Monochrome",
+             "Golden Hour", "Night"),
+    "hsl_show_mask": ("Off", "Color/Gray", "Color/Black", "White/Black"),
+}
+LUMETRI_BOOLS = ("basic_on", "creative_on", "curves_on", "wheels_on",
+                 "hsl_on", "vignette_on")
+LUMETRI_COLORS = ("shadow_tint", "highlight_tint")
+
+
+def validate_lumetri_value(name: str, value: Any) -> Any:
+    """Valide un paramètre Lumetri typé ; aucun clamp silencieux.
+
+    Roues : [x, y] dans le disque unité (le moteur clamp la longueur,
+    la couche typée refuse). Courbes : 2..32 points [x, y] 0..1, x
+    strictement croissant. Couleurs : [r, g, b, a] 0..1.
+    """
+    if name in LUMETRI_PARAMS:
+        lo, hi = LUMETRI_PARAMS[name]
+        return _num(value, "values." + name, lo, hi)
+    if name in LUMETRI_BOOLS:
+        if not isinstance(value, bool):
+            raise _fail("values.%s: booléen requis" % name)
+        return value
+    if name in LUMETRI_CHOICES:
+        if value not in LUMETRI_CHOICES[name]:
+            raise _fail("values.%s: hors %s" % (name, LUMETRI_CHOICES[name]))
+        return value
+    if name in LUMETRI_WHEELS:
+        if not isinstance(value, (list, tuple)) or len(value) != 2:
+            raise _fail("values.%s: [x, y] requis" % name)
+        x = _num(value[0], "values.%s[0]" % name, -1.0, 1.0)
+        y = _num(value[1], "values.%s[1]" % name, -1.0, 1.0)
+        if x * x + y * y > 1.0:
+            raise _fail("values.%s: hors disque unité" % name)
+        return [x, y]
+    if name in LUMETRI_CURVES:
+        if not isinstance(value, (list, tuple)) or not 2 <= len(value) <= 32:
+            raise _fail("values.%s: 2..32 points requis" % name)
+        pts, prev = [], -1.0
+        for i, pt in enumerate(value):
+            if not isinstance(pt, (list, tuple)) or len(pt) != 2:
+                raise _fail("values.%s[%d]: [x, y] requis" % (name, i))
+            x = _num(pt[0], "values.%s[%d][0]" % (name, i), 0.0, 1.0)
+            y = _num(pt[1], "values.%s[%d][1]" % (name, i), 0.0, 1.0)
+            if x <= prev:
+                raise _fail("values.%s: x strictement croissant" % name)
+            prev, pts = x, pts + [[x, y]]
+        return pts
+    if name in LUMETRI_COLORS:
+        if not isinstance(value, (list, tuple)) or len(value) != 4:
+            raise _fail("values.%s: [r, g, b, a] requis" % name)
+        return [_num(c, "values.%s[%d]" % (name, i), 0.0, 1.0)
+                for i, c in enumerate(value)]
+    raise _fail("values: paramètre Lumetri hors catalogue fermé: %r" % (name,))
+
+
 LUMETRI_SECTIONS = ("basic", "creative", "curves", "wheels", "hsl",
                     "vignette")
 
@@ -826,14 +906,11 @@ class ColorOperation:
         _choice(self.section, "section", LUMETRI_SECTIONS)
         if not isinstance(self.values, Mapping) or not self.values:
             raise _fail("values: objet non vide de paramètres Lumetri")
-        cleaned = {}
-        for name, value in self.values.items():
-            if name not in LUMETRI_PARAMS:
-                raise _fail("values: paramètre Lumetri hors catalogue "
-                            "fermé: %r (autorisés: %s)"
-                            % (name, sorted(LUMETRI_PARAMS)))
-            lo, hi = LUMETRI_PARAMS[name]
-            cleaned[name] = _num(value, "values." + name, lo, hi)
+        cleaned = {name: validate_lumetri_value(name, value)
+                   for name, value in self.values.items()}
+        if ("hsl_luma_min" in cleaned and "hsl_luma_max" in cleaned
+                and cleaned["hsl_luma_min"] > cleaned["hsl_luma_max"]):
+            raise _fail("values: hsl_luma_min > hsl_luma_max")
         object.__setattr__(self, "values", MappingProxyType(cleaned))
 
     def preview(self, registry: Optional[Registry] = None) -> Preview:
@@ -848,7 +925,7 @@ class ColorOperation:
             tool=self.tool,
             summary="Étalonnage %s du clip %s : %s"
                     % (self.section, self.clip_id,
-                       ", ".join("%s=%g" % kv
+                       ", ".join("%s=%r" % kv
                                  for kv in sorted(self.values.items()))),
             executable=True,
             planned_calls=tuple(planned),

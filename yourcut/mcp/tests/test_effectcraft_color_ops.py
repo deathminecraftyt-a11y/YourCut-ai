@@ -272,3 +272,35 @@ class CatalogueEtParseTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LumetriCompletTest(unittest.TestCase):
+    def test_roues_courbes_hsl_emis_en_setparam(self):
+        op = ColorGradeRequest("7", {
+            "wheel_shadows": [0.3, -0.2], "wheel_shadows_l": 10,
+            "curve_red": [[0, 0], [0.5, 0.6], [1, 1]],
+            "hsl_on": True, "hsl_hue": 210, "hsl_sat": 130,
+            "look": "Warm Film", "shadow_tint": [0.4, 0.5, 0.6, 1],
+        }, section="wheels").to_craft_operation()
+        params = {c["caller_params"]["param"]: c["caller_params"]["value"]
+                  for c in op.preview().planned_calls
+                  if c["command_id"] == "effects.setParam"}
+        self.assertEqual(params["wheel_shadows"], [0.3, -0.2])
+        self.assertEqual(params["curve_red"][1], [0.5, 0.6])
+        self.assertEqual(params["look"], "Warm Film")
+
+    def test_refus_sans_clamp(self):
+        for values in ({"wheel_shadows": [0.9, 0.9]},
+                       {"curve_luma": [[0.5, 0], [0.5, 1]]},
+                       {"hsl_sat_max": 50}, {"input_lut": "/tmp/x.cube"},
+                       {"hsl_luma_min": 90, "hsl_luma_max": 10},
+                       {"look": "Nope"}, {"hsl_on": 1}):
+            with self.assertRaises(EffectcraftColorError, msg=str(values)):
+                ColorGradeRequest("7", values)
+
+    def test_catalogue_honnete(self):
+        cat = catalog()["color_grade"]
+        self.assertFalse(cat["lumetri_wired"])
+        self.assertFalse(cat["aces_wired"])
+        self.assertFalse(cat["node_graph_wired"])
+        self.assertIn("wheel_shadows", cat["wheels"])

@@ -350,6 +350,11 @@ _LOGICAL_SCHEMAS = {
     # Vague 19 : famille HSL (sélection/isolation, enum fermé).
     "hsl_range": {"type": "string", "enum": [
         "reds", "yellows", "greens", "cyans", "blues", "magentas"]},
+    # Vague 23 : tone mapping + masque colorimétrique (enums fermés).
+    "tone_map": {"type": "string", "enum": [
+        "reinhard", "hable", "mobius"]},
+    "color_mask_mode": {"type": "string", "enum": [
+        "off", "white_black", "color_gray"]},
 }
 
 
@@ -719,7 +724,10 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "Cb/Cr, pas détection de visage), bruit chromatique "
         "chroma_denoise 0..1, bruit temporel temporal_denoise "
         "0..1, netteté sélective selective_sharpen 0..1 limitée "
-        "à sharpen_range) : les autres "
+        "à sharpen_range, tone mapping tone_map "
+        "reinhard/hable/mobius + tone_map_strength 0..1, masque "
+        "colorimétrique color_mask_mode off/white_black/"
+        "color_gray + color_mask_range) : les autres "
         "restent neutres et intensity est alors ignorée. "
         "Pas de LUT timeline : yourcut.lut_apply "
         "produit un artefact à réimporter." + _PLAN_NOTE,
@@ -745,7 +753,9 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
                         "luma_min", "luma_max", "luma_shift",
                         "skin_strength", "skin_warmth",
                         "chroma_denoise", "temporal_denoise",
-                        "selective_sharpen", "sharpen_range")}},
+                        "selective_sharpen", "sharpen_range",
+                        "tone_map", "tone_map_strength",
+                        "color_mask_mode", "color_mask_range")}},
         required=["effect_id", "clip_id", "intensity"]),
     _action_spec(
         "yourcut.voice_generate",
@@ -1935,7 +1945,9 @@ class McpServer:
                     "isolate_range", "luma_min", "luma_max",
                     "luma_shift", "skin_strength", "skin_warmth",
                     "chroma_denoise", "temporal_denoise",
-                    "selective_sharpen", "sharpen_range")
+                    "selective_sharpen", "sharpen_range",
+                    "tone_map", "tone_map_strength",
+                    "color_mask_mode", "color_mask_range")
             typed = (self._typed_preset_params(a, kind)
                      if name == "yourcut.effect_update" else None)
             if typed is not None:

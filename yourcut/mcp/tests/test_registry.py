@@ -192,10 +192,15 @@ class MatriceStricteTest(unittest.TestCase):
         # 604 voix Kokoro non provisionnée, 843 AAF ; branchements
         # temporal_denoise/selective_sharpen+sharpen_range
         # color_update ; en-tête Totaux matrice resynchronisé).
-        self.assertEqual(rapport["compteur"]["prouvees_ia"], 509)
+        # Vague 23 : +2 promotions (harnais docs/catalogue/vague23/,
+        # 509 -> 511 prouvées, 2 candidates non prouvées dites :
+        # 474 corrections sélectives déjà comptée ligne 443, 843
+        # AAF ; branchements tone_map/tone_map_strength et
+        # color_mask_mode/color_mask_range color_update).
+        self.assertEqual(rapport["compteur"]["prouvees_ia"], 511)
         self.assertEqual(rapport["compteur"]["matrice_statuts"], {
-            "a_creer": 272, "codee_non_prouvee": 405,
-            "disponible_prouvee_ia": 509,
+            "a_creer": 272, "codee_non_prouvee": 403,
+            "disponible_prouvee_ia": 511,
             "materiel_cloud_licence": 52, "moteur_separe": 82})
 
     def test_prouvees_ids_exactes(self):
@@ -214,7 +219,7 @@ class MatriceStricteTest(unittest.TestCase):
                                294, 306, 307, 311, 312, 313, 315, 316, 317, 324, 325, 336, 344, 345,
                                346, 347, 348, 349, 350, 351, 352, 353, 354, 355, 358, 375, 376, 377,
                                380, 385, 386, 387, 388, 389, 390, 393, 394, 412, 414, 415, 416, 417,
-                               418, 422, 423, 426, 427, 428, 429, 430, 431, 432, 433, 434, 435, 436, 437, 438, 439, 440, 441, 442, 443, 444, 445, 446, 447, 448, 449, 452, 453, 454, 455, 457, 459, 466, 467, 468, 469, 470, 471, 475, 476, 477,
+                               418, 422, 423, 426, 427, 428, 429, 430, 431, 432, 433, 434, 435, 436, 437, 438, 439, 440, 441, 442, 443, 444, 445, 446, 447, 448, 449, 452, 453, 454, 455, 457, 459, 465, 466, 467, 468, 469, 470, 471, 475, 476, 477, 478,
                                481, 485, 486, 487, 488, 489, 490, 492, 493, 494, 495, 496, 497, 498,
                                499, 500, 501, 502, 503, 504, 505, 506, 507, 508, 509, 510, 511, 512,
                                513, 514, 515, 516, 517, 518, 520, 521, 523, 524, 525, 526, 527, 528,

@@ -361,6 +361,52 @@ def color_filters(params: Mapping) -> list[str]:
             f"{_k:.4f}*(lum(X,Y)-(lum(X-1,Y)+lum(X+1,Y)"
             "+lum(X,Y-1)+lum(X,Y+1))/4),0,255),lum(X,Y))'"
             ":cb='cb(X,Y)':cr='cr(X,Y)'")
+    # Vague 23 : tone mapping (filtre ffmpeg tonemap en linéaire
+    # float gbrpf32le, algorithme en enum fermé, peak borné dérivé
+    # de tone_map_strength 0..1, desat=0 pour ne pas désaturer ;
+    # compression des hautes lumières, pas un pipeline HDR
+    # complet) et masque colorimétrique (masque famille Cb/Cr geq
+    # construit par le moteur depuis un enum fermé, jamais
+    # d'expression libre ; white_black = masque blanc/noir,
+    # color_gray = sélection en couleur, reste en gris).
+    _tm_strength = float(params.get("tone_map_strength", 0.0))
+    if _tm_strength:
+        if not 0.0 <= _tm_strength <= 1.0:
+            raise ValueError(
+                f"tone_map_strength refusé : {_tm_strength}")
+        _algo = str(params.get("tone_map", "reinhard"))
+        if _algo not in ("reinhard", "hable", "mobius"):
+            raise ValueError(f"tone_map refusé : {_algo!r}")
+        _peak = 1.0 + 9.0 * _tm_strength
+        chain.append(
+            "format=gbrpf32le,"
+            f"tonemap=tonemap={_algo}:desat=0:peak={_peak:.4f},"
+            "format=yuv420p")
+    _mask_mode = str(params.get("color_mask_mode", "off"))
+    if _mask_mode != "off":
+        if _mask_mode not in ("white_black", "color_gray"):
+            raise ValueError(
+                f"color_mask_mode refusé : {_mask_mode!r}")
+        _masks = {
+            "reds": "gt(cr(X,Y),160)",
+            "blues": "gt(cb(X,Y),160)",
+            "greens": "lt(cb(X,Y),100)*lt(cr(X,Y),110)",
+            "yellows": "gt(cr(X,Y),140)*lt(cb(X,Y),100)",
+            "cyans": "gt(cb(X,Y),140)*lt(cr(X,Y),110)",
+            "magentas": "gt(cb(X,Y),140)*gt(cr(X,Y),140)"}
+        _range = str(params.get("color_mask_range", "reds"))
+        if _range not in _masks:
+            raise ValueError(
+                f"color_mask_range refusé : {_range!r}")
+        _m = _masks[_range]
+        if _mask_mode == "white_black":
+            chain.append(
+                f"geq=lum='if({_m},255,0)':cb='128':cr='128'")
+        else:
+            chain.append(
+                f"geq=lum='lum(X,Y)'"
+                f":cb='if({_m},cb(X,Y),128)'"
+                f":cr='if({_m},cr(X,Y),128)'")
     temp = float(params.get("temperature", 0.0))
     tint = float(params.get("tint", 0.0))
     if temp or tint:

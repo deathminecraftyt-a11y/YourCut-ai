@@ -320,6 +320,14 @@ _FINE_PARAMS = {
                 _param("selective_sharpen", "number", min=0, max=1),
                 _param("sharpen_range", "enum", values=[
                     "reds", "yellows", "greens", "cyans", "blues",
+                    "magentas"]),
+                _param("tone_map", "enum", values=[
+                    "reinhard", "hable", "mobius"]),
+                _param("tone_map_strength", "number", min=0, max=1),
+                _param("color_mask_mode", "enum", values=[
+                    "off", "white_black", "color_gray"]),
+                _param("color_mask_range", "enum", values=[
+                    "reds", "yellows", "greens", "cyans", "blues",
                     "magentas"])],
 }
 

@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-23",
+  "vague": 23,
+  "duree_s": 31.5,
+  "prouvees": [
+    465,
+    478
+  ],
+  "non_prouvees": [
+    474,
+    843
+  ],
+  "resultats": [
+    {
+      "id": 465,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "tone mapping tone_map=reinhard tone_map_strength=1 zone claire rendu (134.8, 134.8, 134.8) vs neutre (236.5, 236.5, 236.5), zone sombre (42.8, 42.8, 42.8) vs neutre (46.5, 46.5, 46.5) (filtre tonemap linéaire, hautes lumières compressées)"
+    },
+    {
+      "id": 478,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "masque colorimétrique white_black reds rendu gauche (255.0, 255.0, 255.0) droite (0.0, 0.0, 0.0) (neutre [(198.0, 28.0, 29.0), (28.0, 28.0, 197.0)]); color_gray reds gauche (198.0, 28.0, 29.0) droite (48.0, 48.0, 48.0) (rouge conservé, bleu désaturé, masque Cb/Cr geq)"
+    },
+    {
+      "id": 474,
+      "prouve": false,
+      "outil": "yourcut.color_update",
+      "detail": "corrections sélectives non promue : sémantique déjà comptée ligne 443 (correction secondaire) et sélection HSL vague 19, pas de double comptage"
+    },
+    {
+      "id": 843,
+      "prouve": false,
+      "outil": "yourcut.export_interchange",
+      "detail": "export AAF non exposé : format fermé, tentative code=1 {\"error\": {\"code\": \"invalid_argument\", \"message\": \"yourcut.export_interchange : format valeur hors ['otio', 'edl', 'fcpxml', 'srt', 'vtt', 'ass'].\"}}"
+    }
+  ]
+}

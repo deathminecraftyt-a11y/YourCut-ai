@@ -220,6 +220,21 @@ EFFECT_PARAM_SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
         "selective_sharpen": (0.0, 1.0),
         "sharpen_range": frozenset({
             "reds", "yellows", "greens", "cyans", "blues",
+            "magentas"}),
+        # Vague 23 : tone mapping (tone_map en enum fermé
+        # reinhard/hable/mobius + tone_map_strength 0..1, filtre
+        # ffmpeg tonemap en linéaire float, compression des hautes
+        # lumières ; pas un pipeline HDR complet, limite déclarée)
+        # et masque colorimétrique (color_mask_mode enum fermé
+        # off/white_black/color_gray + color_mask_range famille,
+        # masque Cb/Cr geq construit par le moteur, jamais
+        # d'expression libre). Neutres : strength 0, mode off.
+        "tone_map": frozenset({"reinhard", "hable", "mobius"}),
+        "tone_map_strength": (0.0, 1.0),
+        "color_mask_mode": frozenset({
+            "off", "white_black", "color_gray"}),
+        "color_mask_range": frozenset({
+            "reds", "yellows", "greens", "cyans", "blues",
             "magentas"})}),
     # Lot B (2026-12-23) : noms préfixés quand le nom nu collisionne
     # avec les keyframes bundle (scale/x/y/opacity/amount) — un
@@ -467,7 +482,9 @@ def resolve_effect_params(kind: str, intensity: float,
                          "luma_min", "luma_max", "luma_shift",
                          "skin_strength", "skin_warmth",
                          "chroma_denoise", "temporal_denoise",
-                         "selective_sharpen", "sharpen_range"}
+                         "selective_sharpen", "sharpen_range",
+                         "tone_map", "tone_map_strength",
+                         "color_mask_mode", "color_mask_range"}
                         & set(resolved))
         resolved.setdefault("brightness", 0.0)
         resolved.setdefault(
@@ -497,9 +514,12 @@ def resolve_effect_params(kind: str, intensity: float,
         resolved.setdefault("luma_max", 1.0)
         for _skin in ("skin_strength", "skin_warmth",
                       "chroma_denoise", "temporal_denoise",
-                      "selective_sharpen"):
+                      "selective_sharpen", "tone_map_strength"):
             resolved.setdefault(_skin, 0.0)
         resolved.setdefault("sharpen_range", "reds")
+        resolved.setdefault("tone_map", "reinhard")
+        resolved.setdefault("color_mask_mode", "off")
+        resolved.setdefault("color_mask_range", "reds")
     elif kind == "blur":
         resolved.setdefault("radius", 20.0 * intensity)
     elif kind == "rotation":
@@ -790,7 +810,11 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                                 "chroma_denoise": "intensity",
                                 "temporal_denoise": "intensity",
                                 "selective_sharpen": "intensity",
-                                "sharpen_range": "hsl_range"}},
+                                "sharpen_range": "hsl_range",
+                                "tone_map": "tone_map",
+                                "tone_map_strength": "intensity",
+                                "color_mask_mode": "color_mask_mode",
+                                "color_mask_range": "hsl_range"}},
     "effect.remove": {"required": {"effect_id": "id"}, "optional": {}},
     # Transition entre deux clips adjacents de la même piste ;
     # direction requise ssi wipe/slide, interdite sinon ; cut => 0 ms.
@@ -965,6 +989,7 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
     if logical in ("effect_preset", "velocity_curve_kind",
                    "reframe_mode", "pop_easing", "chroma_color",
                    "selective_range", "hsl_range",
+                   "tone_map", "color_mask_mode",
                    "bg_style", "caption_font", "caption_color",
                    "caption_background", "caption_position"):
         allowed = {"effect_preset": frozenset(EFFECT_PRESETS),
@@ -985,6 +1010,10 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
                    "hsl_range": frozenset({
                        "reds", "yellows", "greens", "cyans", "blues",
                        "magentas"}),
+                   "tone_map": frozenset({
+                       "reinhard", "hable", "mobius"}),
+                   "color_mask_mode": frozenset({
+                       "off", "white_black", "color_gray"}),
                    "reframe_mode": frozenset({"fill", "blur_fill"}),
                    "bg_style": frozenset({"cover", "mirror"})}[logical]
         if value not in allowed:

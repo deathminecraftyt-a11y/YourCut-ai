@@ -863,3 +863,107 @@ parallèle, aucune collision détectée.
   6. Test négatif : écriture sans approbation → refus propre, rien
      exécuté. Verdict écrit consigné ici §6 avant clôture.
   Matrice attendue après vague 8 : **176/1320 prouvées**.
+
+## Vague 9 — 2026-12-23 ~05:35–06:20 CET (coordinateur-intégrateur, séquentiel)
+
+Resync : `main = origin/main = c8888b5` au départ, arbre propre sauf
+ancien `docs/mcp-quantum-yourcut-staged.patch` exclu/non touché.
+Mémoire faible : séquentiel strict, aucun sous-agent parallèle.
+
+### Nouveau travail prouvé (séparé du préexistant)
+- **midi_export artefact confiné** : 49e opération typée
+  `audio_session_update` (`midi_export{track_ids?}`, aucun chemin de
+  l'appelant) ; le moteur écrit dans un dossier confiné du bundle,
+  l'artefact `.mid` est publié (`artifacts[]` id+sha256, en-tête
+  `MThd` vérifié, chemins moteur expurgés des résultats). Harnais :
+  artefact 98 octets, `MThd`, sha256 relu. Aucune ligne matrice MIDI
+  dédiée codée promue pour ce branchement.
+- **Re-mesure du fichier bounce publié** : `audio_bounce_create`
+  re-mesure chaque fichier validé avant publication (ffmpeg loudnorm
+  borné) : `qa.remeasured_file`, `qa.remeasured[]`, `qa.comparison`
+  moteur vs re-mesure en mix (tolérances 0,3 LU / 0,3 dB) ; stems
+  re-mesurés par fichier, comparaison `unmeasured` déclarée ; silence
+  et échec ffmpeg déclarés, aucun faux succès.
+- **Reveal texte branché** : `text_update` accepte `reveal`
+  word_by_word|pop (+ `reveal_frames`/`opacity`/`pop_*`), schéma +
+  mapping plan serveur (le mapping oubliait les champs :
+  `plan_hash_mismatch`, corrigé à la racine).
+- **Bug publish corrigé** : `publish_create` refusait l'`artifact_id`
+  `render_*` produit par `render_create` (pattern `art_*` seul) ;
+  pattern `^(art|render)_[0-9a-f]{24}$` + résolution du sidecar rendu
+  (`container`/`file_name` confiné, hash revérifié).
+- **Bug audio_only corrigé** : un clip `audio_only=true` cassait
+  toute écriture suivante (`bundle_diverged`) car le flag n'était pas
+  réécrit dans le bundle ; roundtrip merge→derive régressé en test.
+- **Matrice +77 promotions** sur preuve exécutée par ligne (harnais
+  rejouable `docs/catalogue/vague9/`, 99 candidates, 158,2 s, projet
+  jetable, approbations hash exact, médias synthétiques réels) :
+  **176 → 253/1320 prouvées**, 728 → 651 codées non prouvées,
+  282 à créer, 82 moteur séparé, 52 matériel/cloud/licence
+  inchangés. MD+JSON ensemble, écarts 0, `valider_matrice()` OK,
+  `test_registry.py` aligné même commit, `ai_tool` corrigé vers
+  l'outil réel branché.
+- **22 candidates tentées non prouvées, dites telles quelles** :
+  53 AAF, 72 import par lots, 87 recherche par nom, 207 zoom
+  progressif (rendu quasi statique mesuré), 220 PiP, 221 écran
+  partagé, 329 fusion multi-vidéos (composition multi-pistes non
+  modélisée, refus honnête), 348/349/350 ease distincts,
+  426 auto-correct couleurs, 429 exposition dédiée, 548 mono dédié,
+  554 VST, 555 Audio Units, 589 export ASS, 620 suppression auto des
+  silences, 872 rendu partiel par plage, 884 filigrane, 909 chapitres
+  publication, 1160 plages légales broadcast, 1248 images manquantes.
+- **Tests** : suite MCP complète **755 tests OK** (dont 5 nouveaux
+  `test_vague9_branchements.py`), CLI parité 85 = 85 (lecture 40 /
+  écriture 85), manifeste régénéré + `--check` OK (85 outils,
+  sha256:dbfd6b45…). Commit YourCut `eee6be8` poussé sur `main`.
+- **Lot quantum-mcp complet** (schémas/descriptions changés) :
+  worktree propre depuis `origin/main`, `yourcut-tools.json` aligné
+  sur le manifeste (4 outils), guide **v1.28.0**, placeholder exemple
+  publish `render_*` corrigé, **npm test 512/512**, commit `e973f0b`
+  poussé sur `main`, connecteur `custom.quantum-mcp` aligné
+  (guide v1.28.0, 49 ops) + tests connecteur 4/4.
+- **Relais machine relancé** sur le nouveau dispatch
+  (`scripts/yourcut-relay-start.sh`, log `capacités=85`).
+- **Preuve MCP live lecture seule** (connecteur Quantum,
+  `ecosystem.guide` **v1.28.0** lu en premier, déploiement Vercel
+  prouvé par le guide servi) : `tools/list` = **199 outils,
+  92 `yourcut.*`**, description `audio_session_update` contient
+  `midi_export`, `text_update` contient `reveal`, pattern
+  `publish_create` = `^(art|render)_[0-9a-f]{24}$` ;
+  `yourcut.status` = `wired_tools: 85`, appareil lié (2) ;
+  **`yourcut.audio_command_list` réel dispatché** = 524 commandes
+  moteur, `midi_export` présent. Écritures live non testées ce lot
+  (pas d'approbation exacte disponible), dites telles quelles.
+
+### Non-vérifiés / reste
+- Branchements restants : `heartbeat_age_s` (existe côté cloud,
+  statut meta MCP parfois nul), cap lanceur SoundCraft + quota
+  lectures coûteuses (timeout 300 s + plafond de sortie déjà là).
+- Matrice : 651 codées non prouvées restantes, même méthode ;
+  composition multi-pistes vidéo (PiP/écran partagé/fusion) = gros
+  chantier modèle + rendu, non commencé.
+- Écriture live approuvée vague 9 : midi_export → artefact relu,
+  bounce → qa.remeasured_file, text_update reveal, publish_create
+  sur render_*, via MCP live.
+- Lumetri, reframe autonome/outpainting, doublon voix, shake_gros
+  (verdict Nlox) : toujours non branchés, étiquetés.
+- Appareil YourCut de Nlox écran verrouillé toujours non prouvé ;
+  cloud `waiting_pairing` inchangé ; doublon schedules 10/55 min.
+- **Claude : route indisponible depuis ce run, aucun verdict
+  inventé, lot non clos.** Pack de revérification exact pour Claude
+  (via Nlox, navigateur claude.com, MCP Quantum connecté) :
+  1. `ecosystem.guide` → version **1.28.0** attendue.
+  2. `tools/list` → **199 outils, 92 yourcut.*** ;
+     audio_session_update « midi_export », text_update « reveal »,
+     publish_create pattern `^(art|render)_`.
+  3. `yourcut.status` → wired_tools **85**, device_linked true.
+  4. `yourcut.audio_command_list` → midi_export présent.
+  5. Écriture approuvée (approbation exacte Nlox d'abord) :
+     audio_session_update midi_export → artifacts .mid id+sha256 ;
+     audio_bounce_create → qa.remeasured_file + qa.comparison ;
+     text_update reveal=pop relu par text_list ; render_create →
+     publish_create avec l'artifact_id render_* → paquet local relu
+     par publish_list.
+  6. Test négatif : écriture sans approbation → refus propre, rien
+     exécuté. Verdict écrit consigné ici avant clôture.
+  Matrice attendue après vague 9 : **253/1320 prouvées**.

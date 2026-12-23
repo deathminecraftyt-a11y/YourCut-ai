@@ -975,10 +975,19 @@ pub fn plugin_info(id: &str) -> Option<&'static PluginInfo> {
 mod tests {
     use super::*;
 
+    /// Serialises the tests that work on the process-wide registry: a scan releases its lock while it reads
+    /// ([`unlocked`]) and then replaces the whole registry ([`adopt`]), so two such tests running in parallel
+    /// can erase each other's pre-inserted state and restored snapshot. Held for the whole test.
+    fn global_registry() -> MutexGuard<'static, ()> {
+        static SERIAL: Mutex<()> = Mutex::new(());
+        SERIAL.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
     /// The folders are walked and their files stat-ed with the registry unlocked, so its other callers (the plugin
     /// menu asks every frame) don't wait for a slow folder, while another scan does.
     #[test]
     fn a_scan_walks_the_folders_with_the_registry_unlocked() {
+        let _serial = global_registry();
         let (r, _, _) = plan_walked(lock(), false, false, |_, _| {
             let during = registry().try_lock().map(|r| r.scanning);
             assert!(matches!(during, Ok(true)), "the registry is free during the walk, marked as scanning");
@@ -1123,19 +1132,22 @@ mod tests {
     /// A scan for new plugins that finds every file unchanged reports nothing read, however many plugins are listed.
     #[test]
     fn a_scan_that_reads_nothing_says_so() {
+        let _serial = global_registry();
         let dir = std::env::temp_dir().join(format!("sc-vst3-read-nothing-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("Kept.vst3");
         std::fs::write(&file, b"kept").unwrap();
         let s = stamp(&file);
-        let mut r = lock();
-        let before = (r.files.clone(), r.scanned.clone());
+        // Wait for any scan already reading before inserting: `plan_walked`'s own `wait_idle` would
+        // otherwise release the lock after the insertion, letting that scan's `adopt` erase it.
+        let mut r = wait_idle(lock());
+        let before = (r.files.clone(), r.failures.clone(), r.scanned.clone());
         r.files.insert(file.clone(), (s.clone(), vec![desc("vst3:kept", &file)]));
         r.scanned = Some(merged(&r.files));
         let found = vec![(file.clone(), s)];
         let (mut r, read) = scan_into_with(r, true, false, move |_, _| Walk { found, ..Walk::default() });
         let listed = r.scanned.iter().flatten().any(|d| d.id == "vst3:kept");
-        (r.files, r.scanned) = before;
+        (r.files, r.failures, r.scanned) = before;
         drop(r);
         let _ = std::fs::remove_dir_all(&dir);
         assert!(listed, "the unchanged file's plugin stays listed");
@@ -1157,12 +1169,13 @@ mod tests {
     /// A scan counts the files it took in, whether it read them or the helpers' cache answered for them.
     #[test]
     fn a_scan_counts_the_files_it_took_in() {
+        let _serial = global_registry();
         let dir = std::env::temp_dir().join(format!("sc-vst3-took-in-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("New.vst3");
         std::fs::write(&file, b"new").unwrap();
         let s = stamp(&file);
-        let r = lock();
+        let r = wait_idle(lock());
         let before = (r.files.clone(), r.failures.clone(), r.scanned.clone());
         let found = vec![(file.clone(), s)];
         let (mut r, read) = scan_into_with(r, true, false, move |_, _| Walk { found, ..Walk::default() });

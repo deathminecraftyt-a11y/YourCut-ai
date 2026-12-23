@@ -1857,3 +1857,101 @@ sous-agent parallèle (réduction documentée, règle saturation Nlox).
      render_file → refus. Verdict écrit consigné ici avant
      clôture.
   Matrice attendue après vague 18 : **501/1320 prouvées**.
+
+## Vague 19 — 2026-12-23 ~09:42–09:58 CET (coordinateur-intégrateur, séquentiel)
+
+Resync : `main = origin/main = 5769546` au départ, arbre propre sauf
+ancien `docs/mcp-quantum-yourcut-staged.patch` exclu/non touché.
+Mémoire ~730 Mo disponibles, load ~0,5-1,0 : séquentiel strict,
+aucun sous-agent parallèle (réduction documentée, règle saturation
+Nlox : 15 agents demandés, mémoire tendue).
+
+### Nouveau travail prouvé (séparé du préexistant)
+- **Sélection par couleur HSL fermée** (ligne 444) : `color_update`
+  `hsl_range` enum fermé (reds/yellows/greens/cyans/blues/magentas)
+  + `hsl_hue_shift`/`hsl_saturation_shift`/`hsl_intensity_shift`
+  -1..1 (multipleOf 0,001), rendu `huesaturation` (strength interne
+  fixe 2, teinte ±180° à shift ±1), correction dans la sélection
+  seule.
+- **Sélection par plage de luminance** (ligne 445) :
+  `luma_min`/`luma_max` 0..1 + `luma_shift` -1..1, rendu `geq` à
+  expression construite par le moteur depuis des nombres bornés
+  (jamais d'expression libre), `luma_min>luma_max` refusé avant
+  approbation (opération + resolve + rendu).
+- **Isolation d'une couleur** (ligne 448) : `isolate_range` même
+  enum fermé, familles complémentaires désaturées au rendu.
+- **Matrice +3 promotions** sur preuve exécutée par ligne (harnais
+  rejouable `docs/catalogue/vague19/`, 6 candidates, 25,5 s,
+  projets jetables, approbations hash exact, médias synthétiques
+  réels) : **501 → 504/1320 prouvées**, 412 → 409 codées non
+  prouvées, 273 à créer, 82 moteur séparé, 52 matériel/cloud/
+  licence inchangés. Lignes : 444 hsl reds saturation=-1 bande
+  rouge RGB (82,82,82) vs neutre (190,31,30), bleue inchangée ;
+  445 luma 0,4..0,6 shift +0,25 bande grise (201,201,201) vs
+  (128,128,128), rouge/foncée inchangées ; 448 isolate reds rouge
+  conservée (188,30,29), bleue désaturée (90,90,90) vs (28,56,189).
+  Négatifs fermés avant approbation : hsl_range libre, shift=2,
+  isolate libre, luma_min=1,5, plage vide. MD+JSON ensemble,
+  écarts 0, `valider_matrice()` OK (via test_registry),
+  `test_registry.py` aligné même commit, `ai_tool` corrigé vers
+  l'outil réel branché.
+- **3 candidates tentées non prouvées, dites telles quelles** :
+  51 Illustrator (dépôt refusé unsupported_type), 843 AAF (format
+  fermé), 446 correction de peau (aucun preset peau branché).
+- **Tests** : suite MCP complète **813 tests OK** (810 + 3 nouveaux
+  `test_vague19_branchements.py`), suite CLI **32 tests OK**,
+  manifeste régénéré `--check` OK (85 outils, hash
+  `sha256:cb7396dd…`). Commit YourCut `b1ed43e` poussé sur `main`.
+  Relais machine relancé sur le nouveau dispatch (ancien arrêté
+  proprement signal 15, log `capacités=85`).
+
+### Lot quantum-mcp v1.34.0 prouvé live
+- Schémas changés (color_update, effect_add, effect_update,
+  plan_preview, timeline_apply_operations) : worktree frais
+  `quantum-mcp-vague19` depuis `origin/main` `2b7c06f` (dépôt
+  principal sale, non touché), `yourcut-tools.json` régénéré depuis
+  le manifeste `sha256:cb7396dd…` + specs serveur (5 schémas
+  changés exactement), guide **v1.34.0** (compteurs exacts
+  inchangés 199 outils, 92 yourcut.*, 85 dispatch ; phrase vague 19
+  ajoutée). **npm test 512/512**. Commit quantum-mcp `290991e`
+  poussé sur `main`. Connecteur `custom.quantum-mcp` aligné
+  v1.34.0 (tests 4/4).
+- **Preuve MCP live lecture seule** (connecteur Quantum,
+  `ecosystem.guide` **v1.34.0** lu en premier, phrase vague 19
+  présente) : `tools/list` = **199 outils, 92 `yourcut.*`**,
+  schéma live `color_update` contient hsl_*/luma_*/isolate_range
+  bornés ; `yourcut.status` = `wired_tools: 85`, appareil lié (2) ;
+  **`yourcut.preset_list` réel dispatché** via le relais relancé
+  (catalogue relu). Écritures live non testées ce lot (pas
+  d'approbation exacte disponible), dites telles quelles.
+
+### Non-vérifiés / reste
+- Matrice : 409 codées non prouvées + 273 à créer restantes, même
+  méthode ; composition multi-pistes vidéo simultanée toujours non
+  modélisée au rendu ; AAF/Illustrator/encodage matériel/correction
+  de peau/détection tons chair non exposés ; voix Kokoro non
+  provisionnée (`engine_unavailable` honnête).
+- Lumetri, reframe autonome/outpainting, doublon voix, shake_gros
+  (verdict Nlox) : toujours non branchés, étiquetés.
+- Appareil YourCut de Nlox écran verrouillé toujours non prouvé ;
+  cloud `waiting_pairing` inchangé ; doublon schedules 10/55 min.
+- **Claude : route indisponible depuis ce run, aucun verdict
+  inventé, lot non clos.** Pack de revérification exact pour
+  Claude (via Nlox, navigateur claude.com, MCP Quantum connecté) :
+  1. `ecosystem.guide` → version **1.34.0** attendue.
+  2. `tools/list` → **199 outils, 92 yourcut.*** ; schéma
+     `color_update` contient hsl_range/isolate_range (enum fermé
+     6 familles), hsl_*_shift/luma_shift -1..1, luma_min/max 0..1.
+  3. `yourcut.status` → wired_tools **85**, device_linked true.
+  4. `yourcut.preset_list` → dispatché, catalogue relu.
+  5. Écriture approuvée (approbation exacte Nlox d'abord) :
+     color_update hsl_range=reds hsl_saturation_shift=-1 sur clip
+     rouge/bleu → rouges désaturés seuls ; isolate_range=reds →
+     reste désaturé ; luma_min=0.4 luma_max=0.6 luma_shift=0.25 →
+     tons moyens éclaircis seuls.
+  6. Test négatif : écriture sans approbation → refus propre,
+     rien exécuté ; color_update hsl_range libre → refus
+     invalid_argument avant approbation ; luma_min>luma_max →
+     refus avant approbation. Verdict écrit consigné ici avant
+     clôture.
+  Matrice attendue après vague 19 : **504/1320 prouvées**.

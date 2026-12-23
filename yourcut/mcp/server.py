@@ -828,7 +828,16 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "0..1, mouvement motion_effect_strength 0..1, "
         "masque circulaire mask_circle_radius 0..1 "
         "(extérieur noir), masque elliptique "
-        "mask_ellipse_rx/mask_ellipse_ry 0..1 ensemble) "
+        "mask_ellipse_rx/mask_ellipse_ry 0..1 ensemble, "
+        "masque polygonal mask_polygon_radius 0..1 + "
+        "mask_polygon_sides 0..1 (3..12 côtés), masque "
+        "Bézier approché mask_bezier_strength 0..1 (courbe "
+        "fermée lisse déclarée, aucune poignée prétendue), "
+        "masque animé mask_animated_strength 0..1 (rayon "
+        "pulsant), masques multiples mask_multi_radius 0..1 "
+        "(deux cercles union), contours progressifs "
+        "mask_feather_strength 0..1, inversion de masque "
+        "mask_invert_strength 0..1) "
         ": les autres "
         "restent neutres et intensity est alors ignorée. "
         "Pas de LUT timeline : yourcut.lut_apply "
@@ -890,7 +899,13 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
                         "depth_strength", "camera_strength",
                         "motion_effect_strength",
                         "mask_circle_radius", "mask_ellipse_rx",
-                        "mask_ellipse_ry")}},
+                        "mask_ellipse_ry", "mask_polygon_radius",
+                        "mask_polygon_sides",
+                        "mask_bezier_strength",
+                        "mask_animated_strength",
+                        "mask_multi_radius",
+                        "mask_feather_strength",
+                        "mask_invert_strength")}},
         required=["effect_id", "clip_id", "intensity"]),
     _action_spec(
         "yourcut.voice_generate",
@@ -2121,7 +2136,11 @@ class McpServer:
                     "depth_strength", "camera_strength",
                     "motion_effect_strength",
                     "mask_circle_radius", "mask_ellipse_rx",
-                    "mask_ellipse_ry")
+                    "mask_ellipse_ry", "mask_polygon_radius",
+                    "mask_polygon_sides", "mask_bezier_strength",
+                    "mask_animated_strength", "mask_multi_radius",
+                    "mask_feather_strength",
+                    "mask_invert_strength")
             typed = (self._typed_preset_params(a, kind)
                      if name == "yourcut.effect_update" else None)
             if typed is not None:

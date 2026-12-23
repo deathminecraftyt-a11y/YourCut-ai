@@ -218,6 +218,13 @@ FLOAT_PARAMS = {
     "mask_circle_radius": "mask_circle_radius_milli",
     "mask_ellipse_rx": "mask_ellipse_rx_milli",
     "mask_ellipse_ry": "mask_ellipse_ry_milli",
+    "mask_polygon_radius": "mask_polygon_radius_milli",
+    "mask_polygon_sides": "mask_polygon_sides_milli",
+    "mask_bezier_strength": "mask_bezier_strength_milli",
+    "mask_animated_strength": "mask_animated_strength_milli",
+    "mask_multi_radius": "mask_multi_radius_milli",
+    "mask_feather_strength": "mask_feather_strength_milli",
+    "mask_invert_strength": "mask_invert_strength_milli",
     "reflection_strength": "reflection_strength_milli"}
 _MILLI_PARAMS = {v: k for k, v in FLOAT_PARAMS.items()}
 _MAX_OPERATIONS = 1000

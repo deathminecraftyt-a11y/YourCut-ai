@@ -369,7 +369,19 @@ EFFECT_PARAM_SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
         # 0/0 = off). Aucun feather/mode prétendu.
         "mask_circle_radius": (0.0, 1.0),
         "mask_ellipse_rx": (0.0, 1.0),
-        "mask_ellipse_ry": (0.0, 1.0)}),
+        "mask_ellipse_ry": (0.0, 1.0),
+        # Vague 37 : masques polygonaux (rayon 0..1, côtés
+        # 0..1 -> 3..12), Bézier approché (courbe fermée lisse
+        # déclarée, aucune poignée prétendue), animé (rayon
+        # pulsant), multiples (deux cercles union), contours
+        # progressifs (feather sur cercle), inversion.
+        "mask_polygon_radius": (0.0, 1.0),
+        "mask_polygon_sides": (0.0, 1.0),
+        "mask_bezier_strength": (0.0, 1.0),
+        "mask_animated_strength": (0.0, 1.0),
+        "mask_multi_radius": (0.0, 1.0),
+        "mask_feather_strength": (0.0, 1.0),
+        "mask_invert_strength": (0.0, 1.0)}),
     # Lot B (2026-12-23) : noms préfixés quand le nom nu collisionne
     # avec les keyframes bundle (scale/x/y/opacity/amount) — un
     # paramètre statique et des keyframes doivent coexister.
@@ -653,7 +665,13 @@ def resolve_effect_params(kind: str, intensity: float,
                          "depth_strength", "camera_strength",
                          "motion_effect_strength",
                          "mask_circle_radius", "mask_ellipse_rx",
-                         "mask_ellipse_ry"}
+                         "mask_ellipse_ry", "mask_polygon_radius",
+                         "mask_polygon_sides",
+                         "mask_bezier_strength",
+                         "mask_animated_strength",
+                         "mask_multi_radius",
+                         "mask_feather_strength",
+                         "mask_invert_strength"}
                         & set(resolved))
         resolved.setdefault("brightness", 0.0)
         resolved.setdefault(
@@ -735,6 +753,13 @@ def resolve_effect_params(kind: str, intensity: float,
         resolved.setdefault("mask_circle_radius", 0.0)
         resolved.setdefault("mask_ellipse_rx", 0.0)
         resolved.setdefault("mask_ellipse_ry", 0.0)
+        resolved.setdefault("mask_polygon_radius", 0.0)
+        resolved.setdefault("mask_polygon_sides", 0.0)
+        resolved.setdefault("mask_bezier_strength", 0.0)
+        resolved.setdefault("mask_animated_strength", 0.0)
+        resolved.setdefault("mask_multi_radius", 0.0)
+        resolved.setdefault("mask_feather_strength", 0.0)
+        resolved.setdefault("mask_invert_strength", 0.0)
     elif kind == "blur":
         resolved.setdefault("radius", 20.0 * intensity)
     elif kind == "rotation":
@@ -1093,6 +1118,19 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                                 "mask_circle_radius": "intensity",
                                 "mask_ellipse_rx": "intensity",
                                 "mask_ellipse_ry": "intensity",
+                                "mask_polygon_radius":
+                                    "intensity",
+                                "mask_polygon_sides":
+                                    "intensity",
+                                "mask_bezier_strength":
+                                    "intensity",
+                                "mask_animated_strength":
+                                    "intensity",
+                                "mask_multi_radius": "intensity",
+                                "mask_feather_strength":
+                                    "intensity",
+                                "mask_invert_strength":
+                                    "intensity",
                                 # Vague 36 : ordre d'empilement
                                 # (0..999, absent = 500 au tri)
                                 # et activation individuelle.

@@ -1,0 +1,52 @@
+{
+  "date": "2026-12-23",
+  "vague": 37,
+  "partiel": true,
+  "prouvees": [
+    297,
+    299,
+    300,
+    301,
+    302,
+    303
+  ],
+  "non_prouvees": [],
+  "resultats": [
+    {
+      "id": 297,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "polygone 6 cotes r=0.8 centre 119 coin 0"
+    },
+    {
+      "id": 299,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "bezier approché centre 119 coin 0 (courbe fermée lisse déclarée)"
+    },
+    {
+      "id": 300,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "masque animé bord droit t=0.2s 100 vs t=1.2s 0 (rayon pulsant)"
+    },
+    {
+      "id": 301,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "masques multiples gauche 119 droite 119 centre 0 (union deux cercles)"
+    },
+    {
+      "id": 302,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "feather centre 119 coin 0 gradient max bord 3 (contour progressif)"
+    },
+    {
+      "id": 303,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "inversion centre 0 coin 119 (intérieur noir, extérieur visible)"
+    }
+  ]
+}

@@ -1090,6 +1090,90 @@ def color_filters(params: Mapping) -> list[str]:
             f":cb='if({_inside},128+(cb(X,Y)-128),128)'"
             f":cr='if({_inside},128+(cr(X,Y)-128),128)',"
             "format=yuv420p")
+    # Vague 37 : masques polygonal/Bézier approché/animé/
+    # multiples/feather/inversion, extérieur noir geq déclaré.
+    def _mask_chain(inside: str) -> str:
+        return ("format=yuv444p,"
+                f"geq=lum='if({inside},lum(X,Y),16)'"
+                f":cb='if({inside},128+(cb(X,Y)-128),128)'"
+                f":cr='if({inside},128+(cr(X,Y)-128),128)',"
+                "format=yuv420p")
+    _mpr = float(params.get("mask_polygon_radius", 0.0))
+    _mps = float(params.get("mask_polygon_sides", 0.0))
+    if _mpr or _mps:
+        if not (0.0 < _mpr <= 1.0 and 0.0 <= _mps <= 1.0):
+            raise ValueError(
+                f"mask_polygon refusé : r={_mpr} sides={_mps}")
+        _n = 3 + round(9 * _mps)
+        _r = _mpr / 2.0
+        import math as _math
+        _apo = _r * _math.cos(_math.pi / _n)
+        _sec = 2 * _math.pi / _n
+        _inside = (
+            f"lte(sqrt((X-W/2)*(X-W/2)+(Y-H/2)*(Y-H/2))*"
+            f"cos(mod(atan2(Y-H/2,X-W/2),{_sec:.6f})"
+            f"-{_sec / 2:.6f}),{_apo:.4f}*if(lt(W,H),W,H))")
+        chain.append(_mask_chain(_inside))
+    _mbz = float(params.get("mask_bezier_strength", 0.0))
+    if _mbz:
+        if not 0.0 < _mbz <= 1.0:
+            raise ValueError(
+                f"mask_bezier_strength refusé : {_mbz}")
+        _r = 0.45 * _mbz
+        _inside = (
+            f"lte(sqrt((X-W/2)*(X-W/2)+(Y-H/2)*(Y-H/2)),"
+            f"{_r:.4f}*if(lt(W,H),W,H)*"
+            f"(0.78+0.22*sin(3*atan2(Y-H/2,X-W/2))))")
+        chain.append(_mask_chain(_inside))
+    _man = float(params.get("mask_animated_strength", 0.0))
+    if _man:
+        if not 0.0 < _man <= 1.0:
+            raise ValueError(
+                f"mask_animated_strength refusé : {_man}")
+        _inside = (
+            f"lte((X-W/2)*(X-W/2)+(Y-H/2)*(Y-H/2),"
+            f"pow((0.20+0.25*{_man:.4f}*"
+            f"(0.5+0.5*sin(T*3.14159)))*if(lt(W,H),W,H),2))")
+        chain.append(_mask_chain(_inside))
+    _mmu = float(params.get("mask_multi_radius", 0.0))
+    if _mmu:
+        if not 0.0 < _mmu <= 1.0:
+            raise ValueError(
+                f"mask_multi_radius refusé : {_mmu}")
+        _r = _mmu / 2.0
+        _rr = f"({_r:.4f}*if(lt(W,H),W,H))*({_r:.4f}*if(lt(W,H),W,H))"
+        _inside = (
+            f"if(lte((X-W/4)*(X-W/4)+(Y-H/2)*(Y-H/2),{_rr}),1,"
+            f"lte((X-3*W/4)*(X-3*W/4)+(Y-H/2)*(Y-H/2),{_rr}))")
+        chain.append(_mask_chain(_inside))
+    _mfe = float(params.get("mask_feather_strength", 0.0))
+    if _mfe:
+        if not 0.0 < _mfe <= 1.0:
+            raise ValueError(
+                f"mask_feather_strength refusé : {_mfe}")
+        _a = (f"clip((0.42*if(lt(W,H),W,H)"
+              f"-sqrt((X-W/2)*(X-W/2)+(Y-H/2)*(Y-H/2)))"
+              f"/({0.30 * _mfe:.4f}*if(lt(W,H),W,H)+1)+0.5,0,1)")
+        chain.append(
+            "format=yuv444p,"
+            f"geq=lum='16+({_a})*(lum(X,Y)-16)'"
+            f":cb='128+({_a})*(cb(X,Y)-128)'"
+            f":cr='128+({_a})*(cr(X,Y)-128)',"
+            "format=yuv420p")
+    _minv = float(params.get("mask_invert_strength", 0.0))
+    if _minv:
+        if not 0.0 < _minv <= 1.0:
+            raise ValueError(
+                f"mask_invert_strength refusé : {_minv}")
+        _inside = ("lte((X-W/2)*(X-W/2)+(Y-H/2)*(Y-H/2),"
+                   "pow(0.30*if(lt(W,H),W,H),2))")
+        _a = f"if({_inside},{1 - _minv:.4f},1)"
+        chain.append(
+            "format=yuv444p,"
+            f"geq=lum='16+({_a})*(lum(X,Y)-16)'"
+            f":cb='128+({_a})*(cb(X,Y)-128)'"
+            f":cr='128+({_a})*(cr(X,Y)-128)',"
+            "format=yuv420p")
     temp = float(params.get("temperature", 0.0))
     tint = float(params.get("tint", 0.0))
     if temp or tint:

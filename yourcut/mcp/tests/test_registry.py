@@ -262,10 +262,15 @@ class MatriceStricteTest(unittest.TestCase):
         # Vague 36 : +6 promotions (harnais docs/catalogue/vague36/,
         # 573 -> 579 prouvées ; effect.reorder/set_enabled/
         # preset_save/preset_apply + masques cercle/ellipse).
-        self.assertEqual(rapport["compteur"]["prouvees_ia"], 579)
+        # Vague 37 : +6 (579 -> 585 ; masques polygone/Bézier/
+        # animé/multiples/feather/inversion, test registre oublié
+        # par la vague 37, corrigé vague 38).
+        # Vague 38 : +6 (585 -> 591 ; pack pro/main levée/suivi/
+        # roto/luma key/canal alpha color_update).
+        self.assertEqual(rapport["compteur"]["prouvees_ia"], 591)
         self.assertEqual(rapport["compteur"]["matrice_statuts"], {
-            "a_creer": 259, "codee_non_prouvee": 348,
-            "disponible_prouvee_ia": 579,
+            "a_creer": 257, "codee_non_prouvee": 338,
+            "disponible_prouvee_ia": 591,
             "materiel_cloud_licence": 52, "moteur_separe": 82})
 
     def test_prouvees_ids_exactes(self):
@@ -281,7 +286,8 @@ class MatriceStricteTest(unittest.TestCase):
                                191, 192, 193, 194, 195, 198, 200, 201, 202, 203, 204, 205, 206, 207,
                                208, 211, 212, 216, 218, 222, 228, 229, 230, 231, 233, 234, 236, 237,
                                238, 239, 240, 241, 242, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 273, 274, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287, 288, 289,
-                               294, 295, 296, 306, 307, 311, 312, 313, 315, 316, 317, 324, 325, 336, 344, 345,
+                               292, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 306,
+                               307, 308, 311, 312, 313, 314, 315, 316, 317, 324, 325, 326, 336, 344, 345,
                                346, 347, 348, 349, 350, 351, 352, 353, 354, 355, 358, 375, 376, 377,
                                380, 385, 386, 387, 388, 389, 390, 393, 394, 396, 398, 399, 400, 401, 402, 403, 404, 405, 406, 407, 408, 412, 414, 415, 416, 417,
                                418, 422, 423, 426, 427, 428, 429, 430, 431, 432, 433, 434, 435, 436, 437, 438, 439, 440, 441, 442, 443, 444, 445, 446, 447, 448, 449, 451, 452, 453, 454, 455, 456, 457, 458, 459, 461, 463, 464, 465, 466, 467, 468, 469, 470, 471, 474, 475, 476, 477, 478,

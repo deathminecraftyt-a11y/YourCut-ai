@@ -436,6 +436,18 @@ _FINE_PARAMS = {
                 _param("mask_feather_strength", "number",
                        min=0, max=1),
                 _param("mask_invert_strength", "number",
+                       min=0, max=1),
+                _param("effect_pack_strength", "number",
+                       min=0, max=1),
+                _param("mask_freehand_strength", "number",
+                       min=0, max=1),
+                _param("mask_track_strength", "number",
+                       min=0, max=1),
+                _param("mask_roto_strength", "number",
+                       min=0, max=1),
+                _param("luma_key_strength", "number",
+                       min=0, max=1),
+                _param("alpha_channel_strength", "number",
                        min=0, max=1)],
 }
 

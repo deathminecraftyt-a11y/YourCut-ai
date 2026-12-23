@@ -1,0 +1,52 @@
+{
+  "date": "2026-12-23",
+  "vague": 38,
+  "partiel": true,
+  "prouvees": [
+    292,
+    298,
+    304,
+    308,
+    314,
+    326
+  ],
+  "non_prouvees": [],
+  "resultats": [
+    {
+      "id": 292,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "pack pro centre 121 coin 52 (contraste+vignette+chaud bundle)"
+    },
+    {
+      "id": 298,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "main levee centre 119 coin 0 (contour irregulier declare)"
+    },
+    {
+      "id": 304,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "suivi masque gauche t0.2 119 droite t1.8 119 gauche t1.8 0 (centre en trajectoire)"
+    },
+    {
+      "id": 308,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "roto manuelle bord x430 palier1 0 palier2 75 (rayon keyframe par paliers)"
+    },
+    {
+      "id": 314,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "luma key centre 0 coin 0 (luminance 120 sous seuil 216 -> noir)"
+    },
+    {
+      "id": 326,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "canal alpha centre 255 coin 255 (vue alpha opaque=blanc)"
+    }
+  ]
+}

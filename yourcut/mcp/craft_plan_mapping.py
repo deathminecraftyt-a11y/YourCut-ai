@@ -225,6 +225,12 @@ FLOAT_PARAMS = {
     "mask_multi_radius": "mask_multi_radius_milli",
     "mask_feather_strength": "mask_feather_strength_milli",
     "mask_invert_strength": "mask_invert_strength_milli",
+    "effect_pack_strength": "effect_pack_strength_milli",
+    "mask_freehand_strength": "mask_freehand_strength_milli",
+    "mask_track_strength": "mask_track_strength_milli",
+    "mask_roto_strength": "mask_roto_strength_milli",
+    "luma_key_strength": "luma_key_strength_milli",
+    "alpha_channel_strength": "alpha_channel_strength_milli",
     "reflection_strength": "reflection_strength_milli"}
 _MILLI_PARAMS = {v: k for k, v in FLOAT_PARAMS.items()}
 _MAX_OPERATIONS = 1000

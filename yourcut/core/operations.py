@@ -381,7 +381,18 @@ EFFECT_PARAM_SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
         "mask_animated_strength": (0.0, 1.0),
         "mask_multi_radius": (0.0, 1.0),
         "mask_feather_strength": (0.0, 1.0),
-        "mask_invert_strength": (0.0, 1.0)}),
+        "mask_invert_strength": (0.0, 1.0),
+        # Vague 38 : pack d'effets pro (bundle déclaré), masque
+        # main levée (contour irrégulier déclaré), suivi de
+        # masque (centre en trajectoire), rotoscopie manuelle
+        # (rayon par paliers keyframés), luma key (seuil
+        # luminance), canal alpha (vue alpha en niveaux).
+        "effect_pack_strength": (0.0, 1.0),
+        "mask_freehand_strength": (0.0, 1.0),
+        "mask_track_strength": (0.0, 1.0),
+        "mask_roto_strength": (0.0, 1.0),
+        "luma_key_strength": (0.0, 1.0),
+        "alpha_channel_strength": (0.0, 1.0)}),
     # Lot B (2026-12-23) : noms préfixés quand le nom nu collisionne
     # avec les keyframes bundle (scale/x/y/opacity/amount) — un
     # paramètre statique et des keyframes doivent coexister.
@@ -671,7 +682,9 @@ def resolve_effect_params(kind: str, intensity: float,
                          "mask_animated_strength",
                          "mask_multi_radius",
                          "mask_feather_strength",
-                         "mask_invert_strength"}
+                         "mask_invert_strength",
+                         "effect_pack_strength", "mask_freehand_strength", "mask_track_strength",
+                         "mask_roto_strength", "luma_key_strength", "alpha_channel_strength"}
                         & set(resolved))
         resolved.setdefault("brightness", 0.0)
         resolved.setdefault(
@@ -760,6 +773,12 @@ def resolve_effect_params(kind: str, intensity: float,
         resolved.setdefault("mask_multi_radius", 0.0)
         resolved.setdefault("mask_feather_strength", 0.0)
         resolved.setdefault("mask_invert_strength", 0.0)
+        resolved.setdefault("effect_pack_strength", 0.0)
+        resolved.setdefault("mask_freehand_strength", 0.0)
+        resolved.setdefault("mask_track_strength", 0.0)
+        resolved.setdefault("mask_roto_strength", 0.0)
+        resolved.setdefault("luma_key_strength", 0.0)
+        resolved.setdefault("alpha_channel_strength", 0.0)
     elif kind == "blur":
         resolved.setdefault("radius", 20.0 * intensity)
     elif kind == "rotation":
@@ -1131,6 +1150,12 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                                     "intensity",
                                 "mask_invert_strength":
                                     "intensity",
+                                "effect_pack_strength": "intensity",
+                                "mask_freehand_strength": "intensity",
+                                "mask_track_strength": "intensity",
+                                "mask_roto_strength": "intensity",
+                                "luma_key_strength": "intensity",
+                                "alpha_channel_strength": "intensity",
                                 # Vague 36 : ordre d'empilement
                                 # (0..999, absent = 500 au tri)
                                 # et activation individuelle.

@@ -1174,6 +1174,68 @@ def color_filters(params: Mapping) -> list[str]:
             f":cb='128+({_a})*(cb(X,Y)-128)'"
             f":cr='128+({_a})*(cr(X,Y)-128)',"
             "format=yuv420p")
+    # Vague 38 : pack pro, main levée, suivi, roto, luma, alpha.
+    _pack = float(params.get("effect_pack_strength", 0.0))
+    if _pack:
+        if not 0.0 < _pack <= 1.0:
+            raise ValueError(f"effect_pack_strength refusé : {_pack}")
+        chain.append(
+            f"eq=contrast={1 + 0.25 * _pack:.4f}:"
+            f"saturation={1 + 0.3 * _pack:.4f}:"
+            f"brightness={0.04 * _pack:.4f},"
+            f"vignette=angle={0.9 * _pack:.4f},"
+            f"colorbalance=rs={0.25 * _pack:.4f}:"
+            f"bs={-0.25 * _pack:.4f}")
+    _fh = float(params.get("mask_freehand_strength", 0.0))
+    if _fh:
+        if not 0.0 < _fh <= 1.0:
+            raise ValueError(f"mask_freehand_strength refusé : {_fh}")
+        _r = 0.42 * _fh
+        _inside = (
+            f"lte(sqrt((X-W/2)*(X-W/2)+(Y-H/2)*(Y-H/2)),"
+            f"{_r:.4f}*if(lt(W,H),W,H)*"
+            f"(0.72+0.18*sin(5*atan2(Y-H/2,X-W/2)+1.3)"
+            f"+0.10*sin(9*atan2(Y-H/2,X-W/2))))")
+        chain.append(_mask_chain(_inside))
+    _trk = float(params.get("mask_track_strength", 0.0))
+    if _trk:
+        if not 0.0 < _trk <= 1.0:
+            raise ValueError(f"mask_track_strength refusé : {_trk}")
+        _cx = f"W*(0.30+0.40*{_trk:.4f}*mod(T,2)/2)"
+        _inside = (
+            f"lte((X-({_cx}))*(X-({_cx}))+(Y-H/2)*(Y-H/2),"
+            f"pow(0.28*if(lt(W,H),W,H),2))")
+        chain.append(_mask_chain(_inside))
+    _roto = float(params.get("mask_roto_strength", 0.0))
+    if _roto:
+        if not 0.0 < _roto <= 1.0:
+            raise ValueError(f"mask_roto_strength refusé : {_roto}")
+        _inside = (
+            f"lte((X-W/2)*(X-W/2)+(Y-H/2)*(Y-H/2),"
+            f"pow({_roto:.4f}*(0.16+0.16*floor(mod(T,2)))"
+            f"*if(lt(W,H),W,H),2))")
+        chain.append(_mask_chain(_inside))
+    _luma = float(params.get("luma_key_strength", 0.0))
+    if _luma:
+        if not 0.0 < _luma <= 1.0:
+            raise ValueError(f"luma_key_strength refusé : {_luma}")
+        _thr = 16 + 200 * _luma
+        chain.append(
+            "format=yuv444p,"
+            f"geq=lum='if(lt(lum(X,Y),{_thr:.1f}),16,lum(X,Y))'"
+            f":cb='if(lt(lum(X,Y),{_thr:.1f}),128,cb(X,Y))'"
+            f":cr='if(lt(lum(X,Y),{_thr:.1f}),128,cr(X,Y))',"
+            "format=yuv420p")
+    _alpha = float(params.get("alpha_channel_strength", 0.0))
+    if _alpha:
+        if not 0.0 < _alpha <= 1.0:
+            raise ValueError(f"alpha_channel_strength refusé : {_alpha}")
+        chain.append(
+            "format=yuv444p,"
+            f"geq=lum='lum(X,Y)*(1-{_alpha:.4f})+235*{_alpha:.4f}'"
+            f":cb='128+(cb(X,Y)-128)*(1-{_alpha:.4f})'"
+            f":cr='128+(cr(X,Y)-128)*(1-{_alpha:.4f})',"
+            "format=yuv420p")
     temp = float(params.get("temperature", 0.0))
     tint = float(params.get("tint", 0.0))
     if temp or tint:

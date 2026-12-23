@@ -837,7 +837,15 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "pulsant), masques multiples mask_multi_radius 0..1 "
         "(deux cercles union), contours progressifs "
         "mask_feather_strength 0..1, inversion de masque "
-        "mask_invert_strength 0..1) "
+        "mask_invert_strength 0..1, pack d'effets pro "
+        "effect_pack_strength 0..1 (bundle vignette/chaud/"
+        "contraste déclaré), masque main levée "
+        "mask_freehand_strength 0..1 (contour irrégulier "
+        "déclaré), suivi de masque mask_track_strength 0..1 "
+        "(centre en trajectoire), rotoscopie manuelle "
+        "mask_roto_strength 0..1 (rayon par paliers), luma "
+        "key luma_key_strength 0..1 (seuil luminance), canal "
+        "alpha alpha_channel_strength 0..1 (vue alpha)) "
         ": les autres "
         "restent neutres et intensity est alors ignorée. "
         "Pas de LUT timeline : yourcut.lut_apply "
@@ -905,7 +913,9 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
                         "mask_animated_strength",
                         "mask_multi_radius",
                         "mask_feather_strength",
-                        "mask_invert_strength")}},
+                        "mask_invert_strength",
+                        "effect_pack_strength", "mask_freehand_strength", "mask_track_strength",
+                        "mask_roto_strength", "luma_key_strength", "alpha_channel_strength")}},
         required=["effect_id", "clip_id", "intensity"]),
     _action_spec(
         "yourcut.voice_generate",
@@ -2140,7 +2150,9 @@ class McpServer:
                     "mask_polygon_sides", "mask_bezier_strength",
                     "mask_animated_strength", "mask_multi_radius",
                     "mask_feather_strength",
-                    "mask_invert_strength")
+                    "mask_invert_strength",
+                    "effect_pack_strength", "mask_freehand_strength", "mask_track_strength",
+                    "mask_roto_strength", "luma_key_strength", "alpha_channel_strength")
             typed = (self._typed_preset_params(a, kind)
                      if name == "yourcut.effect_update" else None)
             if typed is not None:

@@ -694,7 +694,9 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "legacy (saturation 1+intensity, contraste couplé). Avec "
         "paramètres fins (brightness/contrast -1..1, "
         "saturation_amount 0..3, temperature -1 froid..+1 chaud, "
-        "tint -1 vert..+1 magenta, gamma 0,1..3) : les autres "
+        "tint -1 vert..+1 magenta, gamma 0,1..3, vibrance -1..1 "
+        "saturation sélective, shadows/midtones/highlights -1..1 "
+        "tons foncés/moyens/clairs) : les autres "
         "restent neutres et intensity est alors ignorée. "
         "Pas de LUT timeline : yourcut.lut_apply "
         "produit un artefact à réimporter." + _PLAN_NOTE,
@@ -704,7 +706,8 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
                     **{k: _EFFECT_FINE_PROPS[k] for k in (
                         "brightness", "contrast",
                         "saturation_amount", "temperature", "tint",
-                        "gamma")}},
+                        "gamma", "vibrance", "shadows", "midtones",
+                        "highlights")}},
         required=["effect_id", "clip_id", "intensity"]),
     _action_spec(
         "yourcut.voice_generate",
@@ -1880,7 +1883,8 @@ class McpServer:
             fine_keys = _EFFECT_FINE_PROPS \
                 if name == "yourcut.effect_update" else (
                     "brightness", "contrast", "saturation_amount",
-                    "temperature", "tint", "gamma")
+                    "temperature", "tint", "gamma", "vibrance",
+                    "shadows", "midtones", "highlights")
             typed = (self._typed_preset_params(a, kind)
                      if name == "yourcut.effect_update" else None)
             if typed is not None:

@@ -83,10 +83,10 @@
     "id": 50,
     "domain": "2. Importation et gestion des médias",
     "name": "Importer des fichiers PSD.",
-    "status": "codee_non_prouvee",
-    "evidence": "craft/filmcraft/crates/media/src/still/psd.rs decode PSD composite aplati; still/psd/tests.rs; psd dans STILL_EXTENSIONS; sniff registre yourcut/core/assets.py sans PSD et asset_import IA non branche",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 15 (2026-12-23, harnais docs/catalogue/vague15/): import PSD réel asset asset_trfbOHomOuJYo0SY84ADG8FOwKV2Y20z relu format=psd 64x48 kind=image (composite aplati 64x48 décodable ffprobe codec psd, calques séparés non promis) / Preuve antérieure: craft/filmcraft/crates/media/src/still/psd.rs decode PSD composite aplati; still/psd/tests.rs; psd dans STILL_EXTENSIONS; sniff registre yourcut/core/assets.py sans PSD et asset_import IA non branche",
     "ai_tool": "yourcut.asset_import",
-    "next_action": "Ajouter sniff PSD au registre d'assets, brancher asset_import IA, prouver import PSD (composite, alpha) via IA; calques separes non promis.",
+    "next_action": "Prouvé vague 15 (exécution réelle); reste revérification Claude du lot et verdict appareil Nlox.",
     "created_files": [
       "yourcut/catalogue/agent_006/__init__.py",
       "yourcut/catalogue/agent_006/import_formats.py",

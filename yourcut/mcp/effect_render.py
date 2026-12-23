@@ -192,6 +192,26 @@ def color_filters(params: Mapping) -> list[str]:
     chain = [f"eq=brightness={brightness:.4f}"
              f":contrast={contrast:.4f}"
              f":saturation={saturation:.4f}:gamma={gamma:.4f}"]
+    vibrance = float(params.get("vibrance", 0.0))
+    if vibrance:
+        # Filtre ffmpeg vibrance : saturation sélective (protège
+        # les tons déjà saturés), intensity bornée -2..2 par ffmpeg,
+        # notre paramètre signé -1..1 passe tel quel.
+        chain.append(f"vibrance=intensity={vibrance:.4f}")
+    shadows = float(params.get("shadows", 0.0))
+    midtones = float(params.get("midtones", 0.0))
+    highlights = float(params.get("highlights", 0.0))
+    if shadows or midtones or highlights:
+        # Courbe de luminance par zone : points d'ancrage 0,25
+        # (tons foncés), 0,5 (moyens), 0,75 (clairs) déplacés de
+        # 0,2 x paramètre signé, extrémités fixes, borné 0..1.
+        def _y(x, v):
+            return min(1.0, max(0.0, x + 0.2 * v))
+        chain.append(
+            "curves=all='0/0 "
+            f"0.25/{_y(0.25, shadows):.4f} "
+            f"0.5/{_y(0.5, midtones):.4f} "
+            f"0.75/{_y(0.75, highlights):.4f} 1/1'")
     temp = float(params.get("temperature", 0.0))
     tint = float(params.get("tint", 0.0))
     if temp or tint:

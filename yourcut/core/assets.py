@@ -139,7 +139,7 @@ _FORMAT_EXTS = {
     "matroska": {"mkv", "mka"}, "ogg": {"ogg"}, "flac": {"flac"},
     "mp3": {"mp3"}, "aac": {"aac"}, "png": {"png"}, "jpeg": {"jpg"},
     "gif": {"gif"}, "tiff": {"tif"}, "bmp": {"bmp"}, "webvtt": {"vtt"},
-    "srt": {"srt"}, "cube": {"cube"}, "json": {"json"},
+    "srt": {"srt"}, "cube": {"cube"}, "json": {"json"}, "psd": {"psd"},
 }
 
 
@@ -263,6 +263,26 @@ def sniff_content(sample: bytes) -> SniffedType | None:
         return SniffedType("tiff", "tif", frozenset({"image"}), "image/tiff")
     if s.startswith(b"BM") and len(s) >= 14 and s[6:10] == b"\x00" * 4:
         return SniffedType("bmp", "bmp", frozenset({"image"}), "image/bmp")
+    # PSD (vague 15) : signature 8BPS, version 1, 6 octets réservés
+    # nuls, canaux 1..56, dimensions bornées, profondeur 1/8/16/32,
+    # mode couleur connu — en-tête validé, jamais la seule signature.
+    # Composite aplati seulement (décodeur ffmpeg psd) ; les calques
+    # séparés ne sont pas promis.
+    if s.startswith(b"8BPS") and len(s) >= 26:
+        version = int.from_bytes(s[4:6], "big")
+        channels = int.from_bytes(s[12:14], "big")
+        height = int.from_bytes(s[14:18], "big")
+        width = int.from_bytes(s[18:22], "big")
+        depth = int.from_bytes(s[22:24], "big")
+        mode = int.from_bytes(s[24:26], "big")
+        if (version == 1 and s[6:12] == b"\x00" * 6
+                and 1 <= channels <= 56
+                and 1 <= height <= 30000 and 1 <= width <= 30000
+                and depth in (1, 8, 16, 32)
+                and mode in (0, 1, 2, 3, 4, 7, 8, 9)):
+            return SniffedType("psd", "psd", frozenset({"image"}),
+                               "image/vnd.adobe.photoshop")
+        return None
 
     # --- texte structuré (captions / LUT / JSON) ---
     return _sniff_text(s)

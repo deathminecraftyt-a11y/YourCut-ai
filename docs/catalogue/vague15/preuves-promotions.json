@@ -1,0 +1,60 @@
+{
+  "date": "2026-12-23",
+  "vague": 15,
+  "duree_s": 29.3,
+  "prouvees": [
+    50,
+    433,
+    436,
+    437,
+    438
+  ],
+  "non_prouvees": [
+    441,
+    843
+  ],
+  "resultats": [
+    {
+      "id": 436,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "tons foncés shadows=+1 rendu bande foncée RGB (115, 115, 115) vs neutre (64, 64, 64) (effet color timeline locale, courbe luminance, pas Lumetri)"
+    },
+    {
+      "id": 437,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "tons moyens midtones=+1 rendu bande moyenne RGB (179, 179, 179) vs neutre (128, 128, 128)"
+    },
+    {
+      "id": 438,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "tons clairs highlights=-1 rendu bande claire RGB (138, 138, 138) vs neutre (189, 189, 189)"
+    },
+    {
+      "id": 433,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "vibrance=+1 rendu bande peu saturée RGB (164, 95, 59) écart max-min 105 vs neutre (135, 103, 87) écart 48 (filtre ffmpeg vibrance, saturation sélective)"
+    },
+    {
+      "id": 50,
+      "prouve": true,
+      "outil": "yourcut.asset_import",
+      "detail": "import PSD réel asset asset_trfbOHomOuJYo0SY84ADG8FOwKV2Y20z relu format=psd 64x48 kind=image (composite aplati 64x48 décodable ffprobe codec psd, calques séparés non promis)"
+    },
+    {
+      "id": 441,
+      "prouve": false,
+      "outil": "yourcut.color_update",
+      "detail": "roues chromatiques non exposées : aucun paramètre wheels dans color_update (shadows/midtones/highlights = luminance par zone seulement), tentative code=1 {\"error\": {\"code\": \"invalid_argument\", \"message\": \"Argument(s) non autoris\\u00e9(s) pour yourcut.color_update : wheels.\"}}"
+    },
+    {
+      "id": 843,
+      "prouve": false,
+      "outil": "yourcut.export_interchange",
+      "detail": "export AAF non exposé : format fermé otio/edl/fcpxml/srt/vtt/ass, aucun écrivain AAF libre installé (aaf2 absent), tentative code=1 {\"error\": {\"code\": \"invalid_argument\", \"message\": \"yourcut.export_interchange : format valeur hors ['otio', 'edl', 'fcpxml', 'srt', 'vtt', 'ass'].\"}}"
+    }
+  ]
+}

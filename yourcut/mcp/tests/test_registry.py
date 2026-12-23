@@ -156,10 +156,14 @@ class MatriceStricteTest(unittest.TestCase):
         # 482 -> 485 prouvées, 2 candidates non prouvées dites :
         # 843 AAF, 975 matériel ; branchements CBR strict,
         # multipasse x264 deux passes, E-AC-3 via preset_create).
-        self.assertEqual(rapport["compteur"]["prouvees_ia"], 485)
+        # Vague 15 : +5 promotions (harnais docs/catalogue/vague15/,
+        # 485 -> 490 prouvées, 2 candidates non prouvées dites :
+        # 441 roues, 843 AAF ; branchements vibrance/tons
+        # foncés-moyens-clairs color_update, import PSD).
+        self.assertEqual(rapport["compteur"]["prouvees_ia"], 490)
         self.assertEqual(rapport["compteur"]["matrice_statuts"], {
-            "a_creer": 282, "codee_non_prouvee": 419,
-            "disponible_prouvee_ia": 485,
+            "a_creer": 282, "codee_non_prouvee": 414,
+            "disponible_prouvee_ia": 490,
             "materiel_cloud_licence": 52, "moteur_separe": 82})
 
     def test_prouvees_ids_exactes(self):
@@ -167,7 +171,7 @@ class MatriceStricteTest(unittest.TestCase):
                      if r["status"] == "disponible_prouvee_ia")
         self.assertEqual(ids, [
                                1, 2, 3, 7, 10, 11, 14, 25, 26, 29, 31, 35, 36, 38,
-                               40, 41, 43, 44, 45, 46, 47, 52, 54, 55, 56, 57, 60, 68,
+                               40, 41, 43, 44, 45, 46, 47, 50, 52, 54, 55, 56, 57, 60, 68,
                                72, 73, 74, 75, 78, 80, 81, 82, 83, 84, 85, 86, 87, 88,
                                90, 91, 103, 111, 115, 116, 117, 118, 119, 120, 121, 127, 128, 135,
                                136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149,
@@ -178,7 +182,7 @@ class MatriceStricteTest(unittest.TestCase):
                                294, 306, 307, 311, 312, 313, 315, 316, 317, 324, 325, 336, 344, 345,
                                346, 347, 348, 349, 350, 351, 352, 353, 354, 355, 358, 375, 376, 377,
                                380, 385, 386, 387, 388, 389, 390, 393, 394, 412, 414, 415, 416, 417,
-                               418, 422, 423, 426, 427, 428, 429, 430, 431, 432, 434, 435, 439, 440,
+                               418, 422, 423, 426, 427, 428, 429, 430, 431, 432, 433, 434, 435, 436, 437, 438, 439, 440,
                                442, 449, 452, 453, 454, 455, 457, 459, 466, 467, 468, 469, 470, 471,
                                481, 485, 486, 487, 488, 489, 490, 492, 493, 494, 495, 496, 497, 498,
                                499, 500, 501, 502, 503, 504, 505, 506, 507, 508, 509, 510, 511, 512,

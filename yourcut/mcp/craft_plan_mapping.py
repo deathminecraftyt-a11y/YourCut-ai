@@ -129,7 +129,10 @@ FLOAT_PARAMS = {
     "pop_overshoot": "pop_overshoot_milli",
     # Vague 12 : netteté/vignettage.
     "sharpen_amount": "sharpen_amount_milli",
-    "vignette_strength": "vignette_strength_milli"}
+    "vignette_strength": "vignette_strength_milli",
+    # Vague 15 : vibrance + tons foncés/moyens/clairs.
+    "vibrance": "vibrance_milli", "shadows": "shadows_milli",
+    "midtones": "midtones_milli", "highlights": "highlights_milli"}
 _MILLI_PARAMS = {v: k for k, v in FLOAT_PARAMS.items()}
 _MAX_OPERATIONS = 1000
 

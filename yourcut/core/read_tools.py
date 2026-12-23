@@ -288,7 +288,11 @@ _FINE_PARAMS = {
               _param("saturation_amount", "number", min=0, max=3),
               _param("temperature", "number", min=-1, max=1),
               _param("tint", "number", min=-1, max=1),
-              _param("gamma", "number", min=0.1, max=3)],
+              _param("gamma", "number", min=0.1, max=3),
+              _param("vibrance", "number", min=-1, max=1),
+              _param("shadows", "number", min=-1, max=1),
+              _param("midtones", "number", min=-1, max=1),
+              _param("highlights", "number", min=-1, max=1)],
 }
 
 DEFAULT_EFFECT_CATALOG: list[dict[str, Any]] = [
@@ -313,7 +317,8 @@ DEFAULT_EFFECT_CATALOG: list[dict[str, Any]] = [
           ("zoom", "Zoom", "montage_ia", None),
           ("color", "Couleur", "montage_ia",
            "intensity legacy ou paramètres fins brightness/"
-           "contrast/saturation_amount/temperature/tint/gamma ; "
+           "contrast/saturation_amount/temperature/tint/gamma/"
+           "vibrance/shadows/midtones/highlights ; "
            "pas de LUT timeline (yourcut.lut_apply = artefact)."),
           ("shake", "Shake sur accent", "montage_ia", None),
           ("punch_zoom", "Punch zoom", "montage_ia", None),

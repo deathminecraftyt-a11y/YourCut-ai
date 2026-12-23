@@ -157,7 +157,14 @@ EFFECT_PARAM_SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
         "brightness": (-1.0, 1.0), "contrast": (-1.0, 1.0),
         "saturation_amount": (0.0, 3.0),
         "temperature": (-1.0, 1.0), "tint": (-1.0, 1.0),
-        "gamma": (0.1, 3.0)}),
+        "gamma": (0.1, 3.0),
+        # Vague 15 : vibrance (saturation sélective des tons peu
+        # saturés, filtre ffmpeg vibrance) et tons foncés/moyens/
+        # clairs (courbe de luminance par zone, filtre curves),
+        # unités signées -1..1, neutre 0. Effet color timeline
+        # locale, pas Lumetri (verdict Nlox inchangé).
+        "vibrance": (-1.0, 1.0), "shadows": (-1.0, 1.0),
+        "midtones": (-1.0, 1.0), "highlights": (-1.0, 1.0)}),
     # Lot B (2026-12-23) : noms préfixés quand le nom nu collisionne
     # avec les keyframes bundle (scale/x/y/opacity/amount) — un
     # paramètre statique et des keyframes doivent coexister.
@@ -384,7 +391,8 @@ def resolve_effect_params(kind: str, intensity: float,
         # contrast = 1+contrast, d'où 0,2*intensity ci-dessous).
         explicit = bool({"brightness", "contrast",
                          "saturation_amount", "temperature", "tint",
-                         "gamma"} & set(resolved))
+                         "gamma", "vibrance", "shadows", "midtones",
+                         "highlights"} & set(resolved))
         resolved.setdefault("brightness", 0.0)
         resolved.setdefault(
             "contrast", 0.0 if explicit else 0.2 * intensity)
@@ -394,6 +402,8 @@ def resolve_effect_params(kind: str, intensity: float,
         resolved.setdefault("temperature", 0.0)
         resolved.setdefault("tint", 0.0)
         resolved.setdefault("gamma", 1.0)
+        for _tone in ("vibrance", "shadows", "midtones", "highlights"):
+            resolved.setdefault(_tone, 0.0)
     elif kind == "blur":
         resolved.setdefault("radius", 20.0 * intensity)
     elif kind == "rotation":
@@ -651,7 +661,12 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                                 "target_lufs": "target_lufs",
                                 # Vague 12 : netteté/vignettage.
                                 "sharpen_amount": "sharpen_amount",
-                                "vignette_strength": "intensity"}},
+                                "vignette_strength": "intensity",
+                                # Vague 15 : vibrance + tons.
+                                "vibrance": "signed_unit",
+                                "shadows": "signed_unit",
+                                "midtones": "signed_unit",
+                                "highlights": "signed_unit"}},
     "effect.remove": {"required": {"effect_id": "id"}, "optional": {}},
     # Transition entre deux clips adjacents de la même piste ;
     # direction requise ssi wipe/slide, interdite sinon ; cut => 0 ms.

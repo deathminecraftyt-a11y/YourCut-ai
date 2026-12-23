@@ -222,7 +222,7 @@
       "zone": "hors_systeme"
     }
   ],
-  "manifest_sha256": "sha256:f6c54ef95f3ec0cc2af2a7d7c68f5e058a04483df115459244874c71303bccf3",
+  "manifest_sha256": "sha256:a824d7c56f619e2bd369a3d658977671000cd0e1f7c59a925f6225722373b881",
   "manifest_version": "1.0.0",
   "scopes": {
     "quantum:full": {
@@ -386,7 +386,7 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Bounce SoundCraft du mix ou des stems (wav/aiff/flac/mp3 — mp3 vague 13 : bounce moteur wav transcodé ffmpeg libmp3lame 320 kbps, bit_depth sans effet déclaré, loudness_preset shorts-youtube|podcast|broadcast-ebu-r128 = -14 LUFS Shorts/YouTube ; preset/normalize refusés en stems et ensemble, plage start_s/end_s <= 4 h), artefacts confinés publiés dans le bundle, measurements avec LUFS/true-peak moteur et verdict qa (pass/warn/fail/silent/unmeasured, BS.1770 ; fichier produit re-mesuré avant publication : qa.remeasured_file, qa.remeasured[], qa.comparison moteur vs re-mesure en mix). Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
+      "description_fr": "Bounce SoundCraft du mix ou des stems (wav/aiff/flac/mp3 — mp3 vague 13 : bounce moteur wav transcodé ffmpeg libmp3lame 320 kbps, bit_depth sans effet déclaré, loudness_preset shorts-youtube|podcast|broadcast-ebu-r128 = -14 LUFS Shorts/YouTube ; preset/normalize refusés en stems et ensemble, plage start_s/end_s <= 4 h), artefacts confinés publiés dans le bundle (artifacts[].file_name = « <session> - <piste>.<ext> » en stems, un par piste), measurements avec LUFS/true-peak moteur et verdict qa (pass/warn/fail/silent/unmeasured, BS.1770 ; fichier produit re-mesuré avant publication : qa.remeasured_file, qa.remeasured[], qa.comparison moteur vs re-mesure en mix). Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
       "input_schema_sha256": "sha256:c8057ffde8681c67578ffb1dab01fc440e047936426afcbadd8aab5363c5f302",
       "name": "yourcut.audio_bounce_create",
       "output_schema_sha256": "sha256:902c8d762f938637f870699ebacf4cc500a73b16edf4e26a3658fe2fa7f101a7",
@@ -557,10 +557,10 @@
         "readOnlyHint": true
       },
       "approval": "none",
-      "description_fr": "Session audio SoundCraft du projet (pistes, clips, inserts, sends, tempo, marqueurs) ou exists=false. Lecture seule.",
-      "input_schema_sha256": "sha256:89a1b614a7dc50f3eb4cf013dc993c069303458c0a5996f734e282f5ba05ce0e",
+      "description_fr": "Session audio SoundCraft du projet (pistes, clips, inserts dont bypass relu, sends, pan par piste, tempo, marqueurs) ou exists=false. Relecture MIDI : midi_clip_id (id de clip instrument/midi retourné ici) ajoute midi_notes{clip_id,notes[],analysis}, include_time_ops=true ajoute time_ops (tempos, meters, selection). Lecture seule, session jamais modifiée.",
+      "input_schema_sha256": "sha256:d261de88a24fae3a10fde70e04eeaea88117d88e02721fa48278e871fb4b4062",
       "name": "yourcut.audio_session_get",
-      "output_schema_sha256": "sha256:b784d029e4a683a5d6731442fe0cf7cbb7c547d8da21fcdb0c5a48dfd26426d8",
+      "output_schema_sha256": "sha256:08ef5788c3a6aee6b4daa8b1a5f04f067fbc8f48bead56661fe823ef48f50ad9",
       "registry": {
         "statut": "branche",
         "vague": "audio-soundcraft",
@@ -1906,7 +1906,7 @@
         "readOnlyHint": true
       },
       "approval": "none",
-      "description_fr": "Timeline d'un projet : pistes, clips en ticks, transitions, effets et textes du montage (relecture complète avant rendu), paginés par limit+offset (next_offset par section, vérifier revision entre pages), effets en ordre timeline puis empilement, totaux par section.",
+      "description_fr": "Timeline d'un projet : pistes, clips en ticks, transitions, effets et textes du montage (relecture complète avant rendu), paginés par limit+offset (next_offset principal jusqu'à épuisement de toutes les sections, *_next_offset par section, vérifier revision entre pages), effets en ordre timeline puis empilement, totaux par section.",
       "input_schema_sha256": "sha256:ff2cac9412e9d2bd87026c0d9a9928fa356db6ec5a12509be29e99822af551bd",
       "name": "yourcut.timeline_get",
       "output_schema_sha256": "sha256:1d1ae5827e25c8e155eb6cbbfeb82ae2a69f3a7668e6eadb37262c4931f085a1",

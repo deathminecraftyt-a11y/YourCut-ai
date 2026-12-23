@@ -368,6 +368,93 @@ class SoundcraftToolsTest(unittest.TestCase):
                  "slot": 0, "params": {"threshold": 50}}],
                 bundle=self.bundle)
 
+    def test_contrat_bypass_end_samples_pan_midi_stems_reels(self):
+        # Cycle 6 : les 5 points du contrat prouvés sur moteur réel
+        # via le registre (schéma fermé inclus), pas seulement en
+        # traduction d'ops. insert_bypass relu, automation bornée
+        # end_samples acceptée, pan stéréo relu [-1,+1], notes MIDI
+        # relues via audio_session_get, stems réels identifiés.
+        self._write("audio_session_create", {"name": "Contrat Test"})
+        updated = self._write("audio_session_update", {"operations": [
+            {"kind": "track_create", "track_kind": "audio",
+             "format": "stereo", "name": "Vox"},
+            {"kind": "track_create", "track_kind": "audio",
+             "format": "stereo", "name": "Music"},
+            {"kind": "track_create", "track_kind": "instrument",
+             "name": "Synth", "instrument": "subtractive_synth"},
+        ]})
+        vox, music, synth = (t["id"]
+                             for t in updated["session"]["tracks"])
+        updated = self._write("audio_session_update", {"operations": [
+            {"kind": "clip_import", "asset_id": "a_tone",
+             "track_id": vox},
+            {"kind": "clip_import", "asset_id": "a_tone",
+             "track_id": music},
+            {"kind": "insert_create", "track_id": vox, "slot": 0,
+             "plugin_id": "compressor",
+             "params": {"threshold": -18, "ratio": 4}},
+            {"kind": "midi_clip_create", "track_id": synth,
+             "length_samples": 96000},
+        ]})
+        midi_clip = updated["session"]["tracks"][2]["clips"][0]["id"]
+        audio_clip = updated["session"]["tracks"][0]["clips"][0]["id"]
+        updated = self._write("audio_session_update", {"operations": [
+            {"kind": "insert_bypass", "track_id": vox, "slot": 0,
+             "bypass": True},
+            {"kind": "strip_update", "track_id": vox, "pan": 0},
+            {"kind": "automation_write_range", "track_id": vox,
+             "lane": "volume", "value": -10, "start_samples": 0,
+             "end_samples": 48000},
+            {"kind": "midi_notes_create", "clip_id": midi_clip,
+             "notes": [
+                 {"pitch": 60, "start_ticks": 0,
+                  "length_ticks": 480, "velocity": 100},
+                 {"pitch": 64, "start_ticks": 480,
+                  "length_ticks": 480, "velocity": 90}]},
+        ]})
+        vox_track = updated["session"]["tracks"][0]
+        self.assertEqual(vox_track["pan"], [-1.0, 1.0])
+        self.assertTrue(vox_track["inserts"][0]["bypass"])
+        # automation_clear borné par end_samples (schéma + moteur).
+        self._write("audio_session_update", {"operations": [
+            {"kind": "automation_clear", "track_id": vox,
+             "lane": "volume", "start_samples": 0,
+             "end_samples": 48000}]})
+        # Relecture MIDI + carte tempo/meter, session inchangée.
+        got = self.tools.call("yourcut.audio_session_get", {
+            "project_id": "yc_demo", "midi_clip_id": midi_clip,
+            "include_time_ops": True})
+        notes = got["midi_notes"]["notes"]
+        self.assertEqual(
+            [(n["pitch"], n["start"], n["length"], n["velocity"])
+             for n in notes],
+            [(60, 0, 480, 100), (64, 480, 480, 90)])
+        self.assertEqual(got["midi_notes"]["analysis"]["total"], 2)
+        self.assertEqual(got["time_ops"]["tempos"],
+                         [{"bpm": 120.0, "tick": 0}])
+        self.assertEqual(got["time_ops"]["meters"][0]["numerator"], 4)
+        # Id deviné ou clip audio : refus typé, pas de notes vides.
+        for bad in (999999, audio_clip):
+            with self.assertRaises(CanonicalToolError):
+                self.tools.call("yourcut.audio_session_get", {
+                    "project_id": "yc_demo", "midi_clip_id": bad})
+        # Stems réels multi-pistes : 1 artefact identifié par piste,
+        # fichiers présents et re-mesurés non silencieux.
+        bounced = self._write("audio_bounce_create",
+                              {"mode": "stems"})
+        self.assertEqual(
+            sorted(a["file_name"] for a in bounced["artifacts"]),
+            ["Contrat Test - Music.wav", "Contrat Test - Synth.wav",
+             "Contrat Test - Vox.wav"])
+        for artifact in bounced["artifacts"]:
+            produced = (self.bundle / "exports"
+                        / f"{artifact['artifact_id']}.wav")
+            self.assertTrue(produced.is_file())
+            self.assertGreater(artifact["size_bytes"], 0)
+        remeasured = bounced["measurements"]["qa"]["remeasured"]
+        self.assertEqual(len(remeasured), 3)
+        self.assertTrue(all(not r["silent"] for r in remeasured))
+
     def test_bounce_stems_preset_refuse(self):
         self._create_tracks()
         with self.assertRaises(sc.SoundcraftError) as ctx:

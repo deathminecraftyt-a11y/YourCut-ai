@@ -1373,11 +1373,22 @@ TOOL_SPECS: list[dict[str, Any]] = [
     # musique/son pour IA, moteur craft/soundcraft confiné au bundle.
     _spec("audio_session_get",
           "Session audio SoundCraft du projet (pistes, clips, "
-          "inserts, sends, tempo, marqueurs) ou exists=false. "
-          "Lecture seule.",
-          _input({"project_id": _ID}, ["project_id"]),
+          "inserts dont bypass relu, sends, pan par piste, tempo, "
+          "marqueurs) ou exists=false. Relecture MIDI : "
+          "midi_clip_id (id de clip instrument/midi retourné ici) "
+          "ajoute midi_notes{clip_id,notes[],analysis}, "
+          "include_time_ops=true ajoute time_ops (tempos, meters, "
+          "selection). Lecture seule, session jamais modifiée.",
+          _input({"project_id": _ID,
+                  "midi_clip_id": {"type": "integer",
+                                   "minimum": 1,
+                                   "maximum": 1000000},
+                  "include_time_ops": {"type": "boolean"}},
+                 ["project_id"]),
           _output({"project_id": _ID, "exists": {"type": "boolean"},
-                   "session": {"type": "object"}})),
+                   "session": {"type": "object"},
+                   "midi_notes": {"type": "object"},
+                   "time_ops": {"type": "object"}})),
     _spec("audio_plugin_list",
           "Catalogue des 32 plugins built-in SoundCraft (EQ, "
           "compresseur, gate, de-esser, reverb, delay, chorus, "
@@ -1623,7 +1634,9 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "loudness_preset shorts-youtube|podcast|broadcast-ebu-r128 "
           "= -14 LUFS Shorts/YouTube ; preset/normalize refusés en "
           "stems et ensemble, plage start_s/end_s <= 4 h), artefacts "
-          "confinés publiés dans le bundle, measurements avec "
+          "confinés publiés dans le bundle (artifacts[].file_name = "
+          "« <session> - <piste>.<ext> » en stems, un par piste), "
+          "measurements avec "
           "LUFS/true-peak moteur et verdict qa "
           "(pass/warn/fail/silent/unmeasured, BS.1770 ; fichier "
           "produit re-mesuré avant publication : "
@@ -3472,13 +3485,18 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
                 normalize=bool(params["normalize"]),
                 start_s=params.get("start_s"),
                 end_s=params.get("end_s"), work_dir=work)
+            # file_name dans la réponse (pas seulement le sidecar) :
+            # en stems, l'IA doit savoir quel artefact est quelle
+            # piste (« <session> - <piste>.wav »), sinon 3 artefacts
+            # anonymes inutilisables (cycle 6, stems réels).
             artifacts = [
-                _publish_artifact(
+                {**_publish_artifact(
                     bundle, short, params, produced, "audio_bounce",
                     produced.suffix.lstrip(".").lower(),
                     {"mode": params["mode"],
                      "file_name": produced.name,
-                     **bounced["result"]})
+                     **bounced["result"]}),
+                 "file_name": produced.name}
                 for produced in bounced["files"]]
             return {"project_id": project_id, "artifacts": artifacts,
                     "measurements": bounced["result"],
@@ -5059,7 +5077,11 @@ class CanonicalTools:
         bundle, _doc = _find_bundle(self.root, args["project_id"])
         try:
             return {"project_id": args["project_id"],
-                    **_sc.inspect_session(bundle)}
+                    **_sc.inspect_session(
+                        bundle,
+                        midi_clip_id=args.get("midi_clip_id"),
+                        include_time_ops=args.get(
+                            "include_time_ops", False))}
         except _sc.SoundcraftError as exc:
             raise CanonicalToolError(exc.code, exc.message_fr) from exc
 

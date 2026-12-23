@@ -548,15 +548,92 @@ def create_session(bundle: Path, *, name: str, sample_rate: int,
                           "audio_bounce_create."}
 
 
-def inspect_session(bundle: Path) -> dict:
+def inspect_session(bundle: Path, *, midi_clip_id: Any = None,
+                    include_time_ops: Any = False) -> dict:
+    """Lecture session + relecture MIDI optionnelle (cycle 6).
+
+    ``midi_clip_id`` relit les notes du clip (``midi.notes``) avec
+    analyse jointe ; ``include_time_ops`` relit la carte
+    tempo/meter (``event.time_ops_window``). Lecture seule : aucun
+    ``--save``, session jamais modifiée. Clip inconnu ou non MIDI :
+    refus typé avant l'appel moteur (jamais des notes vides muettes
+    pour un id deviné).
+    """
+    if midi_clip_id is not None and (
+            isinstance(midi_clip_id, bool)
+            or not isinstance(midi_clip_id, int)
+            or not 1 <= midi_clip_id <= 10 ** 6):
+        raise _invalid("midi_clip_id : entier 1..1000000 requis "
+                       "(id retourné par audio_session_get).")
+    if not isinstance(include_time_ops, bool):
+        raise _invalid("include_time_ops : booléen requis.")
     session = _session_path(bundle)
     if not session.is_file():
+        if midi_clip_id is not None or include_time_ops:
+            raise SoundcraftError(
+                "session_not_found",
+                "Aucune session audio : créer d'abord avec "
+                "audio_session_create avant de relire le MIDI.")
         return {"exists": False,
                 "message_fr": "Aucune session audio dans ce projet : "
                               "créer avec audio_session_create."}
     out = _run_cli(["run", "--in", str(session),
                     "--inspect", "--compact"], cwd=bundle)
-    return {"exists": True, "session": _summarize(out, bundle)}
+    summary = _summarize(out, bundle)
+    result: dict = {"exists": True, "session": summary}
+    if midi_clip_id is None and not include_time_ops:
+        return result
+    from yourcut.mcp.soundcraft_midi_ops import (
+        MidiOpError, analyse_midi_notes, translate_midi_read_op)
+    commands = []
+    if midi_clip_id is not None:
+        owner = next(
+            (t for t in summary["tracks"]
+             if any(c.get("id") == midi_clip_id
+                    for c in t.get("clips", []))), None)
+        if owner is None:
+            raise _invalid(
+                f"midi_clip_id {midi_clip_id} introuvable dans la "
+                "session : relire les ids via audio_session_get, "
+                "jamais devinés.")
+        if str(owner.get("kind", "")).lower() not in (
+                "instrument", "midi"):
+            raise _invalid(
+                f"midi_clip_id {midi_clip_id} est un clip "
+                f"{owner.get('kind')} (piste {owner.get('name')}), "
+                "pas un clip MIDI : notes non relues.")
+        commands.append(translate_midi_read_op(
+            {"kind": "midi_notes_list", "clip_id": midi_clip_id}))
+    if include_time_ops:
+        commands.append(translate_midi_read_op(
+            {"kind": "time_ops_get"}))
+    args = ["run", "--in", str(session)]
+    for command_id, params in commands:
+        args += ["--cmd", f"{command_id}={json.dumps(params)}"]
+    try:
+        parsed = _parse_run_output(_run_cli(args, cwd=bundle))
+    except MidiOpError as exc:  # pragma: no cover - validé ci-dessus
+        raise SoundcraftError(exc.code, exc.message_fr) from exc
+    by_command = {p["command"]: p["result"] for p in parsed}
+    if midi_clip_id is not None:
+        notes = by_command.get("midi.notes", {}).get("notes")
+        if not isinstance(notes, list):
+            raise SoundcraftError(
+                "engine_error",
+                "Relecture MIDI illisible : le moteur n'a pas "
+                "retourné de liste de notes, rien n'est inventé.")
+        result["midi_notes"] = {
+            "clip_id": midi_clip_id, "notes": notes,
+            "analysis": analyse_midi_notes(notes)}
+    if include_time_ops:
+        time_ops = by_command.get("event.time_ops_window")
+        if not isinstance(time_ops, dict):
+            raise SoundcraftError(
+                "engine_error",
+                "Carte tempo/meter illisible : le moteur n'a rien "
+                "retourné d'exploitable, rien n'est inventé.")
+        result["time_ops"] = time_ops
+    return result
 
 
 def _inspect_raw(bundle: Path) -> dict:

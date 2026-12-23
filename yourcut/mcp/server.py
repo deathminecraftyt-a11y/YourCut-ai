@@ -355,6 +355,13 @@ _LOGICAL_SCHEMAS = {
         "reinhard", "hable", "mobius"]},
     "color_mask_mode": {"type": "string", "enum": [
         "off", "white_black", "color_gray"]},
+    # Vague 24 : espace colorimétrique + livraison HDR/SDR.
+    "color_space_convert": {"type": "string", "enum": [
+        "off", "bt601_to_bt709", "bt709_to_bt2020",
+        "bt2020_to_bt709"]},
+    "hdr_delivery": {"type": "string", "enum": ["off", "pq", "hlg"]},
+    "sdr_delivery": {"type": "string", "enum": [
+        "off", "from_pq", "from_hlg"]},
 }
 
 
@@ -727,7 +734,13 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "à sharpen_range, tone mapping tone_map "
         "reinhard/hable/mobius + tone_map_strength 0..1, masque "
         "colorimétrique color_mask_mode off/white_black/"
-        "color_gray + color_mask_range) : les autres "
+        "color_gray + color_mask_range, conversion d'espace "
+        "color_space_convert off/bt601_to_bt709/bt709_to_bt2020/"
+        "bt2020_to_bt709, livraison HDR hdr_delivery off/pq/hlg "
+        "(zscale BT.2020 PQ/HLG, rendu timeline 8 bits déclaré, "
+        "pas un master HDR 10 bits certifié), livraison SDR "
+        "sdr_delivery off/from_pq/from_hlg vers BT.709, jamais "
+        "HDR et SDR simultanés) : les autres "
         "restent neutres et intensity est alors ignorée. "
         "Pas de LUT timeline : yourcut.lut_apply "
         "produit un artefact à réimporter." + _PLAN_NOTE,
@@ -755,7 +768,9 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
                         "chroma_denoise", "temporal_denoise",
                         "selective_sharpen", "sharpen_range",
                         "tone_map", "tone_map_strength",
-                        "color_mask_mode", "color_mask_range")}},
+                        "color_mask_mode", "color_mask_range",
+                        "color_space_convert", "hdr_delivery",
+                        "sdr_delivery")}},
         required=["effect_id", "clip_id", "intensity"]),
     _action_spec(
         "yourcut.voice_generate",
@@ -1051,6 +1066,14 @@ def _validate_args(spec: Mapping[str, Any], arguments: Mapping[str, Any],
         if prop is None or value is None:
             continue
         _validate_value(spec["name"], key, value, prop)
+    # Vague 24 : livraison HDR et SDR simultanées = contradiction,
+    # refusée avant approbation (color_update/effect_*).
+    if arguments.get("hdr_delivery", "off") != "off" \
+            and arguments.get("sdr_delivery", "off") != "off":
+        raise _ToolRefusal(
+            "invalid_argument",
+            f"{spec['name']} : hdr_delivery et sdr_delivery "
+            "simultanés, livraison contradictoire refusée.")
 
 
 def _validate_value(tool: str, key: str, value: Any,
@@ -1947,7 +1970,9 @@ class McpServer:
                     "chroma_denoise", "temporal_denoise",
                     "selective_sharpen", "sharpen_range",
                     "tone_map", "tone_map_strength",
-                    "color_mask_mode", "color_mask_range")
+                    "color_mask_mode", "color_mask_range",
+                    "color_space_convert", "hdr_delivery",
+                    "sdr_delivery")
             typed = (self._typed_preset_params(a, kind)
                      if name == "yourcut.effect_update" else None)
             if typed is not None:

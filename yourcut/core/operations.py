@@ -235,7 +235,22 @@ EFFECT_PARAM_SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
             "off", "white_black", "color_gray"}),
         "color_mask_range": frozenset({
             "reds", "yellows", "greens", "cyans", "blues",
-            "magentas"})}),
+            "magentas"}),
+        # Vague 24 : gestion colorimétrique avancée
+        # (color_space_convert enum fermé, filtre ffmpeg
+        # colorspace primaires+matrice), livraison HDR
+        # (hdr_delivery off/pq/hlg, zscale vers BT.2020
+        # PQ ST2084 / HLG ARIB STD-B67) et livraison SDR
+        # (sdr_delivery off/from_pq/from_hlg, zscale inverse +
+        # tonemap hable vers BT.709). Enums fermés, jamais de
+        # primaires/transferts libres ; hdr+sdr simultanés refusés.
+        # Neutres : off partout.
+        "color_space_convert": frozenset({
+            "off", "bt601_to_bt709", "bt709_to_bt2020",
+            "bt2020_to_bt709"}),
+        "hdr_delivery": frozenset({"off", "pq", "hlg"}),
+        "sdr_delivery": frozenset({
+            "off", "from_pq", "from_hlg"})}),
     # Lot B (2026-12-23) : noms préfixés quand le nom nu collisionne
     # avec les keyframes bundle (scale/x/y/opacity/amount) — un
     # paramètre statique et des keyframes doivent coexister.
@@ -411,6 +426,11 @@ def validate_effect_params(kind: Any, params: Any) -> dict[str, Any]:
             > resolved.get("luma_max", 1.0):
         raise ValueError(
             "luma_min > luma_max : plage de luminance vide, refus")
+    if kind == "color" and resolved.get("hdr_delivery", "off") \
+            != "off" and resolved.get("sdr_delivery", "off") != "off":
+        raise ValueError(
+            "hdr_delivery et sdr_delivery simultanés : livraison "
+            "contradictoire, refus")
     if kind == "subject_track":
         seed = {"seed_x", "seed_y", "seed_w", "seed_h"} & set(resolved)
         if seed and len(seed) != 4:
@@ -484,7 +504,9 @@ def resolve_effect_params(kind: str, intensity: float,
                          "chroma_denoise", "temporal_denoise",
                          "selective_sharpen", "sharpen_range",
                          "tone_map", "tone_map_strength",
-                         "color_mask_mode", "color_mask_range"}
+                         "color_mask_mode", "color_mask_range",
+                         "color_space_convert", "hdr_delivery",
+                         "sdr_delivery"}
                         & set(resolved))
         resolved.setdefault("brightness", 0.0)
         resolved.setdefault(
@@ -520,6 +542,9 @@ def resolve_effect_params(kind: str, intensity: float,
         resolved.setdefault("tone_map", "reinhard")
         resolved.setdefault("color_mask_mode", "off")
         resolved.setdefault("color_mask_range", "reds")
+        resolved.setdefault("color_space_convert", "off")
+        resolved.setdefault("hdr_delivery", "off")
+        resolved.setdefault("sdr_delivery", "off")
     elif kind == "blur":
         resolved.setdefault("radius", 20.0 * intensity)
     elif kind == "rotation":
@@ -814,7 +839,11 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                                 "tone_map": "tone_map",
                                 "tone_map_strength": "intensity",
                                 "color_mask_mode": "color_mask_mode",
-                                "color_mask_range": "hsl_range"}},
+                                "color_mask_range": "hsl_range",
+                                "color_space_convert":
+                                    "color_space_convert",
+                                "hdr_delivery": "hdr_delivery",
+                                "sdr_delivery": "sdr_delivery"}},
     "effect.remove": {"required": {"effect_id": "id"}, "optional": {}},
     # Transition entre deux clips adjacents de la même piste ;
     # direction requise ssi wipe/slide, interdite sinon ; cut => 0 ms.
@@ -990,6 +1019,8 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
                    "reframe_mode", "pop_easing", "chroma_color",
                    "selective_range", "hsl_range",
                    "tone_map", "color_mask_mode",
+                   "color_space_convert", "hdr_delivery",
+                   "sdr_delivery",
                    "bg_style", "caption_font", "caption_color",
                    "caption_background", "caption_position"):
         allowed = {"effect_preset": frozenset(EFFECT_PRESETS),
@@ -1014,6 +1045,12 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
                        "reinhard", "hable", "mobius"}),
                    "color_mask_mode": frozenset({
                        "off", "white_black", "color_gray"}),
+                   "color_space_convert": frozenset({
+                       "off", "bt601_to_bt709", "bt709_to_bt2020",
+                       "bt2020_to_bt709"}),
+                   "hdr_delivery": frozenset({"off", "pq", "hlg"}),
+                   "sdr_delivery": frozenset({
+                       "off", "from_pq", "from_hlg"}),
                    "reframe_mode": frozenset({"fill", "blur_fill"}),
                    "bg_style": frozenset({"cover", "mirror"})}[logical]
         if value not in allowed:
@@ -1066,6 +1103,13 @@ class Operation:
                 "effect.add: luma_min > luma_max, plage de "
                 "luminance vide refusée avant approbation",
                 kind=self.kind)
+        if self.kind == "effect.add" \
+                and self.params.get("hdr_delivery", "off") != "off" \
+                and self.params.get("sdr_delivery", "off") != "off":
+            raise OperationValidationError(
+                "effect.add: hdr_delivery et sdr_delivery "
+                "simultanés, livraison contradictoire refusée "
+                "avant approbation", kind=self.kind)
         if self.kind in ("caption.set", "text.set"):
             start, end = self.params["start_ms"], self.params["end_ms"]
             if (isinstance(start, int) and isinstance(end, int)

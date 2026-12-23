@@ -1,0 +1,60 @@
+{
+  "date": "2026-12-23",
+  "vague": 24,
+  "duree_s": 80.1,
+  "prouvees": [
+    451,
+    456,
+    461,
+    463,
+    464
+  ],
+  "non_prouvees": [
+    460,
+    462
+  ],
+  "resultats": [
+    {
+      "id": 463,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "livraison HDR hdr_delivery=pq zone claire rendu (124.5, 124.5, 124.5) vs neutre (236.5, 236.5, 236.5), hlg (151.9, 151.9, 151.9) (zscale BT.2020 PQ ST2084 / HLG ARIB STD-B67, rendu timeline 8 bits déclaré, pas master HDR 10 bits certifié)"
+    },
+    {
+      "id": 464,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "livraison SDR sdr_delivery=from_hlg zones sombre/claire rendu [(6.0, 6.0, 6.0), (255.0, 255.0, 255.0)] vs neutre [(46.5, 46.5, 46.5), (236.5, 236.5, 236.5)], from_pq [(1.7, 1.7, 1.7), (255.0, 255.0, 255.0)] (source déclarée HDR BT.2020 convertie zscale inverse + tonemap hable vers BT.709 : les valeurs HDR sont remappées en SDR)"
+    },
+    {
+      "id": 461,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "gestion colorimétrique avancée color_space_convert=bt709_to_bt2020 rouge rendu (170.0, 69.0, 39.0) vs neutre (198.0, 28.0, 29.0), bt2020_to_bt709 (253.0, 0.0, 11.0) (filtre colorspace primaires+matrice, enum fermé)"
+    },
+    {
+      "id": 451,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "grading par calques : calque1 brightness=0.2 rendu (255.0, 86.0, 87.0), calque1+calque2 saturation_amount=0 rendu (136.0, 138.0, 135.0) vs neutre (198.0, 28.0, 29.0) (deux effets color empilés sur le même clip, pas un calque d'ajustement multi-clips)"
+    },
+    {
+      "id": 456,
+      "prouve": true,
+      "outil": "yourcut.lut_diff_get",
+      "detail": "comparaison de LUT lut_diff_get identité vs chaud diff={\"comparable\": true, \"entries_compared\": 8, \"entries_identical\": 1, \"mean_abs_delta_rgb\": [0.05, 0.05, 0.025], \"max_abs_delta_rgb\": [0.1, 0.2, 0.2], \"domain_equal\": true} (écart moyen/max par canal mesuré sur entrées communes, lecture seule)"
+    },
+    {
+      "id": 460,
+      "prouve": false,
+      "outil": "yourcut.color_update",
+      "detail": "gestion ACES non promue : aucun pipeline ACES (IDT/ODT/RRT) branché, color_space_convert=aces refusé en négatif ci-dessus, pas de faux ACES"
+    },
+    {
+      "id": 462,
+      "prouve": false,
+      "outil": "yourcut.color_update",
+      "detail": "espaces personnalisés non promus : aucun paramètre primaires libres accepté (custom_primaries refusé en négatif), enums fermés seulement"
+    }
+  ]
+}

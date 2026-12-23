@@ -407,6 +407,55 @@ def color_filters(params: Mapping) -> list[str]:
                 f"geq=lum='lum(X,Y)'"
                 f":cb='if({_m},cb(X,Y),128)'"
                 f":cr='if({_m},cr(X,Y),128)'")
+    # Vague 24 : conversion d'espace colorimétrique (filtre
+    # ffmpeg colorspace, primaires+matrice, enum fermé), livraison
+    # HDR (zscale BT.709 SDR -> BT.2020 PQ ST2084 / HLG ARIB
+    # STD-B67 ; rendu timeline 8 bits déclaré, pas un master HDR
+    # 10 bits certifié ni métadonnées MaxCLL) et livraison SDR
+    # (source déclarée PQ/HLG BT.2020 -> linéaire -> tonemap hable
+    # -> BT.709). Enums fermés construits par le moteur, jamais de
+    # primaires/transferts libres ; HDR et SDR simultanés refusés.
+    _hdr = str(params.get("hdr_delivery", "off"))
+    _sdr = str(params.get("sdr_delivery", "off"))
+    if _hdr not in ("off", "pq", "hlg"):
+        raise ValueError(f"hdr_delivery refusé : {_hdr!r}")
+    if _sdr not in ("off", "from_pq", "from_hlg"):
+        raise ValueError(f"sdr_delivery refusé : {_sdr!r}")
+    if _hdr != "off" and _sdr != "off":
+        raise ValueError(
+            "hdr_delivery et sdr_delivery simultanés refusés")
+    _space = str(params.get("color_space_convert", "off"))
+    if _space != "off":
+        _spaces = {
+            "bt601_to_bt709":
+                "colorspace=all=bt709:iall=bt601-6-625",
+            "bt709_to_bt2020":
+                "colorspace=all=bt2020:iall=bt709",
+            "bt2020_to_bt709":
+                "colorspace=all=bt709:iall=bt2020"}
+        if _space not in _spaces:
+            raise ValueError(
+                f"color_space_convert refusé : {_space!r}")
+        chain.append(_spaces[_space])
+    if _hdr != "off":
+        _transfer = ("smpte2084" if _hdr == "pq"
+                     else "arib-std-b67")
+        chain.append(
+            "zscale=primariesin=709:transferin=709:matrixin=709"
+            ":rangein=limited:primaries=2020"
+            f":transfer={_transfer}:matrix=2020_ncl"
+            ":range=limited,format=yuv420p")
+    if _sdr != "off":
+        _transfer_in = ("smpte2084" if _sdr == "from_pq"
+                        else "arib-std-b67")
+        _peak = "10" if _sdr == "from_pq" else "4"
+        chain.append(
+            "zscale=primariesin=2020"
+            f":transferin={_transfer_in}:matrixin=2020_ncl"
+            ":rangein=limited:primaries=709:transfer=linear"
+            ":matrix=709:range=limited,format=gbrpf32le,"
+            f"tonemap=tonemap=hable:desat=0:peak={_peak},"
+            "format=yuv420p")
     temp = float(params.get("temperature", 0.0))
     tint = float(params.get("tint", 0.0))
     if temp or tint:

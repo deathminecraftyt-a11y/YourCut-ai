@@ -328,7 +328,14 @@ _FINE_PARAMS = {
                     "off", "white_black", "color_gray"]),
                 _param("color_mask_range", "enum", values=[
                     "reds", "yellows", "greens", "cyans", "blues",
-                    "magentas"])],
+                    "magentas"]),
+                _param("color_space_convert", "enum", values=[
+                    "off", "bt601_to_bt709", "bt709_to_bt2020",
+                    "bt2020_to_bt709"]),
+                _param("hdr_delivery", "enum", values=[
+                    "off", "pq", "hlg"]),
+                _param("sdr_delivery", "enum", values=[
+                    "off", "from_pq", "from_hlg"])],
 }
 
 DEFAULT_EFFECT_CATALOG: list[dict[str, Any]] = [

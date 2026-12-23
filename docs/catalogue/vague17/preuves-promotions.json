@@ -1,0 +1,60 @@
+{
+  "date": "2026-12-23",
+  "vague": 17,
+  "duree_s": 14.9,
+  "prouvees": [
+    539,
+    540,
+    541,
+    876
+  ],
+  "non_prouvees": [
+    51,
+    843,
+    1159
+  ],
+  "resultats": [
+    {
+      "id": 539,
+      "prouve": true,
+      "outil": "yourcut.music_analyze",
+      "detail": "détection du rythme music_analyze piste synthétique 120 BPM connue : bpm=120.0 conf=1.0 beat_s=0.5"
+    },
+    {
+      "id": 540,
+      "prouve": true,
+      "outil": "yourcut.music_analyze",
+      "detail": "détection des battements : 24 beats grille [0.482, 0.982, 1.482]... écarts min/max 0.5/0.5 s (attendu 0,5)"
+    },
+    {
+      "id": 541,
+      "prouve": true,
+      "outil": "yourcut.clip_split",
+      "detail": "montage au rythme : 4/4 clip_split aux beats détectés [482, 982, 1482, 1982] ms, qa_sync verdict=pass {\"schema\": \"yourcut.qa_sync/1\", \"fps\": 30.0, \"planned_cuts_s\": [0.482, 0.982, 1.482, 1.982], \"music_offset_s\": 0.0, \"tolerance_frames\": 1.0, \"warnings\": [], \"unverified\": [\"Sync per\\u00e7ue \\u00e0 l'\\u00e9coute (verdict = mesures, pas oreille)\", \"Visionnage co"
+    },
+    {
+      "id": 876,
+      "prouve": true,
+      "outil": "yourcut.job_priority_set",
+      "detail": "priorité des tâches : 8 jobs qa_report démarrés, job_priority_set=10 accepté sur job en file job_76c65cdcec284612ba3af81e résultat={\"job_id\": \"job_76c65cdcec284612ba3af81e\", \"kind\": \"qa_report\", \"status\": \"queued\", \"progress\": 0.0, \"eta_s\": null, \"eta_basis\": \"en_attente\", \"elapsed_s\": null, \"message_fr\": \"En file d'attente.\", \"result\": null, \"error\": null, \"created_at\": \"2026-12-23T08:19:22.643024+00:00\", \""
+    },
+    {
+      "id": 51,
+      "prouve": false,
+      "outil": "yourcut.asset_import",
+      "detail": "import Illustrator non exposé : aucun sniff .ai/PDF dans le registre, dépôt refusé code=1 { \"error\": { \"code\": \"unsupported_type\", \"message\": \"type non autorisé\" } }"
+    },
+    {
+      "id": 843,
+      "prouve": false,
+      "outil": "yourcut.export_interchange",
+      "detail": "export AAF non exposé : format fermé otio/edl/fcpxml/srt/vtt/ass, aucun écrivain AAF libre installé (aaf2 absent), tentative code=1 {\"error\": {\"code\": \"invalid_argument\", \"message\": \"yourcut.export_interchange : format valeur hors ['otio', 'edl', 'fcpxml', 'srt', 'vtt', 'ass'].\"}}"
+    },
+    {
+      "id": 1159,
+      "prouve": false,
+      "outil": "yourcut.qa_report",
+      "detail": "détection erreurs de synchronisation A/V non branchée : qa_sync mesure cuts planifiés vs beats/cuts détectés, aucune mesure d'offset/dérive A/V dans le dépôt ; non promue"
+    }
+  ]
+}

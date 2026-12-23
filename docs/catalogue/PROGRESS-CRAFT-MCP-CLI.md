@@ -1667,3 +1667,92 @@ sous-agent parallèle (réduction documentée, règle saturation Nlox).
      rien exécuté ; SVG avec script → dépôt refusé
      unsupported_type. Verdict écrit consigné ici avant clôture.
   Matrice attendue après vague 16 : **494/1320 prouvées**.
+
+## Vague 17 — 2026-12-23 ~09:11–09:30 CET (coordinateur-intégrateur, séquentiel)
+
+Resync : `main = origin/main = 5f48011` au départ, arbre propre sauf
+ancien `docs/mcp-quantum-yourcut-staged.patch` exclu/non touché.
+Mémoire ~370-486 Mo disponibles : séquentiel strict, aucun
+sous-agent parallèle (réduction documentée, règle saturation Nlox).
+
+### Priorité 1 — lot quantum-mcp DÉBLOQUÉ et prouvé live
+- Route propre réussie : worktree frais `quantum-mcp-vague17` depuis
+  `origin/main` `cdd2bc6` du dépôt quantum-mcp (le contrôle système
+  qui bloquait les vagues 15-16 n'a pas bloqué cette route ; aucun
+  contournement, l'ancien worktree et le dépôt principal avec son
+  travail non commité n'ont pas été touchés).
+- `server/data/yourcut-tools.json` régénéré depuis le manifeste
+  YourCut `sha256:feab9ddc…` + specs serveur : 5 schémas changés
+  (color_update, effect_add, effect_update, plan_preview,
+  timeline_apply_operations) portant vibrance/shadows/midtones/
+  highlights bornés -1..1 (multipleOf 0,001), description
+  color_update alignée. Guide **v1.32.0** (compteurs exacts
+  inchangés 199 outils, 92 yourcut.*, 85 dispatch ; phrase vagues
+  15-16 ajoutée : vibrance/tons, PSD, SVG sûr, exports
+  1440p/5K/6K). **npm test 512/512**. Commit quantum-mcp `0379dfe`
+  poussé sur `main`. Connecteur `custom.quantum-mcp` aligné
+  v1.32.0 (tests 4/4).
+- **Preuve MCP live lecture seule** (connecteur Quantum,
+  `ecosystem.guide` **v1.32.0** lu en premier, déploiement Vercel
+  prouvé par le guide servi) : `tools/list` = **199 outils, 92
+  `yourcut.*`**, schéma live `color_update` contient
+  vibrance/shadows/midtones/highlights -1..1 ; `yourcut.status` =
+  `wired_tools: 85`, appareil lié (2) ; **`yourcut.preset_list`
+  réel dispatché** (catalogue relu, bitrate_mode/passes présents).
+  Écritures live non testées ce lot (pas d'approbation exacte
+  disponible), dites telles quelles. Relais machine non relancé :
+  dispatch YourCut inchangé ce lot (aucun code/schéma YourCut).
+
+### Nouveau travail prouvé (séparé du préexistant)
+- **Matrice +4 promotions** sur preuve exécutée par ligne (harnais
+  rejouable `docs/catalogue/vague17/`, 7 candidates, 14,9 s,
+  projets jetables, approbations hash exact, médias synthétiques
+  réels) : **494 → 498/1320 prouvées**, 278 → 274 à créer, 414
+  codées non prouvées, 82 moteur séparé, 52 matériel/cloud/licence
+  inchangés. Lignes : 539 détection du rythme (music_analyze piste
+  synthétique 120 BPM connue → bpm=120,0 conf=1,0), 540 détection
+  des battements (24 beats, écarts 0,5/0,5 s), 541 montage au
+  rythme (4/4 clip_split aux beats détectés 482/982/1482/1982 ms,
+  qa_sync verdict pass erreur 0 ms), 876 priorité des tâches
+  (8 jobs qa_report, job_priority_set=10 accepté sur job en file,
+  statut queued relu). MD+JSON ensemble, écarts 0,
+  `valider_matrice()` OK, `test_registry.py` aligné même commit,
+  `ai_tool` corrigé vers l'outil réel branché.
+- **3 candidates tentées non prouvées, dites telles quelles** :
+  51 Illustrator (dépôt refusé unsupported_type), 843 AAF (format
+  fermé, aaf2 absent), 1159 erreurs de synchronisation A/V
+  (qa_sync mesure cuts vs beats, aucune mesure offset/dérive A/V).
+- **Tests** : suite MCP complète **804 tests OK** sur arbre figé,
+  suite CLI **32 tests OK**, manifeste `--check` OK inchangé
+  (85 outils, hash `sha256:feab9ddc…`).
+
+### Non-vérifiés / reste
+- Matrice : 414 codées non prouvées + 274 à créer restantes, même
+  méthode ; composition multi-pistes vidéo simultanée toujours non
+  modélisée au rendu ; AAF/Illustrator/encodage matériel/roues
+  chromatiques/correction secondaire/sync A/V non exposés ; voix
+  Kokoro non provisionnée (`engine_unavailable` honnête).
+- Lumetri, reframe autonome/outpainting, doublon voix, shake_gros
+  (verdict Nlox) : toujours non branchés, étiquetés.
+- Appareil YourCut de Nlox écran verrouillé toujours non prouvé ;
+  cloud `waiting_pairing` inchangé ; doublon schedules 10/55 min.
+- **Claude : route indisponible depuis ce run, aucun verdict
+  inventé, lot non clos.** Pack de revérification exact pour
+  Claude (via Nlox, navigateur claude.com, MCP Quantum connecté) :
+  1. `ecosystem.guide` → version **1.32.0** attendue.
+  2. `tools/list` → **199 outils, 92 yourcut.*** ; schéma
+     `color_update` contient vibrance/shadows/midtones/highlights
+     bornés -1..1.
+  3. `yourcut.status` → wired_tools **85**, device_linked true.
+  4. `yourcut.preset_list` → dispatché, catalogue relu.
+  5. Écriture approuvée (approbation exacte Nlox d'abord) :
+     color_update shadows=1 sur clip sombre → rendu bande foncée
+     relevée ; vibrance=1 → saturation sélective mesurée ;
+     music_analyze sur musique réelle → bpm/beats cohérents ;
+     job_start x3 puis job_priority_set=10 sur job en file →
+     accepté, queue réordonnée.
+  6. Test négatif : écriture sans approbation → refus propre,
+     rien exécuté ; color_update vibrance=2 → refus
+     invalid_argument avant approbation. Verdict écrit consigné
+     ici avant clôture.
+  Matrice attendue après vague 17 : **498/1320 prouvées**.

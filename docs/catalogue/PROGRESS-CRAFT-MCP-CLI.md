@@ -757,3 +757,109 @@ sous-agent parallèle, aucune collision de vague parallèle détectée.
   6. Test négatif : écriture sans approbation → refus propre, rien
      exécuté. Verdict écrit consigné ici §6 avant clôture.
   Matrice attendue après vague 7 : **142/1320 prouvées**.
+
+## Vague 8 — 2026-12-23 ~05:05–05:35 CET (coordinateur-intégrateur, séquentiel)
+
+Resync : YourCut-ai `main` = `origin/main` `3072384`, arbre propre sauf
+l'ancien `docs/mcp-quantum-yourcut-staged.patch` (exclu, non touché) ;
+mémoire ~422 Mo disponibles → séquentiel strict, aucun sous-agent
+parallèle, aucune collision détectée.
+
+### Fait prouvé (nouveau travail)
+- **Branchements** (schémas/descriptions changés → lot quantum-mcp
+  complet fait) :
+  1. Probe mesuré à l'import (`asset_import._probe_media`, ffprobe
+     borné) : dimensions/display, fps, durée, codecs, canaux,
+     rotation/orientation, frame_count, animated ; échec =
+     `probe_status=unavailable` honnête, import non bloqué.
+     `asset_probe` le sert tel quel.
+  2. Peaks waveform générés à l'import (décodage mono 8 kHz borné,
+     protocole file seul, 1000 buckets max) stockés dans l'asset ;
+     `audio_waveform` les sert (avant : `waveform_unavailable`).
+     Réimport d'un asset pré-vague 8 : probe/waveform rafraîchis.
+  3. `job_status`/`job_list` : `eta_s` honnête (extrapolation
+     progression linéaire si ≥ 2 % mesurés, 0 si terminal, sinon
+     null + `eta_basis`), `elapsed_s`.
+  4. Alias limiter : catalogue `audio_plugin_list` expose
+     `aliases={limiter: maximizer}` et **bug racine corrigé** —
+     l'alias n'existait que dans la validation mixer_ops,
+     `insert_create plugin_id=limiter` était refusé
+     `plugin inconnu` ; résolu dans `soundcraft_tools._require_plugin`
+     et plugin résolu envoyé au moteur (prouvé : mix.insert
+     maximizer + bounce wav).
+- **34 promotions matrice sur preuve exécutée par ligne** (harnais
+  rejouable `docs/catalogue/vague8/harnais-promotions-matrice.py`,
+  résultats `docs/catalogue/vague8/preuves-promotions.json`, 99,7 s,
+  projet jetable, approbations hash exact) : animation WebP frames
+  (46), waveform génération+affichage (78, 492), orientation
+  rotation 90 portrait (84), découpage image (141), déplacement
+  H/V, rotation, échelle, recadrage, zoom, opacité (201–206, 218),
+  reframe vertical/carré/horizontal (229–231), chroma key (313),
+  template motion rendu (380), scopes histogramme/waveform/
+  vectorscope/parade (468–471), import audio (481), limiteur
+  alias (508), écho mod_delay (513), contrôle crêtes bounce (530),
+  mètres crêtes (531), détection scènes (623), bibliothèque
+  transitions (702) et modèles (705), ETA job running mesurée
+  (877 : eta 5,4 s à 8,5 % puis succeeded), titres/description/
+  hashtags/mots-clés publication (904–907). **7 candidates tentées
+  non prouvées, dites telles quelles** : historique versions (7,
+  snapshot sans liste), spectrogramme (493), bibliothèque LUT
+  (704, vide), lecture fichier exporté (882), tags (908, pas de
+  champ distinct), miniatures multiples (927, une seule),
+  vérification montage (1226, catalogue seul).
+- **Matrice : 142 → 176 prouvées / 728 codées / 282 à créer / 82
+  moteur séparé / 52 matériel-cloud-licence** (1320), MD+JSON
+  ensemble, écarts 0, `valider_matrice` ok (test_registry aligné
+  176, ids exactes).
+- **Tests relancés sur arbre figé** : suite MCP complète **750 OK**
+  (193 s, dont nouveau `test_vague8_branchements` 5 tests), CLI
+  **32 OK**, manifeste régénéré (85 outils, sha256:b22bf4af…)
+  `--check` vert.
+- **Commits poussés** : YourCut-ai `471d870` sur `main` ;
+  quantum-mcp `737c8ba` sur `main` (worktree propre
+  `quantum-mcp-vague8` depuis `origin/main` `ee6eb5f`,
+  `yourcut-tools.json` régénéré depuis le manifeste, 4 outils
+  changés asset_probe/audio_plugin_list/audio_waveform/job_status,
+  guide **v1.27.0**, compteurs inchangés **199 outils, 92
+  `yourcut.*`** ; `npm test` **512/512 OK**). Connecteur
+  `custom.quantum-mcp` aligné v1.27.0, tests 4/4 OK.
+- **Relais machine relancé** sur le nouveau code
+  (`scripts/yourcut-relay-start.sh`, log `capacités=85`).
+- **Preuve MCP live lecture seule** (connecteur Quantum,
+  `ecosystem.guide` **v1.27.0** lu en premier) : `tools/list` =
+  **199 outils, 92 `yourcut.*`**, descriptions vague 8 présentes
+  (probe mesuré, waveform générés, eta_s, limiter) ;
+  `yourcut.status` = `wired_tools: 85`, appareil lié (2) ;
+  **`yourcut.audio_plugin_list` réel** = total 32,
+  `aliases={limiter: maximizer}`. Écritures live non testées ce
+  lot (pas d'approbation exacte disponible), dites telles quelles.
+
+### Non-vérifiés / reste
+- Branchements restants : midi_export artefact confiné, re-mesure
+  bounce fichier publié, heartbeat_age_s, cap lanceur SoundCraft +
+  quota lectures coûteuses.
+- Matrice : 728 codées non prouvées restantes, même méthode.
+- Écriture live approuvée vague 8 : asset_import (probe+waveform
+  relus), insert limiter, job_status ETA pendant rendu, via MCP live.
+- Lumetri, reframe autonome/outpainting, doublon voix, shake_gros
+  (verdict Nlox) : toujours non branchés, étiquetés.
+- Appareil YourCut de Nlox écran verrouillé toujours non prouvé ;
+  cloud `waiting_pairing` inchangé ; doublon schedules 10/55 min.
+- **Claude : route indisponible depuis ce run, aucun verdict
+  inventé, lot non clos.** Pack de revérification exact pour Claude
+  (via Nlox, navigateur claude.com, MCP Quantum connecté) :
+  1. `ecosystem.guide` → version **1.27.0** attendue.
+  2. `tools/list` → **199 outils, 92 yourcut.*** ; asset_probe
+     « Probe mesuré », job_status « eta_s ».
+  3. `yourcut.status` → wired_tools **85**, device_linked true.
+  4. `yourcut.audio_plugin_list` → total 32,
+     aliases.limiter = maximizer.
+  5. Écriture approuvée (approbation exacte Nlox d'abord) :
+     asset_import d'un média déposé → asset_probe relit
+     orientation/frames, audio_waveform rend des peaks ;
+     audio_session_update insert_create plugin_id=limiter →
+     session relit maximizer ; render_create → job_status pendant
+     le rendu montre eta_s + eta_basis=progression_lineaire.
+  6. Test négatif : écriture sans approbation → refus propre, rien
+     exécuté. Verdict écrit consigné ici §6 avant clôture.
+  Matrice attendue après vague 8 : **176/1320 prouvées**.

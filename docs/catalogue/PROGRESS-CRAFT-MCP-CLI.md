@@ -3751,3 +3751,109 @@ continuation honnête, jamais annoncé terminé.
      → refus invalid_argument avant approbation. Verdict
      écrit consigné ici avant clôture.
   Matrice attendue après vague 35 : **573/1320 prouvées**.
+
+## Vague 36 — 2026-12-23 ~15:29–15:45 CET (continuation 55 min, séquentiel strict)
+
+- **Resync / anti-collision** : YourCut `main` = `origin/main` =
+  `4df6930` au lancement (fetch avant travail), arbre propre sauf
+  ancien `docs/mcp-quantum-yourcut-staged.patch` (exclu, non
+  touché), aucune vague parallèle détectée. Mémoire disponible
+  ~280 Mio au lancement : **séquentiel strict, aucun sous-agent
+  parallèle** (réduction documentée, règle anti-saturation).
+- **Nouveau travail prouvé (séparé du préexistant)** : six
+  branchements dans le registre gelé 85 outils — 283 ordre
+  `effect_order` 0..999 (effect_add/effect_update + opération
+  `effect.reorder`, tri bundle (order absent=500, id) = ordre de
+  rendu), 284 activation `effect_enabled` booléen (+
+  `effect.set_enabled`, désactivé conservé mais non rendu),
+  286 sauvegarde `effect.preset_save` (copie kind/intensity/
+  params/order/enabled dans la section projet
+  `effect_presets`, portée état↔bundle et projection de plan),
+  287 application `effect.preset_apply` (plusieurs applies
+  dans un lot atomique = multi-clips), 295 masque circulaire
+  `mask_circle_radius` 0..1 et 296 masque elliptique
+  `mask_ellipse_rx/ry` 0..1 ensemble (color_update, extérieur
+  noir geq déclaré, aucun feather/mode prétendu). Refus
+  `invalid_argument` hors bornes avant approbation (harnais :
+  ordre 1000, enabled texte, masque 2.0 refusés) ; paire ellipse
+  incomplète refusée à la validation d'opération/plan_preview ;
+  préréglage absent refusé `batch_failed` au plan_preview. Bug
+  racine corrigé : geq FFmpeg refuse `min()` et l'opérateur
+  `<=` (code 234), remplacés par `if(lt(W,H),W,H)` et `lte()`.
+- **Preuves exécutées** : harnais
+  `docs/catalogue/vague36/harnais-promotions-matrice.py`
+  **6/6 prouvées** (masque cercle coin 0 vs brut 119, centre
+  119 ; reorder flou 20→5 gradient du bord 116 franc vs 8
+  doux ; désactivation coin 119 = brut ; ellipse droite 119,
+  haut 0 ; préréglage relu après retrait de la source clip
+  appliqué 208 vs source 119 ; multi-clips clip2/clip3 208,
+  clip1 119). Matrice **573 → 579/1320 prouvées** (348 codées
+  non prouvées, 259 à créer, 82 moteur séparé, 52
+  matériel/cloud/licence), MD et JSON agents 033/034
+  réconciliés. Manifeste régénéré `sha256:115b853b…` +
+  `--check` vert (85 outils), parité CLI 85=85 inchangée,
+  suite MCP complète **862 tests OK** (859+3 vague 36).
+  Commit YourCut `3e4771a` poussé (resync fetch avant push,
+  un seul push).
+- **Lot quantum-mcp BLOQUÉ ce run par avis de sécurité
+  système** : le clone frais quantum-mcp depuis `origin/main`
+  `4e605cf` a déclenché un avis authentique interdisant de
+  lancer git/npm, d'éditer ou d'exécuter quoi que ce soit dans
+  ce contenu — **non contourné** : aucun guide v1.48.0, aucun
+  push quantum-mcp, connecteur `custom.quantum-mcp` non aligné
+  (reste v1.47.0). Conséquence honnête : les schémas vague 36
+  sont prouvés localement (harnais + suite) mais **pas encore
+  exposés live** ; le prochain lot quantum-mcp attendra un run
+  sans avis ou l'accord explicite de Nlox.
+- **Preuve MCP live lecture seule** (connecteur Quantum,
+  `ecosystem.guide` lu en premier) : guide **v1.47.0** toujours
+  servi (`retro_strength` présent, `mask_circle_radius`
+  absent, conforme au blocage ci-dessus) ; `tools/list` =
+  **199 outils, 92 `yourcut.*`** ; `yourcut.status` =
+  `wired_tools: 85`, appareil lié (2) ; **`yourcut.preset_list`
+  réel dispatché**. Écritures live non testées (pas
+  d'approbation exacte disponible), dites telles quelles.
+- **Prochaines candidates vague 37** (à vérifier non couvertes
+  avant branchement ; d'abord rattraper le lot quantum-mcp
+  vague 36 si l'avis ne se reproduit pas) : 297 masques
+  polygonaux, 301 masques multiples, 302 contours progressifs
+  (feather), 303 inversion de masque, 299 masques Bézier,
+  300 masques animés.
+
+### Non-vérifiés / reste
+- Matrice **579/1320 prouvées** ; deadline 10:37 CET dépassée
+  sans fin totale, dit tel quel ; schedules 10/55 min toujours
+  actifs, aucun supprimé.
+- Schémas vague 36 non exposés live (lot quantum-mcp bloqué,
+  ci-dessus) ; écritures live via MCP Quantum non testées
+  (approbation exacte requise).
+- Appareil YourCut de Nlox écran verrouillé toujours non
+  prouvé ; cloud `waiting_pairing` inchangé ; composition
+  multi-pistes, AAF/Illustrator/encodage matériel/grading par
+  nœuds/ACES, voix Kokoro non provisionnée : inchangés.
+- **Claude : route indisponible depuis ce run, aucun verdict
+  inventé, lot non clos.** Pack de revérification exact pour
+  Claude (via Nlox, navigateur claude.com, MCP Quantum
+  connecté ; guide v1.48.0 d'abord à déployer par le lot
+  quantum-mcp rattrapé) :
+  1. `ecosystem.guide` → version **1.48.0**, phrase vague 36.
+  2. `tools/list` → **199 outils, 92 yourcut.*** ; schéma
+     `color_update` contient mask_circle_radius,
+     mask_ellipse_rx, mask_ellipse_ry (0..1) ; schémas
+     `effect_add`/`effect_update` contiennent effect_order
+     (0..999) et effect_enabled (booléen) ;
+     `timeline_apply_operations` liste effect.reorder,
+     effect.set_enabled, effect.preset_save,
+     effect.preset_apply.
+  3. `yourcut.status` → wired_tools **85**, device_linked true.
+  4. `yourcut.preset_list` → dispatché, catalogue relu.
+  5. Écriture approuvée (approbation exacte Nlox d'abord) :
+     masque circulaire + flou, reorder du flou avant le
+     masque → bord franc ; set_enabled false → masque non
+     rendu ; ellipse rx/ry → extérieur noir ; preset_save
+     puis preset_apply sur deux clips → même effet partout.
+  6. Test négatif : écriture sans approbation → refus propre,
+     rien exécuté ; effect_add effect_order=1000 → refus
+     invalid_argument avant approbation. Verdict écrit consigné
+     ici avant clôture.
+  Matrice attendue après vague 36 : **579/1320 prouvées**.

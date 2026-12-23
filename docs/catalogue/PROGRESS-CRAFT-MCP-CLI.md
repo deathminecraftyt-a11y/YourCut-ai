@@ -1250,3 +1250,117 @@ parallèle (réduction documentée, règle saturation Nlox).
   6. Test négatif : écriture sans approbation → refus propre,
      rien exécuté. Verdict écrit consigné ici avant clôture.
   Matrice attendue après vague 12 : **477/1320 prouvées**.
+
+## Vague 13 — 2026-12-23 ~07:50–08:14 CET (coordinateur-intégrateur, séquentiel)
+
+Resync : `main = origin/main = 5f29dc7` au départ, arbre propre sauf
+ancien `docs/mcp-quantum-yourcut-staged.patch` exclu/non touché.
+Mémoire faible : séquentiel strict, aucun sous-agent parallèle
+(réduction documentée, règle saturation Nlox).
+
+### Nouveau travail prouvé (séparé du préexistant)
+- **Branchements restants vague 12, implémentation réelle mesurée,
+  enums fermés, aucune valeur libre** : (a) captions
+  `max_lines` 1-4 + `rewrap` booléen dans `captions_update`
+  (opération core, état, bundle, `captions_get` relu ; rewrap=true
+  redécoupe le texte affiché en au plus max_lines lignes
+  équilibrées, défaut 2, au burn-in ASS et aux exports SRT/VTT/ASS,
+  texte stocké inchangé, aucun mot perdu) ; (b) export WebM/VP9
+  (+VP8) via `preset_create` conteneur/codecs surchargeables bornés
+  (container mp4/webm/mov/mkv, video_codec h264/vp9/vp8/
+  prores_422_hq, audio_codec aac/opus/mp3/pcm_s16le/pcm_s24le,
+  matrice de compatibilité fermée vérifiée avant approbation et à
+  la relecture du store — webm exige vp9/vp8 + opus, h265/av1 non
+  exposés ; encodeurs libvpx/libvpx-vp9/libopus/libmp3lame au
+  rendu, QA codec attendue par codec ; filtre `preset_list`
+  container étendu webm/mkv) ; (c) bounce MP3 : format fermé
+  étendu wav/aiff/flac/mp3, le moteur SoundCraft n'écrivant pas le
+  mp3, bounce wav interne transcodé ffmpeg libmp3lame 320 kbps,
+  déclaré dans la description et le résultat
+  (`mp3_bitrate_kbps`, `mp3_source_format`, `bit_depth_applies:
+  false`), codec relu ffprobe avant publication, QA re-mesurée sur
+  le mp3 produit. AAF/multipasse/encodage matériel : non exposés,
+  étiquetés tels quels (candidates ci-dessous), pas forcés.
+- **Matrice +5 promotions** sur preuve exécutée par ligne
+  (harnais rejouable `docs/catalogue/vague13/`, 9 candidates,
+  26,5 s, projets jetables, approbations hash exact, médias
+  synthétiques réels) : **477 → 482/1320 prouvées**, 427 → 422
+  codées non prouvées, 282 à créer, 82 moteur séparé, 52
+  matériel/cloud/licence inchangés. Lignes : 583 lignes captions
+  (style relu + SRT 2 lignes équilibrées sans perte), 781 WebM /
+  783 VP9 / 782 VP8 rendus presets utilisateur (streams vp9/vp8 +
+  opus relus ffprobe), 793 MP3 bounce session réelle (codec mp3,
+  320000 bit/s ffprobe, transcodage déclaré). MD+JSON ensemble,
+  écarts 0, `valider_matrice()` OK, `test_registry.py` aligné même
+  commit, `ai_tool` corrigé vers l'outil réel branché.
+- **4 candidates tentées non prouvées, dites telles quelles** :
+  843 AAF (format fermé otio/edl/fcpxml/srt/vtt/ass, tentative
+  refusée), 854 CBR (aucun bitrate_mode, CRF + plafond VBV),
+  861 multipasse (rendu une passe déclaré), 975 encodage matériel
+  (aucun nvenc/qsv/videotoolbox branché ni prouvé sur appareil).
+- **Schémas changés → lot quantum-mcp complet** : manifeste
+  régénéré + `--check` OK (85 outils, hash
+  `sha256:0bb38021…` après suivi preset_list), worktree propre
+  depuis origin/main, `yourcut-tools.json` régénéré depuis les
+  specs (5 outils changés : captions_update, preset_create,
+  preset_list, audio_bounce_create, plan_preview/
+  timeline_apply_operations via types logiques), guide **v1.30.0**
+  (compteurs exacts inchangés 199 outils, 92 yourcut.*, 85
+  dispatch), **npm test 512/512**, commits quantum-mcp `76dacae`
+  + `79e04b1` poussés sur main, connecteur `custom.quantum-mcp`
+  aligné (tests 4/4), relais machine relancé sur le nouveau
+  dispatch (ancien processus arrêté proprement, log
+  `capacités=85`, heartbeat frais).
+- **Tests** : suite MCP complète **783 tests OK** (773 + 10
+  nouveaux `test_vague13_branchements.py`, parité CLI incluse ;
+  1 test bounce_qa aligné mp3 accepté/ogg refusé), suite CLI
+  **32 tests OK**, manifeste `--check` OK. Commits YourCut
+  `5c014e0` + `6198cb9` poussés sur `main`.
+- **Preuve MCP live lecture seule** (connecteur Quantum,
+  `ecosystem.guide` **v1.30.0** lu en premier, déploiement Vercel
+  prouvé par le guide servi) : `tools/list` = **199 outils, 92
+  `yourcut.*`**, schémas `captions_update` max_lines/rewrap,
+  `preset_create` container/video_codec/audio_codec,
+  `audio_bounce_create` format inclut mp3, `preset_list`
+  container mp4/webm/mov/mkv ; `yourcut.status` =
+  `wired_tools: 85`, appareil lié (2) ; **`yourcut.preset_list`
+  réel dispatché** (catalogue relu, puis filtre container=webm
+  dispatché, total 0 honnête dans le store relais). Écritures live
+  non testées ce lot (pas d'approbation exacte disponible), dites
+  telles quelles.
+
+### Non-vérifiés / reste
+- Matrice : 422 codées non prouvées restantes (beaucoup UI/
+  collab/hardware non branchées honnêtement), même méthode ;
+  composition multi-pistes vidéo simultanée toujours non
+  modélisée au rendu ; AAF/CBR/multipasse/encodage matériel non
+  exposés (candidates ci-dessus) ; voix Kokoro non provisionnée
+  (`engine_unavailable` honnête).
+- Lumetri, reframe autonome/outpainting, doublon voix, shake_gros
+  (verdict Nlox) : toujours non branchés, étiquetés.
+- Appareil YourCut de Nlox écran verrouillé toujours non prouvé ;
+  cloud `waiting_pairing` inchangé ; doublon schedules 10/55 min.
+- **Claude : route indisponible depuis ce run, aucun verdict
+  inventé, lot non clos.** Pack de revérification exact pour
+  Claude (via Nlox, navigateur claude.com, MCP Quantum connecté) :
+  1. `ecosystem.guide` → version **1.30.0** attendue.
+  2. `tools/list` → **199 outils, 92 yourcut.*** ; schéma
+     `captions_update` contient max_lines/rewrap,
+     `preset_create` contient container/video_codec/audio_codec,
+     `audio_bounce_create` format contient mp3,
+     `preset_list` container contient webm/mkv.
+  3. `yourcut.status` → wired_tools **85**, device_linked true.
+  4. `yourcut.preset_list` container=webm → dispatché (total
+     selon store, 0 accepté si aucun preset webm créé).
+  5. Écriture approuvée (approbation exacte Nlox d'abord) :
+     captions_update texte long max_lines=2 rewrap=true →
+     captions_get style relu → export_interchange srt 2 lignes ;
+     preset_create user-* container webm video_codec vp9
+     audio_codec opus → render_create court → probe vp9/opus ;
+     audio_bounce_create format mp3 → artefact mp3 320 kbps,
+     measurements.mp3_bitrate_kbps=320.
+  6. Test négatif : écriture sans approbation → refus propre,
+     rien exécuté ; preset_create webm+h264 → refus
+     invalid_argument avant approbation. Verdict écrit consigné
+     ici avant clôture.
+  Matrice attendue après vague 13 : **482/1320 prouvées**.

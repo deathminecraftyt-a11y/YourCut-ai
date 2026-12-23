@@ -2847,3 +2847,123 @@ jamais annoncé terminé.
      invalid_argument avant approbation. Verdict écrit consigné
      ici avant clôture.
   Matrice attendue après vague 27 : **535/1320 prouvées**.
+
+## Vague 28 — 2026-12-23 ~11:56–12:15 CET (coordinateur-intégrateur, séquentiel)
+
+Resync : `main = origin/main = 491d5ed` au départ, arbre propre sauf
+ancien `docs/mcp-quantum-yourcut-staged.patch` exclu/non touché.
+Mémoire ~635 Mio disponibles, load ~0,4 : séquentiel strict, aucun
+sous-agent parallèle (réduction documentée, règle saturation Nlox —
+15 agents demandés mais jamais au prix de la saturation). Deadline
+initiale 10:37 CET dépassée sans achèvement total : continuation
+honnête, jamais annoncé terminé.
+
+### Nouveau travail prouvé (séparé du préexistant)
+- **Branchements vague 28** dans les outils existants (registre gelé
+  85 dispatch, aucun nouvel outil) : **401 espacement des lignes**
+  `line_spacing_px` 0..80 (événements ASS par ligne), **404
+  dégradés de texte** `text_gradient` off/royal_violet/sunset/gold
+  (couleur ASS par caractère interpolée entre bornes du moteur,
+  aucune couleur libre), **407 reflets** `reflection_strength` 0..1
+  (copie retournée `\frx180` sous le titre, alpha+flou bornés ;
+  `\fscy-100` mesuré inopérant en libass, écarté) dans `text_update` ;
+  **692 halation** `halation_strength` 0..1 (halo chaud hautes
+  lumières, geq voisin anneau 10/18 px seuil luma 170, yuv444p) et
+  **693 bloom cinématographique** `bloom_strength` 0..1 (halo
+  neutre, seuil 150) dans `color_update`. Combinaisons
+  espacement/dégradé/reflet + sélecteur mot par mot refusées
+  honnêtement (core + rendu), jamais de rendu partiel silencieux.
+- **Matrice +5 promotions** sur preuve exécutée par ligne (harnais
+  rejouable `docs/catalogue/vague28/`, 88,7 s, projets jetables,
+  approbations hash exact, médias synthétiques réels) :
+  **535 → 540/1320 prouvées**, 384 → 381 codées non prouvées,
+  267 → 265 à créer, 82 moteur séparé, 52 matériel/cloud/licence
+  inchangés. 401 hauteur d'encre 151 px à espacement 60 vs 101 à
+  10 (2 lignes taille 48) ; 404 encre gauche (54,85,187) vs droite
+  (115,59,182) royal_violet ; 407 encre sous le titre 8639 px vs 0
+  sans reflet ; 692 pixel voisin du carré blanc (31,31,31) →
+  (76,49,42) chaud, lointain inchangé ; 693 voisin → (65,65,65)
+  neutre, lointain inchangé. Négatifs fermés avant approbation :
+  espacement -5/200, dégradé libre/couleur libre, reflet 2,
+  halation 2, bloom -1. MD+JSON ensemble, écarts 0, `test_registry`
+  aligné même commit, `ai_tool` corrigé vers l'outil réel branché.
+- **1 candidate tentée non promue, dite telle quelle** : 252 Bloom
+  (ligne EffectCraft distincte, même capacité que 693,
+  revérification séparée requise avant promotion).
+- **Tests** : suite MCP complète `unittest discover
+  yourcut/mcp/tests` **841 tests OK**, parité CLI + CLI +
+  `test_registry` + `test_vague28_branchements` **31 tests OK**
+  (parité 85=85), manifeste régénéré `--check` OK (85 outils,
+  hash `sha256:80d1fbc5…`). Commit YourCut `30e2276` poussé sur
+  `main`. Relais machine relancé sur le nouveau dispatch (ancien
+  arrêté proprement, log `capacités=85`).
+
+### Lot quantum-mcp v1.42.0 prouvé live
+- Worktree frais `quantum-mcp-vague28` depuis `origin/main`
+  `07b8b96` (dépôt principal sale non touché).
+  `server/data/yourcut-tools.json` régénéré depuis le manifeste
+  YourCut `sha256:80d1fbc5…` + specs serveur locales (hashes
+  schémas vérifiés 85/85) : exactement 6 schémas changés
+  (color_update, effect_add, effect_update, plan_preview,
+  text_update, timeline_apply_operations) et 2 descriptions
+  (color_update, text_update), aucun autre écart sur les 85
+  outils. Guide **v1.42.0** (compteurs exacts inchangés 199
+  outils, 92 yourcut.*, 85 dispatch ; phrase vague 28 ajoutée).
+  **npm test 512/512** (racine). Commit quantum-mcp `a7b8619`
+  poussé sur `main`. Connecteur `custom.quantum-mcp` aligné
+  v1.42.0 (tests 4/4).
+- **Preuve MCP live lecture seule** (connecteur Quantum,
+  `ecosystem.guide` **v1.42.0** lu en premier, phrase vague 28
+  présente, déploiement prouvé par le guide servi) : `tools/list`
+  = **199 outils, 92 `yourcut.*`**, schémas live `text_update`
+  (line_spacing_px 0..80, text_gradient enum fermé,
+  reflection_strength) et `color_update` (halation_strength,
+  bloom_strength) présents ; `yourcut.status` =
+  `wired_tools: 85`, appareil lié (2) ; **`yourcut.preset_list`
+  réel dispatché** via le relais relancé (catalogue relu).
+  Écritures live non testées ce lot (pas d'approbation exacte
+  disponible), dites telles quelles.
+
+### Non-vérifiés / reste
+- Matrice : **540/1320 prouvées**, 381 codées non prouvées + 265
+  à créer restantes, même méthode harnais rejouable ; le schedule
+  `yourcut-craft-mcp-cli-10min` continue toutes les 10 minutes.
+- Composition multi-pistes vidéo simultanée toujours non
+  modélisée au rendu ; AAF/Illustrator/encodage matériel/grading
+  par nœuds/ACES/préréglages texte/sync A/V automatique non
+  exposés ; voix Kokoro non provisionnée
+  (`engine_unavailable` honnête) ; halation/bloom rayon fixe
+  moteur 10/18 px (pas de rayon paramétrable) ; dégradés =
+  3 presets fermés ; reflet sans masque dégradé progressif
+  (alpha uniforme + flou).
+- Lumetri, reframe autonome/outpainting, doublon voix,
+  shake_gros (verdict Nlox) : toujours non branchés, étiquetés.
+- Appareil YourCut de Nlox écran verrouillé toujours non prouvé ;
+  cloud `waiting_pairing` inchangé ; doublon schedules 10/55 min.
+- Écritures live espacement/dégradé/reflet/halation/bloom via MCP
+  Quantum : non testées (approbation exacte requise), prouvées
+  localement par harnais seulement.
+- **Claude : route indisponible depuis ce run, aucun verdict
+  inventé, lot non clos.** Pack de revérification exact pour
+  Claude (via Nlox, navigateur claude.com, MCP Quantum connecté,
+  guide v1.42.0 déployé) :
+  1. `ecosystem.guide` → version **1.42.0** attendue.
+  2. `tools/list` → **199 outils, 92 yourcut.*** ; schéma
+     `text_update` contient line_spacing_px 0..80, text_gradient
+     enum off/royal_violet/sunset/gold, reflection_strength ;
+     schéma `color_update` contient halation_strength et
+     bloom_strength.
+  3. `yourcut.status` → wired_tools **85**, device_linked true.
+  4. `yourcut.preset_list` → dispatché, catalogue relu.
+  5. Écriture approuvée (approbation exacte Nlox d'abord) :
+     text_update 2 lignes line_spacing_px=60 vs 10 → hauteur
+     d'encre relevée ; text_gradient=royal_violet → encre gauche
+     bleue, droite violette ; reflection_strength=0.9 → encre
+     retournée sous le titre ; color_update halation_strength=1
+     sur carré blanc/fond sombre → halo chaud voisin, lointain
+     stable ; bloom_strength=1 → halo neutre.
+  6. Test négatif : écriture sans approbation → refus propre,
+     rien exécuté ; text_update line_spacing_px=200 → refus
+     invalid_argument avant approbation. Verdict écrit consigné
+     ici avant clôture.
+  Matrice attendue après vague 28 : **540/1320 prouvées**.

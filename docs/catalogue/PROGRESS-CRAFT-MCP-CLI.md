@@ -1756,3 +1756,104 @@ sous-agent parallèle (réduction documentée, règle saturation Nlox).
      invalid_argument avant approbation. Verdict écrit consigné
      ici avant clôture.
   Matrice attendue après vague 17 : **498/1320 prouvées**.
+
+## Vague 18 — 2026-12-23 ~09:26–09:45 CET (coordinateur-intégrateur, séquentiel)
+
+Resync : `main = origin/main = b1b7a78` au départ, arbre propre sauf
+ancien `docs/mcp-quantum-yourcut-staged.patch` exclu/non touché.
+Mémoire ~319 Mo disponibles, load ~0,9 : séquentiel strict, aucun
+sous-agent parallèle (réduction documentée, règle saturation Nlox).
+
+### Nouveau travail prouvé (séparé du préexistant)
+- **Roues chromatiques fermées** (ligne 441) : `color_update`
+  `wheel_shadows/midtones/highlights_red/green/blue` bornés -1..1
+  (multipleOf 0,001), rendu `colorbalance` lift/gamma/gain par
+  canal, neutre 0, paramètre fin explicite = autres neutres.
+- **Correction secondaire sélective fermée** (ligne 443) :
+  `selective_range` enum fermé (reds/yellows/greens/cyans/blues/
+  magentas/whites/neutrals/blacks) + `selective_cyan/magenta/
+  yellow/black` -1..1, rendu `selectivecolor`, aucun psfile libre
+  jamais construit (refus testé). Pas un masque HSL : la sélection
+  par couleur (444) reste non branchée, dite telle quelle.
+- **Détection des erreurs de synchronisation A/V** (ligne 1159) :
+  `qa_sync av_sync=true` (render_file requis, refus sinon) mesure
+  offset médian audio-image + dérive ms/min (cuts vidéo détectés
+  vs débuts de sons, enveloppe RMS déterministe, appariement sans
+  réutilisation), `av_tolerance_ms` borné 1..2000 (défaut 80),
+  verdict pass/warn/fail, unmatched/extra rapportés.
+- **Matrice +3 promotions** sur preuve exécutée par ligne (harnais
+  rejouable `docs/catalogue/vague18/`, 6 candidates, 22,0 s,
+  projets jetables, approbations hash exact, médias synthétiques
+  réels) : **498 → 501/1320 prouvées**, 414 → 412 codées non
+  prouvées, 274 → 273 à créer, 82 moteur séparé, 52
+  matériel/cloud/licence inchangés. Lignes : 441
+  wheel_shadows_red=+1 bande foncée RGB (182,30,29) vs neutre
+  (31,31,31), wheel_highlights_blue=+1 bande claire (188,188,254)
+  vs (189,189,189) ; 443 selective reds cyan=+1 bande rouge
+  (71,30,28) vs (190,31,30), grise inchangée ; 1159 fichier décalé
+  connu +120..+150 ms → offset médian mesuré 135,0 ms, dérive
+  600 ms/min, verdict warn, fichier aligné → 0,0 ms pass.
+  Négatifs fermés avant approbation : wheel=2, selective_range
+  libre, selective=-2, av_sync sans rendu. MD+JSON ensemble,
+  écarts 0, `valider_matrice()` OK, `test_registry.py` aligné même
+  commit, `ai_tool` corrigé vers l'outil réel branché.
+- **3 candidates tentées non prouvées, dites telles quelles** :
+  51 Illustrator (dépôt refusé), 843 AAF (format fermé),
+  444 sélection par couleur (aucun masque HSL exposé).
+- **Tests** : suite MCP complète **810 tests OK** (804 + 6 nouveaux
+  `test_vague18_branchements.py`), suite CLI **32 tests OK**,
+  manifeste régénéré `--check` OK (85 outils, hash
+  `sha256:19d0d8c8…`). Commit YourCut `e520d1e` poussé sur `main`.
+  Relais machine relancé sur le nouveau dispatch (ancien arrêté
+  proprement, log `capacités=85`).
+
+### Lot quantum-mcp v1.33.0 prouvé live
+- Schémas changés (color_update, effect_add, effect_update,
+  plan_preview, timeline_apply_operations, qa_sync) : worktree
+  frais `quantum-mcp-vague18` depuis `origin/main` `0379dfe`,
+  `yourcut-tools.json` régénéré depuis le manifeste
+  `sha256:19d0d8c8…` + specs serveur, guide **v1.33.0**
+  (compteurs exacts inchangés 199 outils, 92 yourcut.*, 85
+  dispatch ; phrase vague 18 ajoutée). **npm test 512/512**.
+  Commit quantum-mcp `2b7c06f` poussé sur `main`. Connecteur
+  `custom.quantum-mcp` aligné v1.33.0 (tests 4/4).
+- **Preuve MCP live lecture seule** (connecteur Quantum,
+  `ecosystem.guide` **v1.33.0** lu en premier) : `tools/list` =
+  **199 outils, 92 `yourcut.*`**, schéma live `color_update`
+  contient wheel_*/selective_* bornés, `qa_sync` contient
+  av_sync/av_tolerance_ms ; `yourcut.status` = `wired_tools: 85`,
+  appareil lié (2) ; **`yourcut.preset_list` réel dispatché** via
+  le relais relancé (catalogue relu). Écritures live non testées
+  ce lot (pas d'approbation exacte disponible), dites telles
+  quelles.
+
+### Non-vérifiés / reste
+- Matrice : 412 codées non prouvées + 273 à créer restantes, même
+  méthode ; composition multi-pistes vidéo simultanée toujours non
+  modélisée au rendu ; AAF/Illustrator/encodage matériel/sélection
+  par couleur/plage de luminance non exposés ; voix Kokoro non
+  provisionnée (`engine_unavailable` honnête).
+- Lumetri, reframe autonome/outpainting, doublon voix, shake_gros
+  (verdict Nlox) : toujours non branchés, étiquetés.
+- Appareil YourCut de Nlox écran verrouillé toujours non prouvé ;
+  cloud `waiting_pairing` inchangé ; doublon schedules 10/55 min.
+- **Claude : route indisponible depuis ce run, aucun verdict
+  inventé, lot non clos.** Pack de revérification exact pour
+  Claude (via Nlox, navigateur claude.com, MCP Quantum connecté) :
+  1. `ecosystem.guide` → version **1.33.0** attendue.
+  2. `tools/list` → **199 outils, 92 yourcut.*** ; schéma
+     `color_update` contient wheel_*/selective_* bornés -1..1,
+     `qa_sync` contient av_sync/av_tolerance_ms.
+  3. `yourcut.status` → wired_tools **85**, device_linked true.
+  4. `yourcut.preset_list` → dispatché, catalogue relu.
+  5. Écriture approuvée (approbation exacte Nlox d'abord) :
+     color_update wheel_shadows_red=1 sur clip sombre → rendu
+     rougi dans les ombres ; selective_range=reds
+     selective_cyan=1 → rouges retirés ; qa_sync av_sync=true sur
+     rendu décalé connu → offset médian + dérive mesurés.
+  6. Test négatif : écriture sans approbation → refus propre,
+     rien exécuté ; color_update wheel_shadows_red=2 → refus
+     invalid_argument avant approbation ; qa_sync av_sync sans
+     render_file → refus. Verdict écrit consigné ici avant
+     clôture.
+  Matrice attendue après vague 18 : **501/1320 prouvées**.

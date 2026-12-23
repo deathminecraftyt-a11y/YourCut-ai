@@ -41,6 +41,33 @@ class Vague39Test(unittest.TestCase):
                 "effect_kind": "color", "intensity": 0.5,
                 "precompose_strength": 2.0})])
 
+    def test_color_update_ne_perd_aucun_parametre(self):
+        # Anti-no-op : tout paramètre du schéma color_update doit
+        # survivre dans l'opération reconstruite (vague 39 perdu en
+        # silence par le tuple fine_keys recopié à la main).
+        from yourcut.core.operations import EFFECT_PARAM_SPECS
+        from yourcut.mcp.server import McpServer
+        srv = McpServer.__new__(McpServer)
+        srv._agent_loop = type("L", (), {"current_state": staticmethod(
+            lambda pid: {"state": {"effects": {"e1": {
+                "effect_kind": "color",
+                "params": {"precompose_strength": 0.8},
+                "keyframes": {}}}, "clips": {}}})})()
+        args = {"project_id": "p1", "effect_id": "e1",
+                "clip_id": "c1", "intensity": 0.5}
+        for k, bound in EFFECT_PARAM_SPECS["color"].items():
+            args[k] = sorted(bound)[0] if isinstance(
+                bound, frozenset) else (bound[0] + bound[1]) / 2
+        params = srv._operations_for(
+            "yourcut.color_update", args)[-1]["params"]
+        for k in EFFECT_PARAM_SPECS["color"]:
+            self.assertIn(k, params, k)
+        # intensity seul : les paramètres existants sont conservés
+        params = srv._operations_for("yourcut.color_update", {
+            "project_id": "p1", "effect_id": "e1", "clip_id": "c1",
+            "intensity": 0.9})[-1]["params"]
+        self.assertEqual(params["precompose_strength"], 0.8)
+
 
 if __name__ == "__main__":
     unittest.main()

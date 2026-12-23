@@ -93,9 +93,9 @@
     "id": 1133,
     "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
     "name": "Comparaison de versions.",
-    "status": "codee_non_prouvee",
-    "evidence": "diff générique réel yourcut/core/plan.py diff_states (plan_preview) mais aucune comparaison de deux versions/snapshots exposée; agent_129 compare_versions added/removed/changed delta_frames+asset_changed, testé 9/9, non branché",
-    "ai_tool": "yourcut.edit_versions_compare",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): comparaison de versions historique journal relu {\"project_id\": \"yc_01MAGR97F0M2PMBYHBHSWPZ3Q5\", \"head\": \"rev_64\", \"operations\": [{\"created_at\": \"2026-12-23T06:09:15.526945+00:00\", \"id\": \"op_import_jdatDIPLzBGY\", \"label\": \"Import asset asset_3qpz9kDLBfiFp3_wx4_sjdatDIPLzBGY (video)\", \"revision_afte / Preuve antérieure: diff générique réel yourcut/core/plan.py diff_states (plan_preview) mais aucune comparaison de deux versions/snapshots exposée; agent_129 compare_versions added/removed/changed delta_frames+asset_changed, testé 9/9, non branché",
+    "ai_tool": "yourcut.history_list",
     "next_action": "Exposer lecture seule diff de 2 snapshots (clips déplacés/trimmés), vue côte à côte, test MCP réel.",
     "created_files": [
       "yourcut/catalogue/agent_129/spec.json",

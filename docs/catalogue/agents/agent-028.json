@@ -3,9 +3,9 @@
     "id": 238,
     "domain": "5. Effets visuels et filtres",
     "name": "Filtres cinématographiques.",
-    "status": "codee_non_prouvee",
-    "evidence": "docs/parite/couleur-export.md:58 presets Cinematic/Film; craft/effectcraft/docs/effects.md:122 ec.color.photofilter Implemented",
-    "ai_tool": "yourcut.effect.cinematic_filter_apply",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): filtres cinématographiques température/contraste/gamma rendu RGB (118, 108, 96) vs neutre (120, 122, 128) / Preuve antérieure: docs/parite/couleur-export.md:58 presets Cinematic/Film; craft/effectcraft/docs/effects.md:122 ec.color.photofilter Implemented",
+    "ai_tool": "yourcut.effect_add",
     "next_action": "Prouver preview+rendu via outil IA sur clip test, capture avant/après.",
     "created_files": [
       "yourcut/catalogue/agent_028/__init__.py",

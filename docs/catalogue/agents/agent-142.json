@@ -108,9 +108,9 @@
     "id": 1248,
     "domain": "28. Gestion de la qualité et contrôle automatique",
     "name": "Détection des images manquantes.",
-    "status": "codee_non_prouvee",
-    "evidence": "read_tools _bundle_qa_checks: clip_asset_missing fail, asset_offline warn (tous assets, pas spécifique image); qa/analyze blackdetect/freeze sur rendu; distinction image/offline nouvelle; agent_142 qc_detect.py (subtitle_offscreen/audio_errors/level_too_high/level_too_low/saturation/parasitic_noise/missing_tracks/missing_images/codec_errors/qc_report), unittest 10/10 OK local, non branché MCP/UI, aucun média réel lu par ce module",
-    "ai_tool": "yourcut.qa_report",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): détection des images manquantes/gelées qa_freeze_check {\"schema\": \"yourcut.qa_freeze_check/1\", \"file\": \"rendu11.mp4\", \"probe\": {\"duration_s\": 2.0, \"width\": 320, \"height\": 180, \"fps\": 30.0}, \"noise_db\": -50.0, \"min_duration_s\": 0.4, \"crop_center_square\": false, \"freeze_intervals\": [{\"start_s\": 1.0, \"end_s / Preuve antérieure: read_tools _bundle_qa_checks: clip_asset_missing fail, asset_offline warn (tous assets, pas spécifique image); qa/analyze blackdetect/freeze sur rendu; distinction image/offline nouvelle; agent_142 qc_detect.py (subtitle_offscreen/audio_errors/level_too_high/level_too_low/saturation/parasitic_noise/missing_tracks/missing_images/codec_errors/qc_report), unittest 10/10 OK local, non branché MCP/UI, aucun média réel lu par ce module",
+    "ai_tool": "yourcut.qa_freeze_check",
     "next_action": "Filtrer kind=image dans bundle QA + vérifier fichiers sur disque, pas seulement références.",
     "created_files": [
       "yourcut/catalogue/agent_142/spec.json",

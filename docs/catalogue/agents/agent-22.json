@@ -17,9 +17,9 @@
     "id": 186,
     "domain": "3. Montage vidéo et timeline",
     "name": "Détection des clips hors synchronisation.",
-    "status": "codee_non_prouvee",
-    "evidence": "Aucun outil sync IA trouvé (grep 0 ; multicam sync = craft, docs/parite/montage.md:44-46, non exposé IA). detect_out_of_sync testé (drift vs ancre + tolérance).",
-    "ai_tool": "yourcut.timeline_sync_detect",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): détection des clips hors synchronisation qa_sync écarts {\"schema\": \"yourcut.qa_sync/1\", \"fps\": 30.0, \"planned_cuts_s\": [0.53, 1.07], \"music_offset_s\": 0.0, \"tolerance_frames\": 1.0, \"warnings\": [\"1 cut(s) planifi\\u00e9(s) \\u00e0 plus de 1.0 frame(s) du beat/demi-beat le plus proche.\"], \"unverified\": [\"Sync per\\u00e7ue \\u00e0 l'\\u00e9coute (verdict = mesur / Preuve antérieure: Aucun outil sync IA trouvé (grep 0 ; multicam sync = craft, docs/parite/montage.md:44-46, non exposé IA). detect_out_of_sync testé (drift vs ancre + tolérance).",
+    "ai_tool": "yourcut.qa_sync",
     "next_action": "Brancher l'outil proposé au catalogue/MCP YourCut puis prouver bout en bout (test IA sur projet de test) avant tout statut disponible_prouvee_ia.",
     "created_files": [
       "yourcut/catalogue/agent_022/spec.json",

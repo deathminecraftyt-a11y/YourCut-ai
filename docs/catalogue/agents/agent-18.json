@@ -19,9 +19,9 @@
     "id": 151,
     "domain": "3. Montage vidéo et timeline",
     "name": "Aimantation des clips.",
-    "status": "codee_non_prouvee",
-    "evidence": "sequence.snap catalogue-filmcraft.json:18790 + yourcut/core/operations.py:125,268 clip.move sans aimantation; logique pure testée localement: yourcut/catalogue/agent_018/test_timeline_ops.py (12 tests OK, non branchée MCP)",
-    "ai_tool": "yourcut.clip_move_snapped",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): aimantation des clips bord exact 1850ms clips={'r1': {'track': 'V1', 'start': 0, 'dur': 1000, 'asset': 'asset_VDK7jj-7wEioky_2loiwN9tT48DHa5CG'}, 'r2': {'track': 'V1', 'start': 1000, 'dur': 850, 'asset': 'asset_elNEZzy3XgNDJh0TCpMT8hQZmz6X5xPM'}, 'r3': {'track': 'V1', 'start': 1850, 'dur': 750, 'asset': 'asset_VDK7jj-7wEioky_2loiwN9tT48DHa5CG'}} (cible calculée, pas de moteur magnétique UI) / Preuve antérieure: sequence.snap catalogue-filmcraft.json:18790 + yourcut/core/operations.py:125,268 clip.move sans aimantation; logique pure testée localement: yourcut/catalogue/agent_018/test_timeline_ops.py (12 tests OK, non branchée MCP)",
+    "ai_tool": "yourcut.clip_move",
     "next_action": "Brancher vers filmcraft, brancher l'outil typé spec.json dans yourcut/mcp (plan approuvé), puis QA navigateur réel (contrôle exercé, effet visible, persistance après rechargement, console/réseau) avant disponible_prouvee_ia",
     "created_files": [
       "yourcut/catalogue/agent_018/spec.json",

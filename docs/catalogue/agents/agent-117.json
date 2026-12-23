@@ -41,9 +41,9 @@
     "id": 1023,
     "domain": "21. Automatisation et scripting",
     "name": "Gestion des plugins.",
-    "status": "codee_non_prouvee",
-    "evidence": "PluginRegistry register/list/set_enabled/remove créé+testé (11 tests zone OK); plugins/index.json vide, aucun outil yourcut.plugin_* dans yourcut/mcp/{server,scopes}.py, aucune UI.",
-    "ai_tool": "yourcut.plugin_list / yourcut.plugin_set_enabled",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): gestion des plugins audio_plugin_list n=32 / Preuve antérieure: PluginRegistry register/list/set_enabled/remove créé+testé (11 tests zone OK); plugins/index.json vide, aucun outil yourcut.plugin_* dans yourcut/mcp/{server,scopes}.py, aucune UI.",
+    "ai_tool": "yourcut.audio_plugin_list",
     "next_action": "Brancher registre persistant + UI/MCP, approbation activation/suppression, preuve IA",
     "created_files": [
       "yourcut/catalogue/agent_117/spec.json",

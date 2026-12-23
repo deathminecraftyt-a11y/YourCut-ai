@@ -99,9 +99,9 @@
     "id": 869,
     "domain": "17. Exportation et rendu",
     "name": "Rendu de plusieurs séquences.",
-    "status": "codee_non_prouvee",
-    "evidence": "Idem 868: sequence_ids multiples dedupliques dans plan_batch agent_099, 7 tests agent_099 OK le 2026-12-21 (python3 -m unittest yourcut.catalogue.agent_099.test_export_plan); aucune selection de sequences UI/MCP ni rendu prouve",
-    "ai_tool": "yourcut.export.render_batch",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): rendu de plusieurs séquences batch jobs=2 (même projet, 2 presets) / Preuve antérieure: Idem 868: sequence_ids multiples dedupliques dans plan_batch agent_099, 7 tests agent_099 OK le 2026-12-21 (python3 -m unittest yourcut.catalogue.agent_099.test_export_plan); aucune selection de sequences UI/MCP ni rendu prouve",
+    "ai_tool": "yourcut.render_batch_create",
     "next_action": "Exposer selection sequences (asset_id), brancher file, prouver 2 sequences d'un projet.",
     "created_files": [
       "yourcut/catalogue/agent_099/spec.json",

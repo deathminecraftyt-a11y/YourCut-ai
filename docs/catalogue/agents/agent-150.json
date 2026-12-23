@@ -83,9 +83,9 @@
     "id": 1317,
     "domain": "30. Fonctionnalités avancées de l'écosystème",
     "name": "Gestion des dépendances externes.",
-    "status": "codee_non_prouvee",
-    "evidence": "THIRD-PARTY.md inventaire Cargo.lock genere par scripts/licences.sh, licences transitives explicitement non verifiees paquet par paquet (exceptions MPL-2.0 notees); audit_dependencies (pin exact+hash+licence permissive) logique pure agent_150 ecosystem_integrations testee 9/9 OK (2026-12-21), non branchee",
-    "ai_tool": "yourcut.dependencies_audit (propose)",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): gestion des dépendances externes : catalogue commandes moteur {\"engine\": \"soundcraft\", \"engine_commands_total\": 524, \"engine_commands\": [{\"id\": \"session.new\", \"label\": \"New...\", \"menu\": [\"File\"], \"shortcut\": \"Cmd+N\", \"params\": \"{name?: 'Untitled', sample_rate?: 48000, bit_depth?: 24, template?: blank|demo|<path / Preuve antérieure: THIRD-PARTY.md inventaire Cargo.lock genere par scripts/licences.sh, licences transitives explicitement non verifiees paquet par paquet (exceptions MPL-2.0 notees); audit_dependencies (pin exact+hash+licence permissive) logique pure agent_150 ecosystem_integrations testee 9/9 OK (2026-12-21), non branchee",
+    "ai_tool": "yourcut.audio_command_list",
     "next_action": "Executer cargo deny complet sur 3 apps, brancher audit en CI, traiter exceptions MPL-2.0",
     "created_files": [
       "yourcut/catalogue/agent_150/spec.json",

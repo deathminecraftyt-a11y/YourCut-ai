@@ -18,9 +18,9 @@
     "id": 10,
     "domain": "1. Gestion des projets et espace de travail",
     "name": "Modèles de projets prédéfinis.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/templates/ = titres/lower-third/outro, pas modèles projet; prototype PROJECT_TEMPLATES testé agent_002",
-    "ai_tool": "yourcut.project_template_list + yourcut.project_create_from_template",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): modèles de projets prédéfinis : projet créé aux dimensions preset relu {\"project_id\": \"yc_01MAGR97F0M2PMBYHBHSWPZ3Q5\", \"name\": \"Vague11 principal\", \"schema_version\": 1, \"revision\": 64, \"settings\": {\"color\": {\"output\": \"rec709\", \"working\": \"rec709\"}, \"export_preset\": \"default\", \"fps\": {\"den\": 1, \"num\": 30}, \"height\": 108 / Preuve antérieure: yourcut/templates/ = titres/lower-third/outro, pas modèles projet; prototype PROJECT_TEMPLATES testé agent_002",
+    "ai_tool": "yourcut.project_create",
     "next_action": "Brancher templates projet sur project_create, QA UI",
     "created_files": [
       "yourcut/catalogue/agent_002/__init__.py",

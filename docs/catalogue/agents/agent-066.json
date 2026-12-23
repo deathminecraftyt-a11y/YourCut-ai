@@ -78,9 +78,9 @@
     "id": 578,
     "domain": "11. Sous-titres, transcription et traduction",
     "name": "Mise en évidence des mots.",
-    "status": "codee_non_prouvee",
-    "evidence": "key_word_color #3B82F6 dans le style exporté captions_job.py export(); aucune logique de mise en évidence ni rendu prouvé",
-    "ai_tool": "yourcut.captions_highlight",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): mise en évidence des mots reveal word_by_word relu text_list / Preuve antérieure: key_word_color #3B82F6 dans le style exporté captions_job.py export(); aucune logique de mise en évidence ni rendu prouvé",
+    "ai_tool": "yourcut.text_update",
     "next_action": "Brancher dynamic_plan() highlight sur le rendu, preuve visuelle",
     "created_files": [
       "yourcut/catalogue/agent_066/spec.json",

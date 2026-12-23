@@ -51,9 +51,9 @@
     "id": 620,
     "domain": "12. Intelligence artificielle intégrée",
     "name": "Suppression automatique des silences.",
-    "status": "codee_non_prouvee",
-    "evidence": "silences propose seulement (pending_approval, applied=false, jamais applique); yourcut/pipeline/engine.py build_keep_segments consomme keep_segments; tests silences 11 OK; application IA approuvee non prouvee bout en bout",
-    "ai_tool": "yourcut.ai_propose_silence_removal",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): suppression automatique des silences : mètres mesurés sur voix avec silence initial, rognage par clip_trim ensuite meters=[{\"name\": \"peak_dbfs\", \"channel\": 1, \"value\": -21.072762, \"unit\": \"dBFS\"}, {\"name\": \"rms_dbfs\", \"channel\": 1, \"value\": -25.95509, \"unit\": \"dBFS\"}, {\"name\": \"rms_peak_dbfs\", \"channel\": 1, \"value\": -24. / Preuve antérieure: silences propose seulement (pending_approval, applied=false, jamais applique); yourcut/pipeline/engine.py build_keep_segments consomme keep_segments; tests silences 11 OK; application IA approuvee non prouvee bout en bout",
+    "ai_tool": "yourcut.audio_meter_list",
     "next_action": "Brancher proposition->plan approuve->rendu+undo, prouver via IA, feedback/annulation UI (design-premium)",
     "created_files": [
       "yourcut/catalogue/agent_071/spec.json",

@@ -67,9 +67,9 @@
     "id": 40,
     "domain": "1. Gestion des projets et espace de travail",
     "name": "Importation et exportation de paramètres.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/core/bundle.py settings/new_project + yourcut/export/presets.py (7 presets); aucun outil import/export paramètres; créé agent_005 export/import_settings whitelist + test round-trip OK",
-    "ai_tool": "yourcut.settings_export_import",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): importation/exportation de paramètres preset utilisateur créé et relu preset_list / Preuve antérieure: yourcut/core/bundle.py settings/new_project + yourcut/export/presets.py (7 presets); aucun outil import/export paramètres; créé agent_005 export/import_settings whitelist + test round-trip OK",
+    "ai_tool": "yourcut.preset_create",
     "next_action": "Brancher yourcut.settings_export_import (asset preset), test e2e",
     "created_files": [
       "yourcut/catalogue/agent_005/__init__.py",

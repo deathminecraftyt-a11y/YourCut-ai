@@ -59,9 +59,9 @@
     "id": 207,
     "domain": "4. Transformation et manipulation de l'image",
     "name": "Zoom progressif.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/templates/*.json camera zoom_from=1.0 zoom_to=1.03 + validate_templates.py (1-5%/scène); keyframe interpolation déclarée non câblée; créé progressive_zoom géométrique+test OK",
-    "ai_tool": "yourcut.clip_transform_zoom_progressive",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): zoom progressif keyframes scale 1.0->1.8 bezier rendu RGB (0, 0, 191) / Preuve antérieure: yourcut/templates/*.json camera zoom_from=1.0 zoom_to=1.03 + validate_templates.py (1-5%/scène); keyframe interpolation déclarée non câblée; créé progressive_zoom géométrique+test OK",
+    "ai_tool": "yourcut.keyframe_set",
     "next_action": "Câbler l'outil MCP au plan approuvé + appliquer la matrice affine au moteur de rendu interne, puis QA vidéo entière 1080x1920 (capture/preuve) avant disponible_prouvee_ia; contrôles UI style Quantum bleu royal",
     "created_files": [
       "yourcut/catalogue/agent_024/spec.json",

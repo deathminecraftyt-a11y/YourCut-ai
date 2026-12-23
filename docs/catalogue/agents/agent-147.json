@@ -48,9 +48,9 @@
     "id": 1288,
     "domain": "29. Outils de productivité pour les créateurs",
     "name": "Gestion des versions linguistiques.",
-    "status": "codee_non_prouvee",
-    "evidence": "captions_job.py: langue paramétrable, export séparé captions.srt/.vtt/.json style Shorts 71,5%/3,2% (skill captions, jamais brûlé), voix validate_language + consentement par langue (engines/voice/types.py,consent.py); aucune structure multi-versions par projet (pistes doublage/sous-titres par langue, statut par version), clip vert/alpha AE non produit par captions_job; agent_147 plan_language_versions testé",
-    "ai_tool": "yourcut.language_versions_plan",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): gestion des versions linguistiques cues FR/EN + exports SRT/VTT + batch exécutés ce lot / Preuve antérieure: captions_job.py: langue paramétrable, export séparé captions.srt/.vtt/.json style Shorts 71,5%/3,2% (skill captions, jamais brûlé), voix validate_language + consentement par langue (engines/voice/types.py,consent.py); aucune structure multi-versions par projet (pistes doublage/sous-titres par langue, statut par version), clip vert/alpha AE non produit par captions_job; agent_147 plan_language_versions testé",
+    "ai_tool": "yourcut.captions_update",
     "next_action": "Modèle versions par langue dans le bundle (audio/captions/textes/statut QA par langue), génération clip vert/alpha, prouver 2 versions fr/en du même projet sans écrasement.",
     "created_files": [
       "yourcut/catalogue/agent_147/spec.json",

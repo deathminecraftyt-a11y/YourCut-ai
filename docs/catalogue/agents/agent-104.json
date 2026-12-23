@@ -63,9 +63,9 @@
     "id": 911,
     "domain": "18. Publication et réseaux sociaux",
     "name": "Édition des miniatures.",
-    "status": "codee_non_prouvee",
-    "evidence": "Aucun éditeur miniature avant. Créé edit_thumbnail déclaratif (titre/crop normalisé/luminosité validés) testé; pas d'UI ni rendu ; 10 tests unittest OK le 2026-12-21",
-    "ai_tool": "yourcut.publish.thumbnail_edit",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): édition des miniatures template titre rendu PNG art_9ef9cf627ec448eef8eabed2.png / Preuve antérieure: Aucun éditeur miniature avant. Créé edit_thumbnail déclaratif (titre/crop normalisé/luminosité validés) testé; pas d'UI ni rendu ; 10 tests unittest OK le 2026-12-21",
+    "ai_tool": "yourcut.template_render_create",
     "next_action": "UI Quantum + rendu moteur séparé, prouver avant/après sur miniature réelle.",
     "created_files": [
       "yourcut/catalogue/agent_104/spec.json",

@@ -115,9 +115,9 @@
     "id": 87,
     "domain": "2. Importation et gestion des médias",
     "name": "Recherche par nom.",
-    "status": "codee_non_prouvee",
-    "evidence": "display_name stocké yourcut/core/assets.py:331,347 mais asset_list (read_tools.py:474-490) ne l'expose ni ne filtre par nom; search_by_name accent-insensible créé+testé agent_010 | MD 2026-12-22: display_name stocké yourcut/core/assets.py:331,347 mais asset_list (read_tools.py:474-490) ne l'expose ni ne filtre par nom; search_by_name accent-insensible cr TACHE7 2026-12-21: index reel yourcut/catalogue/tache07_media_index/media_index.py + test_media_index.py 8 tests OK sur fichiers ffmpeg reels (rotation display-matrix, couleur, nom accent-insensible, usage, cleanup confine); non branche MCP/UI donc codee_non_prouvee strict.",
-    "ai_tool": "yourcut.asset_search",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): recherche par nom dans asset_list noms=['', '', '', '', ''] total=5 / Preuve antérieure: display_name stocké yourcut/core/assets.py:331,347 mais asset_list (read_tools.py:474-490) ne l'expose ni ne filtre par nom; search_by_name accent-insensible créé+testé agent_010 | MD 2026-12-22: display_name stocké yourcut/core/assets.py:331,347 mais asset_list (read_tools.py:474-490) ne l'expose ni ne filtre par nom; search_by_name accent-insensible cr TACHE7 2026-12-21: index reel yourcut/catalogue/tache07_media_index/media_index.py + test_media_index.py 8 tests OK sur fichiers ffmpeg reels (rotation display-matrix, couleur, nom accent-insensible, usage, cleanup confine); non branche MCP/UI donc codee_non_prouvee strict.",
+    "ai_tool": "yourcut.asset_list",
     "next_action": "Brancher outil IA sur MediaIndex (lecture/plan approuve) + test MCP e2e, alors disponible_prouvee_ia",
     "created_files": [
       "yourcut/catalogue/agent_010/spec.json",

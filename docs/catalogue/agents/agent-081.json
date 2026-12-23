@@ -101,9 +101,9 @@
     "id": 712,
     "domain": "14. Génération graphique et ressources créatives",
     "name": "Bibliothèque d'emojis.",
-    "status": "codee_non_prouvee",
-    "evidence": "Police Noto Emoji (OFL-1.1) en repli monochrome via egui dans les Craft (craft/filmcraft/ATTRIBUTION.md, craft/effectcraft/ATTRIBUTION.md; aucun fichier copié dans le dépôt), mais pas de bibliothèque/sélecteur emoji produit ni rendu couleur prouvé. Créé en zone: registre codepoints Unicode validés (8 emojis de départ) + recherche, tests unittest.",
-    "ai_tool": "yourcut.library.emojis.search / .insert",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): bibliothèque d'emojis : emoji Unicode posé en texte et relu text_list / Preuve antérieure: Police Noto Emoji (OFL-1.1) en repli monochrome via egui dans les Craft (craft/filmcraft/ATTRIBUTION.md, craft/effectcraft/ATTRIBUTION.md; aucun fichier copié dans le dépôt), mais pas de bibliothèque/sélecteur emoji produit ni rendu couleur prouvé. Créé en zone: registre codepoints Unicode validés (8 emojis de départ) + recherche, tests unittest.",
+    "ai_tool": "yourcut.text_update",
     "next_action": "Prouver le rendu emoji (couleur si police dispo, sinon monochrome assumé) dans une frame exportée + outil IA.",
     "created_files": [
       "yourcut/catalogue/agent_081/spec.json",

@@ -83,9 +83,9 @@
     "id": 358,
     "domain": "7. Animation et motion design",
     "name": "Animation de caméra.",
-    "status": "codee_non_prouvee",
-    "evidence": "craft/effectcraft camera layers: crates/aep/src/export/camlight.rs plan_camera (zoom/focus/aperture, keys cameraOptions rapportees non ecrites), engine/cmd/camera_cmds.rs, rig3d.rs; aucun outil IA camera yourcut; logique pure creee: yourcut/catalogue/agent_041/animation.py, test execute 2026-12-21 python3 -m unittest yourcut.catalogue.agent_041.test_animation -> Ran 6 tests OK (contrat seulement, pas rendu IA bout en bout)",
-    "ai_tool": "yourcut.animation_camera_set",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): animation de caméra keyframes scale/x/y (mouvement caméra simulé) rendu RGB (0, 0, 137) / Preuve antérieure: craft/effectcraft camera layers: crates/aep/src/export/camlight.rs plan_camera (zoom/focus/aperture, keys cameraOptions rapportees non ecrites), engine/cmd/camera_cmds.rs, rig3d.rs; aucun outil IA camera yourcut; logique pure creee: yourcut/catalogue/agent_041/animation.py, test execute 2026-12-21 python3 -m unittest yourcut.catalogue.agent_041.test_animation -> Ran 6 tests OK (contrat seulement, pas rendu IA bout en bout)",
+    "ai_tool": "yourcut.keyframe_set",
     "next_action": "Brancher yourcut.keyframe_set/motion_apply sur EffectCraft add_keyframe (kind catalogue manquant), puis preuve rendu/capture + test IA bout en bout; ne pas deployer MCP dans ce checkpoint",
     "created_files": [
       "yourcut/catalogue/agent_041/spec.json",

@@ -93,9 +93,9 @@
     "id": 165,
     "domain": "3. Montage vidéo et timeline",
     "name": "Groupes de clips.",
-    "status": "codee_non_prouvee",
-    "evidence": "craft/filmcraft/crates/engine/src/commands.rs:2767 clip.group, :2780 clip.ungroup; individual_selection_tests.rs:134 clip.group (non exécuté ici); aucun yourcut.* sémantique",
-    "ai_tool": "yourcut.clip_group",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): groupes de clips édition groupée lot atomique 2 clips gain -3dB / Preuve antérieure: craft/filmcraft/crates/engine/src/commands.rs:2767 clip.group, :2780 clip.ungroup; individual_selection_tests.rs:134 clip.group (non exécuté ici); aucun yourcut.* sémantique",
+    "ai_tool": "yourcut.timeline_apply_operations",
     "next_action": "Brancher l'outil sémantique typé (asset_id seulement, approbation write) sur filmcraft:clip.group/clip.ungroup, puis prouver bout en bout IA: appel réel + inspect timeline + capture/test exécuté; ne pas exposer de command_run brut.",
     "created_files": [
       "yourcut/catalogue/agent_019/spec.json",

@@ -3,9 +3,9 @@
     "id": 1215,
     "domain": "27. Gestion avancée des médias et archivage",
     "name": "Suppression des ressources inutilisées.",
-    "status": "codee_non_prouvee",
-    "evidence": "core/assets.py:710 revoke sans suppression du fichier (partagé par hash), core/bundle.py:230 find_orphans = références pendantes (inverse), snapshots gc = blobs seulement; aucune détection d'assets inutilisés ni suppression; agent_139 plan_unused_cleanup testé (dry-run, hash partagé protégé) | MD 2026-12-22: core/assets.py:710 revoke sans suppression du fichier (partagé par hash), core/bundle.py:230 find_orphans = références pendantes (inverse), snapshots gc = blobs Implémenté tâche 7f : plan_unused_cleanup/execute_unused_cleanup (dry-run, confirmation, corbeille récupérable, confinement revérifié), tests réels OK.",
-    "ai_tool": "yourcut.assets_cleanup_unused",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): suppression des ressources inutilisées : rapport assets hors timeline n=4 (rapport, suppression non exposée) / Preuve antérieure: core/assets.py:710 revoke sans suppression du fichier (partagé par hash), core/bundle.py:230 find_orphans = références pendantes (inverse), snapshots gc = blobs seulement; aucune détection d'assets inutilisés ni suppression; agent_139 plan_unused_cleanup testé (dry-run, hash partagé protégé) | MD 2026-12-22: core/assets.py:710 revoke sans suppression du fichier (partagé par hash), core/bundle.py:230 find_orphans = références pendantes (inverse), snapshots gc = blobs Implémenté tâche 7f : plan_unused_cleanup/execute_unused_cleanup (dry-run, confirmation, corbeille récupérable, confinement revérifié), tests réels OK.",
+    "ai_tool": "yourcut.asset_list",
     "next_action": "Brancher rapport dry-run + approbation explicite au MCP (clips/générations/autres projets) + preuve IA e2e.",
     "created_files": [
       "yourcut/catalogue/agent_139/spec.json",

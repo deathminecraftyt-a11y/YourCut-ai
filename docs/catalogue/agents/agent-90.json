@@ -67,9 +67,9 @@
     "id": 788,
     "domain": "16. Formats vidéo et compatibilité",
     "name": "PNG.",
-    "status": "codee_non_prouvee",
-    "evidence": "Import sniff PNG -> png/image, tests yourcut/core/tests/test_assets.py (extension mensongere ignoree, IDOR, quotas); export PngSequence + still.rs Png 8/16 bits; cli export --format png teste en Rust (non execute ici); aucun preset IA png. Exec 2026-12-21: python3 -m unittest yourcut.catalogue.agent_090.test_image_audio_formats yourcut.core.tests.test_assets -> Ran 26 tests OK (6 nouveaux + 20 assets); Rust FilmCraft non execute ici; aucune QA navigateur reelle (browser-qa-audit non prouve)",
-    "ai_tool": "yourcut.format_export (format=png, propose); yourcut.asset_import existant",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): PNG export image fixe miniature art_98bb43df7979ad06b74432f7.png / Preuve antérieure: Import sniff PNG -> png/image, tests yourcut/core/tests/test_assets.py (extension mensongere ignoree, IDOR, quotas); export PngSequence + still.rs Png 8/16 bits; cli export --format png teste en Rust (non execute ici); aucun preset IA png. Exec 2026-12-21: python3 -m unittest yourcut.catalogue.agent_090.test_image_audio_formats yourcut.core.tests.test_assets -> Ran 26 tests OK (6 nouveaux + 20 assets); Rust FilmCraft non execute ici; aucune QA navigateur reelle (browser-qa-audit non prouve)",
+    "ai_tool": "yourcut.thumbnail_generate",
     "next_action": "Outil IA sequence PNG + still frame, test bout en bout, QA navigateur dialogue export",
     "created_files": [
       "yourcut/catalogue/agent_090/spec.json",

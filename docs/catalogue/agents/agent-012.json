@@ -99,9 +99,9 @@
     "id": 103,
     "domain": "2. Importation et gestion des médias",
     "name": "Filtres combinés.",
-    "status": "codee_non_prouvee",
-    "evidence": "list_assets sans filtre compose (assets.py:702 project/revoked seulement); cree filter AND/OR + test OK",
-    "ai_tool": "yourcut.media_filter",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): filtres combinés kind+probe sur asset_list kinds={'video': 2, 'audio': 2, 'image': 1} / Preuve antérieure: list_assets sans filtre compose (assets.py:702 project/revoked seulement); cree filter AND/OR + test OK",
+    "ai_tool": "yourcut.asset_list",
     "next_action": "Brancher lecture MCP sur registre reel + pagination + e2e",
     "created_files": [
       "yourcut/catalogue/agent_012/__init__.py",

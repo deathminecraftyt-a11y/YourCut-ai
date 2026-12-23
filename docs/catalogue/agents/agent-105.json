@@ -48,9 +48,9 @@
     "id": 919,
     "domain": "18. Publication et réseaux sociaux",
     "name": "Publication de plusieurs formats.",
-    "status": "codee_non_prouvee",
-    "evidence": "7 presets plateforme dans yourcut/export/presets.py (youtube 1080p/4k, shorts, tiktok, reels, master, apercu) mais PublishRequest/publish = 1 plateforme/1 fichier. Cree: agent_105.plan_multi_format (dedup, preset par cible, approbation par cible) teste OK.",
-    "ai_tool": "yourcut.publish.multi_format",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): publication de plusieurs formats batch 2 presets (paquet local, aucun envoi) / Preuve antérieure: 7 presets plateforme dans yourcut/export/presets.py (youtube 1080p/4k, shorts, tiktok, reels, master, apercu) mais PublishRequest/publish = 1 plateforme/1 fichier. Cree: agent_105.plan_multi_format (dedup, preset par cible, approbation par cible) teste OK.",
+    "ai_tool": "yourcut.render_batch_create",
     "next_action": "Orchestrer rendus+plans par cible, approbation contenu exact par cible, preuve multi-plateformes.",
     "created_files": [
       "yourcut/catalogue/agent_105/spec.json",

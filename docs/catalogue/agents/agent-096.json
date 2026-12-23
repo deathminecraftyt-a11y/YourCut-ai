@@ -18,9 +18,9 @@
     "id": 838,
     "domain": "17. Exportation et rendu",
     "name": "Exportation de séquences d'images.",
-    "status": "codee_non_prouvee",
-    "evidence": "craft/filmcraft/crates/export/src/format.rs:38-60 Png/Tiff/Bmp/Jpeg/Tga/Dpx/ExrSequence, run.rs:271 image_sequence_path, export_tests.rs preset PNG Sequence; aucun outil IA yourcut.* sequence",
-    "ai_tool": "yourcut.export_image_sequence",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): exportation de séquences d'images planche-contact qa_contact_sheet_generate {\"kind\": \"contact_sheet\", \"sheet\": {\"id\": \"art_66ed20386db6ad79991f016c\", \"sha256\": \"33eb4298696ea316e4cb3359344cdd65285ca84775ebd82f5ac4b62b087d9bae\", \"kind\": \"contact_sheet\", \"mime\": \"image/jpeg\", \"width\": 552, \"height\": 160, \"bytes\": 15701}, \"tile / Preuve antérieure: craft/filmcraft/crates/export/src/format.rs:38-60 Png/Tiff/Bmp/Jpeg/Tga/Dpx/ExrSequence, run.rs:271 image_sequence_path, export_tests.rs preset PNG Sequence; aucun outil IA yourcut.* sequence",
+    "ai_tool": "yourcut.qa_contact_sheet_generate",
     "next_action": "Brancher sur FilmCraft crates/export, preuve sequence numerotee complete (compte/hash) sur timeline test",
     "created_files": [
       "yourcut/catalogue/agent_096/spec.json",

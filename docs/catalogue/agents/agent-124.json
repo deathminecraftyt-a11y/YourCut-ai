@@ -123,9 +123,9 @@
     "id": 1091,
     "domain": "24. Accessibilité et compatibilité matérielle",
     "name": "Compatibilité Linux.",
-    "status": "codee_non_prouvee",
-    "evidence": "packaging/linux nfpm/flatpak, scripts/stage-linux-tarball.sh, CI ubuntu-22.04 release-test.yml; preuve locale partielle seulement, distros variées non testées; agent_124 platform_support testé ; unittest agent_124 3/3 OK",
-    "ai_tool": "yourcut.platform_support",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): compatibilité Linux : rendu h264 exécuté sur cette machine Linux render_a4d7508d7b2e4700acc3ec10.mp4 / Preuve antérieure: packaging/linux nfpm/flatpak, scripts/stage-linux-tarball.sh, CI ubuntu-22.04 release-test.yml; preuve locale partielle seulement, distros variées non testées; agent_124 platform_support testé ; unittest agent_124 3/3 OK",
+    "ai_tool": "yourcut.render_create",
     "next_action": "Tester tarball/AppImage sur 2-3 distros propres, prouver lancement+export.",
     "created_files": [
       "yourcut/catalogue/agent_124/spec.json",

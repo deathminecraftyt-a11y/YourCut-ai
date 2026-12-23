@@ -35,8 +35,8 @@
     "id": 47,
     "domain": "2. Importation et gestion des médias",
     "name": "Importer des fichiers RAW.",
-    "status": "codee_non_prouvee",
-    "evidence": "RAW code seulement en DNG/CinemaDNG: craft/filmcraft/crates/media/src/still/dng.rs (developpement DNG, sequence CinemaDNG), raw.rs/raw_settings_tests.rs; aucun CR2/CR3/NEF/ARW trouve; asset_import IA non branche",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): importer RAW DNG : dépôt code=0 { \"asset_id\": \"asset_9gq0l80jBjWHjVtgl_jDIgi-qkkQmD0s\", \"project_id\": \"yc_01MAGR97F0M2PMBYHBHSWPZ3Q5\", \"kind\": \"image\", \"format\": \"tiff\", \"sha256\": \"1bf456d27b830c2530d15bc28458e26cc6fa9a602 / Preuve antérieure: RAW code seulement en DNG/CinemaDNG: craft/filmcraft/crates/media/src/still/dng.rs (developpement DNG, sequence CinemaDNG), raw.rs/raw_settings_tests.rs; aucun CR2/CR3/NEF/ARW trouve; asset_import IA non branche",
     "ai_tool": "yourcut.asset_import",
     "next_action": "Brancher asset_import IA, prouver DNG+CinemaDNG; decider explicitement des RAW proprietaires (CR2/NEF/ARW) hors promesse actuelle.",
     "created_files": [

@@ -3,8 +3,8 @@
     "id": 810,
     "domain": "16. Formats vidéo et compatibilité",
     "name": "Export 8K.",
-    "status": "codee_non_prouvee",
-    "evidence": "craft/filmcraft/crates/engine/src/tests.rs:184-185 sequence 7680x4320 supportee; yourcut/engines/mlt/interchange.py:413 plafond 7680x4320; aucun preset 8K dans presets.py (max 4K); yourcut/mcp/server.py:429-442 yourcut.render_create (width/height 16..16384, fps_num/den 1..1000) mais _NOT_WIRED_NOTE l.253-254: moteur non branche, refus write_not_available; yourcut/export/presets.py catalogue ferme 7 presets, max 3840x2160 (l.86), fps_policy='sequence' l.44-50",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): export 8K preset utilisateur 7680x4320 rendu 7680x4320 render_9c2e55ff35d24ae5897c8f88.mp4 / Preuve antérieure: craft/filmcraft/crates/engine/src/tests.rs:184-185 sequence 7680x4320 supportee; yourcut/engines/mlt/interchange.py:413 plafond 7680x4320; aucun preset 8K dans presets.py (max 4K); yourcut/mcp/server.py:429-442 yourcut.render_create (width/height 16..16384, fps_num/den 1..1000) mais _NOT_WIRED_NOTE l.253-254: moteur non branche, refus write_not_available; yourcut/export/presets.py catalogue ferme 7 presets, max 3840x2160 (l.86), fps_policy='sequence' l.44-50",
     "ai_tool": "yourcut.render_create",
     "next_action": "Ajouter preset 8K (7680x4320, codec/bitrate a valider) OU brancher render_create sur FilmCraft export, rendre 1s 8K et ffprobe width/height",
     "created_files": [

@@ -35,9 +35,9 @@
     "id": 29,
     "domain": "1. Gestion des projets et espace de travail",
     "name": "Préférences par projet.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/core/bundle.py:332-352 settings projet valides, new_project(settings) l.596; yourcut/core/read_tools.py project_get renvoie settings; tests bundle+read_tools executes OK (56 tests avec snapshots). Mais aucun outil d'ecriture des preferences projet apres creation.",
-    "ai_tool": "yourcut.project_preferences_get/set (proposes); lecture via yourcut.project_get existant",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): préférences par projet settings relus project_get {\"project_id\": \"yc_01MAGR97F0M2PMBYHBHSWPZ3Q5\", \"name\": \"Vague11 principal\", \"schema_version\": 1, \"revision\": 64, \"settings\": {\"color\": {\"output\": \"rec709\", \"working\": \"rec709\"}, \"export_preset\": \"default\", \"fps\": {\"den\": 1, \"num\": 30}, \"height\": 108 / Preuve antérieure: yourcut/core/bundle.py:332-352 settings projet valides, new_project(settings) l.596; yourcut/core/read_tools.py project_get renvoie settings; tests bundle+read_tools executes OK (56 tests avec snapshots). Mais aucun outil d'ecriture des preferences projet apres creation.",
+    "ai_tool": "yourcut.project_get",
     "next_action": "Ajouter l'ecriture revisionnee des settings projet derriere approbation.",
     "created_files": [
       "yourcut/catalogue/agent_004/spec.json",

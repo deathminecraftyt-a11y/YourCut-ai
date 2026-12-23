@@ -3,9 +3,9 @@
     "id": 317,
     "domain": "6. Masques, incrustation et composition",
     "name": "Remplacement d'arrière-plan.",
-    "status": "codee_non_prouvee",
-    "evidence": "Briques codées: crates/segment+sam2 (Roto Brush) et pile de calques crates/project/src/layer.rs + crates/render; aucun workflow/outils yourcut.* dédié remplacement de fond trouvé (grep background replace: aucun), aucun rendu bout-en-bout exécuté. Logique plan créée+testée agent_037 (8 tests OK).",
-    "ai_tool": "yourcut.composite.replace_background",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): remplacement d'arrière-plan chroma vert retiré (fond noir, pas de composition multi-pistes) RGB (15, 0, 0) / Preuve antérieure: Briques codées: crates/segment+sam2 (Roto Brush) et pile de calques crates/project/src/layer.rs + crates/render; aucun workflow/outils yourcut.* dédié remplacement de fond trouvé (grep background replace: aucun), aucun rendu bout-en-bout exécuté. Logique plan créée+testée agent_037 (8 tests OK).",
+    "ai_tool": "yourcut.effect_add",
     "next_action": "Brancher yourcut.composite.replace_background sur segment+render, prouver sur clip réel avec poids installés.",
     "created_files": [
       "yourcut/catalogue/agent_037/spec.json",

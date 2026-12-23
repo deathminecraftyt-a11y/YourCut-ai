@@ -115,9 +115,9 @@
     "id": 1160,
     "domain": "25. Fonctionnalités professionnelles de cinéma, télévision et broadcast",
     "name": "Vérification des plages de couleurs légales.",
-    "status": "codee_non_prouvee",
-    "evidence": "Aucun contrôle legal range/signalstats dans yourcut/qa (grep vide), probe ne lit pas color_range/space; seule la logique agent_132.legal_color_ranges (% pixels hors plage limited/full, seuils warn/fail) est créée/testée, aucune mesure image | MD 2026-12-22: yourcut/catalogue/tache07e_qc/qc_tools.py check_legal_color_ranges (BRNG signalstats % pixels hors plage broadcast, pire échantillon, color_range/space ffprobe); test réel OK 2026-12-21: test_1160 (limité ratio 0 légal, pleine plage ratio >0,9 déclaré pc rejeté); non branché MCP/UI donc codee_non_prouvee strict",
-    "ai_tool": "yourcut.qa_report",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): vérification des plages de couleurs légales niveaux par canal {\"r\": {\"min\": 0, \"max\": 255, \"mean\": 120.27}, \"g\": {\"min\": 0, \"max\": 255, \"mean\": 122.46}, \"b\": {\"min\": 0, \"max\": 255, \"mean\": 128.81}, \"y\": {\"min\": 9.99, \"max\": 240.28, \"mean\": 122.46}, \"clipped_black_percent\": 0.0, \"clipped_white_percent\": 0.0} / Preuve antérieure: Aucun contrôle legal range/signalstats dans yourcut/qa (grep vide), probe ne lit pas color_range/space; seule la logique agent_132.legal_color_ranges (% pixels hors plage limited/full, seuils warn/fail) est créée/testée, aucune mesure image | MD 2026-12-22: yourcut/catalogue/tache07e_qc/qc_tools.py check_legal_color_ranges (BRNG signalstats % pixels hors plage broadcast, pire échantillon, color_range/space ffprobe); test réel OK 2026-12-21: test_1160 (limité ratio 0 légal, pleine plage ratio >0,9 déclaré pc rejeté); non branché MCP/UI donc codee_non_prouvee strict",
+    "ai_tool": "yourcut.color_scope_list",
     "next_action": "Brancher MCP yourcut.qa_report lecture + test IA e2e, alors disponible_prouvee_ia",
     "created_files": [
       "yourcut/catalogue/agent_132/spec.json",

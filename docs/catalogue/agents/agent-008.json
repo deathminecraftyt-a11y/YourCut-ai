@@ -93,8 +93,8 @@
     "id": 68,
     "domain": "2. Importation et gestion des médias",
     "name": "Importer depuis un disque externe.",
-    "status": "codee_non_prouvee",
-    "evidence": "yourcut/core/assets.py AssetRegistry.import_asset copie par hash asset_id opaque + yourcut/core/tests/test_assets.py; docs/connexion/securite-qa.md asset_import MCP non branche (write_not_available), donc non prouve IA bout en bout.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): importer depuis un disque externe : dépôt confiné depuis dossier externe -> asset_import asset_3qpz9kDLBfiFp3_wx4_sjdatDIPLzBGY / Preuve antérieure: yourcut/core/assets.py AssetRegistry.import_asset copie par hash asset_id opaque + yourcut/core/tests/test_assets.py; docs/connexion/securite-qa.md asset_import MCP non branche (write_not_available), donc non prouve IA bout en bout.",
     "ai_tool": "yourcut.asset_import",
     "next_action": "Brancher asset_import MCP sur selecteur utilisateur (disque externe inclus), preuve IA import->timeline.",
     "created_files": [

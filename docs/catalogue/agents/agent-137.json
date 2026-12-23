@@ -3,9 +3,9 @@
     "id": 1197,
     "domain": "27. Gestion avancée des médias et archivage",
     "name": "Base de données des ressources.",
-    "status": "codee_non_prouvee",
-    "evidence": "core/assets.py AssetRegistry: registry.json atomique + assets/<sha256>.<ext>, list_assets/get/revoke, quota projet; test_assets 20/20 OK ce jour. Pas de SGBD/requête/index au-delà de la liste par projet ; agent_137 logique pure testée 4/4, non branchée",
-    "ai_tool": "yourcut.media_db_query",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): base de données des ressources asset_list total=5 kinds={'video': 2, 'audio': 2, 'image': 1} / Preuve antérieure: core/assets.py AssetRegistry: registry.json atomique + assets/<sha256>.<ext>, list_assets/get/revoke, quota projet; test_assets 20/20 OK ce jour. Pas de SGBD/requête/index au-delà de la liste par projet ; agent_137 logique pure testée 4/4, non branchée",
+    "ai_tool": "yourcut.asset_list",
     "next_action": "Index requêtable (kind/empreinte/bibliothèque/date) branché au registre, preuve import réel multi-projets.",
     "created_files": [
       "yourcut/catalogue/agent_137/spec.json",

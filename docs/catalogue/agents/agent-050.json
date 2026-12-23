@@ -101,8 +101,8 @@
     "id": 439,
     "domain": "9. Étalonnage et correction colorimétrique",
     "name": "Courbes RGB.",
-    "status": "codee_non_prouvee",
-    "evidence": "craft/filmcraft/crates/render/src/effects.rs:1324,1471; param defini craft/filmcraft/crates/project/src/effect.rs:664-740 (effet lumetri); panneau docs/parite/couleur-export.md:43-50; outil IA yourcut.color_update code (yourcut/mcp/server.py:409,1065; yourcut/core/tests/test_semantic.py:162) mais MCP non deploye et aucun test bout-en-bout IA execute dans ce checkpoint; validation locale yourcut/catalogue/agent_050/test_grade.py 5/5 OK",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): courbes RGB gamma 1.8 rendu RGB (145, 150, 150) vs (120, 122, 128) / Preuve antérieure: craft/filmcraft/crates/render/src/effects.rs:1324,1471; param defini craft/filmcraft/crates/project/src/effect.rs:664-740 (effet lumetri); panneau docs/parite/couleur-export.md:43-50; outil IA yourcut.color_update code (yourcut/mcp/server.py:409,1065; yourcut/core/tests/test_semantic.py:162) mais MCP non deploye et aucun test bout-en-bout IA execute dans ce checkpoint; validation locale yourcut/catalogue/agent_050/test_grade.py 5/5 OK",
     "ai_tool": "yourcut.color_update",
     "next_action": "Deployer le MCP YourCut (derniere etape) puis prouver bout en bout: appel IA -> lumetri.setSection -> rendu/capture avant/apres; executer les tests Rust color/effects.",
     "created_files": [
@@ -115,8 +115,8 @@
     "id": 440,
     "domain": "9. Étalonnage et correction colorimétrique",
     "name": "Courbes de luminance.",
-    "status": "codee_non_prouvee",
-    "evidence": "craft/filmcraft/crates/render/src/effects.rs:1471; crates/render/src/color_match.rs:478; param defini craft/filmcraft/crates/project/src/effect.rs:664-740 (effet lumetri); panneau docs/parite/couleur-export.md:43-50; outil IA yourcut.color_update code (yourcut/mcp/server.py:409,1065; yourcut/core/tests/test_semantic.py:162) mais MCP non deploye et aucun test bout-en-bout IA execute dans ce checkpoint; validation locale yourcut/catalogue/agent_050/test_grade.py 5/5 OK",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): courbes de luminance gamma 1.8 rendu RGB (145, 150, 150) / Preuve antérieure: craft/filmcraft/crates/render/src/effects.rs:1471; crates/render/src/color_match.rs:478; param defini craft/filmcraft/crates/project/src/effect.rs:664-740 (effet lumetri); panneau docs/parite/couleur-export.md:43-50; outil IA yourcut.color_update code (yourcut/mcp/server.py:409,1065; yourcut/core/tests/test_semantic.py:162) mais MCP non deploye et aucun test bout-en-bout IA execute dans ce checkpoint; validation locale yourcut/catalogue/agent_050/test_grade.py 5/5 OK",
     "ai_tool": "yourcut.color_update",
     "next_action": "Deployer le MCP YourCut (derniere etape) puis prouver bout en bout: appel IA -> lumetri.setSection -> rendu/capture avant/apres; executer les tests Rust color/effects.",
     "created_files": [

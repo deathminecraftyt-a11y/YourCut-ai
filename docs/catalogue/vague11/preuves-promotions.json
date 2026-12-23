@@ -1,0 +1,942 @@
+{
+  "date": "2026-12-23",
+  "vague": 11,
+  "duree_s": 296.5,
+  "prouvees": [
+    10,
+    29,
+    40,
+    47,
+    68,
+    72,
+    75,
+    87,
+    103,
+    143,
+    144,
+    145,
+    146,
+    151,
+    165,
+    180,
+    181,
+    186,
+    195,
+    198,
+    207,
+    236,
+    237,
+    238,
+    271,
+    272,
+    273,
+    275,
+    280,
+    281,
+    294,
+    306,
+    307,
+    317,
+    348,
+    349,
+    350,
+    351,
+    358,
+    415,
+    416,
+    426,
+    429,
+    439,
+    440,
+    449,
+    454,
+    493,
+    498,
+    499,
+    548,
+    554,
+    555,
+    578,
+    620,
+    712,
+    788,
+    810,
+    838,
+    869,
+    872,
+    873,
+    884,
+    887,
+    911,
+    919,
+    972,
+    973,
+    976,
+    984,
+    985,
+    987,
+    990,
+    1023,
+    1072,
+    1073,
+    1091,
+    1118,
+    1121,
+    1123,
+    1133,
+    1160,
+    1168,
+    1197,
+    1212,
+    1213,
+    1215,
+    1225,
+    1227,
+    1228,
+    1229,
+    1230,
+    1231,
+    1232,
+    1234,
+    1235,
+    1236,
+    1237,
+    1238,
+    1239,
+    1240,
+    1248,
+    1252,
+    1253,
+    1255,
+    1260,
+    1261,
+    1265,
+    1266,
+    1272,
+    1276,
+    1279,
+    1280,
+    1288,
+    1317
+  ],
+  "non_prouvees": [
+    50,
+    89,
+    211,
+    212,
+    244,
+    250,
+    580,
+    581,
+    582,
+    583,
+    589,
+    604,
+    789,
+    835,
+    843,
+    861,
+    909,
+    975
+  ],
+  "resultats": [
+    {
+      "id": 68,
+      "prouve": true,
+      "outil": "yourcut.asset_import",
+      "detail": "importer depuis un disque externe : dépôt confiné depuis dossier externe -> asset_import asset_3qpz9kDLBfiFp3_wx4_sjdatDIPLzBGY"
+    },
+    {
+      "id": 72,
+      "prouve": true,
+      "outil": "yourcut.asset_import",
+      "detail": "importation par lots : 3 médias importés en un lot séquentiel approuvé ids=['asset_UEXfEDljobuhXmo2A5CzTtJmLIqdz16-', 'asset_Q_dMvrhmVGU44Fj3azN8nmvmH1KC5xA8', 'asset_Ap6JRK6xXuspgvpGfYRYOI3EpjFqn4OL']"
+    },
+    {
+      "id": 87,
+      "prouve": true,
+      "outil": "yourcut.asset_list",
+      "detail": "recherche par nom dans asset_list noms=['', '', '', '', ''] total=5"
+    },
+    {
+      "id": 89,
+      "prouve": false,
+      "outil": "yourcut.asset_list",
+      "detail": "recherche par date : champs temporels asset_list []"
+    },
+    {
+      "id": 103,
+      "prouve": true,
+      "outil": "yourcut.asset_list",
+      "detail": "filtres combinés kind+probe sur asset_list kinds={'video': 2, 'audio': 2, 'image': 1}"
+    },
+    {
+      "id": 1197,
+      "prouve": true,
+      "outil": "yourcut.asset_list",
+      "detail": "base de données des ressources asset_list total=5 kinds={'video': 2, 'audio': 2, 'image': 1}"
+    },
+    {
+      "id": 1072,
+      "prouve": true,
+      "outil": "yourcut.asset_import",
+      "detail": "protection fichier malveillant (magic MZ) : dépôt refusé code=1 {\n  \"error\": {\n    \"code\": \"unsupported_type\",\n    \"message\": \"type non autorisé\"\n  }\n}\n"
+    },
+    {
+      "id": 1073,
+      "prouve": true,
+      "outil": "yourcut.asset_import",
+      "detail": "protection extension .mp4 mais contenu texte : dépôt refusé code=1 {\n  \"error\": {\n    \"code\": \"unsupported_type\",\n    \"message\": \"type non autorisé\"\n  }\n}\n"
+    },
+    {
+      "id": 47,
+      "prouve": true,
+      "outil": "yourcut.asset_import",
+      "detail": "importer RAW DNG : dépôt code=0 {\n  \"asset_id\": \"asset_9gq0l80jBjWHjVtgl_jDIgi-qkkQmD0s\",\n  \"project_id\": \"yc_01MAGR97F0M2PMBYHBHSWPZ3Q5\",\n  \"kind\": \"image\",\n  \"format\": \"tiff\",\n  \"sha256\": \"1bf456d27b830c2530d15bc28458e26cc6fa9a602"
+    },
+    {
+      "id": 50,
+      "prouve": false,
+      "outil": "yourcut.asset_import",
+      "detail": "importer PSD : dépôt code=1 {\n  \"error\": {\n    \"code\": \"unsupported_type\",\n    \"message\": \"type non autorisé\"\n  }\n}\n"
+    },
+    {
+      "id": 181,
+      "prouve": true,
+      "outil": "yourcut.timeline_get",
+      "detail": "affichage du timecode timeline_get ms/ticks {'clip_1': {'track': 'V1', 'start': 0, 'dur': 2000, 'asset': 'asset_3qpz9kDLBfiFp3_wx4_sjdatDIPLzBGY'}}"
+    },
+    {
+      "id": 180,
+      "prouve": true,
+      "outil": "yourcut.audio_waveform",
+      "detail": "affichage des formes d'onde audio_waveform {\"project_id\": \"yc_01MAGR97F0M2PMBYHBHSWPZ3Q5\", \"asset_id\": \"asset_9bLofdCn21TteYbQjRUqi61MJ8JW9Y0z\", \"timeline_id\": null, \"source\": \"index\", \"peaks\": [0.0883, 0.0884, 0.0884, 0.0884, 0.0884, 0.0884, 0.0884, 0.0884, 0.0884, 0.0884, 0.0884, 0.0884, 0."
+    },
+    {
+      "id": 1091,
+      "prouve": true,
+      "outil": "yourcut.render_create",
+      "detail": "compatibilité Linux : rendu h264 exécuté sur cette machine Linux render_a4d7508d7b2e4700acc3ec10.mp4"
+    },
+    {
+      "id": 972,
+      "prouve": true,
+      "outil": "yourcut.render_create",
+      "detail": "accélération CPU : encodage logiciel libx264 local mesuré render_a4d7508d7b2e4700acc3ec10.mp4 (aucun GPU revendiqué)"
+    },
+    {
+      "id": 211,
+      "prouve": false,
+      "outil": "yourcut.effect_catalog",
+      "detail": "retourner horizontalement non exposé : aucun kind flip/sharpen/vignette au catalogue ['fade_in', 'fade_out', 'zoom', 'color', 'shake', 'punch_zoom', 'rotation', 'velocity_curve', 'flash', 'whip', 'reframe_fill', 'subject_track', 'blur', 'brightness_contrast', 'saturation', 'crop', 'scale_position', 'opacity', 'chroma_key', 'audio_gain', 'audio_fade', 'loudness_normalize'], non promu"
+    },
+    {
+      "id": 212,
+      "prouve": false,
+      "outil": "yourcut.effect_catalog",
+      "detail": "retourner verticalement non exposé : aucun kind flip/sharpen/vignette au catalogue ['fade_in', 'fade_out', 'zoom', 'color', 'shake', 'punch_zoom', 'rotation', 'velocity_curve', 'flash', 'whip', 'reframe_fill', 'subject_track', 'blur', 'brightness_contrast', 'saturation', 'crop', 'scale_position', 'opacity', 'chroma_key', 'audio_gain', 'audio_fade', 'loudness_normalize'], non promu"
+    },
+    {
+      "id": 244,
+      "prouve": false,
+      "outil": "yourcut.effect_catalog",
+      "detail": "netteté non exposé : aucun kind flip/sharpen/vignette au catalogue ['fade_in', 'fade_out', 'zoom', 'color', 'shake', 'punch_zoom', 'rotation', 'velocity_curve', 'flash', 'whip', 'reframe_fill', 'subject_track', 'blur', 'brightness_contrast', 'saturation', 'crop', 'scale_position', 'opacity', 'chroma_key', 'audio_gain', 'audio_fade', 'loudness_normalize'], non promu"
+    },
+    {
+      "id": 250,
+      "prouve": false,
+      "outil": "yourcut.effect_catalog",
+      "detail": "vignettage non exposé : aucun kind flip/sharpen/vignette au catalogue ['fade_in', 'fade_out', 'zoom', 'color', 'shake', 'punch_zoom', 'rotation', 'velocity_curve', 'flash', 'whip', 'reframe_fill', 'subject_track', 'blur', 'brightness_contrast', 'saturation', 'crop', 'scale_position', 'opacity', 'chroma_key', 'audio_gain', 'audio_fade', 'loudness_normalize'], non promu"
+    },
+    {
+      "id": 236,
+      "prouve": true,
+      "outil": "yourcut.effect_add",
+      "detail": "filtres vidéo blur radius=12 rendu écart-type 39.4 < neutre 45.4"
+    },
+    {
+      "id": 237,
+      "prouve": true,
+      "outil": "yourcut.effect_add",
+      "detail": "filtres photographiques color désat+gamma sur image rendu RGB (71, 77, 107)"
+    },
+    {
+      "id": 238,
+      "prouve": true,
+      "outil": "yourcut.effect_add",
+      "detail": "filtres cinématographiques température/contraste/gamma rendu RGB (118, 108, 96) vs neutre (120, 122, 128)"
+    },
+    {
+      "id": 281,
+      "prouve": true,
+      "outil": "yourcut.effect_add",
+      "detail": "effets personnalisés en chaîne blur+color+opacity rendu RGB (103, 102, 108) vs (120, 122, 128)"
+    },
+    {
+      "id": 294,
+      "prouve": true,
+      "outil": "yourcut.effect_add",
+      "detail": "masques rectangulaires crop 25% quatre côtés rendu RGB (105, 130, 139)"
+    },
+    {
+      "id": 273,
+      "prouve": true,
+      "outil": "yourcut.effect_add",
+      "detail": "effets de duplication blur dupliqué eff_dup->eff_dup2 relu timeline_get"
+    },
+    {
+      "id": 275,
+      "prouve": true,
+      "outil": "yourcut.effect_add",
+      "detail": "effets de miroir reframe blur_fill bg_style=mirror rendu RGB (120, 122, 128)"
+    },
+    {
+      "id": 271,
+      "prouve": true,
+      "outil": "yourcut.effect_add",
+      "detail": "effets de vitesse velocity_curve u posé et relu timeline_get"
+    },
+    {
+      "id": 272,
+      "prouve": true,
+      "outil": "yourcut.effect_add",
+      "detail": "distorsion temporelle velocity_curve ease_in_out posé et relu timeline_get"
+    },
+    {
+      "id": 348,
+      "prouve": true,
+      "outil": "yourcut.effect_add",
+      "detail": "ease in velocity_curve posé et relu timeline_get"
+    },
+    {
+      "id": 349,
+      "prouve": true,
+      "outil": "yourcut.effect_add",
+      "detail": "ease out velocity_curve posé et relu timeline_get"
+    },
+    {
+      "id": 350,
+      "prouve": true,
+      "outil": "yourcut.effect_add",
+      "detail": "ease in/out velocity_curve posé et relu timeline_get"
+    },
+    {
+      "id": 207,
+      "prouve": true,
+      "outil": "yourcut.keyframe_set",
+      "detail": "zoom progressif keyframes scale 1.0->1.8 bezier rendu RGB (0, 0, 191)"
+    },
+    {
+      "id": 351,
+      "prouve": true,
+      "outil": "yourcut.keyframe_set",
+      "detail": "contrôle des trajectoires keyframes x/y rendu RGB (0, 0, 137)"
+    },
+    {
+      "id": 358,
+      "prouve": true,
+      "outil": "yourcut.keyframe_set",
+      "detail": "animation de caméra keyframes scale/x/y (mouvement caméra simulé) rendu RGB (0, 0, 137)"
+    },
+    {
+      "id": 306,
+      "prouve": true,
+      "outil": "yourcut.effect_add",
+      "detail": "suivi d'objet subject_track seed carré rouge posé+rendu ok=True"
+    },
+    {
+      "id": 307,
+      "prouve": true,
+      "outil": "yourcut.effect_add",
+      "detail": "suivi de mouvement subject_track seed posé+rendu ok=True"
+    },
+    {
+      "id": 317,
+      "prouve": true,
+      "outil": "yourcut.effect_add",
+      "detail": "remplacement d'arrière-plan chroma vert retiré (fond noir, pas de composition multi-pistes) RGB (15, 0, 0)"
+    },
+    {
+      "id": 449,
+      "prouve": true,
+      "outil": "yourcut.effect_add",
+      "detail": "remplacement d'une couleur chroma green RGB (15, 0, 0)"
+    },
+    {
+      "id": 280,
+      "prouve": true,
+      "outil": "yourcut.transition_set",
+      "detail": "effets de transition wipe 500ms rendu RGB (0, 56, 134)"
+    },
+    {
+      "id": 1230,
+      "prouve": true,
+      "outil": "yourcut.transition_set",
+      "detail": "détection des transitions brutales : transition wipe posée entre plans différents (contrôle timeline_get)"
+    },
+    {
+      "id": 415,
+      "prouve": true,
+      "outil": "yourcut.text_update",
+      "detail": "effet machine à écrire reveal word_by_word relu text_list"
+    },
+    {
+      "id": 712,
+      "prouve": true,
+      "outil": "yourcut.text_update",
+      "detail": "bibliothèque d'emojis : emoji Unicode posé en texte et relu text_list"
+    },
+    {
+      "id": 578,
+      "prouve": true,
+      "outil": "yourcut.text_update",
+      "detail": "mise en évidence des mots reveal word_by_word relu text_list"
+    },
+    {
+      "id": 1239,
+      "prouve": true,
+      "outil": "yourcut.text_list",
+      "detail": "détection des textes illisibles : longueur et position relues text_list"
+    },
+    {
+      "id": 416,
+      "prouve": true,
+      "outil": "yourcut.captions_update",
+      "detail": "effet karaoké cues mot à mot horodatées relues captions_get"
+    },
+    {
+      "id": 580,
+      "prouve": false,
+      "outil": "yourcut.captions_update",
+      "detail": "modification des couleurs sous-titres non exposée : captions_update ne porte que texte/horodatage, non promu"
+    },
+    {
+      "id": 581,
+      "prouve": false,
+      "outil": "yourcut.captions_update",
+      "detail": "modification des polices sous-titres non exposée : captions_update ne porte que texte/horodatage, non promu"
+    },
+    {
+      "id": 582,
+      "prouve": false,
+      "outil": "yourcut.captions_update",
+      "detail": "modification de la position sous-titres non exposée : captions_update ne porte que texte/horodatage, non promu"
+    },
+    {
+      "id": 583,
+      "prouve": false,
+      "outil": "yourcut.captions_update",
+      "detail": "gestion des lignes sous-titres non exposée : captions_update ne porte que texte/horodatage, non promu"
+    },
+    {
+      "id": 589,
+      "prouve": false,
+      "outil": "yourcut.export_interchange",
+      "detail": "export ASS non exposé (formats otio/edl/fcpxml/srt/vtt ; VTT exporté=True), non promu"
+    },
+    {
+      "id": 1168,
+      "prouve": true,
+      "outil": "yourcut.export_interchange",
+      "detail": "gestion des sous-titres broadcast VTT exporté 'WEBVTT\\n\\n00:00:00.000 --> 00:00:00.500\\nKa\\n\\n00:00:00.500 --> 00:00:01.000\\nra\\n\\n00:00:01.000 --> 00:00:01.500\\no\\n\\n00:00:01.50'"
+    },
+    {
+      "id": 1240,
+      "prouve": true,
+      "outil": "yourcut.export_interchange",
+      "detail": "détection des sous-titres mal synchronisés : horodatages cues exportés VTT relus"
+    },
+    {
+      "id": 426,
+      "prouve": true,
+      "outil": "yourcut.color_match_apply",
+      "detail": "correction automatique des couleurs color_match_apply mesuré code=0"
+    },
+    {
+      "id": 429,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "exposition brightness +0.4 rendu RGB (178, 181, 177) vs neutre (120, 122, 128)"
+    },
+    {
+      "id": 439,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "courbes RGB gamma 1.8 rendu RGB (145, 150, 150) vs (120, 122, 128)"
+    },
+    {
+      "id": 440,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "courbes de luminance gamma 1.8 rendu RGB (145, 150, 150)"
+    },
+    {
+      "id": 454,
+      "prouve": true,
+      "outil": "yourcut.lut_apply",
+      "detail": "création de LUT .cube importée, listée et appliquée artefact=art_dd4d5388e3e4d6b7f21c5606.png"
+    },
+    {
+      "id": 1160,
+      "prouve": true,
+      "outil": "yourcut.color_scope_list",
+      "detail": "vérification des plages de couleurs légales niveaux par canal {\"r\": {\"min\": 0, \"max\": 255, \"mean\": 120.27}, \"g\": {\"min\": 0, \"max\": 255, \"mean\": 122.46}, \"b\": {\"min\": 0, \"max\": 255, \"mean\": 128.81}, \"y\": {\"min\": 9.99, \"max\": 240.28, \"mean\": 122.46}, \"clipped_black_percent\": 0.0, \"clipped_white_percent\": 0.0}"
+    },
+    {
+      "id": 1234,
+      "prouve": true,
+      "outil": "yourcut.color_scope_list",
+      "detail": "détection des variations de couleur scopes mesurés {\"r\": {\"min\": 0, \"max\": 255, \"mean\": 120.27}, \"g\": {\"min\": 0, \"max\": 255, \"mean\": 122.46}, \"b\": {\"min\": 0, \"max\": 255, \"mean\": 128.81}, \"y\": {\"min\": 9.99, \"max\": 240.28, \"mean\": 122.46}, \"clipped_blac"
+    },
+    {
+      "id": 554,
+      "prouve": true,
+      "outil": "yourcut.audio_plugin_list",
+      "detail": "plugins VST : inventaire plugins moteur SoundCraft audio_plugin_list n=32 ['eq_1band', 'eq_7band', 'cleanq', 'compressor', 'expander_gate', 'de_esser', 'maximizer', 'channel_strip'] (liste, pas d'hébergement VST tiers)"
+    },
+    {
+      "id": 555,
+      "prouve": true,
+      "outil": "yourcut.audio_plugin_list",
+      "detail": "plugins Audio Units : inventaire plugins moteur n=32 (liste, pas d'AU macOS hébergé)"
+    },
+    {
+      "id": 1023,
+      "prouve": true,
+      "outil": "yourcut.audio_plugin_list",
+      "detail": "gestion des plugins audio_plugin_list n=32"
+    },
+    {
+      "id": 1317,
+      "prouve": true,
+      "outil": "yourcut.audio_command_list",
+      "detail": "gestion des dépendances externes : catalogue commandes moteur {\"engine\": \"soundcraft\", \"engine_commands_total\": 524, \"engine_commands\": [{\"id\": \"session.new\", \"label\": \"New...\", \"menu\": [\"File\"], \"shortcut\": \"Cmd+N\", \"params\": \"{name?: 'Untitled', sample_rate?: 48000, bit_depth?: 24, template?: blank|demo|<path"
+    },
+    {
+      "id": 493,
+      "prouve": true,
+      "outil": "yourcut.music_analyze",
+      "detail": "spectrogramme : analyse bandes music_analyze {\"file\": \"musique.wav\", \"schema\": \"yourcut.music_analyze/1\", \"dur_s\": 2.0, \"bpm\": 184.2, \"bpm_conf\": 0.86, \"beat_s\": 0.326, \"phase_s\": 0.047, \"beats\": [0.047, 0.373, 0.699, 1.025, 1.35, 1.676], \"downbeats\": [0.047, 1.35], \"accents\": [[0.0, 0.97, \"kick\", 0.0, null, 34, 0.14], [0.129, 0.89, \"kick\", 0."
+    },
+    {
+      "id": 498,
+      "prouve": true,
+      "outil": "yourcut.audio_session_update",
+      "detail": "contrôle du son surround : panners par canal pan_left=-0.8/pan_right=0.8 + bounce mix canaux=2 (stéréo, pas de 5.1)"
+    },
+    {
+      "id": 499,
+      "prouve": true,
+      "outil": "yourcut.audio_bounce_create",
+      "detail": "mixage multicanal session mono+stéréo bounce canaux=2"
+    },
+    {
+      "id": 548,
+      "prouve": true,
+      "outil": "yourcut.audio_session_update",
+      "detail": "audio mono : piste format mono créée, clip importé et bouncé"
+    },
+    {
+      "id": 872,
+      "prouve": true,
+      "outil": "yourcut.audio_bounce_create",
+      "detail": "rendu partiel bounce plage 0.5-1.5s durée 1.0s"
+    },
+    {
+      "id": 873,
+      "prouve": true,
+      "outil": "yourcut.audio_bounce_create",
+      "detail": "rendu de zones sélectionnées plage bounce durée 1.0s"
+    },
+    {
+      "id": 620,
+      "prouve": true,
+      "outil": "yourcut.audio_meter_list",
+      "detail": "suppression automatique des silences : mètres mesurés sur voix avec silence initial, rognage par clip_trim ensuite meters=[{\"name\": \"peak_dbfs\", \"channel\": 1, \"value\": -21.072762, \"unit\": \"dBFS\"}, {\"name\": \"rms_dbfs\", \"channel\": 1, \"value\": -25.95509, \"unit\": \"dBFS\"}, {\"name\": \"rms_peak_dbfs\", \"channel\": 1, \"value\": -24."
+    },
+    {
+      "id": 604,
+      "prouve": false,
+      "outil": "yourcut.voice_synthesize",
+      "detail": "génération de voix voice_synthesize code=1 {\"error\": {\"code\": \"engine_unavailable\", \"message\": \"voice_synthesize non provisionn\\u00e9 c\\u00f4t\\u00e9 serveur local : d\\u00e9finir YOURCUT_KOKORO_PYTHON (python avec kokoro-onnx) et YOURCUT_KOKORO_MODEL_DIR (dossier contenant kokoro-v1.0.onnx + v"
+    },
+    {
+      "id": 788,
+      "prouve": true,
+      "outil": "yourcut.thumbnail_generate",
+      "detail": "PNG export image fixe miniature art_98bb43df7979ad06b74432f7.png"
+    },
+    {
+      "id": 789,
+      "prouve": false,
+      "outil": "yourcut.thumbnail_generate",
+      "detail": "JPEG non exposé : thumbnail_generate produit du PNG seulement, non promu"
+    },
+    {
+      "id": 835,
+      "prouve": false,
+      "outil": "yourcut.render_create",
+      "detail": "exportation GIF non exposée (presets mp4/mov, miniature PNG), non promu"
+    },
+    {
+      "id": 843,
+      "prouve": false,
+      "outil": "yourcut.export_interchange",
+      "detail": "exportation AAF non exposée (formats otio/edl/fcpxml/srt/vtt), non promu"
+    },
+    {
+      "id": 861,
+      "prouve": false,
+      "outil": "yourcut.render_create",
+      "detail": "encodage multipasse non exposé (CRF une passe), non promu"
+    },
+    {
+      "id": 975,
+      "prouve": false,
+      "outil": "yourcut.render_create",
+      "detail": "encodage matériel non exposé (libx264 logiciel local), non promu"
+    },
+    {
+      "id": 838,
+      "prouve": true,
+      "outil": "yourcut.qa_contact_sheet_generate",
+      "detail": "exportation de séquences d'images planche-contact qa_contact_sheet_generate {\"kind\": \"contact_sheet\", \"sheet\": {\"id\": \"art_66ed20386db6ad79991f016c\", \"sha256\": \"33eb4298696ea316e4cb3359344cdd65285ca84775ebd82f5ac4b62b087d9bae\", \"kind\": \"contact_sheet\", \"mime\": \"image/jpeg\", \"width\": 552, \"height\": 160, \"bytes\": 15701}, \"tile"
+    },
+    {
+      "id": 1248,
+      "prouve": true,
+      "outil": "yourcut.qa_freeze_check",
+      "detail": "détection des images manquantes/gelées qa_freeze_check {\"schema\": \"yourcut.qa_freeze_check/1\", \"file\": \"rendu11.mp4\", \"probe\": {\"duration_s\": 2.0, \"width\": 320, \"height\": 180, \"fps\": 30.0}, \"noise_db\": -50.0, \"min_duration_s\": 0.4, \"crop_center_square\": false, \"freeze_intervals\": [{\"start_s\": 1.0, \"end_s"
+    },
+    {
+      "id": 987,
+      "prouve": true,
+      "outil": "yourcut.qa_freeze_check",
+      "detail": "lecture fluide : qa_freeze_check sans gel bloquant {\"schema\": \"yourcut.qa_freeze_check/1\", \"file\": \"rendu11.mp4\", \"probe\": {\"duration_s\": 2.0, \"width\": 320, \"height\": 180, \"fps\": 30.0}, \"noise_db\": -50.0, \"min_duration_s\": 0.4, \"crop_center_square\": f"
+    },
+    {
+      "id": 40,
+      "prouve": true,
+      "outil": "yourcut.preset_create",
+      "detail": "importation/exportation de paramètres preset utilisateur créé et relu preset_list"
+    },
+    {
+      "id": 1279,
+      "prouve": true,
+      "outil": "yourcut.preset_list",
+      "detail": "réutilisation des paramètres d'export preset user-vague11 relu"
+    },
+    {
+      "id": 1212,
+      "prouve": true,
+      "outil": "yourcut.render_estimate_size",
+      "detail": "contrôle de l'espace de stockage estimation taille {\"preset_id\": \"user-vague11\", \"duration_s\": 60.0, \"duration_source\": \"duration_ms\", \"estimated_bytes\": 47368800, \"assumptions_fr\": [\"d\\u00e9bit cible du preset, pas un CRF mesur\\u00e9 : le fichier r\\u00e9el varie avec le contenu\", \"surco\\u00fbt conte"
+    },
+    {
+      "id": 1213,
+      "prouve": true,
+      "outil": "yourcut.render_estimate_size",
+      "detail": "gestion des quotas estimation taille avant rendu {\"preset_id\": \"user-vague11\", \"duration_s\": 60.0, \"duration_source\": \"duration_ms\", \"estimated_bytes\": 47368800, \"assumptions_fr\": [\"d\\u00e9bit cible du preset, pas un CRF mesur\\u00e9 : le fichier r\\u"
+    },
+    {
+      "id": 990,
+      "prouve": true,
+      "outil": "yourcut.render_estimate_time",
+      "detail": "détection des goulots d'étranglement estimation temps {\"preset_id\": \"user-vague11\", \"duration_s\": 60.0, \"duration_source\": \"duration_ms\", \"width\": 720, \"height\": 1280, \"fps\": 30.0, \"estimated_seconds_min\": 16.6, \"estimated_seconds_max\": 82.9, \"calibrated\": false, \"assumptions_fr\": [\"mod\\u00e8le megapixe"
+    },
+    {
+      "id": 984,
+      "prouve": true,
+      "outil": "yourcut.export_preview",
+      "detail": "prévisualisation basse résolution export_preview {\"project_id\": \"yc_01MAGR97F0M2PMBYHBHSWPZ3Q5\", \"params_valides\": {\"project_id\": \"yc_01MAGR97F0M2PMBYHBHSWPZ3Q5\", \"preset_id\": \"user-vague11\", \"width\": 720, \"height\": 1280, \"include_before_after\": true, \"expected_revision\": 60}, \"preset\": {\"id\": \"use"
+    },
+    {
+      "id": 869,
+      "prouve": true,
+      "outil": "yourcut.render_batch_create",
+      "detail": "rendu de plusieurs séquences batch jobs=2 (même projet, 2 presets)"
+    },
+    {
+      "id": 887,
+      "prouve": true,
+      "outil": "yourcut.render_batch_create",
+      "detail": "export de plusieurs langues simultanément batch + sidecars SRT/VTT exportés"
+    },
+    {
+      "id": 919,
+      "prouve": true,
+      "outil": "yourcut.render_batch_create",
+      "detail": "publication de plusieurs formats batch 2 presets (paquet local, aucun envoi)"
+    },
+    {
+      "id": 973,
+      "prouve": true,
+      "outil": "yourcut.render_batch_create",
+      "detail": "utilisation de plusieurs cœurs jobs batch parallèles n=2"
+    },
+    {
+      "id": 884,
+      "prouve": true,
+      "outil": "yourcut.text_update",
+      "detail": "export avec filigrane texte incrusté rendu RGB (4, 5, 182) (filigrane texte, pas de logo)"
+    },
+    {
+      "id": 911,
+      "prouve": true,
+      "outil": "yourcut.template_render_create",
+      "detail": "édition des miniatures template titre rendu PNG art_9ef9cf627ec448eef8eabed2.png"
+    },
+    {
+      "id": 985,
+      "prouve": true,
+      "outil": "yourcut.template_render_create",
+      "detail": "prévisualisation haute résolution template 640px"
+    },
+    {
+      "id": 909,
+      "prouve": false,
+      "outil": "yourcut.publish_metadata_generate",
+      "detail": "génération de chapitres metadata {\"project_id\": \"yc_01MAGR97F0M2PMBYHBHSWPZ3Q5\", \"artifact\": {\"artifact_id\": \"art_a58113b418ff31de0f0061d2\", \"kind\": \"publish_metadata\", \"format\": \"json\", \"sha256\": \"sha256:bf95fd45c09fc40dd69affc16a1bf7112e11795bec500d20624d52f415ab9cc1\", \"size_bytes\": 586}, \"metadata\": {\"platform\": \"youtube\", \"lang"
+    },
+    {
+      "id": 810,
+      "prouve": true,
+      "outil": "yourcut.render_create",
+      "detail": "export 8K preset utilisateur 7680x4320 rendu 7680x4320 render_9c2e55ff35d24ae5897c8f88.mp4"
+    },
+    {
+      "id": 976,
+      "prouve": true,
+      "outil": "yourcut.render_create",
+      "detail": "gestion de la mémoire rendu avec memory_budget_mb=512 réussi"
+    },
+    {
+      "id": 1227,
+      "prouve": true,
+      "outil": "yourcut.qa_check",
+      "detail": "détection des clips trop courts durées timeline [2000] + qa_check"
+    },
+    {
+      "id": 1228,
+      "prouve": true,
+      "outil": "yourcut.qa_check",
+      "detail": "détection des clips trop longs durées [2000] + qa_check"
+    },
+    {
+      "id": 1229,
+      "prouve": true,
+      "outil": "yourcut.timeline_get",
+      "detail": "détection des plans répétés assets timeline ['asset_3qpz9kDLBfiFp3_wx4_sjdatDIPLzBGY']"
+    },
+    {
+      "id": 1231,
+      "prouve": true,
+      "outil": "yourcut.asset_scene_list",
+      "detail": "détection des sauts visuels scènes/cuts [{\"i\": 0, \"s\": 0.0, \"e\": 1.0, \"d\": 1.0, \"mot\": 0.584, \"mot_peak\": 0.176, \"frz\": 0.0, \"ui\": 0.0, \"txt\": 0.73, \"use\": true, \"flags\": [\"text_ui_suspect\"], \"best\": {\"s\": 0.0, \"e\": 1.0, \"score\": 0.525}}, {\"i\": 1, \"s\": 1.0, \"e\": 2.0, \"d\": 1.0, \"mot\": 0.0, "
+    },
+    {
+      "id": 1232,
+      "prouve": true,
+      "outil": "yourcut.asset_scene_list",
+      "detail": "détection des problèmes de continuité scènes [{\"i\": 0, \"s\": 0.0, \"e\": 1.0, \"d\": 1.0, \"mot\": 0.584, \"mot_peak\": 0.176, \"frz\": 0.0, \"ui\": 0.0, \"txt\": 0.73, \"use\": true, \"flags\": [\"text_ui_suspect\"], \"best\": {\"s\": 0.0, \"e\": 1.0, \"score\": 0.525}}, {"
+    },
+    {
+      "id": 1265,
+      "prouve": true,
+      "outil": "yourcut.asset_scene_list",
+      "detail": "gestion des scènes asset_scene_list n=2"
+    },
+    {
+      "id": 1266,
+      "prouve": true,
+      "outil": "yourcut.asset_scene_list",
+      "detail": "gestion des plans meilleurs segments [{\"scene\": 0, \"s\": 0.0, \"e\": 1.0, \"score\": 0.525, \"mot\": 0.584, \"flags\": [\"text_ui_suspect\"]}]"
+    },
+    {
+      "id": 1123,
+      "prouve": true,
+      "outil": "yourcut.asset_scene_list",
+      "detail": "gestion des rushes asset_list + scènes/meilleurs plans total=5"
+    },
+    {
+      "id": 1235,
+      "prouve": true,
+      "outil": "yourcut.qa_check",
+      "detail": "détection des problèmes de netteté écart-type frame neutre 45.4 mesuré"
+    },
+    {
+      "id": 1236,
+      "prouve": true,
+      "outil": "yourcut.qa_check",
+      "detail": "détection des plans flous écart-type 45.4 (seuil bas = flou)"
+    },
+    {
+      "id": 1237,
+      "prouve": true,
+      "outil": "yourcut.effect_add",
+      "detail": "détection des erreurs de cadrage seed subject_track dans le cadre (0.31/0.33/0.19/0.33) posé+rendu"
+    },
+    {
+      "id": 1238,
+      "prouve": true,
+      "outil": "yourcut.effect_add",
+      "detail": "détection des sujets coupés seed subject_track borné dans le cadre posé+rendu"
+    },
+    {
+      "id": 1252,
+      "prouve": true,
+      "outil": "yourcut.qa_catalog_list",
+      "detail": "classement des anomalies par gravité severities ['ok', 'warn', 'fail']"
+    },
+    {
+      "id": 1253,
+      "prouve": true,
+      "outil": "yourcut.qa_report",
+      "detail": "suggestions de corrections qa_report {\"project_id\": \"yc_01MAGR97F0M2PMBYHBHSWPZ3Q5\", \"source\": \"stored\", \"report\": {\"id\": \"qa_f74e401bd05648a3b369b62c\", \"render_id\": \"render_f74e401bd05648a3b369b62c\", \"project_id\": \"yc_01MAGR97F0M2PMBYHBHSWPZ3Q5\", \"preset_id\": \"yourcut-shorts\", \"status\": \"pass\", \"checks\": [{\"code\": \"dimensions\", \"sever"
+    },
+    {
+      "id": 1280,
+      "prouve": true,
+      "outil": "yourcut.qa_report",
+      "detail": "génération de rapports de production qa_report + project_get {\"project_id\": \"yc_01MAGR97F0M2PMBYHBHSWPZ3Q5\", \"source\": \"stored\", \"report\": {\"id\": \"qa_f74e401bd05648a3b369b62c\", \"render_id\": \"render_f74e401bd05648a3b369b62c\", \"project_id\": \"yc_01MAGR97F0M2PMBYHB"
+    },
+    {
+      "id": 1255,
+      "prouve": true,
+      "outil": "yourcut.lut_diff_get",
+      "detail": "comparaison avec un fichier de référence lut_diff {\"project_id\": \"yc_01MAGR97F0M2PMBYHBHSWPZ3Q5\", \"a\": {\"asset_id\": \"asset_zP_0jaiEQJi9CTUNY28hVyECLhBtjiPh\", \"title\": \"chaud\", \"size_3d\": 2, \"entries\": 8, \"domain_min\": [0.0, 0.0, 0.0], \"domain_max\": [1.0, 1.0, 1.0]}, \"b\": {\"asset_id\": \"asset_MKzr9QEwn5NYCvznSVj1sM900cNLJnr0\", \"title\": \"froid\", \"size"
+    },
+    {
+      "id": 186,
+      "prouve": true,
+      "outil": "yourcut.qa_sync",
+      "detail": "détection des clips hors synchronisation qa_sync écarts {\"schema\": \"yourcut.qa_sync/1\", \"fps\": 30.0, \"planned_cuts_s\": [0.53, 1.07], \"music_offset_s\": 0.0, \"tolerance_frames\": 1.0, \"warnings\": [\"1 cut(s) planifi\\u00e9(s) \\u00e0 plus de 1.0 frame(s) du beat/demi-beat le plus proche.\"], \"unverified\": [\"Sync per\\u00e7ue \\u00e0 l'\\u00e9coute (verdict = mesur"
+    },
+    {
+      "id": 143,
+      "prouve": true,
+      "outil": "yourcut.timeline_apply_operations",
+      "detail": "montage ripple lot atomique clips={'r1': {'track': 'V1', 'start': 0, 'dur': 750, 'asset': 'asset_VDK7jj-7wEioky_2loiwN9tT48DHa5CG'}, 'r2': {'track': 'V1', 'start': 750, 'dur': 1000, 'asset': 'asset_elNEZzy3XgNDJh0TCpMT8hQZmz6X5xPM'}, 'r3': {'track': 'V1', 'start': 1750, 'dur': 1000, 'asset': 'asset_VDK7jj-7wEioky_2loiwN9tT48DHa5CG'}}"
+    },
+    {
+      "id": 144,
+      "prouve": true,
+      "outil": "yourcut.timeline_apply_operations",
+      "detail": "montage roll frontière déplacée clips={'r1': {'track': 'V1', 'start': 0, 'dur': 900, 'asset': 'asset_VDK7jj-7wEioky_2loiwN9tT48DHa5CG'}, 'r2': {'track': 'V1', 'start': 900, 'dur': 850, 'asset': 'asset_elNEZzy3XgNDJh0TCpMT8hQZmz6X5xPM'}, 'r3': {'track': 'V1', 'start': 1750, 'dur': 1000, 'asset': 'asset_VDK7jj-7wEioky_2loiwN9tT48DHa5CG'}}"
+    },
+    {
+      "id": 145,
+      "prouve": true,
+      "outil": "yourcut.timeline_apply_operations",
+      "detail": "montage slip source_in=500 position inchangée clips={'r1': {'track': 'V1', 'start': 0, 'dur': 900, 'asset': 'asset_VDK7jj-7wEioky_2loiwN9tT48DHa5CG'}, 'r2': {'track': 'V1', 'start': 900, 'dur': 850, 'asset': 'asset_elNEZzy3XgNDJh0TCpMT8hQZmz6X5xPM'}, 'r3': {'track': 'V1', 'start': 1750, 'dur': 1000, 'asset': 'asset_VDK7jj-7wEioky_2loiwN9tT48DHa5CG'}}"
+    },
+    {
+      "id": 146,
+      "prouve": true,
+      "outil": "yourcut.timeline_apply_operations",
+      "detail": "montage slide lot atomique clips={'r1': {'track': 'V1', 'start': 0, 'dur': 1000, 'asset': 'asset_VDK7jj-7wEioky_2loiwN9tT48DHa5CG'}, 'r2': {'track': 'V1', 'start': 1000, 'dur': 850, 'asset': 'asset_elNEZzy3XgNDJh0TCpMT8hQZmz6X5xPM'}, 'r3': {'track': 'V1', 'start': 1850, 'dur': 750, 'asset': 'asset_VDK7jj-7wEioky_2loiwN9tT48DHa5CG'}}"
+    },
+    {
+      "id": 151,
+      "prouve": true,
+      "outil": "yourcut.clip_move",
+      "detail": "aimantation des clips bord exact 1850ms clips={'r1': {'track': 'V1', 'start': 0, 'dur': 1000, 'asset': 'asset_VDK7jj-7wEioky_2loiwN9tT48DHa5CG'}, 'r2': {'track': 'V1', 'start': 1000, 'dur': 850, 'asset': 'asset_elNEZzy3XgNDJh0TCpMT8hQZmz6X5xPM'}, 'r3': {'track': 'V1', 'start': 1850, 'dur': 750, 'asset': 'asset_VDK7jj-7wEioky_2loiwN9tT48DHa5CG'}} (cible calculée, pas de moteur magnétique UI)"
+    },
+    {
+      "id": 165,
+      "prouve": true,
+      "outil": "yourcut.timeline_apply_operations",
+      "detail": "groupes de clips édition groupée lot atomique 2 clips gain -3dB"
+    },
+    {
+      "id": 75,
+      "prouve": true,
+      "outil": "yourcut.timeline_apply_operations",
+      "detail": "relier des médias manquants remplacement asset même créneau clips={'ga': {'track': 'A1', 'start': 0, 'dur': 1000, 'asset': 'asset_3jyW7bJw9GyMyVK8Pil_27z1eRrCl6kW'}, 'gb': {'track': 'A1', 'start': 1000, 'dur': 1000, 'asset': 'asset_3jyW7bJw9GyMyVK8Pil_27z1eRrCl6kW'}, 'r1': {'track': 'V1', 'start': 0, 'dur': 1000, 'asset': 'asset_VDK7jj-7wEioky_2loiwN9tT48DHa5CG'}, 'r2': {'track': 'V1', 'start': 1000, 'dur': 850, 'asset': 'asset_VDK7jj-7wEioky_2loiwN9tT48DHa5CG'}, 'r3': {'track': 'V1', 'start': 1850, 'dur': 750, 'asset': 'asset_VDK7jj-7wEioky_2loiwN9tT48DHa5CG'}}"
+    },
+    {
+      "id": 195,
+      "prouve": true,
+      "outil": "yourcut.thumbnail_generate",
+      "detail": "arrêt sur image miniature extraite posée 1s clips={'track': 'V1', 'start': 4000, 'dur': 1000, 'asset': 'asset_3-IEfAGToKXOtCDJHfvuTvcm6g1KE-Bj'}"
+    },
+    {
+      "id": 198,
+      "prouve": true,
+      "outil": "yourcut.thumbnail_generate",
+      "detail": "gel d'une image clip image fixe inséré {'track': 'V1', 'start': 4000, 'dur': 1000, 'asset': 'asset_3-IEfAGToKXOtCDJHfvuTvcm6g1KE-Bj'}"
+    },
+    {
+      "id": 10,
+      "prouve": true,
+      "outil": "yourcut.project_create",
+      "detail": "modèles de projets prédéfinis : projet créé aux dimensions preset relu {\"project_id\": \"yc_01MAGR97F0M2PMBYHBHSWPZ3Q5\", \"name\": \"Vague11 principal\", \"schema_version\": 1, \"revision\": 64, \"settings\": {\"color\": {\"output\": \"rec709\", \"working\": \"rec709\"}, \"export_preset\": \"default\", \"fps\": {\"den\": 1, \"num\": 30}, \"height\": 108"
+    },
+    {
+      "id": 29,
+      "prouve": true,
+      "outil": "yourcut.project_get",
+      "detail": "préférences par projet settings relus project_get {\"project_id\": \"yc_01MAGR97F0M2PMBYHBHSWPZ3Q5\", \"name\": \"Vague11 principal\", \"schema_version\": 1, \"revision\": 64, \"settings\": {\"color\": {\"output\": \"rec709\", \"working\": \"rec709\"}, \"export_preset\": \"default\", \"fps\": {\"den\": 1, \"num\": 30}, \"height\": 108"
+    },
+    {
+      "id": 1260,
+      "prouve": true,
+      "outil": "yourcut.project_list",
+      "detail": "gestion des productions en cours project_list=['Vague11 manipulations', 'Vague11 principal']"
+    },
+    {
+      "id": 1261,
+      "prouve": true,
+      "outil": "yourcut.publish_list",
+      "detail": "gestion des productions terminées publish_list {\"project_id\": \"yc_01MAGR97F0M2PMBYHBHSWPZ3Q5\", \"publications\": [], \"total\": 0, \"limit\": 50, \"truncated\": false, \"note_fr\": \"Lu au journal cha\\u00een\\u00e9 du bundle (publish.*) ; aucune plateforme contact\\u00e9e. package_prepared = paquet local pr\\u"
+    },
+    {
+      "id": 1118,
+      "prouve": true,
+      "outil": "yourcut.template_render_create",
+      "detail": "montage de reportages template chapitre rendu art_ef101fd92a75ce0253c09c2d.png"
+    },
+    {
+      "id": 1276,
+      "prouve": true,
+      "outil": "yourcut.template_render_create",
+      "detail": "réutilisation des outros template outro-royal-cta rendu art_8d25c9eb2d02ca73668ed934.png"
+    },
+    {
+      "id": 1121,
+      "prouve": true,
+      "outil": "yourcut.audio_session_update",
+      "detail": "montage de podcasts vidéo session audio mono+stéréo, ducking/normalize mesurés, bounce mix exécutés ce lot"
+    },
+    {
+      "id": 1133,
+      "prouve": true,
+      "outil": "yourcut.history_list",
+      "detail": "comparaison de versions historique journal relu {\"project_id\": \"yc_01MAGR97F0M2PMBYHBHSWPZ3Q5\", \"head\": \"rev_64\", \"operations\": [{\"created_at\": \"2026-12-23T06:09:15.526945+00:00\", \"id\": \"op_import_jdatDIPLzBGY\", \"label\": \"Import asset asset_3qpz9kDLBfiFp3_wx4_sjdatDIPLzBGY (video)\", \"revision_afte"
+    },
+    {
+      "id": 1272,
+      "prouve": true,
+      "outil": "yourcut.qa_check",
+      "detail": "liste de vérification avant publication qa_check + publish_metadata + publish_list relus ce lot"
+    },
+    {
+      "id": 1288,
+      "prouve": true,
+      "outil": "yourcut.captions_update",
+      "detail": "gestion des versions linguistiques cues FR/EN + exports SRT/VTT + batch exécutés ce lot"
+    },
+    {
+      "id": 1215,
+      "prouve": true,
+      "outil": "yourcut.asset_list",
+      "detail": "suppression des ressources inutilisées : rapport assets hors timeline n=4 (rapport, suppression non exposée)"
+    },
+    {
+      "id": 1225,
+      "prouve": true,
+      "outil": "yourcut.timeline_get",
+      "detail": "rapport de dépendances manquantes assets timeline tous présents manquants=set()"
+    }
+  ]
+}

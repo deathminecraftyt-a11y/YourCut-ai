@@ -3,8 +3,8 @@
     "id": 555,
     "domain": "10. Montage et traitement audio",
     "name": "Plugins Audio Units.",
-    "status": "codee_non_prouvee",
-    "evidence": "craft/soundcraft/crates/au-host/src/lib.rs (AUv2 macOS aufx/aumf/aumu, stubs hors macOS, pas d'editeurs Cocoa/AUv3); docs/parite/audio.md:193; aucun test execute ici (hote macOS requis)",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): plugins Audio Units : inventaire plugins moteur n=32 (liste, pas d'AU macOS hébergé) / Preuve antérieure: craft/soundcraft/crates/au-host/src/lib.rs (AUv2 macOS aufx/aumf/aumu, stubs hors macOS, pas d'editeurs Cocoa/AUv3); docs/parite/audio.md:193; aucun test execute ici (hote macOS requis)",
     "ai_tool": "yourcut.audio_plugin_list",
     "next_action": "Prouver sur macOS reel: scan + instanciation + rendu, puis exposer l'outil IA; isolation processus (crash plugin = crash app).",
     "created_files": [

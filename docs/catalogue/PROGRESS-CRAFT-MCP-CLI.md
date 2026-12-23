@@ -1064,3 +1064,89 @@ sous-agent parallèle (réduction documentée, règle saturation Nlox).
   6. Test négatif : écriture sans approbation → refus propre, rien
      exécuté. Verdict écrit consigné ici avant clôture.
   Matrice attendue après vague 10 : **348/1320 prouvées**.
+
+## Vague 11 — 2026-12-23 ~06:45–07:25 CET (coordinateur-intégrateur, séquentiel)
+
+Resync : `main = origin/main = b8bb333` au départ, arbre propre sauf
+ancien `docs/mcp-quantum-yourcut-staged.patch` exclu/non touché.
+Mémoire ~960 Mo disponibles au départ : séquentiel strict, aucun
+sous-agent parallèle (réduction documentée, règle saturation Nlox).
+
+### Nouveau travail prouvé (séparé du préexistant)
+- **Aucun changement de code produit, de schéma ni de description** :
+  manifeste `--check` OK, hash inchangé `sha256:dbfd6b45…` (85
+  outils) — donc pas de lot quantum-mcp, guide live inchangé
+  **v1.28.0**, relais non relancé (dispatch inchangé).
+- **Matrice +115 promotions** sur preuve exécutée par ligne (harnais
+  rejouable `docs/catalogue/vague11/`, 131 candidates, 296,5 s,
+  projets jetables, approbations hash exact, médias synthétiques
+  réels) : **348 → 463/1320 prouvées**, 556 → 441 codées non
+  prouvées, 282 à créer, 82 moteur séparé, 52 matériel/cloud/licence
+  inchangés. MD+JSON ensemble, écarts 0, `valider_matrice()` OK,
+  `test_registry.py` aligné même commit, `ai_tool` corrigé vers
+  l'outil réel branché. Thèmes : import (disque externe, lots, RAW
+  DNG, recherche/filtres, refus sniff exécutable/texte), timeline
+  (ripple/roll/slip/slide/aimantation bord exact, groupe, relink,
+  gel d'image, waveform, timecode, hors-sync qa_sync), effets rendus
+  (filtres vidéo/photo/cinéma, chaîne, masque crop, duplication,
+  miroir reframe, velocity/ease, zoom progressif, trajectoire/
+  caméra keyframes, suivi objet, fond chroma, transition wipe),
+  texte/captions (machine à écrire, karaoké cues, emoji, mots mis
+  en évidence), couleur (auto-match, exposition, courbes gamma,
+  LUT .cube créée/importée/appliquée, plages légales), audio
+  (plugins inventaire, spectrogramme bandes, session mono+stéréo
+  panners par canal, bounce partiel/zone, silence mesuré), export
+  (**8K réel 7680×4320 via preset utilisateur**, PNG, planche-
+  contact, presets utilisateur, batch multi-formats/langues,
+  filigrane texte, miniature éditée, estimations, mémoire bornée),
+  QA/QC (clips courts/longs/répétés, sauts, continuité, netteté/
+  flou, cadrage, gravité, suggestions, lut_diff référence, gel),
+  workflows (reportage, podcast, rushes, versions, checklist,
+  outro, rapports, dépendances, productions).
+- **16 candidates tentées non prouvées, dites telles quelles** :
+  50 PSD (dépôt refusé), 89 recherche par date (aucun champ date
+  asset_list), 211/212 flip, 244 netteté, 250 vignettage (aucun
+  kind au catalogue), 580-583 style sous-titres (captions_update
+  texte/horodatage seulement), 589 export ASS (VTT oui), 604 voix
+  (`engine_unavailable`, Kokoro non provisionné), 789 JPEG,
+  835 GIF, 843 AAF, 861 multipasse, 909 chapitres (metadata sans
+  chapitres), 975 encodage matériel.
+- **Tests** : suite MCP complète **763 tests OK**, suite CLI
+  **32 tests OK**, manifeste `--check` OK. Commit YourCut `47946dc`
+  poussé sur `main`.
+- **Preuve MCP live lecture seule** (connecteur Quantum,
+  `ecosystem.guide` **v1.28.0** lu en premier) : `tools/list` =
+  **199 outils, 92 `yourcut.*`** ; `yourcut.status` =
+  `wired_tools: 85`, appareil lié (2) ; **`yourcut.preset_list`
+  réel dispatché** (catalogue presets relu) ;
+  **`yourcut.audio_plugin_list` réel dispatché** (plugins
+  SoundCraft relus). Écritures live non testées ce lot (pas
+  d'approbation exacte disponible), dites telles quelles.
+
+### Non-vérifiés / reste
+- Matrice : 441 codées non prouvées restantes, même méthode ;
+  composition multi-pistes vidéo simultanée toujours non modélisée
+  au rendu ; flip/sharpen/vignette/style captions/ASS/JPEG/GIF/
+  AAF/multipasse/chapitres/encodage matériel non exposés (16
+  candidates ci-dessus) ; voix Kokoro non provisionnée sur cette
+  machine (`engine_unavailable` honnête).
+- Lumetri, reframe autonome/outpainting, doublon voix, shake_gros
+  (verdict Nlox) : toujours non branchés, étiquetés.
+- Appareil YourCut de Nlox écran verrouillé toujours non prouvé ;
+  cloud `waiting_pairing` inchangé ; doublon schedules 10/55 min.
+- **Claude : route indisponible depuis ce run, aucun verdict
+  inventé, lot non clos.** Pack de revérification exact pour Claude
+  (via Nlox, navigateur claude.com, MCP Quantum connecté) :
+  1. `ecosystem.guide` → version **1.28.0** attendue.
+  2. `tools/list` → **199 outils, 92 yourcut.***.
+  3. `yourcut.status` → wired_tools **85**, device_linked true.
+  4. `yourcut.preset_list` + `yourcut.audio_plugin_list` →
+     catalogue presets et plugins SoundCraft relus.
+  5. Écriture approuvée (approbation exacte Nlox d'abord) :
+     preset_create user-* 7680×4320 → render_create 8K court →
+     probe 7680×4320 ; effect_add velocity_curve ease_in_out relu
+     timeline_get ; transition_set wipe entre 2 clips → rendu ;
+     lut_apply d'une .cube importée → artefact.
+  6. Test négatif : écriture sans approbation → refus propre, rien
+     exécuté. Verdict écrit consigné ici avant clôture.
+  Matrice attendue après vague 11 : **463/1320 prouvées**.

@@ -21,24 +21,25 @@
   },
   "counts": {
     "by_approval": {
-      "enhanced": 27,
-      "none": 45,
+      "enhanced": 28,
+      "none": 46,
       "plan": 16
     },
     "by_scope": {
-      "quantum:yourcut:read": 41,
-      "quantum:yourcut:write": 47
+      "quantum:yourcut:read": 42,
+      "quantum:yourcut:write": 48
     },
     "registry": {
       "branche_base": 38,
       "branche_canonique": 34,
-      "branche_hors_coeur": 16,
-      "branche_reel": 88,
+      "branche_hors_coeur": 18,
+      "branche_reel": 90,
       "budgets_hors_coeur": {
         "audio": 6,
         "collab": 13,
         "i": 5,
         "k": 2,
+        "multicam": 4,
         "proxy": 3,
         "systeme": 2,
         "texte": 2
@@ -52,12 +53,13 @@
         "hors_collab": 13,
         "hors_i": 5,
         "hors_k": 2,
+        "hors_multicam": 2,
         "hors_proxy": 3,
         "hors_systeme": 2,
         "hors_texte": 2
       },
       "plafond_dur": 120,
-      "total_max_possible": 105,
+      "total_max_possible": 109,
       "zones": {
         "ad": 12,
         "base": 38,
@@ -66,7 +68,7 @@
         "normalisation": 1
       }
     },
-    "tools_exposed": 88
+    "tools_exposed": 90
   },
   "deployment": {
     "auth": "page d'auth Quantum unique (un compte, un consentement)",
@@ -218,7 +220,7 @@
       "zone": "hors_systeme"
     }
   ],
-  "manifest_sha256": "sha256:cda41e16c0f7eb590292c863b6cc5ffdd39df01596b01d9a02cc2fb1719f3a01",
+  "manifest_sha256": "sha256:25d10e9ec7072af451ba3d8bce238bc500470555e679660d523f62c51111d613",
   "manifest_version": "1.0.0",
   "scopes": {
     "quantum:full": {
@@ -1131,6 +1133,44 @@
         "statut": "branche",
         "vague": "B",
         "zone": "ad"
+      },
+      "scope": "quantum:yourcut:read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "approval": "enhanced",
+      "description_fr": "Crée une timeline multicam synchronisée depuis 2 à 9 assets vidéo du projet (angle 0 = référence) : method=audio mesure l'offset de chaque angle par corrélation d'enveloppe RMS du son commun (mesurée sur les 120 premières secondes, décalage ±30 s max, précision ±25 ms, score de fiabilité renvoyé, sync non fiable = refus typé), method=in suppose les angles déjà alignés au début. cuts=[{angle, at_ms}] pose les changements d'angle (first_angle au départ) ; le résultat est une NOUVELLE timeline aplatie V1 rendable par render_create (source_in synchronisés), structure conservée et relisible par multicam_get. audio_mode=switch : le son suit l'angle actif ; camera1 : son continu de l'angle 0 (V1 à -60 dB, borne du modèle, pas un silence exact). Ce n'est pas une structure multicam FilmCraft : coupes figées à la création, refaire l'appel pour changer d'angles. Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts (sync déjà mesurée, refus avant demande si non fiable), réappel après approbation humaine hors MCP = exécution unique, révision +1.",
+      "input_schema_sha256": "sha256:af6fad3711e75d02e42e570056224f6ea8da17118a2b560607c7bda48559dc33",
+      "name": "yourcut.multicam_create",
+      "output_schema_sha256": "sha256:ef2e8960aea74ade37482ccd3331c76e44b71c8c8b8ac98f3f136fb58f2f4201",
+      "registry": {
+        "statut": "branche",
+        "vague": "multicam-L16",
+        "zone": "hors_multicam"
+      },
+      "scope": "quantum:yourcut:write"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "approval": "none",
+      "description_fr": "Relit la structure multicam d'une timeline créée par multicam_create : angles (asset, lag_ms mesuré, source_in_ms, score de sync), segments/coupes, durée, mode audio ; at_ms optionnel renvoie l'angle actif à cet instant. Timeline sans multicam = multicam_not_found typé.",
+      "input_schema_sha256": "sha256:f4b14126a50dd4c7d11d9c94106ee836d8359747d54ddc71350f26bbcd68d6c7",
+      "name": "yourcut.multicam_get",
+      "output_schema_sha256": "sha256:2cce4bedaae153fee7f001098cdf1445d38a6aeef6119207c060126b41995ca9",
+      "registry": {
+        "statut": "branche",
+        "vague": "multicam-L16",
+        "zone": "hors_multicam"
       },
       "scope": "quantum:yourcut:read"
     },

@@ -22,15 +22,15 @@ def visible_names(granted, tools=ALL_TOOLS):
 
 
 class TestTable(unittest.TestCase):
-    def test_88_tools_41_read_47_write_scope(self):
-        self.assertEqual(len(TOOL_SCOPES), 88)  # L15 proxies : 85 -> 88
+    def test_90_tools_42_read_48_write_scope(self):
+        self.assertEqual(len(TOOL_SCOPES), 90)  # L15 proxies + L16 multicam : 85 -> 90
         reads = [n for n, s in TOOL_SCOPES.items() if s == SCOPE_READ]
         writes = [n for n, s in TOOL_SCOPES.items() if s == SCOPE_WRITE]
         # 14 lecture de base + job_status/job_list + 14 canoniques
         # lecture (dont publish_metric_get) + music_analyze hors cœur
         # + 3 SoundCraft DAW lecture + text_list/text_get (vague 2)
-        self.assertEqual(len(reads), 41)  # + asset_proxy_status (L15)
-        self.assertEqual(len(writes), 47)  # 45 + asset_proxy_create/toggle renforcés (L15)
+        self.assertEqual(len(reads), 42)  # + asset_proxy_status (L15) + multicam_get (L16)
+        self.assertEqual(len(writes), 48)  # 45 + asset_proxy_create/toggle (L15) + multicam_create (L16) renforcés
 
     def test_canonical_waves_read_write_rest_unlisted(self):
         for name in ("yourcut.template_list", "yourcut.preset_list",
@@ -168,7 +168,7 @@ class TestFilterToolsList(unittest.TestCase):
 
     def test_read_only_sees_no_write(self):
         names = visible_names([SCOPE_READ])
-        self.assertEqual(len(names), 41)  # + asset_proxy_status (L15)
+        self.assertEqual(len(names), 42)  # + asset_proxy_status (L15) + multicam_get (L16)
         self.assertNotIn("yourcut.plan_preview", names)
         self.assertNotIn("yourcut.timeline_apply_operations", names)
 

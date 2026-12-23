@@ -57,12 +57,12 @@ class RegistryToolsTest(unittest.TestCase):
 
     def test_branche_egale_registre(self):
         self.assertEqual(set(BRANCHED), set(registry.BRANCHES_CANONIQUES) | set(registry.BRANCHES_HORS_COEUR))
-        self.assertEqual(len(BRANCHED), 47)  # 34 cœur + 5 hors I + 6 SoundCraft + 2 texte
+        self.assertEqual(len(BRANCHED), 52)  # 34 cœur + 5 hors I + 6 SoundCraft + 2 texte + 3 proxy L15 + 2 multicam L16
         self.assertEqual((len(READ_BRANCHED), len(WRITE_BRANCHED),
                           len(PLAN_WRITE_BRANCHED),
                           len(JOB_WRITE_BRANCHED),
                           len(CONNECTOR_WRITE_BRANCHED)),
-                         (24, 18, 2, 1, 2))  # lecture: 14 cœur + 5 hors I + 3 SoundCraft + 2 texte
+                         (26, 21, 2, 1, 2))  # lecture: 14 cœur + 5 hors I + 3 SoundCraft + 2 texte + 1 proxy L15 + 1 multicam L16
         specs = tool_specs()
         self.assertEqual({s["name"] for s in specs},
                          {f"yourcut.{n}" for n in BRANCHED})

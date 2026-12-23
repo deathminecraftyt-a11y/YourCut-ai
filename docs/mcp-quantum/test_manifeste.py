@@ -73,7 +73,7 @@ class TestManifeste(unittest.TestCase):
                     "yourcut.publish_metric_get", "yourcut.publish_update",
                     "yourcut.publish_cancel"):
             self.assertIn(nom, self.outils)
-        self.assertEqual(len(self.outils), 88)  # L15 proxies : 85 -> 88
+        self.assertEqual(len(self.outils), 90)  # L15 proxies + L16 multicam : 85 -> 90
         self.assertEqual(len(self.m["excluded_not_exposed"]), 17)
 
     def test_noms_geles_et_hashes(self):

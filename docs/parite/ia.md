@@ -82,7 +82,8 @@ appel d'écriture est refusé, et aucun moteur n'est branché au serveur.
   `asset_proxy_create`, `marker_delete`, `motion_apply` — **absents**
   du serveur. (Mise à jour L15 2026-12-23 : `asset_proxy_create` +
   `asset_proxy_status`/`asset_proxy_toggle` sont désormais branchés
-  en natif bundle, compteur dispatch 85 -> 88 ; le reste de cette
+  en natif bundle, compteur dispatch 85 -> 88, puis L16
+  `multicam_create`/`multicam_get` branchés, 88 -> 90 ; le reste de cette
   liste reste absent.) `semantic.toml` met `plan_preview` en scope read, le
   serveur en write (le guide signale lui-même l'écart). Une IA qui lit
   le guide appellera des outils inexistants.

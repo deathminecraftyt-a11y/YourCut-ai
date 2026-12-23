@@ -55,6 +55,7 @@ CANONICAL_READ_TOOLS = [
     "yourcut.asset_scene_list",  # P2-9, hors I plein 5/5
     # Texte (vague 2), hors cœur texte (ordre des specs registre).
     "yourcut.text_list", "yourcut.text_get",
+    "yourcut.multicam_get",  # L16, hors cœur multicam
     # SoundCraft DAW (2026-12-23), hors cœur audio.
     "yourcut.audio_session_get", "yourcut.audio_plugin_list",
     "yourcut.audio_command_list",
@@ -79,6 +80,7 @@ CANONICAL_WRITE_TOOLS = [
     "yourcut.audio_bounce_create",
     # L15 proxies natifs bundle, approbation renforcée.
     "yourcut.asset_proxy_create", "yourcut.asset_proxy_toggle",
+    "yourcut.multicam_create",  # L16
 ]
 CANONICAL_TOOLS = CANONICAL_READ_TOOLS + CANONICAL_WRITE_TOOLS
 # Adaptateurs médias candidats refusés par le registre gelé (cœur 72) :
@@ -249,7 +251,7 @@ class McpStdioTest(unittest.TestCase):
         self.assertEqual([t["name"] for t in tools],
                          READ_TOOLS + CANONICAL_READ_TOOLS)
 
-    def test_write_scope_includes_read_88_tools_annotations(self):
+    def test_write_scope_includes_read_90_tools_annotations(self):
         tools = self.list_tools("--scope", "quantum:yourcut:write")
         # Ordre des specs : canoniques lecture (sans publish_metric_get
         # ni hors I), écritures, publish_* groupés, puis hors cœur I
@@ -258,7 +260,7 @@ class McpStdioTest(unittest.TestCase):
             {t["name"] for t in tools},
             set(READ_TOOLS + CANONICAL_READ_TOOLS
                 + CANONICAL_WRITE_TOOLS + WRITE_TOOLS))
-        self.assertEqual(len(tools), 88)  # L15 proxies : 85 -> 88 signalé
+        self.assertEqual(len(tools), 90)  # L15 proxies + L16 multicam : 85 -> 90 signalé
         for name in MEDIA_REFUSED_TOOLS:
             self.assertNotIn(name, [t["name"] for t in tools])
         by_name = {t["name"]: t for t in tools}
@@ -330,7 +332,7 @@ class McpStdioTest(unittest.TestCase):
 
     def test_full_scope_lists_everything(self):
         tools = self.list_tools("--scope", "quantum:full")
-        self.assertEqual(len(tools), 88)  # L15 proxies : 85 -> 88 signalé
+        self.assertEqual(len(tools), 90)  # L15 proxies + L16 multicam : 85 -> 90 signalé
 
     def test_no_scope_lists_nothing_and_refuses_calls(self):
         tools = self.list_tools("--scope", "")

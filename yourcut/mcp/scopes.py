@@ -154,6 +154,8 @@ _CANONICAL_READ_TOOLS = (
     "yourcut.text_list", "yourcut.text_get",
     # Proxies natifs bundle (L15), lecture.
     "yourcut.asset_proxy_status",
+    # Multicam L16, lecture, approbation aucune.
+    "yourcut.multicam_get",
 )
 _CANONICAL_WRITE_TOOLS = (
     "yourcut.audio_ducking_create",
@@ -181,6 +183,8 @@ _CANONICAL_WRITE_TOOLS = (
     # Proxies natifs bundle (L15) : coût CPU + bascule de lecture,
     # approbation renforcée (via _CANONICAL_ENHANCED_TOOLS).
     "yourcut.asset_proxy_create", "yourcut.asset_proxy_toggle",
+    # Multicam L16 : sync CPU + écriture timeline, renforcée.
+    "yourcut.multicam_create",
 )
 _CANONICAL_PLAN_TOOLS = frozenset({
     "yourcut.clip_speed_set", "yourcut.text_update"})

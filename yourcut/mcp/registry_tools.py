@@ -150,6 +150,8 @@ READ_BRANCHED = (
     # Texte (vague 2, hors cœur texte), lecture dédiée des titres.
     "text_list", "text_get",
     "asset_proxy_status",  # hors cœur proxy (L15), lecture
+    # Multicam L16 (hors cœur multicam), relecture structure.
+    "multicam_get",
 )
 #: Canoniques écriture branchés (vague 2) : exécution seulement via
 #: l'action approuvée signée du serveur local, jamais en direct ici.
@@ -169,6 +171,8 @@ WRITE_BRANCHED = (
     "audio_bounce_create",
     # Proxies natifs bundle (L15) : approbation renforcée signée.
     "asset_proxy_create", "asset_proxy_toggle",
+    # Multicam L16 : sync audio + timeline aplatie approuvée.
+    "multicam_create",
 )
 #: Écritures distantes branchées en refus explicite sans connecteur
 #: hôte + step-up en ligne (jamais d'approbation demandée pour une
@@ -193,7 +197,8 @@ HORS_COEUR_BRANCHED = ("music_analyze", "qa_sync", "qa_freeze_check",
                        "audio_session_update", "audio_bounce_create",
                        "text_list", "text_get",
                        "asset_proxy_status", "asset_proxy_create",
-                       "asset_proxy_toggle")
+                       "asset_proxy_toggle",
+                       "multicam_create", "multicam_get")
 
 #: Aucun canonique du cœur ne reste non branché (34/34).
 REFUSAL_REASONS: Mapping[str, str] = {}
@@ -1290,6 +1295,80 @@ TOOL_SPECS: list[dict[str, Any]] = [
           _input({"project_id": _ID, "text_id": _ID},
                  ["project_id", "text_id"]),
           _output({"project_id": _ID, "text": {"type": "object"}})),
+    # -- Multicam (L16, hors cœur multicam) : sync forme d'onde +
+    # timeline aplatie bundle natif (pas le moteur FilmCraft,
+    # aucun pont asset->ItemId : dit dans la description).
+    _spec("multicam_create",
+          "Crée une timeline multicam synchronisée depuis 2 à 9 "
+          "assets vidéo du projet (angle 0 = référence) : "
+          "method=audio mesure l'offset de chaque angle par "
+          "corrélation d'enveloppe RMS du son commun (mesurée "
+          "sur les 120 premières secondes, décalage ±30 s max, "
+          "précision ±25 ms, score de fiabilité renvoyé, sync "
+          "non fiable = "
+          "refus typé), method=in suppose les angles déjà "
+          "alignés au début. cuts=[{angle, at_ms}] pose les "
+          "changements d'angle (first_angle au départ) ; le "
+          "résultat est une NOUVELLE timeline aplatie V1 "
+          "rendable par render_create (source_in synchronisés), "
+          "structure conservée et relisible par multicam_get. "
+          "audio_mode=switch : le son suit l'angle actif ; "
+          "camera1 : son continu de l'angle 0 (V1 à -60 dB, "
+          "borne du modèle, pas un silence exact). Ce n'est pas "
+          "une structure multicam FilmCraft : coupes figées à "
+          "la création, refaire l'appel pour changer d'angles. "
+          "Approbation renforcée signée par approval_request_id "
+          ": premier appel = demande déposée avec les "
+          "paramètres exacts (sync déjà mesurée, refus avant "
+          "demande si non fiable), réappel après approbation "
+          "humaine hors MCP = exécution unique, révision +1.",
+          _input({"project_id": _ID,
+                  "asset_ids": {"type": "array", "minItems": 2,
+                                "maxItems": 9, "items": _ID},
+                  "method": {"type": "string",
+                             "enum": ["audio", "in"]},
+                  "name": {"type": "string", "minLength": 1,
+                           "maxLength": 200},
+                  "first_angle": {"type": "integer",
+                                  "minimum": 0, "maximum": 8},
+                  "cuts": {"type": "array", "maxItems": 200,
+                           "items": {
+                               "type": "object",
+                               "properties": {
+                                   "angle": {"type": "integer",
+                                             "minimum": 0,
+                                             "maximum": 8},
+                                   "at_ms": {"type": "integer",
+                                             "minimum": 1,
+                                             "maximum": 86400000}},
+                               "required": ["angle", "at_ms"],
+                               "additionalProperties": False}},
+                  "duration_ms": {"type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 86400000},
+                  "audio_mode": {"type": "string",
+                                 "enum": ["switch", "camera1"]},
+                  **_ACTION_PROPS},
+                 ["project_id", "asset_ids", *_ACTION_REQUIRED]),
+          _output({"project_id": _ID, "timeline_id": _ID,
+                   "result_revision": {"type": "integer"},
+                   "clip_count": {"type": "integer"},
+                   "multicam": {"type": "object"}}),
+          scope=WRITE),
+    _spec("multicam_get",
+          "Relit la structure multicam d'une timeline créée par "
+          "multicam_create : angles (asset, lag_ms mesuré, "
+          "source_in_ms, score de sync), segments/coupes, durée, "
+          "mode audio ; at_ms optionnel renvoie l'angle actif à "
+          "cet instant. Timeline sans multicam = "
+          "multicam_not_found typé.",
+          _input({"project_id": _ID, "timeline_id": _ID,
+                  "at_ms": {"type": "integer", "minimum": 0,
+                            "maximum": 86400000}},
+                 ["project_id", "timeline_id"]),
+          _output({"project_id": _ID,
+                   "multicam": {"type": "object"},
+                   "active_angle": {"type": "integer"}})),
     # -- SoundCraft DAW (2026-12-23, hors cœur audio) : édition pro
     # musique/son pour IA, moteur craft/soundcraft confiné au bundle.
     _spec("audio_session_get",
@@ -2122,6 +2201,10 @@ _WRITE_DEFAULTS = {
                             "bit_depth": 24, "normalize": False},
     "asset_proxy_create": {"preset": "proxy-540p"},
     "asset_proxy_toggle": {},
+    # Multicam L16 : défauts figés dans le hash approuvé.
+    "multicam_create": {"method": "audio", "name": "Multicam",
+                        "first_angle": 0, "cuts": [],
+                        "audio_mode": "switch"},
 }
 
 
@@ -2650,6 +2733,26 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
                 validate_toggle(root, params)
         except ProxyError as exc:
             raise CanonicalToolError(exc.code, exc.message_fr) from exc
+    elif name == "multicam_create":
+        # Sync mesurée AVANT approbation (et re-mesurée avant
+        # exécution) : sync non fiable / pas de recouvrement =
+        # refus typé, aucune demande déposée pour rien.
+        from yourcut.mcp.multicam_ops import (
+            MulticamError, plan_multicam)
+        angles = []
+        for asset_id in params["asset_ids"]:
+            _asset, _rel, path = _resolve_asset(
+                bundle, doc, asset_id, ("video",))
+            probe = _probe(path)
+            angles.append({
+                "asset_id": asset_id, "path": path,
+                "duration_ms": int(probe.duration_s * 1000),
+                "has_video": bool(probe.video_codec),
+                "has_audio": bool(probe.audio_codec)})
+        try:
+            assets["multicam_plan"] = plan_multicam(angles, params)
+        except MulticamError as exc:
+            raise CanonicalToolError(exc.code, exc.message) from exc
     elif name == "captions_generate":
         _captions_provisioning(params.get("model") or "small")
         assets["source"] = _resolve_asset(
@@ -2921,6 +3024,22 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
                 "avec timeline_id="
                 f"{applied['applied_timeline_id']}.")
         return result
+
+    if short == "multicam_create":
+        from yourcut.mcp.multicam_ops import (
+            MulticamError, apply_multicam)
+        try:
+            result = apply_multicam(
+                bundle, _doc, assets["multicam_plan"], params)
+        except MulticamError as exc:
+            raise CanonicalToolError(exc.code, exc.message) from exc
+        return {"project_id": project_id, **result,
+                "message_fr": "Timeline multicam synchronisée "
+                              "créée (aplatie, rendable) : la "
+                              "rendre avec render_create "
+                              "timeline_id="
+                              f"{result['timeline_id']}, relire "
+                              "la structure avec multicam_get."}
 
     if short == "preset_create":
         base = get_preset(params["base_preset_id"])
@@ -4919,6 +5038,19 @@ class CanonicalTools:
                 self.root, args["project_id"], args["asset_id"])
         except ProxyError as exc:
             raise CanonicalToolError(exc.code, exc.message_fr) from exc
+
+    # -- Multicam lecture (L16) -----------------------------------
+
+    def _multicam_get(self, args: dict) -> dict:
+        from yourcut.mcp.multicam_ops import (
+            MulticamError, multicam_get)
+        _bundle, doc = _find_bundle(self.root, args["project_id"])
+        try:
+            result = multicam_get(doc, args["timeline_id"],
+                                  args.get("at_ms"))
+        except MulticamError as exc:
+            raise CanonicalToolError(exc.code, exc.message) from exc
+        return {"project_id": args["project_id"], **result}
 
     # -- SoundCraft DAW lecture (2026-12-23) ----------------------
 

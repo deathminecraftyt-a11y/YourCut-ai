@@ -2,7 +2,7 @@
 
 Média réel généré par ffmpeg (1920x1080, 2 s, ton), bundle jetable,
 vrai serveur MCP JSON-RPC + approbation renforcée signée (patron
-test_asset_import). Compteur dispatch 85 -> 88 signalé ici et dans
+test_asset_import). Compteur dispatch 85 -> 90 signalé ici et dans
 les tests de parité/compteurs du même lot.
 """
 
@@ -127,7 +127,7 @@ class AssetProxyTest(unittest.TestCase):
             "jsonrpc": "2.0", "id": self._mid,
             "method": "tools/list"})["result"]["tools"]
         names = {t["name"] for t in tools}
-        self.assertEqual(len(tools), 88)  # L15 : 85 -> 88 signalé
+        self.assertEqual(len(tools), 90)  # L15+L16 : 85 -> 90 signalé
         for name in ("yourcut.asset_proxy_status",
                      "yourcut.asset_proxy_create",
                      "yourcut.asset_proxy_toggle"):

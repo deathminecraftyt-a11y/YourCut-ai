@@ -487,5 +487,22 @@ class TestCliVague2(unittest.TestCase):
         self.assertNotIn("Traceback", stderr)
 
 
+
+class TestEmitTerminal(unittest.TestCase):
+    def test_emit_str_neutralise_ansi_json_inchange(self):
+        from yourcut.cli.main import _emit
+        out = io.StringIO()
+        with redirect_stdout(out):
+            _emit("a\x1b[31mb\u202e\u009b", as_json=False)
+        self.assertNotIn("\x1b", out.getvalue())
+        self.assertNotIn("\u202e", out.getvalue())
+        self.assertIn("<U+001B>", out.getvalue())
+        out = io.StringIO()
+        with redirect_stdout(out):
+            _emit({"x": "a\x1b[31mb"}, as_json=True)
+        # Protocole machine intact : JSON échappe ESC en \u001b.
+        self.assertIn("\\u001b", out.getvalue())
+        self.assertEqual(json.loads(out.getvalue()), {"x": "a\x1b[31mb"})
+
 if __name__ == "__main__":
     unittest.main()

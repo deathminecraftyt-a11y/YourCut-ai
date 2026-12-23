@@ -611,5 +611,28 @@ class WritePathTests(unittest.TestCase):
             json.loads(line)
 
 
+
+class SummaryTerminalTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.wp = WritePath(Path(self.tmp.name) / "journal.jsonl",
+                            clock=FakeClock(), approval_key=APPROVAL_KEY)
+        self.wp.register_project(PROJECT, revision=7)
+
+    def preview(self, summary):
+        return self.wp.plan_preview(PROJECT, 7, ADD_CLIP,
+                                    actor_id=ACTOR, summary=summary)
+
+    def test_summary_ansi_refuse_rien_depose(self):
+        for payload in ("x\x1b[2J", "x\u202ey", "x\u009b31m",
+                        "ligne1\nligne2"):
+            self.assertEqual(
+                code_of(lambda p=payload: self.preview(summary=p)),
+                "invalid_argument", repr(payload))
+        # Résumé sain toujours accepté.
+        preview = self.preview(summary="Résumé sain é")
+        self.assertTrue(preview["plan_hash"].startswith("sha256:"))
+
 if __name__ == "__main__":
     unittest.main()

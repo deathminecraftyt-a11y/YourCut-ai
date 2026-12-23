@@ -51,6 +51,7 @@ import time
 from pathlib import Path
 from typing import Optional
 
+from yourcut.core.terminal_text import sanitize_terminal_text
 from yourcut.mcp.relay import RelayError
 from yourcut.mcp.relay_service import LocalExecutor, RelayService
 from yourcut.mcp.scopes import SCOPE_READ, SCOPE_WRITE
@@ -64,7 +65,8 @@ _DEFAULT_ROOT = Path.home() / "workspace" / "yourcut-projects"
 
 def _log(message: str) -> None:
     stamp = time.strftime("%Y-%m-%dT%H:%M:%S%z")
-    print(f"{stamp} yourcut-relay {message}", flush=True)
+    print(f"{stamp} yourcut-relay {sanitize_terminal_text(message)}",
+          flush=True)
 
 
 class FileVault:

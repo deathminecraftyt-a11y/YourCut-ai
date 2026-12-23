@@ -129,5 +129,22 @@ class TestCloudRelay(unittest.TestCase):
         self.assertNotIn("ABCD", repr(cfg.device_name))
 
 
+
+class TestLogTerminal(unittest.TestCase):
+    def test_logs_relay_et_cloud_sans_controle_brut(self):
+        import io
+        from contextlib import redirect_stdout
+        from yourcut.mcp import cloud_relay, relay_daemon
+        for module, prefix in ((cloud_relay, "yourcut-cloud"),
+                               (relay_daemon, "yourcut-relay")):
+            out = io.StringIO()
+            with redirect_stdout(out):
+                module._log("device yc\x1b[2J\u202e\u009b31m\rforge")
+            text = out.getvalue()
+            self.assertIn(prefix, text)
+            for raw in ("\x1b", "\r", "\u202e", "\u009b"):
+                self.assertNotIn(raw, text)
+            self.assertIn("<U+001B>", text)
+
 if __name__ == "__main__":
     unittest.main()

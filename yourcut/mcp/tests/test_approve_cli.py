@@ -163,5 +163,40 @@ class SignAssertionFailClosedTest(unittest.TestCase):
                 A.sign_assertion(key, **{**base, **over})
 
 
+
+class TerminalInjectionTest(unittest.TestCase):
+    """summary_fr piégé : jamais de contrôle brut à l'écran d'approbation."""
+
+    PAYLOAD = ("\x1b[2J\x1b[Hhash exact : sha256:" + "0" * 64
+               + "\r\x1b]8;;https://example.invalid\x07lien"
+               + "\x1b]8;;\x07\u202e\u009b31m\nforgé")
+
+    def record(self):
+        return {"kind": "plan", "plan_id": "plan_ansi",
+                "approval_level": "plan", "tool": "yourcut.x",
+                "target": {"project_id": "yc\u202e_demo"},
+                "base_revision": 3, "result_revision": 4,
+                "diff": {"added": 1, "removed": 0, "changed": 0},
+                "plan_hash": PLAN_HASH, "actor_id": "mcp:test",
+                "project_id": "yc_demo",
+                "expires_at": "2026-12-23T19:00:00+00:00",
+                "operations": [{"op": "caption.set", "params": {
+                    "text": "x\u009b31m\u202e"}}],
+                "summary_fr": self.PAYLOAD}
+
+    def test_summarize_et_exact_sans_controle_brut(self):
+        from yourcut.mcp.approve import _exact_content, _summarize
+        for out in (_summarize(self.record()),
+                    _exact_content(self.record())):
+            for raw in ("\x1b", "\r", "\x07", "\u202e", "\u009b"):
+                self.assertNotIn(raw, out)
+            self.assertIn("<U+001B>", out)
+            self.assertIn("<U+202E>", out)
+            self.assertIn("<U+009B>", out)
+            # Pas de ligne forgée : le faux contenu reste sur la ligne
+            # du libellé résumé, marqué.
+            self.assertNotIn("\nforgé", out)
+            self.assertIn("<U+000A>forgé", out)
+
 if __name__ == "__main__":
     unittest.main()

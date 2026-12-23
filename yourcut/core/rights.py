@@ -28,6 +28,8 @@ import re
 from datetime import date, datetime, timezone
 from urllib.parse import urlparse
 
+from yourcut.core.terminal_text import has_terminal_controls
+
 __all__ = [
     "RightsError", "validate_rights", "risk_flags", "credits_block",
     "proof_export", "proof_markdown", "RIGHTS_FIELDS",
@@ -64,8 +66,7 @@ def _clean_text(field: str, value, *, required: bool) -> str | None:
             raise RightsError("rights_incomplete",
                               f"preuve de licence : {field} requis")
         return None
-    if len(text) > _LIMITS[field] or any(
-            ord(c) < 0x20 or ord(c) == 0x7F for c in value):
+    if len(text) > _LIMITS[field] or has_terminal_controls(value):
         raise RightsError("rights_invalid",
                           f"preuve de licence : {field} invalide")
     return text

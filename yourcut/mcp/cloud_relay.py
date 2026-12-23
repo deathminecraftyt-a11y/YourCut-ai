@@ -53,6 +53,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Callable, Mapping, Optional
 
+from yourcut.core.terminal_text import sanitize_terminal_text
 from yourcut.mcp.relay import RelayError
 from yourcut.mcp.relay_daemon import FileVault
 from yourcut.mcp.relay_service import RelayService
@@ -62,7 +63,8 @@ __all__ = ["CloudConfig", "bootstrap", "health_payload", "main"]
 
 def _log(message: str) -> None:
     stamp = time.strftime("%Y-%m-%dT%H:%M:%S%z")
-    print(f"{stamp} yourcut-cloud {message}", flush=True)
+    print(f"{stamp} yourcut-cloud {sanitize_terminal_text(message)}",
+          flush=True)
 
 
 @dataclass(frozen=True)

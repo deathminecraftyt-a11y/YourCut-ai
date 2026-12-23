@@ -49,7 +49,14 @@ import json
 import os
 import sys
 
+from yourcut.core.terminal_text import sanitize_terminal_text as _s
 from yourcut.mcp.agent_loop import AgentLoopError, ApprovalInbox
+
+
+def _sj(value, indent=2) -> str:
+    """JSON affiché : ESC déjà échappé par json.dumps, C1/bidi marqués."""
+    return _s(json.dumps(value, ensure_ascii=False, indent=indent,
+                         sort_keys=True), allow_newlines=True)
 
 
 def _record_hash(record: dict):
@@ -71,59 +78,57 @@ def _summarize(record: dict) -> str:
         counts = (f"+{diff.get('added', 0)}/-{diff.get('removed', 0)}"
                   f"/~{diff.get('changed', 0)}"
                   + (" TRONQUÉ" if diff.get("truncated") else ""))
-        return (f"{ident}  plan  niveau={record.get('approval_level')}  "
-                f"outil={record.get('tool')}  "
-                f"cible={record.get('target')}  "
-                f"révision {record.get('base_revision')}→"
-                f"{record.get('result_revision')}  diff {counts}  "
-                f"[{state}]\n"
-                f"    hash exact : {record.get('plan_hash')}\n"
+        return (f"{_s(ident)}  plan  "
+                f"niveau={_s(record.get('approval_level'))}  "
+                f"outil={_s(record.get('tool'))}  "
+                f"cible={_s(record.get('target'))}  "
+                f"révision {_s(record.get('base_revision'))}→"
+                f"{_s(record.get('result_revision'))}  "
+                f"diff {_s(counts)}  [{state}]\n"
+                f"    hash exact : {_s(record.get('plan_hash'))}\n"
                 f"    résumé IA (hors hash, non approuvé) : "
-                f"{record.get('summary_fr') or '(sans résumé)'}")
-    return (f"{ident}  action={record.get('action')}  "
-            f"niveau={record.get('approval_level')}  "
-            f"outil={record.get('tool')}  cible={record.get('target')}  "
-            f"projet={record.get('project_id')}  [{state}]\n"
-            f"    hash exact : {record.get('action_hash')}")
+                f"{_s(record.get('summary_fr')) or '(sans résumé)'}")
+    return (f"{_s(ident)}  action={_s(record.get('action'))}  "
+            f"niveau={_s(record.get('approval_level'))}  "
+            f"outil={_s(record.get('tool'))}  "
+            f"cible={_s(record.get('target'))}  "
+            f"projet={_s(record.get('project_id'))}  [{state}]\n"
+            f"    hash exact : {_s(record.get('action_hash'))}")
 
 
 def _exact_content(record: dict) -> str:
     """Contenu figé complet que l'humain approuve, rien d'autre."""
     lines = [
         "=== Contenu exact à approuver (figé, lié au hash) ===",
-        f"demande      : {record.get('plan_id') or record.get('approval_request_id')}",
-        f"type         : {record.get('kind')}",
-        f"hash exact   : {_record_hash(record)}",
-        f"niveau       : {record.get('approval_level')}",
-        f"outil        : {record.get('tool')}",
-        f"acteur (IA)  : {record.get('actor_id')}",
-        f"projet       : {record.get('project_id')}",
-        f"cible        : {json.dumps(record.get('target'), ensure_ascii=False, sort_keys=True)}",
-        f"expiration   : {record.get('expires_at')}",
+        f"demande      : {_s(record.get('plan_id') or record.get('approval_request_id'))}",
+        f"type         : {_s(record.get('kind'))}",
+        f"hash exact   : {_s(_record_hash(record))}",
+        f"niveau       : {_s(record.get('approval_level'))}",
+        f"outil        : {_s(record.get('tool'))}",
+        f"acteur (IA)  : {_s(record.get('actor_id'))}",
+        f"projet       : {_s(record.get('project_id'))}",
+        f"cible        : {_sj(record.get('target'), indent=None)}",
+        f"expiration   : {_s(record.get('expires_at'))}",
     ]
     if record.get("kind") == "plan":
         lines += [
-            f"révisions    : {record.get('base_revision')}→"
-            f"{record.get('result_revision')}",
+            f"révisions    : {_s(record.get('base_revision'))}→"
+            f"{_s(record.get('result_revision'))}",
             "opérations exactes :",
-            json.dumps(record.get("operations"), ensure_ascii=False,
-                       indent=2, sort_keys=True),
+            _sj(record.get("operations")),
             "diff exact :",
-            json.dumps(record.get("diff"), ensure_ascii=False,
-                       indent=2, sort_keys=True),
+            _sj(record.get("diff")),
             "résumé IA (HORS hash, NON approuvé, ne pas s'y fier) : "
-            f"{record.get('summary_fr') or '(sans résumé)'}",
+            f"{_s(record.get('summary_fr')) or '(sans résumé)'}",
         ]
     elif record.get("kind") == "action":
         lines += [
-            f"action       : {record.get('action')}",
+            f"action       : {_s(record.get('action'))}",
             "paramètres exacts :",
-            json.dumps(record.get("params"), ensure_ascii=False,
-                       indent=2, sort_keys=True),
+            _sj(record.get("params")),
         ]
     else:
-        lines.append(json.dumps(record, ensure_ascii=False, indent=2,
-                                sort_keys=True))
+        lines.append(_sj(record))
     return "\n".join(lines)
 
 
@@ -193,7 +198,7 @@ def main(argv: list[str] | None = None) -> int:
                 return 1
             print(_exact_content(record))
             print("\n--- demande brute complète ---")
-            print(json.dumps(record, ensure_ascii=False, indent=2))
+            print(_sj(record))
             return 0
         if args.command == "approve":
             record = inbox.pending(args.id)
@@ -206,19 +211,21 @@ def main(argv: list[str] | None = None) -> int:
             print(_exact_content(record))
             confirmed = _confirm_exact_hash(record, args.hash)
             approval = inbox.approve(args.id, expected_hash=confirmed)
-            print(f"Approuvé et signé : {approval['id']} "
-                  f"(hash {confirmed}, "
-                  f"par {approval['approver_id']}, "
-                  f"clé {approval.get('kid')}, "
-                  f"jti {approval.get('jti')}). "
+            print(f"Approuvé et signé : {_s(approval['id'])} "
+                  f"(hash {_s(confirmed)}, "
+                  f"par {_s(approval['approver_id'])}, "
+                  f"clé {_s(approval.get('kid'))}, "
+                  f"jti {_s(approval.get('jti'))}). "
                   "L'IA peut réappeler l'outil d'écriture.")
             return 0
         rejection = inbox.reject(args.id)
-        print(f"Rejeté : {rejection['id']} "
-              f"(par {rejection['approver_id']}). Rien ne sera modifié.")
+        print(f"Rejeté : {_s(rejection['id'])} "
+              f"(par {_s(rejection['approver_id'])}). "
+              "Rien ne sera modifié.")
         return 0
     except AgentLoopError as exc:
-        print(f"Refusé ({exc.code}) : {exc.message}", file=sys.stderr)
+        print(f"Refusé ({_s(exc.code)}) : {_s(exc.message)}",
+              file=sys.stderr)
         return 1
 
 

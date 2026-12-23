@@ -41,6 +41,7 @@ import sys
 import time
 from typing import Any, Optional
 
+from yourcut.core.terminal_text import sanitize_terminal_text
 from yourcut.mcp import registry
 from yourcut.mcp.guard import is_raw_dispatch_name
 from yourcut.mcp.scopes import SCOPE_READ, ScopeError, validate_scopes
@@ -309,7 +310,7 @@ def _emit(payload: Any, as_json: bool) -> None:
     if as_json or not isinstance(payload, str):
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     else:
-        print(payload)
+        print(sanitize_terminal_text(payload, allow_newlines=True))
 
 
 def _session_jsonl(root: str, scopes: list[str]) -> int:
@@ -443,7 +444,8 @@ def _repl_loop(session: CliSession, as_json: bool) -> int:
             else:
                 print("Commande inconnue.", file=sys.stderr)
         except ScopeError as exc:
-            print(f"Scope refusé : {exc}", file=sys.stderr)
+            print(f"Scope refusé : {sanitize_terminal_text(str(exc))}",
+                  file=sys.stderr)
             return 2
 
 
@@ -557,14 +559,17 @@ def _import_cmd(args) -> int:
         elif args.import_command == "credits":
             payload = project_credits(args.root, args.project_id)
             if not args.json:
-                print(payload["credits_block"] or
-                      "(aucune attribution due)")
+                print(sanitize_terminal_text(
+                          payload["credits_block"], allow_newlines=True)
+                      or "(aucune attribution due)")
                 return 0
         elif args.import_command == "proof":
             payload = project_proof(args.root, args.project_id,
                                     asset_id=args.asset_id)
             if not args.json:
-                print(payload["markdown"], end="")
+                print(sanitize_terminal_text(payload["markdown"],
+                                             allow_newlines=True),
+                      end="")
                 return 0
         else:  # list
             payload = {"project_id": args.project_id,
@@ -862,7 +867,8 @@ def _main(argv: Optional[list[str]] = None) -> int:
         validate_scopes(scopes)
     except ScopeError as exc:
         # Usage (code 2), jamais de traceback pour un scope fautif.
-        print(f"--scope : {exc}", file=sys.stderr)
+        print(f"--scope : {sanitize_terminal_text(str(exc))}",
+              file=sys.stderr)
         return 2
     if not scopes:
         print("--scope : aucun scope (défaut lecture seule si omis).",
@@ -948,8 +954,9 @@ def _main(argv: Optional[list[str]] = None) -> int:
         # Documentation générée : toujours la surface complète
         # lecture+écriture, sinon les descriptions des outils
         # d'écriture sortent vides sous le scope lecture par défaut.
-        print(skill_markdown(
-            args.root, [SCOPE_READ, "quantum:yourcut:write"]))
+        print(sanitize_terminal_text(skill_markdown(
+            args.root, [SCOPE_READ, "quantum:yourcut:write"]),
+            allow_newlines=True))
         return 0
     if args.command == "approve":
         from yourcut.mcp.approve import main as approve_main

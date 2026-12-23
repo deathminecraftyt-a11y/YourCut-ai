@@ -103,6 +103,7 @@ from yourcut.core.operations import (
     OperationsError,
 )
 from yourcut.core.plan import PlanError, PlanPreview, PlanStore, canonical_json
+from yourcut.core.terminal_text import has_terminal_controls
 from yourcut.mcp.craft_plan_mapping import (
     FLOAT_PARAMS as _FLOAT_PARAMS, operations_hash)
 from yourcut.mcp.guard import is_raw_dispatch_name, raw_argument_key
@@ -901,9 +902,11 @@ class WritePath:
             "expected_revision", expected_revision)
         if summary is not None and (
                 not isinstance(summary, str)
-                or len(summary) > _MAX_SUMMARY_CHARS):
+                or len(summary) > _MAX_SUMMARY_CHARS
+                or has_terminal_controls(summary)):
             raise _invalid(
-                f"summary : chaîne de {_MAX_SUMMARY_CHARS} max attendue")
+                f"summary : chaîne de {_MAX_SUMMARY_CHARS} max, sans "
+                "caractère de contrôle/bidi, attendue")
         if approval_level not in _APPROVAL_LEVELS:
             raise _invalid("approval_level inconnu")
         ops = parse_operations(operations)
@@ -1024,7 +1027,8 @@ class WritePath:
                 "niveau d'approbation du plan persisté invalide")
         if summary is not None and (
                 not isinstance(summary, str)
-                or len(summary) > _MAX_SUMMARY_CHARS):
+                or len(summary) > _MAX_SUMMARY_CHARS
+                or has_terminal_controls(summary)):
             summary = None  # hors hash, non fiable : ignoré si illisible
         with self._lock:
             now = self._now()

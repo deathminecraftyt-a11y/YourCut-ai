@@ -1,0 +1,53 @@
+{
+  "date": "2026-12-23",
+  "vague": 16,
+  "duree_s": 66.2,
+  "prouvees": [
+    49,
+    806,
+    808,
+    809
+  ],
+  "non_prouvees": [
+    51,
+    843
+  ],
+  "resultats": [
+    {
+      "id": 49,
+      "prouve": true,
+      "outil": "yourcut.asset_import",
+      "detail": "import SVG réel asset asset_Wfm7CyMjrspgTqIOs_Mx7vtPu_xaNb6j relu format=svg 320x180 kind=image, rendu timeline coin RGB=(30, 78, 216) (bleu royal #1d4ed8 rasterisé librsvg), SVG script refusé au dépôt code=1"
+    },
+    {
+      "id": 806,
+      "prouve": true,
+      "outil": "yourcut.render_create",
+      "detail": "export 1440p preset utilisateur 2560x1440 rendu render_d2ee37b414334424b561fad3.mp4 2560x1440 codec=h264 (upscale déclaré depuis source 320x180, aucun preset catalogue ajouté)"
+    },
+    {
+      "id": 808,
+      "prouve": true,
+      "outil": "yourcut.render_create",
+      "detail": "export 5k preset utilisateur 5120x2880 rendu render_648499561c7b4d27a4552b32.mp4 5120x2880 codec=h264 (upscale déclaré depuis source 320x180, aucun preset catalogue ajouté)"
+    },
+    {
+      "id": 809,
+      "prouve": true,
+      "outil": "yourcut.render_create",
+      "detail": "export 6k preset utilisateur 6144x3456 rendu render_9ecebe6d660d4adf851ba7fe.mp4 6144x3456 codec=h264 (upscale déclaré depuis source 320x180, aucun preset catalogue ajouté)"
+    },
+    {
+      "id": 51,
+      "prouve": false,
+      "outil": "yourcut.asset_import",
+      "detail": "import Illustrator non exposé : aucun sniff .ai/PDF dans le registre, dépôt refusé code=1 { \"error\": { \"code\": \"unsupported_type\", \"message\": \"type non autorisé\" } }"
+    },
+    {
+      "id": 843,
+      "prouve": false,
+      "outil": "yourcut.export_interchange",
+      "detail": "export AAF non exposé : format fermé otio/edl/fcpxml/srt/vtt/ass, aucun écrivain AAF libre installé (aaf2 absent), tentative code=1 {\"error\": {\"code\": \"invalid_argument\", \"message\": \"yourcut.export_interchange : format valeur hors ['otio', 'edl', 'fcpxml', 'srt', 'vtt', 'ass'].\"}}"
+    }
+  ]
+}

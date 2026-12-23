@@ -67,10 +67,10 @@
     "id": 49,
     "domain": "2. Importation et gestion des médias",
     "name": "Importer des fichiers SVG.",
-    "status": "a_creer",
-    "evidence": "aucune: svg absent de STILL_EXTENSIONS (craft/filmcraft/crates/media/src/lib.rs) et de sniff_content (yourcut/core/assets.py); seuls favicons/icones SVG trouves",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Vague 16 (2026-12-23, harnais docs/catalogue/vague16/): import SVG réel asset asset_Wfm7CyMjrspgTqIOs_Mx7vtPu_xaNb6j relu format=svg 320x180 kind=image, rendu timeline coin RGB=(30, 78, 216) (bleu royal #1d4ed8 rasterisé librsvg), SVG script refusé au dépôt code=1 / Preuve antérieure: aucune: svg absent de STILL_EXTENSIONS (craft/filmcraft/crates/media/src/lib.rs) et de sniff_content (yourcut/core/assets.py); seuls favicons/icones SVG trouves",
     "ai_tool": "yourcut.asset_import",
-    "next_action": "Creer rasteriseur SVG sur (refus script/href externe deja code agent_006) + sniff SVG dans le registre + branchement IA, preuve rendu a taille cible.",
+    "next_action": "Prouvé vague 16 (exécution réelle); reste revérification Claude du lot et verdict appareil Nlox.",
     "created_files": [
       "yourcut/catalogue/agent_006/__init__.py",
       "yourcut/catalogue/agent_006/import_formats.py",

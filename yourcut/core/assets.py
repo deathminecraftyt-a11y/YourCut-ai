@@ -140,6 +140,7 @@ _FORMAT_EXTS = {
     "mp3": {"mp3"}, "aac": {"aac"}, "png": {"png"}, "jpeg": {"jpg"},
     "gif": {"gif"}, "tiff": {"tif"}, "bmp": {"bmp"}, "webvtt": {"vtt"},
     "srt": {"srt"}, "cube": {"cube"}, "json": {"json"}, "psd": {"psd"},
+    "svg": {"svg"},
 }
 
 
@@ -332,7 +333,88 @@ def _sniff_text(sample: bytes) -> SniffedType | None:
         return SniffedType("json", "json",
                            frozenset({"preset", "template", "project"}),
                            "application/json")
+    # SVG (vague 16) : racine <svg> dans l'échantillon (prolog XML et
+    # commentaires tolérés avant) ; la validation complète fermée
+    # (script/href externe/DOCTYPE refusés) est faite à l'import sur
+    # le fichier entier, jamais sur le seul échantillon.
+    if stripped.startswith("<") and _SVG_ROOT_RE.search(text):
+        return SniffedType("svg", "svg", frozenset({"image"}),
+                           "image/svg+xml")
     return None
+
+
+_SVG_ROOT_RE = re.compile(r"<svg[\s>]", re.IGNORECASE)
+# Éléments SVG actifs/externes : refusés, jamais nettoyés en silence.
+_SVG_FORBIDDEN_TAGS = frozenset({
+    "script", "foreignobject", "iframe", "object", "embed", "link",
+    "animate", "animatetransform", "animatemotion", "set", "mpath",
+    "handler", "listener", "audio", "video",
+})
+_SVG_DIM_RE = re.compile(
+    r"^\s*(\d+(?:\.\d+)?)\s*(px)?\s*$", re.IGNORECASE)
+
+
+def _svg_dimension(value: str | None) -> float | None:
+    if value is None:
+        return None
+    m = _SVG_DIM_RE.match(value)
+    return float(m.group(1)) if m else None
+
+
+def _validate_svg_payload(text: str) -> bool:
+    """SVG sûr fermé : XML bien formé, racine svg bornée, aucun
+    script/événement/ressource externe. Le rasteriseur (ffmpeg
+    librsvg) ne doit jamais recevoir de quoi exécuter ou fetcher."""
+    lowered = text.lower()
+    if "<!doctype" in lowered or "<!entity" in lowered:
+        return False
+    try:
+        import xml.etree.ElementTree as _et
+        root = _et.fromstring(text.lstrip("\ufeff"))
+    except Exception:
+        return False
+    if root.tag.rsplit("}", 1)[-1].lower() != "svg":
+        return False
+    width = _svg_dimension(root.get("width"))
+    height = _svg_dimension(root.get("height"))
+    if width is None or height is None:
+        viewbox = (root.get("viewBox") or "").replace(",", " ").split()
+        if len(viewbox) != 4:
+            return False
+        try:
+            width, height = float(viewbox[2]), float(viewbox[3])
+        except ValueError:
+            return False
+    if not (1 <= width <= 30000 and 1 <= height <= 30000):
+        return False
+    count = 0
+    for elem in root.iter():
+        count += 1
+        if count > 10000:
+            return False
+        tag = elem.tag.rsplit("}", 1)[-1].lower()
+        if tag in _SVG_FORBIDDEN_TAGS:
+            return False
+        for attr, value in elem.attrib.items():
+            name = attr.rsplit("}", 1)[-1].lower()
+            val = value.strip().lower()
+            if name.startswith("on"):
+                return False
+            if name in ("href", "src"):
+                # Références internes seulement (#id), jamais réseau,
+                # data:, file: ou javascript:.
+                if not val.startswith("#"):
+                    return False
+            if "javascript:" in val or "data:" in val:
+                return False
+            if "url(" in val and not re.search(r"url\(\s*#", val):
+                return False
+        if tag == "style":
+            css = (elem.text or "").lower()
+            if ("url(" in css or "@import" in css
+                    or "expression(" in css or "javascript:" in css):
+                return False
+    return True
 
 
 def _validate_text_payload(fmt: str, data: bytes) -> bool:
@@ -351,6 +433,8 @@ def _validate_text_payload(fmt: str, data: bytes) -> bool:
         return bool(_SRT_TIMING.search(text))
     if fmt == "cube":
         return bool(_CUBE_HEAD.search(text))
+    if fmt == "svg":
+        return _validate_svg_payload(text)
     return False
 
 
@@ -909,7 +993,8 @@ class AssetRegistry:
             if approval.expected_sha256 is not None \
                     and digest != approval.expected_sha256:
                 raise _err("hash_mismatch", "contenu différent de l'approuvé")
-            if sniffed.format in ("json", "webvtt", "srt", "cube"):
+            if sniffed.format in ("json", "webvtt", "srt", "cube",
+                                  "svg"):
                 if not _validate_text_payload(
                         sniffed.format, Path(tmp_path).read_bytes()):
                     raise _err("unsupported_type", "type non autorisé")

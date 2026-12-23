@@ -160,10 +160,15 @@ class MatriceStricteTest(unittest.TestCase):
         # 485 -> 490 prouvées, 2 candidates non prouvées dites :
         # 441 roues, 843 AAF ; branchements vibrance/tons
         # foncés-moyens-clairs color_update, import PSD).
-        self.assertEqual(rapport["compteur"]["prouvees_ia"], 490)
+        # Vague 16 : +4 promotions (harnais docs/catalogue/vague16/,
+        # 490 -> 494 prouvées, 2 candidates non prouvées dites :
+        # 51 Illustrator, 843 AAF ; import SVG sûr fermé, exports
+        # 1440p/5K/6K presets utilisateur ; lot quantum-mcp bloqué
+        # par le contrôle système, aucun changement de schéma).
+        self.assertEqual(rapport["compteur"]["prouvees_ia"], 494)
         self.assertEqual(rapport["compteur"]["matrice_statuts"], {
-            "a_creer": 282, "codee_non_prouvee": 414,
-            "disponible_prouvee_ia": 490,
+            "a_creer": 278, "codee_non_prouvee": 414,
+            "disponible_prouvee_ia": 494,
             "materiel_cloud_licence": 52, "moteur_separe": 82})
 
     def test_prouvees_ids_exactes(self):
@@ -171,7 +176,7 @@ class MatriceStricteTest(unittest.TestCase):
                      if r["status"] == "disponible_prouvee_ia")
         self.assertEqual(ids, [
                                1, 2, 3, 7, 10, 11, 14, 25, 26, 29, 31, 35, 36, 38,
-                               40, 41, 43, 44, 45, 46, 47, 50, 52, 54, 55, 56, 57, 60, 68,
+                               40, 41, 43, 44, 45, 46, 47, 49, 50, 52, 54, 55, 56, 57, 60, 68,
                                72, 73, 74, 75, 78, 80, 81, 82, 83, 84, 85, 86, 87, 88,
                                90, 91, 103, 111, 115, 116, 117, 118, 119, 120, 121, 127, 128, 135,
                                136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149,
@@ -192,7 +197,7 @@ class MatriceStricteTest(unittest.TestCase):
                                587, 588, 589, 591, 592, 617, 618, 619, 620, 623, 638, 639, 652, 656,
                                657, 666, 667, 668, 683, 684, 701, 702, 703, 704, 705, 707, 712, 768,
                                781, 782, 783, 785, 788, 789, 792, 793, 794, 795, 796, 799, 801, 803, 804,
-                               805, 807, 810, 811, 812, 813, 814, 815, 816, 817, 818, 819, 820, 821,
+                               805, 806, 807, 808, 809, 810, 811, 812, 813, 814, 815, 816, 817, 818, 819, 820, 821,
                                822, 823, 824, 826, 827, 828, 832, 835, 837, 838, 839, 840, 841, 842,
                                844, 847, 849, 850, 851, 852, 853, 854, 855, 856, 858, 860, 861, 862, 863, 864,
                                866, 867, 868, 869, 870, 871, 872, 873, 875, 877, 878, 879, 880, 881,

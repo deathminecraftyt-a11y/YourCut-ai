@@ -360,3 +360,80 @@ disponibles → séquentiel, aucun sous-agent parallèle.
   (allowlist text_list/text_get + guide/examples bump) déployé
   Vercel + relais machine rechargé sur `816ddeb`, puis re-preuve
   tools/list/status (85 attendus) et revérification Claude.
+
+## Vague 4 — 2026-12-23 ~03:29–03:40 CET (coordinateur-intégrateur, séquentiel)
+
+Resync : YourCut-ai `main` = `origin/main` (`6d9d302`, seul non suivi
+l'ancien `docs/mcp-quantum-yourcut-staged.patch`, exclu) ; dépôt
+`quantum-mcp` local périmé/sale (branche `yourcut-final` du 21/12,
+non touché) → worktree propre `quantum-mcp-vague4` depuis
+`origin/main` `7ec5f5d`. Mémoire ~410–680 Mo disponibles : séquentiel,
+aucun sous-agent.
+
+### Fait prouvé
+- **quantum-mcp commit `ed8aa2f` poussé sur `main`** (`7ec5f5d..ed8aa2f`,
+  19 fichiers) : `server/data/yourcut-tools.json` régénéré depuis le
+  manifeste YourCut (sha256:adbbe2d4…, 85 outils, hashes de schémas
+  concordants 85/85) + specs `yourcut/mcp/server.py` — ajout
+  `text_list`/`text_get` (scope `quantum:yourcut:read`, approbation
+  aucune), schémas alignés dont `audio_session_update` 48 ops
+  MIDI/mixer, 18 descriptions/schémas resynchronisés. Guide
+  **v1.25.0**, compteurs exacts : **199 outils, 92 `yourcut.*`
+  (7 méta + 85 dispatch), 197 commandes CLI dispatchables**.
+  Correctifs trouvés par les tests : exemple guide `preset_id`
+  invalide contre le nouveau schéma (→ `yourcut-shorts`), correctif
+  description `render_batch_create`/`transitions_not_applied`
+  réaligné sur la nouvelle phrase du manifeste.
+- **Tests réels quantum-mcp : `npm test` = 512/512 OK** (exit 0).
+  Connecteur Muse `custom.quantum-mcp` : allowlist 197→199
+  (+text_get/text_list lecture), CONNECTOR.md aligné, tests 4/4 OK.
+- **Déploiement Vercel production READY** automatique depuis GitHub
+  sur `ed8aa2f` (dpl_F5jRNKmupD566SHTNbBJVzCE8K2j, vérifié via
+  connecteur Vercel) — aucun secret/approbation supplémentaire requis.
+- **Relais machine YourCut relancé** par le script documenté
+  `scripts/yourcut-relay-start.sh` (il était arrêté depuis 03:00 CET
+  à 83 capacités) : log `capacités=85`, appareil en ligne.
+- **Preuve MCP live lecture seule** (connecteur Quantum,
+  `ecosystem.guide` v1.25.0 lu en premier) : `tools/list` =
+  **199 outils, 92 `yourcut.*`, `text_list`/`text_get` présents** ;
+  `yourcut.status` = `wired_tools: 85`, appareil lié (2) ;
+  `yourcut.device_status` = machine Muse en ligne, capacités
+  incluant text_list/text_get ; `yourcut.project_list` réel
+  (1 projet) ; **`yourcut.text_list` réel = total 0 honnête,
+  status done** ; `yourcut.text_get` id inexistant = refus typé
+  `text_not_found` ; `cli.catalog {project:yourcut}` = **92
+  commandes dispatchables** dont `quantum yourcut text-get/list`.
+  Donc 85 dispatch + 48 ops audio sont désormais **utilisables par
+  une IA via le MCP live** (lecture prouvée ; écritures audio/text
+  live non testées dans ce lot, approbations appareil inchangées).
+
+### Non-vérifiés / reste
+- Écriture live approuvée (text_update plan, audio_session_update
+  MIDI/mixer enhanced) : non testée ce lot (pas d'approbation exacte
+  disponible dans ce run) — pack Claude ci-dessous.
+- Matrice **33/1320 inchangée** : aucune promotion sans preuve par
+  ligne ; 57 écarts MD/JSON toujours à réconcilier ; 4 modules
+  validation pure toujours non branchés (bounce_qa, typed_ops,
+  color_ops, render_export_ops) — brancher ou archiver, lot suivant.
+- Appareil YourCut de Nlox écran verrouillé : toujours non prouvé
+  (seul le relais machine Muse est en ligne) ; cloud
+  `waiting_pairing` inchangé.
+- **Claude : route indisponible depuis ce run, aucun verdict
+  inventé, lot non clos.** Pack de revérification exact pour Claude
+  (via Nlox, navigateur claude.com, MCP Quantum connecté) :
+  1. `ecosystem.guide` → version **1.25.0** attendue.
+  2. `tools/list` → **199 outils, 92 yourcut.***, text_list/text_get
+     présents, aucun yourcut.community_*.
+  3. `yourcut.status` → wired_tools **85**, device_linked true.
+  4. `yourcut.project_list` → projet réel, puis
+     `yourcut.text_list {project_id}` → liste/total honnêtes ;
+     `yourcut.text_get` id inexistant → `text_not_found` typé.
+  5. Écriture approuvée (approbation exacte Nlox d'abord) :
+     plan_preview text.set → text_update plan approuvé →
+     text_list relit le titre ; audio_session_update
+     `midi_notes_create` (1 note) enhanced approuvé →
+     audio_session_get relit ; preset user-* modifié après
+     approbation → refus `preset_changed_since_approval` ;
+     interchange négatif → refus sans artefact.
+  6. Test négatif : écriture sans approbation → refus propre,
+     rien exécuté. Verdict écrit consigné ici §6 avant clôture.

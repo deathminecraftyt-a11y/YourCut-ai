@@ -448,6 +448,18 @@ _FINE_PARAMS = {
                 _param("luma_key_strength", "number",
                        min=0, max=1),
                 _param("alpha_channel_strength", "number",
+                       min=0, max=1),
+                _param("composite_multilayer_strength", "number",
+                       min=0, max=1),
+                _param("precompose_strength", "number",
+                       min=0, max=1),
+                _param("nested_composition_strength", "number",
+                       min=0, max=1),
+                _param("layer_composite_strength", "number",
+                       min=0, max=1),
+                _param("video_merge_strength", "number",
+                       min=0, max=1),
+                _param("image_animation_strength", "number",
                        min=0, max=1)],
 }
 

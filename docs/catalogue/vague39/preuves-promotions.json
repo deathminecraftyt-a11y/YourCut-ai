@@ -1,0 +1,52 @@
+{
+  "date": "2026-12-23",
+  "vague": 39,
+  "partiel": true,
+  "prouvees": [
+    321,
+    322,
+    323,
+    328,
+    329,
+    337
+  ],
+  "non_prouvees": [],
+  "resultats": [
+    {
+      "id": 321,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "compositing multicouche haut 34 centre 119 bas 65 (3 bandes calques declarees)"
+    },
+    {
+      "id": 322,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "precomposition centre 119 coin 0 (encadre declare)"
+    },
+    {
+      "id": 323,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "compositions imbriquees centre 119 anneau 29 coin 0 (encadres emboites declares)"
+    },
+    {
+      "id": 328,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "compositing par calques gauche 34 centre 119 droite 65 (colonnes calques declarees)"
+    },
+    {
+      "id": 329,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "fusion videos gauche 119 droite 135 (moitie inversee declaree)"
+    },
+    {
+      "id": 337,
+      "prouve": true,
+      "outil": "yourcut.color_update",
+      "detail": "animation image gauche t0.2 119 droite t1.8 119 gauche t1.8 0 (fenetre mobile declaree)"
+    }
+  ]
+}

@@ -845,7 +845,18 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "(centre en trajectoire), rotoscopie manuelle "
         "mask_roto_strength 0..1 (rayon par paliers), luma "
         "key luma_key_strength 0..1 (seuil luminance), canal "
-        "alpha alpha_channel_strength 0..1 (vue alpha)) "
+        "alpha alpha_channel_strength 0..1 (vue alpha), "
+        "compositing multicouche composite_multilayer_strength "
+        "0..1 (bandes de calques geq déclarées), précomposition "
+        "precompose_strength 0..1 (encadré geq déclaré), "
+        "compositions imbriquées nested_composition_strength "
+        "0..1 (encadrés geq emboîtés déclarés), compositing "
+        "par calques layer_composite_strength 0..1 (colonnes "
+        "de calques geq déclarées), fusion de vidéos "
+        "video_merge_strength 0..1 (moitié inversée geq "
+        "déclarée), animation d'images "
+        "image_animation_strength 0..1 (fenêtre mobile geq "
+        "déclarée)) "
         ": les autres "
         "restent neutres et intensity est alors ignorée. "
         "Pas de LUT timeline : yourcut.lut_apply "
@@ -915,7 +926,9 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
                         "mask_feather_strength",
                         "mask_invert_strength",
                         "effect_pack_strength", "mask_freehand_strength", "mask_track_strength",
-                        "mask_roto_strength", "luma_key_strength", "alpha_channel_strength")}},
+                        "mask_roto_strength", "luma_key_strength", "alpha_channel_strength",
+                        "composite_multilayer_strength", "precompose_strength", "nested_composition_strength", "layer_composite_strength", "video_merge_strength", "image_animation_strength",
+                        "composite_multilayer_strength", "precompose_strength", "nested_composition_strength", "layer_composite_strength", "video_merge_strength", "image_animation_strength")}},
         required=["effect_id", "clip_id", "intensity"]),
     _action_spec(
         "yourcut.voice_generate",

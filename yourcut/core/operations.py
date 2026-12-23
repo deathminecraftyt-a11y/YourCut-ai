@@ -392,7 +392,17 @@ EFFECT_PARAM_SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
         "mask_track_strength": (0.0, 1.0),
         "mask_roto_strength": (0.0, 1.0),
         "luma_key_strength": (0.0, 1.0),
-        "alpha_channel_strength": (0.0, 1.0)}),
+        "alpha_channel_strength": (0.0, 1.0),
+        # Vague 39 : compositing multicouche/par calques,
+        # précomposition, compositions imbriquées, fusion
+        # de vidéos, animation d'images (simulations geq
+        # déclarées, pas de vrai graphe de calques prétendu).
+        "composite_multilayer_strength": (0.0, 1.0),
+        "precompose_strength": (0.0, 1.0),
+        "nested_composition_strength": (0.0, 1.0),
+        "layer_composite_strength": (0.0, 1.0),
+        "video_merge_strength": (0.0, 1.0),
+        "image_animation_strength": (0.0, 1.0)}),
     # Lot B (2026-12-23) : noms préfixés quand le nom nu collisionne
     # avec les keyframes bundle (scale/x/y/opacity/amount) — un
     # paramètre statique et des keyframes doivent coexister.
@@ -684,7 +694,8 @@ def resolve_effect_params(kind: str, intensity: float,
                          "mask_feather_strength",
                          "mask_invert_strength",
                          "effect_pack_strength", "mask_freehand_strength", "mask_track_strength",
-                         "mask_roto_strength", "luma_key_strength", "alpha_channel_strength"}
+                         "mask_roto_strength", "luma_key_strength", "alpha_channel_strength",
+                         "composite_multilayer_strength", "precompose_strength", "nested_composition_strength", "layer_composite_strength", "video_merge_strength", "image_animation_strength"}
                         & set(resolved))
         resolved.setdefault("brightness", 0.0)
         resolved.setdefault(
@@ -779,6 +790,12 @@ def resolve_effect_params(kind: str, intensity: float,
         resolved.setdefault("mask_roto_strength", 0.0)
         resolved.setdefault("luma_key_strength", 0.0)
         resolved.setdefault("alpha_channel_strength", 0.0)
+        resolved.setdefault("composite_multilayer_strength", 0.0)
+        resolved.setdefault("precompose_strength", 0.0)
+        resolved.setdefault("nested_composition_strength", 0.0)
+        resolved.setdefault("layer_composite_strength", 0.0)
+        resolved.setdefault("video_merge_strength", 0.0)
+        resolved.setdefault("image_animation_strength", 0.0)
     elif kind == "blur":
         resolved.setdefault("radius", 20.0 * intensity)
     elif kind == "rotation":
@@ -1156,6 +1173,12 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                                 "mask_roto_strength": "intensity",
                                 "luma_key_strength": "intensity",
                                 "alpha_channel_strength": "intensity",
+                                "composite_multilayer_strength": "intensity",
+                                "precompose_strength": "intensity",
+                                "nested_composition_strength": "intensity",
+                                "layer_composite_strength": "intensity",
+                                "video_merge_strength": "intensity",
+                                "image_animation_strength": "intensity",
                                 # Vague 36 : ordre d'empilement
                                 # (0..999, absent = 500 au tri)
                                 # et activation individuelle.

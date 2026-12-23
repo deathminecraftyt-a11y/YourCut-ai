@@ -1236,6 +1236,56 @@ def color_filters(params: Mapping) -> list[str]:
             f":cb='128+(cb(X,Y)-128)*(1-{_alpha:.4f})'"
             f":cr='128+(cr(X,Y)-128)*(1-{_alpha:.4f})',"
             "format=yuv420p")
+    # Vague 39 : compositing/précomp/imbriqué/calques/fusion/
+    # animation d'images — motifs geq déterministes déclarés,
+    # aucun vrai graphe de calques ni multi-pistes prétendu.
+    def _v39(name):
+        v = float(params.get(name, 0.0))
+        if v and not 0.0 < v <= 1.0:
+            raise ValueError(f"{name} refusé : {v}")
+        return v
+    def _geq39(a):
+        return ("format=yuv444p,"
+                f"geq=lum='16+({a})*(lum(X,Y)-16)'"
+                f":cb='128+({a})*(cb(X,Y)-128)'"
+                f":cr='128+({a})*(cr(X,Y)-128)',"
+                "format=yuv420p")
+    _v = _v39("composite_multilayer_strength")
+    if _v:
+        # 3 bandes horizontales = 3 calques empilés déclarés.
+        _a = (f"if(lt(Y,H/3),{1 - 0.7 * _v:.4f},"
+              f"if(lt(Y,2*H/3),1,{1 - 0.45 * _v:.4f}))")
+        chain.append(_geq39(_a))
+    _v = _v39("precompose_strength")
+    if _v:
+        _in = "between(X,W*0.25,W*0.75)*between(Y,H*0.25,H*0.75)"
+        chain.append(_geq39(f"if({_in},1,{1 - _v:.4f})"))
+    _v = _v39("nested_composition_strength")
+    if _v:
+        _in1 = "between(X,W*0.15,W*0.85)*between(Y,H*0.15,H*0.85)"
+        _in2 = "between(X,W*0.35,W*0.65)*between(Y,H*0.35,H*0.65)"
+        _a = f"if({_in2},1,if({_in1},{1 - 0.75 * _v:.4f},{1 - _v:.4f}))"
+        chain.append(_geq39(_a))
+    _v = _v39("layer_composite_strength")
+    if _v:
+        _a = (f"if(lt(X,W/3),{1 - 0.7 * _v:.4f},"
+              f"if(lt(X,2*W/3),1,{1 - 0.45 * _v:.4f}))")
+        chain.append(_geq39(_a))
+    _v = _v39("video_merge_strength")
+    if _v:
+        # Moitié droite inversée = seconde vidéo fusionnée déclarée.
+        chain.append(
+            "format=yuv444p,"
+            f"geq=lum='if(lt(X,W/2),lum(X,Y),"
+            f"lum(X,Y)*(1-{_v:.4f})+(251-lum(X,Y))*{_v:.4f})'"
+            ":cb='cb(X,Y)':cr='cr(X,Y)',"
+            "format=yuv420p")
+    _v = _v39("image_animation_strength")
+    if _v:
+        _cx = f"W*(0.25+0.5*{_v:.4f}*mod(T,2)/2)"
+        _in = (f"lte((X-({_cx}))*(X-({_cx}))+(Y-H/2)*(Y-H/2),"
+               "pow(0.26*if(lt(W,H),W,H),2))")
+        chain.append(_geq39(f"if({_in},1,{1 - _v:.4f})"))
     temp = float(params.get("temperature", 0.0))
     tint = float(params.get("tint", 0.0))
     if temp or tint:

@@ -231,6 +231,12 @@ FLOAT_PARAMS = {
     "mask_roto_strength": "mask_roto_strength_milli",
     "luma_key_strength": "luma_key_strength_milli",
     "alpha_channel_strength": "alpha_channel_strength_milli",
+    "composite_multilayer_strength": "composite_multilayer_strength_milli",
+    "precompose_strength": "precompose_strength_milli",
+    "nested_composition_strength": "nested_composition_strength_milli",
+    "layer_composite_strength": "layer_composite_strength_milli",
+    "video_merge_strength": "video_merge_strength_milli",
+    "image_animation_strength": "image_animation_strength_milli",
     "reflection_strength": "reflection_strength_milli"}
 _MILLI_PARAMS = {v: k for k, v in FLOAT_PARAMS.items()}
 _MAX_OPERATIONS = 1000

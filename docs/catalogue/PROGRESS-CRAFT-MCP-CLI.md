@@ -3646,3 +3646,108 @@ continuation honnête, jamais annoncé terminé.
      invalid_argument avant approbation. Verdict écrit consigné
      ici avant clôture.
   Matrice attendue après vague 34 : **567/1320 prouvées**.
+
+## Vague 35 — 2026-12-23 ~14:58–15:30 CET (mission Nlox « chaque fonctionnalité utilisable », séquentiel strict)
+
+- **Resync / anti-collision** : YourCut `main` = `origin/main` =
+  `6654e40`, arbre propre sauf ancien
+  `docs/mcp-quantum-yourcut-staged.patch` (exclu, non touché).
+  Mémoire disponible ~1,1 Gio au lancement, charge modérée :
+  **séquentiel strict, aucun sous-agent parallèle**.
+- **Nouveau travail prouvé (séparé du préexistant)** : six
+  branchements bornés 0..1 dans `color_update` — 267 rétro
+  `retro_strength` (postérisation+grain+vignette+palette
+  chaude geq), 270 déformation de visage
+  `face_warp_strength` (renflement central geq, **aucune
+  détection de visage prétendue**), 276 réflexion
+  `mirror_reflection_strength` (miroir geq du haut dans le
+  bas), 277 profondeur `depth_strength` (profondeur de champ
+  geq simulée déclarée), 278 caméra `camera_strength`
+  (panoramique/tremblement geq déterministe), 279 mouvement
+  `motion_effect_strength` (traînées horizontales geq).
+  Refus `invalid_argument` hors bornes avant approbation
+  (harnais : 6/6 négatifs refusés). Bug racine corrigé :
+  `fract()` inconnu de geq FFmpeg (code 234) remplacé par
+  `x-floor(x)` ; renflement resserré (diff bord 65 % → 4 %),
+  profondeur et mouvement renforcés après mesures.
+- **Preuves exécutées** : harnais
+  `docs/catalogue/vague35/harnais-promotions-matrice.py`
+  **6/6 prouvées** (rétro niveaux 18 vs 25, chaud R-B 49 vs
+  0 ; réflexion bas 190 vs brut 39 ; visage diff centre
+  52,2 % vs bord 4,4 % ; profondeur contraste haut 11 vs
+  23, centre 21 vs 23 ; caméra diff 77,2 %, évolution
+  49,1 % ; mouvement contraste 14 vs 23, diff 71,2 %).
+  Matrice **567 → 573/1320 prouvées** (350 codées non
+  prouvées, 263 à créer, 82 moteur séparé, 52
+  matériel/cloud/licence), MD et JSON agents 031/032
+  réconciliés. Manifeste régénéré `sha256:9376e000…` +
+  `--check` vert (85 outils), parité CLI 85=85 inchangée
+  (registre gelé), suite MCP complète **859 tests OK**
+  (856+3 vague 35). Commit YourCut `99f02c8` poussé.
+- **Lot quantum-mcp** : clone frais depuis `origin/main`
+  `b2e70ff` (dépôt principal non touché) ;
+  `server/data/yourcut-tools.json` régénéré depuis le
+  manifeste (hashes schémas vérifiés 85/85 entrée et sortie,
+  exactement **5 schémas changés** : color_update,
+  effect_add, effect_update, plan_preview,
+  timeline_apply_operations). Guide **v1.47.0** (compteurs
+  inchangés 199 outils, 92 yourcut.*, 85 dispatch, phrase
+  vague 35 ajoutée), mêmes 11 fichiers que le lot vague 34.
+  **npm test 512/512**. Commit quantum-mcp `4e605cf` poussé
+  (resync fetch avant push, un seul push). Connecteur
+  `custom.quantum-mcp` aligné v1.47.0 (tests **4/4**).
+  Aucun avis de sécurité système ce run.
+- **Preuve MCP live lecture seule** (connecteur Quantum,
+  `ecosystem.guide` **v1.47.0** lu en premier, phrase vague
+  35 et `retro_strength` présents) : `tools/list` = **199
+  outils, 92 `yourcut.*`**, schéma live `color_update`
+  contient les 6 paramètres vague 35 bornés 0..1 ;
+  `yourcut.status` = `wired_tools: 85`, appareil lié ;
+  relais machine relancé (85 capacités) ;
+  **`yourcut.preset_list` réel dispatché**. Écritures live
+  non testées (pas d'approbation exacte disponible), dites
+  telles quelles.
+- **Prochaines candidates vague 36** (à vérifier non
+  couvertes avant branchement) : 283 ordre des effets
+  personnalisable, 284 activation/désactivation
+  individuelle, 286 sauvegarde des préréglages d'effets,
+  287 application d'un effet à plusieurs clips, 295
+  masques circulaires, 296 masques elliptiques.
+
+### Non-vérifiés / reste
+- Matrice **573/1320 prouvées** ; deadline 10:37 CET
+  dépassée sans fin totale, dit tel quel ; schedules
+  10/55 min toujours actifs, aucun supprimé.
+- Écritures live vague 35 via MCP Quantum : non testées
+  (approbation exacte requise), prouvées localement par
+  harnais vague 35 seulement.
+- Appareil YourCut de Nlox écran verrouillé toujours non
+  prouvé ; cloud `waiting_pairing` inchangé ; composition
+  multi-pistes, AAF/Illustrator/encodage matériel/grading
+  par nœuds/ACES, voix Kokoro non provisionnée : inchangés.
+- **Claude : route indisponible depuis ce run, aucun
+  verdict inventé, lot non clos.** Pack de revérification
+  exact pour Claude (via Nlox, navigateur claude.com, MCP
+  Quantum connecté, guide v1.47.0 déjà déployé et prouvé
+  live) :
+  1. `ecosystem.guide` → version **1.47.0**, phrase vague 35.
+  2. `tools/list` → **199 outils, 92 yourcut.*** ; schéma
+     `color_update` contient retro_strength,
+     face_warp_strength, mirror_reflection_strength,
+     depth_strength, camera_strength,
+     motion_effect_strength (0..1).
+  3. `yourcut.status` → wired_tools **85**, device_linked true.
+  4. `yourcut.preset_list` → dispatché, catalogue relu.
+  5. Écriture approuvée (approbation exacte Nlox d'abord) :
+     color_update retro_strength=1 sur dégradé → niveaux
+     réduits, chaud, vignette ; face_warp_strength=1 sur
+     damier → renflement central seul ;
+     mirror_reflection_strength=1 → bas = miroir du haut ;
+     depth_strength=1 sur damier → haut/bas flous, centre
+     net ; camera_strength=1 → déplacement mobile ;
+     motion_effect_strength=1 → traînées horizontales.
+  6. Test négatif : écriture sans approbation → refus
+     propre, rien exécuté ; color_update retro_strength=2
+     → refus invalid_argument avant approbation. Verdict
+     écrit consigné ici avant clôture.
+  Matrice attendue après vague 35 : **573/1320 prouvées**.

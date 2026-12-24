@@ -1,0 +1,129 @@
+{
+  "date": "2026-12-23",
+  "vague": 40,
+  "candidate": 338,
+  "ligne": "Animation de vidéos",
+  "outil": "yourcut.keyframe_set",
+  "delta_dispatch": 0,
+  "branchement": "keyframes x+scale+opacity ease_out sur clip en mouvement, rendu local keyframe_render, sans geq",
+  "preuve_locale": true,
+  "promotion_matrice": "bloquée D1 + déploiement + retest Claude",
+  "controles": {
+    "noop_x_aire_luminance_constants": true,
+    "clip_source_en_mouvement_noop": true,
+    "anime_x_scale_opacity_5_instants": true,
+    "easing_ease_out_pas_lineaire": true,
+    "increments_decroissants_sans_overshoot": true,
+    "negatifs_refuses_avant_approbation": true
+  },
+  "negatifs_refuses": "5/5",
+  "progression_inferee_u_0_25": 0.432,
+  "noop": [
+    {
+      "cx": 159.5,
+      "cy": 139.5,
+      "aire": 4096,
+      "luminance_p75": 255
+    },
+    {
+      "cx": 159.5,
+      "cy": 155.5,
+      "aire": 4096,
+      "luminance_p75": 255
+    },
+    {
+      "cx": 159.5,
+      "cy": 171.5,
+      "aire": 4096,
+      "luminance_p75": 255
+    },
+    {
+      "cx": 159.5,
+      "cy": 187.5,
+      "aire": 4096,
+      "luminance_p75": 255
+    },
+    {
+      "cx": 159.5,
+      "cy": 199.5,
+      "aire": 4096,
+      "luminance_p75": 255
+    }
+  ],
+  "anime": [
+    {
+      "cx": 111.1,
+      "cy": 147.0,
+      "aire": 1522,
+      "luminance_p75": 252
+    },
+    {
+      "cx": 153.5,
+      "cy": 156.0,
+      "aire": 3781,
+      "luminance_p75": 187
+    },
+    {
+      "cx": 183.9,
+      "cy": 174.0,
+      "aire": 5940,
+      "luminance_p75": 138
+    },
+    {
+      "cx": 201.5,
+      "cy": 197.5,
+      "aire": 7398,
+      "luminance_p75": 110
+    },
+    {
+      "cx": 207.5,
+      "cy": 215.0,
+      "aire": 8005,
+      "luminance_p75": 102
+    }
+  ],
+  "attendus": [
+    {
+      "t": 0.0,
+      "progression_ease_out": 0.0,
+      "cx": 112.0,
+      "cy": 148.0,
+      "aire": 1475,
+      "luminance_p75": 255
+    },
+    {
+      "t": 0.5,
+      "progression_ease_out": 0.4375,
+      "cx": 154.0,
+      "cy": 156.2,
+      "aire": 3697,
+      "luminance_p75": 188
+    },
+    {
+      "t": 1.0,
+      "progression_ease_out": 0.75,
+      "cx": 184.0,
+      "cy": 174.4,
+      "aire": 5898,
+      "luminance_p75": 140
+    },
+    {
+      "t": 1.5,
+      "progression_ease_out": 0.9375,
+      "cx": 202.0,
+      "cy": 197.8,
+      "aire": 7465,
+      "luminance_p75": 112
+    },
+    {
+      "t": 1.9,
+      "progression_ease_out": 0.9975,
+      "cx": 207.8,
+      "cy": 217.0,
+      "aire": 8005,
+      "luminance_p75": 102
+    }
+  ],
+  "duree_s": 44.2,
+  "racine": "temporaire supprimée"
+}

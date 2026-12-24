@@ -44,13 +44,13 @@ class TestAideParParametre(unittest.TestCase):
     def setUpClass(cls):
         cls.specs = specs_toutes()
 
-    def test_92_outils_995_parametres(self):
+    def test_92_outils_1008_parametres(self):
         self.assertEqual(len(self.specs), 92)
         params = sum(len(s["inputSchema"].get("properties") or {})
                      for s in self.specs.values())
         requis = sum(len(s["inputSchema"].get("required") or [])
                      for s in self.specs.values())
-        self.assertEqual((params, requis), (995, 301))  # +14 params L18 lottie_import/export
+        self.assertEqual((params, requis), (1008, 301))  # +14 L18, +2 audio_session_get (midi_clip_id, include_time_ops)
 
     @unittest.skipUnless(MANIFESTE.exists(),
                          "manifeste absent du paquet installé")

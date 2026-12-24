@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import functools
 import json
+import re
 import textwrap
 from typing import Any, Optional
 
@@ -22,7 +23,7 @@ from yourcut.mcp import scopes
 __all__ = ["specs_toutes", "aide_outil", "contrainte"]
 
 #: Sens vérifiés par le flux plan/approbation ; tout autre paramètre
-#: n'affiche que ses contraintes (950/952 sans description au
+#: n'affiche que ses contraintes (995/997 sans description au
 #: 2026-12-23, la description d'outil porte le sens).
 GLOSSAIRE = {
     "project_id": "identifiant du projet (project_list)",
@@ -69,12 +70,20 @@ def specs_toutes() -> dict[str, dict[str, Any]]:
 
 
 def _motif(pattern: str) -> str:
-    """Traduction des motifs reconnus, sinon motif tronqué tel quel."""
+    """Traduction des motifs reconnus, sinon motif tel quel.
+
+    Un motif d'alternatives ``^(?:a|b|c)$`` (preset_id export/render)
+    est rendu en liste de valeurs : tronqué à 60 caractères, il
+    cachait les presets acceptés.
+    """
     if "sha256:" in pattern:
         return "sha256:<64 hex>"
     if "A-Za-z0-9" in pattern:
         return "identifiant [A-Za-z0-9_.-]"
-    return pattern[:60]
+    m = re.fullmatch(r"\^\(\?:(.+)\)\$?", pattern)
+    if m and "|" in m.group(1):
+        return "valeurs: " + m.group(1).replace("\\-", "-")
+    return pattern
 
 
 def contrainte(p: dict[str, Any]) -> str:
@@ -83,9 +92,9 @@ def contrainte(p: dict[str, Any]) -> str:
     if "const" in p:
         b.append(f"constante {p['const']!r}")
     if "enum" in p:
-        vals = [str(v) for v in p["enum"]]
-        b.append("valeurs: " + "|".join(vals[:12])
-                 + (f" (+{len(vals) - 12})" if len(vals) > 12 else ""))
+        # Jamais de troncature : une valeur cachée est inutilisable
+        # (effect_kind : 26 valeurs, 14 cachées avant cycle 12).
+        b.append("valeurs: " + "|".join(str(v) for v in p["enum"]))
     if "minimum" in p or "maximum" in p:
         b.append(f"{p.get('minimum', '-inf')}..{p.get('maximum', '+inf')}")
     if "multipleOf" in p:
@@ -110,9 +119,12 @@ def contrainte(p: dict[str, Any]) -> str:
                    for v in items["oneOf"]
                    if "op" in v.get("properties", {})]
             b.append(f"opérations: {len(ops)} op "
-                     f"({', '.join(ops[:6])}…)")
+                     f"({', '.join(ops)}) — détail des params "
+                     "par op : --filter <op>")
         elif items:
             b.append("de " + contrainte(items))
+    if type_ == "object" and not p.get("properties"):
+        b.append("sans schéma de champs (voir description d'outil)")
     if type_ == "object" and p.get("properties"):
         requis = set(p.get("required") or [])
         champs = ", ".join(
@@ -137,6 +149,71 @@ def _contrainte_top(sch: dict[str, Any]) -> Optional[str]:
             return ("Exactement une forme acceptée : "
                     + " OU ".join(formes))
     return None
+
+
+def _champs_detail(schema: dict[str, Any],
+                   filtre: Optional[str]) -> list[str]:
+    """Lignes contraintes des champs d'un objet imbriqué filtré."""
+    props = schema.get("properties") or {}
+    requis = set(schema.get("required") or [])
+    return [f"      {n}{'*' if n in requis else ''}: "
+            f"{contrainte(props[n])}"
+            for n in props
+            if not filtre or filtre.lower() in n.lower()]
+
+
+def _detail_imbrique(p: dict[str, Any],
+                     filtre: Optional[str]) -> list[str]:
+    """Détail des champs imbriqués (ops, items objet) d'un paramètre.
+
+    Sans filtre : une ligne par op (params requis + compteur), les
+    247 champs params des 21 ops de plan_preview n'étaient visibles
+    nulle part dans l'aide. Avec un filtre nommant une op ou un
+    champ, les contraintes champ par champ.
+    """
+    items = p.get("items") or {}
+    lignes: list[str] = []
+    if "oneOf" in items:
+        for variante in items["oneOf"]:
+            vprops = variante.get("properties") or {}
+            op = ((vprops.get("op") or {}).get("enum") or ["?"])[0]
+            params = vprops.get("params") or {}
+            prequis = list(params.get("required") or [])
+            poptionnels = [n for n in (params.get("properties") or {})
+                           if n not in prequis]
+            lignes.append(
+                f"    op {op}: params requis "
+                f"{', '.join(prequis) or '-'} ; "
+                f"{len(poptionnels)} optionnels")
+            if filtre and filtre.lower() in op.lower():
+                lignes += _champs_detail(params, None)
+            elif filtre:
+                lignes += _champs_detail(params, filtre)
+    elif items.get("properties"):
+        if filtre:
+            lignes += _champs_detail(items, filtre)
+    return lignes
+
+
+def _filtre_match(nom_param: str, p: dict[str, Any],
+                  filtre: str) -> bool:
+    """Filtre sur le nom, une op imbriquée ou un champ imbriqué."""
+    f = filtre.lower()
+    if f in nom_param.lower():
+        return True
+    items = p.get("items") or {}
+    if "oneOf" in items:
+        for variante in items["oneOf"]:
+            vprops = variante.get("properties") or {}
+            op = ((vprops.get("op") or {}).get("enum") or [""])[0]
+            if f in op.lower():
+                return True
+            if any(f in n.lower() for n in
+                   ((vprops.get("params") or {})
+                    .get("properties") or {})):
+                return True
+    return any(f in n.lower()
+               for n in (items.get("properties") or {}))
 
 
 def aide_outil(nom: str, filtre: Optional[str] = None,
@@ -170,7 +247,7 @@ def aide_outil(nom: str, filtre: Optional[str] = None,
                          [n for n in props if n not in requis]))
     for titre, noms in sections:
         sel = [n for n in noms
-               if not filtre or filtre.lower() in n.lower()]
+               if not filtre or _filtre_match(n, props[n], filtre)]
         if not sel:
             continue
         lignes.append(f"{titre} :")
@@ -183,12 +260,29 @@ def aide_outil(nom: str, filtre: Optional[str] = None,
                 f"  {n}: {contrainte(props[n])}"
                 + (f" ({unite})" if unite else "")
                 + (f" — {gloss}" if gloss else ""))
+            lignes += _detail_imbrique(props[n], filtre)
+    if filtre and not any(
+            _filtre_match(n, props[n], filtre) for n in props):
+        lignes.append(f"Aucun paramètre ne contient « {filtre} ».")
     # Placeholders explicites, jamais de valeur plausible copiable :
     # un squelette collé tel quel échoue la validation en nommant le
     # champ, comportement honnête.
     squelette = {n: f"<{contrainte(props[n])}>" for n in requis}
     lignes.append("Squelette --args (requis seulement, placeholders "
                   "à remplacer) :")
-    lignes.append(f"  yourcut call {spec['name']} --args '"
-                  + json.dumps(squelette, ensure_ascii=False) + "'")
+    formes = []
+    for cle in ("anyOf", "oneOf"):
+        for variante in sch.get(cle) or []:
+            formes.append(list(variante.get("required") or []))
+    if formes and not requis:
+        # music_analyze/asset_scene_list : '{}' serait refusé, une
+        # forme par squelette (exactement une acceptée).
+        for forme in formes:
+            sq = {n: f"<{contrainte(props[n])}>" for n in forme}
+            lignes.append(f"  yourcut call {spec['name']} --args '"
+                          + json.dumps(sq, ensure_ascii=False) + "'")
+    else:
+        lignes.append(f"  yourcut call {spec['name']} --args '"
+                      + json.dumps(squelette, ensure_ascii=False)
+                      + "'")
     return 0, "\n".join(lignes)

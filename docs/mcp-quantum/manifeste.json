@@ -222,7 +222,7 @@
       "zone": "hors_systeme"
     }
   ],
-  "manifest_sha256": "sha256:6953a5bde5a303b586851494074cdc4be7195ce1c653a121cf359f0e7ca49399",
+  "manifest_sha256": "sha256:6301e2fd811936bcf63da1a08774959405d4f91cf7890acf9049e3ac9fcddf87",
   "manifest_version": "1.0.0",
   "scopes": {
     "quantum:full": {
@@ -804,8 +804,8 @@
         "readOnlyHint": false
       },
       "approval": "plan",
-      "description_fr": "Ajoute un effet du catalogue à un clip (effect.add). Paramètres fins valides uniquement pour le kind qui les déclare (voir effect_catalog) : combinaison invalide refusée au plan_preview, jamais appliquée. typed_preset (shake_petit/shake_moyen/punch_drop/punch_petit/velocity_u/reframe_fond_flou, voir effect_catalog.typed_presets pour l'expansion exacte à mettre dans le plan_preview) expansé en paramètres explicites ; incompatible avec preset/paramètres fins. Vague 36 : effect_order 0..999 (ordre d'empilement, absent = 500 au tri) et effect_enabled booléen (désactivé = conservé mais non rendu). Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
-      "input_schema_sha256": "sha256:edfe4dbebed5f5277bd650f89686250ccec4a5a62576368cc1cd4e2dc654d1e8",
+      "description_fr": "Ajoute un effet du catalogue à un clip (effect.add). Paramètres fins valides uniquement pour le kind qui les déclare (voir effect_catalog) : combinaison invalide refusée au plan_preview, jamais appliquée. typed_preset (shake_petit/shake_moyen/punch_drop/punch_petit/velocity_u/reframe_fond_flou, voir effect_catalog.typed_presets pour l'expansion exacte à mettre dans le plan_preview) expansé en paramètres explicites ; incompatible avec preset/paramètres fins. Vague 36 : effect_order 0..999 (ordre d'empilement, absent = 500 au tri) et effect_enabled booléen (désactivé = conservé mais non rendu). 339 Animation de formes (option B, aucun nouvel outil) : effect_kind=shape_morph + shape_path_from/shape_path_to (paths bornés M/L/Z absolus, coordonnées [0,1], 3..64 sommets), shape_fill #RRGGBB, shape_easing ease_in_out/ease_in/ease_out/hold (jamais linéaire), shape_opacity 0..1 ; morph sur la durée du clip, rastérisé en overlay au rendu local. Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
+      "input_schema_sha256": "sha256:1602115510f12468572f847dc247f7bcd185c1f59a8754d75a129e7ed51313d8",
       "name": "yourcut.effect_add",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -843,7 +843,7 @@
       },
       "approval": "plan",
       "description_fr": "Modifie un effet existant (paramètres fins valides uniquement pour le kind qui les déclare, voir effect_catalog ; typed_preset comme effect_add, expansion exacte dans effect_catalog.typed_presets ; lot atomique effect.remove + effect.add du même effect_id ; le plan_preview doit porter ces deux opérations). Vague 36 : effect_order 0..999 et effect_enabled booléen (absents = valeurs existantes conservées). Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
-      "input_schema_sha256": "sha256:edfe4dbebed5f5277bd650f89686250ccec4a5a62576368cc1cd4e2dc654d1e8",
+      "input_schema_sha256": "sha256:1602115510f12468572f847dc247f7bcd185c1f59a8754d75a129e7ed51313d8",
       "name": "yourcut.effect_update",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1242,7 +1242,7 @@
       },
       "approval": "none",
       "description_fr": "Prépare un plan d'écriture réel (diff + hash d'approbation) et dépose la demande d'approbation locale (effet de bord : chaque appel crée un nouveau plan). summary_fr est hors hash, non approuvé. L'utilisateur approuve hors MCP, puis l'outil d'écriture est appelé avec le même lot d'opérations.",
-      "input_schema_sha256": "sha256:82e942b64c9995bab2b0c793d10be3d51c3327ee45f770e9853a1a7386e3e14b",
+      "input_schema_sha256": "sha256:17d28281f0e6d8a4a3c3840f96e1cd1b5a74ae9a7b6cfef976d63b8848ae3a0a",
       "name": "yourcut.plan_preview",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1888,7 +1888,7 @@
       },
       "approval": "plan",
       "description_fr": "Applique un lot atomique d'opérations de timeline (un seul pas d'undo). Vague 36 : effect.reorder (effect_order 0..999), effect.set_enabled (effect_enabled booléen), effect.preset_save (preset_id + effect_id, copie dans le projet) et effect.preset_apply (preset_id + effect_id + clip_id ; plusieurs applies dans un lot = application multi-clips atomique). Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
-      "input_schema_sha256": "sha256:c4cbdb74b8d19c6f9235bbd57921842524c5ec93fbeabb05241fa75c424b1f9e",
+      "input_schema_sha256": "sha256:964fbd99979cd58a297d439044036b8b71a8f70940d21848d8133d5cb7ae115d",
       "name": "yourcut.timeline_apply_operations",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {

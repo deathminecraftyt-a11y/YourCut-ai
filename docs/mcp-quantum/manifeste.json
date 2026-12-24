@@ -222,7 +222,7 @@
       "zone": "hors_systeme"
     }
   ],
-  "manifest_sha256": "sha256:ca7417c787a0df703634bfd017f35e0785bb12ae5326454607511fa449d5c205",
+  "manifest_sha256": "sha256:6953a5bde5a303b586851494074cdc4be7195ce1c653a121cf359f0e7ca49399",
   "manifest_version": "1.0.0",
   "scopes": {
     "quantum:full": {
@@ -1242,7 +1242,7 @@
       },
       "approval": "none",
       "description_fr": "Prépare un plan d'écriture réel (diff + hash d'approbation) et dépose la demande d'approbation locale (effet de bord : chaque appel crée un nouveau plan). summary_fr est hors hash, non approuvé. L'utilisateur approuve hors MCP, puis l'outil d'écriture est appelé avec le même lot d'opérations.",
-      "input_schema_sha256": "sha256:6c72ac89860e69cc2ab68c1e94c64cb05d13a02ca46d06dc410c311a6b477a56",
+      "input_schema_sha256": "sha256:82e942b64c9995bab2b0c793d10be3d51c3327ee45f770e9853a1a7386e3e14b",
       "name": "yourcut.plan_preview",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1888,7 +1888,7 @@
       },
       "approval": "plan",
       "description_fr": "Applique un lot atomique d'opérations de timeline (un seul pas d'undo). Vague 36 : effect.reorder (effect_order 0..999), effect.set_enabled (effect_enabled booléen), effect.preset_save (preset_id + effect_id, copie dans le projet) et effect.preset_apply (preset_id + effect_id + clip_id ; plusieurs applies dans un lot = application multi-clips atomique). Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
-      "input_schema_sha256": "sha256:0a8351070f37e6fdf60c7eacd93270da73a811969cc4a488f37be0e84f0a0b87",
+      "input_schema_sha256": "sha256:c4cbdb74b8d19c6f9235bbd57921842524c5ec93fbeabb05241fa75c424b1f9e",
       "name": "yourcut.timeline_apply_operations",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1944,8 +1944,8 @@
         "readOnlyHint": false
       },
       "approval": "plan",
-      "description_fr": "Pose/modifie (upsert par transition_id) une transition entre deux clips adjacents de la même piste (transition.set ; direction requise ssi wipe/slide, cut => duration_ms 0, durée ≤ plus petit clip). Relisible ensuite via timeline_get (section transitions). Rendu local : appliquée en xfade FFmpeg (fenêtre centrée sur le cut, durée de timeline préservée, handles = frames clonées, fondu audio symétrique) pour crossfade, fade_to_black, fade_to_white, wipe/slide et zoom ; dip_to_color (aucune couleur modélisée), clips non adjacents ou durée invalide = coupe franche + warning et transitions.refused dans le résultat du rendu, jamais une perte silencieuse. Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
-      "input_schema_sha256": "sha256:eccd88edd159974c30b93ca48ee7749f33456344a56dad29ba02b3bf0ab1599c",
+      "description_fr": "Pose/modifie (upsert par transition_id) une transition entre deux clips adjacents de la même piste (transition.set ; direction requise ssi wipe/slide, color #RRGGBB requise ssi dip_to_color, cut => duration_ms 0, durée ≤ plus petit clip). Relisible ensuite via timeline_get (section transitions). Rendu local : appliquée en xfade FFmpeg (fenêtre centrée sur le cut, durée de timeline préservée, handles = frames clonées, fondu audio symétrique) pour crossfade, fade_to_black, fade_to_white, wipe/slide, zoom et dip_to_color (fondu vers color au cut, deux demi-fondus xfade fade via une source couleur unie) ; dip_to_color legacy sans color, clips non adjacents ou durée invalide = coupe franche + warning et transitions.refused dans le résultat du rendu, jamais une perte silencieuse. Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
+      "input_schema_sha256": "sha256:4bbd2d11a21a1e204226dde486a1679de19d266fcfeef797fd13f12ca28e0bd2",
       "name": "yourcut.transition_set",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {

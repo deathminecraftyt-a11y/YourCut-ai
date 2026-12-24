@@ -6,8 +6,10 @@ Sémantique prouvée ici : fenêtre xfade centrée sur le cut, durée de
 timeline préservée (titres/captions/audio restent synchrones),
 handles = frames clonées. Frame au cut d'un crossfade rouge->bleu
 0,5 s = mélange ~50/50 mesuré en pixels ; wipe = moitié/half ;
-dip_to_color / kind inconnu = refus explicite (warning + résultat),
-coupe franche, jamais silencieux.
+dip_to_color avec color #RRGGBB = deux demi-fondus vers la couleur
+(pixel au cut = couleur mesurée) ; dip legacy sans couleur / kind
+inconnu = refus explicite (warning + résultat), coupe franche,
+jamais silencieux.
 """
 import hashlib
 import json
@@ -68,6 +70,16 @@ class PlanTransitionsTest(unittest.TestCase):
                 self.assertTrue(items[0]["rendered"])
                 self.assertEqual(warnings, [])
 
+    def test_dip_to_color_avec_couleur_plan(self):
+        boundaries, items, warnings = self.plan(
+            [entry("tr_1", "clip_1", "clip_2", "dip_to_color",
+                   color="#ffd400")])
+        self.assertEqual(boundaries[0]["xfade"], "dip_to_color")
+        self.assertEqual(boundaries[0]["color"], "#FFD400")
+        self.assertEqual(items[0]["color"], "#FFD400")
+        self.assertTrue(items[0]["rendered"])
+        self.assertEqual(warnings, [])
+
     def test_cut_rendu_sans_warning(self):
         boundaries, items, warnings = self.plan(
             [entry("tr_1", "clip_1", "clip_2", "cut", 0)])
@@ -78,6 +90,8 @@ class PlanTransitionsTest(unittest.TestCase):
     def test_refus_explicites_jamais_silencieux(self):
         cases = [
             entry("tr_1", "clip_1", "clip_2", "dip_to_color"),
+            entry("tr_1", "clip_1", "clip_2", "dip_to_color",
+                  color="jaune"),
             entry("tr_1", "clip_1", "clip_2", "plugin_libre"),
             entry("tr_1", "clip_1", "clip_2", "wipe"),  # sans direction
             entry("tr_1", "clip_1", "clip_3", "crossfade"),  # non adjacent
@@ -225,6 +239,9 @@ class RenderTransitionsFramesTest(unittest.TestCase):
             "refuse": (["0xFF0000", "0x0000FF"],
                        [entry("tr_1", "clip_1", "clip_2",
                               "dip_to_color")]),
+            "dip": (["0xFF0000", "0x0000FF"],
+                    [entry("tr_1", "clip_1", "clip_2", "dip_to_color",
+                           color="#FFD400")]),
             "double": (["0xFF0000", "0x0000FF", "0x00FF00"],
                        [entry("tr_1", "clip_1", "clip_2", "crossfade"),
                         entry("tr_2", "clip_2", "clip_3", "slide",
@@ -295,6 +312,37 @@ class RenderTransitionsFramesTest(unittest.TestCase):
         # Coupe franche prouvée : pur de chaque côté du cut.
         self.assertGreater(mean_pixel(video, 1.9)[0], 240)
         self.assertGreater(mean_pixel(video, 2.1)[2], 240)
+        self.assertAlmostEqual(probe_duration(video), 4.0, delta=0.05)
+
+    def test_dip_to_color_pixel_couleur_au_cut(self):
+        # Rouge -> dip #FFD400 (255,212,0) -> bleu, fenêtre 0,5 s
+        # centrée sur le cut à 2,0 s.
+        result, video = self.cases["dip"]
+        self.assertEqual(result["transitions"]["rendered"], 1)
+        self.assertEqual(result["transitions"]["refused"], [])
+        item = result["transitions"]["items"][0]
+        self.assertEqual((item["xfade"], item["color"]),
+                         ("dip_to_color", "#FFD400"))
+        self.assertFalse(any("transition" in w.lower()
+                             for w in result["warnings"]))
+        before = mean_pixel(video, 1.0)
+        quarter = mean_pixel(video, 1.875)  # mi-chemin rouge->couleur
+        middle = mean_pixel(video, 2.0)     # cut : couleur pure
+        three_quarter = mean_pixel(video, 2.125)  # couleur->bleu
+        after = mean_pixel(video, 3.0)
+        self.assertGreater(before[0], 240)
+        self.assertLess(before[1], 15)
+        # Au cut : jaune #FFD400 mesuré (tolérance YUV/encodage).
+        self.assertAlmostEqual(middle[0], 255, delta=20)
+        self.assertAlmostEqual(middle[1], 212, delta=25)
+        self.assertLess(middle[2], 40)
+        # Progression réelle des deux côtés, pas un saut.
+        self.assertGreater(quarter[1], 60)
+        self.assertLess(quarter[1], middle[1] - 30)
+        self.assertGreater(three_quarter[2], 60)
+        self.assertLess(three_quarter[1], middle[1] - 30)
+        self.assertLess(after[0], 15)
+        self.assertGreater(after[2], 240)
         self.assertAlmostEqual(probe_duration(video), 4.0, delta=0.05)
 
     def test_deux_transitions_trois_clips(self):

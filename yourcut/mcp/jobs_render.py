@@ -18,7 +18,7 @@ Principes, alignés sur le reste du noyau :
   (section ``transitions``) rendues en xfade FFmpeg, fenêtre centrée
   sur le cut, durée de timeline préservée (handles = première/
   dernière frame clonées, fondu audio symétrique) ; types non
-  rendables (``dip_to_color`` sans couleur modélisée, kind inconnu,
+  rendables (``dip_to_color`` legacy sans couleur, kind inconnu,
   clips non adjacents…) = coupe franche + warning explicite et
   entrée ``transitions.refused`` dans le résultat, jamais silencieux.
   Ce qui n'est pas modélisé (superposition vidéo) est refusé ;
@@ -127,8 +127,12 @@ _VIDEO_EFFECT_KINDS = frozenset(
 
 # Transitions du modèle (core TRANSITION_KINDS) -> xfade FFmpeg.
 # ``cut`` = coupe franche voulue (rendue telle quelle). ``dip_to_color``
-# n'a aucun paramètre couleur dans le bundle : refusé honnêtement
-# (warning + coupe franche), jamais remplacé par un noir inventé.
+# (D4b 2026-12-23) porte ``color`` #RRGGBB dans le bundle : rendu en
+# deux demi-fondus xfade ``fade`` via une source couleur unie (clip ->
+# couleur sur la première moitié de la fenêtre, couleur -> clip sur la
+# seconde ; pixel au cut = couleur). Legacy sans couleur : refusé
+# honnêtement (warning + coupe franche), jamais un noir inventé.
+_DIP_COLOR_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 # wipe/slide : direction du modèle accolée au nom xfade
 # (wipeleft = le nouveau clip est révélé depuis la droite).
 _XFADE_BY_KIND = {
@@ -1394,13 +1398,19 @@ class RenderEngine:
                     "duration_s": 0.0, "rendered": True,
                     "xfade": None, "reason_fr": None})
                 continue
+            color = None
             if kind == "dip_to_color":
-                refuse(entry, kind, duration_s,
-                       "couleur du fondu non modélisée dans le "
-                       "bundle (aucun paramètre couleur), rendu "
-                       "fidèle impossible.")
-                continue
-            if kind in ("wipe", "slide"):
+                raw_color = entry.get("color")
+                if not isinstance(raw_color, str) \
+                        or not _DIP_COLOR_RE.match(raw_color):
+                    refuse(entry, kind, duration_s,
+                           "couleur du fondu absente ou invalide "
+                           "dans le bundle (color #RRGGBB requis), "
+                           "rendu fidèle impossible.")
+                    continue
+                color = raw_color.upper()
+                xfade_name = "dip_to_color"
+            elif kind in ("wipe", "slide"):
                 direction = entry.get("direction")
                 if direction not in _TRANSITION_DIRECTIONS:
                     refuse(entry, kind, duration_s,
@@ -1427,14 +1437,19 @@ class RenderEngine:
                        f"durée {duration_s:.3f}s supérieure au plus "
                        f"court des deux clips ({limit:.3f}s).")
                 continue
-            boundaries[index] = {"id": entry.get("id"), "kind": kind,
-                                 "xfade": xfade_name,
-                                 "duration_s": duration_s}
-            items.append({
+            boundary = {"id": entry.get("id"), "kind": kind,
+                        "xfade": xfade_name,
+                        "duration_s": duration_s}
+            item = {
                 "id": entry.get("id"), "from_clip": from_clip,
                 "to_clip": to_clip, "kind": kind,
                 "duration_s": round(duration_s, 6), "rendered": True,
-                "xfade": xfade_name, "reason_fr": None})
+                "xfade": xfade_name, "reason_fr": None}
+            if color is not None:
+                boundary["color"] = color
+                item["color"] = color
+            boundaries[index] = boundary
+            items.append(item)
         return boundaries, items
 
     def _clip_segment(self, bundle_dir, doc, clip, effects,
@@ -1987,7 +2002,32 @@ class RenderEngine:
                             + plan["segments"][i + 1]["duration_s"]
                             + (xf_durations[i + 1] / 2
                                if i + 1 < len(xf_durations) else 0.0))
-                if xf_dur:
+                if xf_dur and boundaries[i].get("kind") \
+                        == "dip_to_color":
+                    # Deux demi-fondus via source couleur unie :
+                    # acc -> couleur sur [cut-D/2, cut], couleur ->
+                    # suivant sur [cut, cut+D/2]. La source couleur
+                    # dure D (de l'offset du 1er xfade) : la sortie
+                    # intermédiaire garde la longueur acc_len, puis
+                    # le 2e xfade consomme la couleur pure restante.
+                    hex_color = boundaries[i]["color"][1:]
+                    half = xf_dur / 2
+                    filters.append(
+                        f"color=c=0x{hex_color}:s={width}x{height}"
+                        f":r={fps_str}:d={xf_dur:.6f},format=yuv420p"
+                        f",setsar=1,settb=AVTB[dipcol{i}]")
+                    filters.append(
+                        f"{acc_label}[dipcol{i}]xfade=transition=fade"
+                        f":duration={half:.6f}"
+                        f":offset={acc_len - xf_dur:.6f}"
+                        f",settb=AVTB,format=yuv420p[dip{i}]")
+                    filters.append(
+                        f"[dip{i}][vx{i + 1}]xfade=transition=fade"
+                        f":duration={half:.6f}"
+                        f":offset={acc_len - half:.6f}"
+                        f",settb=AVTB,format=yuv420p[xf{i + 1}]")
+                    acc_len += next_len - xf_dur
+                elif xf_dur:
                     filters.append(
                         f"{acc_label}[vx{i + 1}]xfade=transition="
                         f"{boundaries[i]['xfade']}"
@@ -2173,7 +2213,8 @@ class RenderEngine:
                              for sg in plan["audio_extras"]],
             "boundaries": [
                 [b.get("xfade"),
-                 round(b.get("duration_s") or 0, 6)] if b else None
+                 round(b.get("duration_s") or 0, 6),
+                 b.get("color")] if b else None
                 for b in (plan.get("boundaries") or [])],
         }
         return hashlib.sha256(json.dumps(

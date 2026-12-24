@@ -79,6 +79,25 @@ class TypedValidation(unittest.TestCase):
                                 "to_clip_id": "c2",
                                 "transition_kind": "plugin_libre",
                                 "duration_ms": 100}),
+            ("transition.set", {"transition_id": "tr1", "from_clip_id": "c1",
+                                "to_clip_id": "c2",
+                                "transition_kind": "dip_to_color",
+                                "duration_ms": 100}),          # sans color
+            ("transition.set", {"transition_id": "tr1", "from_clip_id": "c1",
+                                "to_clip_id": "c2",
+                                "transition_kind": "dip_to_color",
+                                "duration_ms": 100,
+                                "color": "rouge"}),            # color libre
+            ("transition.set", {"transition_id": "tr1", "from_clip_id": "c1",
+                                "to_clip_id": "c2",
+                                "transition_kind": "dip_to_color",
+                                "duration_ms": 100,
+                                "color": "#FF00"}),            # trop courte
+            ("transition.set", {"transition_id": "tr1", "from_clip_id": "c1",
+                                "to_clip_id": "c2",
+                                "transition_kind": "crossfade",
+                                "duration_ms": 100,
+                                "color": "#FF0000"}),          # color interdite
             ("text.set", {"text_id": "t1", "track_id": "T1", "start_ms": 100,
                           "end_ms": 100, "text": "x"}),
             ("text.set", {"text_id": "t1", "track_id": "T1", "start_ms": 0,
@@ -127,6 +146,16 @@ class Transitions(unittest.TestCase):
         with self.assertRaises(BatchFailed):
             hist.apply_batch("rm absent", [Operation(
                 "transition.remove", {"transition_id": "ghost"})])
+
+    def test_dip_to_color_color_normalisee_et_upsert(self):
+        hist = base_hist()
+        hist.apply_batch("dip", [transition(kind="dip_to_color",
+                                           color="#ffd400")])
+        self.assertEqual(hist.state["transitions"]["tr1"]["color"],
+                         "#FFD400")
+        # Upsert vers un autre kind : la couleur ne survit pas.
+        hist.apply_batch("dip2", [transition(kind="crossfade")])
+        self.assertNotIn("color", hist.state["transitions"]["tr1"])
 
     def test_final_state_invariants_roll_back(self):
         cases = [

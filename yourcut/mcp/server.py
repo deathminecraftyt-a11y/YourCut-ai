@@ -58,7 +58,7 @@ par le bundle et relu par ``timeline_get`` (transitions/effets/
 textes) ; le rendu local les applique (transitions en xfade
 FFmpeg depuis ``601e5ba``, titres incrustés, keyframes animés —
 refus explicites déclarés dans les descriptions, ex.
-``dip_to_color`` sans couleur modélisée).
+``dip_to_color`` legacy sans couleur).
 
 Registre gelé (``yourcut.mcp.registry``, cœur 72) branché ici :
 chaque spec candidate (lecture, jobs, canoniques, écriture, médias
@@ -300,6 +300,8 @@ _LOGICAL_SCHEMAS = {
                         "enum": sorted(_CORE_TRANSITIONS)},
     "direction": {"type": "string",
                   "enum": ["left", "right", "up", "down"]},
+    "transition_color": {"type": "string",
+                         "pattern": r"^#[0-9A-Fa-f]{6}$"},
     "keyframe_property": {"type": "string",
                           "enum": sorted(_KF_BOUNDS) + ["color", "mask"]},
     # Bornes fines par propriété enforced par core (value_milli /
@@ -666,14 +668,17 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "yourcut.transition_set",
         "Pose/modifie (upsert par transition_id) une transition "
         "entre deux clips adjacents de la même piste "
-        "(transition.set ; direction requise ssi wipe/slide, cut "
+        "(transition.set ; direction requise ssi wipe/slide, "
+        "color #RRGGBB requise ssi dip_to_color, cut "
         "=> duration_ms 0, durée ≤ plus petit clip). Relisible "
         "ensuite via timeline_get (section transitions). Rendu "
         "local : appliquée en xfade FFmpeg (fenêtre centrée sur "
         "le cut, durée de timeline préservée, handles = frames "
         "clonées, fondu audio symétrique) pour crossfade, "
-        "fade_to_black, fade_to_white, wipe/slide et zoom ; "
-        "dip_to_color (aucune couleur modélisée), clips non "
+        "fade_to_black, fade_to_white, wipe/slide, zoom et "
+        "dip_to_color (fondu vers color au cut, deux demi-fondus "
+        "xfade fade via une source couleur unie) ; dip_to_color "
+        "legacy sans color, clips non "
         "adjacents ou durée invalide = coupe franche + warning "
         "et transitions.refused dans le résultat du rendu, "
         "jamais une perte silencieuse."
@@ -687,6 +692,8 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
             "duration_ms": _MS_SCHEMA,
             "direction": {"type": "string",
                           "enum": ["left", "right", "up", "down"]},
+            "color": {"type": "string",
+                      "pattern": r"^#[0-9A-Fa-f]{6}$"},
         },
         required=["transition_id", "clip_id", "next_clip_id",
                   "transition_kind", "duration_ms"]),
@@ -2259,6 +2266,8 @@ class McpServer:
                       "duration_ms": a["duration_ms"]}
             if a.get("direction") is not None:
                 params["direction"] = a["direction"]
+            if a.get("color") is not None:
+                params["color"] = a["color"]
             return [{"op": "transition.set", "params": params}]
         if name == "yourcut.keyframe_set":
             params = {"effect_id": a["effect_id"],

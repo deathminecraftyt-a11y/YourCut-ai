@@ -394,13 +394,16 @@ class McpTransitionKeyframeText(unittest.TestCase):
         # Garde anti-régression : la description MCP disait « le
         # rendu local n'applique pas encore les transitions » alors
         # que le xfade est branché depuis 601e5ba. Une IA lisant
-        # tools/list doit voir le réel, refus dip_to_color inclus.
+        # tools/list doit voir le réel : dip_to_color rendu avec
+        # color #RRGGBB, refus legacy sans couleur inclus.
         spec = next(s for s in WRITE_TOOL_SPECS
                     if s["name"] == "yourcut.transition_set")
         description = spec["description"]
         self.assertNotIn("n'applique pas encore", description)
         self.assertIn("xfade", description)
         self.assertIn("dip_to_color", description)
+        self.assertIn("#RRGGBB", description)
+        self.assertIn("color", spec["inputSchema"]["properties"])
         self.assertIn("transitions.refused", description)
         self.assertIn("timeline_get", description)
 

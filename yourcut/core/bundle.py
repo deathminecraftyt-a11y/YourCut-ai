@@ -112,6 +112,12 @@ _ID_PREFIXES = {
 _TRANSITION_KINDS = {"cut", "crossfade", "fade_to_black", "fade_to_white",
                      "dip_to_color", "wipe", "slide", "zoom"}
 _DIRECTIONS = {"left", "right", "up", "down"}
+# Couleur dip_to_color (D4b 2026-12-23) : #RRGGBB strict, requise ssi
+# dip_to_color dans les bundles écrits par l'app ; un bundle legacy
+# dip_to_color sans couleur reste LISIBLE (le rendu le refuse
+# explicitement) mais toute couleur présente doit être valide et
+# réservée à dip_to_color.
+_COLOR_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 _TEXT_POSITIONS = {"center", "lower_third", "top"}
 _TEXT_TEMPLATES = {"title-royal-center", "title-royal-chapter",
                    "lower-third-royal-glass", "lower-third-royal-pill",
@@ -763,6 +769,12 @@ def validate_document(document, *, allow_orphans=False):
                               f"{sorted(_DIRECTIONS)} requis")
         elif "direction" in entry:
             issues.append(f"{where}.direction : interdite pour {kind}")
+        if "color" in entry:
+            if kind != "dip_to_color":
+                issues.append(f"{where}.color : interdite pour {kind}")
+            elif not isinstance(entry["color"], str) \
+                    or not _COLOR_RE.match(entry["color"]):
+                issues.append(f"{where}.color : #RRGGBB requis")
         pair = (entry.get("from_clip"), entry.get("to_clip"))
         if pair in seen_pairs:
             issues.append(f"{where} : paire de clips déjà en transition")

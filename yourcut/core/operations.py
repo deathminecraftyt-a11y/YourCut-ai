@@ -900,6 +900,16 @@ TRANSITION_KINDS = frozenset({
     "wipe", "slide", "zoom"})
 _DIRECTIONS = frozenset({"left", "right", "up", "down"})
 _DIRECTIONAL_KINDS = frozenset({"wipe", "slide"})
+# Couleur dip_to_color (décision Nlox D4b 2026-12-23) : hexadécimal
+# strict #RRGGBB, normalisé en majuscules ; requise ssi dip_to_color,
+# interdite sinon (même discipline que direction). Aucune couleur par
+# défaut inventée : un bundle legacy sans couleur reste refusé au rendu.
+TRANSITION_COLOR_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
+# Couleur dip_to_color (décision Nlox D4b 2026-12-23) : hexadécimal
+# strict #RRGGBB, normalisé en majuscules ; requise ssi dip_to_color,
+# interdite sinon (même discipline que direction). Aucune couleur par
+# défaut inventée : un bundle legacy sans couleur reste refusé au rendu.
+TRANSITION_COLOR_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 # Propriétés keyframables et bornes de ``value`` (design intégration A
 # §2.2) ; précision 3 décimales max (encodage milli côté plan).
 KEYFRAME_VALUE_BOUNDS: Mapping[str, tuple[float, float]] = MappingProxyType({
@@ -1372,13 +1382,15 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                             "optional": {}},
     "effect.remove": {"required": {"effect_id": "id"}, "optional": {}},
     # Transition entre deux clips adjacents de la même piste ;
-    # direction requise ssi wipe/slide, interdite sinon ; cut => 0 ms.
+    # direction requise ssi wipe/slide, interdite sinon ; cut => 0 ms ;
+    # color (#RRGGBB) requise ssi dip_to_color, interdite sinon.
     "transition.set": {"required": {"transition_id": "id",
                                     "from_clip_id": "id",
                                     "to_clip_id": "id",
                                     "transition_kind": "transition_kind",
                                     "duration_ms": "ms"},
-                       "optional": {"direction": "direction"}},
+                       "optional": {"direction": "direction",
+                                    "color": "transition_color"}},
     "transition.remove": {"required": {"transition_id": "id"},
                           "optional": {}},
     # Titre / texte à l'écran (upsert comme caption.set) ; template et
@@ -1498,6 +1510,11 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
         if not 1 <= value <= 120:
             raise bad("hors bornes [1, 120]")
         return value
+    if logical == "transition_color":
+        if not isinstance(value, str) \
+                or not TRANSITION_COLOR_RE.match(value):
+            raise bad("couleur #RRGGBB requise (hexadécimal strict)")
+        return value.upper()
     if logical in ("transition_kind", "direction", "keyframe_property",
                    "interpolation", "position", "template_id",
                    "reveal"):
@@ -1759,6 +1776,15 @@ class Operation:
                     and "direction" in keys:
                 raise OperationValidationError(
                     f"transition.set: direction interdite pour {tkind}",
+                    kind=self.kind)
+            if tkind == "dip_to_color" and "color" not in keys:
+                raise OperationValidationError(
+                    "transition.set: color (#RRGGBB) requise pour "
+                    "dip_to_color", kind=self.kind)
+            if tkind in TRANSITION_KINDS - {"dip_to_color"} \
+                    and "color" in keys:
+                raise OperationValidationError(
+                    f"transition.set: color interdite pour {tkind}",
                     kind=self.kind)
             if isinstance(duration, int) \
                     and not isinstance(duration, bool):
@@ -2052,6 +2078,8 @@ def _h_transition_set(state: dict, p: Mapping) -> None:
              "duration_ms": p["duration_ms"]}
     if "direction" in p:
         entry["direction"] = p["direction"]
+    if "color" in p:
+        entry["color"] = p["color"]
     state.setdefault("transitions", {})[p["transition_id"]] = entry
 
 
@@ -2382,6 +2410,15 @@ def _validate_transitions(state: dict) -> None:
                 raise BatchFailed(f"transition {tid}: direction requise")
         elif "direction" in t:
             raise BatchFailed(f"transition {tid}: direction interdite")
+        if kind == "dip_to_color":
+            color = t.get("color")
+            if not isinstance(color, str) \
+                    or not TRANSITION_COLOR_RE.match(color):
+                raise BatchFailed(
+                    f"transition {tid}: color #RRGGBB requise "
+                    "pour dip_to_color")
+        elif "color" in t:
+            raise BatchFailed(f"transition {tid}: color interdite")
 
 
 def _validate_texts(state: dict) -> None:

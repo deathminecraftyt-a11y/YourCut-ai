@@ -148,6 +148,7 @@ _TRANSITION_KINDS = frozenset({
     "cut", "crossfade", "fade_to_black", "fade_to_white", "dip_to_color",
     "wipe", "slide", "zoom"})
 _DIRECTIONS = frozenset({"left", "right", "up", "down"})
+_COLOR_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 _KEYFRAME_PROPERTIES = frozenset({
     "opacity", "intensity", "scale", "x", "y", "rotation", "gain_db",
     "color", "mask"})  # 356 color_rgb<->"#RRGGBB" ; 357 mask_milli
@@ -1106,6 +1107,14 @@ def _derive_transitions(doc: Mapping[str, Any]) -> dict[str, Any]:
                 raise _err("write_not_available",
                            f"transition {tid} : direction inconnue.")
             state_entry["direction"] = entry["direction"]
+        if "color" in entry:
+            if kind != "dip_to_color" or not isinstance(
+                    entry["color"], str) \
+                    or not _COLOR_RE.match(entry["color"]):
+                raise _err("write_not_available",
+                           f"transition {tid} : color #RRGGBB "
+                           "réservée à dip_to_color.")
+            state_entry["color"] = entry["color"].upper()
         transitions[tid] = state_entry
     return transitions
 
@@ -1442,6 +1451,10 @@ def _merge_state_into_doc(doc: dict[str, Any], state: Mapping[str, Any],
                 entry["direction"] = tr["direction"]
             else:
                 entry.pop("direction", None)
+            if "color" in tr:
+                entry["color"] = tr["color"]
+            else:
+                entry.pop("color", None)
             merged_tr.append(entry)
         out["transitions"] = merged_tr
     if state.get("texts") or "texts" in out:

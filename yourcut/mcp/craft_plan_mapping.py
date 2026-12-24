@@ -239,7 +239,11 @@ FLOAT_PARAMS = {
     "layer_composite_strength": "layer_composite_strength_milli",
     "video_merge_strength": "video_merge_strength_milli",
     "image_animation_strength": "image_animation_strength_milli",
-    "reflection_strength": "reflection_strength_milli"}
+    "reflection_strength": "reflection_strength_milli",
+    # 339 shape_morph : opacité en milli-entier comme les autres
+    # paramètres fins (paths/fill/easing sont des chaînes bornées,
+    # déjà canoniques).
+    "shape_opacity": "shape_opacity_milli"}
 _MILLI_PARAMS = {v: k for k, v in FLOAT_PARAMS.items()}
 _MAX_OPERATIONS = 1000
 

@@ -222,7 +222,15 @@ def _effect_fine_props() -> dict[str, Any]:
                    "enum": sorted(_CORE_EFFECT_PRESETS)}}
     for spec in _CORE_EFFECT_SPECS.values():
         for field_name, bound in spec.items():
-            if isinstance(bound, frozenset):
+            if bound == "shape_path":
+                # 339 : path borné M/L/Z, validé par le core à la
+                # pose (grammaire fermée, coordonnées [0,1]).
+                schema = {"type": "string", "minLength": 1,
+                          "maxLength": 4096}
+            elif bound == "shape_fill":
+                schema = {"type": "string",
+                          "pattern": r"^#[0-9a-fA-F]{6}$"}
+            elif isinstance(bound, frozenset):
                 schema = {"type": "string", "enum": sorted(bound)}
             elif field_name in ("seed", "fade_in_ms", "fade_out_ms"):
                 schema = {"type": "integer",
@@ -346,6 +354,13 @@ _LOGICAL_SCHEMAS = {
     "chroma_color": {"type": "string",
                      "enum": ["blue", "green", "magenta"]},
     "bool": {"type": "boolean"},
+    # 339 shape_morph : path borné validé par le core à la pose.
+    "shape_path": {"type": "string", "minLength": 1,
+                   "maxLength": 4096},
+    "shape_fill": {"type": "string",
+                   "pattern": r"^#[0-9a-fA-F]{6}$"},
+    "shape_easing": {"type": "string", "enum": [
+        "ease_in_out", "ease_in", "ease_out", "hold"]},
     "effect_order": {"type": "integer", "minimum": 0,
                      "maximum": 999},
     "reveal": {"type": "string",
@@ -688,7 +703,14 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "explicites ; incompatible avec preset/paramètres fins. "
         "Vague 36 : effect_order 0..999 (ordre d'empilement, "
         "absent = 500 au tri) et effect_enabled booléen "
-        "(désactivé = conservé mais non rendu)."
+        "(désactivé = conservé mais non rendu). "
+        "339 Animation de formes (option B, aucun nouvel outil) : "
+        "effect_kind=shape_morph + shape_path_from/shape_path_to "
+        "(paths bornés M/L/Z absolus, coordonnées [0,1], 3..64 "
+        "sommets), shape_fill #RRGGBB, shape_easing "
+        "ease_in_out/ease_in/ease_out/hold (jamais linéaire), "
+        "shape_opacity 0..1 ; morph sur la durée du clip, "
+        "rastérisé en overlay au rendu local."
         + _PLAN_NOTE,
         idempotent=True, destructive=False,
         properties={

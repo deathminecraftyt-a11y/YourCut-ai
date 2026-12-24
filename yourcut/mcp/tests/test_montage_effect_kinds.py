@@ -26,9 +26,16 @@ class EffectKindsTest(unittest.TestCase):
     def test_short_kinds_posables_en_operation(self):
         self.assertTrue(SHORT_KINDS <= EFFECT_KINDS)
         for kind in sorted(EFFECT_KINDS):
+            # 339 shape_morph exige ses deux paths bornés (aucune
+            # forme devinée) : seul kind non posable à intensity seule.
+            extra = ({
+                "shape_path_from": "M 0.5 0.15 L 0.85 0.8 L 0.15 0.8 Z",
+                "shape_path_to": "M 0.5 0.08 L 0.86 0.29 L 0.86 0.71 "
+                                 "L 0.5 0.92 L 0.14 0.71 L 0.14 0.29 Z",
+            } if kind == "shape_morph" else {})
             op = Operation("effect.add", {
                 "effect_id": "fx_1", "clip_id": "clip_1",
-                "effect_kind": kind, "intensity": 0.5})
+                "effect_kind": kind, "intensity": 0.5, **extra})
             self.assertEqual(op.params["effect_kind"], kind)
 
     def test_source_unique_pont_mcp_rendu(self):

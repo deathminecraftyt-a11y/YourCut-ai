@@ -62,6 +62,8 @@ from yourcut.core.operations import (
     EFFECT_PARAM_SPECS as _EFFECT_PARAM_SPECS)
 from yourcut.core.operations import (
     resolve_effect_params as _resolve_effect_params)
+from yourcut.core.shape_animation import (
+    render_morph_overlay_frames as _shape_overlay_frames)
 from yourcut.mcp.effect_render import (
     punch_filters as _punch_filters)
 from yourcut.mcp.effect_render import (
@@ -1868,8 +1870,72 @@ class RenderEngine:
                         instance=f"kf{n}"))
                     chain += ["setsar=1", f"trim=duration={dur:.3f}",
                               "setpts=PTS-STARTPTS", "format=yuv420p"]
-                    filters.append(f"[{video_in}]" + ",".join(chain)
-                                   + f"[v{n}]")
+                    # 339 shape_morph (option B) : overlay PNG
+                    # transparent rastérisé (Pillow) après les
+                    # effets du clip, un input séquence par effet,
+                    # morph sur la durée du clip. Borné 3600
+                    # frames : au-delà refus honnête, pas de
+                    # séquence sans borne ni forme figée silencieuse.
+                    shapes = [prm for k, _i, prm in segment["effects"]
+                              if k == "shape_morph"]
+                    if not shapes:
+                        filters.append(
+                            f"[{video_in}]" + ",".join(chain)
+                            + f"[v{n}]")
+                    else:
+                        frames = int(math.ceil(
+                            dur * float(fps))) + 1
+                        if frames > 3600:
+                            raise _err(
+                                "render_not_supported",
+                                f"Clip {segment['clip_id']} : "
+                                f"shape_morph borné à 3600 frames "
+                                f"({frames} requises à "
+                                f"{float(fps):g} fps), refus "
+                                "honnête.")
+                        filters.append(
+                            f"[{video_in}]" + ",".join(chain)
+                            + f"[v{n}shape0]")
+                        cur = f"v{n}shape0"
+                        for k, prm in enumerate(shapes):
+                            seq_dir = work / f"shape{n}_{k}"
+                            seq_dir.mkdir(parents=True,
+                                          exist_ok=True)
+                            try:
+                                for fi, img in enumerate(
+                                        _shape_overlay_frames(
+                                            prm["shape_path_from"],
+                                            prm["shape_path_to"],
+                                            frames, width, height,
+                                            fill=prm.get(
+                                                "shape_fill",
+                                                "#FFFFFF"),
+                                            opacity=prm.get(
+                                                "shape_opacity", 1.0),
+                                            easing=prm.get(
+                                                "shape_easing",
+                                                "ease_in_out"))):
+                                    img.save(seq_dir
+                                             / f"f{fi:04d}.png")
+                            except (ValueError, RuntimeError) as exc:
+                                raise _err(
+                                    "render_not_supported",
+                                    f"Clip {segment['clip_id']} : "
+                                    f"shape_morph refusé : {exc}"
+                                ) from None
+                            inputs.extend([
+                                "-framerate", fps_str,
+                                "-protocol_whitelist", "file",
+                                "-i", str(seq_dir / "f%04d.png")])
+                            sidx = input_index
+                            input_index += 1
+                            nxt = (f"v{n}" if k == len(shapes) - 1
+                                   else f"v{n}shape{k + 1}")
+                            filters.append(
+                                f"[{cur}][{sidx}:v]overlay=0:0"
+                                ":format=auto,setsar=1"
+                                f",format=yuv420p[{nxt}]")
+                            cur = nxt
                 else:
                     filters.append(
                         f"color=c=black:s={width}x{height}:r={fps_str}"
@@ -2824,6 +2890,10 @@ class RenderEngine:
                 chain.append(_track_crop(
                     tracking["offsets"], width, height,
                     tracking["overscan"]))
+            elif kind == "shape_morph":
+                # 339 : overlay PNG en passe 1 (après cette chaîne),
+                # jamais un no-op ici sans la passe overlay.
+                continue
             # velocity_curve / reframe_fill : traités dans la chaîne de base.
         # Keyframes zoom -> rotation -> opacité, après les effets
         # statiques (voir keyframe_render pour la sémantique).

@@ -73,6 +73,10 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any, Callable, Mapping, Optional, Sequence
 
+from yourcut.core.shape_animation import (
+    EASINGS as _SHAPE_EASINGS, parse_path as _parse_shape_path,
+    validate_fill as _validate_shape_fill)
+
 __all__ = [
     "CATALOG", "MAX_OPERATIONS", "TRANSITION_KINDS", "EFFECT_KINDS",
     "EFFECT_PARAM_SPECS", "EFFECT_PRESETS", "EFFECT_PARAM_ALIASES",
@@ -124,7 +128,14 @@ EFFECT_KINDS = frozenset({
     "loudness_normalize",
     # Vague 12 (2026-12-23) : flip/netteté/vignettage, candidates
     # matrice 211/212/244/250 non prouvées vague 11 faute de kind.
-    "flip_horizontal", "flip_vertical", "sharpen", "vignette"})
+    "flip_horizontal", "flip_vertical", "sharpen", "vignette",
+    # 339 « Animation de formes » (option B, G-339 B décidée
+    # par Nlox le 2026-12-24 à 01:48 CET) : kind de l'outil
+    # existant effect_add/effect_update,
+    # aucun nouvel outil (delta dispatch 0, total 206 inchangé).
+    # Paths bornés M/L/Z validés par core.shape_animation, morph
+    # rastérisé Pillow en overlay au rendu local.
+    "shape_morph"})
 _EFFECT_KINDS = EFFECT_KINDS
 # Paramètres fins par kind : champ -> (min, max) numérique, ou enum.
 # decay = taux exp(-decay*t), t en secondes (8,5 ≈ 10 % restant après
@@ -441,6 +452,15 @@ EFFECT_PARAM_SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
     # posé = retourné (intensity ignorée, dit au catalogue).
     "sharpen": MappingProxyType({"sharpen_amount": (0.0, 2.0)}),
     "vignette": MappingProxyType({"vignette_strength": (0.0, 1.0)}),
+    # 339 : champs texte bornés (marqueurs "shape_path"/"shape_fill"
+    # validés par core.shape_animation dans validate_effect_params,
+    # jamais d'expression libre) + easing fermé + opacité.
+    "shape_morph": MappingProxyType({
+        "shape_path_from": "shape_path",
+        "shape_path_to": "shape_path",
+        "shape_fill": "shape_fill",
+        "shape_easing": frozenset(_SHAPE_EASINGS),
+        "shape_opacity": (0.0, 1.0)}),
 })
 # Champs entiers (pas de flottant silencieux dans l'état approuvé).
 _EFFECT_INT_FIELDS = frozenset({"seed", "fade_in_ms", "fade_out_ms"})
@@ -533,7 +553,12 @@ def validate_effect_params(kind: Any, params: Any) -> dict[str, Any]:
                 f"paramètre {name!r} non valide pour {kind} "
                 f"(autorisés: {sorted(spec) or 'aucun'})")
         bound = spec[name]
-        if isinstance(bound, frozenset):
+        if bound == "shape_path":
+            _parse_shape_path(value)  # ValueError si hors grammaire
+            resolved[name] = value
+        elif bound == "shape_fill":
+            resolved[name] = _validate_shape_fill(value)
+        elif isinstance(bound, frozenset):
             if value not in bound:
                 raise ValueError(
                     f"{name}={value!r} hors {sorted(bound)}")
@@ -554,6 +579,11 @@ def validate_effect_params(kind: Any, params: Any) -> dict[str, Any]:
                     f"{name}={value!r} hors bornes "
                     f"[{bound[0]}, {bound[1]}] pour {kind}")
             resolved[name] = float(value)
+    if kind == "shape_morph" and not (
+            {"shape_path_from", "shape_path_to"} <= set(resolved)):
+        raise ValueError(
+            "shape_morph : shape_path_from et shape_path_to requis "
+            "(paths bornés M/L/Z), refus plutôt que forme devinée")
     if kind == "velocity_curve" and "speed_mid" in resolved \
             and resolved.get("curve", "linear") != "u":
         raise ValueError(
@@ -612,7 +642,11 @@ def resolve_effect_params(kind: str, intensity: float,
     punch +45×intensity %, velocity 1,5→0,5 linéaire, reframe fill).
     """
     resolved = validate_effect_params(kind, params or {})
-    if kind == "shake":
+    if kind == "shape_morph":
+        resolved.setdefault("shape_fill", "#FFFFFF")
+        resolved.setdefault("shape_easing", "ease_in_out")
+        resolved.setdefault("shape_opacity", 1.0)
+    elif kind == "shake":
         resolved.setdefault("amplitude_px", 8.0 + 28.0 * intensity)
         resolved.setdefault("frequency_hz", 14.0)
         resolved.setdefault("decay", 5.0)
@@ -1306,7 +1340,13 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                                 # (0..999, absent = 500 au tri)
                                 # et activation individuelle.
                                 "effect_order": "effect_order",
-                                "effect_enabled": "bool"}},
+                                "effect_enabled": "bool",
+                                # 339 shape_morph (option B).
+                                "shape_path_from": "shape_path",
+                                "shape_path_to": "shape_path",
+                                "shape_fill": "shape_fill",
+                                "shape_easing": "shape_easing",
+                                "shape_opacity": "intensity"}},
     # Vague 36 : ordre/activation/préréglages d'effets, posables
     # via timeline_apply_operations (registre 85 gelé).
     # effect.reorder/set_enabled modifient un effet existant ;
@@ -1619,6 +1659,22 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
                    "bg_style": frozenset({"cover", "mirror"})}[logical]
         if value not in allowed:
             raise bad(f"valeur inconnue, autorisées: {sorted(allowed)}")
+        return value
+    if logical == "shape_path":
+        try:
+            _parse_shape_path(value)
+        except ValueError as exc:
+            raise bad(str(exc)) from None
+        return value
+    if logical == "shape_fill":
+        try:
+            return _validate_shape_fill(value)
+        except ValueError as exc:
+            raise bad(str(exc)) from None
+    if logical == "shape_easing":
+        if value not in _SHAPE_EASINGS:
+            raise bad(f"easing inconnu, autorisés: "
+                      f"{sorted(_SHAPE_EASINGS)} (jamais linéaire)")
         return value
     if logical == "text":
         if (not isinstance(value, str) or not value.strip()

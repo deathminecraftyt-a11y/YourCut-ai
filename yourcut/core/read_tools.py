@@ -303,6 +303,14 @@ _FINE_PARAMS = {
     "sharpen": [_param("sharpen_amount", "number", min=0, max=2)],
     "vignette": [_param("vignette_strength", "number",
                         min=0, max=1)],
+    # 339 shape_morph (option B, kind de effect_add existant).
+    "shape_morph": [
+        _param("shape_path_from", "string"),
+        _param("shape_path_to", "string"),
+        _param("shape_fill", "string"),
+        _param("shape_easing", "enum", values=[
+            "ease_in_out", "ease_in", "ease_out", "hold"]),
+        _param("shape_opacity", "number", min=0, max=1)],
     # Vague2 agent-09 : couleur timeline étendue (color_update).
     "color": [_param("brightness", "number", min=-1, max=1),
               _param("contrast", "number", min=-1, max=1),
@@ -566,7 +574,14 @@ DEFAULT_EFFECT_CATALOG: list[dict[str, Any]] = [
            "intensity."),
           ("vignette", "Vignettage", "image",
            "Coins assombris ; vignette_strength 0-1, sinon "
-           "intensity."))],
+           "intensity."),
+          # 339 : morph de formes via effect_add (option B).
+          ("shape_morph", "Animation de formes", "image",
+           "Morph entre shape_path_from et shape_path_to (paths "
+           "bornés M/L/Z, coordonnées [0,1]) sur la durée du clip ; "
+           "shape_fill #RRGGBB, shape_easing sans linéaire, "
+           "shape_opacity 0-1 ; rastérisé en overlay au rendu "
+           "local (≤3600 frames)."))],
 ]
 
 

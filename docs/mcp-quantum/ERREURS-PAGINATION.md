@@ -20,7 +20,7 @@ le 2026-12-23 : `--check` exit 1, 2 descriptions seulement
 | `yourcut.*` exposés | 92 | 85 dispatch montage (ce dépôt) + 7 méta relais (`status`, `capabilities`, `device_*`, `pairing_*`, `command_status`) qui vivent côté serveur MCP, **hors manifeste** |
 | Dispatch YourCut | 85 | outils du manifeste / registre / CLI locale (85, mesuré 2026-12-23) : 40 `quantum:yourcut:read`, 45 `quantum:yourcut:write` ; approbations 44 `none` (40 lecture + 4 exceptions write documentées), 16 `plan`, 25 `enhanced` |
 | Exclus jamais listés | 17 | collab/commentaires/marketplace/plugins/partage/système (`excluded_not_exposed` du manifeste) |
-| Matrice fonctionnalités | 574/1320 | lignes `disponible_prouvee_ia` après requalification L5 (harnais local, D1 en attente : 560/555 possibles, pas une revérification déployée) sur 1 320 recensées — ce n'est **pas** un compteur d'outils ; ne jamais dire « toutes les fonctionnalités utilisables » |
+| Matrice fonctionnalités | 555/1323 | lignes `disponible_prouvee_ia` après requalifications L5 + D1 (harnais local, D1 tranchée par Nlox le 2026-12-23 : 555 le plus strict, Lottie 1321-1323 ajoutées non promues, pas une revérification déployée) sur 1 323 recensées — ce n'est **pas** un compteur d'outils ; ne jamais dire « toutes les fonctionnalités utilisables » |
 
 Règle : `exposed = len(tools/list yourcut.*)` (= 92). Le manifeste ne
 décrit que les 85 dispatch ; tout compteur qui dit « 85 outils

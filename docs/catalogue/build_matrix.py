@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Matrice couverture 1320 sans perte depuis docs/catalogue/agents/agent-*.json"""
+"""Matrice couverture 1323 sans perte depuis docs/catalogue/agents/agent-*.json
+1320 lignes du catalogue d'origine + 3 lignes Lottie 1321-1323 ajoutées
+par décision D1b Nlox 2026-12-23 22:50 CET (voir agent-151.json)."""
 import json, pathlib, collections, hashlib, sys
 root = pathlib.Path(__file__).resolve().parents[2]
 cat = root / "docs/catalogue"
@@ -21,11 +23,15 @@ for p in sorted((cat / "agents").glob("agent-*.json")):
     except Exception as e:
         invalid.append(f"{p.name}: {e}")
 statuses = collections.Counter()
-lines = ["# Matrice de couverture YourCut — 1320 fonctionnalités", "",
+EXTRA = {1321: {"domain": "31. Lottie (ajout D1b 2026-12-23)", "name": "Importation d'animation Lottie (.json/.lottie).", "agent": 151},
+         1322: {"domain": "31. Lottie (ajout D1b 2026-12-23)", "name": "Exportation Lottie (JSON / dotLottie).", "agent": 151},
+         1323: {"domain": "31. Lottie (ajout D1b 2026-12-23)", "name": "Rendu d'une composition Lottie dans la timeline.", "agent": 151}}
+expected.update(EXTRA)
+lines = ["# Matrice de couverture YourCut — 1323 fonctionnalités", "",
          f"Source SHA256 `{sha}` — générée sans perte, une ligne par fonctionnalité.", ""]
 missing = []
 by_domain = collections.defaultdict(list)
-for fid in range(1, 1321):
+for fid in range(1, 1324):
     exp = expected[fid]
     r = entries.get(fid)
     if not r:
@@ -44,6 +50,6 @@ for domain in sorted(by_domain, key=lambda d: int(d.split('.')[0])):
     lines += [f"## {domain}", "", "| id | fonctionnalité | statut | outil IA | preuve | prochaine action | agent |",
               "|---|---|---|---|---|---|---|"] + by_domain[domain] + [""]
 (cat / "MATRICE-1320.md").write_text("\n".join(lines))
-print(json.dumps({"total": 1320, "classified": 1320 - len(missing), "missing": len(missing),
+print(json.dumps({"total": 1323, "classified": 1323 - len(missing), "missing": len(missing),
                   "invalid_files": invalid, "statuses": dict(statuses)}, ensure_ascii=False))
 sys.exit(0 if not missing and not invalid else 2)

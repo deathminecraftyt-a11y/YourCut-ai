@@ -48,10 +48,10 @@
     "id": 884,
     "domain": "17. Exportation et rendu",
     "name": "Export avec filigrane.",
-    "status": "disponible_prouvee_ia",
-    "evidence": "Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): export avec filigrane texte incrusté rendu RGB (4, 5, 182) (filigrane texte, pas de logo) / Preuve antérieure: Aucun overlay filigrane code; yourcut/export/presets.py:51-52 interdit le filigrane impose (licence: rien dans les videos). Plan agent_101 accepte watermark_asset_id utilisateur seulement, rendu non code | MD 2026-12-22: Aucun overlay filigrane code; yourcut/export/presets.py:51-52 interdit le filigrane impose (licence: rien dans les videos). Plan agent_101 accepte watermark_ass ; tache07b 2026-12-21 : implemente yourcut/catalogue/tache07b_export/export_tools.py, 6 tests reels ffmpeg OK (test_export_tools), non branche MCP donc pas prouvee IA",
+    "status": "codee_non_prouvee",
+    "evidence": "[D1 Nlox 2026-12-23 22:49 CET « 555, le plus strict » : requalifiée codee_non_prouvee — la prochaine action d'origine conditionnait elle-même le statut prouvé (« puis/avant disponible_prouvee_ia »). Promotion seulement après preuve bout en bout + déploiement + retest Claude indépendant.] Preuve antérieure: Vague 11 (2026-12-23, harnais docs/catalogue/vague11/): export avec filigrane texte incrusté rendu RGB (4, 5, 182) (filigrane texte, pas de logo) / Preuve antérieure: Aucun overlay filigrane code; yourcut/export/presets.py:51-52 interdit le filigrane impose (licence: rien dans les videos). Plan agent_101 accepte watermark_asset_id utilisateur seulement, rendu non code | MD 2026-12-22: Aucun overlay filigrane code; yourcut/export/presets.py:51-52 interdit le filigrane impose (licence: rien dans les videos). Plan agent_101 accepte watermark_ass ; tache07b 2026-12-21 : implemente yourcut/catalogue/tache07b_export/export_tools.py, 6 tests reels ffmpeg OK (test_export_tools), non branche MCP donc pas prouvee IA | Prochaine action d'origine: Brancher outil IA/MCP + test e2e agent, puis disponible_prouvee_ia",
     "ai_tool": "yourcut.text_update",
-    "next_action": "Brancher outil IA/MCP + test e2e agent, puis disponible_prouvee_ia",
+    "next_action": "Prouver bout en bout via l'outil IA (effet visible relu), puis déploiement + retest Claude indépendant avant toute promotion disponible_prouvee_ia (D1a).",
     "created_files": [
       "yourcut/catalogue/agent_101/spec.json",
       "yourcut/catalogue/agent_101/batch_plan.py",

@@ -1,0 +1,32 @@
+[
+  {
+    "id": "1321",
+    "domain": "31. Lottie (ajout D1b 2026-12-23)",
+    "name": "Importation d'animation Lottie (.json/.lottie).",
+    "status": "codee_non_prouvee",
+    "ai_tool": "yourcut.lottie_import",
+    "evidence": "[D1b Nlox 2026-12-23 22:50 CET « 1323, avec les 3 Lottie ajoutées » : ligne ajoutée, non promue.] Outil codé yourcut/mcp/lottie_tools.py (moteur EffectCraft file.importLottie, approbation renforcée, asset_id+sha256 exacts, refus typé write_not_available sans binaire effectcraft-cli) ; test roundtrip approuvé présent yourcut/mcp/tests/test_lottie_tools.py::test_import_export_roundtrip_approuve mais skipUnless binaire présent — non exécuté par l'agent 11 cycle 11, aucun retest Claude, écriture live approuvée non testée.",
+    "next_action": "Exécuter le roundtrip avec binaire effectcraft-cli provisionné (comp_id + warnings relus), puis déploiement + retest Claude indépendant avant toute promotion disponible_prouvee_ia.",
+    "created_files": "[]"
+  },
+  {
+    "id": "1322",
+    "domain": "31. Lottie (ajout D1b 2026-12-23)",
+    "name": "Exportation Lottie (JSON / dotLottie).",
+    "status": "codee_non_prouvee",
+    "ai_tool": "yourcut.lottie_export",
+    "evidence": "[D1b Nlox 2026-12-23 22:50 CET « 1323, avec les 3 Lottie ajoutées » : ligne ajoutée, non promue.] Outil codé yourcut/mcp/lottie_tools.py (moteur EffectCraft file.exportLottie, format json|lottie, export_id/bytes/sha256/warnings, jamais de chemin ni d'écrasement) ; même test roundtrip skipUnless binaire que 1321 — non exécuté par l'agent 11 cycle 11, aucun retest Claude, écriture live approuvée non testée.",
+    "next_action": "Exécuter l'export json+lottie avec binaire effectcraft-cli provisionné (sha256 relu, contenu vérifié), puis déploiement + retest Claude indépendant avant toute promotion disponible_prouvee_ia.",
+    "created_files": "[]"
+  },
+  {
+    "id": "1323",
+    "domain": "31. Lottie (ajout D1b 2026-12-23)",
+    "name": "Rendu d'une composition Lottie dans la timeline.",
+    "status": "a_creer",
+    "ai_tool": "yourcut.lottie_import (rendu non branché)",
+    "evidence": "[D1b Nlox 2026-12-23 22:50 CET « 1323, avec les 3 Lottie ajoutées » : ligne ajoutée, non promue.] Aucun rendu timeline de la comp importée : yourcut/mcp/lottie_tools.py déclare explicitement « Le rendu visuel d'une comp importée dans la timeline YourCut n'est pas promis ici (chantier compositing L17) » ; guide servi idem (« rendu timeline de la comp non promis »).",
+    "next_action": "Brancher le rendu timeline de la comp Lottie (chantier compositing), prouver frames rendues mesurées à plusieurs instants, puis déploiement + retest Claude indépendant avant toute promotion.",
+    "created_files": "[]"
+  }
+]

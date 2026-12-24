@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-"""Recomptage honnête de la matrice 1320 (lecture seule).
+"""Recomptage honnête de la matrice 1323 (lecture seule).
 
 Croise MATRICE-1320.md (lignes + en-tête Totaux) avec les sources
 agents/agent-*.json (même ordre de chargement que build_matrix.py :
 glob trié, dernière occurrence d'un id gagne), détecte les lignes
-`disponible_prouvee_ia` auto-contradictoires et projette les comptes
-selon la décision D1 (non tranchée ici) :
+`disponible_prouvee_ia` auto-contradictoires. Décision D1 tranchée par
+Nlox le 2026-12-23 : 22:49 CET « 555, le plus strict » (annexe 14 +
+compositing geq 5 requalifiées codee_non_prouvee) et 22:50 CET « 1323,
+avec les 3 Lottie ajoutées » (1321/1322 codee_non_prouvee, 1323 a_creer,
+aucune promue). Matrice honnête : 555/1323, harnais local, promotion
+seulement après déploiement + retest Claude indépendant. Groupes
+historiques détectés :
 
 - groupe 23  : déclencheurs A (« avant tout statut disponible_prouvee_ia »),
                B (« alors disponible_prouvee_ia ») dans la prochaine action,
@@ -139,7 +144,7 @@ def main():
     }
     print(json.dumps(resultat, ensure_ascii=False, indent=2))
     reconcilie = (not divergences and entete == comptes_md
-                  and comptes_md == comptes_json and len(md) == 1320)
+                  and comptes_md == comptes_json and len(md) == 1323)
     return 0 if reconcilie else 2
 
 

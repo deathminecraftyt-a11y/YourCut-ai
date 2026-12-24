@@ -133,7 +133,7 @@ class MatriceStricteTest(unittest.TestCase):
         rapport = valider_matrice(lignes_matrice())
         self.assertEqual(rapport["erreurs"], [])
         self.assertTrue(rapport["ok"])
-        self.assertEqual(rapport["lignes"], 1320)
+        self.assertEqual(rapport["lignes"], 1323)
         # Vague 5 : matrice MD/JSON réconciliée sans perte
         # (57 écarts rétro-portés, preuves ajoutées jamais écrasées).
         # Vague 6 : +38 promotions sur preuve exécutée par ligne
@@ -278,11 +278,15 @@ class MatriceStricteTest(unittest.TestCase):
         # Vague 39 : +6 (591 -> 597 ; compositing multicouche/
         # précomp/imbriqué/calques/fusion/animation image).
         # L5 cycle4 : -23 requalification technique lignes
-        # auto-contradictoires (597 -> 574 ; D1 560/555 non figés).
-        self.assertEqual(rapport["compteur"]["prouvees_ia"], 574)
+        # auto-contradictoires (597 -> 574).
+        # D1 (D1a strict + D1b Lottie 1321-1323) : -19 prouvées
+        # requalifiées (574 -> 555), total 1320 -> 1323 ;
+        # réserve documentée 44 NOT_WIRED (dont 587/588) + 8 annexe, 555 = numérateur décidé, pas un plancher audité, borne extrême 503
+        # 555 = numérateur décidé, pas un plancher audité.
+        self.assertEqual(rapport["compteur"]["prouvees_ia"], 555)
         self.assertEqual(rapport["compteur"]["matrice_statuts"], {
-            "a_creer": 256, "codee_non_prouvee": 356,
-            "disponible_prouvee_ia": 574,
+            "a_creer": 257, "codee_non_prouvee": 377,
+            "disponible_prouvee_ia": 555,
             "materiel_cloud_licence": 52, "moteur_separe": 82})
 
     def test_prouvees_ids_exactes(self):
@@ -298,14 +302,14 @@ class MatriceStricteTest(unittest.TestCase):
                                189, 190, 191, 192, 193, 194, 195, 198, 200, 201, 202, 203,
                                204, 205, 206, 207, 208, 211, 212, 216, 218, 222, 228, 229,
                                231, 233, 234, 236, 237, 238, 239, 240, 241, 242, 244, 245,
-                               246, 247, 248, 250, 251, 253, 254, 255, 256, 257, 258, 259,
+                               246, 256, 257, 258, 259,
                                260, 261, 262, 263, 264, 265, 267, 268, 269, 270, 271, 272,
                                273, 274, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284,
                                285, 286, 287, 288, 289, 292, 294, 295, 296, 297, 298, 299,
                                300, 301, 302, 303, 304, 306, 307, 308, 311, 312, 313, 314,
-                               315, 316, 317, 321, 322, 323, 324, 325, 326, 328, 329, 336,
+                               315, 316, 317, 324, 325, 326, 336,
                                337, 344, 345, 346, 347, 348, 349, 350, 351, 352, 353, 354,
-                               355, 358, 375, 376, 377, 380, 385, 386, 387, 388, 389, 390,
+                               355, 358, 375, 376, 377, 385, 386, 387, 388, 389, 390,
                                393, 394, 396, 398, 399, 400, 401, 402, 403, 404, 405, 406,
                                407, 408, 412, 414, 415, 416, 417, 418, 422, 423, 426, 427,
                                428, 429, 430, 431, 432, 433, 434, 435, 436, 437, 438, 439,
@@ -318,17 +322,17 @@ class MatriceStricteTest(unittest.TestCase):
                                524, 525, 526, 527, 528, 529, 530, 531, 537, 539, 540, 541,
                                544, 545, 546, 547, 548, 549, 550, 552, 553, 554, 555, 558,
                                564, 565, 571, 574, 575, 578, 580, 581, 582, 583, 584, 585,
-                               587, 588, 589, 591, 592, 617, 618, 619, 620, 623, 638, 639,
+                               587, 588, 592, 617, 618, 619, 620, 623, 638, 639,
                                646, 651, 652, 656, 657, 666, 667, 668, 683, 684, 688, 691,
                                692, 693, 694, 695, 701, 702, 703, 704, 705, 707, 712, 768,
                                774, 781, 782, 783, 785, 788, 789, 792, 793, 794, 795, 796,
                                799, 801, 803, 804, 805, 806, 807, 808, 809, 810, 811, 812,
                                813, 814, 815, 816, 817, 818, 819, 820, 821, 822, 823, 824,
-                               826, 827, 828, 832, 835, 837, 838, 839, 840, 841, 842, 844,
+                               826, 827, 828, 837, 838, 839, 840, 841, 842, 844,
                                847, 849, 850, 851, 852, 853, 854, 855, 856, 858, 860, 861,
                                862, 863, 864, 866, 867, 868, 869, 870, 871, 872, 873, 875,
-                               876, 877, 878, 879, 880, 881, 882, 883, 884, 885, 886, 887,
-                               888, 889, 890, 904, 905, 906, 907, 908, 909, 911, 912, 916,
+                               876, 877, 878, 879, 880, 881, 882, 883, 885, 886, 887,
+                               888, 889, 890, 904, 905, 906, 907, 908, 909, 911, 916,
                                919, 921, 922, 923, 926, 927, 928, 972, 973, 976, 983, 984,
                                985, 987, 990, 998, 1006, 1007, 1009, 1019, 1023, 1044, 1064, 1069,
                                1072, 1073, 1074, 1075, 1088, 1091, 1118, 1121, 1123, 1132, 1133, 1143,

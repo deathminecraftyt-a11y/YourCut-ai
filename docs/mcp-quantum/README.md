@@ -62,10 +62,11 @@ dans le même lot), pas un correctif docs isolé.
   `pairing_*`, `command_status`) portent le total exposé à 92 mais
   vivent côté serveur MCP : hors manifeste, à déclarer explicitement
   lors de la prochaine régénération (voir ERREURS-PAGINATION §1/§5).
-- Matrice fonctionnalités : **574/1320 `disponible_prouvee_ia`**
-  dans `docs/catalogue/MATRICE-1320.md` après requalification L5
-  (harnais local ; décision D1 en attente : 560/555 possibles,
-  revérification Claude sur déployé non faite) — pas un compteur
+- Matrice fonctionnalités : **555/1323 `disponible_prouvee_ia`**
+  dans `docs/catalogue/MATRICE-1320.md` après requalification L5 + D1
+  (harnais local ; D1 tranchée par Nlox le 2026-12-23 : 555 le plus
+  strict, 1323 avec Lottie non promues ; revérification Claude sur
+  déployé non faite) — pas un compteur
   d'outils, ne jamais promettre « toutes les fonctionnalités ».
 
 ## Scopes et consentement
@@ -130,7 +131,7 @@ de faux succès ; le relais doit fonctionner téléphone verrouillé
   `docs/mcp-quantum-yourcut-staged.patch` décrivent **12 outils et un
   guide v1.6/v1.7** : périmés. Ne pas les appliquer ; repartir de ce
   manifeste.
-- Compteurs : 199 total / 92 exposés / 85 dispatch / 574-1320 matrice
+- Compteurs : 199 total / 92 exposés / 85 dispatch / 555-1323 matrice
   sont quatre choses différentes (ERREURS-PAGINATION §1). Annoncer
   « 85 » comme total exposé, ou la matrice comme des outils, est faux.
 - Rendu local réel (ne plus écrire l'inverse) : transitions appliquées

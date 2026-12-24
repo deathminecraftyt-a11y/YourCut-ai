@@ -1,4 +1,4 @@
-"""Rendu visuel des keyframes scale/rotation/opacity/x/y (P0-5).
+"""Rendu visuel des keyframes scale/rotation/opacity/x/y/mask.
 
 Zone keyframes du rendu local (``yourcut.render_create``) : les
 images-clés posées par ``yourcut.keyframe_set`` vivent dans le bundle
@@ -60,18 +60,37 @@ from typing import Mapping, Sequence
 
 __all__ = [
     "KeyframeRenderError", "parse_effect_keyframes",
-    "sample_keyframes", "keyframe_expr", "keyframe_filters",
+    "sample_keyframes", "sample_color_keyframes", "sample_mask",
+    "keyframe_expr", "keyframe_filters",
     "SUPPORTED_PROPERTIES", "MAX_RENDER_SCALE",
 ]
 
 TICKS_PER_SECOND = 254_016_000_000
 
-SUPPORTED_PROPERTIES = ("scale", "x", "y", "rotation", "opacity")
+SUPPORTED_PROPERTIES = ("scale", "x", "y", "rotation", "opacity",
+                        "color", "mask")  # candidates 356 + 357
 # Bornes value_milli du bundle (core/bundle.py), par propriété.
 _VALUE_MILLI_BOUNDS = {
     "scale": (10, 10_000), "rotation": (-360_000, 360_000),
     "opacity": (0, 1_000), "x": (-2_000, 2_000), "y": (-2_000, 2_000),
 }
+# Candidate 357 : masque circulaire animé (centre posé par
+# l'appelant, pas le centre fixe du 300). Frame bundle
+# {ticks, mask_milli, mask_mode, interpolation} ; bornes milli =
+# core.operations / core.bundle. Rendu : carte de gain geq à
+# résolution réduite (côté long <= 480) remontée en bilinear puis
+# blend multiply — le geq plein format a été mesuré > 40 s pour
+# 1 s en 540x960 (opacité) ; le feather, déjà doux, absorbe la
+# réduction (prouvé au pixel par les tests 357). Extérieur noir en
+# add, trou en subtract. Path arbitraire : non branché, refusé à
+# la pose (core), jamais ignoré ici.
+_MASK_MILLI_BOUNDS = {
+    "cx": (0, 1_000), "cy": (0, 1_000), "radius": (1, 750),
+    "feather": (0, 500), "opacity": (0, 1_000),
+    "expansion": (-250, 250)}
+_MASK_FIELDS = tuple(_MASK_MILLI_BOUNDS)
+_MASK_MODES = ("add", "subtract")
+_MASK_MAX_SIDE = 480
 _INTERPOLATIONS = ("linear", "hold", "bezier",
                    "ease_in", "ease_out", "ease_in_out")
 MAX_RENDER_SCALE = 4.0
@@ -119,16 +138,26 @@ def parse_effect_keyframes(params: Mapping, effect_id: str,
                 "invalid_bundle",
                 f"Effet {effect_id} : keyframes {prop} liste de "
                 f"1 à {_MAX_POINTS} points requise.")
-        lo, hi = _VALUE_MILLI_BOUNDS[prop]
-        points: list[Point] = []
+        if prop == "mask":
+            parsed[prop] = _parse_mask_keyframes(
+                raw, effect_id, clip_duration_ticks)
+            continue
+        lo, hi = _VALUE_MILLI_BOUNDS.get(prop, (0, 0))
+        points: list = []
         seen_ticks: set[int] = set()
         for frame in raw:
             if not isinstance(frame, dict):
                 raise _err("invalid_bundle",
                            f"Effet {effect_id} : keyframe {prop} "
                            "objet requis.")
+            if "mask_milli" in frame or "mask_mode" in frame:
+                raise _err(
+                    "invalid_bundle",
+                    f"Effet {effect_id} : mask_milli/mask_mode "
+                    f"réservés à mask, pas {prop}.")
             ticks = frame.get("ticks")
             value_milli = frame.get("value_milli")
+            color_rgb = frame.get("color_rgb")
             interpolation = frame.get("interpolation", "linear")
             if isinstance(ticks, bool) or not isinstance(ticks, int) \
                     or not 0 <= ticks <= clip_duration_ticks:
@@ -142,9 +171,22 @@ def parse_effect_keyframes(params: Mapping, effect_id: str,
                     f"Effet {effect_id} : keyframe {prop} dupliquée "
                     f"à {ticks} ticks.")
             seen_ticks.add(ticks)
-            if isinstance(value_milli, bool) \
+            if prop == "color":
+                if "value_milli" in frame or not (
+                        isinstance(color_rgb, list)
+                        and len(color_rgb) == 3 and all(
+                            isinstance(c, int)
+                            and not isinstance(c, bool)
+                            and 0 <= c <= 255 for c in color_rgb)):
+                    raise _err(
+                        "invalid_bundle",
+                        f"Effet {effect_id} : keyframe color "
+                        "color_rgb [R,G,B] 0..255 requis, "
+                        "value_milli interdit.")
+            elif isinstance(value_milli, bool) \
                     or not isinstance(value_milli, int) \
-                    or not lo <= value_milli <= hi:
+                    or not lo <= value_milli <= hi \
+                    or "color_rgb" in frame:
                 raise _err(
                     "invalid_bundle",
                     f"Effet {effect_id} : keyframe {prop} "
@@ -154,6 +196,10 @@ def parse_effect_keyframes(params: Mapping, effect_id: str,
                     "invalid_bundle",
                     f"Effet {effect_id} : keyframe {prop} "
                     f"interpolation {interpolation!r} inconnue.")
+            if prop == "color":
+                points.append((ticks / TICKS_PER_SECOND,
+                               tuple(color_rgb), interpolation))
+                continue
             value = value_milli / 1000.0
             if prop == "scale" and value > MAX_RENDER_SCALE:
                 raise _err(
@@ -167,6 +213,62 @@ def parse_effect_keyframes(params: Mapping, effect_id: str,
         points.sort(key=lambda p: p[0])
         parsed[prop] = points
     return parsed
+
+
+def _parse_mask_keyframes(raw, effect_id, clip_duration_ticks):
+    """Frames mask bundle -> [(t_s, valeur dict, interpolation)]."""
+    points = []
+    seen_ticks: set[int] = set()
+    mode = None
+    for frame in raw:
+        if not isinstance(frame, dict) or "value_milli" in frame:
+            raise _err("invalid_bundle",
+                       f"Effet {effect_id} : keyframe mask objet "
+                       "mask_milli requis, value_milli interdit.")
+        ticks = frame.get("ticks")
+        interpolation = frame.get("interpolation", "ease_in_out")
+        if isinstance(ticks, bool) or not isinstance(ticks, int) \
+                or not 0 <= ticks <= clip_duration_ticks:
+            raise _err("invalid_bundle",
+                       f"Effet {effect_id} : keyframe mask ticks "
+                       "hors du clip.")
+        if ticks in seen_ticks:
+            raise _err("invalid_bundle",
+                       f"Effet {effect_id} : keyframe mask "
+                       f"dupliquée à {ticks} ticks.")
+        seen_ticks.add(ticks)
+        if interpolation not in _INTERPOLATIONS:
+            raise _err("invalid_bundle",
+                       f"Effet {effect_id} : keyframe mask "
+                       f"interpolation {interpolation!r} inconnue.")
+        milli = frame.get("mask_milli")
+        if not isinstance(milli, dict) \
+                or set(milli) != set(_MASK_FIELDS) or any(
+                    isinstance(milli[field], bool)
+                    or not isinstance(milli[field], int)
+                    or not _MASK_MILLI_BOUNDS[field][0]
+                    <= milli[field] <= _MASK_MILLI_BOUNDS[field][1]
+                    for field in _MASK_FIELDS) \
+                or milli["radius"] + milli["expansion"] <= 10:
+            raise _err("invalid_bundle",
+                       f"Effet {effect_id} : keyframe mask "
+                       "mask_milli borné requis.")
+        frame_mode = frame.get("mask_mode")
+        if frame_mode not in _MASK_MODES:
+            raise _err("invalid_bundle",
+                       f"Effet {effect_id} : keyframe mask "
+                       "mask_mode add/subtract requis.")
+        if mode is None:
+            mode = frame_mode
+        elif frame_mode != mode:
+            raise _err("invalid_bundle",
+                       f"Effet {effect_id} : keyframe mask mode "
+                       "constant sur la piste requis.")
+        value = {field: milli[field] / 1000 for field in _MASK_FIELDS}
+        value["mode"] = frame_mode
+        points.append((ticks / TICKS_PER_SECOND, value, interpolation))
+    points.sort(key=lambda p: p[0])
+    return points
 
 
 def _ease(kind: str, u: float) -> float:
@@ -194,12 +296,49 @@ def sample_keyframes(points: Sequence[Point], at_s: float) -> float:
     return points[-1][1]  # pragma: no cover
 
 
+def sample_color_keyframes(points, at_s: float):
+    """Couleur interpolée sRGB (floats 0..255), extrémités tenues.
+
+    Même sémantique d'easing que sample_keyframes : le point
+    gouverne le segment sortant.
+    """
+    if at_s <= points[0][0]:
+        return tuple(float(c) for c in points[0][1])
+    if at_s >= points[-1][0]:
+        return tuple(float(c) for c in points[-1][1])
+    for (ta, ca, kind), (tb, cb, _n) in zip(points, points[1:]):
+        if ta <= at_s <= tb:
+            eased = _ease(kind, (at_s - ta) / (tb - ta))
+            return tuple(ca[i] + (cb[i] - ca[i]) * eased
+                         for i in range(3))
+    return tuple(float(c) for c in points[-1][1])  # pragma: no cover
+
+
+def sample_mask(points, at_s: float) -> dict:
+    """Valeur masque interpolée à ``at_s`` (extrémités tenues)."""
+    if at_s <= points[0][0]:
+        return dict(points[0][1])
+    if at_s >= points[-1][0]:
+        return dict(points[-1][1])
+    for (ta, va, kind), (tb, vb, _next) in zip(points, points[1:]):
+        if ta <= at_s <= tb:
+            eased = _ease(kind, (at_s - ta) / (tb - ta))
+            out = {field: va[field] + (vb[field] - va[field]) * eased
+                   for field in _MASK_FIELDS}
+            out["mode"] = va["mode"]
+            return out
+    return dict(points[-1][1])  # pragma: no cover
+
+
 def _num(value: float) -> str:
     return f"{value:.6f}"
 
 
-def keyframe_expr(points: Sequence[Point]) -> str:
-    """Expression FFmpeg en ``t`` (secondes clip-locales)."""
+def keyframe_expr(points: Sequence[Point], var: str = "t") -> str:
+    """Expression FFmpeg en ``var`` (secondes clip-locales).
+
+    ``t`` pour scale/rotation/crop, ``T`` pour geq (masque).
+    """
     if len(points) == 1:
         return _num(points[0][1])
     # De la fin vers le début : if(lt(t,tb), segment, suite).
@@ -209,7 +348,7 @@ def keyframe_expr(points: Sequence[Point]) -> str:
         if kind == "hold" or va == vb:
             segment = _num(va)
         else:
-            u = f"((t-{_num(ta)})/{_num(tb - ta)})"
+            u = f"(({var}-{_num(ta)})/{_num(tb - ta)})"
             eased = {
                 "bezier": f"({u}*{u}*(3-2*{u}))",
                 "ease_in_out": f"({u}*{u}*(3-2*{u}))",
@@ -217,17 +356,54 @@ def keyframe_expr(points: Sequence[Point]) -> str:
                 "ease_out": f"(1-(1-{u})*(1-{u}))",
             }.get(kind, u)
             segment = f"({_num(va)}+{_num(vb - va)}*{eased})"
-        expr = f"if(lt(t,{_num(tb)}),{segment},{expr})"
+        expr = f"if(lt({var},{_num(tb)}),{segment},{expr})"
     # Avant le premier point : valeur d'extrémité tenue (le premier
     # segment extrapolerait sinon).
     if points[0][0] > 0:
-        expr = (f"if(lt(t,{_num(points[0][0])}),"
+        expr = (f"if(lt({var},{_num(points[0][0])}),"
                 f"{_num(points[0][1])},{expr})")
     return expr
 
 
 def _even_ceil(value: float) -> int:
     return max(2, math.ceil(value / 2.0) * 2)
+
+
+def _mask_filter(points, width: int, height: int,
+                 instance: str) -> str:
+    """Carte de gain masque réduite + blend multiply (357).
+
+    Élément de chaîne contenant un sous-graphe split/blend : les
+    labels sont préfixés par ``instance`` (unique par segment).
+    Ordre : après scale/x/y/rotation, avant opacity (le gain
+    d'opacité s'applique ensuite à tout le cadre).
+    """
+    def field_expr(field: str) -> str:
+        return keyframe_expr(
+            [(t, value[field], kind) for t, value, kind in points],
+            var="T")
+
+    cx, cy = field_expr("cx"), field_expr("cy")
+    radius, feather = field_expr("radius"), field_expr("feather")
+    opacity, expansion = field_expr("opacity"), field_expr("expansion")
+    dist = (f"sqrt((X-({cx})*(W-1))*(X-({cx})*(W-1))"
+            f"+(Y-({cy})*(H-1))*(Y-({cy})*(H-1)))")
+    r_eff = f"(({radius})+({expansion}))*if(lt(W,H),W,H)"
+    feather_px = f"max(({feather})*if(lt(W,H),W,H),1)"
+    cover = f"clip((({r_eff})-({dist}))/({feather_px})+0.5,0,1)"
+    alpha = f"(({opacity})*({cover}))"
+    gain = alpha if points[0][1]["mode"] == "add" else f"(1-{alpha})"
+    factor = max(1, math.ceil(max(width, height) / _MASK_MAX_SIDE))
+    reduced_w = max(2, round(width / factor))
+    reduced_h = max(2, round(height / factor))
+    return (
+        f"split=2[{instance}ma][{instance}mb];"
+        f"[{instance}mb]scale={reduced_w}:{reduced_h},format=gray,"
+        f"geq=lum='255*({gain})',"
+        f"scale={width}:{height}:flags=bilinear,format=rgb24"
+        f"[{instance}mm];"
+        f"[{instance}ma]format=rgb24[{instance}mf];"
+        f"[{instance}mf][{instance}mm]blend=all_mode=multiply")
 
 
 def keyframe_filters(keyframes: Mapping[str, list[Point]],
@@ -271,22 +447,39 @@ def keyframe_filters(keyframes: Mapping[str, list[Point]],
         chain.append(
             f"rotate=a='({expr})*PI/180':ow={width}:oh={height}"
             ":fillcolor=black")
+    # Masque (357) avant opacité/couleur, comme codé par 357
+    # (masque avant opacity) ; puis opacité et/ou couleur (356) :
+    # UNE seule instance colorchannelmixer, gains multipliés
+    # rr=opacity*R/255 etc. (teinte multiplicative : blanc ->
+    # couleur, gris -> couleur proportionnelle, noir inchangé).
+    # Deux instances = bug d'ordre.
+    mask_points = keyframes.get("mask")
+    if mask_points:
+        chain.append(_mask_filter(mask_points, width, height,
+                                  instance))
     opacity_points = keyframes.get("opacity")
-    if opacity_points:
+    color_points = keyframes.get("color")
+    if opacity_points or color_points:
+        def gains(at_s: float):
+            opacity = sample_keyframes(opacity_points, at_s) \
+                if opacity_points else 1.0
+            rgb = sample_color_keyframes(color_points, at_s) \
+                if color_points else (255.0, 255.0, 255.0)
+            return tuple(opacity * c / 255.0 for c in rgb)
         total_frames = max(1, math.ceil(duration_s * float(fps)))
         step = max(1, math.ceil(total_frames / _MAX_OPACITY_COMMANDS))
         commands = []
         for frame_index in range(0, total_frames, step):
             at_s = frame_index / float(fps)
-            gain = sample_keyframes(opacity_points, at_s)
-            for channel in ("rr", "gg", "bb"):
+            for channel, gain in zip(("rr", "gg", "bb"), gains(at_s)):
                 commands.append(
                     f"{at_s:.4f} colorchannelmixer@{instance} "
-                    f"{channel} {gain:.4f}")
-        initial = sample_keyframes(opacity_points, 0.0)
+                    f"{channel} {gain:.6f}")
+        initial = gains(0.0)
         chain.append("sendcmd=c='" + ";".join(commands) + "'")
         chain.append("format=rgb24")
         chain.append(
-            f"colorchannelmixer@{instance}=rr={initial:.4f}"
-            f":gg={initial:.4f}:bb={initial:.4f}")
+            f"colorchannelmixer@{instance}=rr={initial[0]:.6f}"
+            f":gg={initial[1]:.6f}:bb={initial[2]:.6f}")
+    if mask_points and not (opacity_points or color_points): chain.append("format=rgb24")
     return chain

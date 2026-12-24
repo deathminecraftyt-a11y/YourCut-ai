@@ -2064,6 +2064,20 @@ class RenderEngine:
             if seg["kind"] == "gap":
                 return ["gap", round(seg["duration_s"], 6)]
             asset = seg.get("asset") or {}
+
+            def val(b):
+                # Masque 357 : valeur objet (champs triés) ; couleur
+                # 356 : tuple (R, G, B) ; numérique sinon. Changer
+                # la valeur invalide le checkpoint, comme changer
+                # la courbe (interpolation incluse ci-dessous).
+                if isinstance(b, dict):
+                    return sorted(
+                        (f, round(x, 6) if isinstance(x, float) else x)
+                        for f, x in b.items())
+                if isinstance(b, tuple):
+                    return [round(x, 6) if isinstance(x, float) else x
+                            for x in b]
+                return round(b, 6)
             return [
                 seg.get("clip_id"), asset.get("id"),
                 asset.get("sha256"),
@@ -2073,7 +2087,8 @@ class RenderEngine:
                 seg["gain_db"],
                 [[k, i, sorted(pr.items())]
                  for k, i, pr in seg["effects"]],
-                {k: [[round(a, 6), round(b, 6)] for a, b, *_ in v]
+                {k: [[round(a, 6), val(b), kind]
+                     for a, b, kind in v]
                  for k, v in sorted(
                      (seg.get("keyframes") or {}).items())},
             ]

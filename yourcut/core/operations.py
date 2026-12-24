@@ -78,7 +78,10 @@ __all__ = [
     "EFFECT_PARAM_SPECS", "EFFECT_PRESETS", "EFFECT_PARAM_ALIASES",
     "resolve_effect_params",
     "validate_effect_params", "KEYFRAME_VALUE_BOUNDS",
-    "KEYFRAME_RENDERED_PROPERTIES", "TEXT_TEMPLATES",
+    "KEYFRAME_RENDERED_PROPERTIES", "KEYFRAME_PROPERTIES",
+    "KEYFRAME_COLOR_PROPERTY", "normalize_keyframe_color",
+    "KEYFRAME_MASK_PROPERTY", "parse_mask_value",
+    "mask_value_to_milli", "mask_value_from_milli", "TEXT_TEMPLATES",
     "CAPTION_FONT_FAMILIES", "CAPTION_COLORS", "CAPTION_BACKGROUNDS",
     "CAPTION_POSITIONS", "CAPTION_STYLE_PRESETS",
     "CAPTION_STYLE_FIELDS",
@@ -871,12 +874,126 @@ KEYFRAME_VALUE_BOUNDS: Mapping[str, tuple[float, float]] = MappingProxyType({
     "gain_db": (-60.0, 12.0)})
 _INTERPOLATIONS = frozenset({"linear", "hold", "bezier",
                              "ease_in", "ease_out", "ease_in_out"})
+# Candidate 357 (vague 40) : masque circulaire animé, propriété
+# ``mask`` de keyframe.set à valeur objet bornée (hors
+# KEYFRAME_VALUE_BOUNDS, qui reste numérique). cx/cy = centre en
+# fraction du canvas, radius/feather/expansion en fraction de
+# min(W, H) ; mode constant sur la piste (un changement sauterait) ;
+# champs inconnus refusés, en particulier ``path`` : le path
+# arbitraire EffectCraft n'est pas branché ici et ne doit pas être
+# ignoré en silence. Précision 3 décimales (encodage milli du plan).
+KEYFRAME_MASK_PROPERTY = "mask"
+_MASK_FIELDS = ("cx", "cy", "radius", "feather", "opacity", "expansion")
+_MASK_BOUNDS = {
+    "cx": (0.0, 1.0), "cy": (0.0, 1.0), "radius": (0.0, 0.75),
+    "feather": (0.0, 0.5), "opacity": (0.0, 1.0),
+    "expansion": (-0.25, 0.25)}
+_MASK_DEFAULTS = {"feather": 0.0, "opacity": 1.0, "expansion": 0.0,
+                  "mode": "add"}
+_MASK_MODES = frozenset({"add", "subtract"})
+_MASK_MAX_POINTS = 64
+
+
+def parse_mask_value(value: Any) -> dict:
+    """Valide/normalise une valeur masque, ou lève ``ValueError``.
+
+    Forme normalisée : les 6 champs numériques (float, 3 décimales
+    max) + ``mode``. Défauts feather=0, opacity=1, expansion=0,
+    mode=add ; cx/cy/radius requis ; radius+expansion > 0,01
+    (pas de masque dégénéré).
+    """
+    if not isinstance(value, Mapping):
+        raise ValueError("valeur masque : objet requis")
+    unknown = set(value) - set(_MASK_FIELDS) - {"mode"}
+    if unknown:
+        raise ValueError(
+            f"valeur masque : champs inconnus {sorted(unknown)} "
+            "(path arbitraire non branché, refusé pas ignoré)")
+    out: dict = {}
+    for field in _MASK_FIELDS:
+        if field not in value:
+            if field in _MASK_DEFAULTS:
+                out[field] = _MASK_DEFAULTS[field]
+                continue
+            raise ValueError(f"valeur masque : {field} requis")
+        raw = value[field]
+        if isinstance(raw, bool) or not isinstance(raw, (int, float)) \
+                or not math.isfinite(raw):
+            raise ValueError(
+                f"valeur masque : {field} nombre fini requis")
+        raw = float(raw)
+        if abs(raw * 1000 - round(raw * 1000)) > 1e-9:
+            raise ValueError(
+                f"valeur masque : {field} précision > 3 décimales "
+                "interdite")
+        lo, hi = _MASK_BOUNDS[field]
+        ok = lo < raw <= hi if field == "radius" else lo <= raw <= hi
+        if not ok:
+            raise ValueError(
+                f"valeur masque : {field}={raw} hors bornes "
+                f"[{lo}, {hi}]")
+        out[field] = round(raw, 3)
+    if out["radius"] + out["expansion"] <= 0.01:
+        raise ValueError(
+            "valeur masque : radius+expansion <= 0.01 "
+            "(masque dégénéré refusé)")
+    mode = value.get("mode", _MASK_DEFAULTS["mode"])
+    if mode not in _MASK_MODES:
+        raise ValueError(f"valeur masque : mode {mode!r} inconnu")
+    out["mode"] = mode
+    return out
+
+
+def mask_value_to_milli(value: Any) -> dict:
+    """Valeur masque normalisée -> forme plan/bundle sans flottant."""
+    parsed = parse_mask_value(value)
+    encoded = {field: round(parsed[field] * 1000)
+               for field in _MASK_FIELDS}
+    encoded["mode"] = parsed["mode"]
+    return encoded
+
+
+def mask_value_from_milli(encoded: Any) -> dict:
+    """Inverse de ``mask_value_to_milli`` ; forme illisible refusée."""
+    if not isinstance(encoded, Mapping) \
+            or set(encoded) != set(_MASK_FIELDS) | {"mode"}:
+        raise ValueError("masque milli : champs exacts requis")
+    value: dict = {}
+    for field in _MASK_FIELDS:
+        raw = encoded[field]
+        if isinstance(raw, bool) or not isinstance(raw, int):
+            raise ValueError(f"masque milli : {field} entier requis")
+        value[field] = raw / 1000
+    value["mode"] = encoded["mode"]
+    return parse_mask_value(value)
 # Propriétés réellement rendues localement (keyframe_render) ; les
 # autres (intensity/gain_db) sont refusées dès keyframe.set (P0-5),
 # pas découvertes au rendu. keyframe.remove reste permis (nettoyage
 # d'un état legacy).
 KEYFRAME_RENDERED_PROPERTIES = frozenset(
-    {"opacity", "scale", "x", "y", "rotation"})
+    {"opacity", "scale", "x", "y", "rotation", "color",
+     KEYFRAME_MASK_PROPERTY})
+# Candidate 356 (vague 40) : animation de couleur = teinte
+# multiplicative animée (gains RGB interpolés, rendu local
+# colorchannelmixer). Valeur "#RRGGBB" strict ou [R,G,B] entiers
+# 0..255, normalisée "#RRGGBB" majuscules ; pas d'alpha, pas de
+# nom, pas de hex court. Hors KEYFRAME_VALUE_BOUNDS (non numérique).
+# Candidate 357 : masque circulaire, même exclusion (valeur objet).
+KEYFRAME_COLOR_PROPERTY = "color"
+KEYFRAME_PROPERTIES = frozenset(KEYFRAME_VALUE_BOUNDS) | {
+    "color", KEYFRAME_MASK_PROPERTY}
+_KEYFRAME_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
+
+
+def normalize_keyframe_color(value):
+    """Couleur keyframe -> "#RRGGBB" majuscules, ou None si invalide."""
+    if isinstance(value, str) and _KEYFRAME_COLOR_RE.match(value):
+        return value.upper()
+    if isinstance(value, (list, tuple)) and len(value) == 3 and all(
+            isinstance(c, int) and not isinstance(c, bool)
+            and 0 <= c <= 255 for c in value):
+        return "#%02X%02X%02X" % tuple(value)
+    return None
 _TEXT_POSITIONS = frozenset({"center", "lower_third", "top"})
 # Templates titres/lower-third validés (yourcut/templates/index.json) ;
 # ni police, ni couleur, ni taille libres.
@@ -1346,7 +1463,7 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
                    "reveal"):
         allowed = {"transition_kind": TRANSITION_KINDS,
                    "direction": _DIRECTIONS,
-                   "keyframe_property": frozenset(KEYFRAME_VALUE_BOUNDS),
+                   "keyframe_property": KEYFRAME_PROPERTIES,
                    "interpolation": _INTERPOLATIONS,
                    "position": _TEXT_POSITIONS,
                    "template_id": TEXT_TEMPLATES,
@@ -1355,8 +1472,20 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
             raise bad(f"valeur inconnue, autorisées: {sorted(allowed)}")
         return value
     if logical == "keyframe_value":
+        # Candidates 356+357 : couleur et objet masque acceptés ici,
+        # croisés avec la propriété dans Operation.__post_init__
+        # (un nombre sur color/mask, une couleur ou un objet sur une
+        # propriété numérique y sont refusés).
+        if isinstance(value, Mapping):
+            try:
+                return parse_mask_value(value)
+            except ValueError as exc:
+                raise bad(str(exc)) from None
+        color = normalize_keyframe_color(value)
+        if color is not None:
+            return color
         if isinstance(value, bool) or not isinstance(value, (int, float)):
-            raise bad("nombre attendu")
+            raise bad("nombre, couleur #RRGGBB/[R,G,B] ou objet masque attendu")
         value = float(value)
         if not math.isfinite(value):
             raise bad("nombre non fini")
@@ -1627,12 +1756,38 @@ class Operation:
                     f"{normalized['property']!r} non rendue localement "
                     f"(rendues: {sorted(KEYFRAME_RENDERED_PROPERTIES)}) ; "
                     "refus dès la pose, pas au rendu", kind=self.kind)
-            lo, hi = KEYFRAME_VALUE_BOUNDS[normalized["property"]]
-            if not lo <= normalized["value"] <= hi:
+            if normalized["property"] == KEYFRAME_COLOR_PROPERTY:
+                if not isinstance(normalized["value"], str):
+                    raise OperationValidationError(
+                        "keyframe.set: value couleur #RRGGBB ou "
+                        "[R,G,B] requise pour color (nombre refusé)",
+                        kind=self.kind)
+                # Défaut motion : ease_in_out pour la couleur
+                # (jamais de linéaire par défaut en vidéo) ; les
+                # autres propriétés gardent leur défaut historique.
+                normalized.setdefault("interpolation", "ease_in_out")
+            elif normalized["property"] == KEYFRAME_MASK_PROPERTY:
+                if not isinstance(normalized["value"], dict):
+                    raise OperationValidationError(
+                        "keyframe.set: property mask exige une valeur "
+                        "objet {cx, cy, radius, ...}, pas un nombre",
+                        kind=self.kind)
+            elif isinstance(normalized["value"], str):
                 raise OperationValidationError(
-                    f"keyframe.set: value {normalized['value']} hors "
-                    f"bornes [{lo}, {hi}] pour {normalized['property']}",
+                    f"keyframe.set: value couleur refusée pour "
+                    f"{normalized['property']} (nombre requis)",
                     kind=self.kind)
+            elif isinstance(normalized["value"], dict):
+                raise OperationValidationError(
+                    f"keyframe.set: value objet réservée à mask, "
+                    f"pas {normalized['property']}", kind=self.kind)
+            else:
+                lo, hi = KEYFRAME_VALUE_BOUNDS[normalized["property"]]
+                if not lo <= normalized["value"] <= hi:
+                    raise OperationValidationError(
+                        f"keyframe.set: value {normalized['value']} "
+                        f"hors bornes [{lo}, {hi}] pour "
+                        f"{normalized['property']}", kind=self.kind)
         object.__setattr__(self, "params", MappingProxyType(normalized))
 
     def to_dict(self) -> dict[str, Any]:
@@ -1887,10 +2042,16 @@ def _effect_on_clip(state: dict, p: Mapping) -> dict:
 def _h_keyframe_set(state: dict, p: Mapping) -> None:
     effect = _effect_on_clip(state, p)
     key = f"{p['property']}@{p['at_ms']}"
+    value = p["value"]
     effect.setdefault("keyframes", {})[key] = {
         "property": p["property"], "at_ms": p["at_ms"],
-        "value": p["value"],
-        "interpolation": p.get("interpolation", "linear")}
+        "value": dict(value) if isinstance(value, dict) else value,
+        # Défaut masque ease_in_out (jamais linéaire par défaut en
+        # vidéo) ; les propriétés numériques gardent linear legacy.
+        "interpolation": p.get(
+            "interpolation",
+            "ease_in_out" if p["property"] == KEYFRAME_MASK_PROPERTY
+            else "linear")}
 
 
 def _h_keyframe_remove(state: dict, p: Mapping) -> None:
@@ -2072,9 +2233,11 @@ def _validate_keyframes(effect_id: str, effect: dict, clip: dict) -> None:
         return
     if not isinstance(frames, dict):
         raise BatchFailed(f"keyframes invalides (dict requis): {effect_id}")
+    mask_mode = None
+    mask_count = 0
     for key, frame in frames.items():
         if not isinstance(frame, dict) \
-                or frame.get("property") not in KEYFRAME_VALUE_BOUNDS \
+                or frame.get("property") not in KEYFRAME_PROPERTIES \
                 or isinstance(frame.get("at_ms"), bool) \
                 or not isinstance(frame.get("at_ms"), int) \
                 or key != f"{frame.get('property')}@{frame.get('at_ms')}" \
@@ -2085,6 +2248,31 @@ def _validate_keyframes(effect_id: str, effect: dict, clip: dict) -> None:
                 f"keyframe hors du clip: {effect_id}/{key} "
                 f"(durée {clip['duration_ms']} ms)")
         value = frame.get("value")
+        if frame["property"] == KEYFRAME_COLOR_PROPERTY:
+            if normalize_keyframe_color(value) != value:
+                raise BatchFailed(
+                    f"keyframe couleur non normalisée #RRGGBB: "
+                    f"{effect_id}/{key}")
+            continue
+        if frame["property"] == KEYFRAME_MASK_PROPERTY:
+            mask_count += 1
+            try:
+                parsed = parse_mask_value(value)
+            except ValueError as exc:
+                raise BatchFailed(
+                    f"keyframe masque invalide: {effect_id}/{key} "
+                    f"({exc})") from None
+            if parsed != value:
+                raise BatchFailed(
+                    f"keyframe masque non normalisée: "
+                    f"{effect_id}/{key}")
+            if mask_mode is None:
+                mask_mode = parsed["mode"]
+            elif parsed["mode"] != mask_mode:
+                raise BatchFailed(
+                    f"keyframe masque: mode constant sur la piste "
+                    f"requis ({effect_id})")
+            continue
         lo, hi = KEYFRAME_VALUE_BOUNDS[frame["property"]]
         if isinstance(value, bool) \
                 or not isinstance(value, (int, float)) \
@@ -2092,6 +2280,10 @@ def _validate_keyframes(effect_id: str, effect: dict, clip: dict) -> None:
                 or abs(value * 1000 - round(value * 1000)) > 1e-9:
             raise BatchFailed(
                 f"keyframe value hors bornes/précision: {effect_id}/{key}")
+    if mask_count > _MASK_MAX_POINTS:
+        raise BatchFailed(
+            f"keyframes masque: {_MASK_MAX_POINTS} points max "
+            f"({effect_id})")
 
 
 def _validate_transitions(state: dict) -> None:

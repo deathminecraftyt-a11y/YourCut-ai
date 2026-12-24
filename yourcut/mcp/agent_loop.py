@@ -103,6 +103,10 @@ from yourcut.core.operations import (
     EFFECT_PARAM_SPECS as _EFFECT_PARAM_SPECS)
 from yourcut.core.operations import (
     validate_effect_params as _validate_effect_params)
+from yourcut.core.operations import (
+    mask_value_from_milli as _mask_from_milli)
+from yourcut.core.operations import (
+    mask_value_to_milli as _mask_to_milli)
 from yourcut.core.semantic import CraftCall, Registry, load_registry
 from yourcut.mcp import approval as _approval
 from yourcut.mcp.craft_adapter import CraftAdapter, CraftAdapterError
@@ -145,7 +149,8 @@ _TRANSITION_KINDS = frozenset({
     "wipe", "slide", "zoom"})
 _DIRECTIONS = frozenset({"left", "right", "up", "down"})
 _KEYFRAME_PROPERTIES = frozenset({
-    "opacity", "intensity", "scale", "x", "y", "rotation", "gain_db"})
+    "opacity", "intensity", "scale", "x", "y", "rotation", "gain_db",
+    "color", "mask"})  # 356 color_rgb<->"#RRGGBB" ; 357 mask_milli
 _INTERPOLATIONS = frozenset({"linear", "hold", "bezier",
                              "ease_in", "ease_out", "ease_in_out"})
 _TEXT_POSITIONS = frozenset({"center", "lower_third", "top"})
@@ -995,15 +1000,70 @@ def _derive_keyframes(entry: Mapping[str, Any],
                        f"effet {effect_id} : keyframes {prop} liste "
                        "requise pour écrire.")
         for frame in raw:
+            if prop == "mask":
+                # Candidate 357 : mask_milli + mask_mode, jamais
+                # value_milli ; forme illisible = refus, pas perte.
+                if not isinstance(frame, dict) \
+                        or "value_milli" in frame \
+                        or frame.get("interpolation", "ease_in_out") \
+                        not in _INTERPOLATIONS:
+                    raise _err(
+                        "write_not_available",
+                        f"effet {effect_id} : keyframe mask illisible "
+                        "(mask_milli + mask_mode requis).")
+                milli = frame.get("mask_milli")
+                encoded = {**milli, "mode": frame.get("mask_mode")} \
+                    if isinstance(milli, dict) else None
+                try:
+                    value = _mask_from_milli(encoded)
+                except ValueError as exc:
+                    raise _err(
+                        "write_not_available",
+                        f"effet {effect_id} : keyframe mask "
+                        f"illisible ({exc}).") from None
+                at_ms = _ticks_to_ms(
+                    frame.get("ticks"),
+                    f"effet {effect_id} keyframe mask")
+                key = f"mask@{at_ms}"
+                if key in frames:
+                    raise _err("write_not_available",
+                               f"effet {effect_id} : keyframe "
+                               f"dupliquée {key}.")
+                frames[key] = {
+                    "property": prop, "at_ms": at_ms, "value": value,
+                    "interpolation": frame.get(
+                        "interpolation", "ease_in_out")}
+                continue
             if not isinstance(frame, dict) \
-                    or isinstance(frame.get("value_milli"), bool) \
-                    or not isinstance(frame.get("value_milli"), int) \
+                    or "mask_milli" in frame or "mask_mode" in frame \
                     or frame.get("interpolation", "linear") \
                     not in _INTERPOLATIONS:
                 raise _err(
                     "write_not_available",
                     f"effet {effect_id} : keyframe {prop} illisible "
-                    "(value_milli entier + interpolation fermée requis).")
+                    "(interpolation fermée requise).")
+            if prop == "color":
+                rgb = frame.get("color_rgb")
+                if "value_milli" in frame or not (
+                        isinstance(rgb, list) and len(rgb) == 3
+                        and all(isinstance(c, int)
+                                and not isinstance(c, bool)
+                                and 0 <= c <= 255 for c in rgb)):
+                    raise _err(
+                        "write_not_available",
+                        f"effet {effect_id} : keyframe color illisible "
+                        "(color_rgb [R,G,B] 0..255 requis, "
+                        "value_milli interdit).")
+                value = "#%02X%02X%02X" % tuple(rgb)
+            elif isinstance(frame.get("value_milli"), bool) \
+                    or not isinstance(frame.get("value_milli"), int) \
+                    or "color_rgb" in frame:
+                raise _err(
+                    "write_not_available",
+                    f"effet {effect_id} : keyframe {prop} illisible "
+                    "(value_milli entier requis, color_rgb interdit).")
+            else:
+                value = frame["value_milli"] / 1000
             at_ms = _ticks_to_ms(
                 frame.get("ticks"), f"effet {effect_id} keyframe {prop}")
             key = f"{prop}@{at_ms}"
@@ -1012,8 +1072,7 @@ def _derive_keyframes(entry: Mapping[str, Any],
                            f"effet {effect_id} : keyframe dupliquée "
                            f"{key}.")
             frames[key] = {
-                "property": prop, "at_ms": at_ms,
-                "value": frame["value_milli"] / 1000,
+                "property": prop, "at_ms": at_ms, "value": value,
                 "interpolation": frame.get("interpolation", "linear")}
     return frames
 
@@ -1289,10 +1348,32 @@ def _merge_state_into_doc(doc: dict[str, Any], state: Mapping[str, Any],
         # les autres params inconnus sont préservés.
         by_prop: dict[str, list[dict[str, Any]]] = {}
         for frame in (effect.get("keyframes") or {}).values():
-            by_prop.setdefault(frame["property"], []).append({
-                "ticks": frame["at_ms"] * _TICKS_PER_MS,
-                "value_milli": round(frame["value"] * 1000),
-                "interpolation": frame.get("interpolation", "linear")})
+            if frame["property"] == "color":
+                hexv = frame["value"]
+                encoded_frame = {
+                    "ticks": frame["at_ms"] * _TICKS_PER_MS,
+                    "color_rgb": [int(hexv[1:3], 16),
+                                  int(hexv[3:5], 16),
+                                  int(hexv[5:7], 16)],
+                    "interpolation": frame.get(
+                        "interpolation", "ease_in_out")}
+            elif frame["property"] == "mask":
+                encoded = _mask_to_milli(frame["value"])
+                encoded_frame = {
+                    "ticks": frame["at_ms"] * _TICKS_PER_MS,
+                    "mask_milli": {k: v for k, v in encoded.items()
+                                   if k != "mode"},
+                    "mask_mode": encoded["mode"],
+                    "interpolation": frame.get(
+                        "interpolation", "ease_in_out")}
+            else:
+                encoded_frame = {
+                    "ticks": frame["at_ms"] * _TICKS_PER_MS,
+                    "value_milli": round(frame["value"] * 1000),
+                    "interpolation": frame.get(
+                        "interpolation", "linear")}
+            by_prop.setdefault(frame["property"], []).append(
+                encoded_frame)
         for prop in _KEYFRAME_PROPERTIES:
             param = params.get(prop)
             if prop in by_prop:

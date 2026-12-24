@@ -222,7 +222,7 @@
       "zone": "hors_systeme"
     }
   ],
-  "manifest_sha256": "sha256:a824d7c56f619e2bd369a3d658977671000cd0e1f7c59a925f6225722373b881",
+  "manifest_sha256": "sha256:ca7417c787a0df703634bfd017f35e0785bb12ae5326454607511fa449d5c205",
   "manifest_version": "1.0.0",
   "scopes": {
     "quantum:full": {
@@ -1070,8 +1070,8 @@
         "readOnlyHint": false
       },
       "approval": "plan",
-      "description_fr": "Pose/modifie (upsert par propriété+at_ms relatif au début du clip) une image-clé sur une propriété d'effet (keyframe.set ; value bornée par propriété, 3 décimales max). Rendu local : scale/rotation/opacity animés (x/y = fraction du canvas) ; intensity/gain_db = refus dès la pose (core), pas au rendu. Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
-      "input_schema_sha256": "sha256:1591fe0dc5af5e749549f90a8d61e61c80008a79866fda275fee34475a7b23ee",
+      "description_fr": "Pose/modifie (upsert par propriété+at_ms relatif au début du clip) une image-clé sur une propriété d'effet (keyframe.set ; value bornée par propriété, 3 décimales max). Rendu local : scale/rotation/opacity animés (x/y = fraction du canvas) ; property=color = teinte multiplicative animée, value #RRGGBB ou [R,G,B] entiers 0..255, interpolation sRGB, défaut ease_in_out (blanc -> couleur, noir inchangé, pas une colorisation) ; property=mask = masque circulaire animé à valeur objet {cx, cy, radius, feather, opacity, expansion, mode add/subtract} posée par l'appelant (centre fraction du canvas, rayon/feather/expansion fraction de min(W,H), extérieur noir en add, défaut ease_in_out, mode constant sur la piste ; path arbitraire non branché, refusé) ; intensity/gain_db = refus dès la pose (core), pas au rendu. Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
+      "input_schema_sha256": "sha256:2918662d8b8aa1cbb846224eaff2507a62efcc28ee6ee979103a10dbf57104d1",
       "name": "yourcut.keyframe_set",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1242,7 +1242,7 @@
       },
       "approval": "none",
       "description_fr": "Prépare un plan d'écriture réel (diff + hash d'approbation) et dépose la demande d'approbation locale (effet de bord : chaque appel crée un nouveau plan). summary_fr est hors hash, non approuvé. L'utilisateur approuve hors MCP, puis l'outil d'écriture est appelé avec le même lot d'opérations.",
-      "input_schema_sha256": "sha256:b886729c7e59e0772ef75759d1696b5ac07adc799801e76f9770c900f3216214",
+      "input_schema_sha256": "sha256:6c72ac89860e69cc2ab68c1e94c64cb05d13a02ca46d06dc410c311a6b477a56",
       "name": "yourcut.plan_preview",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1888,7 +1888,7 @@
       },
       "approval": "plan",
       "description_fr": "Applique un lot atomique d'opérations de timeline (un seul pas d'undo). Vague 36 : effect.reorder (effect_order 0..999), effect.set_enabled (effect_enabled booléen), effect.preset_save (preset_id + effect_id, copie dans le projet) et effect.preset_apply (preset_id + effect_id + clip_id ; plusieurs applies dans un lot = application multi-clips atomique). Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
-      "input_schema_sha256": "sha256:0a2019d8933da4c5ac7876e9ea4d21cf1e29cc9293e0a75ff554eee6c9dad718",
+      "input_schema_sha256": "sha256:0a8351070f37e6fdf60c7eacd93270da73a811969cc4a488f37be0e84f0a0b87",
       "name": "yourcut.timeline_apply_operations",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {

@@ -1,0 +1,41 @@
+{
+  "candidate": 357,
+  "perimetre": "masque circulaire animé via keyframe_set property=mask ; path arbitraire non branché",
+  "mesures_centroide_160x90": {
+    "0": {
+      "centroide_x": 39.75,
+      "attendu_x": 39.75
+    },
+    "250": {
+      "centroide_x": 52.17,
+      "attendu_x": 52.17
+    },
+    "500": {
+      "centroide_x": 79.5,
+      "attendu_x": 79.5
+    },
+    "750": {
+      "centroide_x": 106.83,
+      "attendu_x": 106.83
+    },
+    "1000": {
+      "centroide_x": 119.25,
+      "attendu_x": 119.25
+    }
+  },
+  "temps_rendu_s": {
+    "160x90_21_images": 1.02,
+    "540x960_30_images": 7.31
+  },
+  "negatifs_refuses": 6,
+  "controles": {
+    "centroide_suit_centre_pose": true,
+    "easing_non_lineaire": true,
+    "ancien_centre_eteint_nouveau_allume": true,
+    "opacity_feather_intermediaires": true,
+    "noop_sans_keyframe": true,
+    "negatifs_refuses_avant_approbation": true,
+    "cli_schema_mask_annonce": true
+  },
+  "comptage_matrice": "aucun (codee_non_prouvee, déploiement et retest Claude en attente)"
+}

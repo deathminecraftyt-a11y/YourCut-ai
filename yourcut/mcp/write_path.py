@@ -101,6 +101,8 @@ from yourcut.core.operations import (
     AtomicHistory,
     Operation,
     OperationsError,
+    mask_value_from_milli,
+    mask_value_to_milli,
 )
 from yourcut.core.plan import PlanError, PlanPreview, PlanStore, canonical_json
 from yourcut.core.terminal_text import has_terminal_controls
@@ -221,7 +223,10 @@ def parse_operations(raw: Any) -> tuple[Operation, ...]:
                 "(profil YourCut, allowlist typée uniquement)")
         # Précision exacte des flottants, vérifiée dès l'aperçu.
         for name in _FLOAT_PARAMS:
-            if name in op.params:
+            # Candidates 356+357 : value couleur ("#RRGGBB") ou objet
+            # masque n'est pas un flottant, aucun milli à vérifier ici.
+            if name in op.params and isinstance(
+                    op.params[name], (int, float)):
                 _to_milli(name, op.params[name])
         ops.append(op)
     return tuple(ops)
@@ -237,7 +242,11 @@ def encode_operations(operations: Sequence[Operation]) -> list[dict]:
     for op in operations:
         params = {}
         for name, value in sorted(op.params.items()):
-            if name in _FLOAT_PARAMS:
+            if name == "value" and isinstance(value, dict):
+                # Candidate 357 : masque objet en milli, sans flottant.
+                params["value_mask_milli"] = mask_value_to_milli(value)
+            elif name in _FLOAT_PARAMS and isinstance(
+                    value, (int, float)):
                 params[_FLOAT_PARAMS[name]] = _to_milli(name, value)
             else:
                 params[name] = value
@@ -258,7 +267,14 @@ def _decode_operations(encoded: Any) -> tuple[Operation, ...]:
                                  "opérations journalisées illisibles")
         params = {}
         for name, value in item["params"].items():
-            if name in _MILLI_PARAMS:
+            if name == "value_mask_milli":
+                try:
+                    params["value"] = mask_value_from_milli(value)
+                except ValueError:
+                    raise WritePathError(
+                        "journal_inconsistent",
+                        "opérations journalisées illisibles") from None
+            elif name in _MILLI_PARAMS:
                 if isinstance(value, bool) or not isinstance(value, int):
                     raise WritePathError(
                         "journal_inconsistent",
@@ -312,8 +328,20 @@ def project_state_for_plan(state: Mapping[str, Any]) -> dict:
             elif isinstance(frames, dict):
                 for frame in frames.values():
                     if isinstance(frame, dict) and "value" in frame:
-                        frame["value_milli"] = _to_milli(
-                            "value", frame.pop("value"))
+                        value = frame.pop("value")
+                        if frame.get("property") == "color":
+                            # Hash de plan : color_rgb couvre la
+                            # couleur, sans flottant (356).
+                            frame["color_rgb"] = [
+                                int(value[1:3], 16),
+                                int(value[3:5], 16),
+                                int(value[5:7], 16)]
+                        elif isinstance(value, dict):
+                            frame["value_mask_milli"] = \
+                                mask_value_to_milli(value)
+                        else:
+                            frame["value_milli"] = _to_milli(
+                                "value", value)
         # Vague 36 : préréglages d'effets, flottants en milli.
         for preset in projected.get("effect_presets", {}).values():
             if not isinstance(preset, dict):

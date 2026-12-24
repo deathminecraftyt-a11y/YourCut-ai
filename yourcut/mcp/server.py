@@ -193,6 +193,21 @@ _DURATION_SCHEMA = {"type": "integer", "minimum": 1, "maximum": _MAX_MS}
 _GAIN_SCHEMA = {"type": "number", "minimum": -60, "maximum": 12}
 _INTENSITY_SCHEMA = {"type": "number", "minimum": 0, "maximum": 1}
 _TEXT_SCHEMA = {"type": "string", "minLength": 1, "maxLength": 500}
+# Candidate 357 : valeur masque circulaire animé (objet fermé,
+# bornes = core.operations.parse_mask_value ; radius > 0 et
+# radius+expansion > 0,01 enforced par le core, pas le schéma).
+_MASK_VALUE_SCHEMA = {
+    "type": "object", "additionalProperties": False,
+    "required": ["cx", "cy", "radius"],
+    "properties": {
+        "cx": {"type": "number", "minimum": 0, "maximum": 1},
+        "cy": {"type": "number", "minimum": 0, "maximum": 1},
+        "radius": {"type": "number", "minimum": 0, "maximum": 0.75},
+        "feather": {"type": "number", "minimum": 0, "maximum": 0.5},
+        "opacity": {"type": "number", "minimum": 0, "maximum": 1},
+        "expansion": {"type": "number", "minimum": -0.25,
+                      "maximum": 0.25},
+        "mode": {"type": "string", "enum": ["add", "subtract"]}}}
 _LANGUAGE_SCHEMA = {"type": "string",
                     "pattern": r"^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$"}
 _EFFECT_KINDS = sorted(_CORE_EFFECTS)
@@ -278,11 +293,18 @@ _LOGICAL_SCHEMAS = {
     "direction": {"type": "string",
                   "enum": ["left", "right", "up", "down"]},
     "keyframe_property": {"type": "string",
-                          "enum": sorted(_KF_BOUNDS)},
-    # Bornes fines par propriété enforced par core (value_milli) ;
-    # le schéma publie l'enveloppe globale des propriétés.
-    "keyframe_value": {"type": "number", "minimum": -360,
-                       "maximum": 360},
+                          "enum": sorted(_KF_BOUNDS) + ["color", "mask"]},
+    # Bornes fines par propriété enforced par core (value_milli /
+    # value_mask_milli) ; le schéma publie l'enveloppe globale.
+    # Candidates 356+357 : nombre (propriétés numériques), couleur
+    # #RRGGBB / [R,G,B] (property=color) ou objet masque fermé
+    # (property=mask) ; croisement enforced en core.
+    "keyframe_value": {"anyOf": [
+        {"type": "number", "minimum": -360, "maximum": 360},
+        {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
+        {"type": "array", "minItems": 3, "maxItems": 3,
+         "items": {"type": "integer", "minimum": 0, "maximum": 255}},
+        _MASK_VALUE_SCHEMA]},
     "interpolation": {"type": "string",
                       "enum": ["linear", "hold", "bezier",
                                "ease_in", "ease_out", "ease_in_out"]},
@@ -709,16 +731,33 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "du clip) une image-clé sur une propriété d'effet "
         "(keyframe.set ; value bornée par propriété, 3 décimales "
         "max). Rendu local : scale/rotation/opacity animés "
-        "(x/y = fraction du canvas) ; intensity/gain_db = refus ""dès la pose (core), pas au rendu."
+        "(x/y = fraction du canvas) ; property=color = teinte "
+        "multiplicative animée, value #RRGGBB ou [R,G,B] entiers "
+        "0..255, interpolation sRGB, défaut ease_in_out (blanc -> "
+        "couleur, noir inchangé, pas une colorisation) ; "
+        "property=mask = masque circulaire animé à valeur objet "
+        "{cx, cy, radius, feather, opacity, expansion, mode "
+        "add/subtract} posée par l'appelant (centre fraction du "
+        "canvas, rayon/feather/expansion fraction de min(W,H), "
+        "extérieur noir en add, défaut ease_in_out, mode constant "
+        "sur la piste ; path arbitraire non branché, refusé) ; "
+        "intensity/gain_db = refus dès la pose (core), pas au rendu."
         + _PLAN_NOTE,
         idempotent=True,
         properties={
             "effect_id": _ID_SCHEMA, "clip_id": _ID_SCHEMA,
             "property": {"type": "string",
                          "enum": ["opacity", "scale", "x", "y",
-                                  "rotation", "gain_db", "intensity"]},
+                                  "rotation", "gain_db", "intensity",
+                                  "color", "mask"]},
             "at_ms": _MS_SCHEMA,
-            "value": {"type": "number"},
+            "value": {"anyOf": [
+                {"type": "number"},
+                {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
+                {"type": "array", "minItems": 3, "maxItems": 3,
+                 "items": {"type": "integer", "minimum": 0,
+                           "maximum": 255}},
+                _MASK_VALUE_SCHEMA]},
             "interpolation": {"type": "string",
                               "enum": ["linear", "hold", "bezier",
                                        "ease_in", "ease_out", "ease_in_out"]},
@@ -1234,6 +1273,19 @@ def _validate_value(tool: str, key: str, value: Any,
     def bad(why: str) -> _ToolRefusal:
         return _ToolRefusal("invalid_argument",
                             f"{tool} : {key} {why}.")
+    if "anyOf" in prop:
+        # Une alternative doit valider entièrement (ex. value
+        # nombre ou objet masque 357) ; sinon refus avec la
+        # première raison, jamais d'acceptation partielle.
+        first = None
+        for alternative in prop["anyOf"]:
+            try:
+                _validate_value(tool, key, value, alternative)
+                return
+            except _ToolRefusal as exc:
+                if first is None:
+                    first = exc
+        raise first
     kind = prop.get("type")
     if kind == "string":
         if not isinstance(value, str):
@@ -1271,6 +1323,18 @@ def _validate_value(tool: str, key: str, value: Any,
     elif kind == "object":
         if not isinstance(value, dict):
             raise bad("doit être un objet")
+        nested = prop.get("properties") or {}
+        if nested or prop.get("additionalProperties") is False:
+            unknown = sorted(set(value) - set(nested))
+            if unknown and prop.get("additionalProperties") is False:
+                raise bad(f"champs inconnus {unknown}")
+            for req in prop.get("required") or []:
+                if value.get(req) is None:
+                    raise bad(f"champ {req} requis")
+            for sub_key, sub_value in value.items():
+                if sub_key in nested and sub_value is not None:
+                    _validate_value(tool, f"{key}.{sub_key}",
+                                    sub_value, nested[sub_key])
     elif kind == "boolean":
         if not isinstance(value, bool):
             raise bad("doit être un booléen")

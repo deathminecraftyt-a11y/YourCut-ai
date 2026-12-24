@@ -123,6 +123,15 @@ _KEYFRAME_VALUE_MILLI_BOUNDS = {
     "opacity": (0, 1000), "intensity": (0, 1000), "scale": (10, 10000),
     "x": (-2000, 2000), "y": (-2000, 2000),
     "rotation": (-360000, 360000), "gain_db": (-60000, 12000)}
+# Candidate 357 : masque circulaire animé, frame bundle
+# {ticks, mask_milli: {cx, cy, radius, feather, opacity, expansion},
+# mask_mode, interpolation} — jamais value_milli sur mask, jamais
+# mask_milli/mask_mode ailleurs. Bornes milli = core.operations.
+_MASK_MILLI_BOUNDS = {
+    "cx": (0, 1000), "cy": (0, 1000), "radius": (1, 750),
+    "feather": (0, 500), "opacity": (0, 1000),
+    "expansion": (-250, 250)}
+_MASK_MODES = {"add", "subtract"}
 _SECRET_KEYS = {"api_key", "apikey", "secret", "token", "password",
                 "access_token", "private_key"}
 
@@ -661,7 +670,49 @@ def validate_document(document, *, allow_orphans=False):
                                 f"{where}.params.{key}.keyframes[]"
                                 ".interpolation : un de "
                                 f"{sorted(_INTERPOLATIONS)} requis")
-                        if "value_milli" in frame:
+                        # Candidates 356+357 : frame couleur =
+                        # color_rgb [R,G,B] entiers, frame masque =
+                        # mask_milli borné + mask_mode, jamais
+                        # value_milli ; et inversement ailleurs.
+                        if key == "color":
+                            rgb = frame.get("color_rgb")
+                            if "value_milli" in frame or not (
+                                    isinstance(rgb, list)
+                                    and len(rgb) == 3 and all(
+                                        _is_int(c) and 0 <= c <= 255
+                                        for c in rgb)):
+                                issues.append(
+                                    f"{where}.params.{key}.keyframes[]"
+                                    ".color_rgb : [R,G,B] entiers "
+                                    "0..255 requis, value_milli "
+                                    "interdit")
+                        elif key == "mask":
+                            milli = frame.get("mask_milli")
+                            if "value_milli" in frame or not isinstance(
+                                    milli, dict) or set(milli) != set(
+                                    _MASK_MILLI_BOUNDS) or any(
+                                    not _is_int(milli[field]) or not
+                                    _MASK_MILLI_BOUNDS[field][0]
+                                    <= milli[field]
+                                    <= _MASK_MILLI_BOUNDS[field][1]
+                                    for field in _MASK_MILLI_BOUNDS) \
+                                    or milli["radius"] \
+                                    + milli["expansion"] <= 10 \
+                                    or frame.get("mask_mode") \
+                                    not in _MASK_MODES:
+                                issues.append(
+                                    f"{where}.params.mask.keyframes[]"
+                                    " : mask_milli borné + mask_mode "
+                                    "add/subtract requis, value_milli "
+                                    "interdit")
+                        elif "color_rgb" in frame \
+                                or "mask_milli" in frame \
+                                or "mask_mode" in frame:
+                            issues.append(
+                                f"{where}.params.{key}.keyframes[]"
+                                " : color_rgb/mask_milli/mask_mode "
+                                "réservés à color/mask")
+                        if "value_milli" in frame and key != "mask":
                             bounds = _KEYFRAME_VALUE_MILLI_BOUNDS.get(key)
                             if not _is_int(frame["value_milli"]) or (
                                     bounds is not None and not

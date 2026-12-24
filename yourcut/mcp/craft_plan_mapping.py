@@ -64,7 +64,9 @@ import json
 import math
 from typing import Any, Mapping, Optional, Sequence
 
-from yourcut.core.operations import Operation, OperationsError
+from yourcut.core.operations import (
+    Operation, OperationsError, mask_value_from_milli,
+    mask_value_to_milli)
 from yourcut.core.semantic import CraftCall, Registry, SemanticError
 
 __all__ = [
@@ -288,14 +290,25 @@ def validate_encoded_operations(encoded: Any) -> list[dict]:
                 raise _fail("craft_plan_invalid",
                             "opération %d : nom de paramètre invalide"
                             % index)
-            if name in FLOAT_PARAMS:
+            if name == "value_mask_milli":
+                try:
+                    params["value"] = mask_value_from_milli(value)
+                except ValueError:
+                    raise _fail(
+                        "craft_plan_invalid",
+                        "opération %d : value_mask_milli illisible"
+                        % index) from None
+            elif name in FLOAT_PARAMS and not (
+                    name == "value" and isinstance(value, str)):
                 # Forme encodée figée : milli-entiers uniquement,
                 # jamais le flottant brut (hash non canonique).
+                # Candidate 356 : value couleur "#RRGGBB" (chaîne
+                # canonique, validée par le catalogue ci-dessous).
                 raise _fail(
                     "craft_plan_invalid",
                     "opération %d : %s doit être en milli-entier "
                     "dans la forme encodée" % (index, name))
-            if name in _MILLI_PARAMS:
+            elif name in _MILLI_PARAMS:
                 if isinstance(value, bool) \
                         or not isinstance(value, int):
                     raise _fail(
@@ -316,7 +329,11 @@ def validate_encoded_operations(encoded: Any) -> list[dict]:
         # par le hash canonique).
         encoded_params: dict[str, Any] = {}
         for name, value in sorted(op.params.items()):
-            if name in FLOAT_PARAMS:
+            if name == "value" and isinstance(value, dict):
+                encoded_params["value_mask_milli"] = \
+                    mask_value_to_milli(value)
+            elif name in FLOAT_PARAMS and isinstance(
+                    value, (int, float)):
                 milli = round(value * 1000)
                 if abs(value * 1000 - milli) > 1e-9:
                     raise _fail(

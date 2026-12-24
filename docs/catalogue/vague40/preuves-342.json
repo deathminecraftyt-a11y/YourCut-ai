@@ -1,0 +1,165 @@
+{
+  "date": "2026-12-23",
+  "vague": 40,
+  "candidate": 342,
+  "ligne": "Animation 2D",
+  "outil": "yourcut.keyframe_set",
+  "delta_dispatch": 0,
+  "branchement": "objet 2D barre rasterisée en calque clip, 11 keyframes y non monotone + x + rotation + opacity + scale ease_in_out, rendu local keyframe_render, sans geq ; shape layer natif/path non prouvé (candidate 339)",
+  "preuve_locale": true,
+  "promotion_matrice": "bloquée D1 + déploiement + retest Claude",
+  "controles": {
+    "noop_objet_statique": true,
+    "trajectoire_y_non_monotone": true,
+    "anime_5_instants_conforme": true,
+    "rotation_opacity_intermediaires": true,
+    "aucun_plan_fige_0_5s": true,
+    "negatifs_refuses_avant_approbation": true
+  },
+  "negatifs_refuses": "6/6",
+  "diffs_frame_a_frame_anime": [
+    1.201,
+    4.387,
+    6.581,
+    8.163,
+    8.227,
+    8.651,
+    7.679,
+    6.591,
+    4.684,
+    2.392,
+    2.471,
+    4.399,
+    5.855,
+    6.454,
+    6.971,
+    6.417,
+    6.108,
+    4.77,
+    3.106
+  ],
+  "plus_long_fige_frames_diff_lt_0_5": 0,
+  "noop": [
+    {
+      "cx": 159.5,
+      "cy": 159.5,
+      "angle_deg": 0.0,
+      "aire": 3072,
+      "luminance_p75": 255
+    },
+    {
+      "cx": 159.5,
+      "cy": 159.5,
+      "angle_deg": 0.0,
+      "aire": 3072,
+      "luminance_p75": 255
+    },
+    {
+      "cx": 159.5,
+      "cy": 159.5,
+      "angle_deg": 0.0,
+      "aire": 3072,
+      "luminance_p75": 255
+    },
+    {
+      "cx": 159.5,
+      "cy": 159.5,
+      "angle_deg": 0.0,
+      "aire": 3072,
+      "luminance_p75": 255
+    },
+    {
+      "cx": 159.5,
+      "cy": 159.5,
+      "angle_deg": 0.0,
+      "aire": 3072,
+      "luminance_p75": 255
+    }
+  ],
+  "anime": [
+    {
+      "cx": 127.5,
+      "cy": 207.5,
+      "angle_deg": 0.0,
+      "aire": 2040,
+      "luminance_p75": 252
+    },
+    {
+      "cx": 138.4,
+      "cy": 152.0,
+      "angle_deg": 9.4,
+      "aire": 2386,
+      "luminance_p75": 232
+    },
+    {
+      "cx": 188.0,
+      "cy": 110.1,
+      "angle_deg": 30.0,
+      "aire": 3148,
+      "luminance_p75": 187
+    },
+    {
+      "cx": 176.5,
+      "cy": 173.9,
+      "angle_deg": 50.6,
+      "aire": 4048,
+      "luminance_p75": 138
+    },
+    {
+      "cx": 136.0,
+      "cy": 210.4,
+      "angle_deg": 59.6,
+      "aire": 4380,
+      "luminance_p75": 116
+    }
+  ],
+  "attendus": [
+    {
+      "t": 0.0,
+      "y_keyframe": 0.15,
+      "cx": 127.5,
+      "cy": 207.5,
+      "angle_deg": 0.0,
+      "aire": 1966,
+      "luminance_p75": 255
+    },
+    {
+      "t": 0.5,
+      "y_keyframe": -0.015,
+      "cx": 138.6,
+      "cy": 151.2,
+      "angle_deg": 9.4,
+      "aire": 2285,
+      "luminance_p75": 233
+    },
+    {
+      "t": 1.0,
+      "y_keyframe": -0.18,
+      "cx": 188.3,
+      "cy": 109.6,
+      "angle_deg": 30.0,
+      "aire": 3072,
+      "luminance_p75": 185
+    },
+    {
+      "t": 1.5,
+      "y_keyframe": -0.015,
+      "cx": 177.2,
+      "cy": 173.5,
+      "angle_deg": 50.6,
+      "aire": 3975,
+      "luminance_p75": 137
+    },
+    {
+      "t": 1.9,
+      "y_keyframe": 0.1408,
+      "cx": 136.6,
+      "cy": 209.5,
+      "angle_deg": 59.6,
+      "aire": 4402,
+      "luminance_p75": 116
+    }
+  ],
+  "duree_s": 58.7,
+  "racine": "temporaire supprimée"
+}

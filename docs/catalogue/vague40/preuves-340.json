@@ -1,0 +1,186 @@
+{
+  "date": "2026-12-23",
+  "vague": 40,
+  "candidate": 340,
+  "ligne": "Animation de logos",
+  "outil": "yourcut.keyframe_set",
+  "delta_dispatch": 0,
+  "asset": {
+    "chemin_depot": "assets/logo/yourcut-logo-blanc.svg",
+    "sha256": "2c91d0fcbfebe5745bbd1a5546f44058899aaa250ac8a58233765901f5d7a010",
+    "licence": "logo propre YourCut, licence du dépôt, aucun tiers"
+  },
+  "branchement": "reveal opacity+scale+x ease_out sur asset logo alpha réel, rendu local keyframe_render, sans geq, plein cadre (overlay multi-pistes non modélisé au rendu local, refus explicite)",
+  "preuve_locale": true,
+  "promotion_matrice": "bloquée : D1 555/1323 décidé, promotion après déploiement + retest Claude",
+  "controles": {
+    "noop_constant": true,
+    "forme_alpha_pas_rectangle": true,
+    "reveal_opacity_scale_5_instants": true,
+    "reveal_position_x_converge": true,
+    "easing_ease_out_pas_lineaire": true,
+    "negatifs_keyframes_refuses": true,
+    "depots_invalides_refuses": true
+  },
+  "negatifs_keyframes_refuses": "4/4",
+  "depots": {
+    "format_non_supporte": {
+      "code_retour": 1,
+      "refuse": true,
+      "sortie": "{\n  \"error\": {\n    \"code\": \"unsupported_type\",\n    \"message\": \"type non autorisé\"\n  }\n}\n"
+    },
+    "svg_avec_script": {
+      "code_retour": 1,
+      "refuse": true,
+      "sortie": "{\n  \"error\": {\n    \"code\": \"unsupported_type\",\n    \"message\": \"type non autorisé\"\n  }\n}\n"
+    },
+    "png_sans_alpha": {
+      "code_retour": 0,
+      "refuse": false,
+      "sortie": "{\n  \"asset_id\": \"asset_BQ5zjdIeGtiVKQ17DxfIts3EHW54CBPg\",\n  \"project_id\": \"yc_01MAJEA82WKZ4GAG5SA0PTA04Q\",\n  \"kind\": \"image\",\n  \"format\": \"png\",\n  \"sha256\": \"702540363ee44ac939ee0dd1051d511105f3282837c925ea1bc4ba4d3adf1285\",\n  \"size_bytes\": 174,\n  \"display_name\": \"opaque.png\",\n  \"audio_only\": false,"
+    }
+  },
+  "sans_alpha": "accepté au dépôt (image normale) : aucun garde-fou alpha spécifique logo n'existe, à brancher avec l'overlay si Nlox le veut",
+  "progression_inferee_u_0_25": 0.435,
+  "noop": [
+    {
+      "cx": 165.5,
+      "cy": 133.7,
+      "aire": 18334,
+      "bbox": [
+        57,
+        33,
+        292,
+        262
+      ],
+      "remplissage": 0.338,
+      "luminance_p75": 255,
+      "coins_bbox_sombres": 4
+    },
+    {
+      "cx": 165.5,
+      "cy": 133.7,
+      "aire": 18334,
+      "bbox": [
+        57,
+        33,
+        292,
+        262
+      ],
+      "remplissage": 0.338,
+      "luminance_p75": 255,
+      "coins_bbox_sombres": 4
+    },
+    {
+      "cx": 165.5,
+      "cy": 133.7,
+      "aire": 18334,
+      "bbox": [
+        57,
+        33,
+        292,
+        262
+      ],
+      "remplissage": 0.338,
+      "luminance_p75": 255,
+      "coins_bbox_sombres": 4
+    },
+    {
+      "cx": 165.5,
+      "cy": 133.7,
+      "aire": 18334,
+      "bbox": [
+        57,
+        33,
+        292,
+        262
+      ],
+      "remplissage": 0.338,
+      "luminance_p75": 255,
+      "coins_bbox_sombres": 4
+    },
+    {
+      "cx": 165.5,
+      "cy": 133.7,
+      "aire": 18334,
+      "bbox": [
+        57,
+        33,
+        292,
+        262
+      ],
+      "remplissage": 0.338,
+      "luminance_p75": 255,
+      "coins_bbox_sombres": 4
+    }
+  ],
+  "anime": [
+    {
+      "cx": null,
+      "cy": null,
+      "aire": 0,
+      "bbox": null,
+      "remplissage": null,
+      "luminance_p75": 0,
+      "coins_bbox_sombres": null
+    },
+    {
+      "cx": 145.5,
+      "cy": 141.0,
+      "aire": 9131,
+      "bbox": [
+        69,
+        70,
+        235,
+        233
+      ],
+      "remplissage": 0.333,
+      "luminance_p75": 111,
+      "coins_bbox_sombres": 4
+    },
+    {
+      "cx": 156.7,
+      "cy": 137.3,
+      "aire": 13877,
+      "bbox": [
+        62,
+        49,
+        267,
+        249
+      ],
+      "remplissage": 0.335,
+      "luminance_p75": 190,
+      "coins_bbox_sombres": 4
+    },
+    {
+      "cx": 163.3,
+      "cy": 134.7,
+      "aire": 17182,
+      "bbox": [
+        58,
+        37,
+        286,
+        259
+      ],
+      "remplissage": 0.336,
+      "luminance_p75": 238,
+      "coins_bbox_sombres": 4
+    },
+    {
+      "cx": 165.5,
+      "cy": 134.0,
+      "aire": 18203,
+      "bbox": [
+        57,
+        33,
+        291,
+        262
+      ],
+      "remplissage": 0.337,
+      "luminance_p75": 253,
+      "coins_bbox_sombres": 4
+    }
+  ],
+  "duree_s": 46.5,
+  "racine": "temporaire supprimée"
+}

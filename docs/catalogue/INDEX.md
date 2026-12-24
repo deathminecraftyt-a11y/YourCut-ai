@@ -4,13 +4,14 @@
 - Périmètre : `docs/catalogue/*.md` uniquement (liens relatifs). Hors périmètre mais présents : `agents/`, `managers/`, `build_matrix.py`, `queue_manager.py`, `slices-150.json`.
 - Avertissement : vague d'agents en cours pendant l'inventaire (51 fichiers au premier comptage, 53 à l'écriture) — recompter avant de citer ce total.
 - Aucun autre document modifié par cet index ; aucun commit.
+- Correction 2026-12-24 (cycle 29) : la ligne `MATRICE-1320.md` ci-dessous est à jour après régénération avec la réserve 44+8 en tête de matrice ; le reste de cet index reste l'instantané 2026-12-21 (54 documents), alors que `docs/catalogue/*.md` comptait 381 fichiers au recomptage du cycle 29 — régénération complète de l'INDEX toujours à faire, recompter avant de citer.
 
 ## 1. Catalogue et matrice (source) (2)
 
 | Document | Titre (H1) | Lignes |
 |---|---|---:|
 | [catalogue-fonctionnalites-1320.md](catalogue-fonctionnalites-1320.md) | Catalogue des fonctionnalités des logiciels de montage vidéo | 1427 |
-| [MATRICE-1320.md](MATRICE-1320.md) | Matrice de couverture YourCut — 1320 fonctionnalités | 1481 |
+| [MATRICE-1320.md](MATRICE-1320.md) | Matrice de couverture YourCut — 1323 fonctionnalités | 1494 |
 
 ## 2. Synthèses et checkpoints (instantanés datés) (6)
 

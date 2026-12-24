@@ -2,7 +2,7 @@
 """Matrice couverture 1323 sans perte depuis docs/catalogue/agents/agent-*.json
 1320 lignes du catalogue d'origine + 3 lignes Lottie 1321-1323 ajoutées
 par décision D1b Nlox 2026-12-23 22:50 CET (voir agent-151.json)."""
-import json, pathlib, collections, hashlib, sys
+import json, pathlib, collections, hashlib, sys, re
 root = pathlib.Path(__file__).resolve().parents[2]
 cat = root / "docs/catalogue"
 src = cat / "catalogue-fonctionnalites-1320.md"
@@ -22,13 +22,24 @@ for p in sorted((cat / "agents").glob("agent-*.json")):
             entries[int(r["id"])] = r
     except Exception as e:
         invalid.append(f"{p.name}: {e}")
+reserve44 = sorted(fid for fid, r in entries.items()
+                   if r.get("status") == "disponible_prouvee_ia" and "NOT_WIRED" in str(r.get("evidence", "")))
+reserve8 = sorted(fid for fid, r in entries.items()
+                  if fid not in reserve44 and r.get("status") == "disponible_prouvee_ia"
+                  and re.search(r"(?:puis|avant) disponible_prouvee_ia", str(r.get("next_action", ""))))
+proven = sum(1 for r in entries.values() if r.get("status") == "disponible_prouvee_ia")
+borne = proven - len(reserve44) - len(reserve8)
 statuses = collections.Counter()
 EXTRA = {1321: {"domain": "31. Lottie (ajout D1b 2026-12-23)", "name": "Importation d'animation Lottie (.json/.lottie).", "agent": 151},
          1322: {"domain": "31. Lottie (ajout D1b 2026-12-23)", "name": "Exportation Lottie (JSON / dotLottie).", "agent": 151},
          1323: {"domain": "31. Lottie (ajout D1b 2026-12-23)", "name": "Rendu d'une composition Lottie dans la timeline.", "agent": 151}}
 expected.update(EXTRA)
 lines = ["# Matrice de couverture YourCut — 1323 fonctionnalités", "",
-         f"Source SHA256 `{sha}` — générée sans perte, une ligne par fonctionnalité.", ""]
+         f"Source SHA256 `{sha}` — générée sans perte, une ligne par fonctionnalité.", "",
+         f"> Formulation seule permise : « {proven}/1323 harnais local, réserve {len(reserve44)}+{len(reserve8)} incluse, non auditée ligne par ligne, borne extrême {borne} », jamais « utilisable par l'IA ».",
+         f"> Réserve {len(reserve44)} (statut disponible_prouvee_ia mais evidence contient NOT_WIRED) : {', '.join(map(str, reserve44))}.",
+         f"> Réserve {len(reserve8)} (next_action dit « puis/avant disponible_prouvee_ia », hors réserve précédente) : {', '.join(map(str, reserve8))}.",
+         "> Signal textuel issu des JSON sources, pas un verdict ligne par ligne ; aucun verdict Claude consigné ici.", ""]
 missing = []
 by_domain = collections.defaultdict(list)
 for fid in range(1, 1324):

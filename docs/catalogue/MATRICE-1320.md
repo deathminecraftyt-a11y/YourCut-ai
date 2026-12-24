@@ -2,6 +2,11 @@
 
 Source SHA256 `da0e6fcd74b61e15e3f5b56ee5b54aa3dbf5c39390b45a99ad9ab8a7ce6f0ebc` — générée sans perte, une ligne par fonctionnalité.
 
+> Formulation seule permise : « 555/1323 harnais local, réserve 44+8 incluse, non auditée ligne par ligne, borne extrême 503 », jamais « utilisable par l'IA ».
+> Réserve 44 (statut disponible_prouvee_ia mais evidence contient NOT_WIRED) : 41, 44, 45, 46, 73, 203, 344, 352, 353, 354, 355, 587, 588, 792, 803, 805, 807, 810, 811, 812, 813, 814, 815, 816, 817, 818, 824, 839, 842, 844, 847, 851, 854, 855, 856, 858, 860, 861, 862, 872, 889, 1009, 1315, 1316.
+> Réserve 8 (next_action dit « puis/avant disponible_prouvee_ia », hors réserve précédente) : 151, 204, 205, 206, 207, 208, 211, 828.
+> Signal textuel issu des JSON sources, pas un verdict ligne par ligne ; aucun verdict Claude consigné ici.
+
 ## Totaux
 
 - a_creer : 257

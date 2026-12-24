@@ -224,10 +224,16 @@ def _cmd_run(args) -> int:
     from yourcut.mcp.server import McpServer
     scopes = [SCOPE_READ] if args.read_only else [SCOPE_WRITE]
     executor = LocalExecutor(McpServer(root, scopes))
+    # Liaison L2 dans la ligne de démarrage (empreinte 12 hex au plus,
+    # jamais le hash complet) : non lié = commandes refusées
+    # subject_unbound jusqu'au premier refresh, lectures comprises.
+    sujet = (f"lié ({status['subject_fingerprint']})"
+             if status.get("subject_bound")
+             else "non-lié (commandes refusées)")
     _log(f"démarrage device_id={status['device_id']} "
          f"capacités={status['capabilities_count']} "
          f"coffre={status['vault_backend']} root={root} "
-         f"poll={args.idle_delay}s")
+         f"poll={args.idle_delay}s sujet={sujet}")
 
     stopping = {"flag": False}
 

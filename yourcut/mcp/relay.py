@@ -12,7 +12,12 @@ Durcissement (revue T1c) : base HTTPS imposée (http seulement en
 local), redirections refusées (urllib recopie l'en-tête Authorization
 vers l'hôte de destination, y compris en http), réponses bornées et
 validées, aucune exécution sans command_id corrélable, code d'erreur
-assaini avant envoi.
+assaini avant envoi. Porte L2 fail-closed (cycle11, durcie cycle12) :
+``subject_hash``, ``granted_scopes`` et ``expires_at`` descendus par
+le serveur sont contrôlés avant exécution (voir ``_l2_gate``) ;
+absent, malformé ou faux = refus pour tout, lecture comprise (aucun
+downgrade « legacy dégradé » : un champ retiré ou un refresh en échec
+ne rouvre jamais une lecture).
 
 Capacités : dérivées de la table des scopes
 (``scopes.TOOL_SCOPES`` ; 92 outils au 2026-12-23 (L15 proxies +
@@ -32,15 +37,24 @@ Publication via relais = paquet local approuvé localement
 """
 from __future__ import annotations
 
+import hmac
 import json
+import math
 import os
 import re
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
 
 from yourcut.mcp.guard import is_raw_dispatch_name, raw_argument_key
-from yourcut.mcp.scopes import TOOL_SCOPES
+from yourcut.mcp.scopes import (
+    SCOPE_FULL,
+    SCOPE_READ,
+    SCOPE_WRITE,
+    TOOL_SCOPES,
+    has_scope,
+)
 
 # Actions dispatchables = outils enregistrés sûrs de la table des
 # scopes, préfixe yourcut. retiré (format d'action du relais).
@@ -125,6 +139,10 @@ _SERVER_ERROR_CODES = frozenset({
     "pairing_code_used", "pairing_rate_limited",
     "unauthorized", "forbidden", "invalid_argument",
     "command_not_found", "command_expired",
+    # L2 : pepper serveur absent — code typé relayé tel quel pour que
+    # l'appareil reste honnêtement non lié (commandes refusées),
+    # au lieu d'un http_error indiagnosticable.
+    "subject_hash_unavailable",
 })
 
 
@@ -165,7 +183,10 @@ def _post(path, payload, token=None, opener=None):
         raise RelayError("response_too_large")
     try:
         data = json.loads(raw.decode())
-    except (ValueError, UnicodeDecodeError):
+    except (ValueError, UnicodeDecodeError, RecursionError):
+        # RecursionError : JSON pathologiquement imbriqué (dans la
+        # borne de taille) — réponse invalide typée, pas un crash
+        # qui laisserait la commande empoisonnée en tête de file.
         raise RelayError("invalid_response") from None
     if not isinstance(data, dict):
         raise RelayError("invalid_response")
@@ -224,10 +245,12 @@ def _safe_error_details(exc):
     if isinstance(request_id, str) and _ID_DETAIL_RE.match(request_id):
         safe["approval_request_id"] = request_id
     level = raw.get("approval_level")
-    if level in _APPROVAL_LEVELS:
+    # isinstance d'abord : un niveau non hashable (liste/dict d'une
+    # erreur malformée) crasherait le test d'appartenance au frozenset.
+    if isinstance(level, str) and level in _APPROVAL_LEVELS:
         safe["approval_level"] = level
     action = raw.get("action")
-    if action in CAPABILITIES:
+    if isinstance(action, str) and action in CAPABILITIES:
         safe["action"] = action
     scope = raw.get("missing_scope")
     if isinstance(scope, str) and _SCOPE_DETAIL_RE.match(scope):
@@ -241,8 +264,175 @@ def _safe_error_details(exc):
     return safe
 
 
-def poll_once(device_id, token, execute, opener=None):
-    """Un cycle: poll -> exécute au plus une commande -> poste résultat."""
+# -- Porte L2 fail-closed côté appareil (cycle11, design agent-28 ;
+# -- downgrade lecture fermé cycle12) ------------------------------------
+#
+# Principe : absent, malformé ou faux = refus pour tout, lecture
+# comprise. Le serveur descend ``subject_hash`` (HMAC du compte
+# propriétaire), ``granted_scopes`` et ``expires_at`` (secondes epoch,
+# TTL 600 s) avec chaque commande ; aucune commande (lecture ou
+# écriture, ``plan_preview`` classé écriture) n'est exécutée que si les
+# trois champs sont présents, bien formés et concordants avec la
+# liaison de l'appareil. Le cycle11 servait encore les lectures en
+# « legacy dégradé » (champs absents, ou refresh en échec) : c'était un
+# downgrade — retirer les champs, ou faire échouer le refresh,
+# contournait sujet/scopes/expiration, y compris sur un appareil déjà
+# lié. Legacy et commande forgée/corrompue étant indistinguables, les
+# deux échouent fermé (même choix que le serveur cycle11). La migration
+# d'un appairage antérieur à L2 reste possible sans re-pairing : le
+# serveur descend le hash, le refresh authentifié lie l'appareil, puis
+# la commande s'exécute ; refresh impossible = refus typé, jamais
+# d'exécution non vérifiée. Prix assumé : serveur sans champs L2 ou
+# pepper absent = lectures aussi refusées jusqu'à correction serveur.
+# Aucun détail d'erreur ne contient le hash.
+
+_SUBJECT_HASH_RE = re.compile(r"^[0-9a-f]{64}$")
+# Miroir de filterGrantedScopes serveur : seuls ces scopes descendent.
+_GRANTABLE_SCOPES = frozenset({SCOPE_READ, SCOPE_WRITE, SCOPE_FULL})
+# expires_at au-delà = commande forgée/corrompue. Fenêtre alignée
+# sur le contrat serveur (cycle12 agent-20, défaut combiné agent-18
+# §2) : TTL 600 s + grâce d'horloge explicite 60 s = plafond 660 s,
+# au lieu des 3600 s qui laissaient passer un consentement d'1 h si
+# le serveur régressait. La grâce couvre une horloge appareil en
+# retard <= 60 s (expires_at paraît alors jusqu'à 660 s devant) ;
+# prix assumé : consentement étendu de 60 s au plus dans ce cas.
+# Aucune grâce sur l'expiration elle-même : expires_at <= now reste
+# command_expired (exécuter après expiration serveur serait rejeté
+# au résultat, effet fait mais statut failed).
+_COMMAND_TTL_S = 600
+_CLOCK_GRACE_S = 60
+_MAX_EXPIRES_AHEAD_S = _COMMAND_TTL_S + _CLOCK_GRACE_S
+# Motifs relay_warning serveur reconnus (F2, agent-18 §3.2) : tout
+# autre motif descendu est ignoré, jamais recopié tel quel.
+_RELAY_WARNINGS = frozenset({
+    "subject_hash_unavailable", "device_subject_corrupt",
+    "queue_corrupt_purged"})
+
+
+def valid_subject_hash(value):
+    """Vrai si ``value`` est un hash L2 bien formé (64 hex minuscules)."""
+    return isinstance(value, str) and bool(_SUBJECT_HASH_RE.match(value))
+
+
+def fetch_subject_hash(device_id, token, opener=None):
+    """Hash du compte propriétaire via POST /yourcut/device/subject-hash.
+
+    Même base HTTPS imposée, mêmes redirections refusées, même Bearer
+    que le poll. L'écho ``device_id`` et le format du hash sont validés,
+    sinon ``invalid_response`` : une réponse d'un autre appareil ou
+    malformée ne lie jamais rien.
+    """
+    if not _check_text(device_id, 128) or not _check_text(token, 4096):
+        raise RelayError("invalid_argument")
+    data = _post("/yourcut/device/subject-hash", {"device_id": device_id},
+                 token=token, opener=opener)
+    subject_hash = data.get("subject_hash")
+    if data.get("device_id") != device_id \
+            or not valid_subject_hash(subject_hash):
+        raise RelayError("invalid_response")
+    return subject_hash
+
+
+def _l2_refusal(cmd, action, bound_subject_hash, now):
+    """Refus L2 pur (sans réseau) : ``(code, details)`` ou ``None``.
+
+    Ordre : ① expiration présente mais malformée/passée (évite un
+    refresh réseau pour une commande déjà morte), ② sujet, ③
+    ``expires_at`` absent, ④ scopes. Une commande sans aucun champ L2
+    rend donc ``subject_unbound`` (le motif principal), pas
+    ``invalid_command`` — lecture et écriture confondues (cycle12 :
+    plus de lecture dégradée). ``bound_subject_hash`` malformé vaut
+    non lié (état corrompu = tout fermé jusqu'au refresh).
+    """
+    required = TOOL_SCOPES["yourcut." + action]
+    expires_at = cmd.get("expires_at")
+    if expires_at is not None:
+        # isfinite seulement sur float : math.isfinite(10**400) lève
+        # OverflowError (conversion float) — un expires_at entier
+        # énorme est malformé, pas un crash. La comparaison int/float
+        # qui suit est exacte, sans conversion.
+        if isinstance(expires_at, bool) \
+                or not isinstance(expires_at, (int, float)) \
+                or (isinstance(expires_at, float)
+                    and not math.isfinite(expires_at)) \
+                or expires_at > now + _MAX_EXPIRES_AHEAD_S:
+            return "invalid_command", {"action": action,
+                                        "malformed": ["expires_at"]}
+        if expires_at <= now:
+            return "command_expired", {"action": action}
+    subject_hash = cmd.get("subject_hash")
+    if not valid_subject_hash(subject_hash) \
+            or not valid_subject_hash(bound_subject_hash) \
+            or not hmac.compare_digest(subject_hash, bound_subject_hash):
+        return "subject_unbound", {"action": action}
+    if expires_at is None:
+        return "invalid_command", {"action": action,
+                                    "missing": ["expires_at"]}
+    granted = cmd.get("granted_scopes")
+    # Valider contre l'allowlist transportable avant has_scope : un
+    # scope étranger/malformé y lèverait ScopeError au lieu d'un refus
+    # typé propre. isinstance(str) d'abord : un élément non hashable
+    # (liste/dict) crasherait le test d'appartenance au frozenset.
+    # Strict (cycle12) : un élément malformé/étranger refuse toute la
+    # commande, même à côté d'un scope valide — le serveur légitime
+    # n'envoie que la forme canonique filtrée. Non-liste (chaîne, dict,
+    # absent compris) = rien accordé ; set() borne le travail à
+    # 3 valeurs malgré une liste de doublons énorme.
+    if not isinstance(granted, list) or any(
+            not isinstance(s, str) or s not in _GRANTABLE_SCOPES
+            for s in granted) \
+            or not has_scope(set(granted), required):
+        return "insufficient_scope", {"action": action,
+                                       "missing_scope": required}
+    return None
+
+
+def _l2_gate(cmd, action, bound_subject_hash, refresh_subject_hash, now):
+    """Porte L2 complète : refus pur + au plus un refresh authentifié.
+
+    Sur ``subject_unbound`` avec hash commande bien formé (appareil non
+    lié, ou rotation du secret serveur), ``refresh_subject_hash`` est
+    appelé au plus une fois : il rend le hash du compte propriétaire de
+    *cet* appareil (endpoint authentifié par le jeton, re-vérifié
+    serveur), jamais celui d'un autre compte — un hash étranger ne
+    matchera donc jamais le refresh. Pas de refresh si le hash commande
+    est absent/malformé (serveur legacy/pepper absent : l'endpoint
+    répondrait en boucle). Toute exception du refresh vaut ``None``.
+    Refresh échoué = refus maintenu, lecture comprise (cycle12 : faire
+    échouer le refresh ne doit pas valoir vérification — c'était le
+    downgrade lecture) ; la commande suivante, après le cooldown du
+    service, retentera la liaison.
+    """
+    refusal = _l2_refusal(cmd, action, bound_subject_hash, now)
+    if refusal is None or refusal[0] != "subject_unbound":
+        return refusal
+    subject_hash = cmd.get("subject_hash")
+    if not valid_subject_hash(subject_hash) \
+            or refresh_subject_hash is None:
+        return refusal
+    try:
+        refreshed = refresh_subject_hash()
+    except Exception:
+        refreshed = None
+    if valid_subject_hash(refreshed):
+        return _l2_refusal(cmd, action, refreshed, now)
+    return refusal
+
+
+def poll_once(device_id, token, execute, opener=None, *,
+              bound_subject_hash=None, refresh_subject_hash=None,
+              now_fn=time.time):
+    """Un cycle: poll -> exécute au plus une commande -> poste résultat.
+
+    Porte L2 (``_l2_gate``) après les gardes existantes et avant
+    ``execute`` : chaque refus est posté en résultat typé
+    (``subject_unbound`` / ``insufficient_scope`` / ``command_expired``
+    / ``invalid_command``), rien n'est exécuté, pour que le serveur
+    marque la commande ``failed`` au lieu d'un ``pending`` éternel.
+    Paramètres keyword-only à défauts : les appelants existants restent
+    compatibles, mais sans liaison (et sans refresh qui la crée)
+    toutes les commandes sont refusées, lectures comprises.
+    """
     if not _check_text(device_id, 128) or not _check_text(token, 4096):
         raise RelayError("invalid_argument")
     data = _post("/yourcut/device/poll", {"device_id": device_id,
@@ -255,13 +445,28 @@ def poll_once(device_id, token, execute, opener=None):
     cmd = data.get("command")
     if cmd is None:
         commands = data.get("commands")
-        if commands is None:
-            return {"status": "idle"}
-        if not isinstance(commands, list):
+        if commands is not None and not isinstance(commands, list):
             return {"status": "failed", "error": "invalid_command"}
         cmd = commands[0] if commands else None
         if cmd is None:
-            return {"status": "idle"}
+            # Idle non silencieux (F2, agent-18 §3.2) : surfacer le
+            # motif serveur allowlisté (sujet/file corrompus, pepper
+            # absent) au lieu de le jeter — l'appelant distingue
+            # « rien à faire » de « bloqué, réparation requise ».
+            warnings = []
+            raw = data.get("relay_warnings")
+            if isinstance(raw, list):
+                warnings = [w for w in raw
+                            if isinstance(w, str) and w in _RELAY_WARNINGS]
+            single = data.get("relay_warning")
+            if isinstance(single, str) and single in _RELAY_WARNINGS \
+                    and single not in warnings:
+                warnings.insert(0, single)
+            idle = {"status": "idle"}
+            if warnings:
+                idle["relay_warning"] = warnings[0]
+                idle["relay_warnings"] = warnings
+            return idle
     if not isinstance(cmd, dict):
         return {"status": "failed", "error": "invalid_command"}
     command_id = cmd.get("command_id") or cmd.get("id")
@@ -285,10 +490,23 @@ def poll_once(device_id, token, execute, opener=None):
         # ailleurs inconnue (ex. ancien plan_apply) : le code posté
         # nomme le vrai motif.
         result, ok = {"error": {"code": "raw_command_refused"}}, False
+    elif tool is not None and tool != "yourcut." + action:
+        # Cohérence tool↔action (cycle12) : un dispatch incohérent
+        # (tool lecture / action écriture ou l'inverse, tool non-chaîne)
+        # est malformé, jamais classé sur le champ le plus permissif.
+        # L'exécuteur ne voit que ``action``, mais la classification
+        # scope et l'audit serveur portent sur ``tool`` : les deux
+        # doivent désigner le même outil.
+        result, ok = {"error": {"code": "invalid_command",
+                                "malformed": ["tool"]}}, False
     elif action not in CAPABILITIES:
         result, ok = {"error": {"code": "unsupported_action"}}, False
     elif not isinstance(args, dict):
         result, ok = {"error": {"code": "invalid_argument"}}, False
+    elif (refusal := _l2_gate(cmd, action, bound_subject_hash,
+                               refresh_subject_hash, now_fn())) is not None:
+        code, details = refusal
+        result, ok = {"error": {"code": code, **details}}, False
     else:
         try:
             result, ok = execute(action, args), True
@@ -302,7 +520,8 @@ def poll_once(device_id, token, execute, opener=None):
             try:
                 if len(json.dumps(result).encode()) > _MAX_RESPONSE_BYTES:
                     raise ValueError("result_too_large")
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, RecursionError):
+                # RecursionError : résultat pathologiquement imbriqué.
                 result, ok = {"error": {"code": "invalid_result"}}, False
     _post("/yourcut/device/result",
           {"device_id": device_id, "command_id": command_id,

@@ -12,16 +12,30 @@ def opener_for(poll,posted=None):
   if posted is not None: posted.append(json.loads(req.data))
   return Resp({"ok":True})
  return opener
+# Porte L2 (cycle11) : hash de test 64 hex fixes distincts A/B, horloge
+# injectée, aucun vrai réseau.
+HASH_A="a"*64; HASH_B="b"*64; NOW=1_800_000_000
+def l2_write(**over):
+ cmd={"command_id":"c","action":"render_create","args":{},
+  "subject_hash":HASH_A,"granted_scopes":["quantum:yourcut:write"],
+  "expires_at":NOW+600}
+ cmd.update(over); return cmd
+def l2_read(**over):
+ cmd={"command_id":"c","action":"project_list","args":{},
+  "subject_hash":HASH_A,"granted_scopes":["quantum:yourcut:read"],
+  "expires_at":NOW+600}
+ cmd.update(over); return cmd
 class T(unittest.TestCase):
  def test_cycle(self):
   calls=[]
   def opener(req,timeout=0):
    body=json.loads(req.data); calls.append((req.full_url,body,req.headers.get("Authorization")))
    if req.full_url.endswith("/claim"): return Resp({"device_id":"yc_1","device_token":"x"})
-   if req.full_url.endswith("/poll"): return Resp({"command":{"command_id":"c1","action":"project_list","args":{}}})
+   if req.full_url.endswith("/poll"): return Resp({"command":l2_read(command_id="c1")})
    return Resp({"ok":True})
   self.assertEqual(claim("ABCD-1234",opener=opener)["device_id"],"yc_1")
-  r=poll_once("yc_1","tok",lambda a,args:{"projects":[]},opener=opener)
+  r=poll_once("yc_1","tok",lambda a,args:{"projects":[]},opener=opener,
+   bound_subject_hash=HASH_A,now_fn=lambda:NOW)
   self.assertEqual(r["status"],"done"); self.assertEqual(calls[-1][1]["ok"],True)
  def test_unsupported(self):
   def opener(req,timeout=0):
@@ -58,18 +72,21 @@ class T(unittest.TestCase):
   def boom(a,args): raise E()
   posted=[]
   poll_once("yc_1","tok",boom,opener=opener_for(
-   {"command":{"command_id":"c","action":"project_list","args":{}}},posted))
+   {"command":l2_read()},posted),bound_subject_hash=HASH_A,
+   now_fn=lambda:NOW)
   self.assertEqual(posted[0]["result"]["error"]["code"],"backend_error")
   class E2(Exception): code="plan_not_approved"
   def boom2(a,args): raise E2()
   posted.clear()
   poll_once("yc_1","tok",boom2,opener=opener_for(
-   {"command":{"command_id":"c","action":"timeline_apply_operations","args":{}}},posted))
+   {"command":l2_write(action="timeline_apply_operations")},posted),
+   bound_subject_hash=HASH_A,now_fn=lambda:NOW)
   self.assertEqual(posted[0]["result"]["error"]["code"],"plan_not_approved")
  def test_resultat_non_serialisable_poste_erreur(self):
   posted=[]
   r=poll_once("yc_1","tok",lambda a,args:{"x":object()},
-   opener=opener_for({"command":{"command_id":"c","action":"project_list","args":{}}},posted))
+   opener=opener_for({"command":l2_read()},posted),
+   bound_subject_hash=HASH_A,now_fn=lambda:NOW)
   self.assertEqual(r["status"],"failed")
   self.assertEqual(posted[0]["result"]["error"]["code"],"invalid_result")
  def test_reponse_trop_grande(self):
@@ -115,7 +132,8 @@ class T(unittest.TestCase):
     "action":action,"missing":["plan_id"],
     "message":"/home/user/secret","approval_request_id_evil":"x"})
   r=poll_once("yc_1","tok",execute,opener=opener_for(
-   {"command":{"command_id":"c","action":"render_create","args":{}}},posted))
+   {"command":l2_write()},posted),
+   bound_subject_hash=HASH_A,now_fn=lambda:NOW)
   self.assertEqual(r["status"],"failed")
   error=posted[0]["result"]["error"]
   self.assertEqual(error,{"code":"approval_required",
@@ -129,7 +147,8 @@ class T(unittest.TestCase):
     "approval_request_id":"../etc/passwd","approval_level":"root",
     "missing_scope":"quantum:full","missing":["ok","/chemin"]})
   poll_once("yc_1","tok",execute,opener=opener_for(
-   {"command":{"command_id":"c","action":"project_create","args":{}}},posted))
+   {"command":l2_write(action="project_create")},posted),
+   bound_subject_hash=HASH_A,now_fn=lambda:NOW)
   self.assertEqual(posted[0]["result"]["error"],
                    {"code":"approval_required"})
  def test_claim_annonce_capacites(self):
@@ -146,4 +165,236 @@ class T(unittest.TestCase):
              lambda: poll_once("yc_1","",lambda a,args:{},opener=jamais),
              lambda: poll_once("","tok",lambda a,args:{},opener=jamais)):
    with self.assertRaises(relay.RelayError): fn()
+class L2GateTests(unittest.TestCase):
+ # Porte L2 fail-closed (cycle11, matrice agent-28) : chaque refus
+ # assert ran==[] ET le code posté ; aucun hash dans le résultat posté.
+ def run_cmd(self,cmd,**kw):
+  ran=[];posted=[]
+  kw.setdefault("now_fn",lambda:NOW)
+  r=poll_once("yc_1","tok",lambda a,args:ran.append(a) or {"ok":1},
+   opener=opener_for({"command":cmd},posted),**kw)
+  return r,ran,posted
+ def assert_refused(self,cmd,code,**kw):
+  r,ran,posted=self.run_cmd(cmd,**kw)
+  self.assertEqual(r["status"],"failed",cmd); self.assertEqual(ran,[])
+  self.assertEqual(posted[0]["ok"],False)
+  self.assertEqual(posted[0]["result"]["error"]["code"],code,cmd)
+  self.assertNotIn(HASH_A,json.dumps(posted))
+  self.assertNotIn(HASH_B,json.dumps(posted))
+  return posted
+ def test_ecriture_complete_valide_executee(self):
+  r,ran,posted=self.run_cmd(l2_write(),bound_subject_hash=HASH_A)
+  self.assertEqual(r["status"],"done"); self.assertEqual(ran,["render_create"])
+ def test_ecriture_sans_champs_l2_refusee(self):
+  self.assert_refused({"command_id":"c","action":"render_create","args":{}},
+   "subject_unbound",bound_subject_hash=HASH_A)
+  # hash null (pepper absent) + scopes read synthétisés : même refus
+  self.assert_refused(l2_write(subject_hash=None,
+   granted_scopes=["quantum:yourcut:read"]),"subject_unbound",
+   bound_subject_hash=HASH_A)
+ def test_hash_autre_compte_refresh_confirme_lie_refuse(self):
+  calls=[]
+  def refresh(): calls.append(1); return HASH_A
+  self.assert_refused(l2_write(subject_hash=HASH_B),"subject_unbound",
+   bound_subject_hash=HASH_A,refresh_subject_hash=refresh)
+  self.assertEqual(len(calls),1)
+  # lecture : même fermeture de la fuite inter-comptes
+  self.assert_refused(l2_read(subject_hash=HASH_B),"subject_unbound",
+   bound_subject_hash=HASH_A,refresh_subject_hash=refresh)
+ def test_rotation_refresh_rend_nouveau_hash_execute(self):
+  calls=[]
+  def refresh(): calls.append(1); return HASH_B
+  r,ran,_=self.run_cmd(l2_write(subject_hash=HASH_B),
+   bound_subject_hash=HASH_A,refresh_subject_hash=refresh)
+  self.assertEqual(r["status"],"done"); self.assertEqual(len(calls),1)
+ def test_non_lie_refresh_echoue_tout_refuse(self):
+  # Cycle12 : faire echouer le refresh ne vaut pas verification,
+  # lecture comprise (c'etait le downgrade lecture du cycle11).
+  self.assert_refused(l2_write(),"subject_unbound",
+   refresh_subject_hash=lambda:None)
+  self.assert_refused(l2_read(),"subject_unbound",
+   refresh_subject_hash=lambda:None)
+  # sujet refuse avant scopes : meme avec scopes vides, motif sujet
+  self.assert_refused(l2_read(granted_scopes=[]),"subject_unbound",
+   refresh_subject_hash=lambda:None)
+ def test_lecture_legacy_sans_champs_refusee(self):
+  # Cycle12 anti-downgrade : champs retires = refus, appareil lie ou
+  # non ; legacy et forge sont indistinguables, les deux ferment.
+  legacy={"command_id":"c","action":"project_list","args":{}}
+  self.assert_refused(legacy,"subject_unbound",bound_subject_hash=HASH_A)
+  self.assert_refused(legacy,"subject_unbound")
+  self.assert_refused(l2_read(subject_hash=None),"subject_unbound",
+   bound_subject_hash=HASH_A)
+  # downgrade partiel : un seul champ retire suffit a refuser
+  cmd=l2_read(); del cmd["granted_scopes"]
+  self.assert_refused(cmd,"insufficient_scope",bound_subject_hash=HASH_A)
+  cmd=l2_read(); del cmd["expires_at"]
+  posted=self.assert_refused(cmd,"invalid_command",
+   bound_subject_hash=HASH_A)
+  self.assertEqual(posted[0]["result"]["error"]["missing"],["expires_at"])
+ def test_scopes_insuffisants_ou_malformes_refuses_sans_crash(self):
+  posted=self.assert_refused(l2_write(granted_scopes=["quantum:yourcut:read"]),
+   "insufficient_scope",bound_subject_hash=HASH_A)
+  self.assertEqual(posted[0]["result"]["error"]["missing_scope"],
+   "quantum:yourcut:write")
+  for bad in ([],"quantum:yourcut:write",["wiki:write"],[42],42):
+   self.assert_refused(l2_write(granted_scopes=bad),"insufficient_scope",
+    bound_subject_hash=HASH_A)
+  self.assert_refused(l2_read(granted_scopes=["wiki:read"]),
+   "insufficient_scope",bound_subject_hash=HASH_A)
+ def test_write_seul_implique_read_et_full_ne_approuve_pas(self):
+  r,ran,_=self.run_cmd(l2_read(granted_scopes=["quantum:yourcut:write"]),
+   bound_subject_hash=HASH_A)
+  self.assertEqual(r["status"],"done")
+  # quantum:full passe la porte mais l'approbation exécuteur reste due
+  posted=[]
+  def execute(a,args): raise relay.RelayError("approval_required")
+  poll_once("yc_1","tok",execute,opener=opener_for(
+   {"command":l2_write(granted_scopes=["quantum:full"])},posted),
+   bound_subject_hash=HASH_A,now_fn=lambda:NOW)
+  self.assertEqual(posted[0]["result"]["error"]["code"],"approval_required")
+ def test_expiree_refusee_sans_refresh(self):
+  calls=[]
+  def refresh(): calls.append(1); return HASH_A
+  for cmd in (l2_read(expires_at=NOW-1),l2_write(expires_at=NOW-1),
+              l2_write(expires_at=NOW)):
+   self.assert_refused(cmd,"command_expired",bound_subject_hash=HASH_B,
+    refresh_subject_hash=refresh)
+  self.assertEqual(calls,[])  # expiration avant sujet : pas de refresh
+ def test_expires_at_absent_ecriture_ou_malforme(self):
+  cmd=l2_write(); del cmd["expires_at"]
+  posted=self.assert_refused(cmd,"invalid_command",bound_subject_hash=HASH_A)
+  self.assertEqual(posted[0]["result"]["error"]["missing"],["expires_at"])
+  for bad in (True,"demain",float("inf"),float("nan"),NOW+7200):
+   self.assert_refused(l2_read(expires_at=bad),"invalid_command",
+    bound_subject_hash=HASH_A)
+   self.assert_refused(l2_write(expires_at=bad),"invalid_command",
+    bound_subject_hash=HASH_A)
+ def test_hash_malforme_refuse_sans_refresh(self):
+  calls=[]
+  def refresh(): calls.append(1); return HASH_A
+  for bad in ("a"*63,"A"*64,42,["a"*64]):
+   self.assert_refused(l2_read(subject_hash=bad),"subject_unbound",
+    bound_subject_hash=HASH_A,refresh_subject_hash=refresh)
+   self.assert_refused(l2_write(subject_hash=bad),"subject_unbound",
+    bound_subject_hash=HASH_A,refresh_subject_hash=refresh)
+  self.assertEqual(calls,[])
+ def test_plan_preview_classe_ecriture(self):
+  self.assert_refused({"command_id":"c","action":"plan_preview","args":{}},
+   "subject_unbound",bound_subject_hash=HASH_A)
+ def test_refresh_exception_aucune_fuite(self):
+  def refresh(): raise RuntimeError("/home/user/secret")
+  posted=self.assert_refused(l2_write(),"subject_unbound",
+   refresh_subject_hash=refresh)
+  self.assertNotIn("secret",json.dumps(posted))
+  self.assert_refused(l2_read(),"subject_unbound",
+   refresh_subject_hash=refresh)  # pas de lecture degradee
+ def test_lie_refresh_echoue_refuse_meme_lecture(self):
+  # Présent mais faux vs liaison connue + refresh impossible :
+  # fail-closed, lecture comprise.
+  self.assert_refused(l2_read(subject_hash=HASH_B),"subject_unbound",
+   bound_subject_hash=HASH_A,refresh_subject_hash=lambda:None)
+ def test_migration_lecture_par_refresh_executee(self):
+  # Appairage anterieur a L2 : le serveur descend le hash, le refresh
+  # authentifie lie l'appareil, la lecture complete s'execute.
+  r,ran,_=self.run_cmd(l2_read(),refresh_subject_hash=lambda:HASH_A)
+  self.assertEqual(r["status"],"done"); self.assertEqual(ran,["project_list"])
+ def test_tool_action_incoherent_refuse(self):
+  # Downgrade par classification : tool et action doivent designer
+  # le meme outil, jamais le champ le plus permissif.
+  for cmd in (l2_read(tool="yourcut.render_create"),
+              l2_write(tool="yourcut.project_list"),
+              l2_read(tool=123),l2_read(tool=["yourcut.project_list"])):
+   self.assert_refused(cmd,"invalid_command",bound_subject_hash=HASH_A)
+  r,ran,_=self.run_cmd(l2_read(tool="yourcut.project_list"),
+   bound_subject_hash=HASH_A)
+  self.assertEqual(r["status"],"done")
+ def test_malformes_sans_crash_refus_types(self):
+  # Cycle12 : chaque malforme est un refus type poste, jamais un
+  # crash laissant la commande empoisonnee re-pollee en boucle.
+  for bad in ([[]],[{"x":1}],["quantum:yourcut:read",[]],
+              ["quantum:yourcut:read","wiki:read"],{"a":1}):
+   self.assert_refused(l2_read(granted_scopes=bad),"insufficient_scope",
+    bound_subject_hash=HASH_A)
+  self.assert_refused(l2_write(
+   granted_scopes=[[],"quantum:yourcut:write"]),"insufficient_scope",
+   bound_subject_hash=HASH_A)
+  # expires_at entier enorme : OverflowError avant cycle12
+  self.assert_refused(l2_read(expires_at=10**400),"invalid_command",
+   bound_subject_hash=HASH_A)
+  self.assert_refused(l2_read(expires_at=-(10**400)),"command_expired",
+   bound_subject_hash=HASH_A)
+ def test_details_erreur_non_hashables_sans_crash(self):
+  posted=[]
+  def execute(a,args):
+   raise relay.RelayError("approval_required",
+    {"approval_level":["x"],"action":{"y":1}})
+  r=poll_once("yc_1","tok",execute,opener=opener_for(
+   {"command":l2_read()},posted),bound_subject_hash=HASH_A,
+   now_fn=lambda:NOW)
+  self.assertEqual(r["status"],"failed")
+  self.assertEqual(posted[0]["result"]["error"],
+                   {"code":"approval_required"})
+ def test_json_et_resultat_profondement_imbriques_sans_crash(self):
+  deep=b'{"command":'+b"["*100000+b"]"*100000+b"}"
+  with self.assertRaises(relay.RelayError) as cm:
+   poll_once("yc_1","tok",lambda a,args:{},
+    opener=lambda req,timeout=0:Resp(deep))
+  self.assertEqual(cm.exception.code,"invalid_response")
+  nested={};cur=nested
+  for _ in range(100000): cur["x"]={};cur=cur["x"]
+  posted=[]
+  r=poll_once("yc_1","tok",lambda a,args:nested,opener=opener_for(
+   {"command":l2_read()},posted),bound_subject_hash=HASH_A,
+   now_fn=lambda:NOW)
+  self.assertEqual(r["status"],"failed")
+  self.assertEqual(posted[0]["result"]["error"]["code"],"invalid_result")
+ def test_fetch_subject_hash_valide_echo_et_format(self):
+  def opener(req,timeout=0):
+   self.assertTrue(req.full_url.endswith("/yourcut/device/subject-hash"))
+   self.assertEqual(req.headers.get("Authorization"),"Bearer tok")
+   return Resp({"device_id":"yc_1","subject_hash":HASH_A,
+                "subject_fingerprint":HASH_A[:12]})
+  self.assertEqual(relay.fetch_subject_hash("yc_1","tok",opener=opener),HASH_A)
+  for resp in ({"device_id":"autre","subject_hash":HASH_A},
+               {"device_id":"yc_1","subject_hash":"xyz"},
+               {"device_id":"yc_1"}):
+   with self.assertRaises(relay.RelayError) as cm:
+    relay.fetch_subject_hash("yc_1","tok",
+     opener=lambda req,timeout=0,r=resp:Resp(r))
+   self.assertEqual(cm.exception.code,"invalid_response")
+ def test_fenetre_expiration_600_plus_grace_60(self):
+  # Agent-20 (agent-18 §2) : plafond 660 s (TTL 600 + grâce horloge
+  # 60), plus 3600. +600/+660 exécutés, +661/+1800/+3600 refusés.
+  for ahead in (600,660):
+   r,ran,_=self.run_cmd(l2_read(expires_at=NOW+ahead),
+    bound_subject_hash=HASH_A)
+   self.assertEqual(r["status"],"done",ahead)
+   self.assertEqual(ran,["project_list"],ahead)
+  for ahead in (661,1800,3600):
+   self.assert_refused(l2_read(expires_at=NOW+ahead),
+    "invalid_command",bound_subject_hash=HASH_A)
+ def test_idle_relay_warning_surface_allowliste(self):
+  # Agent-20 (agent-18 §3.2) : idle nommé, motif étranger ignoré.
+  r=poll_once("yc_1","tok",lambda a,args:{},
+   opener=opener_for({"status":"idle","command":None,
+    "relay_warning":"device_subject_corrupt",
+    "relay_warnings":["device_subject_corrupt","motif_invente",42]}))
+  self.assertEqual(r,{"status":"idle",
+   "relay_warning":"device_subject_corrupt",
+   "relay_warnings":["device_subject_corrupt"]})
+  r=poll_once("yc_1","tok",lambda a,args:{},
+   opener=opener_for({"status":"idle","command":None,
+    "relay_warning":"queue_corrupt_purged"}))
+  self.assertEqual(r["relay_warning"],"queue_corrupt_purged")
+  r=poll_once("yc_1","tok",lambda a,args:{},
+   opener=opener_for({"status":"idle","command":None}))
+  self.assertEqual(r,{"status":"idle"})
+ def test_subject_hash_unavailable_relaye_type(self):
+  body=json.dumps({"error":{"code":"subject_hash_unavailable"}}).encode()
+  def opener(req,timeout=0):
+   raise urllib.error.HTTPError(req.full_url,400,"x",{},io.BytesIO(body))
+  with self.assertRaises(relay.RelayError) as cm:
+   relay.fetch_subject_hash("yc_1","tok",opener=opener)
+  self.assertEqual(cm.exception.code,"subject_hash_unavailable")
 if __name__=="__main__": unittest.main()

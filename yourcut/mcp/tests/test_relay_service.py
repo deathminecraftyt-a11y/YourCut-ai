@@ -24,7 +24,9 @@ class PairingTests(unittest.TestCase):
                     "device_id": "yc_1", "device_token": "jeton-secret"})
             result = svc.pair("CODE-1234")
             self.assertEqual(result, {"status": "paired",
-                                      "device_id": "yc_1"})
+                                      "device_id": "yc_1",
+                                      "subject_bound": False,
+                                      "subject_fingerprint": None})
             state = Path(tmp, "quantum-connection.json").read_text()
             self.assertNotIn("jeton-secret", state)
             self.assertNotIn("CODE-1234", state)
@@ -55,6 +57,16 @@ class PairingTests(unittest.TestCase):
             self.assertEqual(cm.exception.code, "invalid_response")
             self.assertFalse(svc.status()["paired"])
 
+    def test_etat_profondement_imbrique_sans_crash(self):
+        # Cycle12 : état local pathologique = non appairé, pas un
+        # RecursionError au démarrage du service.
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "quantum-connection.json").write_bytes(
+                b'{"x":' + b"[" * 100000 + b"]" * 100000 + b"}")
+            svc, _ = make_service(tmp)
+            self.assertFalse(svc.status()["paired"])
+            self.assertFalse(svc.status()["subject_bound"])
+
     def test_unpair_local_honnete(self):
         with tempfile.TemporaryDirectory() as tmp:
             svc, _ = make_service(
@@ -82,7 +94,7 @@ class PollLoopTests(unittest.TestCase):
             outcomes = iter([{"status": "done"}, RuntimeError("down"),
                              {"status": "idle"}, {"status": "failed"}])
 
-            def poll(device_id, token, execute):
+            def poll(device_id, token, execute, **kw):
                 self.assertEqual(token, "t")  # relu du coffre, jamais loggé
                 item = next(outcomes)
                 if isinstance(item, Exception):
@@ -139,6 +151,22 @@ class LocalExecutorTests(unittest.TestCase):
             "yourcut-relay-quantum")
         self.assertEqual(server.calls[1]["params"]["name"],
                          "yourcut.project_list")
+
+    def test_reponse_locale_malformee_sans_crash(self):
+        # Cycle12 : result/error non-objet = backend_error typé,
+        # jamais un AttributeError sans résultat posté.
+        for resp in ({"result": [1]}, {"result": "x"},
+                     {"result": {"structuredContent": {"error": "boom"},
+                                 "isError": True}},
+                     {"result": {"structuredContent": {"error": [1]},
+                                 "isError": True}}):
+            class S:
+                def handle(self, m, resp=resp):
+                    return {"result": {}} if m["method"] == "initialize" \
+                        else resp
+            with self.assertRaises(RelayError) as cm:
+                LocalExecutor(S())("project_list", {})
+            self.assertEqual(cm.exception.code, "backend_error")
 
     def test_erreur_outil_code_stable(self):
         executor = LocalExecutor(FakeServer())
@@ -233,7 +261,7 @@ class PauseTests(unittest.TestCase):
             svc, _ = make_service(
                 tmp, claim_fn=lambda code, device_name: {
                     "device_id": "yc_1", "device_token": "t"},
-                poll_fn=lambda *a: polled.append(1) or {"status": "idle"})
+                poll_fn=lambda *a, **k: polled.append(1) or {"status": "idle"})
             svc.pair("CODE-1234")
             self.assertFalse(svc.status()["paused"])
             from yourcut.mcp import relay as relay_mod
@@ -325,6 +353,162 @@ class BoutEnBoutReelTests(unittest.TestCase):
                 self.assertEqual(cm.exception.details["approval_level"],
                                  "enhanced")
                 server.close()
+
+
+class LiaisonL2Tests(unittest.TestCase):
+    """Liaison subject_hash persistée + migration par refresh (cycle11)."""
+
+    HASH_A = "a" * 64
+    HASH_B = "b" * 64
+
+    def _svc(self, tmp, claim_extra=None, **kw):
+        claim = {"device_id": "yc_1", "device_token": "t"}
+        claim.update(claim_extra or {})
+        svc, _ = make_service(
+            tmp, claim_fn=lambda code, device_name: claim, **kw)
+        return svc
+
+    def test_pair_avec_hash_lie_sans_hash_complet_expose(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            svc = self._svc(tmp, {"subject_hash": self.HASH_A})
+            result = svc.pair("CODE-1234")
+            self.assertEqual(result, {"status": "paired",
+                                      "device_id": "yc_1",
+                                      "subject_bound": True,
+                                      "subject_fingerprint": "a" * 12})
+            state = json.loads(Path(
+                tmp, "quantum-connection.json").read_text())
+            self.assertEqual(state["subject_hash"], self.HASH_A)
+            status = svc.status()
+            self.assertTrue(status["subject_bound"])
+            self.assertEqual(status["subject_fingerprint"], "a" * 12)
+            self.assertNotIn(self.HASH_A, json.dumps(status))
+            self.assertNotIn(self.HASH_A, json.dumps(result))
+
+    def test_pair_sans_hash_ou_malforme_appaire_non_lie(self):
+        for extra in ({}, {"subject_hash": None},
+                      {"subject_hash": "pas-un-hash"}):
+            with tempfile.TemporaryDirectory() as tmp:
+                svc = self._svc(tmp, extra)
+                result = svc.pair("CODE-1234")  # code non brûlé
+                self.assertFalse(result["subject_bound"])
+                self.assertIsNone(result["subject_fingerprint"])
+                self.assertTrue(svc.status()["paired"])
+                self.assertFalse(svc.status()["subject_bound"])
+
+    def test_migration_refresh_persiste_puis_cooldown(self):
+        # Appareil appairé avant L2 : premier poll avec hash -> refresh
+        # authentifié -> lié ; salve mismatch -> 1 tentative / 60 s.
+        import time as _time
+        from yourcut.mcp import relay as relay_mod
+        with tempfile.TemporaryDirectory() as tmp:
+            refresh_calls = []
+            clock = [1000.0]
+
+            def subject_hash_fn(device_id, token):
+                refresh_calls.append((device_id, token))
+                return self.HASH_A
+
+            now = int(_time.time())
+            commands = iter([
+                {"command_id": "c1", "action": "project_list", "args": {},
+                 "subject_hash": self.HASH_A,
+                 "granted_scopes": ["quantum:yourcut:read"],
+                 "expires_at": now + 600},
+                {"command_id": "c2", "action": "render_create", "args": {},
+                 "subject_hash": self.HASH_B,
+                 "granted_scopes": ["quantum:yourcut:write"],
+                 "expires_at": now + 600},
+                {"command_id": "c3", "action": "render_create", "args": {},
+                 "subject_hash": self.HASH_B,
+                 "granted_scopes": ["quantum:yourcut:write"],
+                 "expires_at": now + 600},
+            ])
+            posted = []
+
+            def opener(req, timeout=0):
+                if req.full_url.endswith("/poll"):
+                    body = json.dumps(
+                        {"command": next(commands)}).encode()
+                else:
+                    posted.append(json.loads(req.data))
+                    body = b'{"ok":true}'
+                return _Resp(body)
+
+            svc = self._svc(
+                tmp, subject_hash_fn=subject_hash_fn,
+                monotonic_fn=lambda: clock[0],
+                poll_fn=lambda d, t, e, **kw: relay_mod.poll_once(
+                    d, t, e, opener=opener, **kw))
+            svc.pair("CODE-1234")
+            self.assertFalse(svc.status()["subject_bound"])
+            ran = []
+            result = svc.poll_loop(lambda a, args: ran.append(a) or {},
+                                   max_cycles=3)
+            # Lecture migrée exécutée ; 2 écritures hash étranger
+            # refusées subject_unbound, rien exécuté pour elles.
+            self.assertEqual(ran, ["project_list"])
+            self.assertEqual(result["done"], 1)
+            self.assertEqual(result["failed"], 2)
+            self.assertEqual(
+                [p["result"]["error"]["code"] for p in posted
+                 if not p["ok"]],
+                ["subject_unbound", "subject_unbound"])
+            # Refresh tenté une seule fois malgré 3 commandes (cooldown).
+            self.assertEqual(len(refresh_calls), 1)
+            self.assertTrue(svc.status()["subject_bound"])
+            self.assertEqual(svc.status()["subject_fingerprint"], "a" * 12)
+            # Après cooldown, une nouvelle tentative est permise.
+            clock[0] += 61
+            self.assertEqual(
+                svc._refresh_subject_hash("yc_1", "t"), self.HASH_A)
+            self.assertEqual(len(refresh_calls), 2)
+
+    def test_refresh_ne_ressuscite_pas_etat_efface(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            svc = self._svc(
+                tmp, subject_hash_fn=lambda d, t: self.HASH_A)
+            svc.pair("CODE-1234")
+            svc.unpair()
+            self.assertIsNone(svc._refresh_subject_hash("yc_1", "t"))
+            self.assertFalse(
+                Path(tmp, "quantum-connection.json").exists())
+
+    def test_adopt_device_hash_optionnel_valide(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            svc, _ = make_service(tmp)
+            with self.assertRaises(RelayError) as cm:
+                svc.adopt_device("yc_1", "t", subject_hash="malforme")
+            self.assertEqual(cm.exception.code, "invalid_device")
+            result = svc.adopt_device("yc_1", "t")
+            self.assertFalse(result["subject_bound"])
+            svc.pause()
+            svc.resume()  # préserve l'état entier
+            self.assertFalse(svc.status()["subject_bound"])
+        with tempfile.TemporaryDirectory() as tmp:
+            svc, _ = make_service(tmp)
+            result = svc.adopt_device("yc_1", "t",
+                                      subject_hash=self.HASH_A)
+            self.assertTrue(result["subject_bound"])
+            svc.pause()
+            svc.resume()
+            self.assertTrue(svc.status()["subject_bound"])
+            svc.unpair()  # la liaison part avec l'état
+            self.assertFalse(svc.status()["subject_bound"])
+
+
+class _Resp:
+    def __init__(self, body):
+        self._body = body
+
+    def read(self, n=-1):
+        return self._body if n is None or n < 0 else self._body[:n]
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        pass
 
 
 if __name__ == "__main__":

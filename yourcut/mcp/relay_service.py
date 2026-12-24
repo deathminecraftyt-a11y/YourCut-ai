@@ -187,12 +187,19 @@ class LocalExecutor:
         })
         if not isinstance(response, dict):
             raise RelayError("backend_error")
-        result = response.get("result") or {}
+        # Réponse locale malformée (result/error non-objet) : erreur
+        # typée, jamais un AttributeError qui tuerait le cycle sans
+        # résultat posté (commande empoisonnée re-pollée en boucle).
+        result = response.get("result")
+        if not isinstance(result, dict):
+            raise RelayError("backend_error")
         payload = result.get("structuredContent")
         if not isinstance(payload, dict):
             raise RelayError("backend_error")
         if result.get("isError"):
-            error = payload.get("error") or {}
+            error = payload.get("error")
+            if not isinstance(error, dict):
+                error = {}
             code = error.get("code")
             details = {key: error[key] for key in _DETAIL_KEYS
                        if key in error}
@@ -213,18 +220,30 @@ class RelayService:
     pour les tests (aucun réseau, aucun vrai trousseau en test).
     """
 
+    # Cooldown entre tentatives de refresh du hash L2 : une salve de
+    # commandes au hash étranger ne transforme pas l'appareil en
+    # amplificateur vers l'endpoint subject-hash (bucket rate-limit
+    # partagé par IP côté serveur). Première tentative immédiate ; une
+    # rotation serveur se résorbe en ≤ 60 s + un poll.
+    _REFRESH_COOLDOWN_S = 60.0
+
     def __init__(self, state_dir: str | Path, *,
                  vault: Optional[SystemVault] = None,
                  claim_fn: Callable[..., Mapping[str, Any]] = relay.claim,
                  revoke_fn: Callable[..., Mapping[str, Any]] = relay.revoke,
                  poll_fn: Callable[..., Mapping[str, Any]] = relay.poll_once,
-                 sleep_fn: Callable[[float], None] = time.sleep):
+                 subject_hash_fn: Callable[..., str] = relay.fetch_subject_hash,
+                 sleep_fn: Callable[[float], None] = time.sleep,
+                 monotonic_fn: Callable[[], float] = time.monotonic):
         self._dir = Path(state_dir)
         self._vault = vault or default_vault()
         self._claim = claim_fn
         self._revoke = revoke_fn
         self._poll = poll_fn
+        self._subject_hash = subject_hash_fn
         self._sleep = sleep_fn
+        self._monotonic = monotonic_fn
+        self._last_refresh_at: Optional[float] = None
 
     # -- état non secret ----------------------------------------------------
 
@@ -235,7 +254,8 @@ class RelayService:
     def _read_state(self) -> dict:
         try:
             data = json.loads(self._state_path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
+        except (OSError, ValueError, RecursionError):
+            # État corrompu/pathologique = non appairé, pas un crash.
             return {}
         return data if isinstance(data, dict) else {}
 
@@ -249,14 +269,76 @@ class RelayService:
             os.close(fd)
         os.replace(tmp, self._state_path)
 
+    # -- liaison L2 (subject_hash) -------------------------------------------
+    # Le hash est un HMAC opaque du compte propriétaire, pas un secret
+    # d'authentification (l'empreinte 12 hex est déjà affichée côté
+    # compte) : l'état 0600 suffit, le coffre reste réservé au jeton.
+    # Jamais journalisé en complet, jamais rendu en complet par
+    # status()/pair()/adopt_device() — empreinte 12 hex au plus.
+    # pause()/resume() relisent et réécrivent l'état entier : la liaison
+    # survit ; unpair()/revoke() effacent l'état : elle part avec.
+
+    @staticmethod
+    def _subject_status(state: dict) -> dict:
+        subject_hash = state.get("subject_hash")
+        if relay.valid_subject_hash(subject_hash):
+            return {"subject_bound": True,
+                    "subject_fingerprint": subject_hash[:12]}
+        return {"subject_bound": False, "subject_fingerprint": None}
+
+    def _bound_subject_hash(self) -> Optional[str]:
+        subject_hash = self._read_state().get("subject_hash")
+        return subject_hash if relay.valid_subject_hash(subject_hash) \
+            else None
+
+    def _refresh_subject_hash(self, device_id: str,
+                              token: str) -> Optional[str]:
+        """Re-lie l'appareil via l'endpoint authentifié, ou ``None``.
+
+        Migration sans re-pairing (appareil appairé avant L2) et
+        absorption d'une rotation du secret serveur : l'endpoint ne
+        rend que le hash du propriétaire de *cet* appareil. Cooldown
+        60 s entre tentatives (voir ``_REFRESH_COOLDOWN_S``). Persiste
+        seulement si l'état désigne toujours le même appareil : un
+        unpair/re-pair concurrent ne doit ni ressusciter un état effacé
+        ni lier le mauvais appareil. Toute erreur vaut ``None`` (la
+        porte refuse alors toute commande, lecture comprise ; une
+        révocation réelle ressurgira au poll suivant, chemin terminal).
+        """
+        now = self._monotonic()
+        if self._last_refresh_at is not None \
+                and now - self._last_refresh_at < self._REFRESH_COOLDOWN_S:
+            return None
+        self._last_refresh_at = now
+        try:
+            subject_hash = self._subject_hash(device_id, token)
+        except Exception:
+            return None
+        if not relay.valid_subject_hash(subject_hash):
+            return None
+        state = self._read_state()
+        if state.get("device_id") != device_id:
+            return None
+        state["subject_hash"] = subject_hash
+        state["subject_bound_at"] = int(time.time())
+        self._write_state(state)
+        return subject_hash
+
     # -- appairage ------------------------------------------------------------
 
     def pair(self, code: str, device_name: str = "YourCut local") -> dict:
         """Échange le code d'appairage ; jeton -> coffre système seul.
 
-        Ne renvoie que ``{status, device_id}`` : jamais le jeton, jamais
-        le code. Si le coffre est indisponible, on refuse **avant**
-        l'appel réseau pour ne pas brûler le code à usage unique.
+        Ne renvoie que ``{status, device_id, subject_bound,
+        subject_fingerprint}`` : jamais le jeton, jamais le code, jamais
+        le hash complet. Si le coffre est indisponible, on refuse
+        **avant** l'appel réseau pour ne pas brûler le code à usage
+        unique. Liaison L2 : le ``subject_hash`` renvoyé au claim, s'il
+        est bien formé, est persisté dans l'état 0600 (HMAC opaque, pas
+        un secret d'authentification ; le coffre reste réservé au
+        jeton) ; absent/``null``/malformé, l'appareil est appairé
+        **non lié** (commandes refusées ``subject_unbound``,
+        lectures comprises, jusqu'au premier refresh) plutôt que de brûler le code sur un échec.
         """
         if self._vault.backend_name() is None:
             raise RelayError("vault_unavailable")
@@ -267,6 +349,8 @@ class RelayService:
             # d'abord, explicitement.
             raise RelayError("already_paired")
         response = self._claim(code, device_name=device_name)
+        if not isinstance(response, Mapping):
+            raise RelayError("invalid_response")
         device_id = response.get("device_id")
         token = response.get("device_token")
         if (not isinstance(device_id, str) or not device_id
@@ -277,11 +361,18 @@ class RelayService:
             self._vault.store(_VAULT_ACCOUNT, token)
         except VaultError as exc:
             raise RelayError(exc.code) from None
-        self._write_state({"device_id": device_id, "mcp_url": MCP_URL,
-                           "paired_at": int(time.time()), "paused": False})
-        return {"status": "paired", "device_id": device_id}
+        state = {"device_id": device_id, "mcp_url": MCP_URL,
+                 "paired_at": int(time.time()), "paused": False}
+        subject_hash = response.get("subject_hash")
+        if relay.valid_subject_hash(subject_hash):
+            state["subject_hash"] = subject_hash
+            state["subject_bound_at"] = int(time.time())
+        self._write_state(state)
+        return {"status": "paired", "device_id": device_id,
+                **self._subject_status(state)}
 
-    def adopt_device(self, device_id: str, token: str) -> dict:
+    def adopt_device(self, device_id: str, token: str,
+                     subject_hash: Optional[str] = None) -> dict:
         """Adopte un appareil déjà appairé (déploiement cloud).
 
         Cas d'usage : le disque d'un hébergeur gratuit est éphémère,
@@ -292,11 +383,18 @@ class RelayService:
         local exactement comme ``pair()``. Aucun appel réseau, aucun
         secret renvoyé ni journalisé. Refus si déjà appairé sur un
         autre appareil (même garde anti-orphelin que ``pair()``).
+        ``subject_hash`` optionnel (liaison L2) : fourni mais malformé =
+        refus ``invalid_device`` (fail-closed) ; absent = non lié
+        jusqu'au premier refresh authentifié (commandes refusées,
+        lectures comprises). Le cloud éphémère passe par ici et hérite
+        donc de la porte.
         """
         if (not isinstance(device_id, str) or not device_id
                 or len(device_id) > 128
                 or not isinstance(token, str) or not token
-                or any(ord(ch) < 0x20 for ch in token)):
+                or any(ord(ch) < 0x20 for ch in token)
+                or (subject_hash is not None
+                    and not relay.valid_subject_hash(subject_hash))):
             raise RelayError("invalid_device")
         current = self.status()
         if current["paired"] and current["device_id"] != device_id:
@@ -307,9 +405,14 @@ class RelayService:
             self._vault.store(_VAULT_ACCOUNT, token)
         except VaultError as exc:
             raise RelayError(exc.code) from None
-        self._write_state({"device_id": device_id, "mcp_url": MCP_URL,
-                           "paired_at": int(time.time()), "paused": False})
-        return {"status": "adopted", "device_id": device_id}
+        state = {"device_id": device_id, "mcp_url": MCP_URL,
+                 "paired_at": int(time.time()), "paused": False}
+        if subject_hash is not None:
+            state["subject_hash"] = subject_hash
+            state["subject_bound_at"] = int(time.time())
+        self._write_state(state)
+        return {"status": "adopted", "device_id": device_id,
+                **self._subject_status(state)}
 
     def unpair(self) -> dict:
         """Oublie l'appareil localement (coffre + état). Révocation
@@ -425,6 +528,11 @@ class RelayService:
             "revocation": "not_checked",
             "vault_backend": backend,
             "token_in_vault": has_token,
+            # Liaison L2 honnête : non lié = commandes refusées
+            # subject_unbound jusqu'au premier refresh ; empreinte
+            # 12 hex à rapprocher de yourcut.device_status, jamais le
+            # hash complet.
+            **self._subject_status(state),
             "scopes_prepared": [SCOPE_READ, SCOPE_WRITE],
             "capabilities": list(relay.CAPABILITIES),
             "capabilities_count": len(relay.CAPABILITIES),
@@ -480,7 +588,16 @@ class RelayService:
             if not token:
                 raise RelayError("not_paired")
             try:
-                result = self._poll(device_id, token, execute)
+                # Porte L2 : liaison relue à chaque cycle (migration /
+                # rotation prises en compte), refresh authentifié
+                # borné par cooldown. Aucun repli try/except TypeError :
+                # un poll_fn incompatible doit échouer bruyamment en
+                # test, pas retomber silencieusement sans porte.
+                result = self._poll(
+                    device_id, token, execute,
+                    bound_subject_hash=self._bound_subject_hash(),
+                    refresh_subject_hash=lambda: self._refresh_subject_hash(
+                        device_id, token))
             except RelayError as exc:
                 if exc.code in ("device_revoked", "device_not_linked"):
                     # Terminal (contrat 12c) : le jeton ne vaudra plus

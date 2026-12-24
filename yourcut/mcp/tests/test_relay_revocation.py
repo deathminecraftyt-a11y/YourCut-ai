@@ -90,8 +90,8 @@ def make_service(tmp, server):
             code, device_name=device_name, opener=server.open),
         revoke_fn=lambda device_id, token: relay.revoke(
             device_id, token, opener=server.open),
-        poll_fn=lambda device_id, token, execute: relay.poll_once(
-            device_id, token, execute, opener=server.open))
+        poll_fn=lambda device_id, token, execute, **kw: relay.poll_once(
+            device_id, token, execute, opener=server.open, **kw))
 
 
 class RevocationContractTests(unittest.TestCase):
@@ -100,7 +100,9 @@ class RevocationContractTests(unittest.TestCase):
             server = FakeServer()
             svc = make_service(tmp, server)
             self.assertEqual(svc.pair("CODE-1234"),
-                             {"status": "paired", "device_id": "yc_1"})
+                             {"status": "paired", "device_id": "yc_1",
+                              "subject_bound": False,
+                              "subject_fingerprint": None})
             self.assertEqual(svc.status()["revocation"], "not_checked")
             result = svc.revoke()
             self.assertEqual(result["status"], "revoked")

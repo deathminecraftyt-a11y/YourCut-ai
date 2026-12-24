@@ -187,7 +187,8 @@ class RelayDispatch(unittest.TestCase):
         ran = []
         result = relay.poll_once(
             "yc_1", "tok", lambda a, args: ran.append(a) or {},
-            opener=opener)
+            opener=opener, bound_subject_hash="a" * 64,
+            now_fn=lambda: 1_800_000_000)
         return result, ran, posted
 
     def test_raw_actions_never_executed(self):
@@ -219,8 +220,13 @@ class RelayDispatch(unittest.TestCase):
                          "raw_command_refused")
 
     def test_legit_action_still_executed(self):
+        # Commande complete L2 : sans les trois champs, meme une
+        # lecture legitime est refusee (cycle12, anti-downgrade).
         result, ran, _ = self.poll(
-            {"command_id": "c", "action": "project_list", "args": {}})
+            {"command_id": "c", "action": "project_list", "args": {},
+             "subject_hash": "a" * 64,
+             "granted_scopes": ["quantum:yourcut:read"],
+             "expires_at": 1_800_000_600})
         self.assertEqual(result["status"], "done")
         self.assertEqual(ran, ["project_list"])
 

@@ -18,13 +18,16 @@ import re
 import textwrap
 from typing import Any, Optional
 
+from yourcut.cli.descriptions_params import (
+    DESCRIPTIONS_PAR_NOM, DESCRIPTIONS_PAR_OUTIL)
 from yourcut.mcp import scopes
 
-__all__ = ["specs_toutes", "aide_outil", "contrainte"]
+__all__ = ["specs_toutes", "aide_outil", "contrainte",
+           "description_param"]
 
-#: Sens vérifiés par le flux plan/approbation ; tout autre paramètre
-#: n'affiche que ses contraintes (995/997 sans description au
-#: 2026-12-23, la description d'outil porte le sens).
+#: Sens vérifiés par le flux plan/approbation, prioritaires sur les
+#: descriptions servies (descriptions_params.py) : aide glossée
+#: 1008/1008 au 2026-12-24, glossaire FR 288 occurrences.
 GLOSSAIRE = {
     "project_id": "identifiant du projet (project_list)",
     "expected_revision": "révision attendue (relire project_get/"
@@ -41,6 +44,15 @@ GLOSSAIRE = {
     "timeline_id": "identifiant de timeline",
     "preset_id": "identifiant de preset (preset_list)",
 }
+
+def description_param(nom_outil: str, nom_param: str,
+                      schema_param: dict[str, Any]) -> str:
+    """Glose d'aide d'un paramètre, jamais vide après le lot parité."""
+    return (GLOSSAIRE.get(nom_param)
+            or schema_param.get("description")
+            or DESCRIPTIONS_PAR_OUTIL.get((nom_outil, nom_param))
+            or DESCRIPTIONS_PAR_NOM.get(nom_param) or "")
+
 
 #: Suffixe exact -> unité. Ordre significatif : ``_ms`` avant ``_s``.
 UNITES = {"_ms": "ms", "_s": "s", "_db": "dB", "_hz": "Hz",
@@ -254,8 +266,7 @@ def aide_outil(nom: str, filtre: Optional[str] = None,
         for n in sel:
             unite = next((u for suf, u in UNITES.items()
                           if n.endswith(suf)), "")
-            gloss = (GLOSSAIRE.get(n)
-                     or props[n].get("description") or "")
+            gloss = description_param(spec["name"], n, props[n])
             lignes.append(
                 f"  {n}: {contrainte(props[n])}"
                 + (f" ({unite})" if unite else "")

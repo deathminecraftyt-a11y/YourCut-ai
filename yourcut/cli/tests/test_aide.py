@@ -135,6 +135,31 @@ class TestAideParParametre(unittest.TestCase):
                       ligne)
 
 
+    def test_descriptions_parite_1008(self):
+        from yourcut.cli.aide import description_param
+        from yourcut.cli.descriptions_params import (
+            DESCRIPTIONS_PAR_NOM, DESCRIPTIONS_PAR_OUTIL)
+        noms, total = set(), 0
+        for nom, spec in self.specs.items():
+            for param, sch in (spec["inputSchema"].get("properties")
+                               or {}).items():
+                total += 1
+                noms.add(param)
+                self.assertTrue(
+                    description_param(nom, param, sch),
+                    f"{nom}.{param} sans glose")
+        self.assertEqual(total, 1008)
+        self.assertEqual(noms - {"operations"},
+                         set(DESCRIPTIONS_PAR_NOM))
+        self.assertEqual(set(DESCRIPTIONS_PAR_OUTIL),
+                         {("yourcut.audio_session_update",
+                           "operations")})
+        self.assertEqual(DESCRIPTIONS_PAR_NOM["limit"],
+                         "Maximum number of results to return.")
+        self.assertIn("never a filesystem path",
+                      DESCRIPTIONS_PAR_NOM["project_id"])
+
+
 class TestAideSurfacesCli(unittest.TestCase):
     """Surfaces réelles en sous-processus, scope lecture par défaut."""
 
@@ -177,6 +202,7 @@ class TestAideSurfacesCli(unittest.TestCase):
         self.assertEqual(proc.returncode, 2)
         self.assertIn("voir : yourcut tools show "
                       "yourcut.plan_preview", proc.stderr)
+
 
 
 if __name__ == "__main__":

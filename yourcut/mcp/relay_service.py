@@ -564,14 +564,23 @@ class RelayService:
             raise RelayError("not_paired")
         cycles = done = failed = errors = 0
         backoff = idle_delay_s
+        # F3 (cycle16) : dernier motif relay_warning allowlisté vu,
+        # remonté à on_cycle (heartbeat) et au bilan — sans lui, un
+        # pepper absent à file non vide ne laissait qu'un compteur
+        # failed générique côté opérateur.
+        last_warnings: list = []
 
-        def _notify(last_status: str) -> None:
+        def _notify(last_status: str, warnings=()) -> None:
             if on_cycle is None:
                 return
+            payload = {"cycles": cycles, "done": done,
+                       "failed": failed, "errors": errors,
+                       "last_status": last_status}
+            if warnings:
+                payload["relay_warning"] = warnings[0]
+                payload["relay_warnings"] = list(warnings)
             try:
-                on_cycle({"cycles": cycles, "done": done,
-                          "failed": failed, "errors": errors,
-                          "last_status": last_status})
+                on_cycle(payload)
             except Exception:
                 pass  # heartbeat best-effort, jamais fatal
 
@@ -624,12 +633,22 @@ class RelayService:
                 done += 1
             elif status == "failed":
                 failed += 1
-            _notify(str(status or "idle"))
+            # Re-assainir : un poll_fn injecté ne peut pas injecter un
+            # motif inventé dans le heartbeat/bilan.
+            warnings = relay.sanitized_relay_warnings(
+                result if isinstance(result, dict) else {})
+            if warnings:
+                last_warnings = warnings
+            _notify(str(status or "idle"), warnings)
             if status not in ("done", "failed"):  # idle
                 if max_cycles is None or cycles < max_cycles:
                     self._sleep(idle_delay_s)
-        return {"cycles": cycles, "done": done, "failed": failed,
-                "errors": errors}
+        bilan = {"cycles": cycles, "done": done, "failed": failed,
+                 "errors": errors}
+        if last_warnings:
+            bilan["relay_warning"] = last_warnings[0]
+            bilan["relay_warnings"] = list(last_warnings)
+        return bilan
 
 
 def connection_status(state_dir: str | Path) -> dict:

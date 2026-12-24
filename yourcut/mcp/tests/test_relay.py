@@ -397,4 +397,108 @@ class L2GateTests(unittest.TestCase):
   with self.assertRaises(relay.RelayError) as cm:
    relay.fetch_subject_hash("yc_1","tok",opener=opener)
   self.assertEqual(cm.exception.code,"subject_hash_unavailable")
+
+class L2Cycle16F1F2F3Tests(unittest.TestCase):
+ # Cycle16 agent-08 : F1 horloge re-evaluee apres refresh, F2 newline
+ # refuse (hash + famille regex), F3 warning pepper allowliste joint
+ # au refus a file non vide. Aucun hash/secret dans les sorties.
+ def run_poll(self,poll,posted=None,**kw):
+  ran=[];posted=[] if posted is None else posted
+  kw.setdefault("now_fn",lambda:NOW)
+  r=poll_once("yc_1","tok",lambda a,args:ran.append(a) or {"ok":1},
+   opener=opener_for(poll,posted),**kw)
+  return r,ran,posted
+ def test_f1_refresh_depasse_expiration_refuse_sans_executer(self):
+  clock={"now":NOW}
+  def refresh():
+   clock["now"]=NOW+29;return HASH_A
+  r,ran,posted=self.run_poll(
+   {"command":l2_read(expires_at=NOW+1)},
+   refresh_subject_hash=refresh,now_fn=lambda:clock["now"])
+  self.assertEqual(r["status"],"failed");self.assertEqual(ran,[])
+  self.assertEqual(posted[0]["result"]["error"]["code"],"command_expired")
+ def test_f1_refresh_lent_mais_avant_expiration_execute(self):
+  clock={"now":NOW}
+  def refresh():
+   clock["now"]=NOW+29;return HASH_A
+  r,ran,posted=self.run_poll(
+   {"command":l2_read(expires_at=NOW+60)},
+   refresh_subject_hash=refresh,now_fn=lambda:clock["now"])
+  self.assertEqual(r["status"],"done");self.assertEqual(ran,["project_list"])
+ def test_f1_horloge_recule_pendant_refresh_fenetre_rejugee(self):
+  clock={"now":NOW}
+  def refresh():
+   clock["now"]=NOW-10;return HASH_A
+  r,ran,posted=self.run_poll(
+   {"command":l2_read(expires_at=NOW+660)},
+   refresh_subject_hash=refresh,now_fn=lambda:clock["now"])
+  self.assertEqual(r["status"],"failed");self.assertEqual(ran,[])
+  self.assertEqual(posted[0]["result"]["error"]["code"],"invalid_command")
+ def test_f1_refresh_echoue_apres_expiration_code_exact(self):
+  clock={"now":NOW}
+  def refresh():
+   clock["now"]=NOW+29;return None
+  r,ran,posted=self.run_poll(
+   {"command":l2_read(expires_at=NOW+1)},
+   refresh_subject_hash=refresh,now_fn=lambda:clock["now"])
+  self.assertEqual(r["status"],"failed");self.assertEqual(ran,[])
+  self.assertEqual(posted[0]["result"]["error"]["code"],"command_expired")
+ def test_f2_hash_newline_refuse_partout(self):
+  self.assertTrue(relay.valid_subject_hash(HASH_A))
+  for bad in (HASH_A+"\n",HASH_A+"\r","\n"+HASH_A,HASH_A+" "):
+   self.assertFalse(relay.valid_subject_hash(bad),repr(bad))
+  # commande au hash newline : malforme, aucun refresh tente
+  calls=[]
+  r,ran,posted=self.run_poll(
+   {"command":l2_read(subject_hash=HASH_A+"\n")},
+   bound_subject_hash=HASH_A,
+   refresh_subject_hash=lambda:calls.append(1) or HASH_A)
+  self.assertEqual(ran,[]);self.assertEqual(calls,[])
+  self.assertEqual(posted[0]["result"]["error"]["code"],"subject_unbound")
+  # endpoint subject-hash rendant la forme newline : jamais liee
+  with self.assertRaises(relay.RelayError) as cm:
+   relay.fetch_subject_hash("yc_1","tok",opener=lambda req,timeout=0:Resp(
+    {"device_id":"yc_1","subject_hash":HASH_A+"\n"}))
+  self.assertEqual(cm.exception.code,"invalid_response")
+ def test_f2_famille_regex_newline_refusee(self):
+  class E(Exception): code="plan_not_approved\n"
+  self.assertEqual(relay._safe_error_code(E()),"backend_error")
+  class E2(Exception):
+   code="approval_required"
+   details={"approval_request_id":"req_abc\n",
+    "missing_scope":"quantum:yourcut:write\n","missing":["ok\n"]}
+  self.assertEqual(relay._safe_error_details(E2()),{})
+ def test_f3_pepper_warning_joint_au_refus_file_non_vide(self):
+  r,ran,posted=self.run_poll(
+   {"command":l2_read(subject_hash=None),
+    "relay_warning":"subject_hash_unavailable",
+    "relay_warnings":["subject_hash_unavailable","motif_invente",42]},
+   bound_subject_hash=HASH_A)
+  self.assertEqual(r["status"],"failed");self.assertEqual(ran,[])
+  error=posted[0]["result"]["error"]
+  self.assertEqual(error["code"],"subject_unbound")
+  self.assertEqual(error["relay_warning"],"subject_hash_unavailable")
+  self.assertEqual(error["relay_warnings"],["subject_hash_unavailable"])
+  self.assertEqual(r["relay_warning"],"subject_hash_unavailable")
+  self.assertNotIn("motif_invente",json.dumps(posted))
+  self.assertNotIn(HASH_A,json.dumps(posted))
+ def test_f3_sans_warning_aucune_cle_ajoutee(self):
+  r,ran,posted=self.run_poll({"command":l2_read(subject_hash=None)},
+   bound_subject_hash=HASH_A)
+  self.assertNotIn("relay_warning",r)
+  self.assertNotIn("relay_warning",posted[0]["result"]["error"])
+ def test_f3_warning_invente_seul_ignore(self):
+  r,ran,posted=self.run_poll(
+   {"command":l2_read(subject_hash=None),
+    "relay_warning":"pepper_absent_chez_moi"},
+   bound_subject_hash=HASH_A)
+  self.assertNotIn("relay_warning",r)
+  self.assertNotIn("relay_warning",posted[0]["result"]["error"])
+ def test_f3_warning_sur_commande_valide_retour_seul(self):
+  r,ran,posted=self.run_poll(
+   {"command":l2_read(),"relay_warning":"queue_corrupt_purged"},
+   bound_subject_hash=HASH_A)
+  self.assertEqual(r["status"],"done");self.assertEqual(ran,["project_list"])
+  self.assertEqual(r["relay_warning"],"queue_corrupt_purged")
+  self.assertNotIn("relay_warning",json.dumps(posted[0]["result"]))
 if __name__=="__main__": unittest.main()

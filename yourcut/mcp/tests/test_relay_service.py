@@ -511,5 +511,27 @@ class _Resp:
         pass
 
 
+class PollLoopWarningCycle16Tests(unittest.TestCase):
+ # F3 : le warning allowliste remonte a on_cycle et au bilan, un motif
+ # invente par un poll_fn quelconque est jete (re-assaini).
+ def test_warning_allowliste_remonte_invente_jete(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   outcomes=iter([
+    {"status":"failed","relay_warning":"subject_hash_unavailable",
+     "relay_warnings":["subject_hash_unavailable","motif_invente"]},
+    {"status":"idle"}])
+   svc,_=make_service(
+    tmp,claim_fn=lambda code,device_name:{
+     "device_id":"yc_1","device_token":"t"},
+    poll_fn=lambda d,t,e,**kw:next(outcomes))
+   svc.pair("CODE-1234")
+   seen=[]
+   result=svc.poll_loop(lambda a,args:{},max_cycles=2,on_cycle=seen.append)
+   self.assertEqual(seen[0]["relay_warning"],"subject_hash_unavailable")
+   self.assertEqual(seen[0]["relay_warnings"],["subject_hash_unavailable"])
+   self.assertNotIn("relay_warning",seen[1])
+   self.assertEqual(result["relay_warning"],"subject_hash_unavailable")
+   self.assertNotIn("motif_invente",json.dumps(seen)+json.dumps(result))
+
 if __name__ == "__main__":
     unittest.main()

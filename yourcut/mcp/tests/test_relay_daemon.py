@@ -6,7 +6,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from yourcut.mcp.relay_daemon import FileVault, choose_vault, ensure_root, main
+from yourcut.mcp.relay_daemon import (
+    FileVault, _heartbeat_payload, choose_vault, ensure_root, main)
 from yourcut.mcp.system_vault import VaultError
 
 
@@ -85,6 +86,24 @@ class DaemonCliTests(unittest.TestCase):
                        "run", "--max-cycles", "1"])
             self.assertEqual(rc, 2)
 
+
+class HeartbeatWarningCycle16Tests(unittest.TestCase):
+    # F3 : motif allowliste dans heartbeat.json, invente jete, nominal
+    # sans cle warning (lecteurs existants inchanges).
+    def test_warning_allowliste_et_nominal(self):
+        payload = _heartbeat_payload(
+            {"cycles": 3, "failed": 1, "last_status": "failed",
+             "relay_warning": "subject_hash_unavailable",
+             "relay_warnings": ["subject_hash_unavailable", "invente"]},
+            cycles=10, device_id="yc_1", now=1_800_000_000.9)
+        self.assertEqual(payload["cycles"], 13)
+        self.assertEqual(payload["relay_warning"],
+                         "subject_hash_unavailable")
+        self.assertEqual(payload["relay_warnings"],
+                         ["subject_hash_unavailable"])
+        nominal = _heartbeat_payload({}, cycles=0, device_id="yc_1", now=1)
+        self.assertNotIn("relay_warning", nominal)
+        self.assertEqual(nominal["last_status"], "starting")
 
 if __name__ == "__main__":
     unittest.main()

@@ -52,12 +52,37 @@ from pathlib import Path
 from typing import Optional
 
 from yourcut.core.terminal_text import sanitize_terminal_text
-from yourcut.mcp.relay import RelayError
+from yourcut.mcp.relay import RelayError, sanitized_relay_warnings
 from yourcut.mcp.relay_service import LocalExecutor, RelayService
 from yourcut.mcp.scopes import SCOPE_READ, SCOPE_WRITE
 from yourcut.mcp.system_vault import VaultError, default_vault
 
 __all__ = ["FileVault", "choose_vault", "ensure_root", "main"]
+
+
+def _heartbeat_payload(stats: dict, cycles: int, device_id, now: float) -> dict:
+    """Payload heartbeat.json : compteurs + motif allowlisté (F3).
+
+    Le motif est re-assaini ici aussi : heartbeat.json est lu par le
+    statut/health, un motif inventé ne doit jamais y entrer. Clés
+    warning absentes quand aucun motif — les lecteurs existants ne
+    voient aucun changement dans le cas nominal.
+    """
+    payload = {
+        "at": int(now),
+        "cycles": cycles + int(stats.get("cycles", 0)),
+        "done": stats.get("done", 0),
+        "failed": stats.get("failed", 0),
+        "errors": stats.get("errors", 0),
+        "last_status": stats.get("last_status", "starting"),
+        "device_id": device_id,
+    }
+    warnings = sanitized_relay_warnings(stats)
+    if warnings:
+        payload["relay_warning"] = warnings[0]
+        payload["relay_warnings"] = warnings
+    return payload
+
 
 _DEFAULT_STATE_DIR = Path.home() / ".local" / "state" / "yourcut-relay"
 _DEFAULT_ROOT = Path.home() / "workspace" / "yourcut-projects"
@@ -261,15 +286,9 @@ def _cmd_run(args) -> int:
         hb_state["last_write"] = now
         tmp = heartbeat.with_suffix(".json.tmp")
         try:
-            tmp.write_text(json.dumps({
-                "at": int(now),
-                "cycles": cycles + int(stats.get("cycles", 0)),
-                "done": stats.get("done", 0),
-                "failed": stats.get("failed", 0),
-                "errors": stats.get("errors", 0),
-                "last_status": stats.get("last_status", "starting"),
-                "device_id": status["device_id"],
-            }), encoding="utf-8")
+            tmp.write_text(json.dumps(_heartbeat_payload(
+                stats, cycles, status["device_id"], now)),
+                encoding="utf-8")
             os.replace(tmp, heartbeat)
         except OSError:
             pass  # best-effort : ne jamais tuer le relais pour ça

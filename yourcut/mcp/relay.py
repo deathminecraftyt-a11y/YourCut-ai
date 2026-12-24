@@ -219,7 +219,7 @@ def revoke(device_id, token, opener=None):
 
 def _safe_error_code(exc):
     code = getattr(exc, "code", None)
-    if isinstance(code, str) and _ERROR_CODE_RE.match(code):
+    if isinstance(code, str) and _ERROR_CODE_RE.fullmatch(code):
         return code
     return "backend_error"
 
@@ -242,7 +242,7 @@ def _safe_error_details(exc):
         return {}
     safe = {}
     request_id = raw.get("approval_request_id")
-    if isinstance(request_id, str) and _ID_DETAIL_RE.match(request_id):
+    if isinstance(request_id, str) and _ID_DETAIL_RE.fullmatch(request_id):
         safe["approval_request_id"] = request_id
     level = raw.get("approval_level")
     # isinstance d'abord : un niveau non hashable (liste/dict d'une
@@ -253,12 +253,12 @@ def _safe_error_details(exc):
     if isinstance(action, str) and action in CAPABILITIES:
         safe["action"] = action
     scope = raw.get("missing_scope")
-    if isinstance(scope, str) and _SCOPE_DETAIL_RE.match(scope):
+    if isinstance(scope, str) and _SCOPE_DETAIL_RE.fullmatch(scope):
         safe["missing_scope"] = scope
     for key in ("missing", "malformed"):
         values = raw.get(key)
         if isinstance(values, list) and len(values) <= 16 and all(
-                isinstance(v, str) and _ERROR_CODE_RE.match(v)
+                isinstance(v, str) and _ERROR_CODE_RE.fullmatch(v)
                 for v in values):
             safe[key] = list(values)
     return safe
@@ -310,8 +310,46 @@ _RELAY_WARNINGS = frozenset({
 
 
 def valid_subject_hash(value):
-    """Vrai si ``value`` est un hash L2 bien formé (64 hex minuscules)."""
-    return isinstance(value, str) and bool(_SUBJECT_HASH_RE.match(value))
+    """Vrai si ``value`` est un hash L2 bien formé (64 hex minuscules).
+
+    ``fullmatch`` et non ``match`` (F2, cycle16) : le ``$`` Python
+    matche aussi juste avant un newline final, donc ``match``
+    acceptait 64 hex + ``\n`` (65 caractères). Une liaison
+    non-canonique ainsi persistée refusait ensuite toutes les
+    commandes ``subject_unbound`` (panne totale auto-infligée).
+    Même correctif sur les autres regex de forme du relais
+    (``_ERROR_CODE_RE``, ``_ID_DETAIL_RE``, ``_SCOPE_DETAIL_RE``).
+    """
+    return isinstance(value, str) and bool(_SUBJECT_HASH_RE.fullmatch(value))
+
+
+def sanitized_relay_warnings(data):
+    """Motifs ``relay_warning(s)`` allowlistés d'une réponse/retour.
+
+    F3 (cycle16) : le motif nommé (pepper absent
+    ``subject_hash_unavailable``, sujet/file corrompus) n'était
+    surfacé qu'en idle ; à file non vide, le refus restait un
+    ``subject_unbound`` générique indiagnosticable. Cette fonction
+    est la seule extraction : allowlist stricte, dédupliquée,
+    ``relay_warning`` singulier d'abord, scan borné (le serveur
+    légitime en envoie au plus 3) — un motif inventé ou non-chaîne
+    est jeté, jamais recopié.
+    """
+    if not isinstance(data, dict):
+        return []
+    warnings = []
+    single = data.get("relay_warning")
+    if isinstance(single, str) and single in _RELAY_WARNINGS:
+        warnings.append(single)
+    raw = data.get("relay_warnings")
+    if isinstance(raw, list):
+        for item in raw[:16]:
+            if isinstance(item, str) and item in _RELAY_WARNINGS \
+                    and item not in warnings:
+                warnings.append(item)
+                if len(warnings) == len(_RELAY_WARNINGS):
+                    break
+    return warnings
 
 
 def fetch_subject_hash(device_id, token, opener=None):
@@ -387,7 +425,7 @@ def _l2_refusal(cmd, action, bound_subject_hash, now):
     return None
 
 
-def _l2_gate(cmd, action, bound_subject_hash, refresh_subject_hash, now):
+def _l2_gate(cmd, action, bound_subject_hash, refresh_subject_hash, now_fn):
     """Porte L2 complète : refus pur + au plus un refresh authentifié.
 
     Sur ``subject_unbound`` avec hash commande bien formé (appareil non
@@ -402,8 +440,15 @@ def _l2_gate(cmd, action, bound_subject_hash, refresh_subject_hash, now):
     échouer le refresh ne doit pas valoir vérification — c'était le
     downgrade lecture) ; la commande suivante, après le cooldown du
     service, retentera la liaison.
+
+    ``now_fn`` est ré-évalué après le refresh (F1, cycle16) : le
+    refresh est un appel réseau (timeout 30 s), juger avec l'horloge
+    figée d'avant laissait exécuter une commande expirée pendant le
+    refresh. Le re-jugement complet couvre expiration et fenêtre
+    +660 ; le refus initial ``invalid_command`` (+661) précède
+    toujours tout refresh.
     """
-    refusal = _l2_refusal(cmd, action, bound_subject_hash, now)
+    refusal = _l2_refusal(cmd, action, bound_subject_hash, now_fn())
     if refusal is None or refusal[0] != "subject_unbound":
         return refusal
     subject_hash = cmd.get("subject_hash")
@@ -415,8 +460,11 @@ def _l2_gate(cmd, action, bound_subject_hash, refresh_subject_hash, now):
     except Exception:
         refreshed = None
     if valid_subject_hash(refreshed):
-        return _l2_refusal(cmd, action, refreshed, now)
-    return refusal
+        return _l2_refusal(cmd, action, refreshed, now_fn())
+    # Refresh échoué après un appel réseau : re-juger à l'horloge
+    # fraîche aussi (expiration pendant le refresh = command_expired
+    # exact, pas subject_unbound périmé ; toujours fermé).
+    return _l2_refusal(cmd, action, bound_subject_hash, now_fn())
 
 
 def poll_once(device_id, token, execute, opener=None, *,
@@ -442,6 +490,7 @@ def poll_once(device_id, token, execute, opener=None, *,
         # Révocation signalée dans le corps (variante 200 du contrat) :
         # terminal, aucune commande — même présente — n'est exécutée.
         raise RelayError("device_revoked")
+    warnings = sanitized_relay_warnings(data)
     cmd = data.get("command")
     if cmd is None:
         commands = data.get("commands")
@@ -449,19 +498,10 @@ def poll_once(device_id, token, execute, opener=None, *,
             return {"status": "failed", "error": "invalid_command"}
         cmd = commands[0] if commands else None
         if cmd is None:
-            # Idle non silencieux (F2, agent-18 §3.2) : surfacer le
-            # motif serveur allowlisté (sujet/file corrompus, pepper
+            # Idle non silencieux (agent-18 §3.2) : surfacer le motif
+            # serveur allowlisté (sujet/file corrompus, pepper
             # absent) au lieu de le jeter — l'appelant distingue
             # « rien à faire » de « bloqué, réparation requise ».
-            warnings = []
-            raw = data.get("relay_warnings")
-            if isinstance(raw, list):
-                warnings = [w for w in raw
-                            if isinstance(w, str) and w in _RELAY_WARNINGS]
-            single = data.get("relay_warning")
-            if isinstance(single, str) and single in _RELAY_WARNINGS \
-                    and single not in warnings:
-                warnings.insert(0, single)
             idle = {"status": "idle"}
             if warnings:
                 idle["relay_warning"] = warnings[0]
@@ -504,8 +544,14 @@ def poll_once(device_id, token, execute, opener=None, *,
     elif not isinstance(args, dict):
         result, ok = {"error": {"code": "invalid_argument"}}, False
     elif (refusal := _l2_gate(cmd, action, bound_subject_hash,
-                               refresh_subject_hash, now_fn())) is not None:
+                               refresh_subject_hash, now_fn)) is not None:
         code, details = refusal
+        if warnings:
+            # F3 : motif nommé allowlisté joint au refus posté (pepper
+            # absent distingué d'un sujet étranger), jamais un motif
+            # inventé — ``warnings`` sort de sanitized_relay_warnings.
+            details = {**details, "relay_warning": warnings[0],
+                       "relay_warnings": warnings}
         result, ok = {"error": {"code": code, **details}}, False
     else:
         try:
@@ -526,4 +572,11 @@ def poll_once(device_id, token, execute, opener=None, *,
     _post("/yourcut/device/result",
           {"device_id": device_id, "command_id": command_id,
            "ok": ok, "result": result}, token=token, opener=opener)
-    return {"status": "done" if ok else "failed", "action": action}
+    outcome = {"status": "done" if ok else "failed", "action": action}
+    if warnings:
+        # F3 : l'opérateur local voit aussi le motif à file non vide
+        # (retour poll_once -> poll_loop -> heartbeat), pas seulement
+        # le résultat posté au serveur.
+        outcome["relay_warning"] = warnings[0]
+        outcome["relay_warnings"] = warnings
+    return outcome

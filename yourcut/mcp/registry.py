@@ -68,7 +68,12 @@ BUDGETS_HORS_COEUR = {"i": 5, "k": 2, "collab": 13, "systeme": 2,
                       # Multicam L16 : create/get branchés, budget 4
                       # (réserve switch/preview, jamais dans les 72).
                       "multicam": 4,
-                      "lottie": 2}  # L18 lottie_import/export
+                      "lottie": 2,  # L18 lottie_import/export
+                      # Audit MCP unique 2026-12-26 (demande Mahmoudi :
+                      # chaque commande YourCut utilisable via le MCP) :
+                      # surfaces CLI réelles sans outil (communauté,
+                      # dépôts, crédits/preuves, stock, sources).
+                      "cli": 8}
 
 READ = "quantum:yourcut:read"
 WRITE = "quantum:yourcut:write"
@@ -80,6 +85,7 @@ VERBES = frozenset({
     "generate", "synthesize", "check", "cancel", "delete", "import",
     "export",  # L18 lottie_export
     "revoke", "acquire", "release", "decide",  # collaboration (plan §5.3)
+    "search",  # stock_search (audit MCP 2026-12-26)
     "restore",  # archives seulement, voir valider_registre
 })
 # Noms du plan gelés tels quels malgré un verbe hors liste.
@@ -225,6 +231,15 @@ _HORS = [
     # approbation renforcee, hors coeur (budget 2).
     ("lottie_import", "hors_lottie", WRITE, "lottie"),
     ("lottie_export", "hors_lottie", WRITE, "lottie"),
+    # Surfaces CLI réelles branchées MCP (audit 2026-12-26).
+    ("community_item_list", "hors_cli", READ, "cli-communaute"),
+    ("community_item_get", "hors_cli", READ, "cli-communaute"),
+    ("asset_deposit_list", "hors_cli", READ, "cli-import"),
+    ("asset_credit_get", "hors_cli", READ, "cli-import"),
+    ("asset_proof_get", "hors_cli", READ, "cli-import"),
+    ("stock_search", "hors_cli", READ, "cli-stock"),
+    ("stock_import_create", "hors_cli", WRITE, "cli-stock"),
+    ("source_catalog_list", "hors_cli", READ, "cli-sources"),
     ("marketplace_item_list", "hors_k", READ, "K"),
     ("plugin_list", "hors_k", READ, "K"),
     ("system_capability_list", "hors_systeme", READ, "systeme"),
@@ -258,10 +273,35 @@ BRANCHES_HORS_COEUR = frozenset({
     "audio_bounce_create", "text_list", "text_get",
     "asset_proxy_status", "asset_proxy_create",
     "asset_proxy_toggle", "multicam_create", "multicam_get",
-    "lottie_import", "lottie_export"})
+    "lottie_import", "lottie_export",
+    # Audit MCP unique 2026-12-26 : les 17 candidats hors cœur
+    # (collab 13 + K 2 + système 2) et les 8 surfaces CLI sont
+    # branchés pour de vrai (extra_tools, magasin local).
+    "collab_member_list", "collab_member_update",
+    "collab_permission_check", "comment_create", "comment_list",
+    "comment_update", "share_link_create", "share_link_list",
+    "share_link_revoke", "collab_lock_acquire", "collab_lock_release",
+    "collab_review_create", "collab_review_decide",
+    "marketplace_item_list", "plugin_list",
+    "system_capability_list", "integration_account_list",
+    "community_item_list", "community_item_get",
+    "asset_deposit_list", "asset_credit_get", "asset_proof_get",
+    "stock_search", "stock_import_create", "source_catalog_list"})
 # Hors-coeur exposes en specs d'action serveur (patron asset_import),
 # pas en specs canoniques registry_tools : parite serveur ci-dessous.
-ACTION_HORS_COEUR = frozenset({"lottie_import", "lottie_export"})
+ACTION_HORS_COEUR = frozenset({
+    "lottie_import", "lottie_export",
+    # Specs d'action extra_tools (pas registry_tools) : même patron.
+    "collab_member_list", "collab_member_update",
+    "collab_permission_check", "comment_create", "comment_list",
+    "comment_update", "share_link_create", "share_link_list",
+    "share_link_revoke", "collab_lock_acquire", "collab_lock_release",
+    "collab_review_create", "collab_review_decide",
+    "marketplace_item_list", "plugin_list",
+    "system_capability_list", "integration_account_list",
+    "community_item_list", "community_item_get",
+    "asset_deposit_list", "asset_credit_get", "asset_proof_get",
+    "stock_search", "stock_import_create", "source_catalog_list"})
 BRANCHES_CANONIQUES = frozenset({
     "template_list", "preset_list", "qa_catalog_list", "qa_check",
     "qa_file_check", "render_estimate_size", "render_estimate_time",
@@ -406,7 +446,8 @@ def valider_registre(entrees=ENTREES, alias=ALIAS) -> list[str]:
     hors = Counter(e.zone for e in entrees if not e.coeur)
     caps = {"hors_i": 5, "hors_k": 2, "hors_systeme": 2,
             "hors_collab": 13, "hors_audio": 6, "hors_texte": 2,
-            "hors_proxy": 3, "hors_multicam": 4, "hors_lottie": 2}
+            "hors_proxy": 3, "hors_multicam": 4, "hors_lottie": 2,
+            "hors_cli": 8}
     for zone, cap in caps.items():
         if hors.get(zone, 0) > cap:
             erreurs.append(f"hors_coeur_hors_cap:{zone}={hors[zone]}>{cap}")

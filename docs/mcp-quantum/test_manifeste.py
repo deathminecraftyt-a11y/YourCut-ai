@@ -73,8 +73,8 @@ class TestManifeste(unittest.TestCase):
                     "yourcut.publish_metric_get", "yourcut.publish_update",
                     "yourcut.publish_cancel"):
             self.assertIn(nom, self.outils)
-        self.assertEqual(len(self.outils), 92)  # L15 + L16 + L18 Lottie : 85 -> 88 -> 90 -> 92
-        self.assertEqual(len(self.m["excluded_not_exposed"]), 17)
+        self.assertEqual(len(self.outils), 117)  # 92 + 25 audit MCP 2026-12-26  # L15 + L16 + L18 Lottie : 85 -> 88 -> 90 -> 92
+        self.assertEqual(len(self.m["excluded_not_exposed"]), 0)  # plus aucun exclu
 
     def test_noms_geles_et_hashes(self):
         for nom, o in self.outils.items():

@@ -1485,7 +1485,12 @@ TOOL_SPECS: list[dict[str, Any]] = [
                           "type": "object",
                           "properties": {
                               "kind": {"type": "string",
-                                       "maxLength": 64},
+                                       "enum": ["track_create", "track_mix", "track_input", "bus_create", "clip_import", "clip_gain", "fade_create", "insert_create", "insert_update", "insert_delete", "send_create", "send_update", "automation_set", "tempo_set", "marker_create", "midi_clip_create", "midi_note_create", "process_apply", "undo", "redo", "strip_update", "insert_bypass", "insert_move", "send_delete", "automation_write_range", "automation_clear", "automation_ducking", "midi_notes_create", "midi_step_pattern_create", "midi_note_edit", "midi_notes_delete", "midi_notes_move", "midi_notes_velocity", "midi_quantize", "midi_transpose", "midi_velocity_change", "midi_duration_change", "midi_remove_duplicates", "midi_split_notes", "instrument_set", "instrument_param_set", "instrument_transfer", "sampler_load", "sampler_clear", "meter_set", "key_change_create", "midi_import", "ducking_automation_create", "midi_export"],
+                                       "description": "Type "
+                                       "d'opération SoundCraft "
+                                       "(catalogue fermé ; paramètres "
+                                       "de chaque kind dans la "
+                                       "description de l'outil)."},
                               "track_kind": {"type": "string",
                                              "maxLength": 32},
                               "name": {"type": "string",

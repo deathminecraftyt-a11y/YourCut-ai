@@ -61,6 +61,15 @@ CANONICAL_READ_TOOLS = [
     "yourcut.audio_session_get", "yourcut.audio_plugin_list",
     "yourcut.audio_command_list",
     "yourcut.asset_proxy_status",  # L15 proxies, hors cœur proxy
+    # Audit MCP 2026-12-26 : 15 lectures extra (collab/K/système/CLI).
+    "yourcut.collab_member_list", "yourcut.collab_permission_check",
+    "yourcut.comment_list", "yourcut.share_link_list",
+    "yourcut.marketplace_item_list", "yourcut.plugin_list",
+    "yourcut.system_capability_list", "yourcut.integration_account_list",
+    "yourcut.community_item_list", "yourcut.community_item_get",
+    "yourcut.asset_deposit_list", "yourcut.asset_credit_get",
+    "yourcut.asset_proof_get", "yourcut.stock_search",
+    "yourcut.source_catalog_list",
 ]
 CANONICAL_WRITE_TOOLS = [
     "yourcut.audio_ducking_create",
@@ -82,6 +91,12 @@ CANONICAL_WRITE_TOOLS = [
     # L15 proxies natifs bundle, approbation renforcée.
     "yourcut.asset_proxy_create", "yourcut.asset_proxy_toggle",
     "yourcut.multicam_create",  # L16
+    # Audit MCP 2026-12-26 : 10 écritures extra approbation renforcée.
+    "yourcut.collab_member_update", "yourcut.comment_create",
+    "yourcut.comment_update", "yourcut.share_link_create",
+    "yourcut.share_link_revoke", "yourcut.collab_lock_acquire",
+    "yourcut.collab_lock_release", "yourcut.collab_review_create",
+    "yourcut.collab_review_decide", "yourcut.stock_import_create",
 ]
 CANONICAL_TOOLS = CANONICAL_READ_TOOLS + CANONICAL_WRITE_TOOLS
 # Adaptateurs médias candidats refusés par le registre gelé (cœur 72) :
@@ -261,7 +276,7 @@ class McpStdioTest(unittest.TestCase):
             {t["name"] for t in tools},
             set(READ_TOOLS + CANONICAL_READ_TOOLS
                 + CANONICAL_WRITE_TOOLS + WRITE_TOOLS))
-        self.assertEqual(len(tools), 92)  # L15 + L16 + L18 : 85 -> 88 -> 90 -> 92 signalé
+        self.assertEqual(len(tools), 117)  # 92 + 25 audit MCP 2026-12-26
         for name in MEDIA_REFUSED_TOOLS:
             self.assertNotIn(name, [t["name"] for t in tools])
         by_name = {t["name"]: t for t in tools}
@@ -333,7 +348,7 @@ class McpStdioTest(unittest.TestCase):
 
     def test_full_scope_lists_everything(self):
         tools = self.list_tools("--scope", "quantum:full")
-        self.assertEqual(len(tools), 92)  # L15 + L16 + L18 : 85 -> 88 -> 90 -> 92 signalé
+        self.assertEqual(len(tools), 117)  # 92 + 25 audit MCP 2026-12-26
 
     def test_no_scope_lists_nothing_and_refuses_calls(self):
         tools = self.list_tools("--scope", "")

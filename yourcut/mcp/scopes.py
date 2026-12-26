@@ -209,6 +209,28 @@ _WRITE_TOOLS = (
     "yourcut.project_snapshot", "yourcut.job_start",
     "yourcut.job_cancel",
 )
+# Audit MCP unique 2026-12-26 : 17 candidats hors cœur + 8 surfaces
+# CLI branchés (extra_tools). Lectures sans approbation, écritures en
+# approbation renforcée (voir _ENHANCED_TOOLS).
+_EXTRA_READ_TOOLS = (
+    "yourcut.collab_member_list", "yourcut.collab_permission_check",
+    "yourcut.comment_list", "yourcut.share_link_list",
+    "yourcut.marketplace_item_list", "yourcut.plugin_list",
+    "yourcut.system_capability_list",
+    "yourcut.integration_account_list",
+    "yourcut.community_item_list", "yourcut.community_item_get",
+    "yourcut.asset_deposit_list", "yourcut.asset_credit_get",
+    "yourcut.asset_proof_get", "yourcut.stock_search",
+    "yourcut.source_catalog_list",
+)
+_EXTRA_WRITE_TOOLS = (
+    "yourcut.collab_member_update", "yourcut.comment_create",
+    "yourcut.comment_update", "yourcut.share_link_create",
+    "yourcut.share_link_revoke", "yourcut.collab_lock_acquire",
+    "yourcut.collab_lock_release", "yourcut.collab_review_create",
+    "yourcut.collab_review_decide", "yourcut.stock_import_create",
+)
+
 # Approbation renforcée séparée (étape 8 §4.3) : import de fichiers,
 # rendu (envoi de médias possible), génération/clonage de voix,
 # export/publication, création de projet (aligné sur le niveau le plus
@@ -222,6 +244,8 @@ _ENHANCED_TOOLS = frozenset({
     # Canoniques écriture vagues 2+4 : génération/rendu média.
     # clip_speed_set/text_update restent en plan, comme clip_split.
     *_CANONICAL_ENHANCED_TOOLS,
+    # Écritures extra_tools (collab/partage/stock) : renforcée.
+    *_EXTRA_WRITE_TOOLS,
 })
 
 TOOL_SCOPES: Mapping[str, str] = MappingProxyType({
@@ -229,6 +253,8 @@ TOOL_SCOPES: Mapping[str, str] = MappingProxyType({
     **{name: SCOPE_READ for name in _CANONICAL_READ_TOOLS},
     **{name: SCOPE_WRITE for name in _WRITE_TOOLS},
     **{name: SCOPE_WRITE for name in _CANONICAL_WRITE_TOOLS},
+    **{name: SCOPE_READ for name in _EXTRA_READ_TOOLS},
+    **{name: SCOPE_WRITE for name in _EXTRA_WRITE_TOOLS},
 })
 # job_start/job_cancel : scope write, pas d'approbation de plan au
 # niveau outil — les kinds de jobs sensibles (voix/rendu) sont refusés

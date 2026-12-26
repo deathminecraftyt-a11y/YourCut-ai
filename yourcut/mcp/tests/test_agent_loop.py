@@ -489,13 +489,13 @@ class AgentLoopTest(unittest.TestCase):
         self.assertEqual(payload["status"], "succeeded", payload)
         self.assertEqual(payload["progress"], 1.0)
         self.assertEqual(payload["result"]["project_id"], "yc_demo")
-        # Kind inconnu : refus typé listant les kinds branchés.
+        # Kind hors liste fermée (audit 2026-12-26 : enum qa_report/
+        # render dans le schéma) : refus invalid_argument avant dispatch.
         payload, is_error = self.call("yourcut.job_start", {
             "kind": "voice_generate", "params": {},
             "idempotency_key": "v-1"})
         self.assertTrue(is_error)
-        self.assertEqual(payload["error"]["code"],
-                         "job_kind_not_available")
+        self.assertEqual(payload["error"]["code"], "invalid_argument")
 
 
 class JobManagerTest(unittest.TestCase):

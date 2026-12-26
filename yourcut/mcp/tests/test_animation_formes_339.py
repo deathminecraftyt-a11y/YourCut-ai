@@ -118,8 +118,8 @@ class TestOptionBSansNouvelOutil(unittest.TestCase):
                           props["effect_kind"]["enum"])
             for field in self.PARAMS:
                 self.assertIn(field, props, (name, field))
-        # Delta dispatch 0 : compteur registre inchangé (92).
-        self.assertEqual(registry.compteur()["branche_reel"], 92)
+        # Delta dispatch 0 : compteur registre inchangé (117 depuis audit MCP 2026-12-26).
+        self.assertEqual(registry.compteur()["branche_reel"], 117)
 
     def test_plan_canonique_milli_et_chaine(self):
         from yourcut.mcp.write_path import (

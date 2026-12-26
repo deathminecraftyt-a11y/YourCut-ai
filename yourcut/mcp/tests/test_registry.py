@@ -35,7 +35,7 @@ class RegistreTest(unittest.TestCase):
         # publish_* (paquet local + refus sans connecteur, aucune
         # publication réelle) ; transition/keyframe branchés en base
         # (35 base, 3 déclarés historiques voice/render/export).
-        self.assertEqual(c["branche_reel"], 92)  # + 5 hors I + 6 SoundCraft + 2 texte + 3 proxy (L15) + 2 multicam (L16) + 2 Lottie (L18)
+        self.assertEqual(c["branche_reel"], 117)  # 92 + 25 audit MCP 2026-12-26  # + 5 hors I + 6 SoundCraft + 2 texte + 3 proxy (L15) + 2 multicam (L16) + 2 Lottie (L18)
         self.assertEqual(c["branche_base"], 38)
         self.assertEqual(c["branche_canonique"], 34)
         self.assertEqual(c["declare_non_branche"], 0)
@@ -52,28 +52,19 @@ class RegistreTest(unittest.TestCase):
 
     def test_hors_coeur_jamais_dans_les_72(self):
         hors = [e for e in ENTREES if not e.coeur]
-        self.assertEqual(len(hors), 37)  # I5 + K2 + système2 + collab13 + audio6 + texte2 + proxy3 (L15) + multicam2 (L16) + lottie2 (L18)
+        self.assertEqual(len(hors), 45)  # 37 + 8 hors_cli audit 2026-12-26  # I5 + K2 + système2 + collab13 + audio6 + texte2 + proxy3 (L15) + multicam2 (L16) + lottie2 (L18)
         # Budget I plein (5/5) branché hors cœur : music + 3 QA
         # P0-3 + asset_scene_list P2-9.
-        self.assertEqual([e.nom for e in hors if e.registered],
-                         ["music_analyze", "qa_sync",
-                          "qa_freeze_check",
-                          "qa_contact_sheet_generate",
-                          "asset_scene_list",
-                          "audio_session_get", "audio_plugin_list",
-                          "audio_command_list",
-                          "audio_session_create",
-                          "audio_session_update",
-                          "audio_bounce_create",
-                          "text_list", "text_get",
-                          # L15 proxies hors cœur (budget 3).
-                          "asset_proxy_status",
-                          "asset_proxy_create",
-                          "asset_proxy_toggle",
-                          # L16 multicam hors cœur (budget 4).
-                          "multicam_create", "multicam_get",
-                          # L18 Lottie hors cœur (budget 2).
-                          "lottie_import", "lottie_export"])
+        # Tous les hors-cœur sont branchés depuis l'audit MCP
+        # 2026-12-26 (45 = 20 anciens + 17 candidats + 8 CLI).
+        registered = [e.nom for e in hors if e.registered]
+        self.assertEqual(len(registered), 45)
+        for nom in ("music_analyze", "collab_member_list",
+                    "marketplace_item_list", "plugin_list",
+                    "system_capability_list",
+                    "integration_account_list", "stock_search",
+                    "source_catalog_list"):
+            self.assertIn(nom, registered)
 
     def test_gel_enregistrement(self):
         self.assertTrue(
@@ -346,9 +337,9 @@ class MatriceStricteTest(unittest.TestCase):
                                1265, 1266, 1272, 1276, 1279, 1280, 1288, 1315, 1316, 1317,])
 
     def test_survente_detectee(self):
-        for outil in ("yourcut.collab_member_list",  # candidat hors cœur
-                      "yourcut.project_open",       # alias
-                      "yourcut.marketplace_item_list",  # candidat hors cœur
+        # collab/marketplace sont branchés depuis l'audit MCP
+        # 2026-12-26 : la survente se prouve sur alias + inconnu.
+        for outil in ("yourcut.project_open",       # alias
                       "yourcut.invente_get"):       # inconnu
             rapport = valider_matrice([{
                 "id": 9999, "status": "disponible_prouvee_ia",

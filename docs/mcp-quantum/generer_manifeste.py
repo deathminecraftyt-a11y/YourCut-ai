@@ -52,7 +52,8 @@ def _hash_json(obj) -> str:
 
 def construire() -> dict:
     specs = (list(tool_specs()) + server.JOB_READ_SPECS
-             + server.CANONICAL_TOOL_SPECS + server.WRITE_TOOL_SPECS)
+             + server.CANONICAL_TOOL_SPECS + server.WRITE_TOOL_SPECS
+             + server.EXTRA_TOOL_SPECS)
     par_nom = {}
     for spec in specs:
         if spec["name"] in par_nom:

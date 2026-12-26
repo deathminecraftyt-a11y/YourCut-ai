@@ -77,7 +77,8 @@ def specs_toutes() -> dict[str, dict[str, Any]]:
     from yourcut.mcp import server
 
     brut = (list(tool_specs()) + server.JOB_READ_SPECS
-            + server.CANONICAL_TOOL_SPECS + server.WRITE_TOOL_SPECS)
+            + server.CANONICAL_TOOL_SPECS + server.WRITE_TOOL_SPECS
+            + server.EXTRA_TOOL_SPECS)
     return {s["name"]: s for s in brut}
 
 

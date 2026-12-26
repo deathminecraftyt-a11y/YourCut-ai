@@ -21,21 +21,22 @@
   },
   "counts": {
     "by_approval": {
-      "enhanced": 30,
-      "none": 46,
+      "enhanced": 40,
+      "none": 61,
       "plan": 16
     },
     "by_scope": {
-      "quantum:yourcut:read": 42,
-      "quantum:yourcut:write": 50
+      "quantum:yourcut:read": 57,
+      "quantum:yourcut:write": 60
     },
     "registry": {
       "branche_base": 38,
       "branche_canonique": 34,
-      "branche_hors_coeur": 20,
-      "branche_reel": 92,
+      "branche_hors_coeur": 45,
+      "branche_reel": 117,
       "budgets_hors_coeur": {
         "audio": 6,
+        "cli": 8,
         "collab": 13,
         "i": 5,
         "k": 2,
@@ -51,6 +52,7 @@
       "formule": "72 = 38 + 12 + 19 + 1 + 2",
       "hors_coeur_reserve": {
         "hors_audio": 6,
+        "hors_cli": 8,
         "hors_collab": 13,
         "hors_i": 5,
         "hors_k": 2,
@@ -61,7 +63,7 @@
         "hors_texte": 2
       },
       "plafond_dur": 120,
-      "total_max_possible": 111,
+      "total_max_possible": 119,
       "zones": {
         "ad": 12,
         "base": 38,
@@ -70,7 +72,7 @@
         "normalisation": 1
       }
     },
-    "tools_exposed": 92
+    "tools_exposed": 117
   },
   "deployment": {
     "auth": "page d'auth Quantum unique (un compte, un consentement)",
@@ -101,128 +103,8 @@
     "tool_not_available": "outil non branché : refus typé, jamais de faux succès",
     "yourcut_not_linked": "aucun backend local lié : le dire, proposer l'appairage, rien inventer"
   },
-  "excluded_not_exposed": [
-    {
-      "name": "yourcut.collab_lock_acquire",
-      "scope_cible": "quantum:yourcut:write",
-      "statut": "candidat_hors_coeur",
-      "vague": "collab",
-      "zone": "hors_collab"
-    },
-    {
-      "name": "yourcut.collab_lock_release",
-      "scope_cible": "quantum:yourcut:write",
-      "statut": "candidat_hors_coeur",
-      "vague": "collab",
-      "zone": "hors_collab"
-    },
-    {
-      "name": "yourcut.collab_member_list",
-      "scope_cible": "quantum:yourcut:read",
-      "statut": "candidat_hors_coeur",
-      "vague": "collab",
-      "zone": "hors_collab"
-    },
-    {
-      "name": "yourcut.collab_member_update",
-      "scope_cible": "quantum:yourcut:write",
-      "statut": "candidat_hors_coeur",
-      "vague": "collab",
-      "zone": "hors_collab"
-    },
-    {
-      "name": "yourcut.collab_permission_check",
-      "scope_cible": "quantum:yourcut:read",
-      "statut": "candidat_hors_coeur",
-      "vague": "collab",
-      "zone": "hors_collab"
-    },
-    {
-      "name": "yourcut.collab_review_create",
-      "scope_cible": "quantum:yourcut:write",
-      "statut": "candidat_hors_coeur",
-      "vague": "collab",
-      "zone": "hors_collab"
-    },
-    {
-      "name": "yourcut.collab_review_decide",
-      "scope_cible": "quantum:yourcut:write",
-      "statut": "candidat_hors_coeur",
-      "vague": "collab",
-      "zone": "hors_collab"
-    },
-    {
-      "name": "yourcut.comment_create",
-      "scope_cible": "quantum:yourcut:write",
-      "statut": "candidat_hors_coeur",
-      "vague": "collab",
-      "zone": "hors_collab"
-    },
-    {
-      "name": "yourcut.comment_list",
-      "scope_cible": "quantum:yourcut:read",
-      "statut": "candidat_hors_coeur",
-      "vague": "collab",
-      "zone": "hors_collab"
-    },
-    {
-      "name": "yourcut.comment_update",
-      "scope_cible": "quantum:yourcut:write",
-      "statut": "candidat_hors_coeur",
-      "vague": "collab",
-      "zone": "hors_collab"
-    },
-    {
-      "name": "yourcut.integration_account_list",
-      "scope_cible": "quantum:yourcut:read",
-      "statut": "candidat_hors_coeur",
-      "vague": "systeme",
-      "zone": "hors_systeme"
-    },
-    {
-      "name": "yourcut.marketplace_item_list",
-      "scope_cible": "quantum:yourcut:read",
-      "statut": "candidat_hors_coeur",
-      "vague": "K",
-      "zone": "hors_k"
-    },
-    {
-      "name": "yourcut.plugin_list",
-      "scope_cible": "quantum:yourcut:read",
-      "statut": "candidat_hors_coeur",
-      "vague": "K",
-      "zone": "hors_k"
-    },
-    {
-      "name": "yourcut.share_link_create",
-      "scope_cible": "quantum:yourcut:write",
-      "statut": "candidat_hors_coeur",
-      "vague": "collab",
-      "zone": "hors_collab"
-    },
-    {
-      "name": "yourcut.share_link_list",
-      "scope_cible": "quantum:yourcut:read",
-      "statut": "candidat_hors_coeur",
-      "vague": "collab",
-      "zone": "hors_collab"
-    },
-    {
-      "name": "yourcut.share_link_revoke",
-      "scope_cible": "quantum:yourcut:write",
-      "statut": "candidat_hors_coeur",
-      "vague": "collab",
-      "zone": "hors_collab"
-    },
-    {
-      "name": "yourcut.system_capability_list",
-      "scope_cible": "quantum:yourcut:read",
-      "statut": "candidat_hors_coeur",
-      "vague": "systeme",
-      "zone": "hors_systeme"
-    }
-  ],
-  "manifest_sha256": "sha256:6301e2fd811936bcf63da1a08774959405d4f91cf7890acf9049e3ac9fcddf87",
+  "excluded_not_exposed": [],
+  "manifest_sha256": "sha256:83debe37bb82cc39bc401561fc0ef8acea7322e6b9708558d8842cb0751e0a34",
   "manifest_version": "1.0.0",
   "scopes": {
     "quantum:full": {
@@ -250,10 +132,48 @@
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "approval": "none",
+      "description_fr": "Bloc de crédits/attributions à publier pour le projet, généré depuis les preuves de licence des assets.",
+      "input_schema_sha256": "sha256:e11a325414cb300bb931cc7c84eb9b23b6e62308a81c19560e0da036431bb0a0",
+      "name": "yourcut.asset_credit_get",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "cli-import",
+        "zone": "hors_cli"
+      },
+      "scope": "quantum:yourcut:read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "approval": "none",
+      "description_fr": "Liste les fichiers déposés par l'utilisateur pour le projet (registre confiné), prêts pour yourcut.asset_import : asset_id, kind et sha256 exacts.",
+      "input_schema_sha256": "sha256:e11a325414cb300bb931cc7c84eb9b23b6e62308a81c19560e0da036431bb0a0",
+      "name": "yourcut.asset_deposit_list",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "cli-import",
+        "zone": "hors_cli"
+      },
+      "scope": "quantum:yourcut:read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Enregistre dans le projet un asset déjà déposé par l'utilisateur dans le registre confiné (CLI locale : yourcut import deposit), par asset_id, kind et sha256 exacts (jamais de chemin ni d'URL libre). Approbation renforcée par approval_request_id : premier appel = demande déposée avec les paramètres exacts validés (dépôt, kind et hash vérifiés avant), réappel après approbation humaine hors MCP = enregistrement unique (média copié dans le bundle, visible via asset_list). Probe/décodage vérifiés dès le dépôt ; asset non décodable refusé typé asset_undecodable avant toute demande d'approbation ; ffprobe absent = signalé non bloquant. kind=police : refus typé, aucun sniff de police.",
+      "description_fr": "Enregistre dans le projet un asset déjà déposé par l'utilisateur dans le registre confiné (CLI locale : yourcut import deposit), par asset_id, kind et sha256 exacts (jamais de chemin ni d'URL libre). Approbation renforcée par approval_request_id : premier appel = demande déposée avec les paramètres exacts validés (dépôt, kind et hash vérifiés avant), réappel après approbation humaine hors MCP = enregistrement unique (média copié dans le bundle, visible via asset_list). Probe/décodage vérifiés dès le dépôt ; asset non décodable refusé typé asset_undecodable avant toute demande d'approbation ; ffprobe absent = signalé non bloquant. kind=texte : SRT/WebVTT, sous-titres ASS et transcription horodatée (texte [HH:MM:SS.mmm] ou JSON words/segments), parsés en entier dès le dépôt (résumé des cues et pertes rapportées, sans le texte). kind=police : refus typé, aucun sniff de police.",
       "input_schema_sha256": "sha256:7547e95ee21fdc2b608fdde49feea4e82e7ef0648d94c798125df91bba37a20d",
       "name": "yourcut.asset_import",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
@@ -299,6 +219,25 @@
         "statut": "branche",
         "vague": "base",
         "zone": "base"
+      },
+      "scope": "quantum:yourcut:read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "approval": "none",
+      "description_fr": "Dossier de preuve licence / Content ID du projet (ou d'un asset), en JSON et markdown.",
+      "input_schema_sha256": "sha256:0f3afcff66fdc2f9b8912391364d2540dcdc14128609bb84fcce86645650a6f2",
+      "name": "yourcut.asset_proof_get",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "cli-import",
+        "zone": "hors_cli"
       },
       "scope": "quantum:yourcut:read"
     },
@@ -577,7 +516,7 @@
       },
       "approval": "enhanced",
       "description_fr": "Édition pro musique/son SoundCraft : lot ordonné d'opérations typées appliqué en une approbation. kinds: track_create{track_kind audio|aux|master|midi|instrument|vca|folder,name,format,instrument}, track_mix{track_id,volume_db,pan|pan_left+pan_right,mute,solo} (pan = balance stéréo/panner mono, pan_left/pan_right = panners explicites par canal, exclusifs de pan), track_input{track_id,input}, bus_create{name,format}, clip_import{asset_id,track_id,at_s}, clip_gain{clip_id,gain_db}, fade_create{clip_id,side in|out,length_samples,shape}, insert_create{track_id,slot,plugin_id,params}, insert_update{track_id,slot,params}, insert_delete{track_id,slot}, send_create{track_id,slot,bus,level_db,pre_fader}, send_update{track_id,slot,level_db}, automation_set{track_id,param,at_samples,value}, tempo_set{bpm,at_s}, marker_create{name,at_s}, midi_clip_create{track_id,start_samples,length_samples}, midi_note_create{clip_id,pitch,start_ticks,length_ticks,velocity,channel}, process_apply{process normalize|reverse|invert|gain|duplicate|time_stretch|pitch_shift|varispeed|speed_ramp|signal_generator|<plugin_id>,clip_id,params}, undo, redo, strip_update{track_id,volume_db,trim_db,pan,pan_index,mute,solo,solo_safe,phase_invert,automation_mode} (pan sans pan_index = balance stéréo/panner mono comme track_mix ; pan_index = canal explicite), insert_bypass{track_id,slot,bypass}, insert_move{track_id,from_slot,to_slot}, send_delete{track_id,slot}, automation_write_range{track_id,lane,value,start_samples,end_samples}, automation_clear{track_id,lane,start_samples,end_samples}, automation_ducking, midi_notes_create{clip_id,notes[]}, midi_step_pattern_create, midi_note_edit, midi_notes_delete/move/velocity{clip_id,indices}, midi_quantize{clip_ids,grid|grid_ticks,strength,swing}, midi_transpose{clip_ids,semitones}, midi_velocity_change{clip_ids,set|add|scale|min+max}, midi_duration_change{clip_ids,set_ticks|add_ticks|scale|legato_gap_ticks}, midi_remove_duplicates{clip_ids}, midi_split_notes{clip_ids,pitch_from,pitch_to,action select|split}, instrument_set/instrument_param_set/instrument_transfer, sampler_load{track_id,asset_id}, sampler_clear, meter_set, key_change_create, midi_import{asset_id}, ducking_automation_create{track_id,voice_track_id,amount_db}, midi_export{track_ids?} (artefact .mid confiné publié dans le bundle, id+sha256 dans artifacts, jamais de chemin de l'appelant). Ids piste/clip = ceux retournés par audio_session_get / engine_commands, jamais devinés. Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
-      "input_schema_sha256": "sha256:99dce5267ff9a58a3766fc4462cee1288f0dc75db8dbc61a4d2870c523d80e50",
+      "input_schema_sha256": "sha256:b00624987b37e46e16ac9869ad98f466e1088d5f0a6d42eaaf57d97c00ed70e8",
       "name": "yourcut.audio_session_update",
       "output_schema_sha256": "sha256:a8b7cd07e66ef53158cad393c94104e93c18a6131b3fa5bf86cb0ae11328c925",
       "registry": {
@@ -747,6 +686,139 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
+      "description_fr": "Pose un verrou d'édition collaboratif sur le projet ou une partie (évite deux montages en même temps). Refusé si un autre détenteur a un verrou vivant. Approbation renforcée.",
+      "input_schema_sha256": "sha256:c65f8c5105dd07a86de9eda7e5a833a34c45beaf8798c44646ecdd243179ede5",
+      "name": "yourcut.collab_lock_acquire",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "collab",
+        "zone": "hors_collab"
+      },
+      "scope": "quantum:yourcut:write"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "approval": "enhanced",
+      "description_fr": "Libère un verrou d'édition pris par holder_id. Approbation renforcée.",
+      "input_schema_sha256": "sha256:94a313ae66c257c4ad106e3a4fd5d04cc015147e3a88e74fe351b2e23daa4942",
+      "name": "yourcut.collab_lock_release",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "collab",
+        "zone": "hors_collab"
+      },
+      "scope": "quantum:yourcut:write"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "approval": "none",
+      "description_fr": "Liste les membres collaborateurs du projet et leur rôle (viewer, commenter, editor, admin), magasin local de l'appareil.",
+      "input_schema_sha256": "sha256:67d3ff2bb64aa2e95cb7745de02c7a09754211113c6702c3aea4b0108f02d653",
+      "name": "yourcut.collab_member_list",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "collab",
+        "zone": "hors_collab"
+      },
+      "scope": "quantum:yourcut:read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "approval": "enhanced",
+      "description_fr": "Ajoute ou modifie un membre collaborateur du projet, ou le retire (action=remove). Approbation renforcée sur l'appareil.",
+      "input_schema_sha256": "sha256:441a5ece02ebdfa1cd6626f558706c56649da57162cebc81937e4ffa6825bade",
+      "name": "yourcut.collab_member_update",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "collab",
+        "zone": "hors_collab"
+      },
+      "scope": "quantum:yourcut:write"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "approval": "none",
+      "description_fr": "Vérifie si un membre a le droit demandé sur le projet (read, comment, edit, admin) selon son rôle local.",
+      "input_schema_sha256": "sha256:767f09194afd5b647d2a3de891d0dbcbfa7e7fd124b6c34ee34ff02ee05b168d",
+      "name": "yourcut.collab_permission_check",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "collab",
+        "zone": "hors_collab"
+      },
+      "scope": "quantum:yourcut:read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "approval": "enhanced",
+      "description_fr": "Ouvre une demande de relecture du projet (titre + description) que d'autres membres décideront. Approbation renforcée.",
+      "input_schema_sha256": "sha256:bba624dec6aed4f8605187639d0b2134619a7ef35c8abe5c039eb3ad0c241ac7",
+      "name": "yourcut.collab_review_create",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "collab",
+        "zone": "hors_collab"
+      },
+      "scope": "quantum:yourcut:write"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "approval": "enhanced",
+      "description_fr": "Décide une demande de relecture : approuver, demander des changements ou rejeter. Approbation renforcée.",
+      "input_schema_sha256": "sha256:94b665d55ca97839507c398df4ff7dc3fa205995212373d1c7fbbaaa5a1e96c5",
+      "name": "yourcut.collab_review_decide",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "collab",
+        "zone": "hors_collab"
+      },
+      "scope": "quantum:yourcut:write"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "approval": "enhanced",
       "description_fr": "Correspondance couleur mesurée entre un asset et un asset de référence du projet : moyenne/écart-type par canal sur images échantillonnées à at_ms/reference_at_ms, transformée affine par canal (strength 0..1) matérialisée en LUT .cube puis appliquée (ffmpeg lut3d), artefact MP4/PNG + mesures avant/référence/après. Méthode statistique globale déclarée, pas un étalonnage perceptuel. Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
       "input_schema_sha256": "sha256:6dfe3b63a30e7257ba2bf4f792c8fe0a3878f092a3ae35a34b4c7d6512dfe9e9",
       "name": "yourcut.color_match_apply",
@@ -795,6 +867,101 @@
         "zone": "base"
       },
       "scope": "quantum:yourcut:write"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "approval": "enhanced",
+      "description_fr": "Ajoute un commentaire de relecture au projet, éventuellement attaché à un clip ou un instant. Approbation renforcée.",
+      "input_schema_sha256": "sha256:76d5419865525eb37979ef6bf8da5c5eca97f57ce583178d78ce862f8f9eabac",
+      "name": "yourcut.comment_create",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "collab",
+        "zone": "hors_collab"
+      },
+      "scope": "quantum:yourcut:write"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "approval": "none",
+      "description_fr": "Liste les commentaires de relecture du projet, du plus récent au plus ancien.",
+      "input_schema_sha256": "sha256:bddeaf3f754f611240a823aac3170bddac0d9d4967786dacb17bcedf2db43d12",
+      "name": "yourcut.comment_list",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "collab",
+        "zone": "hors_collab"
+      },
+      "scope": "quantum:yourcut:read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "approval": "enhanced",
+      "description_fr": "Modifie un commentaire : nouveau texte et/ou marqué résolu ou rouvert. Approbation renforcée.",
+      "input_schema_sha256": "sha256:6bedd0faccbc5b7ee7d8f72ed5c2623d46f515f95876967f12ba5f1d8258fbfd",
+      "name": "yourcut.comment_update",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "collab",
+        "zone": "hors_collab"
+      },
+      "scope": "quantum:yourcut:write"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "approval": "none",
+      "description_fr": "Détail d'un ajout communautaire local par son identifiant (commande CLI community show).",
+      "input_schema_sha256": "sha256:43314d71812b7bd543e7b82e94a8dff1fcfcf7aa6c3a1dc5358ee6789ac4e8cb",
+      "name": "yourcut.community_item_get",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "cli-communaute",
+        "zone": "hors_cli"
+      },
+      "scope": "quantum:yourcut:read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "approval": "none",
+      "description_fr": "Liste les ajouts communautaires locaux publiés, avec leur état d'installation (commande CLI community list).",
+      "input_schema_sha256": "sha256:3cfaf9af8e161f20ffca8ba4360f49a3376ebc3ebcd633733bcc537bf3121d1b",
+      "name": "yourcut.community_item_list",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "cli-communaute",
+        "zone": "hors_cli"
+      },
+      "scope": "quantum:yourcut:read"
     },
     {
       "annotations": {
@@ -953,6 +1120,25 @@
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "approval": "none",
+      "description_fr": "État honnête des comptes/intégrations connus de l'appareil (compte Quantum, connexion disponible ou non). Aucun secret, aucun e-mail.",
+      "input_schema_sha256": "sha256:d746974fa9afd5e951f76f9af38954b0ad7f436f2120dc974da65e5ee39f856f",
+      "name": "yourcut.integration_account_list",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "systeme",
+        "zone": "hors_systeme"
+      },
+      "scope": "quantum:yourcut:read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
         "readOnlyHint": false
       },
       "approval": "enhanced",
@@ -1033,7 +1219,7 @@
       },
       "approval": "none",
       "description_fr": "Démarre un job local long (kind allowlisté par le serveur, ex. qa_report) sans bloquer l'appel ; suivre avec job_status, annuler avec job_cancel, réordonner la file avec job_priority_set (priority initiale optionnelle -10..10, défaut 0). Jobs persistés (store local relu au redémarrage). Les kinds à approbation renforcée (render) sont refusés ici : passer par l'outil dédié approuvé (render_create).",
-      "input_schema_sha256": "sha256:16ec531bdd22dcc6c43b36339c943c9cf78784a7562701eaefa709f1db3c0a18",
+      "input_schema_sha256": "sha256:10424eed7f5a12f97a87b726d7398f5a12649dc55fde59caf9e46ab153f25f10",
       "name": "yourcut.job_start",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1181,6 +1367,25 @@
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "approval": "none",
+      "description_fr": "Liste les ajouts communautaires publiés dans le catalogue local (marketplace YourCut), filtrables par type et recherche.",
+      "input_schema_sha256": "sha256:1fb3671032fd01134d6265dc0895f8beb79d6e6ddb88c56c42b0fe1e3afde758",
+      "name": "yourcut.marketplace_item_list",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "K",
+        "zone": "hors_k"
+      },
+      "scope": "quantum:yourcut:read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
         "readOnlyHint": false
       },
       "approval": "enhanced",
@@ -1251,6 +1456,25 @@
         "zone": "base"
       },
       "scope": "quantum:yourcut:write"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "approval": "none",
+      "description_fr": "Liste les plugins YourCut connus de l'appareil : paquets déclarés et ajouts communautaires installés.",
+      "input_schema_sha256": "sha256:5ae6fe69b484d3333059c423a8f53910710245dfdbd49ee3ce03b8233d3503e4",
+      "name": "yourcut.plugin_list",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "K",
+        "zone": "hors_k"
+      },
+      "scope": "quantum:yourcut:read"
     },
     {
       "annotations": {
@@ -1762,6 +1986,139 @@
         "statut": "branche",
         "vague": "base",
         "zone": "base"
+      },
+      "scope": "quantum:yourcut:read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "approval": "enhanced",
+      "description_fr": "Crée un lien de partage local du projet (identifiant + jeton, hash seul stocké). Aucune URL publique : aucun serveur de partage n'existe encore, le résultat le dit. Approbation renforcée.",
+      "input_schema_sha256": "sha256:014bd93aa41c731697b195dbe08d39f1053b0513432232c397db32769081d538",
+      "name": "yourcut.share_link_create",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "collab",
+        "zone": "hors_collab"
+      },
+      "scope": "quantum:yourcut:write"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "approval": "none",
+      "description_fr": "Liste les liens de partage du projet (sans les jetons).",
+      "input_schema_sha256": "sha256:67d3ff2bb64aa2e95cb7745de02c7a09754211113c6702c3aea4b0108f02d653",
+      "name": "yourcut.share_link_list",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "collab",
+        "zone": "hors_collab"
+      },
+      "scope": "quantum:yourcut:read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "approval": "enhanced",
+      "description_fr": "Révoque un lien de partage du projet : son jeton cesse aussitôt de valoir. Approbation renforcée.",
+      "input_schema_sha256": "sha256:425ac25e1633279fba3c93dd44fc295a0a994da7858c38130906d31036d25d59",
+      "name": "yourcut.share_link_revoke",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "collab",
+        "zone": "hors_collab"
+      },
+      "scope": "quantum:yourcut:write"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "approval": "none",
+      "description_fr": "Catalogue typé des sources libres de droits (clips, musique, SFX) : statut réel de chacune, licence, accès. Lecture seule.",
+      "input_schema_sha256": "sha256:ecc41e9007fe9a7712e61474c7258c9f6b895e3ba10a827e74a3132fa762326d",
+      "name": "yourcut.source_catalog_list",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "cli-sources",
+        "zone": "hors_cli"
+      },
+      "scope": "quantum:yourcut:read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "approval": "enhanced",
+      "description_fr": "Importe un média libre trouvé par yourcut.stock_search : licence revérifiée à la source, téléchargement borné, dépôt dans le registre confiné avec preuve. Ensuite yourcut.asset_import l'enregistre dans le projet. Approbation renforcée.",
+      "input_schema_sha256": "sha256:d16da9871ea0d85711a24f0b4249d5f8b220fd9094e648e6c614f37017f89a6e",
+      "name": "yourcut.stock_import_create",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "cli-stock",
+        "zone": "hors_cli"
+      },
+      "scope": "quantum:yourcut:write"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "approval": "none",
+      "description_fr": "Cherche des médias libres de droits sans clé (Openverse, Wikimedia Commons) : vidéo, audio ou image, licence classée. Pixabay reste en pause.",
+      "input_schema_sha256": "sha256:aae64c593f43d0f6188bfcafae4eecdaa16a757b8b9dc9976fdd5e7a1c2e89bb",
+      "name": "yourcut.stock_search",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "cli-stock",
+        "zone": "hors_cli"
+      },
+      "scope": "quantum:yourcut:read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "approval": "none",
+      "description_fr": "Capacités réelles de l'appareil YourCut : outils branchés, moteurs présents (ffmpeg/ffprobe), version. Rien n'est promis qui ne soit mesuré.",
+      "input_schema_sha256": "sha256:d746974fa9afd5e951f76f9af38954b0ad7f436f2120dc974da65e5ee39f856f",
+      "name": "yourcut.system_capability_list",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "systeme",
+        "zone": "hors_systeme"
       },
       "scope": "quantum:yourcut:read"
     },

@@ -128,7 +128,7 @@ class AssetProxyTest(unittest.TestCase):
             "jsonrpc": "2.0", "id": self._mid,
             "method": "tools/list"})["result"]["tools"]
         names = {t["name"] for t in tools}
-        self.assertEqual(len(tools), 92)  # L15+L16+L18 : 85 -> 88 -> 90 -> 92
+        self.assertEqual(len(tools), 117)  # 92 + 25 audit MCP 2026-12-26
         for name in ("yourcut.asset_proxy_status",
                      "yourcut.asset_proxy_create",
                      "yourcut.asset_proxy_toggle"):

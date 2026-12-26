@@ -141,6 +141,8 @@ from yourcut.mcp.registry_tools import (
     tool_specs as _canonical_tool_specs,
 )
 from yourcut.mcp.write_path import WritePathError, parse_operations
+from yourcut.mcp.extra_tools import (
+    EXTRA_TOOL_SPECS, ExtraToolError, call_extra, validate_extra)
 from yourcut.mcp.scopes import (
     SCOPE_FULL,
     SCOPE_READ,
@@ -161,6 +163,7 @@ __all__ = [
     "WRITE_TOOL_SPECS",
     "JOB_READ_SPECS",
     "CANONICAL_TOOL_SPECS",
+    "EXTRA_TOOL_SPECS",
     "MEDIA_TOOL_SPECS",
     "MEDIA_REFUSED_BY_REGISTRY",
     "expand_scopes",
@@ -1083,8 +1086,70 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         SCOPE_WRITE, idempotent=True,
         properties={
             "kind": {"type": "string",
-                     "pattern": r"^[a-z][a-z0-9_]{0,63}$"},
-            "params": {"type": "object"},
+                     "enum": ["qa_report", "render"],
+                     "description": "Type de job : qa_report = rapport "
+                                    "QA du projet (params.project_id) ; "
+                                    "render = rendu, refusé ici car "
+                                    "approbation renforcée requise "
+                                    "(passer par yourcut.render_create)."},
+            "params": {"type": "object",
+                       "description": "Paramètres du job selon kind : "
+                                      "qa_report exige project_id "
+                                      "(render_id/report_id optionnels) ; "
+                                      "render (refusé ici, voir "
+                                      "render_create) accepte project_id, "
+                                      "preset_id, expected_revision et les "
+                                      "options de rendu ci-dessous.",
+                       "properties": {
+                           "project_id": _ID_SCHEMA,
+                           "render_id": _ID_SCHEMA,
+                           "report_id": _ID_SCHEMA,
+                           "preset_id": _ID_SCHEMA,
+                           "timeline_id": _ID_SCHEMA,
+                           "expected_revision": {
+                               "type": "integer", "minimum": 0,
+                               "description": "Révision attendue du "
+                                              "projet (render)."},
+                           "width": {"type": "integer", "minimum": 16,
+                                     "maximum": 7680,
+                                     "description": "Largeur paire du "
+                                                    "rendu (avec "
+                                                    "height)."},
+                           "height": {"type": "integer", "minimum": 16,
+                                      "maximum": 7680,
+                                      "description": "Hauteur paire du "
+                                                     "rendu (avec "
+                                                     "width)."},
+                           "fps_num": {"type": "integer", "minimum": 1,
+                                       "maximum": 1000,
+                                       "description": "Numérateur des "
+                                                      "images/seconde "
+                                                      "(avec fps_den)."},
+                           "fps_den": {"type": "integer", "minimum": 1,
+                                       "maximum": 1000,
+                                       "description": "Dénominateur des "
+                                                      "images/seconde "
+                                                      "(avec fps_num)."},
+                           "crf": {"type": "integer", "minimum": 12,
+                                   "maximum": 32,
+                                   "description": "Qualité vidéo CRF "
+                                                  "12..32 (render)."},
+                           "include_before_after": {
+                               "type": "boolean",
+                               "description": "Inclure l'aperçu "
+                                              "avant/après (render, "
+                                              "défaut vrai)."},
+                           "memory_budget_mb": {
+                               "type": "integer", "minimum": 64,
+                               "maximum": 65536,
+                               "description": "Plafond mémoire du "
+                                              "rendu en Mio."},
+                           "preset_sha256": {
+                               "type": "string",
+                               "pattern": "^[0-9a-f]{64}$",
+                               "description": "Empreinte SHA-256 du "
+                                              "preset (render)."}},
+                       "additionalProperties": False},
             "idempotency_key": {"type": "string", "minLength": 1,
                                 "maxLength": 256},
             "priority": {"type": "integer", "minimum": -10,
@@ -1191,7 +1256,7 @@ def _gate_specs(specs: Iterable[dict[str, Any]], *,
 # Les specs du serveur (lecture, jobs, canoniques, écriture) doivent
 # toutes passer la porte ; sinon le serveur ne démarre pas.
 _gate_specs(list(tool_specs()) + JOB_READ_SPECS + CANONICAL_TOOL_SPECS
-            + WRITE_TOOL_SPECS, strict=True)
+            + WRITE_TOOL_SPECS + EXTRA_TOOL_SPECS, strict=True)
 
 # Enregistrement des adaptateurs médias : les 7 specs candidates
 # passent la même porte. Seul voice_generate est au registre (déjà
@@ -1211,6 +1276,7 @@ _WRITE_BY_NAME = {spec["name"]: spec for spec in WRITE_TOOL_SPECS}
 _JOB_READ_BY_NAME = {spec["name"]: spec for spec in JOB_READ_SPECS}
 _READ_BY_NAME = {spec["name"]: spec for spec in tool_specs()}
 _CANONICAL_BY_NAME = {spec["name"]: spec for spec in CANONICAL_TOOL_SPECS}
+_EXTRA_BY_NAME = {spec["name"]: spec for spec in EXTRA_TOOL_SPECS}
 # Canoniques non branchés : aucun (34/34, REFUSAL_REASONS vide).
 # Le mécanisme reste pour tout futur canonique gelé avant son
 # adaptateur : scope du registre d'abord, refus typé ensuite.
@@ -1470,7 +1536,8 @@ class McpServer:
 
     def _visible_specs(self) -> list[dict[str, Any]]:
         all_specs = (list(_READ_BY_NAME.values()) + JOB_READ_SPECS
-                     + CANONICAL_TOOL_SPECS + WRITE_TOOL_SPECS)
+                     + CANONICAL_TOOL_SPECS + WRITE_TOOL_SPECS
+                     + EXTRA_TOOL_SPECS)
         # Porte du registre en défense en profondeur : même si une
         # spec hors registre entrait dans une liste ci-dessus, elle
         # ne serait jamais listée (les médias refusés n'y sont pas).
@@ -1602,6 +1669,8 @@ class McpServer:
                                "dans le profil YourCut.")
         if name in _READ_BY_NAME or name in _JOB_READ_BY_NAME:
             return self._call_read(msg_id, name, arguments)
+        if name in _EXTRA_BY_NAME:
+            return self._call_extra(msg_id, name, arguments)
         if name in _CANONICAL_BY_NAME:
             return self._call_canonical(msg_id, name, arguments)
         if name in _UNAVAILABLE_SCOPES:
@@ -1703,6 +1772,60 @@ class McpServer:
         except ReadToolError as exc:
             return self._tool_error(
                 msg_id, _ToolRefusal(exc.code, exc.message))
+        except Exception as exc:
+            print(f"yourcut-mcp: erreur interne {type(exc).__name__}",
+                  file=sys.stderr)
+            return self._tool_error(msg_id, _ToolRefusal(
+                "internal_error", "Erreur interne du serveur local."))
+        return self._tool_result(msg_id, payload, is_error=False)
+
+    # -- outils extra (collab/marketplace/CLI, audit 2026-12-26) -------------
+
+    def _call_extra(self, msg_id: Any, name: str,
+                    arguments: dict[str, Any]) -> dict[str, Any]:
+        """Lecture directe ; écriture en approbation renforcée signée.
+
+        Validation métier complète avant dépôt de la demande, puis
+        exécution unique après approbation humaine locale
+        (``approval_request_id``), rejeu par ``idempotency_key`` —
+        même patron que les écritures canoniques.
+        """
+        try:
+            decision = authorize_tool(name, self.granted_scopes)
+        except InsufficientScope as exc:
+            return self._tool_error(msg_id, _ToolRefusal(
+                exc.code, str(exc), missing_scope=exc.missing_scope))
+        if raw_argument_key(arguments) is not None:
+            return self._tool_error(msg_id, _ToolRefusal(
+                "raw_command_refused",
+                "Argument d'exécution brute refusé."))
+        forbidden = sorted(set(arguments) & _FORBIDDEN_ARG_KEYS)
+        if forbidden:
+            return self._tool_error(msg_id, _ToolRefusal(
+                "invalid_argument",
+                f"Argument(s) interdit(s) : {', '.join(forbidden)}. "
+                "L'approbation ne se déclare pas en paramètre."))
+        try:
+            params = validate_extra(self.root, name, arguments)
+            spec = _EXTRA_BY_NAME[name]
+            if spec["scope"] == SCOPE_READ:
+                payload = call_extra(self.root, name, params)
+            else:
+                payload = self.agent_loop.execute_approved_action(
+                    name.removeprefix("yourcut."), params,
+                    approval_request_id=arguments.get(
+                        "approval_request_id"),
+                    idempotency_key=arguments["idempotency_key"],
+                    executor=lambda: call_extra(
+                        self.root, name, params),
+                    tool=name,
+                    approval_level=decision.approval_level)
+        except ExtraToolError as exc:
+            return self._tool_error(
+                msg_id, _ToolRefusal(exc.code, exc.message_fr))
+        except AgentLoopError as exc:
+            return self._tool_error(msg_id, _ToolRefusal(
+                exc.code, exc.message, **exc.extra))
         except Exception as exc:
             print(f"yourcut-mcp: erreur interne {type(exc).__name__}",
                   file=sys.stderr)

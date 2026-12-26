@@ -22,15 +22,15 @@ def visible_names(granted, tools=ALL_TOOLS):
 
 
 class TestTable(unittest.TestCase):
-    def test_92_tools_42_read_50_write_scope(self):
-        self.assertEqual(len(TOOL_SCOPES), 92)  # L15 + L16 + L18 : 85 -> 88 -> 90 -> 92
+    def test_117_tools_57_read_60_write_scope(self):
+        self.assertEqual(len(TOOL_SCOPES), 117)  # 92 + 25 audit MCP 2026-12-26  # L15 + L16 + L18 : 85 -> 88 -> 90 -> 92
         reads = [n for n, s in TOOL_SCOPES.items() if s == SCOPE_READ]
         writes = [n for n, s in TOOL_SCOPES.items() if s == SCOPE_WRITE]
         # 14 lecture de base + job_status/job_list + 14 canoniques
         # lecture (dont publish_metric_get) + music_analyze hors cœur
         # + 3 SoundCraft DAW lecture + text_list/text_get (vague 2)
-        self.assertEqual(len(reads), 42)  # + asset_proxy_status (L15) + multicam_get (L16)
-        self.assertEqual(len(writes), 50)  # 45 + asset_proxy_create/toggle (L15) + multicam_create (L16) + lottie_import/export (L18) renforcés
+        self.assertEqual(len(reads), 57)  # 42 + 15 lectures extra  # + asset_proxy_status (L15) + multicam_get (L16)
+        self.assertEqual(len(writes), 60)  # 50 + 10 écritures extra renforcées  # 45 + asset_proxy_create/toggle (L15) + multicam_create (L16) + lottie_import/export (L18) renforcés
 
     def test_canonical_waves_read_write_rest_unlisted(self):
         for name in ("yourcut.template_list", "yourcut.preset_list",
@@ -168,7 +168,7 @@ class TestFilterToolsList(unittest.TestCase):
 
     def test_read_only_sees_no_write(self):
         names = visible_names([SCOPE_READ])
-        self.assertEqual(len(names), 42)  # + asset_proxy_status (L15) + multicam_get (L16)
+        self.assertEqual(len(names), 57)  # + asset_proxy_status (L15) + multicam_get (L16)
         self.assertNotIn("yourcut.plan_preview", names)
         self.assertNotIn("yourcut.timeline_apply_operations", names)
 

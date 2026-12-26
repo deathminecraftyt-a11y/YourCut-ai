@@ -806,9 +806,9 @@ test("sfxGuard + buildSfxUrl : Freesound CC0, NC/ND/SA/provenance refusés", () 
 });
 
 test("resolveStateBadge : état réel, jamais démo figée", () => {
-  assert.equal(resolveStateBadge({}).label, "Démo locale · lecture seule");
+  assert.equal(resolveStateBadge({}).label, "Éditeur local · projets démo");
   assert.equal(resolveStateBadge({ localMode: true }).label,
-    "Local sans compte · projets démo");
+    "Local sans compte · éditeur local");
   assert.equal(resolveStateBadge({ connected: true, localMode: true }).label,
     "Connecté à Quantum · projets démo locaux");
   assert.equal(resolveStateBadge({ paired: true }).label,

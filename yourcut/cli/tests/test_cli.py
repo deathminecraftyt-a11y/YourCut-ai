@@ -52,14 +52,17 @@ class TestCli(unittest.TestCase):
         code, payload = call_tool(self.root, WRITE,
                                   "yourcut.nimporte_quoi", {})
         self.assertEqual(payload["error"]["code"], "unknown_tool")
-        # 34/34 canoniques branchés : un candidat hors cœur réservé
-        # reste refusé honnêtement.
-        canonique = next(e for e in registry.ENTREES
-                         if e.statut == "candidat_hors_coeur")
+        # Tous les entrées du registre sont branchées (127 depuis
+        # les modes unifiés 2026-12-26) : plus aucun candidat
+        # réservé non branché, et un alias de migration reste
+        # refusé honnêtement (jamais un outil).
+        self.assertFalse(any(
+            e.statut == "candidat_hors_coeur"
+            for e in registry.ENTREES))
         code, payload = call_tool(self.root, WRITE,
-                                  canonique.nom_complet, {})
-        self.assertEqual(payload["error"]["code"],
-                         "not_registered_yet")
+                                  "yourcut.template_catalog", {})
+        self.assertEqual(code, 1)
+        self.assertEqual(payload["error"]["code"], "unknown_tool")
 
     def test_registry_coeur_72(self):
         self.assertEqual(registry.compteur()["coeur"], 72)

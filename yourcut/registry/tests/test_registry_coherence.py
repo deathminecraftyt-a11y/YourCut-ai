@@ -1,0 +1,179 @@
+"""Cohérence registre durable <-> code réel (2026-12-26).
+
+Échoue si :
+- une fonctionnalité codée (commande web ``yourcut/web/core.js``
+  ou outil MCP ``yourcut/mcp/modes_tools.py``) n'a pas d'entrée
+  dans ``yourcut/registry/features.json`` ;
+- un champ obligatoire manque ou un statut est hors vocabulaire
+  honnête ;
+- un chemin de code enregistré n'existe pas dans le repo ;
+- les paramètres du registre divergent des schémas MCP réels
+  (nom, type, requis, valeurs, défaut) ;
+- la commande CLI enregistrée n'est pas celle générée du
+  registre gelé, ou le manifeste CLI généré a dérivé.
+"""
+import json
+import re
+import unittest
+from pathlib import Path
+
+from yourcut.mcp import registry as registre_gele
+from yourcut.mcp.modes_tools import MODES_TOOL_SPECS, WEB_COMMANDS
+from yourcut.registry.generate_cli_manifest import construire
+
+REPO = Path(__file__).resolve().parents[3]
+REGISTRE = REPO / "yourcut" / "registry" / "features.json"
+
+CHAMPS = {"id", "mode", "description_fr", "code_paths",
+          "parameters", "cli_command", "cli_status", "mcp_tool",
+          "mcp_status", "web_command", "status", "proof",
+          "licence_provenance", "export"}
+STATUTS = {"codee_prouvee", "codee_non_prouvee", "placeholder",
+           "non_integree", "bloquee"}
+MODES = {"transverse", "montage", "animation", "sound", "photo",
+         "vfx", "capcut", "motion"}
+
+
+class RegistryCoherenceTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.data = json.loads(REGISTRE.read_text(encoding="utf-8"))
+        cls.features = cls.data["features"]
+        cls.par_id = {f["id"]: f for f in cls.features}
+
+    def test_schema_et_unicite(self):
+        self.assertEqual(self.data["schema"],
+                         "yourcut.feature-registry/1")
+        ids = [f["id"] for f in self.features]
+        self.assertEqual(len(ids), len(set(ids)),
+                         "ids dupliqués au registre")
+        self.assertEqual(len(ids), 18)
+
+    def test_champs_obligatoires_et_statuts(self):
+        for f in self.features:
+            with self.subTest(id=f.get("id")):
+                self.assertTrue(CHAMPS <= set(f),
+                                f"champs manquants : "
+                                f"{sorted(CHAMPS - set(f))}")
+                self.assertIn(f["mode"], MODES)
+                self.assertIn(f["status"], STATUTS)
+                self.assertTrue(f["description_fr"])
+                self.assertTrue(f["licence_provenance"])
+                self.assertTrue(f["export"])
+                for champ in ("date", "test", "resultat"):
+                    self.assertTrue(f["proof"].get(champ),
+                                    f"proof.{champ} manquant")
+                if f["mcp_tool"] is None:
+                    self.assertTrue(
+                        f["mcp_status"].startswith(
+                            ("a_brancher", "sans_objet")),
+                        "outil MCP absent non marqué honnêtement")
+                if f["cli_command"] is None:
+                    self.assertTrue(
+                        f["cli_status"].startswith(
+                            ("a_", "sans_objet")),
+                        "CLI absente non marquée honnêtement")
+
+    def test_chemins_code_existent(self):
+        for f in self.features:
+            for chemin in f["code_paths"]:
+                with self.subTest(id=f["id"], chemin=chemin):
+                    self.assertTrue(
+                        (REPO / chemin).exists(),
+                        f"chemin inexistant : {chemin}")
+
+    def test_outils_modes_enregistres(self):
+        outils_registre = {f["mcp_tool"] for f in self.features
+                           if f["mcp_tool"]}
+        outils_codes = {s["name"] for s in MODES_TOOL_SPECS}
+        self.assertEqual(outils_codes - outils_registre, set(),
+                         "outils MCP codés sans entrée registre")
+        # Chaque outil modes a son entrée propre prouvée.
+        prouvees = {f["mcp_tool"] for f in self.features
+                    if f["status"] == "codee_prouvee"}
+        self.assertEqual(prouvees, outils_codes)
+
+    def test_commandes_web_enregistrees(self):
+        core = REPO / "yourcut" / "web" / "core.js"
+        self.assertTrue(core.is_file(),
+                        "yourcut/web/core.js absent du repo")
+        texte = core.read_text(encoding="utf-8")
+        commandes = set(re.findall(
+            r"name:\s*'(yourcut\.[a-z_.]+)'", texte))
+        self.assertEqual(len(commandes), 10,
+                         f"commandes web trouvées : {commandes}")
+        enregistrees = {f["web_command"] for f in self.features
+                        if f["web_command"]}
+        self.assertEqual(commandes - enregistrees, set(),
+                         "commandes web codées sans entrée")
+        # Correspondance web -> MCP identique des deux côtés.
+        for f in self.features:
+            if f["web_command"] and f["status"] == "codee_prouvee":
+                self.assertEqual(
+                    WEB_COMMANDS[f["web_command"]], f["mcp_tool"])
+
+    def test_parametres_conformes_aux_schemas_mcp(self):
+        specs = {s["name"]: s for s in MODES_TOOL_SPECS}
+        for f in self.features:
+            if f["status"] != "codee_prouvee":
+                continue
+            spec = specs[f["mcp_tool"]]
+            schema = spec["inputSchema"]
+            with self.subTest(id=f["id"]):
+                self.assertEqual(
+                    [p["name"] for p in f["parameters"]],
+                    list(schema["properties"]),
+                    "paramètres registre != schéma MCP")
+                for p in f["parameters"]:
+                    reel = schema["properties"][p["name"]]
+                    self.assertEqual(p["type"], reel["type"])
+                    self.assertEqual(
+                        p["required"],
+                        p["name"] in schema["required"])
+                    self.assertEqual(p.get("values"),
+                                     reel.get("enum"))
+                    self.assertEqual(p["default"],
+                                     reel.get("default"))
+                    self.assertTrue(p["description_fr"])
+
+    def test_cli_generee_du_registre_gele(self):
+        entrees = {e.nom_complet: e
+                   for e in registre_gele.ENTREES}
+        for f in self.features:
+            if not f["cli_command"]:
+                continue
+            with self.subTest(id=f["id"]):
+                # yourcut <groupe> <action> --args '{}'
+                morceaux = f["cli_command"].split()
+                self.assertEqual(morceaux[0], "yourcut")
+                outil = f"yourcut.{morceaux[1]}_{morceaux[2]}"
+                self.assertIn(outil, entrees,
+                              "commande CLI hors registre gelé")
+                self.assertEqual(entrees[outil].statut, "branche")
+                if f["status"] == "codee_prouvee":
+                    self.assertEqual(outil, f["mcp_tool"])
+
+    def test_manifeste_cli_a_jour(self):
+        manifeste = json.loads(
+            (REPO / "yourcut" / "registry"
+             / "cli_manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifeste, construire())
+        self.assertEqual(manifeste["counts"]["features"], 18)
+        self.assertEqual(manifeste["counts"]["mcp_tools_wired"],
+                         10)
+
+    def test_licences_documentees(self):
+        texte = REGISTRE.read_text(encoding="utf-8")
+        for marqueur in ("CapCraft", "AGPL-3.0-or-later",
+                         "clean-room", "jub0t/Concat",
+                         "AbsentMotion", "Apache-2.0",
+                         "marque tierce"):
+            self.assertIn(marqueur, texte)
+        capcut = self.par_id["yc.capcut.clean_room_mvp"]
+        self.assertIn("CapCraft", capcut["description_fr"])
+        self.assertIn("Aucun code CapCraft ni Concat",
+                      capcut["description_fr"])
+
+
+if __name__ == "__main__":
+    unittest.main()

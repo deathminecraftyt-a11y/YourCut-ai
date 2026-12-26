@@ -1,0 +1,912 @@
+{
+  "schema": "yourcut.feature-registry/1",
+  "updated": "2026-12-26",
+  "description_fr": "Registre durable unique des fonctionnalités YourCut 7 modes : chaque fonctionnalité codée y a une entrée complète (id, mode, description, chemins code, paramètres, CLI, outil MCP, statut honnête, preuve datée, licence/provenance, export). Le test yourcut/registry/tests/test_registry_coherence.py échoue si un outil codé (yourcut/web/core.js ou yourcut/mcp/modes_tools.py) n'a pas d'entrée, si un champ obligatoire manque, ou si un chemin enregistré n'existe pas.",
+  "rules": [
+    "Toute fonctionnalité codée doit avoir une entrée ici, dans le même lot que le code.",
+    "Un seul MCP Quantum pour tout YourCut, jamais un MCP par mode ; export dans chaque mode, jamais un mode Export ; Montage central connecté.",
+    "Noms MCP du repo : plats canoniques yourcut.<objet>[_<qualificatif>]_<verbe> (registre gelé yourcut/mcp/registry.py) ; les commandes web yourcut/web/core.js gardent leurs noms à points, correspondance dans web_command/mcp_tool de chaque entrée.",
+    "YourCut CapCut, référence CapCraft (bearcraft-studios/capcraft-android, AGPL-3.0-or-later, bêta v0.0.4, Kotlin + Rust ; CapCraft crédite lui-même jub0t/Concat comme origine) : clean-room uniquement dans YourCut/Craft, ou module/processus séparé AGPL juridiquement propre décidé et documenté ici. Ne pas lire/copier le code AGPL de CapCraft ni de Concat.",
+    "AbsentMotion Apache-2.0 : reprise possible avec NOTICE/attribution et marquage des modifications.",
+    "Nom public « CapCut » = marque tierce : risque à traiter avant publication, nom interne de mode pour l'instant.",
+    "Distinguer code présent, intégré unifié et utilisable par Mahmoudi : une base desktop séparée n'est pas un mode utilisable sur tablette.",
+    "Statuts honnêtes : codee_prouvee, codee_non_prouvee, placeholder, non_integree, bloquee (avec raison dans proof)."
+  ],
+  "features": [
+    {
+      "id": "yc.modes.list",
+      "mode": "transverse",
+      "description_fr": "Lister les 7 modes YourCut et le mode actif",
+      "code_paths": [
+        "yourcut/mcp/modes_tools.py",
+        "yourcut/web/core.js",
+        "yourcut/mcp/tests/test_modes_tools.py"
+      ],
+      "parameters": [],
+      "cli_command": "yourcut mode list --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.mode_list",
+      "mcp_status": "branche_prouve",
+      "web_command": "yourcut.modes.list",
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-26",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_modes_tools",
+        "resultat": "5 tests OK : appel réel McpServer.handle de chaque outil (lectures directes, écritures approbation renforcée signée + réappel), refus typés, persistance .yourcut-unified-project.json"
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum) ; aucun code CapCraft (AGPL-3.0-or-later) ni Concat (AGPL, origine créditée par CapCraft) lu/copié — clean-room ; aucun code AbsentMotion (Apache-2.0) copié dans ce lot",
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.mode.switch",
+      "mode": "transverse",
+      "description_fr": "Changer de mode actif (bouton rond flottant)",
+      "code_paths": [
+        "yourcut/mcp/modes_tools.py",
+        "yourcut/web/core.js",
+        "yourcut/mcp/tests/test_modes_tools.py"
+      ],
+      "parameters": [
+        {
+          "name": "mode",
+          "type": "string",
+          "required": true,
+          "description_fr": "Mode YourCut : montage (central), animation, sound, photo, vfx, capcut ou motion.",
+          "values": [
+            "montage",
+            "animation",
+            "sound",
+            "photo",
+            "vfx",
+            "capcut",
+            "motion"
+          ],
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "description_fr": "Clé unique de cette écriture : réutilise exactement la même en cas de réessai pour ne pas créer de doublon.",
+          "max_length": 256,
+          "default": null
+        },
+        {
+          "name": "approval_request_id",
+          "type": "string",
+          "required": false,
+          "description_fr": "Identifiant de demande d'approbation reçu au premier appel ; réappelle avec les mêmes paramètres après approbation humaine dans YourCut.",
+          "max_length": 128,
+          "default": null
+        }
+      ],
+      "cli_command": "yourcut mode set --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.mode_set",
+      "mcp_status": "branche_prouve",
+      "web_command": "yourcut.mode.switch",
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-26",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_modes_tools",
+        "resultat": "5 tests OK : appel réel McpServer.handle de chaque outil (lectures directes, écritures approbation renforcée signée + réappel), refus typés, persistance .yourcut-unified-project.json"
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum) ; aucun code CapCraft (AGPL-3.0-or-later) ni Concat (AGPL, origine créditée par CapCraft) lu/copié — clean-room ; aucun code AbsentMotion (Apache-2.0) copié dans ce lot",
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.project.get",
+      "mode": "montage",
+      "description_fr": "Lire le projet central unifié 7 modes",
+      "code_paths": [
+        "yourcut/mcp/modes_tools.py",
+        "yourcut/web/core.js",
+        "yourcut/mcp/tests/test_modes_tools.py"
+      ],
+      "parameters": [],
+      "cli_command": "yourcut project unified_get --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.project_unified_get",
+      "mcp_status": "branche_prouve",
+      "web_command": "yourcut.project.get",
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-26",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_modes_tools",
+        "resultat": "5 tests OK : appel réel McpServer.handle de chaque outil (lectures directes, écritures approbation renforcée signée + réappel), refus typés, persistance .yourcut-unified-project.json"
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum) ; aucun code CapCraft (AGPL-3.0-or-later) ni Concat (AGPL, origine créditée par CapCraft) lu/copié — clean-room ; aucun code AbsentMotion (Apache-2.0) copié dans ce lot",
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.clip.add",
+      "mode": "montage",
+      "description_fr": "Ajouter un clip/élément au Montage central",
+      "code_paths": [
+        "yourcut/mcp/modes_tools.py",
+        "yourcut/web/core.js",
+        "yourcut/mcp/tests/test_modes_tools.py"
+      ],
+      "parameters": [
+        {
+          "name": "title",
+          "type": "string",
+          "required": false,
+          "description_fr": "Titre du clip (défaut : nom du mode source).",
+          "max_length": 200,
+          "default": null
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "required": false,
+          "description_fr": "Texte affiché par le clip.",
+          "max_length": 2000,
+          "default": ""
+        },
+        {
+          "name": "type",
+          "type": "string",
+          "required": false,
+          "description_fr": "Type d'élément du clip.",
+          "values": [
+            "element",
+            "title",
+            "scene",
+            "text",
+            "audio",
+            "image",
+            "video"
+          ],
+          "default": "element"
+        },
+        {
+          "name": "start",
+          "type": "number",
+          "required": false,
+          "description_fr": "Début en secondes sur la piste (défaut : après le dernier clip de la piste).",
+          "minimum": 0,
+          "maximum": 86400,
+          "default": null
+        },
+        {
+          "name": "duration",
+          "type": "number",
+          "required": false,
+          "description_fr": "Durée en secondes.",
+          "minimum": 0.1,
+          "maximum": 86400,
+          "default": 3
+        },
+        {
+          "name": "track",
+          "type": "string",
+          "required": false,
+          "description_fr": "Piste du Montage (défaut : A1 pour sound, V2 sinon).",
+          "values": [
+            "V1",
+            "V2",
+            "V3",
+            "A1",
+            "A2"
+          ],
+          "default": null
+        },
+        {
+          "name": "source_mode",
+          "type": "string",
+          "required": false,
+          "description_fr": "Mode d'origine de l'élément (défaut : mode actif).",
+          "values": [
+            "montage",
+            "animation",
+            "sound",
+            "photo",
+            "vfx",
+            "capcut",
+            "motion"
+          ],
+          "default": null
+        },
+        {
+          "name": "color",
+          "type": "string",
+          "required": false,
+          "description_fr": "Couleur du clip au format #rrggbb (défaut : couleur du mode).",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "default": null
+        },
+        {
+          "name": "params",
+          "type": "object",
+          "required": false,
+          "description_fr": "Paramètres libres de l'élément (couleur, easing, effet…), fusionnés avec ceux existants.",
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "description_fr": "Clé unique de cette écriture : réutilise exactement la même en cas de réessai pour ne pas créer de doublon.",
+          "max_length": 256,
+          "default": null
+        },
+        {
+          "name": "approval_request_id",
+          "type": "string",
+          "required": false,
+          "description_fr": "Identifiant de demande d'approbation reçu au premier appel ; réappelle avec les mêmes paramètres après approbation humaine dans YourCut.",
+          "max_length": 128,
+          "default": null
+        }
+      ],
+      "cli_command": "yourcut clip create --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.clip_create",
+      "mcp_status": "branche_prouve",
+      "web_command": "yourcut.clip.add",
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-26",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_modes_tools",
+        "resultat": "5 tests OK : appel réel McpServer.handle de chaque outil (lectures directes, écritures approbation renforcée signée + réappel), refus typés, persistance .yourcut-unified-project.json"
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum) ; aucun code CapCraft (AGPL-3.0-or-later) ni Concat (AGPL, origine créditée par CapCraft) lu/copié — clean-room ; aucun code AbsentMotion (Apache-2.0) copié dans ce lot",
+      "export": [
+        "webm",
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.clip.update",
+      "mode": "montage",
+      "description_fr": "Modifier un clip du Montage central",
+      "code_paths": [
+        "yourcut/mcp/modes_tools.py",
+        "yourcut/web/core.js",
+        "yourcut/mcp/tests/test_modes_tools.py"
+      ],
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Identifiant du clip (voir yourcut.project_unified_get).",
+          "max_length": 128,
+          "default": null
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": false,
+          "description_fr": "Nouveau titre du clip.",
+          "max_length": 200,
+          "default": null
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "required": false,
+          "description_fr": "Nouveau texte affiché.",
+          "max_length": 2000,
+          "default": null
+        },
+        {
+          "name": "start",
+          "type": "number",
+          "required": false,
+          "description_fr": "Nouveau début en secondes.",
+          "minimum": 0,
+          "maximum": 86400,
+          "default": null
+        },
+        {
+          "name": "duration",
+          "type": "number",
+          "required": false,
+          "description_fr": "Nouvelle durée en secondes.",
+          "minimum": 0.1,
+          "maximum": 86400,
+          "default": null
+        },
+        {
+          "name": "track",
+          "type": "string",
+          "required": false,
+          "description_fr": "Nouvelle piste du Montage.",
+          "values": [
+            "V1",
+            "V2",
+            "V3",
+            "A1",
+            "A2"
+          ],
+          "default": null
+        },
+        {
+          "name": "params",
+          "type": "object",
+          "required": false,
+          "description_fr": "Paramètres libres de l'élément (couleur, easing, effet…), fusionnés avec ceux existants.",
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "description_fr": "Clé unique de cette écriture : réutilise exactement la même en cas de réessai pour ne pas créer de doublon.",
+          "max_length": 256,
+          "default": null
+        },
+        {
+          "name": "approval_request_id",
+          "type": "string",
+          "required": false,
+          "description_fr": "Identifiant de demande d'approbation reçu au premier appel ; réappelle avec les mêmes paramètres après approbation humaine dans YourCut.",
+          "max_length": 128,
+          "default": null
+        }
+      ],
+      "cli_command": "yourcut clip update --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.clip_update",
+      "mcp_status": "branche_prouve",
+      "web_command": "yourcut.clip.update",
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-26",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_modes_tools",
+        "resultat": "5 tests OK : appel réel McpServer.handle de chaque outil (lectures directes, écritures approbation renforcée signée + réappel), refus typés, persistance .yourcut-unified-project.json"
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum) ; aucun code CapCraft (AGPL-3.0-or-later) ni Concat (AGPL, origine créditée par CapCraft) lu/copié — clean-room ; aucun code AbsentMotion (Apache-2.0) copié dans ce lot",
+      "export": [
+        "webm",
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.clip.delete",
+      "mode": "montage",
+      "description_fr": "Supprimer un clip du Montage central",
+      "code_paths": [
+        "yourcut/mcp/modes_tools.py",
+        "yourcut/web/core.js",
+        "yourcut/mcp/tests/test_modes_tools.py"
+      ],
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Identifiant du clip à supprimer.",
+          "max_length": 128,
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "description_fr": "Clé unique de cette écriture : réutilise exactement la même en cas de réessai pour ne pas créer de doublon.",
+          "max_length": 256,
+          "default": null
+        },
+        {
+          "name": "approval_request_id",
+          "type": "string",
+          "required": false,
+          "description_fr": "Identifiant de demande d'approbation reçu au premier appel ; réappelle avec les mêmes paramètres après approbation humaine dans YourCut.",
+          "max_length": 128,
+          "default": null
+        }
+      ],
+      "cli_command": "yourcut clip delete --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.clip_delete",
+      "mcp_status": "branche_prouve",
+      "web_command": "yourcut.clip.delete",
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-26",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_modes_tools",
+        "resultat": "5 tests OK : appel réel McpServer.handle de chaque outil (lectures directes, écritures approbation renforcée signée + réappel), refus typés, persistance .yourcut-unified-project.json"
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum) ; aucun code CapCraft (AGPL-3.0-or-later) ni Concat (AGPL, origine créditée par CapCraft) lu/copié — clean-room ; aucun code AbsentMotion (Apache-2.0) copié dans ce lot",
+      "export": [
+        "webm",
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.template.list",
+      "mode": "transverse",
+      "description_fr": "Lister les templates utilisables des 7 modes",
+      "code_paths": [
+        "yourcut/mcp/modes_tools.py",
+        "yourcut/web/core.js",
+        "yourcut/mcp/tests/test_modes_tools.py"
+      ],
+      "parameters": [
+        {
+          "name": "mode",
+          "type": "string",
+          "required": false,
+          "description_fr": "Ne lister que les templates de ce mode (optionnel).",
+          "values": [
+            "montage",
+            "animation",
+            "sound",
+            "photo",
+            "vfx",
+            "capcut",
+            "motion"
+          ],
+          "default": null
+        }
+      ],
+      "cli_command": "yourcut template unified_list --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.template_unified_list",
+      "mcp_status": "branche_prouve",
+      "web_command": "yourcut.template.list",
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-26",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_modes_tools",
+        "resultat": "5 tests OK : appel réel McpServer.handle de chaque outil (lectures directes, écritures approbation renforcée signée + réappel), refus typés, persistance .yourcut-unified-project.json"
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum) ; aucun code CapCraft (AGPL-3.0-or-later) ni Concat (AGPL, origine créditée par CapCraft) lu/copié — clean-room ; aucun code AbsentMotion (Apache-2.0) copié dans ce lot",
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.template.apply",
+      "mode": "transverse",
+      "description_fr": "Ouvrir un template dans son mode, texte/paramètres modifiés, sans enregistrer",
+      "code_paths": [
+        "yourcut/mcp/modes_tools.py",
+        "yourcut/web/core.js",
+        "yourcut/mcp/tests/test_modes_tools.py"
+      ],
+      "parameters": [
+        {
+          "name": "template_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Identifiant du template unifié (voir yourcut.template_unified_list).",
+          "values": [
+            "titre-royal",
+            "short-hook",
+            "motion-logo",
+            "miniature",
+            "vfx-particules",
+            "sound-beat",
+            "montage-intro"
+          ],
+          "default": null
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": false,
+          "description_fr": "Titre du brouillon (défaut : nom du template).",
+          "max_length": 200,
+          "default": null
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "required": false,
+          "description_fr": "Texte modifié (défaut : texte du template).",
+          "max_length": 2000,
+          "default": null
+        },
+        {
+          "name": "duration",
+          "type": "number",
+          "required": false,
+          "description_fr": "Durée en secondes (défaut : durée du template).",
+          "minimum": 0.1,
+          "maximum": 86400,
+          "default": null
+        },
+        {
+          "name": "params",
+          "type": "object",
+          "required": false,
+          "description_fr": "Paramètres libres de l'élément (couleur, easing, effet…), fusionnés avec ceux existants.",
+          "default": null
+        }
+      ],
+      "cli_command": "yourcut template apply --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.template_apply",
+      "mcp_status": "branche_prouve",
+      "web_command": "yourcut.template.apply",
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-26",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_modes_tools",
+        "resultat": "5 tests OK : appel réel McpServer.handle de chaque outil (lectures directes, écritures approbation renforcée signée + réappel), refus typés, persistance .yourcut-unified-project.json"
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum) ; aucun code CapCraft (AGPL-3.0-or-later) ni Concat (AGPL, origine créditée par CapCraft) lu/copié — clean-room ; aucun code AbsentMotion (Apache-2.0) copié dans ce lot",
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.template.add_to_montage",
+      "mode": "montage",
+      "description_fr": "Appliquer un template et ajouter le résultat au Montage",
+      "code_paths": [
+        "yourcut/mcp/modes_tools.py",
+        "yourcut/web/core.js",
+        "yourcut/mcp/tests/test_modes_tools.py"
+      ],
+      "parameters": [
+        {
+          "name": "template_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Identifiant du template unifié (voir yourcut.template_unified_list).",
+          "values": [
+            "titre-royal",
+            "short-hook",
+            "motion-logo",
+            "miniature",
+            "vfx-particules",
+            "sound-beat",
+            "montage-intro"
+          ],
+          "default": null
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": false,
+          "description_fr": "Titre du clip créé (défaut : nom du template).",
+          "max_length": 200,
+          "default": null
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "required": false,
+          "description_fr": "Texte modifié (défaut : texte du template).",
+          "max_length": 2000,
+          "default": null
+        },
+        {
+          "name": "duration",
+          "type": "number",
+          "required": false,
+          "description_fr": "Durée en secondes (défaut : durée du template).",
+          "minimum": 0.1,
+          "maximum": 86400,
+          "default": null
+        },
+        {
+          "name": "params",
+          "type": "object",
+          "required": false,
+          "description_fr": "Paramètres libres de l'élément (couleur, easing, effet…), fusionnés avec ceux existants.",
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "description_fr": "Clé unique de cette écriture : réutilise exactement la même en cas de réessai pour ne pas créer de doublon.",
+          "max_length": 256,
+          "default": null
+        },
+        {
+          "name": "approval_request_id",
+          "type": "string",
+          "required": false,
+          "description_fr": "Identifiant de demande d'approbation reçu au premier appel ; réappelle avec les mêmes paramètres après approbation humaine dans YourCut.",
+          "max_length": 128,
+          "default": null
+        }
+      ],
+      "cli_command": "yourcut template montage_create --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.template_montage_create",
+      "mcp_status": "branche_prouve",
+      "web_command": "yourcut.template.add_to_montage",
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-26",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_modes_tools",
+        "resultat": "5 tests OK : appel réel McpServer.handle de chaque outil (lectures directes, écritures approbation renforcée signée + réappel), refus typés, persistance .yourcut-unified-project.json"
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum) ; aucun code CapCraft (AGPL-3.0-or-later) ni Concat (AGPL, origine créditée par CapCraft) lu/copié — clean-room ; aucun code AbsentMotion (Apache-2.0) copié dans ce lot",
+      "export": [
+        "webm",
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.export.describe",
+      "mode": "transverse",
+      "description_fr": "Décrire les formats d'export de chaque mode",
+      "code_paths": [
+        "yourcut/mcp/modes_tools.py",
+        "yourcut/web/core.js",
+        "yourcut/mcp/tests/test_modes_tools.py"
+      ],
+      "parameters": [
+        {
+          "name": "mode",
+          "type": "string",
+          "required": false,
+          "description_fr": "Mode dont décrire l'export (défaut : mode actif du projet unifié).",
+          "values": [
+            "montage",
+            "animation",
+            "sound",
+            "photo",
+            "vfx",
+            "capcut",
+            "motion"
+          ],
+          "default": null
+        }
+      ],
+      "cli_command": "yourcut export format_list --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.export_format_list",
+      "mcp_status": "branche_prouve",
+      "web_command": "yourcut.export.describe",
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-26",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_modes_tools",
+        "resultat": "5 tests OK : appel réel McpServer.handle de chaque outil (lectures directes, écritures approbation renforcée signée + réappel), refus typés, persistance .yourcut-unified-project.json"
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum) ; aucun code CapCraft (AGPL-3.0-or-later) ni Concat (AGPL, origine créditée par CapCraft) lu/copié — clean-room ; aucun code AbsentMotion (Apache-2.0) copié dans ce lot",
+      "export": [
+        "webm",
+        "png",
+        "wav",
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.ui.floating_mode_button",
+      "mode": "transverse",
+      "description_fr": "Bouton rond flottant déplaçable, position mémorisée, panneau des 7 modes",
+      "code_paths": [
+        "yourcut/web/index.html",
+        "yourcut/web/app.js",
+        "yourcut/web/editor.js",
+        "yourcut/web/styles.css",
+        "yourcut/web/core.js"
+      ],
+      "parameters": [],
+      "parameters_note": "Position du bouton mémorisée côté navigateur (localStorage), aucun paramètre MCP ; le changement de mode passe par yourcut.mode_set",
+      "cli_command": "yourcut mode set --args '{}'",
+      "cli_status": "branchee_generee_via_mode_set",
+      "mcp_tool": "yourcut.mode_set",
+      "mcp_status": "branche_prouve",
+      "web_command": "yourcut.mode.switch",
+      "status": "codee_non_prouvee",
+      "proof": {
+        "date": "2026-12-26",
+        "test": "intégration web en parallèle (autre lot)",
+        "resultat": "code présent dans yourcut/web ; non testé sur appareil par ce lot registre/MCP/CLI"
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum) ; aucun code CapCraft (AGPL-3.0-or-later) ni Concat (AGPL, origine créditée par CapCraft) lu/copié — clean-room ; aucun code AbsentMotion (Apache-2.0) copié dans ce lot",
+      "export": [
+        "webm",
+        "png (Photo)",
+        "wav (Sound)",
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.montage.timeline_edit",
+      "mode": "montage",
+      "description_fr": "Timeline centrale : clips éditables titre/texte/début/durée, dupliquer/couper/supprimer",
+      "code_paths": [
+        "yourcut/web/editor.js",
+        "yourcut/web/core.js",
+        "yourcut/mcp/modes_tools.py"
+      ],
+      "parameters": [],
+      "parameters_note": "Paramètres des clips : voir yc.clip.add / yc.clip.update / yc.clip.delete",
+      "cli_command": "yourcut clip update --args '{}'",
+      "cli_status": "branchee_generee_via_clip_update",
+      "mcp_tool": "yourcut.clip_update",
+      "mcp_status": "branche_prouve",
+      "web_command": "yourcut.clip.update",
+      "status": "codee_non_prouvee",
+      "proof": {
+        "date": "2026-12-26",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_modes_tools",
+        "resultat": "partie MCP prouvée (clip_create/update/delete) ; timeline web non testée sur appareil par ce lot"
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum) ; aucun code CapCraft (AGPL-3.0-or-later) ni Concat (AGPL, origine créditée par CapCraft) lu/copié — clean-room ; aucun code AbsentMotion (Apache-2.0) copié dans ce lot",
+      "export": [
+        "webm",
+        "png (Photo)",
+        "wav (Sound)",
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.capcut.clean_room_mvp",
+      "mode": "capcut",
+      "description_fr": "YourCut CapCut : réimplémentation propre clean-room, projet de référence CapCraft (bearcraft-studios/capcraft-android, réimplémentation open source de CapCut Android, Kotlin + Rust, bêta v0.0.4, AGPL-3.0-or-later ; CapCraft crédite lui-même jub0t/Concat comme origine). Aucun code CapCraft ni Concat lu/copié",
+      "code_paths": [
+        "yourcut/web/editor.js",
+        "yourcut/web/core.js",
+        "yourcut/mcp/modes_tools.py"
+      ],
+      "parameters": [],
+      "parameters_note": "Templates du mode : voir yc.template.apply (template short-hook)",
+      "cli_command": "yourcut template montage_create --args '{}'",
+      "cli_status": "branchee_generee_via_template_montage_create",
+      "mcp_tool": "yourcut.template_montage_create",
+      "mcp_status": "branche_prouve",
+      "web_command": "yourcut.template.add_to_montage",
+      "status": "codee_non_prouvee",
+      "proof": {
+        "date": "2026-12-26",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_modes_tools",
+        "resultat": "template short-hook listé/appliqué via MCP ; parité fonctionnelle CapCraft non prouvée, MVP seulement"
+      },
+      "licence_provenance": "Référence CapCraft AGPL-3.0-or-later (crédite jub0t/Concat) : clean-room uniquement dans YourCut/Craft, ou module/processus séparé AGPL juridiquement propre décidé et documenté ici. Aucun code AGPL lu/copié dans ce lot. Risque nom : « CapCut » est une marque tierce, nom interne de mode pour l'instant, à traiter avant publication (nom public propre ou usage descriptif validé)",
+      "export": [
+        "webm",
+        "png (Photo)",
+        "wav (Sound)",
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.motion.keyframes_easing",
+      "mode": "motion",
+      "description_fr": "YourCut Motion : keyframes/easing/interpolation adaptés des concepts AbsentMotion, aucun code copié dans ce lot",
+      "code_paths": [
+        "yourcut/web/core.js",
+        "yourcut/web/editor.js",
+        "yourcut/mcp/modes_tools.py"
+      ],
+      "parameters": [],
+      "parameters_note": "Easing des templates : voir yc.template.apply (template motion-logo, easing elastic)",
+      "cli_command": "yourcut template apply --args '{}'",
+      "cli_status": "branchee_generee_via_template_apply",
+      "mcp_tool": "yourcut.template_apply",
+      "mcp_status": "branche_prouve",
+      "web_command": "yourcut.template.apply",
+      "status": "codee_non_prouvee",
+      "proof": {
+        "date": "2026-12-26",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_modes_tools",
+        "resultat": "template motion-logo appliqué et ajouté au Montage via MCP ; moteur keyframes complet non prouvé"
+      },
+      "licence_provenance": "AbsentMotion Apache-2.0 : reprise possible avec NOTICE/attribution et marquage des modifications ; aucun code copié dans ce lot, concepts seulement",
+      "export": [
+        "webm",
+        "png (Photo)",
+        "wav (Sound)",
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.android.apk_shell",
+      "mode": "transverse",
+      "description_fr": "Coquille Android WebView, import système, export Téléchargements/YourCut",
+      "code_paths": [
+        "android/app/src/main/java/org/quantum/yourcut/MainActivity.java",
+        "android/app/src/main/AndroidManifest.xml",
+        "android/README.md"
+      ],
+      "parameters": [],
+      "parameters_note": "Aucun paramètre MCP/CLI ; coquille d'exécution du site unifié",
+      "cli_command": null,
+      "cli_status": "sans_objet_coquille_android",
+      "mcp_tool": null,
+      "mcp_status": "sans_objet_coquille_android",
+      "web_command": null,
+      "status": "non_integree",
+      "proof": {
+        "date": "2026-12-26",
+        "test": "intégration Android en parallèle (autre lot)",
+        "resultat": "code présent dans android/ ; build/appareil non vérifiés par ce lot registre/MCP/CLI"
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum) ; aucun code CapCraft (AGPL-3.0-or-later) ni Concat (AGPL, origine créditée par CapCraft) lu/copié — clean-room ; aucun code AbsentMotion (Apache-2.0) copié dans ce lot",
+      "export": [
+        "webm",
+        "png (Photo)",
+        "wav (Sound)",
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.base.filmcraft",
+      "mode": "montage",
+      "description_fr": "Base Montage existante FilmCraft modifié : code présent dans le repo, pas encore page/mode unifié YourCut ni APK",
+      "code_paths": [
+        "craft/filmcraft",
+        "craft/filmcraft/Cargo.toml"
+      ],
+      "parameters": [],
+      "parameters_note": "À inventorier depuis les crates/CLI Craft lors du branchement unifié ; les outils MCP Craft existants sont au registre gelé yourcut/mcp/registry.py",
+      "cli_command": null,
+      "cli_status": "a_mapper_cli_craft_existante",
+      "mcp_tool": null,
+      "mcp_status": "a_brancher_mcp_quantum_unique_via_ce_registre",
+      "web_command": null,
+      "status": "non_integree",
+      "proof": {
+        "date": "2026-12-26",
+        "test": "vérification lecture seule GitHub main 85b775f + présence locale craft/",
+        "resultat": "code présent confirmé ; intégré unifié et utilisable par Mahmoudi non prouvés"
+      },
+      "licence_provenance": "Base Craft modifiée YourCut ; règles craft/soundcraft/AGENTS.md : ne pas lire/copier de code GPL/LGPL/AGPL d'un autre produit (CapCraft/Concat AGPL : clean-room)",
+      "export": [
+        "exports Craft existants à relier à l'export de chaque mode"
+      ]
+    },
+    {
+      "id": "yc.base.effectcraft",
+      "mode": "animation",
+      "description_fr": "Base Animation/Effets existante EffectCraft modifié : code présent, pas encore intégré unifié",
+      "code_paths": [
+        "craft/effectcraft",
+        "craft/effectcraft/Cargo.toml"
+      ],
+      "parameters": [],
+      "parameters_note": "À inventorier depuis les crates/CLI Craft lors du branchement unifié ; les outils MCP Craft existants sont au registre gelé yourcut/mcp/registry.py",
+      "cli_command": null,
+      "cli_status": "a_mapper_cli_craft_existante",
+      "mcp_tool": null,
+      "mcp_status": "a_brancher_mcp_quantum_unique_via_ce_registre",
+      "web_command": null,
+      "status": "non_integree",
+      "proof": {
+        "date": "2026-12-26",
+        "test": "vérification lecture seule GitHub main 85b775f + présence locale craft/",
+        "resultat": "code présent confirmé ; intégré unifié et utilisable par Mahmoudi non prouvés"
+      },
+      "licence_provenance": "Base Craft modifiée YourCut ; règles craft/soundcraft/AGENTS.md : ne pas lire/copier de code GPL/LGPL/AGPL d'un autre produit (CapCraft/Concat AGPL : clean-room)",
+      "export": [
+        "exports Craft existants à relier à l'export de chaque mode"
+      ]
+    },
+    {
+      "id": "yc.base.soundcraft",
+      "mode": "sound",
+      "description_fr": "Base Sound/Audio existante SoundCraft modifié : code présent, pas encore intégré unifié",
+      "code_paths": [
+        "craft/soundcraft",
+        "craft/soundcraft/Cargo.toml"
+      ],
+      "parameters": [],
+      "parameters_note": "À inventorier depuis les crates/CLI Craft lors du branchement unifié ; les outils MCP Craft existants sont au registre gelé yourcut/mcp/registry.py",
+      "cli_command": null,
+      "cli_status": "a_mapper_cli_craft_existante",
+      "mcp_tool": null,
+      "mcp_status": "a_brancher_mcp_quantum_unique_via_ce_registre",
+      "web_command": null,
+      "status": "non_integree",
+      "proof": {
+        "date": "2026-12-26",
+        "test": "vérification lecture seule GitHub main 85b775f + présence locale craft/",
+        "resultat": "code présent confirmé ; intégré unifié et utilisable par Mahmoudi non prouvés"
+      },
+      "licence_provenance": "Base Craft modifiée YourCut ; règles craft/soundcraft/AGENTS.md : ne pas lire/copier de code GPL/LGPL/AGPL d'un autre produit (CapCraft/Concat AGPL : clean-room)",
+      "export": [
+        "exports Craft existants à relier à l'export de chaque mode"
+      ]
+    }
+  ]
+}

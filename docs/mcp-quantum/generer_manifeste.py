@@ -6,9 +6,10 @@ YourCut est déployé dans le MCP Quantum unique (au 2026-12-23
 92 yourcut.* = 85 dispatch + 7 méta relais côté serveur MCP,
 hors manifeste). Ce manifeste décrit 92 dispatch (L15 proxies
 asset_proxy_* + L16 multicam_create/multicam_get + L18 Lottie
-lottie_import/lottie_export, 85 -> 88 -> 90 -> 92) :
-99 yourcut.* / 206 total après le
-prochain déploiement + bump de guide, pas avant. Ce script ne déploie rien,
+lottie_import/lottie_export, 85 -> 88 -> 90 -> 92) ; depuis,
+117 dispatch (audit MCP 2026-12-26) puis 127 (10 outils des
+7 modes unifiés, 2026-12-26) en local, à déployer avec bump de
+guide, pas avant. Ce script ne déploie rien,
 n'ouvre aucun réseau et ne contient aucun secret. Le manifeste est
 DÉRIVÉ des sources de vérité locales (registre, table des scopes,
 specs du serveur local) — jamais recopié à la main. Toute dérive
@@ -53,7 +54,8 @@ def _hash_json(obj) -> str:
 def construire() -> dict:
     specs = (list(tool_specs()) + server.JOB_READ_SPECS
              + server.CANONICAL_TOOL_SPECS + server.WRITE_TOOL_SPECS
-             + server.EXTRA_TOOL_SPECS)
+             + server.EXTRA_TOOL_SPECS
+             + server.MODES_TOOL_SPECS)
     par_nom = {}
     for spec in specs:
         if spec["name"] in par_nom:

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="YourCut AI by Quantum — PWA : projets démo locaux, ajouts et preuves sur cet appareil, connexion optionnelle au compte Quantum (OAuth PKCE, tokens en mémoire seule), responsive téléphone, tablette et bureau.">
+  <meta name="description" content="YourCut AI by Quantum — PWA : éditeur unifié 7 modes (Montage central, Animation, Sound, Photo & Design, VFX & 3D, YourCut CapCut, YourCut Motion), templates utilisables, export dans chaque mode, projets démo, connexion optionnelle au compte Quantum (OAuth PKCE, tokens en mémoire seule), responsive téléphone, tablette et bureau.">
   <meta name="theme-color" content="#1d4ed8">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,7 +14,9 @@
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" sizes="180x180">
   <link rel="stylesheet" href="styles.css">
+  <script src="core.js" defer></script>
   <script src="app.js" defer></script>
+  <script src="editor.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Aller au contenu</a>
@@ -34,13 +36,13 @@
         <img class="brand-logo" src="icons/icon.svg" alt="" width="40" height="40">
         <div class="brand-text">
           <p class="brand-name">YourCut <span>AI by Quantum</span></p>
-          <p class="brand-sub">Projets démo locaux · Quantum optionnel</p>
+          <p class="brand-sub">Éditeur 7 modes · Quantum optionnel</p>
         </div>
       </div>
       <div class="topbar-actions">
         <span class="badge badge-readonly" id="state-badge" role="status"
-              title="Projets démo locaux en lecture seule ; la connexion Quantum (vue Quantum) est optionnelle et explicite">
-          <span class="badge-dot" aria-hidden="true"></span><span id="state-badge-text">Démo locale · lecture seule</span>
+              title="Éditeur 7 modes et projet sur cet appareil ; projets démo en lecture seule ; la connexion Quantum (vue Quantum) est optionnelle et explicite">
+          <span class="badge-dot" aria-hidden="true"></span><span id="state-badge-text">Éditeur local · projets démo</span>
         </span>
         <button id="install-btn" class="btn btn-glass" type="button" hidden>Installer</button>
         <button id="theme-btn" class="btn btn-glass btn-icon" type="button"
@@ -57,13 +59,13 @@
          expanded >=840px = drawer permanent. Même DOM, CSS seul. -->
     <nav class="app-nav glass" aria-label="Navigation principale">
       <p class="nav-section" aria-hidden="true">Studio</p>
+      <button class="nav-item" type="button" data-view="editor">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 4h16a1 1 0 0 1 1 1v3H3V5a1 1 0 0 1 1-1Zm-1 6h9v3H3v-3Zm11 0h7v3h-7v-3ZM3 15h13v3H3v-3Zm15 0h3v3h-3v-3Z"/></svg>
+        <span class="nav-label">Éditeur</span>
+      </button>
       <button class="nav-item is-active" type="button" data-view="projects" aria-current="page">
         <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 5a2 2 0 0 1 2-2h4v18H6a2 2 0 0 1-2-2V5Zm8-2h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6V3Zm2 4v3h4V7h-4Zm0 5v3h4v-3h-4Z"/></svg>
         <span class="nav-label">Projets</span>
-      </button>
-      <button class="nav-item" type="button" data-view="timeline">
-        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3 5h18v3H3V5Zm0 5.5h11v3H3v-3Zm0 5.5h15v3H3v-3Z"/></svg>
-        <span class="nav-label">Montage</span>
       </button>
       <p class="nav-section" aria-hidden="true">Bibliothèque</p>
       <button class="nav-item" type="button" data-view="templates">
@@ -128,14 +130,100 @@
         </p>
       </section>
 
-      <!-- ===== Vue Montage (id interne timeline, lien #timeline conservé) ===== -->
+      <!-- ===== Vue Éditeur unifié 7 modes =====
+           Vrai éditeur local : Montage central connecté, bouton rond
+           flottant déplaçable (position mémorisée), templates
+           utilisables, export dans chaque mode. Aucun mode IA/MCP ni
+           Export séparé. Projet en localStorage sur cet appareil.
+           YourCut CapCut : réimplémentation propre clean-room inspirée
+           de CapCraft (AGPL-3.0-or-later, crédite jub0t/Concat), aucun
+           code AGPL lu ni copié. YourCut Motion : concepts AbsentMotion, aucun
+           code copié. Logique : core.js + editor.js. -->
+      <section id="view-editor" class="view" aria-labelledby="editor-title" hidden>
+        <div class="view-head">
+          <div>
+            <h1 id="editor-title">Éditeur YourCut — 7 modes, un seul projet</h1>
+            <p class="lead">Montage central connecté : crée dans Animation,
+              Sound, Photo &amp; Design, VFX &amp; 3D, YourCut CapCut ou
+              YourCut Motion, puis le résultat revient ici comme clip
+              éditable. Change de mode avec le bouton rond flottant
+              (glisse-le où tu veux, sa position est mémorisée).
+              <span id="ed-mode-label">YourCut Montage</span></p>
+          </div>
+          <span class="badge">Projet sur cet appareil</span>
+        </div>
+
+        <div class="yc-toolbar glass">
+          <label class="btn btn-glass yc-file-btn">Importer un média
+            <input id="ed-import" type="file" accept="video/*,image/*,audio/*" multiple hidden>
+          </label>
+          <button id="ed-export" class="btn btn-primary" type="button">Exporter ce mode</button>
+          <button id="ed-project-json" class="btn btn-glass" type="button">Projet JSON</button>
+        </div>
+
+        <div class="yc-card glass" aria-label="Aperçu éditeur">
+          <div class="yc-head"><span id="ed-stage-mode">YourCut Montage</span><span id="ed-time">0.0s</span></div>
+          <div id="ed-stage" class="yc-stage yc-ratio-16-9">
+            <canvas id="ed-canvas" width="1280" height="720"></canvas>
+            <video id="ed-video" playsinline hidden></video>
+            <img id="ed-image" alt="" hidden>
+          </div>
+          <div class="yc-transport">
+            <button id="ed-play" class="btn btn-primary btn-icon" type="button" aria-label="Lecture ou pause">▶</button>
+            <input id="ed-scrub" type="range" min="0" max="1000" value="0" aria-label="Position de lecture">
+            <label class="visually-hidden" for="ed-ratio">Format</label>
+            <select id="ed-ratio" class="yc-select"><option>16:9</option><option>9:16</option><option>1:1</option></select>
+          </div>
+        </div>
+
+        <div class="yc-card glass" id="ed-panel" aria-live="polite"></div>
+
+        <div class="yc-card glass">
+          <div class="yc-head"><div><h2>Templates utilisables</h2>
+            <p>Clic → bon mode → modifier → ajouter au Montage → exporter.</p></div></div>
+          <div id="ed-templates" class="yc-template-grid"></div>
+        </div>
+
+        <div class="yc-card glass" aria-label="Timeline Montage centrale">
+          <div class="yc-head"><h2>Montage central</h2>
+            <button id="ed-add-text" class="btn btn-glass" type="button">+ Texte</button></div>
+          <div id="ed-tracks"></div>
+          <div id="ed-clip-editor" class="yc-clip-editor"></div>
+        </div>
+
+        <div class="yc-card glass">
+          <div class="yc-head"><h2>MCP global</h2><span id="ed-mcp-status">commandes locales prêtes</span></div>
+          <p>Le MCP n'est pas un mode : les mêmes commandes
+            (<code>yourcut.*</code>) pilotent les 7 modes, ici en local
+            dans la page. Test réel :</p>
+          <button id="ed-mcp-test" class="btn btn-glass" type="button">Tester template → Montage via MCP</button>
+          <pre id="ed-mcp-out" class="yc-pre"></pre>
+        </div>
+        <p class="yc-credit">Based on YourCut AI by Quantum, created by Nlox ·
+          YourCut CapCut : réimplémentation propre clean-room inspirée de
+          CapCraft (qui crédite jub0t/Concat), aucun code AGPL copié · YourCut Motion : concepts adaptés d'AbsentMotion
+          (Apache-2.0), aucun code copié. Export vidéo WebM de l'aperçu,
+          PNG (Photo), WAV (Sound) ou JSON projet, depuis chaque mode.</p>
+
+        <button id="ed-fab" type="button" aria-label="Changer de mode" aria-haspopup="dialog">▦</button>
+        <div id="ed-popover" class="yc-popover" role="dialog" aria-label="Choisir un mode" hidden>
+          <div class="yc-head"><strong>Modes YourCut</strong>
+            <button id="ed-close-modes" class="btn btn-glass btn-icon" type="button" aria-label="Fermer">×</button></div>
+          <div id="ed-mode-grid"></div>
+          <p>Glisse le bouton rond où tu veux. Sa position est mémorisée.</p>
+        </div>
+        <div id="ed-toast" class="yc-toast" role="status"></div>
+      </section>
+
+      <!-- ===== Vue Montage démo (id interne timeline, lien #timeline conservé) ===== -->
       <section id="view-timeline" class="view" aria-labelledby="timeline-title" hidden>
         <div class="view-head">
           <div>
             <h1 id="timeline-title">Montage</h1>
             <p class="lead" id="timeline-lead">Sélectionnez un projet démo pour voir ses pistes.</p>
           </div>
-          <span class="badge badge-readonly">Lecture seule</span>
+          <span class="badge badge-readonly">Démo · lecture seule</span>
+          <button class="btn btn-primary" type="button" data-goto-editor>Ouvrir le vrai éditeur</button>
         </div>
 
         <div class="timeline-layout">
@@ -191,6 +279,8 @@
           <button class="chip" type="button" data-template-category="lower-third" aria-pressed="false">Bandeaux bas</button>
           <button class="chip" type="button" data-template-category="outro" aria-pressed="false">Outros</button>
         </div>
+        <p class="lead">Catalogue de référence. Pour créer pour de vrai :
+            <button class="btn btn-primary" type="button" data-goto-editor>Templates utilisables dans l'Éditeur</button></p>
         <p id="templates-status" class="status-line" role="status"></p>
         <div id="templates-grid" class="templates-grid"></div>
         <p id="templates-empty" class="empty glass" hidden>Aucun modèle dans cette catégorie.</p>
@@ -715,9 +805,12 @@
         <div class="view-head">
           <div>
             <h1 id="about-title">À propos</h1>
-            <p class="lead">Une vitrine PWA statique : les projets démo vivent dans un
-              fichier JSON local, en lecture seule, et l'application fonctionne
-              hors-ligne après la première visite. La vue Quantum permet en plus,
+            <p class="lead">PWA statique avec un vrai éditeur local 7 modes
+              (vue Éditeur : Montage central, templates utilisables, export
+              dans chaque mode, projet sur cet appareil) ; les projets démo
+              vivent dans un fichier JSON local, en lecture seule, et
+              l'application fonctionne hors-ligne après la première visite.
+              La vue Quantum permet en plus,
               seulement si vous le choisissez, de connecter votre compte Quantum
               (OAuth PKCE, tokens en mémoire seule) ; hors ce choix explicite,
               aucune donnée n'est envoyée.</p>
@@ -760,7 +853,7 @@
   </div>
 
   <noscript>
-    <p class="noscript">YourCut démo a besoin de JavaScript pour lire les projets d'exemple locaux.
+    <p class="noscript">YourCut a besoin de JavaScript pour l'éditeur et les projets d'exemple locaux.
       Aucune donnée n'est envoyée : tout reste sur votre appareil.</p>
   </noscript>
 </body>

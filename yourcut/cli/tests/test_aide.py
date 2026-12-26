@@ -2,7 +2,7 @@
 
 Anti-dérive : le hash de chaque inputSchema affiché par l'aide est
 recalculé (même _hash_json que docs/mcp-quantum/generer_manifeste.py)
-et comparé au manifeste déployé ; chaque paramètre des 92 specs (85 + 3 asset_proxy_* L15 + 2 multicam_* L16 + 2 Lottie L18) doit
+et comparé au manifeste déployé ; chaque paramètre des 127 specs (92 + 25 audit MCP 2026-12-26 + 10 modes unifiés 2026-12-26) doit
 apparaître dans l'aide de son outil, aucun oubli silencieux.
 """
 
@@ -44,13 +44,13 @@ class TestAideParParametre(unittest.TestCase):
     def setUpClass(cls):
         cls.specs = specs_toutes()
 
-    def test_92_outils_1008_parametres(self):
-        self.assertEqual(len(self.specs), 92)
+    def test_127_outils_1152_parametres(self):
+        self.assertEqual(len(self.specs), 127)
         params = sum(len(s["inputSchema"].get("properties") or {})
                      for s in self.specs.values())
         requis = sum(len(s["inputSchema"].get("required") or [])
                      for s in self.specs.values())
-        self.assertEqual((params, requis), (1008, 301))  # +14 L18, +2 audio_session_get (midi_clip_id, include_time_ops)
+        self.assertEqual((params, requis), (1152, 370))  # 1008/301 à 92 outils, +25 extra, +10 modes
 
     @unittest.skipUnless(MANIFESTE.exists(),
                          "manifeste absent du paquet installé")
@@ -107,9 +107,9 @@ class TestAideParParametre(unittest.TestCase):
         self.assertIn("yourcut.color_update", texte)
         self.assertIn("yourcut tools list", texte)
 
-    def test_catalogue_enrichi_parite_92(self):
+    def test_catalogue_enrichi_parite_127(self):
         catalog = command_catalog()
-        self.assertEqual(len(catalog), 92)
+        self.assertEqual(len(catalog), 127)
         self.assertEqual({c["tool"] for c in catalog},
                          set(self.specs))
         for entree in catalog:
@@ -135,7 +135,7 @@ class TestAideParParametre(unittest.TestCase):
                       ligne)
 
 
-    def test_descriptions_parite_1008(self):
+    def test_descriptions_parite_1152(self):
         from yourcut.cli.aide import description_param
         from yourcut.cli.descriptions_params import (
             DESCRIPTIONS_PAR_NOM, DESCRIPTIONS_PAR_OUTIL)
@@ -148,9 +148,11 @@ class TestAideParParametre(unittest.TestCase):
                 self.assertTrue(
                     description_param(nom, param, sch),
                     f"{nom}.{param} sans glose")
-        self.assertEqual(total, 1008)
-        self.assertEqual(noms - {"operations"},
-                         set(DESCRIPTIONS_PAR_NOM))
+        self.assertEqual(total, 1152)
+        # Le glossaire historique couvre les noms des 92 premiers
+        # outils ; les paramètres extra/modes portent leur
+        # description FR dans le schéma (glose vérifiée ci-dessus).
+        self.assertTrue(set(DESCRIPTIONS_PAR_NOM) <= noms)
         self.assertEqual(set(DESCRIPTIONS_PAR_OUTIL),
                          {("yourcut.audio_session_update",
                            "operations")})

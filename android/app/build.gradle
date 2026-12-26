@@ -1,0 +1,51 @@
+plugins { id 'com.android.application' }
+
+// Signature de test stable (optionnelle) : si un keystore de debug local
+// existe à android/yourcut-debug.keystore (hors Git, voir README), l'APK
+// debug est signé avec lui, ce qui permet de mettre à jour l'app installée
+// sans la désinstaller. Le mot de passe jetable vient de la variable
+// d'environnement YOURCUT_DEBUG_KEYSTORE_PASSWORD, jamais du dépôt.
+// Sans keystore local, Gradle retombe sur la signature debug par défaut
+// de la machine (signature différente : désinstaller l'ancienne version
+// avant d'installer celle-ci).
+def debugKeystore = file('../yourcut-debug.keystore')
+def debugKeystorePassword = System.getenv('YOURCUT_DEBUG_KEYSTORE_PASSWORD')
+
+android {
+    namespace 'org.quantum.yourcut'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'org.quantum.yourcut'
+        minSdk 24
+        targetSdk 35
+        versionCode 2
+        versionName '0.2.0-test'
+    }
+    signingConfigs {
+        if (debugKeystore.exists()) {
+            stableDebug {
+                storeFile debugKeystore
+                storePassword debugKeystorePassword
+                keyAlias 'yourcut'
+                keyPassword debugKeystorePassword
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            if (debugKeystore.exists()) {
+                signingConfig signingConfigs.stableDebug
+            }
+        }
+        // Pas de build release signé pour l'instant : aucun keystore de
+        // production n'existe. Ne pas distribuer un APK release non signé.
+        release { minifyEnabled false }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+// Les assets web embarqués vivent dans src/main/assets/www (snapshot
+// versionné). Pour les rafraîchir depuis yourcut/web une fois le lot web
+// intégré, lancer ../sync-web-assets.sh manuellement (voir README).
+// Aucune copie automatique au build : le build ne doit jamais écraser
+// le snapshot en silence.

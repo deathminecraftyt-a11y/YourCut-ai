@@ -230,6 +230,18 @@ _EXTRA_WRITE_TOOLS = (
     "yourcut.collab_lock_release", "yourcut.collab_review_create",
     "yourcut.collab_review_decide", "yourcut.stock_import_create",
 )
+# 7 modes unifiés (2026-12-26, modes_tools) : lectures du projet
+# unifié sans approbation, écritures en approbation renforcée.
+_MODES_READ_TOOLS = (
+    "yourcut.mode_list", "yourcut.project_unified_get",
+    "yourcut.template_unified_list", "yourcut.template_apply",
+    "yourcut.export_format_list",
+)
+_MODES_WRITE_TOOLS = (
+    "yourcut.mode_set", "yourcut.clip_create",
+    "yourcut.clip_update", "yourcut.clip_delete",
+    "yourcut.template_montage_create",
+)
 
 # Approbation renforcée séparée (étape 8 §4.3) : import de fichiers,
 # rendu (envoi de médias possible), génération/clonage de voix,
@@ -246,6 +258,8 @@ _ENHANCED_TOOLS = frozenset({
     *_CANONICAL_ENHANCED_TOOLS,
     # Écritures extra_tools (collab/partage/stock) : renforcée.
     *_EXTRA_WRITE_TOOLS,
+    # Écritures modes_tools (projet unifié 7 modes) : renforcée.
+    *_MODES_WRITE_TOOLS,
 })
 
 TOOL_SCOPES: Mapping[str, str] = MappingProxyType({
@@ -255,6 +269,8 @@ TOOL_SCOPES: Mapping[str, str] = MappingProxyType({
     **{name: SCOPE_WRITE for name in _CANONICAL_WRITE_TOOLS},
     **{name: SCOPE_READ for name in _EXTRA_READ_TOOLS},
     **{name: SCOPE_WRITE for name in _EXTRA_WRITE_TOOLS},
+    **{name: SCOPE_READ for name in _MODES_READ_TOOLS},
+    **{name: SCOPE_WRITE for name in _MODES_WRITE_TOOLS},
 })
 # job_start/job_cancel : scope write, pas d'approbation de plan au
 # niveau outil — les kinds de jobs sensibles (voix/rendu) sont refusés

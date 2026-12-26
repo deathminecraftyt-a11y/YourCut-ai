@@ -98,6 +98,17 @@ CANONICAL_WRITE_TOOLS = [
     "yourcut.collab_lock_release", "yourcut.collab_review_create",
     "yourcut.collab_review_decide", "yourcut.stock_import_create",
 ]
+# 7 modes unifiés (2026-12-26, modes_tools) : listés après extra.
+MODES_READ_TOOLS = [
+    "yourcut.mode_list", "yourcut.project_unified_get",
+    "yourcut.template_unified_list", "yourcut.template_apply",
+    "yourcut.export_format_list",
+]
+MODES_WRITE_TOOLS = [
+    "yourcut.mode_set", "yourcut.clip_create",
+    "yourcut.clip_update", "yourcut.clip_delete",
+    "yourcut.template_montage_create",
+]
 CANONICAL_TOOLS = CANONICAL_READ_TOOLS + CANONICAL_WRITE_TOOLS
 # Adaptateurs médias candidats refusés par le registre gelé (cœur 72) :
 # jamais listés, appel refusé typé tool_not_in_registry. Seul
@@ -247,10 +258,11 @@ class McpStdioTest(unittest.TestCase):
             *cli_args)
         return responses[1]["result"]["tools"]
 
-    def test_default_scope_is_read_only_31_tools(self):
+    def test_default_scope_is_read_only_62_tools(self):
         tools = self.list_tools()
         self.assertEqual([t["name"] for t in tools],
-                         READ_TOOLS + CANONICAL_READ_TOOLS)
+                         READ_TOOLS + CANONICAL_READ_TOOLS
+                         + MODES_READ_TOOLS)
         for name in CANONICAL_WRITE_TOOLS:
             self.assertNotIn(name, [t["name"] for t in tools])
         for tool in tools:
@@ -265,9 +277,10 @@ class McpStdioTest(unittest.TestCase):
         tools = self.list_tools(
             scopes=["quantum:yourcut:write", "quantum:full"])
         self.assertEqual([t["name"] for t in tools],
-                         READ_TOOLS + CANONICAL_READ_TOOLS)
+                         READ_TOOLS + CANONICAL_READ_TOOLS
+                         + MODES_READ_TOOLS)
 
-    def test_write_scope_includes_read_92_tools_annotations(self):
+    def test_write_scope_includes_read_127_tools_annotations(self):
         tools = self.list_tools("--scope", "quantum:yourcut:write")
         # Ordre des specs : canoniques lecture (sans publish_metric_get
         # ni hors I), écritures, publish_* groupés, puis hors cœur I
@@ -275,8 +288,9 @@ class McpStdioTest(unittest.TestCase):
         self.assertEqual(
             {t["name"] for t in tools},
             set(READ_TOOLS + CANONICAL_READ_TOOLS
-                + CANONICAL_WRITE_TOOLS + WRITE_TOOLS))
-        self.assertEqual(len(tools), 117)  # 92 + 25 audit MCP 2026-12-26
+                + CANONICAL_WRITE_TOOLS + WRITE_TOOLS
+                + MODES_READ_TOOLS + MODES_WRITE_TOOLS))
+        self.assertEqual(len(tools), 127)  # 117 + 10 modes unifiés 2026-12-26
         for name in MEDIA_REFUSED_TOOLS:
             self.assertNotIn(name, [t["name"] for t in tools])
         by_name = {t["name"]: t for t in tools}
@@ -348,7 +362,7 @@ class McpStdioTest(unittest.TestCase):
 
     def test_full_scope_lists_everything(self):
         tools = self.list_tools("--scope", "quantum:full")
-        self.assertEqual(len(tools), 117)  # 92 + 25 audit MCP 2026-12-26
+        self.assertEqual(len(tools), 127)  # 117 + 10 modes unifiés 2026-12-26
 
     def test_no_scope_lists_nothing_and_refuses_calls(self):
         tools = self.list_tools("--scope", "")

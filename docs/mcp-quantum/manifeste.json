@@ -21,19 +21,19 @@
   },
   "counts": {
     "by_approval": {
-      "enhanced": 40,
-      "none": 61,
+      "enhanced": 45,
+      "none": 66,
       "plan": 16
     },
     "by_scope": {
-      "quantum:yourcut:read": 57,
-      "quantum:yourcut:write": 60
+      "quantum:yourcut:read": 62,
+      "quantum:yourcut:write": 65
     },
     "registry": {
       "branche_base": 38,
       "branche_canonique": 34,
-      "branche_hors_coeur": 45,
-      "branche_reel": 117,
+      "branche_hors_coeur": 55,
+      "branche_reel": 127,
       "budgets_hors_coeur": {
         "audio": 6,
         "cli": 8,
@@ -41,6 +41,7 @@
         "i": 5,
         "k": 2,
         "lottie": 2,
+        "modes": 10,
         "multicam": 4,
         "proxy": 3,
         "systeme": 2,
@@ -57,13 +58,14 @@
         "hors_i": 5,
         "hors_k": 2,
         "hors_lottie": 2,
+        "hors_modes": 10,
         "hors_multicam": 2,
         "hors_proxy": 3,
         "hors_systeme": 2,
         "hors_texte": 2
       },
-      "plafond_dur": 120,
-      "total_max_possible": 119,
+      "plafond_dur": 130,
+      "total_max_possible": 129,
       "zones": {
         "ad": 12,
         "base": 38,
@@ -72,7 +74,7 @@
         "normalisation": 1
       }
     },
-    "tools_exposed": 117
+    "tools_exposed": 127
   },
   "deployment": {
     "auth": "page d'auth Quantum unique (un compte, un consentement)",
@@ -104,7 +106,7 @@
     "yourcut_not_linked": "aucun backend local lié : le dire, proposer l'appairage, rien inventer"
   },
   "excluded_not_exposed": [],
-  "manifest_sha256": "sha256:83debe37bb82cc39bc401561fc0ef8acea7322e6b9708558d8842cb0751e0a34",
+  "manifest_sha256": "sha256:36ed1026e860e83f4aec17bb44255b142f4aa16e6e33e4eccb1465e09e79495e",
   "manifest_version": "1.0.0",
   "scopes": {
     "quantum:full": {
@@ -604,6 +606,44 @@
     },
     {
       "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "approval": "enhanced",
+      "description_fr": "Ajoute un clip/élément au Montage central du projet unifié, depuis n'importe quel mode. Approbation renforcée sur l'appareil.",
+      "input_schema_sha256": "sha256:1e3fec70d557a1dd191893eacb65e6f7fb95e0fd5bfd4e7726bbc47331485081",
+      "name": "yourcut.clip_create",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "modes-7",
+        "zone": "hors_modes"
+      },
+      "scope": "quantum:yourcut:write"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "approval": "enhanced",
+      "description_fr": "Supprime un clip du Montage central du projet unifié. Approbation renforcée sur l'appareil.",
+      "input_schema_sha256": "sha256:e3f7486ec7dcd5fc43ca767818c92644e86244a8fa8752f37be2f6e7c3fdc55c",
+      "name": "yourcut.clip_delete",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "modes-7",
+        "zone": "hors_modes"
+      },
+      "scope": "quantum:yourcut:write"
+    },
+    {
+      "annotations": {
         "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false,
@@ -675,6 +715,25 @@
         "statut": "branche",
         "vague": "base",
         "zone": "base"
+      },
+      "scope": "quantum:yourcut:write"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "approval": "enhanced",
+      "description_fr": "Modifie un clip du Montage central du projet unifié (titre, texte, début, durée, piste, paramètres). Approbation renforcée sur l'appareil.",
+      "input_schema_sha256": "sha256:e23082a0e9344f4a0acf631cfcaae96bb994d8c6d6b60a0ec6b2b7cafbd50a07",
+      "name": "yourcut.clip_update",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "modes-7",
+        "zone": "hors_modes"
       },
       "scope": "quantum:yourcut:write"
     },
@@ -1019,6 +1078,25 @@
         "zone": "base"
       },
       "scope": "quantum:yourcut:write"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "approval": "none",
+      "description_fr": "Décrit les formats d'export disponibles dans chaque mode (export présent dans chaque mode, jamais un mode Export séparé). Lecture seule.",
+      "input_schema_sha256": "sha256:309bcf0b642aa1c79867d6c9f119ad5e0ae8d21cab43beb61df952be62a4b43b",
+      "name": "yourcut.export_format_list",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "modes-7",
+        "zone": "hors_modes"
+      },
+      "scope": "quantum:yourcut:read"
     },
     {
       "annotations": {
@@ -1386,6 +1464,44 @@
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "approval": "none",
+      "description_fr": "Liste les 7 modes YourCut du logiciel unifié (Montage central connecté, Animation, Sound, Photo & Design, VFX & 3D, YourCut CapCut, YourCut Motion) et le mode actif du projet unifié. Lecture seule.",
+      "input_schema_sha256": "sha256:d746974fa9afd5e951f76f9af38954b0ad7f436f2120dc974da65e5ee39f856f",
+      "name": "yourcut.mode_list",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "modes-7",
+        "zone": "hors_modes"
+      },
+      "scope": "quantum:yourcut:read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "approval": "enhanced",
+      "description_fr": "Change le mode actif du projet unifié 7 modes (même action que le bouton rond flottant). Approbation renforcée sur l'appareil.",
+      "input_schema_sha256": "sha256:c0b038f4d000e3872b1fb4b03d7f0a6473048734f1a2d31fad53d54b2e148eab",
+      "name": "yourcut.mode_set",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "modes-7",
+        "zone": "hors_modes"
+      },
+      "scope": "quantum:yourcut:write"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
         "readOnlyHint": false
       },
       "approval": "enhanced",
@@ -1646,6 +1762,25 @@
         "zone": "base"
       },
       "scope": "quantum:yourcut:write"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "approval": "none",
+      "description_fr": "Lit le projet central unifié 7 modes (mode actif, clips du Montage, révision). Distinct de yourcut.project_get (bundles Craft). Lecture seule.",
+      "input_schema_sha256": "sha256:d746974fa9afd5e951f76f9af38954b0ad7f436f2120dc974da65e5ee39f856f",
+      "name": "yourcut.project_unified_get",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "modes-7",
+        "zone": "hors_modes"
+      },
+      "scope": "quantum:yourcut:read"
     },
     {
       "annotations": {
@@ -2130,6 +2265,25 @@
         "readOnlyHint": true
       },
       "approval": "none",
+      "description_fr": "Ouvre un template unifié dans son mode avec texte/paramètres modifiés et renvoie le brouillon, sans rien enregistrer (yourcut.template_montage_create ajoute le résultat au Montage). Lecture seule.",
+      "input_schema_sha256": "sha256:cf7de487f34984ef35e085053286359f78eb615f067338e80721bacee848a522",
+      "name": "yourcut.template_apply",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "modes-7",
+        "zone": "hors_modes"
+      },
+      "scope": "quantum:yourcut:read"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "approval": "none",
       "description_fr": "Catalogue réel des templates motion Quantum (validé).",
       "input_schema_sha256": "sha256:e6082ba2267139a826828412784ade8b3b8d83dfc460e7fb87a54097ce39db50",
       "name": "yourcut.template_list",
@@ -2149,6 +2303,25 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
+      "description_fr": "Applique un template unifié (texte/paramètres modifiables) et ajoute le résultat comme clip éditable au Montage central ; le mode actif redevient montage. Approbation renforcée sur l'appareil.",
+      "input_schema_sha256": "sha256:b17e849c8f5e328d2801fafafa2b7e29b06a718a9c0827f93f86263c481702a9",
+      "name": "yourcut.template_montage_create",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "modes-7",
+        "zone": "hors_modes"
+      },
+      "scope": "quantum:yourcut:write"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "approval": "enhanced",
       "description_fr": "Rend un template motion du catalogue fermé (template_list) en PNG statique état final (formes + textes validés contre les props du template, format landscape_16_9/portrait_9_16/square_1_1) publié dans le bundle. L'animation ressort n'est pas rendue : image fixe déclarée. Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
       "input_schema_sha256": "sha256:1df5a75599a0746b3865e4225961a6c47687c5fd9093ca594ecf5bad78fa88b9",
       "name": "yourcut.template_render_create",
@@ -2159,6 +2332,25 @@
         "zone": "ad"
       },
       "scope": "quantum:yourcut:write"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "approval": "none",
+      "description_fr": "Liste les templates utilisables du logiciel unifié 7 modes, filtrables par mode. Distinct de yourcut.template_list (catalogue Craft). Lecture seule.",
+      "input_schema_sha256": "sha256:511892fbb035792266b22cad08da4f51d6bb6f6ac256e446e6492ca5ff740b23",
+      "name": "yourcut.template_unified_list",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "modes-7",
+        "zone": "hors_modes"
+      },
+      "scope": "quantum:yourcut:read"
     },
     {
       "annotations": {

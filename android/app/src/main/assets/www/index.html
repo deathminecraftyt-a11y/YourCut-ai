@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1222">
+<title>YourCut — 7 modes, un seul projet</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="styles.css">
+<script src="core.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <div><strong>YourCut</strong> <span>AI by Quantum</span><small id="modeLabel">Montage central</small></div>
+  <div class="top-actions">
+    <label class="file-btn">Importer<input id="importMedia" type="file" accept="video/*,image/*,audio/*" multiple hidden></label>
+    <button id="exportBtn" type="button">Exporter</button>
+    <button id="projectBtn" type="button">Projet JSON</button>
+  </div>
+</header>
+
+<main>
+  <section class="stage-wrap" aria-label="Aperçu éditeur">
+    <div class="stage-head"><span id="stageMode">Montage</span><span id="timeLabel">0.0s</span></div>
+    <div id="stage" class="stage ratio-16-9">
+      <canvas id="stageCanvas" width="1280" height="720"></canvas>
+      <video id="stageVideo" playsinline hidden></video>
+      <img id="stageImage" alt="" hidden>
+    </div>
+    <div class="transport">
+      <button id="playBtn" type="button" aria-label="Lecture ou pause">▶</button>
+      <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Position">
+      <select id="ratio" aria-label="Format"><option>16:9</option><option>9:16</option><option>1:1</option></select>
+    </div>
+  </section>
+
+  <section class="panel" id="modePanel" aria-live="polite"></section>
+
+  <section class="templates">
+    <div class="section-head"><h2>Templates utilisables</h2><p>Clic → bon mode → modifier → ajouter au Montage → exporter.</p></div>
+    <div id="templateGrid" class="template-grid"></div>
+  </section>
+
+  <section class="timeline" aria-label="Timeline Montage centrale">
+    <div class="section-head"><h2>Montage central</h2><button id="addTextClip" type="button">+ Texte</button></div>
+    <div id="tracks"></div>
+    <div id="clipEditor" class="clip-editor"></div>
+  </section>
+
+  <section class="mcp">
+    <div class="section-head"><h2>MCP global</h2><span id="mcpStatus">commandes locales prêtes</span></div>
+    <p>Le MCP n’est pas un mode : les mêmes commandes pilotent les 7 modes. Test réel :</p>
+    <button id="mcpTest" type="button">Tester template → Montage via MCP</button>
+    <pre id="mcpOut"></pre>
+  </section>
+  <p class="credit">Based on YourCut AI by Quantum, created by Nlox · YourCut CapCut : réimplémentation propre inspirée de Concat, aucun code AGPL copié dans ce lot · YourCut Motion : concepts adaptés d’AbsentMotion (Apache-2.0), aucun code copié dans ce lot.</p>
+</main>
+
+<button id="modeFab" type="button" aria-label="Changer de mode" aria-haspopup="dialog">▦</button>
+<div id="modePopover" class="mode-popover" role="dialog" aria-label="Choisir un mode" hidden>
+  <div class="popover-head"><strong>Modes YourCut</strong><button id="closeModes" type="button" aria-label="Fermer">×</button></div>
+  <div id="modeGrid"></div>
+  <p>Glisse le bouton rond où tu veux. Sa position est mémorisée.</p>
+</div>
+<div id="toast" role="status"></div>
+</body>
+</html>

@@ -1,4 +1,5 @@
-/* YourCut AI by Quantum — PWA statique : projets démo et modèles en
+/* YourCut AI by Quantum — PWA statique : éditeur unifié 7 modes
+   (core.js + editor.js, vue #editor), projets démo et modèles en
    lecture seule (sources locales demo-projects.json et
    templates-catalogue.json, généré depuis yourcut/templates/), plus
    l'écran Connexion Quantum (OAuth 2.1 + PKCE vers le MCP Quantum
@@ -1010,13 +1011,14 @@ function resolveStateBadge(state) {
     title: "Session Quantum active en mémoire seule ; les projets " +
       "affichés restent les projets démo locaux en lecture seule." };
   if (s.localMode) return {
-    label: "Local sans compte · projets démo",
-    title: "Mode local sans compte : projets démo en lecture " +
-      "seule, ajouts et preuves sur cet appareil seulement." };
+    label: "Local sans compte · éditeur local",
+    title: "Mode local sans compte : éditeur 7 modes et projet sur " +
+      "cet appareil, projets démo en lecture seule." };
   return {
-    label: "Démo locale · lecture seule",
-    title: "Projets démo locaux en lecture seule ; la connexion " +
-      "Quantum (vue Quantum) est optionnelle et explicite" };
+    label: "Éditeur local · projets démo",
+    title: "Éditeur 7 modes et projet sur cet appareil ; projets " +
+      "démo en lecture seule ; la connexion Quantum (vue Quantum) " +
+      "est optionnelle et explicite" };
 }
 
 /* ----- Ressources clips/musique/SFX (yourcut.resources-catalogue/1) -----
@@ -1445,7 +1447,10 @@ if (typeof document !== "undefined") {
 
     /* ----- Navigation entre vues ----- */
     var navItems = Array.prototype.slice.call(document.querySelectorAll(".nav-item"));
-    var VIEW_NAMES = ["projects", "timeline", "templates", "community", "ressources", "sfx", "connexion", "about"];
+    /* "timeline" (Montage démo lecture seule) reste une vue routable
+       (#timeline, ouverture d'un projet démo) sans destination nav :
+       la nav garde 8 destinations, "editor" en tête. */
+    var VIEW_NAMES = ["editor", "projects", "timeline", "templates", "community", "ressources", "sfx", "connexion", "about"];
     /* pushHash : la navigation par l'utilisateur écrit #vue dans
        l'URL (partage, rechargement sur la même vue, bouton retour
        du navigateur). Le routage initial et le retour OAuth ne

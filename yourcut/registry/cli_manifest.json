@@ -1,0 +1,629 @@
+{
+  "schema": "yourcut.cli-manifest/1",
+  "generated_from": "yourcut/registry/features.json",
+  "updated": "2026-12-26",
+  "counts": {
+    "features": 18,
+    "mcp_tools_wired": 10,
+    "cli_commands": 14
+  },
+  "commands": [
+    {
+      "id": "yc.modes.list",
+      "mode": "transverse",
+      "description_fr": "Lister les 7 modes YourCut et le mode actif",
+      "cli_command": "yourcut mode list --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.mode_list",
+      "mcp_status": "branche_prouve",
+      "web_command": "yourcut.modes.list",
+      "status": "codee_prouvee",
+      "parameters": [],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.mode.switch",
+      "mode": "transverse",
+      "description_fr": "Changer de mode actif (bouton rond flottant)",
+      "cli_command": "yourcut mode set --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.mode_set",
+      "mcp_status": "branche_prouve",
+      "web_command": "yourcut.mode.switch",
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "mode",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "montage",
+            "animation",
+            "sound",
+            "photo",
+            "vfx",
+            "capcut",
+            "motion"
+          ]
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "approval_request_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.project.get",
+      "mode": "montage",
+      "description_fr": "Lire le projet central unifié 7 modes",
+      "cli_command": "yourcut project unified_get --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.project_unified_get",
+      "mcp_status": "branche_prouve",
+      "web_command": "yourcut.project.get",
+      "status": "codee_prouvee",
+      "parameters": [],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.clip.add",
+      "mode": "montage",
+      "description_fr": "Ajouter un clip/élément au Montage central",
+      "cli_command": "yourcut clip create --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.clip_create",
+      "mcp_status": "branche_prouve",
+      "web_command": "yourcut.clip.add",
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "title",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "required": false,
+          "default": ""
+        },
+        {
+          "name": "type",
+          "type": "string",
+          "required": false,
+          "default": "element",
+          "values": [
+            "element",
+            "title",
+            "scene",
+            "text",
+            "audio",
+            "image",
+            "video"
+          ]
+        },
+        {
+          "name": "start",
+          "type": "number",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "duration",
+          "type": "number",
+          "required": false,
+          "default": 3
+        },
+        {
+          "name": "track",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "V1",
+            "V2",
+            "V3",
+            "A1",
+            "A2"
+          ]
+        },
+        {
+          "name": "source_mode",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "montage",
+            "animation",
+            "sound",
+            "photo",
+            "vfx",
+            "capcut",
+            "motion"
+          ]
+        },
+        {
+          "name": "color",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "params",
+          "type": "object",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "approval_request_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "webm",
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.clip.update",
+      "mode": "montage",
+      "description_fr": "Modifier un clip du Montage central",
+      "cli_command": "yourcut clip update --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.clip_update",
+      "mcp_status": "branche_prouve",
+      "web_command": "yourcut.clip.update",
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "start",
+          "type": "number",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "duration",
+          "type": "number",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "track",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "V1",
+            "V2",
+            "V3",
+            "A1",
+            "A2"
+          ]
+        },
+        {
+          "name": "params",
+          "type": "object",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "approval_request_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "webm",
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.clip.delete",
+      "mode": "montage",
+      "description_fr": "Supprimer un clip du Montage central",
+      "cli_command": "yourcut clip delete --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.clip_delete",
+      "mcp_status": "branche_prouve",
+      "web_command": "yourcut.clip.delete",
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "approval_request_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "webm",
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.template.list",
+      "mode": "transverse",
+      "description_fr": "Lister les templates utilisables des 7 modes",
+      "cli_command": "yourcut template unified_list --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.template_unified_list",
+      "mcp_status": "branche_prouve",
+      "web_command": "yourcut.template.list",
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "mode",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "montage",
+            "animation",
+            "sound",
+            "photo",
+            "vfx",
+            "capcut",
+            "motion"
+          ]
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.template.apply",
+      "mode": "transverse",
+      "description_fr": "Ouvrir un template dans son mode, texte/paramètres modifiés, sans enregistrer",
+      "cli_command": "yourcut template apply --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.template_apply",
+      "mcp_status": "branche_prouve",
+      "web_command": "yourcut.template.apply",
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "template_id",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "titre-royal",
+            "short-hook",
+            "motion-logo",
+            "miniature",
+            "vfx-particules",
+            "sound-beat",
+            "montage-intro"
+          ]
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "duration",
+          "type": "number",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "params",
+          "type": "object",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.template.add_to_montage",
+      "mode": "montage",
+      "description_fr": "Appliquer un template et ajouter le résultat au Montage",
+      "cli_command": "yourcut template montage_create --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.template_montage_create",
+      "mcp_status": "branche_prouve",
+      "web_command": "yourcut.template.add_to_montage",
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "template_id",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "titre-royal",
+            "short-hook",
+            "motion-logo",
+            "miniature",
+            "vfx-particules",
+            "sound-beat",
+            "montage-intro"
+          ]
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "duration",
+          "type": "number",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "params",
+          "type": "object",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "approval_request_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "webm",
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.export.describe",
+      "mode": "transverse",
+      "description_fr": "Décrire les formats d'export de chaque mode",
+      "cli_command": "yourcut export format_list --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.export_format_list",
+      "mcp_status": "branche_prouve",
+      "web_command": "yourcut.export.describe",
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "mode",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "montage",
+            "animation",
+            "sound",
+            "photo",
+            "vfx",
+            "capcut",
+            "motion"
+          ]
+        }
+      ],
+      "export": [
+        "webm",
+        "png",
+        "wav",
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.ui.floating_mode_button",
+      "mode": "transverse",
+      "description_fr": "Bouton rond flottant déplaçable, position mémorisée, panneau des 7 modes",
+      "cli_command": "yourcut mode set --args '{}'",
+      "cli_status": "branchee_generee_via_mode_set",
+      "mcp_tool": "yourcut.mode_set",
+      "mcp_status": "branche_prouve",
+      "web_command": "yourcut.mode.switch",
+      "status": "codee_non_prouvee",
+      "parameters": [],
+      "export": [
+        "webm",
+        "png (Photo)",
+        "wav (Sound)",
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.montage.timeline_edit",
+      "mode": "montage",
+      "description_fr": "Timeline centrale : clips éditables titre/texte/début/durée, dupliquer/couper/supprimer",
+      "cli_command": "yourcut clip update --args '{}'",
+      "cli_status": "branchee_generee_via_clip_update",
+      "mcp_tool": "yourcut.clip_update",
+      "mcp_status": "branche_prouve",
+      "web_command": "yourcut.clip.update",
+      "status": "codee_non_prouvee",
+      "parameters": [],
+      "export": [
+        "webm",
+        "png (Photo)",
+        "wav (Sound)",
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.capcut.clean_room_mvp",
+      "mode": "capcut",
+      "description_fr": "YourCut CapCut : réimplémentation propre clean-room, projet de référence CapCraft (bearcraft-studios/capcraft-android, réimplémentation open source de CapCut Android, Kotlin + Rust, bêta v0.0.4, AGPL-3.0-or-later ; CapCraft crédite lui-même jub0t/Concat comme origine). Aucun code CapCraft ni Concat lu/copié",
+      "cli_command": "yourcut template montage_create --args '{}'",
+      "cli_status": "branchee_generee_via_template_montage_create",
+      "mcp_tool": "yourcut.template_montage_create",
+      "mcp_status": "branche_prouve",
+      "web_command": "yourcut.template.add_to_montage",
+      "status": "codee_non_prouvee",
+      "parameters": [],
+      "export": [
+        "webm",
+        "png (Photo)",
+        "wav (Sound)",
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.motion.keyframes_easing",
+      "mode": "motion",
+      "description_fr": "YourCut Motion : keyframes/easing/interpolation adaptés des concepts AbsentMotion, aucun code copié dans ce lot",
+      "cli_command": "yourcut template apply --args '{}'",
+      "cli_status": "branchee_generee_via_template_apply",
+      "mcp_tool": "yourcut.template_apply",
+      "mcp_status": "branche_prouve",
+      "web_command": "yourcut.template.apply",
+      "status": "codee_non_prouvee",
+      "parameters": [],
+      "export": [
+        "webm",
+        "png (Photo)",
+        "wav (Sound)",
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.android.apk_shell",
+      "mode": "transverse",
+      "description_fr": "Coquille Android WebView, import système, export Téléchargements/YourCut",
+      "cli_command": null,
+      "cli_status": "sans_objet_coquille_android",
+      "mcp_tool": null,
+      "mcp_status": "sans_objet_coquille_android",
+      "web_command": null,
+      "status": "non_integree",
+      "parameters": [],
+      "export": [
+        "webm",
+        "png (Photo)",
+        "wav (Sound)",
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.base.filmcraft",
+      "mode": "montage",
+      "description_fr": "Base Montage existante FilmCraft modifié : code présent dans le repo, pas encore page/mode unifié YourCut ni APK",
+      "cli_command": null,
+      "cli_status": "a_mapper_cli_craft_existante",
+      "mcp_tool": null,
+      "mcp_status": "a_brancher_mcp_quantum_unique_via_ce_registre",
+      "web_command": null,
+      "status": "non_integree",
+      "parameters": [],
+      "export": [
+        "exports Craft existants à relier à l'export de chaque mode"
+      ]
+    },
+    {
+      "id": "yc.base.effectcraft",
+      "mode": "animation",
+      "description_fr": "Base Animation/Effets existante EffectCraft modifié : code présent, pas encore intégré unifié",
+      "cli_command": null,
+      "cli_status": "a_mapper_cli_craft_existante",
+      "mcp_tool": null,
+      "mcp_status": "a_brancher_mcp_quantum_unique_via_ce_registre",
+      "web_command": null,
+      "status": "non_integree",
+      "parameters": [],
+      "export": [
+        "exports Craft existants à relier à l'export de chaque mode"
+      ]
+    },
+    {
+      "id": "yc.base.soundcraft",
+      "mode": "sound",
+      "description_fr": "Base Sound/Audio existante SoundCraft modifié : code présent, pas encore intégré unifié",
+      "cli_command": null,
+      "cli_status": "a_mapper_cli_craft_existante",
+      "mcp_tool": null,
+      "mcp_status": "a_brancher_mcp_quantum_unique_via_ce_registre",
+      "web_command": null,
+      "status": "non_integree",
+      "parameters": [],
+      "export": [
+        "exports Craft existants à relier à l'export de chaque mode"
+      ]
+    }
+  ]
+}

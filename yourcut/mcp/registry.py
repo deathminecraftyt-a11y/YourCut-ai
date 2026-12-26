@@ -35,8 +35,10 @@ Publication honnête sans connecteur ni step-up (P1-10 A) :
 publication réelle. ``yourcut.*`` rejoindra le MCP Quantum unique
 en toute dernière étape.
 
-Plafond dur : 120 outils au total (cœur + hors-cœur). Cible maturité
-~103. Aucun nouvel enregistrement hors de ce registre : tout nom
+Plafond dur : 130 outils au total (cœur + hors-cœur ; 120 jusqu'au
+2026-12-26, relevé à 130 le 2026-12-26 pour les 10 outils des
+7 modes unifiés demandés par Mahmoudi, budget hors_modes). Cible
+maturité ~103. Aucun nouvel enregistrement hors de ce registre : tout nom
 absent d'ici est refusé par :func:`valider_enregistrement`.
 """
 
@@ -56,7 +58,7 @@ __all__ = [
     "valider_matrice", "resoudre_alias", "main",
 ]
 
-PLAFOND_DUR = 120
+PLAFOND_DUR = 130
 FORMULE_COEUR = "72 = 38 + 12 + 19 + 1 + 2"
 # Caps hors cœur (jamais dans les 72) : I ≤ 5 (P2-9 asset_scene_list,
 # 2026-12-22, après music + 3 QA P0-3), K ≤ 2,
@@ -73,7 +75,13 @@ BUDGETS_HORS_COEUR = {"i": 5, "k": 2, "collab": 13, "systeme": 2,
                       # chaque commande YourCut utilisable via le MCP) :
                       # surfaces CLI réelles sans outil (communauté,
                       # dépôts, crédits/preuves, stock, sources).
-                      "cli": 8}
+                      "cli": 8,
+                      # 7 modes unifiés (2026-12-26, demande
+                      # Mahmoudi : un seul logiciel, Montage
+                      # central, export dans chaque mode, MCP
+                      # partout) : les 10 commandes du noyau
+                      # unifié branchées par modes_tools.
+                      "modes": 10}
 
 READ = "quantum:yourcut:read"
 WRITE = "quantum:yourcut:write"
@@ -240,6 +248,18 @@ _HORS = [
     ("stock_search", "hors_cli", READ, "cli-stock"),
     ("stock_import_create", "hors_cli", WRITE, "cli-stock"),
     ("source_catalog_list", "hors_cli", READ, "cli-sources"),
+    # 7 modes unifiés (2026-12-26) : commandes du noyau unifié
+    # (web/core.js) sous noms plats canoniques, modes_tools.
+    ("mode_list", "hors_modes", READ, "modes-7"),
+    ("mode_set", "hors_modes", WRITE, "modes-7"),
+    ("project_unified_get", "hors_modes", READ, "modes-7"),
+    ("clip_create", "hors_modes", WRITE, "modes-7"),
+    ("clip_update", "hors_modes", WRITE, "modes-7"),
+    ("clip_delete", "hors_modes", WRITE, "modes-7"),
+    ("template_unified_list", "hors_modes", READ, "modes-7"),
+    ("template_apply", "hors_modes", READ, "modes-7"),
+    ("template_montage_create", "hors_modes", WRITE, "modes-7"),
+    ("export_format_list", "hors_modes", READ, "modes-7"),
     ("marketplace_item_list", "hors_k", READ, "K"),
     ("plugin_list", "hors_k", READ, "K"),
     ("system_capability_list", "hors_systeme", READ, "systeme"),
@@ -286,7 +306,12 @@ BRANCHES_HORS_COEUR = frozenset({
     "system_capability_list", "integration_account_list",
     "community_item_list", "community_item_get",
     "asset_deposit_list", "asset_credit_get", "asset_proof_get",
-    "stock_search", "stock_import_create", "source_catalog_list"})
+    "stock_search", "stock_import_create", "source_catalog_list",
+    # 7 modes unifiés (2026-12-26, modes_tools).
+    "mode_list", "mode_set", "project_unified_get", "clip_create",
+    "clip_update", "clip_delete", "template_unified_list",
+    "template_apply", "template_montage_create",
+    "export_format_list"})
 # Hors-coeur exposes en specs d'action serveur (patron asset_import),
 # pas en specs canoniques registry_tools : parite serveur ci-dessous.
 ACTION_HORS_COEUR = frozenset({
@@ -301,7 +326,12 @@ ACTION_HORS_COEUR = frozenset({
     "system_capability_list", "integration_account_list",
     "community_item_list", "community_item_get",
     "asset_deposit_list", "asset_credit_get", "asset_proof_get",
-    "stock_search", "stock_import_create", "source_catalog_list"})
+    "stock_search", "stock_import_create", "source_catalog_list",
+    # Specs d'action modes_tools (pas registry_tools).
+    "mode_list", "mode_set", "project_unified_get", "clip_create",
+    "clip_update", "clip_delete", "template_unified_list",
+    "template_apply", "template_montage_create",
+    "export_format_list"})
 BRANCHES_CANONIQUES = frozenset({
     "template_list", "preset_list", "qa_catalog_list", "qa_check",
     "qa_file_check", "render_estimate_size", "render_estimate_time",
@@ -447,7 +477,7 @@ def valider_registre(entrees=ENTREES, alias=ALIAS) -> list[str]:
     caps = {"hors_i": 5, "hors_k": 2, "hors_systeme": 2,
             "hors_collab": 13, "hors_audio": 6, "hors_texte": 2,
             "hors_proxy": 3, "hors_multicam": 4, "hors_lottie": 2,
-            "hors_cli": 8}
+            "hors_cli": 8, "hors_modes": 10}
     for zone, cap in caps.items():
         if hors.get(zone, 0) > cap:
             erreurs.append(f"hors_coeur_hors_cap:{zone}={hors[zone]}>{cap}")

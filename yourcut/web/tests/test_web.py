@@ -100,10 +100,12 @@ class TestHtml(unittest.TestCase):
 
     def test_navigation_huit_destinations_libellees(self):
         nav = re.findall(r'class="nav-item[^"]*"[^>]*data-view="(\w+)"', self.html)
-        self.assertEqual(nav, ["projects", "timeline", "templates",
+        # Éditeur en tête ; Montage démo (timeline) hors nav mais
+        # toujours routable (ouverture d'un projet démo, #timeline).
+        self.assertEqual(nav, ["editor", "projects", "templates",
                                "community", "ressources", "sfx",
                                "connexion", "about"])
-        for label in ("Projets", "Montage", "Modèles", "Ajouts",
+        for label in ("Éditeur", "Projets", "Modèles", "Ajouts",
                       "Ressources", "Sons", "Quantum", "À propos"):
             self.assertIn(label, self.doc.text)
         self.assertIn('aria-label="Navigation principale"', self.html)
@@ -118,12 +120,17 @@ class TestHtml(unittest.TestCase):
         m = re.search(r'var VIEW_NAMES = \[([^\]]+)\]', app)
         self.assertIsNotNone(m, "VIEW_NAMES introuvable dans app.js")
         vues = re.findall(r'"(\w+)"', m.group(1))
-        self.assertEqual(vues, nav)
+        # Toutes les destinations nav sont routables, plus timeline.
+        self.assertEqual(vues, ["editor", "projects", "timeline",
+                                "templates", "community", "ressources",
+                                "sfx", "connexion", "about"])
+        for vue in nav:
+            self.assertIn(vue, vues)
         # Routage hash : la nav écrit #vue (partage/retour navigateur)
         # et hashchange suit le bouton retour.
         self.assertIn("history.pushState", app)
         self.assertIn('"hashchange"', app)
-        for vue in nav:
+        for vue in vues:
             self.assertIn(f'id="view-{vue}"', self.html)
 
     def test_accessibilite_de_base(self):
@@ -170,7 +177,11 @@ class TestCssResponsive(unittest.TestCase):
         # + 4px de padding = 388px, donc dépassement certain à 360/375px
         # et marge de 2px seulement à 390px ; de plus le bloc compact
         # écrasait la safe-area latérale posée par la règle de base.
-        bloc = self.css.rsplit("@media (max-width: 599px)", 1)[1]
+        # Le bloc compact de la nav (d'autres blocs 599px existent,
+        # ex. éditeur) : celui qui règle .app-nav.
+        blocs = [b.split("@media")[0] for b in
+                 self.css.split("@media (max-width: 599px)")[1:]]
+        bloc = next(b for b in blocs if ".app-nav" in b)
         self.assertIn("padding-left: calc(2px + env(safe-area-inset-left))", bloc)
         self.assertIn("padding-right: calc(2px + env(safe-area-inset-right))", bloc)
         # flex partage la largeur réelle ; la hauteur tactile reste 56px.
@@ -432,7 +443,7 @@ class TestSyntaxeJs(unittest.TestCase):
         node = shutil.which("node")
         if not node:
             self.skipTest("node absent : syntaxe JS non vérifiée par node --check")
-        for name in ("app.js", "service-worker.js"):
+        for name in ("core.js", "app.js", "editor.js", "service-worker.js"):
             result = subprocess.run(
                 [node, "--check", str(WEB / name)],
                 capture_output=True, text=True, timeout=30,
@@ -533,7 +544,7 @@ class TestConnexionQuantum(unittest.TestCase):
         self.assertNotIn('querySelectorAll(".chip")', self.js)
 
     def test_textes_badge_et_readme_a_jour(self):
-        self.assertIn("Démo locale · lecture seule", self.html)
+        self.assertIn("Éditeur local · projets démo", self.html)
         # Badge d'état réel (vague2 agent 11) : ids + fonction pure,
         # jamais figé « lecture seule » une fois connecté/appairé.
         self.assertIn('id="state-badge"', self.html)
@@ -568,7 +579,7 @@ class TestConnexionQuantum(unittest.TestCase):
         self.assertIn("screen-wake-lock=(self)",
                       globaux["Permissions-Policy"])
         self.assertNotIn("Sans backend", self.html + self.readme)
-        self.assertIn("huit vues", self.readme)
+        self.assertIn("neuf vues", self.readme)
         self.assertIn("activation", self.readme.lower())
         self.assertNotIn("« Bientôt », désactivée", self.readme)
         self.assertIn("mémoire seule", self.readme)
@@ -885,6 +896,84 @@ class TestEffetsSonores(unittest.TestCase):
             .split('id="view-connexion"', 1)[0]
         self.assertNotIn('type="password"', vue)
         self.assertNotRegex(vue, r"https?://")
+
+
+class TestEditeurSeptModes(unittest.TestCase):
+    """Éditeur unifié intégré 2026-12-26 : 7 modes, Montage central,
+    bouton rond déplaçable, templates utilisables, export par mode,
+    aucun mode IA/MCP ni Export, provenance clean-room honnête."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.html = read("index.html")
+        cls.core = read("core.js")
+        cls.editor = read("editor.js")
+        cls.sw = read("service-worker.js")
+        cls.css = read("styles.css")
+
+    def test_vue_editeur_et_scripts(self):
+        self.assertIn('id="view-editor"', self.html)
+        self.assertIn('data-view="editor"', self.html)
+        # Ordre de chargement defer : core avant app avant editor.
+        self.assertLess(self.html.index('src="core.js"'),
+                        self.html.index('src="app.js"'))
+        self.assertLess(self.html.index('src="app.js"'),
+                        self.html.index('src="editor.js"'))
+        for ident in ("ed-fab", "ed-popover", "ed-mode-grid", "ed-panel",
+                      "ed-templates", "ed-tracks", "ed-clip-editor",
+                      "ed-canvas", "ed-import", "ed-export",
+                      "ed-project-json", "ed-mcp-test"):
+            self.assertIn(f'id="{ident}"', self.html, ident)
+        # Entrées depuis la démo Montage et le catalogue Modèles.
+        self.assertGreaterEqual(self.html.count("data-goto-editor"), 2)
+
+    def test_sept_modes_sans_ia_ni_export(self):
+        modes = re.findall(r"id: '(\w+)'", self.core.split("TEMPLATES")[0])
+        self.assertEqual(modes, ["montage", "animation", "sound", "photo",
+                                 "vfx", "capcut", "motion"])
+        self.assertIn("central: true", self.core)
+        for nom in ("YourCut Montage", "YourCut Animation", "YourCut Sound",
+                    "Photo & Design", "VFX & 3D", "YourCut CapCut",
+                    "YourCut Motion"):
+            self.assertIn(nom, self.core, nom)
+
+    def test_provenance_clean_room(self):
+        # CapCraft = référence (AGPL), Concat seulement origine créditée.
+        self.assertIn("CapCraft", self.core)
+        self.assertIn("aucun code AGPL copié", self.core)
+        self.assertIn("crédite jub0t/Concat", self.core)
+        self.assertIn("AbsentMotion", self.core)
+        self.assertIn("aucun code copié", self.html)
+
+    def test_bouton_rond_deplacable_memoire(self):
+        self.assertIn("yourcut-fab-pos", self.editor)
+        self.assertIn("pointerdown", self.editor)
+        self.assertIn("pointermove", self.editor)
+        self.assertIn("#ed-fab", self.css)
+        self.assertIn("border-radius: 50%", self.css)
+        self.assertIn("touch-action: none", self.css)
+
+    def test_templates_et_export_dans_chaque_mode(self):
+        self.assertIn("yourcut.template.apply", self.editor)
+        self.assertIn("Ajouter au Montage", self.editor)
+        self.assertIn("Exporter ce mode", self.editor)
+        self.assertIn("exportCurrent", self.editor)
+        # Projet local validé, jamais de token dans l'éditeur.
+        self.assertIn("yourcut-unified-project", self.editor)
+        self.assertNotIn("access_token", self.editor)
+        self.assertNotIn("refresh_token", self.editor)
+        # Le SW reste enregistré par app.js seul.
+        self.assertNotIn("serviceWorker.register", self.editor)
+
+    def test_sw_precache_editeur_et_version(self):
+        self.assertIn('"core.js"', self.sw)
+        self.assertIn('"editor.js"', self.sw)
+        self.assertNotIn("yourcut-web-v18", self.sw)
+        self.assertIn("core\\.js|app\\.js|editor\\.js", self.sw)
+
+    def test_tactile_48px_editeur(self):
+        self.assertIn(".yc-actions button", self.css)
+        self.assertRegex(self.css, r"\.yc-field input[^}]*min-height: 48px")
 
 
 if __name__ == "__main__":

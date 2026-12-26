@@ -57,11 +57,11 @@ class ExtraToolsTest(unittest.TestCase):
             "expected_revision": self.revision,
             "idempotency_key": key, **args})
 
-    def test_tools_list_117_et_schemas_fr(self):
+    def test_tools_list_127_et_schemas_fr(self):
         lst = self.srv.handle({"jsonrpc": "2.0", "id": 1,
                                "method": "tools/list", "params": {}})
         tools = lst["result"]["tools"]
-        self.assertEqual(len(tools), 117)
+        self.assertEqual(len(tools), 127)
         names = {t["name"] for t in tools}
         for spec in EXTRA_TOOL_SPECS:
             self.assertIn(spec["name"], names)
@@ -159,7 +159,7 @@ class ExtraToolsTest(unittest.TestCase):
 
     def test_lectures_systeme_et_cli(self):
         caps = self.call("yourcut.system_capability_list", {})
-        self.assertEqual(caps["tools_wired"], 117)
+        self.assertEqual(caps["tools_wired"], 127)
         accounts = self.call("yourcut.integration_account_list", {})
         self.assertEqual(accounts["accounts"][0]["service"], "quantum")
         marketplace = self.call("yourcut.marketplace_item_list", {})

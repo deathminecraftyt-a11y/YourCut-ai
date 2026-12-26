@@ -1,0 +1,16 @@
+# Android / Gradle : artefacts de build, jamais versionnés
+.gradle/
+build/
+app/build/
+local.properties
+captures/
+
+# Keystores : jamais versionnés (le .gitignore racine couvre déjà
+# *.keystore et *.jks, on le redit ici pour que ce dossier soit autonome)
+*.keystore
+*.jks
+
+# APK/AAB produits : hors Git, distribués en pièce jointe / lien de test,
+# pas dans l'historique du dépôt
+*.apk
+*.aab

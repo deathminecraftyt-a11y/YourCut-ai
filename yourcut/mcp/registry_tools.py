@@ -2698,6 +2698,25 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
     elif name in ("audio_session_create", "audio_session_update",
                   "audio_bounce_create"):
         from yourcut.mcp import soundcraft_tools as _sc
+        if name == "audio_bounce_create":
+            # Vague 5 : même validation bounce_qa qu'à l'exécution,
+            # AVANT demande d'approbation (combinaisons ignorées par
+            # le moteur et plage > 4 h refusées sans approbation).
+            # Validation pure (aucun moteur requis) : elle passe donc
+            # avant le contrôle de présence du binaire, pour que des
+            # paramètres invalides soient refusés comme tels même sur
+            # un appareil sans SoundCraft.
+            from yourcut.mcp.soundcraft_bounce_qa import (
+                BounceQaError, validate_bounce_request)
+            try:
+                validate_bounce_request({
+                    k: params.get(k) for k in (
+                        "mode", "format", "bit_depth",
+                        "loudness_preset", "normalize",
+                        "start_s", "end_s")})
+            except BounceQaError as exc:
+                raise CanonicalToolError(
+                    exc.code, exc.message_fr) from exc
         if _sc.find_binary() is None:
             raise CanonicalToolError(
                 "engine_unavailable",
@@ -2719,21 +2738,6 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
                     assets[op["asset_id"]] = _resolve_asset(
                         bundle, doc, op["asset_id"],
                         ("audio", "video", "midi", "other"))
-        if name == "audio_bounce_create":
-            # Vague 5 : même validation bounce_qa qu'à l'exécution,
-            # AVANT demande d'approbation (combinaisons ignorées par
-            # le moteur et plage > 4 h refusées sans approbation).
-            from yourcut.mcp.soundcraft_bounce_qa import (
-                BounceQaError, validate_bounce_request)
-            try:
-                validate_bounce_request({
-                    k: params.get(k) for k in (
-                        "mode", "format", "bit_depth",
-                        "loudness_preset", "normalize",
-                        "start_s", "end_s")})
-            except BounceQaError as exc:
-                raise CanonicalToolError(
-                    exc.code, exc.message_fr) from exc
     elif name in ("asset_proxy_create", "asset_proxy_toggle"):
         # L15 : validation complète avant demande (asset vidéo en
         # ligne au hash exact / proxy utilisable pour mode=proxy),

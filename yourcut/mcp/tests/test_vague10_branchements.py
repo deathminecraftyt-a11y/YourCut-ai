@@ -37,7 +37,7 @@ class HeartbeatCycleTests(unittest.TestCase):
             outcomes = iter([{"status": "done"}, RuntimeError("down"),
                              {"status": "idle"}])
 
-            def poll(device_id, token, execute):
+            def poll(device_id, token, execute, **kw):
                 item = next(outcomes)
                 if isinstance(item, Exception):
                     raise item
@@ -55,7 +55,8 @@ class HeartbeatCycleTests(unittest.TestCase):
 
     def test_on_cycle_exception_jamais_fatale(self):
         with tempfile.TemporaryDirectory() as tmp:
-            svc = self._paired(tmp, lambda d, t, e: {"status": "idle"})
+            svc = self._paired(
+                tmp, lambda d, t, e, **kw: {"status": "idle"})
 
             def boom(stats):
                 raise RuntimeError("disque plein")

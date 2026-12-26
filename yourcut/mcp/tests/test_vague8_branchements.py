@@ -17,7 +17,8 @@ from pathlib import Path
 
 from yourcut.mcp.asset_import import _probe_media, _waveform_peaks
 from yourcut.mcp.jobs import _Job
-from yourcut.mcp.soundcraft_tools import _require_plugin, _translate
+from yourcut.mcp.soundcraft_tools import (
+    _require_plugin, _translate, find_binary)
 
 FFMPEG = shutil.which("ffmpeg")
 
@@ -93,6 +94,11 @@ class EtaJobTest(unittest.TestCase):
         self.assertEqual(public["eta_s"], 0.0)
 
 
+# Le catalogue plugins vient du moteur réel : sans soundcraft-cli,
+# skip honnête (même convention que test_soundcraft_tools/midi_ops),
+# jamais un faux catalogue.
+@unittest.skipUnless(find_binary() is not None,
+                     "soundcraft-cli absent")
 class LimiterAliasTest(unittest.TestCase):
     def test_alias_resolu_catalogue_et_insert(self):
         plugin = _require_plugin("limiter", context="test",

@@ -138,12 +138,13 @@ class Vague12Test(unittest.TestCase):
             result["artifact"]["render_id"] + ".mp4")
         return path, result, bundle, root
 
-    def test_catalogue_26_egal_kinds(self):
+    def test_catalogue_27_egal_kinds(self):
         ids = [e["id"] for e in DEFAULT_EFFECT_CATALOG]
-        self.assertEqual(len(ids), 26)
+        # 22 lot B + 4 vague 12 + shape_morph (339).
+        self.assertEqual(len(ids), 27)
         self.assertEqual(set(ids), EFFECT_KINDS)
         for kind in ("flip_horizontal", "flip_vertical", "sharpen",
-                     "vignette"):
+                     "vignette", "shape_morph"):
             self.assertIn(kind, EFFECT_KINDS)
 
     def test_flip_horizontal_mesure(self):

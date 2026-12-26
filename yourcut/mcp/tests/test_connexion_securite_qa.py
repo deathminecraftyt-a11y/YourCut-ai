@@ -187,8 +187,13 @@ class JetonCoffre(unittest.TestCase):
                 claim_fn=lambda code, device_name=None: {
                     "device_id": "yc_qa", "device_token": "jeton-qa-factice"})
             result = service.pair("CODE-QA-FACTICE")
+            # Contrat L2 (relay_service.pair) : statut + device_id +
+            # liaison sujet (booléen + empreinte courte ou None),
+            # jamais le jeton ni le code.
             self.assertEqual(result, {"status": "paired",
-                                      "device_id": "yc_qa"})
+                                      "device_id": "yc_qa",
+                                      "subject_bound": False,
+                                      "subject_fingerprint": None})
             state = Path(tmp, "quantum-connection.json").read_text()
             self.assertNotIn("jeton-qa-factice", state)
             self.assertNotIn("CODE-QA-FACTICE", state)

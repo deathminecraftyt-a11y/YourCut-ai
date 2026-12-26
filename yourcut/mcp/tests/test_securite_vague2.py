@@ -418,7 +418,7 @@ class TestQuotasJobs(unittest.TestCase):
                                idempotency_key="k4")
 
     def test_plafond_jobs_actifs_et_idempotence(self):
-        def blocking(params):
+        def blocking(ctx, params):
             self.gate.wait(timeout=10)
             return {}
 

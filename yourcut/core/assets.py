@@ -98,6 +98,22 @@ except ImportError:  # module chargé par fichier / top-level (tests)
     _spec_r.loader.exec_module(_rights)
     RightsError, validate_rights = _rights.RightsError, _rights.validate_rights
 
+try:
+    from .captions_import import (
+        CaptionsImportError, parse_ass, parse_transcript)
+except ImportError:  # module chargé par fichier / top-level (tests)
+    import importlib.util as _ilu_c
+    import sys as _sys_c
+    _spec_c = _ilu_c.spec_from_file_location(
+        "_yourcut_core_captions_import",
+        Path(__file__).resolve().parent / "captions_import.py")
+    _captions_import = _ilu_c.module_from_spec(_spec_c)
+    _sys_c.modules.setdefault(_spec_c.name, _captions_import)
+    _spec_c.loader.exec_module(_captions_import)
+    CaptionsImportError = _captions_import.CaptionsImportError
+    parse_ass = _captions_import.parse_ass
+    parse_transcript = _captions_import.parse_transcript
+
 __all__ = [
     "Asset",
     "AssetError",
@@ -145,6 +161,10 @@ _FORMAT_EXTS = {
     "srt": {"srt"}, "cube": {"cube"}, "json": {"json"}, "psd": {"psd"},
     "svg": {"svg"}, "lottie-json": {"json"},
     "dotlottie": {"lottie"},
+    # Lot parité 58/59 : ASS + transcription horodatée (texte/JSON),
+    # kind registre "captions" comme SRT/WebVTT.
+    "ass": {"ass"}, "transcript-txt": {"txt"},
+    "transcript-json": {"json"},
 }
 
 
@@ -307,6 +327,23 @@ _SRT_TIMING = re.compile(
     r"\d{1,2}:\d{2}:\d{2}[,.]\d{3}\s*-->\s*\d{1,2}:\d{2}:\d{2}[,.]\d{3}")
 _CUBE_HEAD = re.compile(r"^\s*(TITLE\b|LUT_[13]D_SIZE\b|DOMAIN_MIN\b)",
                         re.MULTILINE)
+# ASS (id 58) : en-tête Script Info + type v4 ou section styles/events
+# dans l'échantillon ; la validation complète (core.captions_import)
+# exige ensuite [Events]/Format/Dialogue sur le fichier entier.
+_ASS_HEAD = re.compile(
+    r"\[Script Info\][\s\S]{0,8192}?"
+    r"(ScriptType:\s*v4\.00|\[V4\+? Styles\]|\[Events\])",
+    re.IGNORECASE)
+# Transcription horodatée texte (id 59) : première ligne non vide
+# horodatée ([HH:MM:SS.mmm] ou HH:MM:SS,mmm) ; le parse complet exige
+# ensuite que TOUTES les lignes le soient, en ordre croissant.
+_TRANSCRIPT_LINE = re.compile(
+    r"^(?:\[\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?\]"
+    r"|\d{1,2}:\d{2}:\d{2}(?:[.,]\d{1,3})?)\s*(?:[-–—:]\s*)?\S")
+# Transcription JSON (id 59) : clé words/segments/cues + timings dans
+# l'échantillon ; sinon le JSON générique preset/template/project.
+_TRANSCRIPT_JSON_KEYS = re.compile(
+    r'"(words|segments|cues)"\s*:\s*\[', re.IGNORECASE)
 
 
 def _decode_text(sample: bytes) -> str | None:
@@ -338,6 +375,15 @@ def _sniff_text(sample: bytes) -> SniffedType | None:
     if _SRT_TIMING.search(text):
         return SniffedType("srt", "srt", frozenset({"captions"}),
                            "application/x-subrip")
+    if _ASS_HEAD.search(text):
+        return SniffedType("ass", "ass", frozenset({"captions"}),
+                           "text/x-ssa")
+    first_lines = [ln.strip() for ln in stripped.split("\n")
+                   if ln.strip()][:3]
+    if first_lines and all(_TRANSCRIPT_LINE.match(ln)
+                           for ln in first_lines):
+        return SniffedType("transcript-txt", "txt",
+                           frozenset({"captions"}), "text/plain")
     if _CUBE_HEAD.search(text):
         return SniffedType("cube", "cube", frozenset({"lut"}),
                            "application/x-cube-lut")
@@ -348,6 +394,12 @@ def _sniff_text(sample: bytes) -> SniffedType | None:
         # ensemble dans l'echantillon ; validation complete a l'import.
         return SniffedType("lottie-json", "json",
                            frozenset({"lottie"}), "application/json")
+    if stripped[:1] == "{" and _TRANSCRIPT_JSON_KEYS.search(text) \
+            and '"start' in text and '"text"' in text:
+        # Transcription JSON horodatée (id 59) : kind captions seul,
+        # jamais preset/template/project ; parse complet à l'import.
+        return SniffedType("transcript-json", "json",
+                           frozenset({"captions"}), "application/json")
     if stripped[:1] in ("{", "["):
         # JSON : preset/template/project indiscernables par le contenu,
         # le kind déclaré tranchera ; le parse complet est fait à l'import.
@@ -546,6 +598,17 @@ def _validate_text_payload(fmt: str, data: bytes) -> bool:
         return text.lstrip("\ufeff \t\r\n").startswith("WEBVTT")
     if fmt == "srt":
         return bool(_SRT_TIMING.search(text))
+    if fmt in ("ass", "transcript-txt", "transcript-json"):
+        # Parse complet borné (ids 58/59) : un en-tête plausible ne
+        # suffit pas, les cues doivent être réelles et horodatées.
+        try:
+            if fmt == "ass":
+                parse_ass(text)
+            else:
+                parse_transcript(text)
+        except CaptionsImportError:
+            return False
+        return True
     if fmt == "cube":
         return bool(_CUBE_HEAD.search(text))
     if fmt == "svg":
@@ -1232,7 +1295,9 @@ class AssetRegistry:
                     and digest != approval.expected_sha256:
                 raise _err("hash_mismatch", "contenu différent de l'approuvé")
             if sniffed.format in ("json", "webvtt", "srt", "cube",
-                                  "svg", "lottie-json", "dotlottie"):
+                                  "svg", "lottie-json", "dotlottie",
+                                  "ass", "transcript-txt",
+                                  "transcript-json"):
                 if not _validate_text_payload(
                         sniffed.format, Path(tmp_path).read_bytes()):
                     raise _err("unsupported_type", "type non autorisé")

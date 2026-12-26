@@ -283,10 +283,13 @@ class MatriceStricteTest(unittest.TestCase):
         # requalifiées (574 -> 555), total 1320 -> 1323 ;
         # réserve documentée 44 NOT_WIRED (dont 587/588) + 8 annexe, 555 = numérateur décidé, pas un plancher audité, borne extrême 503
         # 555 = numérateur décidé, pas un plancher audité.
-        self.assertEqual(rapport["compteur"]["prouvees_ia"], 555)
+        # Lot 58/59 (2026-12-26) : +2 promotions (555 -> 557 ;
+        # import ASS + transcription horodatée via asset_import
+        # kind=texte, parse complet core/captions_import).
+        self.assertEqual(rapport["compteur"]["prouvees_ia"], 557)
         self.assertEqual(rapport["compteur"]["matrice_statuts"], {
-            "a_creer": 257, "codee_non_prouvee": 377,
-            "disponible_prouvee_ia": 555,
+            "a_creer": 256, "codee_non_prouvee": 376,
+            "disponible_prouvee_ia": 557,
             "materiel_cloud_licence": 52, "moteur_separe": 82})
 
     def test_prouvees_ids_exactes(self):
@@ -295,7 +298,7 @@ class MatriceStricteTest(unittest.TestCase):
         self.assertEqual(ids, [
                                1, 2, 3, 7, 10, 11, 14, 25, 26, 29, 31, 35,
                                36, 38, 40, 41, 44, 45, 46, 47, 49, 50, 52, 54,
-                               55, 56, 57, 60, 68, 72, 73, 74, 75, 78, 80, 81,
+                               55, 56, 57, 58, 59, 60, 68, 72, 73, 74, 75, 78, 80, 81,
                                82, 83, 85, 86, 88, 90, 103, 115, 116, 117, 118, 119,
                                120, 121, 127, 128, 135, 136, 137, 138, 139, 140, 141, 142,
                                143, 144, 145, 146, 147, 148, 149, 151, 165, 167, 184, 188,

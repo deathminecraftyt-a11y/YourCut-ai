@@ -608,6 +608,10 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "Probe/décodage vérifiés dès le dépôt ; asset non décodable "
         "refusé typé asset_undecodable avant toute demande "
         "d'approbation ; ffprobe absent = signalé non bloquant. "
+        "kind=texte : SRT/WebVTT, sous-titres ASS et transcription "
+        "horodatée (texte [HH:MM:SS.mmm] ou JSON words/segments), "
+        "parsés en entier dès le dépôt (résumé des cues et pertes "
+        "rapportées, sans le texte). "
         "kind=police : refus typé, aucun sniff de police.",
         properties={
             "asset_id": _ID_SCHEMA,

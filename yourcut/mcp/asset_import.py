@@ -29,7 +29,11 @@ Un ré-import du même asset (même id, même hash) est un no-op honnête
 
 Kinds bundle (``core.bundle``) ↔ registre : ``video``/``audio``/
 ``image``/``lut`` identiques, ``texte`` = ``captions`` du registre
-(SRT/WebVTT). ``police`` n'a aucun sniff dans le registre : refus
+(SRT/WebVTT, plus ASS et transcription horodatée texte/JSON depuis
+le lot parité 58/59 : parse complet borné au dépôt, résumé des cues
+— compte, bornes, locuteurs, pertes — renvoyé au dépôt et persisté
+dans le ``probe`` de l'entrée bundle, sans le texte des cues).
+``police`` n'a aucun sniff dans le registre : refus
 typé avant approbation, jamais un faux import.
 """
 
@@ -48,6 +52,8 @@ from pathlib import Path
 from typing import Any, Mapping, Optional
 
 from yourcut.core.assets import AssetError, AssetRegistry, ImportApproval
+from yourcut.core.captions_import import (
+    CaptionsImportError, parse_ass, parse_transcript, summarize_cues)
 from yourcut.core.licence_guards import (
     LicenceGuardError, enforce_licence_guards)
 from yourcut.core.rights import (
@@ -112,6 +118,30 @@ def _public(asset, *, bundle_kind: Optional[str] = None) -> dict[str, Any]:
         "waveform_peaks": len(asset.waveform["peaks"])
                           if getattr(asset, "waveform", None) else 0,
     }
+
+
+_CAPTIONS_PARSED_FORMATS = ("ass", "transcript-txt", "transcript-json")
+
+
+def _captions_summary(fmt: str, stored: str | Path) -> Optional[dict]:
+    """Résumé des cues parsées (ids 58/59), ou None hors ces formats.
+
+    Relit le fichier confiné déjà hash-vérifié ; un parse qui échoue
+    ici (contenu altéré depuis le dépôt) est un refus typé, jamais un
+    résumé inventé. Aucun texte de cue n'est renvoyé.
+    """
+    if fmt not in _CAPTIONS_PARSED_FORMATS:
+        return None
+    try:
+        text = Path(stored).read_bytes().decode("utf-8")
+        parsed = parse_ass(text) if fmt == "ass" \
+            else parse_transcript(text)
+    except (OSError, UnicodeDecodeError, CaptionsImportError):
+        raise AssetImportError(
+            "asset_undecodable",
+            "Asset sous-titres/transcription illisible au parse "
+            "complet : rien n'est importé.") from None
+    return summarize_cues(parsed)
 
 
 def _probe_audio_stream(source: str | Path) -> dict[str, Any]:
@@ -662,6 +692,16 @@ def deposit(root: str | Path, project_id: str, source: str | Path,
                         pass
                 raise
     payload = _public(asset)
+    if asset.format in _CAPTIONS_PARSED_FORMATS:
+        # ASS / transcription (ids 58/59) : preuve de parse dès le
+        # dépôt, sur le fichier confiné relu par hash.
+        try:
+            stored_captions = registry.resolve_for_engine(
+                asset.asset_id, project_id=project_id)
+        except AssetError as exc:
+            raise AssetImportError(exc.code, str(exc)) from None
+        payload["captions"] = _captions_summary(
+            asset.format, stored_captions)
     if audio_probe_info is not None and payload.get("probe"):
         payload["probe"].update(audio_probe_info)
     if waveform:
@@ -954,6 +994,11 @@ def execute_import(root: str | Path,
                 peaks = waveform_rec["peaks"]
                 waveform_source = waveform_rec["source"]
         _gate_decodable(measured)
+    # ASS / transcription (ids 58/59) : re-parse complet avant
+    # publication ; résumé persisté dans le probe de l'entrée.
+    captions_summary = _captions_summary(asset.format, stored)
+    if captions_summary is not None:
+        measured = {**measured, "captions": captions_summary}
     relative = _publish_media(bundle, stored, clean["sha256"], ext)
     already_imported = any(
         isinstance(a, dict) and a.get("id") == clean["asset_id"]
@@ -972,6 +1017,7 @@ def execute_import(root: str | Path,
                   else None,
     }
     result["probe"] = measured or None
+    result["captions"] = captions_summary
     result["waveform_peaks"] = len(peaks) if peaks else 0
     if already_imported:
         # Preuve rafraîchie au dépôt (réimport même contenu) : le

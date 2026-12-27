@@ -105,7 +105,13 @@ MEDIA_ACTIONS = ("share_set", "library_create", "library_add",
                  "time_log", "dam_sync", "production_sync",
                  "external_library_sync")
 HANDOFF_FORMATS = ("cinema4d", "unreal", "project_mgmt", "dam",
-                   "production")
+                   "production",
+                   # wave2-z08 : fallback local honnête
+                   # 1145/1146/1300, jamais conforme cinéma
+                   # ni Blender (voir wave2_z08.py).
+                   "dcp_local", "imf_local", "blender_local",
+                   # wave2-z15 1293 : pont local After Effects.
+                   "after_effects")
 REUSE_KINDS = ("intro", "outro", "transition", "animation",
                "workflow")
 
@@ -487,7 +493,8 @@ def is_lot39_call(name: str, args: Mapping[str, Any]) -> bool:
     if name == "yourcut.lottie_import":
         return args.get("timeline_render") is True
     if name == "yourcut.asset_import":
-        return args.get("bridge") == "illustrator"
+        return args.get("bridge") in ("illustrator",
+                                      "photoshop")
     if name == "yourcut.render_batch_create":
         return args.get("encoder") == "media_encoder"
     if name == "yourcut.audio_bounce_create":
@@ -2156,10 +2163,92 @@ def _call_snapshot_archive(root: Path, params: dict) -> dict:
 # Packages d'échange locaux (Cinema4D/Unreal/gestion/DAM/production)
 # ---------------------------------------------------------------------------
 
+def _referenced_media(bundle: Path, doc: dict,
+                      timeline_id=None) -> list:
+    timelines = doc.get("timelines") or []
+    if timeline_id:
+        timelines = [t for t in timelines
+                     if isinstance(t, dict)
+                     and t.get("id") == timeline_id]
+    referenced = {clip.get("asset")
+                  for timeline in timelines
+                  if isinstance(timeline, dict)
+                  for clip in timeline.get("clips") or []
+                  if isinstance(clip, dict)}
+    if not referenced:
+        return []
+    media = []
+    for asset in doc.get("assets") or []:
+        if not isinstance(asset, dict) \
+                or asset.get("id") not in referenced:
+            continue
+        source = _asset_file(bundle, asset)
+        if source is None or len(media) >= 50:
+            continue
+        media.append({"asset_id": asset.get("id"),
+                      "kind": asset.get("kind"),
+                      "source": source})
+    return media
+
+
 def _validate_export_handoff(root: Path, clean: dict) -> None:
-    _require_project_args(root, clean)
+    bundle, doc = _require_project_args(root, clean)
     if clean.get("format") not in HANDOFF_FORMATS:
         raise _bad("format handoff inconnu.")
+    if clean.get("format") in ("dcp_local", "imf_local") \
+            and not _referenced_media(
+                bundle, doc, clean.get("timeline_id")):
+        raise ProductionToolError(
+            "asset_not_found",
+            "Aucun média de timeline présent dans le bundle : "
+            "package DCP/IMF local sans essence refusé avant "
+            "approbation.")
+
+
+def _call_z08_export(root: Path, bundle: Path, doc: dict,
+                     params: dict) -> dict:
+    """wave2-z08 : 1145/1146 package local, 1300 scène locale."""
+    from yourcut.mcp.wave2_z08 import (
+        build_blender_local_package, build_cinema_local_package)
+    fmt = params["format"]
+    package_id = f"{fmt}_{secrets.token_hex(8)}"
+    try:
+        if fmt == "blender_local":
+            store = _load_json(root / ".yourcut-scene3d.json", {})
+            scene = {}
+            if isinstance(store, dict):
+                scene = (store.get("projects") or {}).get(
+                    params["project_id"]) or {}
+            result = build_blender_local_package(
+                bundle, doc, scene, package_id)
+        else:
+            settings = doc.get("settings") or {}
+            fps_doc = settings.get("fps") or {}
+            fps = (fps_doc.get("num", 24)
+                   / max(1, fps_doc.get("den", 1))) \
+                if isinstance(fps_doc, dict) else 24
+            end_ticks = 0
+            for timeline in doc.get("timelines") or []:
+                if not isinstance(timeline, dict):
+                    continue
+                if params.get("timeline_id") and \
+                        timeline.get("id") != params["timeline_id"]:
+                    continue
+                for clip in timeline.get("clips") or []:
+                    if isinstance(clip, dict):
+                        end_ticks = max(
+                            end_ticks,
+                            (clip.get("start_ticks") or 0)
+                            + (clip.get("duration_ticks") or 0))
+            result = build_cinema_local_package(
+                bundle, doc, fmt, package_id,
+                _referenced_media(bundle, doc,
+                                  params.get("timeline_id")),
+                end_ticks / TICKS_PER_SECOND or 1.0, float(fps))
+    except ValueError as exc:
+        raise ProductionToolError(
+            "export_verify_failed", str(exc)) from None
+    return {"project_id": params["project_id"], **result}
 
 
 def _call_export_handoff(root: Path, params: dict) -> dict:
@@ -2167,6 +2256,8 @@ def _call_export_handoff(root: Path, params: dict) -> dict:
     bundle, doc = _bundle(root, params["project_id"])
     _check_revision(doc, params)
     fmt = params["format"]
+    if fmt in ("dcp_local", "imf_local", "blender_local"):
+        return _call_z08_export(root, bundle, doc, params)
     package_id = f"{fmt}_{secrets.token_hex(8)}"
     package = bundle / "exports" / package_id
     package.mkdir(parents=True, exist_ok=False)
@@ -2245,7 +2336,55 @@ def _call_export_handoff(root: Path, params: dict) -> dict:
                       "sha256": _sha256_file(package / "tasks.csv"),
                       "size_bytes": (package / "tasks.csv").stat()
                       .st_size})
+    after_effects = None
+    if fmt == "after_effects":
+        # 1293 wave2-z15 : pont local manifeste + JSX + SRT,
+        # pas un .aep, Adobe jamais lancé.
+        from yourcut.mcp.local_fallback_z15 import (
+            after_effects_bridge)
+        bridge = after_effects_bridge(doc, timelines,
+                                      media_entries)
+        (package / "after-effects-bridge.jsx").write_text(
+            bridge["jsx"], encoding="utf-8")
+        files.append({
+            "file": "after-effects-bridge.jsx",
+            "sha256": _sha256_file(
+                package / "after-effects-bridge.jsx"),
+            "size_bytes": (package
+                           / "after-effects-bridge.jsx").stat()
+            .st_size})
+        if bridge["srt"]:
+            (package / "captions.srt").write_text(
+                bridge["srt"], encoding="utf-8")
+            files.append({
+                "file": "captions.srt",
+                "sha256": _sha256_file(package / "captions.srt"),
+                "size_bytes": (package / "captions.srt").stat()
+                .st_size})
+        after_effects = {
+            "matrix_id": 1293, "fallback": "local",
+            "aep_file": False, "adobe_app_launched": False,
+            "dynamic_link": False,
+            "compositions": bridge["compositions"],
+            "layers": bridge["layers"],
+            "captions": bridge["captions"],
+            "jsx_file": "after-effects-bridge.jsx",
+            "note_fr": ("Package pont local : manifeste + JSX "
+                        "ExtendScript + SRT séparé. Pas un "
+                        "fichier .aep, application Adobe jamais "
+                        "lancée, pas de Dynamic Link ; exécution "
+                        "du JSX manuelle par l'utilisateur "
+                        "licencié, non prouvée dans After "
+                        "Effects réel.")}
     readme = {
+        "after_effects": "Pont YourCut local (1293) : ce "
+                         "package n'est pas un fichier .aep. "
+                         "Dans After Effects licencié, File > "
+                         "Scripts > Run Script File > "
+                         "after-effects-bridge.jsx recrée la "
+                         "composition et importe media/ ; "
+                         "captions.srt reste séparé, jamais "
+                         "brûlé. Aucun Dynamic Link.",
         "cinema4d": "Importer les médias et reconstruire la "
                     "scène depuis manifest.json (timelines, "
                     "clips, scene3d).",
@@ -2269,6 +2408,8 @@ def _call_export_handoff(root: Path, params: dict) -> dict:
             "package_id": package_id, "files": files,
             "media": media_entries, "media_total_bytes": total,
             "production_entries": len(tasks),
+            **({"after_effects": after_effects}
+               if after_effects else {}),
             "message_fr": "Package d'échange local écrit dans "
                           "le bundle (exports/), hash vérifiés ; "
                           "aucun envoi externe."}
@@ -2296,7 +2437,9 @@ _AME_PRESETS = {"yourcut-shorts": "H.264 - Match Source - "
                 "yourcut-youtube-1080p": "YouTube 1080p Full HD",
                 "youtube-1080p": "YouTube 1080p Full HD",
                 "yourcut-youtube-4k": "YouTube 2160p 4K Ultra HD",
-                "youtube-4k": "YouTube 2160p 4K Ultra HD"}
+                "youtube-4k": "YouTube 2160p 4K Ultra HD",
+                "yourcut-youtube-8k": "YouTube 4320p 8K Ultra HD",
+                "youtube-8k": "YouTube 4320p 8K Ultra HD"}
 
 
 def _call_render_batch(root: Path, params: dict) -> dict:
@@ -2419,14 +2562,105 @@ def _call_audio_handoff(root: Path, params: dict) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# Illustrator bridge (SVG éditable) / estimation calibrée
+# Illustrator bridge (SVG éditable) / Photoshop PSD local (1291)
+# / estimation calibrée
 # ---------------------------------------------------------------------------
+
+def _call_photoshop_bridge(root: Path, params: dict,
+                           validated: dict) -> dict:
+    """1291 : composite importé + calques PSD parsés localement.
+
+    Photoshop n'est ni lancé ni contacté ; smart objects,
+    texte et effets ne sont pas décodés (rapport de pertes).
+    """
+    from yourcut.core.assets import AssetRegistry
+    from yourcut.mcp.agent_loop import INBOX_DIRNAME
+    from yourcut.mcp.asset_import import (AssetImportError,
+                                          execute_import)
+    from yourcut.mcp.wave2_z08 import parse_psd_layers
+    registry = AssetRegistry(root / INBOX_DIRNAME
+                             / "asset-registry")
+    source = registry.resolve_for_engine(
+        params["asset_id"], project_id=params["project_id"])
+    try:
+        parsed = parse_psd_layers(Path(source).read_bytes())
+    except (OSError, ValueError) as exc:
+        raise ProductionToolError(
+            "asset_undecodable",
+            f"PSD illisible localement : {exc}") from None
+    try:
+        result = execute_import(root, validated)
+    except AssetImportError as exc:
+        raise ProductionToolError(exc.code, exc.message_fr) \
+            from None
+    bundle, doc = _bundle(root, params["project_id"])
+    out_dir = bundle / "exports" / "photoshop"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    png_path = out_dir / f"{params['asset_id']}_composite.png"
+    with tempfile.TemporaryDirectory(prefix="yc-psd-") as tmp:
+        staged = Path(tmp) / "composite.png"
+        proc = subprocess.run(
+            [shutil.which("ffmpeg"), "-v", "error", "-y",
+             "-i", str(source), "-frames:v", "1", str(staged)],
+            capture_output=True, text=True, timeout=120,
+            check=False)
+        if proc.returncode != 0 or not staged.is_file() \
+                or staged.read_bytes()[:8] \
+                != b"\x89PNG\r\n\x1a\n":
+            raise ProductionToolError(
+                "engine_failed",
+                "Composite PSD non décodable par ffmpeg ; "
+                "import conservé, pont PSD non publié.")
+        shutil.copyfile(staged, png_path)
+    pertes = [
+        "smart objects, texte éditable et effets de calque "
+        "non décodés (métadonnées de calques seulement)",
+        "pixels par calque non extraits : composite aplati "
+        "PNG + nom/bornes/opacité/visibilité/blend par calque",
+        "Photoshop non lancé, aucun envoi Adobe",
+    ]
+    layers_payload = {
+        "format": "yourcut.photoshop-psd-local/1",
+        "matrice_id": 1291, "asset_id": params["asset_id"],
+        "width": parsed["width"], "height": parsed["height"],
+        "channels": parsed["channels"], "depth": parsed["depth"],
+        "color_mode": parsed["color_mode"],
+        "layers": parsed["layers"], "pertes_fr": pertes,
+        "photoshop_lance": False, "created_at": _now_iso()}
+    layers_path = out_dir / f"{params['asset_id']}_layers.json"
+    _atomic_write_json(layers_path, layers_payload)
+    bridge = {
+        "matrice_id": 1291, "photoshop_lance": False,
+        "width": parsed["width"], "height": parsed["height"],
+        "layers": parsed["layers"],
+        "layers_file": f"exports/photoshop/{layers_path.name}",
+        "layers_sha256": _sha256_file(layers_path),
+        "composite_file":
+            f"exports/photoshop/{png_path.name}",
+        "composite_sha256": _sha256_file(png_path),
+        "composite_size_bytes": png_path.stat().st_size,
+        "pertes_fr": pertes,
+        "note_fr": "Pont PSD local : composite PNG décodé "
+                   "par ffmpeg + calques parsés dans le "
+                   "bundle ; aller-retour par fichier local, "
+                   "Photoshop non lancé."}
+    asset = _asset(doc, params["asset_id"])
+    _storage(asset)["photoshop_bridge"] = {
+        k: bridge[k] for k in
+        ("layers_file", "layers_sha256", "composite_file",
+         "composite_sha256", "composite_size_bytes")}
+    _storage(asset)["photoshop_bridge"]["at"] = _now_iso()
+    _atomic_write_json(bundle / "yourcut.json", doc)
+    result["photoshop_bridge"] = bridge
+    return result
+
 
 def _validate_asset_import_bridge(root: Path, clean: dict) -> dict:
     from yourcut.mcp.asset_import import (AssetImportError,
                                           validate_import)
+    bridge = clean.get("bridge")
     if clean.get("assets") is not None:
-        raise _bad("bridge=illustrator : un seul asset à la fois.")
+        raise _bad(f"bridge={bridge} : un seul asset à la fois.")
     try:
         validated = validate_import(root, {
             k: v for k, v in clean.items() if k != "bridge"})
@@ -2441,18 +2675,38 @@ def _validate_asset_import_bridge(root: Path, clean: dict) -> dict:
     except Exception:
         raise ProductionToolError(
             "asset_not_found",
-            "Asset Illustrator non déposé pour ce projet.") \
+            f"Asset {bridge} non déposé pour ce projet.") \
             from None
-    if asset.format != "illustrator":
+    expected = "illustrator" if bridge == "illustrator" else "psd"
+    if asset.format != expected:
         raise ProductionToolError(
             "asset_kind_mismatch",
-            "bridge=illustrator exige un fichier .ai Illustrator "
+            f"bridge={bridge} exige un fichier {expected} "
             f"(format déposé : {asset.format}).")
-    if shutil.which("pdftocairo") is None:
+    if bridge == "illustrator" \
+            and shutil.which("pdftocairo") is None:
         raise ProductionToolError(
             "write_not_available",
             "pdftocairo introuvable : pont SVG Illustrator non "
             "branché ici, rien n'est importé.")
+    if bridge == "photoshop":
+        if shutil.which("ffmpeg") is None:
+            raise ProductionToolError(
+                "write_not_available",
+                "ffmpeg introuvable : composite PSD non "
+                "décodable ici, rien n'est importé.")
+        from yourcut.mcp.wave2_z08 import parse_psd_layers
+        source = registry.resolve_for_engine(
+            clean["asset_id"], project_id=clean["project_id"])
+        if Path(source).stat().st_size > 256 * 1024 * 1024:
+            raise _bad("PSD de plus de 256 Mio : pont local "
+                       "refusé par borne.")
+        try:
+            parse_psd_layers(Path(source).read_bytes())
+        except (OSError, ValueError) as exc:
+            raise ProductionToolError(
+                "asset_undecodable",
+                f"PSD illisible localement : {exc}") from None
     return validated
 
 
@@ -2462,6 +2716,8 @@ def _call_asset_import_bridge(root: Path, params: dict) -> dict:
     from yourcut.mcp.asset_import import (AssetImportError,
                                           execute_import)
     validated = _validate_asset_import_bridge(root, dict(params))
+    if params.get("bridge") == "photoshop":
+        return _call_photoshop_bridge(root, params, validated)
     try:
         result = execute_import(root, validated)
     except AssetImportError as exc:

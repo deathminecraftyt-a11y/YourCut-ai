@@ -368,8 +368,18 @@ def apply_multicam(bundle: Path, doc: Mapping[str, Any],
 # ----------------------------------------------------------------------
 
 def multicam_get(doc: Mapping[str, Any], timeline_id: str,
-                 at_ms: Optional[int] = None) -> dict:
-    """Relit une structure multicam du bundle, angle actif à at_ms."""
+                 at_ms: Optional[int] = None,
+                 grid: bool = False,
+                 columns: Optional[int] = None) -> dict:
+    """Relit une structure multicam du bundle, angle actif à at_ms.
+
+    ``grid=True`` (163, prévisualisation de plusieurs angles) :
+    grille des angles visibles à ``at_ms`` (défaut 0), chaque
+    cellule porte l'instant source synchronisé à prévisualiser
+    (``source_at_ms``), l'angle actif, le nom/muet édités (164)
+    et sa position ligne/colonne ; les angles masqués sont
+    listés à part, jamais affichés.
+    """
     section = doc.get("multicam") if isinstance(
         doc.get("multicam"), list) else []
     entry = next((e for e in section if isinstance(e, dict)
@@ -391,4 +401,35 @@ def multicam_get(doc: Mapping[str, Any], timeline_id: str,
         result["at_ms"] = at_ms
         result["active_angle"] = active["angle"]
         result["active_segment"] = active
+    if grid:
+        instant = at_ms if at_ms is not None else 0
+        if not 0 <= instant < int(entry["duration_ms"]):
+            raise _bad("multicam_get : at_ms hors de la durée "
+                       "du multicam.")
+        active_angle = next(
+            s["angle"] for s in entry["segments"]
+            if s["start_ms"] <= instant
+            < s["start_ms"] + s["duration_ms"])
+        visible = [a for a in entry["angles"]
+                   if a.get("visible", True) is not False]
+        hidden = [a["angle"] for a in entry["angles"]
+                  if a.get("visible", True) is False]
+        cols = columns or max(
+            1, math.ceil(math.sqrt(len(visible))) if visible else 1)
+        if isinstance(cols, bool) or not isinstance(cols, int) \
+                or not 1 <= cols <= 4:
+            raise _bad("multicam_get : columns entier 1..4 requis.")
+        cells = [{
+            "angle": a["angle"],
+            "name": a.get("name") or f"Angle {a['angle'] + 1}",
+            "asset_id": a["asset_id"],
+            "source_at_ms": int(a["source_in_ms"]) + instant,
+            "active": a["angle"] == active_angle,
+            "muted": a.get("muted") is True,
+            "row": index // cols, "col": index % cols,
+        } for index, a in enumerate(visible)]
+        result["grid"] = {
+            "at_ms": instant, "columns": cols,
+            "rows": math.ceil(len(cells) / cols) if cells else 0,
+            "cells": cells, "hidden_angles": hidden}
     return result

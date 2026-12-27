@@ -9124,6 +9124,143 @@
         "paquet local de publication zip (metadata.json platform_label/channel/schedule, published=false)",
         "vues JSON locales preview/calendar/queue/errors/retry/accounts + intention OAuth validée"
       ]
+    },
+    {
+      "id": "wave3-lot08",
+      "parameters_scope": "mcp_tool.sous_ensemble",
+      "mode": "montage",
+      "description_fr": "Lot wave3-lot08 (2026-12-27, IDs 663,664,665,669,672,673,674,677,678,679, 0 nouvel outil, 167 inchangés) : 663 agent sous-titres re-prouvé via yourcut.publish_metadata_generate ai_operation=agent_captions_plan (fallback z09 plan+QA+SRT, non-IA, aucun mot inventé sans faster-whisper provisionné, matrix_promotable=false, statut moteur_separe inchangé). 664 agent de vérification : yourcut.qa_check mode=agent_verification agrège QA bundle + sous-titres hors écran (bbox estimée) + suggestions 658, verdict pass/warn/fail mesuré depuis les statuts, blockers/warnings/counts, rien appliqué, validation humaine si bloqueur. 665 orchestration multi-agents renforcée : qa_check mode=agents_orchestrate matrix_id, approval_required par tâche d'écriture (vérification lecture seule), verification_included/warning_fr si absente, tri topologique par vagues, rien exécuté (non promu matrice : plan seul). Caméra via yourcut.thumbnail_generate camera_effect, rendus ffmpeg réels publiés hash relu : 669 depth_of_field zone de focus nette + hors-focus flouté (mask_asset_id=zone de focus déclarée, sinon ellipse procédurale, depth_map_ai=false), 672 anamorphic desqueeze+streak horizontal bleu (bokeh ovale non simulé), 673 shoulder_sim overscan oscillation lente grande amplitude, 674 handheld_sim overscan tremblement rapide petite amplitude, 677 digital_zoom recadrage+upscale perte de résolution effective mesurée, 678 drone_sim pullback échelle animée+dérive, 679 pov_sim panoramique+balancement+vignette ; simulations étiquetées, pas de vrai mouvement de caméra/drone, pas de parallaxe 3D. Intégration wave3 lot08 (2026-12-27, cherry-pick 3d663df sur 4ace55f lot11) : politique fallback A/B non choisie, gain compté +0 par défaut sûr, aucun ID 664,669,672,673,674,677,678,679 promu dans la matrice (promouvables seulement sous A, limites/réserves écrites dans chaque ligne : 669 mask_asset_id non exercé, 672 streak non prouvé au pixel, 673/674 amplitude déclarée non mesurée au pixel, 678/679 direction déclarée non mesurée au pixel, 664/677 sans réserve pixel) ; 663 non promu (moteur_separe) et 665 non promu (plan topologique seul, rien exécuté) ; parité inchangée 1160/1323 réserve 11 borne 1149, registre 130->131, 0 nouvel outil (167). Non testé tablette/appareil réel.",
+      "code_paths": [
+        "yourcut/mcp/ai_library_ops.py",
+        "yourcut/mcp/registry_tools.py",
+        "yourcut/mcp/local_fallback_wave2_z09.py",
+        "yourcut/mcp/tests/test_lot_wave3_lot08.py"
+      ],
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Identifiant du projet.",
+          "default": null
+        },
+        {
+          "name": "mode",
+          "type": "string",
+          "required": false,
+          "description_fr": "qa_check : agent_verification (664) ou agents_orchestrate (665, agent_tasks rôles fermés).",
+          "default": "bundle",
+          "values": [
+            "bundle",
+            "suggestions",
+            "agents_orchestrate",
+            "camera_metadata",
+            "agent_verification"
+          ]
+        },
+        {
+          "name": "camera_effect",
+          "type": "string",
+          "required": false,
+          "description_fr": "thumbnail_generate : depth_of_field 669 / anamorphic 672 / shoulder_sim 673 / handheld_sim 674 / digital_zoom 677 / drone_sim 678 / pov_sim 679 (enum complet de l'outil).",
+          "default": "none",
+          "values": [
+            "none",
+            "background_blur",
+            "foreground_blur",
+            "travelling",
+            "optical_zoom",
+            "sensor_simulation",
+            "film_borders",
+            "cinematic_ratio",
+            "anamorphic_desqueeze",
+            "camera_profile",
+            "depth_of_field",
+            "anamorphic",
+            "shoulder_sim",
+            "handheld_sim",
+            "digital_zoom",
+            "drone_sim",
+            "pov_sim"
+          ]
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": false,
+          "description_fr": "Asset vidéo source (thumbnail_generate) ou audio (663 agent_captions_plan).",
+          "default": null
+        },
+        {
+          "name": "blur_radius",
+          "type": "number",
+          "required": false,
+          "description_fr": "Rayon de flou 669 (1..80).",
+          "default": 18
+        },
+        {
+          "name": "desqueeze_factor",
+          "type": "number",
+          "required": false,
+          "description_fr": "Facteur desqueeze 672.",
+          "default": 1.33,
+          "values": [
+            1.25,
+            1.33,
+            1.5,
+            1.8,
+            2.0
+          ]
+        },
+        {
+          "name": "zoom_factor",
+          "type": "number",
+          "required": false,
+          "description_fr": "Facteur zoom numérique 677 (1.1..8), perte effective mesurée.",
+          "default": 2.0
+        },
+        {
+          "name": "direction",
+          "type": "string",
+          "required": false,
+          "description_fr": "Direction dérive/panoramique 678/679.",
+          "default": "right",
+          "values": [
+            "right",
+            "left",
+            "up",
+            "down"
+          ]
+        },
+        {
+          "name": "mask_asset_id",
+          "type": "string",
+          "required": false,
+          "description_fr": "Zone de focus déclarée 669 (seulement background/foreground_blur/depth_of_field, sinon refus avant approbation).",
+          "default": null
+        }
+      ],
+      "cli_command": "yourcut thumbnail generate --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.thumbnail_generate",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-27",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_lot_wave3_lot08",
+        "resultat": "Rejoué sur arbre intégré lot08 (cherry-pick 3d663df sur 4ace55f lot11, 2026-12-27) : test_lot_wave3_lot08 10/10 OK, cohérence registre 9/9, manifeste 8/8 + --check OK (167 outils), non-régressions lot03 10/10 + lot12 6/6 + lot11 7/7 + registry_tools 38/38 + registry 12/12, voisins wave34 16/16 ; appel MCP réel intégré (McpServer.handle + approbations) mesures relues : 664 verdict=warn applied=false cues=2, 665 applied=false verification_included=true approval_required écriture seule, 669 depth_map_ai=false sha relu, 672 aspect 1.7778->2.3644 horizontal_streak=true, 673 amplitude_px=26.9 frequency_hz=0.5, 674 amplitude_px=11.4 frequency_hz=2.2, 677 effective_resolution=160x90 perte 75%, 678/679 real_camera_movement=false keyframes=2 ; gain compté +0 politique fallback non choisie, aucun ID promu."
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum), filtres ffmpeg système bornés construits depuis paramètres fermés, aucun code tiers copié, aucune marque/LUT propriétaire",
+      "export": [
+        "png/jpeg/gif effets caméra publiés dans le bundle (669,672,673,674,677,678,679)",
+        "srt+json plan agent sous-titres (663)",
+        "rapport JSON vérification/orchestration lecture seule (664,665)"
+      ],
+      "mcp_tools_associes": [
+        "yourcut.qa_check",
+        "yourcut.publish_metadata_generate"
+      ]
     }
   ]
 }

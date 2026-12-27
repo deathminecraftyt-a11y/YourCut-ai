@@ -3,9 +3,9 @@
   "generated_from": "yourcut/registry/features.json",
   "updated": "2026-12-27",
   "counts": {
-    "features": 130,
+    "features": 131,
     "mcp_tools_wired": 46,
-    "cli_commands": 125
+    "cli_commands": 126
   },
   "commands": [
     {
@@ -6699,6 +6699,117 @@
       "export": [
         "paquet local de publication zip (metadata.json platform_label/channel/schedule, published=false)",
         "vues JSON locales preview/calendar/queue/errors/retry/accounts + intention OAuth validée"
+      ]
+    },
+    {
+      "id": "wave3-lot08",
+      "mode": "montage",
+      "description_fr": "Lot wave3-lot08 (2026-12-27, IDs 663,664,665,669,672,673,674,677,678,679, 0 nouvel outil, 167 inchangés) : 663 agent sous-titres re-prouvé via yourcut.publish_metadata_generate ai_operation=agent_captions_plan (fallback z09 plan+QA+SRT, non-IA, aucun mot inventé sans faster-whisper provisionné, matrix_promotable=false, statut moteur_separe inchangé). 664 agent de vérification : yourcut.qa_check mode=agent_verification agrège QA bundle + sous-titres hors écran (bbox estimée) + suggestions 658, verdict pass/warn/fail mesuré depuis les statuts, blockers/warnings/counts, rien appliqué, validation humaine si bloqueur. 665 orchestration multi-agents renforcée : qa_check mode=agents_orchestrate matrix_id, approval_required par tâche d'écriture (vérification lecture seule), verification_included/warning_fr si absente, tri topologique par vagues, rien exécuté (non promu matrice : plan seul). Caméra via yourcut.thumbnail_generate camera_effect, rendus ffmpeg réels publiés hash relu : 669 depth_of_field zone de focus nette + hors-focus flouté (mask_asset_id=zone de focus déclarée, sinon ellipse procédurale, depth_map_ai=false), 672 anamorphic desqueeze+streak horizontal bleu (bokeh ovale non simulé), 673 shoulder_sim overscan oscillation lente grande amplitude, 674 handheld_sim overscan tremblement rapide petite amplitude, 677 digital_zoom recadrage+upscale perte de résolution effective mesurée, 678 drone_sim pullback échelle animée+dérive, 679 pov_sim panoramique+balancement+vignette ; simulations étiquetées, pas de vrai mouvement de caméra/drone, pas de parallaxe 3D. Intégration wave3 lot08 (2026-12-27, cherry-pick 3d663df sur 4ace55f lot11) : politique fallback A/B non choisie, gain compté +0 par défaut sûr, aucun ID 664,669,672,673,674,677,678,679 promu dans la matrice (promouvables seulement sous A, limites/réserves écrites dans chaque ligne : 669 mask_asset_id non exercé, 672 streak non prouvé au pixel, 673/674 amplitude déclarée non mesurée au pixel, 678/679 direction déclarée non mesurée au pixel, 664/677 sans réserve pixel) ; 663 non promu (moteur_separe) et 665 non promu (plan topologique seul, rien exécuté) ; parité inchangée 1160/1323 réserve 11 borne 1149, registre 130->131, 0 nouvel outil (167). Non testé tablette/appareil réel.",
+      "cli_command": "yourcut thumbnail generate --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.thumbnail_generate",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "mode",
+          "type": "string",
+          "required": false,
+          "default": "bundle",
+          "values": [
+            "bundle",
+            "suggestions",
+            "agents_orchestrate",
+            "camera_metadata",
+            "agent_verification"
+          ]
+        },
+        {
+          "name": "camera_effect",
+          "type": "string",
+          "required": false,
+          "default": "none",
+          "values": [
+            "none",
+            "background_blur",
+            "foreground_blur",
+            "travelling",
+            "optical_zoom",
+            "sensor_simulation",
+            "film_borders",
+            "cinematic_ratio",
+            "anamorphic_desqueeze",
+            "camera_profile",
+            "depth_of_field",
+            "anamorphic",
+            "shoulder_sim",
+            "handheld_sim",
+            "digital_zoom",
+            "drone_sim",
+            "pov_sim"
+          ]
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "blur_radius",
+          "type": "number",
+          "required": false,
+          "default": 18
+        },
+        {
+          "name": "desqueeze_factor",
+          "type": "number",
+          "required": false,
+          "default": 1.33,
+          "values": [
+            1.25,
+            1.33,
+            1.5,
+            1.8,
+            2.0
+          ]
+        },
+        {
+          "name": "zoom_factor",
+          "type": "number",
+          "required": false,
+          "default": 2.0
+        },
+        {
+          "name": "direction",
+          "type": "string",
+          "required": false,
+          "default": "right",
+          "values": [
+            "right",
+            "left",
+            "up",
+            "down"
+          ]
+        },
+        {
+          "name": "mask_asset_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "png/jpeg/gif effets caméra publiés dans le bundle (669,672,673,674,677,678,679)",
+        "srt+json plan agent sous-titres (663)",
+        "rapport JSON vérification/orchestration lecture seule (664,665)"
       ]
     }
   ]

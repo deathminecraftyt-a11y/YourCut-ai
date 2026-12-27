@@ -782,15 +782,36 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
           "auto-test TOTP local RFC 6238 sur vecteurs publics de "
           "test (aucun secret utilisateur généré/accepté/stocké) "
           "+ statut 2FA compte inconnu sans compte, enrôlement "
-          "par l'utilisateur seul hors IA.",
+          "par l'utilisateur seul hors IA. Lot wave3-lot11 "
+          "(901) : provider_check=oauth = état OAuth plateforme "
+          "honnête (aucun compte connecté) + oauth_intention "
+          "PKCE S256 validée localement, aucun navigateur "
+          "ouvert, aucun jeton stocké.",
           SCOPE_READ,
           {"provider_check": _p(
               {"type": "string",
                "enum": ["voice", "transcription", "publication",
                         "collaboration", "ai_generation",
-                        "two_factor"]},
+                        "two_factor", "oauth"]},
               "Famille de fournisseur à vérifier localement "
-              "(optionnel).")}, [], read_only=True),
+              "(optionnel)."),
+           "oauth_intention": _p(
+               {"type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "platform": {"type": "string",
+                                 "maxLength": 32},
+                    "redirect_uri": {"type": "string",
+                                     "maxLength": 512},
+                    "state": {"type": "string",
+                              "maxLength": 256},
+                    "code_challenge": {"type": "string",
+                                       "maxLength": 128}}},
+               "901 : intention OAuth à valider localement "
+               "{platform, redirect_uri HTTPS, state >=16, "
+               "code_challenge PKCE S256} ; aucun appel réseau, "
+               "state jamais réémis en clair.")},
+          [], read_only=True),
     # --- commandes CLI réelles sans outil jusqu'ici ---
     _spec("yourcut.community_item_list",
           "Liste les ajouts communautaires locaux publiés, avec leur "
@@ -3499,7 +3520,7 @@ def _integration_accounts(root, args):
     }], "welcome": {k: v for k, v in vue.items()
                     if k not in ("email", "prefill_email")},
         **({"provider_check": _provider_check(
-            root, args["provider_check"])}
+            root, args["provider_check"], args)}
            if args.get("provider_check") else {})}
 
 
@@ -3740,8 +3761,17 @@ def _rights_gate(root, args):
                        "aucun envoi n'est fait ici."}}
 
 
-def _provider_check(root, family):
+def _provider_check(root, family, args=None):
     """1304/1305/1310/1312 : état local honnête, aucun appel externe."""
+    if family == "oauth":  # 901 wave3-lot11
+        from yourcut.mcp.publish_local_wave3_lot11 import (
+            Lot11Error, oauth_check)
+        try:
+            return oauth_check(
+                (args or {}).get("oauth_intention"))
+        except Lot11Error as exc:
+            raise ExtraToolError(
+                exc.code, exc.message_fr) from None
     if family == "two_factor":  # 1057 wave2-z15
         from yourcut.mcp.local_fallback_z15 import totp_self_test
         return totp_self_test()

@@ -582,8 +582,13 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "état par plan (preview/package_prepared/approved/"
           "started/done/failed…), plateforme, compte, titre, "
           "visibilité, url/id distant si publié, paquet local si "
-          "préparé (published=false). Lecture seule : aucun compte "
-          "plateforme n'est contacté.",
+          "préparé (published=false). Lot wave3-lot11 : "
+          "view=preview (912 carte mesurée, preview_plan avant "
+          "paquet ou plan_hash après), calendar (914), queue "
+          "(915, at=instant), errors (917), retry (918, "
+          "plan_hash+attempt), accounts (902/903 comptes/chaînes "
+          "déclarés, connected=false). Lecture seule : aucun "
+          "compte plateforme n'est contacté.",
           _input({"project_id": _ID, "limit": _LIMIT,
                   "analysis": {"type": "string",
                                "enum": ["local", "tracking",
@@ -595,6 +600,44 @@ TOOL_SPECS: list[dict[str, Any]] = [
                       "autorisé, 930) : {platform youtube|"
                       "tiktok|instagram, views, clicks, "
                       "watch_minutes} ; clicks>views refusé."},
+                  "view": {"type": "string", "enum": [
+                      "preview", "calendar", "queue", "errors",
+                      "retry", "accounts"]},
+                  "plan_hash": {"type": "string",
+                                "minLength": 1,
+                                "maxLength": 128},
+                  "preview_plan": {
+                      "type": "object",
+                      "additionalProperties": False,
+                      "properties": {
+                          "platform": {"type": "string",
+                                       "enum": list(_PLATFORMS)},
+                          "platform_label": {
+                              "type": "string",
+                              "maxLength": 64},
+                          "account_id": _ID,
+                          "channel_id": _ID,
+                          "channel_label": {
+                              "type": "string",
+                              "maxLength": 80},
+                          "title": {"type": "string",
+                                    "maxLength": 2200},
+                          "description": {"type": "string",
+                                          "maxLength": 5000},
+                          "hashtags": {
+                              "type": "array", "maxItems": 30,
+                              "items": {"type": "string",
+                                        "maxLength": 60}},
+                          "visibility": {
+                              "type": "string",
+                              "enum": ["private", "unlisted",
+                                       "public"]}}},
+                  "at": {"type": "string", "maxLength": 64},
+                  "attempt": {"type": "integer", "minimum": 1,
+                              "maximum": 10},
+                  "max_attempts": {"type": "integer",
+                                   "minimum": 1,
+                                   "maximum": 10},
                   "status": {"type": "string", "enum": [
                       "preview", "package_prepared", "approved",
                       "started", "done", "failed", "updated",
@@ -1874,7 +1917,21 @@ TOOL_SPECS: list[dict[str, Any]] = [
                       "pattern": r"^art_[0-9a-f]{24}$"},
                   "platform": {"type": "string",
                                "enum": list(_PLATFORMS)},
+                  # Lot wave3-lot11 : 900 autres plateformes
+                  # (platform_label), 903 chaîne déclarée,
+                  # 913 programmation locale (schedule_at,
+                  # futur + fuseau, aucun envoi automatique).
+                  "platform_label": {"type": "string",
+                                     "minLength": 1,
+                                     "maxLength": 64},
                   "account_id": _ID,
+                  "channel_id": _ID,
+                  "channel_label": {"type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 80},
+                  "schedule_at": {"type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64},
                   "title": {"type": "string", "minLength": 1,
                             "maxLength": 2200},
                   "description": {"type": "string",
@@ -4213,6 +4270,16 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
                               for h in params.get("hashtags") or []]
         if any(not h for h in params["hashtags"]):
             raise _invalid("publish_create.hashtags : vide refusé")
+        # Lot wave3-lot11 (900/903/913) : extras fermés validés
+        # avant approbation (libellés publics sans URL/secret,
+        # programmation future avec fuseau, aucun envoi auto).
+        from yourcut.mcp.publish_local_wave3_lot11 import (
+            Lot11Error, validate_publish_extras)
+        try:
+            assets["publish_extras"] = validate_publish_extras(
+                params)
+        except Lot11Error as exc:
+            raise _invalid(str(exc)) from None
         # Lot36 (894-900/920) : défauts par plateforme + pré-vol.
         from yourcut.mcp.publish_tools import (
             PLATFORM_PRESETS, PublishToolError,
@@ -5585,13 +5652,28 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
             or "yourcut-youtube-1080p",
             project_revision=str(params["expected_revision"]))
         plan_hash = compute_plan_hash(request, file_hash, file_size)
+        # Lot wave3-lot11 (900/903/913) : extras revérifiés à
+        # l'exécution sans re-exiger le futur (approbation tardive
+        # = paquet dû en file, jamais un envoi automatique).
+        from yourcut.mcp.publish_local_wave3_lot11 import (
+            Lot11Error, validate_publish_extras)
+        try:
+            extras = assets.get("publish_extras") or \
+                validate_publish_extras(
+                    params, check_future=False)
+        except Lot11Error as exc:
+            raise _invalid(str(exc)) from None
         prepared_at = datetime.now(timezone.utc).isoformat()
         metadata = {
             "schema": "yourcut.publish-package/v1",
             "mode": "package_local", "delivery": "manual_upload",
             "published": False,
             "platform": params["platform"],
+            "platform_label": extras["platform_label"],
             "account_id": params["account_id"],
+            "channel_id": extras["channel_id"],
+            "channel_label": extras["channel_label"],
+            "schedule": extras["schedule"],
             "title": params["title"],
             "description": params.get("description") or "",
             "hashtags": list(params.get("hashtags") or []),
@@ -5619,8 +5701,14 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
                 "kind": "publish.preview", "plan_hash": plan_hash,
                 "file_sha256": file_hash, "file_size": file_size,
                 "platform": params["platform"],
+                "platform_label": extras["platform_label"],
                 "account": params["account_id"],
+                "channel_id": extras["channel_id"],
+                "channel_label": extras["channel_label"],
+                "schedule": extras["schedule"],
                 "title": params["title"],
+                "description": metadata["description"],
+                "hashtags": metadata["hashtags"],
                 "visibility": metadata["visibility"],
                 "preset_id": metadata["preset_id"],
                 "project_revision": str(
@@ -5687,8 +5775,14 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
                 "kind": "publish.package_prepared",
                 "plan_hash": plan_hash,
                 "platform": params["platform"],
+                "platform_label": extras["platform_label"],
                 "account": params["account_id"],
+                "channel_id": extras["channel_id"],
+                "channel_label": extras["channel_label"],
+                "schedule": extras["schedule"],
                 "title": params["title"],
+                "description": metadata["description"],
+                "hashtags": metadata["hashtags"],
                 "visibility": metadata["visibility"],
                 "preset_id": metadata["preset_id"],
                 "artifact_id": artifact["artifact_id"],
@@ -7822,6 +7916,7 @@ class CanonicalTools:
         journal_path = bundle / "history" / "journal.jsonl"
         plans: dict[str, dict] = {}
         order: list[str] = []
+        records: list = []
         if journal_path.is_file() and not journal_path.is_symlink():
             from yourcut.core.journal import Journal, JournalError
             try:
@@ -7851,7 +7946,10 @@ class CanonicalTools:
                 entry["status"] = status
                 # Champs publics du plan/résultat seulement : jamais
                 # la preuve d'approbation ni le nonce du journal.
-                for key in ("platform", "account", "title",
+                for key in ("platform", "platform_label",
+                            "account", "channel_id",
+                            "channel_label", "schedule", "title",
+                            "description", "hashtags",
                             "visibility", "preset_id",
                             "project_revision", "file_sha256",
                             "file_size", "created_at", "approved_at",
@@ -7861,7 +7959,16 @@ class CanonicalTools:
                             "published", "delivery",
                             "url", "remote_id", "error"):
                     if payload.get(key) is not None:
-                        entry[key] = payload[key]
+                        # 917 (wave3-lot11) : erreur assainie dès
+                        # la lecture, jamais de secret réémis.
+                        if key == "error":
+                            from yourcut.mcp.\
+                                publish_local_wave3_lot11 import (
+                                    sanitize_error)
+                            entry[key] = sanitize_error(
+                                payload[key])
+                        else:
+                            entry[key] = payload[key]
         publications = [plans[h] for h in reversed(order)]
         if args.get("status"):
             publications = [p for p in publications
@@ -7918,10 +8025,59 @@ class CanonicalTools:
             except Lot12Error as exc:
                 raise CanonicalToolError(
                     exc.code, exc.message_fr) from exc
+        # Lot wave3-lot11 (902/903/912/914/915/917/918) : vues
+        # locales lues au journal, aucun réseau ni envoi.
+        view_payload: dict = {}
+        if args.get("view"):
+            from yourcut.mcp import publish_local_wave3_lot11 \
+                as lot11
+            try:
+                if args["view"] == "preview":
+                    if args.get("preview_plan"):
+                        card = lot11.preview_card(
+                            args["preview_plan"])
+                    else:
+                        entry = next(
+                            (p for p in publications
+                             if not args.get("plan_hash")
+                             or p["plan_hash"]
+                             == args["plan_hash"]), None)
+                        if entry is None:
+                            raise lot11.Lot11Error(
+                                "invalid_argument",
+                                "view=preview : aucun plan "
+                                "correspondant au journal ; "
+                                "fournir preview_plan ou un "
+                                "plan_hash existant.")
+                        card = lot11.preview_card(entry)
+                    view_payload = {"preview": card}
+                elif args["view"] == "calendar":
+                    view_payload = {"calendar":
+                                    lot11.calendar_view(
+                                        publications)}
+                elif args["view"] == "queue":
+                    view_payload = {"queue": lot11.queue_view(
+                        publications, args.get("at"))}
+                elif args["view"] == "errors":
+                    view_payload = {"errors_view":
+                                    lot11.errors_view(
+                                        publications)}
+                elif args["view"] == "accounts":
+                    view_payload = {"accounts_view":
+                                    lot11.accounts_view(
+                                        publications)}
+                elif args["view"] == "retry":
+                    view_payload = {"retry": lot11.retry_view(
+                        records, args.get("plan_hash"),
+                        args.get("attempt", 1),
+                        args.get("max_attempts", 3))}
+            except lot11.Lot11Error as exc:
+                raise _invalid(str(exc)) from None
         return {"project_id": args["project_id"],
                 "publications": publications[:limit],
                 **({"analysis": analysis} if analysis else {}),
                 **extra,
+                **view_payload,
                 "total": len(publications), "limit": limit,
                 "truncated": len(publications) > limit,
                 "note_fr": "Lu au journal chaîné du bundle "

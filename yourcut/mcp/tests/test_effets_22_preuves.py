@@ -152,7 +152,7 @@ class Effets22Test(unittest.TestCase):
     # -- catalogue ---------------------------------------------------
     def test_00_catalogue_22_egal_kinds_posables(self):
         ids = [entry["id"] for entry in DEFAULT_EFFECT_CATALOG]
-        self.assertEqual(len(ids), 34)  # 27 + 6 wave09 compositing + stabilize_advanced wave44
+        self.assertEqual(len(ids), 40)  # 27 + 6 wave09 + stabilize_advanced wave44 + 5 wave2 x04 + depth_blur wave2 z12
         self.assertEqual(set(ids), EFFECT_KINDS)
         for entry in DEFAULT_EFFECT_CATALOG:
             self.assertTrue(entry["posable"], entry["id"])

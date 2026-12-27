@@ -27,6 +27,23 @@ natif YourCut :
   réécrivent la timeline aplatie + la section ``multicam``,
   relues par ``multicam_get``/``timeline_get``.
 
+Lot wave2-x03 (IDs 163,164,166,174-180, aucun nouvel outil) :
+164 ``multicam_angle_update`` (nom/visible/muet par angle ; masqué
+= hors grille 163 et refusé en switch/edit, muet = clips aplatis
+de l'angle à -60 dB) ; 166 ``clip_compound_create`` (clips
+sélectionnés -> section ``compounds`` + clip composé dans la
+timeline, expansé au rendu par jobs_render) ; 174
+``playhead_shortcut`` (flèches/Home/End/i/o/m fermés, état
+``timeline_settings`` en ticks + marqueurs, formes du bundle) ;
+175 ``timeline_zoom_set`` / 176 ``timeline_scroll_set`` / 177
+``timeline_scroll_vertical`` / 178 ``timeline_fit`` (état
+``timeline.view`` persisté, bornes et fenêtre visible mesurées,
+relu par ``timeline_get``) ; 179 ``timeline_thumbnails``
+(miniatures PNG réelles par clip vidéo dans ``previews/``,
+dimensions/hash mesurés, génération seulement à l'exécution
+approuvée, jamais au dry-run). 163 = ``multicam_get grid`` et
+180 = ``audio_waveform`` existant, prouvés dans le même lot.
+
 Limites honnêtes : pas de structure FilmCraft (timeline aplatie
 bundle natif, comme multicam_create) ; ``enabled/muted/solo``
 sont persistés et relus mais le rendu local ne les honore pas
@@ -38,6 +55,9 @@ l'exécution, aucun chemin libre en entrée/sortie.
 from __future__ import annotations
 
 import copy
+import hashlib
+import shutil
+import struct
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
@@ -56,7 +76,12 @@ _ID = {"type": "string", "pattern": r"^[A-Za-z0-9][A-Za-z0-9_.\-]{0,127}$"}
 _ACTIONS = ["snap_set", "snap_clip", "track_lock_set",
             "track_enabled_set", "clip_link", "clip_unlink",
             "clip_synchronize", "multicam_edit",
-            "multicam_switch_angle"]
+            "multicam_switch_angle",
+            # Lot wave2-x03 (164,166,174-179).
+            "multicam_angle_update", "clip_compound_create",
+            "playhead_shortcut", "timeline_zoom_set",
+            "timeline_scroll_set", "timeline_scroll_vertical",
+            "timeline_fit", "timeline_thumbnails"]
 
 
 class TimelineSyncError(Exception):
@@ -77,7 +102,12 @@ def _spec():
                      "snap_set/snap_clip (magnétique), track_lock_set, "
                      "track_enabled_set, clip_link/clip_unlink, "
                      "clip_synchronize, multicam_edit, "
-                     "multicam_switch_angle."),
+                     "multicam_switch_angle, multicam_angle_update "
+                     "(164), clip_compound_create (166), "
+                     "playhead_shortcut (174), timeline_zoom_set "
+                     "(175), timeline_scroll_set (176), "
+                     "timeline_scroll_vertical (177), timeline_fit "
+                     "(178), timeline_thumbnails (179)."),
         "enabled": _p({"type": "boolean"},
                       "snap_set/track_enabled_set : activer ou non."),
         "threshold_ms": _p({"type": "integer", "minimum": 0,
@@ -120,6 +150,38 @@ def _spec():
         "offset_frames": _p({"type": "integer", "minimum": -100000,
                              "maximum": 100000},
                             "Timecode : décalage ajouté, en images."),
+        # Lot wave2-x03.
+        "name": _p({"type": "string", "minLength": 1,
+                    "maxLength": 200},
+                   "Nom (angle multicam 164, clip composé 166)."),
+        "visible": _p({"type": "boolean"},
+                      "Angle visible dans la grille (164)."),
+        "key": _p({"type": "string",
+                   "enum": ["ArrowLeft", "ArrowRight", "Home",
+                            "End", "i", "o", "m"]},
+                  "Raccourci fermé (174) : flèches = 1 image, "
+                  "Home/End, i/o = repères, m = marqueur."),
+        "repeat": _p({"type": "integer", "minimum": 1,
+                      "maximum": 100},
+                     "Répétitions du raccourci flèche (défaut 1)."),
+        "zoom_px_per_sec": _p({"type": "number", "minimum": 1,
+                               "maximum": 1000},
+                              "Zoom timeline en px/seconde (175)."),
+        "viewport_width_px": _p({"type": "integer", "minimum": 100,
+                                 "maximum": 10000},
+                                "Largeur visible en px (175/178)."),
+        "scroll_ms": _p({"type": "integer", "minimum": 0,
+                         "maximum": 86400000},
+                        "Défilement horizontal demandé, ms (176)."),
+        "center_playhead": _p({"type": "boolean"},
+                              "Centrer la fenêtre sur la tête de "
+                              "lecture (176)."),
+        "first_track_index": _p({"type": "integer", "minimum": 0,
+                                 "maximum": 1000},
+                                "Première piste visible (177)."),
+        "viewport_tracks": _p({"type": "integer", "minimum": 1,
+                               "maximum": 50},
+                              "Nombre de pistes visibles (177)."),
         "expected_revision": _p({"type": "integer", "minimum": 0},
                                 "Révision actuelle du projet."),
         "idempotency_key": _p({"type": "string", "minLength": 1,
@@ -135,8 +197,11 @@ def _spec():
             "Timeline sync/multicam : déplacement magnétique (snap), "
             "verrouillage et désactivation des pistes, liaison "
             "audio-vidéo, synchronisation de clips (in/out/marqueur/"
-            "timecode/forme d'onde), montage multicaméra et changement "
-            "d'angle. État persisté au bundle, relu par timeline_get et "
+            "timecode/forme d'onde), montage multicaméra, changement "
+            "et édition d'angle (nom/visible/muet), clip composé, "
+            "raccourcis de tête de lecture, zoom/défilements/"
+            "ajustement de la vue timeline et miniatures. État "
+            "persisté au bundle, relu par timeline_get et "
             "multicam_get. Écriture approuvée."),
         "scope": SCOPE_WRITE,
         "annotations": {"readOnlyHint": False, "destructiveHint": False,
@@ -407,8 +472,169 @@ def _segments_from_cuts(entry, first_angle, cuts):
     return segments
 
 
-def _apply(bundle, doc, args):
-    """Applique l'action sur ``doc`` (copie) ; retourne le détail."""
+def _duration_ms(tl):
+    return max(
+        (int(c.get("start_ticks") or 0)
+         + int(c.get("duration_ticks") or 0)) // MS
+        for c in _clips(tl)) if _clips(tl) else 0
+
+
+def _view(tl):
+    view = tl.get("view")
+    if not isinstance(view, dict):
+        view = tl["view"] = {}
+    return view
+
+
+def _visible_ms(view):
+    zoom = view.get("zoom_px_per_sec")
+    width = view.get("viewport_width_px")
+    if isinstance(zoom, (int, float)) and zoom > 0 \
+            and isinstance(width, (int, float)) and width > 0:
+        return int(round(width / zoom * 1000))
+    return None
+
+
+def _clamp_scroll(tl, view, wanted_ms):
+    visible = _visible_ms(view)
+    maximum = max(0, _duration_ms(tl) - visible) \
+        if visible is not None else _duration_ms(tl)
+    applied = min(max(0, int(wanted_ms)), maximum)
+    view["scroll_ms"] = applied
+    return applied, applied != int(wanted_ms)
+
+
+def _track_names(tl):
+    names = {str(c.get("track")) for c in _clips(tl)}
+    names |= {str(s.get("track")) for s in tl.get("tracks") or []
+              if isinstance(s, dict) and s.get("track")}
+    return sorted(names)
+
+
+def _hidden_angles(entry):
+    return {a["angle"] for a in entry.get("angles") or []
+            if isinstance(a, dict)
+            and a.get("visible", True) is False}
+
+
+def _thumbnails(bundle, doc, tl, args, execute):
+    """179 : miniatures PNG réelles par clip vidéo (previews/).
+
+    Dry-run (``execute=False``) : plan seulement, aucun fichier.
+    Exécution approuvée : extraction ffmpeg confinée par clip à
+    son milieu, PNG mesuré (dimensions IHDR, taille, sha256),
+    écriture par staging puis renommage ; clips audio/composés/
+    hors ligne listés en ``skipped`` avec raison, jamais inventés.
+    """
+    view = _view(tl)
+    if args.get("enabled") is False:
+        thumbs = view.get("thumbnails") \
+            if isinstance(view.get("thumbnails"), dict) else {}
+        thumbs["enabled"] = False
+        view["thumbnails"] = thumbs
+        return {"enabled": False,
+                "items": thumbs.get("items") or []}
+    planned, skipped = [], []
+    for clip in sorted(_clips(tl), key=lambda c: (
+            str(c.get("track")), int(c.get("start_ticks") or 0))):
+        track = str(clip.get("track") or "")
+        if clip.get("kind") == "compound":
+            skipped.append({"clip_id": clip.get("id"),
+                            "reason": "clip composé : miniature "
+                                      "des clips internes non "
+                                      "générée"})
+            continue
+        if track[:1].upper() == "A":
+            skipped.append({"clip_id": clip.get("id"),
+                            "reason": "piste audio"})
+            continue
+        try:
+            _asset, path = _asset_path(bundle, doc, clip.get("asset"))
+        except TimelineSyncError as exc:
+            skipped.append({"clip_id": clip.get("id"),
+                            "reason": exc.message_fr})
+            continue
+        at_ms = (int(clip.get("source_in_ticks") or 0)
+                 + int(clip.get("duration_ticks") or 0) // 2) // MS
+        planned.append({"clip_id": clip["id"], "path": path,
+                        "at_ms": at_ms,
+                        "file": f"previews/thumbnail_"
+                                f"{clip['id']}.png"})
+    if not planned:
+        raise TimelineSyncError(
+            "thumbnails_unavailable",
+            "Aucun clip vidéo en ligne : miniatures impossibles, "
+            "rien généré.")
+    if not execute:
+        return {"enabled": True, "planned": [
+            {"clip_id": p["clip_id"], "at_ms": p["at_ms"],
+             "file": p["file"]} for p in planned],
+            "skipped": skipped}
+    if shutil.which("ffmpeg") is None:
+        raise TimelineSyncError(
+            "engine_unavailable",
+            "ffmpeg absent : miniatures impossibles.")
+    previews = bundle.root / "previews"
+    if previews.is_symlink():
+        raise TimelineSyncError(
+            "invalid_bundle",
+            "previews/ est un lien symbolique : refus.")
+    previews.mkdir(exist_ok=True)
+    staging = previews / f".thumbnails_tmp_{doc.get('revision')}"
+    if staging.exists():
+        shutil.rmtree(staging)
+    staging.mkdir()
+    from yourcut.engines._proc import ProcError, run_bounded
+    items = []
+    try:
+        for plan in planned:
+            target = staging / Path(plan["file"]).name
+            try:
+                proc = run_bounded(
+                    ["ffmpeg", "-hide_banner", "-nostdin",
+                     "-protocol_whitelist", "file",
+                     "-ss", f"{plan['at_ms'] / 1000:.3f}",
+                     "-i", str(plan["path"]),
+                     "-frames:v", "1",
+                     "-vf", "scale='min(160,iw)':-2",
+                     "-y", str(target)],
+                    timeout_s=60, binary=True,
+                    max_stdout_bytes=65536)
+            except (OSError, ProcError) as exc:
+                raise TimelineSyncError(
+                    "engine_unavailable",
+                    f"Miniature {plan['clip_id']} impossible : "
+                    f"{exc}") from exc
+            raw = target.read_bytes() if target.is_file() else b""
+            if proc.returncode != 0 or len(raw) < 24 \
+                    or raw[:8] != b"\x89PNG\r\n\x1a\n":
+                raise TimelineSyncError(
+                    "media_unreadable",
+                    f"Miniature {plan['clip_id']} illisible : "
+                    "rien persisté.")
+            width, height = struct.unpack(">II", raw[16:24])
+            items.append({
+                "clip_id": plan["clip_id"], "file": plan["file"],
+                "at_ms": plan["at_ms"], "width": width,
+                "height": height, "size_bytes": len(raw),
+                "sha256": hashlib.sha256(raw).hexdigest()})
+        for plan in planned:
+            (staging / Path(plan["file"]).name).replace(
+                bundle.root / plan["file"])
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
+    view["thumbnails"] = {"enabled": True, "items": items}
+    return {"enabled": True, "items": items, "skipped": skipped}
+
+
+
+def _apply(bundle, doc, args, execute=False):
+    """Applique l'action sur ``doc`` (copie) ; retourne le détail.
+
+    ``execute`` distingue l'exécution approuvée du dry-run de
+    validation : seule la génération de miniatures (179) écrit
+    des fichiers, et seulement en exécution.
+    """
     tl = _timeline(doc, args.get("timeline_id"))
     action = args["action"]
     if action == "snap_set":
@@ -513,8 +739,199 @@ def _apply(bundle, doc, args):
                         < s["start_ms"] + s["duration_ms"]):
                 raise _bad("Angle déjà actif à cet instant.")
             segments = _segments_from_cuts(entry, first, cleaned)
+        hidden = _hidden_angles(entry)
+        used = {s["angle"] for s in segments}
+        if used & hidden:
+            raise TimelineSyncError(
+                "angle_hidden",
+                f"Angle(s) masqué(s) {sorted(used & hidden)} : "
+                "réafficher avec multicam_angle_update visible=true "
+                "avant de couper dessus.")
         return _rebuild_multicam(tl, entry, segments,
                                  doc.get("revision"))
+    if action == "multicam_angle_update":
+        entry = _multicam_entry(doc, tl)
+        angle_index = args["angle"]
+        if not 0 <= angle_index < len(entry["angles"]):
+            raise _bad("Angle inconnu.")
+        changed = {k: args[k] for k in ("name", "visible", "muted")
+                   if k in args}
+        if not changed:
+            raise _bad("multicam_angle_update : donner au moins "
+                       "un de name, visible, muted.")
+        angle = entry["angles"][angle_index]
+        angle.update(changed)
+        gains = {}
+        if "muted" in changed:
+            camera1 = entry.get("audio_mode") == "camera1"
+            for clip in _clips(tl):
+                if clip.get("multicam_angle") == angle_index:
+                    clip["gain_db"] = -60 if (
+                        changed["muted"] or camera1) else 0
+                    gains[clip["id"]] = clip["gain_db"]
+        return {"angle": dict(angle), "clip_gains_db": gains}
+    if action == "clip_compound_create":
+        clip_ids = args["clip_ids"]
+        if len(clip_ids) < 2 or len(set(clip_ids)) != len(clip_ids):
+            raise _bad("clip_compound_create : au moins 2 clips "
+                       "distincts requis.")
+        selected = [_clip(tl, cid) for cid in clip_ids]
+        _check_unlocked(tl, selected)
+        if any(c.get("kind") == "compound" for c in selected):
+            raise _bad("clip_compound_create : un clip composé "
+                       "dans la sélection n'est pas imbriqué ici "
+                       "(compound de compound non branché).")
+        start = min(int(c.get("start_ticks") or 0)
+                    for c in selected)
+        end = max(int(c.get("start_ticks") or 0)
+                  + int(c.get("duration_ticks") or 0)
+                  for c in selected)
+        revision = doc.get("revision")
+        compounds = doc.get("compounds")
+        if not isinstance(compounds, list):
+            compounds = doc["compounds"] = []
+        compound_id = f"compound_{revision}_{len(compounds) + 1}"
+        nested = []
+        for clip in sorted(selected, key=lambda c: (
+                int(c.get("start_ticks") or 0), str(c.get("id")))):
+            inner = copy.deepcopy(clip)
+            inner["start_ticks"] = int(
+                clip.get("start_ticks") or 0) - start
+            nested.append(inner)
+        name = args.get("name") or "Clip composé"
+        compounds.append({
+            "id": compound_id, "name": name,
+            "parent_timeline_id": tl.get("id"),
+            "duration_ms": (end - start) // MS, "clips": nested})
+        first = min(selected, key=lambda c: (
+            int(c.get("start_ticks") or 0), str(c.get("id"))))
+        compound_clip = {
+            "id": f"clip_{compound_id}", "kind": "compound",
+            "compound_timeline_id": compound_id,
+            "asset": compound_id, "name": name,
+            "track": first.get("track"), "start_ticks": start,
+            "source_in_ticks": 0, "duration_ticks": end - start,
+            "speed": 1, "effects": [], "gain_db": 0}
+        tl["clips"] = [c for c in _clips(tl)
+                       if c.get("id") not in set(clip_ids)] \
+            + [compound_clip]
+        return {"compound_id": compound_id,
+                "clip_id": compound_clip["id"], "name": name,
+                "duration_ms": (end - start) // MS,
+                "nested_clip_count": len(nested),
+                "nested_clip_ids": [c["id"] for c in nested]}
+    if action == "playhead_shortcut":
+        settings = tl.get("timeline_settings")
+        if not isinstance(settings, dict):
+            settings = tl["timeline_settings"] = {}
+        duration = _duration_ms(tl)
+        playhead = int(settings.get("playhead_ticks") or 0) // MS
+        key = args["key"]
+        detail = {"key": key}
+        if key in ("ArrowLeft", "ArrowRight"):
+            step = round(args.get("repeat", 1)
+                         * 1000 / _fps(doc))
+            playhead += step if key == "ArrowRight" else -step
+            playhead = min(max(0, playhead), duration)
+        elif key == "Home":
+            playhead = 0
+        elif key == "End":
+            playhead = duration
+        elif key in ("i", "o"):
+            field = "in_ticks" if key == "i" else "out_ticks"
+            other = settings.get(
+                "out_ticks" if key == "i" else "in_ticks")
+            if isinstance(other, int) and (
+                    key == "i" and playhead * MS >= other
+                    or key == "o" and playhead * MS <= other):
+                raise _bad(f"Repère {key} à {playhead} ms "
+                           "incompatible avec l'autre repère "
+                           "(in < out requis).")
+            settings[field] = playhead * MS
+            detail[field[:-6] + "_ms"] = playhead
+        elif key == "m":
+            markers = tl.get("markers")
+            if not isinstance(markers, list):
+                markers = tl["markers"] = []
+            marker_id = f"marker_shortcut_{playhead}"
+            if not any(m.get("id") == marker_id
+                       for m in markers if isinstance(m, dict)):
+                markers.append({"id": marker_id,
+                                "at_ticks": playhead * MS,
+                                "color": "yellow", "kind": "note"})
+                markers.sort(key=lambda m: (
+                    int(m.get("at_ticks") or 0),
+                    str(m.get("id"))))
+            detail["marker"] = {"id": marker_id, "at_ms": playhead}
+        settings["playhead_ticks"] = playhead * MS
+        detail["playhead_ms"] = playhead
+        detail["duration_ms"] = duration
+        return detail
+    if action == "timeline_zoom_set":
+        view = _view(tl)
+        view["zoom_px_per_sec"] = args["zoom_px_per_sec"]
+        if args.get("viewport_width_px") is not None:
+            view["viewport_width_px"] = args["viewport_width_px"]
+        applied, clamped = _clamp_scroll(
+            tl, view, view.get("scroll_ms") or 0)
+        return {"view": dict(view),
+                "visible_duration_ms": _visible_ms(view),
+                "scroll_ms": applied, "scroll_clamped": clamped}
+    if action == "timeline_scroll_set":
+        view = _view(tl)
+        if args.get("center_playhead"):
+            settings = tl.get("timeline_settings") \
+                if isinstance(tl.get("timeline_settings"), dict) \
+                else {}
+            playhead = int(
+                settings.get("playhead_ticks") or 0) // MS
+            visible = _visible_ms(view) or 0
+            wanted = playhead - visible // 2
+        elif args.get("scroll_ms") is not None:
+            wanted = args["scroll_ms"]
+        else:
+            raise _bad("timeline_scroll_set : scroll_ms ou "
+                       "center_playhead=true requis.")
+        applied, clamped = _clamp_scroll(tl, view, wanted)
+        return {"view": dict(view), "requested_scroll_ms": wanted,
+                "applied_scroll_ms": applied, "clamped": clamped,
+                "visible_duration_ms": _visible_ms(view)}
+    if action == "timeline_scroll_vertical":
+        view = _view(tl)
+        tracks = _track_names(tl)
+        if not tracks:
+            raise TimelineSyncError(
+                "track_not_found", "Aucune piste dans la timeline.")
+        if args.get("viewport_tracks") is not None:
+            view["viewport_tracks"] = args["viewport_tracks"]
+        wanted = args["first_track_index"]
+        applied = min(max(0, wanted), len(tracks) - 1)
+        view["first_track_index"] = applied
+        view["first_track"] = tracks[applied]
+        count = view.get("viewport_tracks") or len(tracks)
+        return {"view": dict(view), "tracks": tracks,
+                "requested_first_track_index": wanted,
+                "applied_first_track_index": applied,
+                "clamped": applied != wanted,
+                "visible_tracks": tracks[applied:applied + count]}
+    if action == "timeline_fit":
+        duration = _duration_ms(tl)
+        if duration <= 0:
+            raise _bad("timeline_fit : timeline vide.")
+        view = _view(tl)
+        width = args["viewport_width_px"]
+        zoom = min(1000.0, max(1.0, width / (duration / 1000)))
+        view.update({"zoom_px_per_sec": round(zoom, 3),
+                     "viewport_width_px": width, "scroll_ms": 0,
+                     "first_track_index": 0})
+        tracks = _track_names(tl)
+        if tracks:
+            view["first_track"] = tracks[0]
+        return {"view": dict(view), "duration_ms": duration,
+                "visible_duration_ms": _visible_ms(view),
+                "fits": zoom * duration / 1000 <= width + 0.001}
+    if action == "timeline_thumbnails":
+        return _thumbnails(bundle, doc, tl, args, execute)
     raise _bad(f"Action inconnue : {action}")
 
 
@@ -524,6 +941,14 @@ _REQUIRED = {
     "clip_link": ["clip_ids"], "clip_unlink": ["clip_ids"],
     "clip_synchronize": ["clip_ids", "reference_clip_id", "method"],
     "multicam_edit": [], "multicam_switch_angle": ["at_ms", "angle"],
+    "multicam_angle_update": ["angle"],
+    "clip_compound_create": ["clip_ids"],
+    "playhead_shortcut": ["key"],
+    "timeline_zoom_set": ["zoom_px_per_sec"],
+    "timeline_scroll_set": [],
+    "timeline_scroll_vertical": ["first_track_index"],
+    "timeline_fit": ["viewport_width_px"],
+    "timeline_thumbnails": ["enabled"],
 }
 
 
@@ -570,7 +995,7 @@ def call_timeline_sync(root, name, params):
                 "revision_conflict",
                 "Le projet a changé depuis la demande : relis puis réessaie.")
         doc = copy.deepcopy(bundle.doc)
-        detail = _apply(bundle, doc, params)
+        detail = _apply(bundle, doc, params, execute=True)
         revision = doc.get("revision")
         new_revision = revision + 1 if isinstance(revision, int) else revision
         doc["revision"] = new_revision
@@ -591,7 +1016,9 @@ def call_timeline_sync(root, name, params):
                 "action": params["action"], "revision": new_revision,
                 "detail": detail,
                 "state": {"snap": tl.get("snap"),
-                          "tracks": tl.get("tracks") or []},
+                          "tracks": tl.get("tracks") or [],
+                          "view": tl.get("view") or {}},
                 "message_fr": "État persisté : relis avec "
-                              "yourcut.timeline_get (snap/pistes/clips) "
-                              "et yourcut.multicam_get si multicam."}
+                              "yourcut.timeline_get (snap/pistes/"
+                              "clips/vue/composés) et "
+                              "yourcut.multicam_get si multicam."}

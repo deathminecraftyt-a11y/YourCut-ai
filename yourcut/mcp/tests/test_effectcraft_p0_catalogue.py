@@ -57,6 +57,8 @@ FINE_EXAMPLES = {
         "shape_path_from": "M 0.5 0.15 L 0.85 0.8 L 0.15 0.8 Z",
         "shape_path_to": "M 0.5 0.08 L 0.86 0.29 L 0.86 0.71 "
                          "L 0.5 0.92 L 0.14 0.71 L 0.14 0.29 Z"},
+    # 243 depth_blur : asset carte de profondeur requis.
+    "depth_blur": {"depth_asset_id": "depth_1"},
 }
 
 
@@ -69,7 +71,7 @@ def effect_op(kind, intensity=0.5, **fine):
 class CataloguePoseTest(unittest.TestCase):
     def test_22_effets_catalogue_posables_mcp(self):
         ids = [entry["id"] for entry in DEFAULT_EFFECT_CATALOG]
-        self.assertEqual(len(ids), 34)  # 28 + 6 wave09 compositing
+        self.assertEqual(len(ids), 40)  # 28 + 6 wave09 + 5 wave2 x04 + depth_blur wave2 z12
         self.assertEqual(set(ids), set(EFFECT_KINDS))
         self.assertEqual(set(_EFFECT_KINDS), set(EFFECT_KINDS))
         for entry in DEFAULT_EFFECT_CATALOG:

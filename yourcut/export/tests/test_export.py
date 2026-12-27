@@ -62,11 +62,12 @@ CAPTIONS = [{"language": "fr", "track_id": "C1", "cues": [
 
 
 class TestPresets(unittest.TestCase):
-    def test_seven_presets_from_audit(self):
+    def test_eight_presets_from_audit_plus_8k_z11(self):
         presets = list_presets()
-        self.assertEqual(len(presets), 7)
+        self.assertEqual(len(presets), 8)
         self.assertEqual([p.name for p in presets], [
-            "YourCut YouTube 1080p", "YourCut YouTube 4K", "YourCut Shorts",
+            "YourCut YouTube 1080p", "YourCut YouTube 4K",
+            "YourCut YouTube 8K", "YourCut Shorts",
             "YourCut TikTok", "YourCut Reels", "YourCut Master ProRes",
             "YourCut Aperçu rapide"])
         yt = get_preset("yourcut-youtube-1080p")
@@ -82,6 +83,8 @@ class TestPresets(unittest.TestCase):
                           master.audio_sample_rate_hz, master.loudness_lufs),
                          ("prores_422_hq", 24, 48000, None))
         self.assertEqual(get_preset("yourcut-apercu-rapide").scale, 0.5)
+        yt8k = get_preset("yourcut-youtube-8k")
+        self.assertEqual((yt8k.width, yt8k.height), (7680, 4320))
 
     def test_rules_and_closed_catalogue(self):
         for preset in PRESETS.values():

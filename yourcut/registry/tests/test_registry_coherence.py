@@ -53,7 +53,7 @@ class RegistryCoherenceTest(unittest.TestCase):
         ids = [f["id"] for f in self.features]
         self.assertEqual(len(ids), len(set(ids)),
                          "ids dupliqués au registre")
-        self.assertEqual(len(ids), 43)  # 27 + 14 lots vague50 + 2 lots timeline/audio-export 2026-12-27
+        self.assertEqual(len(ids), 126)  # 121 passe 1 + z13/z10/z15/z12/z14 (passe 2, 2026-12-27)
 
     def test_champs_obligatoires_et_statuts(self):
         for f in self.features:
@@ -115,7 +115,27 @@ class RegistryCoherenceTest(unittest.TestCase):
             "yourcut.voice_synthesize", "yourcut.library_list",
             "yourcut.scene3d_scene_get",
             "yourcut.timeline_apply_operations",
-            "yourcut.render_create"})
+            "yourcut.render_create",
+            "yourcut.scene3d_render_create",
+            # Lot wave2-z07 : fallback procédural 330/331/332/343
+            # prouvé via template_render_create existant.
+            "yourcut.template_render_create",
+            "yourcut.plugin_list",
+            # Intégration wave2 (2026-12-27) : outils existants
+            # prouvés par les lots x01-x16/y/z et les registres
+            # séparés pliés, aucun nouvel outil.
+            "yourcut.audio_bounce_create",
+            "yourcut.automation_trigger_create",
+            "yourcut.automation_workflow_validate",
+            "yourcut.collab_lock_acquire",
+            "yourcut.collab_member_list",
+            "yourcut.collab_review_create",
+            "yourcut.collab_review_decide",
+            "yourcut.comment_list", "yourcut.preset_create",
+            "yourcut.preset_list", "yourcut.project_create",
+            "yourcut.publish_metadata_generate",
+            "yourcut.system_capability_list",
+            "yourcut.thumbnail_generate"})
 
     def test_commandes_web_enregistrees(self):
         core = REPO / "yourcut" / "web" / "core.js"
@@ -256,6 +276,77 @@ class RegistryCoherenceTest(unittest.TestCase):
                                          reel.get("default"))
                         self.assertTrue(p["description_fr"])
                 continue
+            if f.get("parameters_scope") == \
+                    "mcp_tool.sous_ensemble":
+                # Lots wave2 pliés (2026-12-27) : paramètres
+                # représentatifs (sous-ensemble, valeurs parfois
+                # resserrées au cas prouvé) d'un outil existant.
+                # Chaque paramètre doit exister dans le schéma MCP
+                # réel de l'outil (ou d'un outil associé, ou en
+                # propriété imbriquée, ou tête d'un chemin pointé
+                # params.*), type compatible, valeurs liste
+                # incluses dans l'enum réel quand il existe.
+                from yourcut.mcp import server as _server
+                toutes = {s["name"]: s for groupe in (
+                    _server.WRITE_TOOL_SPECS,
+                    _server.EXTRA_TOOL_SPECS,
+                    _server.WORKSPACE_TOOL_SPECS,
+                    _server.TIMELINE_SYNC_TOOL_SPECS,
+                    _server.TRANSCRIPT_TOOL_SPECS,
+                    _server.SCENE3D_TOOL_SPECS,
+                    _server.CANONICAL_TOOL_SPECS)
+                    for s in groupe}
+                toutes.update(specs)
+
+                def _proprietes(schema):
+                    trouvees = {}
+                    pile = [schema]
+                    while pile:
+                        noeud = pile.pop()
+                        if isinstance(noeud, dict):
+                            for nom, sous in (
+                                    noeud.get("properties")
+                                    or {}).items():
+                                trouvees.setdefault(nom, sous)
+                                pile.append(sous)
+                            pile.extend(
+                                v for v in noeud.values()
+                                if isinstance(v, (dict, list)))
+                        elif isinstance(noeud, list):
+                            pile.extend(noeud)
+                    return trouvees
+
+                outils = [f["mcp_tool"]] + list(
+                    f.get("mcp_tools_associes") or [])
+                props = {}
+                for outil in outils:
+                    props.update(_proprietes(
+                        toutes[outil]["inputSchema"]))
+                with self.subTest(id=f["id"]):
+                    for p in f["parameters"]:
+                        tete = p["name"].split(".")[0].split(
+                            "/")[0]
+                        self.assertIn(
+                            tete, props,
+                            f"paramètre {p['name']} absent du "
+                            f"schéma MCP de {outils}")
+                        reel = props[tete]
+                        if p["name"] == tete and isinstance(
+                                reel, dict):
+                            type_reel = reel.get("type")
+                            if isinstance(type_reel, list):
+                                self.assertIn(p["type"],
+                                              type_reel)
+                            elif type_reel:
+                                self.assertEqual(p["type"],
+                                                 type_reel)
+                            if isinstance(p.get("values"), list) \
+                                    and reel.get("enum"):
+                                self.assertLessEqual(
+                                    set(p["values"]),
+                                    set(reel["enum"]))
+                        self.assertTrue(p["description_fr"])
+                continue
             spec = specs[f["mcp_tool"]]
             schema = spec["inputSchema"]
             with self.subTest(id=f["id"]):
@@ -300,9 +391,9 @@ class RegistryCoherenceTest(unittest.TestCase):
             (REPO / "yourcut" / "registry"
              / "cli_manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifeste, construire())
-        self.assertEqual(manifeste["counts"]["features"], 43)
+        self.assertEqual(manifeste["counts"]["features"], 126)
         self.assertEqual(manifeste["counts"]["mcp_tools_wired"],
-                         28)
+                         45)  # intégration wave2 passe 2 2026-12-27
 
     def test_licences_documentees(self):
         texte = REGISTRE.read_text(encoding="utf-8")

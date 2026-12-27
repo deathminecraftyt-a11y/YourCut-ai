@@ -473,6 +473,17 @@ function exportWav(){
   addEventListener('resize',()=>place(+fab.dataset.x,+fab.dataset.y));
 })();
 
+// Stylet / tablette graphique (1097, wave2-x16) : Pointer Events
+// pressure + tilt bornés, publiés en événement yourcut-stylus pour
+// les outils de dessin ; aucun appareil réel prouvé par ce handler.
+addEventListener('pointermove',e=>{if(e.pointerType!=='pen')return;
+  const sample={pointerType:'pen',
+    pressure:Math.max(0,Math.min(1,e.pressure||0)),
+    tiltX:Math.max(-90,Math.min(90,e.tiltX||0)),
+    tiltY:Math.max(-90,Math.min(90,e.tiltY||0))};
+  window.__yourcutStylus=sample;
+  dispatchEvent(new CustomEvent('yourcut-stylus',{detail:sample}));},{passive:true});
+
 $('#ed-play').onclick=()=>{playing=!playing;$('#ed-play').textContent=playing?'❚❚':'▶';const v=$('#ed-video');if(!v.hidden){playing?v.play():v.pause();}};
 $('#ed-scrub').oninput=e=>{project.playhead=e.target.value/1000*Math.max(10,Core.projectDuration(project));renderTimeline();drawStage();};
 $('#ed-ratio').onchange=e=>{project.ratio=e.target.value;const s=$('#ed-stage');s.className='yc-stage yc-ratio-'+e.target.value.replace(':','-');const c=$('#ed-canvas');if(e.target.value==='9:16'){c.width=720;c.height=1280;}else if(e.target.value==='1:1'){c.width=960;c.height=960;}else{c.width=1280;c.height=720;}drawStage();save();};

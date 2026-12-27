@@ -30,6 +30,11 @@ __all__ = [
 
 # action -> (matrix_id, libellé FR, outil hôte existant)
 EXTERNAL_ACTIONS: dict[str, tuple[int, str, str]] = {
+    "model3d_import": (65, "Importer des fichiers 3D",
+                       "yourcut.asset_import"),
+    "media_convert": (76, "Conversion automatique des médias "
+                      "incompatibles",
+                      "yourcut.template_render_create"),
     "plugin_list": (290, "Plugins tiers",
                     "yourcut.plugin_list"),
     "plugins_list_compatible": (
@@ -58,6 +63,13 @@ MATRIX_IDS = tuple(sorted(v[0] for v in EXTERNAL_ACTIONS.values()))
 _BY_ID = {v[0]: (k, v[1], v[2]) for k, v in EXTERNAL_ACTIONS.items()}
 
 _PROVISIONING: dict[int, str] = {
+    65: "rendu 3D complet Blender séparé (GPL, processus "
+        "helper) ; fallback local wave2-z06 : import "
+        "obj/gltf/glb/stl parsé + aperçu wireframe, "
+        "fallback=local",
+    76: "transcode vidéo ffmpeg en job approuvé ; fallback "
+        "local wave2-z06 : conversion WAV/image pur stdlib, "
+        "fallback=local",
     290: "hôte plugin séparé sandboxé (effectcraft-cli avec "
          "helper-host, YOURCUT_EFFECTCRAFT_CLI ou PATH) ; jamais "
          "de code tiers en processus",
@@ -66,7 +78,9 @@ _PROVISIONING: dict[int, str] = {
          "YOURCUT_EFFECTCRAFT_CLI ou PATH) ; .aex/.vst binaires "
          "jamais chargés en processus",
     327: "moteur nodal séparé (type Natron, processus helper-host, "
-         "YOURCUT_NODAL_ENGINE_BIN) derrière le plan DAG validé",
+         "YOURCUT_NODAL_ENGINE_BIN) derrière le plan DAG validé ; "
+         "fallback local wave2-z06 : DAG évalué en pixels, "
+         "fallback=local",
     330: "moteur séparé inpainting/génératif (GPU, "
          "YOURCUT_GENERATIVE_ENGINE_BIN) + masque en entrée",
     331: "moteur séparé object-removal/inpainting (GPU, "
@@ -74,22 +88,30 @@ _PROVISIONING: dict[int, str] = {
     332: "moteur séparé génératif (GPU, "
          "YOURCUT_GENERATIVE_ENGINE_BIN) + composite calques",
     335: "modèle de profondeur à licence compatible en moteur "
-         "séparé ONNX (YOURCUT_DEPTH_ENGINE_BIN + poids locaux)",
+         "séparé ONNX (YOURCUT_DEPTH_ENGINE_BIN + poids locaux) ; "
+         "fallback local wave2-z06 : profondeur heuristique "
+         "mesurée, fallback=local",
     341: "runtime rig personnage séparé (YOURCUT_CHARACTER_"
-         "ENGINE_BIN, ex. Blender riggé ou 2D) ; aucun rig local",
+         "ENGINE_BIN, ex. Blender riggé ou 2D) ; fallback local "
+         "wave2-z06 : personnage 2D squelette FK, fallback=local",
     343: "Blender 3.6-4.5 en processus séparé "
          "(YOURCUT_BLENDER_BIN ou PATH) ; templates allowlistés "
          "title-3d-alpha / lower-third-alpha déjà branchés",
     421: "venv faster-whisper de l'hôte (YOURCUT_CAPTIONS_PYTHON) "
-         "+ poids locaux (YOURCUT_CAPTIONS_MODEL_DIR) ; "
-         "l'alignement script est déjà branché",
+         "+ poids locaux (YOURCUT_CAPTIONS_MODEL_DIR) ; fallback "
+         "local wave2-z06 : captions_generate "
+         "mode=text_sync_voice (enveloppe d'énergie WAV)",
 }
 
 # Code d'exécution réellement branché dans ce serveur (si le moteur
 # est présent, l'appel rend un fichier). Les autres actions n'ont
 # aucun protocole moteur branché : même un binaire présent ne les
 # rend pas promouvables sans branchement + preuve sur média réel.
-_CODE_WIRED = {343, 421}
+_CODE_WIRED = {65, 76, 327, 335, 341, 343, 421}
+# Fallback local pur stdlib réellement branché (wave2-z06) :
+# promouvable via fallback=local / mode=text_sync_voice, limites
+# déclarées dans les mesures ; le moteur séparé reste absent.
+_FALLBACK_LOCAL = {65, 76, 327, 335, 341, 421}
 # Lecture réelle déjà branchée (liste/compatibilité), exécution non.
 _READ_WIRED = {290, 291}
 
@@ -110,12 +132,21 @@ def _exe(env_name: str, *path_names: str) -> Optional[str]:
 
 def _present(matrix_id: int) -> tuple[bool, dict[str, Any]]:
     """Présence mesurée du moteur local (jamais le code source)."""
+    if matrix_id in (65, 76):
+        return False, {"fallback_local_wired": True,
+                       "external_engine_present": False}
     if matrix_id in (290, 291):
         binary = _exe("YOURCUT_EFFECTCRAFT_CLI", "effectcraft-cli")
         return binary is not None, {
             "effectcraft_cli_present": binary is not None,
             "plugin_listing_wired": True,
             "plugin_execution_wired": False,
+            # Lot wave2-z14 : hôte déclaratif local sûr branché
+            # (manifeste fermé importé + effet fermé mesuré via
+            # plugin_list declarative_run) ; le natif reste non
+            # promouvable sans hôte séparé sandboxé prouvé.
+            "declarative_host_wired": True,
+            "declarative_promotable": True,
             "refused_in_process": [".aex", ".vst", ".vst3",
                                    ".plugin"],
             "declared_formats": ["wasm_abi1", "wasm_abi2",
@@ -175,7 +206,16 @@ def detect(matrix_id: int) -> dict[str, Any]:
     """État honnête d'un ID du lot : présent ? promouvable ?"""
     action, label, host = _BY_ID[matrix_id]
     present, evidence = _present(matrix_id)
-    promotable = bool(present and matrix_id in _CODE_WIRED)
+    # Intégration wave2 : deux fallbacks distincts. z06
+    # fallback=local (65,76,327,335,341,421) rend l'ID
+    # promouvable ; z07 procédural (330,331,332,343) est branché
+    # mais ne rend pas l'ID promouvable en parité complète.
+    fallback_local = matrix_id in _FALLBACK_LOCAL
+    from yourcut.mcp.procedural_fallback_z07 import (
+        FALLBACK_IDS, LIMITS_FR)
+    fallback_procedural = matrix_id in FALLBACK_IDS
+    promotable = bool((present and matrix_id in _CODE_WIRED)
+                      or fallback_local)
     return {
         "matrix_id": matrix_id,
         "action": action,
@@ -184,7 +224,15 @@ def detect(matrix_id: int) -> dict[str, Any]:
         "engine_kind": "moteur_separe",
         "engine_present": present,
         "code_wired": matrix_id in _CODE_WIRED,
+        "fallback_local_wired": fallback_local,
         "read_wired": matrix_id in _READ_WIRED,
+        # Lot wave2-z07 : fallback local procédural réel branché
+        # (opt-in procedural_fallback=true), dit honnêtement :
+        # pas de l'IA générative, ne rend pas l'ID promouvable
+        # en parité complète moteur séparé.
+        "procedural_fallback_wired": fallback_procedural,
+        "procedural_fallback_limits_fr":
+            LIMITS_FR if fallback_procedural else None,
         # Non promouvable = ne pas compter en parité : refus typé
         # tant que le moteur n'a pas rendu un fichier réel ici.
         "promotable": promotable,
@@ -262,6 +310,14 @@ def validate_action(action: Mapping[str, Any]) -> int:
             f"external_engine_action.action hors catalogue fermé "
             f"du lot wave41 : {name!r}")
     matrix_id = EXTERNAL_ACTIONS[name][0]
+    if action.get("procedural_fallback"):
+        # Lot wave2-z07 : validation de forme du fallback local
+        # procédural (330/331/332/343 seulement, prompt seul
+        # refusé). L'appelant exécute après approbation humaine.
+        from yourcut.mcp.procedural_fallback_z07 import (
+            validate_fallback)
+        validate_fallback(action, matrix_id)
+        return matrix_id
     if matrix_id in (330, 331):
         if not action.get("asset_id") \
                 or not action.get("mask_asset_id"):
@@ -273,11 +329,22 @@ def validate_action(action: Mapping[str, Any]) -> int:
                 or not str(action.get("prompt") or "").strip():
             raise ValueError(
                 "object_insert : asset_id et prompt requis")
+    elif matrix_id in (65, 76):
+        if not action.get("asset_id"):
+            raise ValueError(f"{name} : asset_id requis")
+        if matrix_id == 76 and action.get("target") is not None \
+                and not isinstance(action["target"], Mapping):
+            raise ValueError("media_convert : target objet requis")
     elif matrix_id == 335:
         if not action.get("asset_id"):
             raise ValueError("depth_reconstruct : asset_id requis")
     elif matrix_id == 341:
-        if not action.get("asset_id") \
+        if action.get("fallback") == "local":
+            if not isinstance(action.get("character"), Mapping):
+                raise ValueError(
+                    "animation_character fallback local : "
+                    "character {frames, fps, keyframes} requis")
+        elif not action.get("asset_id") \
                 and not str(action.get("prompt") or "").strip():
             raise ValueError(
                 "animation_character : asset_id ou prompt requis")

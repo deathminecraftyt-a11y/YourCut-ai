@@ -120,7 +120,7 @@
     "yourcut_not_linked": "aucun backend local lié : le dire, proposer l'appairage, rien inventer"
   },
   "excluded_not_exposed": [],
-  "manifest_sha256": "sha256:abbdb046a9346d157d83eefd76f3983832589bca728636614772e53124f8ffa9",
+  "manifest_sha256": "sha256:f34f9a309e15e1ac486f44801472449fe15e6ec9a0467174b56c95fc9fc27ee7",
   "manifest_version": "1.0.0",
   "scopes": {
     "quantum:full": {
@@ -969,7 +969,7 @@
       },
       "approval": "none",
       "description_fr": "Liste les membres collaborateurs du projet et leur rôle (viewer, commenter, editor, admin), plus les espaces de travail communs (958) et leurs membres ; workspace_id filtre sur un espace. Magasin local de l'appareil.",
-      "input_schema_sha256": "sha256:0902f25ea8c1aa93834acb4397731c703506d694ceb5127607c6205290b51455",
+      "input_schema_sha256": "sha256:818cae18ed2e095c2498e3aa2017eb8cbfe3365496fff5a6b6e65fe8286b2fab",
       "name": "yourcut.collab_member_list",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -987,8 +987,8 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Ajoute ou modifie un membre collaborateur du projet, ou le retire (action=remove). Approbation renforcée sur l'appareil.",
-      "input_schema_sha256": "sha256:caadad4438a3b0d91f1cfa3462731adc211fb1279b31c9f84eda549aaa762bee",
+      "description_fr": "Ajoute ou modifie un membre collaborateur du projet, le retire (action=remove), ou gère les invitations (932 : invite crée une invitation locale jeton hash seul usage unique, sent=false aucun envoi ; invite_accept/invite_decline avec invite_token). metier monteur/coloriste/ingenieur_son (937/938/939). Approbation renforcée sur l'appareil.",
+      "input_schema_sha256": "sha256:0f259a4ab85fb1a1079cb5d75f43f94713e8154526fd29adf174216abc132059",
       "name": "yourcut.collab_member_update",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1007,7 +1007,7 @@
       },
       "approval": "none",
       "description_fr": "Accès sécurisé (968) : vérifie si un membre a le droit demandé (read, comment, edit, admin) selon son rôle local, son appartenance à un espace commun (workspace_id) et/ou un jeton de lien de partage (share_token, comparé par hash, expiration et révocation vérifiées).",
-      "input_schema_sha256": "sha256:ed09a621220e895fd2766c7212b854b5d61d5ccd709e0f5f3faa6356f628c668",
+      "input_schema_sha256": "sha256:0f74356ecb105a8aeceb481a5a1f1bd079ec024469b3b00eed4edb02f08a0e98",
       "name": "yourcut.collab_permission_check",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1178,7 +1178,7 @@
       },
       "approval": "enhanced",
       "description_fr": "Ajoute un commentaire de relecture au projet, ou une note de production (kind=production_note, id 37 : catégorie + priorité, persistée, relisible via comment_list kind=production_note), éventuellement attaché à un clip ou un instant. Approbation renforcée.",
-      "input_schema_sha256": "sha256:62a907118a9aa46f288843f479027c8dbcea165479bb1921736d339f6c1772cd",
+      "input_schema_sha256": "sha256:48dac57cab229c61e1959cc1514f52237eeb35eae0ec701cf3d2451f2809a6e5",
       "name": "yourcut.comment_create",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1197,7 +1197,7 @@
       },
       "approval": "none",
       "description_fr": "Tableau collaboratif du projet. view=comments (défaut) : commentaires. view=discussions (960), tasks (961, member_id filtre l'assigné, status filtre l'état), deadlines (964, délais triés + retards), progress (963, avancement global et par assigné), notifications (959, member_id requis, unread_only), validations (966, historique append-only), reviews (965), workspaces (958), contributions (947 historique), authors (948 identification), versions (955), shares (956/957), conflicts (954). kind filtre aussi les notes de production (lot 39).",
-      "input_schema_sha256": "sha256:bf7f4308356aaf87ad8757def8144f89f5a58545f3d2f6eb43211a8d938c6ac8",
+      "input_schema_sha256": "sha256:6a7f2c4ba8cc4421cb5370acbaa735628d3b981c4f05834db11c298698c7df44",
       "name": "yourcut.comment_list",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -2146,8 +2146,8 @@
         "readOnlyHint": true
       },
       "approval": "none",
-      "description_fr": "Publications du projet lues au journal chaîné du bundle (analysis=local : analyse locale des performances 930, métriques plateforme null sans API autorisée) (événements publish.* de yourcut.export.publish) : un état par plan (preview/package_prepared/approved/started/done/failed…), plateforme, compte, titre, visibilité, url/id distant si publié, paquet local si préparé (published=false). Lecture seule : aucun compte plateforme n'est contacté.",
-      "input_schema_sha256": "sha256:a8afa8c29035582abdc4840b70396b3c43c1e153dc80d35cfeaa227a7947e9e6",
+      "description_fr": "Publications du projet lues au journal chaîné du bundle (analysis=local : analyse locale 930, métriques plateforme null sans API ; analysis=tracking : suivi 929 état/prochaine action/âge ; analysis=performance + metrics_rows fournies : agrégats 930 CTR/temps moyen, api_connected=false) (événements publish.* de yourcut.export.publish) : un état par plan (preview/package_prepared/approved/started/done/failed…), plateforme, compte, titre, visibilité, url/id distant si publié, paquet local si préparé (published=false). Lecture seule : aucun compte plateforme n'est contacté.",
+      "input_schema_sha256": "sha256:9e210963e32e23df548eecafe1e6ba46add4f0b41a19f7d75d2a0f5d38ed16a7",
       "name": "yourcut.publish_list",
       "output_schema_sha256": "sha256:a9e104ee515651bbb4d7392576dbb53c361d9363e800bf80dc5bd78f56946ee3",
       "registry": {
@@ -2754,8 +2754,8 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Crée un lien de partage local du projet (identifiant + jeton, hash seul stocké). Aucune URL publique : aucun serveur de partage n'existe encore, le résultat le dit. Approbation renforcée.",
-      "input_schema_sha256": "sha256:014bd93aa41c731697b195dbe08d39f1053b0513432232c397db32769081d538",
+      "description_fr": "Partage de projet local (931) : lien identifiant + jeton (hash seul stocké), include_bundle_manifest=true ajoute le manifeste mesuré du bundle (fichiers, bytes, sha256, quarantaine à l'import). Aucune URL publique, sent=false : aucun serveur de partage, le résultat le dit. Approbation renforcée.",
+      "input_schema_sha256": "sha256:0400e2e2f7f3542f3b4614c520d1d97e4e178b8af781deca1dbc844d915d893c",
       "name": "yourcut.share_link_create",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -2888,7 +2888,7 @@
       },
       "approval": "none",
       "description_fr": "Capacités réelles de l'appareil YourCut : outils branchés, moteurs présents (ffmpeg/ffprobe), version, external_engines du lot wave41 (moteur séparé présent ou non, promouvable ou refus typé) et encoding_engines du lot wave47. include_hardware=true ajoute la détection matérielle réelle de cette machine (cartes d'acquisition/caméras via nœuds vidéo, micros/interfaces via cartes audio, GPU NVIDIA/Intel par sonde d'encodage NVENC/QSV réelle, architecture ARM64 ou non). Détecté ne veut pas dire compatible prouvé : aucun matériel n'est inventé, l'absence détectée ne prouve rien sur une autre machine. include_separate_engines=true ajoute l'état réel des moteurs séparés wave42 (IDs 532-536, 557, 559, 560, 569, 570, 608) : code présent, provisionné, détecté ou absent, jamais promouvable sur simple détection. Lot wave44 moteur_separe (647/648/653/663/686/736/737/757/758/759/762) mesuré : moteur absent = refus typé engine_unavailable non promouvable, 686 branché via effect_add stabilize_advanced si vidstab présent. Rien n'est promis qui ne soit mesuré. Options mesurées sur la vraie machine : include_perf = surveillance CPU (991), GPU (992, null honnête si absent) et RAM (993) ; probe_hardware_encoders = encodage matériel (975) testé par micro-encodage ffmpeg réel ; project_id = état de reprise après plantage (1000) du bundle.",
-      "input_schema_sha256": "sha256:0f9f9fc80fc6a18faf997039c70dd34b728cb36678998a92762012921124e414",
+      "input_schema_sha256": "sha256:c141cec1bd74a3b888f97ee16767002418b16f28fd0650c971c037e03b4b1e7a",
       "name": "yourcut.system_capability_list",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {

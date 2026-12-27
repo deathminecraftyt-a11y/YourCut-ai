@@ -3,9 +3,9 @@
   "generated_from": "yourcut/registry/features.json",
   "updated": "2026-12-27",
   "counts": {
-    "features": 128,
+    "features": 129,
     "mcp_tools_wired": 45,
-    "cli_commands": 123
+    "cli_commands": 124
   },
   "commands": [
     {
@@ -1647,7 +1647,10 @@
           "default": null,
           "values": [
             "upsert",
-            "remove"
+            "remove",
+            "invite",
+            "invite_accept",
+            "invite_decline"
           ]
         },
         {
@@ -6470,6 +6473,132 @@
         "catalogue liens dynamiques JSON (382)",
         "prises WAV rognées + clips timeline (482/484)",
         "stems WAV voix/musique (532)"
+      ]
+    },
+    {
+      "id": "wave3-lot12",
+      "mode": "montage",
+      "description_fr": "Lot wave3-lot12 (2026-12-27, IDs 929,930,931,932,937,938,939,944,975,992, 0 nouvel outil, 167 inchangé) via outils existants du MCP Quantum unique, fallback local réel mesuré sans compte/réseau/envoi. 929 suivi publications : publish_list analysis=tracking sur journal publish.* réel après publish_create approuvé (état, prochaine action, âge, compteurs, published=false). 930 performances : publish_list analysis=performance + metrics_rows fournies par l'utilisateur (export autorisé) agrégées CTR/temps moyen par plateforme, api_connected=false, clicks>views refusé, aucune API contactée. 931 partage projet : share_link_create include_bundle_manifest=true, manifeste bundle mesuré fichiers/bytes/sha256 vérifié sur disque, jeton hash seul, public_url=null, sent=false, quarantaine import. 932 invitations : collab_member_update invite/invite_accept/invite_decline, email validé, admin non invitable, jeton hash seul usage unique expiration, sent=false, mauvais jeton/rejeu refusés avant approbation. 937 monteur/938 coloriste/939 ingénieur du son : metier + collab_permission_check metier_permission timeline.edit/color.edit/audio.edit fail-closed croisé, matrice dans collab_member_list include_permissions. 944 annotation image : comment_create annotation {x,y,w,h} normalisée sur clip area_ratio mesurée, comment_list view=annotations, hors image refusé avant approbation. 975 encodage matériel : system_capability_list encode_encoder=h264_nvenc + encode_fallback=software, micro-encodage réel mesuré ; sur cette machine sans GPU hardware_used=false et fallback libx264 prouvé (10 frames), matériel à retester sur appareil GPU. 992 surveillance GPU : include_perf + perf_samples=3 série mesurée moyenne/max, null honnête sans GPU. Limites : local appareil, aucun envoi/partage serveur, aucune API plateforme, GPU/matériel non prouvés ici, non testé tablette.",
+      "cli_command": "yourcut collab member_update --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.collab_member_update",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "action",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "upsert",
+            "remove",
+            "invite",
+            "invite_accept",
+            "invite_decline"
+          ]
+        },
+        {
+          "name": "metier",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "monteur",
+            "coloriste",
+            "ingenieur_son",
+            "editeur",
+            "lecteur",
+            "administrateur"
+          ]
+        },
+        {
+          "name": "email",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "invite_token",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "annotation",
+          "type": "object",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "include_bundle_manifest",
+          "type": "boolean",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "analysis",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "local",
+            "tracking",
+            "performance"
+          ]
+        },
+        {
+          "name": "metrics_rows",
+          "type": "array",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "encode_encoder",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "h264_nvenc",
+            "hevc_nvenc",
+            "h264_qsv",
+            "h264_vaapi",
+            "h264_videotoolbox",
+            "h264_amf"
+          ]
+        },
+        {
+          "name": "encode_fallback",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "software"
+          ]
+        },
+        {
+          "name": "perf_samples",
+          "type": "integer",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "json projet",
+        "manifeste de partage mesuré (hashs)"
       ]
     }
   ]

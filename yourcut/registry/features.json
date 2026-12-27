@@ -2126,11 +2126,14 @@
           "name": "action",
           "type": "string",
           "required": true,
-          "description_fr": "upsert ou remove.",
+          "description_fr": "upsert ou remove. + invitations 932 (wave3-lot12).",
           "default": null,
           "values": [
             "upsert",
-            "remove"
+            "remove",
+            "invite",
+            "invite_accept",
+            "invite_decline"
           ]
         },
         {
@@ -8826,6 +8829,167 @@
         "catalogue liens dynamiques JSON (382)",
         "prises WAV rognées + clips timeline (482/484)",
         "stems WAV voix/musique (532)"
+      ]
+    },
+    {
+      "id": "wave3-lot12",
+      "parameters_scope": "mcp_tool.sous_ensemble",
+      "mcp_tools_associes": [
+        "yourcut.publish_list",
+        "yourcut.share_link_create",
+        "yourcut.collab_member_list",
+        "yourcut.collab_permission_check",
+        "yourcut.comment_create",
+        "yourcut.comment_list",
+        "yourcut.system_capability_list"
+      ],
+      "mode": "montage",
+      "description_fr": "Lot wave3-lot12 (2026-12-27, IDs 929,930,931,932,937,938,939,944,975,992, 0 nouvel outil, 167 inchangé) via outils existants du MCP Quantum unique, fallback local réel mesuré sans compte/réseau/envoi. 929 suivi publications : publish_list analysis=tracking sur journal publish.* réel après publish_create approuvé (état, prochaine action, âge, compteurs, published=false). 930 performances : publish_list analysis=performance + metrics_rows fournies par l'utilisateur (export autorisé) agrégées CTR/temps moyen par plateforme, api_connected=false, clicks>views refusé, aucune API contactée. 931 partage projet : share_link_create include_bundle_manifest=true, manifeste bundle mesuré fichiers/bytes/sha256 vérifié sur disque, jeton hash seul, public_url=null, sent=false, quarantaine import. 932 invitations : collab_member_update invite/invite_accept/invite_decline, email validé, admin non invitable, jeton hash seul usage unique expiration, sent=false, mauvais jeton/rejeu refusés avant approbation. 937 monteur/938 coloriste/939 ingénieur du son : metier + collab_permission_check metier_permission timeline.edit/color.edit/audio.edit fail-closed croisé, matrice dans collab_member_list include_permissions. 944 annotation image : comment_create annotation {x,y,w,h} normalisée sur clip area_ratio mesurée, comment_list view=annotations, hors image refusé avant approbation. 975 encodage matériel : system_capability_list encode_encoder=h264_nvenc + encode_fallback=software, micro-encodage réel mesuré ; sur cette machine sans GPU hardware_used=false et fallback libx264 prouvé (10 frames), matériel à retester sur appareil GPU. 992 surveillance GPU : include_perf + perf_samples=3 série mesurée moyenne/max, null honnête sans GPU. Limites : local appareil, aucun envoi/partage serveur, aucune API plateforme, GPU/matériel non prouvés ici, non testé tablette.",
+      "code_paths": [
+        "yourcut/mcp/wave3_lot12.py",
+        "yourcut/mcp/extra_tools.py",
+        "yourcut/mcp/registry_tools.py",
+        "yourcut/mcp/tests/test_lot_wave3_lot12.py"
+      ],
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Identifiant du projet YourCut.",
+          "default": null
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Membre/invité concerné (932/937-939).",
+          "default": null
+        },
+        {
+          "name": "action",
+          "type": "string",
+          "required": true,
+          "description_fr": "upsert/remove/invite/invite_accept/invite_decline (932).",
+          "default": null,
+          "values": [
+            "upsert",
+            "remove",
+            "invite",
+            "invite_accept",
+            "invite_decline"
+          ]
+        },
+        {
+          "name": "metier",
+          "type": "string",
+          "required": false,
+          "description_fr": "monteur (937), coloriste (938), ingenieur_son (939), editeur, lecteur, administrateur.",
+          "default": null,
+          "values": [
+            "monteur",
+            "coloriste",
+            "ingenieur_son",
+            "editeur",
+            "lecteur",
+            "administrateur"
+          ]
+        },
+        {
+          "name": "email",
+          "type": "string",
+          "required": false,
+          "description_fr": "Email invité validé, aucun envoi sent=false (932).",
+          "default": null
+        },
+        {
+          "name": "invite_token",
+          "type": "string",
+          "required": false,
+          "description_fr": "Jeton invitation usage unique, hash seul stocké (932).",
+          "default": null
+        },
+        {
+          "name": "annotation",
+          "type": "object",
+          "required": false,
+          "description_fr": "{x,y,w,h} normalisés 0..1 dans l'image, target clip/asset (944, comment_create).",
+          "default": null
+        },
+        {
+          "name": "include_bundle_manifest",
+          "type": "boolean",
+          "required": false,
+          "description_fr": "Manifeste bundle mesuré du partage projet (931, share_link_create).",
+          "default": null
+        },
+        {
+          "name": "analysis",
+          "type": "string",
+          "required": false,
+          "description_fr": "local, tracking (929) ou performance (930) sur publish_list.",
+          "default": null,
+          "values": [
+            "local",
+            "tracking",
+            "performance"
+          ]
+        },
+        {
+          "name": "metrics_rows",
+          "type": "array",
+          "required": false,
+          "description_fr": "1..200 lignes {platform,views,clicks,watch_minutes} fournies (930).",
+          "default": null
+        },
+        {
+          "name": "encode_encoder",
+          "type": "string",
+          "required": false,
+          "description_fr": "Encodeur matériel testé par micro-encodage réel (975).",
+          "default": null,
+          "values": [
+            "h264_nvenc",
+            "hevc_nvenc",
+            "h264_qsv",
+            "h264_vaapi",
+            "h264_videotoolbox",
+            "h264_amf"
+          ]
+        },
+        {
+          "name": "encode_fallback",
+          "type": "string",
+          "required": false,
+          "description_fr": "software = fallback libx264 mesuré si matériel absent (975).",
+          "default": null,
+          "values": [
+            "software"
+          ]
+        },
+        {
+          "name": "perf_samples",
+          "type": "integer",
+          "required": false,
+          "description_fr": "1..5 échantillons surveillance GPU (992).",
+          "default": null
+        }
+      ],
+      "cli_command": "yourcut collab member_update --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.collab_member_update",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-27",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_lot_wave3_lot12",
+        "resultat": "6 tests OK, appels MCP réels approuvés + mesures : 929 tracking package_prepared next_action manuel age>=0 ; 930 youtube 1500 vues CTR 0.04 avg_watch 1.666667 api_connected=false clicks>views refusé ; 931 manifeste file_count>=3 hash projet = disque, token absent des listes, permission edit via jeton ; 932 invite pending sent=false accepté 1 fois, rejeu/mauvais jeton/admin refusés, decline OK ; 937/938/939 matrice croisée fail-closed 9 cas ; 944 annotation area 0.075 listée, hors image refusé avant approbation ; 975 nvenc hardware_used=false sur machine sans GPU, fallback libx264 10 frames mesuré fps>0 (mesure directe 6.9 fps/1.439s) ; 992 série 3 échantillons null honnête sans GPU. RED d'abord : 6/6 échecs paramètres inconnus. Intégration lot12 depuis 1ea3580 (2026-12-27) : rejeu intégré test_lot_wave3_lot12 6/6, cohérence registre 9/9 (registre 129, action yc.collab.lot_b étendue invite/invite_accept/invite_decline), rejeu lot03 10/10, voisins registry_tools/extra_tools/publish_tools/lot_b_collab 61/61, manifestes régénérés --check OK 167 outils, appel MCP réel intégré 944 annotation area_ratio=0.075 listée + 929 tracking published=false + 930 api_connected=false + 975 hardware_used=false fallback libx264 10 frames + 992 GPU null. Matrice 1160/1323 (+9 : 944 pleine, 929/930/931/932/937/938/939/975 bornés libellé-limite exact, 992 non promu sans vrai GPU), réserve 11, borne 1149 ; non testé tablette/appareil réel."
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum) ; clean-room, aucun code CapCraft/Concat (AGPL) ni AbsentMotion copié ; logique catalogue agent_106/107/108 réimplémentée proprement dans wave3_lot12.py",
+      "export": [
+        "json projet",
+        "manifeste de partage mesuré (hashs)"
       ]
     }
   ]

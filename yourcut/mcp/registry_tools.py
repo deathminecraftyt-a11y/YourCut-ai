@@ -388,7 +388,13 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "+ QA), mode=agents_orchestrate (665, agent_tasks rôles "
           "fermés, tri topologique par vagues, rien exécuté), "
           "mode=camera_metadata (699, asset_id, ffprobe champs "
-          "fermés, absent=null).",
+          "fermés, absent=null). Lot wave3-lot08 : "
+          "mode=agent_verification (664, agrège QA bundle + "
+          "sous-titres hors écran + suggestions, verdict "
+          "pass/warn/fail mesuré, rien appliqué) ; "
+          "agents_orchestrate renforcé (665, matrix_id, "
+          "approval_required par tâche d'écriture, "
+          "verification_included/warning_fr, rien exécuté).",
           _input({"project_id": _ID,
                   "subtitle_offscreen": {"type": "boolean"},
                   "safe_zone_profile": {"type": "string",
@@ -397,7 +403,8 @@ TOOL_SPECS: list[dict[str, Any]] = [
                   "export_gate": {"type": "boolean"},
                   "mode": {"type": "string", "enum": [
                       "bundle", "suggestions",
-                      "agents_orchestrate", "camera_metadata"]},
+                      "agents_orchestrate", "camera_metadata",
+                      "agent_verification"]},
                   "asset_id": _ID,
                   "agent_tasks": {
                       "type": "array", "maxItems": 32,
@@ -760,6 +767,18 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "anamorphic_desqueeze (698, desqueeze_factor/mode) / "
           "camera_profile (700, profil générique sans marque) ; "
           "rendu ffmpeg réel publié, dimensions mesurées. "
+          "Lot wave3-lot08 : depth_of_field (669, zone de focus "
+          "nette + hors-focus flouté, mask_asset_id = zone de "
+          "focus déclarée, pas de carte de profondeur IA) / "
+          "anamorphic (672, desqueeze_factor + streak "
+          "horizontal bleu, bokeh ovale non simulé) / "
+          "shoulder_sim (673, overscan oscillation lente) / "
+          "handheld_sim (674, overscan tremblement rapide) / "
+          "digital_zoom (677, zoom_factor, perte de résolution "
+          "effective mesurée) / drone_sim (678, pullback "
+          "échelle animée + direction) / pov_sim (679, "
+          "panoramique + balancement + vignette) ; simulations "
+          "étiquetées, pas de vrai mouvement de caméra. "
           # Lot wave2-x09 formats image (voir enum format).
           "Lot wave2-x09 : format apng animé (786, "
           "duration_ms/fps comme gif), tiff 16 bits (787), exr "
@@ -786,7 +805,10 @@ TOOL_SPECS: list[dict[str, Any]] = [
                       "travelling", "optical_zoom",
                       "sensor_simulation", "film_borders",
                       "cinematic_ratio", "anamorphic_desqueeze",
-                      "camera_profile"]},
+                      "camera_profile", "depth_of_field",
+                      "anamorphic", "shoulder_sim",
+                      "handheld_sim", "digital_zoom",
+                      "drone_sim", "pov_sim"]},
                   "mask_asset_id": _ID,
                   "blur_radius": _NUM(1, 80),
                   "direction": {"type": "string", "enum": [
@@ -3718,10 +3740,12 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
         # Lot wave50-34 : masque utilisateur validé avant approbation.
         if params.get("mask_asset_id"):
             if params.get("camera_effect") not in (
-                    "background_blur", "foreground_blur"):
+                    "background_blur", "foreground_blur",
+                    "depth_of_field"):
                 raise _invalid(
                     "thumbnail_generate : mask_asset_id seulement "
-                    "avec background_blur/foreground_blur")
+                    "avec background_blur/foreground_blur/"
+                    "depth_of_field")
             assets["mask"] = _resolve_asset(
                 bundle, doc, params["mask_asset_id"],
                 ("video", "image"))
@@ -8121,8 +8145,9 @@ class CanonicalTools:
         if mode != "bundle":
             # Lot wave50-34 (658/665/699), lecture seule.
             from yourcut.mcp.ai_library_ops import (
-                AiLibraryError, camera_metadata,
-                improvement_suggestions, orchestrate_agents)
+                AiLibraryError, agent_verification,
+                camera_metadata, improvement_suggestions,
+                orchestrate_agents)
             bundle, doc = _find_bundle(self.root, args["project_id"])
             try:
                 if mode == "suggestions":
@@ -8134,6 +8159,21 @@ class CanonicalTools:
                     return {"project_id": args["project_id"],
                             "mode": mode,
                             **improvement_suggestions(doc, qa)}
+                if mode == "agent_verification":
+                    # 664 wave3-lot08 : agrégat lecture seule.
+                    try:
+                        qa = ReadTools(self.root).qa_report(
+                            {"project_id": args["project_id"]})
+                    except ReadToolError:
+                        qa = None
+                    return {"project_id": args["project_id"],
+                            "mode": mode,
+                            **agent_verification(
+                                doc, qa,
+                                _subtitle_offscreen(
+                                    doc, args.get(
+                                        "safe_zone_profile")
+                                    or "shorts"))}
                 if mode == "agents_orchestrate":
                     return {"project_id": args["project_id"],
                             "mode": mode,

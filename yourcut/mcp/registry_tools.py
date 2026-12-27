@@ -976,7 +976,22 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "animation_3d (rasterizer 3D logiciel, frames 2..48, "
           "séquence PNG zip) : pas de l'IA générative, aucun GPU/"
           "modèle externe, prompt seul refusé, limites mesurées "
-          "dans measurements." + _APPROVAL_NOTE,
+          "dans measurements. "
+          "Lot wave3-lot03 motion_action (à la place de "
+          "template_id) : infographic_animated 378 / "
+          "data_visualization 379 (bar/donut/line/pie/counter "
+          "animés, frames PNG zip, géométrie mesurée), "
+          "motion_template 380 (catalogue fermé rendu animé), "
+          "import_after_effects 381 (.aepx XML / Lottie JSON "
+          "parsés bornés jamais exécutés, .aep binaire = refus "
+          "engine_unavailable, matrix_promotable=false), "
+          "dynamic_link 382 (empreinte SHA-256 + catalogue de "
+          "liens bundle, aucune app lancée, "
+          "matrix_promotable=false), animation_library 383 "
+          "(catalogue cherchable + preset appliqué animé), "
+          "realtime_preview 384 (proxy CPU échelle réduite, "
+          "ms/frame mesurés). Rendu local PIL déterministe."
+          + _APPROVAL_NOTE,
           _input({"project_id": _ID,
                   "template_id": {"type": "string", "enum": [
                       "title-royal-center", "title-royal-chapter",
@@ -1167,6 +1182,66 @@ TOOL_SPECS: list[dict[str, Any]] = [
                   "save_to_library": {"type": "boolean"},
                   "library_name": {"type": "string",
                                    "minLength": 1, "maxLength": 80},
+                  "motion_action": {
+                      "type": "object",
+                      "properties": {
+                          "action": {"type": "string", "enum": [
+                              "infographic_animated",
+                              "data_visualization",
+                              "motion_template",
+                              "import_after_effects",
+                              "dynamic_link",
+                              "animation_library",
+                              "realtime_preview"]},
+                          "chart": {"type": "string", "enum": [
+                              "bar", "donut", "line", "pie",
+                              "counter"]},
+                          "title": {"type": "string",
+                                    "maxLength": 120},
+                          "text": {"type": "string",
+                                   "maxLength": 120},
+                          "subtitle": {"type": "string",
+                                       "maxLength": 120},
+                          "series": {"type": "array",
+                                     "maxItems": 12,
+                                     "items": {
+                                         "type": "object",
+                                         "properties": {
+                                             "label": {
+                                                 "type": "string",
+                                                 "maxLength": 40},
+                                             "value": {
+                                                 "type": "number"}},
+                                         "required": ["label",
+                                                      "value"],
+                                         "additionalProperties":
+                                             False}},
+                          "frames": {"type": "integer",
+                                     "minimum": 2,
+                                     "maximum": 120},
+                          "fps": {"type": "integer",
+                                  "minimum": 1, "maximum": 60},
+                          "template_id": {"type": "string",
+                                          "maxLength": 64},
+                          "accent": {"type": "string",
+                                     "pattern":
+                                     r"^#[0-9A-Fa-f]{6}$"},
+                          "asset_id": _ID,
+                          "app": {"type": "string", "enum": [
+                              "blender", "gimp", "inkscape",
+                              "kdenlive", "audacity",
+                              "after_effects", "photoshop"]},
+                          "query": {"type": "string",
+                                    "maxLength": 40},
+                          "category": {"type": "string", "enum": [
+                              "entrance", "exit", "emphasis",
+                              "text"]},
+                          "preset_id": {"type": "string",
+                                        "maxLength": 64},
+                          "budget": {"type": "string", "enum": [
+                              "draft", "balanced", "full"]}},
+                      "required": ["action"],
+                      "additionalProperties": False},
                   "composition_elements": {
                       "type": "array", "maxItems": 24,
                       "items": {
@@ -3717,7 +3792,77 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
                     f"durée de l'asset {role}")
     elif name == "template_render_create":
         _check_template_engine()
-        if params.get("library_kind"):
+        if params.get("motion_action") is not None:
+            # Lot wave3-lot03 : motion local 378-384, validé et
+            # défauts figés avant approbation ; .aep binaire =
+            # refus engine_unavailable avant approbation.
+            if params.get("template_id") or \
+                    params.get("library_kind") or \
+                    params.get("external_engine_action"):
+                raise _invalid(
+                    "template_render_create : motion_action XOR "
+                    "template_id/library_kind/"
+                    "external_engine_action")
+            from yourcut.mcp.motion_wave3_lot03 import (
+                MotionError, validate_motion_action)
+            try:
+                clean = validate_motion_action(
+                    params["motion_action"])
+            except MotionError as exc:
+                raise CanonicalToolError(exc.code,
+                                         exc.message_fr) from None
+            params["motion_action"] = clean
+            if clean.get("asset_id"):
+                if clean["action"] == "dynamic_link":
+                    # Empreinte relue sur le fichier réel : le
+                    # hash déclaré peut justement avoir changé,
+                    # donc résolution confinée sans contrôle hash.
+                    asset = next(
+                        (a for a in doc.get("assets") or []
+                         if isinstance(a, dict)
+                         and a.get("id") == clean["asset_id"]),
+                        None)
+                    if asset is None:
+                        raise CanonicalToolError(
+                            "asset_not_found",
+                            f"Asset introuvable : "
+                            f"{clean['asset_id']}.")
+                    resolved = None
+                    for relative in asset.get("paths") or []:
+                        if not isinstance(relative, str) \
+                                or Path(relative).is_absolute():
+                            continue
+                        candidate = bundle / relative
+                        if candidate.is_symlink() \
+                                or not candidate.is_file():
+                            continue
+                        if bundle.resolve() in \
+                                candidate.resolve().parents:
+                            resolved = candidate.resolve()
+                            break
+                    if resolved is None:
+                        raise CanonicalToolError(
+                            "asset_file_missing",
+                            "Fichier asset introuvable dans le "
+                            "bundle (lien dynamique).")
+                    assets["motion"] = (asset, "", resolved)
+                else:
+                    assets["motion"] = _resolve_asset(
+                        bundle, doc, clean["asset_id"],
+                        ("texte", "image", "video", "audio",
+                         "preset", "lut", "captions"))
+                    if assets["motion"][2].suffix.lower() == ".aep":
+                        raise CanonicalToolError(
+                            "engine_unavailable",
+                            "import_after_effects : .aep binaire "
+                            "propriétaire non parsé localement "
+                            "(aucun moteur Adobe) ; exporter en "
+                            ".aepx (XML) ou Lottie JSON depuis "
+                            "After Effects puis réimporter. "
+                            "Rien n'a été inventé.")
+            else:
+                assets["motion"] = ({"motion": True}, "", bundle)
+        elif params.get("library_kind"):
             # Lot wave50-34 : élément de bibliothèque locale.
             from yourcut.mcp.ai_library_ops import (
                 AiLibraryError, catalog_item_exists, saved_entry,
@@ -4629,6 +4774,35 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
         artifact = _publish_artifact(
             bundle, short, params, produced, artifact_kind, fmt,
             measurements)
+        return {"project_id": project_id, "artifact": artifact,
+                "measurements": measurements, "params": params}
+
+    if short == "template_render_create" and \
+            params.get("motion_action"):
+        # Lot wave3-lot03 : motion local 378-384, artefact réel.
+        from yourcut.mcp.motion_wave3_lot03 import (
+            MotionError, run_motion_action)
+        clean = params["motion_action"]
+        width = params.get("width") or 640
+        height = params.get("height") or round(width * 9 / 16)
+        if width * height > 4_000_000:
+            raise _invalid("motion_action : canvas > 4 Mpx")
+        jobs_root = root / ".yourcut-mcp" / "engine-jobs"
+        jobs_root.mkdir(parents=True, exist_ok=True)
+        work = Path(tempfile.mkdtemp(dir=jobs_root,
+                                     prefix="w3l03-"))
+        asset_path = assets["motion"][2] \
+            if clean.get("asset_id") else None
+        try:
+            produced, fmt, measurements = run_motion_action(
+                clean, work, width=width, height=height,
+                bundle=bundle, asset_path=asset_path)
+        except MotionError as exc:
+            raise CanonicalToolError(exc.code,
+                                     exc.message_fr) from None
+        artifact = _publish_artifact(
+            bundle, short, params, produced,
+            f"motion_{clean['action']}", fmt, measurements)
         return {"project_id": project_id, "artifact": artifact,
                 "measurements": measurements, "params": params}
 

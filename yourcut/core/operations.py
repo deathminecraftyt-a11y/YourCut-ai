@@ -157,7 +157,24 @@ EFFECT_KINDS = frozenset({
     # multicouche/par calques (321/328) = clips V2/V3… rendus
     # en overlay par jobs_render, aucun kind dédié.
     "matte_person", "matte_object", "element_3d",
-    "camera_track", "precompose", "layer_blend"})
+    "camera_track", "precompose", "layer_blend",
+    # Lot wave2 x04 (2026-12-27) : optique 224/225/226/227 et
+    # repositionnement sujet 232, kinds de l'outil existant
+    # effect_add/effect_update, aucun nouvel outil ; rendus par
+    # jobs_render/effect_render.optics_filters (geq décalage par
+    # ligne, lenscorrection radiale, crop centré sur boîte seed).
+    # 226 profils génériques intégrés, pas de base constructeur ;
+    # 232 boîte sujet fournie, aucune détection automatique.
+    "rolling_shutter_repair", "lens_distortion_correct",
+    "lens_profile_correct", "lens_defisheye",
+    "subject_reposition",
+    # Lot wave2 z12 (2026-12-27) : 243 flou de profondeur par
+    # carte locale ingérée (asset image du bundle, depth_asset_id
+    # requis, confinement + SHA au rendu, flou variable par
+    # maskedmerge de niveaux gblur) ; 224 estimation auto
+    # d'inclinaison et 232 détection sujet simple locale en
+    # paramètres booléens des kinds existants. Aucun nouvel outil.
+    "depth_blur"})
 _EFFECT_KINDS = EFFECT_KINDS
 # Paramètres fins par kind : champ -> (min, max) numérique, ou enum.
 # decay = taux exp(-decay*t), t en secondes (8,5 ≈ 10 % restant après
@@ -582,6 +599,45 @@ EFFECT_PARAM_SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
             {"normal", "screen", "multiply", "overlay",
              "addition"}),
         "blend_opacity": (0.0, 1.0)}),
+    # Lot wave2 x04 : rs_skew_px = inclinaison totale mesurée de
+    # haut en bas (px, signée) ; lens_k1/k2 coefficients radiaux
+    # lenscorrection, centre lens_cx/cy en fraction ; profils
+    # génériques fermés (coefficients dans effect_render) ;
+    # fisheye_strength 0..1 -> k1 inverse 0..0,6 ; reposition
+    # seed = boîte sujet fournie + zoom du crop recentré.
+    "rolling_shutter_repair": MappingProxyType({
+        "rs_skew_px": (-64.0, 64.0),
+        # z12 224 : estimation locale de l'inclinaison sur une
+        # frame (projection des gradients verticaux), exclusive
+        # avec rs_skew_px explicite.
+        "rs_estimate_auto": "bool"}),
+    "lens_distortion_correct": MappingProxyType({
+        "lens_k1": (-0.5, 0.5), "lens_k2": (-0.5, 0.5),
+        "lens_cx": (0.0, 1.0), "lens_cy": (0.0, 1.0)}),
+    "lens_profile_correct": MappingProxyType({
+        "lens_profile": frozenset(
+            {"wide_action", "smartphone_wide",
+             "standard_zoom_wide", "tele_mild"}),
+        "lens_profile_strength": (0.0, 1.0)}),
+    "lens_defisheye": MappingProxyType({
+        "fisheye_strength": (0.0, 1.0)}),
+    "subject_reposition": MappingProxyType({
+        "seed_x": (0.0, 1.0), "seed_y": (0.0, 1.0),
+        "seed_w": (0.01, 1.0), "seed_h": (0.01, 1.0),
+        "reposition_zoom": (1.0, 3.0),
+        # z12 232 : détection simple locale (plus grande
+        # composante contrastée sur fond quasi uniforme, aucun
+        # modèle IA), exclusive avec une boîte seed fournie.
+        "subject_detect_auto": "bool"}),
+    # z12 243 : depth_asset_id = asset image du bundle portant la
+    # carte de profondeur (gris 0..1, requis, jamais deviné) ;
+    # depth_focus = profondeur nette, depth_range = écart où le
+    # flou devient maximal, depth_max_sigma = sigma gblur max.
+    "depth_blur": MappingProxyType({
+        "depth_asset_id": "asset_id",
+        "depth_focus": (0.0, 1.0),
+        "depth_range": (0.05, 1.0),
+        "depth_max_sigma": (0.5, 30.0)}),
 })
 # Champs entiers (pas de flottant silencieux dans l'état approuvé).
 _EFFECT_INT_FIELDS = frozenset({"seed", "fade_in_ms", "fade_out_ms"})
@@ -674,7 +730,18 @@ def validate_effect_params(kind: Any, params: Any) -> dict[str, Any]:
                 f"paramètre {name!r} non valide pour {kind} "
                 f"(autorisés: {sorted(spec) or 'aucun'})")
         bound = spec[name]
-        if bound == "shape_path":
+        if bound == "bool":
+            if not isinstance(value, bool):
+                raise ValueError(f"{name} booléen requis")
+            resolved[name] = value
+        elif bound == "asset_id":
+            if not isinstance(value, str) \
+                    or not _ID_RE.match(value):
+                raise ValueError(
+                    f"{name} identifiant d'asset du bundle requis "
+                    "(jamais un chemin libre)")
+            resolved[name] = value
+        elif bound == "shape_path":
             _parse_shape_path(value)  # ValueError si hors grammaire
             resolved[name] = value
         elif bound == "shape_fill":
@@ -757,6 +824,24 @@ def validate_effect_params(kind: Any, params: Any) -> dict[str, Any]:
             raise ValueError(
                 f"{kind} : seed hors cadre "
                 "(x+w et y+h doivent rester <= 1)")
+    if kind == "depth_blur" and "depth_asset_id" not in resolved:
+        raise ValueError(
+            "depth_blur : depth_asset_id requis (asset image du "
+            "bundle portant la carte de profondeur), refus plutôt "
+            "qu'une profondeur devinée")
+    if kind == "rolling_shutter_repair" \
+            and resolved.get("rs_estimate_auto") \
+            and "rs_skew_px" in resolved:
+        raise ValueError(
+            "rolling_shutter_repair : rs_estimate_auto et "
+            "rs_skew_px explicite sont exclusifs, refus ambigu")
+    if kind == "subject_reposition" \
+            and resolved.get("subject_detect_auto") and (
+                {"seed_x", "seed_y", "seed_w", "seed_h"}
+                & set(resolved)):
+        raise ValueError(
+            "subject_reposition : subject_detect_auto et boîte "
+            "seed fournie sont exclusifs, refus ambigu")
     return resolved
 
 
@@ -1089,6 +1174,45 @@ def resolve_effect_params(kind: str, intensity: float,
     elif kind == "layer_blend":
         resolved.setdefault("blend_mode", "screen")
         resolved.setdefault("blend_opacity", intensity)
+    elif kind == "rolling_shutter_repair":
+        # intensity 0,5 = inclinaison 24 px redressée ; en mode
+        # estimation auto (z12), la passe rendu remplace ce 0 par
+        # l'inclinaison mesurée (refus si non mesurable).
+        resolved.setdefault("rs_estimate_auto", False)
+        resolved.setdefault(
+            "rs_skew_px",
+            0.0 if resolved["rs_estimate_auto"]
+            else 48.0 * intensity)
+    elif kind == "lens_distortion_correct":
+        # intensity 0,5 = k1 +0,15 (barillet modéré corrigé).
+        resolved.setdefault("lens_k1", 0.3 * intensity)
+        resolved.setdefault("lens_k2", 0.0)
+        resolved.setdefault("lens_cx", 0.5)
+        resolved.setdefault("lens_cy", 0.5)
+    elif kind == "lens_profile_correct":
+        resolved.setdefault("lens_profile", "smartphone_wide")
+        resolved.setdefault("lens_profile_strength", 1.0)
+    elif kind == "lens_defisheye":
+        resolved.setdefault("fisheye_strength", intensity)
+    elif kind == "subject_reposition":
+        # Boîte sujet par défaut : centre du cadre, quart de
+        # largeur ; zoom 1,5 recentre sans trop rogner. En mode
+        # détection auto (z12), aucune boîte par défaut : la passe
+        # rendu pose la boîte détectée (refus si rien de fiable).
+        resolved.setdefault("subject_detect_auto", False)
+        if not resolved["subject_detect_auto"]:
+            resolved.setdefault("seed_x", 0.375)
+            resolved.setdefault("seed_y", 0.375)
+            resolved.setdefault("seed_w", 0.25)
+            resolved.setdefault("seed_h", 0.25)
+        resolved.setdefault("reposition_zoom", 1.5)
+    elif kind == "depth_blur":
+        # focus milieu, flou maximal à écart 0,5, sigma max
+        # 16 x intensity (0,75 -> 12) sauf explicite.
+        resolved.setdefault("depth_focus", 0.5)
+        resolved.setdefault("depth_range", 0.5)
+        resolved.setdefault("depth_max_sigma",
+                            max(0.5, 16.0 * intensity))
     return resolved
 # Alignés sur DEFAULT_TRANSITION_CATALOG (read_tools) / schéma MCP
 # yourcut.transition_set : source fermée unique côté core.
@@ -1328,6 +1452,13 @@ class StateNotFound(OperationsError):
 # "intensity" (0..1), "effect_kind", "text",
 # "speed_part" (int 1..1000, numérateur/dénominateur de la vitesse
 # rationnelle ; le ratio est borné [1/8, 8] et réduit par le pgcd).
+# Lot wave2-x02 : pistes spéciales (122-125) et séquences (129-134).
+SPECIAL_TRACK_KINDS = frozenset(
+    {"effect", "adjustment", "mask", "composition"})
+ADJUSTMENT_EFFECT_KINDS = frozenset({
+    "brightness_contrast", "saturation", "color", "vignette"})
+MASK_TRACK_SHAPES = frozenset({"circle"})
+
 CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
     "clip.add": {"required": {"clip_id": "id", "track_id": "id",
                               "asset_id": "id", "start_ms": "ms",
@@ -1663,7 +1794,26 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                                 "element_y": "focal",
                                 "group_opacity": "intensity",
                                 "blend_mode": "blend_mode",
-                                "blend_opacity": "intensity"}},
+                                "blend_opacity": "intensity",
+                                # Lot wave2 x04 optique/sujet.
+                                "rs_skew_px": "rs_skew_px",
+                                "lens_k1": "signed_unit",
+                                "lens_k2": "signed_unit",
+                                "lens_cx": "focal",
+                                "lens_cy": "focal",
+                                "lens_profile": "lens_profile",
+                                "lens_profile_strength": "intensity",
+                                "fisheye_strength": "intensity",
+                                "reposition_zoom":
+                                    "reposition_zoom",
+                                # Lot wave2 z12 243/224/232.
+                                "depth_asset_id": "id",
+                                "depth_focus": "focal",
+                                "depth_range": "depth_range",
+                                "depth_max_sigma":
+                                    "depth_max_sigma",
+                                "rs_estimate_auto": "bool",
+                                "subject_detect_auto": "bool"}},
     # Vague 36 : ordre/activation/préréglages d'effets, posables
     # via timeline_apply_operations (registre 85 gelé).
     # effect.reorder/set_enabled modifient un effet existant ;
@@ -1822,6 +1972,57 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                         "optional": {}},
     "timeline.move_selected": {"required": {"delta_ms": "signed_ms"},
                                "optional": {}},
+    # Lot wave2-x02 (122-125, 129-134) : pistes spéciales posées
+    # sur une plage, consommées au rendu sur les clips recouverts ;
+    # séquences du projet (réglages propres, imbrication anti-cycle,
+    # aplatissement) ; drop = pose snap grille anti-chevauchement.
+    "effect_track.add": {
+        "required": {"track_id": "id", "effect_kind": "effect_kind",
+                     "intensity": "intensity", "start_ms": "ms",
+                     "duration_ms": "duration_ms"},
+        "optional": {"target_track_id": "id"}},
+    "adjustment_track.add": {
+        "required": {"track_id": "id", "effect_kind": "effect_kind",
+                     "intensity": "intensity", "start_ms": "ms",
+                     "duration_ms": "duration_ms"},
+        "optional": {"target_track_id": "id"}},
+    "mask_track.set": {
+        "required": {"track_id": "id", "target_track_id": "id",
+                     "start_ms": "ms", "duration_ms": "duration_ms",
+                     "shape": "mask_shape", "radius": "intensity",
+                     "strength": "intensity"},
+        "optional": {}},
+    "composition_track.set": {
+        "required": {"track_id": "id", "target_track_id": "id",
+                     "start_ms": "ms", "duration_ms": "duration_ms",
+                     "opacity": "intensity"},
+        "optional": {}},
+    "sequence.create": {
+        "required": {"sequence_id": "id", "width": "dimension",
+                     "height": "dimension", "fps_num": "fps_part",
+                     "fps_den": "fps_part"},
+        "optional": {}},
+    "sequence.set_settings": {
+        "required": {"sequence_id": "id"},
+        "optional": {"width": "dimension", "height": "dimension",
+                     "fps_num": "fps_part", "fps_den": "fps_part"}},
+    "sequence.add_clip": {
+        "required": {"sequence_id": "id", "clip_id": "id",
+                     "track_id": "id", "start_ms": "ms",
+                     "duration_ms": "duration_ms"},
+        "optional": {"asset_id": "id",
+                     "nested_sequence_id": "id"}},
+    "sequence.nest": {
+        "required": {"clip_id": "id", "sequence_id": "id",
+                     "track_id": "id", "start_ms": "ms",
+                     "duration_ms": "duration_ms"},
+        "optional": {}},
+    "timeline.flatten_nested": {"required": {}, "optional": {}},
+    "timeline.drop_place": {
+        "required": {"clip_id": "id", "asset_id": "id",
+                     "track_id": "id", "start_ms": "ms",
+                     "duration_ms": "duration_ms"},
+        "optional": {"snap_ms": "snap_threshold_ms"}},
 })
 
 
@@ -1937,7 +2138,9 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
                    "stabilize_smoothing", "stabilize_shakiness",
                    "stabilize_accuracy", "stabilize_zoom_pct",
                    "saturation_amount", "scale_factor", "target_lufs",
-                   "gamma", "sharpen_amount", "element_turns"):
+                   "gamma", "sharpen_amount", "element_turns",
+                   "rs_skew_px", "reposition_zoom",
+                   "depth_range", "depth_max_sigma"):
         bounds = {"amplitude_px": (0.5, 120.0),
                   "frequency_hz": (1.0, 30.0), "decay": (0.0, 30.0),
                   "peak_pct": (0.5, 150.0),
@@ -1959,6 +2162,10 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
                   "gamma": (0.1, 3.0),
                   "sharpen_amount": (0.0, 2.0),
                   "element_turns": (0.0, 4.0),
+                  "rs_skew_px": (-64.0, 64.0),
+                  "reposition_zoom": (1.0, 3.0),
+                  "depth_range": (0.05, 1.0),
+                  "depth_max_sigma": (0.5, 30.0),
                   "target_lufs": (-40.0, -6.0)}[logical]
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise bad("nombre attendu")
@@ -2009,7 +2216,9 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
                    "caption_background", "caption_position",
                    "caption_style_preset",
                    # Lot wave09 compositing.
-                   "element_shape", "blend_mode"):
+                   "element_shape", "blend_mode",
+                   # Lot wave2 x04.
+                   "lens_profile"):
         allowed = {"effect_preset": frozenset(EFFECT_PRESETS),
                    "caption_font": CAPTION_FONT_FAMILIES,
                    "caption_color": CAPTION_COLORS,
@@ -2073,7 +2282,11 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
                    "stabilize_crop_mode": frozenset({
                        "black", "keep"}),
                    "element_shape": frozenset(
-                       {"cube", "pyramid"})}[logical]
+                       {"cube", "pyramid"}),
+                   "lens_profile": frozenset(
+                       {"wide_action", "smartphone_wide",
+                        "standard_zoom_wide",
+                        "tele_mild"})}[logical]
         if value not in allowed:
             raise bad(f"valeur inconnue, autorisées: {sorted(allowed)}")
         return value
@@ -2145,6 +2358,24 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
             else MARKER_KINDS
         if value not in allowed:
             raise bad(f"valeur inconnue, autorisées: {sorted(allowed)}")
+        return value
+    if logical == "dimension":
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise bad("entier attendu")
+        if not 16 <= value <= 7680:
+            raise bad("hors bornes [16, 7680]")
+        return value
+    if logical == "fps_part":
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise bad("entier attendu")
+        if not 1 <= value <= 100000:
+            raise bad("hors bornes [1, 100000]")
+        return value
+    if logical == "mask_shape":
+        if value not in MASK_TRACK_SHAPES:
+            raise bad(
+                f"valeur inconnue, autorisées: "
+                f"{sorted(MASK_TRACK_SHAPES)}")
         return value
     if logical == "text":
         if (not isinstance(value, str) or not value.strip()
@@ -2300,6 +2531,30 @@ class Operation:
             raise OperationValidationError(
                 "clip.add: speed_num et speed_den vont ensemble",
                 kind=self.kind)
+        if self.kind == "adjustment_track.add" and self.params.get(
+                "effect_kind") not in ADJUSTMENT_EFFECT_KINDS:
+            raise OperationValidationError(
+                "adjustment_track.add: effect_kind de réglage "
+                f"requis {sorted(ADJUSTMENT_EFFECT_KINDS)}",
+                kind=self.kind)
+        if self.kind == "sequence.add_clip" and bool(
+                self.params.get("asset_id")) == bool(
+                self.params.get("nested_sequence_id")):
+            raise OperationValidationError(
+                "sequence.add_clip: exactement un de asset_id / "
+                "nested_sequence_id", kind=self.kind)
+        if self.kind == "sequence.set_settings" and not (
+                keys - {"sequence_id"}):
+            raise OperationValidationError(
+                "sequence.set_settings: width/height/fps requis",
+                kind=self.kind)
+        if self.kind in ("sequence.create",
+                         "sequence.set_settings") and bool(
+                {"fps_num", "fps_den"} & keys) and not (
+                {"fps_num", "fps_den"} <= keys):
+            raise OperationValidationError(
+                f"{self.kind}: fps_num et fps_den vont ensemble",
+                kind=self.kind)
         normalized = {
             name: _check_value(self.kind, name, self.params[name],
                                {**required, **optional}[name])
@@ -2316,6 +2571,13 @@ class Operation:
                     "[1/8, 8]", kind=self.kind)
             normalized["speed_num"] = ratio.numerator
             normalized["speed_den"] = ratio.denominator
+        if "fps_num" in normalized:
+            fps = Fraction(normalized["fps_num"],
+                           normalized["fps_den"])
+            if not 1 <= fps <= 120:
+                raise OperationValidationError(
+                    f"{self.kind}: fps {fps} hors bornes [1, 120]",
+                    kind=self.kind)
         if self.kind == "effect.add":
             fine = {k: normalized[k] for k in normalized
                     if k in _EFFECT_PARAM_FIELDS or k == "preset"}
@@ -2461,6 +2723,10 @@ def _guard_locked_tracks(state: dict, op) -> None:
                         if c.get("selected"))
     elif op.kind == "text.set":
         affected.add(p["track_id"])
+    elif op.kind == "timeline.flatten_nested":
+        affected.update(c["track_id"]
+                        for c in state["clips"].values()
+                        if c.get("nested_sequence_id"))
     else:
         for key in ("clip_id", "other_clip_id", "reference_clip_id",
                     "from_clip_id", "to_clip_id"):
@@ -3037,6 +3303,173 @@ def _h_timeline_move_selected(state: dict, p: Mapping) -> None:
     for clip in selected:
         clip["start_ms"] += p["delta_ms"]
 
+
+# ------------------------------------------- lot wave2-x02 handlers
+def _special_track(state: dict, p: Mapping, kind: str,
+                   extra: dict) -> None:
+    tracks = state.setdefault("tracks", {})
+    existing = tracks.get(p["track_id"], {})
+    if existing.get("kind") not in (None, kind):
+        raise BatchFailed(
+            f"piste {p['track_id']} déjà de type "
+            f"{existing.get('kind')!r}, {kind!r} refusé")
+    entry = {"locked": bool(existing.get("locked", False)),
+             "enabled": bool(existing.get("enabled", True)),
+             "hidden": bool(existing.get("hidden", False)),
+             "kind": kind, "start_ms": p["start_ms"],
+             "duration_ms": p["duration_ms"], **extra}
+    if p.get("target_track_id"):
+        entry["target_track_id"] = p["target_track_id"]
+    tracks[p["track_id"]] = entry
+
+
+def _h_effect_track_add(state: dict, p: Mapping) -> None:
+    _special_track(state, p, "effect", {
+        "effect_kind": p["effect_kind"],
+        "intensity": p["intensity"]})
+
+
+def _h_adjustment_track_add(state: dict, p: Mapping) -> None:
+    _special_track(state, p, "adjustment", {
+        "effect_kind": p["effect_kind"],
+        "intensity": p["intensity"]})
+
+
+def _h_mask_track_set(state: dict, p: Mapping) -> None:
+    if p["radius"] <= 0:
+        raise BatchFailed("mask_track.set : radius > 0 requis")
+    _special_track(state, p, "mask", {
+        "shape": p["shape"], "radius": p["radius"],
+        "strength": p["strength"]})
+
+
+def _h_composition_track_set(state: dict, p: Mapping) -> None:
+    _special_track(state, p, "composition",
+                   {"opacity": p["opacity"]})
+
+
+def _sequence(state: dict, sequence_id: str) -> dict:
+    try:
+        return state["sequences"][sequence_id]
+    except KeyError:
+        raise BatchFailed(
+            f"séquence inconnue: {sequence_id}") from None
+
+
+def _h_sequence_create(state: dict, p: Mapping) -> None:
+    seqs = state.setdefault("sequences", {})
+    if p["sequence_id"] in seqs:
+        raise BatchFailed(
+            f"séquence déjà présente: {p['sequence_id']}")
+    seqs[p["sequence_id"]] = {
+        "width": p["width"], "height": p["height"],
+        "fps_num": p["fps_num"], "fps_den": p["fps_den"],
+        "clips": {}}
+
+
+def _h_sequence_set_settings(state: dict, p: Mapping) -> None:
+    seq = _sequence(state, p["sequence_id"])
+    for key in ("width", "height", "fps_num", "fps_den"):
+        if key in p:
+            seq[key] = p[key]
+
+
+def _h_sequence_add_clip(state: dict, p: Mapping) -> None:
+    seq = _sequence(state, p["sequence_id"])
+    if p["clip_id"] in seq["clips"]:
+        raise BatchFailed(
+            f"clip de séquence déjà présent: {p['clip_id']}")
+    clip = {"asset_id": p.get("asset_id")
+            or p["nested_sequence_id"],
+            "track_id": p["track_id"],
+            "start_ms": p["start_ms"],
+            "duration_ms": p["duration_ms"]}
+    if p.get("nested_sequence_id"):
+        clip["nested_sequence_id"] = p["nested_sequence_id"]
+    seq["clips"][p["clip_id"]] = clip
+
+
+def _h_sequence_nest(state: dict, p: Mapping) -> None:
+    _sequence(state, p["sequence_id"])
+    if p["clip_id"] in state["clips"]:
+        raise BatchFailed(f"clip déjà présent: {p['clip_id']}")
+    state["clips"][p["clip_id"]] = {
+        "track_id": p["track_id"],
+        "asset_id": p["sequence_id"],
+        "nested_sequence_id": p["sequence_id"],
+        "start_ms": p["start_ms"],
+        "duration_ms": p["duration_ms"], "source_in_ms": 0,
+        "speed": {"num": 1, "den": 1}, "gain_db": 0.0}
+
+
+def _flatten_leaves(state: dict, sequence_id: str, offset: int,
+                    depth: int = 0) -> list[tuple[str, dict]]:
+    if depth > 4:
+        raise BatchFailed("séquences imbriquées : profondeur > 4")
+    seq = _sequence(state, sequence_id)
+    out = []
+    for cid, c in sorted(seq["clips"].items(),
+                         key=lambda kv: (kv[1]["start_ms"],
+                                         kv[0])):
+        if c.get("nested_sequence_id"):
+            out += _flatten_leaves(
+                state, c["nested_sequence_id"],
+                offset + c["start_ms"], depth + 1)
+        else:
+            out.append((cid, {
+                "track_id": c["track_id"],
+                "asset_id": c["asset_id"],
+                "start_ms": offset + c["start_ms"],
+                "duration_ms": c["duration_ms"],
+                "source_in_ms": 0,
+                "speed": {"num": 1, "den": 1}, "gain_db": 0.0}))
+    return out
+
+
+def _h_timeline_flatten_nested(state: dict, p: Mapping) -> None:
+    nested = {cid: c for cid, c in state["clips"].items()
+              if c.get("nested_sequence_id")}
+    if not nested:
+        raise BatchFailed(
+            "timeline.flatten_nested : aucun clip imbriqué")
+    for cid, clip in nested.items():
+        leaves = _flatten_leaves(
+            state, clip["nested_sequence_id"], clip["start_ms"])
+        if not leaves:
+            raise BatchFailed(
+                f"séquence {clip['nested_sequence_id']} vide : "
+                "rien à aplatir")
+        del state["clips"][cid]
+        for leaf_id, leaf in leaves:
+            new_id = f"{cid}__{leaf_id}"
+            if new_id in state["clips"]:
+                raise BatchFailed(f"clip déjà présent: {new_id}")
+            leaf["track_id"] = clip["track_id"]
+            state["clips"][new_id] = leaf
+
+
+def _h_timeline_drop_place(state: dict, p: Mapping) -> None:
+    # 134 : pose glisser-déposer — snap grille optionnel puis
+    # anti-chevauchement explicite sur la piste cible.
+    start = p["start_ms"]
+    if p.get("snap_ms"):
+        start = round(start / p["snap_ms"]) * p["snap_ms"]
+    if p["clip_id"] in state["clips"]:
+        raise BatchFailed(f"clip déjà présent: {p['clip_id']}")
+    for cid, c in state["clips"].items():
+        if c["track_id"] == p["track_id"] and (
+                start < c["start_ms"] + c["duration_ms"]
+                and c["start_ms"] < start + p["duration_ms"]):
+            raise BatchFailed(
+                f"drop_place : chevauchement avec {cid} sur "
+                f"{p['track_id']}")
+    state["clips"][p["clip_id"]] = {
+        "track_id": p["track_id"], "asset_id": p["asset_id"],
+        "start_ms": start, "duration_ms": p["duration_ms"],
+        "source_in_ms": 0, "speed": {"num": 1, "den": 1},
+        "gain_db": 0.0}
+
+
 _HANDLERS: dict[str, Callable[[dict, Mapping], None]] = {
     "clip.add": _h_clip_add, "clip.set_speed": _h_clip_set_speed,
     "clip.split": _h_clip_split,
@@ -3067,6 +3500,16 @@ _HANDLERS: dict[str, Callable[[dict, Mapping], None]] = {
     "timeline.set_loop": _h_timeline_set_loop,
     "timeline.select": _h_timeline_select,
     "timeline.move_selected": _h_timeline_move_selected,
+    "effect_track.add": _h_effect_track_add,
+    "adjustment_track.add": _h_adjustment_track_add,
+    "mask_track.set": _h_mask_track_set,
+    "composition_track.set": _h_composition_track_set,
+    "sequence.create": _h_sequence_create,
+    "sequence.set_settings": _h_sequence_set_settings,
+    "sequence.add_clip": _h_sequence_add_clip,
+    "sequence.nest": _h_sequence_nest,
+    "timeline.flatten_nested": _h_timeline_flatten_nested,
+    "timeline.drop_place": _h_timeline_drop_place,
 }
 assert set(_HANDLERS) == set(CATALOG)
 
@@ -3080,7 +3523,7 @@ def _validate_state(state: dict) -> None:
     if not {"clips", "captions", "effects"} <= set(state) \
             <= {"clips", "captions", "effects", "transitions", "texts",
                 "effect_presets", "tracks", "markers",
-                "timeline_settings"} \
+                "timeline_settings", "sequences"} \
             or not all(isinstance(state[s], dict) for s in state):
         raise BatchFailed(
             "état: sections clips/captions/effects requises, "
@@ -3310,10 +3753,116 @@ def _validate_state(state: dict) -> None:
                     or not 0 <= cap[count] <= 500):
                 raise BatchFailed(f"caption {cid}: {count} invalide")
     for track_id, entry in state.get("tracks", {}).items():
-        if set(entry) - {"locked", "enabled", "hidden"} or any(
+        if set(entry) - {"locked", "enabled", "hidden", "kind",
+                         "start_ms", "duration_ms",
+                         "target_track_id", "effect_kind",
+                         "intensity", "shape", "radius",
+                         "strength", "opacity"} or any(
                 not isinstance(entry.get(k, False), bool)
                 for k in ("locked", "enabled", "hidden")):
             raise BatchFailed(f"piste invalide: {track_id}")
+        kind = entry.get("kind")
+        if kind is not None:
+            if kind not in SPECIAL_TRACK_KINDS or (
+                    isinstance(entry.get("start_ms"), bool)
+                    or not isinstance(entry.get("start_ms"), int)
+                    or not 0 <= entry["start_ms"] <= _MAX_MS
+                    or isinstance(entry.get("duration_ms"), bool)
+                    or not isinstance(entry.get("duration_ms"), int)
+                    or not 1 <= entry["duration_ms"] <= _MAX_MS):
+                raise BatchFailed(
+                    f"piste spéciale invalide: {track_id}")
+            if kind in ("effect", "adjustment") and (
+                    entry.get("effect_kind") not in EFFECT_KINDS
+                    or isinstance(entry.get("intensity"), bool)
+                    or not isinstance(entry.get("intensity"),
+                                      (int, float))
+                    or not 0 <= entry["intensity"] <= 1):
+                raise BatchFailed(
+                    f"piste {kind} invalide: {track_id}")
+            if kind == "adjustment" and entry.get(
+                    "effect_kind") not in ADJUSTMENT_EFFECT_KINDS:
+                raise BatchFailed(
+                    f"piste de réglage invalide: {track_id}")
+            if kind == "mask" and (
+                    entry.get("shape") not in MASK_TRACK_SHAPES
+                    or not entry.get("target_track_id")
+                    or isinstance(entry.get("radius"), bool)
+                    or not isinstance(entry.get("radius"),
+                                      (int, float))
+                    or not 0 < entry["radius"] <= 1
+                    or isinstance(entry.get("strength"), bool)
+                    or not isinstance(entry.get("strength"),
+                                      (int, float))
+                    or not 0 <= entry["strength"] <= 1):
+                raise BatchFailed(
+                    f"piste de masques invalide: {track_id}")
+            if kind == "composition" and (
+                    not entry.get("target_track_id")
+                    or isinstance(entry.get("opacity"), bool)
+                    or not isinstance(entry.get("opacity"),
+                                      (int, float))
+                    or not 0 <= entry["opacity"] <= 1):
+                raise BatchFailed(
+                    f"piste de composition invalide: {track_id}")
+    # Lot wave2-x02 : séquences (réglages + clips + anti-cycle).
+    _seqs = state.get("sequences", {})
+    for seq_id, seq in _seqs.items():
+        if set(seq) - {"width", "height", "fps_num", "fps_den",
+                       "clips"} or not all(
+                isinstance(seq.get(k), int)
+                and not isinstance(seq.get(k), bool)
+                for k in ("width", "height", "fps_num",
+                          "fps_den")) or not (
+                16 <= seq["width"] <= 7680
+                and 16 <= seq["height"] <= 7680
+                and 1 <= Fraction(seq["fps_num"],
+                                  seq["fps_den"]) <= 120) or not \
+                isinstance(seq.get("clips"), dict):
+            raise BatchFailed(f"séquence invalide: {seq_id}")
+        for cid, c in seq["clips"].items():
+            if not isinstance(c, dict) or set(c) - {
+                    "asset_id", "track_id", "start_ms",
+                    "duration_ms", "nested_sequence_id"} or (
+                    isinstance(c.get("start_ms"), bool)
+                    or not isinstance(c.get("start_ms"), int)
+                    or c["start_ms"] < 0
+                    or isinstance(c.get("duration_ms"), bool)
+                    or not isinstance(c.get("duration_ms"), int)
+                    or c["duration_ms"] <= 0
+                    or not _ID_RE.match(str(c.get("asset_id", "")))
+                    or not _ID_RE.match(str(c.get("track_id", "")))):
+                raise BatchFailed(
+                    f"clip de séquence invalide: {seq_id}/{cid}")
+            ref = c.get("nested_sequence_id")
+            if ref is not None and ref not in _seqs:
+                raise BatchFailed(
+                    f"séquence {seq_id} : imbriquée inconnue {ref}")
+    for cid, c in state["clips"].items():
+        ref = c.get("nested_sequence_id")
+        if ref is not None and ref not in _seqs:
+            raise BatchFailed(
+                f"clip {cid} : séquence imbriquée inconnue {ref}")
+    _graph = {sid: [c["nested_sequence_id"]
+                    for c in seq["clips"].values()
+                    if c.get("nested_sequence_id")]
+              for sid, seq in _seqs.items()}
+    _mark: dict[str, int] = {}
+
+    def _visit(node: str, path: list[str]) -> None:
+        if _mark.get(node) == 1:
+            raise BatchFailed(
+                "séquences imbriquées : cycle "
+                + "->".join(path + [node]))
+        if _mark.get(node) == 2:
+            return
+        _mark[node] = 1
+        for nxt in _graph.get(node, []):
+            _visit(nxt, path + [node])
+        _mark[node] = 2
+
+    for _sid in _graph:
+        _visit(_sid, [])
     for marker_id, m in state.get("markers", {}).items():
         if isinstance(m.get("at_ms"), bool) \
                 or not isinstance(m.get("at_ms"), int) \

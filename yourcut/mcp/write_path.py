@@ -359,6 +359,13 @@ def project_state_for_plan(state: Mapping[str, Any]) -> dict:
         # en milli-entiers comme les params d'effet ; avant, un
         # titre avec glow rendait l'état non canonique et
         # refusait tout plan suivant.
+        # Lot wave2-x02 : flottants des pistes spéciales en milli.
+        for track in projected.get("tracks", {}).values():
+            if isinstance(track, dict):
+                for name in list(track):
+                    if isinstance(track[name], float):
+                        track[name + "_milli"] = _to_milli(
+                            name, track.pop(name))
         for text in projected.get("texts", {}).values():
             if isinstance(text, dict):
                 for name in list(text):

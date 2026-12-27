@@ -23,6 +23,10 @@ déterministe sans ML, avec limites explicites. 395 = extrusion 2.5D
 refus typé ``render_unavailable`` (même patron que registry_tools).
 Licences : code propre YourCut ; polices du catalogue = OFL (voir
 LICENSES/OFL-*.txt du repo), aucun téléchargement.
+
+Lot wave3-lot02 (2026-12-27) : opérations physique/squelette
+365-374 déléguées à ``animation_wave3_lot02`` (même branchement,
+0 nouvel outil).
 """
 from __future__ import annotations
 
@@ -32,6 +36,9 @@ import re
 from collections import deque
 from pathlib import Path
 from typing import Any
+
+from yourcut.mcp.animation_wave3_lot02 import (
+    WAVE3_FEATURES, Wave3AnimError, normalize_wave3, render_wave3)
 
 __all__ = ["ANIM_FEATURES", "AnimError", "normalize_anim",
            "render_anim", "FONT_LIBRARY"]
@@ -43,6 +50,7 @@ ANIM_FEATURES = {
     "text_3d": 395, "font_import": 397, "warp_characters": 409,
     "text_on_path": 410, "text_curved": 411,
     "animate_letters": 413, "font_library": 419,
+    **WAVE3_FEATURES,  # wave3-lot02 : 365-374
 }
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 _ID = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
@@ -126,7 +134,8 @@ def normalize_anim(value: Any) -> dict:
     op = value.get("operation")
     if op not in ANIM_FEATURES:
         raise _bad(f"operation hors {sorted(ANIM_FEATURES)}")
-    unknown = sorted(set(value) - _COMMON - _KEYS[op])
+    unknown = [] if op in WAVE3_FEATURES else sorted(
+        set(value) - _COMMON - _KEYS[op])
     if unknown:
         raise _bad(f"{op} : paramètre(s) non autorisé(s) "
                    + ", ".join(unknown))
@@ -156,6 +165,11 @@ def normalize_anim(value: Any) -> dict:
             raise _bad("font_id hors bibliothèque (419) ; "
                        "importe la police via font_import (397)")
         out["font_id"] = fid
+    if op in WAVE3_FEATURES:  # wave3-lot02 : 365-374
+        try:
+            return normalize_wave3(value, out)
+        except Wave3AnimError as exc:
+            raise AnimError(exc.code, exc.message_fr) from None
     a = value
     if op == "face_track":
         grids = a.get("frames_grid")
@@ -420,6 +434,11 @@ def render_anim(root: Path, clip: dict, project: dict) -> dict:
             "installé côté serveur.") from None
     anim = clip["params"]["anim"]
     op, text = anim["operation"], anim["text"]
+    if op in WAVE3_FEATURES:  # wave3-lot02 : 365-374
+        try:
+            return render_wave3(root, clip, project)
+        except Wave3AnimError as exc:
+            raise AnimError(exc.code, exc.message_fr) from None
     W, H, n = anim["width"], anim["height"], anim["frames"]
     fid = anim.get("font_id")
     frames, extra = [], {}

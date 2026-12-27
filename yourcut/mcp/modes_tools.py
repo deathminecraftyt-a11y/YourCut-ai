@@ -372,7 +372,16 @@ _PARAMS = _p({"type": "object"},
              "face_track(305) hair_matte(318) video_animation(338) "
              "shapes(339) logo_animation(340) animation_2d(342) "
              "font_library(419) "
-             "rendu PNG mesuré, preuve params.anim_proof.")
+             "rendu PNG mesuré, preuve params.anim_proof. "
+             "Lot wave3-lot02 physique/squelette : anim "
+             "{operation} physics_simulate(365) gravity(366) "
+             "collision(367) spring(368) "
+             "deform_character(369) rig_validate(370) "
+             "skeleton_2d(371) skeleton_3d(372) "
+             "path_follow(373) text_stagger(374), paramètres "
+             "typés bornés par opération (animation_wave3_"
+             "lot02.py), rendu PNG mesuré, preuve "
+             "params.anim_proof.")
 _TEMPLATE_ID = _p({"type": "string", "minLength": 1,
                    "maxLength": 64,
                    "pattern": r"^[A-Za-z0-9_.-]+$"},
@@ -758,7 +767,14 @@ CLIP_PARAMS_SCHEMA = {
              "description_fr": "Lot wave50-31 : animation/texte "
              "ids 305/318/338-342/391/392/395/397/409-411/413/"
              "419 rendus en PNG mesurés (yourcut/mcp/"
-             "anim_text.py), preuve dans params.anim_proof."},
+             "anim_text.py), preuve dans params.anim_proof. "
+             "Lot wave3-lot02 : ids 365-374 physique/squelette "
+             "physics_simulate/gravity/collision/spring/"
+             "deform_character/rig_validate/skeleton_2d/"
+             "skeleton_3d/path_follow/text_stagger rendus en "
+             "PNG mesurés (yourcut/mcp/"
+             "animation_wave3_lot02.py), preuve dans "
+             "params.anim_proof."},
     "keyframes": {"type": "array", "default": [],
                   "description_fr": "Keyframes Motion [{time,x,y,"
                   "scale,opacity,rotation,easing}] ; la courbe "

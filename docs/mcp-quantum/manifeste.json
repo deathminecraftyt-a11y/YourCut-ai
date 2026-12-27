@@ -120,7 +120,7 @@
     "yourcut_not_linked": "aucun backend local lié : le dire, proposer l'appairage, rien inventer"
   },
   "excluded_not_exposed": [],
-  "manifest_sha256": "sha256:f34f9a309e15e1ac486f44801472449fe15e6ec9a0467174b56c95fc9fc27ee7",
+  "manifest_sha256": "sha256:f73647b4297aee2f87e4238ab604adf91b8dda44701b4011b68e9fe938382b55",
   "manifest_version": "1.0.0",
   "scopes": {
     "quantum:full": {
@@ -1481,8 +1481,8 @@
         "readOnlyHint": true
       },
       "approval": "none",
-      "description_fr": "État honnête des comptes/intégrations connus de l'appareil (compte Quantum, connexion disponible ou non). Aucun secret, aucun e-mail. Lot26 : provider_check=voice/transcription/publication/collaboration/ai_generation (1303, générateurs locaux déterministes) ajoute l'état local réel du fournisseur (moteur local provisionné ou non, externe non branché dit tel quel, aucun envoi). Lot wave2-z15 (1057) : provider_check=two_factor = auto-test TOTP local RFC 6238 sur vecteurs publics de test (aucun secret utilisateur généré/accepté/stocké) + statut 2FA compte inconnu sans compte, enrôlement par l'utilisateur seul hors IA.",
-      "input_schema_sha256": "sha256:2beb6289ee62da5c3bc6acee17b87cecb056b07b3710595cc79c0d756de2c6d6",
+      "description_fr": "État honnête des comptes/intégrations connus de l'appareil (compte Quantum, connexion disponible ou non). Aucun secret, aucun e-mail. Lot26 : provider_check=voice/transcription/publication/collaboration/ai_generation (1303, générateurs locaux déterministes) ajoute l'état local réel du fournisseur (moteur local provisionné ou non, externe non branché dit tel quel, aucun envoi). Lot wave2-z15 (1057) : provider_check=two_factor = auto-test TOTP local RFC 6238 sur vecteurs publics de test (aucun secret utilisateur généré/accepté/stocké) + statut 2FA compte inconnu sans compte, enrôlement par l'utilisateur seul hors IA. Lot wave3-lot11 (901) : provider_check=oauth = état OAuth plateforme honnête (aucun compte connecté) + oauth_intention PKCE S256 validée localement, aucun navigateur ouvert, aucun jeton stocké.",
+      "input_schema_sha256": "sha256:8abbc2c11711939f93406ae9217d4361f440db0b000c1563338af3afd642f9ae",
       "name": "yourcut.integration_account_list",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -2128,7 +2128,7 @@
       },
       "approval": "enhanced",
       "description_fr": "Prépare un PAQUET LOCAL de publication (décision P1-10 A) : ZIP approuvé signé renforcé contenant la vidéo rendue (artifact_id, hash revérifié), metadata.json exact (plateforme/compte/titre/description/hashtags/visibilité/preset), manifest.json (plan_hash + sha256) et miniature optionnelle (thumbnail_artifact_id). NE PUBLIE RIEN : aucun connecteur plateforme n'est branché dans ce serveur local, aucun envoi réseau, statut package_prepared avec published=false ; l'utilisateur téléverse manuellement. L'envoi direct exigera connecteur hôte + step-up en ligne (yourcut.publish.approve, fermé hors-ligne). Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
-      "input_schema_sha256": "sha256:b30ce003e8045aed1f550334e98b027db6c8912a48a6253c2ee8541952cc511a",
+      "input_schema_sha256": "sha256:77e9b898d8bbce965afe4ec86d07cfd8cb4c232b50723f338b696132b3f1056f",
       "name": "yourcut.publish_create",
       "output_schema_sha256": "sha256:fbd1ffbefffff2310bcd8a0d4a9960223687a937266102ebf5188619ec79d4a5",
       "registry": {
@@ -2146,8 +2146,8 @@
         "readOnlyHint": true
       },
       "approval": "none",
-      "description_fr": "Publications du projet lues au journal chaîné du bundle (analysis=local : analyse locale 930, métriques plateforme null sans API ; analysis=tracking : suivi 929 état/prochaine action/âge ; analysis=performance + metrics_rows fournies : agrégats 930 CTR/temps moyen, api_connected=false) (événements publish.* de yourcut.export.publish) : un état par plan (preview/package_prepared/approved/started/done/failed…), plateforme, compte, titre, visibilité, url/id distant si publié, paquet local si préparé (published=false). Lecture seule : aucun compte plateforme n'est contacté.",
-      "input_schema_sha256": "sha256:9e210963e32e23df548eecafe1e6ba46add4f0b41a19f7d75d2a0f5d38ed16a7",
+      "description_fr": "Publications du projet lues au journal chaîné du bundle (analysis=local : analyse locale 930, métriques plateforme null sans API ; analysis=tracking : suivi 929 état/prochaine action/âge ; analysis=performance + metrics_rows fournies : agrégats 930 CTR/temps moyen, api_connected=false) (événements publish.* de yourcut.export.publish) : un état par plan (preview/package_prepared/approved/started/done/failed…), plateforme, compte, titre, visibilité, url/id distant si publié, paquet local si préparé (published=false). Lot wave3-lot11 : view=preview (912 carte mesurée, preview_plan avant paquet ou plan_hash après), calendar (914), queue (915, at=instant), errors (917), retry (918, plan_hash+attempt), accounts (902/903 comptes/chaînes déclarés, connected=false). Lecture seule : aucun compte plateforme n'est contacté.",
+      "input_schema_sha256": "sha256:ffe75b7fc715e4af7e21fa0c1571a6dbaf8a22678eb97c4116f34d3b138508ff",
       "name": "yourcut.publish_list",
       "output_schema_sha256": "sha256:a9e104ee515651bbb4d7392576dbb53c361d9363e800bf80dc5bd78f56946ee3",
       "registry": {

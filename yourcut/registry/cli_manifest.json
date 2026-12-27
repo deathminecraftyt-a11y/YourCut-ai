@@ -3,9 +3,9 @@
   "generated_from": "yourcut/registry/features.json",
   "updated": "2026-12-27",
   "counts": {
-    "features": 127,
+    "features": 128,
     "mcp_tools_wired": 45,
-    "cli_commands": 122
+    "cli_commands": 123
   },
   "commands": [
     {
@@ -6418,6 +6418,58 @@
       "export": [
         "png",
         "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave3-lot03.motion_audio_378_384_482_484_532",
+      "mode": "motion",
+      "description_fr": "Lot wave3-lot03 IDs MATRICE 378,379,380,381,382,383,384,482,484,532 via outils existants (0 nouvel outil) : 378 infographies animées et 379 visualisations de données (bar/donut/line/pie/counter) = template_render_create motion_action, frames PNG zip rendues PIL, géométrie mesurée (hauteurs de barres proportionnelles, angles, compteur final) ; 380 templates motion catalogue fermé rendu ANIMÉ frame par frame (opacité 0->1) ; 381 import After Effects .aepx XML / Lottie JSON parsés bornés jamais exécutés vers composition JSON, .aep binaire propriétaire refusé engine_unavailable, matrix_promotable=false ; 382 liaison dynamique par empreinte SHA-256 + catalogue bundle catalogs/dynamic_links.json, aucune app externe lancée, matrix_promotable=false ; 383 bibliothèque d'animations cherchable + preset appliqué rendu animé ; 384 prévisualisation proxy CPU échelle réduite, ms/frame et fps mesurés ; 482 enregistrement vocal source=imported (prise réelle importée, silence tête/queue rogné mesuré -45 dBFS, QA crête/RMS, micro absent refusé, synthétique étiqueté) ; 484 multipiste source=imported par piste, dérive mesurée ; 532 séparation voix/musique spectrale non-IA (z09) re-prouvée contre vérité terrain, SDR voix 9,5 dB vs 7,6 dB mix brut. Non testé tablette/appareil réel ; intégration wave3 lot03 : seuls IDs 378, 379, 380, 383 promus disponible_prouvee_ia (matrice 1151/1323, réserve 11, borne 1140), 381, 382, 384, 482, 484, 532 NON promus bornés, registre 128.",
+      "cli_command": "yourcut template render_create --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.template_render_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "motion_action",
+          "type": "object",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "synthetic",
+            "microphone",
+            "imported"
+          ]
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "ai_operation",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "audio_separate_voice_music"
+          ]
+        }
+      ],
+      "export": [
+        "frames PNG zip (378/379/380/383/384)",
+        "composition motion JSON (381)",
+        "catalogue liens dynamiques JSON (382)",
+        "prises WAV rognées + clips timeline (482/484)",
+        "stems WAV voix/musique (532)"
       ]
     }
   ]

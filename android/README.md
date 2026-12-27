@@ -159,3 +159,4 @@ revérifier signature et SHA-256.
 | 0.1.0-test | 1 | Première coquille WebView 7 modes (candidat, hors dépôt) |
 | 0.2.0-test | 2 | Même coquille intégrée au dépôt (`android/`), icône YourCut, signature de test stable hors Git |
 | 0.3.0-test | 3 | Snapshot web synchronisé depuis `yourcut/web` de `main` 36bde79 (éditeur complet : `editor.js`, catalogues JSON, icônes SVG ; avant, le snapshot embarqué était l'ancien candidat réduit), lecture `file://` des catalogues JSON activée dans la WebView, même keystore de test que la 0.2.0 (mise à jour sans désinstaller) |
+| 0.4.0-test | 4 | Snapshot web synchronisé depuis `yourcut/web` de `main` e4f6e0f (tranche CapCut clean-room + Motion : cues sous-titres éditables export SRT/VTT, filtres chaud/froid rendus, chroma key, masque, sticker animé, keyframes Motion par segment + scrub), même keystore de test que la 0.2.0/0.3.0 (mise à jour sans désinstaller) |

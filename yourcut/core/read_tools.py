@@ -528,6 +528,34 @@ _FINE_PARAMS = {
             "normal", "screen", "multiply", "overlay",
             "addition"]),
         _param("blend_opacity", "number", min=0, max=1)],
+    # Lot wave2 x04 : alignés sur EFFECT_PARAM_SPECS.
+    "rolling_shutter_repair": [
+        _param("rs_skew_px", "number", min=-64, max=64),
+        _param("rs_estimate_auto", "boolean")],
+    "lens_distortion_correct": [
+        _param("lens_k1", "number", min=-0.5, max=0.5),
+        _param("lens_k2", "number", min=-0.5, max=0.5),
+        _param("lens_cx", "number", min=0, max=1),
+        _param("lens_cy", "number", min=0, max=1)],
+    "lens_profile_correct": [
+        _param("lens_profile", "enum", values=[
+            "wide_action", "smartphone_wide",
+            "standard_zoom_wide", "tele_mild"]),
+        _param("lens_profile_strength", "number", min=0, max=1)],
+    "lens_defisheye": [
+        _param("fisheye_strength", "number", min=0, max=1)],
+    "subject_reposition": [
+        _param("seed_x", "number", min=0, max=1),
+        _param("seed_y", "number", min=0, max=1),
+        _param("seed_w", "number", min=0.01, max=1),
+        _param("seed_h", "number", min=0.01, max=1),
+        _param("reposition_zoom", "number", min=1, max=3),
+        _param("subject_detect_auto", "boolean")],
+    "depth_blur": [
+        _param("depth_asset_id", "string"),
+        _param("depth_focus", "number", min=0, max=1),
+        _param("depth_range", "number", min=0.05, max=1),
+        _param("depth_max_sigma", "number", min=0.5, max=30)],
     # Vague2 agent-09 : couleur timeline étendue (color_update).
     "color": [_param("brightness", "number", min=-1, max=1),
               _param("contrast", "number", min=-1, max=1),
@@ -865,7 +893,43 @@ DEFAULT_EFFECT_CATALOG: list[dict[str, Any]] = [
           ("layer_blend", "Fusion de calque", "compositing",
            "329 : blend_mode normal/screen/multiply/overlay/"
            "addition + blend_opacity, clip V2+ fusionné à la "
-           "base V1."))],
+           "base V1."),
+          # Lot wave2 x04 optique/sujet.
+          ("rolling_shutter_repair", "Obturateur roulant",
+           "montage_ia",
+           "224 : rs_skew_px -64..64 ou rs_estimate_auto "
+           "(estimation locale par projection des gradients "
+           "verticaux sur une frame), inclinaison haut-bas "
+           "redressée par décalage horizontal par ligne (geq)."),
+          ("lens_distortion_correct", "Distorsion optique",
+           "montage_ia",
+           "225 : lens_k1/k2 -0,5..0,5, centre lens_cx/cy, "
+           "correction radiale lenscorrection au rendu."),
+          ("lens_profile_correct", "Profil objectif",
+           "montage_ia",
+           "226 : lens_profile générique intégré "
+           "(wide_action/smartphone_wide/standard_zoom_wide/"
+           "tele_mild) + lens_profile_strength ; pas de base "
+           "de profils constructeur."),
+          ("lens_defisheye", "Correction fisheye", "montage_ia",
+           "227 : fisheye_strength 0..1, modèle radial inverse "
+           "(k1 = 0,6 x force) ; bords noirs possibles aux "
+           "forces élevées."),
+          ("subject_reposition", "Repositionnement sujet",
+           "montage_ia",
+           "232 : seed_x/y/w/h boîte sujet fournie ou "
+           "subject_detect_auto (plus grande composante "
+           "contrastée sur fond quasi uniforme, aucun modèle "
+           "IA) + reposition_zoom 1..3, crop recentré sur le "
+           "sujet puis plein cadre."),
+          ("depth_blur", "Flou de profondeur", "montage_ia",
+           "243 : depth_asset_id asset image du bundle "
+           "portant la carte de profondeur (requis, confinement "
+           "+ SHA-256 au rendu), depth_focus profondeur nette, "
+           "depth_range écart de flou maximal, depth_max_sigma "
+           "sigma max ; flou variable par niveaux gblur "
+           "masqués par la carte (maskedmerge), carte fournie, "
+           "aucune estimation IA de profondeur prétendue."))],
 ]
 
 
@@ -1230,6 +1294,24 @@ class ReadTools:
             "selected_clip_ids": sorted(
                 str(c.get("id")) for c in clips
                 if c.get("selected") is True),
+            # Lot wave2-x02 (131-133) : séquences du projet,
+            # réglages propres relus (résolution + fps).
+            "sequences": [{
+                "id": seq.get("id"),
+                "width": seq.get("width"),
+                "height": seq.get("height"),
+                "fps_num": (seq.get("fps") or {}).get("num"),
+                "fps_den": (seq.get("fps") or {}).get("den"),
+                "clips_total": len(seq.get("clips") or []),
+            } for seq in bundle.doc.get("sequences") or []
+                if isinstance(seq, dict)],
+            # Lot wave2-x03 : vue timeline (zoom/défilements/fit/
+            # miniatures 175-179) et clips composés (166) de cette
+            # timeline, relisibles après écriture MCP.
+            "view": _sanitize(timeline.get("view") or {}),
+            "compounds": _sanitize([
+                c for c in bundle.section("compounds")
+                if c.get("parent_timeline_id") == timeline.get("id")]),
             **meta,
         }
 
@@ -1261,7 +1343,8 @@ class ReadTools:
                            "favorite", "min_rating",
                            "metadata_query", "dominant_color",
                            "color_tolerance", "shared_with",
-                           "library_id", "volume_id"},
+                           "library_id", "volume_id", "local_search",
+                           "media_preview"},
                     "yourcut.asset_list")
         bundle = self._project(_req_id(args, "project_id"))
         kind = _opt_str(args, "kind")
@@ -1328,6 +1411,50 @@ class ReadTools:
         shared_with = _opt_str(args, "shared_with", max_len=128)
         library_id = _opt_str(args, "library_id", max_len=64)
         volume_id = _opt_str(args, "volume_id", max_len=64)
+        # Lot wave2-y01 : recherches locales 92/93/94/95 sans moteur
+        # externe (voir yourcut/core/local_media_search.py).
+        local_search = None
+        visual_reference_hist = None
+        if args.get("local_search") is not None:
+            from yourcut.core.local_media_search import (
+                image_histogram, validate_local_search)
+            try:
+                local_search = validate_local_search(
+                    args["local_search"])
+            except ValueError as exc:
+                raise _invalid(str(exc)) from None
+            ref_id = local_search.get("visual_reference_asset_id")
+            if ref_id is not None:
+                ref_asset = next(
+                    (a for a in bundle.section("assets")
+                     if a.get("id") == ref_id), None)
+                if ref_asset is None:
+                    raise _invalid(
+                        "local_search.visual_reference_asset_id : "
+                        f"média introuvable : {ref_id}.")
+                for relative in ref_asset.get("paths") or []:
+                    ref_path = bundle.inside(relative)
+                    if ref_path is not None and ref_path.is_file():
+                        visual_reference_hist = image_histogram(
+                            ref_path)
+                        break
+                if visual_reference_hist is None:
+                    raise _invalid(
+                        "local_search.visual_reference_asset_id : "
+                        "image de référence non décodable localement "
+                        "(fichier absent, trop grand ou non-image).")
+
+        # Lot wave2-z01 : miniatures (77) + métadonnées mesurées
+        # (79) sur demande, images décodées localement seulement.
+        media_preview = None
+        if args.get("media_preview") is not None:
+            from yourcut.core.media_preview import (
+                validate_media_preview)
+            try:
+                media_preview = validate_media_preview(
+                    args["media_preview"])
+            except ValueError as exc:
+                raise _invalid(str(exc)) from None
 
         # Utilisation réelle : clips de toutes les timelines du projet.
         clip_count: dict[str, int] = {}
@@ -1378,6 +1505,13 @@ class ReadTools:
                 continue
             if tag and _fold(tag) not in {_fold(t) for t in org["tags"]}:
                 continue
+            # 92 : personne = étiquette manuelle consentie seulement.
+            if local_search and "person" in local_search:
+                from yourcut.core.local_media_search import (
+                    person_tag_match)
+                if not person_tag_match(org["tags"],
+                                        local_search["person"]):
+                    continue
             if favorite_wanted is not None \
                     and org["favorite"] != favorite_wanted:
                 continue
@@ -1415,6 +1549,29 @@ class ReadTools:
                     (dominant["r"], dominant["g"], dominant["b"])), 2)
                 if color_distance > color_tolerance:
                     continue
+            # 93 : similarité visuelle locale mesurée (histogramme).
+            visual_similarity = None
+            if local_search and visual_reference_hist is not None:
+                if asset.get("id") == local_search[
+                        "visual_reference_asset_id"]:
+                    continue
+                from yourcut.core.local_media_search import (
+                    histogram_similarity, image_histogram)
+                hist = None
+                for relative in asset.get("paths") or []:
+                    cand = bundle.inside(relative)
+                    if cand is not None and cand.is_file():
+                        hist = image_histogram(cand)
+                        break
+                if hist is None:
+                    counts["visual_unmeasured"] = \
+                        counts.get("visual_unmeasured", 0) + 1
+                    continue
+                visual_similarity = histogram_similarity(
+                    visual_reference_hist, hist)
+                if visual_similarity < local_search.get(
+                        "visual_min_similarity", 0.0):
+                    continue
             storage = asset.get("storage") \
                 if isinstance(asset.get("storage"), dict) else {}
             if shared_with and shared_with not in {
@@ -1444,6 +1601,8 @@ class ReadTools:
             if dominant is not None:
                 item["dominant_color"] = dominant
                 item["color_distance"] = color_distance
+            if visual_similarity is not None:
+                item["visual_similarity"] = visual_similarity
             item["storage"] = {
                 "shared_with": storage.get("shared_with") or [],
                 "visibility": storage.get("visibility")
@@ -1455,6 +1614,26 @@ class ReadTools:
                 "location_history_count": len(
                     storage.get("location_history") or []),
             }
+            if media_preview is not None:
+                from yourcut.core.media_preview import (
+                    measure_image_preview, unavailable_preview)
+                measured = None
+                if asset.get("kind") == "image":
+                    for relative in asset.get("paths") or []:
+                        cand = bundle.inside(relative)
+                        if cand is not None and cand.is_file() \
+                                and not cand.is_symlink():
+                            measured = measure_image_preview(
+                                cand, media_preview)
+                            break
+                if measured is None:
+                    reason = ("asset_offline" if not online else
+                              "not_locally_decodable_image")
+                    measured = unavailable_preview(
+                        reason,
+                        thumbnail=media_preview["thumbnail"],
+                        metadata=media_preview["metadata"])
+                item.update(measured)
             items.append(item)
 
         def _sort_key(item: dict[str, Any]) -> tuple:
@@ -1476,7 +1655,11 @@ class ReadTools:
                         _fold(item["display_name"]))
             return (_fold(item["display_name"]), str(item.get("id")))
 
-        if color_wanted is not None and "sort_by" not in args:
+        if local_search and visual_reference_hist is not None \
+                and "sort_by" not in args:
+            items.sort(key=lambda i: (-i["visual_similarity"],
+                                      _fold(i["display_name"])))
+        elif color_wanted is not None and "sort_by" not in args:
             items.sort(key=lambda i: (i["color_distance"],
                                       _fold(i["display_name"])))
         else:
@@ -1487,8 +1670,89 @@ class ReadTools:
             missing = [i for i in items if _sort_key(i)[0]]
             items = [i for i in items if not _sort_key(i)[0]] + missing
         page, meta = _page(items, _limit(args))
-        return {"project_id": bundle.project_id, "assets": page,
-                "counts": counts, **meta}
+        result = {"project_id": bundle.project_id, "assets": page,
+                  "counts": counts, **meta}
+        if local_search is not None:
+            result["local_search"] = self._local_search_info(
+                bundle, local_search)
+        if media_preview is not None:
+            result["media_preview"] = {
+                "lot": "wave2-z01", "ids": [77, 79],
+                "options": media_preview,
+                "limite_fr": "Miniature et métadonnées mesurées "
+                             "sur les images décodables localement "
+                             "seulement (EXIF liste blanche, GPS "
+                             "jamais renvoyé) ; vidéo/audio/hors "
+                             "ligne = indisponible typé, aucun "
+                             "décodage vidéo."}
+        return result
+
+    @staticmethod
+    def _local_search_info(bundle: _Bundle,
+                           local_search: dict[str, Any],
+                           ) -> dict[str, Any]:
+        """Rapport honnête wave2-y01 + hits 94 / coupures 95 mesurés."""
+        info: dict[str, Any] = {"lot": "wave2-y01"}
+        if "person" in local_search:
+            info["person"] = {
+                "id_matrice": 92, "query": local_search["person"],
+                "basis": "manual_consented_tag",
+                "tag_prefix": "personne:",
+                "facial_recognition": False,
+                "limite_fr": "Étiquettes manuelles consenties "
+                             "seulement ; aucune détection ni "
+                             "identification faciale."}
+        if "visual_reference_asset_id" in local_search:
+            info["visual"] = {
+                "id_matrice": 93,
+                "reference_asset_id":
+                    local_search["visual_reference_asset_id"],
+                "min_similarity": local_search.get(
+                    "visual_min_similarity", 0.0),
+                "method": "rgb_histogram_4x4x4",
+                "semantic_ai_model": False,
+                "limite_fr": "Similarité de palette mesurée sur "
+                             "pixels décodés localement ; pas de "
+                             "compréhension sémantique IA."}
+        if "spoken_words" in local_search:
+            from yourcut.core.local_media_search import spoken_hits
+            info["spoken"] = {
+                "id_matrice": 94,
+                "query": local_search["spoken_words"],
+                "basis": "existing_caption_cues",
+                "hits": spoken_hits(bundle.section("captions"),
+                                    local_search["spoken_words"],
+                                    TICKS_PER_SECOND),
+                "limite_fr": "Sous-titres existants seulement ; "
+                             "aucune transcription audio."}
+        if "scene_threshold" in local_search:
+            from yourcut.core.local_media_search import scene_cuts
+            previews_dir = bundle.inside("previews")
+            frame_paths = []
+            if previews_dir is not None and previews_dir.is_dir():
+                for file in sorted(previews_dir.iterdir(),
+                                   key=lambda p: p.name):
+                    if file.is_symlink() or not file.is_file() \
+                            or file.suffix.lower() \
+                            not in _PREVIEW_SUFFIXES:
+                        continue
+                    try:
+                        file.resolve().relative_to(
+                            previews_dir.resolve())
+                    except ValueError:
+                        continue
+                    frame_paths.append(file)
+            measured = scene_cuts(
+                frame_paths[:500], local_search["scene_threshold"])
+            info["scene"] = {
+                "id_matrice": 95,
+                "threshold": local_search["scene_threshold"],
+                "basis": "stored_preview_frames_diff",
+                **measured,
+                "limite_fr": "Coupures entre aperçus stockés "
+                             "successifs ; aucun décodage vidéo, "
+                             "cadence = celle des aperçus."}
+        return info
 
     def asset_probe(self, args: dict[str, Any]) -> dict[str, Any]:
         _check_args(args, {"project_id", "asset_id"}, "yourcut.asset_probe")
@@ -1902,11 +2166,25 @@ class ReadTools:
         return refs
 
     def preview_frame(self, args: dict[str, Any]) -> dict[str, Any]:
-        _check_args(args, {"project_id", "timeline_id", "at_ticks"},
+        """Aperçu stocké + navigation image par image (105, wave2-z01).
+
+        ``step`` (-100..100) avance/recule pas à pas depuis
+        ``from_artifact_id`` (ou depuis l'aperçu choisi par
+        ``at_ticks``/premier), borné aux extrémités avec
+        ``applied_step``/``at_start``/``at_end`` honnêtes. Cadence =
+        celle des aperçus stockés, aucun décodage vidéo en lecture.
+        """
+        _check_args(args, {"project_id", "timeline_id", "at_ticks",
+                           "step", "from_artifact_id"},
                     "yourcut.preview_frame")
         bundle = self._project(_req_id(args, "project_id"))
         timeline_id = _opt_id(args, "timeline_id")
         at_ticks = _opt_ticks(args, "at_ticks")
+        step = args.get("step", 0)
+        if isinstance(step, bool) or not isinstance(step, int) \
+                or not -100 <= step <= 100:
+            raise _invalid("step : entier de -100 à 100.")
+        from_id = _opt_id(args, "from_artifact_id")
         frames = [r for r in self._preview_refs(bundle)
                   if r["kind"] == "frame"
                   and (timeline_id is None
@@ -1916,18 +2194,52 @@ class ReadTools:
                 "preview_unavailable",
                 "Aucun aperçu stocké dans le bundle ; la lecture ne rend "
                 "pas d'image.")
-        if at_ticks is not None:
-            timed = [r for r in frames if isinstance(r["at_ticks"], int)]
-            if timed:
-                chosen = min(timed, key=lambda r: abs(r["at_ticks"] - at_ticks))
-                return {"project_id": bundle.project_id,
-                        "requested_at_ticks": at_ticks,
-                        "exact": chosen["at_ticks"] == at_ticks,
-                        "preview": chosen}
+        # Ordre image par image : horodatés croissants, puis les
+        # aperçus sans ticks (ordre stable par artifact_id).
+        frames.sort(key=lambda r: (
+            not isinstance(r["at_ticks"], int),
+            r["at_ticks"] if isinstance(r["at_ticks"], int) else 0,
+            str(r["artifact_id"])))
+        if from_id is not None:
+            index = next((i for i, r in enumerate(frames)
+                          if r["artifact_id"] == from_id), None)
+            if index is None:
+                raise _invalid(
+                    "from_artifact_id : aperçu stocké introuvable : "
+                    f"{from_id}.")
+        elif at_ticks is not None and any(
+                isinstance(r["at_ticks"], int) for r in frames):
+            index = min(
+                (i for i, r in enumerate(frames)
+                 if isinstance(r["at_ticks"], int)),
+                key=lambda i: abs(frames[i]["at_ticks"] - at_ticks))
+        else:
+            index = 0
+        target = min(max(index + step, 0), len(frames) - 1)
+        chosen = frames[target]
         return {"project_id": bundle.project_id,
                 "requested_at_ticks": at_ticks,
-                "exact": at_ticks is None,
-                "preview": frames[0]}
+                "exact": at_ticks is None
+                         or chosen["at_ticks"] == at_ticks,
+                "preview": chosen,
+                "frame_navigation": {
+                    "id_matrice": 105, "lot": "wave2-z01",
+                    "index": target, "total": len(frames),
+                    "requested_step": step,
+                    "applied_step": target - index,
+                    "has_previous": target > 0,
+                    "has_next": target < len(frames) - 1,
+                    "previous_artifact_id":
+                        frames[target - 1]["artifact_id"]
+                        if target > 0 else None,
+                    "next_artifact_id":
+                        frames[target + 1]["artifact_id"]
+                        if target < len(frames) - 1 else None,
+                    "at_start": target == 0,
+                    "at_end": target == len(frames) - 1,
+                    "limite_fr": "Image par image sur les aperçus "
+                                 "stockés ; cadence = celle des "
+                                 "aperçus, aucun décodage vidéo."}}
 
     def preview_contact_sheet(self, args: dict[str, Any]) -> dict[str, Any]:
         _check_args(args, {"project_id", "timeline_id", "limit"},
@@ -2203,7 +2515,9 @@ TOOL_SPECS: list[dict[str, Any]] = [
                    "texts": {"type": "array"},
                    "texts_total": {"type": "integer"},
                    "texts_truncated": {"type": "boolean"},
-                   "texts_next_offset": {"type": ["integer", "null"]}})),
+                   "texts_next_offset": {"type": ["integer", "null"]},
+                   "view": {"type": "object"},
+                   "compounds": {"type": "array"}})),
     _spec("yourcut.asset_list",
           "Médias d'un projet (par asset_id, jamais par chemin) : "
           "recherche par nom et par date d'import, filtres utilisés/"
@@ -2214,7 +2528,19 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "partagés/bibliothèque/volume (lot 39) ; tris nom/date/"
           "personnalisé/étoiles/type. Chaque média renvoie nom, date, "
           "orientation détectée, utilisation réelle dans les clips "
-          "et organisation (voir yourcut.media_organize).",
+          "et organisation (voir yourcut.media_organize). "
+          "local_search (lot wave2-y01, sans moteur externe) : "
+          "personne par étiquette manuelle consentie personne:<nom> "
+          "(92, aucune reconnaissance faciale), contenu visuel par "
+          "histogramme couleur mesuré sur pixels décodés (93, pas "
+          "de modèle IA sémantique), mots prononcés dans les cues "
+          "de sous-titres existantes (94), coupures de scène entre "
+          "aperçus stockés successifs (95). "
+          "media_preview (lot wave2-z01) : miniature PNG mesurée "
+          "localement (77, hash + base64 borné) et métadonnées "
+          "mesurées sur le fichier (79, EXIF liste blanche, GPS "
+          "jamais renvoyé) pour les images en ligne ; "
+          "indisponible typé sinon.",
           _input({
               "project_id": {**_ID_SCHEMA, "description":
                              "Identifiant du projet (project_list)."},
@@ -2279,6 +2605,59 @@ TOOL_SPECS: list[dict[str, Any]] = [
               "volume_id": {"type": "string", "maxLength": 64,
                             "description": "Lot 39 : médias "
                             "sur ce volume de stockage."},
+              "local_search": {
+                  "type": "object", "additionalProperties": False,
+                  "description": "Recherches locales wave2-y01 "
+                                 "(92/93/94/95), objet fermé, au "
+                                 "moins un critère ; hors bornes "
+                                 "refusé invalid_argument.",
+                  "properties": {
+                      "person": {"type": "string", "maxLength": 80,
+                                 "description": "92 : nom cherché "
+                                 "dans les étiquettes manuelles "
+                                 "consenties personne:<nom>."},
+                      "visual_reference_asset_id": {
+                          "type": "string", "maxLength": 128,
+                          "description": "93 : média image de "
+                          "référence ; similarité d'histogramme "
+                          "couleur mesurée, tri décroissant."},
+                      "visual_min_similarity": {
+                          "type": "number", "minimum": 0,
+                          "maximum": 1,
+                          "description": "93 : similarité "
+                          "minimale 0..1 (défaut 0)."},
+                      "spoken_words": {
+                          "type": "string", "maxLength": 200,
+                          "description": "94 : mots cherchés "
+                          "(tous, sans accents) dans les cues "
+                          "de sous-titres existantes."},
+                      "scene_threshold": {
+                          "type": "number", "minimum": 0,
+                          "maximum": 1,
+                          "description": "95 : seuil 0..1 de "
+                          "différence moyenne entre aperçus "
+                          "stockés successifs."}}},
+              "media_preview": {
+                  "type": "object", "additionalProperties": False,
+                  "description": "Miniatures (77) + métadonnées "
+                                 "mesurées (79), lot wave2-z01, "
+                                 "objet fermé ; hors bornes refusé "
+                                 "invalid_argument.",
+                  "properties": {
+                      "thumbnail": {"type": "boolean",
+                                    "default": True,
+                                    "description": "77 : miniature "
+                                    "PNG mesurée (hash, base64)."},
+                      "thumbnail_max_px": {
+                          "type": "integer", "minimum": 16,
+                          "maximum": 256, "default": 128,
+                          "description": "Côté max de la "
+                                         "miniature (16..256)."},
+                      "metadata": {"type": "boolean",
+                                   "default": True,
+                                   "description": "79 : métadonnées "
+                                   "mesurées (format, EXIF liste "
+                                   "blanche, sans GPS)."}}},
               "sort_by": {"enum": ["name", "date", "custom", "rating",
                                    "kind"], "default": "name",
                           "description": "Tri : nom, date d'import, "
@@ -2335,12 +2714,27 @@ TOOL_SPECS: list[dict[str, Any]] = [
                    "report": {"type": "object"}})),
     _spec("yourcut.preview_frame",
           "Référence (id + hash) de l'aperçu stocké le plus proche ; "
-          "preview_unavailable si aucun, jamais de rendu en lecture.",
+          "preview_unavailable si aucun, jamais de rendu en lecture. "
+          "Image par image (105, lot wave2-z01) : step -100..100 "
+          "depuis from_artifact_id, borné aux extrémités, "
+          "frame_navigation index/total/précédent/suivant ; cadence "
+          "= celle des aperçus stockés.",
           _input({"project_id": _ID_SCHEMA, "timeline_id": _ID_SCHEMA,
-                  "at_ticks": {"type": "integer", "minimum": 0}},
+                  "at_ticks": {"type": "integer", "minimum": 0},
+                  "step": {"type": "integer", "minimum": -100,
+                           "maximum": 100, "default": 0,
+                           "description": "105 : pas image par "
+                                          "image (+ suivant, "
+                                          "- précédent)."},
+                  "from_artifact_id": {
+                      **_ID_SCHEMA,
+                      "description": "105 : aperçu de départ du "
+                                     "pas (défaut : at_ticks ou "
+                                     "premier)."}},
                  ["project_id"]),
           _output({"project_id": _ID_SCHEMA, "exact": {"type": "boolean"},
-                   "preview": {"type": "object"}})),
+                   "preview": {"type": "object"},
+                   "frame_navigation": {"type": "object"}})),
     _spec("yourcut.preview_contact_sheet",
           "Référence de planche-contact stockée et aperçus paginés.",
           _input({"project_id": _ID_SCHEMA, "timeline_id": _ID_SCHEMA,

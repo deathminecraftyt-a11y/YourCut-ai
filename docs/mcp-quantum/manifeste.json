@@ -120,7 +120,7 @@
     "yourcut_not_linked": "aucun backend local lié : le dire, proposer l'appairage, rien inventer"
   },
   "excluded_not_exposed": [],
-  "manifest_sha256": "sha256:2c0e2bb9330a371ed5b238dfbd0750c396e46671f282b9d27b6819bf5fa7a0f3",
+  "manifest_sha256": "sha256:73d628cf41ea3883f595b616709f074bcae61ca17489b982e4d18985489cc81a",
   "manifest_version": "1.0.0",
   "scopes": {
     "quantum:full": {
@@ -170,8 +170,8 @@
         "readOnlyHint": true
       },
       "approval": "none",
-      "description_fr": "Liste les fichiers déposés par l'utilisateur pour le projet (registre confiné), prêts pour yourcut.asset_import : asset_id, kind et sha256 exacts.",
-      "input_schema_sha256": "sha256:e11a325414cb300bb931cc7c84eb9b23b6e62308a81c19560e0da036431bb0a0",
+      "description_fr": "Liste les fichiers déposés par l'utilisateur pour le projet (registre confiné), prêts pour yourcut.asset_import : asset_id, kind et sha256 exacts. preview (104, lot wave2-z01) : prévisualisation avant import — miniature mesurée (77) + métadonnées mesurées (79, EXIF liste blanche sans GPS) du fichier déposé confiné, sans importer ; indisponible typé si non-image.",
+      "input_schema_sha256": "sha256:76a4da4c74bf76bae873746fe28cdcef791e754982fdb6bd36231a264b9d7067",
       "name": "yourcut.asset_deposit_list",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -189,8 +189,8 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Enregistre dans le projet un asset déjà déposé par l'utilisateur dans le registre confiné (CLI locale : yourcut import deposit), par asset_id, kind et sha256 exacts (jamais de chemin ni d'URL libre). Approbation renforcée par approval_request_id : premier appel = demande déposée avec les paramètres exacts validés (dépôt, kind et hash vérifiés avant), réappel après approbation humaine hors MCP = enregistrement unique (média copié dans le bundle, visible via asset_list). Probe/décodage vérifiés dès le dépôt ; asset non décodable refusé typé asset_undecodable avant toute demande d'approbation ; ffprobe absent = signalé non bloquant. kind=texte : SRT/WebVTT, sous-titres ASS et transcription horodatée (texte [HH:MM:SS.mmm] ou JSON words/segments), parsés en entier dès le dépôt (résumé des cues et pertes rapportées, sans le texte). kind=transition (id 63) : preset JSON yourcut.transition/1 validé, fusionné au catalogue transition_catalog du projet. kind=modele (id 64) : modèle graphique JSON yourcut.graphic-template/1 validé (jamais .mogrt), aperçu PNG rendu dans le bundle. Séquence d'images (id 48) : kind=image + sequence_asset_ids (images déposées dans l'ordre, asset_id = première) + sequence_fps : assemblée en asset vidéo, trous de numérotation rapportés. Couleur dominante mesurée à l'import (recherche asset_list). auto_proxy=true (vidéo seulement) : proxy 540p créé automatiquement dans la même approbation et réglage projet proxy_auto_on_import activé pour les imports suivants ; auto_proxy=false le désactive ; absent = réglage projet relu (voir asset_proxy_status). Lot 29 : assets=[{asset_id,kind,sha256}] import multiple tout-ou-rien 1..100 (plusieurs vidéos, glisser-déposer origin=drag_drop déposé en confiné par l'UI, classé par contenu) ; kind=image format Illustrator .ai PDF rasterisé borné 2048px (jamais PostScript/EPS) ; kind=police TTF/OTF/WOFF/WOFF2 avec licence déclarée (font_licence ou preuve rights) ; source_url https publique anti-SSRF sans aucun réseau : le fichier doit déjà être déposé en confiné avec une preuve rights portant exactement cette URL, sinon refus typé.",
-      "input_schema_sha256": "sha256:4e075239b8c5a42d9b82c0decbe271003eef89bf13ab082d36fe183383595b89",
+      "description_fr": "Enregistre dans le projet un asset déjà déposé par l'utilisateur dans le registre confiné (CLI locale : yourcut import deposit), par asset_id, kind et sha256 exacts (jamais de chemin ni d'URL libre). Approbation renforcée par approval_request_id : premier appel = demande déposée avec les paramètres exacts validés (dépôt, kind et hash vérifiés avant), réappel après approbation humaine hors MCP = enregistrement unique (média copié dans le bundle, visible via asset_list). Probe/décodage vérifiés dès le dépôt ; asset non décodable refusé typé asset_undecodable avant toute demande d'approbation ; ffprobe absent = signalé non bloquant. kind=texte : SRT/WebVTT, sous-titres ASS et transcription horodatée (texte [HH:MM:SS.mmm] ou JSON words/segments), parsés en entier dès le dépôt (résumé des cues et pertes rapportées, sans le texte). kind=transition (id 63) : preset JSON yourcut.transition/1 validé, fusionné au catalogue transition_catalog du projet. kind=modele (id 64) : modèle graphique JSON yourcut.graphic-template/1 validé (jamais .mogrt), aperçu PNG rendu dans le bundle. kind=plugin (lot wave2-z14 ids 62/290/291) : manifeste déclaratif JSON yourcut.declarative-plugin/1 validé fermé (compatibilité third_party/vst_video/openfx, effets fermés bornés, licence + droits déclarés), catalogue plugins du bundle ; jamais de binaire .vst/.vst3/.aex/.ofx ni de code tiers chargé, exécution déclarative mesurée via yourcut.plugin_list declarative_run. Séquence d'images (id 48) : kind=image + sequence_asset_ids (images déposées dans l'ordre, asset_id = première) + sequence_fps : assemblée en asset vidéo, trous de numérotation rapportés. Couleur dominante mesurée à l'import (recherche asset_list). auto_proxy=true (vidéo seulement) : proxy 540p créé automatiquement dans la même approbation et réglage projet proxy_auto_on_import activé pour les imports suivants ; auto_proxy=false le désactive ; absent = réglage projet relu (voir asset_proxy_status). Lot 29 : assets=[{asset_id,kind,sha256}] import multiple tout-ou-rien 1..100 (plusieurs vidéos, glisser-déposer origin=drag_drop déposé en confiné par l'UI, classé par contenu) ; kind=image format Illustrator .ai PDF rasterisé borné 2048px (jamais PostScript/EPS) ; kind=police TTF/OTF/WOFF/WOFF2 avec licence déclarée (font_licence ou preuve rights) ; source_url https publique anti-SSRF sans aucun réseau : le fichier doit déjà être déposé en confiné avec une preuve rights portant exactement cette URL, sinon refus typé.",
+      "input_schema_sha256": "sha256:f7b0035cb8b16e9bccbdff3feb03a160693a16fe82a95149f18bd0d8064ef7c9",
       "name": "yourcut.asset_import",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -208,8 +208,8 @@
         "readOnlyHint": true
       },
       "approval": "none",
-      "description_fr": "Médias d'un projet (par asset_id, jamais par chemin) : recherche par nom et par date d'import, filtres utilisés/inutilisés, en ligne/hors ligne, orientation, dossier, collection, étiquette, favoris, étoiles, couleur dominante mesurée à l'import (dominant_color #RRGGBB + color_tolerance, triés par distance), métadonnées, partagés/bibliothèque/volume (lot 39) ; tris nom/date/personnalisé/étoiles/type. Chaque média renvoie nom, date, orientation détectée, utilisation réelle dans les clips et organisation (voir yourcut.media_organize).",
-      "input_schema_sha256": "sha256:48b5db6505162fcbbd96b7fb9e2c8bf873c4c4200158a323393fd777ad76f27c",
+      "description_fr": "Médias d'un projet (par asset_id, jamais par chemin) : recherche par nom et par date d'import, filtres utilisés/inutilisés, en ligne/hors ligne, orientation, dossier, collection, étiquette, favoris, étoiles, couleur dominante mesurée à l'import (dominant_color #RRGGBB + color_tolerance, triés par distance), métadonnées, partagés/bibliothèque/volume (lot 39) ; tris nom/date/personnalisé/étoiles/type. Chaque média renvoie nom, date, orientation détectée, utilisation réelle dans les clips et organisation (voir yourcut.media_organize). local_search (lot wave2-y01, sans moteur externe) : personne par étiquette manuelle consentie personne:<nom> (92, aucune reconnaissance faciale), contenu visuel par histogramme couleur mesuré sur pixels décodés (93, pas de modèle IA sémantique), mots prononcés dans les cues de sous-titres existantes (94), coupures de scène entre aperçus stockés successifs (95). media_preview (lot wave2-z01) : miniature PNG mesurée localement (77, hash + base64 borné) et métadonnées mesurées sur le fichier (79, EXIF liste blanche, GPS jamais renvoyé) pour les images en ligne ; indisponible typé sinon.",
+      "input_schema_sha256": "sha256:ddf361981501c03b9121918c43ed7fedb9c824eac5ee6fde3d0474c049d9ccb1",
       "name": "yourcut.asset_list",
       "output_schema_sha256": "sha256:8ce73366b4f3c09055c7342223d82f6f5e1db9e228bc6a9b736b4ec2f5ad1ad8",
       "registry": {
@@ -341,8 +341,8 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Bounce SoundCraft du mix ou des stems (wav/aiff/flac/mp3 — mp3 vague 13 : bounce moteur wav transcodé ffmpeg libmp3lame 320 kbps, bit_depth sans effet déclaré, loudness_preset shorts-youtube|podcast|broadcast-ebu-r128 = -14 LUFS Shorts/YouTube ; preset/normalize refusés en stems et ensemble, plage start_s/end_s <= 4 h), artefacts confinés publiés dans le bundle (artifacts[].file_name = « <session> - <piste>.<ext> » en stems, un par piste), measurements avec LUFS/true-peak moteur et verdict qa (pass/warn/fail/silent/unmeasured, BS.1770 ; fichier produit re-mesuré avant publication : qa.remeasured_file, qa.remeasured[], qa.comparison moteur vs re-mesure en mix). Lot wave50-15 (602/603) : source_kind=music|sfx génère localement sans SoundCraft ni cloud (synthèse procédurale déterministe seedée, WAV mesuré publié dans le bundle) ; music_style calm|energetic|cinematic|lofi, sfx_type whoosh|pop|impact|riser|click|notification, duration_s/bpm/seed bornés. Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
-      "input_schema_sha256": "sha256:3fe9166471f4a21309848983075fd0f463be8cbdca2ef0a876ec0554eae2dddd",
+      "description_fr": "Bounce SoundCraft du mix ou des stems (wav/aiff/flac/mp3 — mp3 vague 13 : bounce moteur wav transcodé ffmpeg libmp3lame 320 kbps, bit_depth sans effet déclaré, loudness_preset shorts-youtube|podcast|broadcast-ebu-r128 = -14 LUFS Shorts/YouTube ; preset/normalize refusés en stems et ensemble, plage start_s/end_s <= 4 h), artefacts confinés publiés dans le bundle (artifacts[].file_name = « <session> - <piste>.<ext> » en stems, un par piste), measurements avec LUFS/true-peak moteur et verdict qa (pass/warn/fail/silent/unmeasured, BS.1770 ; fichier produit re-mesuré avant publication : qa.remeasured_file, qa.remeasured[], qa.comparison moteur vs re-mesure en mix). Lot wave50-15 (602/603) : source_kind=music|sfx génère localement sans SoundCraft ni cloud (synthèse procédurale déterministe seedée, WAV mesuré publié dans le bundle) ; music_style calm|energetic|cinematic|lofi, sfx_type whoosh|pop|impact|riser|click|notification, duration_s/bpm/seed bornés. Lot wave2-z10 (802) : source_kind=spatial spatialise un asset audio/vidéo du bundle en WAV 5.1 local mesuré par canal (spatial_azimuth_deg/elevation_deg/distance_m, jamais étiqueté Atmos) ; source_kind=atmos = refus typé licence/moteur avant approbation. Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
+      "input_schema_sha256": "sha256:f7fbb8c8b3fc236d9c0e7a6afbc8bdffe1718d11de4bdc5706228ddfb5085ba9",
       "name": "yourcut.audio_bounce_create",
       "output_schema_sha256": "sha256:63ca33fc72bfa5550534b576d13ef337e0f32c1dde3d756c64a5c734becc520b",
       "registry": {
@@ -627,7 +627,7 @@
       },
       "approval": "enhanced",
       "description_fr": "Politique de sauvegarde automatique du projet : intervalle + rétention calculée sur les snapshots fournis (garder/candidats suppression), persistée et journalisée. Ne supprime rien. Approbation renforcée.",
-      "input_schema_sha256": "sha256:d34912ecf711a5479d9ed3fc936e34987665b0ee4208ac85f9d262a495ecea8c",
+      "input_schema_sha256": "sha256:c899c0a1096b403edfee02acdffcca74367516e6d9dc4865b292c1c2dbaf1f53",
       "name": "yourcut.automation_backup_policy",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -665,7 +665,7 @@
       },
       "approval": "enhanced",
       "description_fr": "Plan d'organisation automatique des médias du projet : dossier cible type/mois par asset réel du bundle, persisté et journalisé. N'applique aucun déplacement (yourcut.media_organize reste l'application approuvée). Approbation renforcée.",
-      "input_schema_sha256": "sha256:9cb938940ff27e0534d990b906de4cccabd8ee459f6559aba1c7d658f09d3fc3",
+      "input_schema_sha256": "sha256:2992f59463d9dad25d2b4f4e108c242ba72b2a4bc88f6cb70f5831dcaace1cf8",
       "name": "yourcut.automation_organize_plan",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -684,7 +684,7 @@
       },
       "approval": "enhanced",
       "description_fr": "Crée une tâche répétitive typée (action en liste blanche) avec ses prochaines occurrences, persistée et journalisée. L'exécution reste soumise à approbation. Approbation renforcée.",
-      "input_schema_sha256": "sha256:dae4278694881d2aa81693a2aac5bef12511217f7fd5353c23e357254da66fd9",
+      "input_schema_sha256": "sha256:3ada72bd2d3883f8791edca4d23a6392fb17ab7a1791da8bc8787ab643078a1d",
       "name": "yourcut.automation_recurring_create",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -703,7 +703,7 @@
       },
       "approval": "enhanced",
       "description_fr": "Crée un déclencheur d'événement typé vers une action en liste blanche, persisté et journalisé ; sample_event optionnel évalue la correspondance tout de suite. Approbation renforcée.",
-      "input_schema_sha256": "sha256:1a4e2f0bec023ac95bd9a5e72761e3544a353a32aaf9001719cf8bbf2ce430a5",
+      "input_schema_sha256": "sha256:651a8cc221e9d50885489ed488760fe79de0c35dbf159546da1bc3cf1452ad7a",
       "name": "yourcut.automation_trigger_create",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -721,8 +721,8 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Valide un workflow personnalisé (étapes typées en liste blanche, dépendances, cycle refusé) ; si valide, le persiste avec son ordre d'exécution et le journalise. Approbation renforcée.",
-      "input_schema_sha256": "sha256:4c569532ea192e3a130a0d0f6af30d4c980bf8cea0fdf4c6ce89bde3951b858e",
+      "description_fr": "Valide un workflow personnalisé (étapes typées en liste blanche, dépendances, cycle refusé) ; si valide, le persiste avec son ordre d'exécution et le journalise ; kind macro/rule/recipe + execute (wave2-x13). Approbation renforcée.",
+      "input_schema_sha256": "sha256:f3fd1a2f4dbe0dc9a2f3e1ac5d7eea3eb9c44d2607b05fde4c87c6df64e5f74b",
       "name": "yourcut.automation_workflow_validate",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -740,8 +740,8 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Transcrit un asset audio/vidéo du projet en captions (faster-whisper local, moteur engines/captions) : artefact JSON du bundle (spans + QA), rien n'est appliqué à la timeline. Wave42 task : transcribe (557), speech_recognize (559), captions_generate (569, défaut) ou captions_auto (570), même moteur séparé, résultat et artefact portent task/matrice_id/transcript. Exige le provisionnement hôte YOURCUT_CAPTIONS_PYTHON (venv faster-whisper) et poids locaux (YOURCUT_CAPTIONS_MODEL_DIR) : sans lui, refus engine_unavailable non promouvable avant toute approbation, rien n'est téléchargé. Modes lot wave50-15 (613/616/621/622, sans cloud) : mode=hesitations|repetitions analyse les words horodatés fournis ; mode=transcript_edit coupe les mots remove_word_indexes (+ hésitations/répétitions si demandés) ; mode=auto_edit coupe les silences mesurés (+ mots si fournis). Ces modes publient un artefact JSON avec plan_operations clip.add/caption.set à soumettre à plan_preview, rien appliqué. Lot wave41 (421) : script_asset_id optionnel = asset texte du script exact aligné sur les timestamps mot. Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
-      "input_schema_sha256": "sha256:e897d1978d3bd4fa96337b5562f5d2910f371df3dc4a527a1dc792b271622c1e",
+      "description_fr": "Transcrit un asset audio/vidéo du projet en captions (faster-whisper local, moteur engines/captions) : artefact JSON du bundle (spans + QA), rien n'est appliqué à la timeline. Wave42 task : transcribe (557), speech_recognize (559), captions_generate (569, défaut) ou captions_auto (570), même moteur séparé, résultat et artefact portent task/matrice_id/transcript. Exige le provisionnement hôte YOURCUT_CAPTIONS_PYTHON (venv faster-whisper) et poids locaux (YOURCUT_CAPTIONS_MODEL_DIR) : sans lui, refus engine_unavailable non promouvable avant toute approbation, rien n'est téléchargé. Modes lot wave50-15 (613/616/621/622, sans cloud) : mode=hesitations|repetitions analyse les words horodatés fournis ; mode=transcript_edit coupe les mots remove_word_indexes (+ hésitations/répétitions si demandés) ; mode=auto_edit coupe les silences mesurés (+ mots si fournis). Ces modes publient un artefact JSON avec plan_operations clip.add/caption.set à soumettre à plan_preview, rien appliqué. Lot wave41 (421) : script_asset_id optionnel = asset texte du script exact aligné sur les timestamps mot. Lot wave2-z06 : mode=text_sync_voice + script_text = fallback local enveloppe d'énergie WAV (asset audio WAV), mots + SRT mesurés, sans faster-whisper. Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
+      "input_schema_sha256": "sha256:b2a47b9d2ec54b008c70c8597a6783a42309799ef315c58ee2b690138cca9e02",
       "name": "yourcut.captions_generate",
       "output_schema_sha256": "sha256:fd01d385043c531dc07a0fb32a5405a77aa0295f67923d01e0b6c3b9e1f9dfda",
       "registry": {
@@ -931,7 +931,7 @@
       },
       "approval": "enhanced",
       "description_fr": "Pose un verrou d'édition collaboratif sur le projet ou une partie (évite deux montages en même temps). Refusé si un autre détenteur a un verrou vivant. persistent=true + scope=project = verrouillage du projet (id 34) : sans expiration, persisté, et le serveur refuse alors toute écriture MCP du projet par un autre détenteur (project_locked) jusqu'à collab_lock_release. Approbation renforcée.",
-      "input_schema_sha256": "sha256:81089e8ba70d110dbfdeb4a6b92aa72822251bc3e824f635a60e8e5c2ec4735a",
+      "input_schema_sha256": "sha256:f52514b64f6ba6eec39bb67c0b969179a8ea4b51e696779ead60a5cdcb8b5346",
       "name": "yourcut.collab_lock_acquire",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -950,7 +950,7 @@
       },
       "approval": "enhanced",
       "description_fr": "Libère un verrou d'édition pris par holder_id. Approbation renforcée.",
-      "input_schema_sha256": "sha256:94a313ae66c257c4ad106e3a4fd5d04cc015147e3a88e74fe351b2e23daa4942",
+      "input_schema_sha256": "sha256:0e1d3bd882e8870f397f004edf74b16387e4971f3564a028ef36d6830d888fb9",
       "name": "yourcut.collab_lock_release",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -969,7 +969,7 @@
       },
       "approval": "none",
       "description_fr": "Liste les membres collaborateurs du projet et leur rôle (viewer, commenter, editor, admin), plus les espaces de travail communs (958) et leurs membres ; workspace_id filtre sur un espace. Magasin local de l'appareil.",
-      "input_schema_sha256": "sha256:2ba1ba62dd58ca83f4d7b213cdea447f807356bdd505de07b8ce08d9e95d9f49",
+      "input_schema_sha256": "sha256:0902f25ea8c1aa93834acb4397731c703506d694ceb5127607c6205290b51455",
       "name": "yourcut.collab_member_list",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1026,7 +1026,7 @@
       },
       "approval": "enhanced",
       "description_fr": "Ouvre une demande de révision collaborative (965, kind=review, défaut) ou une tâche (961, kind=task) attribuable à un membre (962, assignee_id vérifié) avec délai (964, due_at epoch). L'assigné/relecteurs reçoivent une notification locale (959). Approbation renforcée.",
-      "input_schema_sha256": "sha256:a272a74ec02b33b3ea09e1ffcf76b2036f27bd2a13cf3c0cc8164dd23a3006f9",
+      "input_schema_sha256": "sha256:d65d44be52f72714540e8283e61a1f3dd8398cffff869528ec2271526c982e36",
       "name": "yourcut.collab_review_create",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1045,7 +1045,7 @@
       },
       "approval": "enhanced",
       "description_fr": "action=decide (défaut) : décide une révision (approve/request_changes/reject), consignée dans l'historique des validations (966) + notification (959). action=task_update : avance une tâche (963 status/progress_percent), la réattribue (962 assignee_id) ou change son délai (964 due_at). Approbation renforcée.",
-      "input_schema_sha256": "sha256:59b0f523aed985248f0cdba2e82882d79292076be258196db6b9b17a4c38cc49",
+      "input_schema_sha256": "sha256:fe03f1793cea427ca55a7fbd1615d3cce25c74359d2327d730ecb8925edde18b",
       "name": "yourcut.collab_review_decide",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1196,8 +1196,8 @@
         "readOnlyHint": true
       },
       "approval": "none",
-      "description_fr": "Tableau collaboratif du projet. view=comments (défaut) : commentaires. view=discussions (960), tasks (961, member_id filtre l'assigné, status filtre l'état), deadlines (964, délais triés + retards), progress (963, avancement global et par assigné), notifications (959, member_id requis, unread_only), validations (966, historique append-only), reviews (965), workspaces (958). kind filtre aussi les notes de production (lot 39).",
-      "input_schema_sha256": "sha256:7e49c568ca9791c23fa6727cd0d7dcaf65af00f9a3f049029917f38ba8a0546f",
+      "description_fr": "Tableau collaboratif du projet. view=comments (défaut) : commentaires. view=discussions (960), tasks (961, member_id filtre l'assigné, status filtre l'état), deadlines (964, délais triés + retards), progress (963, avancement global et par assigné), notifications (959, member_id requis, unread_only), validations (966, historique append-only), reviews (965), workspaces (958), contributions (947 historique), authors (948 identification), versions (955), shares (956/957), conflicts (954). kind filtre aussi les notes de production (lot 39).",
+      "input_schema_sha256": "sha256:bf7f4308356aaf87ad8757def8144f89f5a58545f3d2f6eb43211a8d938c6ac8",
       "name": "yourcut.comment_list",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1272,8 +1272,8 @@
         "readOnlyHint": false
       },
       "approval": "plan",
-      "description_fr": "Ajoute un effet du catalogue à un clip (effect.add). Paramètres fins valides uniquement pour le kind qui les déclare (voir effect_catalog) : combinaison invalide refusée au plan_preview, jamais appliquée. typed_preset (shake_petit/shake_moyen/punch_drop/punch_petit/velocity_u/reframe_fond_flou, voir effect_catalog.typed_presets pour l'expansion exacte à mettre dans le plan_preview) expansé en paramètres explicites ; incompatible avec preset/paramètres fins. Vague 36 : effect_order 0..999 (ordre d'empilement, absent = 500 au tri) et effect_enabled booléen (désactivé = conservé mais non rendu). 339 Animation de formes (option B, aucun nouvel outil) : effect_kind=shape_morph + shape_path_from/shape_path_to (paths bornés M/L/Z absolus, coordonnées [0,1], 3..64 sommets), shape_fill #RRGGBB, shape_easing ease_in_out/ease_in/ease_out/hold (jamais linéaire), shape_opacity 0..1 ; morph sur la durée du clip, rastérisé en overlay au rendu local. Lot wave07, kind scale_position : ancrage anchor_x/y, pivot pivot_x/y + transform_rotation_deg, déformation warp_mode/warp_strength, perspective perspective_h/v, correction perspective_correct_h/v (manuelle), 3D rotate_3d_x/y_deg, fusion blend_mode/blend_opacity (calque supérieur = copie miroir), PIP pip_scale/pip_corner/pip_margin (même clip), écran partagé split_mode/split_ratio (même clip des deux côtés). 686 lot wave44, kind stabilize_advanced : stabilisation avancée vidstab deux passes au rendu (stabilize_smoothing 0..100, stabilize_shakiness 1..10, stabilize_accuracy 1..15, stabilize_zoom_pct -10..20, stabilize_crop_mode black/keep) ; vitesse 1, effet vidéo en tête, clip ≤ 120 s, sinon refus typé au rendu. Lot wave09 compositing (aucun nouvel outil) : matte_person/matte_object (319/320 détourage clé chroma -> alpha + despill, matte_color green/blue/magenta, matte_similarity/blend/feather 0..1 ; fond uniforme requis, pas de modèle SAM ; à poser sur un clip V2+ au-dessus du fond), element_3d (333 cube/pyramid procédural en rotation, element_size/turns/x/y, element_color #RRGGBB, ombre portée ; pas d'import glTF), camera_track (334 seed_x/y/w/h template suivi, marqueur épinglé au point ; translation mesurée, pas de solve 3D), precompose (322/323 group_opacity du groupe precomp_id aplati), layer_blend (329 blend_mode normal/screen/multiply/overlay/addition + blend_opacity, clip V2+ fusionné à la base). Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
-      "input_schema_sha256": "sha256:b08d16ff8c4171df5ef2dbe4c4bae6ff161ea41dd116368149090e3ace1494ad",
+      "description_fr": "Ajoute un effet du catalogue à un clip (effect.add). Paramètres fins valides uniquement pour le kind qui les déclare (voir effect_catalog) : combinaison invalide refusée au plan_preview, jamais appliquée. typed_preset (shake_petit/shake_moyen/punch_drop/punch_petit/velocity_u/reframe_fond_flou, voir effect_catalog.typed_presets pour l'expansion exacte à mettre dans le plan_preview) expansé en paramètres explicites ; incompatible avec preset/paramètres fins. Vague 36 : effect_order 0..999 (ordre d'empilement, absent = 500 au tri) et effect_enabled booléen (désactivé = conservé mais non rendu). 339 Animation de formes (option B, aucun nouvel outil) : effect_kind=shape_morph + shape_path_from/shape_path_to (paths bornés M/L/Z absolus, coordonnées [0,1], 3..64 sommets), shape_fill #RRGGBB, shape_easing ease_in_out/ease_in/ease_out/hold (jamais linéaire), shape_opacity 0..1 ; morph sur la durée du clip, rastérisé en overlay au rendu local. Lot wave07, kind scale_position : ancrage anchor_x/y, pivot pivot_x/y + transform_rotation_deg, déformation warp_mode/warp_strength, perspective perspective_h/v, correction perspective_correct_h/v (manuelle), 3D rotate_3d_x/y_deg, fusion blend_mode/blend_opacity (calque supérieur = copie miroir), PIP pip_scale/pip_corner/pip_margin (même clip), écran partagé split_mode/split_ratio (même clip des deux côtés). 686 lot wave44, kind stabilize_advanced : stabilisation avancée vidstab deux passes au rendu (stabilize_smoothing 0..100, stabilize_shakiness 1..10, stabilize_accuracy 1..15, stabilize_zoom_pct -10..20, stabilize_crop_mode black/keep) ; vitesse 1, effet vidéo en tête, clip ≤ 120 s, sinon refus typé au rendu. Lot wave09 compositing (aucun nouvel outil) : matte_person/matte_object (319/320 détourage clé chroma -> alpha + despill, matte_color green/blue/magenta, matte_similarity/blend/feather 0..1 ; fond uniforme requis, pas de modèle SAM ; à poser sur un clip V2+ au-dessus du fond), element_3d (333 cube/pyramid procédural en rotation, element_size/turns/x/y, element_color #RRGGBB, ombre portée ; pas d'import glTF), camera_track (334 seed_x/y/w/h template suivi, marqueur épinglé au point ; translation mesurée, pas de solve 3D), precompose (322/323 group_opacity du groupe precomp_id aplati), layer_blend (329 blend_mode normal/screen/multiply/overlay/addition + blend_opacity, clip V2+ fusionné à la base). Lot wave2 x04 (aucun nouvel outil) : rolling_shutter_repair (224, rs_skew_px -64..64 inclinaison haut-bas redressée par décalage par ligne), lens_distortion_correct (225, lens_k1/k2 -0,5..0,5, lens_cx/cy), lens_profile_correct (226, lens_profile wide_action/smartphone_wide/standard_zoom_wide/tele_mild profils génériques intégrés, pas de base constructeur, lens_profile_strength), lens_defisheye (227, fisheye_strength 0..1 modèle radial inverse), subject_reposition (232, seed_x/y/w/h boîte sujet fournie ou subject_detect_auto détection simple locale sur fond quasi uniforme + reposition_zoom 1..3, crop recentré), rolling_shutter_repair rs_estimate_auto estime l'inclinaison localement (224). Lot wave2 z12 (aucun nouvel outil) : depth_blur (243 flou de profondeur, depth_asset_id asset image du bundle portant la carte de profondeur requis, depth_focus/depth_range/depth_max_sigma, flou variable par niveaux gblur masqués par la carte ; carte fournie, aucune estimation de profondeur IA prétendue). Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
+      "input_schema_sha256": "sha256:030001a31e7ce1b24d9d0330278ac2db5bc59d5c4c3696ffcb31448ed7caabeb",
       "name": "yourcut.effect_add",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1311,7 +1311,7 @@
       },
       "approval": "plan",
       "description_fr": "Modifie un effet existant (paramètres fins valides uniquement pour le kind qui les déclare, voir effect_catalog ; typed_preset comme effect_add, expansion exacte dans effect_catalog.typed_presets ; lot atomique effect.remove + effect.add du même effect_id ; le plan_preview doit porter ces deux opérations). Vague 36 : effect_order 0..999 et effect_enabled booléen (absents = valeurs existantes conservées). Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
-      "input_schema_sha256": "sha256:b08d16ff8c4171df5ef2dbe4c4bae6ff161ea41dd116368149090e3ace1494ad",
+      "input_schema_sha256": "sha256:030001a31e7ce1b24d9d0330278ac2db5bc59d5c4c3696ffcb31448ed7caabeb",
       "name": "yourcut.effect_update",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1348,8 +1348,8 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Exporte un fichier d'échange (OTIO/EDL/FCPXML/SRT/VTT/ASS/AAF/projet complet ZIP, mp4_subtitles = rendu MP4 + piste sous-titres intégrée mov_text vérifiée ffprobe (lot wave32 590) ; lot 39 : cinema4d/unreal/project_mgmt/dam/production = package d'échange local manifeste+médias, aucun envoi) dans le bundle (exports/), avec rapport de pertes obligatoire dans le résultat (id + hash, jamais de chemin ni de contenu). ASS transporte le style fermé des sous-titres (captions_update) ; SRT/VTT texte seul. Lot26 handoff_target=audition/fusion/fairlight : manifeste de remise local (pistes/gains/pertes, ouverture manuelle, stems non générés, aucun envoi). Lot36 consolidate_media=true (+ handle_ms 0..5000) : paquet ZIP local de médias consolidés (plages utilisées + handles, fusion des chevauchements, yourcut.json relinké réimportable, manifeste hash) à côté du fichier d'échange. Approbation renforcée par approval_request_id, comme render_create.",
-      "input_schema_sha256": "sha256:c6456545b982c96ccc609d9089adad6d7ea1357ec4af36ef82df422d47effb38",
+      "description_fr": "Exporte un fichier d'échange (OTIO/EDL/FCPXML/SRT/VTT/ASS/AAF/projet complet ZIP, mp4_subtitles = rendu MP4 + piste sous-titres intégrée mov_text vérifiée ffprobe (lot wave32 590) ; lot 39 : cinema4d/unreal/project_mgmt/dam/production = package d'échange local manifeste+médias, aucun envoi ; wave2-z08 : dcp_local/imf_local = structure DCP/IMF locale ASSETMAP/CPL/PKL XML + hash revérifiés, essence codec d'origine, NON conforme cinéma (pas JPEG2000-XYZ/KDM/validateur), blender_local = scène 3D locale OBJ/MTL/JSON + PNG, Blender non lancé, aucun .blend ; wave2-z15 1293 : after_effects = pont local manifeste+JSX ExtendScript+SRT, pas un .aep, Adobe jamais lancé) dans le bundle (exports/), avec rapport de pertes obligatoire dans le résultat (id + hash, jamais de chemin ni de contenu). ASS transporte le style fermé des sous-titres (captions_update) ; SRT/VTT texte seul. Lot26 handoff_target=audition/fusion/fairlight : manifeste de remise local (pistes/gains/pertes, ouverture manuelle, stems non générés, aucun envoi). Lot36 consolidate_media=true (+ handle_ms 0..5000) : paquet ZIP local de médias consolidés (plages utilisées + handles, fusion des chevauchements, yourcut.json relinké réimportable, manifeste hash) à côté du fichier d'échange. Approbation renforcée par approval_request_id, comme render_create.",
+      "input_schema_sha256": "sha256:c876a8047c12eb042212204caff4ff1f4cf98072a26d255fed65a654e851ab73",
       "name": "yourcut.export_interchange",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1368,7 +1368,7 @@
       },
       "approval": "none",
       "description_fr": "Aperçu d'export sans mutation : paramètres validés, preset, taille estimée, avertissements. Le rendu réel reste render_create approuvé.",
-      "input_schema_sha256": "sha256:5f0fed2f4bf7a66b12882f4ec9cd159fb42a59fa035a34b7f9d7035f62305f9d",
+      "input_schema_sha256": "sha256:7afa4b646af3ba570e2d2ec8238ef8ca0041fd6df953ea16e84f713b676cde24",
       "name": "yourcut.export_preview",
       "output_schema_sha256": "sha256:f9dac45c16068adb321c4694c09a103c66c50a9b537f92ec9ddbe15d51b24d18",
       "registry": {
@@ -1481,8 +1481,8 @@
         "readOnlyHint": true
       },
       "approval": "none",
-      "description_fr": "État honnête des comptes/intégrations connus de l'appareil (compte Quantum, connexion disponible ou non). Aucun secret, aucun e-mail. Lot26 : provider_check=voice/transcription/publication/collaboration ajoute l'état local réel du fournisseur (moteur local provisionné ou non, externe non branché dit tel quel, aucun envoi).",
-      "input_schema_sha256": "sha256:86ab807ad6d856e0fb7b7ed5a52e1c97c2b04688da3af35974b89b7a9b032f14",
+      "description_fr": "État honnête des comptes/intégrations connus de l'appareil (compte Quantum, connexion disponible ou non). Aucun secret, aucun e-mail. Lot26 : provider_check=voice/transcription/publication/collaboration/ai_generation (1303, générateurs locaux déterministes) ajoute l'état local réel du fournisseur (moteur local provisionné ou non, externe non branché dit tel quel, aucun envoi). Lot wave2-z15 (1057) : provider_check=two_factor = auto-test TOTP local RFC 6238 sur vecteurs publics de test (aucun secret utilisateur généré/accepté/stocké) + statut 2FA compte inconnu sans compte, enrôlement par l'utilisateur seul hors IA.",
+      "input_schema_sha256": "sha256:2beb6289ee62da5c3bc6acee17b87cecb056b07b3710595cc79c0d756de2c6d6",
       "name": "yourcut.integration_account_list",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1577,7 +1577,7 @@
       },
       "approval": "none",
       "description_fr": "Démarre un job local long (kind allowlisté par le serveur, ex. qa_report) sans bloquer l'appel ; suivre avec job_status, annuler avec job_cancel, réordonner la file avec job_priority_set (priority initiale optionnelle -10..10, défaut 0). Jobs persistés (store local relu au redémarrage). Les kinds à approbation renforcée (render) sont refusés ici : passer par l'outil dédié approuvé (render_create).",
-      "input_schema_sha256": "sha256:3177ca1e31fbc51d785f7292102b0704ae15ad974064653ab3999707aee4fccb",
+      "input_schema_sha256": "sha256:26e8de4e368894594a160ed2a33665859059e1f3de22e07ec79415905a02de0d",
       "name": "yourcut.job_start",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1633,8 +1633,8 @@
         "readOnlyHint": true
       },
       "approval": "none",
-      "description_fr": "Bibliothèque YourCut en lecture : voix prédéfinies et licences des poids (721), scènes animées du catalogue motion validé (725), packs graphiques du projet (729/730), rapport licences (731), crédits/attributions (732), recherche de ressources par nom/type/étiquettes/collections/auteur/licence (733), aperçu d'une ressource (734, section=preview + asset_id), favoris et collections (735 ; écriture via yourcut.media_organize). project_id requis sauf voices/animated_scenes. Lecture seule.",
-      "input_schema_sha256": "sha256:71c6e04bdf4283a0480dfcb95bf95741570a0786e12ec080223038e3962aaa5e",
+      "description_fr": "Bibliothèque YourCut en lecture : bibliothèque musicale locale (543/720, section=music, aucun compte/réseau), voix prédéfinies et licences des poids (721), scènes animées du catalogue motion validé (725), packs graphiques du projet (729/730), rapport licences (731), crédits/attributions (732), recherche de ressources par nom/type/étiquettes/collections/auteur/licence (733), aperçu d'une ressource (734, section=preview + asset_id), favoris et collections (735 ; écriture via yourcut.media_organize). project_id requis sauf voices/animated_scenes. Lecture seule.",
+      "input_schema_sha256": "sha256:726c0252615d603ad5d53c34bd0168f5567f7d7773cbea5f9bc91d0c07474984",
       "name": "yourcut.library_list",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1766,8 +1766,8 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Organise un média du projet : dossier, collections, étiquettes, favori, note, étoiles (0 à 5), ordre personnalisé, métadonnées de production (titre, client, réalisateur, date/lieu de tournage, droits) et éditoriales (scène, plan, prise, description, log note, mots-clés), et lien vers un média haute résolution (hires_asset_id, palier hires relu par asset_proxy_status, bascule asset_proxy_toggle mode=hires). Seuls les champs fournis changent ; folder/collections/tags/note à vide effacent, un champ métadonnée vide efface ce champ. Relu par yourcut.asset_list (metadata_query) et asset_probe. Écriture approuvée. Gère les médias du projet (écriture approuvée renforcée). action=organize (défaut) : dossier, collections, étiquettes, favori, note, étoiles (0 à 5), ordre personnalisé d'un média (asset_id requis), relu par yourcut.asset_list. action=audio_playback : lecture audio directe d'un média (asset_id, start_ms, duration_ms) — segment décodé en WAV PCM 48 kHz stéréo dans previews/playback/<playback_id>.wav du bundle, prêt à jouer par l'interface ; la source suit proxy_mode (proxy si frais/en ligne, sinon original + raison), l'export reste toujours original. action=temp_cleanup : supprime les fichiers temporaires confinés du bundle (tmp/temp/.tmp, previews/tmp, *.tmp à la racine) plus vieux que older_than_days ; jamais media/, proxies/ ni yourcut.json. action=collect : copie tous les médias (exclude_unused, include_proxies) dans collected/<label>/ + manifest.json vérifié par hash. action=consolidate : copie les seuls médias utilisés, dédupliqués par hash, dans consolidated/<label>/ + manifeste avec handles_ms par clip (fichiers entiers, pas de trim/transcode). Aucun chemin libre en entrée/sortie. Avec production : modèles de projet (genre + genre_options), journal de tournage, script Fountain dépouillé, prises, archive vérifiée par empreinte, supports/bandes, LUT de monitoring jamais gravée, pistes audio internationales, variantes censurées/non censurées, état immersif 360/VR/stéréo/audio spatial — persisté dans le bundle, relu par yourcut.timeline_analyze production. Ou import/export d'un pack graphique (graphic_pack, sans asset_id). Lot 39 stockage/production (action=share_set, library_create/add/sync, volume_create/assign, auto_move, relocalise, location_history, qa_correction_apply/revert, time_log, dam_sync, production_sync, external_library_sync) : synchronisations locales confinées sans réseau.",
-      "input_schema_sha256": "sha256:27a02cace4b70153d886b9962a125bd635a61ebb9981becebf24cb6a9f2d5174",
+      "description_fr": "Organise un média du projet : dossier, collections, étiquettes, favori, note, étoiles (0 à 5), ordre personnalisé, métadonnées de production (titre, client, réalisateur, date/lieu de tournage, droits) et éditoriales (scène, plan, prise, description, log note, mots-clés), et lien vers un média haute résolution (hires_asset_id, palier hires relu par asset_proxy_status, bascule asset_proxy_toggle mode=hires). Seuls les champs fournis changent ; folder/collections/tags/note à vide effacent, un champ métadonnée vide efface ce champ. Relu par yourcut.asset_list (metadata_query) et asset_probe. Écriture approuvée. Gère les médias du projet (écriture approuvée renforcée). action=organize (défaut) : dossier, collections, étiquettes, favori, note, étoiles (0 à 5), ordre personnalisé d'un média (asset_id requis), relu par yourcut.asset_list. action=audio_playback : lecture audio directe d'un média (asset_id, start_ms, duration_ms) — segment décodé en WAV PCM 48 kHz stéréo dans previews/playback/<playback_id>.wav du bundle, prêt à jouer par l'interface ; la source suit proxy_mode (proxy si frais/en ligne, sinon original + raison), l'export reste toujours original. action=temp_cleanup : supprime les fichiers temporaires confinés du bundle (tmp/temp/.tmp, previews/tmp, *.tmp à la racine) plus vieux que older_than_days ; jamais media/, proxies/ ni yourcut.json. action=collect : copie tous les médias (exclude_unused, include_proxies) dans collected/<label>/ + manifest.json vérifié par hash. action=consolidate : copie les seuls médias utilisés, dédupliqués par hash, dans consolidated/<label>/ + manifeste avec handles_ms par clip (fichiers entiers, pas de trim/transcode). Aucun chemin libre en entrée/sortie. Avec production : modèles de projet (genre + genre_options), journal de tournage, script Fountain dépouillé, prises, archive vérifiée par empreinte, supports/bandes, LUT de monitoring jamais gravée, pistes audio internationales, variantes censurées/non censurées, état immersif 360/VR/stéréo/audio spatial — persisté dans le bundle, relu par yourcut.timeline_analyze production. Ou import/export d'un pack graphique (graphic_pack, sans asset_id). Lot wave2-z04 id 828 action=metadata_sanitize : copie remuxée sans réencodage dans exports/metadata/ avec metadata_mode strip (aucun tag utilisateur), keep_safe (allowlist title/artist/album/comment/copyright/genre/language/description relue par ffprobe) ou write (metadata_values allowlist seulement, GPS/appareil/secret refusés avant approbation) ; tags avant/après mesurés ffprobe, original jamais modifié. Lot 39 stockage/production (action=share_set, library_create/add/sync, volume_create/assign, auto_move, relocalise, location_history, qa_correction_apply/revert, time_log, dam_sync, production_sync, external_library_sync) : synchronisations locales confinées sans réseau. Lot wave2-x12 cache (978-982) : action=cache_policy (mode smart/auto/manual + budget_bytes persistés), cache_pin (épingler/désépingler un fichier cache confiné), cache_clean (nettoyage seulement sur plan_hash exact relu via timeline_analyze cache, déplacé en corbeille confinée), cache_restore (annuler par trash_id). Lecture/plan via yourcut.timeline_analyze cache={mode,budget_bytes}.",
+      "input_schema_sha256": "sha256:522c459f2e4d458c5d6382189653e3b0148527c0bc8fb4083bbc67e82ebcf4a7",
       "name": "yourcut.media_organize",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1842,10 +1842,10 @@
         "readOnlyHint": true
       },
       "approval": "none",
-      "description_fr": "Relit la structure multicam d'une timeline créée par multicam_create : angles (asset, lag_ms mesuré, source_in_ms, score de sync), segments/coupes, durée, mode audio ; at_ms optionnel renvoie l'angle actif à cet instant. Timeline sans multicam = multicam_not_found typé.",
-      "input_schema_sha256": "sha256:f4b14126a50dd4c7d11d9c94106ee836d8359747d54ddc71350f26bbcd68d6c7",
+      "description_fr": "Relit la structure multicam d'une timeline créée par multicam_create : angles (asset, lag_ms mesuré, source_in_ms, score de sync, nom/visible/muet édités par timeline_sync_update multicam_angle_update), segments/coupes, durée, mode audio ; at_ms optionnel renvoie l'angle actif à cet instant ; grid=true (163) ajoute la grille de prévisualisation des angles visibles à at_ms (cellules ligne/colonne, instant source synchronisé, angle actif, angles masqués listés à part), columns 1..4. Timeline sans multicam = multicam_not_found typé.",
+      "input_schema_sha256": "sha256:f80f9ae86c51e084a12093d230a6e936300d9339dd0831cf8eff01281935b379",
       "name": "yourcut.multicam_get",
-      "output_schema_sha256": "sha256:2cce4bedaae153fee7f001098cdf1445d38a6aeef6119207c060126b41995ca9",
+      "output_schema_sha256": "sha256:eca4457c486a93e4d7f7a58a2ee3b93157be351dcd2dc83a0fb20b0bbb185ba4",
       "registry": {
         "statut": "branche",
         "vague": "multicam-L16",
@@ -1881,7 +1881,7 @@
       },
       "approval": "none",
       "description_fr": "Prépare un plan d'écriture réel (diff + hash d'approbation) et dépose la demande d'approbation locale (effet de bord : chaque appel crée un nouveau plan). summary_fr est hors hash, non approuvé. L'utilisateur approuve hors MCP, puis l'outil d'écriture est appelé avec le même lot d'opérations.",
-      "input_schema_sha256": "sha256:f9a2bf554cce22dbb9f8ae438fc10fda2c75a9d568c51e9e65a69566a13faf45",
+      "input_schema_sha256": "sha256:6b95ae9be95d50dc612cc2978c78e30ec699f6421c66d41248334efc14a4b443",
       "name": "yourcut.plan_preview",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1899,8 +1899,8 @@
         "readOnlyHint": true
       },
       "approval": "none",
-      "description_fr": "Liste les plugins YourCut connus de l'appareil : paquets déclarés et ajouts communautaires installés. Lot wave41 (290 plugins tiers, 291 VST vidéo/extensions compatibles) : compatibilité déclarée (WASM ABI1/2, déclaratif), .aex/.vst binaires refusés en processus, état mesuré de l'hôte séparé sandboxé ; exécution non promouvable tant que l'hôte n'est pas présent et prouvé.",
-      "input_schema_sha256": "sha256:5ae6fe69b484d3333059c423a8f53910710245dfdbd49ee3ce03b8233d3503e4",
+      "description_fr": "Liste les plugins YourCut connus de l'appareil : paquets déclarés et ajouts communautaires installés. Lot wave41 (290 plugins tiers, 291 VST vidéo/extensions compatibles) : compatibilité déclarée, .aex/.vst binaires refusés en processus, état mesuré de l'hôte séparé sandboxé natif (non promouvable tant qu'il est absent). Lot wave2-z14 (62/290/291) : project_id liste les plugins déclaratifs importés du projet (asset_import kind=plugin, manifeste yourcut.declarative-plugin/1 validé fermé) et declarative_run exécute localement un effet fermé borné du manifeste importé sur input_pixels/input_samples fournis, sortie + mesures relues ; jamais de code tiers ni de binaire .vst/.vst3/.aex/.ofx chargé, le natif VST/OpenFX reste non promouvable.",
+      "input_schema_sha256": "sha256:699a49d0a74ef3657894d43753f54636a198aa57c39c06b33397b8ca7a56bce8",
       "name": "yourcut.plugin_list",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1919,7 +1919,7 @@
       },
       "approval": "enhanced",
       "description_fr": "Crée un preset de livraison utilisateur (id user-*, dérivé d'un preset du catalogue fermé, surcharges bornées dont container mp4/webm/mov/mkv/ogg + video_codec h264/hevc/av1/theora/vp9/vp8/prores_422_hq/mjpeg/dnxhd/dnxhr/mpeg2/mpeg4 + audio_codec aac/opus/vorbis/mp3/eac3/ac3/pcm_s16le/pcm_s24le en combinaison fermée compatible — webm exige vp9/vp8 + opus/vorbis, ogg exige theora + vorbis/opus, hevc/av1/theora en VBR qualité seulement (lots vague50 wave45 + audio/export 2026-12-27) ; bitrate_mode vbr/cbr + passes 1/2 vague 14 : cbr = débit constant strict au video_bitrate_mbps borné (b:v=minrate=maxrate, bufsize 1 s, nal-hrd=cbr x264, refus prores), passes=2 = deux passes x264 réel exigeant cbr + h264, passlog confiné ; lot36 hdr_mode off/hdr10/hlg + max_cll_nits/max_fall_nits : HDR exige hevc Main10 10 bits BT.2020 PQ/HLG au rendu) dans le passlog confiné ; lot wave47 encodage 853 débit/854 CBR/855 VBR/861 multipasse/862 audio/863 audio_sample_rate_hz catalogue fermé 22050-96000, opus/mp3/eac3 max 48000, rendu -ar réel) dans le store local de la racine : listé par preset_list, utilisable par render_estimate_size/time, export_preview et le rendu réel (render_create/render_batch_create, résolution du store avant approbation et dans le job). Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
-      "input_schema_sha256": "sha256:bf1781f67830336acc82ca43834f9b2b2646a029123274774ca2569c82accd13",
+      "input_schema_sha256": "sha256:54fe72fcb011e7c3f7beae30e90df77b9d1c96fc7d95484fa09adefaf3293333",
       "name": "yourcut.preset_create",
       "output_schema_sha256": "sha256:c61b1aa15742fb20a8d755eab106c55599001fe497d412fc8fa04e148be28688",
       "registry": {
@@ -1956,7 +1956,7 @@
         "readOnlyHint": true
       },
       "approval": "none",
-      "description_fr": "Les 7 presets de livraison fermés (yourcut.export) + presets utilisateur du store local (preset_create, source=user, conteneurs mp4/webm/mov/mkv/ogg/mxf, hevc/av1/theora + ac3/vorbis/opus lot wave45, bitrate_mode vbr/cbr + passes 1/2 + audio eac3 vague 14 relus tels quels) + profils master de livraison render_create delivery (broadcast MXF/DNxHR 1147, HDR HEVC Main10 1148, SDR ProRes 1149, international 1150) et registre versionné des normes de diffusion (1151).",
+      "description_fr": "Les 8 presets de livraison fermés (yourcut.export) + presets utilisateur du store local (preset_create, source=user, conteneurs mp4/webm/mov/mkv/ogg/mxf, hevc/av1/theora + ac3/vorbis/opus lot wave45, bitrate_mode vbr/cbr + passes 1/2 + audio eac3 vague 14 relus tels quels) + profils master de livraison render_create delivery (broadcast MXF/DNxHR 1147, HDR HEVC Main10 1148, SDR ProRes 1149, international 1150) et registre versionné des normes de diffusion (1151).",
       "input_schema_sha256": "sha256:65f9254b705eb67b03eabe8f7a391c2413f90eda2b77f721419d3c5b56d3a896",
       "name": "yourcut.preset_list",
       "output_schema_sha256": "sha256:f733c43c4f92dc1e86b22dfe6085db551488b60045b01d3137732be10cfa67fe",
@@ -1994,10 +1994,10 @@
         "readOnlyHint": true
       },
       "approval": "none",
-      "description_fr": "Référence (id + hash) de l'aperçu stocké le plus proche ; preview_unavailable si aucun, jamais de rendu en lecture.",
-      "input_schema_sha256": "sha256:bdf4b4bcec2c413b41e48b0e16ee729065ae468b533a54fd22626da938ecc83f",
+      "description_fr": "Référence (id + hash) de l'aperçu stocké le plus proche ; preview_unavailable si aucun, jamais de rendu en lecture. Image par image (105, lot wave2-z01) : step -100..100 depuis from_artifact_id, borné aux extrémités, frame_navigation index/total/précédent/suivant ; cadence = celle des aperçus stockés.",
+      "input_schema_sha256": "sha256:4ff11b6e34d7b5fcf0ddf6acc5d4f38945049ba68a3f3662a4cb05e127e5ed59",
       "name": "yourcut.preview_frame",
-      "output_schema_sha256": "sha256:6e4ff52214ea06d40a37b17cfdadafcbbe8071d0146e8a4ad86bbe4baa773814",
+      "output_schema_sha256": "sha256:e29620c0bf5954fbf2dbe03be7fbf3f76b84ccf71aec6772eb2705a84358027c",
       "registry": {
         "statut": "branche",
         "vague": "base",
@@ -2013,8 +2013,8 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Crée un projet YourCut (bundle local). Approbation renforcée par approval_request_id : premier appel = demande déposée, réappel après approbation humaine = création unique. expected_revision doit valoir 0. Lot 39 : reuse_from_project_id duplique un projet modèle (réutilisation, id 1274), series_episodes + episode_titles crée une série (1289), media_replacements remplace les médias des clips à la duplication (1290), restore_archive_id restaure une archive (1206).",
-      "input_schema_sha256": "sha256:05a3ac2f2d054a8a892663fcd15649f062b236751f81d780b90e2a8d6b24305e",
+      "description_fr": "Crée un projet YourCut (bundle local). Approbation renforcée par approval_request_id : premier appel = demande déposée, réappel après approbation humaine = création unique. expected_revision doit valoir 0. Lot 39 : reuse_from_project_id duplique un projet modèle (réutilisation, id 1274), series_episodes + episode_titles crée une série (1289), media_replacements remplace les médias des clips à la duplication (1290), restore_archive_id restaure une archive (1206). Lot wave2 x01 id 12 : import_id importe un projet existant (export_id de project_snapshot destination=export ou archive déposée par l'utilisateur sur l'appareil) après quarantaine et validation, ouvert dans la liste des projets.",
+      "input_schema_sha256": "sha256:ff8af87fe81a957bf3eab66b4e1f96b32b3fb31ab0af9445426a68598b362872",
       "name": "yourcut.project_create",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -2070,8 +2070,8 @@
         "readOnlyHint": false
       },
       "approval": "plan",
-      "description_fr": "Crée un instantané nommé du projet (copie du document maître, jamais d'écrasement). destination=external + destination_id opaque = sauvegarde externe du bundle entier (manifeste SHA-256 vérifié) vers la destination configurée par l'utilisateur sur l'appareil, jamais un chemin donné par l'IA ; non configurée = refus typé avant approbation. Lot 39 id 1206 : destination=archive archive le projet terminé (copie vérifiée + manifeste, restaurable via project_create restore_archive_id). Approbation par approval_request_id.",
-      "input_schema_sha256": "sha256:0f54909cde20fd34ac2e21305b2bb31964741a350319e3a60445e467171e028a",
+      "description_fr": "Crée un instantané nommé du projet (copie du document maître, jamais d'écrasement). destination=external + destination_id opaque = sauvegarde externe du bundle entier (manifeste SHA-256 vérifié) vers la destination configurée par l'utilisateur sur l'appareil, jamais un chemin donné par l'IA ; non configurée = refus typé avant approbation. Lot 39 id 1206 : destination=archive archive le projet terminé (copie vérifiée + manifeste, restaurable via project_create restore_archive_id). Lot wave2 x01 id 13 : destination=export exporte le projet en archive zip vérifiée (manifeste SHA-256) dans le registre d'exports de l'appareil, rend export_id importable via project_create import_id. Approbation par approval_request_id.",
+      "input_schema_sha256": "sha256:f204e1005b8b0627efbc871483da841a1ac5ad0a4841f89a4cfd49122a7924dc",
       "name": "yourcut.project_snapshot",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -2146,8 +2146,8 @@
         "readOnlyHint": true
       },
       "approval": "none",
-      "description_fr": "Publications du projet lues au journal chaîné du bundle (événements publish.* de yourcut.export.publish) : un état par plan (preview/package_prepared/approved/started/done/failed…), plateforme, compte, titre, visibilité, url/id distant si publié, paquet local si préparé (published=false). Lecture seule : aucun compte plateforme n'est contacté.",
-      "input_schema_sha256": "sha256:d9b8a0ca687d84f087b796a6591738df4c45ca0ab619d569c739baa765d29003",
+      "description_fr": "Publications du projet lues au journal chaîné du bundle (analysis=local : analyse locale des performances 930, métriques plateforme null sans API autorisée) (événements publish.* de yourcut.export.publish) : un état par plan (preview/package_prepared/approved/started/done/failed…), plateforme, compte, titre, visibilité, url/id distant si publié, paquet local si préparé (published=false). Lecture seule : aucun compte plateforme n'est contacté.",
+      "input_schema_sha256": "sha256:a8afa8c29035582abdc4840b70396b3c43c1e153dc80d35cfeaa227a7947e9e6",
       "name": "yourcut.publish_list",
       "output_schema_sha256": "sha256:a9e104ee515651bbb4d7392576dbb53c361d9363e800bf80dc5bd78f56946ee3",
       "registry": {
@@ -2165,8 +2165,8 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Génère des métadonnées de publication (titres, description, hashtags, chapitres dérivés des clips de la timeline au format MM:SS Titre dans la description) par gabarit déterministe depuis le projet (nom, durée, captions) et topic/keywords fournis, artefact JSON du bundle. Aucune plateforme contactée, aucune IA revendiquée : texte à relire avant publish_create (paquet local, aucun envoi). Lot 33 IA locale (aucun nouvel outil) : avec ai_operation, exécute à la place une opération locale déterministe étiquetée (aucun cloud, aucun LLM) — voice_translate 607 (dictionnaire FR<->EN + voix flite locale), script_generate 610, scenario_generate 611, storyboard_generate 612, edit_from_prompt 614, edit_from_script 615 (nouvelle timeline persistée), motion_detect 628 (frame-diff ffmpeg), video_search 630 / audio_search 631 (lexical TF captions/tags), media_sort 632, video_summarize 633 (extractif), highlights_extract 634, shorts_create 635 (platform=youtube) / reels_create 636 (platform=instagram) / tiktok_create 637 (platform=tiktok) rendus verticaux 9:16 locaux, aucun envoi. text = prompt/script/requête/synopsis selon l'opération ; asset_id/asset_ids ciblent les médias. Lot 43 moteur séparé (aucun nouvel outil) : face_detect 624 / people_recognize 625 / emotion_detect 626 / objects_detect 627 / actions_detect 629 / generative_fill 643 = refus typé separate_engine_unavailable non promouvable avant approbation (aucun moteur/poids vision local) ; background_remove 640 / rotoscope 641 / background_replace 644 = chromakey ffmpeg fond uni seulement (key_color ou coins mesurés, sinon même refus), object_remove 642 = delogo sur box_x/box_y/box_w/box_h, video_upscale 645 = lanczos + cas scale_factor ; rendus locaux non-IA étiquetés matrix_promotable=false, background_color/asset_ids[0] = fond de remplacement. Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
-      "input_schema_sha256": "sha256:f0ff15d6919dcb3ee257f853d8c2110e5f8f078103d43204fa2fd44f619f88f3",
+      "description_fr": "Génère des métadonnées de publication (titres, description, hashtags, chapitres dérivés des clips de la timeline au format MM:SS Titre dans la description) par gabarit déterministe depuis le projet (nom, durée, captions) et topic/keywords fournis, artefact JSON du bundle. Aucune plateforme contactée, aucune IA revendiquée : texte à relire avant publish_create (paquet local, aucun envoi). Lot 33 IA locale (aucun nouvel outil) : avec ai_operation, exécute à la place une opération locale déterministe étiquetée (aucun cloud, aucun LLM) — voice_translate 607 (dictionnaire FR<->EN + voix flite locale), script_generate 610, scenario_generate 611, storyboard_generate 612, edit_from_prompt 614, edit_from_script 615 (nouvelle timeline persistée), motion_detect 628 (frame-diff ffmpeg), video_search 630 / audio_search 631 (lexical TF captions/tags), media_sort 632, video_summarize 633 (extractif), highlights_extract 634, shorts_create 635 (platform=youtube) / reels_create 636 (platform=instagram) / tiktok_create 637 (platform=tiktok) rendus verticaux 9:16 locaux, aucun envoi. text = prompt/script/requête/synopsis selon l'opération ; asset_id/asset_ids ciblent les médias. Lot 43 moteur séparé (aucun nouvel outil) : face_detect 624 / people_recognize 625 / emotion_detect 626 / objects_detect 627 / actions_detect 629 / generative_fill 643 = refus typé separate_engine_unavailable non promouvable avant approbation (aucun moteur/poids vision local) ; background_remove 640 / rotoscope 641 / background_replace 644 = chromakey ffmpeg fond uni seulement (key_color ou coins mesurés, sinon même refus), object_remove 642 = delogo sur box_x/box_y/box_w/box_h, video_upscale 645 = lanczos + cas scale_factor ; rendus locaux non-IA étiquetés matrix_promotable=false, background_color/asset_ids[0] = fond de remplacement. Lot wave2-y02 fallback local réel (aucun nouvel outil, aucun cloud/modèle) : video_generate_text 594 / image_generate 600 / animation_generate 601 procédural seedé par text, video_generate_image 595 Ken Burns, video_generate_video 596 variante stylisée, video_generate_complementary 597 B-roll aux couleurs mesurées, video_extend 598 ping-pong jusqu'à duration_s, old_video_restore 647 débruitage ffmpeg mesuré, colorize_bw 648 LUT locale saturation mesurée ; ai_lipsync_create 609 = refus typé non promouvable avant approbation. Artefacts bundle mesurés, non-IA étiquetés, promotable_fallback_local=true, matrix_promotable=false. Lot wave2-z09 fallback local réel (aucun nouvel outil, aucun modèle) : audio_separate_voice_music 532 / audio_separate_instruments 533 bandes+HPSS / audio_extract_voice 534 / audio_extract_music 535 / audio_extract_sfx 536 percussif / audio_separate_sources 653 séparation spectrale STFT stems WAV reconstruction mesurée, speaker_diarize_local 560 VAD+k-means sans template biométrique, captions_generate_local 569 SRT/VTT cues projet ou squelette VAD, captions_auto_local 570 squelette VAD horodaté, agent_captions_plan 663 plan+QA+SRT, ai_dubbing_create 608 dictionnaire FR->EN+flite mixé, face_candidates_local 624 régions peau annotées, objects_regions_local 627 régions saillantes, actions_activity_local 629 activité frame-diff, generative_fill_local 643 diffusion boîte box_* extérieur inchangé. Non-IA étiquetés, matrix_promotable=false ; 557/559/609/625/626 restent refus moteur séparé, 628 déjà prouvé. Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
+      "input_schema_sha256": "sha256:7d363391afffe9f5e8fc6af7b2bc52aa882b6a075d492e9328a802d674984b8d",
       "name": "yourcut.publish_metadata_generate",
       "output_schema_sha256": "sha256:796bafe9f6bdc97ca854516f3c8587dee8cd2ada54875de6dce385c5913dbe31",
       "registry": {
@@ -2356,7 +2356,7 @@
       },
       "approval": "enhanced",
       "description_fr": "Lot de rendus (1 à 8 presets du catalogue fermé ou utilisateur user-* de preset_create, mêmes paramètres que render_create par item) démarrés comme jobs persistants après une seule approbation renforcée portant sur le lot exact ; suivre chaque job avec job_status, annuler avec job_cancel. Lot wave50-48 : chaque item peut porter son propre project_id + expected_revision (868 rendu de plusieurs projets ; absent = projet du lot) et son timeline_id (869 plusieurs séquences), plus color_depth 8|10 (864), output_metadata allowlist title/comment/copyright (866) et ranges 1 à 8 zones (872/873) comme render_create ; combinaison codec/profondeur non rendable = refus typé color_depth_unsupported avant approbation, tout-ou-rien. Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
-      "input_schema_sha256": "sha256:4d114e183d70b140d5af40654d2b98928dfffedc25c93fb37466bdda94478f83",
+      "input_schema_sha256": "sha256:d2dfaeaba504d2b6e1e65ff7c09704766347ff578fbfc594f583f2159da4b568",
       "name": "yourcut.render_batch_create",
       "output_schema_sha256": "sha256:265de46bc4bd45f6dfdd3c9a8dfd74d8eb0194c830962ead509f7919c98bcf9b",
       "registry": {
@@ -2374,8 +2374,8 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Lance un rendu vidéo local de la timeline (preset du catalogue fermé ou utilisateur user-* de preset_create, CRF recommandé par défaut ou crf borné 12-32, loudnorm deux passes, QA loudness/débit/décodage, aperçu avant/après sauf include_before_after=false). Approbation renforcée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = job persistant démarré (suivre avec job_status, annuler avec job_cancel). delivery optionnel : master broadcast MXF/DNxHR, HDR HEVC Main10 PQ/HLG + HDR10 mesuré/fourni, SDR ProRes tone-map explicite, ou versions internationales par locale, avec QC livraison mesuré (norme, niveaux, coupures, plage légale). Lot wave47 encodage (852,853,854,855,856,858,859,860,861,862,863) : fps_num/fps_den (852), crf (856), encoder_preference cpu/software = libx264 local (858/860), gpu = refus typé engine_unavailable non promouvable avant approbation (859, aucun encodeur matériel branché) ; débit/CBR/VBR/multipasse/audio via preset_create. L'artefact est publié dans le bundle (exports/) seulement après QA structurelle ; le résultat donne id + hash, jamais de chemin. Lot36 : profil user-* HDR (preset_create hdr_mode=hdr10/hlg + hevc) = export HEVC 10 bits BT.2020 PQ/HLG avec mastering/MaxCLL et QA tags ; checkpoint_segments=true force le rendu par segments checkpointés (reprise après interruption : relancer les mêmes paramètres réutilise les segments finis, hash vérifié). Lot wave50-48 : color_depth 8|10 (864, pix_fmt prouvé ffprobe ; combinaison codec/profondeur non rendable = refus typé color_depth_unsupported avant approbation), output_metadata allowlist title/comment/copyright (866, aucune métadonnée source recopiée), ranges 1 à 8 zones {start_s,end_s} triées sans chevauchement (872 rendu partiel / 873 zones sélectionnées, sortie concaténée, calcul interne complet déclaré). Lot 2026-12-27 : subtitle_mode auto/burned (incrustés)/embedded (flux mov_text/srt/webvtt intégré)/none, watermark_text 1-40 caractères (filigrane haut-droite semi-transparent), range full/in_out (zone timeline.set_in_out), audio_only + audio_format mp3/wav/ogg/flac/m4a (export audio seule), chapitres depuis les marqueurs kind=chapter.",
-      "input_schema_sha256": "sha256:5534effe25b0670a06272c31521c1860d7b29fb2c102434ce5611f7674bed886",
+      "description_fr": "Lance un rendu vidéo local de la timeline (preset du catalogue fermé ou utilisateur user-* de preset_create, CRF recommandé par défaut ou crf borné 12-32, loudnorm deux passes, QA loudness/débit/décodage, aperçu avant/après sauf include_before_after=false). Approbation renforcée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = job persistant démarré (suivre avec job_status, annuler avec job_cancel). delivery optionnel : master broadcast MXF/DNxHR, HDR HEVC Main10 PQ/HLG + HDR10 mesuré/fourni, SDR ProRes tone-map explicite, ou versions internationales par locale, avec QC livraison mesuré (norme, niveaux, coupures, plage légale). Lot wave47 encodage (852,853,854,855,856,858,859,860,861,862,863) : fps_num/fps_den (852), crf (856), encoder_preference cpu/software = libx264 local (858/860), gpu/hardware = refus typé engine_unavailable non promouvable avant approbation (859/857 lot wave2-z10, aucun encodeur matériel branché, fallback CPU mesuré) ; débit/CBR/VBR/multipasse/audio via preset_create. L'artefact est publié dans le bundle (exports/) seulement après QA structurelle ; le résultat donne id + hash, jamais de chemin. Lot36 : profil user-* HDR (preset_create hdr_mode=hdr10/hlg + hevc) = export HEVC 10 bits BT.2020 PQ/HLG avec mastering/MaxCLL et QA tags ; checkpoint_segments=true force le rendu par segments checkpointés (reprise après interruption : relancer les mêmes paramètres réutilise les segments finis, hash vérifié). Lot wave50-48 : color_depth 8|10 (864, pix_fmt prouvé ffprobe ; combinaison codec/profondeur non rendable = refus typé color_depth_unsupported avant approbation), output_metadata allowlist title/comment/copyright (866, aucune métadonnée source recopiée), ranges 1 à 8 zones {start_s,end_s} triées sans chevauchement (872 rendu partiel / 873 zones sélectionnées, sortie concaténée, calcul interne complet déclaré). Lot 2026-12-27 : subtitle_mode auto/burned (incrustés)/embedded (flux mov_text/srt/webvtt intégré)/none, watermark_text 1-40 caractères (filigrane haut-droite semi-transparent), range full/in_out (zone timeline.set_in_out), audio_only + audio_format mp3/wav/ogg/flac/m4a (export audio seule), chapitres depuis les marqueurs kind=chapter.",
+      "input_schema_sha256": "sha256:da1a677598d8efc504ff9e7f49a21f877dbcf82302dc267c938087b0aec93337",
       "name": "yourcut.render_create",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -2640,8 +2640,8 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Rend la scène 3D en image PNG réelle (rasterizer logiciel) à l'instant at_ms, écrite dans le bundle (renders/) avec sha256 et statistiques pixel mesurées. Approbation renforcée.",
-      "input_schema_sha256": "sha256:946a8f366d3a08530c2a4b5bc61949ca64e37dffb9b27c8deaef5283d8d5bb70",
+      "description_fr": "Rend la scène 3D en image PNG réelle (rasterizer logiciel) à l'instant at_ms, écrite dans le bundle (renders/) avec sha256 et statistiques pixel mesurées. Lot wave2-z10 fallback local sans Blender/GPU : fallback.kind model_import 736 (OBJ texte borné), model_preview 737, cloth 757, hair 758, collisions 759 (simulations verlet/impulsions mesurées), texture_projection 762, video_projection 763 (frame réelle du bundle), composite_3d 764, scene_import 765 (JSON allowlisté persisté), render_cpu 766 ; render_gpu 767 = refus typé non promouvable. Approbation renforcée.",
+      "input_schema_sha256": "sha256:3e5595d4fb4fef20c1e17b2b556ebc28f8c0d4baeaea1e07d3c320a57c76ea4a",
       "name": "yourcut.scene3d_render_create",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -2868,8 +2868,8 @@
         "readOnlyHint": true
       },
       "approval": "none",
-      "description_fr": "Cherche des médias libres de droits sans clé (Openverse, Wikimedia Commons) : vidéo, audio ou image, licence classée. Pixabay reste en pause. Lot wave32 (542) : kind=sfx|ambiance|music = bibliothèque de sons LOCALE (sons synthétisés sur l'appareil, aucun réseau, licence local-generated), importables par stock_import_create source=local_library.",
-      "input_schema_sha256": "sha256:0c95b97eb1ae8a936f35214392a70346184d76d7cd6976e7e12f1ed2ccf19b1f",
+      "description_fr": "Cherche des médias libres de droits sans clé (Openverse, Wikimedia Commons) : vidéo, audio ou image, licence classée ; source=local_library = banque locale vidéo/image/audio déjà sur l'appareil (1307/1308, aucun réseau, droits non revendiqués). Pixabay reste en pause. Lot wave32 (542) : kind=sfx|ambiance|music = bibliothèque de sons LOCALE (sons synthétisés sur l'appareil, aucun réseau, licence local-generated), importables par stock_import_create source=local_library.",
+      "input_schema_sha256": "sha256:8114babd86a0dc7dd89df184c9c88c9c4b4860c4e0beff6dd65575bf0d5e9b6b",
       "name": "yourcut.stock_search",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -2888,7 +2888,7 @@
       },
       "approval": "none",
       "description_fr": "Capacités réelles de l'appareil YourCut : outils branchés, moteurs présents (ffmpeg/ffprobe), version, external_engines du lot wave41 (moteur séparé présent ou non, promouvable ou refus typé) et encoding_engines du lot wave47. include_hardware=true ajoute la détection matérielle réelle de cette machine (cartes d'acquisition/caméras via nœuds vidéo, micros/interfaces via cartes audio, GPU NVIDIA/Intel par sonde d'encodage NVENC/QSV réelle, architecture ARM64 ou non). Détecté ne veut pas dire compatible prouvé : aucun matériel n'est inventé, l'absence détectée ne prouve rien sur une autre machine. include_separate_engines=true ajoute l'état réel des moteurs séparés wave42 (IDs 532-536, 557, 559, 560, 569, 570, 608) : code présent, provisionné, détecté ou absent, jamais promouvable sur simple détection. Lot wave44 moteur_separe (647/648/653/663/686/736/737/757/758/759/762) mesuré : moteur absent = refus typé engine_unavailable non promouvable, 686 branché via effect_add stabilize_advanced si vidstab présent. Rien n'est promis qui ne soit mesuré. Options mesurées sur la vraie machine : include_perf = surveillance CPU (991), GPU (992, null honnête si absent) et RAM (993) ; probe_hardware_encoders = encodage matériel (975) testé par micro-encodage ffmpeg réel ; project_id = état de reprise après plantage (1000) du bundle.",
-      "input_schema_sha256": "sha256:0944c7fde09ace0d03bcc3ff0e08139329b53c10d34241623aad5882ada1f6f9",
+      "input_schema_sha256": "sha256:0f9f9fc80fc6a18faf997039c70dd34b728cb36678998a92762012921124e414",
       "name": "yourcut.system_capability_list",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -2944,7 +2944,7 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Applique un template unifié intégré/personnalisé (texte/paramètres modifiables) et ajoute le résultat comme clip éditable au Montage central ; ou crée/modifie un template personnalisé persisté/versionné via custom_template (726/727, add_to_montage optionnel) ; un modèle de séquence seq-* instancie tous ses clips à la suite. Approbation renforcée sur l'appareil.",
+      "description_fr": "Applique un template unifié intégré/personnalisé (texte/paramètres modifiables) et ajoute le résultat comme clip éditable au Montage central ; ou crée/modifie un template personnalisé persisté/versionné via custom_template (726/727, partage local par fichier 728 share_export/share_import sans compte/réseau, add_to_montage optionnel) ; un modèle de séquence seq-* instancie tous ses clips à la suite. Approbation renforcée sur l'appareil.",
       "input_schema_sha256": "sha256:a2f6295e4a6024cfbe3628cd0f19f64de4bca40c4200c98e48c311c31e8bcae1",
       "name": "yourcut.template_montage_create",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
@@ -2963,8 +2963,8 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Rend un template motion du catalogue fermé (template_list) en PNG statique état final (formes + textes validés contre les props du template, format landscape_16_9/portrait_9_16/square_1_1) publié dans le bundle. L'animation ressort n'est pas rendue : image fixe déclarée. Lot wave50-34 : à la place de template_id, library_kind + library_item_id (voir template_list) rend/insert un élément de bibliothèque locale procédurale (PNG publié ; models3d ajoute l'OBJ primitif, characters le rig JSON) ; asset_id compose un logo/sticker utilisateur (placement/opacity) ; save_to_library + library_name persiste l'entrée dans le bundle (révision +1, relue par template_list) ; compositions acceptent composition_elements et rendent des plan_operations text.set à soumettre à plan_preview. Lot wave41 : template_id blender-title-3d-alpha / blender-lower-third-alpha = animation 3D (343) par Blender en processus séparé, séquence PNG alpha en zip, textes title/subtitle ; Blender absent = refus typé engine_unavailable non promouvable avant approbation. external_engine_action (à la place de template_id) = moteurs séparés 327 nodal, 330 remplacement, 331 suppression, 332 ajout d'objets, 335 profondeur, 341 personnage : paramètres validés, puis refus typé engine_unavailable non promouvable tant que le moteur local est absent (system_capability_list external_engines). Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
-      "input_schema_sha256": "sha256:15d09b33a47adfe79f78799751db8bbba15505a539dc27daca9deb342519ca23",
+      "description_fr": "Rend un template motion du catalogue fermé (template_list) en PNG statique état final (formes + textes validés contre les props du template, format landscape_16_9/portrait_9_16/square_1_1) publié dans le bundle. L'animation ressort n'est pas rendue : image fixe déclarée. Lot wave50-34 : à la place de template_id, library_kind + library_item_id (voir template_list) rend/insert un élément de bibliothèque locale procédurale (PNG publié ; models3d ajoute l'OBJ primitif, characters le rig JSON) ; asset_id compose un logo/sticker utilisateur (placement/opacity) ; save_to_library + library_name persiste l'entrée dans le bundle (révision +1, relue par template_list) ; compositions acceptent composition_elements et rendent des plan_operations text.set à soumettre à plan_preview. Lot wave41 : template_id blender-title-3d-alpha / blender-lower-third-alpha = animation 3D (343) par Blender en processus séparé, séquence PNG alpha en zip, textes title/subtitle ; Blender absent = refus typé engine_unavailable non promouvable avant approbation. external_engine_action (à la place de template_id) = moteurs séparés 327 nodal, 330 remplacement, 331 suppression, 332 ajout d'objets, 335 profondeur, 341 personnage : paramètres validés, puis refus typé engine_unavailable non promouvable tant que le moteur local est absent (system_capability_list external_engines). Lot wave2-z06 fallback=local (65 model3d_import aperçu wireframe asset modele3d, 76 media_convert WAV/image, 327 DAG pixels, 335 profondeur heuristique, 341 personnage 2D FK) : fallback pur stdlib réel, artefact + mesures, limites déclarées. external_engines). Lot wave2-z07 : external_engine_action.procedural_fallback=true = fallback local procédural réel pour 330 (élément fourni replacement_asset_id clippé au masque), 331 (diffusion harmonique sous masque, image fixe), 332 (composite insert_asset_id ou shape circle/star/arrow/heart + ombre procédurale, x/y/scale/opacity) et 343 animation_3d (rasterizer 3D logiciel, frames 2..48, séquence PNG zip) : pas de l'IA générative, aucun GPU/modèle externe, prompt seul refusé, limites mesurées dans measurements. Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
+      "input_schema_sha256": "sha256:ac088de7ec98b7780bb4fc3b794990becc5b49207d94bdf2a69bf2e0a6e960fa",
       "name": "yourcut.template_render_create",
       "output_schema_sha256": "sha256:bbc5918175617a32eff4556d36966b47f7412cccb8e114411b2a281b0e96cc04",
       "registry": {
@@ -3096,8 +3096,8 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Miniature extraite d'un asset vidéo du projet à at_ms (largeur bornée), publiée dans le bundle avec id + sha256. format png (défaut, moteur previews), jpeg (image fixe) ou gif (GIF animé depuis at_ms, duration_ms 100-10000 défaut 2000, fps 1-30 défaut 12, palette ffmpeg) — vague 12. Lot wave50-34 : camera_effect background_blur (670) / foreground_blur (671, mask_asset_id optionnel, sinon masque radial procédural déclaré, pas de segmentation) / travelling (675, direction, gif animé) / optical_zoom (676, zoom_factor, marge résolution mesurée) / sensor_simulation (689, sensor_profile générique) / film_borders (696, border_style) / cinematic_ratio (697, ratio + ratio_mode crop|pad) / anamorphic_desqueeze (698, desqueeze_factor/mode) / camera_profile (700, profil générique sans marque) ; rendu ffmpeg réel publié, dimensions mesurées. Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
-      "input_schema_sha256": "sha256:7ea5a3db693e54a98271f578349d9dc9df9eccb8b4329d750ff24f907b8acf62",
+      "description_fr": "Miniature extraite d'un asset vidéo du projet à at_ms (largeur bornée), publiée dans le bundle avec id + sha256. format png (défaut, moteur previews), jpeg (image fixe) ou gif (GIF animé depuis at_ms, duration_ms 100-10000 défaut 2000, fps 1-30 défaut 12, palette ffmpeg) — vague 12. Lot wave50-34 : camera_effect background_blur (670) / foreground_blur (671, mask_asset_id optionnel, sinon masque radial procédural déclaré, pas de segmentation) / travelling (675, direction, gif animé) / optical_zoom (676, zoom_factor, marge résolution mesurée) / sensor_simulation (689, sensor_profile générique) / film_borders (696, border_style) / cinematic_ratio (697, ratio + ratio_mode crop|pad) / anamorphic_desqueeze (698, desqueeze_factor/mode) / camera_profile (700, profil générique sans marque) ; rendu ffmpeg réel publié, dimensions mesurées. Lot wave2-x09 : format apng animé (786, duration_ms/fps comme gif), tiff 16 bits (787), exr (790) / openexr (791, alias, artefact canonique exr) demi-flottant, encodeur FFmpeg système, mesures ffprobe+sniff dans measurements ; camera_effect seulement none avec ces formats. Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
+      "input_schema_sha256": "sha256:095622ed4f7b553360665bb51c30fb8ea78a528c108accf98fc3473bb561b9a4",
       "name": "yourcut.thumbnail_generate",
       "output_schema_sha256": "sha256:706c56a5ae4206254adb907317acfd6e265827db55c6b09ee4b9c6f7b7c0f2e1",
       "registry": {
@@ -3116,7 +3116,7 @@
       },
       "approval": "none",
       "description_fr": "Analyse une timeline : timecode de chaque clip (fps du projet), informations de clip, espaces vides par piste, chevauchements sur une même piste, clips audio/vidéo du même média hors synchronisation, médias absents ou hors ligne. Avec animation_sample : valeurs d'animation échantillonnées aux temps demandés (couleur, masque, lumière, profondeur, procédural, expression, script déclaratif, particules, physique). Avec production : modèles de genre, journal/script/prises/meilleures prises, sync rushes forme d'onde réelle, décodage LTC, timecode externe et enregistreurs/dérive, conformation EDL/XML en plan, porte de diffusion go/no-go, catalogue médias, classification/prévisualisation 360, caméra virtuelle, métadonnées spatiales. Lecture seule, rien n'est modifié.",
-      "input_schema_sha256": "sha256:676801aae7c5e3555df47076b51f36bdd0f163a7d64fdf00a02222de84698bc2",
+      "input_schema_sha256": "sha256:f498c6ffab04672548ab3c2225eb8be8e8a5b996ec63d9c03b3879ef38b74ea4",
       "name": "yourcut.timeline_analyze",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -3134,8 +3134,8 @@
         "readOnlyHint": false
       },
       "approval": "plan",
-      "description_fr": "Applique un lot atomique d'opérations de timeline (un seul pas d'undo). Vague 36 : effect.reorder (effect_order 0..999), effect.set_enabled (effect_enabled booléen), effect.preset_save (preset_id + effect_id, copie dans le projet) et effect.preset_apply (preset_id + effect_id + clip_id ; plusieurs applies dans un lot = application multi-clips atomique). Lot wave32 (599) : clip.add clip_role=cutaway + cutaway_of=<clip principal> sur piste supérieure = plan de coupe (image remplacée sur l'intervalle, audio principal conservé au rendu). Lot wave09 compositing réel : clip.add sur V2/V3… superposé à V1 = calque composité au rendu (321/328, opacity = alpha du calque, scale_position = PiP transparent, chroma_key/matte_* = alpha) ; clip.add precomp_id (+ precomp_parent_id) = précomposition aplatie/imbriquée (322/323, profondeur ≤ 4, cycle refusé). Lot timeline 2026-12-27 : clip.duplicate (défaut adjacent = répétition, effets copiés), timeline.close_gaps, timeline.set_magnetic + clip.snap (seuil 1-5000 ms, bords/marqueurs/tête/in-out), track.set_state (locked = garde d'opération, enabled=false/hidden = exclu du rendu), clip.link/unlink/synchronize (déplacement/trim du partenaire lié), marker.set/remove (color/kind note|chapter|sync/comment), timeline.set_in_out, timeline.set_playhead/step_playhead, timeline.set_loop (reboucle la tête), timeline.select + timeline.move_selected, clip.set_reverse (reverse/areverse au rendu). Relisible via timeline_get (tracks_state/markers/timeline_settings/selected_clip_ids). Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
-      "input_schema_sha256": "sha256:2da572e6303f8a8d2da595eb33a957a4ce04635a62b6f5758fe6805e0351aaff",
+      "description_fr": "Applique un lot atomique d'opérations de timeline (un seul pas d'undo). Vague 36 : effect.reorder (effect_order 0..999), effect.set_enabled (effect_enabled booléen), effect.preset_save (preset_id + effect_id, copie dans le projet) et effect.preset_apply (preset_id + effect_id + clip_id ; plusieurs applies dans un lot = application multi-clips atomique). Lot wave32 (599) : clip.add clip_role=cutaway + cutaway_of=<clip principal> sur piste supérieure = plan de coupe (image remplacée sur l'intervalle, audio principal conservé au rendu). Lot wave09 compositing réel : clip.add sur V2/V3… superposé à V1 = calque composité au rendu (321/328, opacity = alpha du calque, scale_position = PiP transparent, chroma_key/matte_* = alpha) ; clip.add precomp_id (+ precomp_parent_id) = précomposition aplatie/imbriquée (322/323, profondeur ≤ 4, cycle refusé). Lot timeline 2026-12-27 : clip.duplicate (défaut adjacent = répétition, effets copiés), timeline.close_gaps, timeline.set_magnetic + clip.snap (seuil 1-5000 ms, bords/marqueurs/tête/in-out), track.set_state (locked = garde d'opération, enabled=false/hidden = exclu du rendu), clip.link/unlink/synchronize (déplacement/trim du partenaire lié), marker.set/remove (color/kind note|chapter|sync/comment), timeline.set_in_out, timeline.set_playhead/step_playhead, timeline.set_loop (reboucle la tête), timeline.select + timeline.move_selected, clip.set_reverse (reverse/areverse au rendu). Lot wave2-x02 : effect_track.add (122) / adjustment_track.add (123, kinds de réglage) / mask_track.set (124, cercle) / composition_track.set (125, opacité de la piste cible) posés sur une plage et consommés au rendu sur les clips recouverts (découpe aux bornes) ; sequence.create/set_settings/add_clip/nest (130-133, résolutions et fps propres, anti-cycle), timeline.flatten_nested (129), timeline.drop_place (134, snap grille + anti-chevauchement). Relisible via timeline_get (tracks_state/markers/timeline_settings/selected_clip_ids/sequences). Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
+      "input_schema_sha256": "sha256:6d7cb1be7c65723a47ac0d44ceb59fa80d20f185db670522e8fa3d3d6df94427",
       "name": "yourcut.timeline_apply_operations",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -3156,7 +3156,7 @@
       "description_fr": "Timeline d'un projet : pistes, clips en ticks, transitions, effets et textes du montage (relecture complète avant rendu), paginés par limit+offset (next_offset principal jusqu'à épuisement de toutes les sections, *_next_offset par section, vérifier revision entre pages), effets en ordre timeline puis empilement, totaux par section.",
       "input_schema_sha256": "sha256:ff2cac9412e9d2bd87026c0d9a9928fa356db6ec5a12509be29e99822af551bd",
       "name": "yourcut.timeline_get",
-      "output_schema_sha256": "sha256:1d1ae5827e25c8e155eb6cbbfeb82ae2a69f3a7668e6eadb37262c4931f085a1",
+      "output_schema_sha256": "sha256:7ed4c8b0715f9b68cd22b54a6ac6d895d4c78eeaac7271e256e24563cbf83fc4",
       "registry": {
         "statut": "branche",
         "vague": "base",
@@ -3172,8 +3172,8 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Timeline sync/multicam : déplacement magnétique (snap), verrouillage et désactivation des pistes, liaison audio-vidéo, synchronisation de clips (in/out/marqueur/timecode/forme d'onde), montage multicaméra et changement d'angle. État persisté au bundle, relu par timeline_get et multicam_get. Écriture approuvée.",
-      "input_schema_sha256": "sha256:63a38846514b5dffd6aa4bb0b51642c4b50a61f9aec46c027671c7021413ae2c",
+      "description_fr": "Timeline sync/multicam : déplacement magnétique (snap), verrouillage et désactivation des pistes, liaison audio-vidéo, synchronisation de clips (in/out/marqueur/timecode/forme d'onde), montage multicaméra, changement et édition d'angle (nom/visible/muet), clip composé, raccourcis de tête de lecture, zoom/défilements/ajustement de la vue timeline et miniatures. État persisté au bundle, relu par timeline_get et multicam_get. Écriture approuvée.",
+      "input_schema_sha256": "sha256:2bc51f5cf71b857c8cfffcf7d8b57d5bb8523afc56f587e3598f9e4595656dc3",
       "name": "yourcut.timeline_sync_update",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -3286,8 +3286,8 @@
         "readOnlyHint": true
       },
       "approval": "none",
-      "description_fr": "Lit l'état persistant de l'espace de travail : fenêtres ouvertes, espaces (presets et personnalisés), disposition et tailles des panneaux, panneaux détachés, mode normal/plein écran/cinéma, raccourcis effectifs et préférences globales. Lecture seule.",
-      "input_schema_sha256": "sha256:3239c2d998c52af5b039ace34fb408632e4f4c12d980dd48c64fa4f89f179237",
+      "description_fr": "Lit l'état persistant de l'espace de travail : fenêtres ouvertes, espaces (presets et personnalisés), disposition et tailles des panneaux, panneaux détachés, mode normal/plein écran/cinéma, raccourcis effectifs et préférences globales. section=autosave : statut d'enregistrement automatique et de sauvegarde en arrière-plan par projet (worker, dernier save, erreur). section=recovery : candidats de restauration après fermeture inattendue (instantanés + journal). Lecture seule.",
+      "input_schema_sha256": "sha256:31fba007c9206a7c7cc7916bb78cced2e59f70c848abc1724d443d6bcf151484",
       "name": "yourcut.workspace_get",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -3305,8 +3305,8 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Modifie l'espace de travail persistant selon action : window_open/close/focus (plusieurs fenêtres), workspace_create/update/duplicate/delete/activate (espaces personnalisables), panel_update (disposition), panel_resize (tailles bornées), panel_detach/panel_dock (panneaux détachables), mode_set normal/fullscreen/cinema, shortcut_set/shortcut_reset (raccourcis, conflit refusé), preferences_update/preferences_reset (préférences globales typées). Relu par yourcut.workspace_get. Écriture approuvée renforcée.",
-      "input_schema_sha256": "sha256:6454985dc51db9b649b6b2bb057f2b5c334e3ece5c551c190bf7956bff154a0e",
+      "description_fr": "Modifie l'espace de travail persistant selon action : window_open/close/focus (plusieurs fenêtres), workspace_create/update/duplicate/delete/activate (espaces personnalisables), panel_update (disposition), panel_resize (tailles bornées), panel_detach/panel_dock (panneaux détachables), mode_set normal/fullscreen/cinema, shortcut_set/shortcut_reset (raccourcis, conflit refusé), preferences_update/preferences_reset (préférences globales typées), autosave_configure (enregistrement automatique par projet, worker d'arrière-plan réel), project_recover (restauration après fermeture inattendue depuis un candidat de workspace_get section=recovery), project_delete (suppression douce : archive vérifiée d'abord, restaurable). Relu par yourcut.workspace_get. Écriture approuvée renforcée.",
+      "input_schema_sha256": "sha256:9d79f2b081a1e170ff44a7997461bc185a9bbf26f92a2ced6229b5cfd27a24ef",
       "name": "yourcut.workspace_set",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {

@@ -80,6 +80,8 @@ from yourcut.mcp.effect_render import (
 from yourcut.mcp.effect_render import color_filters as _color_filters
 from yourcut.mcp.effect_render import (
     stabilize_filters as _stabilize_filters)
+from yourcut.mcp.effect_render import (
+    optics_filters as _optics_filters)
 from yourcut.mcp.effect_render import shake_filters as _shake_filters
 from yourcut.mcp.effect_render import (
     velocity_audio_graph as _velocity_audio_graph)
@@ -180,10 +182,12 @@ _PRESET_ALIASES = {
     "shorts-1080x1920": "yourcut-shorts",
     "youtube-1080p": "yourcut-youtube-1080p",
     "youtube-4k": "yourcut-youtube-4k",
+    "youtube-8k": "yourcut-youtube-8k",
     "proxy-540p": "yourcut-apercu-rapide",
 }
 RENDER_PRESET_IDS = (
-    "yourcut-youtube-1080p", "yourcut-youtube-4k", "yourcut-shorts",
+    "yourcut-youtube-1080p", "yourcut-youtube-4k",
+    "yourcut-youtube-8k", "yourcut-shorts",
     "yourcut-tiktok", "yourcut-reels", "yourcut-master-prores",
     "yourcut-apercu-rapide", *_PRESET_ALIASES,
 )
@@ -200,6 +204,18 @@ RENDER_PRESET_PATTERN = (
     r"^(?:"
     + "|".join(re.escape(pid) for pid in RENDER_PRESET_IDS)
     + r"|user-[a-z0-9][a-z0-9_\-]{1,63})$")
+
+# Lot wave2-z11 : fps rationnels NTSC exprimables (24000/1001 =
+# 23,976 ; 30000/1001 = 29,97 ; jusqu'à 120000/1001). Bornes
+# alignées sur le ratio déjà appliqué au rendu (_fps : [1, 120]) :
+# num <= 120*1001, den <= 1001, ratio [1, 120] vérifié avant
+# approbation (avant z11 : num/den <= 1000, NTSC refusé, limite
+# z02 id 818 ; un ratio > 120 passait la validation puis échouait
+# dans le job).
+FPS_NUM_MAX = 120120
+FPS_DEN_MAX = 1001
+FPS_RATIO_MIN = 1
+FPS_RATIO_MAX = 120
 
 
 # Vague 13 : conteneur/codecs surchargeables bornés (preset_create),
@@ -562,16 +578,25 @@ def validate_render_params(params: Mapping[str, Any]) -> dict[str, Any]:
             clean[key] = value
     if ("width" in clean) != ("height" in clean):
         raise _err("invalid_argument", "width et height vont ensemble")
-    for key in ("fps_num", "fps_den"):
+    for key, bound in (("fps_num", FPS_NUM_MAX),
+                       ("fps_den", FPS_DEN_MAX)):
         if params.get(key) is not None:
             value = params[key]
             if isinstance(value, bool) or not isinstance(value, int) \
-                    or not 1 <= value <= 1000:
+                    or not 1 <= value <= bound:
                 raise _err("invalid_argument",
-                           f"{key} : entier entre 1 et 1000")
+                           f"{key} : entier entre 1 et {bound} "
+                           "(fps rationnel, ex. 24000/1001)")
             clean[key] = value
     if ("fps_num" in clean) != ("fps_den" in clean):
         raise _err("invalid_argument", "fps_num et fps_den vont ensemble")
+    if "fps_num" in clean:
+        fps = Fraction(clean["fps_num"], clean["fps_den"])
+        if not FPS_RATIO_MIN <= fps <= FPS_RATIO_MAX:
+            raise _err("invalid_argument",
+                       f"fps {clean['fps_num']}/{clean['fps_den']} "
+                       f"hors bornes [{FPS_RATIO_MIN}, "
+                       f"{FPS_RATIO_MAX}] images/s")
     if params.get("crf") is not None:
         value = params["crf"]
         if isinstance(value, bool) or not isinstance(value, int) \
@@ -675,14 +700,19 @@ def validate_render_params(params: Mapping[str, Any]) -> dict[str, Any]:
         # branché ; gpu = refus typé non promouvable AVANT
         # approbation (aucun encodeur matériel branché/prouvé).
         from yourcut.mcp.encoding_engines import (
-            ENCODER_PREFERENCES, gpu_refusal_message)
+            ENCODER_PREFERENCES, gpu_refusal_message,
+            hardware_refusal_message)
         preference = params["encoder_preference"]
         if preference not in ENCODER_PREFERENCES:
             raise _err("invalid_argument",
-                       "encoder_preference : cpu|software|gpu "
-                       "attendu (catalogue fermé lot wave47)")
+                       "encoder_preference : "
+                       "cpu|software|gpu|hardware attendu "
+                       "(catalogue fermé wave47 + wave2-z10)")
         if preference == "gpu":
             raise _err("engine_unavailable", gpu_refusal_message())
+        if preference == "hardware":
+            raise _err("engine_unavailable",
+                       hardware_refusal_message())
         clean["encoder_preference"] = preference
     if params.get("delivery") is not None:
         # Lot wave24 (1147-1150, 1166) : master de livraison sur
@@ -922,7 +952,66 @@ class RenderEngine:
         return timelines[0]
 
     @staticmethod
-    def _clips(timeline: Mapping) -> list[dict]:
+    def _expand_nested(clip: dict, doc: Optional[Mapping],
+                       depth: int = 0) -> list[dict]:
+        """Lot wave2-x02 (130) : clip de séquence imbriquée ->
+        feuilles de la séquence, décalées et bornées à la durée
+        du clip imbriqué ; cycle/profondeur = refus typé."""
+        ref = clip.get("nested_sequence_id")
+        if not ref:
+            return [clip]
+        if depth > 4:
+            raise _err("render_not_supported",
+                       "Séquences imbriquées : profondeur > 4.")
+        seq = next((e for e in (doc or {}).get("sequences") or []
+                    if isinstance(e, dict)
+                    and e.get("id") == ref), None)
+        if seq is None:
+            raise _err(
+                "invalid_bundle",
+                f"Clip {clip.get('id')} : séquence imbriquée "
+                f"{ref!r} absente du bundle.")
+        start = clip.get("start_ticks") or 0
+        end = start + (clip.get("duration_ticks") or 0)
+        out = []
+        for raw in seq.get("clips") or []:
+            if not isinstance(raw, dict):
+                continue
+            leaf_start = start + (raw.get("start_ticks") or 0)
+            leaf_end = min(
+                end, leaf_start
+                + (raw.get("duration_ticks") or 0))
+            if leaf_end <= leaf_start or leaf_start >= end:
+                continue
+            leaf = {
+                "id": f"{clip.get('id')}__{raw.get('id')}",
+                "track": clip.get("track")
+                or clip.get("track_id"),
+                "asset": raw.get("asset")
+                or raw.get("asset_id"),
+                "start_ticks": leaf_start,
+                "duration_ticks": leaf_end - leaf_start,
+                "source_in_ticks": raw.get(
+                    "source_in_ticks", 0),
+                "speed": raw.get("speed", 1),
+                "effects": list(raw.get("effects") or []),
+                "gain_db": raw.get("gain_db", 0)}
+            if raw.get("nested_sequence_id"):
+                leaf["nested_sequence_id"] = \
+                    raw["nested_sequence_id"]
+                leaf["asset"] = raw["nested_sequence_id"]
+            out += RenderEngine._expand_nested(
+                leaf, doc, depth + 1)
+        if not out:
+            raise _err(
+                "render_not_available",
+                f"Séquence imbriquée {ref} vide dans la plage "
+                f"du clip {clip.get('id')}.")
+        return out
+
+    @staticmethod
+    def _clips(timeline: Mapping,
+               doc: Optional[Mapping] = None) -> list[dict]:
         # Pistes désactivées/masquées (153/154) : exclues du
         # rendu, jamais rendues en silence.
         excluded_tracks = {
@@ -940,7 +1029,7 @@ class RenderEngine:
             clip = dict(raw)
             clip["track"] = clip.get("track") or clip.get("track_id")
             clip["asset"] = clip.get("asset") or clip.get("asset_id")
-            clips.append(clip)
+            clips += RenderEngine._expand_nested(clip, doc)
         if not clips:
             raise _err("render_not_available",
                        "Timeline vide : aucun clip à rendre/exporter.")
@@ -1417,8 +1506,12 @@ class RenderEngine:
         if clean.get("range") == "in_out":
             doc, timeline = self._apply_in_out_range(
                 doc, timeline, range_warnings)
-        clips = self._clips(timeline)
+        clips = self._clips(timeline, doc)
         settings = doc.get("settings") or {}
+        # Lot wave2-x02 (132/133) : réglages propres de la
+        # séquence/timeline rendue priment sur le projet.
+        if isinstance(timeline.get("settings"), dict):
+            settings = {**settings, **timeline["settings"]}
         # Lot wave24 : master de livraison = preset effectif dérivé
         # (conteneur/codecs/loudness de la norme), dimensions de la
         # séquence sauf override explicite ; preset de base relu tel
@@ -1481,7 +1574,8 @@ class RenderEngine:
             titles = parse_bundle_texts(doc, TICKS_PER_SECOND)
         except TitleRenderError as exc:
             raise _err(exc.code, exc.message) from None
-        plan = self._plan_segments(bundle_dir, doc, clips, warnings)
+        plan = self._plan_segments(bundle_dir, doc, clips, warnings,
+                                   timeline=timeline)
         # Source HDR détectée par ffprobe sur les assets vidéo du
         # plan (jamais déclarée par le client) : SDR sans tone-map
         # explicite = refus, HDR d'un autre transfert = refus
@@ -1571,6 +1665,13 @@ class RenderEngine:
         # stabilize_advanced, transforms confinés à work.
         stabilization_reports = self._stabilize_segments(
             plan, width, height, fps, work, warnings)
+        # Lot wave2 z12 : 224/232 mesure locale puis 243 pré-passe
+        # profondeur (intermédiaires confinés à work).
+        optics_auto_reports = self._auto_optics_segments(
+            plan, width, height, warnings)
+        depth_blur_reports = self._depth_blur_segments(
+            plan, width, height, fps, work, warnings,
+            bundle_dir, doc)
         # -- Budget mémoire + checkpoint (§8 : OOM à 57 % sans reprise)
         fingerprint = self._render_fingerprint(
             clean, preset, width, height, fps, crf_used, plan)
@@ -1969,6 +2070,8 @@ class RenderEngine:
                 },
                 "tracking": tracking_reports,
                 "stabilization": stabilization_reports,
+                "optics_auto": optics_auto_reports,
+                "depth_blur": depth_blur_reports,
                 "compositing": {
                     "base_track": plan.get("base_track"),
                     "layers": [
@@ -2143,12 +2246,130 @@ class RenderEngine:
                 fps = Fraction(int(raw["num"]), int(raw["den"]))
             except (KeyError, TypeError, ValueError, ZeroDivisionError):
                 fps = Fraction(30)
-        if not 1 <= fps <= 120:
+        if not FPS_RATIO_MIN <= fps <= FPS_RATIO_MAX:
             raise _err("invalid_argument",
-                       "fps de séquence hors bornes [1, 120].")
+                       "fps de séquence hors bornes "
+                       f"[{FPS_RATIO_MIN}, {FPS_RATIO_MAX}].")
         return fps
 
-    def _plan_segments(self, bundle_dir, doc, clips, warnings) -> dict:
+    def _apply_special_tracks(self, timeline, clips, effects,
+                              warnings) -> list[dict]:
+        """Lot wave2-x02 (122-125) : pistes d'effets/réglage/
+        masques/composition consommées au rendu. Les clips
+        recouverts sont découpés aux bornes de la plage, puis
+        l'effet de la piste est injecté sur le sous-clip dans
+        la plage (jamais sur tout le clip)."""
+        specials = [e for e in (timeline or {}).get(
+            "tracks_state") or []
+            if isinstance(e, dict) and e.get("kind") in (
+                "effect", "adjustment", "mask", "composition")
+            and e.get("enabled") is not False
+            and e.get("hidden") is not True]
+        if not specials:
+            return clips
+        for entry in specials:
+            start = entry.get("start_ticks")
+            duration = entry.get("duration_ticks")
+            if not isinstance(start, int) or not isinstance(
+                    duration, int) or duration <= 0:
+                raise _err(
+                    "invalid_bundle",
+                    f"Piste spéciale {entry.get('id')} : plage "
+                    "ticks invalide.")
+            end = start + duration
+            target = entry.get("target_track_id")
+            split_clips: list[dict] = []
+            touched = 0
+            for clip in clips:
+                track = clip.get("track") or ""
+                c_start = clip["start_ticks"]
+                c_end = c_start + clip["duration_ticks"]
+                if (target and track != target) or \
+                        track[:1].upper() == "A" or \
+                        c_end <= start or c_start >= end:
+                    split_clips.append(clip)
+                    continue
+                # Découpe aux bornes [start, end).
+                speed_raw = clip.get("speed", 1)
+                if isinstance(speed_raw, dict):
+                    speed = Fraction(int(speed_raw["num"]),
+                                     int(speed_raw["den"]))
+                elif isinstance(speed_raw, (int, float)):
+                    speed = Fraction(speed_raw).limit_denominator(
+                        1000)
+                else:
+                    speed = Fraction(1)
+                bounds = sorted({c_start, c_end,
+                                 max(c_start, start),
+                                 min(c_end, end)})
+                for lo, hi in zip(bounds, bounds[1:]):
+                    if hi <= lo:
+                        continue
+                    sub = dict(clip)
+                    sub["effects"] = list(
+                        clip.get("effects") or [])
+                    sub["start_ticks"] = lo
+                    sub["duration_ticks"] = hi - lo
+                    offset = int((lo - c_start) * speed)
+                    sub["source_in_ticks"] = int(
+                        clip.get("source_in_ticks", 0)) + offset
+                    if lo != c_start or hi != c_end:
+                        sub["id"] = f"{clip.get('id')}__{lo}"
+                    if start <= lo and hi <= end:
+                        touched += 1
+                        fx_id = (f"fx_{entry.get('id')}_"
+                                 f"{sub['id']}")
+                        if entry["kind"] in ("effect",
+                                             "adjustment"):
+                            effects[fx_id] = {
+                                "id": fx_id,
+                                "effect_kind":
+                                    entry.get("effect_kind"),
+                                "intensity":
+                                    entry.get("intensity", 0.5),
+                                "params": {}}
+                        elif entry["kind"] == "composition":
+                            effects[fx_id] = {
+                                "id": fx_id,
+                                "effect_kind": "opacity",
+                                "intensity":
+                                    entry.get("opacity", 1.0),
+                                "params": {}}
+                        else:  # mask, cercle statique centré
+                            radius = int(round(
+                                float(entry.get("radius", 0.25))
+                                * 1000))
+                            strength = int(round(
+                                float(entry.get("strength", 1.0))
+                                * 1000))
+                            effects[fx_id] = {
+                                "id": fx_id,
+                                "effect_kind": "opacity",
+                                "intensity": 1.0,
+                                "params": {"mask": {
+                                    "keyframes": [{
+                                        "ticks": 0,
+                                        "mask_milli": {
+                                            "cx": 500, "cy": 500,
+                                            "radius": radius,
+                                            "feather": 0,
+                                            "opacity": strength,
+                                            "expansion": 0},
+                                        "mask_mode": "add",
+                                        "interpolation":
+                                            "linear"}]}}}
+                        sub["effects"].append(fx_id)
+                    split_clips.append(sub)
+            if not touched:
+                warnings.append(
+                    f"Piste {entry.get('kind')} "
+                    f"{entry.get('id')} : aucun clip recouvert "
+                    "dans sa plage, rien rendu pour elle.")
+            clips = split_clips
+        return clips
+
+    def _plan_segments(self, bundle_dir, doc, clips, warnings,
+                       timeline=None) -> dict:
         """Base vidéo séquentielle (piste la plus basse) + calques
         overlay V2/V3… (wave09 compositing) + audio additionnel."""
         # Garde audio-only (P1-7) : un asset son-seul hors piste
@@ -2158,6 +2379,91 @@ class RenderEngine:
             raise _err("audio_only_track_locked", _ao[0]["detail_fr"])
         effects = {e.get("id"): e for e in doc.get("effects") or []
                    if isinstance(e, dict)}
+        # Lot wave2-x03 (166) : expansion des clips composés
+        # (section compounds du bundle) en clips internes décalés,
+        # intersectés à la fenêtre du clip composé, pistes
+        # relatives à la piste du composé, récursion bornée et
+        # cycle refusé. Effets posés sur le composé lui-même :
+        # non appliqués, dit en warning, jamais en silence.
+        compounds = {c.get("id"): c
+                     for c in doc.get("compounds") or []
+                     if isinstance(c, dict)}
+
+        def _expand(clip_list, chain):
+            expanded = []
+            for clip in clip_list:
+                if clip.get("kind") != "compound":
+                    expanded.append(clip)
+                    continue
+                compound_id = clip.get("compound_timeline_id")
+                compound = compounds.get(compound_id)
+                if compound is None:
+                    raise _err(
+                        "invalid_bundle",
+                        f"Clip composé {clip.get('id')} : composé "
+                        f"{compound_id} absent du bundle.")
+                if compound_id in chain or len(chain) >= 4:
+                    raise _err(
+                        "render_not_supported",
+                        f"Clip composé {clip.get('id')} : cycle "
+                        "ou imbrication > 4 refusés.")
+                if clip.get("effects"):
+                    warnings.append(
+                        f"Clip composé {clip.get('id')} : effets "
+                        "sur le composé non appliqués au rendu "
+                        "(poser les effets sur les clips internes).")
+                c_start = int(clip.get("start_ticks") or 0)
+                c_end = c_start + int(
+                    clip.get("duration_ticks") or 0)
+                c_track = str(clip.get("track") or "V1")
+                inner_clips = []
+                for raw in compound.get("clips") or []:
+                    if not isinstance(raw, dict):
+                        continue
+                    inner = dict(raw)
+                    inner["track"] = inner.get("track") \
+                        or inner.get("track_id")
+                    inner["asset"] = inner.get("asset") \
+                        or inner.get("asset_id")
+                    i_start = c_start + int(
+                        inner.get("start_ticks") or 0)
+                    i_end = i_start + int(
+                        inner.get("duration_ticks") or 0)
+                    if i_end <= c_start or i_start >= c_end:
+                        continue
+                    cut_left = max(0, c_start - i_start)
+                    if cut_left:
+                        speed = inner.get("speed", 1)
+                        factor = speed["num"] / speed["den"] \
+                            if isinstance(speed, dict) \
+                            and speed.get("den") else (
+                                speed if isinstance(
+                                    speed, (int, float)) else 1)
+                        inner["source_in_ticks"] = int(
+                            inner.get("source_in_ticks") or 0) \
+                            + int(cut_left * factor)
+                    inner["start_ticks"] = max(i_start, c_start)
+                    inner["duration_ticks"] = (
+                        min(i_end, c_end) - inner["start_ticks"])
+                    inner.setdefault("source_in_ticks", 0)
+                    track = str(inner.get("track") or "V1")
+                    if track[:1].upper() == c_track[:1].upper() \
+                            and track[1:].isdigit() \
+                            and c_track[1:].isdigit():
+                        inner["track"] = (
+                            f"{track[:1].upper()}"
+                            f"{int(c_track[1:]) + int(track[1:]) - 1}")
+                    inner["gain_db"] = (
+                        float(inner.get("gain_db") or 0)
+                        + float(clip.get("gain_db") or 0))
+                    inner_clips.append(inner)
+                expanded.extend(_expand(
+                    inner_clips, chain + (compound_id,)))
+            return expanded
+
+        clips = _expand(clips, ())
+        clips = self._apply_special_tracks(
+            timeline, clips, effects, warnings)
         video_clips, audio_clips = [], []
         for clip in clips:
             track = clip["track"]
@@ -2825,6 +3131,383 @@ class RenderEngine:
                 f"Stabilisation clip {clip_id} : vidstab "
                 f"smoothing={resolved['stabilize_smoothing']:g}, "
                 "transforms mesurés passe 1.")
+        return reports
+
+    # -- Lot wave2 z12 : 224 estimation auto, 232 détection
+    # simple, 243 flou de profondeur par carte locale -------------
+
+    def _gray_frame(self, segment, width, height):
+        """Une frame grise du clip, échelle/pad canvas bornée à
+        320 px de large (coordonnées normalisées préservées)."""
+        scale = min(1.0, 320 / max(1, width))
+        w = max(16, int(round(width * scale)) // 2 * 2)
+        h = max(16, int(round(height * scale)) // 2 * 2)
+        args = [self.ffmpeg, "-hide_banner", "-nostdin", "-v",
+                "error"]
+        if not segment.get("is_image"):
+            at = segment["source_in_s"] + min(
+                0.2, segment["duration_s"] / 2)
+            args += ["-ss", f"{at:.3f}"]
+        args += ["-protocol_whitelist", "file", "-i",
+                 str(segment["file"]), "-frames:v", "1", "-vf",
+                 f"scale={w}:{h}:force_original_aspect_ratio"
+                 f"=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,"
+                 "format=gray", "-f", "rawvideo", "-"]
+        try:
+            proc = subprocess.run(
+                args, stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                timeout=120,
+                env={"PATH": os.environ.get("PATH",
+                                            "/usr/bin:/bin")},
+                check=False)
+        except (FileNotFoundError, subprocess.TimeoutExpired):
+            raise _err(
+                "engine_unavailable",
+                "ffmpeg indisponible pour l'analyse locale "
+                "224/232, refus typé.") from None
+        if proc.returncode != 0 or len(proc.stdout) < w * h:
+            raise _err(
+                "render_failed",
+                f"Clip {segment.get('clip_id')} : extraction de "
+                "frame d'analyse 224/232 en échec.")
+        return proc.stdout[:w * h], w, h
+
+    @staticmethod
+    def _estimate_skew(frame, w, h):
+        """224 : inclinaison (px canvas) maximisant la
+        concentration des gradients verticaux après redressement
+        candidat ; None si aucun gradient mesurable."""
+        grad = []
+        total = 0
+        for y in range(h):
+            row = frame[y * w:(y + 1) * w]
+            grow = [abs(row[x + 1] - row[x]) for x in range(w - 1)]
+            grad.append(grow)
+            total += sum(grow)
+        if total < 20 * w:
+            return None
+
+        def score(skew):
+            cols = [0.0] * w
+            for y in range(h):
+                shift = skew * (y / h - 0.5)
+                for x, g in enumerate(grad[y]):
+                    if g:
+                        cx = int(round(x - shift))
+                        if 0 <= cx < w:
+                            cols[cx] += g
+            return sum(c * c for c in cols)
+
+        limit = 64.0 * w / max(w, 1)
+        best = max(
+            (score(c / 2), c / 2)
+            for c in range(int(-limit * 2), int(limit * 2) + 1, 4))
+        centre = best[1]
+        best = max(
+            (score(centre + d / 2), centre + d / 2)
+            for d in range(-4, 5))
+        return best[1], best[0], score(0.0)
+
+    @staticmethod
+    def _detect_subject(frame, w, h):
+        """232 : plus grande composante 4-connexe contrastée par
+        rapport au fond des bords ; boîte normalisée ou None."""
+        border = ([frame[x] for x in range(w)]
+                  + [frame[(h - 1) * w + x] for x in range(w)]
+                  + [frame[y * w] for y in range(h)]
+                  + [frame[y * w + w - 1] for y in range(h)])
+        border.sort()
+        bg = border[len(border) // 2]
+        mask = bytearray(
+            1 if abs(v - bg) > 40 else 0 for v in frame)
+        seen = bytearray(w * h)
+        best = None
+        for start in range(w * h):
+            if not mask[start] or seen[start]:
+                continue
+            stack, seen[start] = [start], 1
+            area = 0
+            x0 = x1 = start % w
+            y0 = y1 = start // w
+            while stack:
+                i = stack.pop()
+                area += 1
+                x, y = i % w, i // w
+                x0, x1 = min(x0, x), max(x1, x)
+                y0, y1 = min(y0, y), max(y1, y)
+                for j in (i - 1 if x else -1,
+                          i + 1 if x < w - 1 else -1,
+                          i - w if y else -1,
+                          i + w if y < h - 1 else -1):
+                    if j >= 0 and mask[j] and not seen[j]:
+                        seen[j] = 1
+                        stack.append(j)
+            if best is None or area > best[0]:
+                best = (area, x0, y0, x1, y1)
+        if best is None:
+            return None
+        area, x0, y0, x1, y1 = best
+        frac = area / (w * h)
+        if not 0.002 <= frac <= 0.6:
+            return None
+        return {"seed_x": round(x0 / w, 3),
+                "seed_y": round(y0 / h, 3),
+                "seed_w": round(max(0.01, (x1 - x0 + 1) / w), 3),
+                "seed_h": round(max(0.01, (y1 - y0 + 1) / h), 3),
+                "area_ratio": round(frac, 3),
+                "background_gray": bg}
+
+    def _auto_optics_segments(self, plan, width, height, warnings):
+        """224 rs_estimate_auto / 232 subject_detect_auto :
+        mesure locale sur une frame, paramètres effectifs posés
+        dans le segment (rapport dans le résultat), refus typé
+        si rien de mesurable plutôt qu'une valeur devinée."""
+        reports = []
+        for segment in (plan["segments"]
+                        + list(plan.get("overlays") or [])):
+            if segment.get("kind") != "clip":
+                continue
+            effects = list(segment.get("effects") or [])
+            for index, (kind, intensity, params) in enumerate(
+                    effects):
+                if kind == "rolling_shutter_repair" and params.get(
+                        "rs_estimate_auto"):
+                    frame, w, h = self._gray_frame(
+                        segment, width, height)
+                    found = self._estimate_skew(frame, w, h)
+                    if found is None:
+                        raise _err(
+                            "render_not_supported",
+                            f"Clip {segment['clip_id']} : "
+                            "rs_estimate_auto sans gradient "
+                            "vertical mesurable, inclinaison "
+                            "non devinée (fournir rs_skew_px).")
+                    skew_small, best, zero = found
+                    skew = round(skew_small * width / w, 3)
+                    if abs(skew) > 64:
+                        raise _err(
+                            "render_not_supported",
+                            f"Clip {segment['clip_id']} : "
+                            f"inclinaison estimée {skew:g} px hors "
+                            "bornes -64..64, refus honnête.")
+                    effects[index] = (kind, intensity, {
+                        **params, "rs_estimate_auto": False,
+                        "rs_skew_px": skew})
+                    reports.append({
+                        "clip_id": segment["clip_id"],
+                        "kind": kind, "id_matrice": 224,
+                        "estimated_skew_px": skew,
+                        "concentration_gain": round(
+                            best / zero, 3) if zero else None,
+                        "semantics_fr": "estimation locale par "
+                        "projection des gradients verticaux sur "
+                        "une frame, puis redressement par ligne ; "
+                        "pas de modèle IA"})
+                    warnings.append(
+                        f"Obturateur roulant clip "
+                        f"{segment['clip_id']} : inclinaison "
+                        f"estimée {skew:g} px localement.")
+                elif kind == "subject_reposition" and params.get(
+                        "subject_detect_auto"):
+                    frame, w, h = self._gray_frame(
+                        segment, width, height)
+                    box = self._detect_subject(frame, w, h)
+                    if box is None:
+                        raise _err(
+                            "render_not_supported",
+                            f"Clip {segment['clip_id']} : "
+                            "subject_detect_auto sans composante "
+                            "contrastée fiable (fond quasi "
+                            "uniforme requis), sujet non deviné "
+                            "(fournir seed_x/y/w/h).")
+                    seed = {k: box[k] for k in (
+                        "seed_x", "seed_y", "seed_w", "seed_h")}
+                    effects[index] = (kind, intensity, {
+                        **params, "subject_detect_auto": False,
+                        **seed})
+                    reports.append({
+                        "clip_id": segment["clip_id"],
+                        "kind": kind, "id_matrice": 232,
+                        "detected_seed": seed,
+                        "area_ratio": box["area_ratio"],
+                        "background_gray": box["background_gray"],
+                        "semantics_fr": "détection simple locale : "
+                        "plus grande composante contrastée sur "
+                        "fond quasi uniforme, aucun modèle IA ; "
+                        "puis crop recentré"})
+                    warnings.append(
+                        f"Sujet clip {segment['clip_id']} : boîte "
+                        f"détectée localement {seed}.")
+            segment["effects"] = effects
+        return reports
+
+    def _depth_blur_segments(self, plan, width, height, fps, work,
+                             warnings, bundle_dir, doc):
+        """243 : pré-passe flou variable guidé par la carte de
+        profondeur locale (asset image du bundle, confinement +
+        SHA-256 via _asset_file). Niveaux net / sigma/2 / sigma
+        fusionnés par maskedmerge selon |profondeur-focus|.
+        Le fichier intermédiaire remplace la source du segment
+        (audio de la fenêtre conservé) ; refus honnêtes : carte
+        absente/non-image, vitesse != 1, velocity/reframe, effet
+        vidéo avant depth_blur, clip > 120 s, calque overlay."""
+        reports = []
+        fps_str = f"{fps.numerator}/{fps.denominator}"
+        for segment in list(plan.get("overlays") or []):
+            if any(k == "depth_blur"
+                   for k, _i, _p in segment.get("effects") or []):
+                raise _err(
+                    "render_not_supported",
+                    f"Clip {segment.get('clip_id')} : depth_blur "
+                    "sur calque overlay non modélisé (alpha "
+                    "perdu), refus honnête.")
+        for n, segment in enumerate(plan["segments"]):
+            found = [(i, inten, prm) for i, (kind, inten, prm)
+                     in enumerate(segment.get("effects") or [])
+                     if kind == "depth_blur"]
+            if not found:
+                continue
+            clip_id = segment.get("clip_id")
+            if len(found) > 1:
+                raise _err(
+                    "render_not_supported",
+                    f"Clip {clip_id} : plusieurs depth_blur, "
+                    "ambigu au rendu.")
+            index, intensity, params = found[0]
+            if not segment.get("has_video"):
+                raise _err(
+                    "render_not_supported",
+                    f"Clip {clip_id} : depth_blur sur clip sans "
+                    "vidéo.")
+            if float(segment["speed"]) != 1.0 or any(
+                    k in ("velocity_curve", "reframe_fill")
+                    for k, _i, _p in segment["effects"]):
+                raise _err(
+                    "render_not_supported",
+                    f"Clip {clip_id} : depth_blur avec vitesse "
+                    "!= 1 / velocity_curve / reframe_fill non "
+                    "modélisé, refus honnête.")
+            prior = [k for k, _i, _p
+                     in segment["effects"][:index]
+                     if k not in _AUDIO_EFFECT_KINDS]
+            if prior:
+                raise _err(
+                    "render_not_supported",
+                    f"Clip {clip_id} : depth_blur doit être le "
+                    f"premier effet vidéo (avant : {prior}), "
+                    "sinon la carte ne correspond pas aux frames.")
+            if segment["duration_s"] > 120:
+                raise _err(
+                    "render_not_supported",
+                    f"Clip {clip_id} : depth_blur borné à 120 s "
+                    "par clip.")
+            resolved = _resolve_effect_params(
+                "depth_blur", float(intensity), {
+                    k: v for k, v in params.items()
+                    if k in _EFFECT_PARAM_SPECS["depth_blur"]})
+            asset, depth_path = self._asset_file(
+                bundle_dir, doc, resolved["depth_asset_id"])
+            if asset.get("kind") != "image":
+                raise _err(
+                    "render_not_supported",
+                    f"Clip {clip_id} : depth_asset_id "
+                    f"{resolved['depth_asset_id']} n'est pas un "
+                    "asset image du bundle, carte refusée.")
+            focus = resolved["depth_focus"]
+            rng = resolved["depth_range"]
+            sigma = resolved["depth_max_sigma"]
+            dur = segment["duration_s"]
+            graph = (
+                f"[0:v]scale={width}:{height}"
+                ":force_original_aspect_ratio=decrease,"
+                f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,"
+                f"fps={fps_str},setsar=1,split=3[sharp][m0][f0];"
+                f"[m0]gblur=sigma={sigma / 2:.3f}[mid];"
+                f"[f0]gblur=sigma={sigma:.3f}[far];"
+                f"[1:v]scale={width}:{height},format=gray,"
+                "split=2[d1][d2];"
+                f"[d1]lut=y='255*clip(abs(val/255-{focus:.4f})"
+                f"/{rng:.4f},0,1)'[mask1];"
+                f"[d2]lut=y='255*clip((abs(val/255-{focus:.4f})"
+                f"-{rng / 2:.4f})/{rng / 2:.4f},0,1)'[mask2];"
+                "[sharp][mid][mask1]maskedmerge[t1];"
+                "[t1][far][mask2]maskedmerge,format=yuv420p[out]")
+            out = work / f"depth_blur_{n}.mp4"
+            args = [self.ffmpeg, "-hide_banner", "-nostdin", "-y",
+                    "-v", "error"]
+            if segment.get("is_image"):
+                args += ["-loop", "1", "-framerate", fps_str,
+                         "-t", f"{dur:.3f}"]
+            else:
+                args += ["-ss", f"{segment['source_in_s']:.3f}",
+                         "-t", f"{dur:.3f}"]
+            args += ["-protocol_whitelist", "file", "-i",
+                     str(segment["file"]),
+                     "-loop", "1", "-framerate", fps_str,
+                     "-t", f"{dur:.3f}",
+                     "-protocol_whitelist", "file", "-i",
+                     str(depth_path),
+                     "-filter_complex", graph, "-map", "[out]"]
+            keep_audio = bool(segment.get("has_audio")
+                              and not segment.get("is_image"))
+            if keep_audio:
+                args += ["-map", "0:a?", "-c:a", "aac",
+                         "-b:a", "192k"]
+            else:
+                args += ["-an"]
+            args += ["-c:v", "libx264", "-preset", "veryfast",
+                     "-crf", "10", "-pix_fmt", "yuv420p",
+                     str(out)]
+            try:
+                proc = subprocess.run(
+                    args, stdin=subprocess.DEVNULL,
+                    stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                    timeout=600,
+                    env={"PATH": os.environ.get(
+                        "PATH", "/usr/bin:/bin")}, check=False)
+            except FileNotFoundError:
+                raise _err(
+                    "engine_unavailable",
+                    "ffmpeg introuvable : depth_blur (243) "
+                    "refusé typé, non promouvable.") from None
+            except subprocess.TimeoutExpired:
+                raise _err(
+                    "render_failed",
+                    f"Clip {clip_id} : depth_blur timeout."
+                ) from None
+            if proc.returncode != 0 or not out.is_file() \
+                    or out.stat().st_size == 0:
+                tail = proc.stderr.decode(
+                    "utf-8", "replace")[-400:]
+                raise _err(
+                    "render_failed",
+                    f"Clip {clip_id} : depth_blur en échec "
+                    f"(carte illisible ? {tail.strip()}).")
+            segment["file"] = out
+            segment["source_in_s"] = 0.0
+            segment["source_duration_s"] = dur
+            segment["is_image"] = False
+            segment["has_audio"] = keep_audio
+            segment["src_width"] = width
+            segment["src_height"] = height
+            segment["depth_blur_applied"] = True
+            segment["depth_blur_sha"] = _sha256_file(depth_path)
+            reports.append({
+                "clip_id": clip_id, "id_matrice": 243,
+                "depth_asset_id": resolved["depth_asset_id"],
+                "depth_focus": focus, "depth_range": rng,
+                "depth_max_sigma": sigma,
+                "semantics_fr": "flou variable guidé par la "
+                "carte de profondeur locale fournie (asset "
+                "image du bundle, étirée au canvas) : niveaux "
+                "net/sigma/2/sigma fusionnés par maskedmerge "
+                "selon l'écart au focus ; aucune estimation IA "
+                "de profondeur"})
+            warnings.append(
+                f"Flou de profondeur clip {clip_id} : carte "
+                f"{resolved['depth_asset_id']}, focus={focus:g}, "
+                f"sigma max={sigma:g}.")
         return reports
 
     def _track_segments(self, plan, width, height, fps,
@@ -3723,6 +4406,7 @@ class RenderEngine:
                 seg.get("precomp_id"),
                 seg.get("precomp_parent_id"),
                 seg["gain_db"], bool(seg.get("reversed")),
+                seg.get("depth_blur_sha"),
                 [[k, i, sorted(pr.items())]
                  for k, i, pr in seg["effects"]],
                 {k: [[round(a, 6), val(b), kind]
@@ -4646,6 +5330,28 @@ class RenderEngine:
                         matte.append(
                             "premultiply_dynamic=inplace=1")
                     chain.extend(matte)
+            elif kind in ("rolling_shutter_repair",
+                          "lens_distortion_correct",
+                          "lens_profile_correct", "lens_defisheye",
+                          "subject_reposition"):
+                # Lot wave2 x04 (224/225/226/227/232) : filtres
+                # optique/sujet construits depuis les paramètres
+                # bornés résolus, jamais d'expression libre.
+                resolved = _resolve_effect_params(
+                    kind, intensity, {
+                        k: v for k, v in params.items()
+                        if k in _EFFECT_PARAM_SPECS[kind]})
+                chain.extend(_optics_filters(
+                    kind, resolved, width, height))
+            elif kind == "depth_blur":
+                # 243 : appliqué en pré-passe (_depth_blur_segments)
+                # sur le fichier intermédiaire ; sans pré-passe =
+                # refus, jamais un no-op présenté comme flou.
+                if not segment.get("depth_blur_applied"):
+                    raise ValueError(
+                        "depth_blur sans pré-passe carte de "
+                        "profondeur, refus honnête")
+                continue
             elif kind in ("element_3d", "camera_track",
                           "precompose", "layer_blend"):
                 # 333/334 : overlay PNG en passe 1 ; 322/323
@@ -5615,7 +6321,7 @@ class RenderEngine:
         bundle_dir, doc = self._find_bundle(clean["project_id"])
         self._check_revision(doc, clean["expected_revision"])
         timeline = self._timeline(doc, clean.get("timeline_id"))
-        clips = self._clips(timeline)
+        clips = self._clips(timeline, doc)
         cues, warnings = self._cues(doc)
         fmt = clean["format"]
         if fmt == "mp4_subtitles":

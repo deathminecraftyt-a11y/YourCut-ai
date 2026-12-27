@@ -3,7 +3,7 @@
 
 Aucun cloud, aucune clé, aucun téléchargement :
 - musique/bruitages : synthèse procédurale déterministe (seed) en
-  WAV 16 bits, mesurée (durée/peak/RMS) avant publication ;
+  WAV 16/24/32 bits (bit_depth, lot wave2-z02), mesurée (durée/peak/RMS) avant publication ;
 - voix/narration : moteur formant local ffmpeg/libflite si présent
   (voix anglaises fermées), sinon refus typé — Kokoro reste le
   chemin provisionné par l'hôte, le clonage exige consentement
@@ -45,16 +45,29 @@ class AiGenerateError(Exception):
         self.message_fr = message_fr
 
 
-def _write_wav(path: Path, samples, sr=SR):
+def _write_wav(path: Path, samples, sr=SR, bit_depth=16):
+    # Lot wave2-z02 (792) : bit_depth 16/24/32 réellement écrit
+    # (avant : toujours 16 bits, paramètre MCP ignoré en silence).
     import numpy as np
+    if bit_depth not in (16, 24, 32):
+        raise AiGenerateError(
+            "invalid_argument",
+            f"bit_depth {bit_depth} non supporté (16, 24 ou 32).")
     arr = np.asarray(samples, dtype=np.float64)
     peak = float(np.max(np.abs(arr))) if arr.size else 0.0
     if peak > 0.95:
         arr *= 0.95 / peak
-    frames = (np.clip(arr, -1, 1) * 32767).astype("<i2").tobytes()
+    scale = float(2 ** (bit_depth - 1) - 1)
+    ints = np.round(np.clip(arr, -1, 1) * scale).astype("<i4")
+    if bit_depth == 16:
+        frames = ints.astype("<i2").tobytes()
+    elif bit_depth == 24:
+        frames = ints.view(np.uint8).reshape(-1, 4)[:, :3].tobytes()
+    else:
+        frames = ints.tobytes()
     with wave.open(str(path), "wb") as wav:
         wav.setnchannels(1)
-        wav.setsampwidth(2)
+        wav.setsampwidth(bit_depth // 8)
         wav.setframerate(sr)
         wav.writeframes(frames)
 
@@ -63,13 +76,16 @@ def measure_wav(path: Path) -> dict:
     with wave.open(str(path), "rb") as wav:
         n, sr, ch = wav.getnframes(), wav.getframerate(), \
             wav.getnchannels()
+        width = wav.getsampwidth()
         raw = wav.readframes(n)
-    vals = struct.unpack(f"<{len(raw) // 2}h", raw)
-    peak = max((abs(v) for v in vals), default=0) / 32768.0
-    rms = math.sqrt(sum((v / 32768.0) ** 2 for v in vals)
-                    / max(1, len(vals)))
+    full = float(2 ** (8 * width - 1))
+    vals = [int.from_bytes(raw[i:i + width], "little", signed=True)
+            / full for i in range(0, len(raw) - width + 1, width)]
+    peak = max((abs(v) for v in vals), default=0)
+    rms = math.sqrt(sum(v ** 2 for v in vals) / max(1, len(vals)))
     return {"duration_s": round(n / sr, 3) if sr else 0,
             "sample_rate": sr, "channels": ch,
+            "bit_depth": 8 * width,
             "peak_dbfs": round(20 * math.log10(peak), 2)
             if peak > 0 else None,
             "rms_dbfs": round(20 * math.log10(rms), 2)
@@ -96,7 +112,8 @@ def _mix(dst, src, at_s):
         dst[start:end] += src[:end - start]
 
 
-def synthesize_music(path: Path, *, style, duration_s, bpm, seed):
+def synthesize_music(path: Path, *, style, duration_s, bpm, seed,
+                     bit_depth=16):
     import numpy as np
     rng = random.Random(seed)
     out = np.zeros(int(duration_s * SR))
@@ -145,14 +162,15 @@ def synthesize_music(path: Path, *, style, duration_s, bpm, seed):
     fade = min(int(0.3 * SR), len(out))
     if fade:
         out[-fade:] *= np.linspace(1, 0, fade)
-    _write_wav(path, out)
+    _write_wav(path, out, bit_depth=bit_depth)
     return {"style": style, "bpm": bpm, "seed": seed,
             "method_fr": "synthèse procédurale locale déterministe "
                          "(accords/basse/mélodie seedée), aucun "
                          "modèle cloud", **measure_wav(path)}
 
 
-def synthesize_sfx(path: Path, *, sfx_type, duration_s, seed):
+def synthesize_sfx(path: Path, *, sfx_type, duration_s, seed,
+                   bit_depth=16):
     import numpy as np
     total = max(1, int(duration_s * SR))
     t = np.arange(total) / SR
@@ -226,7 +244,7 @@ def synthesize_sfx(path: Path, *, sfx_type, duration_s, seed):
             if sfx_type == "whoosh" else frac ** 2
         sweep = 0.6 + 0.4 * np.sin(2 * np.pi * (2 + 6 * frac) * t)
         out = 0.55 * env * sweep * filtered * width / 4
-    _write_wav(path, out)
+    _write_wav(path, out, bit_depth=bit_depth)
     return {"sfx_type": sfx_type, "seed": seed,
             "method_fr": "synthèse procédurale locale déterministe, "
                          "aucun modèle cloud", **measure_wav(path)}

@@ -53,7 +53,7 @@ class RegistryCoherenceTest(unittest.TestCase):
         ids = [f["id"] for f in self.features]
         self.assertEqual(len(ids), len(set(ids)),
                          "ids dupliqués au registre")
-        self.assertEqual(len(ids), 29)  # 27 + lots timeline ops + audio/export 2026-12-27
+        self.assertEqual(len(ids), 43)  # 27 + 14 lots vague50 + 2 lots timeline/audio-export 2026-12-27
 
     def test_champs_obligatoires_et_statuts(self):
         for f in self.features:
@@ -103,6 +103,17 @@ class RegistryCoherenceTest(unittest.TestCase):
             "yourcut.asset_list", "yourcut.media_organize",
             "yourcut.timeline_analyze", "yourcut.color_update",
             "yourcut.collab_member_update",
+            # Lots vague50 (2026-12-27), un outil représentatif
+            # prouvé par lot dans le registre durable, + lots
+            # timeline ops et audio/export du même jour.
+            "yourcut.workspace_set", "yourcut.asset_import",
+            "yourcut.timeline_sync_update", "yourcut.effect_add",
+            "yourcut.automation_log_list",
+            "yourcut.text_preset_save",
+            "yourcut.transcript_update",
+            "yourcut.export_interchange",
+            "yourcut.voice_synthesize", "yourcut.library_list",
+            "yourcut.scene3d_scene_get",
             "yourcut.timeline_apply_operations",
             "yourcut.render_create"})
 
@@ -213,6 +224,38 @@ class RegistryCoherenceTest(unittest.TestCase):
                         self.assertIn(p["name"], core_texte)
                         self.assertTrue(p["description_fr"])
                 continue
+            if f.get("parameters_scope") == "mcp_tool.params":
+                # Lot vague50 : paramètres représentatifs vérifiés
+                # contre le schéma MCP réel de l'outil du lot
+                # (schéma complet plus large).
+                from yourcut.mcp import server as _server
+                toutes = {s["name"]: s for groupe in (
+                    _server.WRITE_TOOL_SPECS,
+                    _server.EXTRA_TOOL_SPECS,
+                    _server.WORKSPACE_TOOL_SPECS,
+                    _server.TIMELINE_SYNC_TOOL_SPECS,
+                    _server.TRANSCRIPT_TOOL_SPECS,
+                    _server.SCENE3D_TOOL_SPECS,
+                    _server.CANONICAL_TOOL_SPECS)
+                    for s in groupe}
+                toutes.update(specs)
+                schema = toutes[f["mcp_tool"]]["inputSchema"]
+                with self.subTest(id=f["id"]):
+                    for p in f["parameters"]:
+                        reel = schema["properties"][p["name"]]
+                        type_reel = reel.get("type", "string")
+                        if isinstance(type_reel, list):
+                            type_reel = "|".join(type_reel)
+                        self.assertEqual(p["type"], type_reel)
+                        self.assertEqual(
+                            p["required"],
+                            p["name"] in schema["required"])
+                        self.assertEqual(p.get("values"),
+                                         reel.get("enum"))
+                        self.assertEqual(p["default"],
+                                         reel.get("default"))
+                        self.assertTrue(p["description_fr"])
+                continue
             spec = specs[f["mcp_tool"]]
             schema = spec["inputSchema"]
             with self.subTest(id=f["id"]):
@@ -257,9 +300,9 @@ class RegistryCoherenceTest(unittest.TestCase):
             (REPO / "yourcut" / "registry"
              / "cli_manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifeste, construire())
-        self.assertEqual(manifeste["counts"]["features"], 29)
+        self.assertEqual(manifeste["counts"]["features"], 43)
         self.assertEqual(manifeste["counts"]["mcp_tools_wired"],
-                         17)
+                         28)
 
     def test_licences_documentees(self):
         texte = REGISTRE.read_text(encoding="utf-8")

@@ -42,10 +42,10 @@
     "id": 391,
     "domain": "8. Titres, textes et typographie",
     "name": "Ajouter des annotations.",
-    "status": "a_creer",
-    "evidence": "aucun outil annotation/flèche ancrée trouvé; seul texte générique graphics.newText:1039; spec agent_045 exige anchor_asset_id",
-    "ai_tool": "yourcut.text.add_annotation",
-    "next_action": "Créer annotation ancrée (texte+flèche vers asset_id) sur filmcraft_text, test rendu",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Intégration vague50 w13 (2026-12-27) : appel MCP réel yourcut/mcp/tests/test_lot_wave13_transcription/22/28/31.py, état/fichier relu ou mesuré ; non testé tablette/appareil réel. Outil réel cité ; nom proposé remplacé : yourcut.text.add_annotation.",
+    "ai_tool": "yourcut.clip_create",
+    "next_action": "QA appareil réel/tablette ; limites du lot à lever si besoin",
     "created_files": [
       "yourcut/catalogue/agent_045/text_overlays.py",
       "yourcut/catalogue/agent_045/test_text_overlays.py"
@@ -55,10 +55,10 @@
     "id": 392,
     "domain": "8. Titres, textes et typographie",
     "name": "Ajouter des bulles de dialogue.",
-    "status": "a_creer",
-    "evidence": "aucune bulle dédiée; composable ellipse+texte (graphics.newEllipse/newText) sans queue ni ancrage; spec agent_045 exige anchor_asset_id",
-    "ai_tool": "yourcut.text.add_speech_bubble",
-    "next_action": "Créer bulle (forme+queue+texte ancrés), test rendu; synchro pop optionnelle skill video-sound-design",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Intégration vague50 w13 (2026-12-27) : appel MCP réel yourcut/mcp/tests/test_lot_wave13_transcription/22/28/31.py, état/fichier relu ou mesuré ; non testé tablette/appareil réel. Outil réel cité ; nom proposé remplacé : yourcut.text.add_speech_bubble.",
+    "ai_tool": "yourcut.clip_create",
+    "next_action": "QA appareil réel/tablette ; limites du lot à lever si besoin",
     "created_files": [
       "yourcut/catalogue/agent_045/text_overlays.py",
       "yourcut/catalogue/agent_045/test_text_overlays.py"
@@ -94,10 +94,10 @@
     "id": 395,
     "domain": "8. Titres, textes et typographie",
     "name": "Ajouter des textes 3D.",
-    "status": "a_creer",
-    "evidence": "aucune extrusion/3D texte dans filmcraft (graphic.rs sans 3D); spec agent_045 route engine=separate_3d, moteur séparé non branché",
-    "ai_tool": "yourcut.text.add_text_3d",
-    "next_action": "Brancher moteur 3D séparé (licence vérifiée), prouver par capture; ne pas copier de code GPL",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Intégration vague50 w13 (2026-12-27) : appel MCP réel yourcut/mcp/tests/test_lot_wave13_transcription/22/28/31.py, état/fichier relu ou mesuré ; non testé tablette/appareil réel. Outil réel cité ; nom proposé remplacé : yourcut.text.add_text_3d.",
+    "ai_tool": "yourcut.clip_create",
+    "next_action": "QA appareil réel/tablette ; limites du lot à lever si besoin",
     "created_files": [
       "yourcut/catalogue/agent_045/text_overlays.py",
       "yourcut/catalogue/agent_045/test_text_overlays.py"

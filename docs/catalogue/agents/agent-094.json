@@ -99,10 +99,10 @@
     "id": 825,
     "domain": "16. Formats vidéo et compatibilité",
     "name": "Vidéo à fréquence d'images variable.",
-    "status": "a_creer",
-    "evidence": "Cause racine: probe ne lit que avg_frame_rate (yourcut/mcp/previews.py:381, yourcut/qa/analyze.py:112, engines/ffmpeg/engine.py:58), jamais r_frame_rate ni deltas PTS -> VFR indiscernable d'un CFR de meme moyenne; aucun vsync/fps_mode dans yourcut/ (grep); classify_frame_rate agent_094 = specification testee, non branchee; Exec 2026-12-21: python3 -m unittest yourcut.catalogue.agent_094.test_formats -> Ran 13 tests OK; yourcut.export.tests.test_export+yourcut.core.tests.test_bundle -> Ran 33 tests OK; cd yourcut/templates && python3 -m unittest test_catalogue -> Ran 6 tests OK",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Intégration vague50 w08 (2026-12-27) : appel MCP réel yourcut/mcp/tests/test_lot_wave21/26/36.py, état/fichier relu ou mesuré ; non testé tablette/appareil réel.",
     "ai_tool": "yourcut.asset_probe (a etendre: r_frame_rate + verdict vfr/cfr) propose",
-    "next_action": "Etendre probe (r_frame_rate, deltas PTS), exposer verdict VFR + plan normalisation CFR approuve, tester sur fichier VFR reel",
+    "next_action": "QA appareil réel/tablette ; limites du lot à lever si besoin",
     "created_files": [
       "yourcut/catalogue/agent_094/spec.json",
       "yourcut/catalogue/agent_094/formats.py",

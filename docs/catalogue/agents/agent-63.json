@@ -84,9 +84,9 @@
     "domain": "10. Montage et traitement audio",
     "name": "Monitoring audio.",
     "status": "disponible_prouvee_ia",
-    "evidence": "Lot audio/export 2026-12-27 : appels MCP réels approuvés + ffprobe, test yourcut/mcp/tests/test_lot_audio_export.py OK (ASS, intégré mov_text, incrusté, filigrane, chapitres, MP4/MOV/MKV/WebM/GIF/OGG audio seule, H.264/DNxHD/DNxHR/MPEG-2/MPEG-4/MJPEG/Vorbis/Opus/AC-3, profils user-*, refus aux bornes) ; reprise 874 par checkpoint segmenté test_render_oom_segments",
+    "evidence": "Intégration vague50 w13 (2026-12-27) : appel MCP réel yourcut/mcp/tests/test_lot_wave13_transcription/22/28/31.py, état/fichier relu ou mesuré ; non testé tablette/appareil réel. / Aussi : Lot audio/export 2026-12-27 : appels MCP réels approuvés + ffprobe, test yourcut/mcp/tests/test_lot_audio_export.py OK (ASS, intégré mov_text, incrusté, filigrane, chapitres, MP4/MOV/MKV/WebM/GIF/OGG audio seule, H.264/DNxHD/DNxHR/MPEG-2/MPEG-4/MJPEG/Vorbis/Opus/AC-3, profils user-*, refus aux bornes) ; reprise 874 par checkpoint segmenté test_render_oom_segments Outil réel cité ; nom proposé remplacé : yourcut.audio_monitoring_configure.",
     "ai_tool": "yourcut.audio_meter_list",
-    "next_action": "Prouvé harnais local 2026-12-27 ; reste test réel tablette Mahmoudi",
+    "next_action": "QA appareil réel/tablette ; limites du lot à lever si besoin",
     "created_files": [
       "yourcut/catalogue/agent_063/spec.json",
       "yourcut/catalogue/agent_063/audio_export_metering.py",

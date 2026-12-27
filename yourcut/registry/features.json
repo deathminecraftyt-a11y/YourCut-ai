@@ -52,8 +52,9 @@
         {
           "name": "mode",
           "type": "string",
-          "required": true,
+          "required": false,
           "description_fr": "Mode YourCut : montage (central), animation, sound, photo, vfx, capcut ou motion.",
+          "default": null,
           "values": [
             "montage",
             "animation",
@@ -62,7 +63,39 @@
             "vfx",
             "capcut",
             "motion"
-          ],
+          ]
+        },
+        {
+          "name": "ui",
+          "type": "object",
+          "required": false,
+          "description_fr": "Opération d'interface (lot wave50-22) : {operation: theme_set, theme_mode: light|dark|system} ; {operation: theme_customize, preset: royal|saphir|ardoise|ocean, glass: subtle|balanced|crystal} ; {operation: color_set, theme_mode: light|dark, token, hex: #rrggbb} (contraste texte/fond >= 4.5 exigé) ; {operation: tab_activate, group_id?, window_id} ; {operation: global_search, query, scope?: all|projects|assets|templates|settings} ; {operation: shortcuts_list, platform?: mac|windows|linux|other} ;",
+          "default": null
+        },
+        {
+          "name": "layout",
+          "type": "string",
+          "required": false,
+          "description_fr": "Disposition du montage : standard, compact (id 23, panneaux réduits) ou professional (id 24, panneaux scopes/mètres/historique). Persistée et relue par yourcut.mode_list.",
+          "default": null,
+          "values": [
+            "standard",
+            "compact",
+            "professional"
+          ]
+        },
+        {
+          "name": "profile_id",
+          "type": "string",
+          "required": false,
+          "description_fr": "Identifiant du profil d'utilisation (id 28). Avec profile_name : crée/met à jour et active le profil ; seul : active le profil existant.",
+          "default": null
+        },
+        {
+          "name": "profile_name",
+          "type": "string",
+          "required": false,
+          "description_fr": "Nom affiché du profil d'utilisation à créer avec le mode/layout courants.",
           "default": null
         },
         {
@@ -70,7 +103,6 @@
           "type": "string",
           "required": true,
           "description_fr": "Clé unique de cette écriture : réutilise exactement la même en cas de réessai pour ne pas créer de doublon.",
-          "max_length": 256,
           "default": null
         },
         {
@@ -78,7 +110,6 @@
           "type": "string",
           "required": false,
           "description_fr": "Identifiant de demande d'approbation reçu au premier appel ; réappelle avec les mêmes paramètres après approbation humaine dans YourCut.",
-          "max_length": 128,
           "default": null
         }
       ],
@@ -139,7 +170,6 @@
           "type": "string",
           "required": false,
           "description_fr": "Titre du clip (défaut : nom du mode source).",
-          "max_length": 200,
           "default": null
         },
         {
@@ -147,7 +177,6 @@
           "type": "string",
           "required": false,
           "description_fr": "Texte affiché par le clip.",
-          "max_length": 2000,
           "default": ""
         },
         {
@@ -155,6 +184,7 @@
           "type": "string",
           "required": false,
           "description_fr": "Type d'élément du clip.",
+          "default": "element",
           "values": [
             "element",
             "title",
@@ -163,16 +193,13 @@
             "audio",
             "image",
             "video"
-          ],
-          "default": "element"
+          ]
         },
         {
           "name": "start",
           "type": "number",
           "required": false,
           "description_fr": "Début en secondes sur la piste (défaut : après le dernier clip de la piste).",
-          "minimum": 0,
-          "maximum": 86400,
           "default": null
         },
         {
@@ -180,8 +207,6 @@
           "type": "number",
           "required": false,
           "description_fr": "Durée en secondes.",
-          "minimum": 0.1,
-          "maximum": 86400,
           "default": 3
         },
         {
@@ -189,20 +214,21 @@
           "type": "string",
           "required": false,
           "description_fr": "Piste du Montage (défaut : A1 pour sound, V2 sinon).",
+          "default": null,
           "values": [
             "V1",
             "V2",
             "V3",
             "A1",
             "A2"
-          ],
-          "default": null
+          ]
         },
         {
           "name": "source_mode",
           "type": "string",
           "required": false,
           "description_fr": "Mode d'origine de l'élément (défaut : mode actif).",
+          "default": null,
           "values": [
             "montage",
             "animation",
@@ -211,22 +237,20 @@
             "vfx",
             "capcut",
             "motion"
-          ],
-          "default": null
+          ]
         },
         {
           "name": "color",
           "type": "string",
           "required": false,
           "description_fr": "Couleur du clip au format #rrggbb (défaut : couleur du mode).",
-          "pattern": "^#[0-9a-fA-F]{6}$",
           "default": null
         },
         {
           "name": "params",
           "type": "object",
           "required": false,
-          "description_fr": "Paramètres libres de l'élément (couleur, easing, effet…), fusionnés avec ceux existants.",
+          "description_fr": "Paramètres de l'élément, fusionnés avec ceux existants. Clés lot 3 validées strictement : filter (aucun/vivid/chaud/froid/mono), captionStyle, cues [{start,end,text}] exportables SRT/VTT, chromaKey, mask, sticker animé, keyframes Motion [{time,x,y,scale,opacity,rotation,easing}] courbe par segment. Clé wave35 typée procédurale locale étiquetée : {kind refraction/rigging3d/fluid/smoke/fire/camera_track/scene_reconstruct/render_distributed/preview3d/prores_raw/cineform/mpeg4_part2, ...} rendue/per",
           "default": null
         },
         {
@@ -234,7 +258,6 @@
           "type": "string",
           "required": true,
           "description_fr": "Clé unique de cette écriture : réutilise exactement la même en cas de réessai pour ne pas créer de doublon.",
-          "max_length": 256,
           "default": null
         },
         {
@@ -242,7 +265,6 @@
           "type": "string",
           "required": false,
           "description_fr": "Identifiant de demande d'approbation reçu au premier appel ; réappelle avec les mêmes paramètres après approbation humaine dans YourCut.",
-          "max_length": 128,
           "default": null
         }
       ],
@@ -278,7 +300,6 @@
           "type": "string",
           "required": true,
           "description_fr": "Identifiant du clip (voir yourcut.project_unified_get).",
-          "max_length": 128,
           "default": null
         },
         {
@@ -286,7 +307,6 @@
           "type": "string",
           "required": false,
           "description_fr": "Nouveau titre du clip.",
-          "max_length": 200,
           "default": null
         },
         {
@@ -294,7 +314,6 @@
           "type": "string",
           "required": false,
           "description_fr": "Nouveau texte affiché.",
-          "max_length": 2000,
           "default": null
         },
         {
@@ -302,8 +321,6 @@
           "type": "number",
           "required": false,
           "description_fr": "Nouveau début en secondes.",
-          "minimum": 0,
-          "maximum": 86400,
           "default": null
         },
         {
@@ -311,8 +328,6 @@
           "type": "number",
           "required": false,
           "description_fr": "Nouvelle durée en secondes.",
-          "minimum": 0.1,
-          "maximum": 86400,
           "default": null
         },
         {
@@ -320,20 +335,20 @@
           "type": "string",
           "required": false,
           "description_fr": "Nouvelle piste du Montage.",
+          "default": null,
           "values": [
             "V1",
             "V2",
             "V3",
             "A1",
             "A2"
-          ],
-          "default": null
+          ]
         },
         {
           "name": "params",
           "type": "object",
           "required": false,
-          "description_fr": "Paramètres libres de l'élément (couleur, easing, effet…), fusionnés avec ceux existants.",
+          "description_fr": "Paramètres de l'élément, fusionnés avec ceux existants. Clés lot 3 validées strictement : filter (aucun/vivid/chaud/froid/mono), captionStyle, cues [{start,end,text}] exportables SRT/VTT, chromaKey, mask, sticker animé, keyframes Motion [{time,x,y,scale,opacity,rotation,easing}] courbe par segment. Clé wave35 typée procédurale locale étiquetée : {kind refraction/rigging3d/fluid/smoke/fire/camera_track/scene_reconstruct/render_distributed/preview3d/prores_raw/cineform/mpeg4_part2, ...} rendue/per",
           "default": null
         },
         {
@@ -341,7 +356,6 @@
           "type": "string",
           "required": true,
           "description_fr": "Clé unique de cette écriture : réutilise exactement la même en cas de réessai pour ne pas créer de doublon.",
-          "max_length": 256,
           "default": null
         },
         {
@@ -349,7 +363,6 @@
           "type": "string",
           "required": false,
           "description_fr": "Identifiant de demande d'approbation reçu au premier appel ; réappelle avec les mêmes paramètres après approbation humaine dans YourCut.",
-          "max_length": 128,
           "default": null
         }
       ],
@@ -385,7 +398,6 @@
           "type": "string",
           "required": true,
           "description_fr": "Identifiant du clip à supprimer.",
-          "max_length": 128,
           "default": null
         },
         {
@@ -393,7 +405,6 @@
           "type": "string",
           "required": true,
           "description_fr": "Clé unique de cette écriture : réutilise exactement la même en cas de réessai pour ne pas créer de doublon.",
-          "max_length": 256,
           "default": null
         },
         {
@@ -401,7 +412,6 @@
           "type": "string",
           "required": false,
           "description_fr": "Identifiant de demande d'approbation reçu au premier appel ; réappelle avec les mêmes paramètres après approbation humaine dans YourCut.",
-          "max_length": 128,
           "default": null
         }
       ],
@@ -437,6 +447,7 @@
           "type": "string",
           "required": false,
           "description_fr": "Ne lister que les templates de ce mode (optionnel).",
+          "default": null,
           "values": [
             "montage",
             "animation",
@@ -445,8 +456,43 @@
             "vfx",
             "capcut",
             "motion"
-          ],
-          "default": null
+          ]
+        },
+        {
+          "name": "genre",
+          "type": "string",
+          "required": false,
+          "description_fr": "Modèle(s) de projet production à lister (optionnel).",
+          "default": null,
+          "values": [
+            "all",
+            "long_metrage",
+            "documentaire",
+            "serie",
+            "publicite",
+            "clip_musical",
+            "emission_tv",
+            "journal_tv",
+            "sport",
+            "spectacle",
+            "multicam"
+          ]
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "required": false,
+          "description_fr": "element = template un clip ; sequence = modèle de séquence multi-clips (id 39) ; lot 39 : intro/outro/transition/animation réutilisables, workflow modèles de workflows ; absent = element+sequence.",
+          "default": null,
+          "values": [
+            "element",
+            "sequence",
+            "intro",
+            "outro",
+            "transition",
+            "animation",
+            "workflow"
+          ]
         }
       ],
       "cli_command": "yourcut template unified_list --args '{}'",
@@ -478,19 +524,36 @@
         {
           "name": "template_id",
           "type": "string",
-          "required": true,
-          "description_fr": "Identifiant du template unifié (voir yourcut.template_unified_list).",
-          "values": [
-            "titre-royal",
-            "short-hook",
-            "short-chroma",
-            "motion-logo",
-            "motion-trajectoire",
-            "miniature",
-            "vfx-particules",
-            "sound-beat",
-            "montage-intro"
-          ],
+          "required": false,
+          "description_fr": "Identifiant du template unifié intégré ou personnalisé (voir yourcut.template_unified_list).",
+          "default": null
+        },
+        {
+          "name": "workflow_id",
+          "type": "string",
+          "required": false,
+          "description_fr": "Modèle de workflow lot 39 (voir template_unified_list kind=workflow).",
+          "default": null
+        },
+        {
+          "name": "marketplace_item_id",
+          "type": "string",
+          "required": false,
+          "description_fr": "Template marketplace local (type=modele).",
+          "default": null
+        },
+        {
+          "name": "reuse_clip_id",
+          "type": "string",
+          "required": false,
+          "description_fr": "Clip existant à réutiliser (intro/outro/transition/animation).",
+          "default": null
+        },
+        {
+          "name": "reuse_template_id",
+          "type": "string",
+          "required": false,
+          "description_fr": "Template réutilisable intro/outro/transition/animation (lot 39).",
           "default": null
         },
         {
@@ -498,7 +561,6 @@
           "type": "string",
           "required": false,
           "description_fr": "Titre du brouillon (défaut : nom du template).",
-          "max_length": 200,
           "default": null
         },
         {
@@ -506,7 +568,6 @@
           "type": "string",
           "required": false,
           "description_fr": "Texte modifié (défaut : texte du template).",
-          "max_length": 2000,
           "default": null
         },
         {
@@ -514,15 +575,13 @@
           "type": "number",
           "required": false,
           "description_fr": "Durée en secondes (défaut : durée du template).",
-          "minimum": 0.1,
-          "maximum": 86400,
           "default": null
         },
         {
           "name": "params",
           "type": "object",
           "required": false,
-          "description_fr": "Paramètres libres de l'élément (couleur, easing, effet…), fusionnés avec ceux existants.",
+          "description_fr": "Paramètres de l'élément, fusionnés avec ceux existants. Clés lot 3 validées strictement : filter (aucun/vivid/chaud/froid/mono), captionStyle, cues [{start,end,text}] exportables SRT/VTT, chromaKey, mask, sticker animé, keyframes Motion [{time,x,y,scale,opacity,rotation,easing}] courbe par segment. Clé wave35 typée procédurale locale étiquetée : {kind refraction/rigging3d/fluid/smoke/fire/camera_track/scene_reconstruct/render_distributed/preview3d/prores_raw/cineform/mpeg4_part2, ...} rendue/per",
           "default": null
         }
       ],
@@ -555,19 +614,50 @@
         {
           "name": "template_id",
           "type": "string",
-          "required": true,
-          "description_fr": "Identifiant du template unifié (voir yourcut.template_unified_list).",
-          "values": [
-            "titre-royal",
-            "short-hook",
-            "short-chroma",
-            "motion-logo",
-            "motion-trajectoire",
-            "miniature",
-            "vfx-particules",
-            "sound-beat",
-            "montage-intro"
-          ],
+          "required": false,
+          "description_fr": "Identifiant du template unifié intégré ou personnalisé (voir yourcut.template_unified_list).",
+          "default": null
+        },
+        {
+          "name": "workflow_id",
+          "type": "string",
+          "required": false,
+          "description_fr": "Workflow lot 39 : clips des étapes + checklist persistée.",
+          "default": null
+        },
+        {
+          "name": "marketplace_item_id",
+          "type": "string",
+          "required": false,
+          "description_fr": "Template marketplace à installer et poser au Montage (lot 39 id 1320).",
+          "default": null
+        },
+        {
+          "name": "reuse_clip_id",
+          "type": "string",
+          "required": false,
+          "description_fr": "Clip existant à réutiliser.",
+          "default": null
+        },
+        {
+          "name": "reuse_template_id",
+          "type": "string",
+          "required": false,
+          "description_fr": "Intro/outro/transition/animation réutilisable (lot 39).",
+          "default": null
+        },
+        {
+          "name": "series_episodes",
+          "type": "integer",
+          "required": false,
+          "description_fr": "Productions en série : répéter pour N épisodes.",
+          "default": null
+        },
+        {
+          "name": "episode_titles",
+          "type": "array",
+          "required": false,
+          "description_fr": "Titres des épisodes.",
           "default": null
         },
         {
@@ -575,7 +665,6 @@
           "type": "string",
           "required": false,
           "description_fr": "Titre du clip créé (défaut : nom du template).",
-          "max_length": 200,
           "default": null
         },
         {
@@ -583,7 +672,6 @@
           "type": "string",
           "required": false,
           "description_fr": "Texte modifié (défaut : texte du template).",
-          "max_length": 2000,
           "default": null
         },
         {
@@ -591,15 +679,20 @@
           "type": "number",
           "required": false,
           "description_fr": "Durée en secondes (défaut : durée du template).",
-          "minimum": 0.1,
-          "maximum": 86400,
           "default": null
         },
         {
           "name": "params",
           "type": "object",
           "required": false,
-          "description_fr": "Paramètres libres de l'élément (couleur, easing, effet…), fusionnés avec ceux existants.",
+          "description_fr": "Paramètres de l'élément, fusionnés avec ceux existants. Clés lot 3 validées strictement : filter (aucun/vivid/chaud/froid/mono), captionStyle, cues [{start,end,text}] exportables SRT/VTT, chromaKey, mask, sticker animé, keyframes Motion [{time,x,y,scale,opacity,rotation,easing}] courbe par segment. Clé wave35 typée procédurale locale étiquetée : {kind refraction/rigging3d/fluid/smoke/fire/camera_track/scene_reconstruct/render_distributed/preview3d/prores_raw/cineform/mpeg4_part2, ...} rendue/per",
+          "default": null
+        },
+        {
+          "name": "custom_template",
+          "type": "object",
+          "required": false,
+          "description_fr": "Template personnalisé (726/727) : {action create/edit, template_id (requis en edit, optionnel en create), name, mode, category, text, params, add_to_montage bool}. Persisté/versionné dans le projet unifié ; les templates intégrés sont en lecture seule.",
           "default": null
         },
         {
@@ -607,7 +700,6 @@
           "type": "string",
           "required": true,
           "description_fr": "Clé unique de cette écriture : réutilise exactement la même en cas de réessai pour ne pas créer de doublon.",
-          "max_length": 256,
           "default": null
         },
         {
@@ -615,7 +707,6 @@
           "type": "string",
           "required": false,
           "description_fr": "Identifiant de demande d'approbation reçu au premier appel ; réappelle avec les mêmes paramètres après approbation humaine dans YourCut.",
-          "max_length": 128,
           "default": null
         }
       ],
@@ -651,6 +742,7 @@
           "type": "string",
           "required": false,
           "description_fr": "Mode dont décrire l'export (défaut : mode actif du projet unifié).",
+          "default": null,
           "values": [
             "montage",
             "animation",
@@ -659,8 +751,19 @@
             "vfx",
             "capcut",
             "motion"
-          ],
-          "default": null
+          ]
+        },
+        {
+          "name": "format",
+          "type": "string",
+          "required": false,
+          "description_fr": "Ne décrire que ce format wave35 (optionnel).",
+          "default": null,
+          "values": [
+            "cineform",
+            "mpeg4_part2",
+            "prores_raw"
+          ]
         }
       ],
       "cli_command": "yourcut export format_list --args '{}'",
@@ -1230,6 +1333,48 @@
           "default": null
         },
         {
+          "name": "metadata_query",
+          "type": "string",
+          "required": false,
+          "description_fr": "Recherche dans les métadonnées de production/éditoriales (client, scène, plan, mots-clés…), sans accents ni casse.",
+          "default": null
+        },
+        {
+          "name": "dominant_color",
+          "type": "string",
+          "required": false,
+          "description_fr": "Recherche par couleur dominante mesurée à l'import (#RRGGBB) ; résultats triés par distance croissante, color_distance renvoyée.",
+          "default": null
+        },
+        {
+          "name": "color_tolerance",
+          "type": "integer",
+          "required": false,
+          "description_fr": "Distance RGB maximale acceptée pour dominant_color (défaut 60).",
+          "default": 60
+        },
+        {
+          "name": "shared_with",
+          "type": "string",
+          "required": false,
+          "description_fr": "Lot 39 : médias partagés avec ce membre.",
+          "default": null
+        },
+        {
+          "name": "library_id",
+          "type": "string",
+          "required": false,
+          "description_fr": "Lot 39 : médias de cette bibliothèque centralisée.",
+          "default": null
+        },
+        {
+          "name": "volume_id",
+          "type": "string",
+          "required": false,
+          "description_fr": "Lot 39 : médias sur ce volume de stockage.",
+          "default": null
+        },
+        {
           "name": "sort_by",
           "type": "string",
           "required": false,
@@ -1300,9 +1445,238 @@
         {
           "name": "asset_id",
           "type": "string",
-          "required": true,
+          "required": false,
           "description_fr": "Identifiant du média (voir yourcut.asset_list).",
           "default": null
+        },
+        {
+          "name": "action",
+          "type": "string",
+          "required": false,
+          "description_fr": "Action médias : organize, audio_playback, temp_cleanup, collect ou consolidate.",
+          "default": "organize",
+          "values": [
+            "organize",
+            "audio_playback",
+            "temp_cleanup",
+            "collect",
+            "consolidate",
+            "share_set",
+            "library_create",
+            "library_add",
+            "library_sync",
+            "volume_create",
+            "volume_assign",
+            "auto_move",
+            "relocalise",
+            "location_history",
+            "qa_correction_apply",
+            "qa_correction_revert",
+            "time_log",
+            "dam_sync",
+            "production_sync",
+            "external_library_sync"
+          ]
+        },
+        {
+          "name": "start_ms",
+          "type": "integer",
+          "required": false,
+          "description_fr": "Début du segment audio à lire (ms).",
+          "default": 0
+        },
+        {
+          "name": "duration_ms",
+          "type": "integer",
+          "required": false,
+          "description_fr": "Durée du segment audio décodé (ms, 100 à 60000).",
+          "default": 10000
+        },
+        {
+          "name": "older_than_days",
+          "type": "integer",
+          "required": false,
+          "description_fr": "Nettoyage : âge minimum des temporaires supprimés (0 = tous les temporaires confinés).",
+          "default": 7
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "description_fr": "Nom du dossier collect/consolidate (défaut : nom de l'action) ; jamais d'écrasement d'un manifeste différent.",
+          "default": null
+        },
+        {
+          "name": "exclude_unused",
+          "type": "boolean",
+          "required": false,
+          "description_fr": "collect : exclure les médias inutilisés dans les clips.",
+          "default": false
+        },
+        {
+          "name": "include_proxies",
+          "type": "boolean",
+          "required": false,
+          "description_fr": "collect/consolidate : copier aussi les proxies frais et en ligne.",
+          "default": false
+        },
+        {
+          "name": "handles_ms",
+          "type": "integer",
+          "required": false,
+          "description_fr": "consolidate : marge avant/après chaque clip consignée au manifeste (ms).",
+          "default": 1000
+        },
+        {
+          "name": "shared_with",
+          "type": "array",
+          "required": false,
+          "description_fr": "Partage du média [{member_id, role viewer/commenter/editor/admin}].",
+          "default": null
+        },
+        {
+          "name": "visibility",
+          "type": "string",
+          "required": false,
+          "description_fr": "Visibilité du média partagé.",
+          "default": null,
+          "values": [
+            "private",
+            "project",
+            "shared"
+          ]
+        },
+        {
+          "name": "library_id",
+          "type": "string",
+          "required": false,
+          "description_fr": "Bibliothèque centralisée (id simple).",
+          "default": null
+        },
+        {
+          "name": "library_name",
+          "type": "string",
+          "required": false,
+          "description_fr": "Nom de la bibliothèque à créer.",
+          "default": null
+        },
+        {
+          "name": "volume_id",
+          "type": "string",
+          "required": false,
+          "description_fr": "Volume de stockage (id simple).",
+          "default": null
+        },
+        {
+          "name": "volume_name",
+          "type": "string",
+          "required": false,
+          "description_fr": "Nom du volume à créer.",
+          "default": null
+        },
+        {
+          "name": "quota_bytes",
+          "type": "integer",
+          "required": false,
+          "description_fr": "Quota du volume en octets.",
+          "default": null
+        },
+        {
+          "name": "rule_kind",
+          "type": "string",
+          "required": false,
+          "description_fr": "Déplacement auto : type de média visé.",
+          "default": null,
+          "values": [
+            "video",
+            "audio",
+            "image",
+            "texte",
+            "lut",
+            "police"
+          ]
+        },
+        {
+          "name": "rule_folder",
+          "type": "string",
+          "required": false,
+          "description_fr": "Déplacement auto : dossier visé.",
+          "default": null
+        },
+        {
+          "name": "correction_kind",
+          "type": "string",
+          "required": false,
+          "description_fr": "Correction automatique réversible.",
+          "default": null,
+          "values": [
+            "trim_metadata",
+            "clamp_ratings",
+            "relink_missing_by_hash",
+            "clear_stale_proxy",
+            "all"
+          ]
+        },
+        {
+          "name": "correction_id",
+          "type": "string",
+          "required": false,
+          "description_fr": "Correction à annuler.",
+          "default": null
+        },
+        {
+          "name": "minutes",
+          "type": "number",
+          "required": false,
+          "description_fr": "Temps de montage à journaliser (minutes).",
+          "default": null
+        },
+        {
+          "name": "activity",
+          "type": "string",
+          "required": false,
+          "description_fr": "Activité de montage journalisée.",
+          "default": null
+        },
+        {
+          "name": "session_id",
+          "type": "string",
+          "required": false,
+          "description_fr": "Session de montage.",
+          "default": null
+        },
+        {
+          "name": "dam_id",
+          "type": "string",
+          "required": false,
+          "description_fr": "DAM local confiné à synchroniser.",
+          "default": null
+        },
+        {
+          "name": "production_id",
+          "type": "string",
+          "required": false,
+          "description_fr": "Production locale à synchroniser.",
+          "default": null
+        },
+        {
+          "name": "external_library_id",
+          "type": "string",
+          "required": false,
+          "description_fr": "Bibliothèque externe (dossier hôte configuré).",
+          "default": null
+        },
+        {
+          "name": "direction",
+          "type": "string",
+          "required": false,
+          "description_fr": "Sens de synchronisation.",
+          "default": null,
+          "values": [
+            "both",
+            "export",
+            "import"
+          ]
         },
         {
           "name": "folder",
@@ -1351,6 +1725,41 @@
           "type": "integer|null",
           "required": false,
           "description_fr": "Position dans le tri personnalisé (null = pas de position).",
+          "default": null
+        },
+        {
+          "name": "production_metadata",
+          "type": "object",
+          "required": false,
+          "description_fr": "Métadonnées de production (fusionnées ; chaîne vide = effacer le champ) : production_title, client, director, shoot_date, location, rights.",
+          "default": null
+        },
+        {
+          "name": "editorial_metadata",
+          "type": "object",
+          "required": false,
+          "description_fr": "Métadonnées éditoriales (fusionnées ; chaîne vide = effacer) : scene, shot, take, description, log_note, keywords.",
+          "default": null
+        },
+        {
+          "name": "hires_asset_id",
+          "type": "string|null",
+          "required": false,
+          "description_fr": "Asset haute résolution lié à cet original (palier hires, dimensions >= original mesurées) ; null = retirer le lien.",
+          "default": null
+        },
+        {
+          "name": "production",
+          "type": "object",
+          "required": false,
+          "description_fr": "Production du projet (remplace par clé) : {genre: long_metrage|documentaire|serie|publicite|clip_musical|emission_tv|journal_tv|sport|spectacle|multicam, genre_options:{season,episode,duration_target_s,loudness_lufs,fps,ratio,tempo_bpm,scorebug:{home,away,home_score,away_score,clock_s},replay_markers_ms,stage_angles,sources,declinaisons}, shooting_log:[{scene,shot,take_no,status:ok|circled|reject|ng|hold,asset_id,note,camera,lens_mm}], script_text (Fountain INT./EXT.), takes:[{scene,shot,take_no",
+          "default": null
+        },
+        {
+          "name": "graphic_pack",
+          "type": "object",
+          "required": false,
+          "description_fr": "Pack graphique (729 import / 730 export), exclusif de l'organisation d'un média : import exige name, author, licence et asset_ids de médias déjà dans le projet ; export écrit le zip du pack dans le bundle et renvoie son sha256.",
           "default": null
         },
         {
@@ -1430,6 +1839,20 @@
           "required": false,
           "description_fr": "Nombre maximum de clips détaillés renvoyés.",
           "default": 200
+        },
+        {
+          "name": "animation_sample",
+          "type": "object",
+          "required": false,
+          "description_fr": "Animation à échantillonner : kind + times_ms (1 à 32 temps en ms). color/mask/light/depth : keyframes [{at_ms, value, interpolation}] (couleur #RRGGBB, masque {cx,cy,radius,feather,opacity,expansion,mode}, lumière {intensity,color,cone_deg,x,y}, profondeur {z,focus_z} ou nombre z). procedural : {waveform sine/noise/bounce/pulse, amplitude, frequency_hz, seed, offset}. expression : formule sûre en time/t/frame (sin, cos, clamp, lerp…). script : steps [{property, expression}] déclaratifs. particle",
+          "default": null
+        },
+        {
+          "name": "production",
+          "type": "object",
+          "required": false,
+          "description_fr": "Requête production (lecture) : {view: all|genre|shooting_log|script|takes|best_takes|archive|supports|monitoring_lut|intl_audio|variants|immersive|catalogue|broadcast_gate|conform|sync, sync_asset_ids:[asset_id, ...] (sync rushes forme d'onde réelle), sync_sources:[{asset_id,recorder_id,source_tc_ms,drift_ppm,duration_ms}] (timecode externe + enregistreurs), ltc_asset_id + ltc_fps (décodage LTC réel), conform_format: edl|xml + conform_text (plan de conformation), broadcast_gate:{loudness_lufs,tr",
+          "default": null
         }
       ],
       "cli_command": "yourcut timeline analyze --args '{}'",
@@ -1636,6 +2059,707 @@
         "resultat": "Appels MCP réels approuvés : rôles admin/editor/viewer posés et relus, permissions vérifiées (admin oui, editor edit oui/admin non, viewer read oui/edit non), 3 commentaires projet/clip/timecode relus, 2 revues créées et approuvées. Local appareil, non testé tablette ni multi-comptes."
       },
       "licence_provenance": "Code propre YourCut, aucun code tiers repris.",
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave50.w02.workspace",
+      "parameters_scope": "mcp_tool.params",
+      "mode": "transverse",
+      "description_fr": "Vague50 w02 : espace de travail persistant (fenêtres/espaces/panneaux/modes/raccourcis/préférences) via workspace_get/set, métadonnées production/éditoriales et paliers médias, templates personnalisés 726/727 et procédural wave35 étiqueté. Limite : état local persisté, aucun rendu de fenêtre OS ; moteurs séparés wave42 refusés typés non promouvables.",
+      "code_paths": [
+        "yourcut/mcp/workspace_tools.py",
+        "yourcut/mcp/wave35_procedural.py",
+        "yourcut/mcp/tests/test_lot_wave02.py"
+      ],
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": false,
+          "description_fr": "Projet affiché dans la fenêtre (optionnel, doit exister).",
+          "default": null
+        },
+        {
+          "name": "action",
+          "type": "string",
+          "required": true,
+          "description_fr": "Action à appliquer (voir description).",
+          "default": null,
+          "values": [
+            "window_open",
+            "window_close",
+            "window_focus",
+            "workspace_create",
+            "workspace_update",
+            "workspace_duplicate",
+            "workspace_delete",
+            "workspace_activate",
+            "panel_update",
+            "panel_resize",
+            "panel_detach",
+            "panel_dock",
+            "mode_set",
+            "shortcut_set",
+            "shortcut_reset",
+            "preferences_update",
+            "preferences_reset"
+          ]
+        }
+      ],
+      "cli_command": "yourcut workspace set --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.workspace_set",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-27",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_lot_wave02 yourcut.mcp.tests.test_lot_wave23 yourcut.mcp.tests.test_lot_wave35",
+        "resultat": "Appels MCP réels (McpServer.handle, approbations locales) dans l'intégration vague50, état/fichiers relus ou mesurés ; non testé tablette/appareil réel."
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum) ; clean-room, aucun code CapCraft/Concat (AGPL) ni AbsentMotion copié dans ce lot.",
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave50.w03.import",
+      "parameters_scope": "mcp_tool.params",
+      "mode": "montage",
+      "description_fr": "Vague50 w03 : import image/séquence d'images assemblée, transition et modèle graphique JSON validés, AAF premier niveau parsé et relinké (essence non extraite, OMF refusé), couleur dominante mesurée cherchable.",
+      "code_paths": [
+        "yourcut/mcp/asset_import.py",
+        "yourcut/core/aaf_import.py",
+        "yourcut/mcp/tests/test_lot_wave03.py"
+      ],
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Paramètre project_id de yourcut.asset_import.",
+          "default": null
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": false,
+          "description_fr": "Paramètre asset_id de yourcut.asset_import.",
+          "default": null
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "required": false,
+          "description_fr": "Paramètre kind de yourcut.asset_import.",
+          "default": null,
+          "values": [
+            "video",
+            "audio",
+            "image",
+            "texte",
+            "lut",
+            "police",
+            "transition",
+            "modele"
+          ]
+        },
+        {
+          "name": "sha256",
+          "type": "string",
+          "required": false,
+          "description_fr": "Paramètre sha256 de yourcut.asset_import.",
+          "default": null
+        }
+      ],
+      "cli_command": "yourcut asset import --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.asset_import",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-27",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_lot_wave03",
+        "resultat": "Appels MCP réels (McpServer.handle, approbations locales) dans l'intégration vague50, état/fichiers relus ou mesurés ; non testé tablette/appareil réel."
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum) ; clean-room, aucun code CapCraft/Concat (AGPL) ni AbsentMotion copié dans ce lot.",
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave50.w04.medias",
+      "parameters_scope": "mcp_tool.params",
+      "mode": "montage",
+      "description_fr": "Vague50 w04 : lecture audio, nettoyage temporaires confinés, collect/consolidate vérifiés par hash, auto_proxy à l'import, paliers proxy/original/hires/auto ; wave32 texte/couleur/audio/stock/captions/cutaway. Limite : traduction dictionnaire fermé local.",
+      "code_paths": [
+        "yourcut/mcp/media_tools.py",
+        "yourcut/mcp/asset_proxy.py",
+        "yourcut/mcp/tests/test_lot_wave04.py"
+      ],
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Identifiant du projet YourCut (voir yourcut.project_list).",
+          "default": null
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": false,
+          "description_fr": "Identifiant du média (voir yourcut.asset_list).",
+          "default": null
+        },
+        {
+          "name": "action",
+          "type": "string",
+          "required": false,
+          "description_fr": "Action médias : organize, audio_playback, temp_cleanup, collect ou consolidate.",
+          "default": "organize",
+          "values": [
+            "organize",
+            "audio_playback",
+            "temp_cleanup",
+            "collect",
+            "consolidate",
+            "share_set",
+            "library_create",
+            "library_add",
+            "library_sync",
+            "volume_create",
+            "volume_assign",
+            "auto_move",
+            "relocalise",
+            "location_history",
+            "qa_correction_apply",
+            "qa_correction_revert",
+            "time_log",
+            "dam_sync",
+            "production_sync",
+            "external_library_sync"
+          ]
+        }
+      ],
+      "cli_command": "yourcut media organize --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.media_organize",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-27",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_lot_wave04 yourcut.mcp.tests.test_lot_wave32",
+        "resultat": "Appels MCP réels (McpServer.handle, approbations locales) dans l'intégration vague50, état/fichiers relus ou mesurés ; non testé tablette/appareil réel."
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum) ; clean-room, aucun code CapCraft/Concat (AGPL) ni AbsentMotion copié dans ce lot.",
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave50.w06.timeline_sync",
+      "parameters_scope": "mcp_tool.params",
+      "mode": "montage",
+      "description_fr": "Vague50 w06 : timeline sync/multicam IDs 150-162 (snap, verrou, liaison, sync in/out/marqueur, timecode, forme d'onde, multicam) via timeline_sync_update, état relu.",
+      "code_paths": [
+        "yourcut/mcp/timeline_sync_tools.py",
+        "yourcut/mcp/tests/test_lot_wave06.py"
+      ],
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Identifiant du projet (yourcut.project_list).",
+          "default": null
+        },
+        {
+          "name": "action",
+          "type": "string",
+          "required": true,
+          "description_fr": "snap_set/snap_clip (magnétique), track_lock_set, track_enabled_set, clip_link/clip_unlink, clip_synchronize, multicam_edit, multicam_switch_angle.",
+          "default": null,
+          "values": [
+            "snap_set",
+            "snap_clip",
+            "track_lock_set",
+            "track_enabled_set",
+            "clip_link",
+            "clip_unlink",
+            "clip_synchronize",
+            "multicam_edit",
+            "multicam_switch_angle"
+          ]
+        }
+      ],
+      "cli_command": "yourcut timeline sync_update --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.timeline_sync_update",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-27",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_lot_wave06",
+        "resultat": "Appels MCP réels (McpServer.handle, approbations locales) dans l'intégration vague50, état/fichiers relus ou mesurés ; non testé tablette/appareil réel."
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum) ; clean-room, aucun code CapCraft/Concat (AGPL) ni AbsentMotion copié dans ce lot.",
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave50.w07.transform",
+      "parameters_scope": "mcp_tool.params",
+      "mode": "montage",
+      "description_fr": "Vague50 w07 : transformation scale_position (ancrage, pivot, warp, perspective, 3D, fusion, PIP, écran partagé) prouvée pixel ; stabilize_advanced vidstab 686, miniature 910 et conversion batch 1011. Autres moteurs séparés refusés typés non promouvables.",
+      "code_paths": [
+        "yourcut/core/operations.py",
+        "yourcut/mcp/jobs_render.py",
+        "yourcut/mcp/tests/test_lot_wave07_transform.py"
+      ],
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Paramètre project_id de yourcut.effect_add.",
+          "default": null
+        },
+        {
+          "name": "clip_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Paramètre clip_id de yourcut.effect_add.",
+          "default": null
+        }
+      ],
+      "cli_command": "yourcut effect add --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.effect_add",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-27",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_lot_wave07_transform yourcut.mcp.tests.test_lot_wave44_moteur_separe yourcut.mcp.tests.test_lot_wave50_moteur_separe",
+        "resultat": "Appels MCP réels (McpServer.handle, approbations locales) dans l'intégration vague50, état/fichiers relus ou mesurés ; non testé tablette/appareil réel."
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum) ; clean-room, aucun code CapCraft/Concat (AGPL) ni AbsentMotion copié dans ce lot.",
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave50.w08.automation",
+      "parameters_scope": "mcp_tool.params",
+      "mode": "transverse",
+      "description_fr": "Vague50 w08 : automatisation locale (raccourcis, organisation planifiée, sauvegardes, tâches, déclencheurs, workflows, journal) 7 outils, QC/droits wave26 et export/publication locale wave36 (paquets locaux, aucune publication externe). Limites : exécution soumise à approbation, pas de planificateur système.",
+      "code_paths": [
+        "yourcut/mcp/extra_tools.py",
+        "yourcut/mcp/tests/test_lot_wave21.py"
+      ],
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Identifiant du projet YourCut (voir yourcut.project_list).",
+          "default": null
+        }
+      ],
+      "cli_command": "yourcut automation log_list --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.automation_log_list",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-27",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_lot_wave21 yourcut.mcp.tests.test_lot_wave26 yourcut.mcp.tests.test_lot_wave36",
+        "resultat": "Appels MCP réels (McpServer.handle, approbations locales) dans l'intégration vague50, état/fichiers relus ou mesurés ; non testé tablette/appareil réel."
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum) ; clean-room, aucun code CapCraft/Concat (AGPL) ni AbsentMotion copié dans ce lot.",
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave50.w09.compositing",
+      "parameters_scope": "mcp_tool.params",
+      "mode": "montage",
+      "description_fr": "Vague50 w09 : compositing multicouche/par calques, précomposition, imbriqué, fusion, matte personne/objet par clé chroma fond uni uniquement (319/320, pas de modèle SAM), shape_morph, élément 3D, suivi caméra NCC, prouvés pixel.",
+      "code_paths": [
+        "yourcut/mcp/compositing.py",
+        "yourcut/mcp/jobs_render.py",
+        "yourcut/mcp/tests/test_lot_wave09_compositing.py"
+      ],
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Paramètre project_id de yourcut.effect_add.",
+          "default": null
+        },
+        {
+          "name": "clip_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Paramètre clip_id de yourcut.effect_add.",
+          "default": null
+        }
+      ],
+      "cli_command": "yourcut effect add --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.effect_add",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-27",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_lot_wave09_compositing",
+        "resultat": "Appels MCP réels (McpServer.handle, approbations locales) dans l'intégration vague50, état/fichiers relus ou mesurés ; non testé tablette/appareil réel."
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum) ; clean-room, aucun code CapCraft/Concat (AGPL) ni AbsentMotion copié dans ce lot.",
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave50.w10.production",
+      "parameters_scope": "mcp_tool.params",
+      "mode": "montage",
+      "description_fr": "Vague50 w10 : animation couleur/masque posée et rendue, collaboration locale wave27, production wave38 (genres, tournage, conformation EDL/XML, immersif 360 état/rendu local), rendus ffmpeg wave45 (H.264/HEVC/AV1/OGG/Opus/AC-3/MP4). Limites : collaboration locale sans sync multi-comptes, NAS/casque VR/GPU non testés.",
+      "code_paths": [
+        "yourcut/mcp/media_tools.py",
+        "yourcut/mcp/production_ops.py",
+        "yourcut/mcp/tests/test_lot_wave38_production.py"
+      ],
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Identifiant du projet YourCut (voir yourcut.project_list).",
+          "default": null
+        },
+        {
+          "name": "production",
+          "type": "object",
+          "required": false,
+          "description_fr": "Production du projet (remplace par clé) : {genre: long_metrage|documentaire|serie|publicite|clip_musical|emission_tv|journal_tv|sport|spectacle|multicam, genre_options:{season,episode,duration_target_s,loudness_lufs,fps,ratio,tempo_bpm,scorebug:{home,away,home_score,away_score,clock_s},replay_marker",
+          "default": null
+        }
+      ],
+      "cli_command": "yourcut media organize --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.media_organize",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-27",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_lot_wave10_animation yourcut.mcp.tests.test_lot_wave27_collab_perf yourcut.mcp.tests.test_lot_wave38_production yourcut.mcp.tests.test_lot_wave45_moteur_separe",
+        "resultat": "Appels MCP réels (McpServer.handle, approbations locales) dans l'intégration vague50, état/fichiers relus ou mesurés ; non testé tablette/appareil réel."
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum) ; clean-room, aucun code CapCraft/Concat (AGPL) ni AbsentMotion copié dans ce lot.",
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave50.w12.texte_couleur_audio",
+      "parameters_scope": "mcp_tool.params",
+      "mode": "montage",
+      "description_fr": "Vague50 w12 : préréglages texte, suivi de correction couleur, versions d'étalonnage, sync A/V mesurée, 8 outils. Limite : aucun micro sur cet appareil, enregistrement vocal/multipiste 482/484 non promus (source synthétique étiquetée seulement).",
+      "code_paths": [
+        "yourcut/mcp/extra_tools.py",
+        "yourcut/mcp/tests/test_lot_wave12.py"
+      ],
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Identifiant du projet YourCut (voir yourcut.project_list).",
+          "default": null
+        }
+      ],
+      "cli_command": "yourcut text preset_save --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.text_preset_save",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-27",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_lot_wave12",
+        "resultat": "Appels MCP réels (McpServer.handle, approbations locales) dans l'intégration vague50, état/fichiers relus ou mesurés ; non testé tablette/appareil réel."
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum) ; clean-room, aucun code CapCraft/Concat (AGPL) ni AbsentMotion copié dans ce lot.",
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave50.w13.transcription_ui",
+      "parameters_scope": "mcp_tool.params",
+      "mode": "montage",
+      "description_fr": "Vague50 w13 : transcription/monitoring par opérations (segments fournis, pas d'ASR/diarisation), interface ui wave22 et sécurité/accessibilité wave28 via mode_set, animation/texte wave31 rendu PNG mesuré. Limites : plateformes/lecteur d'écran réels non testés.",
+      "code_paths": [
+        "yourcut/mcp/transcript_tools.py",
+        "yourcut/mcp/modes_tools.py",
+        "yourcut/mcp/tests/test_lot_wave13_transcription.py"
+      ],
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Identifiant du projet YourCut.",
+          "default": null
+        },
+        {
+          "name": "operation",
+          "type": "string",
+          "required": true,
+          "description_fr": "Opération transcription/monitoring.",
+          "default": null,
+          "values": [
+            "monitoring_configure",
+            "speaker_separate",
+            "speaker_changes",
+            "transcript_sync",
+            "text_edit",
+            "montage",
+            "search",
+            "translate_manual"
+          ]
+        }
+      ],
+      "cli_command": "yourcut transcript update --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.transcript_update",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-27",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_lot_wave13_transcription yourcut.mcp.tests.test_lot_wave22_ui yourcut.mcp.tests.test_lot_wave28_securite_a11y_plateformes yourcut.mcp.tests.test_lot_wave31_animation_texte",
+        "resultat": "Appels MCP réels (McpServer.handle, approbations locales) dans l'intégration vague50, état/fichiers relus ou mesurés ; non testé tablette/appareil réel."
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum) ; clean-room, aucun code CapCraft/Concat (AGPL) ni AbsentMotion copié dans ce lot.",
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave50.w14.export",
+      "parameters_scope": "mcp_tool.params",
+      "mode": "montage",
+      "description_fr": "Vague50 w14 : export ASS, sous-titres incrustés, assistant montage, BT.2020, MOV ProRes, GIF, projet ZIP, filigrane, IA locale déterministe wave33. Non promus : 830 HDR partiel, 843 AAF partiel, moteurs vision wave43 refusés/non promouvables.",
+      "code_paths": [
+        "yourcut/mcp/registry_tools.py",
+        "yourcut/mcp/jobs_render.py",
+        "yourcut/mcp/tests/test_lot_wave14_export.py"
+      ],
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Paramètre project_id de yourcut.export_interchange.",
+          "default": null
+        },
+        {
+          "name": "format",
+          "type": "string",
+          "required": true,
+          "description_fr": "Paramètre format de yourcut.export_interchange.",
+          "default": null,
+          "values": [
+            "otio",
+            "edl",
+            "fcpxml",
+            "srt",
+            "vtt",
+            "ass",
+            "mp4_subtitles",
+            "aaf",
+            "project",
+            "cinema4d",
+            "unreal",
+            "project_mgmt",
+            "dam",
+            "production"
+          ]
+        }
+      ],
+      "cli_command": "yourcut export interchange --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.export_interchange",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-27",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_lot_wave14_export yourcut.mcp.tests.test_lot_wave33_ai_local",
+        "resultat": "Appels MCP réels (McpServer.handle, approbations locales) dans l'intégration vague50, état/fichiers relus ou mesurés ; non testé tablette/appareil réel."
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum) ; clean-room, aucun code CapCraft/Concat (AGPL) ni AbsentMotion copié dans ce lot.",
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave50.w15.generation_locale",
+      "parameters_scope": "mcp_tool.params",
+      "mode": "sound",
+      "description_fr": "Vague50 w15 : musique/bruitages procéduraux locaux, voix/narration formant locale anglaise, montage auto/transcript/hésitations/répétitions, bibliothèques procédurales wave34, rendu wave48. Non promu : 606 clonage sans consentement signé et runner hôte.",
+      "code_paths": [
+        "yourcut/mcp/registry_tools.py",
+        "yourcut/mcp/ai_generate_ops.py",
+        "yourcut/mcp/tests/test_lot_wave15.py"
+      ],
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Paramètre project_id de yourcut.voice_synthesize.",
+          "default": null
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "required": true,
+          "description_fr": "Paramètre text de yourcut.voice_synthesize.",
+          "default": null
+        },
+        {
+          "name": "voice_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Paramètre voice_id de yourcut.voice_synthesize.",
+          "default": null,
+          "values": [
+            "ff_siwis",
+            "af_heart",
+            "am_michael",
+            "am_adam",
+            "kal",
+            "kal16",
+            "awb",
+            "rms",
+            "slt"
+          ]
+        },
+        {
+          "name": "language",
+          "type": "string",
+          "required": true,
+          "description_fr": "Paramètre language de yourcut.voice_synthesize.",
+          "default": null
+        }
+      ],
+      "cli_command": "yourcut voice synthesize --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.voice_synthesize",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-27",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_lot_wave15 yourcut.mcp.tests.test_lot_wave34 yourcut.mcp.tests.test_lot_wave48",
+        "resultat": "Appels MCP réels (McpServer.handle, approbations locales) dans l'intégration vague50, état/fichiers relus ou mesurés ; non testé tablette/appareil réel."
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum) ; clean-room, aucun code CapCraft/Concat (AGPL) ni AbsentMotion copié dans ce lot.",
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave50.w17.bibliotheque",
+      "parameters_scope": "mcp_tool.params",
+      "mode": "transverse",
+      "description_fr": "Vague50 w17 : bibliothèque voix/scènes animées/licences/crédits/recherche/aperçu/favoris, packs graphiques import/export vérifiés hash, livraison/QC wave24 (MXF DNxHR, HDR Main10 mesuré, ProRes, international). Moteurs séparés wave41 et GPU wave47 refusés non promouvables.",
+      "code_paths": [
+        "yourcut/mcp/media_tools.py",
+        "yourcut/mcp/delivery_qc.py",
+        "yourcut/mcp/tests/test_lot_wave17_bibliotheque.py"
+      ],
+      "parameters": [
+        {
+          "name": "section",
+          "type": "string",
+          "required": true,
+          "description_fr": "Section de la bibliothèque à lister.",
+          "default": null,
+          "values": [
+            "voices",
+            "animated_scenes",
+            "graphic_packs",
+            "licences",
+            "credits",
+            "resources",
+            "preview",
+            "favorites"
+          ]
+        }
+      ],
+      "cli_command": "yourcut library list --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.library_list",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-27",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_lot_wave17_bibliotheque yourcut.mcp.tests.test_lot_wave24_livraison_qc",
+        "resultat": "Appels MCP réels (McpServer.handle, approbations locales) dans l'intégration vague50, état/fichiers relus ou mesurés ; non testé tablette/appareil réel."
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum) ; clean-room, aucun code CapCraft/Concat (AGPL) ni AbsentMotion copié dans ce lot.",
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave50.w18.scene3d_production",
+      "parameters_scope": "mcp_tool.params",
+      "mode": "vfx",
+      "description_fr": "Vague50 w18 : scène 3D logicielle + DNxHD/DNxHR 18 outils (rendus PNG comparés, ffprobe), layouts/profils/verrou/notes/modèles de séquences/import multiple/Illustrator/polices/URL sans réseau wave29, stockage/production wave39 et Lottie timeline local 1323. Limites : rasterizer logiciel, packages d'intégration locaux seulement, 1321/1322 Lottie non promus.",
+      "code_paths": [
+        "yourcut/mcp/scene3d_tools.py",
+        "yourcut/mcp/production_tools.py",
+        "yourcut/mcp/tests/test_lot_wave18.py"
+      ],
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Identifiant du projet YourCut (voir yourcut.project_list).",
+          "default": null
+        }
+      ],
+      "cli_command": "yourcut scene3d scene_get --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.scene3d_scene_get",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-27",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_lot_wave18 yourcut.mcp.tests.test_lot_wave29 yourcut.mcp.tests.test_lot_wave39",
+        "resultat": "Appels MCP réels (McpServer.handle, approbations locales) dans l'intégration vague50, état/fichiers relus ou mesurés ; non testé tablette/appareil réel."
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum) ; clean-room, aucun code CapCraft/Concat (AGPL) ni AbsentMotion copié dans ce lot.",
       "export": [
         "json projet"
       ]

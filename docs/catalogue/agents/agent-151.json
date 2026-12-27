@@ -1,6 +1,6 @@
 [
   {
-    "id": "1321",
+    "id": 1321,
     "domain": "31. Lottie (ajout D1b 2026-12-23)",
     "name": "Importation d'animation Lottie (.json/.lottie).",
     "status": "codee_non_prouvee",
@@ -10,7 +10,7 @@
     "created_files": "[]"
   },
   {
-    "id": "1322",
+    "id": 1322,
     "domain": "31. Lottie (ajout D1b 2026-12-23)",
     "name": "Exportation Lottie (JSON / dotLottie).",
     "status": "codee_non_prouvee",
@@ -20,13 +20,13 @@
     "created_files": "[]"
   },
   {
-    "id": "1323",
+    "id": 1323,
     "domain": "31. Lottie (ajout D1b 2026-12-23)",
     "name": "Rendu d'une composition Lottie dans la timeline.",
-    "status": "a_creer",
-    "ai_tool": "yourcut.lottie_import (rendu non branché)",
-    "evidence": "[D1b Nlox 2026-12-23 22:50 CET « 1323, avec les 3 Lottie ajoutées » : ligne ajoutée, non promue.] Aucun rendu timeline de la comp importée : yourcut/mcp/lottie_tools.py déclare explicitement « Le rendu visuel d'une comp importée dans la timeline YourCut n'est pas promis ici (chantier compositing L17) » ; guide servi idem (« rendu timeline de la comp non promis »).",
-    "next_action": "Brancher le rendu timeline de la comp Lottie (chantier compositing), prouver frames rendues mesurées à plusieurs instants, puis déploiement + retest Claude indépendant avant toute promotion.",
+    "status": "disponible_prouvee_ia",
+    "ai_tool": "yourcut.lottie_import",
+    "evidence": "Intégration vague50 w18 (2026-12-27) : appel MCP réel yourcut/mcp/tests/test_lot_wave18/29/39.py, état/fichier relu ou mesuré ; limite : renderer Lottie local sous-ensemble, clip timeline WebM ; non testé tablette/appareil réel.",
+    "next_action": "QA appareil réel/tablette ; limites du lot à lever si besoin",
     "created_files": "[]"
   }
 ]

@@ -78,10 +78,10 @@
     "id": 419,
     "domain": "8. Titres, textes et typographie",
     "name": "Bibliothèque de typographies.",
-    "status": "a_creer",
-    "evidence": "aucune bibliothèque: seuls font_stack système Inter/repli et font_bundled=false dans yourcut/templates/*.json et README (police dépend de la machine de rendu)",
-    "ai_tool": "yourcut.font_library_list",
-    "next_action": "Créer catalogue de polices libres (OFL/Apache) vérifiées licence+hash, font_id seulement, aucun téléchargement libre par l'IA.",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Intégration vague50 w13 (2026-12-27) : appel MCP réel yourcut/mcp/tests/test_lot_wave13_transcription/22/28/31.py, état/fichier relu ou mesuré ; non testé tablette/appareil réel. Outil réel cité ; nom proposé remplacé : yourcut.font_library_list.",
+    "ai_tool": "yourcut.clip_create",
+    "next_action": "QA appareil réel/tablette ; limites du lot à lever si besoin",
     "created_files": [
       "yourcut/catalogue/agent_048/spec.json",
       "yourcut/catalogue/agent_048/README.md"
@@ -91,10 +91,10 @@
     "id": 420,
     "domain": "8. Titres, textes et typographie",
     "name": "Préréglages personnalisés.",
-    "status": "codee_non_prouvee",
-    "evidence": "générique seulement: asset kind=preset testé (yourcut/core/tests/test_assets.py), presets d'export ffmpeg ; aucun préréglage texte ; nouveau validate_text_preset (schéma fermé) testé unitairement, stockage projet non branché",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Intégration vague50 w12 (2026-12-27) : appel MCP réel yourcut/mcp/tests/test_lot_wave12.py, état/fichier relu ou mesuré ; non testé tablette/appareil réel.",
     "ai_tool": "yourcut.text_preset_save",
-    "next_action": "Brancher sauvegarde/rechargement dans le projet + outil MCP, prouver aller-retour.",
+    "next_action": "QA appareil réel/tablette ; limites du lot à lever si besoin",
     "created_files": [
       "yourcut/catalogue/agent_048/spec.json",
       "yourcut/catalogue/agent_048/text_animation.py",

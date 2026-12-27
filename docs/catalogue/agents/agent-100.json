@@ -36,9 +36,9 @@
     "domain": "17. Exportation et rendu",
     "name": "Reprise d'un rendu interrompu.",
     "status": "disponible_prouvee_ia",
-    "evidence": "Lot audio/export 2026-12-27 : reprise par checkpoint segmenté prouvée yourcut/mcp/tests/test_render_oom_segments.py (SIGKILL simulé au segment 3, relance mêmes paramètres, segments réutilisés hash vérifiés, artefact publié) via render_create memory_budget_mb",
+    "evidence": "Intégration vague50 w08 (2026-12-27) : appel MCP réel yourcut/mcp/tests/test_lot_wave21/26/36.py, état/fichier relu ou mesuré ; non testé tablette/appareil réel. / Aussi : Lot audio/export 2026-12-27 : reprise par checkpoint segmenté prouvée yourcut/mcp/tests/test_render_oom_segments.py (SIGKILL simulé au segment 3, relance mêmes paramètres, segments réutilisés hash vérifiés, artefact publié) via render_create memory_budget_mb Outil réel cité ; nom proposé remplacé : yourcut.render_resume.",
     "ai_tool": "yourcut.render_create",
-    "next_action": "Prouvé harnais local 2026-12-27 ; reste test réel tablette Mahmoudi",
+    "next_action": "QA appareil réel/tablette ; limites du lot à lever si besoin",
     "created_files": [
       "yourcut/catalogue/agent_100/spec.json",
       "yourcut/catalogue/agent_100/render_queue.py",

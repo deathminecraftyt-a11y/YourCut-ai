@@ -1165,17 +1165,27 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
           "source=microphone exige un vrai micro sur l'appareil et "
           "refuse honnêtement s'il est absent ; source=synthetic "
           "génère une voix de synthèse de test étiquetée comme telle "
-          "(pipeline prouvé, pas une vraie voix). Approbation "
-          "renforcée.",
+          "(pipeline prouvé, pas une vraie voix) ; "
+          "source=imported (lot wave3-lot03) pose une prise réelle "
+          "déjà importée (asset_id audio, ex. enregistrée sur la "
+          "tablette) : silence tête/queue mesuré et rogné "
+          "(seuil -45 dBFS), QA crête/RMS, duration_ms = plafond "
+          "de durée source acceptée. Approbation renforcée.",
           SCOPE_WRITE,
           _write_props({
               "source": _p({"type": "string",
-                            "enum": ["synthetic", "microphone"]},
+                            "enum": ["synthetic", "microphone",
+                                     "imported"]},
                            "synthetic = prise de test générée, "
-                           "microphone = micro réel de l'appareil."),
+                           "microphone = micro réel de l'appareil, "
+                           "imported = prise réelle importée "
+                           "(asset_id)."),
+              "asset_id": _p(_ID, "Prise audio importée "
+                                  "(source=imported)."),
               "duration_ms": _p({"type": "integer", "minimum": 100,
                                  "maximum": 60000},
-                                "Durée de la prise, ms."),
+                                "Durée de la prise, ms (plafond "
+                                "source si imported)."),
               "at_ms": _p({"type": "integer", "minimum": 0,
                            "maximum": 86400000},
                           "Position de pose dans la timeline, ms "
@@ -1191,14 +1201,20 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
           "enregistrées simultanément (même départ, prises WAV "
           "séparées posées en clips, dérive mesurée). "
           "source=microphone refuse honnêtement sans entrées réelles "
-          "sur l'appareil ; source=synthetic prouve le pipeline. "
+          "sur l'appareil ; source=synthetic prouve le pipeline ; "
+          "source=imported (lot wave3-lot03) pose des prises "
+          "réelles importées par piste (tracks[].asset_id), "
+          "silence de tête rogné par piste, dérive mesurée. "
           "Approbation renforcée.",
           SCOPE_WRITE,
           _write_props({
               "source": _p({"type": "string",
-                            "enum": ["synthetic", "microphone"]},
+                            "enum": ["synthetic", "microphone",
+                                     "imported"]},
                            "synthetic = entrées de test générées, "
-                           "microphone = entrées réelles."),
+                           "microphone = entrées réelles, "
+                           "imported = prises importées par "
+                           "piste."),
               "duration_ms": _p({"type": "integer", "minimum": 100,
                                  "maximum": 60000},
                                 "Durée commune des prises, ms."),
@@ -1210,6 +1226,7 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
                             "items": {"type": "object",
                                       "properties": {
                                           "track_id": _ID,
+                                          "asset_id": _ID,
                                           "frequency_hz": {
                                               "type": "number",
                                               "minimum": 40,
@@ -4324,6 +4341,19 @@ def _validate_wave12(root: Path, name: str, args: Mapping) -> dict:
         _int(args, "at_ms", 0, 86400000, 0)
         if name == "yourcut.audio_voice_record":
             _num(args, "frequency_hz", 60, 400, 140)
+            if args["source"] == "imported":
+                if not args.get("asset_id"):
+                    raise ExtraToolError(
+                        "invalid_argument",
+                        "asset_id requis pour source=imported "
+                        "(prise réelle déjà importée).")
+                asset = _find_asset(doc, args["asset_id"])
+                if asset.get("kind") not in ("audio", "video"):
+                    raise ExtraToolError(
+                        "asset_kind_mismatch",
+                        "La prise importée doit être un asset "
+                        "audio (ou vidéo avec piste audio).")
+                _asset_file(bundle, asset)
         else:
             tracks = args.get("tracks")
             if not isinstance(tracks, list) \
@@ -4348,6 +4378,20 @@ def _validate_wave12(root: Path, name: str, args: Mapping) -> dict:
                 seen.add(track["track_id"])
                 if "frequency_hz" in track:
                     _num(track, "frequency_hz", 40, 2000)
+                if args["source"] == "imported":
+                    if not track.get("asset_id"):
+                        raise ExtraToolError(
+                            "invalid_argument",
+                            "tracks[].asset_id requis pour "
+                            "source=imported (une prise réelle "
+                            "par piste).")
+                    asset = _find_asset(doc, track["asset_id"])
+                    if asset.get("kind") not in ("audio", "video"):
+                        raise ExtraToolError(
+                            "asset_kind_mismatch",
+                            "Chaque prise multipiste importée "
+                            "doit être un asset audio.")
+                    _asset_file(bundle, asset)
     elif name == "yourcut.audio_video_sync":
         _find_asset(doc, args["video_asset_id"])
         _find_asset(doc, args["audio_asset_id"])
@@ -4628,10 +4672,119 @@ def _place_take(bundle, doc, *, track_id, at_ms, duration_ms,
             "at_ms": at_ms, **probe}
 
 
+def _place_imported_take(bundle, doc, *, track_id, at_ms,
+                         asset_id, max_duration_ms, label):
+    """Prise réelle importée (482/484 wave3-lot03) : décode en
+    WAV 48 kHz mono, rogne le silence tête/queue mesuré
+    (seuil -45 dBFS), QA crête/RMS, pose asset + clip."""
+    import math
+    import struct
+    import wave as _wave
+    asset = _find_asset(doc, asset_id)
+    source = _asset_file(bundle, asset)
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        raise ExtraToolError(
+            "engine_unavailable",
+            "ffmpeg absent : prise importée non décodable, "
+            "rien n'a été estimé.")
+    proc = subprocess.run(
+        [ffmpeg, "-v", "error", "-nostdin",
+         "-protocol_whitelist", "file", "-i", str(source),
+         "-map", "0:a:0", "-ac", "1", "-ar", "48000",
+         "-f", "s16le", "-"],
+        capture_output=True, timeout=120)
+    if proc.returncode != 0 or len(proc.stdout) < 9600:
+        raise ExtraToolError(
+            "audio_unreadable",
+            "Prise importée sans piste audio lisible ou trop "
+            "courte (< 100 ms).")
+    raw = struct.unpack(f"<{len(proc.stdout) // 2}h",
+                        proc.stdout[:len(proc.stdout) // 2 * 2])
+    rate = 48000
+    source_ms = int(round(len(raw) * 1000 / rate))
+    if source_ms > max_duration_ms + 100:
+        raise ExtraToolError(
+            "invalid_argument",
+            f"Prise importée de {source_ms} ms au-delà du "
+            f"plafond duration_ms={max_duration_ms}.")
+    threshold = int(32768 * 10 ** (-45 / 20))
+    first = next((i for i, v in enumerate(raw)
+                  if abs(v) > threshold), None)
+    last = next((i for i in range(len(raw) - 1, -1, -1)
+                 if abs(raw[i]) > threshold), None)
+    if first is None or last is None or last <= first:
+        raise ExtraToolError(
+            "audio_unreadable",
+            "Prise importée silencieuse (rien au-dessus de "
+            "-45 dBFS) : refusée, rien posé.")
+    trimmed = raw[first:last + 1]
+    take_id = _new_id("take")
+    rel = f"media/recordings/{take_id}.wav"
+    path = bundle / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with _wave.open(str(path), "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(rate)
+        wav.writeframes(struct.pack(f"<{len(trimmed)}h", *trimmed))
+    peak = max(abs(v) for v in trimmed) / 32768.0
+    rms = math.sqrt(sum((v / 32768.0) ** 2 for v in trimmed)
+                    / len(trimmed))
+    duration_ms = int(round(len(trimmed) * 1000 / rate))
+    probe = {"duration_ms": duration_ms, "sample_rate": rate,
+             "channels": 1, "codec": "pcm_s16le",
+             "peak_dbfs": round(20 * math.log10(peak), 2),
+             "rms_dbfs": round(20 * math.log10(rms), 2),
+             "source_duration_ms": source_ms,
+             "trimmed_head_ms": int(round(first * 1000 / rate)),
+             "trimmed_tail_ms": int(round(
+                 (len(raw) - last - 1) * 1000 / rate)),
+             "silence_threshold_dbfs": -45,
+             "source_asset_id": asset_id}
+    new_asset_id = _new_id("asset")
+    doc.setdefault("assets", []).append({
+        "id": new_asset_id, "kind": "audio", "name": label,
+        "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        "paths": [rel], "probe": probe})
+    timelines = doc.get("timelines") or []
+    if not timelines or not isinstance(timelines[0], dict):
+        raise ExtraToolError("timeline_not_found",
+                             "Aucune timeline pour poser la prise.")
+    clip_id = _new_id("clip")
+    timelines[0].setdefault("clips", []).append({
+        "id": clip_id, "track": track_id, "asset": new_asset_id,
+        "start_ticks": at_ms * _TICKS_PER_MS,
+        "source_in_ticks": 0,
+        "duration_ticks": duration_ms * _TICKS_PER_MS,
+        "speed": 1, "effects": [], "gain_db": 0})
+    return {"take_id": take_id, "asset_id": new_asset_id,
+            "clip_id": clip_id, "track_id": track_id,
+            "at_ms": at_ms, **probe}
+
+
 def _audio_voice_record(root, args):
     _require_microphone(args["source"])
 
     def fn(bundle, doc):
+        if args["source"] == "imported":
+            take = _place_imported_take(
+                bundle, doc,
+                track_id=args.get("track_id") or "A1",
+                at_ms=int(args.get("at_ms") or 0),
+                asset_id=args["asset_id"],
+                max_duration_ms=int(args["duration_ms"]),
+                label="Prise vocale importée")
+            record = {"kind": "voice", "source": "imported",
+                      "synthetic": False, "created_at": _now(),
+                      **take}
+            doc.setdefault("audio_recordings", []).append(record)
+            return {"recording": record,
+                    "note_fr": "Prise réelle importée posée : "
+                               "silence tête/queue rogné et "
+                               "mesuré, QA crête/RMS ; le micro "
+                               "de cet appareil n'a pas été "
+                               "utilisé."}
         take = _place_take(
             bundle, doc, track_id=args.get("track_id") or "A1",
             at_ms=int(args.get("at_ms") or 0),
@@ -4652,6 +4805,29 @@ def _audio_multitrack_record(root, args):
     _require_microphone(args["source"])
 
     def fn(bundle, doc):
+        if args["source"] == "imported":
+            takes = [_place_imported_take(
+                bundle, doc, track_id=track["track_id"],
+                at_ms=int(args.get("at_ms") or 0),
+                asset_id=track["asset_id"],
+                max_duration_ms=int(args["duration_ms"]),
+                label=f"Prise multipiste importée "
+                      f"{track['track_id']}")
+                for track in args["tracks"]]
+            durations = {t["duration_ms"] for t in takes}
+            record = {"kind": "multitrack", "source": "imported",
+                      "synthetic": False, "created_at": _now(),
+                      "takes": takes,
+                      "drift_ms": (max(durations)
+                                   - min(durations))
+                      if durations else 0}
+            doc.setdefault("audio_recordings", []).append(record)
+            return {"recording": record,
+                    "note_fr": "Prises réelles importées posées "
+                               "au même départ, silence de tête "
+                               "rogné par piste, dérive mesurée ; "
+                               "pas des entrées micro simultanées "
+                               "de cet appareil."}
         takes = []
         for index, track in enumerate(args["tracks"]):
             takes.append(_place_take(

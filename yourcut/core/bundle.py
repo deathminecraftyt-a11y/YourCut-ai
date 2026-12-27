@@ -99,7 +99,8 @@ _ENGINE_EXTENSIONS = {
     "soundcraft": ".scraft",
 }
 _ASSET_KINDS = {"video", "audio", "image", "texte", "lut",
-                "police", "transition", "modele"}  # ids 63/64
+                "police", "transition", "modele",
+                "modele3d", "plugin"}  # ids 63/64 + 65 z06 + 62 z14
 # Préfixe d'id attendu par section (ids opaques typés).
 _ID_PREFIXES = {
     "project": "yc", "documents": "doc", "assets": "asset",

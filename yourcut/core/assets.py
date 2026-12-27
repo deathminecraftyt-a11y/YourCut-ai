@@ -126,7 +126,8 @@ __all__ = [
 ]
 
 KINDS = ("video", "audio", "image", "captions", "lut", "preset",
-         "template", "project", "lottie", "font")
+         "template", "project", "lottie", "font", "model_3d",
+         "plugin")
 
 # Limites par défaut (octets). Surchargeables à la construction, mais
 # jamais au-delà du plafond dur : une config piégée ne peut pas ouvrir
@@ -145,6 +146,12 @@ DEFAULT_LIMITS = {
     # Lot 29 id 61 : police utilisateur (kind registre "font",
     # kind bundle "police").
     "font": 32 * _MIB,
+    # Lot wave2-z06 id 65 : modèle 3D obj/gltf/glb/stl parsé
+    # localement (core.model3d), aucun moteur externe.
+    "model_3d": 256 * _MIB,
+    # Lot wave2-z14 ids 62/290/291 : manifeste plugin déclaratif
+    # JSON fermé (jamais de binaire .vst/.ofx/.aex).
+    "plugin": 1 * _MIB,
 }
 _HARD_CAP = 8 * 1024 * _MIB
 _SAMPLE_BYTES = 64 * 1024
@@ -161,6 +168,8 @@ _FORMAT_EXTS = {
     "matroska": {"mkv", "mka"}, "ogg": {"ogg"}, "flac": {"flac"},
     "mp3": {"mp3"}, "aac": {"aac"}, "png": {"png"}, "jpeg": {"jpg"},
     "gif": {"gif"}, "tiff": {"tif"}, "bmp": {"bmp"}, "webvtt": {"vtt"},
+    # Lot wave2-x09 (786/790/791) : APNG animé + OpenEXR image.
+    "apng": {"png"}, "exr": {"exr"},
     "srt": {"srt"}, "cube": {"cube"}, "json": {"json"}, "psd": {"psd"},
     "svg": {"svg"}, "lottie-json": {"json"},
     "dotlottie": {"lottie"},
@@ -171,6 +180,8 @@ _FORMAT_EXTS = {
     # Lot 29 ids 51/61 : Illustrator (.ai PDF) + polices.
     "illustrator": {"ai"}, "ttf": {"ttf"}, "otf": {"otf"},
     "woff": {"woff"}, "woff2": {"woff2"},
+    "obj": {"obj"}, "gltf": {"gltf"}, "glb": {"glb"},
+    "stl": {"stl"},
 }
 
 
@@ -295,7 +306,24 @@ def sniff_content(sample: bytes) -> SniffedType | None:
 
     # --- images ---
     if s.startswith(b"\x89PNG\r\n\x1a\n"):
+        # Lot wave2-x09 (786) : APNG = chunk acTL avant le premier
+        # IDAT (parcours borné des chunks de l'échantillon, longueurs
+        # jamais crues pour allouer). acTL après IDAT = PNG fixe.
+        pos = 8
+        while pos + 8 <= len(s):
+            length = int.from_bytes(s[pos:pos + 4], "big")
+            chunk = s[pos + 4:pos + 8]
+            if chunk == b"acTL":
+                return SniffedType("apng", "png",
+                                   frozenset({"image"}), "image/apng")
+            if chunk in (b"IDAT", b"IEND") or length > len(s):
+                break
+            pos += 12 + length
         return SniffedType("png", "png", frozenset({"image"}), "image/png")
+    # Lot wave2-x09 (790/791) : OpenEXR, magic 76 2f 31 01.
+    if s.startswith(b"\x76\x2f\x31\x01"):
+        return SniffedType("exr", "exr", frozenset({"image"}),
+                           "image/x-exr")
     if s.startswith(b"\xff\xd8\xff"):
         return SniffedType("jpeg", "jpg", frozenset({"image"}), "image/jpeg")
     if s.startswith((b"GIF87a", b"GIF89a")):
@@ -352,6 +380,16 @@ def sniff_content(sample: bytes) -> SniffedType | None:
                                "image/vnd.adobe.photoshop")
         return None
 
+    # --- modèle 3D (id 65) : GLB magic, sinon sondage texte/
+    # binaire borné ; validation complète à l'import.
+    from yourcut.core.model3d import sniff_model3d
+    model_fmt = sniff_model3d(s)
+    if model_fmt is not None:
+        mime = {"obj": "model/obj", "gltf": "model/gltf+json",
+                "glb": "model/gltf-binary",
+                "stl": "model/stl"}[model_fmt]
+        return SniffedType(model_fmt, model_fmt,
+                           frozenset({"model_3d"}), mime)
     # --- texte structuré (captions / LUT / JSON) ---
     return _sniff_text(s)
 
@@ -437,7 +475,7 @@ def _sniff_text(sample: bytes) -> SniffedType | None:
         # JSON : preset/template/project indiscernables par le contenu,
         # le kind déclaré tranchera ; le parse complet est fait à l'import.
         return SniffedType("json", "json",
-                           frozenset({"preset", "template", "project"}),
+                           frozenset({"preset", "template", "project", "plugin"}),
                            "application/json")
     # SVG (vague 16) : racine <svg> dans l'échantillon (prolog XML et
     # commentaires tolérés avant) ; la validation complète fermée
@@ -692,6 +730,13 @@ def _validate_font_payload(fmt: str, data: bytes) -> bool:
 
 
 def _validate_binary_payload(fmt: str, data: bytes) -> bool:
+    if fmt in ("obj", "gltf", "glb", "stl"):
+        from yourcut.core.model3d import Model3dError, parse_model3d
+        try:
+            parse_model3d(data, fmt)
+            return True
+        except Model3dError:
+            return False
     if fmt == "illustrator":
         return _validate_illustrator_payload(data)
     if fmt in ("ttf", "otf", "woff", "woff2"):
@@ -1513,7 +1558,8 @@ class AssetRegistry:
                         sniffed.format, Path(tmp_path).read_bytes()):
                     raise _err("unsupported_type", "type non autorisé")
             if sniffed.format in ("illustrator", "ttf", "otf",
-                                  "woff", "woff2"):
+                                  "woff", "woff2", "obj", "gltf",
+                                  "glb", "stl"):
                 if not _validate_binary_payload(
                         sniffed.format, Path(tmp_path).read_bytes()):
                     raise _err("unsupported_type", "type non autorisé")

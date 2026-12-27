@@ -301,6 +301,14 @@ SCENE3D_TOOL_SPECS: list[dict[str, Any]] = [
           "Rend la scène 3D en image PNG réelle (rasterizer "
           "logiciel) à l'instant at_ms, écrite dans le bundle "
           "(renders/) avec sha256 et statistiques pixel mesurées. "
+          "Lot wave2-z10 fallback local sans Blender/GPU : "
+          "fallback.kind model_import 736 (OBJ texte borné), "
+          "model_preview 737, cloth 757, hair 758, collisions "
+          "759 (simulations verlet/impulsions mesurées), "
+          "texture_projection 762, video_projection 763 (frame "
+          "réelle du bundle), composite_3d 764, scene_import 765 "
+          "(JSON allowlisté persisté), render_cpu 766 ; "
+          "render_gpu 767 = refus typé non promouvable. "
           "Approbation renforcée.", SCOPE_WRITE,
           _write_props({
               "width": _p({"type": "integer", "minimum": 64,
@@ -310,7 +318,12 @@ SCENE3D_TOOL_SPECS: list[dict[str, Any]] = [
                             "maximum": 1080},
                            "Hauteur du rendu en pixels."),
               "at_ms": _p(_MS, "Instant d'animation rendu "
-                               "(défaut 0).")}),
+                               "(défaut 0)."),
+              "fallback": _p({"type": "object"},
+                             "Lot wave2-z10 : fallback 3D "
+                             "procédural local {kind, ...} "
+                             "(voir description), schéma fermé "
+                             "validé avant approbation.")}),
           _WRITE_REQ),
     _spec("yourcut.format_dnxhd_export",
           "776 : export DNxHD réel (ffmpeg, profil DNxHD) en .mov "
@@ -628,6 +641,26 @@ def validate_scene3d(root: Path, name: str,
                 or not 0 <= a["count"] <= 5000):
             _bad("count entier 0-5000.")
     if name == "yourcut.scene3d_render_create":
+        if a.get("fallback") is not None:
+            from yourcut.mcp.wave2_z10_fallbacks import (
+                FallbackError, normalize_fallback)
+            try:
+                a["fallback"] = normalize_fallback(a["fallback"])
+            except FallbackError as exc:
+                raise Scene3dToolError(exc.code,
+                                       exc.message_fr) from None
+            if a["fallback"]["kind"] == "video_projection":
+                # Asset vérifié avant approbation (existence).
+                _bundle_doc = _bundle(Path(root),
+                                      str(args["project_id"]))[1]
+                if not any(str(x.get("id")) ==
+                           a["fallback"]["asset_id"]
+                           for x in _bundle_doc.get("assets")
+                           or []):
+                    raise Scene3dToolError(
+                        "asset_not_found",
+                        "Asset introuvable dans le projet : "
+                        + a["fallback"]["asset_id"])
         for f, hi in (("width", 1920), ("height", 1080)):
             if a.get(f) is not None and (
                     isinstance(a[f], bool)
@@ -1468,6 +1501,30 @@ def call_scene3d(root: Path, name: str,
         scene = _scene_entry(store, a["project_id"])
         if name == "yourcut.scene3d_scene_get":
             return {"project_id": a["project_id"], "scene": scene}
+        if name == "yourcut.scene3d_render_create" \
+                and a.get("fallback") is not None:
+            from yourcut.mcp.wave2_z10_fallbacks import (
+                FallbackError, execute_fallback)
+            bundle, doc = _bundle(root, a["project_id"])
+            try:
+                result = execute_fallback(
+                    bundle, doc, scene, a["fallback"],
+                    int(a.get("width") or 640),
+                    int(a.get("height") or 360),
+                    render_scene)
+            except FallbackError as exc:
+                raise Scene3dToolError(exc.code,
+                                       exc.message_fr) from None
+            imported = result.pop("_imported_objects", None)
+            if imported:
+                for obj in imported:
+                    entry = _object(scene, obj["object_id"])
+                    entry["position"] = obj["position"]
+                    entry["rotation_deg"] = obj["rotation_deg"]
+                    entry["scale"] = obj["scale"]
+                    entry["material"]["color"] = obj["color"]
+                _save_store(root, store)
+            return {"project_id": a["project_id"], **result}
         if name == "yourcut.scene3d_render_create":
             result = _render_file(
                 root, a["project_id"], scene,

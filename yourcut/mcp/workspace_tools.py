@@ -27,12 +27,16 @@ dépôt de la demande (même patron que extra/modes/media).
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import os
 import re
 import secrets
+import shutil
+import subprocess
 import threading
 import time
+import unicodedata
 from pathlib import Path
 from typing import Any, Mapping
 
@@ -58,7 +62,16 @@ _ACTIONS = (
     "workspace_delete", "workspace_activate",
     "panel_update", "panel_resize", "panel_detach", "panel_dock",
     "mode_set", "shortcut_set", "shortcut_reset",
-    "preferences_update", "preferences_reset")
+    "preferences_update", "preferences_reset",
+    # Lot wave2 x01 (IDs 4, 6, 9) : cycle de vie projet, routé
+    # vers project_lifecycle par le serveur.
+    "autosave_configure", "project_recover", "project_delete",
+    # Lot wave2-x14 (IDs 1029-1038, 1050, 1055, 1059, 1061-1063)
+    "color_set", "window_organise", "toolbar_customise",
+    "button_customise", "locale_set", "notifications_set",
+    "notification_send", "session_register", "session_revoke",
+    "project_permissions_set", "backup_encrypt",
+    "backup_restore_check", "encryption_enable")
 _SHORTCUT_DEFAULTS = {
     "playback.play_pause": "Space",
     "edit.undo": "Ctrl+Z",
@@ -78,6 +91,8 @@ _PREFS = {
     "confirm_before_delete": ("bool", None, True),
     "show_tooltips": ("bool", None, True),
     "ui_scale_percent": ("int", (80, 150), 100),
+    # 1065 : cloud facultatif, désactivé par défaut (wave2-z13).
+    "cloud_storage_enabled": ("bool", None, False),
 }
 _BINDING_RE = re.compile(
     r"^(?:(?:Ctrl|Alt|Shift|Cmd)\+)*"
@@ -85,6 +100,67 @@ _BINDING_RE = re.compile(
     r"Enter|Escape|Tab|Home|End|PageUp|PageDown|"
     r"ArrowUp|ArrowDown|ArrowLeft|ArrowRight)$")
 _MAX_WINDOWS = 8
+# --- Lot wave2-x14 ---
+_COLOR_ROLES = ("accent", "background", "text")
+_TOOLBAR_BUTTONS = ("save", "undo", "redo", "split", "delete",
+                    "export", "fullscreen", "cinema", "captions",
+                    "audio_mixer", "effects", "history")
+_LOCALES = ("fr", "en", "nl", "es", "de")
+_LABELS = {
+    "fr": {"export": "Exporter", "save": "Enregistrer",
+           "timeline": "Montage", "settings": "Paramètres",
+           "notifications": "Notifications"},
+    "en": {"export": "Export", "save": "Save", "timeline": "Timeline",
+           "settings": "Settings", "notifications": "Notifications"},
+    "nl": {"export": "Exporteren", "save": "Opslaan",
+           "timeline": "Tijdlijn", "settings": "Instellingen",
+           "notifications": "Meldingen"},
+    "es": {"export": "Exportar", "save": "Guardar",
+           "timeline": "Línea de tiempo", "settings": "Ajustes",
+           "notifications": "Notificaciones"},
+    "de": {"export": "Exportieren", "save": "Speichern",
+           "timeline": "Zeitleiste", "settings": "Einstellungen",
+           "notifications": "Benachrichtigungen"},
+}
+_NOTIF_CATEGORIES = ("render_done", "export_done", "collab", "tips",
+                     "security")
+_CONTEXT_MENUS = {
+    "clip": [("clip_split", "Diviser", False),
+             ("clip_duplicate", "Dupliquer", False),
+             ("clip_delete", "Supprimer", True)],
+    "timeline": [("timeline_add_marker", "Ajouter un marqueur", False),
+                 ("timeline_zoom_fit", "Zoomer sur tout", False)],
+    "panel": [("panel_detach", "Détacher", False),
+              ("panel_hide", "Masquer", False)],
+    "asset": [("asset_add_timeline", "Ajouter au montage", False),
+              ("asset_delete", "Supprimer", True)],
+}
+_DROP_ACCEPTS = {"timeline": ("video", "audio", "image", "text"),
+                 "captions": ("text",), "audio_mixer": ("audio",),
+                 "effects": ("effect",), "media": ("video", "audio",
+                                                   "image", "text")}
+_ROLES = {"viewer": ("read",), "editor": ("read", "write"),
+          "owner": ("read", "write", "admin", "publish")}
+_SETTINGS_CATALOGUE = [
+    ("theme", "Thème", "theme sombre clair apparence"),
+    ("locale", "Langue de l'interface",
+     "langue language locale multilingue traduction"),
+    ("notifications", "Notifications",
+     "notification alerte quiet hours ne pas deranger"),
+    ("custom_colors", "Couleurs personnalisées",
+     "couleur accent fond texte contraste"),
+    ("toolbar", "Barre d'outils", "toolbar boutons personnalisable"),
+    ("autosave_interval_s", "Enregistrement automatique",
+     "autosave sauvegarde automatique intervalle"),
+    ("ui_scale_percent", "Taille de l'interface",
+     "taille panneaux echelle zoom interface"),
+    ("encryption", "Chiffrement des données",
+     "chiffrement securite donnees sauvegarde backup"),
+    ("sessions", "Sessions et déconnexion à distance",
+     "session deconnexion appareil securite"),
+    ("project_permissions", "Permissions par projet",
+     "permission role projet acces partage"),
+]
 
 
 class WorkspaceToolError(Exception):
@@ -131,15 +207,47 @@ WORKSPACE_TOOL_SPECS = [
         "ouvertes, espaces (presets et personnalisés), disposition "
         "et tailles des panneaux, panneaux détachés, mode normal/"
         "plein écran/cinéma, raccourcis effectifs et préférences "
-        "globales. Lecture seule.",
+        "globales. section=autosave : statut d'enregistrement "
+        "automatique et de sauvegarde en arrière-plan par projet "
+        "(worker, dernier save, erreur). section=recovery : "
+        "candidats de restauration après fermeture inattendue "
+        "(instantanés + journal). Lecture seule.",
         SCOPE_READ,
         {"section": _p({"type": "string",
                         "enum": ["all", "windows", "workspaces",
                                  "layout", "mode", "shortcuts",
-                                 "preferences"]},
+                                 "preferences", "autosave", "storage",
+                                 "recovery", "settings_search",
+                                 "context_menu", "drop_validate",
+                                 "locale", "notifications",
+                                 "sessions", "project_permissions",
+                                 "encryption", "toolbar",
+                                 "custom_colors"]},
                        "Partie à lire (défaut : all)."),
          "workspace_id": _p(_ID, "Espace visé pour section=layout "
-                                 "(défaut : espace actif).")},
+                                 "(défaut : espace actif)."),
+         "query": _p({"type": "string", "maxLength": 80},
+                     "Recherche paramètres (section=settings_search)."),
+         "context": _p({"type": "string",
+                        "enum": sorted(_CONTEXT_MENUS)},
+                       "Contexte du menu (section=context_menu)."),
+         "asset_id": _p({"type": "string", "maxLength": 128},
+                        "Asset glissé (section=drop_validate)."),
+         "drop_target": _p({"type": "string",
+                            "enum": sorted(_DROP_ACCEPTS)},
+                           "Cible du glisser-déposer."),
+         "drop_kind": _p({"type": "string",
+                          "enum": ["video", "audio", "image",
+                                   "text", "effect"]},
+                         "Type de l'élément glissé."),
+         "project_id": _p(_ID, "Projet visé pour "
+                               "section=autosave/recovery (x01) "
+                               "ou project_permissions (x14)."),
+         "user_id": _p(_ID, "Utilisateur (project_permissions)."),
+         "permission": _p({"type": "string",
+                           "enum": ["read", "write", "admin",
+                                    "publish"]},
+                          "Permission à vérifier.")},
         [], read_only=True),
     _spec(
         "yourcut.workspace_set",
@@ -151,8 +259,14 @@ WORKSPACE_TOOL_SPECS = [
         "(panneaux détachables), mode_set normal/fullscreen/"
         "cinema, shortcut_set/shortcut_reset (raccourcis, conflit "
         "refusé), preferences_update/preferences_reset "
-        "(préférences globales typées). Relu par "
-        "yourcut.workspace_get. Écriture approuvée renforcée.",
+        "(préférences globales typées), autosave_configure "
+        "(enregistrement automatique par projet, worker "
+        "d'arrière-plan réel), project_recover (restauration "
+        "après fermeture inattendue depuis un candidat de "
+        "workspace_get section=recovery), project_delete "
+        "(suppression douce : archive vérifiée d'abord, "
+        "restaurable). Relu par yourcut.workspace_get. "
+        "Écriture approuvée renforcée.",
         SCOPE_WRITE,
         {"action": _p({"type": "string", "enum": list(_ACTIONS)},
                       "Action à appliquer (voir description)."),
@@ -199,6 +313,63 @@ WORKSPACE_TOOL_SPECS = [
              "language, autosave_enabled, autosave_interval_s, "
              "confirm_before_delete, show_tooltips, "
              "ui_scale_percent)."),
+         "candidate_id": _p(_ID, "Candidat de restauration "
+                                 "(project_recover, listé par "
+                                 "workspace_get "
+                                 "section=recovery)."),
+         "expected_revision": _INT(
+             0, 10 ** 9, "Révision actuelle du projet "
+                         "(project_recover/project_delete)."),
+         "autosave_enabled": _p(
+             {"type": "boolean"},
+             "true = enregistrement automatique actif pour ce "
+             "projet (autosave_configure)."),
+         "autosave_interval_s": _INT(
+             1, 3600, "Intervalle d'enregistrement automatique "
+                      "en secondes, 1 à 3600 "
+                      "(autosave_configure)."),
+         "color_role": _p({"type": "string",
+                           "enum": list(_COLOR_ROLES)},
+                          "Rôle couleur : accent, background, text."),
+         "color": _p({"type": "string",
+                      "pattern": r"^#[0-9A-Fa-f]{6}$"},
+                     "Couleur libre #RRGGBB (contraste WCAG >= 4.5)."),
+         "window_layout": _p({"type": "string",
+                              "enum": ["tile", "cascade", "tabs"]},
+                             "Organisation des fenêtres."),
+         "screen_width_px": _INT(320, 7680, "Largeur écran px."),
+         "screen_height_px": _INT(240, 4320, "Hauteur écran px."),
+         "toolbar_buttons": _p(
+             {"type": "array", "maxItems": 12,
+              "items": {"type": "string",
+                        "enum": list(_TOOLBAR_BUTTONS)}},
+             "Boutons connus de la barre d'outils, dans l'ordre."),
+         "button_id": _p({"type": "string",
+                          "enum": list(_TOOLBAR_BUTTONS)},
+                         "Bouton à personnaliser."),
+         "button_index": _INT(0, 11, "Nouvelle position du bouton."),
+         "button_visible": _p({"type": "boolean"},
+                              "true = ajouter, false = retirer."),
+         "locale": _p({"type": "string", "enum": list(_LOCALES)},
+                      "Langue interface : fr, en, nl, es, de."),
+         "notifications": _p(
+             {"type": "object", "additionalProperties": True},
+             "Préférences notifications : enabled, categories "
+             "(render_done/export_done/collab/tips/security), "
+             "quiet_hours {start,end HH:MM}."),
+         "notification_category": _p(
+             {"type": "string", "enum": list(_NOTIF_CATEGORIES)},
+             "Catégorie de la notification à envoyer."),
+         "notification_title": _p({"type": "string", "minLength": 1,
+                                   "maxLength": 120},
+                                  "Titre de la notification."),
+         "session_id": _p(_ID, "Session à enregistrer/révoquer."),
+         "user_id": _p(_ID, "Utilisateur (session/permissions)."),
+         "device_id": _p(_ID, "Appareil de la session."),
+         "project_role": _p({"type": "string",
+                             "enum": sorted(_ROLES)},
+                            "Rôle projet : viewer, editor, owner."),
+         "backup_id": _p(_ID, "Identifiant de la sauvegarde."),
          "idempotency_key": _IDEM,
          "approval_request_id": _APPROVAL},
         ["action", "idempotency_key"]),
@@ -262,6 +433,18 @@ def _default_state() -> dict:
         },
         "windows": [], "shortcut_overrides": {},
         "preferences": {k: v[2] for k, v in _PREFS.items()},
+        # Lot wave2-x14
+        "custom_colors": {"accent": "#FFD54F",
+                          "background": "#14101F", "text": "#FFFFFF"},
+        "toolbar": ["save", "undo", "redo", "split", "export"],
+        "locale": "fr", "window_tab_group": None,
+        "notifications": {"enabled": True,
+                          "categories": {c: True
+                                         for c in _NOTIF_CATEGORIES},
+                          "quiet_hours": None},
+        "notification_queue": [], "sessions": {},
+        "project_permissions": {},
+        "encryption": {"data_encrypted": False},
     }
 
 
@@ -269,12 +452,53 @@ def _store_path(root: Path) -> Path:
     return Path(root) / ".yourcut-workspace.json"
 
 
+def _key_path(root: Path) -> Path:
+    return Path(root) / ".yourcut-workspace.key"
+
+
+def _ensure_key(root: Path) -> Path:
+    key = _key_path(root)
+    if not key.is_file():
+        key.parent.mkdir(parents=True, exist_ok=True)
+        key.write_text(secrets.token_hex(32), encoding="utf-8")
+        os.chmod(key, 0o600)
+    return key
+
+
+def _openssl(root: Path, data: bytes, *, decrypt: bool) -> bytes:
+    """AES-256-CBC+PBKDF2 via OpenSSL (bibliothèque auditée, jamais
+    de crypto maison). Clé locale 0600, jamais exposée par l'outil."""
+    exe = shutil.which("openssl")
+    if not exe:
+        raise WorkspaceToolError(
+            "encryption_unavailable",
+            "OpenSSL introuvable sur l'appareil : chiffrement "
+            "impossible, rien n'a été modifié.")
+    cmd = [exe, "enc", "-aes-256-cbc", "-salt", "-pbkdf2",
+           "-iter", "200000", "-pass", f"file:{_ensure_key(root)}"]
+    if decrypt:
+        cmd.append("-d")
+    proc = subprocess.run(cmd, input=data, capture_output=True,
+                          timeout=30)
+    if proc.returncode != 0:
+        raise WorkspaceToolError(
+            "encryption_failed",
+            "Échec OpenSSL (clé absente ou données altérées) ; "
+            "rien n'a été modifié.")
+    return proc.stdout
+
+
 def _load(root: Path) -> dict:
     path = _store_path(root)
     if not path.is_file():
         return _default_state()
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        raw = path.read_bytes()
+        if raw.startswith(b"Salted__"):
+            raw = _openssl(Path(root), raw, decrypt=True)
+        data = json.loads(raw.decode("utf-8"))
+    except WorkspaceToolError:
+        raise
     except (OSError, ValueError):
         raise WorkspaceToolError(
             "workspace_store_corrupt",
@@ -287,15 +511,21 @@ def _load(root: Path) -> dict:
     base = _default_state()
     for key, value in base.items():
         data.setdefault(key, value)
+    if isinstance(data.get("preferences"), dict):
+        for key, value in base["preferences"].items():
+            data["preferences"].setdefault(key, value)
     return data
 
 
 def _save(root: Path, state: dict) -> None:
     path = _store_path(root)
     path.parent.mkdir(parents=True, exist_ok=True)
+    raw = json.dumps(state, ensure_ascii=False,
+                     indent=1).encode("utf-8")
+    if state.get("encryption", {}).get("data_encrypted"):
+        raw = _openssl(Path(root), raw, decrypt=False)
     tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(state, ensure_ascii=False, indent=1),
-                   encoding="utf-8")
+    tmp.write_bytes(raw)
     os.replace(tmp, path)
 
 
@@ -391,8 +621,291 @@ def _workspace(state: dict, args: Mapping) -> tuple[str, dict]:
     return wid, ws
 
 
+# --- Lot wave2-x14 : helpers ---
+def _luminance(hex_color: str) -> float:
+    rgb = [int(hex_color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    lin = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+           for c in rgb]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def _contrast(a: str, b: str) -> float:
+    la, lb = _luminance(a), _luminance(b)
+    hi, lo = max(la, lb), min(la, lb)
+    return round((hi + 0.05) / (lo + 0.05), 2)
+
+
+def _fold(text: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFKD", text)
+                   if not unicodedata.combining(c)).lower()
+
+
+def _validate_x14(root, state, args):
+    a = args["action"]
+    if a == "color_set":
+        role, color = args.get("color_role"), args.get("color")
+        if role not in _COLOR_ROLES or not isinstance(color, str) \
+                or not re.fullmatch(r"#[0-9A-Fa-f]{6}", color):
+            _err("color_role (accent/background/text) et color "
+                 "#RRGGBB requis.")
+        colors = {**state["custom_colors"], role: color.upper()}
+        ratio = _contrast(colors["text"], colors["background"]) \
+            if role in ("text", "background") else _contrast(
+                colors["accent"], colors["background"])
+        if ratio < 4.5:
+            _err(f"Contraste {ratio} < 4.5 (WCAG) : couleur refusée.")
+    elif a == "window_organise":
+        if args.get("window_layout") not in ("tile", "cascade", "tabs"):
+            _err("window_layout requis : tile, cascade ou tabs.")
+        if not state["windows"]:
+            _err("Aucune fenêtre ouverte à organiser.")
+        _check_int(args, "screen_width_px", 320, 7680)
+        _check_int(args, "screen_height_px", 240, 4320)
+    elif a == "toolbar_customise":
+        buttons = args.get("toolbar_buttons")
+        if not isinstance(buttons, list) or not buttons or \
+                len(set(buttons)) != len(buttons) or \
+                any(b not in _TOOLBAR_BUTTONS for b in buttons):
+            _err("toolbar_buttons : boutons connus, sans doublon, "
+                 "non vide. Connus : " + ", ".join(_TOOLBAR_BUTTONS))
+    elif a == "button_customise":
+        if args.get("button_id") not in _TOOLBAR_BUTTONS:
+            _err("button_id inconnu.")
+        if args.get("button_index") is None and \
+                args.get("button_visible") is None:
+            _err("button_index et/ou button_visible requis.")
+        _check_int(args, "button_index", 0, 11)
+        if args.get("button_visible") is False and \
+                len(state["toolbar"]) <= 1 and \
+                args["button_id"] in state["toolbar"]:
+            _err("Impossible de retirer le dernier bouton.")
+    elif a == "locale_set":
+        if args.get("locale") not in _LOCALES:
+            _err("locale requise : " + ", ".join(_LOCALES) + ".")
+    elif a == "notifications_set":
+        prefs = args.get("notifications")
+        if not isinstance(prefs, dict) or not prefs:
+            _err("notifications doit être un objet non vide.")
+        unknown = set(prefs) - {"enabled", "categories", "quiet_hours"}
+        if unknown:
+            _err("Clé(s) notifications inconnue(s) : "
+                 + ", ".join(sorted(unknown)))
+        if "enabled" in prefs and not isinstance(prefs["enabled"], bool):
+            _err("notifications.enabled doit être true ou false.")
+        cats = prefs.get("categories", {})
+        if not isinstance(cats, dict) or any(
+                k not in _NOTIF_CATEGORIES
+                or not isinstance(v, bool) for k, v in cats.items()):
+            _err("categories : clés connues, valeurs true/false.")
+        qh = prefs.get("quiet_hours")
+        if qh is not None and (not isinstance(qh, dict) or any(
+                not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d",
+                                 str(qh.get(k, "")))
+                for k in ("start", "end"))):
+            _err("quiet_hours : {start, end} au format HH:MM.")
+    elif a == "notification_send":
+        if args.get("notification_category") not in _NOTIF_CATEGORIES:
+            _err("notification_category inconnue.")
+        if not str(args.get("notification_title") or "").strip():
+            _err("notification_title requis.")
+    elif a == "session_register":
+        for k in ("session_id", "user_id", "device_id"):
+            if not args.get(k):
+                _err(f"{k} requis.")
+        if args["session_id"] in state["sessions"]:
+            _err("Session déjà enregistrée.")
+    elif a == "session_revoke":
+        if not args.get("session_id") and not args.get("user_id"):
+            _err("session_id (ciblée) ou user_id (toutes sauf "
+                 "session_id gardée) requis.")
+        if args.get("session_id") and not args.get("user_id") and \
+                args["session_id"] not in state["sessions"]:
+            raise WorkspaceToolError("session_not_found",
+                                     "Session introuvable.")
+    elif a == "project_permissions_set":
+        if not args.get("project_id") or not args.get("user_id"):
+            _err("project_id et user_id requis.")
+        if args.get("project_role") not in _ROLES:
+            _err("project_role requis : viewer, editor ou owner.")
+        _require_project(root, str(args["project_id"]))
+    elif a in ("backup_encrypt", "backup_restore_check"):
+        if not args.get("backup_id"):
+            _err("backup_id requis.")
+        if a == "backup_restore_check" and not (
+                Path(root) / ".yourcut-backups"
+                / f"{args['backup_id']}.enc").is_file():
+            raise WorkspaceToolError("backup_not_found",
+                                     "Sauvegarde introuvable.")
+    elif a == "encryption_enable":
+        if state["encryption"].get("data_encrypted"):
+            _err("Chiffrement des données déjà activé.")
+        if not shutil.which("openssl"):
+            raise WorkspaceToolError(
+                "encryption_unavailable",
+                "OpenSSL introuvable : chiffrement impossible.")
+
+
+def _apply_x14(root, state, args):
+    a, extra = args["action"], {}
+    if a == "color_set":
+        state["custom_colors"][args["color_role"]] = \
+            args["color"].upper()
+        c = state["custom_colors"]
+        extra["contrast_ratio"] = _contrast(
+            c["text"] if args["color_role"] in ("text", "background")
+            else c["accent"], c["background"])
+        extra["custom_colors"] = dict(c)
+    elif a == "window_organise":
+        wins, layout = state["windows"], args["window_layout"]
+        sw = args.get("screen_width_px", 1920)
+        sh = args.get("screen_height_px", 1080)
+        if layout == "tile":
+            w = sw // len(wins)
+            for i, win in enumerate(wins):
+                win.update(x=i * w, y=0, width_px=w, height_px=sh)
+            state["window_tab_group"] = None
+        elif layout == "cascade":
+            for i, win in enumerate(wins):
+                win.update(x=40 * i, y=40 * i,
+                           width_px=min(1280, sw - 40 * i),
+                           height_px=min(800, sh - 40 * i))
+            state["window_tab_group"] = None
+        else:  # tabs : un groupe, fenêtre active = focalisée
+            active = next((w["window_id"] for w in wins if w["focused"]),
+                          wins[-1]["window_id"])
+            state["window_tab_group"] = {
+                "tabs": [w["window_id"] for w in wins],
+                "active": active}
+        extra["windows"] = copy.deepcopy(wins)
+        extra["window_tab_group"] = copy.deepcopy(
+            state["window_tab_group"])
+    elif a == "toolbar_customise":
+        state["toolbar"] = list(args["toolbar_buttons"])
+        extra["toolbar"] = list(state["toolbar"])
+    elif a == "button_customise":
+        bar, bid = state["toolbar"], args["button_id"]
+        if args.get("button_visible") is True and bid not in bar:
+            bar.append(bid)
+        if args.get("button_visible") is False and bid in bar:
+            bar.remove(bid)
+        if args.get("button_index") is not None and bid in bar:
+            bar.remove(bid)
+            bar.insert(min(args["button_index"], len(bar)), bid)
+        extra["toolbar"] = list(bar)
+    elif a == "locale_set":
+        state["locale"] = args["locale"]
+        state["preferences"]["language"] = \
+            args["locale"] if args["locale"] in ("fr", "en") else "fr"
+        extra["locale"] = state["locale"]
+        extra["labels"] = dict(_LABELS[state["locale"]])
+    elif a == "notifications_set":
+        prefs = args["notifications"]
+        if "enabled" in prefs:
+            state["notifications"]["enabled"] = prefs["enabled"]
+        state["notifications"]["categories"].update(
+            prefs.get("categories", {}))
+        if "quiet_hours" in prefs:
+            state["notifications"]["quiet_hours"] = prefs["quiet_hours"]
+        extra["notifications"] = copy.deepcopy(state["notifications"])
+    elif a == "notification_send":
+        cat = args["notification_category"]
+        prefs = state["notifications"]
+        if not prefs["enabled"]:
+            status = "suppressed_disabled"
+        elif not prefs["categories"].get(cat, True):
+            status = "suppressed_category_off"
+        else:
+            status = "queued"
+        note = {"category": cat, "title": args["notification_title"],
+                "status": status, "at": int(time.time())}
+        state["notification_queue"].append(note)
+        extra["notification"] = note
+    elif a == "session_register":
+        state["sessions"][args["session_id"]] = {
+            "session_id": args["session_id"],
+            "user_id": args["user_id"], "device_id": args["device_id"],
+            "created_at": int(time.time()), "revoked_at": None}
+        extra["session"] = dict(state["sessions"][args["session_id"]])
+    elif a == "session_revoke":
+        revoked = []
+        for sid, sess in state["sessions"].items():
+            if sess["revoked_at"] is not None:
+                continue
+            targeted = sid == args.get("session_id") and \
+                not args.get("user_id")
+            bulk = args.get("user_id") and \
+                sess["user_id"] == args["user_id"] and \
+                sid != args.get("session_id")
+            if targeted or bulk:
+                sess["revoked_at"] = int(time.time())
+                revoked.append(sid)
+        extra["revoked_sessions"] = revoked
+    elif a == "project_permissions_set":
+        state["project_permissions"].setdefault(
+            args["project_id"], {})[args["user_id"]] = \
+            args["project_role"]
+        extra["project_permissions"] = copy.deepcopy(
+            state["project_permissions"])
+    elif a == "backup_encrypt":
+        plain = json.dumps(state, ensure_ascii=False,
+                           sort_keys=True).encode("utf-8")
+        cipher = _openssl(Path(root), plain, decrypt=False)
+        folder = Path(root) / ".yourcut-backups"
+        folder.mkdir(parents=True, exist_ok=True)
+        name = f"{args['backup_id']}.enc"
+        (folder / name).write_bytes(cipher)
+        meta = {"backup_id": args["backup_id"],
+                "file": f".yourcut-backups/{name}",
+                "algorithm": "AES-256-CBC+PBKDF2 (OpenSSL)",
+                "plaintext_sha256": hashlib.sha256(plain).hexdigest(),
+                "ciphertext_sha256":
+                    hashlib.sha256(cipher).hexdigest(),
+                "ciphertext_bytes": len(cipher),
+                "created_at": int(time.time())}
+        (folder / f"{args['backup_id']}.json").write_text(
+            json.dumps(meta, indent=1), encoding="utf-8")
+        extra["backup"] = meta
+    elif a == "backup_restore_check":
+        folder = Path(root) / ".yourcut-backups"
+        meta = json.loads((folder / f"{args['backup_id']}.json")
+                          .read_text(encoding="utf-8"))
+        cipher = (folder / f"{args['backup_id']}.enc").read_bytes()
+        plain = _openssl(Path(root), cipher, decrypt=True)
+        extra["backup_check"] = {
+            "backup_id": args["backup_id"],
+            "hash_ok": hashlib.sha256(plain).hexdigest()
+            == meta["plaintext_sha256"],
+            "plaintext_bytes": len(plain)}
+    elif a == "encryption_enable":
+        _ensure_key(Path(root))
+        state["encryption"] = {"data_encrypted": True}
+        extra["encryption"] = _encryption_status(root, state)
+    return extra
+
+
+def _encryption_status(root, state):
+    backups = Path(root) / ".yourcut-backups"
+    return {"data_encrypted": bool(
+                state["encryption"].get("data_encrypted")),
+            "algorithm": "AES-256-CBC+PBKDF2 (OpenSSL)",
+            "key_file_present": _key_path(root).is_file(),
+            "encrypted_backups": len(list(backups.glob("*.enc")))
+            if backups.is_dir() else 0,
+            "limite_fr": "Clé locale 0600 sur l'appareil, pas "
+                         "encore coffre OS ; protège le fichier "
+                         "copié sans la clé."}
+
+
 def _validate_action(root: Path, state: dict, args: dict) -> None:
     action = args["action"]
+    if action in ("color_set", "window_organise", "toolbar_customise",
+                  "button_customise", "locale_set",
+                  "notifications_set", "notification_send",
+                  "session_register", "session_revoke",
+                  "project_permissions_set", "backup_encrypt",
+                  "backup_restore_check", "encryption_enable"):
+        _validate_x14(root, state, args)
+        return
     if action == "window_open":
         if args.get("view") not in _VIEWS:
             _err("view requis : " + ", ".join(_VIEWS) + ".")
@@ -504,6 +1017,12 @@ def _validate_action(root: Path, state: dict, args: dict) -> None:
         _validate_preferences(args.get("preferences"))
     elif action == "preferences_reset":
         pass
+    elif action in ("autosave_configure", "project_recover",
+                    "project_delete"):
+        # Lot wave2 x01 : routées vers project_lifecycle par le
+        # serveur ; jamais exécutées ici.
+        _err(f"Action {action} : passer par le serveur MCP "
+             "(project_lifecycle).")
     else:  # pragma: no cover - enum du schéma
         _err(f"Action inconnue : {action}.")
 
@@ -524,6 +1043,10 @@ def validate_workspace(root: Path, name: str,
             _err(f"Paramètre requis manquant pour {name} : {req}")
     clean = {k: v for k, v in args.items()
              if k != "approval_request_id"}
+    if name == "yourcut.workspace_get" and clean.get(
+            "section") in ("autosave", "recovery"):
+        _err("Section autosave/recovery : passer par le serveur "
+             "MCP (project_lifecycle).")
     if name == "yourcut.workspace_set":
         if clean.get("action") not in _ACTIONS:
             _err("action requise : " + ", ".join(_ACTIONS) + ".")
@@ -537,7 +1060,10 @@ def validate_workspace(root: Path, name: str,
 # ---------------------------------------------------------------------------
 
 def _public_state(state: dict, section: str = "all",
-                  workspace_id: str | None = None) -> dict:
+                  workspace_id: str | None = None,
+                  root: Path | None = None,
+                  args: Mapping | None = None) -> dict:
+    args = args or {}
     wid, ws = _workspace(state, {"workspace_id": workspace_id})
     out: dict[str, Any] = {
         "revision": state["revision"],
@@ -561,11 +1087,141 @@ def _public_state(state: dict, section: str = "all",
             state["shortcut_overrides"])
     if section in ("all", "preferences"):
         out["preferences"] = dict(state["preferences"])
+    # Lot wave2-x14
+    if section in ("all", "custom_colors"):
+        out["custom_colors"] = dict(state["custom_colors"])
+    if section in ("all", "toolbar"):
+        out["toolbar"] = list(state["toolbar"])
+    if section in ("all", "locale"):
+        out["locale"] = state["locale"]
+        out["labels"] = dict(_LABELS[state["locale"]])
+        out["available_locales"] = list(_LOCALES)
+    if section in ("all", "notifications"):
+        out["notifications"] = copy.deepcopy(state["notifications"])
+        out["notification_queue"] = copy.deepcopy(
+            state["notification_queue"])
+    if section in ("all", "sessions"):
+        now = int(time.time())
+        out["sessions"] = [
+            {**sess, "active": sess["revoked_at"] is None}
+            for sess in state["sessions"].values()]
+    if section == "settings_search":
+        query = _fold(str(args.get("query") or ""))
+        values = {"theme": state["preferences"]["theme"],
+                  "locale": state["locale"],
+                  "notifications": state["notifications"],
+                  "custom_colors": state["custom_colors"],
+                  "toolbar": state["toolbar"],
+                  "autosave_interval_s":
+                      state["preferences"]["autosave_interval_s"],
+                  "ui_scale_percent":
+                      state["preferences"]["ui_scale_percent"],
+                  "encryption": state["encryption"],
+                  "sessions": len(state["sessions"]),
+                  "project_permissions":
+                      state["project_permissions"]}
+        out["settings_results"] = [
+            {"key": k, "title_fr": t, "value": values[k]}
+            for k, t, kw in _SETTINGS_CATALOGUE
+            if not query or query in _fold(t + " " + kw + " " + k)]
+    if section == "context_menu":
+        context = args.get("context")
+        if context not in _CONTEXT_MENUS:
+            _err("context requis : " + ", ".join(_CONTEXT_MENUS))
+        out["context_menu"] = {"context": context, "items": [
+            {"action_id": aid, "label_fr": label,
+             "destructive": destructive,
+             "requires_approval": destructive}
+            for aid, label, destructive in _CONTEXT_MENUS[context]]}
+    if section == "drop_validate":
+        asset_id = str(args.get("asset_id") or "")
+        target, kind = args.get("drop_target"), args.get("drop_kind")
+        reasons = []
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.\-]{0,127}",
+                            asset_id):
+            reasons.append("asset_id invalide (chemin libre refusé)")
+        if target not in _DROP_ACCEPTS:
+            reasons.append("cible inconnue")
+        elif kind not in _DROP_ACCEPTS[target]:
+            reasons.append(f"{kind} non accepté sur {target}")
+        out["drop"] = {"accepted": not reasons, "asset_id": asset_id,
+                       "target": target, "kind": kind,
+                       "reasons_fr": reasons}
+    if section in ("all", "project_permissions"):
+        out["project_permissions"] = copy.deepcopy(
+            state["project_permissions"])
+        if args.get("project_id") and args.get("user_id") \
+                and args.get("permission"):
+            role = state["project_permissions"].get(
+                args["project_id"], {}).get(args["user_id"])
+            out["permission_check"] = {
+                "project_id": args["project_id"],
+                "user_id": args["user_id"],
+                "permission": args["permission"], "role": role,
+                "allowed": bool(role and args["permission"]
+                                in _ROLES[role])}
+    if section in ("all", "encryption") and root is not None:
+        out["encryption"] = _encryption_status(root, state)
+    if section == "all":
+        out["window_tab_group"] = copy.deepcopy(
+            state["window_tab_group"])
     return out
+
+
+def _storage_info(root: Path, state: dict) -> dict:
+    """1065 (wave2-z13) : stockage local mesuré, cloud facultatif
+    honnête. Aucun compte, aucun envoi : activer l'option ne
+    branche aucun cloud (aucun connecteur dans ce serveur)."""
+    root = Path(root)
+    projects = 0
+    local_bytes = 0
+    candidates = [root] if (root / "yourcut.json").is_file() else [
+        c for c in sorted(root.iterdir())
+        if c.is_dir() and (c / "yourcut.json").is_file()
+    ] if root.is_dir() else []
+    for bundle in candidates:
+        projects += 1
+        for path in bundle.rglob("*"):
+            if path.is_file() and not path.is_symlink():
+                try:
+                    local_bytes += path.stat().st_size
+                except OSError:
+                    continue
+    enabled = bool(state.get("preferences", {}).get(
+        "cloud_storage_enabled", False))
+    return {
+        "storage_mode": "local_only" if not enabled
+                        else "cloud_optional_requested",
+        "cloud_storage_enabled": enabled,
+        "cloud_connected": False,
+        "network_used": False,
+        "account_required": False,
+        "local_projects": projects,
+        "local_bytes": local_bytes,
+        "local_archive_tool": "yourcut.project_snapshot "
+                              "destination=archive|export",
+        "note_fr": "Stockage local mesuré sur l'appareil. "
+                   "Cloud facultatif "
+                   + ("demandé mais aucun cloud n'est branché "
+                      "dans ce serveur local : rien n'est "
+                      "envoyé, les projets restent locaux."
+                      if enabled else
+                      "désactivé (défaut) : aucun compte, "
+                      "aucun envoi, projets 100 % locaux."),
+    }
 
 
 def _apply(root: Path, state: dict, args: dict) -> dict:
     action = args["action"]
+    if action in ("color_set", "window_organise", "toolbar_customise",
+                  "button_customise", "locale_set",
+                  "notifications_set", "notification_send",
+                  "session_register", "session_revoke",
+                  "project_permissions_set", "backup_encrypt",
+                  "backup_restore_check", "encryption_enable"):
+        extra = _apply_x14(root, state, args)
+        state["revision"] += 1
+        return extra
     extra: dict[str, Any] = {}
     if action == "window_open":
         window = {
@@ -682,9 +1338,14 @@ def call_workspace(root: Path, name: str,
     with _LOCK:
         state = _load(root)
         if name == "yourcut.workspace_get":
-            return _public_state(
-                state, args.get("section") or "all",
-                args.get("workspace_id"))
+            section = args.get("section") or "all"
+            out = _public_state(state, section,
+                                args.get("workspace_id"),
+                                root=root, args=args)
+            if section == "storage":
+                out["storage"] = _storage_info(root, state)
+                out["preferences"] = dict(state["preferences"])
+            return out
         if name != "yourcut.workspace_set":
             raise WorkspaceToolError("unknown_tool",
                                      f"Outil inconnu : {name}")
@@ -694,4 +1355,4 @@ def call_workspace(root: Path, name: str,
         # Relu depuis le disque : la réponse prouve la persistance.
         reread = _load(root)
         return {"action": args["action"], **extra,
-                **_public_state(reread)}
+                **_public_state(reread, root=root, args=args)}

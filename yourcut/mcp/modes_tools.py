@@ -641,7 +641,9 @@ MODES_TOOL_SPECS: list[dict[str, Any]] = [
           "(texte/paramètres modifiables) et ajoute le résultat "
           "comme clip éditable au Montage central ; ou crée/"
           "modifie un template personnalisé persisté/versionné "
-          "via custom_template (726/727, add_to_montage "
+          "via custom_template (726/727, partage local par fichier "
+          "728 share_export/share_import sans compte/réseau, "
+          "add_to_montage "
           "optionnel) ; un modèle de séquence seq-* instancie "
           "tous ses clips à la suite. Approbation renforcée "
           "sur l'appareil.",
@@ -1878,13 +1880,17 @@ def _normalize_custom_template(raw: Any, project: dict,
         raise _bad_params("custom_template doit être un objet.")
     unknown = sorted(set(raw) - {"action", "template_id", "name",
                                  "mode", "category", "text",
-                                 "params", "add_to_montage"})
+                                 "params", "add_to_montage",
+                                 "share_id"})
     if unknown:
         raise _bad_params("custom_template clé(s) non autorisée(s) : "
                           + ", ".join(unknown))
     action = raw.get("action")
-    if action not in ("create", "edit"):
-        raise _bad_params("custom_template.action create/edit.")
+    if action not in ("create", "edit", "share_export",
+                      "share_import"):
+        raise _bad_params(
+            "custom_template.action create/edit/share_export/"
+            "share_import.")
     out: dict[str, Any] = {"action": action,
                            "add_to_montage": bool(
                                raw.get("add_to_montage"))}
@@ -1897,6 +1903,36 @@ def _normalize_custom_template(raw: Any, project: dict,
             or not re.match(r"^[A-Za-z0-9_.-]{1,64}$", template_id)):
         raise _bad_params("custom_template.template_id invalide.")
     custom = {t["id"]: t for t in project.get("customTemplates", [])}
+    if action == "share_export":
+        # 728 (wave2-z13) : partage par fichier local confiné.
+        if not template_id:
+            raise _bad_params(
+                "custom_template.template_id requis en "
+                "share_export (728).")
+        if template_id not in custom:
+            raise ModesToolError(
+                "template_not_found",
+                f"Template personnalisé introuvable : "
+                f"{template_id}.")
+        out["template_id"] = template_id
+        return out
+    if action == "share_import":
+        share_id = raw.get("share_id")
+        if not isinstance(share_id, str) or not re.match(
+                r"^[a-z0-9][a-z0-9_\-]{0,63}$", share_id):
+            raise _bad_params(
+                "custom_template.share_id invalide (728).")
+        # Lecture/validation du fichier partagé dès la demande :
+        # un partage absent/corrompu est refusé avant approbation.
+        _read_template_share(root, share_id)
+        if template_id and (template_id in custom
+                            or template_id in TEMPLATE_IDS):
+            raise ModesToolError(
+                "template_exists",
+                f"Template déjà existant : {template_id}.")
+        out["template_id"] = template_id
+        out["share_id"] = share_id
+        return out
     if action == "create":
         if template_id and (template_id in custom
                             or template_id in TEMPLATE_IDS):
@@ -2131,11 +2167,104 @@ def _run_wave35(root: Path, clip: dict, result: dict) -> None:
     result["wave35"] = proof
 
 
+def _template_share_dir(root: Path) -> Path:
+    return Path(root) / ".yourcut-template-shares"
+
+
+def _read_template_share(root: Path, share_id: str) -> dict:
+    """728 : relit un fichier de partage local confiné, validé."""
+    path = _template_share_dir(root) / f"{share_id}.json"
+    if not path.is_file() or path.is_symlink():
+        raise ModesToolError(
+            "share_not_found",
+            f"Partage de template introuvable sur l'appareil : "
+            f"{share_id}.")
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        raise ModesToolError(
+            "share_corrupt",
+            "Fichier de partage de template illisible.") from None
+    template = data.get("template") if isinstance(data, dict) \
+        else None
+    if not isinstance(data, dict) or \
+            data.get("schema") != "yourcut.template-share/1" or \
+            not isinstance(template, dict) or \
+            not str(template.get("name") or "").strip():
+        raise ModesToolError(
+            "share_corrupt",
+            "Fichier de partage de template invalide "
+            "(schéma yourcut.template-share/1 attendu).")
+    return data
+
+
 def _execute_custom_template(root: Path, project: dict,
                              raw: Mapping[str, Any]) -> dict:
     """726 création / 727 modification versionnée, persistées."""
     spec = _normalize_custom_template(raw, project, root)
     custom = project.setdefault("customTemplates", [])
+    if spec["action"] == "share_export":
+        import hashlib as _hashlib
+        source = next(t for t in custom
+                      if t["id"] == spec["template_id"])
+        share_id = "share-" + secrets.token_hex(6)
+        payload = {
+            "schema": "yourcut.template-share/1",
+            "share_id": share_id,
+            "template": {k: source.get(k) for k in
+                         ("id", "name", "mode", "category",
+                          "text", "params", "version")},
+            "note_fr": "Partage local par fichier : aucun "
+                       "compte, aucun cloud, aucun réseau ; "
+                       "transmettre le fichier à la main.",
+        }
+        data = json.dumps(payload, ensure_ascii=False,
+                          indent=1).encode("utf-8")
+        folder = _template_share_dir(root)
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / f"{share_id}.json"
+        tmp = path.with_suffix(".tmp")
+        tmp.write_bytes(data)
+        os.replace(tmp, path)
+        share = {"share_id": share_id,
+                 "template_id": source["id"],
+                 "sha256": _hashlib.sha256(data).hexdigest(),
+                 "bytes": len(data),
+                 "network_used": False, "published": False,
+                 "account_required": False,
+                 "note_fr": payload["note_fr"]}
+        project["history"].append(
+            {"action": "template.share_export",
+             "templateId": source["id"], "share_id": share_id})
+        return {**source, "share": share}
+    if spec["action"] == "share_import":
+        data = _read_template_share(root, spec["share_id"])
+        source = data["template"]
+        template_id = spec.get("template_id") or (
+            "cust-" + secrets.token_hex(4))
+        while any(t["id"] == template_id for t in custom):
+            template_id = "cust-" + secrets.token_hex(4)
+        template = {
+            "id": template_id,
+            "name": str(source.get("name"))[:200],
+            "mode": source.get("mode")
+                    if source.get("mode") in MODE_IDS
+                    else "montage",
+            "category": str(source.get("category")
+                            or "Partagé")[:80],
+            "text": str(source.get("text") or "")[:2000],
+            "params": source.get("params")
+                      if isinstance(source.get("params"), dict)
+                      else {},
+            "custom": True, "version": 1, "versions": [],
+            "shared_from": spec["share_id"],
+        }
+        custom.append(template)
+        project["history"].append(
+            {"action": "template.share_import",
+             "templateId": template_id,
+             "share_id": spec["share_id"]})
+        return template
     if spec["action"] == "create":
         template_id = spec.get("template_id")
         if not template_id:
@@ -2340,6 +2469,9 @@ def call_modes(root: Path, name: str,
                     root, project, args["custom_template"])
                 result = {"template": template, "saved": True,
                           "active_mode": project["activeMode"]}
+                if isinstance(template, dict) and \
+                        template.get("share"):
+                    result["share"] = template["share"]
                 if args["custom_template"].get("add_to_montage"):
                     _, draft = _apply_template(
                         {**args, "template_id": template["id"]},

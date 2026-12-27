@@ -28,7 +28,7 @@ __all__ = [
     "velocity_source_duration", "velocity_setpts",
     "velocity_audio_graph", "reframe_blur_graph",
     "velocity_params", "color_filters", "transform_filters",
-    "stabilize_filters",
+    "stabilize_filters", "optics_filters", "LENS_PROFILES",
 ]
 
 _SEGMENTS = 8
@@ -1762,3 +1762,97 @@ def stabilize_filters(params: Mapping, transforms_name: str) -> list[str]:
         f"vidstabtransform=input={transforms_name}"
         f":smoothing={smoothing:.3f}:zoom={zoom:.3f}"
         f":optzoom=1:crop={crop}:interpol=bicubic"]
+
+
+# Lot wave2 x04 (224/225/226/227/232) : profils objectif
+# génériques intégrés (226) — coefficients radiaux approchés par
+# famille d'optique, PAS une base de profils constructeur (aucune
+# base libre vérifiée licence dans le repo). k1/k2 au sens du
+# filtre FFmpeg lenscorrection, centre 0,5/0,5.
+LENS_PROFILES = {
+    "wide_action": (0.30, 0.0),
+    "smartphone_wide": (0.18, 0.0),
+    "standard_zoom_wide": (0.12, 0.0),
+    "tele_mild": (-0.05, 0.0),
+}
+
+
+def optics_filters(kind: str, params: Mapping, width: int,
+                   height: int) -> list[str]:
+    """Filtres des kinds optique/sujet du lot wave2 x04.
+
+    Paramètres résolus et bornés par core.operations ; toute
+    valeur hors bornes ici = refus, jamais de clamp silencieux.
+    224 : décalage horizontal par ligne, sortie(x, y) échantillonne
+    l'entrée en x + skew*(y/H - 0,5), ce qui redresse une
+    inclinaison totale de ``rs_skew_px`` de haut en bas.
+    225/226/227 : correction radiale lenscorrection (226 profil
+    générique x force, 227 k1 = 0,6 x fisheye_strength).
+    232 : crop centré sur le centre de la boîte seed, taille
+    canvas/zoom bornée au cadre, puis scale plein cadre.
+    """
+    if kind == "rolling_shutter_repair":
+        skew = float(params.get("rs_skew_px", 0.0))
+        if not -64.0 <= skew <= 64.0:
+            raise ValueError(f"rs_skew_px refusé : {skew}")
+        if not skew:
+            return []
+        return [_geq_sample(f"X+{skew:.4f}*(Y/H-0.5)", "Y")]
+    if kind == "lens_distortion_correct":
+        k1 = float(params.get("lens_k1", 0.0))
+        k2 = float(params.get("lens_k2", 0.0))
+        cx = float(params.get("lens_cx", 0.5))
+        cy = float(params.get("lens_cy", 0.5))
+        if not (-0.5 <= k1 <= 0.5 and -0.5 <= k2 <= 0.5
+                and 0.0 <= cx <= 1.0 and 0.0 <= cy <= 1.0):
+            raise ValueError(
+                f"lens_* refusés : k1={k1} k2={k2} cx={cx} cy={cy}")
+        return [f"lenscorrection=cx={cx:.4f}:cy={cy:.4f}"
+                f":k1={k1:.4f}:k2={k2:.4f}"]
+    if kind == "lens_profile_correct":
+        profile = params.get("lens_profile", "smartphone_wide")
+        strength = float(params.get("lens_profile_strength", 1.0))
+        if profile not in LENS_PROFILES:
+            raise ValueError(f"lens_profile refusé : {profile!r}")
+        if not 0.0 <= strength <= 1.0:
+            raise ValueError(
+                f"lens_profile_strength refusé : {strength}")
+        k1, k2 = LENS_PROFILES[profile]
+        return ["lenscorrection=cx=0.5:cy=0.5"
+                f":k1={k1 * strength:.4f}:k2={k2 * strength:.4f}"]
+    if kind == "lens_defisheye":
+        strength = float(params.get("fisheye_strength", 0.0))
+        if not 0.0 <= strength <= 1.0:
+            raise ValueError(
+                f"fisheye_strength refusé : {strength}")
+        return ["lenscorrection=cx=0.5:cy=0.5"
+                f":k1={0.6 * strength:.4f}:k2=0"]
+    if kind == "subject_reposition":
+        seed_x = float(params.get("seed_x", 0.375))
+        seed_y = float(params.get("seed_y", 0.375))
+        seed_w = float(params.get("seed_w", 0.25))
+        seed_h = float(params.get("seed_h", 0.25))
+        zoom = float(params.get("reposition_zoom", 1.5))
+        if not (0.0 <= seed_x <= 1.0 and 0.0 <= seed_y <= 1.0
+                and 0.01 <= seed_w <= 1.0
+                and 0.01 <= seed_h <= 1.0
+                and 1.0 <= zoom <= 3.0):
+            raise ValueError(
+                "subject_reposition refusé : "
+                f"seed=({seed_x},{seed_y},{seed_w},{seed_h}) "
+                f"zoom={zoom}")
+        # Scale zoom puis pad noir : le centre du sujet peut être
+        # amené exactement au centre du cadre même près d'un bord
+        # (le noir révélé est assumé, pas un clamp silencieux qui
+        # laisserait le sujet excentré).
+        scaled_w = max(2, int(round(width * zoom)) // 2 * 2)
+        scaled_h = max(2, int(round(height * zoom)) // 2 * 2)
+        centre_x = (seed_x + seed_w / 2) * width * zoom
+        centre_y = (seed_y + seed_h / 2) * height * zoom
+        left = int(round(centre_x))
+        top = int(round(centre_y))
+        return [f"scale={scaled_w}:{scaled_h}",
+                f"pad={scaled_w + width}:{scaled_h + height}"
+                f":{width // 2}:{height // 2}:black",
+                f"crop={width}:{height}:{left}:{top}"]
+    raise ValueError(f"optics_filters kind inconnu : {kind!r}")

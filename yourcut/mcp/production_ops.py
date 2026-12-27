@@ -630,7 +630,8 @@ def normalize_production_patch(patch, *, assets: list,
     unknown = sorted(set(patch) - {
         "genre", "genre_options", "shooting_log", "script_text",
         "takes", "archive", "supports", "monitoring_lut",
-        "intl_audio", "variants", "immersive"})
+        "intl_audio", "variants", "immersive", "video_output",
+        "dolby_vision"})
     if unknown:
         raise _bad("production : clé(s) inconnue(s) "
                    + ", ".join(unknown))
@@ -895,6 +896,115 @@ def normalize_production_patch(patch, *, assets: list,
         out["variants"] = variants
     if patch.get("immersive") is not None:
         out["immersive"] = _normalize_immersive(patch["immersive"])
+    if patch.get("video_output") is not None:
+        # 1162/1163/1164 wave2-z15 : fallback local fichier
+        # clean-feed mesuré ; vraie sortie = matériel requis.
+        from yourcut.mcp.local_fallback_z15 import (
+            FallbackError, video_output_entry)
+        spec = patch["video_output"]
+        if not isinstance(spec, dict):
+            raise _bad("production.video_output : objet attendu.")
+        unknown_vo = sorted(set(spec) - {
+            "target", "fallback", "width", "height", "fps",
+            "pattern"})
+        if unknown_vo:
+            raise _bad("production.video_output : clé(s) "
+                       "inconnue(s) " + ", ".join(unknown_vo))
+        if spec.get("fallback") != "local":
+            raise _bad(
+                "production.video_output : sortie moniteur de "
+                "référence/SDI/HDMI réelle = matériel + pilote "
+                "+ clean feed requis (non promis) ; fallback="
+                "local écrit une image clean-feed en fichier "
+                "local mesuré, rien envoyé au matériel.")
+        try:
+            entry = video_output_entry(
+                spec.get("target"),
+                _num(spec.get("width", 1920), "video_output.width",
+                     64, 3840, integer=True),
+                _num(spec.get("height", 1080),
+                     "video_output.height", 64, 2160,
+                     integer=True),
+                _num(spec.get("fps", 25), "video_output.fps",
+                     1, 120),
+                spec.get("pattern") or "color_bars")
+        except FallbackError as exc:
+            raise _bad(str(exc)) from None
+        out["video_outputs"] = {entry["target"]: entry}
+    if patch.get("dolby_vision") is not None:
+        # 1167 wave2-z15 : sidecar HDR générique mesuré ;
+        # encodage/apply Dolby Vision = licence requise.
+        from yourcut.mcp.local_fallback_z15 import (
+            FallbackError, hdr_sidecar_entry)
+        spec = patch["dolby_vision"]
+        if not isinstance(spec, dict):
+            raise _bad("production.dolby_vision : objet attendu.")
+        unknown_dv = sorted(set(spec) - {
+            "fallback", "asset_id", "mode", "profile"})
+        if unknown_dv:
+            raise _bad("production.dolby_vision : clé(s) "
+                       "inconnue(s) " + ", ".join(unknown_dv))
+        mode = spec.get("mode") or "metadata_sidecar"
+        profile = _num(spec.get("profile", 8),
+                       "dolby_vision.profile", 4, 8, integer=True)
+        if profile not in (4, 5, 7, 8):
+            raise _bad("production.dolby_vision.profile : "
+                       "4|5|7|8.")
+        if mode in ("encode", "apply"):
+            raise _bad(
+                "production.dolby_vision : encodage/application "
+                "Dolby Vision = licence Dolby requise et non "
+                "vérifiée ; fallback=local "
+                "mode=metadata_sidecar écrit un sidecar HDR "
+                "générique mesuré, pas un RPU Dolby Vision.")
+        if mode != "metadata_sidecar":
+            raise _bad("production.dolby_vision.mode : "
+                       "metadata_sidecar (fallback local) ; "
+                       "encode/apply refusés sans licence.")
+        if spec.get("fallback") != "local":
+            raise _bad(
+                "production.dolby_vision : fallback=local "
+                "requis (sidecar HDR générique mesuré) ; "
+                "métadonnées Dolby Vision réelles = licence "
+                "Dolby requise.")
+        if profile == 5:
+            raise _bad(
+                "production.dolby_vision : profil 5 sans couche "
+                "de base refusé (lecture/sidecar impossibles "
+                "sans licence Dolby).")
+        asset_id = _str(spec.get("asset_id"),
+                        "dolby_vision.asset_id", 128, True)
+        asset = next((a for a in assets
+                      if str(a.get("id")) == asset_id), None)
+        if asset is None:
+            raise ProductionError(
+                "asset_not_found",
+                f"Dolby Vision sidecar : média absent {asset_id}.")
+        data = None
+        if bundle_root is not None:
+            for rel in asset.get("paths") or []:
+                candidate = Path(bundle_root) / str(rel)
+                try:
+                    candidate.resolve().relative_to(
+                        Path(bundle_root).resolve())
+                except ValueError:
+                    continue
+                if candidate.is_file() \
+                        and not candidate.is_symlink():
+                    data = candidate.read_bytes()
+                    break
+        if data is None:
+            raise ProductionError(
+                "asset_not_found",
+                "Dolby Vision sidecar : fichier asset absent "
+                "ou hors ligne dans le bundle.")
+        try:
+            out["dolby_vision"] = hdr_sidecar_entry(
+                asset_id, profile, data)
+        except FallbackError as exc:
+            raise _bad(
+                "production.dolby_vision : mesure locale sur "
+                f"image PNG seulement ({exc}).") from None
     return out
 
 
@@ -905,7 +1015,8 @@ def normalize_production_patch(patch, *, assets: list,
 _VIEWS = ("all", "genre", "shooting_log", "script", "takes",
           "best_takes", "archive", "supports", "monitoring_lut",
           "intl_audio", "variants", "immersive", "catalogue",
-          "broadcast_gate", "conform", "sync")
+          "broadcast_gate", "conform", "sync", "video_output",
+          "dolby_vision")
 
 
 def validate_production_query(query) -> dict:
@@ -1217,7 +1328,7 @@ def _camera_at(keyframes: list, at_ms: int) -> Optional[dict]:
 def production_view(*, doc: Mapping[str, Any], query: Mapping[str, Any],
                     assets: list, timeline_clips: list,
                     issues: list, duration_s: float, fps: float,
-                    asset_path) -> dict:
+                    asset_path, bundle_root=None) -> dict:
     """Assemble la section production relue (timeline_analyze).
 
     ``asset_path(asset_id) -> Path|None`` : chemin confiné du
@@ -1248,6 +1359,33 @@ def production_view(*, doc: Mapping[str, Any], query: Mapping[str, Any],
         out["supports"] = stored.get("supports") or []
     if view in ("all", "monitoring_lut"):
         out["monitoring_lut"] = stored.get("monitoring_lut")
+    if view in ("all", "video_output"):
+        # 1162/1163/1164 : relecture mesurée sur disque.
+        outputs = {}
+        for target, entry in (stored.get("video_outputs")
+                              or {}).items():
+            checked = dict(entry) if isinstance(entry, dict) \
+                else {}
+            sha_on_disk = None
+            if bundle_root is not None and checked.get("file"):
+                candidate = Path(bundle_root) / str(
+                    checked["file"])
+                try:
+                    candidate.resolve().relative_to(
+                        Path(bundle_root).resolve())
+                except ValueError:
+                    candidate = None
+                if candidate is not None and candidate.is_file() \
+                        and not candidate.is_symlink():
+                    sha_on_disk = hashlib.sha256(
+                        candidate.read_bytes()).hexdigest()
+            checked["sha256_on_disk"] = sha_on_disk
+            checked["verified_on_disk"] = bool(
+                sha_on_disk and sha_on_disk == checked.get("sha256"))
+            outputs[target] = checked
+        out["video_outputs"] = outputs
+    if view in ("all", "dolby_vision"):
+        out["dolby_vision"] = stored.get("dolby_vision")
     if view in ("all", "intl_audio"):
         out["intl_audio"] = stored.get("intl_audio")
     if view in ("all", "variants"):

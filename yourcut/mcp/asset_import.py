@@ -42,6 +42,12 @@ publique anti-SSRF, fichier déjà déposé en confiné avec preuve
 rights portant exactement cette URL, sinon refus typé), et
 glisser-déposer (``origin=drag_drop`` : l'UI dépose en confiné,
 le MCP classe par contenu sondé et importe le lot).
+Lot wave2-z05 (2026-12-27, ids 66/67/69) : origines locales
+``phone``/``camera``/``cloud_download`` — le fichier a déjà été
+transféré ou téléchargé par l'utilisateur puis déposé en
+confiné ; aucun accès appareil, aucun compte, aucun réseau,
+provenance persistée sur l'asset. ``source_url`` reste réservé
+à ``origin=url``.
 """
 
 from __future__ import annotations
@@ -80,14 +86,17 @@ __all__ = [
 
 #: Kinds du document bundle acceptés par la spec asset_import.
 BUNDLE_KINDS = ("video", "audio", "image", "texte", "lut", "police",
-                "transition", "modele")  # ids 63/64 (lot wave03)
+                "transition", "modele",
+                "modele3d", "plugin")  # 63/64 + 65 z06 + z14
 _BUNDLE_TO_REGISTRY = {
     "video": "video", "audio": "audio", "image": "image",
     "lut": "lut", "texte": "captions",
     # Ids 63/64 : preset JSON de transition / modèle graphique JSON,
     # validés par schéma fermé au dépôt et à l'import (jamais .mogrt).
     "transition": "preset", "modele": "template",
-    "police": "font",
+    "police": "font", "modele3d": "model_3d",
+    # Lot wave2-z14 : manifeste plugin déclaratif JSON fermé.
+    "plugin": "plugin",
 
     # L18 : depot kind lottie pour yourcut.lottie_import seulement ;
     # asset_import (media timeline) refuse ce kind (validate_import).
@@ -941,6 +950,18 @@ def _payload_summary(kind: str, stored: str | Path) -> dict:
     doc = _payload_doc(stored, kind)
     if kind == "transition":
         return _validate_transition_payload(doc)
+    if kind == "plugin":
+        # Lot wave2-z14 (62/290/291) : manifeste déclaratif fermé,
+        # jamais de code tiers ni de binaire VST/OpenFX.
+        from yourcut.mcp.declarative_plugin_host_z14 import (
+            DeclarativePluginError, manifest_summary)
+        try:
+            return manifest_summary(doc)
+        except DeclarativePluginError as exc:
+            raise AssetImportError(
+                "invalid_argument",
+                f"Plugin déclaratif refusé : {exc}. Rien n'est "
+                "importé, aucun code tiers n'est chargé.") from None
     return _validate_modele_payload(doc)
 
 
@@ -1250,7 +1271,7 @@ def deposit(root: str | Path, project_id: str, source: str | Path,
                         pass
                 raise
     payload = _public(asset)
-    if bundle_kind in ("transition", "modele"):
+    if bundle_kind in ("transition", "modele", "plugin"):
         # Ids 63/64 : schéma fermé validé dès le dépôt sur le fichier
         # confiné ; invalide = refus typé, nouvel asset révoqué.
         try:
@@ -1268,6 +1289,22 @@ def deposit(root: str | Path, project_id: str, source: str | Path,
             raise
         except AssetError as exc:
             raise AssetImportError(exc.code, str(exc)) from None
+    if bundle_kind == "modele3d":
+        # Id 65 : résumé mesuré du modèle parsé localement.
+        from yourcut.core.model3d import parse_model3d
+        try:
+            stored_model = registry.resolve_for_engine(
+                asset.asset_id, project_id=project_id)
+            model = parse_model3d(stored_model.read_bytes(),
+                                  asset.format)
+        except AssetError as exc:
+            raise AssetImportError(exc.code, str(exc)) from None
+        payload["model3d"] = {
+            "format": model["format"],
+            "vertices": model["vertex_count"],
+            "faces": model["face_count"],
+            "bbox_min": model["bbox_min"],
+            "bbox_max": model["bbox_max"]}
     if bundle_kind == "police":
         # Id 61 : famille lue dans la police déposée, licence à
         # déclarer à l'import (font_licence ou preuve rights).
@@ -1470,7 +1507,7 @@ def _validate_one(root: Path, doc: dict, project_id: str,
     # Ids 63/64 : payload JSON revalidé avant approbation, résumé
     # figé dans l'empreinte approuvée.
     payload_summary = None
-    if kind in ("transition", "modele"):
+    if kind in ("transition", "modele", "plugin"):
         try:
             stored_payload = _registry(root).resolve_for_engine(
                 asset_id, project_id=project_id)
@@ -1511,17 +1548,22 @@ def validate_import(root: str | Path,
     Retourne les paramètres exacts figés dans la demande signée.
     Lève :class:`AssetImportError` typée ; rien n'est modifié.
     Lot 29 : ``assets`` (lot tout-ou-rien 1..100, ids 42/71),
-    ``origin`` (deposit/drag_drop/url), ``source_url`` (id 70,
+    ``origin`` (deposit/drag_drop/url, plus phone/camera/
+    cloud_download wave2-z05 : fichier local déjà déposé),
+    ``source_url`` (id 70,
     zéro réseau, provenance confrontée au dépôt confiné) et
     ``font_licence`` (id 61, licence déclarée pour kind=police).
     """
     root = Path(root)
     project_id = params["project_id"]
     origin = params.get("origin")
-    if origin not in (None, "deposit", "drag_drop", "url"):
+    if origin not in (None, "deposit", "drag_drop", "url",
+                      "phone", "camera", "cloud_download"):
         raise AssetImportError(
             "invalid_argument",
-            "origin : deposit, drag_drop ou url.")
+            "origin : deposit, drag_drop, url, phone, camera "
+            "ou cloud_download (fichier déjà transféré/"
+            "téléchargé localement et déposé en confiné).")
     source_url = params.get("source_url")
     if source_url is not None:
         source_url = _validate_source_url(source_url)
@@ -1951,7 +1993,7 @@ def execute_import(root: str | Path,
     captions_summary = _captions_summary(asset.format, stored)
     if captions_summary is not None:
         measured = {**measured, "captions": captions_summary}
-    if clean["kind"] in ("transition", "modele"):
+    if clean["kind"] in ("transition", "modele", "plugin"):
         measured = {clean["kind"]: clean["payload_summary"]}
     elif clean["kind"] in ("image", "video") \
             and not measured.get("dominant_color"):
@@ -1978,6 +2020,12 @@ def execute_import(root: str | Path,
     }
     result["probe"] = measured or None
     result["origin"] = clean.get("origin") or "deposit"
+    if result["origin"] in ("phone", "camera", "cloud_download"):
+        # Fallback local wave2-z05 : ni appareil ni cloud
+        # contactés, le fichier déposé en confiné fait foi.
+        result["local_fallback"] = True
+        result["network_fetched"] = False
+        result["device_accessed"] = False
     if clean.get("source_url"):
         result["source_url"] = clean["source_url"]
         result["network_fetched"] = False
@@ -2021,6 +2069,10 @@ def execute_import(root: str | Path,
             result["transition"] = clean["payload_summary"]
         if clean["kind"] == "modele":
             result["modele"] = clean["payload_summary"]
+        if clean["kind"] == "plugin":
+            _publish_plugin_catalog(
+                bundle, clean["payload_summary"], clean["asset_id"])
+            result["plugin"] = clean["payload_summary"]
         result["message_fr"] = (
             "Asset déjà enregistré dans le projet (même id, même "
             "hash) : aucun doublon créé.")
@@ -2037,6 +2089,9 @@ def execute_import(root: str | Path,
         # (asset_list) sans fouiller la preuve rights.
         "display_name": asset.display_name,
         "imported_at": asset.imported_at,
+        # Provenance au niveau asset (wave2-z05 : phone/camera/
+        # cloud_download = fichier local déposé, zéro réseau).
+        "origin": clean.get("origin") or "deposit",
         "sha256": clean["sha256"],
         "paths": ([raster_relative, relative]
                   if raster_relative else [relative]),
@@ -2074,6 +2129,10 @@ def execute_import(root: str | Path,
         _publish_transition_catalog(
             bundle, clean["payload_summary"], clean["asset_id"])
         result["transition"] = clean["payload_summary"]
+    if clean["kind"] == "plugin":
+        _publish_plugin_catalog(
+            bundle, clean["payload_summary"], clean["asset_id"])
+        result["plugin"] = clean["payload_summary"]
     assets.append(entry)
     history = out.get("history")
     if isinstance(history, dict):
@@ -2093,6 +2152,36 @@ def execute_import(root: str | Path,
         "Asset enregistré dans le projet : visible via asset_list / "
         "asset_probe, utilisable par clip.add (plan approuvé).")
     return _finish_auto_proxy(root, clean, result)
+
+
+def _publish_plugin_catalog(bundle: Path, summary: Mapping,
+                            asset_id: str) -> None:
+    """Fusionne le plugin déclaratif importé (z14) dans
+    catalogs/plugins.json, remplacement par id+version."""
+    catalog_dir = bundle / "catalogs"
+    if catalog_dir.is_symlink():
+        raise AssetImportError(
+            "invalid_bundle", "Dossier catalogs symbolique : refusé.")
+    catalog_dir.mkdir(parents=True, exist_ok=True)
+    target = catalog_dir / "plugins.json"
+    entries = None
+    if target.is_file() and not target.is_symlink():
+        try:
+            stored = json.loads(target.read_text(encoding="utf-8"))
+            entries = stored.get("entries") \
+                if isinstance(stored, dict) else stored
+        except (OSError, ValueError):
+            entries = None
+    if not isinstance(entries, list):
+        entries = []
+    entry = {**copy.deepcopy(dict(summary)),
+             "imported_asset_id": asset_id}
+    entries = [e for e in entries
+               if not (isinstance(e, dict)
+                       and e.get("id") == summary["id"]
+                       and e.get("version") == summary["version"])]
+    entries.append(entry)
+    _atomic_write_json(target, {"entries": entries})
 
 
 def _publish_transition_catalog(bundle: Path, summary: Mapping,

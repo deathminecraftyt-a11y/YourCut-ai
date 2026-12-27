@@ -108,6 +108,7 @@ UNMAPPED_OPERATIONS = frozenset({
 # (invalid_plan puis internal_error, prouvé par harnais).
 FLOAT_PARAMS = {
     "gain_db": "gain_db_milli", "intensity": "intensity_milli",
+    "strength": "strength_milli", "opacity": "opacity_milli",
     "value": "value_milli",  # value : keyframe.set seul
     "amplitude_px": "amplitude_px_milli",
     "frequency_hz": "frequency_hz_milli", "decay": "decay_milli",
@@ -278,6 +279,17 @@ FLOAT_PARAMS = {
     "element_x": "element_x_milli",
     "element_y": "element_y_milli",
     "group_opacity": "group_opacity_milli",
+    # Lot wave2 x04 optique/sujet (lens_profile enum canonique).
+    "rs_skew_px": "rs_skew_px_milli",
+    "lens_k1": "lens_k1_milli", "lens_k2": "lens_k2_milli",
+    "lens_cx": "lens_cx_milli", "lens_cy": "lens_cy_milli",
+    "lens_profile_strength": "lens_profile_strength_milli",
+    "fisheye_strength": "fisheye_strength_milli",
+    "reposition_zoom": "reposition_zoom_milli",
+    # Lot wave2 z12 (depth_asset_id/booléens auto canoniques).
+    "depth_focus": "depth_focus_milli",
+    "depth_range": "depth_range_milli",
+    "depth_max_sigma": "depth_max_sigma_milli",
 }
 _MILLI_PARAMS = {v: k for k, v in FLOAT_PARAMS.items()}
 _MAX_OPERATIONS = 1000

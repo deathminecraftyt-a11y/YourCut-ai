@@ -746,6 +746,10 @@ def _validate_binary_payload(fmt: str, data: bytes) -> bool:
 
 def _validate_text_payload(fmt: str, data: bytes) -> bool:
     """Validation du fichier entier pour les formats texte (bornés)."""
+    if fmt == "dotlottie":
+        # wave3-lot19 1321 : zip binaire, jamais décodé en texte
+        # (sinon tout dépôt .lottie était refusé à tort).
+        return _validate_dotlottie_payload(data)
     text = _decode_text(data)
     if text is None:
         return False

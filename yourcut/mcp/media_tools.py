@@ -179,7 +179,8 @@ MEDIA_ORGANIZE_TOOL_SPECS = [
         "library_create/add/sync, volume_create/assign, "
         "auto_move, relocalise, location_history, "
         "qa_correction_apply/revert, time_log, dam_sync, "
-        "production_sync, external_library_sync) : "
+        "production_sync, external_library_sync, "
+        "project_mgmt_sync 1311, collab_sync 1312) : "
         "synchronisations locales confinées sans réseau. "
         "Lot wave2-x12 cache (978-982) : action=cache_policy "
         "(mode smart/auto/manual + budget_bytes persistés), "
@@ -202,7 +203,9 @@ MEDIA_ORGANIZE_TOOL_SPECS = [
                        "location_history", "qa_correction_apply",
                        "qa_correction_revert", "time_log",
                        "dam_sync", "production_sync",
-                       "external_library_sync", "cache_policy",
+                       "external_library_sync",
+                       "project_mgmt_sync", "collab_sync",
+                       "cache_policy",
                        "cache_pin", "cache_clean",
                        "cache_restore", "optimize_sequence"],
               "default": "organize"},
@@ -287,6 +290,17 @@ MEDIA_ORGANIZE_TOOL_SPECS = [
                       "DAM local confiné à synchroniser."),
          "production_id": _p({"type": "string", "maxLength": 64},
                              "Production locale à synchroniser."),
+         "project_mgmt_id": _p(
+             {"type": "string", "maxLength": 64},
+             "action=project_mgmt_sync (1311) : dossier local "
+             "confiné de gestion de projet (tasks.json/tasks.csv, "
+             "sync bidirectionnelle des tâches, statuts mappés, "
+             "aucun réseau ni compte externe)."),
+         "collab_id": _p(
+             {"type": "string", "maxLength": 64},
+             "action=collab_sync (1312) : dossier local confiné "
+             "de collaboration (membres/rôles + commentaires, "
+             "sync bidirectionnelle, aucun outil externe)."),
          "external_library_id": _p(
              {"type": "string", "maxLength": 64},
              "Bibliothèque externe (dossier hôte configuré)."),

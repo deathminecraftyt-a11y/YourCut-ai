@@ -261,7 +261,9 @@ def validate_lottie_import(root: str | Path,
             "rien n'est importé.")
     # Lot26 : préflight métadonnées sur le fichier déposé confiné,
     # figé dans les paramètres approuvés ; moteur vérifié ensuite
-    # (refus write_not_available sans approbation s'il est absent).
+    # (refus write_not_available sans approbation s'il est absent),
+    # sauf wave3-lot19 local=true (1321) : import local dans le
+    # bundle, sans moteur EffectCraft.
     try:
         source = _registry(root).resolve_for_engine(
             params["asset_id"], project_id=params["project_id"])
@@ -272,18 +274,122 @@ def validate_lottie_import(root: str | Path,
         raise LottieToolError(
             "asset_not_found",
             f"Asset Lottie illisible ({type(exc).__name__}).") from None
-    _binary()
+    local = params.get("local") is True
+    if params.get("local") is not None \
+            and not isinstance(params.get("local"), bool):
+        raise LottieToolError(
+            "invalid_argument", "local : booléen requis.")
+    if not local:
+        _binary()
     return {"project_id": params["project_id"],
             "expected_revision": params["expected_revision"],
             "asset_id": params["asset_id"],
-            "sha256": match.group(1),
+            "sha256": match.group(1), "local": local,
             "format": asset.format, "metadata": metadata}
+
+
+def _save_bundle_doc(bundle: Path, doc: dict, label: str) -> int:
+    revision = doc.get("revision")
+    new_revision = revision + 1 if isinstance(revision, int) \
+        else revision
+    doc["revision"] = new_revision
+    history = doc.get("history")
+    if isinstance(history, dict):
+        operations = history.get("operations")
+        if not isinstance(operations, list):
+            operations = []
+            history["operations"] = operations
+        operations.append({
+            "id": f"op_lot19_{uuid.uuid4().hex[:8]}",
+            "revision_after": new_revision, "label": label})
+    target = bundle / "yourcut.json"
+    tmp = target.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(doc, ensure_ascii=False, indent=1),
+                   encoding="utf-8")
+    os.replace(tmp, target)
+    return new_revision
+
+
+def _execute_lottie_import_local(root: Path,
+                                 params: Mapping[str, Any]) -> dict:
+    """1321 wave3-lot19 : import Lottie local dans le bundle.
+
+    Copie confinée media/lottie-<sha>.<ext> vérifiée par hash +
+    asset kind=animation (format + métadonnées mesurées) dans le
+    document du projet. Aucun moteur EffectCraft, aucun rendu
+    promis (timeline_render reste le rendu local 1323).
+    """
+    bundle, doc = _bundle(root, params["project_id"])
+    _check_revision(doc, params, "lottie_import")
+    registry = _registry(root)
+    try:
+        asset = registry.get(params["asset_id"],
+                             project_id=params["project_id"])
+        source = registry.resolve_for_engine(
+            params["asset_id"], project_id=params["project_id"])
+    except AssetError as exc:
+        raise LottieToolError(
+            "asset_not_found",
+            f"Asset Lottie introuvable ou altéré ({exc.code}) : "
+            "rien n'est importé.") from None
+    if asset.kind != "lottie" or asset.sha256 != params["sha256"]:
+        raise LottieToolError(
+            "asset_hash_mismatch",
+            "Asset Lottie différent des paramètres approuvés : "
+            "refusé, rien n'est importé.")
+    data = source.read_bytes()
+    if hashlib.sha256(data).hexdigest() != params["sha256"]:
+        raise LottieToolError(
+            "asset_hash_mismatch",
+            "Contenu déposé altéré : refusé, rien n'est importé.")
+    metadata = lottie_metadata(data, asset.format)
+    ext = "lottie" if asset.format == "dotlottie" else "json"
+    relative = f"media/lottie-{params['sha256'][:16]}.{ext}"
+    target = bundle / relative
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if not target.is_file() or hashlib.sha256(
+            target.read_bytes()).hexdigest() != params["sha256"]:
+        tmp = target.with_suffix(target.suffix + ".tmp")
+        tmp.write_bytes(data)
+        os.replace(tmp, target)
+    bundle_asset_id = f"asset_lottie_{params['sha256'][:16]}"
+    assets = doc.setdefault("assets", [])
+    entry = next((a for a in assets if isinstance(a, dict)
+                  and a.get("id") == bundle_asset_id), None)
+    if entry is None:
+        entry = {"id": bundle_asset_id}
+        assets.append(entry)
+    entry.update({
+        "kind": "animation", "format": asset.format,
+        "display_name": metadata.get("name")
+        or f"Lottie {params['asset_id']}",
+        "sha256": params["sha256"], "paths": [relative],
+        "probe": {"source": "lottie_import_local",
+                  "lottie": metadata}})
+    revision = _save_bundle_doc(
+        bundle, doc, "Import Lottie local (1321)")
+    return {"project_id": params["project_id"],
+            "asset_id": params["asset_id"],
+            "bundle_asset_id": bundle_asset_id,
+            "format": asset.format, "local": True,
+            "engine_used": False, "metadata": metadata,
+            "sha256": params["sha256"], "bytes": len(data),
+            "revision": revision,
+            "message_fr": "Animation Lottie importée localement "
+                          "dans le bundle (asset animation + "
+                          "métadonnées mesurées), sans moteur "
+                          "EffectCraft ; exporter avec "
+                          "yourcut.lottie_export local=true + "
+                          "bundle_asset_id, rendre dans la "
+                          "timeline avec timeline_render=true."}
 
 
 def execute_lottie_import(root: str | Path,
                           params: Mapping[str, Any]) -> dict[str, Any]:
     """Après approbation renforcée : import moteur réel, atomique."""
     root = Path(root)
+    if params.get("local") is True:
+        return _execute_lottie_import_local(root, params)
     binary = _binary()
     bundle, doc = _bundle(root, params["project_id"])
     _check_revision(doc, params, "lottie_import")
@@ -348,9 +454,63 @@ def execute_lottie_import(root: str | Path,
 
 # -- export ------------------------------------------------------------------
 
+def _local_lottie_entry(bundle: Path, doc: Mapping[str, Any],
+                        bundle_asset_id: Any) -> tuple[dict, Path]:
+    entry = next((a for a in doc.get("assets") or []
+                  if isinstance(a, dict)
+                  and a.get("id") == bundle_asset_id
+                  and a.get("kind") == "animation"), None)
+    if entry is None:
+        raise LottieToolError(
+            "asset_not_found",
+            "bundle_asset_id inconnu ou pas une animation Lottie "
+            "importée localement : importer d'abord avec "
+            "yourcut.lottie_import local=true. Rien n'est "
+            "exporté, aucune approbation n'est demandée.")
+    paths = entry.get("paths") or []
+    relative = paths[0] if paths else ""
+    if not isinstance(relative, str) or ".." in Path(
+            relative).parts or Path(relative).is_absolute():
+        raise LottieToolError(
+            "asset_not_found",
+            "Asset Lottie local sans fichier confiné valide.")
+    source = bundle / relative
+    if not source.is_file():
+        raise LottieToolError(
+            "asset_not_found",
+            "Fichier Lottie local absent du bundle : rien n'est "
+            "exporté.")
+    return entry, source
+
+
 def validate_lottie_export(root: str | Path,
                            params: Mapping[str, Any]) -> dict[str, Any]:
     root = Path(root)
+    if params.get("local") is not None \
+            and not isinstance(params.get("local"), bool):
+        raise LottieToolError(
+            "invalid_argument", "local : booléen requis.")
+    if params.get("local") is True:
+        # 1322 wave3-lot19 : export local depuis l'asset importé,
+        # sans moteur EffectCraft.
+        if params.get("format") not in ("json", "lottie"):
+            raise LottieToolError(
+                "invalid_argument",
+                "format : 'json' ou 'lottie' requis.")
+        bundle, doc = _bundle(root, params["project_id"])
+        _check_revision(doc, params, "lottie_export")
+        entry, source = _local_lottie_entry(
+            bundle, doc, params.get("bundle_asset_id"))
+        metadata = lottie_metadata(
+            source.read_bytes(),
+            "dotlottie" if entry.get("format") == "dotlottie"
+            else "lottie-json")
+        return {"project_id": params["project_id"],
+                "expected_revision": params["expected_revision"],
+                "format": params["format"], "local": True,
+                "bundle_asset_id": entry["id"],
+                "source_sha256": entry.get("sha256"),
+                "metadata": metadata}
     _binary()
     fmt = params.get("format")
     if fmt not in ("json", "lottie"):
@@ -389,9 +549,86 @@ def validate_lottie_export(root: str | Path,
     return clean
 
 
+def _execute_lottie_export_local(root: Path,
+                                 params: Mapping[str, Any]) -> dict:
+    """1322 : réexport Lottie JSON / dotLottie mesuré, local."""
+    bundle, doc = _bundle(root, params["project_id"])
+    _check_revision(doc, params, "lottie_export")
+    entry, source = _local_lottie_entry(
+        bundle, doc, params.get("bundle_asset_id"))
+    data = source.read_bytes()
+    if entry.get("sha256") and hashlib.sha256(
+            data).hexdigest() != entry["sha256"]:
+        raise LottieToolError(
+            "asset_hash_mismatch",
+            "Fichier Lottie local altéré : rien n'est exporté.")
+    # Document Lottie normalisé (dotLottie -> animation interne).
+    if entry.get("format") == "dotlottie":
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            names = [n for n in archive.namelist()
+                     if n.startswith("animations/")
+                     and n.endswith(".json")]
+            document = json.loads(
+                archive.read(names[0]).decode("utf-8"))
+    else:
+        document = json.loads(data.decode("utf-8"))
+    metadata = lottie_metadata(
+        json.dumps(document).encode("utf-8"), "lottie-json")
+    fmt = params["format"]
+    export_id = "lottie_" + uuid.uuid4().hex[:16]
+    exports = bundle / "exports"
+    exports.mkdir(parents=True, exist_ok=True)
+    target = exports / f"{export_id}.{fmt}"
+    if fmt == "json":
+        payload = json.dumps(document, ensure_ascii=False,
+                             indent=1).encode("utf-8")
+    else:
+        buffer = io.BytesIO()
+        anim_id = re.sub(r"[^A-Za-z0-9_-]", "-",
+                         str(metadata.get("name")
+                             or "animation"))[:64] or "animation"
+        with zipfile.ZipFile(buffer, "w",
+                             zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("manifest.json", json.dumps({
+                "version": "1",
+                "generator": "YourCut local (1322)",
+                "animations": [{"id": anim_id}]}))
+            archive.writestr(f"animations/{anim_id}.json",
+                             json.dumps(document,
+                                        ensure_ascii=False))
+        payload = buffer.getvalue()
+    tmp = target.with_suffix(target.suffix + ".tmp")
+    tmp.write_bytes(payload)
+    os.replace(tmp, target)
+    # Relecture de preuve : métadonnées de l'export == source.
+    reread = lottie_metadata(
+        payload, "dotlottie" if fmt == "lottie" else "lottie-json")
+    if reread["layers"] != metadata["layers"] \
+            or reread["duration_s"] != metadata["duration_s"]:
+        target.unlink(missing_ok=True)
+        raise LottieToolError(
+            "engine_failed",
+            "Export Lottie local relu différent de la source : "
+            "rien n'est publié.")
+    return {"project_id": params["project_id"],
+            "export_id": export_id, "format": fmt, "local": True,
+            "engine_used": False,
+            "bundle_asset_id": entry["id"],
+            "metadata": reread, "bytes": len(payload),
+            "sha256": hashlib.sha256(payload).hexdigest(),
+            "warnings": [],
+            "message_fr": "Composition Lottie exportée "
+                          "localement dans le bundle (exports/), "
+                          "contenu relu et comparé à la source, "
+                          "sans moteur EffectCraft ; id + hash "
+                          "ci-dessus, jamais de chemin."}
+
+
 def execute_lottie_export(root: str | Path,
                           params: Mapping[str, Any]) -> dict[str, Any]:
     root = Path(root)
+    if params.get("local") is True:
+        return _execute_lottie_export_local(root, params)
     binary = _binary()
     bundle, doc = _bundle(root, params["project_id"])
     _check_revision(doc, params, "lottie_export")

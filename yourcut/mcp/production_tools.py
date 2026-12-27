@@ -103,7 +103,10 @@ MEDIA_ACTIONS = ("share_set", "library_create", "library_add",
                  "auto_move", "relocalise", "location_history",
                  "qa_correction_apply", "qa_correction_revert",
                  "time_log", "dam_sync", "production_sync",
-                 "external_library_sync")
+                 "external_library_sync",
+                 # wave3-lot19 1311/1312 : syncs locales confinées
+                 # gestion de projet / collaboration, aucun réseau.
+                 "project_mgmt_sync", "collab_sync")
 HANDOFF_FORMATS = ("cinema4d", "unreal", "project_mgmt", "dam",
                    "production",
                    # wave2-z08 : fallback local honnête
@@ -218,13 +221,25 @@ def _sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _atomic_write_json(path: Path, payload: Any) -> None:
+def _atomic_write_text(path: Path, text: str) -> None:
+    # Confinement : écriture tmp + os.replace, jamais write_text
+    # direct sur la destination (qui suivrait un symlink planté
+    # vers un fichier hors root). os.replace remplace le symlink
+    # lui-même, sa cible externe reste intacte. Le tmp symlinké
+    # est refusé pour la même raison.
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=1,
-                              sort_keys=True) + "\n",
-                   encoding="utf-8")
+    if tmp.is_symlink():
+        raise _bad(f"Fichier temporaire symbolique refusé : "
+                   f"{tmp.name}.")
+    tmp.write_text(text, encoding="utf-8")
     os.replace(tmp, path)
+
+
+def _atomic_write_json(path: Path, payload: Any) -> None:
+    _atomic_write_text(
+        path, json.dumps(payload, ensure_ascii=False, indent=1,
+                         sort_keys=True) + "\n")
 
 
 def _load_json(path: Path, default: Any) -> Any:
@@ -413,9 +428,18 @@ def _volume_dir(root: Path, volume_id: str) -> Path:
     return path
 
 
+_SYNC_DIRNAMES = {"dam": ".yourcut-dam",
+                  "project_mgmt": ".yourcut-project-mgmt",
+                  "collab": ".yourcut-collab",
+                  "production": ".yourcut-production-sync"}
+_SYNC_MANIFEST_NAMES = {"dam": "dam-manifest.json",
+                        "project_mgmt": "tasks.json",
+                        "collab": "collab.json",
+                        "production": "production.json"}
+
+
 def _sync_dir(root: Path, kind: str, sync_id: str) -> Path:
-    dirname = ".yourcut-dam" if kind == "dam" \
-        else ".yourcut-production-sync"
+    dirname = _SYNC_DIRNAMES.get(kind, ".yourcut-production-sync")
     base = Path(root) / dirname
     if base.is_symlink():
         raise ProductionToolError("invalid_argument",
@@ -454,6 +478,15 @@ def _copy_verified(source: Path, target: Path,
 def _manifest(path: Path) -> dict:
     data = _load_json(path, {})
     return data if isinstance(data, dict) else {}
+
+
+def _sync_manifest(path: Path) -> dict:
+    # Lecture confinée des 4 syncs : un manifeste symlinké vers
+    # un fichier hors root est refusé, jamais lu ni importé.
+    if path.is_symlink():
+        raise _bad(f"Manifeste de sync symbolique refusé : "
+                   f"{path.name}.")
+    return _manifest(path)
 
 
 # ---------------------------------------------------------------------------
@@ -512,6 +545,7 @@ _ALLOWED = {
         "volume_name", "quota_bytes", "rule_kind", "rule_folder",
         "correction_kind", "correction_id", "minutes", "activity",
         "session_id", "dam_id", "production_id",
+        "project_mgmt_id", "collab_id",
         "external_library_id", "direction", "expected_revision",
         "idempotency_key", "approval_request_id"},
     "yourcut.comment_create": {
@@ -705,12 +739,29 @@ def _validate_media(root: Path, clean: dict) -> None:
             _check_text(clean["activity"], "activity", 120)
         if clean.get("session_id") is not None:
             _check_id(clean["session_id"], "session_id")
-    if action in ("dam_sync", "production_sync"):
-        key = "dam_id" if action == "dam_sync" else "production_id"
+    if action in ("dam_sync", "production_sync",
+                  "project_mgmt_sync", "collab_sync"):
+        key = {"dam_sync": "dam_id",
+               "production_sync": "production_id",
+               "project_mgmt_sync": "project_mgmt_id",
+               "collab_sync": "collab_id"}[action]
         _check_slug(clean.get(key), key)
         if clean.get("direction") not in (None, "both", "export",
                                           "import"):
             raise _bad("direction : both/export/import.")
+        # Confinement avant approbation : dossier ou manifeste
+        # de sync symlinké refusé, rien n'est lu ni écrit.
+        kind = {"dam_sync": "dam",
+                "production_sync": "production",
+                "project_mgmt_sync": "project_mgmt",
+                "collab_sync": "collab"}[action]
+        directory = root / _SYNC_DIRNAMES[kind] / clean[key]
+        manifest_name = _SYNC_MANIFEST_NAMES[kind]
+        if directory.parent.is_symlink() \
+                or directory.is_symlink() \
+                or (directory / manifest_name).is_symlink():
+            raise _bad("Dossier ou manifeste de sync symbolique "
+                       "refusé (confinement).")
     if action == "external_library_sync":
         _check_slug(clean.get("external_library_id"),
                     "external_library_id")
@@ -1112,6 +1163,10 @@ def _call_media(root: Path, params: dict) -> dict:
         result.update(_dam_sync(root, bundle, doc, params))
     elif action == "production_sync":
         result.update(_production_sync(root, params))
+    elif action == "project_mgmt_sync":
+        result.update(_project_mgmt_sync(root, params))
+    elif action == "collab_sync":
+        result.update(_collab_sync(root, params))
     elif action == "external_library_sync":
         result.update(_external_library_sync(root, bundle, doc,
                                              params))
@@ -1249,7 +1304,7 @@ def _dam_sync(root: Path, bundle: Path, doc: dict,
               params: dict) -> dict:
     directory = _sync_dir(root, "dam", params["dam_id"])
     directory.mkdir(parents=True, exist_ok=True)
-    manifest = _manifest(directory / "dam-manifest.json")
+    manifest = _sync_manifest(directory / "dam-manifest.json")
     manifest.setdefault("dam_id", params["dam_id"])
     manifest.setdefault("assets", {})
     direction = params.get("direction") or "both"
@@ -1311,7 +1366,7 @@ def _production_sync(root: Path, params: dict) -> dict:
                           params["production_id"])
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / "production.json"
-    remote = _manifest(path)
+    remote = _sync_manifest(path)
     remote_entries = remote.get("entries") \
         if isinstance(remote.get("entries"), list) else []
     direction = params.get("direction") or "both"
@@ -1353,6 +1408,226 @@ def _production_sync(root: Path, params: dict) -> dict:
                        "(board idées/scripts/tâches…), aucun "
                        "réseau ; plus récent gagne, conflits "
                        "listés."}
+
+
+# -- wave3-lot19 1311/1312 : syncs locales confinées ------------------
+# Fallback honnête : aucun compte/outil externe (Notion, Trello,
+# Asana, Slack...) n'est contacté, aucun réseau. Le dossier de sync
+# confiné sous la racine des bundles joue le rôle d'échange : un
+# outil externe ou l'utilisateur peut y éditer tasks.json /
+# collab.json, la sync réimporte (plus récent gagne, conflits
+# listés, entrées bornées et validées).
+
+_MGMT_STATUS = {"todo": "a_faire", "in_progress": "en_cours",
+                "review": "en_revue", "done": "termine",
+                "blocked": "bloque", "a_faire": "a_faire",
+                "en_cours": "en_cours", "en_revue": "en_revue",
+                "termine": "termine", "bloque": "bloque"}
+
+
+def _project_mgmt_sync(root: Path, params: dict) -> dict:
+    """1311 : tâches <-> dossier de gestion de projet local."""
+    from yourcut.mcp.extra_tools import _save_store
+    directory = _sync_dir(root, "project_mgmt",
+                          params["project_mgmt_id"])
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / "tasks.json"
+    remote = _sync_manifest(path)
+    remote_tasks = remote.get("tasks") \
+        if isinstance(remote.get("tasks"), list) else []
+    direction = params.get("direction") or "both"
+    store, entry = _production_board(root, params["project_id"])
+    local = {c["comment_id"]: c for c in entry["comments"]
+             if isinstance(c, dict) and c.get("comment_id")
+             and c.get("kind") == "task"}
+    imported, conflicts = [], []
+    if direction in ("both", "import"):
+        for item in remote_tasks[:500]:
+            if not isinstance(item, dict):
+                continue
+            task_id = item.get("id")
+            title = item.get("title")
+            status = _MGMT_STATUS.get(item.get("status"))
+            if not isinstance(task_id, str) \
+                    or not _ID_RE.match(task_id) \
+                    or not isinstance(title, str) \
+                    or not 1 <= len(title) <= 4000 \
+                    or status is None:
+                conflicts.append(str(task_id)[:64])
+                continue
+            updated = item.get("updated_at")
+            updated = int(updated) if isinstance(
+                updated, (int, float)) \
+                and not isinstance(updated, bool) else 0
+            assignee = item.get("assignee")
+            fields = {"assignee": assignee} if isinstance(
+                assignee, str) and _ID_RE.match(assignee) else {}
+            current = local.get(task_id)
+            if current is None:
+                entry["comments"].append({
+                    "comment_id": task_id, "kind": "task",
+                    "text": title, "author_id": "project_mgmt_sync",
+                    "fields": fields, "status": status,
+                    "resolved": status == "termine",
+                    "created_at": updated or int(time.time()),
+                    "updated_at": updated or int(time.time())})
+                imported.append(task_id)
+            elif updated > int(current.get("updated_at") or 0):
+                current.update(text=title, status=status,
+                               fields={**(current.get("fields")
+                                          or {}), **fields},
+                               resolved=status == "termine",
+                               updated_at=updated)
+                imported.append(task_id)
+            elif title != current.get("text") \
+                    or status != current.get("status"):
+                conflicts.append(task_id)
+        _save_store(root, store)
+    exported = 0
+    if direction in ("both", "export"):
+        tasks = []
+        for c in entry["comments"]:
+            if not isinstance(c, dict) or c.get("kind") != "task":
+                continue
+            fields = c.get("fields") or {}
+            tasks.append({
+                "id": c.get("comment_id"), "title": c.get("text"),
+                "status": c.get("status") or "a_faire",
+                "assignee": fields.get("assignee"),
+                "due": fields.get("due"),
+                "priority": c.get("priority"),
+                "updated_at": c.get("updated_at")})
+        _atomic_write_json(path, {
+            "format": "yourcut.project-mgmt-sync/1",
+            "project_mgmt_id": params["project_mgmt_id"],
+            "project_id": params["project_id"],
+            "synced_at": _now_iso(), "tasks": tasks})
+        buffer = io.StringIO()
+        writer = csv.writer(buffer)
+        writer.writerow(["id", "title", "status", "assignee",
+                         "due", "priority"])
+        for task in tasks:
+            writer.writerow([task["id"], task["title"],
+                             task["status"], task["assignee"],
+                             task["due"], task["priority"]])
+        _atomic_write_text(directory / "tasks.csv",
+                           buffer.getvalue())
+        exported = len(tasks)
+    return {"project_mgmt_id": params["project_mgmt_id"],
+            "direction": direction, "imported": imported,
+            "conflicts": conflicts, "exported_tasks": exported,
+            "tasks_file": "tasks.json", "csv_file": "tasks.csv",
+            "network_used": False, "external_account": False,
+            "note_fr": "Sync gestion de projet locale confinée "
+                       "(tasks.json + tasks.csv, statuts "
+                       "todo/in_progress/review/done/blocked "
+                       "mappés), aucun réseau ni compte externe ; "
+                       "plus récent gagne, conflits listés."}
+
+
+def _collab_sync(root: Path, params: dict) -> dict:
+    """1312 : membres/rôles + commentaires <-> dossier collab."""
+    from yourcut.mcp.extra_tools import _save_store
+    directory = _sync_dir(root, "collab", params["collab_id"])
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / "collab.json"
+    remote = _sync_manifest(path)
+    direction = params.get("direction") or "both"
+    store, entry = _production_board(root, params["project_id"])
+    imported_members, imported_comments, conflicts = [], [], []
+    if direction in ("both", "import"):
+        members = remote.get("members") \
+            if isinstance(remote.get("members"), dict) else {}
+        for member_id, member in list(members.items())[:200]:
+            if not isinstance(member, dict) \
+                    or not isinstance(member_id, str) \
+                    or not _ID_RE.match(member_id) \
+                    or member.get("role") not in (
+                        "viewer", "commenter", "editor", "admin"):
+                conflicts.append(str(member_id)[:64])
+                continue
+            current = entry["members"].get(member_id) or {}
+            display = str(member.get("display_name")
+                          or member_id)[:120]
+            if current.get("role") != member["role"] \
+                    or (current.get("display_name")
+                        or member_id) != display:
+                entry["members"][member_id] = {
+                    "role": member["role"],
+                    "display_name": display,
+                    "updated_at": int(time.time())}
+                imported_members.append(member_id)
+        comments = remote.get("comments") \
+            if isinstance(remote.get("comments"), list) else []
+        local = {c["comment_id"]: c for c in entry["comments"]
+                 if isinstance(c, dict) and c.get("comment_id")}
+        for item in comments[:500]:
+            if not isinstance(item, dict):
+                continue
+            comment_id, text = item.get("comment_id"), \
+                item.get("text")
+            if not isinstance(comment_id, str) \
+                    or not _ID_RE.match(comment_id) \
+                    or not isinstance(text, str) \
+                    or not 1 <= len(text) <= 4000:
+                conflicts.append(str(comment_id)[:64])
+                continue
+            updated = item.get("updated_at")
+            updated = int(updated) if isinstance(
+                updated, (int, float)) \
+                and not isinstance(updated, bool) else 0
+            current = local.get(comment_id)
+            if current is None:
+                entry["comments"].append({
+                    "comment_id": comment_id,
+                    "kind": item.get("kind") if item.get(
+                        "kind") in PRODUCTION_KINDS else "comment",
+                    "text": text,
+                    "author_id": item.get("author_id")
+                    if isinstance(item.get("author_id"), str)
+                    and _ID_RE.match(item["author_id"])
+                    else "collab_sync",
+                    "fields": {}, "status": None,
+                    "resolved": bool(item.get("resolved")),
+                    "created_at": updated or int(time.time()),
+                    "updated_at": updated or int(time.time())})
+                imported_comments.append(comment_id)
+            elif updated > int(current.get("updated_at") or 0) \
+                    and text != current.get("text"):
+                current.update(text=text, updated_at=updated)
+                imported_comments.append(comment_id)
+            elif text != current.get("text"):
+                conflicts.append(comment_id)
+        _save_store(root, store)
+    exported_members = exported_comments = 0
+    if direction in ("both", "export"):
+        members = {mid: {"member_id": mid, **m} for mid, m in
+                   entry["members"].items()
+                   if isinstance(m, dict)}
+        comments = [copy.deepcopy(c) for c in entry["comments"]
+                    if isinstance(c, dict)]
+        _atomic_write_json(path, {
+            "format": "yourcut.collab-sync/1",
+            "collab_id": params["collab_id"],
+            "project_id": params["project_id"],
+            "synced_at": _now_iso(), "members": members,
+            "comments": comments})
+        exported_members, exported_comments = len(members), \
+            len(comments)
+    return {"collab_id": params["collab_id"],
+            "direction": direction,
+            "imported_members": imported_members,
+            "imported_comments": imported_comments,
+            "conflicts": conflicts,
+            "exported_members": exported_members,
+            "exported_comments": exported_comments,
+            "network_used": False, "external_account": False,
+            "note_fr": "Sync collaboration locale confinée "
+                       "(membres/rôles + commentaires), aucun "
+                       "outil externe contacté, aucun réseau ; "
+                       "relire via collab_member_list / "
+                       "comment_list."}
+
 
 
 def _external_library_sync(root: Path, bundle: Path, doc: dict,

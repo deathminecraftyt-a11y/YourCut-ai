@@ -3,9 +3,9 @@
   "generated_from": "yourcut/registry/features.json",
   "updated": "2026-12-27",
   "counts": {
-    "features": 43,
-    "mcp_tools_wired": 28,
-    "cli_commands": 39
+    "features": 126,
+    "mcp_tools_wired": 45,
+    "cli_commands": 121
   },
   "commands": [
     {
@@ -1023,6 +1023,18 @@
           "default": null
         },
         {
+          "name": "local_search",
+          "type": "object",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "media_preview",
+          "type": "object",
+          "required": false,
+          "default": null
+        },
+        {
           "name": "sort_by",
           "type": "string",
           "required": false,
@@ -1090,6 +1102,7 @@
             "temp_cleanup",
             "collect",
             "consolidate",
+            "metadata_sanitize",
             "share_set",
             "library_create",
             "library_add",
@@ -1104,7 +1117,12 @@
             "time_log",
             "dam_sync",
             "production_sync",
-            "external_library_sync"
+            "external_library_sync",
+            "cache_policy",
+            "cache_pin",
+            "cache_clean",
+            "cache_restore",
+            "optimize_sequence"
           ]
         },
         {
@@ -1148,6 +1166,23 @@
           "type": "integer",
           "required": false,
           "default": 1000
+        },
+        {
+          "name": "metadata_mode",
+          "type": "string",
+          "required": false,
+          "default": "strip",
+          "values": [
+            "strip",
+            "keep_safe",
+            "write"
+          ]
+        },
+        {
+          "name": "metadata_values",
+          "type": "object",
+          "required": false,
+          "default": null
         },
         {
           "name": "shared_with",
@@ -1355,6 +1390,47 @@
           "default": null
         },
         {
+          "name": "cache_mode",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "smart",
+            "auto",
+            "manual"
+          ]
+        },
+        {
+          "name": "budget_bytes",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "cache_path",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "pinned",
+          "type": "boolean",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "plan_hash",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "trash_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
           "name": "expected_revision",
           "type": "integer",
           "required": true,
@@ -1401,6 +1477,12 @@
           "default": null
         },
         {
+          "name": "complexity",
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        {
           "name": "sync_tolerance_ms",
           "type": "integer",
           "required": false,
@@ -1414,6 +1496,12 @@
         },
         {
           "name": "animation_sample",
+          "type": "object",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "cache",
           "type": "object",
           "required": false,
           "default": null
@@ -1618,7 +1706,23 @@
             "shortcut_set",
             "shortcut_reset",
             "preferences_update",
-            "preferences_reset"
+            "preferences_reset",
+            "autosave_configure",
+            "project_recover",
+            "project_delete",
+            "color_set",
+            "window_organise",
+            "toolbar_customise",
+            "button_customise",
+            "locale_set",
+            "notifications_set",
+            "notification_send",
+            "session_register",
+            "session_revoke",
+            "project_permissions_set",
+            "backup_encrypt",
+            "backup_restore_check",
+            "encryption_enable"
           ]
         }
       ],
@@ -1662,7 +1766,9 @@
             "lut",
             "police",
             "transition",
-            "modele"
+            "modele",
+            "modele3d",
+            "plugin"
           ]
         },
         {
@@ -1710,6 +1816,7 @@
             "temp_cleanup",
             "collect",
             "consolidate",
+            "metadata_sanitize",
             "share_set",
             "library_create",
             "library_add",
@@ -1724,7 +1831,12 @@
             "time_log",
             "dam_sync",
             "production_sync",
-            "external_library_sync"
+            "external_library_sync",
+            "cache_policy",
+            "cache_pin",
+            "cache_clean",
+            "cache_restore",
+            "optimize_sequence"
           ]
         }
       ],
@@ -1763,7 +1875,15 @@
             "clip_unlink",
             "clip_synchronize",
             "multicam_edit",
-            "multicam_switch_angle"
+            "multicam_switch_angle",
+            "multicam_angle_update",
+            "clip_compound_create",
+            "playhead_shortcut",
+            "timeline_zoom_set",
+            "timeline_scroll_set",
+            "timeline_scroll_vertical",
+            "timeline_fit",
+            "timeline_thumbnails"
           ]
         }
       ],
@@ -1973,7 +2093,11 @@
             "unreal",
             "project_mgmt",
             "dam",
-            "production"
+            "production",
+            "dcp_local",
+            "imf_local",
+            "blender_local",
+            "after_effects"
           ]
         }
       ],
@@ -2051,6 +2175,7 @@
           "values": [
             "voices",
             "animated_scenes",
+            "music",
             "graphic_packs",
             "licences",
             "credits",
@@ -2242,6 +2367,4034 @@
         "gif",
         "mp3/wav/ogg/flac/m4a",
         "ass/srt/vtt"
+      ]
+    },
+    {
+      "id": "yc.project_lifecycle.wave2_x01",
+      "mode": "montage",
+      "description_fr": "Cycle de vie projet lot wave2 x01 (2026-12-27) via le MCP Quantum unique, 0 nouvel outil (plafond 167) : 4 enregistrement automatique par projet (workspace_set action=autosave_configure, worker d'arrière-plan réel du serveur qui écrit un instantané autosave quand l'intervalle s'écoule et que le document a changé), 5 sauvegarde en arrière-plan (workspace_get section=autosave : worker, dernier save/révision/erreur relus du store persisté), 6 restauration après fermeture inattendue (workspace_get section=recovery : candidats instantanés manuels/autosave + journal bundle queue partielle/transactions inconnues ; workspace_set action=project_recover approuvé, révision monotone), 8 duplication de projets (project_create reuse_from_project_id existant : nouvel id, contenu copié vérifié, rejeu idempotent même clé), 9 suppression et archivage (project_snapshot destination=archive existant + workspace_set action=project_delete soft-delete approuvé : archive vérifiée d'abord, bundle retiré de la liste, restaurable via restore_archive_id), 13 exportation de projets (project_snapshot destination=export : zip bundle + manifeste SHA-256 dans le registre d'exports confiné, export_id/sha256/bytes rendus, jamais de chemin), 12 importation de projets existants (project_create import_id : quarantaine zip bornée yourcut.collab.import_bundle, validation validate_document, ouverture id préservé si libre sinon nouvel id ; zip hostile refusé avant approbation). Limites honnêtes : harnais local, aucun test tablette/appareil réel ; le worker autosave tourne tant que le serveur MCP local tourne ; divergence journal/bundle préexistante refusée (bundle_diverged) plutôt qu'écrasée.",
+      "cli_command": "yourcut workspace set --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.workspace_set",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "action",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "window_open",
+            "window_close",
+            "window_focus",
+            "workspace_create",
+            "workspace_update",
+            "workspace_duplicate",
+            "workspace_delete",
+            "workspace_activate",
+            "panel_update",
+            "panel_resize",
+            "panel_detach",
+            "panel_dock",
+            "mode_set",
+            "shortcut_set",
+            "shortcut_reset",
+            "preferences_update",
+            "preferences_reset",
+            "autosave_configure",
+            "project_recover",
+            "project_delete",
+            "color_set",
+            "window_organise",
+            "toolbar_customise",
+            "button_customise",
+            "locale_set",
+            "notifications_set",
+            "notification_send",
+            "session_register",
+            "session_revoke",
+            "project_permissions_set",
+            "backup_encrypt",
+            "backup_restore_check",
+            "encryption_enable"
+          ]
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "candidate_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "expected_revision",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "autosave_enabled",
+          "type": "boolean",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "autosave_interval_s",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "approval_request_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "zip projet (yourcut.project-export/1, manifeste SHA-256)"
+      ]
+    },
+    {
+      "id": "yc.reserve.wave2_z04",
+      "mode": "montage",
+      "description_fr": "Audit réserve lot wave2-z04 (2026-12-27) via le MCP Quantum unique, 0 nouvel outil (167) : 151 aimantation des clips (timeline_apply_operations timeline.set_magnetic/clip.snap + clip_move aimanté sur bord/marqueur), 204 mise à l'échelle (effect_add scale_position scale_factor), 205 recadrage (effect_add crop crop_left/top/right/bottom), 206 zoom (effect_add zoom intensity), 207 zoom progressif (keyframe_set property=scale), 208 positionnement précis (effect_add scale_position scale_factor+pos_x/pos_y, rendu render_create mesuré), 211 retournement horizontal (effect_add flip_horizontal), 828 gestion des métadonnées (media_organize production/éditorial relu par asset_probe + NOUVELLE action media_organize metadata_sanitize strip/keep_safe/write allowlist title/artist/album/comment/copyright/genre/language/description, GPS/appareil/chemin/URL/secret refusés avant approbation, copie remuxée sans réencodage dans exports/metadata, tags ffprobe avant/après, original inchangé), 1009 API d'exportation (export_interchange OTIO/EDL/FCPXML + loss_report + hash), 1315 importation/exportation via API (interchange_import apply/conform), 1316 échange de projets entre logiciels (aller-retour OTIO appliqué relinké asset existant, imports EDL/FCPXML). Limites honnêtes : harnais local, aucun test tablette/appareil réel ; metadata_sanitize remuxe en copie (mp4/mov/mkv/webm/mp3/wav/flac/ogg/m4a), tags techniques conteneur régénérés (major_brand, language=und) non comptés comme métadonnées utilisateur.",
+      "cli_command": "yourcut effect add --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.effect_add",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "effect_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "clip_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "effect_kind",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "audio_fade",
+            "audio_gain",
+            "blur",
+            "brightness_contrast",
+            "camera_track",
+            "chroma_key",
+            "color",
+            "crop",
+            "depth_blur",
+            "element_3d",
+            "fade_in",
+            "fade_out",
+            "flash",
+            "flip_horizontal",
+            "flip_vertical",
+            "layer_blend",
+            "lens_defisheye",
+            "lens_distortion_correct",
+            "lens_profile_correct",
+            "loudness_normalize",
+            "matte_object",
+            "matte_person",
+            "opacity",
+            "precompose",
+            "punch_zoom",
+            "reframe_fill",
+            "rolling_shutter_repair",
+            "rotation",
+            "saturation",
+            "scale_position",
+            "shake",
+            "shape_morph",
+            "sharpen",
+            "stabilize_advanced",
+            "subject_reposition",
+            "subject_track",
+            "velocity_curve",
+            "vignette",
+            "whip",
+            "zoom"
+          ]
+        },
+        {
+          "name": "intensity",
+          "type": "number",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "scale_factor",
+          "type": "number",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "pos_x",
+          "type": "number",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "pos_y",
+          "type": "number",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "crop_left",
+          "type": "number",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "crop_top",
+          "type": "number",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "crop_right",
+          "type": "number",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "crop_bottom",
+          "type": "number",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "mp4 rendu (render_create)",
+        "copie média métadonnées nettoyées (exports/metadata)",
+        "OTIO",
+        "EDL",
+        "FCPXML"
+      ]
+    },
+    {
+      "id": "wave2-x02",
+      "mode": "montage",
+      "description_fr": "Lot wave2-x02 (2026-12-27, 0 nouvel outil, registre gelé 167) via plan_preview + timeline_apply_operations + timeline_get + rendu : 122 piste d'effets effect_track.add, 123 piste de réglage adjustment_track.add (kinds brightness_contrast/saturation/color/vignette), 124 piste de masques mask_track.set (cercle centré, radius/strength), 125 piste de composition composition_track.set (opacité de la piste cible), posées sur une plage et consommées au rendu sur les clips recouverts découpés aux bornes ; 129 timeline.flatten_nested, 130 sequence.nest anti-cycle, 131 séquences multiples relues via timeline_get sequences + timeline miroir, 132 sequence.set_settings résolutions différentes, 133 sequence.create fps rationnel (ex. 30000/1001) rendu mesuré ffprobe, sequence.add_clip ; 134 timeline.drop_place snap grille + anti-chevauchement. Limites honnêtes : masque cercle centré seulement, séquence rendue via sa timeline miroir, pas de drag UI (pose par asset_id).",
+      "cli_command": "yourcut timeline apply_operations --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.timeline_apply_operations",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "operations",
+          "type": "array",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "plan_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "plan_hash",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "expected_revision",
+          "type": "integer",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "default": null
+        }
+      ],
+      "export": [
+        "mp4"
+      ]
+    },
+    {
+      "id": "wave2-z05",
+      "mode": "montage",
+      "description_fr": "Lot wave2-z05 (2026-12-27, 0 nouvel outil, registre gelé 167) IDs materiel_cloud_licence <500 en fallback local réel sans cloud/compte/licence/matériel : 33 sauvegarde externe locale vérifiée project_snapshot destination=external (manifeste SHA-256, pas de cloud), 66/67/69 asset_import origin=phone/camera/cloud_download (fichier déjà transféré/téléchargé par l'utilisateur et déposé en confiné, provenance persistée, zéro réseau/appareil), 293 render_create encoder_preference=cpu libx264 mesuré + gpu refus typé, 309 détourage animé matte_person fond uniforme suivant le sujet mobile (pas d'IA, pas de fond réel), 310 suppression d'arrière-plan par clé chroma, 472 monitoring HDR numérique color_scope_list + delivery PQ/HDR10 mesurés (pas d'écran HDR), 473 calibration logicielle mire mesurée aux scopes + correction color rendue (pas de sonde ni profil ICC), 483 audio_voice_record microphone refus typé sans micro + prise synthetic étiquetée QA mesurée (pas une vraie voix). Variantes réelles cloud/appareil/GPU/IA/écran HDR/sonde/micro restent bloquées matériel/compte.",
+      "cli_command": "yourcut asset import --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.asset_import",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "video",
+            "audio",
+            "image",
+            "texte",
+            "lut",
+            "police",
+            "transition",
+            "modele",
+            "modele3d",
+            "plugin"
+          ]
+        },
+        {
+          "name": "sha256",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "origin",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "deposit",
+            "drag_drop",
+            "url",
+            "phone",
+            "camera",
+            "cloud_download"
+          ]
+        },
+        {
+          "name": "expected_revision",
+          "type": "integer",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "default": null
+        }
+      ],
+      "export": [
+        "mp4",
+        "wav"
+      ]
+    },
+    {
+      "id": "wave2-x03",
+      "mode": "montage",
+      "description_fr": "Lot wave2-x03 (2026-12-27, IDs 163,164,166,174-180, 0 nouvel outil) : prévisualisation grille multicam (163, yourcut.multicam_get grid=true/columns, cellules angles visibles + instant source synchronisé + angle actif), édition individuelle d'angle (164, multicam_angle_update name/visible/muted ; masqué hors grille et refusé en switch/edit, muet = clips aplatis à -60 dB), clip composé (166, clip_compound_create : section compounds + clip composé expansé au rendu, pixel mesuré), navigation par raccourcis fermés (174, playhead_shortcut ArrowLeft/ArrowRight/Home/End/i/o/m, état timeline_settings/marqueurs en ticks), zoom (175, timeline_zoom_set px/s 1..1000 + fenêtre visible mesurée), défilement horizontal borné/centré playhead (176), défilement vertical borné (177), ajustement automatique (178, timeline_fit), miniatures PNG réelles par clip vidéo (179, timeline_thumbnails, dimensions/hash mesurés, génération seulement après approbation) et forme d'onde (180, yourcut.audio_waveform existant, peaks mesurés à l'import relus). Limites honnêtes : vue timeline persistée au bundle et relue par timeline_get, pas encore consommée par l'UI tablette/web ; composé non imbriqué dans un composé à la création, effets sur le composé non appliqués au rendu (warning), miniature du composé non générée ; non testé sur tablette/appareil réel.",
+      "cli_command": "yourcut timeline sync_update --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.timeline_sync_update",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "action",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "snap_set",
+            "snap_clip",
+            "track_lock_set",
+            "track_enabled_set",
+            "clip_link",
+            "clip_unlink",
+            "clip_synchronize",
+            "multicam_edit",
+            "multicam_switch_angle",
+            "multicam_angle_update",
+            "clip_compound_create",
+            "playhead_shortcut",
+            "timeline_zoom_set",
+            "timeline_scroll_set",
+            "timeline_scroll_vertical",
+            "timeline_fit",
+            "timeline_thumbnails"
+          ]
+        },
+        {
+          "name": "angle",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "visible",
+          "type": "boolean",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "muted",
+          "type": "boolean",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "clip_ids",
+          "type": "array",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "key",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "ArrowLeft",
+            "ArrowRight",
+            "Home",
+            "End",
+            "i",
+            "o",
+            "m"
+          ]
+        },
+        {
+          "name": "repeat",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "zoom_px_per_sec",
+          "type": "number",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "viewport_width_px",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "scroll_ms",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "center_playhead",
+          "type": "boolean",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "first_track_index",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "viewport_tracks",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "expected_revision",
+          "type": "integer",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "default": null
+        }
+      ],
+      "export": [
+        "mp4 (rendu composé expansé)",
+        "png (miniatures)"
+      ]
+    },
+    {
+      "id": "wave2-z06",
+      "mode": "vfx",
+      "description_fr": "Lot wave2-z06 (2026-12-27, IDs moteur_separe 65,76,327,335,341,421, 0 nouvel outil) : fallback local réel pur stdlib, sans moteur externe/GPL, explicite fallback=local (refus engine_unavailable inchangé sans lui). 65 import fichiers 3D obj/gltf/glb/stl : kind registre model_3d / bundle modele3d, sniff par contenu + parse complet borné (core/model3d), dépôt mesuré (sommets/faces/bbox), asset_import approuvé, aperçu wireframe PNG via template_render_create external_engine_action model3d_import. 76 conversion médias incompatibles media_convert : WAV PCM rééchantillonné/canaux et image bmp/ppm->png/ppm, avant/après mesurés. 327 compositing par nœuds composite_node_graph_apply : DAG validé puis évalué en pixels (solid/gradient/invert/brightness/opacity/blend/output), PNG + mean_rgb mesuré. 335 profondeur depth_reconstruct : carte PNG heuristique luminance+position verticale normalisée, centre/coins mesurés. 341 animation personnage animation_character : squelette 2D FK keyframé (angles articulaires interpolés), planche de frames PNG + poses mesurées. 421 synchronisation texte/voix : captions_generate mode=text_sync_voice + script_text, alignement sur enveloppe d'énergie WAV 10 ms, mots horodatés + SRT. Limites honnêtes : pas de rendu Blender/matériaux, pas de transcode vidéo, canvas nodal borné 4 Mpx, profondeur non ML sans cohérence temporelle, personnage 2D pas rig 3D, sync sans transcription (script exact fourni, WAV seulement) ; non testé tablette/appareil réel.",
+      "cli_command": "yourcut template render_create --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.template_render_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "external_engine_action",
+          "type": "object",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "width",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "height",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "format",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "landscape_16_9",
+            "portrait_9_16",
+            "square_1_1"
+          ]
+        }
+      ],
+      "export": [
+        "png aperçu wireframe/composite/profondeur/planche personnage",
+        "wav converti",
+        "png/ppm converti",
+        "json mots+SRT synchronisation"
+      ]
+    },
+    {
+      "id": "wave2-x04",
+      "mode": "montage",
+      "description_fr": "Optique et sujet lot wave2 x04 (2026-12-27) via l'outil existant yourcut.effect_add du MCP Quantum unique (0 nouvel outil, 167 inchangé) : stabilisation vidéo (223, kind stabilize_advanced vidstab deux passes), correction obturateur roulant (224, kind rolling_shutter_repair, rs_skew_px -64..64 décalage par ligne, inclinaison fournie sans estimation automatique), correction distorsion optique (225, lens_distortion_correct lens_k1/k2 -0,5..0,5, lens_cx/cy), correction objectif par profil (226, lens_profile_correct, profils génériques intégrés wide_action/smartphone_wide/standard_zoom_wide/tele_mild, pas de base constructeur), correction fisheye (227, lens_defisheye fisheye_strength 0..1 modèle radial inverse), adaptation format carré (230, reframe_fill existant rendu 240x240), repositionnement sujet (232, subject_reposition seed_x/y/w/h boîte fournie + reposition_zoom 1..3, crop recentré, aucune détection automatique), effets personnalisés (235, preset_save/preset_apply existants via timeline_apply_operations, preset nommé créé par l'IA, appliqué à un autre clip et rendu). Bloqué honnête non compté : flou de profondeur (243, aucune ingestion de carte de profondeur ; pas confondu avec un flou d'objectif sans profondeur).",
+      "cli_command": "yourcut effect add --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.effect_add",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "effect_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "clip_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "effect_kind",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "audio_fade",
+            "audio_gain",
+            "blur",
+            "brightness_contrast",
+            "camera_track",
+            "chroma_key",
+            "color",
+            "crop",
+            "depth_blur",
+            "element_3d",
+            "fade_in",
+            "fade_out",
+            "flash",
+            "flip_horizontal",
+            "flip_vertical",
+            "layer_blend",
+            "lens_defisheye",
+            "lens_distortion_correct",
+            "lens_profile_correct",
+            "loudness_normalize",
+            "matte_object",
+            "matte_person",
+            "opacity",
+            "precompose",
+            "punch_zoom",
+            "reframe_fill",
+            "rolling_shutter_repair",
+            "rotation",
+            "saturation",
+            "scale_position",
+            "shake",
+            "shape_morph",
+            "sharpen",
+            "stabilize_advanced",
+            "subject_reposition",
+            "subject_track",
+            "velocity_curve",
+            "vignette",
+            "whip",
+            "zoom"
+          ]
+        },
+        {
+          "name": "intensity",
+          "type": "number",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "rs_skew_px",
+          "type": "number",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "lens_k1",
+          "type": "number",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "lens_k2",
+          "type": "number",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "lens_cx",
+          "type": "number",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "lens_cy",
+          "type": "number",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "lens_profile",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "smartphone_wide",
+            "standard_zoom_wide",
+            "tele_mild",
+            "wide_action"
+          ]
+        },
+        {
+          "name": "lens_profile_strength",
+          "type": "number",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "fisheye_strength",
+          "type": "number",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "seed_x",
+          "type": "number",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "seed_y",
+          "type": "number",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "seed_w",
+          "type": "number",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "seed_h",
+          "type": "number",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "reposition_zoom",
+          "type": "number",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "stabilize_smoothing",
+          "type": "number",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "reframe_mode",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "blur_fill",
+            "fill"
+          ]
+        },
+        {
+          "name": "plan_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "plan_hash",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "expected_revision",
+          "type": "integer",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "default": null
+        }
+      ],
+      "export": [
+        "mp4"
+      ]
+    },
+    {
+      "id": "yc.wave2.x13.perf_automation",
+      "mode": "transverse",
+      "description_fr": "Wave2 x13 (IDs 989,992,995,996,997,1001,1003,1004,1014,1016,1017,1018,1020) : complexité de séquence mesurée + optimisation proxy appliquée (timeline_analyze complexity, media_organize optimize_sequence), disque/réseau mesurés (system_capability_list include_disk/include_network, GPU include_perf null honnête sans GPU), priorités jobs (job_priority_set existant), automatisation exécutée en sous-ensemble sûr snapshot/organize/probe : organisation appliquée, sauvegarde snapshot réel, récurrente due, déclencheur sur correspondance, workflow/macro/règle/recette Python typée convertie par ast jamais exécutée comme code. Limites : render/import proposés non exécutés par l'automatisation, pas de planificateur système, GPU non prouvé sur machine sans GPU, non testé tablette.",
+      "cli_command": "yourcut automation workflow_validate --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.automation_workflow_validate",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "workflow",
+            "macro",
+            "rule",
+            "recipe"
+          ]
+        },
+        {
+          "name": "execute",
+          "type": "boolean",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "script_text",
+          "type": "string",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave2.y03.local_fallbacks",
+      "mode": "transverse",
+      "description_fr": "Wave2 y03 moteur_separe/materiel_cloud_licence IDs>=900, fallback local réel sans cloud/compte/matériel, aucun nouvel outil : promus 924 droits musicaux locaux, 925 provenance hash NON signée, 933 local sans compte, 952 présence locale, 953 historique local, 967 lien preview local sans URL, 970 équipe locale, 971/974 benchmarks logiciel mesurés, 977 plan VRAM repli RAM, 994 surveillance RAM/VRAM null honnête, 999 chunks parallèles locaux exécutés, 1005/1024 scripts JS/JSX/JSON convertis en recette typée jamais exécutés, 1012/1013 sous-titres/transcription depuis mots horodatés, 1021/1022 manifestes plugins déclaratifs validés binaire refusé, 1053 écrans logiques DRM mesurés, 1306 musique locale, 1319 marketplace locale. Bloqués honnêtes 930,1015,1057,1065,1145,1146,1162,1163,1164,1167,1291,1293,1300,1303,1307,1308 (cloud/compte/matériel/licence requis). Non testé tablette.",
+      "cli_command": "yourcut system capability_list --args '{\"include_local_fallbacks\": true}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.system_capability_list",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "include_local_fallbacks",
+          "type": "boolean",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave2.x14.ui_securite",
+      "mode": "transverse",
+      "description_fr": "Lot wave2-x14 (2026-12-27), IDs matrice 1029,1030,1031,1034,1035,1036,1037,1038,1050,1055,1059,1061,1062,1063 via workspace_get/set existants (0 nouvel outil) : couleurs libres garde contraste WCAG>=4.5, taille panneaux bornée, organisation fenêtres tile/cascade/tabs mesurée, recherche paramètres insensible aux accents, menus contextuels typés (destructif=approbation), validation glisser-déposer asset_id seulement, barre d'outils et boutons personnalisables (connus seulement), interface fr/en/nl/es/de avec libellés traduits, notifications personnalisables + file locale (catégorie coupée supprimée), révocation de session à distance dans le registre local, permissions par projet fail-closed, chiffrement données au repos et sauvegardes AES-256-CBC+PBKDF2 OpenSSL (marqueur clair absent, restauration hash vérifiée). Limites honnêtes : état local consommé par l'UI, pas de rendu OS ni serveur cloud de sessions, clé locale 0600 pas coffre OS, notifications en file locale pas canal OS ; non testé tablette.",
+      "cli_command": "yourcut workspace set --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.workspace_set",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "action",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "window_open",
+            "window_close",
+            "window_focus",
+            "workspace_create",
+            "workspace_update",
+            "workspace_duplicate",
+            "workspace_delete",
+            "workspace_activate",
+            "panel_update",
+            "panel_resize",
+            "panel_detach",
+            "panel_dock",
+            "mode_set",
+            "shortcut_set",
+            "shortcut_reset",
+            "preferences_update",
+            "preferences_reset",
+            "autosave_configure",
+            "project_recover",
+            "project_delete",
+            "color_set",
+            "window_organise",
+            "toolbar_customise",
+            "button_customise",
+            "locale_set",
+            "notifications_set",
+            "notification_send",
+            "session_register",
+            "session_revoke",
+            "project_permissions_set",
+            "backup_encrypt",
+            "backup_restore_check",
+            "encryption_enable"
+          ]
+        },
+        {
+          "name": "color_role",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "accent",
+            "background",
+            "text"
+          ]
+        },
+        {
+          "name": "color",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "window_layout",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "tile",
+            "cascade",
+            "tabs"
+          ]
+        },
+        {
+          "name": "toolbar_buttons",
+          "type": "array",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "button_id",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "save",
+            "undo",
+            "redo",
+            "split",
+            "delete",
+            "export",
+            "fullscreen",
+            "cinema",
+            "captions",
+            "audio_mixer",
+            "effects",
+            "history"
+          ]
+        },
+        {
+          "name": "button_index",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "button_visible",
+          "type": "boolean",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "locale",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "fr",
+            "en",
+            "nl",
+            "es",
+            "de"
+          ]
+        },
+        {
+          "name": "notifications",
+          "type": "object",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "notification_category",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "render_done",
+            "export_done",
+            "collab",
+            "tips",
+            "security"
+          ]
+        },
+        {
+          "name": "notification_title",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "session_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "user_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "device_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "project_role",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "editor",
+            "owner",
+            "viewer"
+          ]
+        },
+        {
+          "name": "backup_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "approval_request_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "json projet",
+        "sauvegarde chiffrée .enc"
+      ]
+    },
+    {
+      "id": "yc.wave2.y02.fallback_local",
+      "mode": "montage",
+      "description_fr": "Lot wave2-y02 (2026-12-27), IDs matrice 500<=id<900 statut moteur_separe/materiel_cloud_licence, fallback local réel via yourcut.publish_metadata_generate existant (0 nouvel outil, aucun cloud/compte/matériel/modèle) : 594 vidéo depuis texte, 600 image depuis texte et 601 animation procéduraux déterministes seedés par le texte (PIL+ffmpeg), 595 vidéo depuis image Ken Burns zoompan, 596 vidéo depuis vidéo variante stylisée eq/hue/unsharp écart pixel mesuré, 597 séquence complémentaire B-roll procédural aux couleurs moyennes mesurées de la source, 598 extension ping-pong jusqu'à duration_s mesurée > source, 647 restauration pipeline ffmpeg hqdn3d fort/deflicker/eq bruit temporel mesuré en baisse, 648 colorisation LUT locale luma->palette saturation mesurée ; artefacts publiés dans le bundle (hash relu) + rapport JSON. Bloqué honnête : 609 synchronisation labiale refus typé separate_engine_unavailable avant approbation (aucun modèle visage local), aucun artefact. Limites : non-IA étiqueté, texte non interprété sémantiquement, colorisation non sémantique, extension par répétition ping-pong ; promotable_fallback_local=true, matrix_promotable=false (pas de promotion matrice comme moteur IA/cloud/matériel) ; non testé tablette.",
+      "cli_command": "yourcut publish metadata_generate --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.publish_metadata_generate",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "platform",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "youtube",
+            "tiktok",
+            "instagram",
+            "instagram_reels",
+            "facebook",
+            "facebook_reels",
+            "x",
+            "linkedin",
+            "vimeo",
+            "twitch",
+            "other"
+          ]
+        },
+        {
+          "name": "ai_operation",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "voice_translate",
+            "script_generate",
+            "scenario_generate",
+            "storyboard_generate",
+            "edit_from_prompt",
+            "edit_from_script",
+            "motion_detect",
+            "video_search",
+            "audio_search",
+            "media_sort",
+            "video_summarize",
+            "highlights_extract",
+            "shorts_create",
+            "reels_create",
+            "tiktok_create",
+            "face_detect",
+            "people_recognize",
+            "emotion_detect",
+            "objects_detect",
+            "actions_detect",
+            "background_remove",
+            "rotoscope",
+            "object_remove",
+            "generative_fill",
+            "background_replace",
+            "video_upscale",
+            "video_generate_text",
+            "video_generate_image",
+            "video_generate_video",
+            "video_generate_complementary",
+            "video_extend",
+            "image_generate",
+            "animation_generate",
+            "old_video_restore",
+            "colorize_bw",
+            "ai_lipsync_create",
+            "audio_separate_voice_music",
+            "audio_separate_instruments",
+            "audio_extract_voice",
+            "audio_extract_music",
+            "audio_extract_sfx",
+            "speaker_diarize_local",
+            "captions_generate_local",
+            "captions_auto_local",
+            "ai_dubbing_create",
+            "face_candidates_local",
+            "objects_regions_local",
+            "actions_activity_local",
+            "generative_fill_local",
+            "audio_separate_sources",
+            "agent_captions_plan"
+          ]
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "duration_s",
+          "type": "number",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "expected_revision",
+          "type": "integer",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "approval_request_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "mp4",
+        "png",
+        "gif",
+        "json rapport"
+      ]
+    },
+    {
+      "id": "yc.wave2.z09.fallback_local",
+      "mode": "montage",
+      "description_fr": "Lot wave2-z09 (2026-12-27), IDs 532,533,534,535,536,557,559,560,569,570,608,609,624,625,626,627,628,629,643,653,663, fallback local réel sans modèle externe via yourcut.publish_metadata_generate existant (0 nouvel outil, aucun cloud/compte/poids) : séparation spectrale STFT/HPSS numpy stems WAV reconstruction mesurée (532 voix/musique, 533 bandes+percussif, 534 voix, 535 musique résidu, 536 percussif, 653 harmonique/percussif/centre/latéral), 560 diarisation VAD+k-means spectres éphémères sans template biométrique ni identité, 569 SRT/VTT cues projet ou squelette VAD, 570 squelette VAD horodaté à transcrire, 663 plan agent+QA+SRT, 608 doublage dictionnaire FR->EN couverture mesurée + voix flite mixée MP4, 624 candidats visage régions peau YCbCr annotées, 627 régions saillantes annotées sans étiquette, 629 activité frame-diff classée, 643 remplissage diffusion de Laplace boîte fournie extérieur inchangé mesuré ; artefacts bundle hash relus + rapport JSON. Bloqués honnêtes refus typé avant approbation : 557/559 transcription/reconnaissance faster-whisper absent (captions_generate engine_unavailable), 609 lip-sync, 625 reconnaissance personnes biométrie/RGPD, 626 émotions. 628 mouvements déjà prouvé lot 33 re-vérifié. Limites : non-IA étiqueté, fuites entre stems, candidats/régions/activité sans sémantique, aucun mot de transcription inventé ; promotable_fallback_local=true, matrix_promotable=false ; non testé tablette.",
+      "cli_command": "yourcut publish metadata_generate --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.publish_metadata_generate",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "platform",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "youtube",
+            "tiktok",
+            "instagram",
+            "instagram_reels",
+            "facebook",
+            "facebook_reels",
+            "x",
+            "linkedin",
+            "vimeo",
+            "twitch",
+            "other"
+          ]
+        },
+        {
+          "name": "ai_operation",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "voice_translate",
+            "script_generate",
+            "scenario_generate",
+            "storyboard_generate",
+            "edit_from_prompt",
+            "edit_from_script",
+            "motion_detect",
+            "video_search",
+            "audio_search",
+            "media_sort",
+            "video_summarize",
+            "highlights_extract",
+            "shorts_create",
+            "reels_create",
+            "tiktok_create",
+            "face_detect",
+            "people_recognize",
+            "emotion_detect",
+            "objects_detect",
+            "actions_detect",
+            "background_remove",
+            "rotoscope",
+            "object_remove",
+            "generative_fill",
+            "background_replace",
+            "video_upscale",
+            "video_generate_text",
+            "video_generate_image",
+            "video_generate_video",
+            "video_generate_complementary",
+            "video_extend",
+            "image_generate",
+            "animation_generate",
+            "old_video_restore",
+            "colorize_bw",
+            "ai_lipsync_create",
+            "audio_separate_voice_music",
+            "audio_separate_instruments",
+            "audio_extract_voice",
+            "audio_extract_music",
+            "audio_extract_sfx",
+            "speaker_diarize_local",
+            "captions_generate_local",
+            "captions_auto_local",
+            "ai_dubbing_create",
+            "face_candidates_local",
+            "objects_regions_local",
+            "actions_activity_local",
+            "generative_fill_local",
+            "audio_separate_sources",
+            "agent_captions_plan"
+          ]
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "box_x",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "box_y",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "box_w",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "box_h",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "source_language",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "fr",
+            "en"
+          ]
+        },
+        {
+          "name": "target_language",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "fr",
+            "en"
+          ]
+        },
+        {
+          "name": "expected_revision",
+          "type": "integer",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "approval_request_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "wav stems",
+        "srt",
+        "vtt",
+        "mp4 doublé",
+        "png annoté/rempli",
+        "json rapport"
+      ]
+    },
+    {
+      "id": "yc.wave2-x16.compatibilites_1092_1104",
+      "mode": "transverse",
+      "description_fr": "Lot wave2-x16 compatibilités MATRICE 1092-1104 via l'outil existant yourcut.system_capability_list (0 nouvel outil, 167 outils) : mesure réelle relue dans le repo (manifest PWA standalone, breakpoints CSS 600/840/1150, cibles tactiles >=48px, handlers Pointer Events, packaging Android, icône Apple) et sur cette machine (nœuds vidéo/cartes audio comptés en lecture seule, sans série ni chemin d'appareil), handler web stylet pressure/tilt (1097) et mappings bornés whitelistés stylet (1097), surface de contrôle jog/shuttle/boutons (1098), clavier de montage avec conflits (1099), plan moniteurs externes (1100). Statut honnête codee_non_prouvee : aucun appareil réel (Android, iPadOS, tablette, tactile, souris, tablette graphique, surface, clavier dédié, moniteur, carte d'acquisition, caméra pro, micro USB, interface audio) testé, promotable=false pour les 13 IDs ; MATRICE et manifestes non touchés dans ce lot.",
+      "cli_command": "yourcut system capability_list --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.system_capability_list",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_non_prouvee",
+      "parameters": [
+        {
+          "name": "include_compat_wave2_x16",
+          "type": "boolean",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "compat_input",
+          "type": "object",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "json rapport compatibilité"
+      ]
+    },
+    {
+      "id": "yc.wave2-y01.recherches_locales_92_93_94_95",
+      "mode": "montage",
+      "description_fr": "Lot wave2-y01 IDs MATRICE moteur_separe <500 faisables sans moteur externe (92 recherche par personne, 93 contenu visuel, 94 mots prononcés, 95 scène) via l'outil existant yourcut.asset_list (0 nouvel outil, 167 outils), paramètre local_search : 92 étiquettes manuelles consenties personne:<nom> seulement (aucune reconnaissance faciale), 93 similarité de palette mesurée sur pixels décodés localement (histogramme RGB 4x4x4 + couleur moyenne, pas de modèle IA sémantique), 94 mots cherchés dans les cues de sous-titres existantes avec hits horodatés (aucune transcription), 95 coupures mesurées par différence moyenne entre aperçus stockés successifs (aucun décodage vidéo). Consommateur réel : filtrage/tri asset_list (92/93) et hits/coupures horodatés pour naviguer (94/95). Non testé tablette/appareil réel ; MATRICE et manifestes non touchés.",
+      "cli_command": "yourcut asset list --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.asset_list",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "local_search",
+          "type": "object",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "json résultats de recherche locale"
+      ]
+    },
+    {
+      "id": "yc.wave2-z01.miniatures_metadonnees_apercus_77_79_104_105",
+      "mode": "montage",
+      "description_fr": "Lot wave2-z01 IDs MATRICE 77/79/104/105 via des outils existants (0 nouvel outil, 167 outils) : 77 miniatures PNG mesurées localement (Pillow, pixels décodés, hash + base64 borné 16..256 px, couleur moyenne) et 79 métadonnées mesurées sur le fichier (format, mode, dimensions, alpha, taille, EXIF liste blanche fabricant/modèle/date/orientation, GPS jamais renvoyé) via yourcut.asset_list paramètre media_preview ; 104 prévisualisation avant import via yourcut.asset_deposit_list paramètre preview (miniature + métadonnées du fichier déposé confiné, imported=false, rien importé par l'appel) ; 105 image par image via yourcut.preview_frame step -100..100 depuis from_artifact_id (borné aux extrémités, frame_navigation index/total/précédent/suivant/applied_step). Limites honnêtes : miniature/métadonnées mesurées pour les images décodables localement seulement (vidéo/audio/hors ligne = indisponible typé, aucun décodage vidéo), image par image à la cadence des aperçus stockés. Non testé tablette/appareil réel ; MATRICE et manifestes non touchés.",
+      "cli_command": "yourcut asset list --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.asset_list",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "media_preview",
+          "type": "object",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "preview",
+          "type": "object",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "step",
+          "type": "integer",
+          "required": false,
+          "default": 0
+        },
+        {
+          "name": "from_artifact_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "json miniature base64 + métadonnées mesurées",
+        "json prévisualisation avant import",
+        "json navigation image par image"
+      ]
+    },
+    {
+      "id": "yc.wave2-z07.fallback_procedural_330_331_332_343",
+      "mode": "vfx",
+      "description_fr": "Lot wave2-z07 IDs MATRICE 330/331/332/343 via l'outil existant yourcut.template_render_create, external_engine_action.procedural_fallback=true (0 nouvel outil, 167 outils) : fallback local procédural réel, dit honnêtement, PAS de l'IA générative (aucun GPU, aucun modèle externe, prompt texte jamais généré, prompt seul refusé invalid_argument). 331 suppression d'objets = diffusion harmonique sous masque sur image fixe (fonds lisses, aucune reconstruction sémantique, hors masque strictement inchangé) ; 330 remplacement = élément image fourni replacement_asset_id redimensionné sur la boîte du masque et clippé au masque ; 332 ajout = composite insert_asset_id (alpha) ou shape circle/star/arrow/heart procédurale dégradée + ombre portée procédurale (aucune cohérence lumière/perspective inférée) ; 343 animation 3D = rasterizer 3D logiciel existant scene3d_tools (cube ombré en rotation sur sol, séquence PNG zip, borné 960 px/côté, pas Blender). Sans procedural_fallback, refus typé engine_unavailable wave41 inchangé et IDs non promouvables en parité complète moteur séparé ; system_capability_list expose procedural_fallback_wired + limites. Vidéo non promue par ce fallback (image fixe seulement). Non testé tablette/appareil réel ; MATRICE et manifestes non touchés.",
+      "cli_command": "yourcut template render_create --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.template_render_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "external_engine_action",
+          "type": "object",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "png image fixe 330/331/332 + mesures pixel json",
+        "zip séquence PNG 343 + mesures json"
+      ]
+    },
+    {
+      "id": "yc.wave2x09.769.render_distributed",
+      "mode": "montage",
+      "description_fr": "Rendu distribué local borné : découpage déterministe des frames en chunks workers, couverture exacte sans doublon, reprise par hash (frames réutilisées). Pas de ferme/file multi-nœuds réseau.",
+      "cli_command": "yourcut clip create --args '{}'",
+      "cli_status": "branchee_existante",
+      "mcp_tool": "yourcut.clip_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "params.wave35.kind",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "render_distributed"
+          ]
+        },
+        {
+          "name": "params.wave35.workers",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "params.wave35.total_frames",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "params.wave35.width/height",
+          "type": "integer",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave2x09.770.preview3d",
+      "mode": "vfx",
+      "description_fr": "Prévisualisation 3D proxy : contact-sheet multi-angles procédurale locale avec estimation fps mesurée. Pas de viewport EEVEE/WebGL temps réel interactif.",
+      "cli_command": "yourcut clip create --args '{}'",
+      "cli_status": "branchee_existante",
+      "mcp_tool": "yourcut.clip_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "params.wave35.kind",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "preview3d"
+          ]
+        },
+        {
+          "name": "params.wave35.angles_deg",
+          "type": "array",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "params.wave35.width/height",
+          "type": "integer",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "png"
+      ]
+    },
+    {
+      "id": "yc.wave2x09.775.prores_raw",
+      "mode": "montage",
+      "description_fr": "ProRes RAW décodage seul : capacité FFmpeg système relue (décodeur présent, aucun encodeur), faux échantillon refusé typé. Aucun échantillon ProRes RAW réel disponible : import réel non prouvé.",
+      "cli_command": "yourcut clip create --args '{}'",
+      "cli_status": "branchee_existante",
+      "mcp_tool": "yourcut.clip_create",
+      "mcp_status": "branche_capacite_seule",
+      "web_command": null,
+      "status": "bloquee",
+      "parameters": [
+        {
+          "name": "params.wave35.kind",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "prores_raw"
+          ]
+        },
+        {
+          "name": "params.wave35.input_file",
+          "type": "string",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave2x09.786.apng",
+      "mode": "montage",
+      "description_fr": "Export APNG animé depuis un asset vidéo (duration_ms/fps), artefact publié id+sha256, relu ffprobe (codec apng, frames comptées) ; import sniff acTL avant IDAT ajouté.",
+      "cli_command": "yourcut thumbnail generate --args '{}'",
+      "cli_status": "a_regenerer_manifeste_parent",
+      "mcp_tool": "yourcut.thumbnail_generate",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "at_ms",
+          "type": "integer",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "format",
+          "type": "string",
+          "required": false,
+          "default": "png",
+          "values": [
+            "png",
+            "jpeg",
+            "gif",
+            "apng",
+            "tiff",
+            "exr",
+            "openexr"
+          ]
+        },
+        {
+          "name": "width",
+          "type": "integer",
+          "required": false,
+          "default": 1280
+        },
+        {
+          "name": "duration_ms",
+          "type": "integer",
+          "required": false,
+          "default": 2000
+        },
+        {
+          "name": "fps",
+          "type": "integer",
+          "required": false,
+          "default": 12
+        },
+        {
+          "name": "camera_effect",
+          "type": "string",
+          "required": false,
+          "default": "none",
+          "values": [
+            "none"
+          ]
+        },
+        {
+          "name": "expected_revision",
+          "type": "integer",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "approval_request_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "apng"
+      ]
+    },
+    {
+      "id": "yc.wave2x09.787.tiff",
+      "mode": "montage",
+      "description_fr": "Export TIFF 16 bits (rgb48le, compression deflate) d'une frame d'asset vidéo, artefact publié id+sha256, relu ffprobe ; sniff import II*/MM* déjà présent revérifié.",
+      "cli_command": "yourcut thumbnail generate --args '{}'",
+      "cli_status": "a_regenerer_manifeste_parent",
+      "mcp_tool": "yourcut.thumbnail_generate",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "format",
+          "type": "string",
+          "required": false,
+          "default": "png",
+          "values": [
+            "tiff"
+          ]
+        }
+      ],
+      "export": [
+        "tiff"
+      ]
+    },
+    {
+      "id": "yc.wave2x09.790.exr",
+      "mode": "montage",
+      "description_fr": "Export EXR demi-flottant (compression ZIP16) d'une frame d'asset vidéo, artefact publié id+sha256, relu ffprobe ; sniff import magic OpenEXR ajouté à la liste blanche (kind image).",
+      "cli_command": "yourcut thumbnail generate --args '{}'",
+      "cli_status": "a_regenerer_manifeste_parent",
+      "mcp_tool": "yourcut.thumbnail_generate",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "format",
+          "type": "string",
+          "required": false,
+          "default": "png",
+          "values": [
+            "exr"
+          ]
+        }
+      ],
+      "export": [
+        "exr"
+      ]
+    },
+    {
+      "id": "yc.wave2x09.791.openexr",
+      "mode": "montage",
+      "description_fr": "OpenEXR : alias demandé format=openexr du même format que 790, artefact canonique exr, measurements.matrice_id=791 et requested_format=openexr.",
+      "cli_command": "yourcut thumbnail generate --args '{}'",
+      "cli_status": "a_regenerer_manifeste_parent",
+      "mcp_tool": "yourcut.thumbnail_generate",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "format",
+          "type": "string",
+          "required": false,
+          "default": "png",
+          "values": [
+            "openexr"
+          ]
+        }
+      ],
+      "export": [
+        "exr"
+      ]
+    },
+    {
+      "id": "yc.wave2x09.830.hdr",
+      "mode": "montage",
+      "description_fr": "Gestion HDR bornée : livraison PQ (hdr_delivery=pq) via plan approuvé + rendu, tags BT.2020/PQ relus ffprobe. 8 bits, sans métadonnées MaxCLL/MaxFALL ni aperçu tone-mappé prouvé.",
+      "cli_command": "yourcut render create --args '{}'",
+      "cli_status": "branchee_existante",
+      "mcp_tool": "yourcut.render_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "hdr_delivery",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "pq"
+          ]
+        }
+      ],
+      "export": [
+        "mp4"
+      ]
+    },
+    {
+      "id": "yc.wave2x09.843.aaf",
+      "mode": "montage",
+      "description_fr": "Export AAF borné : conteneur CFB/OLE2 (Header-2/timeline/manifest) publié id+sha256 avec loss_report explicite. Modèle d'objets AAF Edit Protocol non produit, ouverture Avid/Premiere non prouvée.",
+      "cli_command": "yourcut export interchange --args '{}'",
+      "cli_status": "branchee_existante",
+      "mcp_tool": "yourcut.export_interchange",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "format",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "aaf"
+          ]
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "expected_revision",
+          "type": "integer",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "default": null
+        }
+      ],
+      "export": [
+        "aaf"
+      ]
+    },
+    {
+      "id": "yc.wave2x12.947",
+      "mode": "montage",
+      "description_fr": "Historique des contributions : comment_list view=contributions agrège commentaires, revues, tâches, validations, versions, partages et conflits du magasin local, chaque entrée avec auteur et date (filtre member_id). Limite : local à l'appareil, pas de sync multi-comptes.",
+      "cli_command": "yourcut comment list --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.comment_list",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "view",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "contributions"
+          ]
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 50
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave2x12.948",
+      "mode": "montage",
+      "description_fr": "Identification des auteurs : comment_list view=authors (auteur, nom affiché, rôle, nombre de contributions, dernière activité).",
+      "cli_command": "yourcut comment list --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.comment_list",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "view",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "authors"
+          ]
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 50
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave2x12.949",
+      "mode": "montage",
+      "description_fr": "Verrouillage des clips : collab_lock_acquire/release target_type=clip + target_id vérifié dans les timelines ; conflit autre détenteur refusé lock_held, expiration ttl_s.",
+      "cli_command": "yourcut collab lock_acquire --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.collab_lock_acquire",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "target_type",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "clip",
+            "track",
+            "sequence",
+            "project"
+          ]
+        },
+        {
+          "name": "target_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "holder_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "ttl_s",
+          "type": "integer",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave2x12.950",
+      "mode": "montage",
+      "description_fr": "Verrouillage des pistes : target_type=track + target_id (piste présente dans les clips), même refus/expiration que 949.",
+      "cli_command": "yourcut collab lock_acquire --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.collab_lock_acquire",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "target_type",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "clip",
+            "track",
+            "sequence",
+            "project"
+          ]
+        },
+        {
+          "name": "target_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "holder_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave2x12.951",
+      "mode": "montage",
+      "description_fr": "Verrouillage des séquences : target_type=sequence + target_id (timeline vérifiée), même refus/expiration que 949.",
+      "cli_command": "yourcut collab lock_acquire --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.collab_lock_acquire",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "target_type",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "clip",
+            "track",
+            "sequence",
+            "project"
+          ]
+        },
+        {
+          "name": "target_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "holder_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave2x12.954",
+      "mode": "montage",
+      "description_fr": "Résolution des conflits : collab_review_create kind=conflict (field, local_value, remote_value) puis collab_review_decide action=resolve_conflict strategy mine/theirs/manual + resolved_value ; historique validations append-only, notification locale, relecture view=conflicts. Limite : pas de fusion champ par champ temps réel ni sync serveur.",
+      "cli_command": "yourcut collab review_decide --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.collab_review_decide",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "action",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "resolve_conflict"
+          ]
+        },
+        {
+          "name": "conflict_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "strategy",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "mine",
+            "theirs",
+            "manual"
+          ]
+        },
+        {
+          "name": "resolved_value",
+          "type": "string",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave2x12.955",
+      "mode": "montage",
+      "description_fr": "Versions partagées : collab_review_create kind=shared_version (titre, auteur, révision snapshot), relecture comment_list view=versions. Limite : pas de stockage médias de version ni restauration, magasin local.",
+      "cli_command": "yourcut collab review_create --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.collab_review_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "kind",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "shared_version"
+          ]
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "author_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave2x12.956",
+      "mode": "montage",
+      "description_fr": "Partage de médias : kind=media_share target_id=asset vérifié dans le projet, recipient_ids membres vérifiés, role ; relecture view=shares, notification locale. Limite : droits locaux persistés, aucun transfert/hébergement serveur.",
+      "cli_command": "yourcut collab review_create --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.collab_review_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "kind",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "media_share"
+          ]
+        },
+        {
+          "name": "target_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "recipient_ids",
+          "type": "array",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "role",
+          "type": "string",
+          "required": false,
+          "default": "viewer",
+          "values": [
+            "viewer",
+            "commenter",
+            "editor",
+            "admin"
+          ]
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave2x12.957",
+      "mode": "montage",
+      "description_fr": "Partage de bibliothèques : kind=library_share target_id + item_ids, recipient_ids membres vérifiés, role ; relecture view=shares. Limite : pas de sync de contenu serveur.",
+      "cli_command": "yourcut collab review_create --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.collab_review_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "kind",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "library_share"
+          ]
+        },
+        {
+          "name": "target_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "item_ids",
+          "type": "array",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "recipient_ids",
+          "type": "array",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "role",
+          "type": "string",
+          "required": false,
+          "default": "viewer",
+          "values": [
+            "viewer",
+            "commenter",
+            "editor",
+            "admin"
+          ]
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave2x12.969",
+      "mode": "montage",
+      "description_fr": "Permissions par projet : collab_member_update (rôles viewer/commenter/editor/admin par projet) + collab_member_list include_permissions=true (matrice read/comment/edit/admin relue) + collab_permission_check. Limite : rôles locaux, pas d'auth serveur.",
+      "cli_command": "yourcut collab member_list --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.collab_member_list",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "include_permissions",
+          "type": "boolean",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave2x12.975",
+      "mode": "transverse",
+      "description_fr": "Encodage matériel : system_capability_list probe_hardware_encoders=true sonde nvenc/qsv/vaapi/videotoolbox/amf par micro-encodage ffmpeg réel. BLOQUÉ sur cette machine : any_working=false (aucun GPU/pilote, /dev/dri absent, libcuda absente) ; à retester sur l'appareil de Mahmoudi avec GPU réel avant promotion.",
+      "cli_command": "yourcut system capability_list --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.system_capability_list",
+      "mcp_status": "branche_sonde_prouvee_hardware_absent",
+      "web_command": null,
+      "status": "bloquee",
+      "parameters": [
+        {
+          "name": "probe_hardware_encoders",
+          "type": "boolean",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave2x12.978",
+      "mode": "transverse",
+      "description_fr": "Gestion du cache : timeline_analyze cache={} inventaire confiné mesuré du bundle (cache/ par catégorie + proxies/, octets/fichiers, politique persistée, plan + plan_hash), lecture seule.",
+      "cli_command": "yourcut timeline analyze --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.timeline_analyze",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "cache",
+          "type": "object",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave2x12.979",
+      "mode": "transverse",
+      "description_fr": "Cache intelligent : cache mode=smart, éviction pondérée waveform/audio d'abord, frame, proxy, render en dernier, épinglés protégés, plan mesuré en octets libérés.",
+      "cli_command": "yourcut timeline analyze --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.timeline_analyze",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "cache",
+          "type": "object",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave2x12.980",
+      "mode": "transverse",
+      "description_fr": "Cache automatique : cache mode=auto plan LRU (plus vieux d'abord) + media_organize action=cache_policy mode/budget persistés et relus. Limite : pas de daemon arrière-plan ; nettoyage seulement sur plan exact approuvé (982).",
+      "cli_command": "yourcut media organize --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.media_organize",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "action",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "cache_policy"
+          ]
+        },
+        {
+          "name": "cache_mode",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "smart",
+            "auto",
+            "manual"
+          ]
+        },
+        {
+          "name": "budget_bytes",
+          "type": "integer",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave2x12.981",
+      "mode": "transverse",
+      "description_fr": "Cache manuel : mode=manual zéro éviction + dépassement rapporté ; action=cache_pin pinned true/false épinglage confiné protégé du plan, chemin hors cache/proxies refusé.",
+      "cli_command": "yourcut media organize --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.media_organize",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "action",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "cache_pin"
+          ]
+        },
+        {
+          "name": "cache_path",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "pinned",
+          "type": "boolean",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave2x12.982",
+      "mode": "transverse",
+      "description_fr": "Nettoyage du cache : action=cache_clean plan_hash exact relu (périmé refusé cache_plan_stale), déplacement en corbeille confinée du bundle (jamais suppression brute mediaCache.clean), action=cache_restore trash_id annule et restaure les fichiers mesurés.",
+      "cli_command": "yourcut media organize --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.media_organize",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "action",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "cache_clean",
+            "cache_restore"
+          ]
+        },
+        {
+          "name": "plan_hash",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "trash_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave2z02.587.export_srt",
+      "mode": "montage",
+      "description_fr": "Exporter les sous-titres du projet en fichier SRT horodaté.",
+      "cli_command": "yourcut export interchange --args '{}'",
+      "cli_status": "branchee_existante",
+      "mcp_tool": "yourcut.export_interchange",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "format",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "srt"
+          ]
+        }
+      ],
+      "export": [
+        "srt"
+      ]
+    },
+    {
+      "id": "yc.wave2z02.588.export_vtt",
+      "mode": "montage",
+      "description_fr": "Exporter les sous-titres du projet en WebVTT.",
+      "cli_command": "yourcut export interchange --args '{}'",
+      "cli_status": "branchee_existante",
+      "mcp_tool": "yourcut.export_interchange",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "format",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "vtt"
+          ]
+        }
+      ],
+      "export": [
+        "vtt"
+      ]
+    },
+    {
+      "id": "yc.wave2z02.792.wav",
+      "mode": "sound",
+      "description_fr": "Produire un WAV (bounce/génération locale) à la profondeur demandée 16/24/32 bits.",
+      "cli_command": "yourcut audio bounce_create --args '{}'",
+      "cli_status": "a_verifier_integrateur",
+      "mcp_tool": "yourcut.audio_bounce_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "format",
+          "type": "string",
+          "required": false,
+          "default": "wav",
+          "values": [
+            "wav"
+          ]
+        },
+        {
+          "name": "bit_depth",
+          "type": "integer",
+          "required": false,
+          "default": 24,
+          "values": [
+            16,
+            24,
+            32
+          ]
+        },
+        {
+          "name": "source_kind",
+          "type": "string",
+          "required": false,
+          "default": "session",
+          "values": [
+            "session",
+            "music",
+            "sfx"
+          ]
+        }
+      ],
+      "export": [
+        "wav"
+      ]
+    },
+    {
+      "id": "yc.wave2z02.803.import_haute_resolution",
+      "mode": "montage",
+      "description_fr": "Importer un fichier vidéo haute résolution déposé en confiné, sondé et décodé vérifié.",
+      "cli_command": "yourcut asset import --args '{}'",
+      "cli_status": "branchee_existante",
+      "mcp_tool": "yourcut.asset_import",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "video"
+          ]
+        },
+        {
+          "name": "sha256",
+          "type": "string",
+          "required": true,
+          "default": null
+        }
+      ],
+      "export": [
+        "mp4 (asset projet)"
+      ]
+    },
+    {
+      "id": "yc.wave2z02.805.export_1080p",
+      "mode": "montage",
+      "description_fr": "Exporter la timeline en 1920x1080 (preset YouTube 1080p).",
+      "cli_command": "yourcut render create --args '{}'",
+      "cli_status": "branchee_existante",
+      "mcp_tool": "yourcut.render_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "preset_id",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "yourcut-youtube-1080p"
+          ]
+        }
+      ],
+      "export": [
+        "mp4"
+      ]
+    },
+    {
+      "id": "yc.wave2z02.807.export_4k",
+      "mode": "montage",
+      "description_fr": "Exporter la timeline en 3840x2160 (preset YouTube 4K).",
+      "cli_command": "yourcut render create --args '{}'",
+      "cli_status": "branchee_existante",
+      "mcp_tool": "yourcut.render_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "preset_id",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "yourcut-youtube-4k"
+          ]
+        }
+      ],
+      "export": [
+        "mp4"
+      ]
+    },
+    {
+      "id": "yc.wave2z02.810.export_8k",
+      "mode": "montage",
+      "description_fr": "Exporter la timeline en 7680x4320 via width/height explicites bornés.",
+      "cli_command": "yourcut render create --args '{}'",
+      "cli_status": "branchee_existante",
+      "mcp_tool": "yourcut.render_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "preset_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "width",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "height",
+          "type": "integer",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "mp4"
+      ]
+    },
+    {
+      "id": "yc.wave2z02.811.resolution_personnalisee",
+      "mode": "montage",
+      "description_fr": "Exporter à une résolution personnalisée quelconque bornée.",
+      "cli_command": "yourcut render create --args '{}'",
+      "cli_status": "branchee_existante",
+      "mcp_tool": "yourcut.render_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "width",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "height",
+          "type": "integer",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "mp4"
+      ]
+    },
+    {
+      "id": "yc.wave2z02.812.fps_24",
+      "mode": "montage",
+      "description_fr": "Exporter à 24 images/seconde exactes.",
+      "cli_command": "yourcut render create --args '{}'",
+      "cli_status": "branchee_existante",
+      "mcp_tool": "yourcut.render_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "fps_num",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "fps_den",
+          "type": "integer",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "mp4"
+      ]
+    },
+    {
+      "id": "yc.wave2z02.813.fps_25",
+      "mode": "montage",
+      "description_fr": "Exporter à 25 images/seconde exactes.",
+      "cli_command": "yourcut render create --args '{}'",
+      "cli_status": "branchee_existante",
+      "mcp_tool": "yourcut.render_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "fps_num",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "fps_den",
+          "type": "integer",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "mp4"
+      ]
+    },
+    {
+      "id": "yc.wave2z02.814.fps_30",
+      "mode": "montage",
+      "description_fr": "Exporter à 30 images/seconde exactes.",
+      "cli_command": "yourcut render create --args '{}'",
+      "cli_status": "branchee_existante",
+      "mcp_tool": "yourcut.render_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "fps_num",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "fps_den",
+          "type": "integer",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "mp4"
+      ]
+    },
+    {
+      "id": "yc.wave2z02.815.fps_50",
+      "mode": "montage",
+      "description_fr": "Exporter à 50 images/seconde exactes.",
+      "cli_command": "yourcut render create --args '{}'",
+      "cli_status": "branchee_existante",
+      "mcp_tool": "yourcut.render_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "fps_num",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "fps_den",
+          "type": "integer",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "mp4"
+      ]
+    },
+    {
+      "id": "yc.wave2z02.816.fps_60",
+      "mode": "montage",
+      "description_fr": "Exporter à 60 images/seconde exactes.",
+      "cli_command": "yourcut render create --args '{}'",
+      "cli_status": "branchee_existante",
+      "mcp_tool": "yourcut.render_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "fps_num",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "fps_den",
+          "type": "integer",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "mp4"
+      ]
+    },
+    {
+      "id": "yc.wave2z02.817.fps_120",
+      "mode": "montage",
+      "description_fr": "Exporter à 120 images/seconde exactes.",
+      "cli_command": "yourcut render create --args '{}'",
+      "cli_status": "branchee_existante",
+      "mcp_tool": "yourcut.render_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "fps_num",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "fps_den",
+          "type": "integer",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "mp4"
+      ]
+    },
+    {
+      "id": "yc.wave2z02.818.fps_personnalise",
+      "mode": "montage",
+      "description_fr": "Exporter à une fréquence rationnelle personnalisée (num/den).",
+      "cli_command": "yourcut render create --args '{}'",
+      "cli_status": "branchee_existante",
+      "mcp_tool": "yourcut.render_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "fps_num",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "fps_den",
+          "type": "integer",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "mp4"
+      ]
+    },
+    {
+      "id": "yc.wave2z03.824",
+      "mode": "montage",
+      "description_fr": "Ratios personnalisés : project_create width/height libres (640x480 4:3 créé et relu) et render_create width/height libres rendus et sondés ffprobe 640x480 ; dimension impaire refusée avant approbation.",
+      "cli_command": "yourcut project create --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.project_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "width",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "height",
+          "type": "integer",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "mp4"
+      ]
+    },
+    {
+      "id": "yc.wave2z03.839",
+      "mode": "montage",
+      "description_fr": "Exportation de sous-titres séparés : export_interchange format=srt écrit un SRT séparé (47 o, cue 00:00:00,200 --> 00:00:01,800, texte exact, sha256 vérifié, rapport de pertes). Limite : ouverture dans un lecteur tiers non prouvée.",
+      "cli_command": "yourcut export interchange --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.export_interchange",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "format",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "srt"
+          ]
+        }
+      ],
+      "export": [
+        "srt"
+      ]
+    },
+    {
+      "id": "yc.wave2z03.842",
+      "mode": "montage",
+      "description_fr": "Exportation de séquences XML : export_interchange format=fcpxml écrit un FCPXML 820 o bien formé (racine fcpxml parsée, clip présent, sha256 vérifié). Limite : ouverture Final Cut non prouvée.",
+      "cli_command": "yourcut export interchange --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.export_interchange",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "format",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "fcpxml"
+          ]
+        }
+      ],
+      "export": [
+        "fcpxml"
+      ]
+    },
+    {
+      "id": "yc.wave2z03.844",
+      "mode": "montage",
+      "description_fr": "Exportation EDL : export_interchange format=edl écrit un EDL 141 o (TITLE/FCM + événement 001 timecode, sha256 vérifié). Limite : ouverture logiciel cible non prouvée.",
+      "cli_command": "yourcut export interchange --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.export_interchange",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "format",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "edl"
+          ]
+        }
+      ],
+      "export": [
+        "edl"
+      ]
+    },
+    {
+      "id": "yc.wave2z03.847",
+      "mode": "montage",
+      "description_fr": "Profils d'export prédéfinis : preset_list renvoie les 7 presets catalogue fermés (youtube-1080p/4k, shorts, tiktok, reels, master-prores, apercu-rapide) avec container/codecs/fréquence, source=catalogue, plus presets utilisateur du store.",
+      "cli_command": "yourcut preset list --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.preset_list",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "container",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "mp4",
+            "webm",
+            "mov",
+            "mkv",
+            "ogg",
+            "mxf"
+          ]
+        }
+      ],
+      "export": [
+        "json"
+      ]
+    },
+    {
+      "id": "yc.wave2z03.851",
+      "mode": "montage",
+      "description_fr": "Choix de la résolution : render_create width/height libres rendus et sondés ffprobe 1000x562 (et 640x480), bornes paires 16-7680 refusées avant approbation si invalides.",
+      "cli_command": "yourcut render create --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.render_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "preset_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "width",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "height",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "expected_revision",
+          "type": "integer",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "default": null
+        }
+      ],
+      "export": [
+        "mp4"
+      ]
+    },
+    {
+      "id": "yc.wave2z03.854",
+      "mode": "montage",
+      "description_fr": "Débit constant : preset_create bitrate_mode=cbr video_bitrate_mbps=1.0 puis render_create, débit vidéo mesuré ffprobe 1007589 bit/s (cible 1000000).",
+      "cli_command": "yourcut preset create --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.preset_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "bitrate_mode",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "cbr"
+          ]
+        },
+        {
+          "name": "video_bitrate_mbps",
+          "type": "number",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "mp4"
+      ]
+    },
+    {
+      "id": "yc.wave2z03.855",
+      "mode": "montage",
+      "description_fr": "Débit variable : preset_create bitrate_mode=vbr puis render_create CRF, débit mesuré variable selon qualité (CRF12 3115402 bit/s, CRF32 185746 bit/s).",
+      "cli_command": "yourcut preset create --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.preset_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "bitrate_mode",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "vbr"
+          ]
+        },
+        {
+          "name": "video_bitrate_mbps",
+          "type": "number",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "crf",
+          "type": "integer",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "mp4"
+      ]
+    },
+    {
+      "id": "yc.wave2z03.856",
+      "mode": "montage",
+      "description_fr": "Contrôle de la qualité : render_create crf borné 12-32, CRF12=1206180 o contre CRF32=107559 o mesurés, crf_used relu dans le résultat.",
+      "cli_command": "yourcut render create --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.render_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "crf",
+          "type": "integer",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "mp4"
+      ]
+    },
+    {
+      "id": "yc.wave2z03.858",
+      "mode": "montage",
+      "description_fr": "Encodage logiciel : render_create encoder_preference=software rend en libx264 local (encoder_used=libx264 relu, fichier sondé h264).",
+      "cli_command": "yourcut render create --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.render_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "encoder_preference",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "software",
+            "cpu",
+            "gpu"
+          ]
+        }
+      ],
+      "export": [
+        "mp4"
+      ]
+    },
+    {
+      "id": "yc.wave2z03.860",
+      "mode": "montage",
+      "description_fr": "Encodage CPU : render_create encoder_preference=cpu rend en libx264 local, hardware_encoder_used=false relu. Limite : déterminisme bit-à-bit entre deux runs non exigé ni prouvé ici.",
+      "cli_command": "yourcut render create --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.render_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "encoder_preference",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "software",
+            "cpu",
+            "gpu"
+          ]
+        }
+      ],
+      "export": [
+        "mp4"
+      ]
+    },
+    {
+      "id": "yc.wave2z03.861",
+      "mode": "montage",
+      "description_fr": "Encodage multipasse : preset_create passes=2 (exige cbr+h264) puis render_create deux passes x264 réel, passes=2 relu, débit mesuré 1007589 bit/s.",
+      "cli_command": "yourcut preset create --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.preset_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "passes",
+          "type": "integer",
+          "required": false,
+          "default": null,
+          "values": [
+            1,
+            2
+          ]
+        },
+        {
+          "name": "bitrate_mode",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "cbr"
+          ]
+        }
+      ],
+      "export": [
+        "mp4"
+      ]
+    },
+    {
+      "id": "yc.wave2z03.862",
+      "mode": "montage",
+      "description_fr": "Encodage audio : preset_create audio_codec=aac audio_bitrate_kbps=128 audio_sample_rate_hz=44100 puis render_create, audio mesuré ffprobe aac 44100 Hz 121001 bit/s.",
+      "cli_command": "yourcut preset create --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.preset_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "audio_codec",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "audio_bitrate_kbps",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "audio_sample_rate_hz",
+          "type": "integer",
+          "required": false,
+          "default": null,
+          "values": [
+            22050,
+            32000,
+            44100,
+            48000,
+            88200,
+            96000
+          ]
+        }
+      ],
+      "export": [
+        "mp4 (piste aac)"
+      ]
+    },
+    {
+      "id": "yc.wave2z03.872",
+      "mode": "montage",
+      "description_fr": "Rendu partiel : render_create ranges=[{0.5,1.5}] rend seulement la zone, durée ffprobe 1,000 s sur timeline 3 s, output_duration_s/timeline_duration_s relus.",
+      "cli_command": "yourcut render create --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.render_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "ranges",
+          "type": "array",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "mp4"
+      ]
+    },
+    {
+      "id": "yc.wave2z03.889",
+      "mode": "montage",
+      "description_fr": "Export automatisé : automation_trigger_create (schedule -> render_create en liste blanche, sample_matched=true, approbation avant exécution) + render_batch_create 2 exports réels terminés QA pass sous une seule approbation, sans publication. Limite honnête : pas d'exécution sans approbation ni daemon arrière-plan.",
+      "cli_command": "yourcut automation trigger_create --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.automation_trigger_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "event",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "asset_imported",
+            "export_done",
+            "schedule",
+            "project_opened",
+            "transcription_done"
+          ]
+        },
+        {
+          "name": "action",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "items",
+          "type": "array",
+          "required": true,
+          "default": null
+        }
+      ],
+      "export": [
+        "mp4"
+      ]
+    },
+    {
+      "id": "yc.wave2z08.1145",
+      "mode": "montage",
+      "description_fr": "Export DCP fallback local : export_interchange format=dcp_local écrit ASSETMAP.xml, VOLINDEX.xml, CPL_<uuid>.xml, PKL_<uuid>.xml (namespace yourcut fallback-local non-conforme), essence copiée par hash au codec d'origine, sous-titres SRT si présents, manifeste + README ; revalidation interne XML parsé + hash SHA-1 base64/tailles PKL recalculés + chemins ASSETMAP existants. Limite bloquante : pas de JPEG2000-XYZ, pas de MXF cinéma, pas de KDM/signature, aucun validateur DCI, conforme_cinema=false, ne pas livrer en salle.",
+      "cli_command": "yourcut export interchange --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.export_interchange",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "format",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "dcp_local"
+          ]
+        },
+        {
+          "name": "timeline_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "expected_revision",
+          "type": "integer",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "default": null
+        }
+      ],
+      "export": [
+        "package local ASSETMAP/VOLINDEX/CPL/PKL XML + essence codec d'origine + SRT"
+      ]
+    },
+    {
+      "id": "yc.wave2z08.1146",
+      "mode": "montage",
+      "description_fr": "Export IMF fallback local : export_interchange format=imf_local écrit ASSETMAP.xml, VOLINDEX.xml, CPL_<uuid>.xml (ApplicationIdentification=aucune), PKL_<uuid>.xml, essence copiée par hash au codec d'origine, sous-titres SRT si présents, manifeste + README ; revalidation interne XML + hash. Limite bloquante : pas d'App#2e/App#5, pas de JPEG2000/MXF IMF, pas d'OV/Supplemental validé, aucun validateur IMF, conforme_cinema=false, ne pas livrer comme IMF.",
+      "cli_command": "yourcut export interchange --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.export_interchange",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "format",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "imf_local"
+          ]
+        },
+        {
+          "name": "timeline_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "expected_revision",
+          "type": "integer",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "default": null
+        }
+      ],
+      "export": [
+        "package local ASSETMAP/VOLINDEX/CPL/PKL XML + essence codec d'origine + SRT"
+      ]
+    },
+    {
+      "id": "yc.wave2z08.1291",
+      "mode": "photo",
+      "description_fr": "Intégration Photoshop pont PSD local : asset_import bridge=photoshop importe le PSD déposé (composite), parse localement les enregistrements de calques (nom, bornes, canaux, blend_mode, opacité, visibilité, borne 512 calques/256 Mio), écrit exports/photoshop/<asset>_layers.json + <asset>_composite.png décodé par ffmpeg, rapport de pertes. Limites : Photoshop non lancé, smart objects/texte éditable/effets non décodés, pixels par calque non extraits.",
+      "cli_command": "yourcut asset import --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.asset_import",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "image"
+          ]
+        },
+        {
+          "name": "sha256",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "bridge",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "photoshop"
+          ]
+        },
+        {
+          "name": "expected_revision",
+          "type": "integer",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "default": null
+        }
+      ],
+      "export": [
+        "layers.json",
+        "composite PNG"
+      ]
+    },
+    {
+      "id": "yc.wave2z08.1300",
+      "mode": "vfx",
+      "description_fr": "Intégration Blender fallback scène 3D locale : export_interchange format=blender_local exporte la scène locale YourCut (scene3d) en scene.obj/scene.mtl importables (cubes transformés position/rotation/échelle, matériau couleur/roughness/opacité), scene.json complet et preview.png du rasterizer logiciel. Limites : Blender non lancé, aucun fichier .blend, géométrie cubes seulement, pas de sculpt/rig/Cycles.",
+      "cli_command": "yourcut export interchange --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.export_interchange",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "format",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "blender_local"
+          ]
+        },
+        {
+          "name": "expected_revision",
+          "type": "integer",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "default": null
+        }
+      ],
+      "export": [
+        "scene.obj",
+        "scene.mtl",
+        "scene.json",
+        "preview.png"
+      ]
+    },
+    {
+      "id": "yc.wave2z11.818.fps_ntsc_rationnel",
+      "mode": "montage",
+      "description_fr": "Exporter à 23,976 (24000/1001) ou 29,97 (30000/1001) images/s exactes via fps_num/fps_den.",
+      "cli_command": "yourcut render create --args '{}'",
+      "cli_status": "branchee_existante",
+      "mcp_tool": "yourcut.render_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "fps_num",
+          "type": "integer",
+          "required": false,
+          "default": null,
+          "values": "1..120120"
+        },
+        {
+          "name": "fps_den",
+          "type": "integer",
+          "required": false,
+          "default": null,
+          "values": "1..1001"
+        }
+      ],
+      "export": [
+        "mp4"
+      ]
+    },
+    {
+      "id": "yc.wave2z11.810.preset_8k",
+      "mode": "montage",
+      "description_fr": "Exporter la timeline en 7680x4320 via le preset catalogue yourcut-youtube-8k (alias youtube-8k), sans width/height explicites.",
+      "cli_command": "yourcut render create --args '{}'",
+      "cli_status": "branchee_existante",
+      "mcp_tool": "yourcut.render_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "preset_id",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "yourcut-youtube-8k",
+            "youtube-8k"
+          ]
+        }
+      ],
+      "export": [
+        "mp4"
+      ]
+    },
+    {
+      "id": "yc.wave2z11.803.import_source_5k",
+      "mode": "montage",
+      "description_fr": "Importer un fichier vidéo source >4K déposé en confiné, sondé et décodé vérifié (prouvé en 5K).",
+      "cli_command": "yourcut asset import --args '{}'",
+      "cli_status": "branchee_existante",
+      "mcp_tool": "yourcut.asset_import",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "video"
+          ]
+        },
+        {
+          "name": "sha256",
+          "type": "string",
+          "required": true,
+          "default": null
+        }
+      ],
+      "export": [
+        "mp4 (asset projet)"
+      ]
+    },
+    {
+      "id": "yc.local_fallback.wave2_z13",
+      "mode": "transverse",
+      "description_fr": "Fallback local réel lot wave2-z13 (2026-12-27) via le MCP Quantum unique, 0 nouvel outil (167), sans compte, sans cloud, sans réseau : 543/720 bibliothèque musicale locale (library_list section=music : musiques synthétisées sur l'appareil licence local-generated + audios du projet ; stock_search kind=music + stock_import_create source=local_library mesuré sha256), 728 partage de templates par fichier local confiné (template_montage_create custom_template share_export : fichier yourcut.template-share/1, sha256/bytes mesurés, published=false ; share_import relit et crée le template), 930 analyse des performances locale (publish_list analysis=local : agrégats journal statuts/plateformes/paquets, métriques plateforme null jamais inventées sans API autorisée), 1015 automatisation des publications locales (automation_trigger_create/automation_recurring_create action=yourcut.publish_create : paquet local à l'échéance, approbation humaine requise, published=false), 1065 stockage cloud facultatif (préférence cloud_storage_enabled=false par défaut, workspace_get section=storage : stockage local mesuré bytes/projets, cloud_connected=false dit tel quel même option activée, aucun envoi), 1303 intégration générateurs IA locaux (integration_account_list provider_check=ai_generation : inventaire des générateurs déterministes locaux ai_local_lot33 via publish_metadata_generate, cloud=false, llm=false, externe non connecté), 1307/1308 banques vidéo/image locales (stock_search source=local_library kind=video|image : médias déjà sur l'appareil cherchés par nom, bytes/sha256 mesurés, droits non revendiqués). Limites honnêtes : harnais local, aucun test tablette/appareil réel ; le fallback local ne remplace ni un compte plateforme, ni un cloud, ni une banque distante, ni des métriques API.",
+      "cli_command": null,
+      "cli_status": "a_creer_cli_locale",
+      "mcp_tool": "yourcut.library_list",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "section",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "voices",
+            "animated_scenes",
+            "music",
+            "graphic_packs",
+            "licences",
+            "credits",
+            "resources",
+            "preview",
+            "favorites"
+          ]
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 200
+        }
+      ],
+      "export": [
+        "fichier partage template yourcut.template-share/1 (share_export, sha256)",
+        "WAV musique locale importable (stock_import_create local_library)",
+        "paquet local de publication automatisé à l'échéance (publish_create, published=false)"
+      ]
+    },
+    {
+      "id": "wave2-z10",
+      "mode": "vfx",
+      "description_fr": "Lot wave2-z10 (2026-12-27, 0 nouvel outil) IDs 736,737,757,758,759,762,763,764,765,766,767,802,857,859 en fallback local réel sans Blender/GPU/licence : scene3d_render_create fallback.kind model_import 736 (OBJ texte borné parsé+rendu), model_preview 737 (4 angles), cloth 757/hair 758 (verlet mesurés), collisions 759 (impulsions sphères mesurées), texture_projection 762 (projective procédurale), video_projection 763 (frame vidéo réelle du bundle projetée), composite_3d 764 (alpha CPU mesuré), scene_import 765 (JSON allowlisté persisté dans la scène, .blend/scripts refusés), render_cpu 766 (rasterizer CPU mesuré) ; render_gpu 767, encoder_preference=gpu 859 et =hardware 857 = refus typés engine_unavailable avant approbation, fallback encodage CPU libx264 mesuré ffprobe ; audio_bounce_create source_kind=spatial 802 = WAV 5.1 local mesuré par canal (azimut/élévation/distance), jamais étiqueté Atmos, source_kind=atmos = refus typé. matrix_promotable : 736,737,757,758,759,762,763,764,765,766 true (limites dites) ; 767,802,857,859 false.",
+      "cli_command": "yourcut scene3d render_create --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.scene3d_render_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "width",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "height",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "at_ms",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "fallback",
+          "type": "object",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "expected_revision",
+          "type": "integer",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "default": null
+        }
+      ],
+      "export": [
+        "png",
+        "wav",
+        "mp4"
+      ]
+    },
+    {
+      "id": "wave2-z15",
+      "mode": "montage",
+      "description_fr": "Lot wave2-z15 (2026-12-27, IDs 1057,1162,1163,1164,1167,1293, 0 nouvel outil) : fallback local réel sans secret/compte/matériel/licence. 1057 2FA : yourcut.integration_account_list provider_check=two_factor, auto-test TOTP RFC 6238 sur 3 vecteurs publics de test (3/3), aucun secret utilisateur généré/accepté/stocké (paramètre secret refusé par le schéma), statut 2FA du compte inconnu sans compte, enrôlement utilisateur seul hors IA. 1162 moniteur de référence / 1163 SDI / 1164 HDMI : media_organize production.video_output fallback=local écrit une image clean-feed PNG mesurée par cible (barres/ramp/safe area, hash/taille/mean_rgb, relu verified_on_disk par timeline_analyze view=video_output), hardware_ready=false, rien envoyé au matériel ; sans fallback refusé avant approbation. 1167 Dolby Vision : production.dolby_vision fallback=local mode=metadata_sidecar écrit un sidecar HDR générique mesuré sur pixels PNG (MaxCLL/MaxFALL approx. référence 1000 nits), pas un RPU Dolby Vision ; encode/apply et profil 5 refusés sans licence Dolby. 1293 After Effects : export_interchange format=after_effects, package local manifeste+médias+JSX ExtendScript+SRT séparé mesurés par hash, pas un .aep, Adobe jamais lancé, pas de Dynamic Link. Limites honnêtes : pas de compte 2FA réel, pas de sortie matériel, pas de métadonnées Dolby Vision licenciées, JSX non exécuté dans After Effects réel ; non testé tablette/appareil réel.",
+      "cli_command": "yourcut media organize --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.media_organize",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "production",
+          "type": "object",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "png clean-feed local par cible reference/sdi/hdmi",
+        "json sidecar métadonnées HDR générique",
+        "package pont After Effects manifeste+JSX+SRT+médias"
+      ]
+    },
+    {
+      "id": "wave2-z12",
+      "mode": "montage",
+      "description_fr": "Profondeur et automatismes locaux lot wave2 z12 (2026-12-27) via l'outil existant yourcut.effect_add du MCP Quantum unique (0 nouvel outil, 167 inchangé) : flou de profondeur (243, kind depth_blur, depth_asset_id asset image du bundle portant la carte de profondeur locale requis et ingéré avec confinement + SHA-256, depth_focus/depth_range/depth_max_sigma, flou variable par niveaux net/sigma/2/sigma fusionnés maskedmerge selon l'écart au focus ; carte fournie étirée au canvas, aucune estimation IA de profondeur), estimation automatique d'inclinaison obturateur roulant (224, rs_estimate_auto sur rolling_shutter_repair, projection des gradients verticaux sur une frame locale, exclusive avec rs_skew_px, refus si non mesurable), détection sujet simple locale (232, subject_detect_auto sur subject_reposition, plus grande composante contrastée sur fond quasi uniforme, aucun modèle IA, exclusive avec boîte seed, refus si rien de fiable). Limites honnêtes : depth_blur premier effet vidéo, vitesse 1, pas de velocity/reframe, clip ≤ 120 s, pas sur calque overlay ; estimation/détection sur une frame.",
+      "cli_command": "yourcut effect add --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.effect_add",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "effect_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "clip_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "effect_kind",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "audio_fade",
+            "audio_gain",
+            "blur",
+            "brightness_contrast",
+            "camera_track",
+            "chroma_key",
+            "color",
+            "crop",
+            "depth_blur",
+            "element_3d",
+            "fade_in",
+            "fade_out",
+            "flash",
+            "flip_horizontal",
+            "flip_vertical",
+            "layer_blend",
+            "lens_defisheye",
+            "lens_distortion_correct",
+            "lens_profile_correct",
+            "loudness_normalize",
+            "matte_object",
+            "matte_person",
+            "opacity",
+            "precompose",
+            "punch_zoom",
+            "reframe_fill",
+            "rolling_shutter_repair",
+            "rotation",
+            "saturation",
+            "scale_position",
+            "shake",
+            "shape_morph",
+            "sharpen",
+            "stabilize_advanced",
+            "subject_reposition",
+            "subject_track",
+            "velocity_curve",
+            "vignette",
+            "whip",
+            "zoom"
+          ]
+        },
+        {
+          "name": "intensity",
+          "type": "number",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "depth_asset_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "depth_focus",
+          "type": "number",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "depth_range",
+          "type": "number",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "depth_max_sigma",
+          "type": "number",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "rs_estimate_auto",
+          "type": "boolean",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "subject_detect_auto",
+          "type": "boolean",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "plan_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "plan_hash",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "expected_revision",
+          "type": "integer",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "default": null
+        }
+      ],
+      "export": [
+        "mp4"
+      ]
+    },
+    {
+      "id": "yc.wave2-z14.plugin_declaratif_62_290_291",
+      "mode": "vfx",
+      "description_fr": "Lot wave2-z14 IDs MATRICE 62/290/291 via des outils existants (0 nouvel outil) : 62 importer des effets/plugins = asset_import kind=plugin, manifeste JSON fermé yourcut.declarative-plugin/1 validé au dépôt confiné et à l'import approuvé (identité semver, compatibilité third_party=290 ou vst_video/openfx=291, licence liste blanche, droits déclarés, 1..8 effets fermés bornés), copié hash-vérifié dans le bundle + catalogue catalogs/plugins.json ; 290/291 hôte déclaratif local sûr = plugin_list project_id (liste des plugins importés relus confinés) + declarative_run (effet fermé invert/brightness_contrast/saturation/posterize/gain/soft_clip/lowpass exécuté localement sur pixels/échantillons fournis, sortie + mesures changed/moyennes/RMS/hash). Jamais de code tiers : binaires .vst/.vst3/.aex/.ofx et clés code/script/url/path refusés, aucun chargement natif ; le natif VST/OpenFX reste non promouvable sans hôte séparé sandboxé prouvé (detect promotable=false, declarative_host_wired=true). Non testé tablette/appareil réel ; MATRICE et manifestes non touchés.",
+      "cli_command": "yourcut plugin list --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.plugin_list",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 50
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "declarative_run",
+          "type": "object",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "manifeste plugin déclaratif json importé + catalogue plugins.json",
+        "sortie pixels/échantillons + mesures json de declarative_run"
       ]
     }
   ]

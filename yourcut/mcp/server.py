@@ -260,6 +260,12 @@ def _effect_fine_props() -> dict[str, Any]:
                 # core (DAG de nœuds / primaires xy).
                 schema = {"type": "string", "minLength": 1,
                           "maxLength": 1024}
+            elif bound == "bool":
+                schema = {"type": "boolean"}
+            elif bound == "asset_id":
+                # z12 243 : identifiant d'asset du bundle, jamais
+                # un chemin libre (confinement au rendu).
+                schema = dict(_ID_SCHEMA)
             elif bound == "shape_fill":
                 schema = {"type": "string",
                           "pattern": r"^#[0-9a-fA-F]{6}$"}
@@ -329,6 +335,11 @@ _LOGICAL_SCHEMAS = {
     "effect_kind": {"type": "string", "enum": _EFFECT_KINDS},
     "text": _TEXT_SCHEMA,
     "speed_part": {"type": "integer", "minimum": 1, "maximum": 1000},
+    "dimension": {"type": "integer", "minimum": 16,
+                  "maximum": 7680},
+    "fps_part": {"type": "integer", "minimum": 1,
+                 "maximum": 100000},
+    "mask_shape": {"type": "string", "enum": ["circle"]},
     "transition_kind": {"type": "string",
                         "enum": sorted(_CORE_TRANSITIONS)},
     "direction": {"type": "string",
@@ -532,6 +543,19 @@ _LOGICAL_SCHEMAS = {
         "yellow"]},
     "marker_kind": {"type": "string",
                     "enum": ["chapter", "note", "sync"]},
+    # Lot wave2 x04 : optique 224/225/226/227, sujet 232.
+    "rs_skew_px": {"type": "number", "minimum": -64,
+                   "maximum": 64},
+    "lens_profile": {"type": "string", "enum": [
+        "smartphone_wide", "standard_zoom_wide", "tele_mild",
+        "wide_action"]},
+    "reposition_zoom": {"type": "number", "minimum": 1,
+                        "maximum": 3},
+    # Lot wave2 z12 : flou de profondeur 243.
+    "depth_range": {"type": "number", "minimum": 0.05,
+                    "maximum": 1},
+    "depth_max_sigma": {"type": "number", "minimum": 0.5,
+                        "maximum": 30},
 }
 
 
@@ -678,7 +702,12 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "(réutilisation, id 1274), series_episodes + episode_titles "
         "crée une série (1289), media_replacements remplace les "
         "médias des clips à la duplication (1290), "
-        "restore_archive_id restaure une archive (1206).",
+        "restore_archive_id restaure une archive (1206). "
+        "Lot wave2 x01 id 12 : import_id importe un projet "
+        "existant (export_id de project_snapshot "
+        "destination=export ou archive déposée par "
+        "l'utilisateur sur l'appareil) après quarantaine et "
+        "validation, ouvert dans la liste des projets.",
         project=False,
         properties={
             "name": {"type": "string", "minLength": 1, "maxLength": 200},
@@ -695,10 +724,17 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
                                    "dans le projet modèle."},
             "restore_archive_id": {"type": "string",
                                    "pattern": r"^[a-z0-9][a-z0-9_\-]{0,63}$"},
+            "import_id": {"type": "string",
+                          "pattern": r"^[a-z0-9][a-z0-9_\-]{0,63}$",
+                          "description": "Import de projet "
+                          "existant (id 12) : export_id ou "
+                          "archive déposée, jamais un chemin."},
             "width": {"type": "integer", "minimum": 16, "maximum": 16384},
             "height": {"type": "integer", "minimum": 16, "maximum": 16384},
-            "fps_num": {"type": "integer", "minimum": 1, "maximum": 1000},
-            "fps_den": {"type": "integer", "minimum": 1, "maximum": 1000},
+            "fps_num": {"type": "integer", "minimum": 1,
+                        "maximum": 120120},
+            "fps_den": {"type": "integer", "minimum": 1,
+                        "maximum": 1001},
             "language": _LANGUAGE_SCHEMA,
         },
         required=["name"]),
@@ -725,6 +761,13 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "transition_catalog du projet. kind=modele (id 64) : "
         "modèle graphique JSON yourcut.graphic-template/1 validé "
         "(jamais .mogrt), aperçu PNG rendu dans le bundle. "
+        "kind=plugin (lot wave2-z14 ids 62/290/291) : manifeste "
+        "déclaratif JSON yourcut.declarative-plugin/1 validé fermé "
+        "(compatibilité third_party/vst_video/openfx, effets fermés "
+        "bornés, licence + droits déclarés), catalogue plugins du "
+        "bundle ; jamais de binaire .vst/.vst3/.aex/.ofx ni de code "
+        "tiers chargé, exécution déclarative mesurée via "
+        "yourcut.plugin_list declarative_run. "
         "Séquence d'images (id 48) : kind=image + "
         "sequence_asset_ids (images déposées dans l'ordre, "
         "asset_id = première) + sequence_fps : assemblée en asset "
@@ -750,7 +793,8 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
             "kind": {"type": "string",
                      "enum": ["video", "audio", "image", "texte",
                               "lut", "police", "transition",
-                              "modele"]},
+                              "modele", "modele3d",
+                              "plugin"]},
             "sha256": {"type": "string",
                        "pattern": r"^(sha256:)?[0-9a-f]{64}$"},
             # Son seul depuis un mp4 (P1-7) : kind=audio, piste
@@ -783,12 +827,20 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
                                "asset_id/kind/sha256.",
                 "items": {"type": "object"}},
             "origin": {"type": "string",
-                       "enum": ["deposit", "drag_drop", "url"],
+                       "enum": ["deposit", "drag_drop", "url",
+                                "phone", "camera",
+                                "cloud_download"],
                        "description": "Origine : deposit (défaut), "
                                       "drag_drop (déposé par "
                                       "glisser-déposer UI en "
                                       "confiné), url (provenance "
-                                      "source_url, zéro réseau)."},
+                                      "source_url, zéro réseau), "
+                                      "phone/camera/cloud_download "
+                                      "(66/67/69 : fichier déjà "
+                                      "transféré/téléchargé par "
+                                      "l'utilisateur et déposé en "
+                                      "confiné, aucun accès "
+                                      "appareil ni cloud)."},
             "source_url": {"type": "string", "maxLength": 2048,
                            "description": "URL https publique de "
                                           "provenance, confrontée "
@@ -802,10 +854,17 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
                                             "de preuve rights au "
                                             "dépôt."},
             "lock_holder_id": _ID_SCHEMA,
-            "bridge": {"type": "string", "enum": ["illustrator"],
+            "bridge": {"type": "string",
+                       "enum": ["illustrator", "photoshop"],
                        "description": "Lot 39 id 1292 : pont "
                        "Illustrator, SVG éditable page 1 écrit "
-                       "dans le bundle à côté du raster."},
+                       "dans le bundle à côté du raster. "
+                       "wave2-z08 id 1291 : bridge=photoshop, "
+                       "pont PSD local (composite PNG ffmpeg + "
+                       "calques parsés nom/bornes/opacité/"
+                       "visibilité/blend + rapport de pertes ; "
+                       "Photoshop non lancé, smart objects/"
+                       "texte/effets non décodés)."},
         },
         required=[]),
     _plan_spec(
@@ -839,8 +898,18 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "step_playhead, timeline.set_loop (reboucle la tête), "
         "timeline.select + timeline.move_selected, "
         "clip.set_reverse (reverse/areverse au rendu). "
-        "Relisible via timeline_get (tracks_state/markers/"
-        "timeline_settings/selected_clip_ids)." + _PLAN_NOTE,
+        "Lot wave2-x02 : effect_track.add (122) / "
+        "adjustment_track.add (123, kinds de réglage) / "
+        "mask_track.set (124, cercle) / composition_track.set "
+        "(125, opacité de la piste cible) posés sur une plage "
+        "et consommés au rendu sur les clips recouverts "
+        "(découpe aux bornes) ; sequence.create/set_settings/"
+        "add_clip/nest (130-133, résolutions et fps propres, "
+        "anti-cycle), timeline.flatten_nested (129), "
+        "timeline.drop_place (134, snap grille + "
+        "anti-chevauchement). Relisible via timeline_get "
+        "(tracks_state/markers/timeline_settings/"
+        "selected_clip_ids/sequences)." + _PLAN_NOTE,
         idempotent=True,
         properties={"operations": _OPERATIONS_SCHEMA},
         required=["operations"]),
@@ -956,7 +1025,27 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "de solve 3D), precompose (322/323 group_opacity du "
         "groupe precomp_id aplati), layer_blend (329 "
         "blend_mode normal/screen/multiply/overlay/addition + "
-        "blend_opacity, clip V2+ fusionné à la base)."
+        "blend_opacity, clip V2+ fusionné à la base). "
+        "Lot wave2 x04 (aucun nouvel outil) : "
+        "rolling_shutter_repair (224, rs_skew_px -64..64 "
+        "inclinaison haut-bas redressée par décalage par ligne), "
+        "lens_distortion_correct (225, lens_k1/k2 -0,5..0,5, "
+        "lens_cx/cy), lens_profile_correct (226, lens_profile "
+        "wide_action/smartphone_wide/standard_zoom_wide/tele_mild "
+        "profils génériques intégrés, pas de base constructeur, "
+        "lens_profile_strength), lens_defisheye (227, "
+        "fisheye_strength 0..1 modèle radial inverse), "
+        "subject_reposition (232, seed_x/y/w/h boîte sujet "
+        "fournie ou subject_detect_auto détection simple locale "
+        "sur fond quasi uniforme + reposition_zoom 1..3, crop "
+        "recentré), rolling_shutter_repair rs_estimate_auto "
+        "estime l'inclinaison localement (224). "
+        "Lot wave2 z12 (aucun nouvel outil) : depth_blur (243 "
+        "flou de profondeur, depth_asset_id asset image du "
+        "bundle portant la carte de profondeur requis, "
+        "depth_focus/depth_range/depth_max_sigma, flou variable "
+        "par niveaux gblur masqués par la carte ; carte fournie, "
+        "aucune estimation de profondeur IA prétendue)."
         + _PLAN_NOTE,
         idempotent=True, destructive=False,
         properties={
@@ -1280,9 +1369,10 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "coupures, plage légale). Lot wave47 encodage "
         "(852,853,854,855,856,858,859,860,861,862,863) : "
         "fps_num/fps_den (852), crf (856), encoder_preference "
-        "cpu/software = libx264 local (858/860), gpu = refus "
-        "typé engine_unavailable non promouvable avant "
-        "approbation (859, aucun encodeur matériel branché) ; "
+        "cpu/software = libx264 local (858/860), gpu/hardware "
+        "= refus typé engine_unavailable non promouvable avant "
+        "approbation (859/857 lot wave2-z10, aucun encodeur "
+        "matériel branché, fallback CPU mesuré) ; "
         "débit/CBR/VBR/multipasse/audio via preset_create. "
         "L'artefact est publié dans le bundle (exports/) seulement "
         "après QA structurelle ; le résultat donne id + hash, "
@@ -1315,8 +1405,10 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
             "timeline_id": _ID_SCHEMA,
             "width": {"type": "integer", "minimum": 16, "maximum": 7680},
             "height": {"type": "integer", "minimum": 16, "maximum": 7680},
-            "fps_num": {"type": "integer", "minimum": 1, "maximum": 1000},
-            "fps_den": {"type": "integer", "minimum": 1, "maximum": 1000},
+            "fps_num": {"type": "integer", "minimum": 1,
+                        "maximum": 120120},
+            "fps_den": {"type": "integer", "minimum": 1,
+                        "maximum": 1001},
             "crf": {"type": "integer", "minimum": 12, "maximum": 32},
             "include_before_after": {"type": "boolean"},
             "memory_budget_mb": {"type": "integer", "minimum": 64,
@@ -1357,7 +1449,7 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
                     "additionalProperties": False}},
             "delivery": _DELIVERY_SCHEMA,
             "encoder_preference": {"type": "string", "enum": [
-                "cpu", "software", "gpu"]},
+                "cpu", "software", "gpu", "hardware"]},
         },
         required=["preset_id"]),
     _action_spec(
@@ -1367,7 +1459,15 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "piste sous-titres intégrée mov_text vérifiée ffprobe "
         "(lot wave32 590) ; lot 39 : cinema4d/unreal/"
         "project_mgmt/dam/production = package d'échange local "
-        "manifeste+médias, aucun envoi) "
+        "manifeste+médias, aucun envoi ; wave2-z08 : "
+        "dcp_local/imf_local = structure DCP/IMF locale "
+        "ASSETMAP/CPL/PKL XML + hash revérifiés, essence codec "
+        "d'origine, NON conforme cinéma (pas JPEG2000-XYZ/KDM/"
+        "validateur), blender_local = scène 3D locale "
+        "OBJ/MTL/JSON + PNG, Blender non lancé, aucun .blend ; "
+        "wave2-z15 1293 : after_effects = pont local "
+        "manifeste+JSX ExtendScript+SRT, pas un .aep, "
+        "Adobe jamais lancé) "
         "dans le bundle (exports/), avec rapport de pertes "
         "obligatoire dans le résultat (id + hash, jamais de chemin "
         "ni de contenu). ASS transporte le style fermé des "
@@ -1387,7 +1487,9 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
                                 "ass", "mp4_subtitles", "aaf",
                                 "project", "cinema4d", "unreal",
                                 "project_mgmt", "dam",
-                                "production"]},
+                                "production", "dcp_local",
+                                "imf_local", "blender_local",
+                                "after_effects"]},
             "timeline_id": _ID_SCHEMA,
             "handoff_target": {"type": "string",
                                "enum": ["audition", "fusion",
@@ -1471,12 +1573,16 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "avant approbation. Lot 39 id 1206 : destination=archive "
         "archive le projet terminé (copie vérifiée + manifeste, "
         "restaurable via project_create restore_archive_id). "
+        "Lot wave2 x01 id 13 : destination=export exporte le "
+        "projet en archive zip vérifiée (manifeste SHA-256) "
+        "dans le registre d'exports de l'appareil, rend "
+        "export_id importable via project_create import_id. "
         "Approbation par approval_request_id.",
         properties={
             "label": _ID_SCHEMA,
             "destination": {"type": "string",
                             "enum": ["local", "external",
-                                     "archive"]},
+                                     "archive", "export"]},
             "destination_id": _ID_SCHEMA,
             "lock_holder_id": _ID_SCHEMA,
         }, required=["label"]),
@@ -1528,12 +1634,12 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
                                                      "rendu (avec "
                                                      "width)."},
                            "fps_num": {"type": "integer", "minimum": 1,
-                                       "maximum": 1000,
+                                       "maximum": 120120,
                                        "description": "Numérateur des "
                                                       "images/seconde "
                                                       "(avec fps_den)."},
                            "fps_den": {"type": "integer", "minimum": 1,
-                                       "maximum": 1000,
+                                       "maximum": 1001,
                                        "description": "Dénominateur des "
                                                       "images/seconde "
                                                       "(avec fps_num)."},
@@ -1919,6 +2025,11 @@ class McpServer:
             defer_store_activation=True)
         self._register_default_jobs()
         self._render_engine = register_render_job(self._jobs, self.root)
+        # Lot wave2 x01 (IDs 4/5) : worker d'enregistrement
+        # automatique en arrière-plan. Ne crée aucun fichier tant
+        # qu'aucun projet n'est configuré (autosave_configure).
+        from yourcut.mcp.project_lifecycle import AutosaveWorker
+        self._autosave_worker = AutosaveWorker(self.root)
         for kind, handler in (job_handlers or {}).items():
             if isinstance(handler, tuple):
                 self._jobs.register(kind, handler[0],
@@ -1979,6 +2090,7 @@ class McpServer:
             plan_id, expected_hash=expected_hash)
 
     def close(self) -> None:
+        self._autosave_worker.close()
         self._jobs.close()
 
     # -- outils visibles ---------------------------------------------------
@@ -2144,6 +2256,12 @@ class McpServer:
                         + " : écriture refusée jusqu'à libération "
                           "du verrou (yourcut.collab_lock_release "
                           "par le détenteur)."))
+        # Lot wave2 x01 (cycle de vie projet, aucun nouvel
+        # outil) : autosave/recovery/delete via workspace_*,
+        # export via project_snapshot, import via project_create.
+        from yourcut.mcp.project_lifecycle import is_lifecycle_call
+        if is_lifecycle_call(name, arguments):
+            return self._call_lifecycle(msg_id, name, arguments)
         # Lot 39 (stockage/production, aucun nouvel outil) :
         # paramètres étendus sur outils existants, routés vers
         # production_tools ; tout le reste garde son chemin.
@@ -2215,6 +2333,69 @@ class McpServer:
         "yourcut.comment_list", "yourcut.marketplace_item_list",
         "yourcut.template_unified_list", "yourcut.template_apply",
         "yourcut.render_estimate_time"})
+
+    def _call_lifecycle(self, msg_id: Any, name: str,
+                        arguments: dict[str, Any]
+                        ) -> dict[str, Any]:
+        """Cycle de vie projet wave2 x01 : lecture directe ;
+        écriture en approbation renforcée signée, validation
+        complète avant dépôt, rejeu par ``idempotency_key`` —
+        même patron que production/workspace. Aucun nouvel outil."""
+        from yourcut.mcp.project_lifecycle import (
+            LIFECYCLE_READ, LifecycleError, call_lifecycle,
+            validate_lifecycle)
+        try:
+            decision = authorize_tool(name, self.granted_scopes)
+        except InsufficientScope as exc:
+            return self._tool_error(msg_id, _ToolRefusal(
+                exc.code, str(exc), missing_scope=exc.missing_scope))
+        if raw_argument_key(arguments) is not None:
+            return self._tool_error(msg_id, _ToolRefusal(
+                "raw_command_refused",
+                "Argument d'exécution brute refusé."))
+        forbidden = sorted(set(arguments) & _FORBIDDEN_ARG_KEYS)
+        if forbidden:
+            return self._tool_error(msg_id, _ToolRefusal(
+                "invalid_argument",
+                f"Argument(s) interdit(s) : {', '.join(forbidden)}. "
+                "L'approbation ne se déclare pas en paramètre."))
+        try:
+            params = validate_lifecycle(self.root, name, arguments)
+            if name in LIFECYCLE_READ:
+                payload = call_lifecycle(
+                    self.root, name, params,
+                    worker_running=self._autosave_worker.running)
+            else:
+                if not arguments.get("idempotency_key"):
+                    raise _ToolRefusal(
+                        "invalid_argument",
+                        "idempotency_key requis pour cette "
+                        "écriture.")
+                payload = self.agent_loop.execute_approved_action(
+                    name.removeprefix("yourcut."), params,
+                    approval_request_id=arguments.get(
+                        "approval_request_id"),
+                    idempotency_key=arguments["idempotency_key"],
+                    executor=lambda: call_lifecycle(
+                        self.root, name, params,
+                        worker_running=(
+                            self._autosave_worker.running)),
+                    tool=name,
+                    approval_level=decision.approval_level)
+        except _ToolRefusal as refusal:
+            return self._tool_error(msg_id, refusal)
+        except LifecycleError as exc:
+            return self._tool_error(
+                msg_id, _ToolRefusal(exc.code, exc.message_fr))
+        except AgentLoopError as exc:
+            return self._tool_error(msg_id, _ToolRefusal(
+                exc.code, exc.message, **exc.extra))
+        except Exception as exc:
+            print(f"yourcut-mcp: erreur interne {type(exc).__name__}",
+                  file=sys.stderr)
+            return self._tool_error(msg_id, _ToolRefusal(
+                "internal_error", "Erreur interne du serveur local."))
+        return self._tool_result(msg_id, payload, is_error=False)
 
     def _call_production(self, msg_id: Any, name: str,
                          arguments: dict[str, Any]

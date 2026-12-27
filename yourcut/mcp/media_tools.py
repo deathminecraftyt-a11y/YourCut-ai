@@ -167,25 +167,44 @@ MEDIA_ORGANIZE_TOOL_SPECS = [
         "spatial — persisté dans le bundle, relu par "
         "yourcut.timeline_analyze production. Ou import/export "
         "d'un pack graphique (graphic_pack, sans asset_id). "
+        "Lot wave2-z04 id 828 action=metadata_sanitize : copie "
+        "remuxée sans réencodage dans exports/metadata/ avec "
+        "metadata_mode strip (aucun tag utilisateur), keep_safe "
+        "(allowlist title/artist/album/comment/copyright/genre/"
+        "language/description relue par ffprobe) ou write "
+        "(metadata_values allowlist seulement, GPS/appareil/secret "
+        "refusés avant approbation) ; tags avant/après mesurés "
+        "ffprobe, original jamais modifié. "
         "Lot 39 stockage/production (action=share_set, "
         "library_create/add/sync, volume_create/assign, "
         "auto_move, relocalise, location_history, "
         "qa_correction_apply/revert, time_log, dam_sync, "
         "production_sync, external_library_sync) : "
-        "synchronisations locales confinées sans réseau.",
+        "synchronisations locales confinées sans réseau. "
+        "Lot wave2-x12 cache (978-982) : action=cache_policy "
+        "(mode smart/auto/manual + budget_bytes persistés), "
+        "cache_pin (épingler/désépingler un fichier cache "
+        "confiné), cache_clean (nettoyage seulement sur "
+        "plan_hash exact relu via timeline_analyze cache, "
+        "déplacé en corbeille confinée), cache_restore "
+        "(annuler par trash_id). Lecture/plan via "
+        "yourcut.timeline_analyze cache={mode,budget_bytes}.",
         SCOPE_WRITE,
         {"project_id": _PROJECT, "asset_id": _ASSET,
          "action": _p(
              {"type": "string",
               "enum": ["organize", "audio_playback", "temp_cleanup",
-                       "collect", "consolidate", "share_set",
+                       "collect", "consolidate", "metadata_sanitize",
+                       "share_set",
                        "library_create", "library_add",
                        "library_sync", "volume_create",
                        "volume_assign", "auto_move", "relocalise",
                        "location_history", "qa_correction_apply",
                        "qa_correction_revert", "time_log",
                        "dam_sync", "production_sync",
-                       "external_library_sync"],
+                       "external_library_sync", "cache_policy",
+                       "cache_pin", "cache_clean",
+                       "cache_restore", "optimize_sequence"],
               "default": "organize"},
              "Action médias : organize, audio_playback, "
              "temp_cleanup, collect ou consolidate."),
@@ -214,6 +233,21 @@ MEDIA_ORGANIZE_TOOL_SPECS = [
                            "maximum": 10000, "default": 1000},
                           "consolidate : marge avant/après chaque "
                           "clip consignée au manifeste (ms)."),
+         "metadata_mode": _p(
+             {"type": "string",
+              "enum": ["strip", "keep_safe", "write"],
+              "default": "strip"},
+             "action=metadata_sanitize (828) : strip retire les "
+             "tags utilisateur, keep_safe garde l'allowlist sûre, "
+             "write écrit metadata_values (allowlist seulement)."),
+         "metadata_values": _p(
+             {"type": "object", "maxProperties": 8,
+              "additionalProperties": {"type": "string",
+                                       "maxLength": 300}},
+             "Tags à écrire en metadata_mode=write : clés "
+             "title/artist/album/comment/copyright/genre/language/"
+             "description seulement ; GPS, appareil, chemin, URL "
+             "et secret refusés avant approbation."),
          "shared_with": _p({"type": "array", "maxItems": 50,
                             "items": {"type": "object"}},
                            "Partage du média [{member_id, role "
@@ -327,6 +361,15 @@ MEDIA_ORGANIZE_TOOL_SPECS = [
              "role:full|me|dialogue|dub|commentary|described}], "
              "variants:[{variant_id,kind:censored|uncensored|"
              "broadcast|online,cuts:[{start_ms,end_ms,reason}]}], "
+             "video_output:{target:reference|sdi|hdmi,fallback:"
+             "local,width,height,fps,pattern:color_bars|"
+             "gray_ramp|safe_area} (1162/1163/1164 wave2-z15 : "
+             "image clean-feed fichier local mesuré, rien envoyé "
+             "au matériel ; sans fallback refusé), "
+             "dolby_vision:{fallback:local,asset_id,mode:"
+             "metadata_sidecar,profile:4|7|8} (1167 : sidecar "
+             "HDR générique mesuré sur pixels PNG, pas un RPU "
+             "Dolby Vision ; encode/apply refusés sans licence), "
              "immersive:{projection,layout,fov_deg,yaw_deg,"
              "pitch_deg,roll_deg,title,overlay,camera_keyframes,"
              "spatial_audio,ambisonic,stereo,vr_target}}."),
@@ -349,6 +392,27 @@ MEDIA_ORGANIZE_TOOL_SPECS = [
              "licence et asset_ids de médias déjà dans le projet ; "
              "export écrit le zip du pack dans le bundle et renvoie "
              "son sha256."),
+         "cache_mode": _p(
+             {"type": "string",
+              "enum": ["smart", "auto", "manual"]},
+             "Mode cache (979 intelligent, 980 automatique "
+             "LRU, 981 manuel sans éviction)."),
+         "budget_bytes": _p(
+             {"type": "integer", "minimum": 0,
+              "maximum": 1099511627776},
+             "Budget cache en octets (978)."),
+         "cache_path": _p(
+             {"type": "string", "maxLength": 300},
+             "Fichier cache confiné à épingler, ex. "
+             "cache/proxy/p1.bin (981)."),
+         "pinned": _p({"type": "boolean"},
+                      "true = épingler (protégé du nettoyage), "
+                      "false = désépingler (981)."),
+         "plan_hash": _p(
+             {"type": "string", "maxLength": 64},
+             "Hash exact du plan relu (982) ; périmé = refus."),
+         "trash_id": _p(_ID, "Corbeille cache à restaurer "
+                             "(982, annulation)."),
          "expected_revision": _REVISION,
          "idempotency_key": _IDEM,
          "approval_request_id": _APPROVAL},
@@ -374,6 +438,11 @@ MEDIA_ORGANIZE_TOOL_SPECS = [
         {"project_id": _PROJECT,
          "timeline_id": _p(_ID, "Timeline à analyser (défaut : la "
                                 "première du projet)."),
+         "complexity": _p(
+             {"type": "boolean", "default": False},
+             "true = complexité de séquence mesurée (989, "
+             "wave2-x13) : clips/pistes/effets simultanés, "
+             "score, recommandations d'optimisation."),
          "sync_tolerance_ms": _p(
              {"type": "integer", "minimum": 0, "maximum": 5000,
               "default": 40},
@@ -415,12 +484,29 @@ MEDIA_ORGANIZE_TOOL_SPECS = [
              "origin_y}. physics : {x, y, vx, vy, gravity, "
              "restitution, radius, bounds}. Résultat dans "
              "animation_sample.samples, une valeur par temps."),
+         "cache": _p(
+             {"type": "object", "additionalProperties": False,
+              "properties": {
+                  "mode": {"type": "string",
+                           "enum": ["smart", "auto",
+                                    "manual"]},
+                  "budget_bytes": {"type": "integer",
+                                   "minimum": 0}}},
+             "Gestion du cache (978-982, lecture seule) : "
+             "inventaire confiné mesuré du bundle (cache/ + "
+             "proxies/), politique persistée, plan d'éviction "
+             "smart (979, waveform/audio d'abord, render en "
+             "dernier) / auto LRU (980) / manual sans "
+             "éviction (981), épinglés protégés, plan_hash "
+             "pour cache_clean approuvé (982). {} = politique "
+             "persistée."),
          "production": _p(
              {"type": "object"},
              "Requête production (lecture) : {view: all|genre|"
              "shooting_log|script|takes|best_takes|archive|"
              "supports|monitoring_lut|intl_audio|variants|"
-             "immersive|catalogue|broadcast_gate|conform|sync, "
+             "immersive|catalogue|broadcast_gate|conform|sync|"
+             "video_output|dolby_vision, "
              "sync_asset_ids:[asset_id, ...] (sync rushes forme "
              "d'onde réelle), sync_sources:[{asset_id,recorder_id,"
              "source_tc_ms,drift_ppm,duration_ms}] (timecode "
@@ -435,7 +521,9 @@ MEDIA_ORGANIZE_TOOL_SPECS = [
         ["project_id"], read_only=True),
     _spec(
         "yourcut.library_list",
-        "Bibliothèque YourCut en lecture : voix prédéfinies et "
+        "Bibliothèque YourCut en lecture : bibliothèque musicale "
+        "locale (543/720, section=music, aucun compte/réseau), "
+        "voix prédéfinies et "
         "licences des poids (721), scènes animées du catalogue "
         "motion validé (725), packs graphiques du projet (729/730), "
         "rapport licences (731), crédits/attributions (732), "
@@ -447,7 +535,7 @@ MEDIA_ORGANIZE_TOOL_SPECS = [
         SCOPE_READ,
         {"section": _p(
              {"type": "string",
-              "enum": ["voices", "animated_scenes", "graphic_packs",
+              "enum": ["voices", "animated_scenes", "music", "graphic_packs",
                        "licences", "credits", "resources", "preview",
                        "favorites"]},
              "Section de la bibliothèque à lister."),
@@ -745,7 +833,10 @@ def _validate_organize(root: Path, args: Mapping[str, Any]) -> dict:
 # ---------------------------------------------------------------------------
 
 _WAVE04_ACTIONS = ("audio_playback", "temp_cleanup", "collect",
-                   "consolidate")
+                   "consolidate", "metadata_sanitize",
+                   "optimize_sequence")
+_CACHE_ACTIONS = ("cache_policy", "cache_pin", "cache_clean",
+                  "cache_restore")  # wave2-x12 978-982
 _MEDIA_ACTIONS = ("share_set", "library_create", "library_add",
                   "library_sync", "volume_create", "volume_assign",
                   "auto_move", "relocalise", "location_history",
@@ -996,6 +1087,139 @@ def _temp_candidates(bundle, older_than_days: int):
     return candidates, kept
 
 
+# --- Lot wave2-z04 id 828 : métadonnées fichier (strip/keep_safe/write) ---
+_METADATA_SAFE_KEYS = ("title", "artist", "album", "comment",
+                       "copyright", "genre", "language",
+                       "description")
+_METADATA_FORBIDDEN = ("gps", "location", "latitude", "longitude",
+                       "device", "serial", "token", "password",
+                       "secret", "imei", "uuid", "path", "url",
+                       "encoder", "creation_time")
+_METADATA_EXTS = {".mp4", ".mov", ".mkv", ".webm", ".mp3", ".wav",
+                  ".flac", ".ogg", ".m4a"}
+
+
+def _probe_metadata_tags(path: Path) -> dict:
+    """Tags format+flux relus par ffprobe, clés en minuscules.
+
+    Les tags techniques du conteneur (major_brand, handler_name…)
+    sont rendus tels quels : l'appelant distingue tags utilisateur
+    et tags techniques, jamais de faux « zéro tag »."""
+    ffprobe = shutil.which("ffprobe")
+    if not ffprobe:
+        raise MediaToolError(
+            "engine_unavailable",
+            "ffprobe absent sur l'hôte : métadonnées illisibles, "
+            "aucune approbation n'est demandée.")
+    try:
+        out = subprocess.run(
+            [ffprobe, "-v", "error", "-show_entries",
+             "format_tags:stream_tags", "-of", "json", str(path)],
+            check=True, capture_output=True, text=True, timeout=60)
+        data = json.loads(out.stdout)
+    except (OSError, subprocess.SubprocessError, ValueError) as exc:
+        raise MediaToolError(
+            "media_unreadable",
+            f"Média illisible par ffprobe : {exc}") from None
+    tags: dict[str, str] = {}
+    for section in [data.get("format") or {},
+                    *(data.get("streams") or [])]:
+        raw = section.get("tags") if isinstance(section, dict) \
+            else None
+        if isinstance(raw, dict):
+            for key, value in raw.items():
+                if isinstance(value, str):
+                    tags.setdefault(str(key).strip().lower(), value)
+    return tags
+
+
+def _metadata_plan(bundle, asset: dict, args: Mapping[str, Any]):
+    """(source, mode, kept, removed_keys, before_tags) validé.
+
+    Toute clé sensible en mode write est refusée ici, avant le
+    dépôt de la demande d'approbation."""
+    source = _original(bundle, asset)
+    if source is None:
+        raise MediaToolError(
+            "asset_offline",
+            "Média absent du bundle (hors ligne) : métadonnées "
+            "impossibles, aucune approbation n'est demandée.")
+    if source.suffix.lower() not in _METADATA_EXTS:
+        raise MediaToolError(
+            "metadata_unsupported",
+            f"Extension {source.suffix.lower()!r} non remuxable "
+            "en copie de métadonnées (mp4/mov/mkv/webm/mp3/wav/"
+            "flac/ogg/m4a) : refus plutôt que conversion devinée.")
+    declared = str(asset.get("sha256") or "").removeprefix("sha256:")
+    if declared and _sha256(source) != declared:
+        raise MediaToolError(
+            "asset_hash_mismatch",
+            "Hash du média différent du hash déclaré : refusé "
+            "plutôt que copié.")
+    if not shutil.which("ffmpeg"):
+        raise MediaToolError(
+            "engine_unavailable",
+            "ffmpeg absent sur l'hôte : aucune approbation "
+            "n'est demandée.")
+    mode = args.get("metadata_mode", "strip")
+    if mode not in ("strip", "keep_safe", "write"):
+        raise MediaToolError(
+            "invalid_argument",
+            "metadata_mode : strip, keep_safe ou write attendu.")
+    values = args.get("metadata_values")
+    if values is not None and not isinstance(values, Mapping):
+        raise MediaToolError(
+            "invalid_argument",
+            "metadata_values : objet {clé: texte} attendu.")
+    values = dict(values or {})
+    if mode != "write" and values:
+        raise MediaToolError(
+            "invalid_argument",
+            "metadata_values exige metadata_mode=write "
+            "(strip/keep_safe ne devinent aucune valeur).")
+    before = _probe_metadata_tags(source)
+    # Tags techniques du conteneur/flux exclus : ils sont régénérés
+    # par le muxeur (language=und, handler_name…) et ne sont pas
+    # des métadonnées utilisateur à retirer/garder.
+    _technical = {"major_brand", "minor_version",
+                  "compatible_brands", "handler_name",
+                  "vendor_id", "language"}
+    user_keys = sorted(k for k in before if k not in _technical)
+    if mode == "strip":
+        kept: dict[str, str] = {}
+    elif mode == "keep_safe":
+        kept = {k: before[k] for k in _METADATA_SAFE_KEYS
+                if k in before and before[k].strip()}
+    else:
+        if not values:
+            raise MediaToolError(
+                "invalid_argument",
+                "metadata_mode=write exige metadata_values "
+                "non vide (allowlist seulement).")
+        kept = {}
+        for raw_key, value in values.items():
+            key = str(raw_key).strip().lower()
+            if key not in _METADATA_SAFE_KEYS or any(
+                    f in key for f in _METADATA_FORBIDDEN):
+                raise MediaToolError(
+                    "invalid_argument",
+                    f"Métadonnée refusée : « {key} » hors "
+                    "allowlist (title/artist/album/comment/"
+                    "copyright/genre/language/description ; GPS, "
+                    "appareil, chemin, URL et secret exclus).")
+            if not isinstance(value, str) or not value.strip() \
+                    or len(value) > 300 or any(
+                        ord(c) < 32 for c in value):
+                raise MediaToolError(
+                    "invalid_argument",
+                    f"Métadonnée « {key} » : texte non vide de "
+                    "300 caractères maximum, sans contrôle.")
+            kept[key] = value.strip()
+    removed = sorted(k for k in user_keys if k not in kept)
+    return source, mode, kept, removed, before
+
+
+
 def _validate_wave04(root: Path, args: Mapping[str, Any]) -> dict:
     action = args.get("action", "organize")
     bundle = _bundle(root, str(args["project_id"]))
@@ -1039,6 +1263,18 @@ def _validate_wave04(root: Path, args: Mapping[str, Any]) -> dict:
     elif action == "temp_cleanup":
         clean["older_than_days"] = _int_arg(
             args, "older_than_days", 7, 0, 3650)
+    elif action == "metadata_sanitize":
+        if not args.get("asset_id"):
+            raise MediaToolError(
+                "invalid_argument",
+                "asset_id requis pour action=metadata_sanitize.")
+        asset = _asset(bundle, str(args["asset_id"]))
+        _source, mode, kept, removed, _before = _metadata_plan(
+            bundle, asset, args)
+        clean.update({"asset_id": args["asset_id"],
+                      "metadata_mode": mode,
+                      "metadata_values": kept,
+                      "removed_keys": removed})
     elif action in ("collect", "consolidate"):
         label = args.get("label") or action
         if not isinstance(label, str) or not _LABEL_RE.match(label):
@@ -1113,17 +1349,20 @@ def validate_media(root: Path, name: str,
             raise MediaToolError(exc.code, exc.message_fr) from None
     if name == "yourcut.media_organize":
         action = args.get("action", "organize")
-        if action not in ("organize", *_WAVE04_ACTIONS):
+        if action not in ("organize", *_WAVE04_ACTIONS,
+                          *_CACHE_ACTIONS):
             raise MediaToolError(
                 "invalid_argument", f"action inconnue : {action!r}.")
         clean = (_validate_wave04(Path(root), args)
                  if action in _WAVE04_ACTIONS
+                 else _validate_cache(Path(root), args)
+                 if action in _CACHE_ACTIONS
                  else _validate_organize(Path(root), args))
         clean["idempotency_key"] = args["idempotency_key"]
         return clean
     if name == "yourcut.library_list":
         section = args["section"]
-        if section not in ("voices", "animated_scenes") \
+        if section not in ("voices", "animated_scenes", "music") \
                 and not args.get("project_id"):
             raise MediaToolError(
                 "invalid_argument",
@@ -1170,6 +1409,25 @@ def validate_media(root: Path, name: str,
         clean["animation_sample"] = args["animation_sample"]
     if args.get("production") is not None:
         clean["production"] = args["production"]
+    if args.get("cache") is not None:
+        cache = args["cache"]
+        if not isinstance(cache, dict) or set(cache) - {
+                "mode", "budget_bytes"} or cache.get(
+                "mode") not in (None, "smart", "auto", "manual") \
+                or (cache.get("budget_bytes") is not None and (
+                    isinstance(cache["budget_bytes"], bool)
+                    or not isinstance(cache["budget_bytes"], int)
+                    or cache["budget_bytes"] < 0)):
+            raise MediaToolError(
+                "invalid_argument",
+                "cache : {mode smart|auto|manual, "
+                "budget_bytes entier >= 0} (978-982).")
+        clean["cache"] = cache
+    if args.get("complexity") is not None:
+        if not isinstance(args["complexity"], bool):
+            raise MediaToolError(
+                "invalid_argument", "complexity : booléen requis.")
+        clean["complexity"] = args["complexity"]
     return clean
 
 
@@ -1212,10 +1470,49 @@ def _execute_organize(root: Path, params: Mapping[str, Any]) -> dict:
             asset["media_tiers"] = tiers
         production = params.get("production")
         if production:
+            # Lot wave2-z15 (1162/1163/1164/1167) : fichiers
+            # fallback local écrits seulement à l'exécution
+            # approuvée, régénérés déterministes et hash revérifié
+            # avant écriture du bundle.
+            from yourcut.mcp.local_fallback_z15 import (
+                hdr_sidecar_bytes, video_output_png)
+            for entry in (production.get("video_outputs")
+                          or {}).values():
+                data = video_output_png(entry["width"],
+                                        entry["height"],
+                                        entry["pattern"])
+                if hashlib.sha256(data).hexdigest() \
+                        != entry["sha256"]:
+                    raise MediaToolError(
+                        "engine_failed",
+                        "Sortie vidéo locale : hash régénéré "
+                        "différent, rien écrit.")
+                target = bundle.root / entry["file"]
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(data)
+            dolby = production.get("dolby_vision")
+            if dolby:
+                data = hdr_sidecar_bytes(dolby)
+                if hashlib.sha256(data).hexdigest() \
+                        != dolby["sha256"]:
+                    raise MediaToolError(
+                        "engine_failed",
+                        "Sidecar HDR local : hash régénéré "
+                        "différent, rien écrit.")
+                target = bundle.root / dolby["sidecar_file"]
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(data)
             stored = doc.get("production")
             if not isinstance(stored, dict):
                 stored = {}
+            previous_outputs = stored.get("video_outputs")
             stored.update(copy.deepcopy(production))
+            if isinstance(previous_outputs, dict) \
+                    and production.get("video_outputs"):
+                merged = dict(previous_outputs)
+                merged.update(copy.deepcopy(
+                    production["video_outputs"]))
+                stored["video_outputs"] = merged
             doc["production"] = stored
         revision = doc.get("revision")
         new_revision = revision + 1 if isinstance(revision, int) \
@@ -1440,9 +1737,14 @@ def _analyze(root: Path, params: Mapping[str, Any]) -> dict:
                               "d'entrée source) au-delà de "
                               f"{params['sync_tolerance_ms']} ms.",
         "issues": issues,
+        **({"complexity": _complexity_or_refuse(
+            bundle, timeline, assets)}
+           if params.get("complexity") else {}),
         **({"animation_sample": _sample_or_refuse(
             params["animation_sample"])}
            if params.get("animation_sample") else {}),
+        **({"cache": _cache_report(bundle, params["cache"])}
+           if params.get("cache") is not None else {}),
         **({"production": _production_or_refuse(
             bundle, params["production"], clips, issues,
             duration / TICKS_PER_SECOND, fps)}
@@ -1684,6 +1986,462 @@ def _execute_collect(bundle, params: Mapping[str, Any]) -> dict:
     }
 
 
+def _execute_metadata_sanitize(bundle,
+                               params: Mapping[str, Any]) -> dict:
+    asset = _asset(bundle, str(params["asset_id"]))
+    # Re-validation complète à l'exécution (source/hash/tags ont pu
+    # bouger entre demande et approbation) : le plan approuvé
+    # (mode + valeurs figées) doit toujours correspondre.
+    source, mode, kept, removed, before = _metadata_plan(
+        bundle, asset, {
+            "metadata_mode": params["metadata_mode"],
+            "metadata_values": (params.get("metadata_values")
+                                if params["metadata_mode"] == "write"
+                                else None)})
+    if mode != "write" and kept != (params.get("metadata_values")
+                                    or {}):
+        # keep_safe : les tags sûrs ont changé depuis l'approbation.
+        raise MediaToolError(
+            "revision_conflict",
+            "Les métadonnées du média ont changé depuis la "
+            "demande : relis puis réessaie.")
+    out_dir = bundle.root / "exports" / "metadata"
+    if out_dir.is_symlink() or out_dir.parent.is_symlink():
+        raise MediaToolError(
+            "invalid_bundle",
+            "Dossier exports symbolique : refusé.")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    ext = source.suffix.lower()
+    digest = hashlib.sha256(json.dumps(
+        {"asset": params["asset_id"], "mode": mode, "kept": kept,
+         "source": _sha256(source)}, sort_keys=True).encode()
+        ).hexdigest()[:16]
+    artifact_id = f"meta_{digest}"
+    dest = out_dir / f"{artifact_id}{ext}"
+    fd, tmp_name = tempfile.mkstemp(
+        dir=str(out_dir), prefix=".meta-", suffix=ext)
+    os.close(fd)
+    try:
+        cmd = [shutil.which("ffmpeg"), "-v", "error", "-nostdin",
+               "-y", "-fflags", "+bitexact",
+               "-i", str(source), "-map", "0",
+               "-map_metadata", "-1", "-map_chapters", "-1",
+               "-c", "copy", "-fflags", "+bitexact",
+               "-flags", "+bitexact"]
+        for key in _METADATA_SAFE_KEYS:
+            if key in kept:
+                cmd += ["-metadata", f"{key}={kept[key]}"]
+        cmd.append(tmp_name)
+        subprocess.run(cmd, check=True, capture_output=True,
+                       text=True, timeout=180)
+        after = _probe_metadata_tags(Path(tmp_name))
+        # Mesure avant/après : aucun tag sensible/utilisateur retiré
+        # ne doit survivre, chaque tag gardé doit être relu exact.
+        for key in removed:
+            if key in after:
+                raise MediaToolError(
+                    "engine_failed",
+                    f"Tag « {key} » encore présent après "
+                    "nettoyage : copie refusée, rien publié.")
+        for key, value in kept.items():
+            if after.get(key) != value:
+                raise MediaToolError(
+                    "engine_failed",
+                    f"Tag « {key} » non relu à l'identique après "
+                    "écriture : copie refusée, rien publié.")
+        os.replace(tmp_name, dest)
+    except subprocess.SubprocessError as exc:
+        raise MediaToolError(
+            "engine_failed",
+            f"Remux métadonnées échoué : {exc}") from None
+    finally:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+    return {
+        "project_id": bundle.project_id,
+        "action": "metadata_sanitize",
+        "asset_id": params["asset_id"],
+        "revision": bundle.doc.get("revision"),
+        "metadata_mode": mode,
+        "kept": kept,
+        "removed_keys": removed,
+        "before_keys": sorted(before),
+        "after_keys": sorted(after),
+        "after_tags": {k: after[k] for k in sorted(after)},
+        "artifact": {"artifact_id": artifact_id, "format": ext[1:],
+                     "sha256": _sha256(dest),
+                     "size_bytes": dest.stat().st_size},
+        "bundle_storage": "exports/metadata/<artifact_id>.<ext>",
+        "original_unchanged": True,
+        "message_fr": (
+            f"Métadonnées {mode} : {len(kept)} tag(s) gardé(s), "
+            f"{len(removed)} retiré(s), mesuré par ffprobe "
+            "avant/après ; original inchangé."),
+    }
+
+
+
+# --- Lot wave2-x12 : cache 978-982 (confiné bundle, réversible) ---
+# Inventaire = cache/** (catégorie = 1er sous-dossier) + proxies/.
+# Jamais media/, yourcut.json, ni lien symbolique. Nettoyage =
+# déplacement en corbeille confinée sur plan_hash exact approuvé,
+# jamais la commande brute mediaCache.clean (rules.toml niveau 0).
+
+_CACHE_POLICY_FILE = ".yourcut-cache-policy.json"
+_CACHE_TRASH_DIR = ".yourcut-cache-trash"
+_CACHE_SMART_ORDER = {"waveform": 0, "audio": 1, "frame": 2,
+                      "proxy": 3, "render": 4, "other": 5}
+_CACHE_DEFAULT_BUDGET = 1 << 30
+
+
+def _cache_policy(bundle) -> dict:
+    path = bundle.root / _CACHE_POLICY_FILE
+    policy = {"mode": "smart",
+              "budget_bytes": _CACHE_DEFAULT_BUDGET,
+              "pinned": [], "trash": []}
+    if path.is_file() and not path.is_symlink():
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            data = {}
+        if isinstance(data, dict):
+            for key in policy:
+                if key in data:
+                    policy[key] = data[key]
+    if policy["mode"] not in ("smart", "auto", "manual"):
+        policy["mode"] = "smart"
+    return policy
+
+
+def _save_cache_policy(bundle, policy: dict) -> None:
+    _atomic_write_json(bundle.root / _CACHE_POLICY_FILE, policy)
+
+
+def _cache_inventory(bundle) -> list:
+    items = []
+    for base_rel, forced in (("cache", None), ("proxies", "proxy")):
+        base = bundle.root / base_rel
+        if not base.is_dir() or base.is_symlink():
+            continue
+        for path in sorted(base.rglob("*")):
+            if path.is_symlink() or not path.is_file():
+                continue
+            rel = path.relative_to(bundle.root).as_posix()
+            parts = rel.split("/")
+            category = forced or (parts[1] if len(parts) > 2
+                                  else "other")
+            if category not in _CACHE_SMART_ORDER:
+                category = "other"
+            stat = path.stat()
+            items.append({"path": rel, "category": category,
+                          "bytes": stat.st_size,
+                          "mtime": int(stat.st_mtime)})
+    return items
+
+
+def _cache_report(bundle, query: Mapping[str, Any]) -> dict:
+    """978 inventaire mesuré + 979/980/981 plan + 982 plan_hash."""
+    policy = _cache_policy(bundle)
+    mode = query.get("mode") or policy["mode"]
+    budget = query.get("budget_bytes")
+    if budget is None:
+        budget = policy["budget_bytes"]
+    pinned = set(policy.get("pinned") or [])
+    items = _cache_inventory(bundle)
+    for item in items:
+        item["pinned"] = item["path"] in pinned
+    total = sum(i["bytes"] for i in items)
+    by_category = {}
+    for item in items:
+        bucket = by_category.setdefault(
+            item["category"], {"files": 0, "bytes": 0})
+        bucket["files"] += 1
+        bucket["bytes"] += item["bytes"]
+    overflow = max(0, total - int(budget))
+    candidates = [i for i in items if not i["pinned"]]
+    if mode == "manual":  # 981 : zéro éviction automatique
+        ordered = []
+    elif mode == "auto":  # 980 : LRU, plus vieux d'abord
+        ordered = sorted(candidates,
+                         key=lambda i: (i["mtime"], i["path"]))
+    else:  # 979 smart : régénérable léger d'abord, render last
+        ordered = sorted(
+            candidates,
+            key=lambda i: (_CACHE_SMART_ORDER[i["category"]],
+                           i["mtime"], i["path"]))
+    evict, freed = [], 0
+    for item in ordered:
+        if freed >= overflow:
+            break
+        evict.append({"path": item["path"],
+                      "category": item["category"],
+                      "bytes": item["bytes"]})
+        freed += item["bytes"]
+    plan_core = {"mode": mode, "budget_bytes": int(budget),
+                 "evict": evict, "pinned": sorted(pinned)}
+    plan_hash = hashlib.sha256(json.dumps(
+        plan_core, sort_keys=True).encode()).hexdigest()
+    return {
+        "mode": mode, "budget_bytes": int(budget),
+        "policy": {"mode": policy["mode"],
+                   "budget_bytes": policy["budget_bytes"],
+                   "pinned": sorted(pinned)},
+        "total_bytes": total, "total_files": len(items),
+        "by_category": by_category,
+        "items": items,
+        "plan": {"evict": evict, "bytes_freed": freed,
+                 "overflow_bytes": overflow,
+                 "remaining_overflow_bytes":
+                     max(0, overflow - freed),
+                 "plan_hash": plan_hash},
+        "note_fr": "Inventaire confiné mesuré (cache/ + "
+                   "proxies/ du bundle, liens symboliques "
+                   "ignorés). Plan seulement : rien n'est "
+                   "supprimé en lecture ; nettoyage via "
+                   "media_organize action=cache_clean + "
+                   "plan_hash exact approuvé, corbeille "
+                   "restaurable. Pas de daemon arrière-plan.",
+    }
+
+
+def _validate_cache_path(bundle, rel: Any) -> str:
+    if not isinstance(rel, str) or not rel or "\\" in rel:
+        raise MediaToolError(
+            "invalid_argument",
+            "cache_path : chemin relatif confiné attendu, ex. "
+            "cache/proxy/p1.bin.")
+    parts = rel.split("/")
+    if parts[0] not in ("cache", "proxies") or len(parts) < 2 \
+            or any(part in ("", ".", "..") for part in parts):
+        raise MediaToolError(
+            "invalid_argument",
+            "cache_path hors confinement cache/ ou proxies/ : "
+            "refusé (981/982).")
+    path = bundle.root.joinpath(*parts)
+    if path.is_symlink() or not path.is_file():
+        raise MediaToolError(
+            "invalid_argument",
+            f"Fichier cache introuvable ou symbolique : {rel}.")
+    return rel
+
+
+def _validate_cache(root: Path, args: Mapping[str, Any]) -> dict:
+    action = args["action"]
+    bundle = _bundle(root, str(args["project_id"]))
+    if args["expected_revision"] != bundle.doc.get("revision"):
+        raise MediaToolError(
+            "revision_conflict",
+            "Révision attendue différente de la révision "
+            "actuelle : relis le projet puis réessaie.")
+    clean = {"project_id": args["project_id"], "action": action,
+             "expected_revision": args["expected_revision"]}
+    if action == "cache_policy":
+        if args.get("cache_mode") not in ("smart", "auto",
+                                          "manual") and \
+                args.get("budget_bytes") is None:
+            raise MediaToolError(
+                "invalid_argument",
+                "cache_policy : cache_mode smart/auto/manual "
+                "et/ou budget_bytes requis (978-981).")
+        clean["cache_mode"] = args.get("cache_mode")
+        clean["budget_bytes"] = (
+            _int_arg(args, "budget_bytes", 0, 0, 1 << 40)
+            if args.get("budget_bytes") is not None else None)
+    elif action == "cache_pin":
+        clean["cache_path"] = _validate_cache_path(
+            bundle, args.get("cache_path"))
+        if not isinstance(args.get("pinned"), bool):
+            raise MediaToolError(
+                "invalid_argument",
+                "pinned : booléen requis (981).")
+        clean["pinned"] = args["pinned"]
+    elif action == "cache_clean":
+        if not args.get("plan_hash"):
+            raise MediaToolError(
+                "invalid_argument",
+                "plan_hash exact requis (982) : relis le plan "
+                "via timeline_analyze cache={}.")
+        report = _cache_report(bundle, {})
+        if args["plan_hash"] != report["plan"]["plan_hash"]:
+            raise MediaToolError(
+                "cache_plan_stale",
+                "Plan cache périmé ou différent : rien "
+                "nettoyé. Relis timeline_analyze cache={} puis "
+                "réapprouve le plan exact (982).")
+        clean["plan_hash"] = args["plan_hash"]
+    elif action == "cache_restore":
+        policy = _cache_policy(bundle)
+        if not any(t.get("trash_id") == args.get("trash_id")
+                   for t in policy.get("trash") or []):
+            raise MediaToolError(
+                "invalid_argument",
+                "trash_id inconnu : aucune corbeille cache à "
+                "restaurer sous cet identifiant (982).")
+        clean["trash_id"] = args["trash_id"]
+    return clean
+
+
+def _execute_cache(root: Path, params: Mapping[str, Any]) -> dict:
+    with _LOCK:
+        bundle = _bundle(root, str(params["project_id"]))
+        if params["expected_revision"] != \
+                bundle.doc.get("revision"):
+            raise MediaToolError(
+                "revision_conflict",
+                "Le projet a changé depuis la demande : relis "
+                "puis réessaie.")
+        policy = _cache_policy(bundle)
+        action = params["action"]
+        base = {"project_id": bundle.project_id,
+                "action": action,
+                "revision": bundle.doc.get("revision")}
+        if action == "cache_policy":
+            if params.get("cache_mode"):
+                policy["mode"] = params["cache_mode"]
+            if params.get("budget_bytes") is not None:
+                policy["budget_bytes"] = params["budget_bytes"]
+            _save_cache_policy(bundle, policy)
+            report = _cache_report(bundle, {})
+            return {**base, "cache_policy": {
+                        "mode": policy["mode"],
+                        "budget_bytes": policy["budget_bytes"],
+                        "pinned": sorted(policy["pinned"])},
+                    "cache": report,
+                    "message_fr": "Politique cache persistée "
+                                  "dans le bundle ; plan relu "
+                                  "ci-joint, aucun nettoyage "
+                                  "sans plan_hash approuvé."}
+        if action == "cache_pin":
+            pinned = set(policy.get("pinned") or [])
+            if params["pinned"]:
+                pinned.add(params["cache_path"])
+            else:
+                pinned.discard(params["cache_path"])
+            policy["pinned"] = sorted(pinned)
+            _save_cache_policy(bundle, policy)
+            return {**base, "cache_path": params["cache_path"],
+                    "pinned": params["pinned"],
+                    "pinned_paths": policy["pinned"]}
+        if action == "cache_clean":
+            report = _cache_report(bundle, {})
+            if params["plan_hash"] != \
+                    report["plan"]["plan_hash"]:
+                raise MediaToolError(
+                    "cache_plan_stale",
+                    "Plan cache périmé entre approbation et "
+                    "exécution : rien nettoyé (982).")
+            trash_id = "trash_" + hashlib.sha256(
+                (params["plan_hash"] + str(time.time()))
+                .encode()).hexdigest()[:16]
+            trash_root = bundle.root / _CACHE_TRASH_DIR / trash_id
+            moved = []
+            for entry in report["plan"]["evict"]:
+                source = bundle.root.joinpath(
+                    *entry["path"].split("/"))
+                if source.is_symlink() or not source.is_file():
+                    continue
+                dest = trash_root.joinpath(
+                    *entry["path"].split("/"))
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                os.replace(source, dest)
+                moved.append(entry)
+            policy.setdefault("trash", []).append({
+                "trash_id": trash_id, "created_at": int(
+                    time.time()), "plan_hash": params["plan_hash"],
+                "files": moved})
+            _save_cache_policy(bundle, policy)
+            return {**base, "trash_id": trash_id,
+                    "moved_files": len(moved),
+                    "bytes_freed": sum(m["bytes"] for m in moved),
+                    "files": moved,
+                    "message_fr": "Fichiers du plan exact "
+                                  "déplacés en corbeille "
+                                  "confinée ; annulation via "
+                                  "action=cache_restore + "
+                                  "trash_id."}
+        # cache_restore
+        record = next(t for t in policy.get("trash") or []
+                      if t.get("trash_id") == params["trash_id"])
+        restored = 0
+        for entry in record.get("files") or []:
+            source = (bundle.root / _CACHE_TRASH_DIR
+                      / params["trash_id"]).joinpath(
+                          *entry["path"].split("/"))
+            dest = bundle.root.joinpath(*entry["path"].split("/"))
+            if source.is_symlink() or not source.is_file() \
+                    or dest.exists():
+                continue
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            os.replace(source, dest)
+            restored += 1
+        policy["trash"] = [t for t in policy["trash"]
+                           if t.get("trash_id")
+                           != params["trash_id"]]
+        _save_cache_policy(bundle, policy)
+        return {**base, "trash_id": params["trash_id"],
+                "restored_files": restored}
+def _complexity_or_refuse(bundle, timeline, assets) -> dict:
+    from yourcut.mcp.wave2_x13 import sequence_complexity
+    return sequence_complexity(timeline, assets, bundle.doc)
+
+
+def _execute_optimize(bundle, params: Mapping[str, Any]) -> dict:
+    """989 wave2-x13 : applique l'optimisation mesurée.
+
+    Séquence lourde (assets >=1080p ou score élevé) : proxies de
+    lecture + proxy auto à l'import, persistés dans settings
+    (consommés par la lecture, export toujours original).
+    Séquence légère : rien n'est forcé, dit honnêtement.
+    """
+    timelines = bundle.section("timelines")
+    if not timelines:
+        raise MediaToolError(
+            "timeline_not_found", "Aucune timeline à optimiser.")
+    assets = {str(a.get("id")): a
+              for a in bundle.section("assets")}
+    cx = _complexity_or_refuse(bundle, timelines[0], assets)
+    doc = copy.deepcopy(bundle.doc)
+    settings = doc.setdefault("settings", {})
+    before = {"proxy_mode": settings.get("proxy_mode"),
+              "proxy_auto_on_import":
+                  settings.get("proxy_auto_on_import")}
+    heavy = bool(cx["heavy_asset_ids"]) or cx["score"] >= 50
+    if heavy:
+        settings["proxy_mode"] = "proxy"
+        settings["proxy_auto_on_import"] = True
+    revision = doc.get("revision")
+    new_revision = revision + 1 if isinstance(revision, int) \
+        else revision
+    doc["revision"] = new_revision
+    history = doc.get("history")
+    if isinstance(history, dict):
+        operations = history.setdefault("operations", [])
+        if isinstance(operations, list):
+            operations.append({
+                "id": f"op_optimize_{new_revision}",
+                "revision_after": new_revision,
+                "label": "Optimisation séquence complexe (989) : "
+                         f"score {cx['score']}, proxy="
+                         f"{settings.get('proxy_mode')}",
+                "created_at": datetime.now(
+                    timezone.utc).isoformat()})
+    _atomic_write_json(bundle.root / "yourcut.json", doc)
+    return {"project_id": bundle.project_id,
+            "action": "optimize_sequence",
+            "revision": new_revision, "complexity": cx,
+            "before": before,
+            "applied": {"proxy_mode": settings.get("proxy_mode"),
+                        "proxy_auto_on_import":
+                            settings.get("proxy_auto_on_import"),
+                        "changed": heavy},
+            "message_fr": "Proxies de lecture activés pour la "
+                          "séquence complexe ; export toujours "
+                          "en original." if heavy else
+            "Séquence légère : aucune optimisation forcée."}
+
+
 def _execute_wave04(root: Path, params: Mapping[str, Any]) -> dict:
     with _LOCK:
         bundle = _bundle(root, str(params["project_id"]))
@@ -1696,6 +2454,10 @@ def _execute_wave04(root: Path, params: Mapping[str, Any]) -> dict:
             return _execute_playback(bundle, params)
         if params["action"] == "temp_cleanup":
             return _execute_cleanup(bundle, params)
+        if params["action"] == "metadata_sanitize":
+            return _execute_metadata_sanitize(bundle, params)
+        if params["action"] == "optimize_sequence":
+            return _execute_optimize(bundle, params)
         return _execute_collect(bundle, params)
 
 
@@ -1876,7 +2638,8 @@ def _production_or_refuse(bundle, query, clips, issues,
         return production_view(
             doc=bundle.doc, query=query, assets=assets,
             timeline_clips=clips, issues=issues,
-            duration_s=duration_s, fps=fps, asset_path=asset_path)
+            duration_s=duration_s, fps=fps, asset_path=asset_path,
+            bundle_root=bundle.root)
     except ProductionError as exc:
         raise MediaToolError(exc.code, exc.message_fr) from None
 
@@ -1941,6 +2704,35 @@ def _library(root: Path, params: Mapping[str, Any]) -> dict:
                             t["category"])]
         return {"section": section, "animated_scenes": scenes[:limit],
                 "total": len(scenes), "source": catalogue["schema"]}
+    if section == "music":
+        # 543/720 : bibliothèque musicale LOCALE (wave2-z13).
+        from yourcut.core.wave32 import search_sounds
+        music = search_sounds(query or "", kind="music")[:limit]
+        project_audio = []
+        if params.get("project_id"):
+            mbundle = _bundle(root, str(params["project_id"]))
+            for asset in mbundle.section("assets"):
+                if asset.get("kind") == "audio" and _match(
+                        query, asset.get("id"), asset.get("name")):
+                    project_audio.append({
+                        "asset_id": asset.get("id"),
+                        "name": asset.get("name"),
+                        "source": "project_local",
+                        "sha256": asset.get("sha256")})
+        return {"section": section,
+                "project_id": params.get("project_id"),
+                "music": music, "total": len(music),
+                "project_audio": project_audio[:limit],
+                "source": "local_library",
+                "network_used": False, "account_required": False,
+                "import_tool": "yourcut.stock_import_create "
+                               "source=local_library kind=audio",
+                "note_fr": "Bibliothèque musicale locale : "
+                           "musiques synthétisées sur l'appareil "
+                           "(licence local-generated) + audios du "
+                           "projet. Aucun compte, aucun cloud, "
+                           "aucun réseau ; ce n'est pas un "
+                           "catalogue musical distant."}
     bundle = _bundle(root, str(params["project_id"]))
     assets = bundle.section("assets")
     if section == "graphic_packs":
@@ -2060,6 +2852,8 @@ def call_media(root: Path, name: str,
     if name == "yourcut.media_organize":
         if params.get("action") in _WAVE04_ACTIONS:
             return _execute_wave04(Path(root), params)
+        if params.get("action") in _CACHE_ACTIONS:
+            return _execute_cache(Path(root), params)
         if "graphic_pack" in params:
             return _execute_pack(Path(root), params)
         return _execute_organize(Path(root), params)

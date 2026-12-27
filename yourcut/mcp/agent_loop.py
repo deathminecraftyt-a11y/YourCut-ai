@@ -779,10 +779,18 @@ def derive_state(doc: Mapping[str, Any]) -> dict[str, Any]:
     """État documentaire WritePath dérivé du bundle (ou refus honnête)."""
     timelines = [t for t in doc.get("timelines") or []
                  if isinstance(t, dict)]
+    # Lot wave2-x02 : les timelines miroir des séquences du
+    # projet (id = sequence_id) ne sont pas des timelines
+    # éditables concurrentes ; leurs clips vivent dans
+    # doc["sequences"], dérivés ci-dessous.
+    _seq_ids = {e.get("id") for e in doc.get("sequences") or []
+                if isinstance(e, dict)}
     clips: dict[str, Any] = {}
     for index, timeline in enumerate(timelines):
         entries = [c for c in timeline.get("clips") or []
                    if isinstance(c, dict)]
+        if index > 0 and timeline.get("id") in _seq_ids:
+            continue
         if index > 0 and entries:
             raise _err(
                 "write_not_available",
@@ -841,6 +849,11 @@ def derive_state(doc: Mapping[str, Any]) -> dict[str, Any]:
             if clip.get("linked_clip"):
                 clips[clip_id]["linked_clip_id"] = _check_state_id(
                     clip["linked_clip"], f"clip {clip_id} liaison")
+            if clip.get("nested_sequence_id"):
+                clips[clip_id]["nested_sequence_id"] = \
+                    _check_state_id(
+                        clip["nested_sequence_id"],
+                        f"clip {clip_id} séquence imbriquée")
             if "source_duration_ticks" in clip:
                 # Borne média portée par le bundle (probe) : dérivée
                 # exacte, refus si illisible plutôt que borne fausse.
@@ -1009,10 +1022,26 @@ def derive_state(doc: Mapping[str, Any]) -> dict[str, Any]:
                 raise _err("write_not_available",
                            "tracks_state illisible pour écrire.")
             tid = _check_state_id(entry.get("id"), "piste")
-            tracks_state[tid] = {
+            track_entry = {
                 "locked": bool(entry.get("locked", False)),
                 "enabled": bool(entry.get("enabled", True)),
                 "hidden": bool(entry.get("hidden", False))}
+            # Lot wave2-x02 : piste spéciale (122-125) relue
+            # telle quelle ; bornes en ticks dans le bundle.
+            if entry.get("kind"):
+                track_entry["kind"] = entry["kind"]
+                track_entry["start_ms"] = _ticks_to_ms(
+                    entry.get("start_ticks"),
+                    f"piste {tid} début")
+                track_entry["duration_ms"] = _ticks_to_ms(
+                    entry.get("duration_ticks"),
+                    f"piste {tid} durée")
+                for key in ("target_track_id", "effect_kind",
+                            "intensity", "shape", "radius",
+                            "strength", "opacity"):
+                    if key in entry:
+                        track_entry[key] = entry[key]
+            tracks_state[tid] = track_entry
         if tracks_state:
             state["tracks"] = tracks_state
         markers = {}
@@ -1049,6 +1078,47 @@ def derive_state(doc: Mapping[str, Any]) -> dict[str, Any]:
                         f"timeline_settings {key}")
             if settings:
                 state["timeline_settings"] = {"main": settings}
+    # Lot wave2-x02 : séquences du projet (131-133).
+    sequences: dict[str, Any] = {}
+    for entry in doc.get("sequences") or []:
+        if not isinstance(entry, dict):
+            raise _err("write_not_available",
+                       "séquence illisible pour écrire.")
+        sid = _check_state_id(entry.get("id"), "séquence")
+        fps = entry.get("fps") or {}
+        seq_clips: dict[str, Any] = {}
+        for raw in entry.get("clips") or []:
+            if not isinstance(raw, dict):
+                raise _err("write_not_available",
+                           f"séquence {sid} : clip illisible.")
+            cid = _check_state_id(raw.get("id"),
+                                  f"séquence {sid} clip")
+            seq_clip = {
+                "asset_id": _check_state_id(
+                    raw.get("asset") or raw.get("asset_id"),
+                    f"séquence {sid} clip {cid} asset"),
+                "track_id": _check_state_id(
+                    raw.get("track") or raw.get("track_id"),
+                    f"séquence {sid} clip {cid} piste"),
+                "start_ms": _ticks_to_ms(
+                    raw.get("start_ticks"),
+                    f"séquence {sid} clip {cid} début"),
+                "duration_ms": _ticks_to_ms(
+                    raw.get("duration_ticks"),
+                    f"séquence {sid} clip {cid} durée")}
+            if raw.get("nested_sequence_id"):
+                seq_clip["nested_sequence_id"] = _check_state_id(
+                    raw["nested_sequence_id"],
+                    f"séquence {sid} clip {cid} imbriquée")
+            seq_clips[cid] = seq_clip
+        sequences[sid] = {
+            "width": entry.get("width"),
+            "height": entry.get("height"),
+            "fps_num": fps.get("num", entry.get("fps_num")),
+            "fps_den": fps.get("den", entry.get("fps_den")),
+            "clips": seq_clips}
+    if sequences:
+        state["sequences"] = sequences
     return state
 
 
@@ -1382,11 +1452,26 @@ def _merge_state_into_doc(doc: dict[str, Any], state: Mapping[str, Any],
             entry["linked_clip"] = clip["linked_clip_id"]
         else:
             entry.pop("linked_clip", None)
+        if clip.get("nested_sequence_id"):
+            entry["nested_sequence_id"] = \
+                clip["nested_sequence_id"]
+        else:
+            entry.pop("nested_sequence_id", None)
         merged_clips.append(entry)
     timelines[0]["clips"] = merged_clips
     if state.get("tracks") or "tracks_state" in timelines[0]:
+        def _track_out(tid, entry):
+            out_entry = {"id": tid, **entry}
+            if entry.get("kind"):
+                out_entry["start_ticks"] = \
+                    entry["start_ms"] * _TICKS_PER_MS
+                out_entry["duration_ticks"] = \
+                    entry["duration_ms"] * _TICKS_PER_MS
+                out_entry.pop("start_ms", None)
+                out_entry.pop("duration_ms", None)
+            return out_entry
         timelines[0]["tracks_state"] = [
-            {"id": tid, **state["tracks"][tid]}
+            _track_out(tid, state["tracks"][tid])
             for tid in sorted(state.get("tracks") or {})]
     if state.get("markers") or "markers" in timelines[0]:
         timelines[0]["markers"] = [
@@ -1412,6 +1497,64 @@ def _merge_state_into_doc(doc: dict[str, Any], state: Mapping[str, Any],
                 out_settings[key[:-3] + "_ticks"] = (
                     settings[key] * _TICKS_PER_MS)
         timelines[0]["timeline_settings"] = out_settings
+
+    # Lot wave2-x02 : séquences du projet + timeline miroir par
+    # séquence (id = sequence_id, réglages propres) pour que
+    # timeline_get/render timeline_id les lisent/rendent avec
+    # les outils existants. Clips miroir préfixés (ids uniques).
+    if state.get("sequences") or "sequences" in out:
+        seqs = state.get("sequences") or {}
+        out["sequences"] = [{
+            "id": sid, "width": seq["width"],
+            "height": seq["height"],
+            "fps": {"num": seq["fps_num"],
+                    "den": seq["fps_den"]},
+            "clips": [{
+                "id": cid, "track": c["track_id"],
+                "asset": c["asset_id"],
+                "start_ticks": c["start_ms"] * _TICKS_PER_MS,
+                "source_in_ticks": 0,
+                "duration_ticks":
+                    c["duration_ms"] * _TICKS_PER_MS,
+                "speed": 1, "effects": [], "gain_db": 0,
+                **({"nested_sequence_id":
+                    c["nested_sequence_id"]}
+                   if c.get("nested_sequence_id") else {})}
+                for cid, c in sorted(
+                    seq["clips"].items(),
+                    key=lambda kv: (kv[1]["start_ms"], kv[0]))]}
+            for sid, seq in sorted(seqs.items())]
+        mirrors = []
+        for sid, seq in sorted(seqs.items()):
+            mirrors.append({
+                "id": sid, "name": f"Séquence {sid}",
+                "sequence_id": sid,
+                "settings": {
+                    "width": seq["width"],
+                    "height": seq["height"],
+                    "fps": {"num": seq["fps_num"],
+                            "den": seq["fps_den"]}},
+                "clips": [{
+                    "id": f"{sid}__{cid}",
+                    "track": c["track_id"],
+                    "asset": c["asset_id"],
+                    "start_ticks":
+                        c["start_ms"] * _TICKS_PER_MS,
+                    "source_in_ticks": 0,
+                    "duration_ticks":
+                        c["duration_ms"] * _TICKS_PER_MS,
+                    "speed": 1, "effects": [], "gain_db": 0,
+                    **({"nested_sequence_id":
+                        c["nested_sequence_id"]}
+                       if c.get("nested_sequence_id")
+                       else {})}
+                    for cid, c in sorted(
+                        seq["clips"].items(),
+                        key=lambda kv: (kv[1]["start_ms"],
+                                        kv[0]))]})
+        out["timelines"] = [timelines[0]] + mirrors + [
+            t for t in timelines[1:]
+            if t.get("id") not in seqs]
 
     tracks = [t for t in out.get("captions") or [] if isinstance(t, dict)]
     track = next((t for t in tracks if t.get("cues")), None) \

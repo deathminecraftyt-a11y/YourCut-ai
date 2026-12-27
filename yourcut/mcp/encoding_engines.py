@@ -25,7 +25,7 @@ from typing import Any, Optional
 __all__ = [
     "AUDIO_SAMPLE_RATES", "ENCODER_PREFERENCES", "MATRIX_IDS",
     "audio_sample_rate_error", "capabilities", "detect",
-    "gpu_refusal_message",
+    "gpu_refusal_message", "hardware_refusal_message",
 ]
 
 # id -> (libellé FR, outil hôte existant, paramètres branchés)
@@ -55,7 +55,8 @@ _IDS: dict[int, tuple[str, str, str]] = {
 }
 MATRIX_IDS = tuple(_IDS)
 
-ENCODER_PREFERENCES = ("cpu", "software", "gpu")
+ENCODER_PREFERENCES = ("cpu", "software", "gpu",
+                       "hardware")  # lot wave2-z10 (857)
 
 # Catalogue fermé des fréquences rendables par le mux local (-ar).
 AUDIO_SAMPLE_RATES = (22050, 32000, 44100, 48000, 88200, 96000)
@@ -158,6 +159,22 @@ def detect(matrix_id: int) -> dict[str, Any]:
 
 def capabilities() -> list[dict[str, Any]]:
     return [detect(matrix_id) for matrix_id in MATRIX_IDS]
+
+
+def hardware_refusal_message() -> str:
+    """Lot wave2-z10 (857) : même honnêteté que 859."""
+    state = detect(859)
+    return (
+        "Encodage matériel (MATRICE 857, "
+        "encoder_preference=hardware) : aucun encodeur matériel "
+        "(NVENC/QSV/VideoToolbox/VAAPI) branché ni prouvé dans le "
+        "rendu local et GPU mesuré "
+        f"présent={state['evidence']['gpu_device_present']} sur "
+        "cette machine — refus typé engine_unavailable, non "
+        "promouvable en parité. Fallback local réel mesuré : "
+        "encoder_preference=cpu (libx264). Rien n'est exécuté ni "
+        "installé, aucune approbation demandée pour une action "
+        "impossible.")
 
 
 def gpu_refusal_message() -> str:

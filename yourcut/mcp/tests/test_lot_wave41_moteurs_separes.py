@@ -24,7 +24,8 @@ from yourcut.mcp.agent_loop import ApprovalInbox
 from yourcut.mcp.external_engines import MATRIX_IDS, detect
 from yourcut.mcp.server import McpServer
 
-IDS = [290, 291, 327, 330, 331, 332, 335, 341, 343, 421]
+IDS = [65, 76, 290, 291, 327, 330, 331, 332, 335, 341,
+       343, 421]  # +65/76 et fallback local wave2-z06
 
 
 def make_bundle(root):
@@ -143,13 +144,15 @@ class LotWave41MoteursSeparesTest(unittest.TestCase):
         self.assertEqual([s["matrix_id"] for s in states], IDS)
         self.assertEqual(list(MATRIX_IDS), IDS)
         for state in states:
-            # Promouvable seulement si moteur présent ET code
-            # d'exécution branché (343/421) : jamais sur du code
+            # Promouvable si moteur présent ET code branché, ou
+            # fallback local pur stdlib branché (wave2-z06 :
+            # 65/76/327/335/341/421) : jamais sur du code
             # source seul.
             self.assertEqual(
                 state["promotable"],
-                bool(state["engine_present"]
-                     and state["code_wired"]), state)
+                bool((state["engine_present"]
+                      and state["code_wired"])
+                     or state["fallback_local_wired"]), state)
             self.assertTrue(state["provisioning_fr"], state)
 
     def test_327_330_331_332_335_341_refus_types(self):
@@ -225,7 +228,7 @@ class LotWave41MoteursSeparesTest(unittest.TestCase):
         self.assertTrue(detect(343)["evidence"]
                         ["templates_verified"])
 
-    @unittest.skipIf(detect(421)["promotable"],
+    @unittest.skipIf(detect(421)["engine_present"],
                      "faster-whisper provisionné : alignement réel")
     def test_421_text_sync_voice_refus_type_sans_moteur(self):
         got = self.call(

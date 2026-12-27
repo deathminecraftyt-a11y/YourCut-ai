@@ -116,9 +116,11 @@ class PresetCodecsTest(unittest.TestCase):
         props = spec["inputSchema"]["properties"]
         self.assertEqual(props["container"]["enum"],
                          ["mp4", "webm", "mov", "mkv", "ogg"])
+        # 12 codecs vidéo réels (intégration wave2 passe 2).
         self.assertEqual(props["video_codec"]["enum"],
                          ["h264", "hevc", "av1", "theora", "vp9",
-                          "vp8", "prores_422_hq"])
+                          "vp8", "prores_422_hq", "mjpeg", "dnxhd",
+                          "dnxhr", "mpeg2", "mpeg4"])
         self.assertIn("opus", props["audio_codec"]["enum"])
 
     @unittest.skipUnless(HAS_FFMPEG, "ffmpeg requis")

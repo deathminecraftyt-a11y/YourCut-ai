@@ -1,4 +1,5 @@
-"""7 presets de livraison YourCut (audit étape 10, §2).
+"""8 presets de livraison YourCut (audit étape 10, §2 ;
++ preset 8K lot wave2-z11, rendu 7680x4320 prouvé z02 id 810).
 
 Catalogue fermé et versionné, dérivé des presets Craft prouvés dans
 ``docs/audit-craft/etape10-export-publication.md``. Aucun paramètre libre :
@@ -147,6 +148,13 @@ _PRESETS = {
         video_bitrate_mbps=45.0, audio_codec="aac", audio_bitrate_kbps=320,
         audio_sample_rate_hz=48000, loudness_lufs=-14.0,
         subtitles="sidecar_srt"),
+    "yourcut-youtube-8k": _p(
+        id="yourcut-youtube-8k", name="YourCut YouTube 8K",
+        base="YouTube 4320p 8K Ultra HD", container="mp4",
+        width=7680, height=4320, video_codec="h264", video_profile="high",
+        video_bitrate_mbps=100.0, audio_codec="aac", audio_bitrate_kbps=320,
+        audio_sample_rate_hz=48000, loudness_lufs=-14.0,
+        subtitles="sidecar_srt"),
     "yourcut-shorts": _p(
         id="yourcut-shorts", name="YourCut Shorts",
         base="YouTube Shorts 1080×1920", container="mp4",
@@ -192,9 +200,9 @@ def get_preset(preset_id: str) -> DeliveryPreset:
         return PRESETS[preset_id]
     except KeyError:
         raise ValueError(
-            f"preset inconnu: {preset_id!r} (catalogue fermé de 7)") from None
+            f"preset inconnu: {preset_id!r} (catalogue fermé de 8)") from None
 
 
 def list_presets() -> list[DeliveryPreset]:
-    """Les 7 presets, dans l'ordre du tableau de l'audit §2."""
+    """Les 8 presets (audit §2 + 8K z11), dans l'ordre du tableau."""
     return list(PRESETS.values())

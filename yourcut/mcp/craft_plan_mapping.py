@@ -15,18 +15,15 @@ appelant et serveur — est hors plan et refusé avant tout processus.
 Mapping **exact, sans perte** uniquement (chaque paramètre de
 l'opération est représenté dans l'appel, aucune valeur inventée) :
 
-===================  ==================================================
-opération plan       appel(s) Craft (allowlist registre livré)
-===================  ==================================================
-``clip.move``        ``yourcut.clip_move`` / ``timeline.move``
+===================  ===========================================opération plan       appel(s) Craft (allowlist registre livré)
+===================  ===========================================``clip.move``        ``yourcut.clip_move`` / ``timeline.move``
 ``caption.set``      ``yourcut.captions_update`` / ``captions.setText``
                      + ``captions.setTimes`` (dans cet ordre)
 ``clip.remove``      ``yourcut.clip_delete`` / ``timeline.delete``
                      (enhanced)
 ``caption.remove``   ``yourcut.captions_delete`` / ``captions.delete``
                      (enhanced)
-===================  ==================================================
-
+===================  ===========================================
 Toute autre opération du catalogue est **non mappable exactement**
 avec l'allowlist actuelle et refuse le lot entier
 (``craft_mapping_unavailable``, fail-closed, jamais de traduction
@@ -243,7 +240,45 @@ FLOAT_PARAMS = {
     # 339 shape_morph : opacité en milli-entier comme les autres
     # paramètres fins (paths/fill/easing sont des chaînes bornées,
     # déjà canoniques).
-    "shape_opacity": "shape_opacity_milli"}
+    "shape_opacity": "shape_opacity_milli",
+    # Lot wave32 : ACES + pitch/musique en milli-entiers.
+    "aces_strength": "aces_strength_milli",
+    "pitch_detected_hz": "pitch_detected_hz_milli",
+    "pitch_target_hz": "pitch_target_hz_milli",
+    "pitch_strength": "pitch_strength_milli",
+    "music_bpm": "music_bpm_milli",
+    "music_target_bpm": "music_target_bpm_milli",
+    # Lot wave07 : transformation scale_position 209-221 (enums
+    # warp/blend/pip_corner/split déjà canoniques en chaînes).
+    "anchor_x": "anchor_x_milli", "anchor_y": "anchor_y_milli",
+    "pivot_x": "pivot_x_milli", "pivot_y": "pivot_y_milli",
+    "transform_rotation_deg": "transform_rotation_deg_milli",
+    "warp_strength": "warp_strength_milli",
+    "perspective_h": "perspective_h_milli",
+    "perspective_v": "perspective_v_milli",
+    "perspective_correct_h": "perspective_correct_h_milli",
+    "perspective_correct_v": "perspective_correct_v_milli",
+    "rotate_3d_x_deg": "rotate_3d_x_deg_milli",
+    "rotate_3d_y_deg": "rotate_3d_y_deg_milli",
+    "blend_opacity": "blend_opacity_milli",
+    "pip_scale": "pip_scale_milli",
+    "pip_margin": "pip_margin_milli",
+    "split_ratio": "split_ratio_milli",
+    # 686 lot wave44 (crop_mode enum déjà canonique en chaîne).
+    "stabilize_smoothing": "stabilize_smoothing_milli",
+    "stabilize_shakiness": "stabilize_shakiness_milli",
+    "stabilize_accuracy": "stabilize_accuracy_milli",
+    "stabilize_zoom_pct": "stabilize_zoom_pct_milli",
+    # Lot wave09 compositing : flottants des nouveaux kinds.
+    "matte_similarity": "matte_similarity_milli",
+    "matte_blend": "matte_blend_milli",
+    "matte_feather": "matte_feather_milli",
+    "element_size": "element_size_milli",
+    "element_turns": "element_turns_milli",
+    "element_x": "element_x_milli",
+    "element_y": "element_y_milli",
+    "group_opacity": "group_opacity_milli",
+}
 _MILLI_PARAMS = {v: k for k, v in FLOAT_PARAMS.items()}
 _MAX_OPERATIONS = 1000
 

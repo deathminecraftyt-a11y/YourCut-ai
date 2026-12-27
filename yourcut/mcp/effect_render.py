@@ -27,7 +27,8 @@ __all__ = [
     "shake_filters", "punch_filters", "velocity_profile",
     "velocity_source_duration", "velocity_setpts",
     "velocity_audio_graph", "reframe_blur_graph",
-    "velocity_params", "color_filters",
+    "velocity_params", "color_filters", "transform_filters",
+    "stabilize_filters",
 ]
 
 _SEGMENTS = 8
@@ -1213,6 +1214,41 @@ def color_filters(params: Mapping) -> list[str]:
             f"lte((X-({_cx}))*(X-({_cx}))+(Y-H/2)*(Y-H/2),"
             f"pow(0.28*if(lt(W,H),W,H),2))")
         chain.append(_mask_chain(_inside))
+    # Lot 12 (479) : correction suivie — power-window circulaire,
+    # centre interpolé linéairement (T en secondes, borné début/fin),
+    # intérieur éclairci + saturation relevée, extérieur intact.
+    _tcs = float(params.get("track_correction_strength", 0.0))
+    if _tcs:
+        if not 0.0 < _tcs <= 1.0:
+            raise ValueError(
+                f"track_correction_strength refusé : {_tcs}")
+        _r = float(params.get("track_correction_radius", 0.25))
+        _x0 = float(params.get("track_correction_x_start", 0.5))
+        _y0 = float(params.get("track_correction_y_start", 0.5))
+        _x1 = float(params.get("track_correction_x_end", 0.5))
+        _y1 = float(params.get("track_correction_y_end", 0.5))
+        _t0 = float(params.get(
+            "track_correction_start_ms", 0)) / 1000.0
+        _t1 = float(params.get(
+            "track_correction_end_ms", 1000)) / 1000.0
+        if not (0.01 <= _r <= 1.0 and _t1 > _t0 >= 0
+                and all(0.0 <= v <= 1.0
+                        for v in (_x0, _y0, _x1, _y1))):
+            raise ValueError("track_correction bornes refusées")
+        _u = f"clip((T-{_t0:.3f})/{_t1 - _t0:.3f},0,1)"
+        _cx = f"W*({_x0:.4f}+({_x1 - _x0:.4f})*({_u}))"
+        _cy = f"H*({_y0:.4f}+({_y1 - _y0:.4f})*({_u}))"
+        _inside = (f"lte((X-({_cx}))*(X-({_cx}))"
+                   f"+(Y-({_cy}))*(Y-({_cy})),"
+                   f"pow({_r:.4f}*if(lt(W,H),W,H),2))")
+        _boost = 90.0 * _tcs
+        _sat = 1.0 + 0.8 * _tcs
+        chain.append(
+            "format=yuv444p,"
+            f"geq=lum='if({_inside},clip(lum(X,Y)+{_boost:.1f},0,255),lum(X,Y))'"
+            f":cb='if({_inside},clip(128+(cb(X,Y)-128)*{_sat:.3f},0,255),cb(X,Y))'"
+            f":cr='if({_inside},clip(128+(cr(X,Y)-128)*{_sat:.3f},0,255),cr(X,Y))',"
+            "format=yuv420p")
     _roto = float(params.get("mask_roto_strength", 0.0))
     if _roto:
         if not 0.0 < _roto <= 1.0:
@@ -1304,6 +1340,82 @@ def color_filters(params: Mapping) -> list[str]:
             f":bm={-0.20 * temp:.4f}"
             f":rh={0.12 * temp:.4f}:gh={-0.12 * tint:.4f}"
             f":bh={-0.12 * temp:.4f}")
+    # Lot wave32 (450) : graphe de nœuds de grading, ordre
+    # topologique validé par le core ; entrées multiples =
+    # fusion par moyenne déclarée (le nœud s'applique une fois,
+    # après ses entrées, dans l'ordre du DAG).
+    nodes_spec = params.get("color_nodes")
+    if nodes_spec:
+        from yourcut.core.wave32 import parse_color_nodes
+        for node in parse_color_nodes(str(nodes_spec)):
+            kind, value = node["kind"], float(node["value"])
+            if kind == "brightness":
+                chain.append(f"eq=brightness={value:.4f}")
+            elif kind == "contrast":
+                chain.append(f"eq=contrast={1.0 + value:.4f}")
+            elif kind == "saturation":
+                chain.append(f"eq=saturation={value:.4f}")
+            elif kind == "gamma":
+                chain.append(f"eq=gamma={value:.4f}")
+            elif kind == "vibrance":
+                chain.append(f"vibrance=intensity={value:.4f}")
+            elif kind in ("temperature", "tint"):
+                t = value if kind == "temperature" else 0.0
+                g = value if kind == "tint" else 0.0
+                chain.append(
+                    "colorbalance="
+                    f"rs={0.30 * t:.4f}:gs={-0.30 * g:.4f}"
+                    f":bs={-0.30 * t:.4f}:rm={0.20 * t:.4f}"
+                    f":gm={-0.20 * g:.4f}:bm={-0.20 * t:.4f}")
+    # Lot wave32 (462) : espace personnalisé -> matrice RP177
+    # vers sRGB (colorchannelmixer borné -2..2) + gamma déclaré.
+    custom = params.get("custom_space")
+    if custom:
+        from yourcut.core.wave32 import (
+            custom_space_to_srgb_matrix, parse_custom_space)
+        matrix = custom_space_to_srgb_matrix(str(custom))
+        coeffs = []
+        for row in matrix:
+            for coeff in row:
+                if not -2.0 <= coeff <= 2.0:
+                    raise ValueError(
+                        "custom_space : coefficient matrice hors "
+                        "[-2, 2], rendu refusé")
+                coeffs.append(f"{coeff:.4f}")
+        chain.append(
+            "colorchannelmixer=" + ":".join(coeffs))
+        gamma = float(parse_custom_space(str(custom))["gamma"])
+        if abs(gamma - 2.2) > 1e-9:
+            chain.append(f"eq=gamma={2.2 / gamma:.4f}")
+    # Lot wave32 (460) : pipeline ACES approché — courbe
+    # filmique ACES (Narkowicz) par canal en geq RGB, mélangée
+    # par aces_strength ; aces_cg ajoute la matrice AP1->sRGB
+    # approchée avant la courbe. Pas un OCIO certifié, déclaré.
+    aces = str(params.get("aces_pipeline", "off"))
+    if aces != "off":
+        if aces not in ("aces_filmic", "aces_cg"):
+            raise ValueError(f"aces_pipeline refusé : {aces!r}")
+        strength = float(params.get("aces_strength", 1.0))
+        if not 0.0 <= strength <= 1.0:
+            raise ValueError("aces_strength hors [0, 1]")
+        if strength > 0:
+            if aces == "aces_cg":
+                chain.append(
+                    "colorchannelmixer="
+                    "1.6410:-0.3248:-0.2364:"
+                    "-0.6636:1.6158:0.0168:"
+                    "0.0117:-0.0083:0.9966")
+            def _aces_expr(channel: str) -> str:
+                x = f"({channel}(X,Y)/255)"
+                filmic = (f"clip({x}*(2.51*{x}+0.03)/"
+                          f"({x}*(2.43*{x}+0.59)+0.14),0,1)")
+                return (f"clip(255*({channel}(X,Y)/255*"
+                        f"{1.0 - strength:.4f}+{filmic}*"
+                        f"{strength:.4f}),0,255)")
+            chain.append(
+                "format=gbrp,geq="
+                f"r='{_aces_expr('r')}':g='{_aces_expr('g')}'"
+                f":b='{_aces_expr('b')}',format=yuv420p")
     return chain
 
 
@@ -1375,3 +1487,278 @@ def reframe_blur_graph(params: Mapping, width: int, height: int,
         + blur_tail,
         fg, overlay,
     ]
+
+
+def _geq_sample(sx: str, sy: str) -> str:
+    """Filtre geq yuv444p échantillonnant la source en (sx, sy)."""
+    cx = f"clip({sx},0,W-1)"
+    cy = f"clip({sy},0,H-1)"
+    return ("format=yuv444p,"
+            f"geq=lum='lum({cx},{cy})'"
+            f":cb='cb({cx},{cy})':cr='cr({cx},{cy})',"
+            "format=yuv420p")
+
+
+def _perspective(corners, width: int, height: int) -> str:
+    """Homographie exacte coins source -> coins destination, en geq.
+
+    Le filtre FFmpeg perspective ne remplit pas en noir hors du
+    quad et son sens destination échantillonne en extension de
+    bord (mesuré wave07) : ici l'inverse de l'homographie est
+    calculé en Python (système 8x8) et chaque pixel destination
+    échantillonne la source, noir hors cadre. Coins destination
+    hors cadre acceptés (correction 215, 3D 217).
+    """
+    src = [(0.0, 0.0), (float(width), 0.0),
+           (0.0, float(height)), (float(width), float(height))]
+    # H (3x3, h22=1) : source -> destination, 8 inconnues.
+    rows, rhs = [], []
+    for (x, y), (u, v) in zip(src, corners):
+        rows.append([x, y, 1.0, 0.0, 0.0, 0.0, -u * x, -u * y])
+        rhs.append(u)
+        rows.append([0.0, 0.0, 0.0, x, y, 1.0, -v * x, -v * y])
+        rhs.append(v)
+    # Élimination de Gauss avec pivot partiel.
+    n = 8
+    aug = [row[:] + [rhs[i]] for i, row in enumerate(rows)]
+    for col in range(n):
+        piv = max(range(col, n), key=lambda r: abs(aug[r][col]))
+        if abs(aug[piv][col]) < 1e-12:
+            raise ValueError("perspective dégénérée, refus")
+        aug[col], aug[piv] = aug[piv], aug[col]
+        div = aug[col][col]
+        aug[col] = [v / div for v in aug[col]]
+        for r in range(n):
+            if r != col and aug[r][col]:
+                factor = aug[r][col]
+                aug[r] = [a - factor * b
+                          for a, b in zip(aug[r], aug[col])]
+    h = [aug[i][n] for i in range(n)]
+    # Inverse de [[h0,h1,h2],[h3,h4,h5],[h6,h7,1]] (cofacteurs).
+    a, b, c, d, e, f, g, i_ = h
+    det = (a * (e - f * i_) - b * (d - f * g)
+           + c * (d * i_ - e * g))
+    if abs(det) < 1e-12:
+        raise ValueError("perspective dégénérée, refus")
+    inv = [(e - f * i_) / det, (c * i_ - b) / det,
+           (b * f - c * e) / det, (f * g - d) / det,
+           (a - c * g) / det, (c * d - a * f) / det,
+           (d * i_ - e * g) / det, (b * g - a * i_) / det,
+           (a * e - b * d) / det]
+    den = (f"({inv[6]:.8f}*X+{inv[7]:.8f}*Y+{inv[8]:.8f})")
+    sx = (f"(({inv[0]:.8f}*X+{inv[1]:.8f}*Y+{inv[2]:.8f})"
+          f"/{den})")
+    sy = (f"(({inv[3]:.8f}*X+{inv[4]:.8f}*Y+{inv[5]:.8f})"
+          f"/{den})")
+    inside = (f"between({sx},0,W-1)*between({sy},0,H-1)"
+              f"*gt({den},0)")
+    return ("format=yuv444p,"
+            f"geq=lum='if({inside},lum({sx},{sy}),16)'"
+            f":cb='if({inside},cb({sx},{sy}),128)'"
+            f":cr='if({inside},cr({sx},{sy}),128)',"
+            "format=yuv420p")
+
+
+def transform_filters(params: Mapping, width: int,
+                      height: int) -> list[str]:
+    """Lot wave07 : transformation du kind scale_position, après
+    échelle/position/ancrage (jobs_render). Paramètres résolus par
+    core.operations.resolve_effect_params ; neutres = aucun filtre.
+
+    213 déformation geq (twirl/wave/lens/bulge), 214 perspective et
+    215 correction (homographies geq exactes, correction
+    manuelle inverse, aucune détection auto), 217 rotation 3D du
+    plan (coins projetés, focale 2), 210 rotation affine autour du
+    pivot (geq), 219 fusion avec copie miroir horizontale comme
+    calque supérieur (pas de compositing multi-pistes local), 220
+    PIP du même clip (geq, bordure blanche 2 px), 221 écran partagé
+    même clip des deux côtés (geq). Aucune expression libre : tout
+    est construit depuis les paramètres bornés validés.
+    """
+    chain: list[str] = []
+    w, h = float(width), float(height)
+    # 213 Déformation.
+    warp_mode = params.get("warp_mode", "off")
+    warp = float(params.get("warp_strength", 0.0))
+    if warp_mode != "off" and warp > 0:
+        if warp_mode == "wave":
+            amp = 0.08 * warp
+            sx = f"X+{amp:.4f}*W*sin(2*PI*3*Y/H)"
+            sy = f"Y+{amp:.4f}*H*sin(2*PI*3*X/W)"
+        elif warp_mode in ("lens", "bulge"):
+            # lens : barillet (échantillon tiré vers le centre aux
+            # bords) ; bulge : renflement central inverse.
+            k = (0.45 if warp_mode == "lens" else -0.45) * warp
+            r2 = ("(((X-W/2)/W)*((X-W/2)/W)"
+                  "+((Y-H/2)/H)*((Y-H/2)/H))*4")
+            sx = f"W/2+(X-W/2)*(1+{k:.4f}*({r2}))"
+            sy = f"H/2+(Y-H/2)*(1+{k:.4f}*({r2}))"
+        else:  # twirl : rotation proportionnelle à la proximité
+            ang = 2.2 * warp
+            r = ("sqrt((X-W/2)*(X-W/2)+(Y-H/2)*(Y-H/2))"
+                 "/(0.5*min(W,H)+1)")
+            a = f"({ang:.4f}*exp(-2.5*({r})*({r})))"
+            sx = (f"W/2+(X-W/2)*cos({a})-(Y-H/2)*sin({a})")
+            sy = (f"H/2+(X-W/2)*sin({a})+(Y-H/2)*cos({a})")
+        chain.append(_geq_sample(sx, sy))
+    # 214 Perspective / 215 correction : coins destination.
+    ph = float(params.get("perspective_h", 0.0))
+    pv = float(params.get("perspective_v", 0.0))
+    if ph or pv:
+        ix = 0.4 * abs(ph) * w
+        iy = 0.4 * abs(pv) * h
+        tl = [ix if ph > 0 else 0.0, iy if pv < 0 else 0.0]
+        tr = [w - ix if ph > 0 else w, iy if pv > 0 else 0.0]
+        bl = [ix if ph < 0 else 0.0, h - iy if pv < 0 else h]
+        br = [w - ix if ph < 0 else w, h - iy if pv > 0 else h]
+        chain.append(_perspective([tl, tr, bl, br],
+                                  width, height))
+    ch = float(params.get("perspective_correct_h", 0.0))
+    cv = float(params.get("perspective_correct_v", 0.0))
+    if ch or cv:
+        # Correction = homographie inverse : les coins du bord
+        # resserré sont repoussés hors cadre (recadrage implicite),
+        # ce qui redresse les verticales/horizontales convergentes.
+        ix = 0.4 * abs(ch) * w
+        iy = 0.4 * abs(cv) * h
+        tl = [-ix if ch > 0 else 0.0, -iy if cv < 0 else 0.0]
+        tr = [w + ix if ch > 0 else w, -iy if cv > 0 else 0.0]
+        bl = [-ix if ch < 0 else 0.0, h + iy if cv < 0 else h]
+        br = [w + ix if ch < 0 else w, h + iy if cv > 0 else h]
+        chain.append(_perspective([tl, tr, bl, br],
+                                  width, height))
+    # 217 Transformation 3D : plan tourné X/Y, projection focale 2.
+    ax = math.radians(float(params.get("rotate_3d_x_deg", 0.0)))
+    ay = math.radians(float(params.get("rotate_3d_y_deg", 0.0)))
+    if ax or ay:
+        corners = []
+        for px, py in ((-0.5, -0.5), (0.5, -0.5),
+                       (-0.5, 0.5), (0.5, 0.5)):
+            x1 = px * math.cos(ay)
+            z1 = -px * math.sin(ay)
+            y2 = py * math.cos(ax) - z1 * math.sin(ax)
+            z2 = py * math.sin(ax) + z1 * math.cos(ax)
+            s = 2.0 / (2.0 + z2)
+            corners.append((w / 2 + x1 * s * w,
+                            h / 2 + y2 * s * h))
+        chain.append(_perspective(corners, width, height))
+    # 210 Pivot : rotation affine autour de (pivot_x, pivot_y).
+    rot = float(params.get("transform_rotation_deg", 0.0))
+    if rot:
+        a = math.radians(rot)
+        px = float(params.get("pivot_x", 0.5)) * w
+        py = float(params.get("pivot_y", 0.5)) * h
+        cos_a, sin_a = math.cos(a), math.sin(a)
+        # Échantillonnage inverse : rotation de -a autour du pivot.
+        sx = (f"{px:.2f}+(X-{px:.2f})*{cos_a:.6f}"
+              f"+(Y-{py:.2f})*{sin_a:.6f}")
+        sy = (f"{py:.2f}-(X-{px:.2f})*{sin_a:.6f}"
+              f"+(Y-{py:.2f})*{cos_a:.6f}")
+        chain.append(
+            "format=yuv444p,"
+            f"geq=lum='if(between({sx},0,W-1)*between({sy},0,H-1),"
+            f"lum({sx},{sy}),16)'"
+            f":cb='if(between({sx},0,W-1)*between({sy},0,H-1),"
+            f"cb({sx},{sy}),128)'"
+            f":cr='if(between({sx},0,W-1)*between({sy},0,H-1),"
+            f"cr({sx},{sy}),128)',"
+            "format=yuv420p")
+    # 219 Modes de fusion : base = clip, calque = copie miroir.
+    blend_mode = params.get("blend_mode", "off")
+    blend_opacity = float(params.get("blend_opacity", 1.0))
+    if blend_mode != "off" and blend_opacity > 0:
+        formulas = {
+            "multiply": "A*B/255",
+            "screen": "255-(255-A)*(255-B)/255",
+            "overlay": ("if(lt(A,128),2*A*B/255,"
+                        "255-2*(255-A)*(255-B)/255)"),
+            "softlight": ("if(lt(B,128),"
+                          "A-(255-2*B)*A*(255-A)/65025,"
+                          "A+(2*B-255)*(sqrt(A/255)*255-A)/255)"),
+            "darken": "min(A,B)",
+            "lighten": "max(A,B)",
+            "difference": "abs(A-B)",
+            "exclusion": "A+B-2*A*B/255",
+            "add": "min(255,A+B)",
+            "subtract": "max(0,A+B-255)",
+        }
+        exprs = []
+        for plane in ("lum", "cb", "cr"):
+            base = f"{plane}(X,Y)"
+            top = f"{plane}(W-1-X,Y)"
+            fused = (formulas[blend_mode]
+                     .replace("A", f"({base})")
+                     .replace("B", f"({top})"))
+            exprs.append(
+                f"{plane}='clip({base}*(1-{blend_opacity:.4f})"
+                f"+({fused})*{blend_opacity:.4f},0,255)'")
+        chain.append("format=yuv444p,geq=" + ":".join(exprs)
+                     + ",format=yuv420p")
+    # 220 PIP : même clip incrusté dans un coin, bordure blanche.
+    pip = float(params.get("pip_scale", 0.0))
+    if pip > 0:
+        margin = float(params.get("pip_margin", 0.03))
+        corner = params.get("pip_corner", "bottom_right")
+        pw, ph_px = pip * w, pip * h
+        x0 = margin * w if "left" in corner else w - margin * w - pw
+        y0 = margin * h if "top" in corner else h - margin * h - ph_px
+        inside = (f"between(X,{x0:.2f},{x0 + pw:.2f})"
+                  f"*between(Y,{y0:.2f},{y0 + ph_px:.2f})")
+        border = (f"between(X,{x0 - 2:.2f},{x0 + pw + 2:.2f})"
+                  f"*between(Y,{y0 - 2:.2f},{y0 + ph_px + 2:.2f})"
+                  f"*(1-({inside}))")
+        sx = f"(X-{x0:.2f})/{pip:.4f}"
+        sy = f"(Y-{y0:.2f})/{pip:.4f}"
+        exprs = []
+        for plane, white in (("lum", 235), ("cb", 128),
+                             ("cr", 128)):
+            exprs.append(
+                f"{plane}='if({border},{white},"
+                f"if({inside},{plane}(clip({sx},0,W-1),"
+                f"clip({sy},0,H-1)),{plane}(X,Y)))'")
+        chain.append("format=yuv444p,geq=" + ":".join(exprs)
+                     + ",format=yuv420p")
+    # 221 Écran partagé : même clip plein cadre des deux côtés.
+    split_mode = params.get("split_mode", "off")
+    if split_mode != "off":
+        ratio = float(params.get("split_ratio", 0.5))
+        if split_mode == "vertical":
+            sx = (f"if(lt(X,{ratio:.4f}*W),X/{ratio:.4f},"
+                  f"(X-{ratio:.4f}*W)/{1 - ratio:.4f})")
+            chain.append(_geq_sample(sx, "Y"))
+        else:
+            sy = (f"if(lt(Y,{ratio:.4f}*H),Y/{ratio:.4f},"
+                  f"(Y-{ratio:.4f}*H)/{1 - ratio:.4f})")
+            chain.append(_geq_sample("X", sy))
+    return chain
+
+
+def stabilize_filters(params: Mapping, transforms_name: str) -> list[str]:
+    """686 lot wave44 : passe 2 vidstabtransform.
+
+    ``transforms_name`` est un nom de fichier simple confiné au
+    dossier de travail du rendu (cwd ffmpeg), produit par la
+    passe 1 vidstabdetect de jobs_render sur exactement les
+    mêmes frames (échelle/pad/fps du canvas). Aucun chemin libre
+    n'entre dans le graphe de filtres.
+    """
+    if (not transforms_name or "/" in transforms_name
+            or "\\" in transforms_name or ":" in transforms_name
+            or "'" in transforms_name):
+        raise ValueError(
+            f"transforms vidstab refusé : {transforms_name!r}")
+    smoothing = float(params.get("stabilize_smoothing", 10.0))
+    zoom = float(params.get("stabilize_zoom_pct", 0.0))
+    crop = params.get("stabilize_crop_mode", "black")
+    if not 0.0 <= smoothing <= 100.0:
+        raise ValueError(f"stabilize_smoothing refusé : {smoothing}")
+    if not -10.0 <= zoom <= 20.0:
+        raise ValueError(f"stabilize_zoom_pct refusé : {zoom}")
+    if crop not in ("black", "keep"):
+        raise ValueError(f"stabilize_crop_mode refusé : {crop!r}")
+    # optzoom=1 : zoom dynamique minimal pour masquer les bords
+    # révélés quand zoom statique nul ; interpol=bicubic.
+    return [
+        f"vidstabtransform=input={transforms_name}"
+        f":smoothing={smoothing:.3f}:zoom={zoom:.3f}"
+        f":optzoom=1:crop={crop}:interpol=bicubic"]

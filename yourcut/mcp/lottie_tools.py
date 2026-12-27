@@ -37,8 +37,10 @@ import os
 import re
 import shutil
 import subprocess
+import io
 import threading
 import uuid
+import zipfile
 from pathlib import Path
 from typing import Any, Mapping, Optional
 
@@ -49,6 +51,7 @@ from yourcut.mcp.registry_tools import CanonicalToolError, _find_bundle
 __all__ = [
     "LottieToolError", "validate_lottie_import", "execute_lottie_import",
     "validate_lottie_export", "execute_lottie_export",
+    "lottie_metadata",
 ]
 
 _SHA_RE = re.compile(r"^(?:sha256:)?([0-9a-f]{64})$")
@@ -160,13 +163,75 @@ def _warnings(payload: Mapping[str, Any], bundle: Path) -> list[str]:
     return out
 
 
+
+def lottie_metadata(data: bytes, fmt: str) -> dict:
+    """Lot26 (1321) : métadonnées Lottie relues localement, bornées.
+
+    JSON direct ou dotLottie (zip : manifest + 1re animation,
+    tailles bornées, aucun chemin extrait). Refus typé si le
+    contenu n'est pas une animation Lottie lisible.
+    """
+    if len(data) > 20 * 1024 * 1024:
+        raise LottieToolError("lottie_too_large",
+                              "Fichier Lottie trop gros (>20 Mio).")
+    doc = None
+    if fmt == "dotlottie":
+        try:
+            with zipfile.ZipFile(io.BytesIO(data)) as archive:
+                names = [n for n in archive.namelist()
+                         if n.startswith("animations/")
+                         and n.endswith(".json")]
+                if not names:
+                    raise LottieToolError(
+                        "lottie_invalid",
+                        "dotLottie sans animations/*.json.")
+                info = archive.getinfo(names[0])
+                if info.file_size > 20 * 1024 * 1024:
+                    raise LottieToolError(
+                        "lottie_too_large",
+                        "Animation dotLottie trop grosse.")
+                doc = json.loads(archive.read(names[0]).decode(
+                    "utf-8"))
+        except LottieToolError:
+            raise
+        except (ValueError, UnicodeDecodeError, zipfile.BadZipFile,
+                KeyError) as exc:
+            raise LottieToolError(
+                "lottie_invalid",
+                f"dotLottie illisible : {type(exc).__name__}.") from None
+    else:
+        try:
+            doc = json.loads(data.decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            raise LottieToolError(
+                "lottie_invalid", "Lottie JSON illisible.") from None
+    if not isinstance(doc, dict) or not isinstance(
+            doc.get("layers"), list):
+        raise LottieToolError(
+            "lottie_invalid",
+            "Contenu sans layers : pas une animation Lottie.")
+    fr = doc.get("fr") if isinstance(doc.get("fr"), (int, float)) \
+        and not isinstance(doc.get("fr"), bool) else None
+    ip, op = doc.get("ip"), doc.get("op")
+    duration = None
+    if fr and isinstance(ip, (int, float)) and isinstance(
+            op, (int, float)) and op > ip:
+        duration = round((op - ip) / fr, 6)
+    return {"name": str(doc.get("nm") or "")[:120] or None,
+            "version": str(doc.get("v") or "")[:32] or None,
+            "width": doc.get("w"), "height": doc.get("h"),
+            "frame_rate": fr, "in_frame": ip, "out_frame": op,
+            "duration_s": duration,
+            "layers": len(doc["layers"]),
+            "assets": len(doc.get("assets") or [])
+            if isinstance(doc.get("assets"), list) else 0}
+
 # -- import ------------------------------------------------------------------
 
 def validate_lottie_import(root: str | Path,
                            params: Mapping[str, Any]) -> dict[str, Any]:
     """Validation complète avant demande d'approbation renforcée."""
     root = Path(root)
-    _binary()
     match = _SHA_RE.match(str(params.get("sha256") or ""))
     if match is None:
         raise LottieToolError(
@@ -194,11 +259,25 @@ def validate_lottie_import(root: str | Path,
             "asset_hash_mismatch",
             "Hash déclaré différent du contenu déposé : refusé, "
             "rien n'est importé.")
+    # Lot26 : préflight métadonnées sur le fichier déposé confiné,
+    # figé dans les paramètres approuvés ; moteur vérifié ensuite
+    # (refus write_not_available sans approbation s'il est absent).
+    try:
+        source = _registry(root).resolve_for_engine(
+            params["asset_id"], project_id=params["project_id"])
+        metadata = lottie_metadata(source.read_bytes(), asset.format)
+    except LottieToolError:
+        raise
+    except Exception as exc:
+        raise LottieToolError(
+            "asset_not_found",
+            f"Asset Lottie illisible ({type(exc).__name__}).") from None
+    _binary()
     return {"project_id": params["project_id"],
             "expected_revision": params["expected_revision"],
             "asset_id": params["asset_id"],
             "sha256": match.group(1),
-            "format": asset.format}
+            "format": asset.format, "metadata": metadata}
 
 
 def execute_lottie_import(root: str | Path,
@@ -259,6 +338,7 @@ def execute_lottie_import(root: str | Path,
             "asset_id": params["asset_id"],
             "format": asset.format,
             "comp_id": f"comp_{comp}",
+            "metadata": params.get("metadata"),
             "items_count": len(items) if isinstance(items, list) else 0,
             "warnings": _warnings(payload, bundle),
             "message_fr": "Animation Lottie importée dans le projet "
@@ -372,8 +452,11 @@ def execute_lottie_export(root: str | Path,
                     "engine_failed",
                     "Export Lottie JSON illisible : rien n'est "
                     "publié.")
+    metadata = None
+    if fmt == "json":
+        metadata = lottie_metadata(data, "lottie-json")
     return {"project_id": params["project_id"],
-            "export_id": export_id,
+            "export_id": export_id, "metadata": metadata,
             "format": fmt,
             "bytes": len(data),
             "sha256": hashlib.sha256(data).hexdigest(),

@@ -27,10 +27,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import platform
 import os
 import re
 import secrets
 import shutil
+import subprocess
 import sys
 import threading
 import time
@@ -40,7 +42,8 @@ from typing import Any, Mapping, Optional
 from yourcut.mcp.scopes import SCOPE_READ, SCOPE_WRITE
 
 __all__ = ["EXTRA_TOOL_SPECS", "ExtraToolError", "call_extra",
-           "validate_extra", "EXTRA_READ_TOOLS", "EXTRA_WRITE_TOOLS"]
+           "validate_extra", "EXTRA_READ_TOOLS", "EXTRA_WRITE_TOOLS",
+           "project_lock_state"]
 
 _ID = {"type": "string", "pattern": r"^[A-Za-z0-9][A-Za-z0-9_.\-]{0,127}$"}
 _LOCK = threading.Lock()
@@ -48,6 +51,20 @@ _ROLES = ("viewer", "commenter", "editor", "admin")
 _ROLE_RANK = {r: i for i, r in enumerate(_ROLES)}
 _PERMISSIONS = {"read": "viewer", "comment": "commenter",
                 "edit": "editor", "admin": "admin"}
+# Lot21 automatisation (IDs 1002,1014,1016-1018,1020,1025) :
+# actions typées en liste blanche, jamais de commande libre.
+_AUTO_ACTIONS = ("yourcut.asset_probe", "yourcut.media_organize",
+                 "yourcut.project_snapshot", "yourcut.render_create",
+                 "yourcut.asset_import")
+_AUTO_EVENTS = ("asset_imported", "export_done", "schedule",
+                "project_opened", "transcription_done")
+_AUTO_TOOLS = frozenset({
+    "yourcut.shortcuts_validate", "yourcut.automation_organize_plan",
+    "yourcut.automation_backup_policy",
+    "yourcut.automation_recurring_create",
+    "yourcut.automation_trigger_create",
+    "yourcut.automation_workflow_validate",
+    "yourcut.automation_log_list"})
 
 
 class ExtraToolError(Exception):
@@ -102,9 +119,13 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
     # --- collaboration (magasin local par projet) ---
     _spec("yourcut.collab_member_list",
           "Liste les membres collaborateurs du projet et leur rôle "
-          "(viewer, commenter, editor, admin), magasin local de "
-          "l'appareil.", SCOPE_READ,
-          {"project_id": _PROJECT, "limit": _LIMIT},
+          "(viewer, commenter, editor, admin), plus les espaces de "
+          "travail communs (958) et leurs membres ; workspace_id "
+          "filtre sur un espace. Magasin local de l'appareil.",
+          SCOPE_READ,
+          {"project_id": _PROJECT, "limit": _LIMIT,
+           "workspace_id": _p(_ID, "Espace de travail commun à "
+                                   "filtrer (optionnel).")},
           ["project_id"], read_only=True),
     _spec("yourcut.collab_member_update",
           "Ajoute ou modifie un membre collaborateur du projet, ou le "
@@ -122,28 +143,83 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
                          "commente, editor modifie, admin gère."),
               "display_name": _p({"type": "string", "maxLength": 120},
                                  "Nom affiché du membre (optionnel)."),
+              "workspace_id": _p(_ID, "Espace de travail commun "
+                                      "(958) : upsert y ajoute le "
+                                      "membre (espace créé s'il "
+                                      "n'existe pas), remove l'en "
+                                      "retire sans le supprimer du "
+                                      "projet (optionnel)."),
+              "workspace_name": _p({"type": "string",
+                                    "maxLength": 120},
+                                   "Nom de l'espace commun à sa "
+                                   "création (optionnel)."),
           }), _WRITE_REQ + ["member_id", "action"]),
     _spec("yourcut.collab_permission_check",
-          "Vérifie si un membre a le droit demandé sur le projet "
-          "(read, comment, edit, admin) selon son rôle local.",
-          SCOPE_READ,
+          "Accès sécurisé (968) : vérifie si un membre a le droit "
+          "demandé (read, comment, edit, admin) selon son rôle "
+          "local, son appartenance à un espace commun "
+          "(workspace_id) et/ou un jeton de lien de partage "
+          "(share_token, comparé par hash, expiration et "
+          "révocation vérifiées).", SCOPE_READ,
           {"project_id": _PROJECT,
            "member_id": _p(_ID, "Identifiant du membre à vérifier."),
            "permission": _p({"type": "string",
                              "enum": list(_PERMISSIONS)},
                             "Droit demandé : read, comment, edit ou "
-                            "admin.")},
+                            "admin."),
+           "workspace_id": _p(_ID, "Espace commun dont vérifier "
+                                   "l'appartenance (optionnel)."),
+           "share_token": _p({"type": "string", "minLength": 1,
+                              "maxLength": 256},
+                             "Jeton d'un lien de partage à "
+                             "vérifier (optionnel, jamais stocké "
+                             "en clair).")},
           ["project_id", "member_id", "permission"], read_only=True),
     _spec("yourcut.comment_create",
-          "Ajoute un commentaire de relecture au projet, éventuellement "
-          "attaché à un clip ou un instant. Approbation renforcée.",
+          "Ajoute un commentaire de relecture au projet, ou une note "
+          "de production (kind=production_note, id 37 : catégorie + "
+          "priorité, persistée, relisible via comment_list "
+          "kind=production_note), éventuellement attaché à un clip "
+          "ou un instant. Approbation renforcée.",
           SCOPE_WRITE,
           _write_props({
               "author_id": _p(_ID, "Identifiant de l'auteur du "
                                    "commentaire."),
               "text": _p({"type": "string", "minLength": 1,
                           "maxLength": 4000},
-                         "Texte du commentaire."),
+                         "Texte du commentaire ou de la note."),
+              "kind": _p({"type": "string",
+                          "enum": ["comment", "production_note",
+                                   "idea", "script", "storyboard",
+                                   "character", "location",
+                                   "resource", "task", "checklist",
+                                   "cost", "ai_credit"]},
+                         "comment = relecture (défaut) ; "
+                         "production_note = note ; lot 39 : idea "
+                         "idées, script, storyboard, character "
+                         "personnages, location lieux, resource "
+                         "ressources, task tâches, checklist, "
+                         "cost coûts, ai_credit crédits IA "
+                         "(fields typés selon kind)."),
+              "fields": _p({"type": "object"},
+                           "Champs typés production selon kind, "
+                           "ex. task {assignee,due}, checklist "
+                           "{items:[{label,done}]}, storyboard "
+                           "{shots:[{description,duration_s}]}, "
+                           "cost {amount,currency}, ai_credit "
+                           "{provider,credits}."),
+              "status": _p({"type": "string",
+                            "enum": ["a_faire", "en_cours",
+                                     "fait", "bloque", "annule"]},
+                           "Statut tâche/checklist."),
+              "category": _p({"type": "string", "maxLength": 64},
+                             "Catégorie de la note de production, "
+                             "ex. tournage, son, livraison "
+                             "(optionnel)."),
+              "priority": _p({"type": "string",
+                              "enum": ["basse", "normale", "haute"]},
+                             "Priorité de la note de production "
+                             "(défaut normale)."),
               "target_type": _p({"type": "string",
                                  "enum": ["project", "clip",
                                           "timeline", "asset"]},
@@ -154,14 +230,62 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
                            "maximum": 86400000},
                           "Instant visé dans la timeline, en "
                           "millisecondes (optionnel)."),
+              "discussion_title": _p({"type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 200},
+                                     "Ouvre une discussion "
+                                     "interne (960) avec ce titre ; "
+                                     "le commentaire en est le "
+                                     "premier message (optionnel)."),
+              "thread_id": _p(_ID, "Discussion existante où "
+                                   "poster (960, optionnel)."),
+              "workspace_id": _p(_ID, "Espace commun de la "
+                                      "discussion (optionnel)."),
           }), _WRITE_REQ + ["author_id", "text"]),
     _spec("yourcut.comment_list",
-          "Liste les commentaires de relecture du projet, du plus "
-          "récent au plus ancien.", SCOPE_READ,
+          "Tableau collaboratif du projet. view=comments (défaut) : "
+          "commentaires. view=discussions (960), tasks (961, "
+          "member_id filtre l'assigné, status filtre l'état), "
+          "deadlines (964, délais triés + retards), progress "
+          "(963, avancement global et par assigné), notifications "
+          "(959, member_id requis, unread_only), validations "
+          "(966, historique append-only), reviews (965), "
+          "workspaces (958). kind filtre aussi les notes de "
+          "production (lot 39).", SCOPE_READ,
           {"project_id": _PROJECT, "limit": _LIMIT,
            "resolved": _p({"type": "boolean"},
                           "true = seulement les résolus, false = "
-                          "seulement les ouverts, absent = tous.")},
+                          "seulement les ouverts, absent = tous."),
+           "view": _p({"type": "string",
+                       "enum": ["comments", "discussions", "tasks",
+                                "deadlines", "progress",
+                                "notifications", "validations",
+                                "reviews", "workspaces"]},
+                      "Vue du tableau collaboratif (défaut "
+                      "comments)."),
+           "member_id": _p(_ID, "Membre concerné : assigné pour "
+                                "tasks, destinataire pour "
+                                "notifications (optionnel sauf "
+                                "notifications)."),
+           "workspace_id": _p(_ID, "Filtrer sur un espace commun "
+                                   "(optionnel)."),
+           "status": _p({"type": "string",
+                         "enum": ["todo", "in_progress", "blocked",
+                                  "done", "pending", "decided"]},
+                        "Filtrer tâches/revues par état "
+                        "(optionnel)."),
+           "unread_only": _p({"type": "boolean"},
+                             "Notifications non lues seulement "
+                             "(optionnel)."),
+           "kind": _p({"type": "string",
+                       "enum": ["comment", "production_note",
+                                "idea", "script", "storyboard",
+                                "character", "location",
+                                "resource", "task", "checklist",
+                                "cost", "ai_credit"]},
+                      "Filtrer par kind (absent = relecture + "
+                      "notes ; kinds lot 39 = board production "
+                      "avec totaux coûts/crédits/tâches).")},
           ["project_id"], read_only=True),
     _spec("yourcut.comment_update",
           "Modifie un commentaire : nouveau texte et/ou marqué résolu "
@@ -175,7 +299,21 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
               "resolved": _p({"type": "boolean"},
                              "true = résolu, false = rouvert "
                              "(optionnel)."),
-          }), _WRITE_REQ + ["comment_id"]),
+              "notification_id": _p(_ID, "Notification à marquer "
+                                         "lue/non lue (959) au lieu "
+                                         "d'un commentaire "
+                                         "(optionnel)."),
+              "read": _p({"type": "boolean"},
+                         "État lu de la notification (défaut "
+                         "true)."),
+              "fields": _p({"type": "object"},
+                           "Champs production fusionnés "
+                           "(lot 39)."),
+              "status": _p({"type": "string",
+                            "enum": ["a_faire", "en_cours",
+                                     "fait", "bloque", "annule"]},
+                           "Statut tâche/checklist (lot 39)."),
+          }), _WRITE_REQ),
     _spec("yourcut.share_link_create",
           "Crée un lien de partage local du projet (identifiant + "
           "jeton, hash seul stocké). Aucune URL publique : aucun "
@@ -206,7 +344,12 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
     _spec("yourcut.collab_lock_acquire",
           "Pose un verrou d'édition collaboratif sur le projet ou une "
           "partie (évite deux montages en même temps). Refusé si un "
-          "autre détenteur a un verrou vivant. Approbation renforcée.",
+          "autre détenteur a un verrou vivant. persistent=true + "
+          "scope=project = verrouillage du projet (id 34) : sans "
+          "expiration, persisté, et le serveur refuse alors toute "
+          "écriture MCP du projet par un autre détenteur "
+          "(project_locked) jusqu'à collab_lock_release. "
+          "Approbation renforcée.",
           SCOPE_WRITE,
           _write_props({
               "holder_id": _p(_ID, "Identifiant de celui qui prend le "
@@ -216,7 +359,14 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
                           "audio… (défaut project)."),
               "ttl_s": _p({"type": "integer", "minimum": 30,
                            "maximum": 86400},
-                          "Durée du verrou en secondes (défaut 3600)."),
+                          "Durée du verrou en secondes (défaut 3600 ; "
+                          "ignoré si persistent=true)."),
+              "persistent": _p({"type": "boolean"},
+                               "true = verrou projet sans expiration "
+                               "(scope=project exigé)."),
+              "reason": _p({"type": "string", "maxLength": 500},
+                           "Raison du verrouillage (optionnel, "
+                           "relisible)."),
           }), _WRITE_REQ + ["holder_id"]),
     _spec("yourcut.collab_lock_release",
           "Libère un verrou d'édition pris par holder_id. "
@@ -228,26 +378,71 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
                           "Partie verrouillée (défaut project)."),
           }), _WRITE_REQ + ["holder_id"]),
     _spec("yourcut.collab_review_create",
-          "Ouvre une demande de relecture du projet (titre + "
-          "description) que d'autres membres décideront. Approbation "
+          "Ouvre une demande de révision collaborative (965, "
+          "kind=review, défaut) ou une tâche (961, kind=task) "
+          "attribuable à un membre (962, assignee_id vérifié) "
+          "avec délai (964, due_at epoch). L'assigné/relecteurs "
+          "reçoivent une notification locale (959). Approbation "
           "renforcée.", SCOPE_WRITE,
           _write_props({
               "author_id": _p(_ID, "Identifiant du demandeur."),
               "title": _p({"type": "string", "minLength": 1,
                            "maxLength": 200},
-                          "Titre court de la demande de relecture."),
+                          "Titre court de la revue ou de la "
+                          "tâche."),
               "description": _p({"type": "string", "maxLength": 4000},
-                                "Ce qu'il faut relire, en détail "
-                                "(optionnel)."),
+                                "Ce qu'il faut relire/faire, en "
+                                "détail (optionnel)."),
+              "kind": _p({"type": "string",
+                          "enum": ["review", "task",
+                                   "qa_correction"]},
+                         "review = révision collaborative "
+                         "(défaut) ; task = tâche du tableau ; "
+                         "qa_correction = correction importante "
+                         "issue du QC (lot26), validation humaine "
+                         "obligatoire avant application."),
+              "severity": _p({"type": "string",
+                              "enum": ["minor", "major"]},
+                             "Gravité (major = validation humaine "
+                             "obligatoire, défaut minor)."),
+              "correction": _p({"type": "string", "maxLength": 4000},
+                               "Correction proposée, figée dans la "
+                               "demande (optionnel)."),
+              "assignee_id": _p(_ID, "Membre assigné à la tâche "
+                                     "(962, doit être membre du "
+                                     "projet, optionnel)."),
+              "reviewers": _p({"type": "array", "maxItems": 32,
+                               "items": {"type": "string"}},
+                              "Relecteurs demandés pour une "
+                              "révision (optionnel)."),
+              "due_at": _p({"type": "integer", "minimum": 0},
+                           "Délai en secondes epoch UTC (964, "
+                           "optionnel)."),
+              "priority": _p({"type": "string",
+                              "enum": ["low", "normal", "high"]},
+                             "Priorité de la tâche (optionnel)."),
+              "workspace_id": _p(_ID, "Espace commun concerné "
+                                      "(optionnel)."),
           }), _WRITE_REQ + ["author_id", "title"]),
     _spec("yourcut.collab_review_decide",
-          "Décide une demande de relecture : approuver, demander des "
-          "changements ou rejeter. Approbation renforcée.",
-          SCOPE_WRITE,
+          "action=decide (défaut) : décide une révision "
+          "(approve/request_changes/reject), consignée dans "
+          "l'historique des validations (966) + notification "
+          "(959). action=task_update : avance une tâche (963 "
+          "status/progress_percent), la réattribue (962 "
+          "assignee_id) ou change son délai (964 due_at). "
+          "Approbation renforcée.", SCOPE_WRITE,
           _write_props({
+              "action": _p({"type": "string",
+                            "enum": ["decide", "task_update"]},
+                           "decide = décision de révision ; "
+                           "task_update = mise à jour de tâche."),
               "review_id": _p(_ID, "Identifiant de la demande (créée "
                                    "par yourcut.collab_review_create)."),
-              "decider_id": _p(_ID, "Identifiant de celui qui décide."),
+              "task_id": _p(_ID, "Identifiant de la tâche à mettre "
+                                 "à jour (action=task_update)."),
+              "decider_id": _p(_ID, "Identifiant de celui qui "
+                                    "décide ou met à jour."),
               "decision": _p({"type": "string",
                               "enum": ["approve", "request_changes",
                                        "reject"]},
@@ -255,12 +450,28 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
                              "reject."),
               "note": _p({"type": "string", "maxLength": 2000},
                          "Motif de la décision (optionnel)."),
-          }), _WRITE_REQ + ["review_id", "decider_id", "decision"]),
+              "status": _p({"type": "string",
+                            "enum": ["todo", "in_progress",
+                                     "blocked", "done"]},
+                           "Nouvel état de la tâche (963)."),
+              "progress_percent": _p({"type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 100},
+                                     "Avancement de la tâche en "
+                                     "pourcent (963)."),
+              "assignee_id": _p(_ID, "Nouvel assigné de la tâche "
+                                     "(962, membre vérifié)."),
+              "due_at": _p({"type": "integer", "minimum": 0},
+                           "Nouveau délai epoch UTC (964)."),
+          }), _WRITE_REQ + ["decider_id"]),
     # --- marketplace / plugins / système / comptes ---
     _spec("yourcut.marketplace_item_list",
           "Liste les ajouts communautaires publiés dans le catalogue "
           "local (marketplace YourCut), filtrables par type et "
-          "recherche.", SCOPE_READ,
+          "recherche ; type=modele = marketplace de templates "
+          "(lot 39 id 1320, état installed, installation via "
+          "template_montage_create marketplace_item_id).",
+          SCOPE_READ,
           {"type": _p({"type": "string", "maxLength": 64},
                       "Type d'ajout à filtrer (optionnel)."),
            "query": _p({"type": "string", "maxLength": 200},
@@ -269,17 +480,95 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
            "limit": _LIMIT}, [], read_only=True),
     _spec("yourcut.plugin_list",
           "Liste les plugins YourCut connus de l'appareil : paquets "
-          "déclarés et ajouts communautaires installés.", SCOPE_READ,
+          "déclarés et ajouts communautaires installés. Lot wave41 "
+          "(290 plugins tiers, 291 VST vidéo/extensions compatibles) : "
+          "compatibilité déclarée (WASM ABI1/2, déclaratif), .aex/.vst "
+          "binaires refusés en processus, état mesuré de l'hôte "
+          "séparé sandboxé ; exécution non promouvable tant que "
+          "l'hôte n'est pas présent et prouvé.", SCOPE_READ,
           {"limit": _LIMIT}, [], read_only=True),
     _spec("yourcut.system_capability_list",
           "Capacités réelles de l'appareil YourCut : outils branchés, "
-          "moteurs présents (ffmpeg/ffprobe), version. Rien n'est "
-          "promis qui ne soit mesuré.", SCOPE_READ, {}, [],
-          read_only=True),
+          "moteurs présents (ffmpeg/ffprobe), version, "
+          "external_engines du lot wave41 (moteur séparé présent "
+          "ou non, promouvable ou refus typé) et "
+          "encoding_engines du lot wave47. "
+          "include_hardware=true ajoute la détection matérielle "
+          "réelle de cette machine (cartes d'acquisition/caméras "
+          "via nœuds vidéo, micros/interfaces via cartes audio, "
+          "GPU NVIDIA/Intel par sonde d'encodage NVENC/QSV réelle, "
+          "architecture ARM64 ou non). Détecté ne veut pas dire "
+          "compatible prouvé : aucun matériel n'est inventé, "
+          "l'absence détectée ne prouve rien sur une autre machine. "
+          "include_separate_engines=true ajoute l'état réel des "
+          "moteurs séparés wave42 (IDs 532-536, 557, 559, 560, "
+          "569, 570, 608) : code présent, provisionné, détecté ou "
+          "absent, jamais promouvable sur simple détection. "
+          "Lot wave44 moteur_separe (647/648/653/663/686/736/737/"
+          "757/758/759/762) mesuré : moteur absent = refus typé "
+          "engine_unavailable non promouvable, 686 branché via "
+          "effect_add stabilize_advanced si vidstab présent. "
+          "Rien n'est promis qui ne soit mesuré. "
+          "Options mesurées sur la vraie machine : include_perf "
+          "= surveillance CPU (991), GPU (992, null honnête si "
+          "absent) et RAM (993) ; probe_hardware_encoders = "
+          "encodage matériel (975) testé par micro-encodage "
+          "ffmpeg réel ; project_id = état de reprise après "
+          "plantage (1000) du bundle.",
+          SCOPE_READ,
+          {"include_hardware": _p(
+              {"type": "boolean", "default": False},
+              "true = sonder le matériel réel de cette machine "
+              "(peut prendre quelques secondes, sonde GPU)."),
+           "include_separate_engines": _p(
+              {"type": "boolean", "default": False},
+              "true = rapport wave42 des moteurs séparés "
+              "(stems, whisper, locuteurs, doublage)."),
+          "include_perf": _p({"type": "boolean"},
+                              "Mesurer CPU/GPU/RAM maintenant "
+                              "(991-993, optionnel)."),
+           "sample_ms": _p({"type": "integer", "minimum": 50,
+                            "maximum": 2000},
+                           "Fenêtre d'échantillonnage CPU en ms "
+                           "(défaut 200)."),
+           "probe_hardware_encoders": _p(
+               {"type": "boolean"},
+               "Tester réellement nvenc/qsv/vaapi/videotoolbox/"
+               "amf par un micro-encodage (975, optionnel)."),
+           "project_id": _p(_ID, "Projet dont diagnostiquer la "
+                                 "reprise après plantage (1000, "
+                                 "optionnel)."),
+           "include_storage": _p(
+               {"type": "boolean"},
+               "Sonder le stockage de la racine YourCut : montage "
+               "réseau/NAS réel ou local, écriture atomique "
+               "mesurée (1105/1106, optionnel)."),
+           "include_gpu_amd": _p(
+               {"type": "boolean"},
+               "Détecter un GPU AMD réel et tester VAAPI/AMF "
+               "(1108, optionnel)."),
+           "include_moteur_separe": _p(
+               {"type": "boolean"},
+               "Sonder les moteurs séparés MATRICE 763-766 "
+               "(Blender), 771-773 (H.264/HEVC/AV1), 797/798/800 "
+               "(OGG/Opus/AC-3), 831 (MP4) : statut promouvable "
+               "ou refus typé non promouvable selon le moteur "
+               "local réel (lot wave45, optionnel).")},
+          [], read_only=True),
     _spec("yourcut.integration_account_list",
           "État honnête des comptes/intégrations connus de l'appareil "
           "(compte Quantum, connexion disponible ou non). Aucun "
-          "secret, aucun e-mail.", SCOPE_READ, {}, [], read_only=True),
+          "secret, aucun e-mail. Lot26 : provider_check=voice/"
+          "transcription/publication/collaboration ajoute l'état "
+          "local réel du fournisseur (moteur local provisionné ou "
+          "non, externe non branché dit tel quel, aucun envoi).",
+          SCOPE_READ,
+          {"provider_check": _p(
+              {"type": "string",
+               "enum": ["voice", "transcription", "publication",
+                        "collaboration"]},
+              "Famille de fournisseur à vérifier localement "
+              "(optionnel).")}, [], read_only=True),
     # --- commandes CLI réelles sans outil jusqu'ici ---
     _spec("yourcut.community_item_list",
           "Liste les ajouts communautaires locaux publiés, avec leur "
@@ -310,21 +599,46 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
           read_only=True),
     _spec("yourcut.asset_proof_get",
           "Dossier de preuve licence / Content ID du projet (ou d'un "
-          "asset), en JSON et markdown.", SCOPE_READ,
+          "asset), en JSON et markdown. Lot26 : rights_check ajoute "
+          "le registre des licences, le contrôle des droits "
+          "d'utilisation et la porte d'autorisation de publication "
+          "(purpose/commercial/territoire/langue/date) sur les "
+          "assets du projet, bloqueurs explicites, aucun envoi.",
+          SCOPE_READ,
           {"project_id": _PROJECT,
            "asset_id": _p(_ID, "Asset précis (optionnel, défaut tout "
-                              "le projet).")},
+                              "le projet)."),
+           "rights_check": _p(
+               {"type": "object", "properties": {
+                   "purpose": {"type": "string",
+                               "enum": ["publication", "export",
+                                        "internal"]},
+                   "commercial": {"type": "boolean"},
+                   "territory": {"type": "string", "maxLength": 8},
+                   "language": {"type": "string", "maxLength": 8},
+                   "at_date": {"type": "string", "maxLength": 10},
+                   "require_licence": {"type": "boolean"}},
+                "additionalProperties": False},
+               "Contrôle droits/autorisation (optionnel) : usage "
+               "visé, commercial ou non, territoire (ex. BE, "
+               "worldwide), langue, date ISO d'évaluation.")},
           ["project_id"], read_only=True),
     _spec("yourcut.stock_search",
           "Cherche des médias libres de droits sans clé (Openverse, "
           "Wikimedia Commons) : vidéo, audio ou image, licence "
-          "classée. Pixabay reste en pause.", SCOPE_READ,
+          "classée. Pixabay reste en pause. Lot wave32 (542) : "
+          "kind=sfx|ambiance|music = bibliothèque de sons LOCALE "
+          "(sons synthétisés sur l'appareil, aucun réseau, "
+          "licence local-generated), importables par "
+          "stock_import_create source=local_library.", SCOPE_READ,
           {"query": _p({"type": "string", "minLength": 1,
                         "maxLength": 200},
                        "Mots recherchés, ex. « ocean sunset »."),
            "kind": _p({"type": "string",
-                       "enum": ["video", "audio", "image"]},
-                      "Type de média cherché."),
+                       "enum": ["video", "audio", "image",
+                                "sfx", "ambiance", "music"]},
+                      "Type de média cherché ; sfx/ambiance/"
+                      "music = bibliothèque de sons locale."),
            "limit": _p({"type": "integer", "minimum": 1, "maximum": 50,
                         "default": 10},
                        "Nombre de résultats par source."),
@@ -343,8 +657,12 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
           "Approbation renforcée.", SCOPE_WRITE,
           _write_props({
               "source": _p({"type": "string",
-                            "enum": ["openverse", "wikimedia"]},
-                           "Source du résultat de recherche."),
+                            "enum": ["openverse", "wikimedia",
+                                     "local_library"]},
+                           "Source du résultat de recherche ; "
+                           "local_library = bibliothèque de "
+                           "sons locale (542), WAV synthétisé "
+                           "et déposé, kind=audio."),
               "source_id": _p({"type": "string", "minLength": 1,
                                "maxLength": 512},
                               "Identifiant du média chez la source "
@@ -369,6 +687,329 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
                              "true = seulement les sources utilisables "
                              "tout de suite.")},
           [], read_only=True),
+    # --- lot21 automatisation (magasin local par projet) ---
+    _spec("yourcut.shortcuts_validate",
+          "Valide des raccourcis personnalisés (conflits entre eux et "
+          "avec les réservés) ; si aucun conflit, les persiste pour "
+          "le projet. Approbation renforcée.", SCOPE_WRITE,
+          _write_props({
+              "bindings": _p({"type": "array", "minItems": 1,
+                              "maxItems": 100, "items": {
+                                  "type": "object", "properties": {
+                                      "command_id": _ID,
+                                      "shortcut": {"type": "string",
+                                                   "maxLength": 64}},
+                                  "required": ["command_id",
+                                               "shortcut"],
+                                  "additionalProperties": False}},
+                             "Liste {command_id, shortcut}, ex. "
+                             "Ctrl+Shift+E."),
+              "reserved": _p({"type": "array", "maxItems": 100,
+                              "items": {"type": "string",
+                                        "maxLength": 64}},
+                             "Raccourcis réservés interdits "
+                             "(optionnel)."),
+          }), _WRITE_REQ + ["bindings"]),
+    _spec("yourcut.automation_organize_plan",
+          "Plan d'organisation automatique des médias du projet : "
+          "dossier cible type/mois par asset réel du bundle, "
+          "persisté et journalisé. N'applique aucun déplacement "
+          "(yourcut.media_organize reste l'application approuvée). "
+          "Approbation renforcée.", SCOPE_WRITE,
+          _write_props({
+              "asset_ids": _p({"type": "array", "maxItems": 200,
+                               "items": _ID},
+                              "Assets précis (optionnel, défaut "
+                              "tous les assets du projet)."),
+          }), _WRITE_REQ),
+    _spec("yourcut.automation_backup_policy",
+          "Politique de sauvegarde automatique du projet : intervalle "
+          "+ rétention calculée sur les snapshots fournis (garder/"
+          "candidats suppression), persistée et journalisée. Ne "
+          "supprime rien. Approbation renforcée.", SCOPE_WRITE,
+          _write_props({
+              "interval_s": _p({"type": "integer", "minimum": 60,
+                                "maximum": 604800},
+                               "Intervalle entre sauvegardes, en "
+                               "secondes."),
+              "keep_last": _p({"type": "integer", "minimum": 0,
+                               "maximum": 100},
+                              "Snapshots récents à garder (défaut 5)."),
+              "keep_named": _p({"type": "boolean"},
+                               "Garder aussi les snapshots nommés "
+                               "(défaut true)."),
+              "snapshots": _p({"type": "array", "maxItems": 200,
+                               "items": {"type": "object",
+                                         "properties": {
+                                             "snapshot_id": _ID,
+                                             "created_at": {
+                                                 "type": "integer"},
+                                             "named": {
+                                                 "type": "boolean"}},
+                                         "required": ["snapshot_id",
+                                                      "created_at"],
+                                         "additionalProperties": False}},
+                              "Snapshots connus pour calculer la "
+                              "rétention (optionnel)."),
+          }), _WRITE_REQ + ["interval_s"]),
+    _spec("yourcut.automation_recurring_create",
+          "Crée une tâche répétitive typée (action en liste blanche) "
+          "avec ses prochaines occurrences, persistée et "
+          "journalisée. L'exécution reste soumise à approbation. "
+          "Approbation renforcée.", SCOPE_WRITE,
+          _write_props({
+              "name": _p({"type": "string", "minLength": 1,
+                          "maxLength": 120},
+                         "Nom de la tâche répétitive."),
+              "action": _p({"type": "string",
+                            "enum": list(_AUTO_ACTIONS)},
+                           "Outil YourCut à répéter (liste blanche)."),
+              "interval_s": _p({"type": "integer", "minimum": 60,
+                                "maximum": 2592000},
+                               "Intervalle entre occurrences, en "
+                               "secondes."),
+              "start_epoch": _p({"type": "integer", "minimum": 0},
+                                "Départ epoch (optionnel, défaut "
+                                "maintenant)."),
+          }), _WRITE_REQ + ["name", "action", "interval_s"]),
+    _spec("yourcut.automation_trigger_create",
+          "Crée un déclencheur d'événement typé vers une action en "
+          "liste blanche, persisté et journalisé ; sample_event "
+          "optionnel évalue la correspondance tout de suite. "
+          "Approbation renforcée.", SCOPE_WRITE,
+          _write_props({
+              "event": _p({"type": "string",
+                           "enum": list(_AUTO_EVENTS)},
+                          "Événement déclencheur."),
+              "action": _p({"type": "string",
+                            "enum": list(_AUTO_ACTIONS)},
+                           "Outil YourCut proposé au déclenchement."),
+              "conditions": _p({"type": "object",
+                                "additionalProperties": {
+                                    "type": ["string", "integer",
+                                             "boolean"]}},
+                               "Conditions d'égalité sur l'événement "
+                               "(optionnel)."),
+              "sample_event": _p({"type": "object",
+                                  "additionalProperties": True},
+                                 "Événement d'exemple à tester "
+                                 "(optionnel)."),
+          }), _WRITE_REQ + ["event", "action"]),
+    _spec("yourcut.automation_workflow_validate",
+          "Valide un workflow personnalisé (étapes typées en liste "
+          "blanche, dépendances, cycle refusé) ; si valide, le "
+          "persiste avec son ordre d'exécution et le journalise. "
+          "Approbation renforcée.", SCOPE_WRITE,
+          _write_props({
+              "name": _p({"type": "string", "minLength": 1,
+                          "maxLength": 120},
+                         "Nom du workflow."),
+              "steps": _p({"type": "array", "minItems": 1,
+                           "maxItems": 50, "items": {
+                               "type": "object", "properties": {
+                                   "step_id": _ID,
+                                   "action": {"type": "string",
+                                              "enum": list(
+                                                  _AUTO_ACTIONS)},
+                                   "depends_on": {
+                                       "type": "array",
+                                       "maxItems": 50,
+                                       "items": _ID}},
+                               "required": ["step_id", "action"],
+                               "additionalProperties": False}},
+                          "Étapes {step_id, action, depends_on?}."),
+          }), _WRITE_REQ + ["name", "steps"]),
+    _spec("yourcut.automation_log_list",
+          "Journal d'exécution des automatisations du projet : "
+          "entrées persistées, filtre outil/statut et résumé.",
+          SCOPE_READ,
+          {"project_id": _PROJECT, "limit": _LIMIT,
+           "tool": _p({"type": "string", "maxLength": 80},
+                      "Filtrer par outil, ex. "
+                      "yourcut.automation_trigger_create "
+                      "(optionnel)."),
+           "status": _p({"type": "string",
+                         "enum": ["committed", "aborted"]},
+                        "Filtrer par statut (optionnel).")},
+          ["project_id"], read_only=True),
+    # --- lot 12 texte/couleur/audio (420,479,480,482,484,491) ---
+    _spec("yourcut.text_preset_save",
+          "Préréglages texte personnalisés (420) : action=save copie le "
+          "style d'un titre existant (text_id) sous preset_id, "
+          "action=apply pose ce style sur un titre (existant, ou créé "
+          "avec text+track_id+start_ms+end_ms), action=delete retire. "
+          "Persisté dans le bundle, relu par yourcut.text_preset_list, "
+          "rendu par le moteur de titres. Approbation renforcée.",
+          SCOPE_WRITE,
+          _write_props({
+              "action": _p({"type": "string",
+                            "enum": ["save", "apply", "delete"]},
+                           "save = enregistrer, apply = appliquer, "
+                           "delete = retirer."),
+              "preset_id": _p(_ID, "Identifiant du préréglage texte."),
+              "name": _p({"type": "string", "maxLength": 120},
+                         "Nom lisible du préréglage (save)."),
+              "text_id": _p(_ID, "Titre source (save) ou titre cible "
+                                 "(apply)."),
+              "text": _p({"type": "string", "minLength": 1,
+                          "maxLength": 500},
+                         "Texte du titre à créer (apply, si text_id "
+                         "n'existe pas encore)."),
+              "track_id": _p(_ID, "Piste du titre à créer (apply)."),
+              "start_ms": _p({"type": "integer", "minimum": 0,
+                              "maximum": 86400000},
+                             "Début du titre à créer, ms (apply)."),
+              "end_ms": _p({"type": "integer", "minimum": 1,
+                            "maximum": 86400000},
+                           "Fin du titre à créer, ms (apply)."),
+          }), _WRITE_REQ + ["action", "preset_id"]),
+    _spec("yourcut.text_preset_list",
+          "Liste les préréglages texte personnalisés du projet (420) "
+          "avec leur style complet.", SCOPE_READ,
+          {"project_id": _PROJECT, "limit": _LIMIT},
+          ["project_id"], read_only=True),
+    _spec("yourcut.color_correction_track",
+          "Suivi de correction colorimétrique (479) : power-window "
+          "circulaire éclaircie/saturée dont le centre suit une "
+          "trajectoire linéaire (x/y début -> fin, 0..1) entre "
+          "start_ms et end_ms, posée sur l'effet couleur du clip et "
+          "rendue par le moteur. Approbation renforcée.",
+          SCOPE_WRITE,
+          _write_props({
+              "clip_id": _p(_ID, "Clip corrigé."),
+              "effect_id": _p(_ID, "Effet couleur cible (créé s'il "
+                                   "n'existe pas)."),
+              "x_start": _p({"type": "number", "minimum": 0,
+                             "maximum": 1},
+                            "Centre X au début (0=gauche, 1=droite)."),
+              "y_start": _p({"type": "number", "minimum": 0,
+                             "maximum": 1},
+                            "Centre Y au début (0=haut, 1=bas)."),
+              "x_end": _p({"type": "number", "minimum": 0,
+                           "maximum": 1}, "Centre X à la fin."),
+              "y_end": _p({"type": "number", "minimum": 0,
+                           "maximum": 1}, "Centre Y à la fin."),
+              "radius": _p({"type": "number", "minimum": 0.01,
+                            "maximum": 1},
+                           "Rayon relatif au petit côté (défaut 0.25)."),
+              "strength": _p({"type": "number", "minimum": 0.01,
+                              "maximum": 1},
+                             "Force de la correction (défaut 0.8)."),
+              "start_ms": _p({"type": "integer", "minimum": 0,
+                              "maximum": 86400000},
+                             "Début du suivi, ms dans le clip."),
+              "end_ms": _p({"type": "integer", "minimum": 1,
+                            "maximum": 86400000},
+                           "Fin du suivi, ms dans le clip."),
+          }), _WRITE_REQ + ["clip_id", "effect_id", "x_start",
+                           "y_start", "x_end", "y_end",
+                           "start_ms", "end_ms"]),
+    _spec("yourcut.color_grade_versions",
+          "Versions d'étalonnage (480) : action=create photographie "
+          "les effets couleur actuels du clip sous version_id "
+          "(snapshot immuable + sha256), action=restore les repose "
+          "exactement. Approbation renforcée.",
+          SCOPE_WRITE,
+          _write_props({
+              "action": _p({"type": "string",
+                            "enum": ["create", "restore"]},
+                           "create = nouvelle version, restore = "
+                           "restaurer."),
+              "clip_id": _p(_ID, "Clip étalonné."),
+              "version_id": _p(_ID, "Identifiant de la version."),
+              "label": _p({"type": "string", "maxLength": 120},
+                          "Nom lisible de la version (create)."),
+          }), _WRITE_REQ + ["action", "clip_id", "version_id"]),
+    _spec("yourcut.color_grade_version_list",
+          "Liste les versions d'étalonnage du projet (480), "
+          "filtrables par clip, avec sha256 et nombre d'effets.",
+          SCOPE_READ,
+          {"project_id": _PROJECT,
+           "clip_id": _p(_ID, "Clip précis (optionnel)."),
+           "limit": _LIMIT},
+          ["project_id"], read_only=True),
+    _spec("yourcut.audio_voice_record",
+          "Enregistrement vocal (482) : pose une prise WAV sur une "
+          "piste audio (asset + clip persistés, QA niveau mesurée). "
+          "source=microphone exige un vrai micro sur l'appareil et "
+          "refuse honnêtement s'il est absent ; source=synthetic "
+          "génère une voix de synthèse de test étiquetée comme telle "
+          "(pipeline prouvé, pas une vraie voix). Approbation "
+          "renforcée.",
+          SCOPE_WRITE,
+          _write_props({
+              "source": _p({"type": "string",
+                            "enum": ["synthetic", "microphone"]},
+                           "synthetic = prise de test générée, "
+                           "microphone = micro réel de l'appareil."),
+              "duration_ms": _p({"type": "integer", "minimum": 100,
+                                 "maximum": 60000},
+                                "Durée de la prise, ms."),
+              "at_ms": _p({"type": "integer", "minimum": 0,
+                           "maximum": 86400000},
+                          "Position de pose dans la timeline, ms "
+                          "(défaut 0)."),
+              "track_id": _p(_ID, "Piste audio cible (défaut A1)."),
+              "frequency_hz": _p({"type": "number", "minimum": 60,
+                                  "maximum": 400},
+                                 "Fréquence fondamentale de la voix "
+                                 "synthétique (défaut 140)."),
+          }), _WRITE_REQ + ["source", "duration_ms"]),
+    _spec("yourcut.audio_multitrack_record",
+          "Enregistrement multipiste (484) : plusieurs pistes armées "
+          "enregistrées simultanément (même départ, prises WAV "
+          "séparées posées en clips, dérive mesurée). "
+          "source=microphone refuse honnêtement sans entrées réelles "
+          "sur l'appareil ; source=synthetic prouve le pipeline. "
+          "Approbation renforcée.",
+          SCOPE_WRITE,
+          _write_props({
+              "source": _p({"type": "string",
+                            "enum": ["synthetic", "microphone"]},
+                           "synthetic = entrées de test générées, "
+                           "microphone = entrées réelles."),
+              "duration_ms": _p({"type": "integer", "minimum": 100,
+                                 "maximum": 60000},
+                                "Durée commune des prises, ms."),
+              "at_ms": _p({"type": "integer", "minimum": 0,
+                           "maximum": 86400000},
+                          "Position de pose commune, ms (défaut 0)."),
+              "tracks": _p({"type": "array", "minItems": 2,
+                            "maxItems": 8,
+                            "items": {"type": "object",
+                                      "properties": {
+                                          "track_id": _ID,
+                                          "frequency_hz": {
+                                              "type": "number",
+                                              "minimum": 40,
+                                              "maximum": 2000}},
+                                      "required": ["track_id"],
+                                      "additionalProperties": False}},
+                           "Pistes armées : track_id + fréquence de "
+                           "test optionnelle, 2 à 8 pistes."),
+          }), _WRITE_REQ + ["source", "duration_ms", "tracks"]),
+    _spec("yourcut.audio_video_sync",
+          "Synchronisation audio-vidéo (491) : mesure le décalage "
+          "réel entre la piste audio d'un média vidéo et un média "
+          "audio par corrélation d'enveloppes, persiste la mesure, "
+          "et si apply=true déplace le clip audio pour compenser. "
+          "Approbation renforcée.",
+          SCOPE_WRITE,
+          _write_props({
+              "video_asset_id": _p(_ID, "Média vidéo de référence "
+                                       "(sa piste audio sert de "
+                                       "référence)."),
+              "audio_asset_id": _p(_ID, "Média audio à synchroniser."),
+              "audio_clip_id": _p(_ID, "Clip audio à déplacer si "
+                                       "apply=true."),
+              "apply": _p({"type": "boolean"},
+                          "true = compenser le décalage sur le clip "
+                          "audio ; false/absent = mesurer seulement."),
+              "max_offset_ms": _p({"type": "integer", "minimum": 100,
+                                   "maximum": 10000},
+                                  "Décalage maximal cherché, ms "
+                                  "(défaut 2000)."),
+          }), _WRITE_REQ + ["video_asset_id", "audio_asset_id"]),
 ]
 
 EXTRA_READ_TOOLS = tuple(s["name"] for s in EXTRA_TOOL_SPECS
@@ -418,9 +1059,53 @@ def _save_store(root: Path, data: dict) -> None:
 
 
 def _project_entry(store: dict, project_id: str) -> dict:
-    return store["projects"].setdefault(project_id, {
+    entry = store["projects"].setdefault(project_id, {
         "members": {}, "comments": [], "share_links": [],
         "locks": {}, "reviews": []})
+    # Lot wave27 (958-966) : clés ajoutées sans casser les magasins
+    # existants (migration paresseuse, aucune donnée perdue).
+    for key, default in (("workspaces", {}), ("tasks", []),
+                         ("discussions", []), ("notifications", []),
+                         ("validation_history", [])):
+        if not isinstance(entry.get(key), type(default)):
+            entry[key] = default
+    return entry
+
+
+def _notify(entry: dict, member_id, kind: str, text: str,
+            ref_id=None) -> None:
+    """Notification locale persistée (959) ; jamais de push inventé."""
+    if not member_id:
+        return
+    entry["notifications"].append({
+        "notification_id": _new_id("notif"), "member_id": member_id,
+        "kind": kind, "text": text, "ref_id": ref_id,
+        "read": False, "created_at": _now()})
+
+
+def _workspace_view(entry: dict, workspace_id: str) -> dict:
+    ws = entry["workspaces"].get(workspace_id) or {}
+    return {"workspace_id": workspace_id,
+            "name": ws.get("name") or workspace_id,
+            "member_ids": sorted(ws.get("member_ids") or []),
+            "created_at": ws.get("created_at")}
+
+
+def _require_member(entry: dict, member_id) -> None:
+    if member_id and entry["members"] and \
+            member_id not in entry["members"]:
+        raise ExtraToolError(
+            "assignee_not_member",
+            f"{member_id} n'est pas membre du projet : l'ajouter "
+            "d'abord via yourcut.collab_member_update.")
+
+
+def _task_view(task: dict) -> dict:
+    due = task.get("due_at")
+    overdue = bool(due and task.get("status") != "done"
+                   and due < _now())
+    return {**task, "overdue": overdue,
+            "due_in_s": (due - _now()) if due else None}
 
 
 def _require_project(root: Path, project_id: str) -> None:
@@ -474,23 +1159,109 @@ def validate_extra(root: Path, name: str, args: Mapping[str, Any]) -> dict:
             raise ExtraToolError(
                 "invalid_argument",
                 f"Paramètre requis manquant pour {name} : {req}")
+    if name in _WAVE12_TOOLS:
+        return _validate_wave12(Path(root), name, args)
     clean = {k: v for k, v in args.items()
              if k != "approval_request_id"}
-    if name in _COLLAB_TOOLS or name in (
+    if name in _COLLAB_TOOLS or name in _AUTO_TOOLS or name in (
             "yourcut.asset_deposit_list", "yourcut.asset_credit_get",
             "yourcut.asset_proof_get", "yourcut.stock_import_create"):
         _require_project(Path(root), str(args["project_id"]))
+    if name in _AUTO_TOOLS:
+        _validate_automation(name, args)
     if name == "yourcut.collab_member_update":
         if args["action"] == "upsert" and not args.get("role"):
             raise ExtraToolError(
                 "invalid_argument",
                 "role requis pour action=upsert (viewer, commenter, "
                 "editor ou admin).")
-    if name == "yourcut.comment_update" and \
-            args.get("text") is None and args.get("resolved") is None:
+    if name == "yourcut.system_capability_list":
+        for flag in ("include_hardware",
+                     "include_separate_engines"):
+            if flag in args and not isinstance(args[flag], bool):
+                raise ExtraToolError(
+                    "invalid_argument",
+                    f"{flag} : booléen attendu.")
+    if name == "yourcut.asset_proof_get" and \
+            args.get("rights_check") is not None:
+        _validate_rights_check(args["rights_check"])
+    if name == "yourcut.comment_update":
+        if args.get("notification_id"):
+            pass  # marquage lu/non lu (959)
+        elif not args.get("comment_id"):
+            raise ExtraToolError(
+                "invalid_argument",
+                "Donne comment_id (commentaire) ou "
+                "notification_id (notification à marquer lue).")
+        elif all(args.get(k) is None for k in (
+                "text", "resolved", "fields", "status")):
+            raise ExtraToolError(
+                "invalid_argument",
+                "Rien à modifier : donne text, resolved, fields "
+                "et/ou status.")
+    if name == "yourcut.collab_review_decide":
+        if (args.get("action") or "decide") == "task_update":
+            if not args.get("task_id"):
+                raise ExtraToolError(
+                    "invalid_argument",
+                    "task_id requis pour action=task_update.")
+            if all(args.get(k) is None for k in (
+                    "status", "progress_percent", "assignee_id",
+                    "due_at")):
+                raise ExtraToolError(
+                    "invalid_argument",
+                    "Rien à mettre à jour : donne status, "
+                    "progress_percent, assignee_id et/ou due_at.")
+        elif not args.get("review_id") or not args.get("decision"):
+            raise ExtraToolError(
+                "invalid_argument",
+                "review_id et decision requis pour "
+                "action=decide.")
+    if name == "yourcut.comment_list" and \
+            args.get("view") == "notifications" and \
+            not args.get("member_id"):
         raise ExtraToolError(
             "invalid_argument",
-            "Rien à modifier : donne text et/ou resolved.")
+            "member_id requis pour view=notifications (959).")
+    if name == "yourcut.system_capability_list" and \
+            args.get("project_id"):
+        _require_project(Path(root), str(args["project_id"]))
+    if name == "yourcut.comment_create":
+        if args.get("kind") not in (None, "comment",
+                                    "production_note", "idea",
+                                    "script", "storyboard",
+                                    "character", "location",
+                                    "resource", "task",
+                                    "checklist", "cost",
+                                    "ai_credit"):
+            raise ExtraToolError(
+                "invalid_argument",
+                "kind : comment, production_note ou kind "
+                "production lot 39.")
+        if args.get("priority") not in (None, "basse", "normale",
+                                        "haute"):
+            raise ExtraToolError(
+                "invalid_argument",
+                "priority : basse, normale ou haute.")
+    if name == "yourcut.comment_list" and args.get("kind") not in (
+            None, "comment", "production_note", "idea", "script",
+            "storyboard", "character", "location", "resource",
+            "task", "checklist", "cost", "ai_credit"):
+        raise ExtraToolError(
+            "invalid_argument",
+            "kind : comment, production_note ou kind production "
+            "lot 39.")
+    if name == "yourcut.collab_lock_acquire":
+        if args.get("persistent") is not None and not isinstance(
+                args["persistent"], bool):
+            raise ExtraToolError(
+                "invalid_argument", "persistent : booléen requis.")
+        if args.get("persistent") and \
+                (args.get("scope") or "project") != "project":
+            raise ExtraToolError(
+                "invalid_argument",
+                "persistent=true exige scope=project (verrouillage "
+                "du projet entier).")
     return clean
 
 
@@ -520,25 +1291,58 @@ def _member_list(root, args):
     def fn(entry):
         members = [{"member_id": mid, **m}
                    for mid, m in sorted(entry["members"].items())]
+        workspaces = [_workspace_view(entry, wid)
+                      for wid in sorted(entry["workspaces"])]
+        if args.get("workspace_id"):
+            ws = _workspace_view(entry, args["workspace_id"])
+            members = [m for m in members
+                       if m["member_id"] in ws["member_ids"]]
+            workspaces = [ws] if args["workspace_id"] in \
+                entry["workspaces"] else []
         limit = int(args.get("limit") or 50)
         return {"project_id": args["project_id"],
-                "members": members[:limit], "total": len(members)}, False
+                "members": members[:limit], "total": len(members),
+                "workspaces": workspaces,
+                "locks": entry.get("locks", {})}, False
     return _collab(root, args, fn)
 
 
 def _member_update(root, args):
     def fn(entry):
         mid = args["member_id"]
+        wid = args.get("workspace_id")
         if args["action"] == "remove":
+            if wid:  # quitter l'espace seulement (958)
+                ws = entry["workspaces"].get(wid)
+                left = bool(ws and mid in (ws.get("member_ids")
+                                           or []))
+                if left:
+                    ws["member_ids"].remove(mid)
+                return {"project_id": args["project_id"],
+                        "member_id": mid, "workspace_id": wid,
+                        "left_workspace": left}, left
             existed = entry["members"].pop(mid, None) is not None
+            for ws in entry["workspaces"].values():
+                if mid in (ws.get("member_ids") or []):
+                    ws["member_ids"].remove(mid)
             return {"project_id": args["project_id"], "member_id": mid,
                     "removed": existed}, existed
         member = {"role": args["role"],
                   "display_name": args.get("display_name"),
                   "updated_at": _now()}
         entry["members"][mid] = member
-        return {"project_id": args["project_id"], "member_id": mid,
-                **member}, True
+        result = {"project_id": args["project_id"],
+                  "member_id": mid, **member}
+        if wid:  # rejoindre/créer l'espace commun (958)
+            ws = entry["workspaces"].setdefault(wid, {
+                "name": args.get("workspace_name") or wid,
+                "member_ids": [], "created_at": _now()})
+            if args.get("workspace_name"):
+                ws["name"] = args["workspace_name"]
+            if mid not in ws["member_ids"]:
+                ws["member_ids"].append(mid)
+            result["workspace"] = _workspace_view(entry, wid)
+        return result, True
     return _collab(root, args, fn)
 
 
@@ -547,45 +1351,234 @@ def _permission_check(root, args):
         member = entry["members"].get(args["member_id"])
         role = member["role"] if member else None
         needed = _PERMISSIONS[args["permission"]]
-        allowed = role is not None and \
+        member_allowed = role is not None and \
             _ROLE_RANK[role] >= _ROLE_RANK[needed]
-        return {"project_id": args["project_id"],
-                "member_id": args["member_id"], "role": role,
-                "permission": args["permission"],
-                "allowed": allowed}, False
+        result = {"project_id": args["project_id"],
+                  "member_id": args["member_id"], "role": role,
+                  "permission": args["permission"],
+                  "member_allowed": member_allowed}
+        allowed = member_allowed
+        if args.get("workspace_id"):  # 958/968
+            ws = entry["workspaces"].get(args["workspace_id"])
+            in_ws = bool(ws and args["member_id"] in
+                         (ws.get("member_ids") or []))
+            result["workspace_id"] = args["workspace_id"]
+            result["workspace_member"] = in_ws
+            allowed = allowed and in_ws
+        if args.get("share_token"):  # 968 : hash, expiry, révocation
+            digest = hashlib.sha256(
+                str(args["share_token"]).encode()).hexdigest()
+            share = next((s for s in entry["share_links"]
+                          if s.get("token_sha256") == digest), None)
+            if share is None:
+                link = {"valid": False, "reason": "token_unknown"}
+            elif share.get("revoked"):
+                link = {"valid": False, "reason": "revoked",
+                        "share_id": share["share_id"]}
+            elif share.get("expires_at", 0) <= _now():
+                link = {"valid": False, "reason": "expired",
+                        "share_id": share["share_id"]}
+            else:
+                link = {"valid": True, "share_id": share["share_id"],
+                        "role": share["role"],
+                        "expires_at": share["expires_at"]}
+            result["share_link"] = link
+            link_allowed = bool(link["valid"] and
+                                _ROLE_RANK[link["role"]] >=
+                                _ROLE_RANK[needed])
+            result["share_link_allowed"] = link_allowed
+            allowed = allowed or link_allowed
+        result["allowed"] = allowed
+        return result, False
     return _collab(root, args, fn)
 
 
 def _comment_create(root, args):
     def fn(entry):
+        thread = None
+        if args.get("thread_id"):  # 960 : poster dans une discussion
+            thread = next((d for d in entry["discussions"]
+                           if d["thread_id"] == args["thread_id"]),
+                          None)
+            if thread is None:
+                raise ExtraToolError(
+                    "discussion_not_found",
+                    f"Discussion introuvable : {args['thread_id']}")
+        elif args.get("discussion_title"):  # 960 : ouvrir
+            thread = {"thread_id": _new_id("thread"),
+                      "title": args["discussion_title"],
+                      "workspace_id": args.get("workspace_id"),
+                      "created_by": args["author_id"],
+                      "participants": [args["author_id"]],
+                      "created_at": _now(), "last_at": _now()}
+            entry["discussions"].append(thread)
         comment = {
             "comment_id": _new_id("comment"),
+            "kind": args.get("kind") or "comment",
+            "category": args.get("category"),
+            "priority": args.get("priority") or "normale",
             "author_id": args["author_id"], "text": args["text"],
             "target_type": args.get("target_type") or "project",
             "target_id": args.get("target_id"),
             "at_ms": args.get("at_ms"), "resolved": False,
+            "thread_id": thread["thread_id"] if thread else None,
+            "workspace_id": args.get("workspace_id") or
+            (thread or {}).get("workspace_id"),
             "created_at": _now(), "updated_at": _now()}
         entry["comments"].append(comment)
-        return {"project_id": args["project_id"], **comment}, True
+        if thread is not None:
+            thread["last_at"] = _now()
+            for participant in list(thread["participants"]):
+                if participant != args["author_id"]:
+                    _notify(entry, participant, "discussion",
+                            f"Nouveau message dans « "
+                            f"{thread['title']} »",
+                            thread["thread_id"])
+            if args["author_id"] not in thread["participants"]:
+                thread["participants"].append(args["author_id"])
+        return {"project_id": args["project_id"], **comment,
+                "discussion": thread}, True
     return _collab(root, args, fn)
 
 
 def _comment_list(root, args):
+    view = args.get("view") or "comments"
+    limit = int(args.get("limit") or 50)
+
     def fn(entry):
-        items = list(reversed(entry["comments"]))
-        if args.get("resolved") is not None:
-            items = [c for c in items
-                     if c["resolved"] is bool(args["resolved"])]
-        limit = int(args.get("limit") or 50)
-        return {"project_id": args["project_id"],
-                "comments": items[:limit], "total": len(items)}, False
+        base = {"project_id": args["project_id"], "view": view}
+        wid = args.get("workspace_id")
+        if view == "comments":
+            items = list(reversed(entry["comments"]))
+            if args.get("resolved") is not None:
+                items = [c for c in items
+                         if c["resolved"] is bool(args["resolved"])]
+            if wid:
+                items = [c for c in items
+                         if c.get("workspace_id") == wid]
+            if args.get("kind") is not None:
+                items = [c for c in items
+                         if c.get("kind", "comment")
+                         == args["kind"]]
+            return {**base, "comments": items[:limit],
+                    "total": len(items)}, False
+        if view == "workspaces":  # 958
+            items = [_workspace_view(entry, w)
+                     for w in sorted(entry["workspaces"])]
+            return {**base, "items": items[:limit],
+                    "total": len(items)}, False
+        if view == "discussions":  # 960
+            items = []
+            for thread in reversed(entry["discussions"]):
+                if wid and thread.get("workspace_id") != wid:
+                    continue
+                msgs = [c for c in entry["comments"]
+                        if c.get("thread_id") ==
+                        thread["thread_id"]]
+                items.append({**thread,
+                              "message_count": len(msgs),
+                              "messages": msgs[-limit:]})
+            return {**base, "items": items[:limit],
+                    "total": len(items)}, False
+        if view in ("tasks", "deadlines", "progress"):
+            tasks = [_task_view(t) for t in entry["tasks"]
+                     if not wid or t.get("workspace_id") == wid]
+            if view == "progress":  # 963
+                done = [t for t in tasks if t["status"] == "done"]
+                by_assignee = {}
+                for task in tasks:
+                    bucket = by_assignee.setdefault(
+                        task.get("assignee_id") or "non_assigné",
+                        {"total": 0, "done": 0, "overdue": 0})
+                    bucket["total"] += 1
+                    bucket["done"] += task["status"] == "done"
+                    bucket["overdue"] += bool(task["overdue"])
+                return {**base, "total": len(tasks),
+                        "done": len(done),
+                        "percent_done": round(
+                            100 * len(done) / len(tasks), 1)
+                        if tasks else 0.0,
+                        "average_progress_percent": round(
+                            sum(t.get("progress_percent") or 0
+                                for t in tasks) / len(tasks), 1)
+                        if tasks else 0.0,
+                        "overdue": sum(bool(t["overdue"])
+                                       for t in tasks),
+                        "by_assignee": by_assignee,
+                        "by_status": {
+                            s: sum(t["status"] == s for t in tasks)
+                            for s in ("todo", "in_progress",
+                                      "blocked", "done")}}, False
+            if args.get("member_id"):
+                tasks = [t for t in tasks
+                         if t.get("assignee_id") ==
+                         args["member_id"]]
+            if args.get("status"):
+                tasks = [t for t in tasks
+                         if t["status"] == args["status"]]
+            if view == "deadlines":  # 964 : triés, retards d'abord
+                dated = [t for t in tasks if t.get("due_at")]
+                dated.sort(key=lambda t: t["due_at"])
+                reviews = [{**r, "kind": "review",
+                            "overdue": bool(
+                                r.get("due_at") and
+                                r["status"] == "pending" and
+                                r["due_at"] < _now()),
+                            "due_in_s": (r["due_at"] - _now())
+                            if r.get("due_at") else None}
+                           for r in entry["reviews"]
+                           if r.get("due_at")]
+                items = sorted(dated + reviews,
+                               key=lambda t: t["due_at"])
+                return {**base, "items": items[:limit],
+                        "total": len(items),
+                        "overdue": sum(bool(i["overdue"])
+                                       for i in items)}, False
+            return {**base, "items": tasks[:limit],
+                    "total": len(tasks)}, False
+        if view == "notifications":  # 959
+            items = [n for n in reversed(entry["notifications"])
+                     if n["member_id"] == args["member_id"]]
+            if args.get("unread_only"):
+                items = [n for n in items if not n["read"]]
+            return {**base, "items": items[:limit],
+                    "total": len(items),
+                    "unread": sum(not n["read"] for n in items),
+                    "note_fr": "Notifications locales persistées "
+                               "sur l'appareil ; aucun push/email "
+                               "sans serveur Quantum."}, False
+        if view == "validations":  # 966 append-only
+            items = list(reversed(entry["validation_history"]))
+            return {**base, "items": items[:limit],
+                    "total": len(items)}, False
+        # reviews (965)
+        items = list(reversed(entry["reviews"]))
+        if args.get("status"):
+            items = [r for r in items
+                     if r["status"] == args["status"]]
+        if wid:
+            items = [r for r in items
+                     if r.get("workspace_id") == wid]
+        return {**base, "items": items[:limit],
+                "total": len(items)}, False
     return _collab(root, args, fn)
 
 
 def _comment_update(root, args):
     def fn(entry):
+        if args.get("notification_id"):  # 959 marquer lu/non lu
+            for notif in entry["notifications"]:
+                if notif["notification_id"] == \
+                        args["notification_id"]:
+                    notif["read"] = bool(args.get("read", True))
+                    return {"project_id": args["project_id"],
+                            **notif}, True
+            raise ExtraToolError(
+                "notification_not_found",
+                "Notification introuvable : "
+                f"{args['notification_id']}")
         for comment in entry["comments"]:
-            if comment["comment_id"] == args["comment_id"]:
+            if comment["comment_id"] == args.get("comment_id"):
                 if args.get("text") is not None:
                     comment["text"] = args["text"]
                 if args.get("resolved") is not None:
@@ -595,7 +1588,7 @@ def _comment_update(root, args):
                         **comment}, True
         raise ExtraToolError(
             "comment_not_found",
-            f"Commentaire introuvable : {args['comment_id']}")
+            f"Commentaire introuvable : {args.get('comment_id')}")
     return _collab(root, args, fn)
 
 
@@ -655,16 +1648,24 @@ def _lock_acquire(root, args):
 
     def fn(entry):
         current = entry["locks"].get(scope)
-        if current and current["expires_at"] > _now() and \
-                current["holder_id"] != args["holder_id"]:
+        persistent = bool(args.get("persistent"))
+        alive = current and (current.get("persistent")
+                             or current["expires_at"] > _now())
+        if alive and current["holder_id"] != args["holder_id"]:
             raise ExtraToolError(
                 "lock_held",
                 f"Verrou « {scope} » déjà tenu par "
-                f"{current['holder_id']} jusqu'à "
-                f"{current['expires_at']} (epoch).")
+                f"{current['holder_id']}"
+                + (" (verrou projet persistant)."
+                   if current.get("persistent") else
+                   f" jusqu'à {current['expires_at']} (epoch)."))
         lock = {"holder_id": args["holder_id"], "scope": scope,
                 "acquired_at": _now(),
-                "expires_at": _now() + int(args.get("ttl_s") or 3600)}
+                "persistent": persistent,
+                "reason": args.get("reason"),
+                "expires_at": (None if persistent else
+                               _now() + int(args.get("ttl_s")
+                                            or 3600))}
         entry["locks"][scope] = lock
         return {"project_id": args["project_id"], **lock}, True
     return _collab(root, args, fn)
@@ -693,20 +1694,103 @@ def _lock_release(root, args):
 
 def _review_create(root, args):
     def fn(entry):
+        kind = args.get("kind") or "review"
+        severity = args.get("severity") or (
+            "major" if kind == "qa_correction" else "minor")
+        if (args.get("kind") or "review") == "task":  # 961/962/964
+            _require_member(entry, args.get("assignee_id"))
+            task = {"task_id": _new_id("task"),
+                    "title": args["title"],
+                    "description": args.get("description"),
+                    "author_id": args["author_id"],
+                    "assignee_id": args.get("assignee_id"),
+                    "status": "todo", "progress_percent": 0,
+                    "priority": args.get("priority") or "normal",
+                    "due_at": args.get("due_at"),
+                    "workspace_id": args.get("workspace_id"),
+                    "created_at": _now(), "updated_at": _now(),
+                    "completed_at": None}
+            entry["tasks"].append(task)
+            if task["assignee_id"] and \
+                    task["assignee_id"] != args["author_id"]:
+                _notify(entry, task["assignee_id"], "task_assigned",
+                        f"Tâche assignée : « {task['title']} »",
+                        task["task_id"])
+            return {"project_id": args["project_id"],
+                    "kind": "task", **_task_view(task)}, True
+        reviewers = [str(r) for r in (args.get("reviewers") or [])]
+        for reviewer in reviewers:
+            _require_member(entry, reviewer)
         review = {"review_id": _new_id("review"),
                   "author_id": args["author_id"],
-                  "title": args["title"],
+                  "title": args["title"], "kind": kind,
+                  "severity": severity,
+                  "correction": args.get("correction"),
+                  # 1258 : correction importante = rien ne s'applique
+                  # avant décision humaine approuvée hors MCP.
+                  "human_validation_required": severity == "major",
+                  "applied": False,
                   "description": args.get("description"),
+                  "reviewers": reviewers,
+                  "due_at": args.get("due_at"),
+                  "workspace_id": args.get("workspace_id"),
                   "status": "pending", "decision": None,
                   "decider_id": None, "note": None,
                   "created_at": _now(), "decided_at": None}
         entry["reviews"].append(review)
-        return {"project_id": args["project_id"], **review}, True
+        for reviewer in reviewers:
+            if reviewer != args["author_id"]:
+                _notify(entry, reviewer, "review_requested",
+                        f"Révision demandée : « {review['title']} »",
+                        review["review_id"])
+        return {"project_id": args["project_id"], "kind": "review",
+                **review}, True
     return _collab(root, args, fn)
 
 
 def _review_decide(root, args):
     def fn(entry):
+        if (args.get("action") or "decide") == "task_update":
+            for task in entry["tasks"]:  # 962/963/964
+                if task["task_id"] != args["task_id"]:
+                    continue
+                _require_member(entry, args.get("assignee_id"))
+                previous_assignee = task.get("assignee_id")
+                if args.get("status") is not None:
+                    task["status"] = args["status"]
+                    if args["status"] == "done":
+                        task["progress_percent"] = 100
+                        task["completed_at"] = _now()
+                    elif task.get("completed_at"):
+                        task["completed_at"] = None
+                if args.get("progress_percent") is not None:
+                    task["progress_percent"] = int(
+                        args["progress_percent"])
+                    if task["progress_percent"] == 100 and \
+                            task["status"] != "done":
+                        task["status"] = "done"
+                        task["completed_at"] = _now()
+                if args.get("assignee_id") is not None:
+                    task["assignee_id"] = args["assignee_id"]
+                    if args["assignee_id"] != previous_assignee:
+                        _notify(entry, args["assignee_id"],
+                                "task_assigned",
+                                f"Tâche réassignée : « "
+                                f"{task['title']} »",
+                                task["task_id"])
+                if args.get("due_at") is not None:
+                    task["due_at"] = int(args["due_at"])
+                task["updated_at"] = _now()
+                if task["status"] == "done" and \
+                        task["author_id"] != args["decider_id"]:
+                    _notify(entry, task["author_id"], "task_done",
+                            f"Tâche terminée : « {task['title']} »",
+                            task["task_id"])
+                return {"project_id": args["project_id"],
+                        "kind": "task", **_task_view(task)}, True
+            raise ExtraToolError(
+                "task_not_found",
+                f"Tâche introuvable : {args['task_id']}")
         for review in entry["reviews"]:
             if review["review_id"] == args["review_id"]:
                 if review["status"] != "pending":
@@ -720,6 +1804,23 @@ def _review_decide(root, args):
                               decider_id=args["decider_id"],
                               note=args.get("note"),
                               decided_at=_now())
+                # 966 : historique append-only, jamais réécrit.
+                entry["validation_history"].append({
+                    "validation_id": _new_id("validation"),
+                    "review_id": review["review_id"],
+                    "title": review["title"],
+                    "author_id": review["author_id"],
+                    "decider_id": args["decider_id"],
+                    "decision": args["decision"],
+                    "note": args.get("note"),
+                    "workspace_id": review.get("workspace_id"),
+                    "decided_at": review["decided_at"]})
+                if review["author_id"] != args["decider_id"]:
+                    _notify(entry, review["author_id"],
+                            "review_decided",
+                            f"Révision « {review['title']} » : "
+                            f"{args['decision']}",
+                            review["review_id"])
                 return {"project_id": args["project_id"],
                         **review}, True
         raise ExtraToolError(
@@ -777,14 +1878,612 @@ def _plugin_list(root, args):
     installed_map = _catalogue(root).installes()
     installed = [{"id": k, **v} for k, v in sorted(installed_map.items())]
     limit = int(args.get("limit") or 50)
+    from yourcut.mcp.external_engines import detect
     return {"packages": packages[:limit],
             "community_installed": installed[:limit],
-            "total": len(packages) + len(installed)}
+            "total": len(packages) + len(installed),
+            # Lot wave41 (290/291) : lecture réelle, exécution
+            # seulement via hôte séparé sandboxé présent+prouvé.
+            "external_engines": [detect(290), detect(291)],
+            "note_fr": "Liste et compatibilité seulement : aucun "
+                       "plugin tiers n'est chargé ni exécuté en "
+                       "processus (.aex/.vst binaires refusés) ; "
+                       "exécution via hôte séparé sandboxé, non "
+                       "promouvable tant qu'il est absent."}
+
+
+def _hardware_report() -> dict:
+    """Détection réelle, lecture seule, de CETTE machine (lot wave23).
+
+    1101 cartes d'acquisition / 1102 caméras pro : nœuds vidéo
+    Linux (/dev/video*, nom sysfs) — un nœud ne dit pas si c'est
+    une carte HDMI/SDI, une caméra pro ou une webcam, donc
+    classification honnête ``detected_unclassified`` et
+    compatibilité jamais déclarée prouvée sans capture réelle.
+    1103 micros USB / 1104 interfaces audio : cartes ALSA
+    (/proc/asound/cards) — même limite, micro USB et interface
+    multi-entrées ne se distinguent pas de façon fiable ici.
+    1107 NVIDIA / 1109 Intel : sonde d'encodage réelle NVENC/QSV
+    (encoder_report, 3 frames) ; listé par ffmpeg != utilisable.
+    1110 ARM64 : architecture du processus en cours seulement.
+    Aucun numéro de série, aucun chemin d'appareil exposé.
+    """
+    system = platform.system()
+    machine = platform.machine()
+    is_arm64 = machine.lower() in ("aarch64", "arm64")
+    video_nodes, audio_cards = [], []
+    detection = "linux_sysfs" if system == "Linux" else "unavailable"
+    if system == "Linux":
+        for node in sorted(Path("/dev").glob("video[0-9]*")):
+            name = None
+            sysfs = Path("/sys/class/video4linux") / node.name / "name"
+            try:
+                name = sysfs.read_text(encoding="utf-8").strip()[:120] \
+                    or None
+            except OSError:
+                name = None
+            video_nodes.append({"node": node.name, "name": name})
+        try:
+            cards = Path("/proc/asound/cards").read_text(
+                encoding="utf-8", errors="replace")
+        except OSError:
+            cards = ""
+        for line in cards.splitlines():
+            # " 0 [PCH            ]: HDA-Intel - ..." (nom court seul)
+            match = re.match(r"\s*\d+\s+\[([^\]]+)\]:\s*(.*)", line)
+            if match:
+                label = (match.group(1).strip() + " " +
+                         match.group(2).strip())[:160]
+                audio_cards.append({
+                    "name": label,
+                    "usb": "usb" in label.lower()})
+    def _capture_status(found):
+        if detection == "unavailable":
+            return "detection_unavailable"
+        return "detected_unclassified" if found \
+            else "none_detected_on_this_machine"
+    gpu = {"nvidia": {"status": "not_proven", "encoders": []},
+           "intel": {"status": "not_proven", "encoders": []}}
+    if shutil.which("ffmpeg"):
+        try:
+            # Sonde des seuls encodeurs matériels NVENC/QSV :
+            # encoder_report sonderait aussi le logiciel (lent,
+            # hors sujet ici) ; listé != utilisable, d'où la sonde.
+            from yourcut.engines.ffmpeg.encoders import (
+                available_encoders, probe_usable)
+            listed = available_encoders()
+            rows = []
+            for name in ("hevc_nvenc", "av1_nvenc",
+                         "hevc_qsv", "av1_qsv"):
+                if name in listed:
+                    usable, reason = probe_usable(name)
+                else:
+                    usable, reason = False, \
+                        "non listé par ffmpeg -encoders"
+                rows.append({"encoder": name, "hardware": True,
+                             "listed": name in listed,
+                             "usable": bool(usable),
+                             "reason": "" if usable else reason})
+            report = {"families": {"hardware": rows}}
+            for rows in report["families"].values():
+                for row in rows:
+                    vendor = ("nvidia" if row["encoder"].endswith(
+                        "_nvenc") else "intel" if row["encoder"].endswith(
+                        "_qsv") else None)
+                    if vendor:
+                        gpu[vendor]["encoders"].append(row)
+                        if row["usable"]:
+                            gpu[vendor]["status"] = "encode_proven"
+        except Exception as exc:  # sonde impossible = dit, pas inventé
+            for vendor in gpu.values():
+                vendor["status"] = "probe_unavailable"
+                vendor["reason"] = type(exc).__name__
+    else:
+        for vendor in gpu.values():
+            vendor["status"] = "probe_unavailable"
+            vendor["reason"] = "ffmpeg absent"
+    return {
+        "machine": {"system": system, "architecture": machine,
+                    "is_arm64": is_arm64,
+                    "arm64_status": ("running_on_arm64" if is_arm64
+                                     else "not_arm64_machine"),
+                    "note_fr": "Architecture du processus en cours ; "
+                               "ne prouve ni ne réfute la "
+                               "compatibilité ARM64 d'autres "
+                               "machines ou paquets."},
+        "capture_video": {
+            "ids": [1101, 1102], "detection": detection,
+            "status": _capture_status(video_nodes),
+            "devices": video_nodes[:32],
+            "compatibility_proven": False,
+            "note_fr": "Un nœud vidéo détecté ne distingue pas "
+                       "carte d'acquisition, caméra pro et webcam "
+                       "et ne prouve ni capture, ni latence, ni "
+                       "synchro : preuve = capture réelle."},
+        "capture_audio": {
+            "ids": [1103, 1104], "detection": detection,
+            "status": _capture_status(audio_cards),
+            "devices": audio_cards[:32],
+            "compatibility_proven": False,
+            "note_fr": "Une carte audio détectée ne distingue pas "
+                       "micro USB et interface multi-entrées et ne "
+                       "prouve ni enregistrement, ni canaux, ni "
+                       "latence : preuve = enregistrement réel."},
+        "gpu": {"ids": {"nvidia": 1107, "intel": 1109}, **gpu,
+                "note_fr": "encode_proven seulement si la sonde "
+                           "NVENC/QSV a réellement encodé ; "
+                           "not_proven ne veut pas dire GPU absent."},
+    }
+def _proc_cpu_times() -> dict:
+    """Temps CPU /proc/stat (jiffies) : total + par cœur, ou {}."""
+    out = {}
+    try:
+        for line in Path("/proc/stat").read_text().splitlines():
+            parts = line.split()
+            if parts and re.fullmatch(r"cpu\d*", parts[0]):
+                out[parts[0]] = [int(v) for v in parts[1:9]]
+    except (OSError, ValueError):
+        return {}
+    return out
+
+
+def _cpu_percent(before: list, after: list):
+    total_b, total_a = sum(before), sum(after)
+    idle_b = before[3] + (before[4] if len(before) > 4 else 0)
+    idle_a = after[3] + (after[4] if len(after) > 4 else 0)
+    delta = total_a - total_b
+    if delta <= 0:
+        return None
+    return round(100.0 * (1 - (idle_a - idle_b) / delta), 1)
+
+
+def _perf_snapshot(sample_ms: int) -> dict:
+    """991-993 : mesures réelles machine, GPU null honnête si absent."""
+    sample_ms = max(50, min(2000, int(sample_ms or 200)))
+    before = _proc_cpu_times()
+    proc_before = time.process_time()
+    time.sleep(sample_ms / 1000.0)
+    after = _proc_cpu_times()
+    cpu = {"cores_logical": os.cpu_count(),
+           "sample_ms": sample_ms,
+           "load_average": [round(v, 2) for v in os.getloadavg()]
+           if hasattr(os, "getloadavg") else None,
+           "process_cpu_s_in_sample": round(
+               time.process_time() - proc_before, 4)}
+    if before.get("cpu") and after.get("cpu"):
+        cpu["utilization_percent"] = _cpu_percent(
+            before["cpu"], after["cpu"])
+        cpu["per_core_percent"] = [
+            _cpu_percent(before[name], after[name])
+            for name in sorted(after, key=lambda n: (
+                len(n), n)) if name != "cpu" and name in before]
+        cpu["source"] = "/proc/stat (2 échantillons)"
+    else:  # plateforme sans /proc : dit, pas inventé
+        cpu["utilization_percent"] = None
+        cpu["source"] = None
+    mem = {}
+    try:
+        info = {}
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            key, _, rest = line.partition(":")
+            fields = rest.split()
+            if fields and fields[0].isdigit():
+                info[key] = int(fields[0]) * 1024
+        if info.get("MemTotal"):
+            mem = {"total_bytes": info["MemTotal"],
+                   "available_bytes": info.get("MemAvailable"),
+                   "free_bytes": info.get("MemFree"),
+                   "used_percent": round(100.0 * (
+                       1 - info.get("MemAvailable", 0) /
+                       info["MemTotal"]), 1),
+                   "swap_total_bytes": info.get("SwapTotal"),
+                   "swap_free_bytes": info.get("SwapFree"),
+                   "source": "/proc/meminfo"}
+    except OSError:
+        mem = {"total_bytes": None, "source": None}
+    try:
+        for line in Path("/proc/self/status").read_text().splitlines():
+            if line.startswith("VmRSS:"):
+                mem["process_rss_bytes"] = \
+                    int(line.split()[1]) * 1024
+    except (OSError, ValueError, IndexError):
+        mem["process_rss_bytes"] = None
+    gpu = {"available": False, "utilization_percent": None,
+           "devices": [],
+           "reason_fr": "Aucun GPU mesurable sur cette machine "
+                        "(ni nvidia-smi, ni /sys/class/drm avec "
+                        "gpu_busy_percent) : null, pas d'estimation."}
+    smi = shutil.which("nvidia-smi")
+    if smi:
+        try:
+            proc = subprocess.run(
+                [smi, "--query-gpu=name,utilization.gpu,"
+                 "memory.used,memory.total",
+                 "--format=csv,noheader,nounits"],
+                capture_output=True, text=True, timeout=5)
+            devices = []
+            for line in proc.stdout.splitlines():
+                fields = [f.strip() for f in line.split(",")]
+                if len(fields) == 4:
+                    devices.append({
+                        "name": fields[0],
+                        "utilization_percent": float(fields[1]),
+                        "memory_used_mib": float(fields[2]),
+                        "memory_total_mib": float(fields[3])})
+            if devices:
+                gpu = {"available": True,
+                       "utilization_percent":
+                           devices[0]["utilization_percent"],
+                       "devices": devices, "source": "nvidia-smi"}
+        except (OSError, subprocess.TimeoutExpired, ValueError):
+            pass
+    if not gpu["available"]:
+        for card in sorted(Path("/sys/class/drm").glob("card[0-9]*")):
+            busy = card / "device" / "gpu_busy_percent"
+            try:
+                percent = float(busy.read_text().strip())
+            except (OSError, ValueError):
+                continue
+            gpu = {"available": True,
+                   "utilization_percent": percent,
+                   "devices": [{"name": card.name,
+                                "utilization_percent": percent}],
+                   "source": str(busy)}
+            break
+    return {"cpu": cpu, "gpu": gpu, "ram": mem,
+            "measured_at": _now()}
+
+
+_HW_ENCODERS = ("h264_nvenc", "hevc_nvenc", "h264_qsv",
+                "h264_vaapi", "h264_videotoolbox", "h264_amf")
+
+
+def _hardware_encoders() -> dict:
+    """975 : listés par ffmpeg ET testés par micro-encodage réel."""
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        return {"ffmpeg": False, "encoders": [],
+                "note_fr": "ffmpeg absent : encodage matériel "
+                           "impossible sur cet appareil."}
+    try:
+        listing = subprocess.run(
+            [ffmpeg, "-hide_banner", "-encoders"],
+            capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        listing = ""
+    results = []
+    for name in _HW_ENCODERS:
+        listed = bool(re.search(rf"\b{re.escape(name)}\b", listing))
+        entry = {"encoder": name, "listed_by_ffmpeg": listed,
+                 "works": False, "detail": None}
+        if listed:
+            cmd = [ffmpeg, "-hide_banner", "-nostdin", "-v",
+                   "error", "-f", "lavfi", "-i",
+                   "testsrc=size=128x72:rate=5:duration=0.6"]
+            if name.endswith("_vaapi"):
+                cmd = [ffmpeg, "-hide_banner", "-nostdin", "-v",
+                       "error", "-vaapi_device",
+                       "/dev/dri/renderD128", "-f", "lavfi", "-i",
+                       "testsrc=size=128x72:rate=5:duration=0.6",
+                       "-vf", "format=nv12,hwupload"]
+            elif name.endswith("_qsv"):
+                cmd += ["-vf", "format=nv12"]
+            cmd += ["-c:v", name, "-f", "null", "-"]
+            try:
+                proc = subprocess.run(cmd, capture_output=True,
+                                      text=True, timeout=8)
+                entry["works"] = proc.returncode == 0
+                if not entry["works"]:
+                    tail = [ln for ln in
+                            proc.stderr.strip().splitlines() if ln]
+                    entry["detail"] = tail[-1][:200] if tail \
+                        else f"code {proc.returncode}"
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                entry["detail"] = f"sonde échouée : {exc}"[:200]
+        results.append(entry)
+    return {"ffmpeg": True, "encoders": results,
+            "any_working": any(e["works"] for e in results),
+            "note_fr": "works=true seulement si le micro-encodage "
+                       "réel (3 images testsrc) a réussi sur cette "
+                       "machine ; listed sans works = compilé dans "
+                       "ffmpeg mais matériel/pilote absent."}
+
+
+def _find_bundle_local(root: Path, project_id: str):
+    root = Path(root)
+    candidates = [root] if (root / "yourcut.json").is_file() else [
+        c for c in sorted(root.iterdir())
+        if c.is_dir() and (c / "yourcut.json").is_file()
+    ] if root.is_dir() else []
+    for bundle in candidates:
+        try:
+            doc = json.loads((bundle / "yourcut.json").read_text(
+                encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if doc.get("project_id") == project_id or \
+                bundle.name == project_id:
+            return bundle, doc
+    return None, None
+
+
+def _recovery_status(root: Path, project_id: str) -> dict:
+    """1000 : diagnostic de reprise après plantage, lecture seule."""
+    bundle, doc = _find_bundle_local(root, project_id)
+    if bundle is None:
+        raise ExtraToolError(
+            "project_not_found",
+            f"Projet introuvable sur l'appareil : {project_id}.")
+    now = _now()
+    leftovers = []
+    for base in (bundle, Path(root)):
+        for path in sorted(set(base.glob("*.tmp")) |
+                           set(base.glob(".*.tmp"))):
+            try:
+                stat = path.stat()
+            except OSError:
+                continue
+            leftovers.append({
+                "name": path.name, "size_bytes": stat.st_size,
+                "age_s": max(0, now - int(stat.st_mtime)),
+                "in_bundle": base == bundle})
+    snapshots = []
+    snap_dir = bundle / "history" / "snapshots"
+    if snap_dir.is_dir():
+        for path in sorted(snap_dir.glob("*.json")):
+            try:
+                record = json.loads(path.read_text(
+                    encoding="utf-8"))
+                snapshots.append({
+                    "snapshot_id": record.get("snapshot_id")
+                    or path.stem,
+                    "revision": record.get("revision"),
+                    "readable": True})
+            except (OSError, ValueError):
+                snapshots.append({"snapshot_id": path.stem,
+                                  "revision": None,
+                                  "readable": False})
+    journal = {"present": False, "records": None, "valid": None}
+    journal_path = bundle / "history" / "journal.jsonl"
+    if journal_path.is_file():
+        journal["present"] = True
+        try:
+            from yourcut.core.journal import Journal
+            journal["records"] = len(Journal(journal_path).records())
+            journal["valid"] = True
+        except Exception as exc:  # chaîne cassée = dit, pas réparé
+            journal["valid"] = False
+            journal["error"] = type(exc).__name__
+    pending = 0
+    pending_dir = Path(root) / ".yourcut-mcp" / "pending"
+    if pending_dir.is_dir() and not pending_dir.is_symlink():
+        pending = len(list(pending_dir.glob("*.json")))
+    expired_locks = []
+    try:
+        store = _load_store(Path(root))
+        entry = (store["projects"].get(project_id) or {})
+        expired_locks = [scope for scope, lock in
+                         (entry.get("locks") or {}).items()
+                         if lock.get("expires_at", 0) <= now]
+    except ExtraToolError:
+        pass
+    actions = []
+    if leftovers:
+        actions.append(
+            "Fichiers .tmp orphelins = écriture interrompue "
+            "(plantage) : le document principal est intact, les "
+            ".tmp peuvent être supprimés sans perte.")
+    if snapshots:
+        actions.append(
+            "Snapshots restaurables présents (history/snapshots) "
+            "via yourcut.project_snapshot/historique.")
+    if journal["valid"] is False:
+        actions.append(
+            "Journal chaîné illisible : ne pas écrire avant "
+            "diagnostic, restaurer depuis un snapshot.")
+    if expired_locks:
+        actions.append(
+            "Verrous collaboratifs expirés : reprenables par "
+            "yourcut.collab_lock_acquire.")
+    if pending:
+        actions.append(
+            "Demandes d'approbation en attente : les décider ou "
+            "les laisser expirer, rien ne s'exécute seul.")
+    if not actions:
+        actions.append("Aucune trace de plantage : reprise propre.")
+    return {"project_id": project_id,
+            "document_readable": doc is not None,
+            "revision": (doc or {}).get("revision"),
+            "interrupted_writes": leftovers,
+            "snapshots": snapshots, "journal": journal,
+            "pending_approvals": pending,
+            "expired_locks": expired_locks,
+            "recoverable": doc is not None and
+            journal["valid"] is not False,
+            "actions_fr": actions}
+
+
+# ---------------------------------------------------------------------------
+# Lot wave38 : stockage réseau/NAS (1105/1106), GPU AMD (1108)
+# ---------------------------------------------------------------------------
+
+_NETWORK_FSTYPES = {
+    "nfs", "nfs4", "cifs", "smb3", "smbfs", "afp", "afs",
+    "fuse.sshfs", "fuse.rclone", "davfs", "9p", "ceph", "glusterfs"}
+
+
+def _mount_for(path: Path) -> dict:
+    """Montage réel contenant path (/proc/mounts), source expurgée."""
+    target = str(Path(path).resolve())
+    best = None
+    try:
+        lines = Path("/proc/mounts").read_text(
+            encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        lines = []
+    for line in lines:
+        fields = line.split()
+        if len(fields) < 3:
+            continue
+        source, mountpoint, fstype = fields[0], fields[1], fields[2]
+        mountpoint = mountpoint.replace("\\040", " ")
+        if target == mountpoint or target.startswith(
+                mountpoint.rstrip("/") + "/"):
+            if best is None or len(mountpoint) > len(
+                    best["mountpoint"]):
+                # Jamais d'identifiant : on ne renvoie ni source
+                # brute ni options (peuvent contenir un compte).
+                best = {"mountpoint": mountpoint, "fstype": fstype,
+                        "source_kind": (
+                            "reseau" if fstype in _NETWORK_FSTYPES
+                            or ":/" in source
+                            or source.startswith("//")
+                            else "local")}
+    return best or {"mountpoint": None, "fstype": None,
+                    "source_kind": "inconnu"}
+
+
+def _storage_probe(root: Path) -> dict:
+    """1105/1106 : compatibilité disque réseau/NAS, mesurée.
+
+    YourCut n'embarque aucun client SMB/NFS et n'accepte aucun
+    identifiant : un NAS/disque réseau s'utilise monté par l'OS,
+    puis les mêmes opérations fichier que le local (écriture
+    atomique tmp+rename, fsync, relecture) sont mesurées ici sur
+    la racine réelle. Si le montage est réseau, il est dit réseau ;
+    sinon, aucun NAS n'est inventé.
+    """
+    root = Path(root)
+    mount = _mount_for(root)
+    is_network = mount["fstype"] in _NETWORK_FSTYPES or \
+        mount["source_kind"] == "reseau"
+    probe = {"writable": False, "atomic_rename": False,
+             "fsync": False, "readback_ok": False,
+             "write_ms": None, "bytes": 0}
+    payload = (b"yourcut-storage-probe\n" * 4096)[:65536]
+    tmp = root / ".yourcut-storage-probe.tmp"
+    final = root / ".yourcut-storage-probe.bin"
+    started = time.perf_counter()
+    try:
+        root.mkdir(parents=True, exist_ok=True)
+        with open(tmp, "wb") as handle:
+            handle.write(payload)
+            handle.flush()
+            os.fsync(handle.fileno())
+        probe["fsync"] = True
+        os.replace(tmp, final)
+        probe["atomic_rename"] = True
+        probe["readback_ok"] = final.read_bytes() == payload
+        probe["writable"] = True
+        probe["bytes"] = len(payload)
+    except OSError as exc:
+        probe["error"] = type(exc).__name__
+    finally:
+        probe["write_ms"] = round(
+            (time.perf_counter() - started) * 1000, 3)
+        for path in (tmp, final):
+            try:
+                path.unlink()
+            except OSError:
+                pass
+    try:
+        stat = os.statvfs(root)
+        capacity = {"total_bytes": stat.f_blocks * stat.f_frsize,
+                    "free_bytes": stat.f_bavail * stat.f_frsize,
+                    "readonly": bool(stat.f_flag & os.ST_RDONLY)}
+    except (OSError, AttributeError):
+        capacity = {"total_bytes": None, "free_bytes": None,
+                    "readonly": None}
+    return {
+        "root_mount": mount,
+        "network_disk_detected": is_network,
+        "nas_detected": bool(is_network and mount["fstype"] in (
+            "nfs", "nfs4", "cifs", "smb3", "smbfs", "afp")),
+        "capacity": capacity,
+        "probe": probe,
+        "supported_via_os_mount": ["SMB/CIFS", "NFS", "AFP",
+                                   "WebDAV", "SSHFS"],
+        "credentials_accepted": False,
+        "note_fr": (
+            "Montage réseau réel détecté : les opérations "
+            "mesurées ci-dessus passent par ce partage."
+            if is_network else
+            "Aucun disque réseau/NAS monté sur cette racine "
+            "(stockage local mesuré) : monter le partage dans "
+            "l'OS puis pointer YourCut dessus ; aucun client "
+            "SMB/NFS intégré, aucun identifiant demandé ni "
+            "journalisé, reprise après coupure = écritures "
+            "atomiques tmp+rename vérifiées par la sonde.")}
+
+
+def _gpu_amd() -> dict:
+    """1108 : GPU AMD réel (/sys) + VAAPI/AMF testés, sinon repli."""
+    devices = []
+    for card in sorted(Path("/sys/class/drm").glob("card[0-9]*")):
+        device = card / "device"
+        try:
+            vendor = (device / "vendor").read_text().strip()
+        except OSError:
+            continue
+        if vendor.lower() != "0x1002":  # AMD/ATI
+            continue
+        entry = {"card": card.name, "vendor_id": vendor,
+                 "device_id": None, "driver": None,
+                 "gpu_busy_percent": None}
+        for key, filename in (("device_id", "device"),):
+            try:
+                entry[key] = (device / filename).read_text().strip()
+            except OSError:
+                pass
+        try:
+            entry["driver"] = (device / "driver").resolve().name
+        except OSError:
+            pass
+        try:
+            entry["gpu_busy_percent"] = float(
+                (device / "gpu_busy_percent").read_text().strip())
+        except (OSError, ValueError):
+            pass
+        devices.append(entry)
+    render_nodes = sorted(
+        str(p) for p in Path("/dev/dri").glob("renderD*")) \
+        if Path("/dev/dri").is_dir() else []
+    encoders = []
+    hw = _hardware_encoders()
+    for entry in hw.get("encoders") or []:
+        if entry["encoder"].endswith(("_vaapi", "_amf")):
+            encoders.append(entry)
+    amd_works = bool(devices) and any(
+        e["works"] for e in encoders)
+    return {
+        "amd_gpu_detected": bool(devices),
+        "devices": devices,
+        "render_nodes_present": bool(render_nodes),
+        "encoders": encoders,
+        "hardware_encoding_works": amd_works,
+        "fallback": (None if amd_works else
+                     "logiciel (libx264) : aucun encodage AMD "
+                     "mesuré fonctionnel sur cette machine"),
+        "note_fr": (
+            "GPU AMD détecté et encodeur matériel testé OK."
+            if amd_works else
+            "Aucun GPU AMD utilisable mesuré ici (détection "
+            "/sys/class/drm vendeur 0x1002 + micro-encodages "
+            "VAAPI/AMF réels) : YourCut retombe en logiciel, "
+            "jamais un GPU AMD simulé. Sur machine AMD, VAAPI "
+            "(Linux) / AMF (Windows) sont les chemins testés.")}
 
 
 def _system_capabilities(root, args):
+    from yourcut.mcp.moteur_separe_wave44 import (
+        moteur_separe_status)
+    from yourcut.mcp.moteur_separe_wave50 import (
+        moteur_separe_wave50_status)
+    from yourcut.mcp.encoding_engines import (
+        capabilities as encoding_capabilities)
+    from yourcut.mcp.external_engines import capabilities
     from yourcut.mcp.scopes import TOOL_SCOPES
-    return {
+    result = {
         "service": "yourcut",
         "tools_wired": len(TOOL_SCOPES),
         "tools": sorted(TOOL_SCOPES),
@@ -793,9 +2492,43 @@ def _system_capabilities(root, args):
             "ffmpeg": shutil.which("ffmpeg") is not None,
             "ffprobe": shutil.which("ffprobe") is not None,
         },
+        # Lot wave44 : IDs moteur_separe mesurés sur l'appareil,
+        # refus typés engine_unavailable non promouvables si le
+        # moteur séparé est absent (aucun nouvel outil).
+        "moteur_separe_wave44": moteur_separe_status(),
+        # Lot wave50 : même règle, IDs 910/925/1005/1011-1013/
+        # 1021/1022/1024/1145/1146 (aucun nouvel outil).
+        "moteur_separe_wave50": moteur_separe_wave50_status(),
+        # Lot wave41 : état mesuré des moteurs séparés, refus
+        # typé non promouvable quand le moteur est absent.
+        "external_engines": capabilities(),
+        # Lot wave47 : encodage ffmpeg CPU mesuré, GPU non
+        # promouvable (voir encoding_engines).
+        "encoding_engines": encoding_capabilities(),
         "note_fr": "Capacités mesurées sur cet appareil ; un moteur "
                    "absent est dit absent, jamais promis.",
     }
+    if args.get("include_hardware"):
+        result["hardware"] = _hardware_report()
+    if args.get("include_separate_engines"):
+        from yourcut.mcp.wave42_engines import capability_report
+        result["separate_engines"] = capability_report()
+    if args.get("include_perf"):  # 991/992/993
+        result["perf"] = _perf_snapshot(args.get("sample_ms") or 200)
+    if args.get("probe_hardware_encoders"):  # 975
+        result["hardware_encoding"] = _hardware_encoders()
+    if args.get("project_id"):  # 1000
+        result["recovery"] = _recovery_status(
+            Path(root), str(args["project_id"]))
+    if args.get("include_storage"):  # 1105/1106
+        result["storage"] = _storage_probe(Path(root))
+    if args.get("include_gpu_amd"):  # 1108
+        result["gpu_amd"] = _gpu_amd()
+    if args.get("include_moteur_separe"):  # lot wave45
+        from yourcut.mcp.moteur_separe_ops import (
+            moteur_separe_report)
+        result["moteur_separe"] = moteur_separe_report()
+    return result
 
 
 def _integration_accounts(root, args):
@@ -812,7 +2545,10 @@ def _integration_accounts(root, args):
                     "Client OAuth pas encore pré-enregistré : "
                     "continuer sans compte en local fonctionne."),
     }], "welcome": {k: v for k, v in vue.items()
-                    if k not in ("email", "prefill_email")}}
+                    if k not in ("email", "prefill_email")},
+        **({"provider_check": _provider_check(
+            root, args["provider_check"])}
+           if args.get("provider_check") else {})}
 
 
 def _deposit_list(root, args):
@@ -821,6 +2557,25 @@ def _deposit_list(root, args):
         assets = list_deposited(root, args["project_id"])
     except AssetImportError as exc:
         raise ExtraToolError(exc.code, exc.message_fr) from None
+    # Lot26 (1321) : préflight Lottie observable en lecture —
+    # métadonnées relues du fichier déposé confiné, sans moteur.
+    for asset in assets:
+        if asset.get("kind") != "lottie":
+            continue
+        try:
+            from yourcut.core.assets import AssetRegistry
+            from yourcut.mcp.agent_loop import INBOX_DIRNAME
+            from yourcut.mcp.lottie_tools import lottie_metadata
+            registry = AssetRegistry(
+                Path(root) / INBOX_DIRNAME / "asset-registry")
+            source = registry.resolve_for_engine(
+                asset["asset_id"], project_id=args["project_id"])
+            asset["lottie_metadata"] = lottie_metadata(
+                source.read_bytes(), asset.get("format") or "")
+            asset["lottie_engine_required_for_import"] = True
+        except Exception as exc:  # préflight dit, jamais inventé
+            asset["lottie_metadata"] = None
+            asset["lottie_preflight_error"] = type(exc).__name__
     return {"project_id": args["project_id"], "assets": assets,
             "total": len(assets)}
 
@@ -836,13 +2591,221 @@ def _credit_get(root, args):
 def _proof_get(root, args):
     from yourcut.mcp.asset_import import AssetImportError, project_proof
     try:
-        return project_proof(root, args["project_id"],
-                             asset_id=args.get("asset_id"))
+        result = project_proof(root, args["project_id"],
+                               asset_id=args.get("asset_id"))
     except AssetImportError as exc:
         raise ExtraToolError(exc.code, exc.message_fr) from None
+    if args.get("rights_check") is not None:
+        result = {**result, **_rights_gate(root, args)}
+    return result
 
+
+
+# --- lot26 droits / fournisseurs -------------------------------------------
+
+def _validate_rights_check(rc):
+    if not isinstance(rc, dict):
+        _bad("rights_check : objet requis.")
+    unknown = sorted(set(rc) - {"purpose", "commercial", "territory",
+                                "language", "at_date",
+                                "require_licence"})
+    if unknown:
+        _bad("rights_check champs inconnus : " + ", ".join(unknown))
+    if rc.get("purpose", "publication") not in (
+            "publication", "export", "internal"):
+        _bad("rights_check.purpose : publication/export/internal.")
+    for key in ("commercial", "require_licence"):
+        if key in rc and not isinstance(rc[key], bool):
+            _bad(f"rights_check.{key} : booléen requis.")
+    for key in ("territory", "language"):
+        if key in rc and (not isinstance(rc[key], str)
+                          or not re.fullmatch(r"[A-Za-z-]{2,8}",
+                                              rc[key])):
+            _bad(f"rights_check.{key} : code court requis.")
+    if "at_date" in rc:
+        try:
+            time.strptime(rc["at_date"], "%Y-%m-%d")
+        except (ValueError, TypeError):
+            _bad("rights_check.at_date : date ISO AAAA-MM-JJ requise.")
+
+
+def _rights_gate(root, args):
+    """1285/1286/1287 : registre licences + droits + autorisation.
+
+    Source réelle : assets du bundle (rights de preuve §2 +
+    licence_policy structurée optionnelle {expires_at, territories,
+    commercial_allowed, purposes, languages, derivative_allowed}).
+    Sans politique structurée, les risques licence connus
+    (NC/ND/SA/restricted via core.rights.risk_flags) bloquent
+    l'usage commercial/dérivé ; licence absente bloque si
+    require_licence (défaut vrai en publication). Aucun envoi.
+    """
+    from yourcut.core.rights import risk_flags
+    rc = args["rights_check"]
+    purpose = rc.get("purpose") or "publication"
+    commercial = bool(rc.get("commercial"))
+    territory = (rc.get("territory") or "worldwide").upper()
+    language = (rc.get("language") or "").lower() or None
+    at_date = rc.get("at_date") or time.strftime("%Y-%m-%d")
+    require = rc.get("require_licence")
+    if require is None:
+        require = purpose == "publication"
+    doc = _bundle_doc_only(root, args["project_id"])
+    assets = [a for a in doc.get("assets") or []
+              if isinstance(a, dict)]
+    if args.get("asset_id"):
+        assets = [a for a in assets if a.get("id") == args["asset_id"]]
+    registry, blockers, warnings = [], [], []
+    for asset in assets:
+        rights = asset.get("rights") or {}
+        policy = asset.get("licence_policy") or {}
+        licence = rights.get("licence") or asset.get("licence")
+        flags = risk_flags(rights) if rights else []
+        entry = {"asset_id": asset.get("id"),
+                 "kind": asset.get("kind"), "licence": licence,
+                 "source": rights.get("source"),
+                 "author": rights.get("author"),
+                 "attribution_required": bool(
+                     rights.get("attribution_required")),
+                 "expires_at": policy.get("expires_at"),
+                 "territories": policy.get("territories"),
+                 "commercial_allowed": policy.get(
+                     "commercial_allowed"),
+                 "risk_flags": flags}
+        registry.append(entry)
+
+        def block(code, detail):
+            blockers.append({"asset_id": asset.get("id"),
+                             "code": code, "detail_fr": detail})
+
+        if require and not licence:
+            block("licence_missing",
+                  "Aucune licence enregistrée pour cet asset.")
+        if policy.get("expires_at") and \
+                str(policy["expires_at"]) < at_date:
+            block("licence_expired",
+                  f"Licence expirée le {policy['expires_at']} "
+                  f"(évaluée au {at_date}).")
+        elif policy.get("expires_at"):
+            warnings.append({"asset_id": asset.get("id"),
+                             "code": "licence_expiry_known",
+                             "detail_fr": "Expiration "
+                             f"{policy['expires_at']}."})
+        territories = policy.get("territories")
+        if territories and territory not in (
+                [str(t).upper() for t in territories]
+                + ["WORLDWIDE"]) and "WORLDWIDE" not in [
+                    str(t).upper() for t in territories]:
+            block("territory_not_allowed",
+                  f"Territoire {territory} hors licence "
+                  f"{territories}.")
+        purposes = policy.get("purposes")
+        if purposes and purpose not in purposes:
+            block("purpose_not_allowed",
+                  f"Usage {purpose} hors licence {purposes}.")
+        languages = policy.get("languages")
+        if languages and language and language not in [
+                str(x).lower() for x in languages]:
+            block("language_not_allowed",
+                  f"Langue {language} hors licence {languages}.")
+        if commercial:
+            if policy.get("commercial_allowed") is False:
+                block("commercial_not_allowed",
+                      "Usage commercial interdit par la licence.")
+            elif "non_commercial" in flags:
+                block("commercial_not_allowed",
+                      "Licence non commerciale (NC).")
+        if purpose in ("publication", "export") and \
+                policy.get("derivative_allowed") is False:
+            block("derivative_not_allowed",
+                  "Œuvre dérivée interdite par la licence.")
+        elif purpose in ("publication", "export") and \
+                "no_derivatives" in flags:
+            block("derivative_not_allowed",
+                  "Licence sans dérivés (ND).")
+        if "attribution_missing" in flags:
+            block("attribution_missing",
+                  "Attribution exigée sans crédit enregistré.")
+        if "share_alike" in flags or "restricted" in flags:
+            warnings.append({"asset_id": asset.get("id"),
+                             "code": "licence_risk",
+                             "detail_fr": f"Risques licence : "
+                                          f"{flags}."})
+    return {
+        "licence_registry": registry,
+        "usage_rights": {"purpose": purpose,
+                         "commercial": commercial,
+                         "territory": territory,
+                         "language": language, "at_date": at_date,
+                         "allowed": not blockers,
+                         "blockers": blockers, "warnings": warnings},
+        "publication_authorization": {
+            "authorized": not blockers,
+            "requires_human_approval": True,
+            "blockers": blockers,
+            "note_fr": "Porte locale avant publication : "
+                       "authorized=false bloque ; même autorisée, "
+                       "la publication réelle exige l'approbation "
+                       "humaine liée au hash (publish_create) et "
+                       "aucun envoi n'est fait ici."}}
+
+
+def _provider_check(root, family):
+    """1304/1305/1310/1312 : état local honnête, aucun appel externe."""
+    if family == "voice":
+        model_dir = os.environ.get("YOURCUT_KOKORO_MODEL_DIR", "")
+        local = bool(model_dir and Path(model_dir).is_dir())
+        return {"family": family, "local_engine": "kokoro",
+                "local_provisioned": local,
+                "external_provider_connected": False,
+                "external_call_made": False,
+                "note_fr": "Voix locale Kokoro "
+                           + ("provisionnée." if local else
+                              "non provisionnée sur cet appareil "
+                              "(YOURCUT_KOKORO_MODEL_DIR absent).")
+                           + " Aucun fournisseur voix externe "
+                             "branché (BYOK non configuré) ; "
+                             "clonage seulement sous consentement "
+                             "signé local."}
+    if family == "transcription":
+        model_dir = os.environ.get("YOURCUT_CAPTIONS_MODEL_DIR", "")
+        local = bool(model_dir and Path(model_dir).is_dir())
+        return {"family": family, "local_engine": "faster-whisper",
+                "local_provisioned": local,
+                "external_provider_connected": False,
+                "external_call_made": False,
+                "note_fr": "Transcription locale faster-whisper "
+                           + ("provisionnée." if local else
+                              "non provisionnée sur cet appareil "
+                              "(YOURCUT_CAPTIONS_MODEL_DIR absent).")
+                           + " Aucun fournisseur externe branché ; "
+                             "aucun audio envoyé."}
+    if family == "publication":
+        return {"family": family, "local_package_available": True,
+                "external_provider_connected": False,
+                "external_call_made": False,
+                "platforms_connected": [],
+                "note_fr": "Publication : paquet local approuvé "
+                           "seulement (publish_create, "
+                           "published=false) ; aucune plateforme "
+                           "connectée, aucun compte contacté."}
+    return {"family": family, "local_store": True,
+            "external_provider_connected": False,
+            "external_call_made": False,
+            "note_fr": "Collaboration : magasin local par projet "
+                       "(membres/commentaires/revues/liens locaux "
+                       "sans URL publique) ; aucun outil externe "
+                       "branché."}
 
 def _stock_search(root, args):
+    if args["kind"] in ("sfx", "ambiance", "music"):
+        from yourcut.core.wave32 import search_sounds
+        results = search_sounds(
+            args["query"], kind=args["kind"])[
+            :int(args.get("limit") or 10)]
+        return {"query": args["query"], "kind": args["kind"],
+                "source": "local_library", "results": results,
+                "total": len(results), "errors": []}
     from yourcut.stock.clients import StockError
     from yourcut.stock.service import search_stock
     try:
@@ -855,6 +2818,44 @@ def _stock_search(root, args):
 
 
 def _stock_import(root, args):
+    if args.get("source") == "local_library":
+        # Lot wave32 (542) : synthèse locale du son choisi,
+        # dépôt confiné réel (probe/décodage), puis asset_import.
+        import tempfile
+        from yourcut.core.wave32 import (
+            SOUND_LIBRARY, synthesize_sound)
+        entry = next((e for e in SOUND_LIBRARY
+                      if e["id"] == args["source_id"]), None)
+        if entry is None:
+            raise ExtraToolError(
+                "sound_not_found",
+                f"Son local inconnu : {args['source_id']} "
+                "(voir stock_search kind=sfx/ambiance/music).")
+        if args["kind"] != "audio":
+            raise ExtraToolError(
+                "invalid_argument",
+                "local_library : kind=audio requis.")
+        from yourcut.mcp.asset_import import (
+            AssetImportError, deposit)
+        data = synthesize_sound(entry)
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                wav_path = Path(tmp) / f"{entry['id']}.wav"
+                wav_path.write_bytes(data)
+                deposited = deposit(
+                    root, args["project_id"], wav_path,
+                    kind="audio")
+        except AssetImportError as exc:
+            raise ExtraToolError(exc.code, exc.message_fr) from None
+        return {"source": "local_library",
+                "sound_id": entry["id"], "name": entry["name"],
+                "licence": "local-generated",
+                "duration_s": entry["duration_s"],
+                "asset_id": deposited["asset_id"],
+                "sha256": deposited["sha256"],
+                "kind": "audio",
+                "next_fr": "Enregistrer dans le projet via "
+                           "yourcut.asset_import approuvé."}
     from yourcut.stock.clients import StockError
     from yourcut.stock.service import import_stock
     try:
@@ -876,6 +2877,1020 @@ def _source_catalog(root, args):
                             usable_only=bool(args.get("usable_only")))
     except ValueError as exc:
         raise ExtraToolError("invalid_argument", str(exc)) from None
+
+
+# --- lot21 automatisation : magasin + logique typée -------------------------
+
+def _bad(message):
+    raise ExtraToolError("invalid_argument", message)
+
+
+def _validate_automation(name, args):
+    if name == "yourcut.shortcuts_validate":
+        bindings = args.get("bindings")
+        if not isinstance(bindings, list) or not 1 <= len(bindings) <= 100:
+            _bad("bindings : liste de 1 à 100 raccourcis.")
+        for b in bindings:
+            if not isinstance(b, dict) or set(b) != {"command_id",
+                                                     "shortcut"}:
+                _bad("Chaque binding = {command_id, shortcut}.")
+            if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.\-]{0,127}",
+                                str(b["command_id"])):
+                _bad(f"command_id invalide : {b['command_id']!r}")
+            if not isinstance(b["shortcut"], str) or \
+                    not b["shortcut"].strip() or len(b["shortcut"]) > 64:
+                _bad("shortcut : chaîne courte non vide.")
+        reserved = args.get("reserved") or []
+        if not isinstance(reserved, list) or not all(
+                isinstance(r, str) and r.strip() for r in reserved):
+            _bad("reserved : liste de raccourcis réservés.")
+    elif name == "yourcut.automation_organize_plan":
+        ids = args.get("asset_ids")
+        if ids is not None and (not isinstance(ids, list) or not all(
+                isinstance(i, str) and i for i in ids)):
+            _bad("asset_ids : liste d'identifiants.")
+    elif name == "yourcut.automation_backup_policy":
+        if not isinstance(args.get("interval_s"), int) or isinstance(
+                args.get("interval_s"), bool) or not (
+                60 <= args["interval_s"] <= 604800):
+            _bad("interval_s : 60 à 604800 secondes.")
+        for s in args.get("snapshots") or []:
+            if not isinstance(s, dict) or not s.get("snapshot_id") or \
+                    not isinstance(s.get("created_at"), int):
+                _bad("snapshots : {snapshot_id, created_at, named?}.")
+    elif name == "yourcut.automation_recurring_create":
+        if args.get("action") not in _AUTO_ACTIONS:
+            _bad(f"action hors liste blanche : {args.get('action')!r}")
+        if not isinstance(args.get("interval_s"), int) or not (
+                60 <= args["interval_s"] <= 2592000):
+            _bad("interval_s : 60 à 2592000 secondes.")
+    elif name == "yourcut.automation_trigger_create":
+        if args.get("event") not in _AUTO_EVENTS:
+            _bad(f"event inconnu : {args.get('event')!r}")
+        if args.get("action") not in _AUTO_ACTIONS:
+            _bad(f"action hors liste blanche : {args.get('action')!r}")
+        cond = args.get("conditions") or {}
+        if not isinstance(cond, dict) or not all(
+                isinstance(v, (str, int, bool)) for v in cond.values()):
+            _bad("conditions : valeurs simples seulement.")
+    elif name == "yourcut.automation_workflow_validate":
+        steps = args.get("steps")
+        if not isinstance(steps, list) or not 1 <= len(steps) <= 50:
+            _bad("steps : liste de 1 à 50 étapes.")
+        for s in steps:
+            if not isinstance(s, dict) or not s.get("step_id") or \
+                    s.get("action") not in _AUTO_ACTIONS:
+                _bad("Chaque étape = {step_id, action en liste "
+                     "blanche, depends_on?}.")
+            deps = s.get("depends_on") or []
+            if not isinstance(deps, list) or not all(
+                    isinstance(d, str) for d in deps):
+                _bad("depends_on : liste de step_id.")
+
+
+def _auto_store_path(root):
+    return Path(root) / ".yourcut-automation.json"
+
+
+def _auto(root, args, fn):
+    with _LOCK:
+        path = _auto_store_path(root)
+        store = {"projects": {}}
+        if path.is_file():
+            try:
+                store = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                raise ExtraToolError(
+                    "automation_store_corrupt",
+                    "Magasin automatisation illisible ; rien modifié."
+                ) from None
+            if not isinstance(store.get("projects"), dict):
+                raise ExtraToolError("automation_store_corrupt",
+                                     "Magasin automatisation invalide.")
+        entry = store["projects"].setdefault(args["project_id"], {
+            "shortcuts": [], "organize_plans": [], "backup_policy": None,
+            "recurring": [], "triggers": [], "workflows": [], "log": []})
+        result = fn(entry)
+        tmp = path.with_suffix(".tmp")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp.write_text(json.dumps(store, ensure_ascii=False, indent=1),
+                       encoding="utf-8")
+        os.replace(tmp, path)
+        return result
+
+
+def _auto_log(entry, tool, status, detail):
+    entry["log"].append({
+        "seq": len(entry["log"]) + 1, "tool": tool, "status": status,
+        "at": _now(), "detail": detail})
+
+
+# ---------------------------------------------------------------------------
+# Lot 12 texte/couleur/audio (420, 479, 480, 482, 484, 491)
+# Persistance dans le bundle du projet (yourcut.json, révision +1,
+# historique), jamais un magasin séparé : préréglages texte, suivi de
+# correction (params rendus par effect_render), versions d'étalonnage,
+# prises d'enregistrement (WAV sous media/recordings/, asset + clip),
+# mesures de synchronisation A/V. Micro absent = refus honnête.
+# ---------------------------------------------------------------------------
+
+_TICKS_PER_MS = 254_016_000_000 // 1000
+_TEXT_STYLE_FIELDS = (
+    "position", "template", "reveal", "reveal_frames", "opacity",
+    "pop_frames", "pop_scale", "pop_overshoot", "pop_easing",
+    "letter_spacing_px", "text_align", "text_color",
+    "stroke_width_px", "shadow_depth_px", "glow_strength",
+    "font_family", "font_size_px", "font_weight", "line_spacing_px",
+    "text_gradient", "reflection_strength")
+_WAVE12_WRITE_TOOLS = frozenset({
+    "yourcut.text_preset_save", "yourcut.color_correction_track",
+    "yourcut.color_grade_versions", "yourcut.audio_voice_record",
+    "yourcut.audio_multitrack_record", "yourcut.audio_video_sync"})
+_WAVE12_TOOLS = _WAVE12_WRITE_TOOLS | {
+    "yourcut.text_preset_list", "yourcut.color_grade_version_list"}
+
+
+def _find_bundle(root, project_id):
+    """(dossier bundle, doc) du projet, aucun chemin exposé.
+    Intégration wave08/w12 : un seul corps, deux vues."""
+    root = Path(root)
+    candidates = [root] if (root / "yourcut.json").is_file() else [
+        c for c in sorted(root.iterdir())
+        if c.is_dir() and (c / "yourcut.json").is_file()
+    ] if root.is_dir() else []
+    for bundle in candidates:
+        try:
+            doc = json.loads((bundle / "yourcut.json").read_text(
+                encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if doc.get("project_id") == project_id or \
+                bundle.name == project_id:
+            return bundle, doc
+    raise ExtraToolError(
+        "project_not_found",
+        f"Projet introuvable sur l'appareil : {project_id}. "
+        "Vérifie project_id via yourcut.project_list.")
+
+
+def _bundle_doc(root: Path, project_id: str):
+    return _find_bundle(root, project_id)
+
+
+def _bundle_doc_only(root, project_id):
+    return _find_bundle(root, project_id)[1]
+
+
+def _shortcuts_validate(root, args):
+    norm = lambda s: "+".join(p.strip().lower()
+                               for p in s.split("+") if p.strip())
+
+    def fn(entry):
+        seen = {norm(r): "<reserved>"
+                for r in args.get("reserved") or []}
+        conflicts = []
+        for b in args["bindings"]:
+            key = norm(b["shortcut"])
+            if key in seen:
+                conflicts.append({"shortcut": key, "commands": [
+                    seen[key], b["command_id"]]})
+            else:
+                seen[key] = b["command_id"]
+        ok = not conflicts
+        if ok:
+            entry["shortcuts"] = [
+                {"command_id": b["command_id"],
+                 "shortcut": norm(b["shortcut"])}
+                for b in args["bindings"]]
+        _auto_log(entry, "yourcut.shortcuts_validate",
+                  "committed" if ok else "aborted",
+                  {"bindings": len(args["bindings"]),
+                   "conflicts": len(conflicts)})
+        return {"project_id": args["project_id"], "ok": ok,
+                "conflicts": conflicts, "persisted": ok,
+                "shortcuts": entry["shortcuts"]}
+    return _auto(root, args, fn)
+
+
+def _organize_plan(root, args):
+    doc = _bundle_doc_only(root, args["project_id"])
+    wanted = set(args["asset_ids"]) if args.get("asset_ids") else None
+    plan = []
+    for asset in doc.get("assets") or []:
+        aid = asset.get("id") or asset.get("asset_id")
+        if not aid or (wanted is not None and aid not in wanted):
+            continue
+        kind = re.sub(r"[^a-z0-9_-]", "",
+                      str(asset.get("kind", "autre")).lower()) or "autre"
+        month = str(asset.get("created_month", "sans-date"))
+        if not re.fullmatch(r"(\d{4}-\d{2}|sans-date)", month):
+            month = "sans-date"
+        target = f"{kind}/{month}"
+        current = (asset.get("organization") or {}).get("folder")
+        plan.append({"asset_id": aid, "target_folder": target,
+                     "current_folder": current,
+                     "needs_move": current != target})
+    plan.sort(key=lambda p: (p["target_folder"], p["asset_id"]))
+
+    def fn(entry):
+        record = {"plan_id": _new_id("organize"), "created_at": _now(),
+                  "plan": plan, "applied": False}
+        entry["organize_plans"].append(record)
+        _auto_log(entry, "yourcut.automation_organize_plan",
+                  "committed", {"plan_id": record["plan_id"],
+                                "assets": len(plan)})
+        return {"project_id": args["project_id"], **record,
+                "note_fr": "Plan persisté, aucun déplacement appliqué : "
+                           "appliquer via yourcut.media_organize."}
+    return _auto(root, args, fn)
+
+
+def _backup_policy(root, args):
+    keep_last = int(args.get("keep_last", 5))
+    keep_named = args.get("keep_named", True)
+    ordered = sorted(args.get("snapshots") or [],
+                     key=lambda s: s["created_at"], reverse=True)
+    keep, drop = [], []
+    for i, s in enumerate(ordered):
+        (keep if i < keep_last or (keep_named and s.get("named"))
+         else drop).append(s["snapshot_id"])
+
+    def fn(entry):
+        policy = {"interval_s": args["interval_s"],
+                  "keep_last": keep_last, "keep_named": bool(keep_named),
+                  "retention": {"keep": keep, "drop_candidates": drop,
+                                "approval_required": bool(drop)},
+                  "updated_at": _now()}
+        entry["backup_policy"] = policy
+        _auto_log(entry, "yourcut.automation_backup_policy",
+                  "committed", {"interval_s": policy["interval_s"],
+                                "drop_candidates": len(drop)})
+        return {"project_id": args["project_id"], **policy,
+                "note_fr": "Politique persistée ; aucune suppression "
+                           "effectuée."}
+    return _auto(root, args, fn)
+
+
+def _recurring_create(root, args):
+    start = int(args.get("start_epoch") or _now())
+
+    def fn(entry):
+        task = {"recurring_id": _new_id("recurring"),
+                "name": args["name"], "action": args["action"],
+                "interval_s": args["interval_s"], "start_epoch": start,
+                "next_runs": [start + args["interval_s"] * (i + 1)
+                              for i in range(3)],
+                "approval_required_before_run": True,
+                "created_at": _now()}
+        entry["recurring"].append(task)
+        _auto_log(entry, "yourcut.automation_recurring_create",
+                  "committed", {"recurring_id": task["recurring_id"]})
+        return {"project_id": args["project_id"], **task}
+    return _auto(root, args, fn)
+
+
+def _trigger_create(root, args):
+    conditions = args.get("conditions") or {}
+    sample = args.get("sample_event")
+    matched = None
+    if isinstance(sample, dict):
+        matched = sample.get("type") == args["event"] and all(
+            sample.get(k) == v for k, v in conditions.items())
+
+    def fn(entry):
+        trigger = {"trigger_id": _new_id("trigger"),
+                   "event": args["event"], "action": args["action"],
+                   "conditions": conditions,
+                   "approval_required_before_run": True,
+                   "created_at": _now()}
+        entry["triggers"].append(trigger)
+        _auto_log(entry, "yourcut.automation_trigger_create",
+                  "committed", {"trigger_id": trigger["trigger_id"],
+                                "sample_matched": matched})
+        return {"project_id": args["project_id"], **trigger,
+                "sample_matched": matched}
+    return _auto(root, args, fn)
+
+
+def _workflow_validate(root, args):
+    steps = args["steps"]
+    ids = [s["step_id"] for s in steps]
+    errors = []
+    if len(set(ids)) != len(ids):
+        errors.append("step_id en double")
+    known = set(ids)
+    for s in steps:
+        unknown = sorted(set(s.get("depends_on") or []) - known)
+        if unknown:
+            errors.append(f"dépendances inconnues: {unknown}")
+    order, done, pending = [], set(), list(steps)
+    while pending and not errors:
+        ready = sorted([s for s in pending
+                        if set(s.get("depends_on") or []) <= done],
+                       key=lambda s: s["step_id"])
+        if not ready:
+            errors.append("cycle dans le workflow")
+            break
+        for s in ready:
+            order.append(s["step_id"])
+            done.add(s["step_id"])
+            pending.remove(s)
+
+    def fn(entry):
+        valid = not errors
+        workflow_id = None
+        if valid:
+            workflow_id = _new_id("workflow")
+            entry["workflows"].append({
+                "workflow_id": workflow_id, "name": args["name"],
+                "steps": steps, "order": order, "created_at": _now()})
+        _auto_log(entry, "yourcut.automation_workflow_validate",
+                  "committed" if valid else "aborted",
+                  {"workflow_id": workflow_id, "errors": errors})
+        return {"project_id": args["project_id"], "valid": valid,
+                "errors": errors, "order": order if valid else [],
+                "workflow_id": workflow_id, "persisted": valid}
+    return _auto(root, args, fn)
+
+
+def _automation_log_list(root, args):
+    def fn(entry):
+        items = list(entry["log"])
+        if args.get("tool"):
+            items = [e for e in items if e["tool"] == args["tool"]]
+        if args.get("status"):
+            items = [e for e in items if e["status"] == args["status"]]
+        limit = int(args.get("limit") or 50)
+        by_status, by_tool = {}, {}
+        for e in entry["log"]:
+            by_status[e["status"]] = by_status.get(e["status"], 0) + 1
+            by_tool[e["tool"]] = by_tool.get(e["tool"], 0) + 1
+        return {"project_id": args["project_id"],
+                "entries": items[-limit:], "total": len(items),
+                "summary": {"total": len(entry["log"]),
+                            "by_status": by_status,
+                            "by_tool": dict(sorted(by_tool.items()))}}
+    return _auto(root, args, fn)
+
+
+def _save_bundle_doc(bundle: Path, doc: dict, label: str) -> int:
+    revision = doc.get("revision")
+    new_revision = revision + 1 if isinstance(revision, int) \
+        and not isinstance(revision, bool) else revision
+    doc["revision"] = new_revision
+    history = doc.get("history")
+    if isinstance(history, dict):
+        operations = history.get("operations")
+        if not isinstance(operations, list):
+            operations = []
+            history["operations"] = operations
+        operations.append({
+            "id": f"op_wave12_{new_revision}",
+            "revision_after": new_revision, "label": label,
+            "created_at": _now()})
+    path = bundle / "yourcut.json"
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(doc, ensure_ascii=False, indent=1),
+                   encoding="utf-8")
+    os.replace(tmp, path)
+    return new_revision
+
+
+def _wave12_mutate(root, args, label, fn):
+    """Écriture bundle sous verrou, révision revérifiée à l'exécution."""
+    with _LOCK:
+        bundle, doc = _bundle_doc(Path(root), args["project_id"])
+        if args.get("expected_revision") != doc.get("revision"):
+            raise ExtraToolError(
+                "revision_conflict",
+                "Le projet a changé depuis la demande : relis "
+                "(yourcut.project_get) puis réessaie.")
+        result = fn(bundle, doc)
+        result["revision"] = _save_bundle_doc(bundle, doc, label)
+        result.setdefault("project_id", args["project_id"])
+        return result
+
+
+def _clips(doc):
+    out = []
+    for timeline in doc.get("timelines") or []:
+        if isinstance(timeline, dict):
+            out.extend(c for c in timeline.get("clips") or []
+                       if isinstance(c, dict))
+    return out
+
+
+def _find_clip(doc, clip_id):
+    clip = next((c for c in _clips(doc) if c.get("id") == clip_id),
+                None)
+    if clip is None:
+        raise ExtraToolError("clip_not_found",
+                             f"Clip introuvable : {clip_id}.")
+    return clip
+
+
+def _find_asset(doc, asset_id):
+    asset = next((a for a in doc.get("assets") or []
+                  if isinstance(a, dict) and a.get("id") == asset_id),
+                 None)
+    if asset is None:
+        raise ExtraToolError("asset_not_found",
+                             f"Média introuvable : {asset_id}.")
+    return asset
+
+
+def _num(args, key, lo, hi, default=None):
+    value = args.get(key, default)
+    if isinstance(value, bool) or not isinstance(value, (int, float)) \
+            or not lo <= float(value) <= hi:
+        raise ExtraToolError(
+            "invalid_argument",
+            f"{key} : nombre entre {lo} et {hi} requis.")
+    return float(value)
+
+
+def _int(args, key, lo, hi, default=None):
+    value = args.get(key, default)
+    if isinstance(value, bool) or not isinstance(value, int) \
+            or not lo <= value <= hi:
+        raise ExtraToolError(
+            "invalid_argument",
+            f"{key} : entier entre {lo} et {hi} requis.")
+    return value
+
+
+def _microphone_available() -> bool:
+    snd = Path("/dev/snd")
+    return snd.is_dir() and any(
+        p.name.startswith("pcmC") and p.name.endswith("c")
+        for p in snd.iterdir())
+
+
+def _require_microphone(source: str) -> None:
+    if source == "microphone" and not _microphone_available():
+        raise ExtraToolError(
+            "microphone_unavailable",
+            "Aucun microphone réel détecté sur cet appareil "
+            "(/dev/snd absent ou sans entrée capture) : "
+            "enregistrement refusé, rien n'a été inventé. "
+            "source=synthetic prouve le pipeline avec une prise "
+            "de test étiquetée.")
+
+
+def _validate_wave12(root: Path, name: str, args: Mapping) -> dict:
+    """Validation métier complète avant demande d'approbation."""
+    bundle, doc = _bundle_doc(Path(root), str(args["project_id"]))
+    if name in _WAVE12_WRITE_TOOLS and \
+            args.get("expected_revision") != doc.get("revision"):
+        raise ExtraToolError(
+            "revision_conflict",
+            f"Révision attendue {args.get('expected_revision')}, "
+            f"révision actuelle {doc.get('revision')} : relis le "
+            "projet (yourcut.project_get) puis réessaie.")
+    if name == "yourcut.text_preset_save":
+        if args["action"] == "save":
+            if not args.get("text_id"):
+                raise ExtraToolError(
+                    "invalid_argument",
+                    "text_id requis pour action=save (titre source).")
+            if not any(isinstance(t, dict)
+                       and t.get("id") == args["text_id"]
+                       for t in doc.get("texts") or []):
+                raise ExtraToolError(
+                    "text_not_found",
+                    f"Titre introuvable : {args['text_id']}.")
+        elif args["action"] in ("apply", "delete"):
+            if not any(isinstance(p, dict)
+                       and p.get("id") == args["preset_id"]
+                       for p in doc.get("text_presets") or []):
+                raise ExtraToolError(
+                    "preset_not_found",
+                    f"Préréglage texte introuvable : "
+                    f"{args['preset_id']} (voir "
+                    "yourcut.text_preset_list).")
+            if args["action"] == "apply":
+                if not args.get("text_id"):
+                    raise ExtraToolError(
+                        "invalid_argument",
+                        "text_id requis pour action=apply (titre "
+                        "cible, créé si text+track_id+start_ms+"
+                        "end_ms sont fournis).")
+                exists = any(isinstance(t, dict)
+                             and t.get("id") == args["text_id"]
+                             for t in doc.get("texts") or [])
+                if not exists:
+                    if not (args.get("text") and args.get("track_id")
+                            and args.get("start_ms") is not None
+                            and args.get("end_ms") is not None):
+                        raise ExtraToolError(
+                            "invalid_argument",
+                            "Titre cible absent : donne text, "
+                            "track_id, start_ms et end_ms pour le "
+                            "créer avec le style du préréglage.")
+                    if _int(args, "end_ms", 1, 86400000) <= _int(
+                            args, "start_ms", 0, 86400000):
+                        raise ExtraToolError(
+                            "invalid_argument",
+                            "end_ms doit dépasser start_ms.")
+    elif name == "yourcut.color_correction_track":
+        _find_clip(doc, args["clip_id"])
+        for key in ("x_start", "y_start", "x_end", "y_end"):
+            _num(args, key, 0, 1)
+        _num(args, "radius", 0.01, 1, 0.25)
+        _num(args, "strength", 0.01, 1, 0.8)
+        if _int(args, "end_ms", 1, 86400000) <= _int(
+                args, "start_ms", 0, 86400000):
+            raise ExtraToolError(
+                "invalid_argument", "end_ms doit dépasser start_ms.")
+    elif name == "yourcut.color_grade_versions":
+        _find_clip(doc, args["clip_id"])
+        if args["action"] == "restore" and not any(
+                isinstance(v, dict)
+                and v.get("id") == args["version_id"]
+                and v.get("clip_id") == args["clip_id"]
+                for v in doc.get("color_grade_versions") or []):
+            raise ExtraToolError(
+                "version_not_found",
+                f"Version d'étalonnage introuvable pour ce clip : "
+                f"{args['version_id']} (voir "
+                "yourcut.color_grade_version_list).")
+    elif name in ("yourcut.audio_voice_record",
+                  "yourcut.audio_multitrack_record"):
+        _require_microphone(args["source"])
+        _int(args, "duration_ms", 100, 60000)
+        _int(args, "at_ms", 0, 86400000, 0)
+        if name == "yourcut.audio_voice_record":
+            _num(args, "frequency_hz", 60, 400, 140)
+        else:
+            tracks = args.get("tracks")
+            if not isinstance(tracks, list) \
+                    or not 2 <= len(tracks) <= 8:
+                raise ExtraToolError(
+                    "invalid_argument",
+                    "tracks : 2 à 8 pistes armées requises.")
+            seen = set()
+            for track in tracks:
+                if not isinstance(track, dict) \
+                        or not isinstance(track.get("track_id"), str) \
+                        or not re.match(
+                            r"^[A-Za-z0-9][A-Za-z0-9_.\-]{0,127}$",
+                            track["track_id"]):
+                    raise ExtraToolError(
+                        "invalid_argument",
+                        "tracks[].track_id : identifiant requis.")
+                if track["track_id"] in seen:
+                    raise ExtraToolError(
+                        "invalid_argument",
+                        f"Piste armée en double : {track['track_id']}.")
+                seen.add(track["track_id"])
+                if "frequency_hz" in track:
+                    _num(track, "frequency_hz", 40, 2000)
+    elif name == "yourcut.audio_video_sync":
+        _find_asset(doc, args["video_asset_id"])
+        _find_asset(doc, args["audio_asset_id"])
+        _int(args, "max_offset_ms", 100, 10000, 2000)
+        if args.get("apply"):
+            if not args.get("audio_clip_id"):
+                raise ExtraToolError(
+                    "invalid_argument",
+                    "audio_clip_id requis quand apply=true.")
+            _find_clip(doc, args["audio_clip_id"])
+    return {k: v for k, v in args.items()
+            if k != "approval_request_id"}
+
+
+# --- 420 préréglages texte -------------------------------------------------
+
+def _text_preset_save(root, args):
+    def fn(bundle, doc):
+        presets = doc.setdefault("text_presets", [])
+        if not isinstance(presets, list):
+            raise ExtraToolError("bundle_invalid",
+                                 "Section text_presets illisible.")
+        preset_id = args["preset_id"]
+        existing = next((p for p in presets if isinstance(p, dict)
+                         and p.get("id") == preset_id), None)
+        if args["action"] == "delete":
+            presets[:] = [p for p in presets
+                          if not (isinstance(p, dict)
+                                  and p.get("id") == preset_id)]
+            return {"preset_id": preset_id, "deleted": True}
+        if args["action"] == "save":
+            source = next(t for t in doc.get("texts") or []
+                          if isinstance(t, dict)
+                          and t.get("id") == args["text_id"])
+            style = {k: source[k] for k in _TEXT_STYLE_FIELDS
+                     if k in source}
+            style.setdefault("position", "center")
+            entry = {"id": preset_id,
+                     "name": args.get("name") or preset_id,
+                     "style": style, "source_text_id": args["text_id"],
+                     "updated_at": _now()}
+            if existing is not None:
+                existing.update(entry)
+            else:
+                presets.append(entry)
+            return {"preset": entry}
+        # apply
+        style = dict(existing.get("style") or {})
+        texts = doc.setdefault("texts", [])
+        target = next((t for t in texts if isinstance(t, dict)
+                       and t.get("id") == args["text_id"]), None)
+        created = target is None
+        if created:
+            target = {"id": args["text_id"], "track": args["track_id"],
+                      "start_ticks": args["start_ms"] * _TICKS_PER_MS,
+                      "end_ticks": args["end_ms"] * _TICKS_PER_MS,
+                      "text": args["text"]}
+            texts.append(target)
+        for key in _TEXT_STYLE_FIELDS:
+            if key in style:
+                target[key] = style[key]
+            elif key != "position":
+                target.pop(key, None)
+        target.setdefault("position", "center")
+        return {"preset_id": preset_id, "text": target,
+                "created": created,
+                "message_fr": "Style du préréglage posé sur le "
+                              "titre ; rendu par le moteur de titres."}
+    return _wave12_mutate(root, args, "Préréglage texte 420", fn)
+
+
+def _text_preset_list(root, args):
+    _bundle, doc = _bundle_doc(Path(root), args["project_id"])
+    presets = [p for p in doc.get("text_presets") or []
+               if isinstance(p, dict)]
+    limit = int(args.get("limit") or 50)
+    return {"project_id": args["project_id"],
+            "presets": presets[:limit], "total": len(presets)}
+
+
+# --- 479 suivi de correction ----------------------------------------------
+
+def _color_correction_track(root, args):
+    params = {
+        "track_correction_strength": _num(args, "strength", 0.01, 1,
+                                          0.8),
+        "track_correction_radius": _num(args, "radius", 0.01, 1,
+                                        0.25),
+        "track_correction_x_start": float(args["x_start"]),
+        "track_correction_y_start": float(args["y_start"]),
+        "track_correction_x_end": float(args["x_end"]),
+        "track_correction_y_end": float(args["y_end"]),
+        "track_correction_start_ms": int(args["start_ms"]),
+        "track_correction_end_ms": int(args["end_ms"]),
+    }
+
+    def fn(bundle, doc):
+        clip = _find_clip(doc, args["clip_id"])
+        effects = doc.setdefault("effects", [])
+        effect = next((e for e in effects if isinstance(e, dict)
+                       and e.get("id") == args["effect_id"]), None)
+        created = effect is None
+        if created:
+            effect = {"id": args["effect_id"], "clip": args["clip_id"],
+                      "effect": "color", "effect_kind": "color",
+                      "intensity": 0.5, "params": {},
+                      "engine": "yourcut"}
+            effects.append(effect)
+        elif (effect.get("effect_kind") or effect.get("effect")) \
+                != "color" or effect.get("clip") != args["clip_id"]:
+            raise ExtraToolError(
+                "effect_conflict",
+                "effect_id existe déjà pour un autre clip ou un "
+                "autre type d'effet.")
+        merged = dict(effect.get("params") or {})
+        merged.update(params)
+        effect["params"] = merged
+        clip_effects = clip.get("effects")
+        if isinstance(clip_effects, list) and all(
+                isinstance(e, str) for e in clip_effects) \
+                and args["effect_id"] not in clip_effects:
+            clip_effects.append(args["effect_id"])
+        record = {"effect_id": args["effect_id"],
+                  "clip_id": args["clip_id"], "params": params,
+                  "updated_at": _now()}
+        tracks = doc.setdefault("color_correction_tracks", [])
+        tracks[:] = [t for t in tracks if not (
+            isinstance(t, dict)
+            and t.get("effect_id") == args["effect_id"])]
+        tracks.append(record)
+        return {"track": record, "effect_created": created,
+                "message_fr": "Correction suivie posée : centre "
+                              "interpolé au rendu entre début et fin."}
+    return _wave12_mutate(root, args, "Suivi correction 479", fn)
+
+
+# --- 480 versions d'étalonnage ---------------------------------------------
+
+def _grade_effects(doc, clip_id):
+    import copy as _copy
+    return [_copy.deepcopy(e) for e in doc.get("effects") or []
+            if isinstance(e, dict) and e.get("clip") == clip_id
+            and (e.get("effect_kind") or e.get("effect")) == "color"]
+
+
+def _color_grade_versions(root, args):
+    def fn(bundle, doc):
+        clip = _find_clip(doc, args["clip_id"])
+        versions = doc.setdefault("color_grade_versions", [])
+        if args["action"] == "create":
+            snapshot = _grade_effects(doc, args["clip_id"])
+            digest = hashlib.sha256(json.dumps(
+                snapshot, sort_keys=True,
+                ensure_ascii=False).encode()).hexdigest()
+            entry = {"id": args["version_id"],
+                     "clip_id": args["clip_id"],
+                     "label": args.get("label") or args["version_id"],
+                     "created_at": _now(), "sha256": digest,
+                     "effects": snapshot}
+            versions[:] = [v for v in versions if not (
+                isinstance(v, dict)
+                and v.get("id") == args["version_id"]
+                and v.get("clip_id") == args["clip_id"])]
+            versions.append(entry)
+            return {"version": {k: v for k, v in entry.items()
+                                if k != "effects"},
+                    "effects_count": len(snapshot)}
+        entry = next(v for v in versions if isinstance(v, dict)
+                     and v.get("id") == args["version_id"]
+                     and v.get("clip_id") == args["clip_id"])
+        import copy as _copy
+        restored = _copy.deepcopy(entry.get("effects") or [])
+        doc["effects"] = [e for e in doc.get("effects") or []
+                          if not (isinstance(e, dict)
+                                  and e.get("clip") == args["clip_id"]
+                                  and (e.get("effect_kind")
+                                       or e.get("effect"))
+                                  == "color")] + restored
+        clip_effects = clip.get("effects")
+        if isinstance(clip_effects, list) and all(
+                isinstance(e, str) for e in clip_effects):
+            kept = [e for e in clip_effects if e not in {
+                x.get("id") for x in restored}]
+            clip["effects"] = kept + [x["id"] for x in restored
+                                      if x.get("id")]
+        return {"version_id": args["version_id"],
+                "clip_id": args["clip_id"],
+                "sha256": entry.get("sha256"),
+                "effects_count": len(restored),
+                "message_fr": "Étalonnage restauré exactement "
+                              "depuis la version."}
+    return _wave12_mutate(root, args, "Version étalonnage 480", fn)
+
+
+def _color_grade_version_list(root, args):
+    _bundle, doc = _bundle_doc(Path(root), args["project_id"])
+    versions = [{**{k: v for k, v in entry.items() if k != "effects"},
+                 "effects_count": len(entry.get("effects") or [])}
+                for entry in doc.get("color_grade_versions") or []
+                if isinstance(entry, dict)
+                and (not args.get("clip_id")
+                     or entry.get("clip_id") == args["clip_id"])]
+    limit = int(args.get("limit") or 50)
+    return {"project_id": args["project_id"],
+            "versions": versions[:limit], "total": len(versions)}
+
+
+# --- 482/484 enregistrement -------------------------------------------------
+
+def _write_take_wav(path: Path, duration_ms: int, frequency: float,
+                    voice: bool) -> dict:
+    """Prise synthétique étiquetée : WAV PCM 48 kHz mono + QA niveau."""
+    import math
+    import struct
+    import wave as _wave
+    rate = 48000
+    frames = int(rate * duration_ms / 1000)
+    samples = []
+    for i in range(frames):
+        t = i / rate
+        envelope = min(1.0, i / (rate * 0.02),
+                       (frames - i) / (rate * 0.02))
+        if voice:
+            # Formants grossiers + modulation syllabique : audible
+            # comme une voix de test, jamais présentée comme réelle.
+            syllable = 0.55 + 0.45 * math.sin(2 * math.pi * 3.7 * t)
+            value = (math.sin(2 * math.pi * frequency * t)
+                     + 0.5 * math.sin(2 * math.pi * frequency * 2 * t)
+                     + 0.25 * math.sin(
+                         2 * math.pi * frequency * 3.01 * t)) / 1.75
+            value *= syllable
+        else:
+            value = (math.sin(2 * math.pi * frequency * t)
+                     + 0.3 * math.sin(
+                         2 * math.pi * frequency * 2 * t)) / 1.3
+        samples.append(max(-1.0, min(1.0, 0.7 * envelope * value)))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with _wave.open(str(path), "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(rate)
+        wav.writeframes(b"".join(
+            struct.pack("<h", int(s * 32767)) for s in samples))
+    peak = max((abs(s) for s in samples), default=0.0)
+    rms = math.sqrt(sum(s * s for s in samples) / len(samples)) \
+        if samples else 0.0
+    return {"duration_ms": duration_ms, "sample_rate": rate,
+            "channels": 1, "codec": "pcm_s16le",
+            "peak_dbfs": round(20 * math.log10(peak), 2)
+            if peak else None,
+            "rms_dbfs": round(20 * math.log10(rms), 2) if rms else None}
+
+
+def _place_take(bundle, doc, *, track_id, at_ms, duration_ms,
+                frequency, voice, label):
+    take_id = _new_id("take")
+    rel = f"media/recordings/{take_id}.wav"
+    probe = _write_take_wav(bundle / rel, duration_ms, frequency,
+                            voice)
+    asset_id = _new_id("asset")
+    doc.setdefault("assets", []).append({
+        "id": asset_id, "kind": "audio", "name": label,
+        "sha256": hashlib.sha256(
+            (bundle / rel).read_bytes()).hexdigest(),
+        "paths": [rel], "probe": probe})
+    clip_id = _new_id("clip")
+    timelines = doc.get("timelines") or []
+    if not timelines or not isinstance(timelines[0], dict):
+        raise ExtraToolError("timeline_not_found",
+                             "Aucune timeline pour poser la prise.")
+    timelines[0].setdefault("clips", []).append({
+        "id": clip_id, "track": track_id, "asset": asset_id,
+        "start_ticks": at_ms * _TICKS_PER_MS, "source_in_ticks": 0,
+        "duration_ticks": duration_ms * _TICKS_PER_MS,
+        "speed": 1, "effects": [], "gain_db": 0})
+    return {"take_id": take_id, "asset_id": asset_id,
+            "clip_id": clip_id, "track_id": track_id,
+            "at_ms": at_ms, **probe}
+
+
+def _audio_voice_record(root, args):
+    _require_microphone(args["source"])
+
+    def fn(bundle, doc):
+        take = _place_take(
+            bundle, doc, track_id=args.get("track_id") or "A1",
+            at_ms=int(args.get("at_ms") or 0),
+            duration_ms=int(args["duration_ms"]),
+            frequency=_num(args, "frequency_hz", 60, 400, 140),
+            voice=True, label="Prise vocale synthétique (test)")
+        record = {"kind": "voice", "source": args["source"],
+                  "synthetic": True, "created_at": _now(), **take}
+        doc.setdefault("audio_recordings", []).append(record)
+        return {"recording": record,
+                "note_fr": "Prise synthétique étiquetée : pipeline "
+                           "d'enregistrement prouvé (WAV, asset, "
+                           "clip, QA), pas une vraie voix micro."}
+    return _wave12_mutate(root, args, "Enregistrement vocal 482", fn)
+
+
+def _audio_multitrack_record(root, args):
+    _require_microphone(args["source"])
+
+    def fn(bundle, doc):
+        takes = []
+        for index, track in enumerate(args["tracks"]):
+            takes.append(_place_take(
+                bundle, doc, track_id=track["track_id"],
+                at_ms=int(args.get("at_ms") or 0),
+                duration_ms=int(args["duration_ms"]),
+                frequency=float(track.get("frequency_hz")
+                                or (220 * (index + 1))),
+                voice=False,
+                label=f"Prise multipiste synthétique "
+                      f"{track['track_id']}"))
+        durations = {t["duration_ms"] for t in takes}
+        record = {"kind": "multitrack", "source": args["source"],
+                  "synthetic": True, "created_at": _now(),
+                  "takes": takes,
+                  "drift_ms": (max(durations) - min(durations))
+                  if durations else 0}
+        doc.setdefault("audio_recordings", []).append(record)
+        return {"recording": record,
+                "note_fr": "Entrées synthétiques simultanées "
+                           "étiquetées : pipeline multipiste prouvé, "
+                           "pas des entrées micro réelles."}
+    return _wave12_mutate(root, args,
+                          "Enregistrement multipiste 484", fn)
+
+
+# --- 491 synchronisation audio-vidéo ----------------------------------------
+
+def _asset_file(bundle: Path, asset: dict) -> Path:
+    for rel in asset.get("paths") or []:
+        if isinstance(rel, str) and ".." not in Path(rel).parts:
+            candidate = (bundle / rel).resolve()
+            if candidate.is_file() and str(candidate).startswith(
+                    str(bundle.resolve())):
+                return candidate
+    raise ExtraToolError(
+        "asset_file_missing",
+        f"Fichier du média introuvable dans le bundle : "
+        f"{asset.get('id')}.")
+
+
+def _envelope(path: Path) -> list:
+    import math
+    import struct
+    import subprocess
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        raise ExtraToolError(
+            "engine_unavailable",
+            "ffmpeg absent sur cet appareil : synchronisation "
+            "impossible, rien n'a été estimé.")
+    proc = subprocess.run(
+        [ffmpeg, "-v", "error", "-i", str(path), "-map", "0:a:0",
+         "-ac", "1", "-ar", "8000", "-f", "s16le", "-"],
+        capture_output=True, timeout=120)
+    if proc.returncode != 0 or len(proc.stdout) < 1600:
+        raise ExtraToolError(
+            "audio_unreadable",
+            "Piste audio illisible ou trop courte pour mesurer la "
+            "synchronisation.")
+    raw = struct.unpack(f"<{len(proc.stdout) // 2}h",
+                        proc.stdout[:len(proc.stdout) // 2 * 2])
+    window = 80  # 10 ms à 8 kHz
+    env = []
+    for start in range(0, len(raw) - window + 1, window):
+        chunk = raw[start:start + window]
+        env.append(math.sqrt(sum(v * v for v in chunk) / window))
+    mean = sum(env) / len(env)
+    return [v - mean for v in env]
+
+
+def _measure_offset_ms(video_env, audio_env, max_offset_ms):
+    """Lag (ms) tel que audio[t] ≈ vidéo[t-lag], corrélation normée."""
+    import math
+    max_lag = max_offset_ms // 10
+    # Normalisation sur l'énergie totale (pas le recouvrement) :
+    # sinon un petit recouvrement de silence gagne à tort.
+    den = math.sqrt(sum(v * v for v in video_env)
+                    * sum(a * a for a in audio_env))
+    best_lag, best_score = 0, None
+    for lag in range(-max_lag, max_lag + 1):
+        pairs = [(video_env[i], audio_env[i + lag])
+                 for i in range(len(video_env))
+                 if 0 <= i + lag < len(audio_env)]
+        if len(pairs) < 20:
+            continue
+        num = sum(a * b for a, b in pairs)
+        score = num / den if den else 0.0
+        if best_score is None or score > best_score:
+            best_lag, best_score = lag, score
+    return best_lag * 10, round(best_score or 0.0, 4)
+
+
+def _audio_video_sync(root, args):
+    bundle, doc = _bundle_doc(Path(root), args["project_id"])
+    video = _find_asset(doc, args["video_asset_id"])
+    audio = _find_asset(doc, args["audio_asset_id"])
+    offset_ms, score = _measure_offset_ms(
+        _envelope(_asset_file(bundle, video)),
+        _envelope(_asset_file(bundle, audio)),
+        int(args.get("max_offset_ms") or 2000))
+
+    def fn(_bundle, doc2):
+        applied_shift_ms = 0
+        if args.get("apply"):
+            clip = _find_clip(doc2, args["audio_clip_id"])
+            start_ms = int(clip.get("start_ticks") or 0) \
+                // _TICKS_PER_MS
+            new_start = max(0, start_ms - offset_ms)
+            applied_shift_ms = new_start - start_ms
+            clip["start_ticks"] = new_start * _TICKS_PER_MS
+        record = {"video_asset_id": args["video_asset_id"],
+                  "audio_asset_id": args["audio_asset_id"],
+                  "audio_clip_id": args.get("audio_clip_id"),
+                  "offset_ms": offset_ms, "correlation": score,
+                  "applied": bool(args.get("apply")),
+                  "applied_shift_ms": applied_shift_ms,
+                  "created_at": _now()}
+        doc2.setdefault("audio_video_syncs", []).append(record)
+        return {"sync": record,
+                "message_fr": "Décalage mesuré par corrélation "
+                              "d'enveloppes (pas de 10 ms) ; "
+                              "offset_ms > 0 = audio en retard sur "
+                              "la vidéo."}
+    return _wave12_mutate(root, args, "Sync audio-vidéo 491", fn)
+def project_lock_state(root: Path, project_id: str) -> Optional[dict]:
+    """Verrou projet persistant vivant (id 34), ou None.
+
+    Lecture seule du magasin collaboration ; un magasin absent ou
+    illisible ne bloque rien ici (les écritures collab signaleront
+    la corruption), jamais d'invention de verrou.
+    """
+    try:
+        store = _load_store(Path(root))
+    except ExtraToolError:
+        return None
+    entry = store["projects"].get(project_id) or {}
+    lock = (entry.get("locks") or {}).get("project")
+    if isinstance(lock, dict) and lock.get("persistent") \
+            and lock.get("holder_id"):
+        return dict(lock)
+    return None
 
 
 _HANDLERS = {
@@ -904,4 +3919,19 @@ _HANDLERS = {
     "yourcut.stock_search": _stock_search,
     "yourcut.stock_import_create": _stock_import,
     "yourcut.source_catalog_list": _source_catalog,
+    "yourcut.shortcuts_validate": _shortcuts_validate,
+    "yourcut.automation_organize_plan": _organize_plan,
+    "yourcut.automation_backup_policy": _backup_policy,
+    "yourcut.automation_recurring_create": _recurring_create,
+    "yourcut.automation_trigger_create": _trigger_create,
+    "yourcut.automation_workflow_validate": _workflow_validate,
+    "yourcut.automation_log_list": _automation_log_list,
+    "yourcut.text_preset_save": _text_preset_save,
+    "yourcut.text_preset_list": _text_preset_list,
+    "yourcut.color_correction_track": _color_correction_track,
+    "yourcut.color_grade_versions": _color_grade_versions,
+    "yourcut.color_grade_version_list": _color_grade_version_list,
+    "yourcut.audio_voice_record": _audio_voice_record,
+    "yourcut.audio_multitrack_record": _audio_multitrack_record,
+    "yourcut.audio_video_sync": _audio_video_sync,
 }

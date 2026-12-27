@@ -60,8 +60,11 @@ __all__ = [
 ]
 
 #: Catalogue fermé du lot 1 : un seul preset réel côté FFmpeg.
-PRESETS = ("proxy-540p",)
-MODES = ("proxy", "original")
+#: Catalogue fermé adaptatif (986) : trois échelons réels FFmpeg.
+PRESETS = ("proxy-360p", "proxy-540p", "proxy-720p")
+PRESET_DIMS = {"proxy-360p": (640, 360), "proxy-540p": (960, 540),
+               "proxy-720p": (1280, 720)}
+MODES = ("proxy", "original", "hires", "auto")
 _SHA_RE = re.compile(r"^[0-9a-f]{64}$")
 
 
@@ -103,7 +106,9 @@ def _mode(doc: dict) -> str:
     settings = doc.get("settings") if isinstance(
         doc.get("settings"), dict) else {}
     mode = settings.get("proxy_mode")
-    return mode if mode in MODES else "original"
+    # "auto" (988) est résolu à l'écriture, jamais persisté tel quel.
+    return mode if mode in ("proxy", "original", "hires") \
+        else "original"
 
 
 def _original_file(bundle: Path, asset: dict) -> Optional[Path]:
@@ -151,10 +156,50 @@ def _proxy_record(bundle: Path, doc: dict, asset: dict) -> Optional[dict]:
     }
 
 
-def _source_used(doc: dict, record: Optional[dict]) -> tuple[str, Optional[str]]:
-    """Source que la lecture sert : proxy seulement si mode proxy,
-    proxy présent, non périmé et en ligne ; sinon original + raison."""
-    if _mode(doc) != "proxy":
+def _hires_record(bundle: Path, doc: dict,
+                  asset: dict) -> Optional[dict]:
+    """Palier hires (1139) : asset lié par media_organize
+    (media_tiers.hires_asset_id), relu en ligne/hash/dimensions,
+    jamais de chemin. None si aucun lien."""
+    tiers = asset.get("media_tiers") \
+        if isinstance(asset.get("media_tiers"), dict) else {}
+    hires_id = tiers.get("hires_asset_id")
+    if not isinstance(hires_id, str) or not hires_id:
+        return None
+    target = next((a for a in doc.get("assets") or []
+                   if isinstance(a, dict) and a.get("id") == hires_id),
+                  None)
+    if target is None:
+        return {"asset_id": hires_id, "online": False,
+                "hash_verified": False, "missing": True}
+    path = _original_file(bundle, target)
+    sha = str(target.get("sha256") or "").removeprefix("sha256:")
+    probe = target.get("probe") \
+        if isinstance(target.get("probe"), dict) else {}
+    return {
+        "asset_id": hires_id,
+        "sha256": sha or None,
+        "width": probe.get("width"), "height": probe.get("height"),
+        "online": path is not None,
+        "hash_verified": bool(path is not None and sha
+                              and _sha256_file(path) == sha),
+        "missing": False,
+    }
+
+
+def _source_used(doc: dict, record: Optional[dict],
+                 hires: Optional[dict] = None) -> tuple[str, Optional[str]]:
+    """Source que la lecture sert : proxy/hires seulement si le
+    mode le demande et le palier est présent et en ligne (proxy
+    non périmé) ; sinon original + raison typée."""
+    mode = _mode(doc)
+    if mode == "hires":
+        if hires is None:
+            return "original", "hires_missing"
+        if not hires["online"]:
+            return "original", "hires_offline"
+        return "hires", None
+    if mode != "proxy":
         return "original", None
     if record is None:
         return "original", "proxy_missing"
@@ -165,15 +210,140 @@ def _source_used(doc: dict, record: Optional[dict]) -> tuple[str, Optional[str]]
     return "proxy", None
 
 
+def _machine_load() -> dict:
+    """Charge réelle instantanée (loadavg + RAM dispo), sans sommeil."""
+    load1 = None
+    try:
+        load1 = round(os.getloadavg()[0], 2)
+    except (OSError, AttributeError):
+        pass
+    mem_ratio = None
+    try:
+        info = {}
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            key, _, rest = line.partition(":")
+            fields = rest.split()
+            if fields and fields[0].isdigit():
+                info[key] = int(fields[0])
+        if info.get("MemTotal"):
+            mem_ratio = round(
+                info.get("MemAvailable", 0) / info["MemTotal"], 3)
+    except OSError:
+        pass
+    cores = os.cpu_count() or 1
+    return {"load_average_1m": load1, "cores_logical": cores,
+            "load_per_core": round(load1 / cores, 2)
+            if load1 is not None else None,
+            "memory_available_ratio": mem_ratio}
+
+
+def playback_decision(drop_rate=None, frames_measured=None,
+                      machine: Optional[dict] = None) -> dict:
+    """988 : qualité de lecture automatique, seuils déclarés.
+
+    drop_rate = part d'images perdues mesurée par le lecteur sur
+    frames_measured images (>= 60 pour décider, sinon on garde et
+    on le dit). Sans mesure lecteur : charge machine réelle.
+    """
+    machine = machine or _machine_load()
+    if drop_rate is not None:
+        frames = int(frames_measured or 0)
+        if frames < 60:
+            return {"source": "keep", "preset": None,
+                    "reason_fr": f"Mesure trop courte ({frames} "
+                                 "images < 60) : qualité inchangée, "
+                                 "remesurer sur une fenêtre plus "
+                                 "longue.",
+                    "drop_rate": drop_rate,
+                    "frames_measured": frames, "machine": machine}
+        if drop_rate >= 0.15:
+            preset, reason = "proxy-360p", \
+                "≥15 % d'images perdues : descente forte."
+        elif drop_rate >= 0.05:
+            preset, reason = "proxy-540p", \
+                "≥5 % d'images perdues : descente d'un échelon."
+        elif drop_rate < 0.01:
+            return {"source": "original", "preset": None,
+                    "reason_fr": "<1 % d'images perdues : retour "
+                                 "à la pleine qualité.",
+                    "drop_rate": drop_rate,
+                    "frames_measured": frames, "machine": machine}
+        else:
+            return {"source": "keep", "preset": None,
+                    "reason_fr": "Entre 1 % et 5 % d'images "
+                                 "perdues : qualité actuelle "
+                                 "conservée (hystérésis).",
+                    "drop_rate": drop_rate,
+                    "frames_measured": frames, "machine": machine}
+        return {"source": "proxy", "preset": preset,
+                "reason_fr": reason, "drop_rate": drop_rate,
+                "frames_measured": frames, "machine": machine}
+    load = machine.get("load_per_core")
+    mem = machine.get("memory_available_ratio")
+    if (load is not None and load > 0.9) or \
+            (mem is not None and mem < 0.15):
+        return {"source": "proxy", "preset": "proxy-540p",
+                "reason_fr": "Machine chargée (charge/cœur ou RAM "
+                             "disponible mesurés) : lecture proxy.",
+                "drop_rate": None, "frames_measured": None,
+                "machine": machine}
+    return {"source": "original", "preset": None,
+            "reason_fr": "Machine à l'aise (mesurée) : pleine "
+                         "qualité.",
+            "drop_rate": None, "frames_measured": None,
+            "machine": machine}
+
+
+def _adaptive_plan(probe: dict, record, drop_rate,
+                   frames_measured) -> dict:
+    """986 : preset recommandé selon source + décision 988."""
+    height = probe.get("height") or 0
+    decision = playback_decision(drop_rate, frames_measured)
+    if decision["source"] == "proxy":
+        recommended = decision["preset"]
+    elif height and height <= 540:
+        recommended = None  # source déjà légère
+    elif height and height <= 1080:
+        recommended = "proxy-540p"
+    elif height:
+        recommended = "proxy-720p"
+    else:
+        recommended = "proxy-540p"
+    return {"recommended_preset": recommended,
+            "source_height": height or None,
+            "current_proxy_preset": (record or {}).get("preset"),
+            "needs_creation": bool(recommended and not (
+                record and not record["stale"] and record["online"]
+                and record["preset"] == recommended)),
+            "playback_quality": decision,
+            "note_fr": "Plan calculé de la résolution source "
+                       "sondée, de la charge machine mesurée et, "
+                       "si fourni, du taux d'images perdues du "
+                       "lecteur ; créer via asset_proxy_create "
+                       "avec le preset recommandé."}
+
+
 def proxy_status(root: str | Path, project_id: str,
-                 asset_id: str) -> dict[str, Any]:
+                 asset_id: str, drop_rate=None,
+                 frames_measured=None) -> dict[str, Any]:
     """Lecture : état proxy d'un asset, sans aucun chemin."""
     bundle, doc = _bundle(Path(root), project_id)
     asset = _asset(doc, asset_id)
     record = _proxy_record(bundle, doc, asset)
-    used, reason = _source_used(doc, record)
+    hires = _hires_record(bundle, doc, asset)
+    used, reason = _source_used(doc, record, hires)
     probe = asset.get("probe") if isinstance(
         asset.get("probe"), dict) else {}
+    original_path = _original_file(bundle, asset)
+    original_sha = str(asset.get("sha256") or "").removeprefix(
+        "sha256:") or None
+    # Paliers 1137/1138/1139 relus sur disque : original (hash
+    # revérifié), proxy, hires. Export : hires en ligne sinon
+    # original, jamais le proxy ; original hors ligne = dit.
+    export_source = "hires" if hires and hires["online"] \
+        else "original"
+    settings = doc.get("settings") if isinstance(
+        doc.get("settings"), dict) else {}
     return {
         "project_id": project_id,
         "asset_id": asset_id,
@@ -182,15 +352,34 @@ def proxy_status(root: str | Path, project_id: str,
         "source_used": used,
         "source_fallback_reason": reason,
         "proxy": record,
+        "hires": hires,
         "original": {
-            "sha256": str(asset.get("sha256") or "").removeprefix(
-                "sha256:") or None,
+            "sha256": original_sha,
             "width": probe.get("width"),
             "height": probe.get("height"),
-            "online": _original_file(bundle, asset) is not None,
+            "online": original_path is not None,
+            "hash_verified": bool(
+                original_path is not None and original_sha
+                and _sha256_file(original_path) == original_sha),
         },
+        "tiers": {
+            "original": original_path is not None,
+            "proxy": bool(record and record["online"]
+                          and not record["stale"]),
+            "hires": bool(hires and hires["online"]),
+        },
+        "export_source": export_source,
+        "export_blocked_offline": export_source == "original"
+        and original_path is None,
         "presets_disponibles": list(PRESETS),
+        "adaptive_plan": _adaptive_plan(
+            probe, record, drop_rate, frames_measured),
+        "playback_quality_persisted":
+            settings.get("playback_quality"),
         "export_toujours_original": True,
+        "note_fr": "Export jamais depuis le proxy : hires lié en "
+                   "ligne sinon original ; export_blocked_offline "
+                   "dit si l'original est absent du bundle.",
     }
 
 
@@ -199,7 +388,7 @@ def validate_create(root: str | Path,
     """Validation avant demande : rien n'est transcodé ni demandé
     pour un asset non vidéo, hors ligne ou au hash divergent."""
     root = Path(root)
-    preset = params.get("preset", PRESETS[0])
+    preset = params.get("preset", "proxy-540p")
     if preset not in PRESETS:
         raise ProxyError(
             "invalid_argument",
@@ -361,12 +550,14 @@ def execute_create(root: str | Path,
             f"Création du proxy échouée : {exc}") from None
     produced = Path(result.output_path)
     try:
-        if (result.probe.width, result.probe.height) != (960, 540):
+        expected_dims = PRESET_DIMS[clean["preset"]]
+        if (result.probe.width, result.probe.height) != expected_dims:
             raise ProxyError(
                 "engine_failed",
                 "Proxy produit hors dimensions du preset "
                 f"({result.probe.width}x{result.probe.height} "
-                "au lieu de 960x540) : refusé.")
+                f"au lieu de {expected_dims[0]}x"
+                f"{expected_dims[1]}) : refusé.")
         digest = _sha256_file(produced)
         relative = _publish_proxy(bundle, produced, digest)
     finally:
@@ -417,8 +608,31 @@ def validate_toggle(root: str | Path,
         raise ProxyError(
             "invalid_argument",
             f"mode hors catalogue fermé : {mode!r} "
-            "(proxy|original).")
+            "(proxy|original|hires|auto).")
     bundle, doc = _bundle(Path(root), params["project_id"])
+    decision = None
+    if mode == "auto":  # 988 : décision mesurée, puis même garde
+        decision = playback_decision(params.get("drop_rate"),
+                                     params.get("frames_measured"))
+        if decision["source"] == "keep":
+            decision = {**decision, "source": _mode(doc)}
+        mode = decision["source"]
+    if mode == "hires":
+        records = [
+            _hires_record(bundle, doc, a)
+            for a in doc.get("assets") or [] if isinstance(a, dict)]
+        if not any(r and r["online"] for r in records):
+            if any(records):
+                raise ProxyError(
+                    "hires_offline",
+                    "Palier hires lié mais hors ligne : reconnecter "
+                    "le média haute résolution avant de basculer "
+                    "en mode hires. Rien n'est modifié.")
+            raise ProxyError(
+                "hires_missing",
+                "Aucun palier hires lié dans le projet : lier "
+                "d'abord avec media_organize hires_asset_id, "
+                "puis basculer en mode hires. Rien n'est modifié.")
     if mode == "proxy":
         records = [
             _proxy_record(bundle, doc, a)
@@ -441,6 +655,10 @@ def validate_toggle(root: str | Path,
     return {
         "project_id": params["project_id"],
         "mode": mode,
+        "mode_demande": params.get("mode"),
+        "drop_rate": params.get("drop_rate"),
+        "frames_measured": params.get("frames_measured"),
+        "decision": decision,
         "expected_revision": params["expected_revision"],
     }
 
@@ -459,6 +677,18 @@ def execute_toggle(root: str | Path,
         settings = {}
         out["settings"] = settings
     settings["proxy_mode"] = clean["mode"]
+    playback_quality = None
+    if clean.get("mode_demande") == "auto":  # 988 persisté
+        decision = clean.get("decision") or {}
+        playback_quality = {
+            "mode": "auto", "source": clean["mode"],
+            "preset": decision.get("preset"),
+            "drop_rate": clean.get("drop_rate"),
+            "frames_measured": clean.get("frames_measured"),
+            "reason_fr": decision.get("reason_fr"),
+            "machine": decision.get("machine"),
+            "decided_at": datetime.now(timezone.utc).isoformat()}
+        settings["playback_quality"] = playback_quality
     _journal(out, "op_proxy_toggle",
              f"Bascule lecture proxies : {previous} -> "
              f"{clean['mode']}")
@@ -466,7 +696,9 @@ def execute_toggle(root: str | Path,
     return {
         "project_id": clean["project_id"],
         "mode_actif": clean["mode"],
+        "mode_demande": clean.get("mode_demande") or clean["mode"],
         "mode_precedent": previous,
+        "playback_quality": playback_quality,
         "revision": doc.get("revision"),
         "export_toujours_original": True,
         "message_fr": (
@@ -474,6 +706,11 @@ def execute_toggle(root: str | Path,
             "l'export/rendu final reste toujours en pleine "
             "résolution originale."
             if clean["mode"] == "proxy" else
+            "Lecture en mode hires (assets avec palier haute "
+            "résolution lié en ligne, repli original sinon) ; "
+            "l'export part du hires ou de l'original, jamais du "
+            "proxy."
+            if clean["mode"] == "hires" else
             "Lecture revenue aux originaux ; aucun proxy supprimé, "
             "l'export reste en pleine résolution."),
     }

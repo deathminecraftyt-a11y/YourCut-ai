@@ -58,7 +58,13 @@ __all__ = [
     "valider_matrice", "resoudre_alias", "main",
 ]
 
-PLAFOND_DUR = 130
+# Intégration vague50 (2026-12-27) : plafond relevé du nombre exact
+# d'outils ajoutés par les lots fusionnés, aucun outil perdu :
+# 129 + 2 workspace (wave02) + 1 timeline_sync (lot06)
+# + 7 automation (lot21/w08) + 8 wave12 (w12)
+# + 1 transcript (w13) + 1 library_list (w17)
+# + 18 scene3d/DNx (lot18/w18) = 167.
+PLAFOND_DUR = 167
 FORMULE_COEUR = "72 = 38 + 12 + 19 + 1 + 2"
 # Caps hors cœur (jamais dans les 72) : I ≤ 5 (P2-9 asset_scene_list,
 # 2026-12-22, après music + 3 QA P0-3), K ≤ 2,
@@ -88,7 +94,22 @@ BUDGETS_HORS_COEUR = {"i": 5, "k": 2, "collab": 13, "systeme": 2,
                       # Organisation médias + analyse timeline
                       # (2026-12-27, demande Mahmoudi : chaque
                       # fonctionnalité utilisable via le MCP).
-                      "medias": 2}
+                      "medias": 3,
+                      # Espace de travail wave02 (2026-12-27).
+                      "workspace": 2,
+                      # Timeline sync/multicam lot06 (1 outil,
+                      # plafond dur 130 atteint).
+                      "timeline_sync": 1,
+                      # Lot21 automatisation (IDs 1002,1014,
+                      # 1016-1018,1020,1025, extra_tools).
+                      "automation": 7,
+                      # Lot 12 texte/couleur/audio (2026-12-27).
+                      "wave12": 8,
+                      # Transcription/monitoring wave50 lot13
+                      # (2026-12-27) : 1 outil, plafond 130 atteint.
+                      "transcript": 1,
+                      # Scene 3D + DNxHD/DNxHR (lot 18).
+                      "scene3d": 18}
 
 READ = "quantum:yourcut:read"
 WRITE = "quantum:yourcut:write"
@@ -114,6 +135,13 @@ EXCEPTIONS_VERBE = frozenset({
     "asset_proxy_status", "asset_proxy_toggle",
     # Lots médias/timeline 2026-12-27 (noms du plan préparé).
     "media_organize", "timeline_analyze",
+    # Lot21 automatisation : noms du plan matrice gelés tels quels.
+    "shortcuts_validate", "automation_organize_plan",
+    "automation_backup_policy", "automation_workflow_validate",
+    # Lot 12 : noms du plan matrice gelés tels quels.
+    "text_preset_save", "color_correction_track",
+    "color_grade_versions", "audio_voice_record",
+    "audio_multitrack_record", "audio_video_sync",
 })
 
 
@@ -274,6 +302,52 @@ _HORS = [
     # lecture d'analyse (timecode/vides/chevauchements/synchro).
     ("media_organize", "hors_medias", WRITE, "medias-20261227"),
     ("timeline_analyze", "hors_medias", READ, "medias-20261227"),
+    # Espace de travail (2026-12-27, workspace_tools) : état
+    # persistant fenêtres/espaces/panneaux/modes/raccourcis/prefs.
+    ("workspace_get", "hors_workspace", READ, "workspace-wave02"),
+    ("workspace_set", "hors_workspace", WRITE, "workspace-wave02"),
+    # Timeline sync/multicam vague max50 lot06 (IDs 150-162).
+    ("timeline_sync_update", "hors_timeline_sync", WRITE,
+     "timeline-sync-lot06"),
+    # Lot21 automatisation (2026-12-27, extra_tools).
+    ("shortcuts_validate", "hors_automation", WRITE, "lot21"),
+    ("automation_organize_plan", "hors_automation", WRITE, "lot21"),
+    ("automation_backup_policy", "hors_automation", WRITE, "lot21"),
+    ("automation_recurring_create", "hors_automation", WRITE, "lot21"),
+    ("automation_trigger_create", "hors_automation", WRITE, "lot21"),
+    ("automation_workflow_validate", "hors_automation", WRITE, "lot21"),
+    ("automation_log_list", "hors_automation", READ, "lot21"),
+    # Lot 12 texte/couleur/audio (2026-12-27, extra_tools).
+    ("text_preset_save", "hors_wave12", WRITE, "wave12-20261227"),
+    ("text_preset_list", "hors_wave12", READ, "wave12-20261227"),
+    ("color_correction_track", "hors_wave12", WRITE, "wave12-20261227"),
+    ("color_grade_versions", "hors_wave12", WRITE, "wave12-20261227"),
+    ("color_grade_version_list", "hors_wave12", READ, "wave12-20261227"),
+    ("audio_voice_record", "hors_wave12", WRITE, "wave12-20261227"),
+    ("audio_multitrack_record", "hors_wave12", WRITE, "wave12-20261227"),
+    ("audio_video_sync", "hors_wave12", WRITE, "wave12-20261227"),
+    # Transcription/monitoring (wave50 lot13, ids 551/561-563/
+    # 566-568/573) : 1 outil à opérations, transcript_tools.
+    ("transcript_update", "hors_transcript", WRITE, "transcript-wave50-13"),
+    ("library_list", "hors_medias", READ, "bibliotheque-lot17"),
+    ("scene3d_scene_get", "hors_scene3d", READ, "scene3d-lot18"),
+    ("scene3d_rotation_set", "hors_scene3d", WRITE, "scene3d-lot18"),
+    ("scene3d_position_set", "hors_scene3d", WRITE, "scene3d-lot18"),
+    ("scene3d_scale_set", "hors_scene3d", WRITE, "scene3d-lot18"),
+    ("scene3d_material_set", "hors_scene3d", WRITE, "scene3d-lot18"),
+    ("scene3d_texture_set", "hors_scene3d", WRITE, "scene3d-lot18"),
+    ("scene3d_light_set", "hors_scene3d", WRITE, "scene3d-lot18"),
+    ("scene3d_camera_set", "hors_scene3d", WRITE, "scene3d-lot18"),
+    ("scene3d_shadows_set", "hors_scene3d", WRITE, "scene3d-lot18"),
+    ("scene3d_reflections_set", "hors_scene3d", WRITE, "scene3d-lot18"),
+    ("scene3d_dof_set", "hors_scene3d", WRITE, "scene3d-lot18"),
+    ("scene3d_camera_animation_set", "hors_scene3d", WRITE, "scene3d-lot18"),
+    ("scene3d_object_animation_set", "hors_scene3d", WRITE, "scene3d-lot18"),
+    ("scene3d_character_animation_set", "hors_scene3d", WRITE, "scene3d-lot18"),
+    ("scene3d_particles_set", "hors_scene3d", WRITE, "scene3d-lot18"),
+    ("scene3d_render_create", "hors_scene3d", WRITE, "scene3d-lot18"),
+    ("format_dnxhd_export", "hors_scene3d", WRITE, "scene3d-lot18"),
+    ("format_dnxhr_export", "hors_scene3d", WRITE, "scene3d-lot18"),
     ("marketplace_item_list", "hors_k", READ, "K"),
     ("plugin_list", "hors_k", READ, "K"),
     ("system_capability_list", "hors_systeme", READ, "systeme"),
@@ -327,7 +401,24 @@ BRANCHES_HORS_COEUR = frozenset({
     "template_apply", "template_montage_create",
     "export_format_list",
     # Organisation médias + analyse timeline (2026-12-27).
-    "media_organize", "timeline_analyze"})
+    "media_organize", "timeline_analyze",
+    # Espace de travail wave02 (2026-12-27).
+    "workspace_get", "workspace_set",
+    "timeline_sync_update",
+    # Lot21 automatisation (2026-12-27).
+    "shortcuts_validate", "automation_organize_plan",
+    "automation_backup_policy", "automation_recurring_create",
+    "automation_trigger_create", "automation_workflow_validate",
+    "automation_log_list",
+    # Lot 12 texte/couleur/audio (2026-12-27).
+    "text_preset_save", "text_preset_list",
+    "color_correction_track", "color_grade_versions",
+    "color_grade_version_list", "audio_voice_record",
+    "audio_multitrack_record", "audio_video_sync",
+    # Transcription/monitoring wave50 lot13 (transcript_tools).
+    "transcript_update", "library_list",
+    # Scene 3D + DNx (lot 18, 2026-12-27).
+    "scene3d_scene_get", "scene3d_rotation_set", "scene3d_position_set", "scene3d_scale_set", "scene3d_material_set", "scene3d_texture_set", "scene3d_light_set", "scene3d_camera_set", "scene3d_shadows_set", "scene3d_reflections_set", "scene3d_dof_set", "scene3d_camera_animation_set", "scene3d_object_animation_set", "scene3d_character_animation_set", "scene3d_particles_set", "scene3d_render_create", "format_dnxhd_export", "format_dnxhr_export"})
 # Hors-coeur exposes en specs d'action serveur (patron asset_import),
 # pas en specs canoniques registry_tools : parite serveur ci-dessous.
 ACTION_HORS_COEUR = frozenset({
@@ -349,7 +440,24 @@ ACTION_HORS_COEUR = frozenset({
     "template_apply", "template_montage_create",
     "export_format_list",
     # Specs d'action media_tools (pas registry_tools).
-    "media_organize", "timeline_analyze"})
+    "media_organize", "timeline_analyze",
+    # Specs d'action workspace_tools (pas registry_tools).
+    "workspace_get", "workspace_set",
+    "timeline_sync_update",
+    # Specs d'action extra_tools lot21 automatisation.
+    "shortcuts_validate", "automation_organize_plan",
+    "automation_backup_policy", "automation_recurring_create",
+    "automation_trigger_create", "automation_workflow_validate",
+    "automation_log_list",
+    # Specs d'action extra_tools lot 12 (pas registry_tools).
+    "text_preset_save", "text_preset_list",
+    "color_correction_track", "color_grade_versions",
+    "color_grade_version_list", "audio_voice_record",
+    "audio_multitrack_record", "audio_video_sync",
+    # Spec d'action transcript_tools (pas registry_tools).
+    "transcript_update", "library_list",
+    # Scene 3D + DNx (lot 18, 2026-12-27).
+    "scene3d_scene_get", "scene3d_rotation_set", "scene3d_position_set", "scene3d_scale_set", "scene3d_material_set", "scene3d_texture_set", "scene3d_light_set", "scene3d_camera_set", "scene3d_shadows_set", "scene3d_reflections_set", "scene3d_dof_set", "scene3d_camera_animation_set", "scene3d_object_animation_set", "scene3d_character_animation_set", "scene3d_particles_set", "scene3d_render_create", "format_dnxhd_export", "format_dnxhr_export"})
 BRANCHES_CANONIQUES = frozenset({
     "template_list", "preset_list", "qa_catalog_list", "qa_check",
     "qa_file_check", "render_estimate_size", "render_estimate_time",
@@ -495,7 +603,13 @@ def valider_registre(entrees=ENTREES, alias=ALIAS) -> list[str]:
     caps = {"hors_i": 5, "hors_k": 2, "hors_systeme": 2,
             "hors_collab": 13, "hors_audio": 6, "hors_texte": 2,
             "hors_proxy": 3, "hors_multicam": 4, "hors_lottie": 2,
-            "hors_cli": 8, "hors_modes": 10, "hors_medias": 2}
+            "hors_cli": 8, "hors_modes": 10, "hors_medias": 3,
+            "hors_workspace": 2,
+            "hors_timeline_sync": 1,
+            "hors_automation": 7,
+            "hors_wave12": 8,
+            "hors_transcript": 1,
+            "hors_scene3d": 18}
     for zone, cap in caps.items():
         if hors.get(zone, 0) > cap:
             erreurs.append(f"hors_coeur_hors_cap:{zone}={hors[zone]}>{cap}")
@@ -508,7 +622,7 @@ def valider_registre(entrees=ENTREES, alias=ALIAS) -> list[str]:
             erreurs.append(f"scope_invalide:{e.nom}:{e.scope}")
         if e.zone == "base":
             continue  # hérités gelés tels quels
-        if e.nom.endswith("_plan"):
+        if e.nom.endswith("_plan") and e.nom not in EXCEPTIONS_VERBE:
             erreurs.append(f"suffixe_plan_banni:{e.nom}")
         verbe = e.nom.rsplit("_", 1)[-1]
         if verbe not in VERBES and e.nom not in EXCEPTIONS_VERBE:

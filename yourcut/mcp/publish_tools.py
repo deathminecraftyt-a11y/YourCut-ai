@@ -100,6 +100,9 @@ from yourcut.core.licence_guards import (
 
 __all__ = [
     "APPROVAL_SCOPE", "PLATFORM_LIMITS", "PLATFORMS", "TOOL_APPROVAL",
+    "PACKAGE_PLATFORM_LIMITS", "PACKAGE_PLATFORMS",
+    "PLATFORM_PRESETS",
+    "package_platform_limits", "check_package_limits",
     "TOOL_SCOPES", "check_platform_limits", "platform_limits",
     "ConnectorDescriptor", "ConnectorRegistry", "PublishConnector",
     "PublishToolError", "PublishTools", "tool_specs",
@@ -108,7 +111,16 @@ __all__ = [
 #: Scope d'approbation publication : fermé pour la clé appareil
 #: hors-ligne (approval.CLOSED_SCOPES), step-up en ligne requis.
 APPROVAL_SCOPE = "yourcut.publish.approve"
+# Connecteur direct : catalogue historique strict. Lot36
+# (894-900) : le paquet local accepte plus de plateformes
+# (PACKAGE_PLATFORMS, pré-vol prudent) sans ouvrir l'envoi
+# direct, bloqué hors YouTube (limites officielles non
+# vérifiées, voir PLATFORM_LIMITS).
 PLATFORMS = ("youtube", "tiktok", "instagram", "x", "facebook")
+PACKAGE_PLATFORMS = ("youtube", "tiktok", "instagram",
+                     "instagram_reels", "facebook",
+                     "facebook_reels", "x", "linkedin",
+                     "vimeo", "twitch", "other")
 VISIBILITIES = ("private", "unlisted", "public")
 CAPABILITIES = frozenset({"create", "update", "cancel", "metric"})
 
@@ -156,6 +168,169 @@ PLATFORM_LIMITS: Mapping[str, Mapping[str, Any]] = {
         "file_size_max_bytes": None,  # idem : non vérifié
     },
 }
+
+
+#: Lot36 (920) : limites de PRÉ-VOL du paquet local, par
+#: plateforme. Bornes prudentes YourCut pour préparer un paquet
+#: téléversable manuellement — PAS une promesse d'acceptation par
+#: la plateforme (les limites officielles dépendent du compte et
+#: évoluent ; à revérifier avant tout envoi officiel/connecteur).
+#: aspect = largeur/hauteur accepté au pré-vol (avertissement
+#: bloquant seulement hors bornes larges, jamais de recadrage
+#: silencieux). duration/file_size None = non borné au pré-vol.
+def _pkg(title, desc, tags, vis, duration=None, size_mb=None,
+         aspect=(0.25, 4.0)):
+    return {
+        "title_max_chars": title,
+        "description_max_chars": desc,
+        "hashtags_max": tags,
+        "visibilities": vis,
+        "formats": ("mp4", "mov"),
+        "duration_max_s": duration,
+        "file_size_max_bytes": (size_mb * 1024 * 1024
+                                if size_mb else None),
+        "aspect_min": aspect[0], "aspect_max": aspect[1],
+        "source_fr": "bornes prudentes paquet local YourCut, "
+                     "à revérifier contre la doc officielle de "
+                     "la plateforme avant envoi",
+    }
+
+
+PACKAGE_PLATFORM_LIMITS: Mapping[str, Mapping[str, Any]] = {
+    "youtube": _pkg(100, 5000, 15, VISIBILITIES),
+    "tiktok": _pkg(2200, 2200, 30, ("private", "public"),
+                   duration=3600, aspect=(0.4, 1.0)),
+    # 894 Instagram fil : ratio 4:5..1.91:1 au pré-vol.
+    "instagram": _pkg(2200, 2200, 30, ("public",),
+                      duration=3600, aspect=(0.8, 1.91)),
+    "instagram_reels": _pkg(2200, 2200, 30, ("public",),
+                            duration=900, aspect=(0.4, 0.8)),
+    # 896 Facebook / 897 Facebook Reels (vertical).
+    "facebook": _pkg(255, 5000, 30, VISIBILITIES,
+                     duration=14400, aspect=(0.25, 4.0)),
+    "facebook_reels": _pkg(255, 2200, 30, ("public",),
+                           duration=90, aspect=(0.4, 0.8)),
+    # 898 X : titre court, durée prudente compte standard.
+    "x": _pkg(280, 280, 10, ("public",), duration=140,
+              size_mb=512, aspect=(0.25, 4.0)),
+    # 899 LinkedIn.
+    "linkedin": _pkg(200, 3000, 10, ("public", "private"),
+                     duration=1800, size_mb=5120,
+                     aspect=(0.4, 2.4)),
+    # 900 autres plateformes compatibles (paquet générique).
+    "vimeo": _pkg(128, 5000, 20, VISIBILITIES),
+    "twitch": _pkg(140, 5000, 10, ("public", "private"),
+                   aspect=(1.0, 2.4)),
+    "other": _pkg(200, 5000, 30, VISIBILITIES),
+}
+
+#: Preset de livraison recommandé par plateforme (catalogue fermé
+#: existant ; aucun nouveau preset catalogue créé au lot36).
+PLATFORM_PRESETS: Mapping[str, str] = {
+    "youtube": "yourcut-youtube-1080p",
+    "tiktok": "yourcut-tiktok",
+    "instagram": "yourcut-reels",
+    "instagram_reels": "yourcut-reels",
+    "facebook": "yourcut-youtube-1080p",
+    "facebook_reels": "yourcut-reels",
+    "x": "yourcut-youtube-1080p",
+    "linkedin": "yourcut-youtube-1080p",
+    "vimeo": "yourcut-youtube-1080p",
+    "twitch": "yourcut-youtube-1080p",
+    "other": "yourcut-youtube-1080p",
+}
+
+
+def package_platform_limits(platform: str) -> Optional[dict]:
+    limits = PACKAGE_PLATFORM_LIMITS.get(platform)
+    return dict(limits) if limits is not None else None
+
+
+def check_package_limits(params: Mapping[str, Any], *,
+                         duration_s: Any = None,
+                         file_size: Any = None,
+                         width: Any = None,
+                         height: Any = None) -> dict:
+    """Pré-vol paquet local (920) : refus avant approbation.
+
+    Contrôle titre/description/hashtags/visibilité et, quand ils
+    sont mesurés sur l'artefact réel, durée/poids/ratio. Aucune
+    troncature ni recadrage silencieux : l'utilisateur corrige.
+    Retourne le rapport de pré-vol à figer dans le paquet.
+    """
+    platform = params["platform"]
+    limits = package_platform_limits(platform)
+    if limits is None:
+        raise PublishToolError(
+            "platform_limits_unverified",
+            f"Plateforme {platform!r} hors catalogue paquet : "
+            "refusé avant approbation, rien n'est préparé.")
+    checks = []
+
+    def _check(field_name, actual, maximum, label):
+        ok = maximum is None or actual is None \
+            or actual <= maximum
+        checks.append({"field": field_name, "actual": actual,
+                       "max": maximum, "ok": bool(ok)})
+        if not ok:
+            raise PublishToolError(
+                "platform_limit_exceeded",
+                f"Limite paquet {platform} dépassée : {label} "
+                f"{actual} (max {maximum}) : refusé avant "
+                "approbation, aucune troncature silencieuse.")
+
+    _check("title_chars", len(params.get("title") or ""),
+           limits["title_max_chars"], "titre (caractères)")
+    _check("description_chars",
+           len(params.get("description") or ""),
+           limits["description_max_chars"],
+           "description (caractères)")
+    _check("hashtags", len(params.get("hashtags") or []),
+           limits["hashtags_max"], "hashtags")
+    visibility = params.get("visibility") or "private"
+    vis_ok = visibility in limits["visibilities"]
+    checks.append({"field": "visibility", "actual": visibility,
+                   "allowed": list(limits["visibilities"]),
+                   "ok": vis_ok})
+    if not vis_ok:
+        raise PublishToolError(
+            "platform_limit_exceeded",
+            f"Visibilité {visibility!r} non acceptée au pré-vol "
+            f"{platform} (acceptées : "
+            f"{', '.join(limits['visibilities'])}) : refusé avant "
+            "approbation.")
+    _check("duration_s",
+           round(float(duration_s), 3)
+           if isinstance(duration_s, (int, float)) else None,
+           limits["duration_max_s"], "durée (s)")
+    _check("file_size_bytes", file_size,
+           limits["file_size_max_bytes"], "poids (octets)")
+    aspect = None
+    if isinstance(width, (int, float)) \
+            and isinstance(height, (int, float)) and height:
+        aspect = round(float(width) / float(height), 4)
+        aspect_ok = limits["aspect_min"] <= aspect \
+            <= limits["aspect_max"]
+        checks.append({"field": "aspect_ratio", "actual": aspect,
+                       "min": limits["aspect_min"],
+                       "max": limits["aspect_max"],
+                       "ok": aspect_ok})
+        if not aspect_ok:
+            raise PublishToolError(
+                "platform_limit_exceeded",
+                f"Ratio {aspect} hors pré-vol {platform} "
+                f"[{limits['aspect_min']}, {limits['aspect_max']}]"
+                " : refusé avant approbation, aucun recadrage "
+                "silencieux (rendre au bon format d'abord).")
+    return {"platform": platform, "limits": {
+                k: (list(v) if isinstance(v, tuple) else v)
+                for k, v in limits.items()},
+            "checks": checks, "ok": True,
+            "recommended_preset_id":
+                PLATFORM_PRESETS.get(platform),
+            "note_fr": "Pré-vol paquet local seulement : rien "
+                       "n'est envoyé, acceptation plateforme "
+                       "non promise."}
 
 
 def platform_limits(platform: str) -> Optional[dict]:

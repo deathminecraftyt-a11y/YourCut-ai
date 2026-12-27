@@ -998,6 +998,18 @@ class ReadTools:
             "texts_total": texts_meta["total"],
             "texts_truncated": texts_meta["truncated"],
             "texts_next_offset": texts_meta["next_offset"],
+            # Lot timeline ops : état des pistes (verrouillée/
+            # désactivée/masquée), marqueurs, réglages timeline
+            # (magnétique, in/out, boucle, tête de lecture) et
+            # sélection, relisibles après écriture MCP.
+            "tracks_state": _sanitize(
+                timeline.get("tracks_state") or []),
+            "markers": _sanitize(timeline.get("markers") or []),
+            "timeline_settings": _sanitize(
+                timeline.get("timeline_settings") or {}),
+            "selected_clip_ids": sorted(
+                str(c.get("id")) for c in clips
+                if c.get("selected") is True),
             **meta,
         }
 

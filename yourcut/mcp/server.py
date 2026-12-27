@@ -452,6 +452,16 @@ _LOGICAL_SCHEMAS = {
     "film_grain_mode": {"type": "string", "enum": ["mono", "color"]},
     "light_leak_side": {"type": "string", "enum": [
         "left", "right", "top"]},
+    # Lot timeline ops (2026-12-27).
+    "signed_ms": {"type": "integer", "minimum": -86400000,
+                  "maximum": 86400000},
+    "snap_threshold_ms": {"type": "integer", "minimum": 1,
+                          "maximum": 5000},
+    "marker_color": {"type": "string", "enum": [
+        "blue", "green", "orange", "red", "violet", "white",
+        "yellow"]},
+    "marker_kind": {"type": "string",
+                    "enum": ["chapter", "note", "sync"]},
 }
 
 
@@ -643,7 +653,21 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "effect.preset_save (preset_id + effect_id, copie dans "
         "le projet) et effect.preset_apply (preset_id + "
         "effect_id + clip_id ; plusieurs applies dans un lot = "
-        "application multi-clips atomique)." + _PLAN_NOTE,
+        "application multi-clips atomique). Lot timeline "
+        "2026-12-27 : clip.duplicate (défaut adjacent = "
+        "répétition, effets copiés), timeline.close_gaps, "
+        "timeline.set_magnetic + clip.snap (seuil 1-5000 ms, "
+        "bords/marqueurs/tête/in-out), track.set_state "
+        "(locked = garde d'opération, enabled=false/hidden = "
+        "exclu du rendu), clip.link/unlink/synchronize "
+        "(déplacement/trim du partenaire lié), marker.set/"
+        "remove (color/kind note|chapter|sync/comment), "
+        "timeline.set_in_out, timeline.set_playhead/"
+        "step_playhead, timeline.set_loop (reboucle la tête), "
+        "timeline.select + timeline.move_selected, "
+        "clip.set_reverse (reverse/areverse au rendu). "
+        "Relisible via timeline_get (tracks_state/markers/"
+        "timeline_settings/selected_clip_ids)." + _PLAN_NOTE,
         idempotent=True,
         properties={"operations": _OPERATIONS_SCHEMA},
         required=["operations"]),
@@ -994,7 +1018,13 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "démarré (suivre avec job_status, annuler avec job_cancel). "
         "L'artefact est publié dans le bundle (exports/) seulement "
         "après QA structurelle ; le résultat donne id + hash, "
-        "jamais de chemin.",
+        "jamais de chemin. Lot 2026-12-27 : subtitle_mode "
+        "auto/burned (incrustés)/embedded (flux mov_text/srt/"
+        "webvtt intégré)/none, watermark_text 1-40 caractères "
+        "(filigrane haut-droite semi-transparent), range "
+        "full/in_out (zone timeline.set_in_out), audio_only + "
+        "audio_format mp3/wav/ogg/flac/m4a (export audio seule), "
+        "chapitres depuis les marqueurs kind=chapter.",
         properties={
             "preset_id": {"type": "string",
                           "pattern": RENDER_PRESET_PATTERN},
@@ -1007,6 +1037,15 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
             "include_before_after": {"type": "boolean"},
             "memory_budget_mb": {"type": "integer", "minimum": 64,
                                  "maximum": 65536},
+            "subtitle_mode": {"type": "string", "enum": [
+                "auto", "burned", "embedded", "none"]},
+            "watermark_text": {"type": "string", "minLength": 1,
+                               "maxLength": 40},
+            "range": {"type": "string",
+                      "enum": ["full", "in_out"]},
+            "audio_only": {"type": "boolean"},
+            "audio_format": {"type": "string", "enum": [
+                "mp3", "wav", "ogg", "flac", "m4a"]},
             "priority": {"type": "integer", "minimum": -10,
                          "maximum": 10},
         },

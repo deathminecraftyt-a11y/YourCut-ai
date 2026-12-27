@@ -1639,6 +1639,210 @@
       "export": [
         "json projet"
       ]
+    },
+    {
+      "id": "yc.timeline.ops_lot",
+      "parameters_scope": "timeline_ops.params",
+      "mode": "montage",
+      "description_fr": "Opérations timeline lot 2026-12-27 via yourcut.timeline_apply_operations (plan approuvé, 0 nouvel outil) : timeline magnétique (126), déplacement magnétique/snap (150), verrouillage (152), désactivation (153) et masquage (154) de pistes avec garde d'opération et exclusion au rendu, liaison (155), déliaison (156) et synchronisation (157) audio-vidéo, marqueurs colorés (168) avec commentaires (169), chapitre (170) et synchronisation (171), repères in/out (172), navigation image par image par tête de lecture (173), sélection multiple (187), lecture inversée rendue reverse/areverse (196), boucle de lecture (197), répétition par duplication adjacente (199), fermeture des trous timeline.close_gaps. État relu par yourcut.timeline_get.",
+      "code_paths": [
+        "yourcut/core/operations.py",
+        "yourcut/core/read_tools.py",
+        "yourcut/mcp/agent_loop.py",
+        "yourcut/mcp/jobs_render.py",
+        "yourcut/mcp/server.py",
+        "yourcut/mcp/tests/test_lot_timeline_ops.py"
+      ],
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Identifiant du projet YourCut.",
+          "default": null
+        },
+        {
+          "name": "operations",
+          "type": "array",
+          "required": true,
+          "description_fr": "Lot d'opérations typées fermées (clip.duplicate, clip.snap, clip.link/unlink/synchronize, clip.set_reverse, track.set_state, marker.set/remove, timeline.set_magnetic/close_gaps/set_in_out/set_playhead/step_playhead/set_loop/select/move_selected, etc.), paramètres validés aux bornes, inconnus refusés.",
+          "default": null
+        },
+        {
+          "name": "plan_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Plan approuvé issu de yourcut.plan_preview.",
+          "default": null
+        },
+        {
+          "name": "plan_hash",
+          "type": "string",
+          "required": true,
+          "description_fr": "Empreinte du plan approuvé.",
+          "default": null
+        },
+        {
+          "name": "expected_revision",
+          "type": "integer",
+          "required": true,
+          "description_fr": "Révision actuelle du projet.",
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "description_fr": "Clé unique de l'écriture.",
+          "default": null
+        }
+      ],
+      "cli_command": "yourcut timeline apply_operations --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.timeline_apply_operations",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-27",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_lot_timeline_ops -v",
+        "resultat": "Appels MCP réels plan_preview -> approbation -> timeline_apply_operations -> timeline_get : duplicate adjacent, close_gaps 4000->3000 ms, magnétique 3150->3000, snap explicite, marqueurs chapitre/sync colorés commentés, in/out et boucle 2900+200->100, sync+liaison+déplacement groupé+déliaison, sélection multiple, piste verrouillée refusée puis déverrouillée, piste désactivée/masquée exclue du rendu, clip inversé prouvé par pixel bleu à 0,7 s ; refus paramètre inconnu, snap sans cible, seuils 0/5001, in==out, couleur pink. Non testé sur tablette."
+      },
+      "licence_provenance": "Code propre YourCut, clean-room, aucun code tiers repris.",
+      "export": [
+        "json projet",
+        "rendu vidéo/audio via yourcut.render_create"
+      ]
+    },
+    {
+      "id": "yc.audio_export.lot",
+      "parameters_scope": "render_export.params",
+      "mode": "montage",
+      "description_fr": "Audio/sous-titres/export lot 2026-12-27 via le MCP Quantum unique (0 nouvel outil) : synchronisation audio-vidéo (491), monitoring audio mesuré (551, yourcut.audio_meter_list), traduction manuelle des cues (573, captions_update), export ASS stylé (589, export_interchange), sous-titres intégrés mov_text/srt/webvtt (590) et incrustés (591) via render_create subtitle_mode, H.264 (771), DNxHD 1920x1080 (776), DNxHR (777), MPEG-2 (779), MPEG-4 part 2 (780), Motion JPEG (784), OGG/Vorbis (797), Opus (798), AC-3 (800), MP4 (831), MOV (832), MKV (833), WebM (834), GIF animé (835, thumbnail_generate), audio seule mp3/wav/ogg/flac/m4a (836), profils personnalisés étendus (848, preset_create), reprise de rendu interrompu par checkpoint segmenté (874), filigrane texte (884), chapitres depuis marqueurs kind=chapter, export de zone range=in_out. Bloqués honnêtes non comptés : micro, GPU, licences, Demucs/diarisation, Whisper sans provisionnement hôte.",
+      "code_paths": [
+        "yourcut/mcp/jobs_render.py",
+        "yourcut/mcp/registry_tools.py",
+        "yourcut/mcp/server.py",
+        "yourcut/mcp/tests/test_lot_audio_export.py",
+        "yourcut/mcp/tests/test_render_oom_segments.py"
+      ],
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Identifiant du projet YourCut.",
+          "default": null
+        },
+        {
+          "name": "preset_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Preset catalogue fermé ou profil utilisateur user-* de preset_create.",
+          "default": null
+        },
+        {
+          "name": "memory_budget_mb",
+          "type": "integer",
+          "required": false,
+          "description_fr": "Budget mémoire 64..65536 Mio ; rendu segmenté checkpointé, reprise après interruption (874).",
+          "default": null
+        },
+        {
+          "name": "subtitle_mode",
+          "type": "string",
+          "required": false,
+          "description_fr": "auto, burned (incrustés 591), embedded (flux intégré 590) ou none.",
+          "default": null,
+          "values": [
+            "auto",
+            "burned",
+            "embedded",
+            "none"
+          ]
+        },
+        {
+          "name": "watermark_text",
+          "type": "string",
+          "required": false,
+          "description_fr": "Filigrane haut-droite semi-transparent, 1..40 caractères sans accolades (884).",
+          "default": null
+        },
+        {
+          "name": "range",
+          "type": "string",
+          "required": false,
+          "description_fr": "full ou in_out (zone timeline.set_in_out).",
+          "default": null,
+          "values": [
+            "full",
+            "in_out"
+          ]
+        },
+        {
+          "name": "audio_only",
+          "type": "boolean",
+          "required": false,
+          "description_fr": "Export audio seule (836), sans flux vidéo.",
+          "default": null
+        },
+        {
+          "name": "audio_format",
+          "type": "string",
+          "required": false,
+          "description_fr": "Format audio seule.",
+          "default": null,
+          "values": [
+            "mp3",
+            "wav",
+            "ogg",
+            "flac",
+            "m4a"
+          ]
+        },
+        {
+          "name": "expected_revision",
+          "type": "integer",
+          "required": true,
+          "description_fr": "Révision actuelle du projet.",
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "description_fr": "Clé unique de l'écriture.",
+          "default": null
+        },
+        {
+          "name": "approval_request_id",
+          "type": "string",
+          "required": false,
+          "description_fr": "Demande d'approbation renforcée reçue au premier appel.",
+          "default": null
+        }
+      ],
+      "cli_command": "yourcut render create --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.render_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-27",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_lot_audio_export -v ; python3 -m unittest yourcut.mcp.tests.test_render_oom_segments -v",
+        "resultat": "Appels MCP réels approuvés : monitoring LUFS/pic mesurés, sync AV, traduction manuelle relue, ASS stylé relu, rendus ffprobe MP4 H.264 incrusté+filigrane+2 chapitres, MP4 mov_text intégré, zone in/out 1 s, MOV ProRes, profils personnalisés MKV MPEG-2+AC-3, WebM VP8+Opus, MKV MJPEG+Vorbis, MOV DNxHR 320x180, MKV MPEG-4, MOV DNxHD 1920x1080, OGG Vorbis audio seule sans vidéo, GIF89a ; refus subtitle_mode invalide, filigrane 41 caractères, audio_only+embedded, audio_format invalide, DNx sous 256x120. Reprise 874 : checkpoint segmenté, SIGKILL simulé puis relance réutilisant les segments (test_render_oom_segments). Non testé sur tablette."
+      },
+      "licence_provenance": "Code propre YourCut, clean-room ; encodeurs FFmpeg du système (libx264, libopus, libvorbis, natifs DNx/MJPEG/MPEG/AC-3), aucun code tiers repris.",
+      "export": [
+        "mp4",
+        "mov",
+        "mkv",
+        "webm",
+        "gif",
+        "mp3/wav/ogg/flac/m4a",
+        "ass/srt/vtt"
+      ]
     }
   ]
 }

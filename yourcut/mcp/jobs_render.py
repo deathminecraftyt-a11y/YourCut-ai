@@ -177,13 +177,21 @@ RENDER_PRESET_PATTERN = (
 # création comme à la relecture du store. h265/av1 non exposés.
 PRESET_CONTAINER_CODECS = {
     # eac3 (vague 14, ligne 801) : encodeur natif ffmpeg, mp4/mkv.
-    "mp4": (frozenset({"h264"}), frozenset({"aac", "mp3", "eac3"})),
-    "webm": (frozenset({"vp9", "vp8"}), frozenset({"opus"})),
-    "mov": (frozenset({"prores_422_hq", "h264"}),
+    # Lot audio/export 2026-12-27 : ac3 (800), vorbis/ogg (797),
+    # mjpeg (784), dnxhd (776, résolutions broadcast), dnxhr
+    # (777), mpeg2 (779), mpeg4 part 2 (780) — encodeurs natifs
+    # ffmpeg locaux, combinaisons fermées seulement.
+    "mp4": (frozenset({"h264", "mpeg4"}),
+            frozenset({"aac", "mp3", "eac3", "ac3"})),
+    "webm": (frozenset({"vp9", "vp8"}),
+             frozenset({"opus", "vorbis"})),
+    "mov": (frozenset({"prores_422_hq", "h264", "mjpeg",
+                       "dnxhd", "dnxhr"}),
             frozenset({"pcm_s16le", "pcm_s24le", "aac"})),
-    "mkv": (frozenset({"h264", "vp9", "vp8"}),
-            frozenset({"aac", "opus", "mp3", "eac3", "pcm_s16le",
-                       "pcm_s24le"})),
+    "mkv": (frozenset({"h264", "vp9", "vp8", "mjpeg", "mpeg2",
+                       "mpeg4", "dnxhd", "dnxhr"}),
+            frozenset({"aac", "opus", "mp3", "eac3", "ac3",
+                       "vorbis", "pcm_s16le", "pcm_s24le"})),
 }
 
 
@@ -226,6 +234,10 @@ def preset_encoding_error(video_codec: Any, bitrate_mode: Any,
         if not video_bitrate_mbps:
             return ("bitrate_mode=cbr exige video_bitrate_mbps "
                     "(débit constant cible borné 0,5-200 Mb/s)")
+    if bitrate_mode == "cbr" and video_codec in (
+            "mjpeg", "dnxhd", "dnxhr"):
+        return (f"bitrate_mode=cbr incompatible avec {video_codec} "
+                "(codec intra, pas de débit constant cible)")
     if passes == 2 and not (bitrate_mode == "cbr"
                             and video_codec == "h264"):
         return ("passes=2 exige bitrate_mode=cbr et "
@@ -400,7 +412,9 @@ def validate_render_params(params: Mapping[str, Any]) -> dict[str, Any]:
     allowed = {"project_id", "preset_id", "timeline_id", "width",
                "height", "fps_num", "fps_den", "crf",
                "include_before_after", "expected_revision",
-               "memory_budget_mb", "preset_sha256"}
+               "memory_budget_mb", "preset_sha256",
+               "subtitle_mode", "watermark_text", "range",
+               "audio_only", "audio_format"}
     unknown = sorted(set(params) - allowed)
     if unknown:
         raise _err("invalid_argument",
@@ -464,6 +478,40 @@ def validate_render_params(params: Mapping[str, Any]) -> dict[str, Any]:
                        "preset_sha256 : empreinte hexadécimale "
                        "de 64 caractères attendue")
         clean["preset_sha256"] = value
+    # Lot audio/export 2026-12-27 : sous-titres incrustés/
+    # intégrés/aucun (590/591), filigrane texte borné (884),
+    # zone in/out (172), export audio seule (836/797).
+    subtitle_mode = params.get("subtitle_mode", "auto")
+    if subtitle_mode not in ("auto", "burned", "embedded", "none"):
+        raise _err("invalid_argument",
+                   "subtitle_mode : auto|burned|embedded|none")
+    clean["subtitle_mode"] = subtitle_mode
+    watermark = params.get("watermark_text")
+    if watermark is not None:
+        if not isinstance(watermark, str) \
+                or not watermark.strip() or len(watermark) > 40 \
+                or any(ord(c) < 32 or c in "{}<>" for c in watermark):
+            raise _err("invalid_argument",
+                       "watermark_text : texte 1-40 caractères, "
+                       "sans accolades/chevrons")
+        clean["watermark_text"] = watermark.strip()
+    range_mode = params.get("range", "full")
+    if range_mode not in ("full", "in_out"):
+        raise _err("invalid_argument", "range : full|in_out")
+    clean["range"] = range_mode
+    audio_only = params.get("audio_only", False)
+    if not isinstance(audio_only, bool):
+        raise _err("invalid_argument", "audio_only : booléen")
+    clean["audio_only"] = audio_only
+    audio_format = params.get("audio_format", "mp3")
+    if audio_format not in ("mp3", "wav", "ogg", "flac", "m4a"):
+        raise _err("invalid_argument",
+                   "audio_format : mp3|wav|ogg|flac|m4a")
+    clean["audio_format"] = audio_format
+    if audio_only and subtitle_mode == "embedded":
+        raise _err("invalid_argument",
+                   "audio_only + subtitle_mode=embedded : "
+                   "incompatible (pas de conteneur vidéo)")
     include = params.get("include_before_after", True)
     if not isinstance(include, bool):
         raise _err("invalid_argument",
@@ -604,8 +652,18 @@ class RenderEngine:
 
     @staticmethod
     def _clips(timeline: Mapping) -> list[dict]:
+        # Pistes désactivées/masquées (153/154) : exclues du
+        # rendu, jamais rendues en silence.
+        excluded_tracks = {
+            e.get("id") for e in timeline.get("tracks_state") or []
+            if isinstance(e, dict) and (
+                e.get("enabled") is False or e.get("hidden") is True)}
         clips = []
         for raw in timeline.get("clips") or []:
+            if isinstance(raw, dict) and (
+                    raw.get("track") or raw.get("track_id")
+            ) in excluded_tracks:
+                continue
             if not isinstance(raw, dict):
                 continue
             clip = dict(raw)
@@ -923,6 +981,115 @@ class RenderEngine:
 
     # -- rendu ---------------------------------------------------------------
 
+    @staticmethod
+    def _apply_in_out_range(doc, timeline, warnings):
+        """Zone in/out (172) : doc copié, clips/cues/textes
+        intersectés et décalés à 0 ; transitions traversant la
+        zone retirées avec warning, jamais silencieuses."""
+        settings = timeline.get("timeline_settings") or {}
+        in_ticks, out_ticks = settings.get("in_ticks"), \
+            settings.get("out_ticks")
+        if not isinstance(in_ticks, int) \
+                or not isinstance(out_ticks, int) \
+                or in_ticks >= out_ticks:
+            raise _err("invalid_argument",
+                       "range=in_out : repères in/out absents ou "
+                       "invalides (timeline.set_in_out d'abord)")
+        import copy as _copy
+        doc = _copy.deepcopy(doc)
+        timeline = next(t for t in doc["timelines"]
+                        if t.get("id") == timeline.get("id"))
+        kept = []
+        for clip in timeline.get("clips") or []:
+            start = clip.get("start_ticks") or 0
+            end = start + (clip.get("duration_ticks") or 0)
+            if end <= in_ticks or start >= out_ticks:
+                continue
+            cut_left = max(0, in_ticks - start)
+            clip["start_ticks"] = max(start, in_ticks) - in_ticks
+            clip["duration_ticks"] = min(end, out_ticks) \
+                - max(start, in_ticks)
+            speed = clip.get("speed", 1)
+            ratio = (speed["num"] / speed["den"]
+                     if isinstance(speed, dict) else float(speed))
+            clip["source_in_ticks"] = int(
+                (clip.get("source_in_ticks") or 0)
+                + cut_left * ratio)
+            kept.append(clip)
+        if not kept:
+            raise _err("render_not_available",
+                       "range=in_out : aucun clip dans la zone")
+        timeline["clips"] = kept
+        kept_ids = {c.get("id") for c in kept}
+        if doc.get("transitions"):
+            before = len(doc["transitions"])
+            doc["transitions"] = [
+                t for t in doc["transitions"]
+                if t.get("from_clip") in kept_ids
+                and t.get("to_clip") in kept_ids]
+            if len(doc["transitions"]) < before:
+                warnings.append(
+                    "range=in_out : transitions traversant la "
+                    "zone retirées du rendu (coupe franche).")
+        for track in doc.get("captions") or []:
+            cues = []
+            for cue in track.get("cues") or []:
+                start, end = cue.get("start_ticks"), \
+                    cue.get("end_ticks")
+                if not isinstance(start, int) \
+                        or not isinstance(end, int) \
+                        or end <= in_ticks or start >= out_ticks:
+                    continue
+                cue["start_ticks"] = max(start, in_ticks) - in_ticks
+                cue["end_ticks"] = min(end, out_ticks) - in_ticks
+                cues.append(cue)
+            track["cues"] = cues
+        texts = []
+        for text in doc.get("texts") or []:
+            start, end = text.get("start_ticks"), \
+                text.get("end_ticks")
+            if not isinstance(start, int) \
+                    or not isinstance(end, int) \
+                    or end <= in_ticks or start >= out_ticks:
+                continue
+            text["start_ticks"] = max(start, in_ticks) - in_ticks
+            text["end_ticks"] = min(end, out_ticks) - in_ticks
+            texts.append(text)
+        if "texts" in doc:
+            doc["texts"] = texts
+        markers = []
+        for marker in timeline.get("markers") or []:
+            at = marker.get("at_ticks")
+            if isinstance(at, int) and in_ticks <= at < out_ticks:
+                marker["at_ticks"] = at - in_ticks
+                markers.append(marker)
+        if "markers" in timeline:
+            timeline["markers"] = markers
+        return doc, timeline
+
+    @staticmethod
+    def _watermark_ass(text, width, height, duration_s):
+        safe = text.replace("\\", "").replace("{", "").replace(
+            "}", "")
+        size = max(14, height // 18)
+        end = _timestamp(duration_s, comma=False)
+        return (
+            "[Script Info]\nScriptType: v4.00+\n"
+            f"PlayResX: {width}\nPlayResY: {height}\n\n"
+            "[V4+ Styles]\n"
+            "Format: Name, Fontname, Fontsize, PrimaryColour, "
+            "SecondaryColour, OutlineColour, BackColour, Bold, "
+            "Italic, Underline, StrikeOut, ScaleX, ScaleY, "
+            "Spacing, Angle, BorderStyle, Outline, Shadow, "
+            "Alignment, MarginL, MarginR, MarginV, Encoding\n"
+            f"Style: Watermark,DejaVu Sans,{size},&H80FFFFFF,"
+            "&H80FFFFFF,&H80000000,&H80000000,0,0,0,0,100,100,0,0,"
+            "1,1,0,9,10,10,10,1\n\n[Events]\n"
+            "Format: Layer, Start, End, Style, Name, MarginL, "
+            "MarginR, MarginV, Effect, Text\n"
+            f"Dialogue: 0,0:00:00.00,{end},Watermark,,0,0,0,,"
+            f"{safe}\n")
+
     def render(self, ctx: Any, params: Mapping[str, Any]) -> dict:
         clean = validate_render_params(params)
         bundle_dir, doc = self._find_bundle(clean["project_id"])
@@ -936,9 +1103,21 @@ class RenderEngine:
                        "l'approbation : rendu refusé, redemander "
                        "une approbation sur le preset actuel.")
         timeline = self._timeline(doc, clean.get("timeline_id"))
+        range_warnings: list[str] = []
+        if clean.get("range") == "in_out":
+            doc, timeline = self._apply_in_out_range(
+                doc, timeline, range_warnings)
         clips = self._clips(timeline)
         settings = doc.get("settings") or {}
         width, height = self._dimensions(clean, preset, settings)
+        if preset.video_codec in ("dnxhd", "dnxhr") and \
+                not clean["audio_only"] and \
+                (width < 256 or height < 120):
+            raise _err(
+                "invalid_argument",
+                f"{preset.video_codec} : dimensions "
+                f"{width}x{height} trop petites, minimum "
+                "256x120 (contrainte encodeur DNx).")
         fps = self._fps(clean, settings)
         crf_recommended, crf_rationale = recommended_crf(
             clean["preset_id"], width, height, fps, preset=preset)
@@ -948,6 +1127,7 @@ class RenderEngine:
             # CBR (vague 14) : aucun CRF, débit constant cible.
             crf_used = None
         cues, warnings = self._cues(doc)
+        warnings = range_warnings + warnings
         # Titres du bundle : rendus (ASS translucide) ou refusés,
         # jamais perdus en silence (voir title_render).
         try:
@@ -974,7 +1154,9 @@ class RenderEngine:
         if work.exists():
             shutil.rmtree(work)
         work.mkdir(parents=True)
-        final = exports_dir / f"{render_id}.{preset.container}"
+        final_ext = (clean["audio_format"] if clean.get("audio_only")
+                     else preset.container)
+        final = exports_dir / f"{render_id}.{final_ext}"
         published = False
         # -- Budget mémoire + checkpoint (§8 : OOM à 57 % sans reprise)
         fingerprint = self._render_fingerprint(
@@ -1020,7 +1202,11 @@ class RenderEngine:
             # (vague 12, style réellement rendu), SRT historique
             # sinon (rendus existants inchangés).
             burn = ""
-            if cues and preset.subtitles == "burned_optional":
+            subtitle_mode = clean.get("subtitle_mode", "auto")
+            want_burn = subtitle_mode == "burned" or (
+                subtitle_mode == "auto"
+                and preset.subtitles == "burned_optional")
+            if cues and want_burn and not clean.get("audio_only"):
                 if any(cue.get("style") for cue in cues):
                     burn = "captions.ass"
                     (work / burn).write_text(
@@ -1033,37 +1219,72 @@ class RenderEngine:
             if titles_ass:
                 (work / "titles.ass").write_text(
                     titles_ass, encoding="utf-8")
+            watermark = bool(clean.get("watermark_text")) \
+                and not clean.get("audio_only")
+            if watermark:
+                (work / "watermark.ass").write_text(
+                    self._watermark_ass(
+                        clean["watermark_text"], width, height,
+                        duration_s), encoding="utf-8")
+            embedded_srt = None
+            if subtitle_mode == "embedded" and cues:
+                embedded_srt = work / "embedded.srt"
+                embedded_srt.write_text(_srt_content(cues),
+                                        encoding="utf-8")
+            elif subtitle_mode == "embedded" and not cues:
+                warnings.append(
+                    "subtitle_mode=embedded sans sous-titre : "
+                    "aucun flux intégré.")
             if budget.segmented:
                 video_tmp, audio_tmp, peak_rss = \
                     self._render_segmented(
                         ctx, plan, preset, width, height, fps,
                         crf_used, burn, bool(titles_ass), work,
                         duration_s, warnings, budget, checkpoint_dir,
-                        fingerprint, manifest, segments_report)
+                        fingerprint, manifest, segments_report,
+                        watermark=watermark)
             else:
                 video_tmp, audio_tmp, peak_rss = self._render_pass1(
                     ctx, plan, preset, width, height, fps, crf_used,
                     burn, work, duration_s, warnings,
-                    titles=bool(titles_ass), budget=budget)
+                    titles=bool(titles_ass), budget=budget,
+                    watermark=watermark)
             ctx.progress(0.78, "Mesure loudness du mix…")
             loudnorm_filter, loud_warnings = self._loudnorm_filter(
                 preset, audio_tmp)
             warnings.extend(loud_warnings)
             ctx.progress(0.84, "Mux final + normalisation…")
-            muxed = work / f"final.{preset.container}"
-            self._mux(ctx, preset, video_tmp, audio_tmp,
-                      loudnorm_filter, muxed, work, duration_s,
-                      budget=budget)
+            muxed = work / f"final.{final_ext}"
+            chapters = [
+                (m["at_ticks"] / TICKS_PER_SECOND,
+                 m.get("comment") or "Chapitre")
+                for m in timeline.get("markers") or []
+                if isinstance(m, dict) and m.get("kind") == "chapter"
+                and isinstance(m.get("at_ticks"), int)]
+            if clean.get("audio_only"):
+                self._mux_audio_only(
+                    ctx, clean["audio_format"], audio_tmp,
+                    loudnorm_filter, muxed, work, duration_s)
+            else:
+                self._mux(ctx, preset, video_tmp, audio_tmp,
+                          loudnorm_filter, muxed, work, duration_s,
+                          budget=budget,
+                          subtitle_file=embedded_srt,
+                          chapters=chapters)
             ctx.progress(0.92, "QA du rendu (loudness, débit, décodage)…")
-            qa = self._qa(muxed, preset, width, height, fps,
-                          duration_s, work)
+            if clean.get("audio_only"):
+                qa = self._qa_audio_only(muxed, duration_s)
+            else:
+                qa = self._qa(muxed, preset, width, height, fps,
+                              duration_s, work)
             if qa["structural_fail"]:
                 raise _err("render_failed",
                            "QA structurelle en échec (dimensions/codec/"
                            "décodage) : aucun artefact publié. "
                            + "; ".join(qa["structural_fail"]))
             before_after = None
-            if clean["include_before_after"]:
+            if clean["include_before_after"] \
+                    and not clean.get("audio_only"):
                 ctx.progress(0.96, "Aperçu avant/après…")
                 before_after = self._before_after(
                     bundle_dir, plan, muxed, width, warnings)
@@ -1073,7 +1294,7 @@ class RenderEngine:
             artifact = {
                 "artifact_id": render_id,
                 "render_id": render_id,
-                "container": preset.container,
+                "container": final_ext,
                 "sha256": "sha256:" + _sha256_file(final),
                 "bytes": final.stat().st_size,
                 "width": width, "height": height,
@@ -1083,7 +1304,8 @@ class RenderEngine:
                 "audio_codec": qa["probe"]["audio_codec"],
             }
             sidecar = None
-            if cues and preset.subtitles != "none":
+            if cues and preset.subtitles != "none" \
+                    and subtitle_mode in ("auto", "burned"):
                 sidecar_path = exports_dir / f"{render_id}.srt"
                 _atomic_write(sidecar_path,
                               _srt_content(cues).encode("utf-8"))
@@ -1126,6 +1348,12 @@ class RenderEngine:
                 },
                 "artifact": artifact,
                 "captions_sidecar": sidecar,
+                "subtitle_mode": subtitle_mode,
+                "subtitles_embedded": bool(embedded_srt),
+                "watermark_text": clean.get("watermark_text"),
+                "range": clean.get("range", "full"),
+                "audio_only": bool(clean.get("audio_only")),
+                "chapters": len(chapters),
                 "titles": {
                     "count": len(titles),
                     "rendered": bool(titles),
@@ -1617,6 +1845,7 @@ class RenderEngine:
             "duration_s": clip["duration_ticks"] / TICKS_PER_SECOND,
             "source_in_s": clip["source_in_ticks"] / TICKS_PER_SECOND,
             "speed": speed, "gain_db": float(gain),
+            "reversed": clip.get("reversed") is True,
             "effects": clip_effects, "want_video": video,
             "keyframes": clip_keyframes,
         }
@@ -1791,7 +2020,7 @@ class RenderEngine:
 
     def _render_pass1(self, ctx, plan, preset, width, height, fps,
                       crf_used, burn, work, duration_s, warnings,
-                      titles=False, budget=None,
+                      titles=False, budget=None, watermark=False,
                       progress_base=0.05, progress_span=0.70,
                       video_name=None, audio_name="mix.wav"):
         """Passe 1 : vidéo encodée (CRF) + mix audio PCM, en un FFmpeg.
@@ -1880,6 +2109,10 @@ class RenderEngine:
                                   f"pad={width}:{height}"
                                   ":(ow-iw)/2:(oh-ih)/2"]
                     chain += [f"fps={fps_str}", "setsar=1"]
+                    if segment.get("reversed"):
+                        # Lecture inversée (196) : reverse vidéo
+                        # sur le span source du clip.
+                        chain.append("reverse")
                     chain.extend(self._video_effects(
                         segment, width, height, fps=fps,
                         instance=f"kf{n}"))
@@ -2059,6 +2292,10 @@ class RenderEngine:
         if titles:
             filters.append(f"{video_label}ass=titles.ass[vout]")
             video_label = "[vout]"
+        if watermark:
+            filters.append(
+                f"{video_label}ass=watermark.ass[vwm]")
+            video_label = "[vwm]"
         audio_label = "[abase]"
         extras = plan["audio_extras"]
         if extras:
@@ -2190,7 +2427,7 @@ class RenderEngine:
                 round(seg["start_s"], 6),
                 round(seg["duration_s"], 6),
                 round(seg["source_in_s"], 6), str(seg["speed"]),
-                seg["gain_db"],
+                seg["gain_db"], bool(seg.get("reversed")),
                 [[k, i, sorted(pr.items())]
                  for k, i, pr in seg["effects"]],
                 {k: [[round(a, 6), val(b), kind]
@@ -2211,6 +2448,11 @@ class RenderEngine:
             "segments": [seg_sig(sg) for sg in plan["segments"]],
             "audio_extras": [seg_sig(sg)
                              for sg in plan["audio_extras"]],
+            "subtitle_mode": clean.get("subtitle_mode"),
+            "watermark_text": clean.get("watermark_text"),
+            "range": clean.get("range"),
+            "audio_only": clean.get("audio_only"),
+            "audio_format": clean.get("audio_format"),
             "boundaries": [
                 [b.get("xfade"),
                  round(b.get("duration_s") or 0, 6),
@@ -2356,7 +2598,8 @@ class RenderEngine:
     def _render_segmented(self, ctx, plan, preset, width, height, fps,
                           crf_used, burn, titles, work, duration_s,
                           warnings, budget, checkpoint_dir,
-                          fingerprint, manifest, report):
+                          fingerprint, manifest, report,
+                          watermark=False):
         """Rendu par segments checkpointés + assemblage (§8).
 
         Chaque segment est un FFmpeg borné (peu d'entrées ouvertes) ;
@@ -2468,12 +2711,14 @@ class RenderEngine:
         ctx.progress(0.72, "Assemblage des segments checkpointés…")
         video_tmp, audio_tmp, peak = self._assemble_segmented(
             ctx, plan, preset, width, height, fps, crf_used, burn,
-            titles, work, duration_s, warnings, budget, chunks)
+            titles, work, duration_s, warnings, budget, chunks,
+            watermark=watermark)
         return video_tmp, audio_tmp, max(peak_rss, peak)
 
     def _assemble_segmented(self, ctx, plan, preset, width, height,
                             fps, crf_used, burn, titles, work,
-                            duration_s, warnings, budget, chunks):
+                            duration_s, warnings, budget, chunks,
+                            watermark=False):
         def concat_copy(paths, out_name, audio=False):
             list_file = work / f"{out_name}.txt"
             list_file.write_text(
@@ -2502,9 +2747,9 @@ class RenderEngine:
                 warnings.append(
                     f"Clip audio {seg['clip_id']} sans piste audio : "
                     "ignoré dans le mix.")
-        if not burn and not titles and not extras:
+        if not burn and not titles and not watermark and not extras:
             return joined_video, joined_audio, peak
-        if burn or titles:
+        if burn or titles or watermark:
             warnings.append(
                 "Mode segments : sous-titres/titres incrustés à "
                 "l'assemblage, vidéo ré-encodée une fois de plus "
@@ -2551,8 +2796,12 @@ class RenderEngine:
             filters.append(
                 f"{video_filter_label}ass=titles.ass[vout]")
             video_filter_label = "[vout]"
-        video_label = (video_filter_label if burn or titles
-                       else "0:v")
+        if watermark:
+            filters.append(
+                f"{video_filter_label}ass=watermark.ass[vwm]")
+            video_filter_label = "[vwm]"
+        video_label = (video_filter_label
+                       if burn or titles or watermark else "0:v")
         audio_label = "1:a"
         if len(labels) > 1:
             filters.append(
@@ -2575,7 +2824,7 @@ class RenderEngine:
         # Ré-encodage d'assemblage (burn/titres) en passes=2 :
         # même deux passes x264 réel que la passe principale ;
         # en copie de flux, les segments sont déjà deux-passes.
-        reencode = bool(burn or titles)
+        reencode = bool(burn or titles or watermark)
         two_pass = reencode and getattr(preset, "passes", 1) == 2
         passlog = work / "x264-passlog-assemble"
 
@@ -2666,6 +2915,27 @@ class RenderEngine:
                          "-maxrate", f"{cap:.3f}M",
                          "-bufsize", f"{cap:.3f}M"]
             elif cap:
+                args += ["-b:v", f"{cap:.3f}M",
+                         "-maxrate", f"{cap:.3f}M",
+                         "-bufsize", f"{cap * 2:.3f}M"]
+            return args
+        if preset.video_codec == "mjpeg":
+            return ["-c:v", "mjpeg", "-q:v", "3",
+                    "-pix_fmt", "yuvj420p"]
+        if preset.video_codec in ("dnxhd", "dnxhr"):
+            profile = ("dnxhd" if preset.video_codec == "dnxhd"
+                       else "dnxhr_hq")
+            args = ["-c:v", "dnxhd", "-profile:v", profile,
+                    "-pix_fmt", "yuv422p"]
+            if preset.video_codec == "dnxhd":
+                args += ["-b:v", f"{cap or 120:.0f}M"]
+            return args
+        if preset.video_codec in ("mpeg2", "mpeg4"):
+            encoder = ("mpeg2video" if preset.video_codec == "mpeg2"
+                       else "mpeg4")
+            args = ["-c:v", encoder, "-pix_fmt", "yuv420p",
+                    "-g", str(max(1, int(round(float(fps) * 2))))]
+            if cap:
                 args += ["-b:v", f"{cap:.3f}M",
                          "-maxrate", f"{cap:.3f}M",
                          "-bufsize", f"{cap * 2:.3f}M"]
@@ -2957,6 +3227,8 @@ class RenderEngine:
     @staticmethod
     def _audio_chain(segment, dur: float) -> list[str]:
         chain = ["asetpts=PTS-STARTPTS"]
+        if segment.get("reversed"):
+            chain.append("areverse")
         # Velocity : le graphe segmenté porte le tempo, pas atempo
         # constant (sinon audio désynchronisé de la vidéo rampée).
         if any(k == "velocity_curve" for k, _i, _p
@@ -3066,11 +3338,44 @@ class RenderEngine:
             f":offset={measured['target_offset']}:linear=true"), []
 
     def _mux(self, ctx, preset, video_tmp, audio_tmp, loudnorm_filter,
-             muxed, work, duration_s, budget=None) -> None:
+             muxed, work, duration_s, budget=None,
+             subtitle_file=None, chapters=()) -> None:
         args = (["-threads", str(budget.threads)] if budget else [])
         args += ["-protocol_whitelist", "file", "-i", str(video_tmp),
-                "-protocol_whitelist", "file", "-i", str(audio_tmp),
-                "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy"]
+                "-protocol_whitelist", "file", "-i", str(audio_tmp)]
+        next_input = 2
+        if subtitle_file is not None:
+            args += ["-protocol_whitelist", "file", "-i",
+                     str(subtitle_file)]
+            subtitle_input = next_input
+            next_input += 1
+        chapters_input = None
+        if chapters:
+            meta = work / "chapters.ffmeta"
+            lines = [";FFMETADATA1"]
+            ordered = sorted(chapters)
+            for i, (start_s, title) in enumerate(ordered):
+                end_s = (ordered[i + 1][0]
+                         if i + 1 < len(ordered) else duration_s)
+                safe = str(title).replace("\\", "").replace(
+                    "=", "").replace(";", "").replace("#", "")[:80]
+                lines += ["[CHAPTER]", "TIMEBASE=1/1000",
+                          f"START={int(start_s * 1000)}",
+                          f"END={int(end_s * 1000)}",
+                          f"title={safe}"]
+            meta.write_text("\n".join(lines) + "\n",
+                            encoding="utf-8")
+            args += ["-protocol_whitelist", "file", "-i", str(meta)]
+            chapters_input = next_input
+            next_input += 1
+        args += ["-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy"]
+        if subtitle_file is not None:
+            codec = {"mp4": "mov_text", "mov": "mov_text",
+                     "mkv": "srt", "webm": "webvtt"}.get(
+                         preset.container, "mov_text")
+            args += ["-map", f"{subtitle_input}:s:0",
+                     "-c:s", codec,
+                     "-metadata:s:s:0", "language=fra"]
         if loudnorm_filter:
             args += ["-af", loudnorm_filter]
         if preset.audio_codec in ("pcm_s16le", "pcm_s24le"):
@@ -3084,11 +3389,21 @@ class RenderEngine:
         elif preset.audio_codec == "eac3":
             args += ["-c:a", "eac3",
                      "-b:a", f"{preset.audio_bitrate_kbps or 192}k"]
+        elif preset.audio_codec == "ac3":
+            args += ["-c:a", "ac3",
+                     "-b:a", f"{preset.audio_bitrate_kbps or 192}k"]
+        elif preset.audio_codec == "vorbis":
+            args += ["-c:a", "libvorbis",
+                     "-b:a", f"{preset.audio_bitrate_kbps or 160}k"]
         else:
             args += ["-c:a", "aac",
                      "-b:a", f"{preset.audio_bitrate_kbps or 192}k"]
         args += ["-ar", str(preset.audio_sample_rate_hz), "-ac", "2",
-                 "-map_metadata", "-1", "-map_chapters", "-1"]
+                 "-map_metadata", "-1"]
+        if chapters_input is not None:
+            args += ["-map_chapters", str(chapters_input)]
+        else:
+            args += ["-map_chapters", "-1"]
         if preset.container == "mp4":
             args += ["-movflags", "+faststart"]
         args.append(str(muxed))
@@ -3098,6 +3413,83 @@ class RenderEngine:
             on_progress=lambda f: ctx.progress(
                 0.84 + 0.06 * f, "Mux final + normalisation…"),
             watch=(muxed,))
+
+    def _mux_audio_only(self, ctx, audio_format, audio_tmp,
+                        loudnorm_filter, muxed, work,
+                        duration_s) -> None:
+        """Export audio seule (836) : mix timeline encodé
+        mp3/wav/ogg(vorbis 797)/flac/m4a, aucune vidéo."""
+        codec = {"mp3": ["-c:a", "libmp3lame", "-b:a", "192k"],
+                 "wav": ["-c:a", "pcm_s16le"],
+                 "ogg": ["-c:a", "libvorbis", "-b:a", "160k"],
+                 "flac": ["-c:a", "flac"],
+                 "m4a": ["-c:a", "aac", "-b:a", "192k"]}[audio_format]
+        args = ["-protocol_whitelist", "file", "-i", str(audio_tmp),
+                "-vn", "-map", "0:a:0"]
+        if loudnorm_filter:
+            args += ["-af", loudnorm_filter]
+        args += [*codec, "-ar", "48000", "-ac", "2",
+                 "-map_metadata", "-1", str(muxed)]
+        self._run_ffmpeg(
+            args, work=work, duration_s=duration_s, timeout=900,
+            cancelled=lambda: ctx.cancelled,
+            on_progress=lambda f: ctx.progress(
+                0.84 + 0.06 * f, "Export audio seule…"),
+            watch=(muxed,))
+
+    def _qa_audio_only(self, path: Path, expected_duration_s):
+        probe_data = self._probe(path)
+        streams = probe_data.get("streams") or []
+        audio = next((st for st in streams
+                      if st.get("codec_type") == "audio"), None)
+        video = next((st for st in streams
+                      if st.get("codec_type") == "video"), None)
+        duration = float((probe_data.get("format") or {}).get(
+            "duration") or 0)
+        structural = []
+        if audio is None or video is not None:
+            structural.append("Export audio seule : flux vidéo "
+                              "présent ou audio absent")
+        if abs(duration - expected_duration_s) > 0.5:
+            structural.append(
+                f"Durée {duration:.2f}s contre "
+                f"{expected_duration_s:.2f}s")
+        decode = self._run_simple(self.ffmpeg, [
+            "-v", "error", "-protocol_whitelist", "file",
+            "-i", str(path), "-f", "null", "-"])
+        if decode.returncode != 0:
+            structural.append("Décodage complet en échec")
+        measured = self._measure_loudness(path) if audio else None
+        return {
+            "status": "fail" if structural else "pass",
+            "checks": [{"code": "audio_only",
+                        "severity": "fail" if structural else "ok",
+                        "detail_fr": "Audio seule, aucun flux vidéo"}],
+            "loudness": {
+                "integrated_lufs": (
+                    round(float(measured["input_i"]), 2)
+                    if measured else None),
+                "true_peak_dbtp": (
+                    round(float(measured["input_tp"]), 2)
+                    if measured else None),
+                "target_lufs": None, "suggested_gain_db": None},
+            "bitrate": {"overall_kbps": round(
+                path.stat().st_size * 8 / duration / 1000, 1)
+                if duration else 0,
+                "video_kbps": None, "audio_kbps": None,
+                "cap_mbps": None, "within_cap": None,
+                "bitrate_mode": "vbr", "passes": 1,
+                "target_video_kbps": None, "deviation_pct": None},
+            "probe": {"duration_s": round(duration, 3),
+                      "width": None, "height": None,
+                      "video_codec": None,
+                      "audio_codec": audio.get("codec_name")
+                      if audio else None,
+                      "sample_rate": 48000, "channels": 2},
+            "frames": {},
+            "file_sha256": "sha256:" + _sha256_file(path),
+            "structural_fail": structural,
+        }
 
     # -- QA -------------------------------------------------------------------
 
@@ -3140,7 +3532,9 @@ class RenderEngine:
                   f"contre {width}x{height} demandées")
         else:
             check("dimensions", "ok", f"Dimensions {width}x{height}")
-        expected_codec = {"prores_422_hq": "prores"}.get(
+        expected_codec = {"prores_422_hq": "prores",
+                          "dnxhr": "dnxhd",
+                          "mpeg2": "mpeg2video"}.get(
             preset.video_codec, preset.video_codec)
         if probe["video_codec"] != expected_codec:
             check("video_codec", "fail",

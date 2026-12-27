@@ -625,6 +625,21 @@ TOOL_SPECS: list[dict[str, Any]] = [
                                   "type": "integer",
                                   "minimum": 64,
                                   "maximum": 65536},
+                              "subtitle_mode": {
+                                  "type": "string", "enum": [
+                                      "auto", "burned",
+                                      "embedded", "none"]},
+                              "watermark_text": {
+                                  "type": "string",
+                                  "minLength": 1, "maxLength": 40},
+                              "range": {"type": "string",
+                                        "enum": ["full",
+                                                 "in_out"]},
+                              "audio_only": {"type": "boolean"},
+                              "audio_format": {
+                                  "type": "string", "enum": [
+                                      "mp3", "wav", "ogg",
+                                      "flac", "m4a"]},
                               "priority": {"type": "integer",
                                            "minimum": -10,
                                            "maximum": 10},
@@ -745,8 +760,9 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "Crée un preset de livraison utilisateur (id user-*, dérivé "
           "d'un preset du catalogue fermé, surcharges bornées dont "
           "container mp4/webm/mov/mkv + video_codec "
-          "h264/vp9/vp8/prores_422_hq + audio_codec "
-          "aac/opus/mp3/eac3/pcm_s16le/pcm_s24le en combinaison "
+          "h264/vp9/vp8/prores_422_hq/mjpeg/dnxhd/dnxhr/"
+          "mpeg2/mpeg4 + audio_codec aac/opus/mp3/eac3/ac3/"
+          "vorbis/pcm_s16le/pcm_s24le en combinaison "
           "fermée compatible — webm exige vp9/vp8 + opus, vague 13 ; "
           "bitrate_mode vbr/cbr + passes 1/2 vague 14 : cbr = débit "
           "constant strict au video_bitrate_mbps borné (b:v=minrate="
@@ -774,10 +790,12 @@ TOOL_SPECS: list[dict[str, Any]] = [
                   "container": {"type": "string", "enum": [
                       "mp4", "webm", "mov", "mkv"]},
                   "video_codec": {"type": "string", "enum": [
-                      "h264", "vp9", "vp8", "prores_422_hq"]},
+                      "h264", "vp9", "vp8", "prores_422_hq",
+                      "mjpeg", "dnxhd", "dnxhr", "mpeg2",
+                      "mpeg4"]},
                   "audio_codec": {"type": "string", "enum": [
-                      "aac", "opus", "mp3", "eac3", "pcm_s16le",
-                      "pcm_s24le"]},
+                      "aac", "opus", "mp3", "eac3", "ac3",
+                      "vorbis", "pcm_s16le", "pcm_s24le"]},
                   "bitrate_mode": {"type": "string", "enum": [
                       "vbr", "cbr"]},
                   "passes": {"type": "integer", "enum": [1, 2]},

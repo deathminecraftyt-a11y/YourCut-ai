@@ -3,9 +3,9 @@
   "generated_from": "yourcut/registry/features.json",
   "updated": "2026-12-27",
   "counts": {
-    "features": 27,
-    "mcp_tools_wired": 15,
-    "cli_commands": 23
+    "features": 29,
+    "mcp_tools_wired": 17,
+    "cli_commands": 25
   },
   "commands": [
     {
@@ -1178,6 +1178,164 @@
       ],
       "export": [
         "json projet"
+      ]
+    },
+    {
+      "id": "yc.timeline.ops_lot",
+      "mode": "montage",
+      "description_fr": "Opérations timeline lot 2026-12-27 via yourcut.timeline_apply_operations (plan approuvé, 0 nouvel outil) : timeline magnétique (126), déplacement magnétique/snap (150), verrouillage (152), désactivation (153) et masquage (154) de pistes avec garde d'opération et exclusion au rendu, liaison (155), déliaison (156) et synchronisation (157) audio-vidéo, marqueurs colorés (168) avec commentaires (169), chapitre (170) et synchronisation (171), repères in/out (172), navigation image par image par tête de lecture (173), sélection multiple (187), lecture inversée rendue reverse/areverse (196), boucle de lecture (197), répétition par duplication adjacente (199), fermeture des trous timeline.close_gaps. État relu par yourcut.timeline_get.",
+      "cli_command": "yourcut timeline apply_operations --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.timeline_apply_operations",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "operations",
+          "type": "array",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "plan_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "plan_hash",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "expected_revision",
+          "type": "integer",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "default": null
+        }
+      ],
+      "export": [
+        "json projet",
+        "rendu vidéo/audio via yourcut.render_create"
+      ]
+    },
+    {
+      "id": "yc.audio_export.lot",
+      "mode": "montage",
+      "description_fr": "Audio/sous-titres/export lot 2026-12-27 via le MCP Quantum unique (0 nouvel outil) : synchronisation audio-vidéo (491), monitoring audio mesuré (551, yourcut.audio_meter_list), traduction manuelle des cues (573, captions_update), export ASS stylé (589, export_interchange), sous-titres intégrés mov_text/srt/webvtt (590) et incrustés (591) via render_create subtitle_mode, H.264 (771), DNxHD 1920x1080 (776), DNxHR (777), MPEG-2 (779), MPEG-4 part 2 (780), Motion JPEG (784), OGG/Vorbis (797), Opus (798), AC-3 (800), MP4 (831), MOV (832), MKV (833), WebM (834), GIF animé (835, thumbnail_generate), audio seule mp3/wav/ogg/flac/m4a (836), profils personnalisés étendus (848, preset_create), reprise de rendu interrompu par checkpoint segmenté (874), filigrane texte (884), chapitres depuis marqueurs kind=chapter, export de zone range=in_out. Bloqués honnêtes non comptés : micro, GPU, licences, Demucs/diarisation, Whisper sans provisionnement hôte.",
+      "cli_command": "yourcut render create --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.render_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "preset_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "memory_budget_mb",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "subtitle_mode",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "auto",
+            "burned",
+            "embedded",
+            "none"
+          ]
+        },
+        {
+          "name": "watermark_text",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "range",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "full",
+            "in_out"
+          ]
+        },
+        {
+          "name": "audio_only",
+          "type": "boolean",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "audio_format",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "mp3",
+            "wav",
+            "ogg",
+            "flac",
+            "m4a"
+          ]
+        },
+        {
+          "name": "expected_revision",
+          "type": "integer",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "approval_request_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "mp4",
+        "mov",
+        "mkv",
+        "webm",
+        "gif",
+        "mp3/wav/ogg/flac/m4a",
+        "ass/srt/vtt"
       ]
     }
   ]

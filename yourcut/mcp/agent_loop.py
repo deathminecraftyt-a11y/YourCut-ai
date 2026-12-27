@@ -826,6 +826,15 @@ def derive_state(doc: Mapping[str, Any]) -> dict[str, Any]:
             if _is_audio_only_asset(_asset_entry) \
                     or clip.get("audio_only") is True:
                 clips[clip_id]["audio_only"] = True
+            for flag in ("reversed", "selected"):
+                if clip.get(flag) is True:
+                    clips[clip_id][flag] = True
+                elif flag in clip and not isinstance(clip[flag], bool):
+                    raise _err("write_not_available",
+                               f"clip {clip_id} : {flag} booléen requis.")
+            if clip.get("linked_clip"):
+                clips[clip_id]["linked_clip_id"] = _check_state_id(
+                    clip["linked_clip"], f"clip {clip_id} liaison")
             if "source_duration_ticks" in clip:
                 # Borne média portée par le bundle (probe) : dérivée
                 # exacte, refus si illisible plutôt que borne fausse.
@@ -972,6 +981,56 @@ def derive_state(doc: Mapping[str, Any]) -> dict[str, Any]:
     texts = _derive_texts(doc)
     if texts:
         state["texts"] = texts
+    # Lot timeline ops : état des pistes, marqueurs, réglages
+    # (magnétique/in-out/boucle/tête) portés par la 1re timeline.
+    if timelines:
+        tl = timelines[0]
+        tracks_state = {}
+        for entry in tl.get("tracks_state") or []:
+            if not isinstance(entry, dict):
+                raise _err("write_not_available",
+                           "tracks_state illisible pour écrire.")
+            tid = _check_state_id(entry.get("id"), "piste")
+            tracks_state[tid] = {
+                "locked": bool(entry.get("locked", False)),
+                "enabled": bool(entry.get("enabled", True)),
+                "hidden": bool(entry.get("hidden", False))}
+        if tracks_state:
+            state["tracks"] = tracks_state
+        markers = {}
+        for entry in tl.get("markers") or []:
+            if not isinstance(entry, dict):
+                raise _err("write_not_available",
+                           "marqueur illisible pour écrire.")
+            mid = _check_state_id(entry.get("id"), "marqueur")
+            marker = {
+                "at_ms": _ticks_to_ms(entry.get("at_ticks"),
+                                      f"marqueur {mid} position"),
+                "color": entry.get("color", "yellow"),
+                "kind": entry.get("kind", "note")}
+            if entry.get("comment"):
+                marker["comment"] = entry["comment"]
+            markers[mid] = marker
+        if markers:
+            state["markers"] = markers
+        raw_settings = tl.get("timeline_settings")
+        if isinstance(raw_settings, dict) and raw_settings:
+            settings = {}
+            for key in ("magnetic_enabled", "loop_enabled"):
+                if key in raw_settings:
+                    settings[key] = bool(raw_settings[key])
+            if "snap_threshold_ms" in raw_settings:
+                settings["snap_threshold_ms"] = int(
+                    raw_settings["snap_threshold_ms"])
+            for key in ("in_ms", "out_ms", "playhead_ms",
+                        "loop_in_ms", "loop_out_ms"):
+                ticks_key = key[:-3] + "_ticks"
+                if ticks_key in raw_settings:
+                    settings[key] = _ticks_to_ms(
+                        raw_settings[ticks_key],
+                        f"timeline_settings {key}")
+            if settings:
+                state["timeline_settings"] = {"main": settings}
     return state
 
 
@@ -1283,8 +1342,45 @@ def _merge_state_into_doc(doc: dict[str, Any], state: Mapping[str, Any],
             entry["audio_only"] = True
         else:
             entry.pop("audio_only", None)
+        for flag in ("reversed", "selected"):
+            if clip.get(flag) is True:
+                entry[flag] = True
+            else:
+                entry.pop(flag, None)
+        if clip.get("linked_clip_id"):
+            entry["linked_clip"] = clip["linked_clip_id"]
+        else:
+            entry.pop("linked_clip", None)
         merged_clips.append(entry)
     timelines[0]["clips"] = merged_clips
+    if state.get("tracks") or "tracks_state" in timelines[0]:
+        timelines[0]["tracks_state"] = [
+            {"id": tid, **state["tracks"][tid]}
+            for tid in sorted(state.get("tracks") or {})]
+    if state.get("markers") or "markers" in timelines[0]:
+        timelines[0]["markers"] = [
+            {"id": mid,
+             "at_ticks": m["at_ms"] * _TICKS_PER_MS,
+             "color": m.get("color", "yellow"),
+             "kind": m.get("kind", "note"),
+             **({"comment": m["comment"]} if m.get("comment")
+                else {})}
+            for mid, m in sorted(
+                (state.get("markers") or {}).items(),
+                key=lambda item: (item[1]["at_ms"], item[0]))]
+    settings = (state.get("timeline_settings") or {}).get("main")
+    if settings or "timeline_settings" in timelines[0]:
+        out_settings = {}
+        for key in ("magnetic_enabled", "loop_enabled",
+                    "snap_threshold_ms"):
+            if settings and key in settings:
+                out_settings[key] = settings[key]
+        for key in ("in_ms", "out_ms", "playhead_ms",
+                    "loop_in_ms", "loop_out_ms"):
+            if settings and key in settings:
+                out_settings[key[:-3] + "_ticks"] = (
+                    settings[key] * _TICKS_PER_MS)
+        timelines[0]["timeline_settings"] = out_settings
 
     tracks = [t for t in out.get("captions") or [] if isinstance(t, dict)]
     track = next((t for t in tracks if t.get("cues")), None) \

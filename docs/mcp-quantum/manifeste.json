@@ -108,7 +108,7 @@
     "yourcut_not_linked": "aucun backend local lié : le dire, proposer l'appairage, rien inventer"
   },
   "excluded_not_exposed": [],
-  "manifest_sha256": "sha256:e60276c8b45836b6c61e839db8770324aed90125403c72a0ec8182f7252aa0fc",
+  "manifest_sha256": "sha256:1428ab0603f3f8b594f964c9ed4556adafbf435933c999a0cd8f8f7c32659b77",
   "manifest_version": "1.0.0",
   "scopes": {
     "quantum:full": {
@@ -1584,7 +1584,7 @@
       },
       "approval": "none",
       "description_fr": "Prépare un plan d'écriture réel (diff + hash d'approbation) et dépose la demande d'approbation locale (effet de bord : chaque appel crée un nouveau plan). summary_fr est hors hash, non approuvé. L'utilisateur approuve hors MCP, puis l'outil d'écriture est appelé avec le même lot d'opérations.",
-      "input_schema_sha256": "sha256:17d28281f0e6d8a4a3c3840f96e1cd1b5a74ae9a7b6cfef976d63b8848ae3a0a",
+      "input_schema_sha256": "sha256:be4743887386b92144f95ff4c31702da9fd65e56b60495dbcf31ad8286389352",
       "name": "yourcut.plan_preview",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1621,8 +1621,8 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Crée un preset de livraison utilisateur (id user-*, dérivé d'un preset du catalogue fermé, surcharges bornées dont container mp4/webm/mov/mkv + video_codec h264/vp9/vp8/prores_422_hq + audio_codec aac/opus/mp3/eac3/pcm_s16le/pcm_s24le en combinaison fermée compatible — webm exige vp9/vp8 + opus, vague 13 ; bitrate_mode vbr/cbr + passes 1/2 vague 14 : cbr = débit constant strict au video_bitrate_mbps borné (b:v=minrate=maxrate, bufsize 1 s, nal-hrd=cbr x264, refus prores), passes=2 = deux passes x264 réel exigeant cbr + h264, passlog confiné) dans le store local de la racine : listé par preset_list, utilisable par render_estimate_size/time, export_preview et le rendu réel (render_create/render_batch_create, résolution du store avant approbation et dans le job). Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
-      "input_schema_sha256": "sha256:d77272e82fb1683e22288469dd3717ca300c2cf4912494392af6b9a3b99b451a",
+      "description_fr": "Crée un preset de livraison utilisateur (id user-*, dérivé d'un preset du catalogue fermé, surcharges bornées dont container mp4/webm/mov/mkv + video_codec h264/vp9/vp8/prores_422_hq/mjpeg/dnxhd/dnxhr/mpeg2/mpeg4 + audio_codec aac/opus/mp3/eac3/ac3/vorbis/pcm_s16le/pcm_s24le en combinaison fermée compatible — webm exige vp9/vp8 + opus, vague 13 ; bitrate_mode vbr/cbr + passes 1/2 vague 14 : cbr = débit constant strict au video_bitrate_mbps borné (b:v=minrate=maxrate, bufsize 1 s, nal-hrd=cbr x264, refus prores), passes=2 = deux passes x264 réel exigeant cbr + h264, passlog confiné) dans le store local de la racine : listé par preset_list, utilisable par render_estimate_size/time, export_preview et le rendu réel (render_create/render_batch_create, résolution du store avant approbation et dans le job). Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
+      "input_schema_sha256": "sha256:b3f40ba0693b053e4320d020ddc902074459812a13b25fae539ad5ae15c330f1",
       "name": "yourcut.preset_create",
       "output_schema_sha256": "sha256:c61b1aa15742fb20a8d755eab106c55599001fe497d412fc8fa04e148be28688",
       "registry": {
@@ -2059,7 +2059,7 @@
       },
       "approval": "enhanced",
       "description_fr": "Lot de rendus (1 à 8 presets du catalogue fermé ou utilisateur user-* de preset_create, mêmes paramètres que render_create par item) démarrés comme jobs persistants après une seule approbation renforcée portant sur le lot exact ; suivre chaque job avec job_status, annuler avec job_cancel. Approbation renforcée signée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = exécution unique (artefact dans le bundle, id + sha256).",
-      "input_schema_sha256": "sha256:ba12db87849022cabadb12afe6549392eb82840d29194bf0b26dfb241f6994a4",
+      "input_schema_sha256": "sha256:797a0e22e68ba135b88136a7430bcc064752cc0b1f507f1cb5499dfaf6a54bf0",
       "name": "yourcut.render_batch_create",
       "output_schema_sha256": "sha256:265de46bc4bd45f6dfdd3c9a8dfd74d8eb0194c830962ead509f7919c98bcf9b",
       "registry": {
@@ -2077,8 +2077,8 @@
         "readOnlyHint": false
       },
       "approval": "enhanced",
-      "description_fr": "Lance un rendu vidéo local de la timeline (preset du catalogue fermé ou utilisateur user-* de preset_create, CRF recommandé par défaut ou crf borné 12-32, loudnorm deux passes, QA loudness/débit/décodage, aperçu avant/après sauf include_before_after=false). Approbation renforcée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = job persistant démarré (suivre avec job_status, annuler avec job_cancel). L'artefact est publié dans le bundle (exports/) seulement après QA structurelle ; le résultat donne id + hash, jamais de chemin.",
-      "input_schema_sha256": "sha256:6015957ae106921eb1bd0baa7f6f4a7147f81fb1ae6d9e6c277e343ca791d3e8",
+      "description_fr": "Lance un rendu vidéo local de la timeline (preset du catalogue fermé ou utilisateur user-* de preset_create, CRF recommandé par défaut ou crf borné 12-32, loudnorm deux passes, QA loudness/débit/décodage, aperçu avant/après sauf include_before_after=false). Approbation renforcée par approval_request_id : premier appel = demande déposée avec les paramètres exacts, réappel après approbation humaine hors MCP = job persistant démarré (suivre avec job_status, annuler avec job_cancel). L'artefact est publié dans le bundle (exports/) seulement après QA structurelle ; le résultat donne id + hash, jamais de chemin. Lot 2026-12-27 : subtitle_mode auto/burned (incrustés)/embedded (flux mov_text/srt/webvtt intégré)/none, watermark_text 1-40 caractères (filigrane haut-droite semi-transparent), range full/in_out (zone timeline.set_in_out), audio_only + audio_format mp3/wav/ogg/flac/m4a (export audio seule), chapitres depuis les marqueurs kind=chapter.",
+      "input_schema_sha256": "sha256:0bc7bdfbbf306dde34ccd1c3b69b4035b006812edc13eff38faeacdac3ec7a60",
       "name": "yourcut.render_create",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -2476,8 +2476,8 @@
         "readOnlyHint": false
       },
       "approval": "plan",
-      "description_fr": "Applique un lot atomique d'opérations de timeline (un seul pas d'undo). Vague 36 : effect.reorder (effect_order 0..999), effect.set_enabled (effect_enabled booléen), effect.preset_save (preset_id + effect_id, copie dans le projet) et effect.preset_apply (preset_id + effect_id + clip_id ; plusieurs applies dans un lot = application multi-clips atomique). Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
-      "input_schema_sha256": "sha256:964fbd99979cd58a297d439044036b8b71a8f70940d21848d8133d5cb7ae115d",
+      "description_fr": "Applique un lot atomique d'opérations de timeline (un seul pas d'undo). Vague 36 : effect.reorder (effect_order 0..999), effect.set_enabled (effect_enabled booléen), effect.preset_save (preset_id + effect_id, copie dans le projet) et effect.preset_apply (preset_id + effect_id + clip_id ; plusieurs applies dans un lot = application multi-clips atomique). Lot timeline 2026-12-27 : clip.duplicate (défaut adjacent = répétition, effets copiés), timeline.close_gaps, timeline.set_magnetic + clip.snap (seuil 1-5000 ms, bords/marqueurs/tête/in-out), track.set_state (locked = garde d'opération, enabled=false/hidden = exclu du rendu), clip.link/unlink/synchronize (déplacement/trim du partenaire lié), marker.set/remove (color/kind note|chapter|sync/comment), timeline.set_in_out, timeline.set_playhead/step_playhead, timeline.set_loop (reboucle la tête), timeline.select + timeline.move_selected, clip.set_reverse (reverse/areverse au rendu). Relisible via timeline_get (tracks_state/markers/timeline_settings/selected_clip_ids). Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
+      "input_schema_sha256": "sha256:b9bf947ccc34ac5a796a597ce81cdf885e7810e63801e945e15f5461aa69d342",
       "name": "yourcut.timeline_apply_operations",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {

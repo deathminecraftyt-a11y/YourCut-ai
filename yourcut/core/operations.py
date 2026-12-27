@@ -102,6 +102,10 @@ _MAX_LABEL = 200
 _MAX_TEXT = 500
 _MAX_MS = 24 * 3600 * 1000     # positions/durées bornées à 24 h
 _ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
+# Lot timeline (2026-12-27) : marqueurs colorés/types fermés.
+MARKER_COLORS = frozenset({"red", "orange", "yellow", "green",
+                           "blue", "violet", "white"})
+MARKER_KINDS = frozenset({"note", "chapter", "sync"})
 # Effets créables par une IA en plan approuvé (effect.add) et rendus
 # par le moteur local (jobs_render) : source fermée unique. Sans les
 # kinds Short (shake/punch_zoom/whip/flash/rotation/velocity_curve/
@@ -1460,6 +1464,60 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
     "keyframe.remove": {"required": {"effect_id": "id", "clip_id": "id",
                                      "property": "keyframe_property",
                                      "at_ms": "ms"}, "optional": {}},
+    # Lot timeline ops (2026-12-27, matrice 126/150/152-157/
+    # 168-173/187/196/197/199) : nouvelles opérations du même
+    # outil timeline_apply_operations, aucun nouvel outil MCP.
+    # Consommateurs réels : garde piste verrouillée, rendu
+    # (piste désactivée/masquée exclue, lecture inversée
+    # reverse/areverse), aimantation clip.move/add/duplicate,
+    # déplacement groupé de la sélection, boucle sur le
+    # déplacement de la tête de lecture, snap sur marqueurs.
+    "clip.duplicate": {"required": {"clip_id": "id",
+                                   "new_clip_id": "id"},
+                       "optional": {"start_ms": "ms",
+                                    "track_id": "id"}},
+    "clip.set_reverse": {"required": {"clip_id": "id",
+                                     "reversed": "bool"},
+                         "optional": {}},
+    "clip.link": {"required": {"clip_id": "id",
+                               "other_clip_id": "id"},
+                  "optional": {}},
+    "clip.unlink": {"required": {"clip_id": "id"}, "optional": {}},
+    "clip.synchronize": {"required": {"clip_id": "id",
+                                      "reference_clip_id": "id"},
+                         "optional": {"offset_ms": "signed_ms"}},
+    "clip.snap": {"required": {"clip_id": "id"},
+                  "optional": {"threshold_ms": "snap_threshold_ms"}},
+    "timeline.close_gaps": {"required": {},
+                            "optional": {"track_id": "id"}},
+    "timeline.set_magnetic": {
+        "required": {"enabled": "bool"},
+        "optional": {"threshold_ms": "snap_threshold_ms"}},
+    "track.set_state": {"required": {"track_id": "id"},
+                        "optional": {"locked": "bool",
+                                     "enabled": "bool",
+                                     "hidden": "bool"}},
+    "marker.set": {"required": {"marker_id": "id", "at_ms": "ms"},
+                   "optional": {"color": "marker_color",
+                                "kind": "marker_kind",
+                                "comment": "text"}},
+    "marker.remove": {"required": {"marker_id": "id"},
+                      "optional": {}},
+    "timeline.set_in_out": {"required": {"in_ms": "ms",
+                                         "out_ms": "ms"},
+                            "optional": {}},
+    "timeline.set_playhead": {"required": {"at_ms": "ms"},
+                              "optional": {}},
+    "timeline.step_playhead": {"required": {"delta_ms": "signed_ms"},
+                               "optional": {}},
+    "timeline.set_loop": {"required": {"enabled": "bool"},
+                          "optional": {"in_ms": "ms",
+                                       "out_ms": "ms"}},
+    "timeline.select": {"required": {"clip_id": "id",
+                                     "selected": "bool"},
+                        "optional": {}},
+    "timeline.move_selected": {"required": {"delta_ms": "signed_ms"},
+                               "optional": {}},
 })
 
 
@@ -1699,6 +1757,24 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
             raise bad(f"easing inconnu, autorisés: "
                       f"{sorted(_SHAPE_EASINGS)} (jamais linéaire)")
         return value
+    if logical == "signed_ms":
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise bad("entier attendu")
+        if not -_MAX_MS <= value <= _MAX_MS:
+            raise bad(f"hors bornes [{-_MAX_MS}, {_MAX_MS}]")
+        return value
+    if logical == "snap_threshold_ms":
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise bad("entier attendu")
+        if not 1 <= value <= 5000:
+            raise bad("hors bornes [1, 5000]")
+        return value
+    if logical in ("marker_color", "marker_kind"):
+        allowed = MARKER_COLORS if logical == "marker_color" \
+            else MARKER_KINDS
+        if value not in allowed:
+            raise bad(f"valeur inconnue, autorisées: {sorted(allowed)}")
+        return value
     if logical == "text":
         if (not isinstance(value, str) or not value.strip()
                 or len(value) > _MAX_TEXT or "\x00" in value):
@@ -1898,12 +1974,108 @@ def _speed_of(clip: Mapping) -> Fraction:
     return Fraction(speed["num"], speed["den"])
 
 
+
+# ------------------------------------------------- lot timeline ops
+def _settings(state: dict) -> dict:
+    return state.setdefault("timeline_settings", {}).setdefault(
+        "main", {})
+
+
+def _snap_targets(state: dict, exclude_clip_id=None) -> list[int]:
+    targets = [0]
+    for cid, c in state["clips"].items():
+        if cid == exclude_clip_id:
+            continue
+        targets += [c["start_ms"], c["start_ms"] + c["duration_ms"]]
+    for m in state.get("markers", {}).values():
+        targets.append(m["at_ms"])
+    st = state.get("timeline_settings", {}).get("main", {})
+    for key in ("playhead_ms", "in_ms", "out_ms"):
+        if isinstance(st.get(key), int):
+            targets.append(st[key])
+    return targets
+
+
+def _snap_start(state: dict, clip_id, start_ms: int,
+                duration_ms: int, threshold_ms: int):
+    """Nouveau start aimanté (bord début ou fin aligné) ou None."""
+    best = None
+    for target in _snap_targets(state, clip_id):
+        for candidate in (target, target - duration_ms):
+            delta = candidate - start_ms
+            if candidate >= 0 and 0 < abs(delta) <= threshold_ms:
+                if best is None or abs(delta) < abs(best - start_ms):
+                    best = candidate
+    return best
+
+
+def _magnetic_snap(state: dict, clip_id, start_ms: int,
+                   duration_ms: int) -> int:
+    st = state.get("timeline_settings", {}).get("main", {})
+    if not st.get("magnetic_enabled"):
+        return start_ms
+    snapped = _snap_start(state, clip_id, start_ms, duration_ms,
+                          int(st.get("snap_threshold_ms", 250)))
+    return start_ms if snapped is None else snapped
+
+
+def _linked_partner(state: dict, clip: Mapping):
+    other = clip.get("linked_clip_id")
+    return state["clips"].get(other) if other else None
+
+
+def _guard_locked_tracks(state: dict, op) -> None:
+    """Piste verrouillée (152) : toute mutation de ses clips est
+    refusée avant le handler, sauf track.set_state (déverrouiller)
+    et les réglages/marqueurs qui ne touchent aucun clip."""
+    tracks = state.get("tracks", {})
+    if not tracks or op.kind in (
+            "track.set_state", "marker.set", "marker.remove",
+            "timeline.set_magnetic", "timeline.set_in_out",
+            "timeline.set_playhead", "timeline.step_playhead",
+            "timeline.set_loop"):
+        return
+    p = op.params
+    affected = set()
+    if op.kind == "clip.add":
+        affected.add(p["track_id"])
+    elif op.kind == "timeline.close_gaps":
+        if p.get("track_id"):
+            affected.add(p["track_id"])
+        else:
+            affected.update(c["track_id"]
+                            for c in state["clips"].values())
+    elif op.kind == "timeline.move_selected":
+        affected.update(c["track_id"] for c in state["clips"].values()
+                        if c.get("selected"))
+    elif op.kind == "text.set":
+        affected.add(p["track_id"])
+    else:
+        for key in ("clip_id", "other_clip_id", "reference_clip_id",
+                    "from_clip_id", "to_clip_id"):
+            clip = state["clips"].get(p.get(key) or "")
+            if clip:
+                affected.add(clip["track_id"])
+                partner = _linked_partner(state, clip)
+                if partner:
+                    affected.add(partner["track_id"])
+        if p.get("track_id"):
+            affected.add(p["track_id"])
+    for track_id in sorted(affected):
+        if tracks.get(track_id, {}).get("locked"):
+            raise BatchFailed(
+                f"piste {track_id} verrouillée : {op.kind} refusée "
+                "(déverrouiller via track.set_state d'abord)")
+
+
 def _h_clip_add(state: dict, p: Mapping) -> None:
     if p["clip_id"] in state["clips"]:
         raise BatchFailed(f"clip déjà présent: {p['clip_id']}")
     clip = {
         "track_id": p["track_id"], "asset_id": p["asset_id"],
-        "start_ms": p["start_ms"], "duration_ms": p["duration_ms"],
+        "start_ms": _magnetic_snap(state, p["clip_id"],
+                                   p["start_ms"], p["duration_ms"]),
+        "duration_ms": p["duration_ms"],
         "source_in_ms": p.get("source_in_ms", 0),
         "speed": {"num": p.get("speed_num", 1),
                   "den": p.get("speed_den", 1)},
@@ -1952,15 +2124,22 @@ def _h_clip_split(state: dict, p: Mapping) -> None:
     clip["source_in_ms"] = source_in
     clip["speed"] = {"num": speed.numerator, "den": speed.denominator}
     clip["duration_ms"] = p["at_ms"] - start
+    right.pop("linked_clip_id", None)
+    right.pop("selected", None)
     state["clips"][p["new_clip_id"]] = right
 
 
 def _h_clip_trim(state: dict, p: Mapping) -> None:
     clip = _clip(state, p["clip_id"])
+    partner = _linked_partner(state, clip)
     if "start_ms" in p:
+        if partner is not None:
+            partner["start_ms"] += p["start_ms"] - clip["start_ms"]
         clip["start_ms"] = p["start_ms"]
     if "duration_ms" in p:
         clip["duration_ms"] = p["duration_ms"]
+        if partner is not None:
+            partner["duration_ms"] = p["duration_ms"]
     if "source_in_ms" in p:
         clip["source_in_ms"] = p["source_in_ms"]
     if "source_duration_ms" in p:
@@ -1969,11 +2148,18 @@ def _h_clip_trim(state: dict, p: Mapping) -> None:
 
 def _h_clip_move(state: dict, p: Mapping) -> None:
     clip = _clip(state, p["clip_id"])
-    clip["track_id"], clip["start_ms"] = p["track_id"], p["start_ms"]
+    partner = _linked_partner(state, clip)
+    new_start = _magnetic_snap(state, p["clip_id"], p["start_ms"],
+                               clip["duration_ms"])
+    if partner is not None:
+        partner["start_ms"] += new_start - clip["start_ms"]
+    clip["track_id"], clip["start_ms"] = p["track_id"], new_start
 
 
 def _h_clip_remove(state: dict, p: Mapping) -> None:
-    _clip(state, p["clip_id"])
+    partner = _linked_partner(state, _clip(state, p["clip_id"]))
+    if partner is not None:
+        partner.pop("linked_clip_id", None)
     del state["clips"][p["clip_id"]]
     # Cascade effets (keyframes inclus, ils vivent dans l'effet) et
     # transitions touchant le clip ; aucun média n'est touché.
@@ -2151,6 +2337,220 @@ def _h_keyframe_remove(state: dict, p: Mapping) -> None:
         raise BatchFailed(f"keyframe inconnue: {p['effect_id']}/{key}")
 
 
+
+def _h_clip_duplicate(state: dict, p: Mapping) -> None:
+    src = _clip(state, p["clip_id"])
+    if p["new_clip_id"] in state["clips"]:
+        raise BatchFailed(f"clip déjà présent: {p['new_clip_id']}")
+    dup = copy.deepcopy(src)
+    dup.pop("linked_clip_id", None)
+    dup.pop("selected", None)
+    dup["track_id"] = p.get("track_id", src["track_id"])
+    start = p.get("start_ms", src["start_ms"] + src["duration_ms"])
+    dup["start_ms"] = _magnetic_snap(
+        state, p["new_clip_id"], start, dup["duration_ms"])
+    # Effets copiés avec ids dérivés déterministes ; collision =
+    # refus du lot entier, jamais d'écrasement silencieux.
+    new_effects = {}
+    for eid, effect in state["effects"].items():
+        if effect["clip_id"] != p["clip_id"]:
+            continue
+        new_id = f"{p['new_clip_id']}__{eid}"
+        if len(new_id) > 128 or new_id in state["effects"] \
+                or new_id in new_effects:
+            raise BatchFailed(
+                f"clip.duplicate : id d'effet copié {new_id} "
+                "invalide ou déjà présent")
+        copied = copy.deepcopy(effect)
+        copied["clip_id"] = p["new_clip_id"]
+        new_effects[new_id] = copied
+    state["clips"][p["new_clip_id"]] = dup
+    state["effects"].update(new_effects)
+
+
+def _h_clip_set_reverse(state: dict, p: Mapping) -> None:
+    clip = _clip(state, p["clip_id"])
+    if p["reversed"]:
+        clip["reversed"] = True
+    else:
+        clip.pop("reversed", None)
+
+
+def _h_clip_link(state: dict, p: Mapping) -> None:
+    if p["clip_id"] == p["other_clip_id"]:
+        raise BatchFailed("clip.link : un clip ne se lie pas à lui-même")
+    a, b = _clip(state, p["clip_id"]), _clip(state, p["other_clip_id"])
+    for clip, other_id in ((a, p["other_clip_id"]),
+                           (b, p["clip_id"])):
+        current = clip.get("linked_clip_id")
+        if current and current != other_id:
+            raise BatchFailed(
+                f"clip.link : déjà lié à {current}, délier d'abord")
+    a["linked_clip_id"] = p["other_clip_id"]
+    b["linked_clip_id"] = p["clip_id"]
+
+
+def _h_clip_unlink(state: dict, p: Mapping) -> None:
+    clip = _clip(state, p["clip_id"])
+    partner = _linked_partner(state, clip)
+    if partner is None:
+        raise BatchFailed(f"clip.unlink : {p['clip_id']} non lié")
+    partner.pop("linked_clip_id", None)
+    clip.pop("linked_clip_id", None)
+
+
+def _h_clip_synchronize(state: dict, p: Mapping) -> None:
+    clip = _clip(state, p["clip_id"])
+    ref = _clip(state, p["reference_clip_id"])
+    if p["clip_id"] == p["reference_clip_id"]:
+        raise BatchFailed("clip.synchronize : référence = clip lui-même")
+    new_start = ref["start_ms"] + p.get("offset_ms", 0)
+    if new_start < 0:
+        raise BatchFailed("clip.synchronize : start résultant négatif")
+    clip["start_ms"] = new_start
+    _h_clip_link(state, {"clip_id": p["clip_id"],
+                         "other_clip_id": p["reference_clip_id"]})
+
+
+def _h_clip_snap(state: dict, p: Mapping) -> None:
+    clip = _clip(state, p["clip_id"])
+    st = state.get("timeline_settings", {}).get("main", {})
+    threshold = p.get("threshold_ms",
+                      int(st.get("snap_threshold_ms", 250)))
+    snapped = _snap_start(state, p["clip_id"], clip["start_ms"],
+                          clip["duration_ms"], threshold)
+    if snapped is None:
+        raise BatchFailed(
+            f"clip.snap : aucun bord/marqueur à {threshold} ms "
+            f"du clip {p['clip_id']} (start {clip['start_ms']} ms)")
+    partner = _linked_partner(state, clip)
+    if partner is not None:
+        partner["start_ms"] += snapped - clip["start_ms"]
+    clip["start_ms"] = snapped
+
+
+def _h_timeline_close_gaps(state: dict, p: Mapping) -> None:
+    track_ids = [p["track_id"]] if p.get("track_id") else sorted(
+        {c["track_id"] for c in state["clips"].values()})
+    moved = set()
+    for track_id in track_ids:
+        clips = sorted(
+            ((cid, c) for cid, c in state["clips"].items()
+             if c["track_id"] == track_id and cid not in moved),
+            key=lambda item: (item[1]["start_ms"], item[0]))
+        cursor = None
+        for cid, clip in clips:
+            if cursor is not None and clip["start_ms"] > cursor:
+                delta = cursor - clip["start_ms"]
+                clip["start_ms"] = cursor
+                moved.add(cid)
+                partner = _linked_partner(state, clip)
+                if partner is not None:
+                    partner["start_ms"] += delta
+                    moved.add(clip["linked_clip_id"])
+            cursor = clip["start_ms"] + clip["duration_ms"]
+
+
+def _h_timeline_set_magnetic(state: dict, p: Mapping) -> None:
+    st = _settings(state)
+    st["magnetic_enabled"] = p["enabled"]
+    if "threshold_ms" in p:
+        st["snap_threshold_ms"] = p["threshold_ms"]
+    elif "snap_threshold_ms" not in st:
+        st["snap_threshold_ms"] = 250
+
+
+def _h_track_set_state(state: dict, p: Mapping) -> None:
+    if not any(k in p for k in ("locked", "enabled", "hidden")):
+        raise BatchFailed(
+            "track.set_state : locked, enabled et/ou hidden requis")
+    entry = state.setdefault("tracks", {}).setdefault(
+        p["track_id"], {"locked": False, "enabled": True,
+                        "hidden": False})
+    for key in ("locked", "enabled", "hidden"):
+        if key in p:
+            entry[key] = p[key]
+
+
+def _h_marker_set(state: dict, p: Mapping) -> None:
+    entry = {"at_ms": p["at_ms"],
+             "color": p.get("color", "yellow"),
+             "kind": p.get("kind", "note")}
+    if "comment" in p:
+        entry["comment"] = p["comment"]
+    state.setdefault("markers", {})[p["marker_id"]] = entry
+
+
+def _h_marker_remove(state: dict, p: Mapping) -> None:
+    if state.get("markers", {}).pop(p["marker_id"], None) is None:
+        raise BatchFailed(f"marqueur inconnu: {p['marker_id']}")
+
+
+def _h_timeline_set_in_out(state: dict, p: Mapping) -> None:
+    if p["in_ms"] >= p["out_ms"]:
+        raise BatchFailed("timeline.set_in_out : in_ms < out_ms requis")
+    st = _settings(state)
+    st["in_ms"], st["out_ms"] = p["in_ms"], p["out_ms"]
+
+
+def _h_timeline_set_playhead(state: dict, p: Mapping) -> None:
+    _settings(state)["playhead_ms"] = p["at_ms"]
+
+
+def _h_timeline_step_playhead(state: dict, p: Mapping) -> None:
+    if p["delta_ms"] == 0:
+        raise BatchFailed("timeline.step_playhead : delta_ms non nul")
+    st = _settings(state)
+    pos = int(st.get("playhead_ms", 0)) + p["delta_ms"]
+    # Boucle de lecture (197) : dépasser la zone reboucle dedans.
+    if st.get("loop_enabled") and "loop_in_ms" in st \
+            and "loop_out_ms" in st:
+        lo, hi = st["loop_in_ms"], st["loop_out_ms"]
+        span = hi - lo
+        if span > 0 and not lo <= pos < hi:
+            pos = lo + (pos - lo) % span
+    if pos < 0:
+        raise BatchFailed(
+            "timeline.step_playhead : position résultante négative")
+    st["playhead_ms"] = pos
+
+
+def _h_timeline_set_loop(state: dict, p: Mapping) -> None:
+    st = _settings(state)
+    if p["enabled"]:
+        lo = p.get("in_ms", st.get("in_ms"))
+        hi = p.get("out_ms", st.get("out_ms"))
+        if lo is None or hi is None or lo >= hi:
+            raise BatchFailed(
+                "timeline.set_loop : zone in_ms < out_ms requise "
+                "(paramètres ou repères in/out déjà posés)")
+        st["loop_in_ms"], st["loop_out_ms"] = lo, hi
+    st["loop_enabled"] = p["enabled"]
+
+
+def _h_timeline_select(state: dict, p: Mapping) -> None:
+    clip = _clip(state, p["clip_id"])
+    if p["selected"]:
+        clip["selected"] = True
+    else:
+        clip.pop("selected", None)
+
+
+def _h_timeline_move_selected(state: dict, p: Mapping) -> None:
+    if p["delta_ms"] == 0:
+        raise BatchFailed("timeline.move_selected : delta_ms non nul")
+    selected = [c for c in state["clips"].values()
+                if c.get("selected")]
+    if not selected:
+        raise BatchFailed(
+            "timeline.move_selected : aucun clip sélectionné")
+    for clip in selected:
+        if clip["start_ms"] + p["delta_ms"] < 0:
+            raise BatchFailed(
+                "timeline.move_selected : start résultant négatif")
+    for clip in selected:
+        clip["start_ms"] += p["delta_ms"]
+
 _HANDLERS: dict[str, Callable[[dict, Mapping], None]] = {
     "clip.add": _h_clip_add, "clip.set_speed": _h_clip_set_speed,
     "clip.split": _h_clip_split,
@@ -2166,6 +2566,21 @@ _HANDLERS: dict[str, Callable[[dict, Mapping], None]] = {
     "transition.remove": _h_transition_remove,
     "text.set": _h_text_set, "text.remove": _h_text_remove,
     "keyframe.set": _h_keyframe_set, "keyframe.remove": _h_keyframe_remove,
+    "clip.duplicate": _h_clip_duplicate,
+    "clip.set_reverse": _h_clip_set_reverse,
+    "clip.link": _h_clip_link, "clip.unlink": _h_clip_unlink,
+    "clip.synchronize": _h_clip_synchronize,
+    "clip.snap": _h_clip_snap,
+    "timeline.close_gaps": _h_timeline_close_gaps,
+    "timeline.set_magnetic": _h_timeline_set_magnetic,
+    "track.set_state": _h_track_set_state,
+    "marker.set": _h_marker_set, "marker.remove": _h_marker_remove,
+    "timeline.set_in_out": _h_timeline_set_in_out,
+    "timeline.set_playhead": _h_timeline_set_playhead,
+    "timeline.step_playhead": _h_timeline_step_playhead,
+    "timeline.set_loop": _h_timeline_set_loop,
+    "timeline.select": _h_timeline_select,
+    "timeline.move_selected": _h_timeline_move_selected,
 }
 assert set(_HANDLERS) == set(CATALOG)
 
@@ -2178,7 +2593,8 @@ def _validate_state(state: dict) -> None:
     # section est refusée.
     if not {"clips", "captions", "effects"} <= set(state) \
             <= {"clips", "captions", "effects", "transitions", "texts",
-                "effect_presets"} \
+                "effect_presets", "tracks", "markers",
+                "timeline_settings"} \
             or not all(isinstance(state[s], dict) for s in state):
         raise BatchFailed(
             "état: sections clips/captions/effects requises, "
@@ -2226,6 +2642,16 @@ def _validate_state(state: dict) -> None:
                     f"source_duration_ms {source_duration} ms")
         if "audio_only" in c and not isinstance(c["audio_only"], bool):
             raise BatchFailed(f"clip invalide (audio_only): {cid}")
+        for flag in ("reversed", "selected"):
+            if flag in c and not isinstance(c[flag], bool):
+                raise BatchFailed(f"clip invalide ({flag}): {cid}")
+        linked = c.get("linked_clip_id")
+        if linked is not None:
+            partner = state["clips"].get(linked)
+            if partner is None or linked == cid or partner.get(
+                    "linked_clip_id") != cid:
+                raise BatchFailed(
+                    f"clip invalide (liaison non réciproque): {cid}")
         if c.get("audio_only") is True:
             # Verrou de piste (P1-7, core.audio_only) : son seul =
             # piste audio A1/A2… uniquement ; V1/inconnue refusée,
@@ -2313,6 +2739,43 @@ def _validate_state(state: dict) -> None:
             raise BatchFailed(f"caption {cid}: max_lines invalide")
         if "rewrap" in cap and not isinstance(cap["rewrap"], bool):
             raise BatchFailed(f"caption {cid}: rewrap invalide")
+    for track_id, entry in state.get("tracks", {}).items():
+        if set(entry) - {"locked", "enabled", "hidden"} or any(
+                not isinstance(entry.get(k, False), bool)
+                for k in ("locked", "enabled", "hidden")):
+            raise BatchFailed(f"piste invalide: {track_id}")
+    for marker_id, m in state.get("markers", {}).items():
+        if isinstance(m.get("at_ms"), bool) \
+                or not isinstance(m.get("at_ms"), int) \
+                or not 0 <= m["at_ms"] <= _MAX_MS \
+                or m.get("color", "yellow") not in MARKER_COLORS \
+                or m.get("kind", "note") not in MARKER_KINDS \
+                or ("comment" in m and (
+                    not isinstance(m["comment"], str)
+                    or not m["comment"].strip()
+                    or len(m["comment"]) > _MAX_TEXT)):
+            raise BatchFailed(f"marqueur invalide: {marker_id}")
+    for name, st in state.get("timeline_settings", {}).items():
+        if name != "main":
+            raise BatchFailed(f"timeline_settings inconnu: {name}")
+        for key in ("magnetic_enabled", "loop_enabled"):
+            if key in st and not isinstance(st[key], bool):
+                raise BatchFailed(f"timeline_settings {key} invalide")
+        for key in ("snap_threshold_ms", "in_ms", "out_ms",
+                    "playhead_ms", "loop_in_ms", "loop_out_ms"):
+            if key in st and (isinstance(st[key], bool)
+                              or not isinstance(st[key], int)
+                              or not 0 <= st[key] <= _MAX_MS):
+                raise BatchFailed(f"timeline_settings {key} invalide")
+        if "snap_threshold_ms" in st and not (
+                1 <= st["snap_threshold_ms"] <= 5000):
+            raise BatchFailed("timeline_settings seuil snap invalide")
+        if "in_ms" in st and "out_ms" in st \
+                and st["in_ms"] >= st["out_ms"]:
+            raise BatchFailed("timeline_settings in/out invalides")
+        if "loop_in_ms" in st and "loop_out_ms" in st \
+                and st["loop_in_ms"] >= st["loop_out_ms"]:
+            raise BatchFailed("timeline_settings boucle invalide")
     _validate_transitions(state)
     _validate_texts(state)
 
@@ -2660,6 +3123,7 @@ class AtomicHistory:
         try:
             for i, op in enumerate(ops):
                 try:
+                    _guard_locked_tracks(working, op)
                     _HANDLERS[op.kind](working, op.params)
                 except BatchFailed as exc:
                     exc.details.setdefault("op_index", i)

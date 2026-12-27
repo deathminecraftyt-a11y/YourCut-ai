@@ -98,9 +98,14 @@ class PresetCodecsTest(unittest.TestCase):
             "webm", "vp8", "opus"))
         self.assertIsNone(preset_codec_combo_error(
             "mp4", "h264", "mp3"))
+        # Lot wave45 : mp4 hevc/av1 et ogg theora désormais rendus.
+        self.assertIsNone(preset_codec_combo_error(
+            "mp4", "av1", "aac"))
+        self.assertIsNone(preset_codec_combo_error(
+            "ogg", "theora", "vorbis"))
         for combo in (("webm", "h264", "aac"), ("mp4", "vp9", "opus"),
                       ("webm", "vp9", "aac"), ("avi", "h264", "aac"),
-                      ("mp4", "h265", "aac"), ("mp4", "av1", "aac")):
+                      ("mp4", "h265", "aac"), ("ogg", "h264", "aac")):
             self.assertIsNotNone(preset_codec_combo_error(*combo),
                                  combo)
 
@@ -110,9 +115,10 @@ class PresetCodecsTest(unittest.TestCase):
                     if s["name"] == "yourcut.preset_create")
         props = spec["inputSchema"]["properties"]
         self.assertEqual(props["container"]["enum"],
-                         ["mp4", "webm", "mov", "mkv"])
+                         ["mp4", "webm", "mov", "mkv", "ogg"])
         self.assertEqual(props["video_codec"]["enum"],
-                         ["h264", "vp9", "vp8", "prores_422_hq"])
+                         ["h264", "hevc", "av1", "theora", "vp9",
+                          "vp8", "prores_422_hq"])
         self.assertIn("opus", props["audio_codec"]["enum"])
 
     @unittest.skipUnless(HAS_FFMPEG, "ffmpeg requis")

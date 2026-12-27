@@ -943,29 +943,33 @@ class RegistryToolsWave4Test(unittest.TestCase):
                            {"file": "../dehors.otio"})
 
     def test_interchange_import_aaf_refus_type(self):
-        # L12 : AAF/OMF binaire CFB reconnu, refus typé honnête —
-        # jamais « UTF-8 illisible », aucun clip importé.
+        # Id 53 (wave03) : AAF parsé pour de vrai ; un CFB tronqué ou
+        # un faux .aaf donne un refus typé interchange_invalid —
+        # jamais « UTF-8 illisible », aucun clip importé. OMF reste
+        # interchange_binary_unsupported.
         (self.root / "montage.aaf").write_bytes(
             bytes.fromhex("d0cf11e0a1b11ae1") + b"\x00" * 64)
         with self.assertRaises(CanonicalToolError) as ctx:
             self.run_write("interchange_import",
                            {"file": "montage.aaf"})
-        self.assertEqual(ctx.exception.code,
-                         "interchange_binary_unsupported")
-        # Extension .aaf même avec du texte : même refus typé.
+        self.assertEqual(ctx.exception.code, "interchange_invalid")
+        self.assertIn("AAF", str(ctx.exception))
         (self.root / "faux.aaf").write_text("pas un aaf",
                                             encoding="utf-8")
         with self.assertRaises(CanonicalToolError) as ctx:
             self.run_write("interchange_import", {"file": "faux.aaf"})
+        self.assertEqual(ctx.exception.code, "interchange_invalid")
+        (self.root / "montage.omf").write_bytes(
+            bytes.fromhex("d0cf11e0a1b11ae1") + b"\x00" * 64)
+        with self.assertRaises(CanonicalToolError) as ctx:
+            self.run_write("interchange_import",
+                           {"file": "montage.omf"})
         self.assertEqual(ctx.exception.code,
                          "interchange_binary_unsupported")
-        # Format demandé aaf / inconnu en direct : typés, pas FCPXML
-        # par défaut.
         from yourcut.mcp.registry_tools import _parse_interchange
         with self.assertRaises(CanonicalToolError) as ctx:
             _parse_interchange(self.root / "montage.aaf", "aaf", 30)
-        self.assertEqual(ctx.exception.code,
-                         "interchange_binary_unsupported")
+        self.assertEqual(ctx.exception.code, "interchange_invalid")
         (self.root / "montage.xyz").write_text("hello",
                                                encoding="utf-8")
         with self.assertRaises(CanonicalToolError) as ctx:

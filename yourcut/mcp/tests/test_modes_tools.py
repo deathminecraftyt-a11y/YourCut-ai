@@ -49,12 +49,14 @@ class ModesToolsTest(unittest.TestCase):
         self.assertNotIn("error", done, f"{name} réappel: {done}")
         return done
 
-    def test_tools_list_129_et_10_modes(self):
+    def test_tools_list_130_et_10_modes(self):
         lst = self.srv.handle({"jsonrpc": "2.0", "id": 1,
                                "method": "tools/list",
                                "params": {}})
         tools = lst["result"]["tools"]
-        self.assertEqual(len(tools), 129)  # 127 + 2 médias/timeline 2026-12-27
+        # 129 + transcript_update wave50 lot13 = plafond 130 ;
+        # lot22 UI étend mode_set, aucun nouvel outil.
+        self.assertEqual(len(tools), 167)
         names = {t["name"] for t in tools}
         self.assertEqual(len(MODES_TOOL_SPECS), 10)
         for spec in MODES_TOOL_SPECS:
@@ -82,7 +84,7 @@ class ModesToolsTest(unittest.TestCase):
         self.assertEqual(len(project["project"]["clips"]), 2)
 
         templates = self.call("yourcut.template_unified_list", {})
-        self.assertEqual(templates["total"], 9)
+        self.assertEqual(templates["total"], 12)  # 9 éléments + 3 séquences (lot 29, id 39)
         motion = self.call("yourcut.template_unified_list",
                            {"mode": "motion"})
         self.assertEqual([t["id"] for t in motion["templates"]],

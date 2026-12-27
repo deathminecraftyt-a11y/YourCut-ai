@@ -92,18 +92,18 @@ class PariteCliVague2Test(unittest.TestCase):
         attendu = 72 + len(registry.BRANCHES_HORS_COEUR)
         # Instantané daté : si ce 129 bouge, mettre à jour le rapport
         # et régénérer le manifeste dans le même lot (médias/timeline 2026-12-27 : 127 -> 129).
-        self.assertEqual(attendu, 129)
+        self.assertEqual(attendu, 167)
         self.assertEqual(len(self.cli), attendu)
         self.assertEqual(len(self.cli) - 77,
-                         len(AUDIO_HORS_COEUR) + 2 + 3 + 2 + 2 + 25 + 10 + 2)
-        # + text + proxy + multicam + Lottie + 25 audit + 10 modes + 2 médias/timeline 2026-12-27
+                         len(AUDIO_HORS_COEUR) + 2 + 3 + 2 + 2 + 25 + 10 + 2 + 38)
+        # + text + proxy + multicam + Lottie + 25 audit + 10 modes + 2 médias/timeline + 38 vague50 2026-12-27
         self.assertTrue(AUDIO_HORS_COEUR <= set(self.cli))
         self.assertEqual(
             {e.nom_complet for e in registry.ENTREES
              if e.zone == "hors_audio"}, AUDIO_HORS_COEUR)
-        # 136 = 129 dispatch + 7 méta Quantum, disjoints.
+        # 174 = 167 dispatch + 7 méta Quantum, disjoints.
         self.assertEqual(len(META_QUANTUM), 7)
-        self.assertEqual(len(self.cli) + len(META_QUANTUM), 136)
+        self.assertEqual(len(self.cli) + len(META_QUANTUM), 174)
         self.assertFalse(set(META_QUANTUM) & set(self.cli))
 
     def test_ensembles_identiques_toutes_surfaces_locales(self):
@@ -141,10 +141,10 @@ class PariteCliVague2Test(unittest.TestCase):
                     entree["status"],
                     self.man[nom]["registry"]["statut"])
         self.assertEqual(Counter(e["scope"] for e in self.catalog),
-                         Counter({READ: 63, WRITE: 66}))
-        self.assertEqual(self.manifeste["counts"]["tools_exposed"], 129)
+                         Counter({READ: 69, WRITE: 98}))
+        self.assertEqual(self.manifeste["counts"]["tools_exposed"], 167)
         self.assertEqual(self.manifeste["counts"]["by_scope"],
-                         {READ: 63, WRITE: 66})
+                         {READ: 69, WRITE: 98})
 
     def test_visibilite_par_scope_defaut(self):
         # Piège n°1 (agent-07) : sans scope write, on ne voit que les
@@ -152,7 +152,7 @@ class PariteCliVague2Test(unittest.TestCase):
         attendus_read = {n for n, e in self.cli.items()
                          if e["scope"] == READ}
         self.assertEqual(set(self.mcp_read), attendus_read)
-        self.assertEqual(len(self.mcp_read), 63)
+        self.assertEqual(len(self.mcp_read), 69)
 
     def test_meta_quantum_absents_partout_en_local(self):
         for meta, kebab in META_QUANTUM.items():

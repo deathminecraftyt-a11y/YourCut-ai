@@ -55,9 +55,17 @@ class Vague39Test(unittest.TestCase):
                 "keyframes": {}}}, "clips": {}}})})()
         args = {"project_id": "p1", "effect_id": "e1",
                 "clip_id": "c1", "intensity": 0.5}
+        exemples = {
+            "color_nodes": "n1:brightness=0.2",
+            "custom_space": "custom:0.64,0.33;0.30,0.60;"
+                            "0.15,0.06;0.3127,0.3290;2.2"}
         for k, bound in EFFECT_PARAM_SPECS["color"].items():
-            args[k] = sorted(bound)[0] if isinstance(
-                bound, frozenset) else (bound[0] + bound[1]) / 2
+            if k in exemples:
+                args[k] = exemples[k]
+            elif isinstance(bound, frozenset):
+                args[k] = sorted(bound)[0]
+            else:
+                args[k] = (bound[0] + bound[1]) / 2
         params = srv._operations_for(
             "yourcut.color_update", args)[-1]["params"]
         for k in EFFECT_PARAM_SPECS["color"]:

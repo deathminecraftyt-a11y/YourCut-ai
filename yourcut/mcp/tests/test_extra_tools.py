@@ -61,7 +61,7 @@ class ExtraToolsTest(unittest.TestCase):
         lst = self.srv.handle({"jsonrpc": "2.0", "id": 1,
                                "method": "tools/list", "params": {}})
         tools = lst["result"]["tools"]
-        self.assertEqual(len(tools), 129)
+        self.assertEqual(len(tools), 167)
         names = {t["name"] for t in tools}
         for spec in EXTRA_TOOL_SPECS:
             self.assertIn(spec["name"], names)
@@ -159,7 +159,7 @@ class ExtraToolsTest(unittest.TestCase):
 
     def test_lectures_systeme_et_cli(self):
         caps = self.call("yourcut.system_capability_list", {})
-        self.assertEqual(caps["tools_wired"], 129)
+        self.assertEqual(caps["tools_wired"], 167)
         accounts = self.call("yourcut.integration_account_list", {})
         self.assertEqual(accounts["accounts"][0]["service"], "quantum")
         marketplace = self.call("yourcut.marketplace_item_list", {})

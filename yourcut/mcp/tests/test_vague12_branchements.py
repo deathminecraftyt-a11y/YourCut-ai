@@ -141,7 +141,7 @@ class Vague12Test(unittest.TestCase):
     def test_catalogue_27_egal_kinds(self):
         ids = [e["id"] for e in DEFAULT_EFFECT_CATALOG]
         # 22 lot B + 4 vague 12 + shape_morph (339).
-        self.assertEqual(len(ids), 27)
+        self.assertEqual(len(ids), 34)
         self.assertEqual(set(ids), EFFECT_KINDS)
         for kind in ("flip_horizontal", "flip_vertical", "sharpen",
                      "vignette", "shape_morph"):

@@ -115,7 +115,7 @@ class MediaToolsTest(unittest.TestCase):
         lst = self.srv.handle({"jsonrpc": "2.0", "id": 1,
                                "method": "tools/list", "params": {}})
         tools = lst["result"]["tools"]
-        self.assertEqual(len(tools), 129)  # 127 + media_organize
+        self.assertEqual(len(tools), 167)  # 127 + media_organize
         #                                     + timeline_analyze
         names = {t["name"] for t in tools}
         for spec in MEDIA_ORGANIZE_TOOL_SPECS:

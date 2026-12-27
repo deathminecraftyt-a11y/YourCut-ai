@@ -70,6 +70,10 @@ CANONICAL_READ_TOOLS = [
     "yourcut.asset_deposit_list", "yourcut.asset_credit_get",
     "yourcut.asset_proof_get", "yourcut.stock_search",
     "yourcut.source_catalog_list",
+    # Lot21 automatisation lecture (vague50 w08).
+    "yourcut.automation_log_list",
+    # Lot 12 lectures (420/480).
+    "yourcut.text_preset_list", "yourcut.color_grade_version_list",
 ]
 CANONICAL_WRITE_TOOLS = [
     "yourcut.audio_ducking_create",
@@ -97,6 +101,16 @@ CANONICAL_WRITE_TOOLS = [
     "yourcut.share_link_revoke", "yourcut.collab_lock_acquire",
     "yourcut.collab_lock_release", "yourcut.collab_review_create",
     "yourcut.collab_review_decide", "yourcut.stock_import_create",
+    # Lot 12 écritures renforcées (420,479,480,482,484,491).
+    "yourcut.text_preset_save", "yourcut.color_correction_track",
+    "yourcut.color_grade_versions", "yourcut.audio_voice_record",
+    "yourcut.audio_multitrack_record", "yourcut.audio_video_sync",
+    # Lot21 automatisation écritures (vague50 w08).
+    "yourcut.shortcuts_validate", "yourcut.automation_organize_plan",
+    "yourcut.automation_backup_policy",
+    "yourcut.automation_recurring_create",
+    "yourcut.automation_trigger_create",
+    "yourcut.automation_workflow_validate",
 ]
 # 7 modes unifiés (2026-12-26, modes_tools) : listés après extra.
 MODES_READ_TOOLS = [
@@ -110,8 +124,34 @@ MODES_WRITE_TOOLS = [
     "yourcut.template_montage_create",
 ]
 # Médias/timeline (2026-12-27, media_tools) : listés après modes.
-MEDIAS_READ_TOOLS = ["yourcut.timeline_analyze"]
-MEDIAS_WRITE_TOOLS = ["yourcut.media_organize"]
+MEDIAS_READ_TOOLS = ["yourcut.timeline_analyze",
+                     "yourcut.library_list",
+                     # Vague50 : workspace/scene3d lectures.
+                     "yourcut.workspace_get",
+                     "yourcut.scene3d_scene_get"]
+MEDIAS_WRITE_TOOLS = ["yourcut.media_organize",
+                      # Vague50 : workspace/timeline_sync/
+                      # transcript/scene3d écritures.
+                      "yourcut.workspace_set",
+                      "yourcut.timeline_sync_update",
+                      "yourcut.transcript_update",
+                      "yourcut.scene3d_rotation_set",
+                      "yourcut.scene3d_position_set",
+                      "yourcut.scene3d_scale_set",
+                      "yourcut.scene3d_material_set",
+                      "yourcut.scene3d_texture_set",
+                      "yourcut.scene3d_light_set",
+                      "yourcut.scene3d_camera_set",
+                      "yourcut.scene3d_shadows_set",
+                      "yourcut.scene3d_reflections_set",
+                      "yourcut.scene3d_dof_set",
+                      "yourcut.scene3d_camera_animation_set",
+                      "yourcut.scene3d_object_animation_set",
+                      "yourcut.scene3d_character_animation_set",
+                      "yourcut.scene3d_particles_set",
+                      "yourcut.scene3d_render_create",
+                      "yourcut.format_dnxhd_export",
+                      "yourcut.format_dnxhr_export"]
 CANONICAL_TOOLS = CANONICAL_READ_TOOLS + CANONICAL_WRITE_TOOLS
 # Adaptateurs médias candidats refusés par le registre gelé (cœur 72) :
 # jamais listés, appel refusé typé tool_not_in_registry. Seul
@@ -261,7 +301,7 @@ class McpStdioTest(unittest.TestCase):
             *cli_args)
         return responses[1]["result"]["tools"]
 
-    def test_default_scope_is_read_only_63_tools(self):
+    def test_default_scope_is_read_only_65_tools(self):
         tools = self.list_tools()
         self.assertEqual([t["name"] for t in tools],
                          READ_TOOLS + CANONICAL_READ_TOOLS
@@ -283,7 +323,7 @@ class McpStdioTest(unittest.TestCase):
                          READ_TOOLS + CANONICAL_READ_TOOLS
                          + MODES_READ_TOOLS + MEDIAS_READ_TOOLS)
 
-    def test_write_scope_includes_read_129_tools_annotations(self):
+    def test_write_scope_includes_read_137_tools_annotations(self):
         tools = self.list_tools("--scope", "quantum:yourcut:write")
         # Ordre des specs : canoniques lecture (sans publish_metric_get
         # ni hors I), écritures, publish_* groupés, puis hors cœur I
@@ -294,7 +334,7 @@ class McpStdioTest(unittest.TestCase):
                 + CANONICAL_WRITE_TOOLS + WRITE_TOOLS
                 + MODES_READ_TOOLS + MODES_WRITE_TOOLS
                 + MEDIAS_READ_TOOLS + MEDIAS_WRITE_TOOLS))
-        self.assertEqual(len(tools), 129)  # 127 + 2 médias/timeline 2026-12-27
+        self.assertEqual(len(tools), 167)  # 129 + 8 lot 12 2026-12-27
         for name in MEDIA_REFUSED_TOOLS:
             self.assertNotIn(name, [t["name"] for t in tools])
         by_name = {t["name"]: t for t in tools}
@@ -366,7 +406,7 @@ class McpStdioTest(unittest.TestCase):
 
     def test_full_scope_lists_everything(self):
         tools = self.list_tools("--scope", "quantum:full")
-        self.assertEqual(len(tools), 129)  # 127 + 2 médias/timeline 2026-12-27
+        self.assertEqual(len(tools), 167)  # 129 + 8 lot 12 2026-12-27
 
     def test_no_scope_lists_nothing_and_refuses_calls(self):
         tools = self.list_tools("--scope", "")

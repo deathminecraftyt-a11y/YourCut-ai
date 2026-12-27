@@ -96,10 +96,10 @@ class PublishPackageTest(unittest.TestCase):
         self.assertEqual(
             (c["coeur"], c["branche_canonique"],
              c["canonique_non_enregistre"], c["branche_reel"]),
-            (72, 34, 0, 129))  # 127 + 2 médias/timeline 2026-12-27
+            (72, 34, 0, 167))  # intégration vague50 2026-12-27
         read = list_tools(self.root, ["quantum:yourcut:read"])
         write = list_tools(self.root, ["quantum:yourcut:write"])
-        self.assertEqual((len(read), len(write)), (63, 129))
+        self.assertEqual((len(read), len(write)), (69, 167))
         names = {t["name"] for t in write}
         for name in ("yourcut.publish_create",
                      "yourcut.publish_metric_get",
@@ -208,7 +208,7 @@ class PublishPackageTest(unittest.TestCase):
                 ({"artifact_id": "art_" + "c" * 24},
                  "artifact_not_found"),
                 ({"expected_revision": 2}, "revision_conflict"),
-                ({"platform": "vimeo"}, "invalid_argument"),
+                ({"platform": "myspace"}, "invalid_argument"),  # lot36: vimeo = paquet valide (900)
                 ({"preset_id": "preset-inconnu"}, "invalid_argument"),
                 ({"approved": True}, "invalid_argument")):
             payload, is_error = self.call(

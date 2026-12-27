@@ -1447,6 +1447,198 @@
       "export": [
         "json projet"
       ]
+    },
+    {
+      "id": "yc.effects.lot_a",
+      "parameters_scope": "color_update.params",
+      "mode": "montage",
+      "description_fr": "Effets Lot A via yourcut.color_update (écriture approuvée par plan) : bruit numérique (247), distorsion (248), aberration chromatique (249), vignettage dédié vignette_strength nouveau dans color_update (250), glow (251), bloom (252), lens flare (253), effets de lumière (254), particules (255), VHS (266). Rendu FFmpeg borné construit par le moteur, aucune expression libre.",
+      "code_paths": [
+        "yourcut/core/operations.py",
+        "yourcut/mcp/effect_render.py",
+        "yourcut/mcp/server.py",
+        "yourcut/mcp/tests/test_lot_a_effets.py"
+      ],
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Identifiant du projet YourCut.",
+          "default": null
+        },
+        {
+          "name": "effect_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Identifiant de l'effet couleur.",
+          "default": null
+        },
+        {
+          "name": "clip_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Identifiant du clip.",
+          "default": null
+        },
+        {
+          "name": "intensity",
+          "type": "number",
+          "required": true,
+          "description_fr": "Intensité legacy 0-1, neutralisée dès qu'un paramètre fin est fourni.",
+          "default": null
+        },
+        {
+          "name": "digital_noise_strength",
+          "type": "number",
+          "required": false,
+          "description_fr": "Bruit numérique 0-1 (247).",
+          "default": 0
+        },
+        {
+          "name": "distortion_strength",
+          "type": "number",
+          "required": false,
+          "description_fr": "Distorsion optique -1 à 1 (248).",
+          "default": 0
+        },
+        {
+          "name": "chromatic_aberration_strength",
+          "type": "number",
+          "required": false,
+          "description_fr": "Aberration chromatique 0-1 (249).",
+          "default": 0
+        },
+        {
+          "name": "vignette_strength",
+          "type": "number",
+          "required": false,
+          "description_fr": "Vignettage 0-1, coins assombris (250).",
+          "default": 0
+        },
+        {
+          "name": "effect_glow_strength",
+          "type": "number",
+          "required": false,
+          "description_fr": "Glow 0-1, halo doux (251).",
+          "default": 0
+        },
+        {
+          "name": "bloom_strength",
+          "type": "number",
+          "required": false,
+          "description_fr": "Bloom 0-1, halo neutre hautes lumières (252).",
+          "default": 0
+        },
+        {
+          "name": "lens_flare_strength",
+          "type": "number",
+          "required": false,
+          "description_fr": "Lens flare 0-1 (253).",
+          "default": 0
+        },
+        {
+          "name": "light_effects_strength",
+          "type": "number",
+          "required": false,
+          "description_fr": "Effets de lumière 0-1 (254).",
+          "default": 0
+        },
+        {
+          "name": "particles_strength",
+          "type": "number",
+          "required": false,
+          "description_fr": "Effets de particules 0-1 (255).",
+          "default": 0
+        },
+        {
+          "name": "vhs_strength",
+          "type": "number",
+          "required": false,
+          "description_fr": "VHS 0-1, rgbashift + bruit + lignes (266).",
+          "default": 0
+        }
+      ],
+      "cli_command": "yourcut color update --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.color_update",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-27",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_lot_a_effets",
+        "resultat": "Appel MCP réel approuvé par plan pour chacun des 10 effets, rendu court, diff pixel moyen vs sans effet : 247=36.279, 248=13.565, 249=17.485, 250=63.483, 251=69.566, 252=7.843, 253=18.406, 254=29.379, 255=1.058, 266=24.423 ; coin vignettage assombri mesuré, bornes refusées. Non testé sur appareil/tablette."
+      },
+      "licence_provenance": "Code propre YourCut, filtres FFmpeg construits par le moteur, aucun code tiers repris.",
+      "export": [
+        "mp4"
+      ]
+    },
+    {
+      "id": "yc.collab.lot_b",
+      "parameters_scope": "collab.params",
+      "mode": "montage",
+      "description_fr": "Collaboration locale Lot B : gestion des rôles (934), administrateur (935), éditeur (936), lecteur seul (940), commentaires projet (941), clip (942) et timecode (943), validation des modifications (945) et des exports (946), via collab_member_update/permission_check, comment_create/list, collab_review_create/decide. Magasin local par projet, écritures approuvées renforcées ; limite honnête : pas de synchronisation multi-comptes.",
+      "code_paths": [
+        "yourcut/mcp/extra_tools.py",
+        "yourcut/mcp/tests/test_lot_b_collab.py"
+      ],
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Identifiant du projet.",
+          "default": null
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Identifiant du membre.",
+          "default": null
+        },
+        {
+          "name": "action",
+          "type": "string",
+          "required": true,
+          "description_fr": "upsert ou remove.",
+          "default": null,
+          "values": [
+            "upsert",
+            "remove"
+          ]
+        },
+        {
+          "name": "role",
+          "type": "string",
+          "required": false,
+          "description_fr": "viewer, commenter, editor ou admin.",
+          "default": null,
+          "values": [
+            "viewer",
+            "commenter",
+            "editor",
+            "admin"
+          ]
+        }
+      ],
+      "cli_command": "yourcut collab member_update --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.collab_member_update",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-27",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_lot_b_collab",
+        "resultat": "Appels MCP réels approuvés : rôles admin/editor/viewer posés et relus, permissions vérifiées (admin oui, editor edit oui/admin non, viewer read oui/edit non), 3 commentaires projet/clip/timecode relus, 2 revues créées et approuvées. Local appareil, non testé tablette ni multi-comptes."
+      },
+      "licence_provenance": "Code propre YourCut, aucun code tiers repris.",
+      "export": [
+        "json projet"
+      ]
     }
   ]
 }

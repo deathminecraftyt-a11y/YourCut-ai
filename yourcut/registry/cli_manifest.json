@@ -3,9 +3,9 @@
   "generated_from": "yourcut/registry/features.json",
   "updated": "2026-12-27",
   "counts": {
-    "features": 25,
-    "mcp_tools_wired": 13,
-    "cli_commands": 21
+    "features": 27,
+    "mcp_tools_wired": 15,
+    "cli_commands": 23
   },
   "commands": [
     {
@@ -1024,6 +1024,156 @@
           "type": "integer",
           "required": false,
           "default": 200
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.effects.lot_a",
+      "mode": "montage",
+      "description_fr": "Effets Lot A via yourcut.color_update (écriture approuvée par plan) : bruit numérique (247), distorsion (248), aberration chromatique (249), vignettage dédié vignette_strength nouveau dans color_update (250), glow (251), bloom (252), lens flare (253), effets de lumière (254), particules (255), VHS (266). Rendu FFmpeg borné construit par le moteur, aucune expression libre.",
+      "cli_command": "yourcut color update --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.color_update",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "effect_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "clip_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "intensity",
+          "type": "number",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "digital_noise_strength",
+          "type": "number",
+          "required": false,
+          "default": 0
+        },
+        {
+          "name": "distortion_strength",
+          "type": "number",
+          "required": false,
+          "default": 0
+        },
+        {
+          "name": "chromatic_aberration_strength",
+          "type": "number",
+          "required": false,
+          "default": 0
+        },
+        {
+          "name": "vignette_strength",
+          "type": "number",
+          "required": false,
+          "default": 0
+        },
+        {
+          "name": "effect_glow_strength",
+          "type": "number",
+          "required": false,
+          "default": 0
+        },
+        {
+          "name": "bloom_strength",
+          "type": "number",
+          "required": false,
+          "default": 0
+        },
+        {
+          "name": "lens_flare_strength",
+          "type": "number",
+          "required": false,
+          "default": 0
+        },
+        {
+          "name": "light_effects_strength",
+          "type": "number",
+          "required": false,
+          "default": 0
+        },
+        {
+          "name": "particles_strength",
+          "type": "number",
+          "required": false,
+          "default": 0
+        },
+        {
+          "name": "vhs_strength",
+          "type": "number",
+          "required": false,
+          "default": 0
+        }
+      ],
+      "export": [
+        "mp4"
+      ]
+    },
+    {
+      "id": "yc.collab.lot_b",
+      "mode": "montage",
+      "description_fr": "Collaboration locale Lot B : gestion des rôles (934), administrateur (935), éditeur (936), lecteur seul (940), commentaires projet (941), clip (942) et timecode (943), validation des modifications (945) et des exports (946), via collab_member_update/permission_check, comment_create/list, collab_review_create/decide. Magasin local par projet, écritures approuvées renforcées ; limite honnête : pas de synchronisation multi-comptes.",
+      "cli_command": "yourcut collab member_update --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.collab_member_update",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "action",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "upsert",
+            "remove"
+          ]
+        },
+        {
+          "name": "role",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "viewer",
+            "commenter",
+            "editor",
+            "admin"
+          ]
         }
       ],
       "export": [

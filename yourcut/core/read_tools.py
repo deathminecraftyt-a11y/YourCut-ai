@@ -478,6 +478,8 @@ _FINE_PARAMS = {
                        min=0, max=1),
                 _param("bloom_strength", "number",
                        min=0, max=1),
+                _param("vignette_strength", "number",
+                       min=0, max=1),
                 _param("distortion_strength", "number",
                        min=-1, max=1),
                 _param("chromatic_aberration_strength", "number",

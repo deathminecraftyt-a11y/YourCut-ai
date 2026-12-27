@@ -540,6 +540,13 @@ def color_filters(params: Mapping) -> list[str]:
             f":cb='clip(cb(X,Y)-0.30*{_glow},0,255)'"
             f":cr='clip(cr(X,Y)+0.55*{_glow},0,255)',"
             "format=yuv420p")
+    # Lot A : vignettage dédié color_update (250), filtre
+    # vignette FFmpeg angle borné, neutre 0.
+    _vig = float(params.get("vignette_strength", 0.0))
+    if _vig:
+        if not 0.0 < _vig <= 1.0:
+            raise ValueError(f"vignette_strength refusé : {_vig}")
+        chain.append(f"vignette=angle={1.2 * _vig:.4f}")
     _bloom = float(params.get("bloom_strength", 0.0))
     if _bloom:
         if not 0.0 < _bloom <= 1.0:

@@ -44,13 +44,13 @@ class TestAideParParametre(unittest.TestCase):
     def setUpClass(cls):
         cls.specs = specs_toutes()
 
-    def test_129_outils_1181_parametres(self):
+    def test_129_outils_1182_parametres(self):
         self.assertEqual(len(self.specs), 129)
         params = sum(len(s["inputSchema"].get("properties") or {})
                      for s in self.specs.values())
         requis = sum(len(s["inputSchema"].get("required") or [])
                      for s in self.specs.values())
-        self.assertEqual((params, requis), (1181, 375))  # 1152/370 à 127 outils, +13 asset_list, +2 outils médias/timeline
+        self.assertEqual((params, requis), (1182, 375))  # 1152/370 à 127 outils, +13 asset_list, +2 outils médias/timeline, +1 vignette_strength Lot A
 
     @unittest.skipUnless(MANIFESTE.exists(),
                          "manifeste absent du paquet installé")
@@ -135,7 +135,7 @@ class TestAideParParametre(unittest.TestCase):
                       ligne)
 
 
-    def test_descriptions_parite_1181(self):
+    def test_descriptions_parite_1182(self):
         from yourcut.cli.aide import description_param
         from yourcut.cli.descriptions_params import (
             DESCRIPTIONS_PAR_NOM, DESCRIPTIONS_PAR_OUTIL)
@@ -148,7 +148,7 @@ class TestAideParParametre(unittest.TestCase):
                 self.assertTrue(
                     description_param(nom, param, sch),
                     f"{nom}.{param} sans glose")
-        self.assertEqual(total, 1181)
+        self.assertEqual(total, 1182)
         # Le glossaire historique couvre les noms des 92 premiers
         # outils ; les paramètres extra/modes portent leur
         # description FR dans le schéma (glose vérifiée ci-dessus).

@@ -901,6 +901,7 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "left/right/top, halation halation_strength 0..1 "
         "(halo chaud hautes lumières) et bloom "
         "cinématographique bloom_strength 0..1 (halo neutre), "
+        "vignettage vignette_strength 0..1 (coins assombris), "
         "distorsion distortion_strength -1..1, aberration "
         "chromatique chromatic_aberration_strength 0..1, glow "
         "effect_glow_strength 0..1, pixelisation "

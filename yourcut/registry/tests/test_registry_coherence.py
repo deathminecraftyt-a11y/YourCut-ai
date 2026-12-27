@@ -20,6 +20,8 @@ from pathlib import Path
 from yourcut.mcp import registry as registre_gele
 from yourcut.core.read_tools import tool_specs as read_tool_specs
 from yourcut.mcp.media_tools import MEDIA_ORGANIZE_TOOL_SPECS
+from yourcut.mcp.extra_tools import EXTRA_TOOL_SPECS
+from yourcut.mcp.server import WRITE_TOOL_SPECS
 from yourcut.mcp.modes_tools import (
     CLIP_PARAMS_SCHEMA, MODES_TOOL_SPECS, WEB_COMMANDS)
 from yourcut.registry.generate_cli_manifest import construire
@@ -50,7 +52,7 @@ class RegistryCoherenceTest(unittest.TestCase):
         ids = [f["id"] for f in self.features]
         self.assertEqual(len(ids), len(set(ids)),
                          "ids dupliqués au registre")
-        self.assertEqual(len(ids), 25)  # 22 + 3 lots médias/timeline 2026-12-27
+        self.assertEqual(len(ids), 27)  # 22 + 3 médias/timeline + Lot A + Lot B 2026-12-27
 
     def test_champs_obligatoires_et_statuts(self):
         for f in self.features:
@@ -98,7 +100,8 @@ class RegistryCoherenceTest(unittest.TestCase):
                     if f["status"] == "codee_prouvee"}
         self.assertEqual(prouvees, outils_codes | {
             "yourcut.asset_list", "yourcut.media_organize",
-            "yourcut.timeline_analyze"})
+            "yourcut.timeline_analyze", "yourcut.color_update",
+            "yourcut.collab_member_update"})
 
     def test_commandes_web_enregistrees(self):
         core = REPO / "yourcut" / "web" / "core.js"
@@ -140,6 +143,41 @@ class RegistryCoherenceTest(unittest.TestCase):
                                          reel.get("values"))
                         self.assertEqual(p["default"],
                                          reel["default"])
+                        self.assertTrue(p["description_fr"])
+                continue
+            if f.get("parameters_scope") == "color_update.params":
+                # Sous-fonction Lot A branchée via paramètres fins
+                # de color_update : chaque paramètre du registre
+                # doit exister dans le schéma MCP réel, même type
+                # et même caractère requis (schéma complet plus
+                # large, autres paramètres fins hors Lot A).
+                spec = next(s for s in WRITE_TOOL_SPECS
+                            if s["name"] == "yourcut.color_update")
+                schema = spec["inputSchema"]
+                with self.subTest(id=f["id"]):
+                    for p in f["parameters"]:
+                        reel = schema["properties"][p["name"]]
+                        self.assertEqual(p["type"],
+                                         reel.get("type", "string"))
+                        self.assertEqual(
+                            p["required"],
+                            p["name"] in schema["required"])
+                        self.assertTrue(p["description_fr"])
+                continue
+            if f.get("parameters_scope") == "collab.params":
+                spec = next(s for s in EXTRA_TOOL_SPECS
+                            if s["name"] == f["mcp_tool"])
+                schema = spec["inputSchema"]
+                with self.subTest(id=f["id"]):
+                    for p in f["parameters"]:
+                        reel = schema["properties"][p["name"]]
+                        self.assertEqual(p["type"],
+                                         reel.get("type", "string"))
+                        self.assertEqual(
+                            p["required"],
+                            p["name"] in schema["required"])
+                        self.assertEqual(p.get("values"),
+                                         reel.get("enum"))
                         self.assertTrue(p["description_fr"])
                 continue
             if f.get("parameters_scope") == "web_command":
@@ -193,9 +231,9 @@ class RegistryCoherenceTest(unittest.TestCase):
             (REPO / "yourcut" / "registry"
              / "cli_manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifeste, construire())
-        self.assertEqual(manifeste["counts"]["features"], 25)
+        self.assertEqual(manifeste["counts"]["features"], 27)
         self.assertEqual(manifeste["counts"]["mcp_tools_wired"],
-                         13)
+                         15)
 
     def test_licences_documentees(self):
         texte = REGISTRE.read_text(encoding="utf-8")

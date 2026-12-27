@@ -1,6 +1,6 @@
 {
   "schema": "yourcut.feature-registry/1",
-  "updated": "2026-12-26",
+  "updated": "2026-12-27",
   "description_fr": "Registre durable unique des fonctionnalités YourCut 7 modes : chaque fonctionnalité codée y a une entrée complète (id, mode, description, chemins code, paramètres, CLI, outil MCP, statut honnête, preuve datée, licence/provenance, export). Le test yourcut/registry/tests/test_registry_coherence.py échoue si un outil codé (yourcut/web/core.js ou yourcut/mcp/modes_tools.py) n'a pas d'entrée, si un champ obligatoire manque, ou si un chemin enregistré n'existe pas.",
   "rules": [
     "Toute fonctionnalité codée doit avoir une entrée ici, dans le même lot que le code.",
@@ -483,7 +483,9 @@
           "values": [
             "titre-royal",
             "short-hook",
+            "short-chroma",
             "motion-logo",
+            "motion-trajectoire",
             "miniature",
             "vfx-particules",
             "sound-beat",
@@ -558,7 +560,9 @@
           "values": [
             "titre-royal",
             "short-hook",
+            "short-chroma",
             "motion-logo",
+            "motion-trajectoire",
             "miniature",
             "vfx-particules",
             "sound-beat",
@@ -666,14 +670,16 @@
       "web_command": "yourcut.export.describe",
       "status": "codee_prouvee",
       "proof": {
-        "date": "2026-12-26",
-        "test": "python3 -m unittest yourcut.mcp.tests.test_modes_tools",
-        "resultat": "5 tests OK : appel réel McpServer.handle de chaque outil (lectures directes, écritures approbation renforcée signée + réappel), refus typés, persistance .yourcut-unified-project.json"
+        "date": "2026-12-27",
+        "test": "node --test yourcut/web/tests/test_core.mjs ; python3 -m unittest yourcut.mcp.tests.test_modes_tools yourcut.registry.tests.test_registry_coherence yourcut.web.tests.test_web.TestEditeurSeptModes",
+        "resultat": "Node core 9/9 (cues SRT/VTT exacts, filtres chaud/froid, chromaAlpha, masque, sticker, keyframes courbe par segment, intégration Montage) ; MCP réel McpServer.handle 6/6 (template short-chroma/motion-trajectoire -> Montage, clip_update cues triées/filtre chaud/masque/sticker, refus typés avant approbation) ; web éditeur 8/8. Non testé sur appareil/tablette."
       },
       "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum) ; aucun code CapCraft (AGPL-3.0-or-later) ni Concat (AGPL, origine créditée par CapCraft) lu/copié — clean-room ; aucun code AbsentMotion (Apache-2.0) copié dans ce lot",
       "export": [
         "webm",
         "png",
+        "srt",
+        "vtt",
         "wav",
         "json projet"
       ]
@@ -743,7 +749,7 @@
     {
       "id": "yc.capcut.clean_room_mvp",
       "mode": "capcut",
-      "description_fr": "YourCut CapCut : réimplémentation propre clean-room, projet de référence CapCraft (bearcraft-studios/capcraft-android, réimplémentation open source de CapCut Android, Kotlin + Rust, bêta v0.0.4, AGPL-3.0-or-later ; CapCraft crédite lui-même jub0t/Concat comme origine). Aucun code CapCraft ni Concat lu/copié",
+      "description_fr": "YourCut CapCut : réimplémentation propre clean-room, projet de référence CapCraft (bearcraft-studios/capcraft-android, AGPL-3.0-or-later ; CapCraft crédite lui-même jub0t/Concat comme origine). Aucun code CapCraft ni Concat lu/copié. Lot 3 : cues éditables + SRT/VTT, filtres chaud/froid rendus, chroma key, masque, sticker animé (voir entrées yc.capcut.*).",
       "code_paths": [
         "yourcut/web/editor.js",
         "yourcut/web/core.js",
@@ -758,47 +764,58 @@
       "web_command": "yourcut.template.add_to_montage",
       "status": "codee_non_prouvee",
       "proof": {
-        "date": "2026-12-26",
-        "test": "python3 -m unittest yourcut.mcp.tests.test_modes_tools",
-        "resultat": "template short-hook listé/appliqué via MCP ; parité fonctionnelle CapCraft non prouvée, MVP seulement"
+        "date": "2026-12-27",
+        "test": "node --test yourcut/web/tests/test_core.mjs ; python3 -m unittest yourcut.mcp.tests.test_modes_tools yourcut.registry.tests.test_registry_coherence yourcut.web.tests.test_web.TestEditeurSeptModes",
+        "resultat": "Node core 9/9 (cues SRT/VTT exacts, filtres chaud/froid, chromaAlpha, masque, sticker, keyframes courbe par segment, intégration Montage) ; MCP réel McpServer.handle 6/6 (template short-chroma/motion-trajectoire -> Montage, clip_update cues triées/filtre chaud/masque/sticker, refus typés avant approbation) ; web éditeur 8/8. Non testé sur appareil/tablette."
       },
       "licence_provenance": "Référence CapCraft AGPL-3.0-or-later (crédite jub0t/Concat) : clean-room uniquement dans YourCut/Craft, ou module/processus séparé AGPL juridiquement propre décidé et documenté ici. Aucun code AGPL lu/copié dans ce lot. Risque nom : « CapCut » est une marque tierce, nom interne de mode pour l'instant, à traiter avant publication (nom public propre ou usage descriptif validé)",
       "export": [
         "webm",
-        "png (Photo)",
-        "wav (Sound)",
+        "png",
+        "srt",
+        "vtt",
         "json projet"
       ]
     },
     {
       "id": "yc.motion.keyframes_easing",
       "mode": "motion",
-      "description_fr": "YourCut Motion : keyframes/easing/interpolation adaptés des concepts AbsentMotion, aucun code copié dans ce lot",
+      "description_fr": "YourCut Motion : vrais keyframes position/échelle/opacité/rotation avec courbe d'easing par segment, scrub timeline avec marqueurs, évaluation à l'instant t ; concepts AbsentMotion adaptés, aucun code copié",
       "code_paths": [
         "yourcut/web/core.js",
         "yourcut/web/editor.js",
-        "yourcut/mcp/modes_tools.py"
+        "yourcut/web/styles.css",
+        "yourcut/mcp/modes_tools.py",
+        "yourcut/web/tests/test_core.mjs",
+        "yourcut/mcp/tests/test_modes_tools.py"
       ],
-      "parameters": [],
-      "parameters_note": "Easing des templates : voir yc.template.apply (template motion-logo, easing elastic)",
-      "cli_command": "yourcut template apply --args '{}'",
-      "cli_status": "branchee_generee_via_template_apply",
-      "mcp_tool": "yourcut.template_apply",
+      "parameters": [
+        {
+          "name": "keyframes",
+          "type": "array",
+          "required": true,
+          "description_fr": "Keyframes Motion [{time,x,y,scale,opacity,rotation,easing}] ; la courbe easing d'un keyframe s'applique au segment jusqu'au suivant.",
+          "default": []
+        }
+      ],
+      "cli_command": "yourcut clip update --args '{}'",
+      "cli_status": "branchee_generee_via_clip_update_params_types",
+      "mcp_tool": "yourcut.clip_update",
       "mcp_status": "branche_prouve",
-      "web_command": "yourcut.template.apply",
-      "status": "codee_non_prouvee",
+      "web_command": "yourcut.motion.keyframes_set",
+      "status": "codee_prouvee",
       "proof": {
-        "date": "2026-12-26",
-        "test": "python3 -m unittest yourcut.mcp.tests.test_modes_tools",
-        "resultat": "template motion-logo appliqué et ajouté au Montage via MCP ; moteur keyframes complet non prouvé"
+        "date": "2026-12-27",
+        "test": "node --test yourcut/web/tests/test_core.mjs ; python3 -m unittest yourcut.mcp.tests.test_modes_tools yourcut.registry.tests.test_registry_coherence yourcut.web.tests.test_web.TestEditeurSeptModes",
+        "resultat": "Node core 9/9 (cues SRT/VTT exacts, filtres chaud/froid, chromaAlpha, masque, sticker, keyframes courbe par segment, intégration Montage) ; MCP réel McpServer.handle 6/6 (template short-chroma/motion-trajectoire -> Montage, clip_update cues triées/filtre chaud/masque/sticker, refus typés avant approbation) ; web éditeur 8/8. Non testé sur appareil/tablette."
       },
-      "licence_provenance": "AbsentMotion Apache-2.0 : reprise possible avec NOTICE/attribution et marquage des modifications ; aucun code copié dans ce lot, concepts seulement",
+      "licence_provenance": "Code propre YourCut ; concepts AbsentMotion (Apache-2.0) adaptés, aucun code copié dans ce lot (attribution/NOTICE requis si reprise de code plus tard).",
       "export": [
         "webm",
-        "png (Photo)",
-        "wav (Sound)",
+        "png",
         "json projet"
-      ]
+      ],
+      "parameters_scope": "clip.params"
     },
     {
       "id": "yc.android.apk_shell",
@@ -906,6 +923,204 @@
       "licence_provenance": "Base Craft modifiée YourCut ; règles craft/soundcraft/AGENTS.md : ne pas lire/copier de code GPL/LGPL/AGPL d'un autre produit (CapCraft/Concat AGPL : clean-room)",
       "export": [
         "exports Craft existants à relier à l'export de chaque mode"
+      ]
+    },
+    {
+      "id": "yc.capcut.caption_cues",
+      "mode": "capcut",
+      "description_fr": "Cues sous-titres éditables (début/fin/texte, ajout/suppression, génération depuis l'accroche) affichées en karaoke/bloc/minimal dans CapCut et dans le clip Montage",
+      "code_paths": [
+        "yourcut/web/core.js",
+        "yourcut/web/editor.js",
+        "yourcut/mcp/modes_tools.py",
+        "yourcut/web/tests/test_core.mjs",
+        "yourcut/mcp/tests/test_modes_tools.py"
+      ],
+      "parameters": [
+        {
+          "name": "cues",
+          "type": "array",
+          "required": true,
+          "description_fr": "Cues sous-titres éditables [{id,start,end,text}] en secondes, exportables SRT/VTT depuis CapCut et Montage.",
+          "default": []
+        },
+        {
+          "name": "captionStyle",
+          "type": "string",
+          "required": false,
+          "description_fr": "Style d'affichage des cues sous-titres.",
+          "default": "karaoke",
+          "values": [
+            "karaoke",
+            "bloc",
+            "minimal"
+          ]
+        }
+      ],
+      "parameters_scope": "clip.params",
+      "cli_command": "yourcut clip update --args '{}'",
+      "cli_status": "branchee_generee_via_clip_update_params_types",
+      "mcp_tool": "yourcut.clip_update",
+      "mcp_status": "branche_prouve",
+      "web_command": "yourcut.caption.cues_set",
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-27",
+        "test": "node --test yourcut/web/tests/test_core.mjs ; python3 -m unittest yourcut.mcp.tests.test_modes_tools yourcut.registry.tests.test_registry_coherence yourcut.web.tests.test_web.TestEditeurSeptModes",
+        "resultat": "Node core 9/9 (cues SRT/VTT exacts, filtres chaud/froid, chromaAlpha, masque, sticker, keyframes courbe par segment, intégration Montage) ; MCP réel McpServer.handle 6/6 (template short-chroma/motion-trajectoire -> Montage, clip_update cues triées/filtre chaud/masque/sticker, refus typés avant approbation) ; web éditeur 8/8. Non testé sur appareil/tablette."
+      },
+      "licence_provenance": "Code propre YourCut clean-room ; référence CapCraft (bearcraft-studios/capcraft-android, AGPL-3.0-or-later, crédite jub0t/Concat) : aucun code AGPL CapCraft/Concat lu/copié, comportements publics seulement. Nom « CapCut » marque tierce, nom interne de mode.",
+      "export": [
+        "srt",
+        "vtt",
+        "webm",
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.capcut.caption_export",
+      "mode": "capcut",
+      "description_fr": "Export des cues sous-titres en SRT ou VTT depuis le mode CapCut et depuis le clip sélectionné dans Montage",
+      "code_paths": [
+        "yourcut/web/core.js",
+        "yourcut/web/editor.js",
+        "yourcut/mcp/modes_tools.py",
+        "yourcut/web/tests/test_core.mjs"
+      ],
+      "parameters": [
+        {
+          "name": "format",
+          "type": "string",
+          "required": false,
+          "description_fr": "Format d'export des sous-titres.",
+          "values": [
+            "srt",
+            "vtt"
+          ],
+          "default": "srt"
+        }
+      ],
+      "parameters_scope": "web_command",
+      "cli_command": "yourcut export format_list --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.export_format_list",
+      "mcp_status": "branche_prouve",
+      "web_command": "yourcut.caption.export",
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-27",
+        "test": "node --test yourcut/web/tests/test_core.mjs ; python3 -m unittest yourcut.mcp.tests.test_modes_tools yourcut.registry.tests.test_registry_coherence yourcut.web.tests.test_web.TestEditeurSeptModes",
+        "resultat": "Node core 9/9 (cues SRT/VTT exacts, filtres chaud/froid, chromaAlpha, masque, sticker, keyframes courbe par segment, intégration Montage) ; MCP réel McpServer.handle 6/6 (template short-chroma/motion-trajectoire -> Montage, clip_update cues triées/filtre chaud/masque/sticker, refus typés avant approbation) ; web éditeur 8/8. Non testé sur appareil/tablette."
+      },
+      "licence_provenance": "Code propre YourCut clean-room ; référence CapCraft (bearcraft-studios/capcraft-android, AGPL-3.0-or-later, crédite jub0t/Concat) : aucun code AGPL CapCraft/Concat lu/copié, comportements publics seulement. Nom « CapCut » marque tierce, nom interne de mode.",
+      "export": [
+        "srt",
+        "vtt"
+      ]
+    },
+    {
+      "id": "yc.capcut.effects",
+      "mode": "capcut",
+      "description_fr": "Filtres chaud/froid/vivid/mono réellement rendus (teinte + voile), chroma key fond vert détouré pixel par pixel, masque cercle/rectangle/arrondi (inversible), sticker animé rebond/rotation/pulse/flottant",
+      "code_paths": [
+        "yourcut/web/core.js",
+        "yourcut/web/editor.js",
+        "yourcut/mcp/modes_tools.py",
+        "yourcut/web/tests/test_core.mjs",
+        "yourcut/mcp/tests/test_modes_tools.py"
+      ],
+      "parameters": [
+        {
+          "name": "filter",
+          "type": "string",
+          "required": false,
+          "description_fr": "Filtre CapCut réellement rendu (chaud/froid = teinte + voile coloré).",
+          "default": "aucun",
+          "values": [
+            "aucun",
+            "vivid",
+            "chaud",
+            "froid",
+            "mono"
+          ]
+        },
+        {
+          "name": "chromaKey",
+          "type": "object",
+          "required": false,
+          "description_fr": "Chroma key {enabled,color #rrggbb,tolerance 0-1,softness 0-0.9} : fond de la couleur clé rendu transparent.",
+          "default": null
+        },
+        {
+          "name": "mask",
+          "type": "object",
+          "required": false,
+          "description_fr": "Masque {shape aucun/cercle/rectangle/arrondi,x,y,width,height 0-1,feather,invert} appliqué à la carte du clip.",
+          "default": null
+        },
+        {
+          "name": "sticker",
+          "type": "object",
+          "required": false,
+          "description_fr": "Sticker animé {enabled,text,size,x,y,animation rebond/rotation/pulse/flottant/aucune,speed}.",
+          "default": null
+        }
+      ],
+      "parameters_scope": "clip.params",
+      "cli_command": "yourcut clip update --args '{}'",
+      "cli_status": "branchee_generee_via_clip_update_params_types",
+      "mcp_tool": "yourcut.clip_update",
+      "mcp_status": "branche_prouve",
+      "web_command": "yourcut.capcut.effect_set",
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-27",
+        "test": "node --test yourcut/web/tests/test_core.mjs ; python3 -m unittest yourcut.mcp.tests.test_modes_tools yourcut.registry.tests.test_registry_coherence yourcut.web.tests.test_web.TestEditeurSeptModes",
+        "resultat": "Node core 9/9 (cues SRT/VTT exacts, filtres chaud/froid, chromaAlpha, masque, sticker, keyframes courbe par segment, intégration Montage) ; MCP réel McpServer.handle 6/6 (template short-chroma/motion-trajectoire -> Montage, clip_update cues triées/filtre chaud/masque/sticker, refus typés avant approbation) ; web éditeur 8/8. Non testé sur appareil/tablette."
+      },
+      "licence_provenance": "Code propre YourCut clean-room ; référence CapCraft (bearcraft-studios/capcraft-android, AGPL-3.0-or-later, crédite jub0t/Concat) : aucun code AGPL CapCraft/Concat lu/copié, comportements publics seulement. Nom « CapCut » marque tierce, nom interne de mode.",
+      "export": [
+        "webm",
+        "png",
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.motion.scrub_evaluate",
+      "mode": "motion",
+      "description_fr": "Scrub de la timeline Motion (curseur + marqueurs de keyframes) et évaluation du transform (position/échelle/opacité/rotation) à un instant donné",
+      "code_paths": [
+        "yourcut/web/core.js",
+        "yourcut/web/editor.js",
+        "yourcut/web/styles.css",
+        "yourcut/web/tests/test_core.mjs"
+      ],
+      "parameters": [
+        {
+          "name": "time",
+          "type": "number",
+          "required": true,
+          "description_fr": "Instant en secondes dans le clip Motion à évaluer.",
+          "default": null
+        }
+      ],
+      "parameters_scope": "web_command",
+      "cli_command": "yourcut project unified_get --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.project_unified_get",
+      "mcp_status": "branche_prouve",
+      "web_command": "yourcut.motion.evaluate",
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-27",
+        "test": "node --test yourcut/web/tests/test_core.mjs ; python3 -m unittest yourcut.mcp.tests.test_modes_tools yourcut.registry.tests.test_registry_coherence yourcut.web.tests.test_web.TestEditeurSeptModes",
+        "resultat": "Node core 9/9 (cues SRT/VTT exacts, filtres chaud/froid, chromaAlpha, masque, sticker, keyframes courbe par segment, intégration Montage) ; MCP réel McpServer.handle 6/6 (template short-chroma/motion-trajectoire -> Montage, clip_update cues triées/filtre chaud/masque/sticker, refus typés avant approbation) ; web éditeur 8/8. Non testé sur appareil/tablette."
+      },
+      "licence_provenance": "Code propre YourCut ; concepts AbsentMotion (Apache-2.0) adaptés, aucun code copié dans ce lot (attribution/NOTICE requis si reprise de code plus tard).",
+      "export": [
+        "webm",
+        "png",
+        "json projet"
       ]
     }
   ]

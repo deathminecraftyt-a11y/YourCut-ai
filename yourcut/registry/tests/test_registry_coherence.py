@@ -18,7 +18,8 @@ import unittest
 from pathlib import Path
 
 from yourcut.mcp import registry as registre_gele
-from yourcut.mcp.modes_tools import MODES_TOOL_SPECS, WEB_COMMANDS
+from yourcut.mcp.modes_tools import (
+    CLIP_PARAMS_SCHEMA, MODES_TOOL_SPECS, WEB_COMMANDS)
 from yourcut.registry.generate_cli_manifest import construire
 
 REPO = Path(__file__).resolve().parents[3]
@@ -47,7 +48,7 @@ class RegistryCoherenceTest(unittest.TestCase):
         ids = [f["id"] for f in self.features]
         self.assertEqual(len(ids), len(set(ids)),
                          "ids dupliqués au registre")
-        self.assertEqual(len(ids), 18)
+        self.assertEqual(len(ids), 22)  # 18 + 4 lot 3 CapCut/Motion
 
     def test_champs_obligatoires_et_statuts(self):
         for f in self.features:
@@ -100,7 +101,7 @@ class RegistryCoherenceTest(unittest.TestCase):
         texte = core.read_text(encoding="utf-8")
         commandes = set(re.findall(
             r"name:\s*'(yourcut\.[a-z_.]+)'", texte))
-        self.assertEqual(len(commandes), 10,
+        self.assertEqual(len(commandes), 15,
                          f"commandes web trouvées : {commandes}")
         enregistrees = {f["web_command"] for f in self.features
                         if f["web_command"]}
@@ -114,8 +115,31 @@ class RegistryCoherenceTest(unittest.TestCase):
 
     def test_parametres_conformes_aux_schemas_mcp(self):
         specs = {s["name"]: s for s in MODES_TOOL_SPECS}
+        core_texte = (REPO / "yourcut" / "web"
+                      / "core.js").read_text(encoding="utf-8")
         for f in self.features:
             if f["status"] != "codee_prouvee":
+                continue
+            if f.get("parameters_scope") == "clip.params":
+                # Sous-fonction lot 3 branchée via params typés
+                # de clip_update : paramètres = schéma validé
+                # côté serveur (modes_tools.CLIP_PARAMS_SCHEMA).
+                with self.subTest(id=f["id"]):
+                    for p in f["parameters"]:
+                        reel = CLIP_PARAMS_SCHEMA[p["name"]]
+                        self.assertEqual(p["type"], reel["type"])
+                        self.assertEqual(p.get("values"),
+                                         reel.get("values"))
+                        self.assertEqual(p["default"],
+                                         reel["default"])
+                        self.assertTrue(p["description_fr"])
+                continue
+            if f.get("parameters_scope") == "web_command":
+                with self.subTest(id=f["id"]):
+                    self.assertIn(f["web_command"], core_texte)
+                    for p in f["parameters"]:
+                        self.assertIn(p["name"], core_texte)
+                        self.assertTrue(p["description_fr"])
                 continue
             spec = specs[f["mcp_tool"]]
             schema = spec["inputSchema"]
@@ -158,7 +182,7 @@ class RegistryCoherenceTest(unittest.TestCase):
             (REPO / "yourcut" / "registry"
              / "cli_manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifeste, construire())
-        self.assertEqual(manifeste["counts"]["features"], 18)
+        self.assertEqual(manifeste["counts"]["features"], 22)
         self.assertEqual(manifeste["counts"]["mcp_tools_wired"],
                          10)
 

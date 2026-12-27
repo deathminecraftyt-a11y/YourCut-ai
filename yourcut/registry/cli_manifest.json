@@ -1,11 +1,11 @@
 {
   "schema": "yourcut.cli-manifest/1",
   "generated_from": "yourcut/registry/features.json",
-  "updated": "2026-12-26",
+  "updated": "2026-12-27",
   "counts": {
-    "features": 18,
+    "features": 22,
     "mcp_tools_wired": 10,
-    "cli_commands": 14
+    "cli_commands": 18
   },
   "commands": [
     {
@@ -352,7 +352,9 @@
           "values": [
             "titre-royal",
             "short-hook",
+            "short-chroma",
             "motion-logo",
+            "motion-trajectoire",
             "miniature",
             "vfx-particules",
             "sound-beat",
@@ -407,7 +409,9 @@
           "values": [
             "titre-royal",
             "short-hook",
+            "short-chroma",
             "motion-logo",
+            "motion-trajectoire",
             "miniature",
             "vfx-particules",
             "sound-beat",
@@ -486,6 +490,8 @@
       "export": [
         "webm",
         "png",
+        "srt",
+        "vtt",
         "wav",
         "json projet"
       ]
@@ -529,7 +535,7 @@
     {
       "id": "yc.capcut.clean_room_mvp",
       "mode": "capcut",
-      "description_fr": "YourCut CapCut : réimplémentation propre clean-room, projet de référence CapCraft (bearcraft-studios/capcraft-android, réimplémentation open source de CapCut Android, Kotlin + Rust, bêta v0.0.4, AGPL-3.0-or-later ; CapCraft crédite lui-même jub0t/Concat comme origine). Aucun code CapCraft ni Concat lu/copié",
+      "description_fr": "YourCut CapCut : réimplémentation propre clean-room, projet de référence CapCraft (bearcraft-studios/capcraft-android, AGPL-3.0-or-later ; CapCraft crédite lui-même jub0t/Concat comme origine). Aucun code CapCraft ni Concat lu/copié. Lot 3 : cues éditables + SRT/VTT, filtres chaud/froid rendus, chroma key, masque, sticker animé (voir entrées yc.capcut.*).",
       "cli_command": "yourcut template montage_create --args '{}'",
       "cli_status": "branchee_generee_via_template_montage_create",
       "mcp_tool": "yourcut.template_montage_create",
@@ -539,26 +545,33 @@
       "parameters": [],
       "export": [
         "webm",
-        "png (Photo)",
-        "wav (Sound)",
+        "png",
+        "srt",
+        "vtt",
         "json projet"
       ]
     },
     {
       "id": "yc.motion.keyframes_easing",
       "mode": "motion",
-      "description_fr": "YourCut Motion : keyframes/easing/interpolation adaptés des concepts AbsentMotion, aucun code copié dans ce lot",
-      "cli_command": "yourcut template apply --args '{}'",
-      "cli_status": "branchee_generee_via_template_apply",
-      "mcp_tool": "yourcut.template_apply",
+      "description_fr": "YourCut Motion : vrais keyframes position/échelle/opacité/rotation avec courbe d'easing par segment, scrub timeline avec marqueurs, évaluation à l'instant t ; concepts AbsentMotion adaptés, aucun code copié",
+      "cli_command": "yourcut clip update --args '{}'",
+      "cli_status": "branchee_generee_via_clip_update_params_types",
+      "mcp_tool": "yourcut.clip_update",
       "mcp_status": "branche_prouve",
-      "web_command": "yourcut.template.apply",
-      "status": "codee_non_prouvee",
-      "parameters": [],
+      "web_command": "yourcut.motion.keyframes_set",
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "keyframes",
+          "type": "array",
+          "required": true,
+          "default": []
+        }
+      ],
       "export": [
         "webm",
-        "png (Photo)",
-        "wav (Sound)",
+        "png",
         "json projet"
       ]
     },
@@ -623,6 +636,142 @@
       "parameters": [],
       "export": [
         "exports Craft existants à relier à l'export de chaque mode"
+      ]
+    },
+    {
+      "id": "yc.capcut.caption_cues",
+      "mode": "capcut",
+      "description_fr": "Cues sous-titres éditables (début/fin/texte, ajout/suppression, génération depuis l'accroche) affichées en karaoke/bloc/minimal dans CapCut et dans le clip Montage",
+      "cli_command": "yourcut clip update --args '{}'",
+      "cli_status": "branchee_generee_via_clip_update_params_types",
+      "mcp_tool": "yourcut.clip_update",
+      "mcp_status": "branche_prouve",
+      "web_command": "yourcut.caption.cues_set",
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "cues",
+          "type": "array",
+          "required": true,
+          "default": []
+        },
+        {
+          "name": "captionStyle",
+          "type": "string",
+          "required": false,
+          "default": "karaoke",
+          "values": [
+            "karaoke",
+            "bloc",
+            "minimal"
+          ]
+        }
+      ],
+      "export": [
+        "srt",
+        "vtt",
+        "webm",
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.capcut.caption_export",
+      "mode": "capcut",
+      "description_fr": "Export des cues sous-titres en SRT ou VTT depuis le mode CapCut et depuis le clip sélectionné dans Montage",
+      "cli_command": "yourcut export format_list --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.export_format_list",
+      "mcp_status": "branche_prouve",
+      "web_command": "yourcut.caption.export",
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "format",
+          "type": "string",
+          "required": false,
+          "default": "srt",
+          "values": [
+            "srt",
+            "vtt"
+          ]
+        }
+      ],
+      "export": [
+        "srt",
+        "vtt"
+      ]
+    },
+    {
+      "id": "yc.capcut.effects",
+      "mode": "capcut",
+      "description_fr": "Filtres chaud/froid/vivid/mono réellement rendus (teinte + voile), chroma key fond vert détouré pixel par pixel, masque cercle/rectangle/arrondi (inversible), sticker animé rebond/rotation/pulse/flottant",
+      "cli_command": "yourcut clip update --args '{}'",
+      "cli_status": "branchee_generee_via_clip_update_params_types",
+      "mcp_tool": "yourcut.clip_update",
+      "mcp_status": "branche_prouve",
+      "web_command": "yourcut.capcut.effect_set",
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "filter",
+          "type": "string",
+          "required": false,
+          "default": "aucun",
+          "values": [
+            "aucun",
+            "vivid",
+            "chaud",
+            "froid",
+            "mono"
+          ]
+        },
+        {
+          "name": "chromaKey",
+          "type": "object",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "mask",
+          "type": "object",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "sticker",
+          "type": "object",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "webm",
+        "png",
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.motion.scrub_evaluate",
+      "mode": "motion",
+      "description_fr": "Scrub de la timeline Motion (curseur + marqueurs de keyframes) et évaluation du transform (position/échelle/opacité/rotation) à un instant donné",
+      "cli_command": "yourcut project unified_get --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.project_unified_get",
+      "mcp_status": "branche_prouve",
+      "web_command": "yourcut.motion.evaluate",
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "time",
+          "type": "number",
+          "required": true,
+          "default": null
+        }
+      ],
+      "export": [
+        "webm",
+        "png",
+        "json projet"
       ]
     }
   ]

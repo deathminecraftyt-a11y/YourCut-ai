@@ -20,7 +20,7 @@ Intégré le 2026-12-26 depuis le candidat testé (noyau `core.js`,
   position mémorisée (`localStorage`). Aucun mode IA/MCP ni Export
   séparé : le MCP Quantum unique couvre tout, l'**export est dans
   chaque mode** (WebM de l'aperçu, PNG pour Photo, WAV pour Sound,
-  JSON projet).
+  JSON projet, SRT/VTT pour CapCut/Montage).
 - **Montage central** : chaque mode ajoute son résultat comme clip
   éditable (titre, texte, début, durée, dupliquer, couper, supprimer)
   sur les pistes V2/V1/A1 ; aperçu canvas, lecture, scrub, formats
@@ -34,6 +34,16 @@ Intégré le 2026-12-26 depuis le candidat testé (noyau `core.js`,
   (`window.YourCutMCP`) : mêmes noms que le MCP Quantum unique,
   exécutées ici dans la page ; le branchement serveur/registre est
   un autre lot.
+- **Lot 3 CapCut/Motion (2026-12-27)** : CapCut — cues sous-titres
+  éditables (début/fin/texte, génération depuis l'accroche), export
+  **SRT/VTT** depuis CapCut et depuis le clip Montage, filtres
+  **chaud/froid** réellement rendus, **chroma key** fond vert
+  détouré pixel par pixel, **masque** cercle/rectangle/arrondi,
+  **sticker animé** ; Motion — **vrais keyframes**
+  position/échelle/opacité/rotation avec **courbe par segment**,
+  scrub timeline avec marqueurs. Un clip CapCut/Motion du Montage se
+  rouvre dans son mode, se modifie, puis s'applique au clip.
+  Templates ajoutés : `short-chroma`, `motion-trajectoire`.
 - **Provenance honnête** : YourCut CapCut est une **réimplémentation
   propre clean-room** inspirée de **CapCraft**
   (bearcraft-studios/capcraft-android, réimplémentation open source

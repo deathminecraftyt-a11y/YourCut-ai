@@ -64,7 +64,8 @@ from yourcut.mcp.scopes import SCOPE_READ, SCOPE_WRITE
 
 __all__ = ["MODES_TOOL_SPECS", "ModesToolError", "call_modes",
            "validate_modes", "MODES_READ_TOOLS", "MODES_WRITE_TOOLS",
-           "MODES", "TEMPLATES", "WEB_COMMANDS"]
+           "MODES", "TEMPLATES", "WEB_COMMANDS",
+           "CLIP_PARAMS_SCHEMA", "normalize_clip_params"]
 
 MODES = [
     {"id": "montage", "name": "YourCut Montage", "short": "Montage",
@@ -102,12 +103,70 @@ TEMPLATES = [
                 "easing": "spring", "scale": 1.15}},
     {"id": "short-hook", "name": "Short — accroche", "mode": "capcut",
      "category": "Shorts", "text": "Attends la fin…",
-     "params": {"duration": 5, "ratio": "9:16", "filter": "vivid",
-                "captionStyle": "karaoke"}},
+     "params": {"duration": 5, "ratio": "9:16", "filter": "chaud",
+                "captionStyle": "karaoke",
+                "cues": [
+                    {"id": "cue-1", "start": 0, "end": 1.6,
+                     "text": "Attends la fin…"},
+                    {"id": "cue-2", "start": 1.6, "end": 3.2,
+                     "text": "Tu vas voir le résultat"},
+                    {"id": "cue-3", "start": 3.2, "end": 5,
+                     "text": "Abonne-toi !"}],
+                "sticker": {"enabled": True, "text": "🔥",
+                            "size": 92, "x": 0.82, "y": 0.2,
+                            "animation": "rebond", "speed": 1},
+                "mask": {"shape": "arrondi", "x": 0.5, "y": 0.5,
+                         "width": 0.92, "height": 0.86,
+                         "feather": 0, "invert": False}}},
+    {"id": "short-chroma", "name": "Short — fond vert",
+     "mode": "capcut", "category": "Shorts",
+     "text": "Je suis détouré !",
+     "params": {"duration": 5, "ratio": "9:16", "filter": "froid",
+                "captionStyle": "bloc",
+                "cues": [
+                    {"id": "cue-1", "start": 0, "end": 2.5,
+                     "text": "Je suis détouré !"},
+                    {"id": "cue-2", "start": 2.5, "end": 5,
+                     "text": "Sans fond vert"}],
+                "chromaKey": {"enabled": True, "color": "#00ff00",
+                              "tolerance": 0.42, "softness": 0.18},
+                "mask": {"shape": "cercle", "x": 0.5, "y": 0.46,
+                         "width": 0.78, "height": 0.62,
+                         "feather": 0, "invert": False},
+                "sticker": {"enabled": True, "text": "✨",
+                            "size": 80, "x": 0.16, "y": 0.18,
+                            "animation": "pulse", "speed": 1.2}}},
     {"id": "motion-logo", "name": "Motion — logo pop",
      "mode": "motion", "category": "Motion", "text": "YourCut",
      "params": {"duration": 2.5, "effect": "glow",
-                "easing": "elastic", "rotation": 12}},
+                "easing": "elastic", "rotation": 12,
+                "keyframes": [
+                    {"time": 0, "x": -180, "y": 60, "scale": 0.4,
+                     "opacity": 0, "rotation": -18,
+                     "easing": "elastic"},
+                    {"time": 1.13, "x": 0, "y": 0, "scale": 1.15,
+                     "opacity": 1, "rotation": 4,
+                     "easing": "smooth"},
+                    {"time": 2.5, "x": 0, "y": -30, "scale": 1,
+                     "opacity": 1, "rotation": 0,
+                     "easing": "smooth"}]}},
+    {"id": "motion-trajectoire", "name": "Motion — trajectoire",
+     "mode": "motion", "category": "Motion", "text": "Quantum",
+     "params": {"duration": 4, "effect": "echo",
+                "easing": "smooth", "rotation": 0,
+                "keyframes": [
+                    {"time": 0, "x": -260, "y": 120, "scale": 0.6,
+                     "opacity": 0, "rotation": -24,
+                     "easing": "smooth"},
+                    {"time": 1.2, "x": -60, "y": -80, "scale": 1,
+                     "opacity": 1, "rotation": 10,
+                     "easing": "bounce"},
+                    {"time": 2.6, "x": 140, "y": 40, "scale": 1.25,
+                     "opacity": 1, "rotation": -6,
+                     "easing": "elastic"},
+                    {"time": 4, "x": 0, "y": 0, "scale": 1,
+                     "opacity": 1, "rotation": 0,
+                     "easing": "smooth"}]}},
     {"id": "miniature", "name": "Miniature choc", "mode": "photo",
      "category": "Design", "text": "INCROYABLE !",
      "params": {"duration": 4, "brightness": 110, "contrast": 125,
@@ -129,13 +188,13 @@ TEMPLATES = [
 TEMPLATE_IDS = [t["id"] for t in TEMPLATES]
 
 EXPORT_FORMATS = {
-    "montage": ["webm", "json projet"],
-    "animation": ["webm", "json projet"],
+    "montage": ["webm", "png", "srt", "vtt", "json projet"],
+    "animation": ["webm", "png", "json projet"],
     "sound": ["wav", "json projet"],
     "photo": ["png", "json projet"],
-    "vfx": ["webm", "json projet"],
-    "capcut": ["webm", "json projet"],
-    "motion": ["webm", "json projet"],
+    "vfx": ["webm", "png", "json projet"],
+    "capcut": ["webm", "png", "srt", "vtt", "json projet"],
+    "motion": ["webm", "png", "json projet"],
 }
 
 # Commande web (core.js) -> outil MCP repo, source de la
@@ -152,6 +211,14 @@ WEB_COMMANDS = {
     "yourcut.template.add_to_montage":
         "yourcut.template_montage_create",
     "yourcut.export.describe": "yourcut.export_format_list",
+    # Lot 3 (2026-12-27) : commandes web CapCut/Motion branchées sur
+    # les outils existants (plafond 130 outils respecté, aucun nouvel
+    # outil) via params typés validés ci-dessous.
+    "yourcut.caption.cues_set": "yourcut.clip_update",
+    "yourcut.caption.export": "yourcut.export_format_list",
+    "yourcut.capcut.effect_set": "yourcut.clip_update",
+    "yourcut.motion.keyframes_set": "yourcut.clip_update",
+    "yourcut.motion.evaluate": "yourcut.project_unified_get",
 }
 
 _LOCK = threading.Lock()
@@ -198,8 +265,13 @@ _APPROVAL = _p({"type": "string", "minLength": 1, "maxLength": 128},
                "premier appel ; réappelle avec les mêmes "
                "paramètres après approbation humaine dans YourCut.")
 _PARAMS = _p({"type": "object"},
-             "Paramètres libres de l'élément (couleur, easing, "
-             "effet…), fusionnés avec ceux existants.")
+             "Paramètres de l'élément, fusionnés avec ceux "
+             "existants. Clés lot 3 validées strictement : "
+             "filter (aucun/vivid/chaud/froid/mono), "
+             "captionStyle, cues [{start,end,text}] exportables "
+             "SRT/VTT, chromaKey, mask, sticker animé, "
+             "keyframes Motion [{time,x,y,scale,opacity,"
+             "rotation,easing}] courbe par segment.")
 _TEMPLATE_ID = _p({"type": "string", "enum": TEMPLATE_IDS},
                   "Identifiant du template unifié (voir "
                   "yourcut.template_unified_list).")
@@ -359,6 +431,185 @@ MODES_WRITE_TOOLS = tuple(s["name"] for s in MODES_TOOL_SPECS
 _BY_NAME = {s["name"]: s for s in MODES_TOOL_SPECS}
 
 
+
+# ---------------------------------------------------------------------------
+# Lot 3 : paramètres typés CapCut/Motion dans clip.params
+# (miroir de yourcut/web/core.js ; validation avant approbation,
+# normalisation à l'écriture ; clés inconnues historiques tolérées)
+# ---------------------------------------------------------------------------
+
+CLIP_PARAMS_SCHEMA = {
+    "filter": {"type": "string",
+               "values": ["aucun", "vivid", "chaud", "froid", "mono"],
+               "default": "aucun",
+               "description_fr": "Filtre CapCut réellement rendu "
+               "(chaud/froid = teinte + voile coloré)."},
+    "captionStyle": {"type": "string",
+                     "values": ["karaoke", "bloc", "minimal"],
+                     "default": "karaoke",
+                     "description_fr": "Style d'affichage des cues "
+                     "sous-titres."},
+    "cues": {"type": "array", "default": [],
+             "description_fr": "Cues sous-titres éditables "
+             "[{id,start,end,text}] en secondes, exportables "
+             "SRT/VTT depuis CapCut et Montage."},
+    "chromaKey": {"type": "object", "default": None,
+                  "description_fr": "Chroma key {enabled,color "
+                  "#rrggbb,tolerance 0-1,softness 0-0.9} : fond "
+                  "de la couleur clé rendu transparent."},
+    "mask": {"type": "object", "default": None,
+             "description_fr": "Masque {shape aucun/cercle/"
+             "rectangle/arrondi,x,y,width,height 0-1,feather,"
+             "invert} appliqué à la carte du clip."},
+    "sticker": {"type": "object", "default": None,
+                "description_fr": "Sticker animé {enabled,text,"
+                "size,x,y,animation rebond/rotation/pulse/"
+                "flottant/aucune,speed}."},
+    "keyframes": {"type": "array", "default": [],
+                  "description_fr": "Keyframes Motion [{time,x,y,"
+                  "scale,opacity,rotation,easing}] ; la courbe "
+                  "easing d'un keyframe s'applique au segment "
+                  "jusqu'au suivant."},
+}
+_EASINGS = ["smooth", "linear", "spring", "bounce", "elastic"]
+_HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
+
+
+def _bad_params(message: str) -> ModesToolError:
+    return ModesToolError("invalid_argument", message)
+
+
+def _num(value, champ, mini, maxi):
+    if (isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not math.isfinite(value)):
+        raise _bad_params(f"params.{champ} doit être un nombre fini.")
+    return min(maxi, max(mini, float(value)))
+
+
+def _normalize_cues(cues):
+    if not isinstance(cues, list) or len(cues) > 500:
+        raise _bad_params("params.cues doit être un tableau "
+                          "(500 maximum).")
+    out = []
+    for i, cue in enumerate(cues):
+        if not isinstance(cue, dict):
+            raise _bad_params(f"params.cues[{i}] invalide.")
+        text = str(cue.get("text") or "").strip()[:500]
+        start = _num(cue.get("start", 0), f"cues[{i}].start",
+                     0, 86400)
+        end = _num(cue.get("end", 0), f"cues[{i}].end", 0, 86400)
+        if not text:
+            raise _bad_params(f"params.cues[{i}].text vide.")
+        if not end > start:
+            raise _bad_params(
+                f"params.cues[{i}] : fin <= début.")
+        out.append({"id": str(cue.get("id") or f"cue-{i + 1}")[:64],
+                    "start": round(start, 3),
+                    "end": round(end, 3), "text": text})
+    return sorted(out, key=lambda c: (c["start"], c["end"]))
+
+
+def _normalize_keyframes(keyframes):
+    if not isinstance(keyframes, list) or len(keyframes) > 200:
+        raise _bad_params("params.keyframes doit être un tableau "
+                          "(200 maximum).")
+    by_time = {}
+    for i, kf in enumerate(keyframes):
+        if not isinstance(kf, dict):
+            raise _bad_params(f"params.keyframes[{i}] invalide.")
+        time = round(_num(kf.get("time", 0),
+                          f"keyframes[{i}].time", 0, 86400), 3)
+        easing = kf.get("easing", "smooth")
+        by_time[time] = {
+            "time": time,
+            "x": _num(kf.get("x", 0), f"keyframes[{i}].x",
+                      -4000, 4000),
+            "y": _num(kf.get("y", 0), f"keyframes[{i}].y",
+                      -4000, 4000),
+            "scale": _num(kf.get("scale", 1),
+                          f"keyframes[{i}].scale", 0.01, 10),
+            "opacity": _num(kf.get("opacity", 1),
+                            f"keyframes[{i}].opacity", 0, 1),
+            "rotation": _num(kf.get("rotation", 0),
+                             f"keyframes[{i}].rotation",
+                             -1440, 1440),
+            "easing": easing if easing in _EASINGS else "smooth",
+        }
+    return [by_time[t] for t in sorted(by_time)]
+
+
+def normalize_clip_params(params):
+    """Valide/normalise les clés lot 3 ; lève ModesToolError."""
+    if params is None:
+        return {}
+    if not isinstance(params, dict):
+        raise _bad_params("params doit être un objet.")
+    out = dict(params)
+    if "filter" in out and out["filter"] not in \
+            CLIP_PARAMS_SCHEMA["filter"]["values"]:
+        raise _bad_params(
+            f"params.filter hors {CLIP_PARAMS_SCHEMA['filter']['values']}.")
+    if "captionStyle" in out and out["captionStyle"] not in \
+            CLIP_PARAMS_SCHEMA["captionStyle"]["values"]:
+        raise _bad_params("params.captionStyle invalide "
+                          "(karaoke/bloc/minimal).")
+    if "cues" in out:
+        out["cues"] = _normalize_cues(out["cues"])
+    if "keyframes" in out:
+        out["keyframes"] = _normalize_keyframes(out["keyframes"])
+    if "chromaKey" in out:
+        ck = out["chromaKey"]
+        if not isinstance(ck, dict):
+            raise _bad_params("params.chromaKey doit être un objet.")
+        color = ck.get("color", "#00ff00")
+        out["chromaKey"] = {
+            "enabled": bool(ck.get("enabled")),
+            "color": color.lower() if isinstance(color, str)
+            and _HEX.match(color) else "#00ff00",
+            "tolerance": _num(ck.get("tolerance", 0.42),
+                              "chromaKey.tolerance", 0.02, 1),
+            "softness": _num(ck.get("softness", 0.18),
+                             "chromaKey.softness", 0, 0.9),
+        }
+    if "mask" in out:
+        mk = out["mask"]
+        if not isinstance(mk, dict):
+            raise _bad_params("params.mask doit être un objet.")
+        shape = mk.get("shape", "aucun")
+        out["mask"] = {
+            "shape": shape if shape in
+            ("aucun", "cercle", "rectangle", "arrondi") else "aucun",
+            "x": _num(mk.get("x", 0.5), "mask.x", 0, 1),
+            "y": _num(mk.get("y", 0.5), "mask.y", 0, 1),
+            "width": _num(mk.get("width", 0.9), "mask.width",
+                          0.05, 1),
+            "height": _num(mk.get("height", 0.85), "mask.height",
+                           0.05, 1),
+            "feather": _num(mk.get("feather", 0), "mask.feather",
+                            0, 0.5),
+            "invert": bool(mk.get("invert")),
+        }
+    if "sticker" in out:
+        st = out["sticker"]
+        if not isinstance(st, dict):
+            raise _bad_params("params.sticker doit être un objet.")
+        animation = st.get("animation", "rebond")
+        out["sticker"] = {
+            "enabled": bool(st.get("enabled")),
+            "text": str(st.get("text") or "🔥")[:16],
+            "size": _num(st.get("size", 88), "sticker.size",
+                         16, 320),
+            "x": _num(st.get("x", 0.82), "sticker.x", 0, 1),
+            "y": _num(st.get("y", 0.2), "sticker.y", 0, 1),
+            "animation": animation if animation in
+            ("rebond", "rotation", "pulse", "flottant", "aucune")
+            else "rebond",
+            "speed": _num(st.get("speed", 1), "sticker.speed",
+                          0.1, 5),
+        }
+    return out
+
 # ---------------------------------------------------------------------------
 # Magasin du projet unifié (même schéma que yourcut/web/core.js)
 # ---------------------------------------------------------------------------
@@ -484,6 +735,8 @@ def validate_modes(root: Path, name: str,
     for key, value in args.items():
         if value is not None:
             _check_value(name, key, value, props[key])
+    if args.get("params") is not None:
+        normalize_clip_params(args["params"])
     if name == "yourcut.clip_update" and not any(
             args.get(k) is not None for k in
             ("title", "text", "start", "duration", "track",
@@ -521,7 +774,7 @@ def _add_clip(project: dict, args: Mapping[str, Any]) -> dict:
         "track": track,
         "color": args.get("color") or "#3b82f6",
         "sourceMode": mode_id,
-        "params": dict(args.get("params") or {}),
+        "params": normalize_clip_params(args.get("params")),
     }
     project["clips"].append(clip)
     project["history"].append(
@@ -540,8 +793,8 @@ def _apply_template(args: Mapping[str, Any]) -> tuple[dict, dict]:
         "duration": (template["params"].get("duration", 3)
                      if args.get("duration") is None
                      else args["duration"]),
-        "params": {**template["params"],
-                   **(args.get("params") or {})},
+        "params": normalize_clip_params(
+            {**template["params"], **(args.get("params") or {})}),
         "sourceMode": template["mode"],
     }
     return template, draft
@@ -598,8 +851,9 @@ def call_modes(root: Path, name: str,
                 if args.get(key) is not None:
                     clip[key] = args[key]
             if args.get("params"):
-                clip["params"] = {**clip.get("params", {}),
-                                  **args["params"]}
+                clip["params"] = {
+                    **clip.get("params", {}),
+                    **normalize_clip_params(args["params"])}
             result = {"clip": clip}
         elif name == "yourcut.clip_delete":
             before = len(project["clips"])

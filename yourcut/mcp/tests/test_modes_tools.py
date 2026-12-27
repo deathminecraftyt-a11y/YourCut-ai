@@ -82,11 +82,11 @@ class ModesToolsTest(unittest.TestCase):
         self.assertEqual(len(project["project"]["clips"]), 2)
 
         templates = self.call("yourcut.template_unified_list", {})
-        self.assertEqual(templates["total"], 7)
+        self.assertEqual(templates["total"], 9)
         motion = self.call("yourcut.template_unified_list",
                            {"mode": "motion"})
         self.assertEqual([t["id"] for t in motion["templates"]],
-                         ["motion-logo"])
+                         ["motion-logo", "motion-trajectoire"])
 
         applied = self.call("yourcut.template_apply",
                             {"template_id": "motion-logo",
@@ -146,6 +146,60 @@ class ModesToolsTest(unittest.TestCase):
         self.assertEqual(project["project"]["revision"],
                          saved["revision"])
         self.assertGreaterEqual(saved["revision"], 5)
+
+    def test_lot3_capcut_motion_params_types_appel_reel(self):
+        """Lot 3 : cues/effets/keyframes via clip_update MCP réel."""
+        created = self.write(
+            "yourcut.template_montage_create",
+            {"template_id": "short-chroma"}, "k-lot3-chroma")
+        clip = created["clip"]
+        self.assertEqual(clip["params"]["filter"], "froid")
+        self.assertTrue(clip["params"]["chromaKey"]["enabled"])
+        self.assertEqual(len(clip["params"]["cues"]), 2)
+
+        updated = self.write(
+            "yourcut.clip_update",
+            {"id": clip["id"], "params": {
+                "filter": "chaud",
+                "cues": [{"start": 1.5, "end": 3, "text": "B"},
+                         {"start": 0, "end": 1.5, "text": "A"}],
+                "mask": {"shape": "arrondi", "width": 0.9,
+                         "height": 0.8},
+                "sticker": {"enabled": True, "text": "🔥",
+                            "animation": "rebond"}}},
+            "k-lot3-cues")
+        params = updated["clip"]["params"]
+        self.assertEqual(params["filter"], "chaud")
+        self.assertEqual([c["text"] for c in params["cues"]],
+                         ["A", "B"])  # triées à l'écriture
+        self.assertEqual(params["mask"]["shape"], "arrondi")
+        self.assertTrue(params["sticker"]["enabled"])
+
+        motion = self.write(
+            "yourcut.template_montage_create",
+            {"template_id": "motion-trajectoire"}, "k-lot3-motion")
+        kfs = motion["clip"]["params"]["keyframes"]
+        self.assertEqual(len(kfs), 4)
+        self.assertEqual(kfs[1]["easing"], "bounce")
+
+        export = self.call("yourcut.export_format_list",
+                           {"mode": "capcut"})
+        self.assertIn("srt", export["formats"])
+        self.assertIn("vtt", export["formats"])
+
+        # Refus typés avant approbation : filtre/cue/keyframe faux.
+        for i, bad in enumerate((
+                {"filter": "néon"},
+                {"cues": [{"start": 2, "end": 1, "text": "x"}]},
+                {"cues": [{"start": 0, "end": 1, "text": "  "}]},
+                {"keyframes": [{"time": "tôt"}]},
+                {"chromaKey": {"tolerance": "fort"}})):
+            refused = self.call(
+                "yourcut.clip_update",
+                {"id": clip["id"], "params": bad,
+                 "idempotency_key": f"k-lot3-bad-{i}"})
+            self.assertEqual(refused["error"]["code"],
+                             "invalid_argument", bad)
 
     def test_refus_types(self):
         bad_mode = self.call("yourcut.mode_set",

@@ -968,8 +968,30 @@ class TestEditeurSeptModes(unittest.TestCase):
     def test_sw_precache_editeur_et_version(self):
         self.assertIn('"core.js"', self.sw)
         self.assertIn('"editor.js"', self.sw)
-        self.assertNotIn("yourcut-web-v18", self.sw)
+        self.assertNotIn("yourcut-web-v19", self.sw)
+        self.assertIn("yourcut-web-v20", self.sw)
         self.assertIn("core\\.js|app\\.js|editor\\.js", self.sw)
+
+    def test_lot3_capcut_motion_ui(self):
+        # CapCut : cues éditables, export SRT/VTT, chroma/masque/sticker.
+        for marker in ("ed-cues", "ed-cue-add", "ed-export-srt",
+                       "ed-export-vtt", "ed-chroma-enabled",
+                       "ed-mask-shape", "ed-sticker-animation",
+                       "exportCaptions", "chromaAlpha",
+                       "drawChromaSubject", "drawSticker"):
+            self.assertIn(marker, self.editor + self.core, marker)
+        for filtre in ("chaud", "froid"):
+            self.assertIn(filtre, self.core)
+        self.assertIn("filter.overlay", self.editor)
+        # Motion : keyframes éditables, courbe par segment, scrub.
+        for marker in ("ed-keyframes", "ed-kf-add",
+                       "ed-motion-scrub", "evaluateKeyframes",
+                       "yc-kf-marker"):
+            self.assertIn(marker, self.editor + self.css, marker)
+        # Montage central : clip rouvert dans son mode, SRT/VTT.
+        self.assertIn("openClipInMode", self.editor)
+        self.assertIn("ed-apply-clip", self.editor)
+        self.assertIn("yourcut.caption.export", self.editor)
 
     def test_tactile_48px_editeur(self):
         self.assertIn(".yc-actions button", self.css)

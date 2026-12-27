@@ -129,8 +129,13 @@ cd android
 ```
 
 Le script copie la source dans `app/src/main/assets/www/` en excluant
-`service-worker.js`, `tests/`, `README.md`, `vercel.json` et
-`.vercelignore`. Le `--yes` explicite est obligatoire et le script
+`service-worker.js`, `tests/`, `README.md`, `vercel.json`,
+`.vercelignore`, `icons/*.png` et `icons/generate_icons.py` (icônes
+PWA/apple-touch inutiles dans l'APK, l'icône SVG suffit ; les PNG
+binaires ne passent pas dans le push snapshot GitHub UTF-8, donc le
+snapshot versionné est exactement celui de l'APK). `icons/icon.svg`
+est aussi copié en `www/icon.svg` (ancien chemin du snapshot 0.2.0,
+le push snapshot ne sait pas supprimer de fichier). Le `--yes` explicite est obligatoire et le script
 **refuse** une source sans `core.js`/`app.js` (par exemple l'ancienne
 PWA de consultation) pour ne pas écraser le snapshot 7 modes par
 erreur, notamment pendant qu'un autre chantier modifie `yourcut/web`. Après synchro : bumper
@@ -153,3 +158,4 @@ revérifier signature et SHA-256.
 |---|---|---|
 | 0.1.0-test | 1 | Première coquille WebView 7 modes (candidat, hors dépôt) |
 | 0.2.0-test | 2 | Même coquille intégrée au dépôt (`android/`), icône YourCut, signature de test stable hors Git |
+| 0.3.0-test | 3 | Snapshot web synchronisé depuis `yourcut/web` de `main` 36bde79 (éditeur complet : `editor.js`, catalogues JSON, icônes SVG ; avant, le snapshot embarqué était l'ancien candidat réduit), lecture `file://` des catalogues JSON activée dans la WebView, même keystore de test que la 0.2.0 (mise à jour sans désinstaller) |

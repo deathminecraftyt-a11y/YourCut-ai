@@ -14,7 +14,13 @@
 #
 # Exclus de la copie : service-worker.js (inutile et gênant en
 # file:///android_asset), tests/, README.md, vercel.json,
-# .vercelignore, __pycache__.
+# .vercelignore, __pycache__, icons/*.png et icons/generate_icons.py
+# (icônes PWA/apple-touch inutiles dans l'APK, l'icône SVG suffit ;
+# les PNG binaires ne passent pas non plus dans le push snapshot
+# GitHub UTF-8, donc le snapshot versionné = le snapshot de l'APK).
+# icon.svg est aussi copié à la racine de www/ : l'ancien snapshot
+# 0.2.0 l'avait là, et le push snapshot ne sait pas supprimer de
+# fichier, donc on garde le chemin au lieu de laisser un orphelin.
 set -eu
 
 cd "$(dirname "$0")"
@@ -44,7 +50,9 @@ mkdir -p "$DST"
 cp -R "$SRC"/. "$DST"/
 rm -rf "$DST/tests" "$DST/__pycache__"
 rm -f "$DST/service-worker.js" "$DST/README.md" "$DST/vercel.json" \
-      "$DST/.vercelignore"
+      "$DST/.vercelignore" "$DST"/icons/*.png \
+      "$DST/icons/generate_icons.py"
+cp "$DST/icons/icon.svg" "$DST/icon.svg"
 
 echo "Assets synchronisés depuis $SRC vers $DST :"
 find "$DST" -type f | sort

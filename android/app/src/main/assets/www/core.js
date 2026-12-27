@@ -1,3 +1,12 @@
+/* YourCut — noyau éditeur unifié 7 modes (projet central Montage,
+   templates utilisables, commandes locales yourcut.* du MCP Quantum
+   unique). Intégré le 2026-12-26 depuis le candidat testé
+   integration-candidate/web/core.js. YourCut CapCut : réimplémentation
+   propre inspirée de CapCraft (bearcraft-studios/capcraft-android,
+   AGPL-3.0-or-later, qui crédite lui-même jub0t/Concat), aucun code
+   AGPL lu ni copié. YourCut Motion :
+   concepts adaptés d'AbsentMotion (Apache-2.0), aucun code copié.
+   Aucun mode IA/MCP ni Export séparé : export dans chaque mode. */
 (function (root, factory) {
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -11,7 +20,7 @@
     { id: 'sound', name: 'YourCut Sound', short: 'Sound', icon: '♪', color: '#22c55e', existing: true },
     { id: 'photo', name: 'YourCut Photo & Design', short: 'Photo', icon: '▧', color: '#f59e0b', existing: false },
     { id: 'vfx', name: 'YourCut VFX & 3D', short: 'VFX & 3D', icon: '✦', color: '#ec4899', existing: false },
-    { id: 'capcut', name: 'YourCut CapCut', short: 'CapCut', icon: '✂', color: '#06b6d4', existing: false, upstream: 'Concat (réimplémentation propre, aucun code AGPL copié)' },
+    { id: 'capcut', name: 'YourCut CapCut', short: 'CapCut', icon: '✂', color: '#06b6d4', existing: false, upstream: 'CapCraft (réimplémentation propre clean-room, aucun code AGPL copié ; CapCraft crédite jub0t/Concat)' },
     { id: 'motion', name: 'YourCut Motion', short: 'Motion', icon: '◎', color: '#8b5cf6', existing: false, upstream: 'AbsentMotion (concepts adaptés, Apache-2.0, aucun code copié dans ce lot)' }
   ];
 

@@ -34,6 +34,12 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(true);
+        // Les catalogues JSON embarqués (templates, ressources, SFX,
+        // projets démo) sont lus par fetch() depuis la page
+        // file:///android_asset : sans ceci, Android bloque ces
+        // lectures file:// -> file:// et les catalogues restent vides.
+        // Accès universel (file:// -> http/https via XHR) laissé fermé.
+        s.setAllowFileAccessFromFileURLs(true);
         s.setAllowContentAccess(true);
         webView.setWebViewClient(new WebViewClient());
         webView.addJavascriptInterface(new Bridge(), "AndroidBridge");

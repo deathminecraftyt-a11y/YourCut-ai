@@ -1,69 +1,860 @@
-<!doctype html>
-<html lang="fr">
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b1222">
-<title>YourCut — 7 modes, un seul projet</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="styles.css">
-<script src="core.js" defer></script>
-<script src="app.js" defer></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="YourCut AI by Quantum — PWA : éditeur unifié 7 modes (Montage central, Animation, Sound, Photo & Design, VFX & 3D, YourCut CapCut, YourCut Motion), templates utilisables, export dans chaque mode, projets démo, connexion optionnelle au compte Quantum (OAuth PKCE, tokens en mémoire seule), responsive téléphone, tablette et bureau.">
+  <meta name="theme-color" content="#1d4ed8">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="YourCut">
+  <title>YourCut AI by Quantum</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" sizes="180x180">
+  <link rel="stylesheet" href="styles.css">
+  <script src="core.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="editor.js" defer></script>
 </head>
 <body>
-<header class="topbar">
-  <div><strong>YourCut</strong> <span>AI by Quantum</span><small id="modeLabel">Montage central</small></div>
-  <div class="top-actions">
-    <label class="file-btn">Importer<input id="importMedia" type="file" accept="video/*,image/*,audio/*" multiple hidden></label>
-    <button id="exportBtn" type="button">Exporter</button>
-    <button id="projectBtn" type="button">Projet JSON</button>
+  <a class="skip-link" href="#main">Aller au contenu</a>
+
+  <div id="quantum-bg-stage" aria-hidden="true">
+    <div class="q-orb q-orb-1"></div>
+    <div class="q-orb q-orb-2"></div>
+    <div class="q-orb q-orb-3"></div>
+    <div class="q-orb q-orb-4"></div>
+    <div class="q-orb q-orb-5"></div>
+    <div class="q-ribbon"></div>
   </div>
-</header>
 
-<main>
-  <section class="stage-wrap" aria-label="Aperçu éditeur">
-    <div class="stage-head"><span id="stageMode">Montage</span><span id="timeLabel">0.0s</span></div>
-    <div id="stage" class="stage ratio-16-9">
-      <canvas id="stageCanvas" width="1280" height="720"></canvas>
-      <video id="stageVideo" playsinline hidden></video>
-      <img id="stageImage" alt="" hidden>
-    </div>
-    <div class="transport">
-      <button id="playBtn" type="button" aria-label="Lecture ou pause">▶</button>
-      <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Position">
-      <select id="ratio" aria-label="Format"><option>16:9</option><option>9:16</option><option>1:1</option></select>
-    </div>
-  </section>
+  <div class="shell">
+    <header class="topbar glass">
+      <div class="brand">
+        <img class="brand-logo" src="icons/icon.svg" alt="" width="40" height="40">
+        <div class="brand-text">
+          <p class="brand-name">YourCut <span>AI by Quantum</span></p>
+          <p class="brand-sub">Éditeur 7 modes · Quantum optionnel</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="badge badge-readonly" id="state-badge" role="status"
+              title="Éditeur 7 modes et projet sur cet appareil ; projets démo en lecture seule ; la connexion Quantum (vue Quantum) est optionnelle et explicite">
+          <span class="badge-dot" aria-hidden="true"></span><span id="state-badge-text">Éditeur local · projets démo</span>
+        </span>
+        <button id="install-btn" class="btn btn-glass" type="button" hidden>Installer</button>
+        <button id="theme-btn" class="btn btn-glass btn-icon" type="button"
+                aria-label="Basculer le thème clair ou sombre" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+            <path fill="currentColor" d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Zm0 2a7 7 0 1 1-7 7 7 7 0 0 1 7-7Z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
 
-  <section class="panel" id="modePanel" aria-live="polite"></section>
+    <!-- Navigation adaptative (Material 3) :
+         compact <600px = barre du bas, medium 600–839px = rail,
+         expanded >=840px = drawer permanent. Même DOM, CSS seul. -->
+    <nav class="app-nav glass" aria-label="Navigation principale">
+      <p class="nav-section" aria-hidden="true">Studio</p>
+      <button class="nav-item" type="button" data-view="editor">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 4h16a1 1 0 0 1 1 1v3H3V5a1 1 0 0 1 1-1Zm-1 6h9v3H3v-3Zm11 0h7v3h-7v-3ZM3 15h13v3H3v-3Zm15 0h3v3h-3v-3Z"/></svg>
+        <span class="nav-label">Éditeur</span>
+      </button>
+      <button class="nav-item is-active" type="button" data-view="projects" aria-current="page">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 5a2 2 0 0 1 2-2h4v18H6a2 2 0 0 1-2-2V5Zm8-2h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6V3Zm2 4v3h4V7h-4Zm0 5v3h4v-3h-4Z"/></svg>
+        <span class="nav-label">Projets</span>
+      </button>
+      <p class="nav-section" aria-hidden="true">Bibliothèque</p>
+      <button class="nav-item" type="button" data-view="templates">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 4h7v7H4V4Zm9 0h7v7h-7V4ZM4 13h7v7H4v-7Zm9 0h7v7h-7v-7Z"/></svg>
+        <span class="nav-label">Modèles</span>
+      </button>
+      <button class="nav-item" type="button" data-view="community">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 3v3m0 12v3M3 12h3m12 0h3M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/></svg>
+        <span class="nav-label">Ajouts</span>
+      </button>
+      <button class="nav-item" type="button" data-view="ressources">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 3v10.6l3.6-3.6L17 11.4l-5 5-5-5 1.4-1.4L12 13.6V3h0ZM5 19h14v2H5v-2Z"/></svg>
+        <span class="nav-label">Ressources</span>
+      </button>
+      <button class="nav-item" type="button" data-view="sfx">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 9v6h4l5 4V5L8 9H4Zm13.5 3a3.5 3.5 0 0 0-2-3.2v6.4a3.5 3.5 0 0 0 2-3.2Zm-2-7.5v2.1a5.5 5.5 0 0 1 0 10.8v2.1a7.5 7.5 0 0 0 0-15Z"/></svg>
+        <span class="nav-label">Sons</span>
+      </button>
+      <p class="nav-section" aria-hidden="true">Écosystème</p>
+      <button class="nav-item" type="button" data-view="connexion">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm0 2a8 8 0 1 1-8 8 8 8 0 0 1 8-8Zm-1.2 4.2 5 3.8-5 3.8V8.2Z"/></svg>
+        <span class="nav-label">Quantum</span>
+      </button>
+      <button class="nav-item" type="button" data-view="about">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1 9h2v6h-2v-6Zm1-5a1.25 1.25 0 1 1 0 2.5A1.25 1.25 0 0 1 12 6Z"/></svg>
+        <span class="nav-label">À propos</span>
+      </button>
+      <p class="nav-foot">Based on YourCut AI by Quantum, created by Nlox</p>
+    </nav>
 
-  <section class="templates">
-    <div class="section-head"><h2>Templates utilisables</h2><p>Clic → bon mode → modifier → ajouter au Montage → exporter.</p></div>
-    <div id="templateGrid" class="template-grid"></div>
-  </section>
+    <main id="main" class="main" tabindex="-1">
+      <!-- ===== Vue Projets ===== -->
+      <section id="view-projects" class="view is-active" aria-labelledby="projects-title">
+        <div class="view-head">
+          <div>
+            <h1 id="projects-title">Projets démo</h1>
+            <p class="lead">Quatre montages d'exemple, lus depuis un fichier statique local.
+              Ouvrez-en un pour inspecter son montage — rien n'est modifiable ici.</p>
+          </div>
+        </div>
 
-  <section class="timeline" aria-label="Timeline Montage centrale">
-    <div class="section-head"><h2>Montage central</h2><button id="addTextClip" type="button">+ Texte</button></div>
-    <div id="tracks"></div>
-    <div id="clipEditor" class="clip-editor"></div>
-  </section>
+        <div class="toolbar glass" role="search">
+          <label class="search-field">
+            <span class="visually-hidden">Rechercher un projet démo</span>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M10 2a8 8 0 1 0 4.9 14.3l5 5 1.4-1.4-5-5A8 8 0 0 0 10 2Zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12Z"/></svg>
+            <input id="search-input" type="search" inputmode="search" autocomplete="off"
+                   placeholder="Rechercher un projet…">
+          </label>
+          <div class="chips" role="group" aria-label="Filtrer par format">
+            <button class="chip is-active" type="button" data-filter="all" aria-pressed="true">Tous</button>
+            <button class="chip" type="button" data-filter="short" aria-pressed="false">Shorts 9:16</button>
+            <button class="chip" type="button" data-filter="long" aria-pressed="false">Longs 16:9</button>
+            <button class="chip" type="button" data-filter="draft" aria-pressed="false">Brouillons</button>
+          </div>
+        </div>
 
-  <section class="mcp">
-    <div class="section-head"><h2>MCP global</h2><span id="mcpStatus">commandes locales prêtes</span></div>
-    <p>Le MCP n’est pas un mode : les mêmes commandes pilotent les 7 modes. Test réel :</p>
-    <button id="mcpTest" type="button">Tester template → Montage via MCP</button>
-    <pre id="mcpOut"></pre>
-  </section>
-  <p class="credit">Based on YourCut AI by Quantum, created by Nlox · YourCut CapCut : réimplémentation propre inspirée de Concat, aucun code AGPL copié dans ce lot · YourCut Motion : concepts adaptés d’AbsentMotion (Apache-2.0), aucun code copié dans ce lot.</p>
-</main>
+        <p id="projects-status" class="status-line" role="status">Chargement des projets démo…</p>
+        <div id="projects-grid" class="projects-grid"></div>
+        <p id="projects-empty" class="empty glass" hidden>
+          Aucun projet démo ne correspond à cette recherche.
+          <button id="reset-filters" class="btn btn-glass" type="button">Réinitialiser</button>
+        </p>
+      </section>
 
-<button id="modeFab" type="button" aria-label="Changer de mode" aria-haspopup="dialog">▦</button>
-<div id="modePopover" class="mode-popover" role="dialog" aria-label="Choisir un mode" hidden>
-  <div class="popover-head"><strong>Modes YourCut</strong><button id="closeModes" type="button" aria-label="Fermer">×</button></div>
-  <div id="modeGrid"></div>
-  <p>Glisse le bouton rond où tu veux. Sa position est mémorisée.</p>
-</div>
-<div id="toast" role="status"></div>
+      <!-- ===== Vue Éditeur unifié 7 modes =====
+           Vrai éditeur local : Montage central connecté, bouton rond
+           flottant déplaçable (position mémorisée), templates
+           utilisables, export dans chaque mode. Aucun mode IA/MCP ni
+           Export séparé. Projet en localStorage sur cet appareil.
+           YourCut CapCut : réimplémentation propre clean-room inspirée
+           de CapCraft (AGPL-3.0-or-later, crédite jub0t/Concat), aucun
+           code AGPL lu ni copié. YourCut Motion : concepts AbsentMotion, aucun
+           code copié. Logique : core.js + editor.js. -->
+      <section id="view-editor" class="view" aria-labelledby="editor-title" hidden>
+        <div class="view-head">
+          <div>
+            <h1 id="editor-title">Éditeur YourCut — 7 modes, un seul projet</h1>
+            <p class="lead">Montage central connecté : crée dans Animation,
+              Sound, Photo &amp; Design, VFX &amp; 3D, YourCut CapCut ou
+              YourCut Motion, puis le résultat revient ici comme clip
+              éditable. Change de mode avec le bouton rond flottant
+              (glisse-le où tu veux, sa position est mémorisée).
+              <span id="ed-mode-label">YourCut Montage</span></p>
+          </div>
+          <span class="badge">Projet sur cet appareil</span>
+        </div>
+
+        <div class="yc-toolbar glass">
+          <label class="btn btn-glass yc-file-btn">Importer un média
+            <input id="ed-import" type="file" accept="video/*,image/*,audio/*" multiple hidden>
+          </label>
+          <button id="ed-export" class="btn btn-primary" type="button">Exporter ce mode</button>
+          <button id="ed-project-json" class="btn btn-glass" type="button">Projet JSON</button>
+        </div>
+
+        <div class="yc-card glass" aria-label="Aperçu éditeur">
+          <div class="yc-head"><span id="ed-stage-mode">YourCut Montage</span><span id="ed-time">0.0s</span></div>
+          <div id="ed-stage" class="yc-stage yc-ratio-16-9">
+            <canvas id="ed-canvas" width="1280" height="720"></canvas>
+            <video id="ed-video" playsinline hidden></video>
+            <img id="ed-image" alt="" hidden>
+          </div>
+          <div class="yc-transport">
+            <button id="ed-play" class="btn btn-primary btn-icon" type="button" aria-label="Lecture ou pause">▶</button>
+            <input id="ed-scrub" type="range" min="0" max="1000" value="0" aria-label="Position de lecture">
+            <label class="visually-hidden" for="ed-ratio">Format</label>
+            <select id="ed-ratio" class="yc-select"><option>16:9</option><option>9:16</option><option>1:1</option></select>
+          </div>
+        </div>
+
+        <div class="yc-card glass" id="ed-panel" aria-live="polite"></div>
+
+        <div class="yc-card glass">
+          <div class="yc-head"><div><h2>Templates utilisables</h2>
+            <p>Clic → bon mode → modifier → ajouter au Montage → exporter.</p></div></div>
+          <div id="ed-templates" class="yc-template-grid"></div>
+        </div>
+
+        <div class="yc-card glass" aria-label="Timeline Montage centrale">
+          <div class="yc-head"><h2>Montage central</h2>
+            <button id="ed-add-text" class="btn btn-glass" type="button">+ Texte</button></div>
+          <div id="ed-tracks"></div>
+          <div id="ed-clip-editor" class="yc-clip-editor"></div>
+        </div>
+
+        <div class="yc-card glass">
+          <div class="yc-head"><h2>MCP global</h2><span id="ed-mcp-status">commandes locales prêtes</span></div>
+          <p>Le MCP n'est pas un mode : les mêmes commandes
+            (<code>yourcut.*</code>) pilotent les 7 modes, ici en local
+            dans la page. Test réel :</p>
+          <button id="ed-mcp-test" class="btn btn-glass" type="button">Tester template → Montage via MCP</button>
+          <pre id="ed-mcp-out" class="yc-pre"></pre>
+        </div>
+        <p class="yc-credit">Based on YourCut AI by Quantum, created by Nlox ·
+          YourCut CapCut : réimplémentation propre clean-room inspirée de
+          CapCraft (qui crédite jub0t/Concat), aucun code AGPL copié · YourCut Motion : concepts adaptés d'AbsentMotion
+          (Apache-2.0), aucun code copié. Export vidéo WebM de l'aperçu,
+          PNG (Photo), WAV (Sound) ou JSON projet, depuis chaque mode.</p>
+
+        <button id="ed-fab" type="button" aria-label="Changer de mode" aria-haspopup="dialog">▦</button>
+        <div id="ed-popover" class="yc-popover" role="dialog" aria-label="Choisir un mode" hidden>
+          <div class="yc-head"><strong>Modes YourCut</strong>
+            <button id="ed-close-modes" class="btn btn-glass btn-icon" type="button" aria-label="Fermer">×</button></div>
+          <div id="ed-mode-grid"></div>
+          <p>Glisse le bouton rond où tu veux. Sa position est mémorisée.</p>
+        </div>
+        <div id="ed-toast" class="yc-toast" role="status"></div>
+      </section>
+
+      <!-- ===== Vue Montage démo (id interne timeline, lien #timeline conservé) ===== -->
+      <section id="view-timeline" class="view" aria-labelledby="timeline-title" hidden>
+        <div class="view-head">
+          <div>
+            <h1 id="timeline-title">Montage</h1>
+            <p class="lead" id="timeline-lead">Sélectionnez un projet démo pour voir ses pistes.</p>
+          </div>
+          <span class="badge badge-readonly">Démo · lecture seule</span>
+          <button class="btn btn-primary" type="button" data-goto-editor>Ouvrir le vrai éditeur</button>
+        </div>
+
+        <div class="timeline-layout">
+          <div class="preview-card glass">
+            <div id="preview" class="preview preview-wide" role="img"
+                 aria-label="Aperçu statique du projet démo sélectionné">
+              <div class="preview-sheen" aria-hidden="true"></div>
+              <p id="preview-title" class="preview-title">Aucun projet</p>
+              <p id="preview-format" class="preview-format"></p>
+              <p id="preview-clip" class="preview-clip"></p>
+            </div>
+            <div class="transport">
+              <button id="play-btn" class="btn btn-primary btn-icon" type="button"
+                      aria-label="Lire l'aperçu du montage" aria-pressed="false" disabled>
+                <svg id="play-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7L8 5Z"/></svg>
+              </button>
+              <span id="time-current" class="timecode">0:00</span>
+              <label class="scrub-wrap">
+                <span class="visually-hidden">Position de lecture dans le montage</span>
+                <input id="scrub" type="range" min="0" max="1000" value="0" step="1" disabled>
+              </label>
+              <span id="time-total" class="timecode">0:00</span>
+            </div>
+          </div>
+
+          <div class="tracks-card glass">
+            <h2>Pistes</h2>
+            <div id="tracks" class="tracks" aria-label="Pistes du projet démo"></div>
+            <h2>Clips</h2>
+            <ul id="clip-list" class="clip-list"></ul>
+          </div>
+        </div>
+
+        <div class="meta-card glass">
+          <h2>Détails du projet</h2>
+          <dl id="project-meta" class="meta-grid"></dl>
+        </div>
+      </section>
+
+      <!-- ===== Vue Modèles ===== -->
+      <section id="view-templates" class="view" aria-labelledby="templates-title" hidden>
+        <div class="view-head">
+          <div>
+            <h1 id="templates-title">Modèles motion</h1>
+            <p class="lead">Modèles Quantum Effets bleu royal (titres, bandeaux bas, outros),
+              branchés sur le catalogue généré depuis <code>yourcut/templates/</code> :
+              aperçu dessiné depuis les éléments réels, textes éditables listés.</p>
+          </div>
+        </div>
+        <div class="toolbar" role="group" aria-label="Filtrer les modèles par catégorie">
+          <button class="chip is-active" type="button" data-template-category="all" aria-pressed="true">Tous</button>
+          <button class="chip" type="button" data-template-category="title" aria-pressed="false">Titres</button>
+          <button class="chip" type="button" data-template-category="lower-third" aria-pressed="false">Bandeaux bas</button>
+          <button class="chip" type="button" data-template-category="outro" aria-pressed="false">Outros</button>
+        </div>
+        <p class="lead">Catalogue de référence. Pour créer pour de vrai :
+            <button class="btn btn-primary" type="button" data-goto-editor>Templates utilisables dans l'Éditeur</button></p>
+        <p id="templates-status" class="status-line" role="status"></p>
+        <div id="templates-grid" class="templates-grid"></div>
+        <p id="templates-empty" class="empty glass" hidden>Aucun modèle dans cette catégorie.</p>
+      </section>
+
+      <!-- ===== Vue Ajouts communautaires =====
+           Catalogue déclaratif validé (yourcut.community/1) : aucun
+           code arbitraire, scan de secrets, publication directe
+           publique via le compte Quantum/MCP unique en dernière
+           étape ; ici catalogue + créations locales de cet appareil,
+           installés/actifs persistés localement, rien exécuté. -->
+      <section id="view-community" class="view" aria-labelledby="community-title" hidden>
+        <div class="view-head">
+          <div>
+            <h1 id="community-title">Ajouts communautaires</h1>
+            <p class="lead">Effets, transitions, modèles, presets et
+              fonctionnalités créés par la communauté. Ajouts
+              <strong>déclaratifs validés</strong> (aucun code exécuté,
+              secrets refusés). Publication publique directe via le
+              compte Quantum dès le MCP unique branché ; en attendant,
+              vos créations restent sur cet appareil.</p>
+          </div>
+        </div>
+        <div class="toolbar" role="group" aria-label="Filtrer les ajouts par type">
+          <button class="chip is-active" type="button" data-community-type="all" aria-pressed="true">Tous</button>
+          <button class="chip" type="button" data-community-type="effet_visuel" aria-pressed="false">Effets visuels</button>
+          <button class="chip" type="button" data-community-type="effet_audio" aria-pressed="false">Effets audio</button>
+          <button class="chip" type="button" data-community-type="transition" aria-pressed="false">Transitions</button>
+          <button class="chip" type="button" data-community-type="modele" aria-pressed="false">Modèles</button>
+          <button class="chip" type="button" data-community-type="preset" aria-pressed="false">Presets</button>
+          <button class="chip" type="button" data-community-type="fonctionnalite" aria-pressed="false">Fonctionnalités</button>
+        </div>
+        <p id="community-status" class="status-line" role="status"></p>
+        <div id="community-grid" class="templates-grid"></div>
+        <p id="community-empty" class="empty glass" hidden>Aucun ajout de ce type pour l'instant. Créez le premier ci-dessous.</p>
+        <div class="glass community-create">
+          <h2>Créer un ajout</h2>
+          <label class="link-field" for="community-new-title">Titre</label>
+          <input id="community-new-title" class="link-input" type="text" maxlength="80" autocomplete="off">
+          <label class="link-field" for="community-new-type">Type</label>
+          <select id="community-new-type" class="link-input">
+            <option value="effet_visuel">Effet visuel</option>
+            <option value="effet_audio">Effet audio</option>
+            <option value="transition">Transition</option>
+            <option value="modele">Modèle</option>
+            <option value="preset">Preset</option>
+            <option value="fonctionnalite">Fonctionnalité</option>
+          </select>
+          <label class="link-field" for="community-new-desc">Description</label>
+          <input id="community-new-desc" class="link-input" type="text" maxlength="500" autocomplete="off">
+          <button id="community-create" class="btn btn-primary" type="button">Publier sur cet appareil</button>
+          <p id="community-create-status" class="status-line" role="status"></p>
+        </div>
+      </section>
+
+      <!-- ===== Vue Ressources : connecter les sites clips/musique/SFX =====
+           Catalogue local resources-catalogue.json (licence + statut par
+           source). Import direct gratuit sans clé : Openverse (audio/image)
+           et Wikimedia Commons (clip/audio/image), garde-fous licence
+           (NC/ND/SA/Restricted/inconnue refusés), preuve par asset
+           conservée sur cet appareil (source, URL, auteur, licence,
+           crédit, date, hash SHA-256 quand le fichier est téléchargé).
+           Autres sources : manuel sur leur site + preuve enregistrée ici.
+           Pixabay affiché en pause, non connectable (décision de Nlox).
+           Aucun achat, aucune clé demandée ni stockée. -->
+      <section id="view-ressources" class="view" aria-labelledby="ressources-title" hidden>
+        <div class="view-head">
+          <div>
+            <h1 id="ressources-title">Ressources clips, musique et sons</h1>
+            <p class="lead">Connectez les sites de ressources libres de droits :
+              <strong>import direct gratuit sans clé</strong> pour Openverse et
+              Wikimedia Commons, <strong>manuel</strong> pour les autres.
+              Chaque asset importé garde sa <strong>preuve de licence</strong>
+              (source, URL, auteur, licence, crédit, date, hash) pour contester
+              une réclamation. Aucun achat, aucune clé à coller.</p>
+          </div>
+        </div>
+
+        <div class="glass resources-panel" aria-labelledby="resources-import-title">
+          <h2 id="resources-import-title">Import direct — gratuit, sans clé</h2>
+          <p class="resources-note">Recherche envoyée uniquement au site choisi,
+            au moment où vous cliquez. Licences refusées automatiquement :
+            NC (non commercial), ND (pas de modification), SA (partage à
+            l'identique), Restricted et licence inconnue.</p>
+          <div class="resources-form">
+            <div>
+              <label class="link-field" for="resources-source">Site</label>
+              <select id="resources-source" class="link-input">
+                <option value="openverse-audio">Openverse — musique / SFX</option>
+                <option value="openverse-image">Openverse — images</option>
+                <option value="wikimedia-clip">Wikimedia Commons — clips vidéo</option>
+                <option value="wikimedia-audio">Wikimedia Commons — audio</option>
+                <option value="wikimedia-image">Wikimedia Commons — images</option>
+              </select>
+            </div>
+            <div>
+              <label class="link-field" for="resources-licence">Licences acceptées</label>
+              <select id="resources-licence" class="link-input">
+                <option value="cc0">CC0 / domaine public seulement (le plus sûr)</option>
+                <option value="commercial">CC0 + CC BY (crédit automatique)</option>
+              </select>
+            </div>
+            <div class="resources-form-wide">
+              <label class="link-field" for="resources-query">Recherche</label>
+              <input id="resources-query" class="link-input" type="search"
+                     inputmode="search" autocomplete="off"
+                     placeholder="Ex. whoosh, rain, clouds timelapse…">
+            </div>
+            <button id="resources-search" class="btn btn-primary" type="button">Rechercher</button>
+          </div>
+          <p id="resources-search-status" class="status-line" role="status"></p>
+          <div id="resources-results" class="resources-results"></div>
+        </div>
+
+        <div class="toolbar" role="group" aria-label="Filtrer les sources par type">
+          <button class="chip is-active" type="button" data-resource-kind="all" aria-pressed="true">Toutes</button>
+          <button class="chip" type="button" data-resource-kind="clip" aria-pressed="false">Clips</button>
+          <button class="chip" type="button" data-resource-kind="musique" aria-pressed="false">Musique</button>
+          <button class="chip" type="button" data-resource-kind="sfx" aria-pressed="false">SFX</button>
+          <button class="chip" type="button" data-resource-kind="image" aria-pressed="false">Images</button>
+        </div>
+        <p id="resources-status" class="status-line" role="status">Chargement du catalogue des sources…</p>
+        <div id="resources-grid" class="templates-grid"></div>
+        <p id="resources-empty" class="empty glass" hidden>Aucune source dans cette catégorie.</p>
+
+        <div class="glass resources-panel" aria-labelledby="resources-manual-title">
+          <h2 id="resources-manual-title">Asset manuel — enregistrer sa preuve</h2>
+          <p class="resources-note">Pour un fichier téléchargé à la main sur un
+            site ci-dessus (Pexels, Mixkit, Uppbeat…), enregistrez sa preuve
+            avant de l'utiliser. Pixabay est en pause : il n'apparaît pas ici.</p>
+          <div class="resources-form">
+            <div>
+              <label class="link-field" for="manual-source">Site d'origine</label>
+              <select id="manual-source" class="link-input"></select>
+            </div>
+            <div>
+              <label class="link-field" for="manual-licence">Licence exacte</label>
+              <input id="manual-licence" class="link-input" type="text" maxlength="120"
+                     autocomplete="off" placeholder="Ex. Licence Pexels, CC BY 4.0, Free License Mixkit…">
+            </div>
+            <div class="resources-form-wide">
+              <label class="link-field" for="manual-title">Titre de l'asset</label>
+              <input id="manual-title" class="link-input" type="text" maxlength="160" autocomplete="off">
+            </div>
+            <div class="resources-form-wide">
+              <label class="link-field" for="manual-url">URL de la page de l'asset</label>
+              <input id="manual-url" class="link-input" type="url" inputmode="url"
+                     autocomplete="off" placeholder="Page du fichier sur le site d'origine">
+            </div>
+            <div>
+              <label class="link-field" for="manual-author">Auteur</label>
+              <input id="manual-author" class="link-input" type="text" maxlength="120" autocomplete="off">
+            </div>
+            <div>
+              <label class="link-field" for="manual-credit">Crédit à publier (si requis)</label>
+              <input id="manual-credit" class="link-input" type="text" maxlength="300" autocomplete="off"
+                     placeholder="Texte exact à coller dans la description">
+            </div>
+            <button id="manual-add" class="btn btn-primary" type="button">Ajouter la preuve</button>
+          </div>
+          <p id="manual-status" class="status-line" role="status"></p>
+        </div>
+
+        <div class="glass resources-panel" aria-labelledby="resources-proofs-title">
+          <h2 id="resources-proofs-title">Preuves de licence (cet appareil)</h2>
+          <p id="resources-proofs-status" class="status-line" role="status"></p>
+          <ul id="resources-proofs" class="resources-proofs"></ul>
+          <div class="resources-actions">
+            <button id="proofs-export" class="btn btn-glass" type="button">Exporter les preuves (JSON)</button>
+            <button id="proofs-credits" class="btn btn-glass" type="button">Copier le bloc crédits</button>
+            <button id="proofs-clear" class="btn btn-glass" type="button">Tout effacer</button>
+          </div>
+          <p class="resources-note">Le bloc crédits se colle dans la description
+            de la vidéo publiée. L'export JSON se conserve avec le projet pour
+            contester une réclamation Content ID.</p>
+        </div>
+      </section>
+
+      <!-- ===== Vue Effets sonores (SFX) : sources auditées seulement =====
+           Catalogue local sfx-catalogue.json (miroir yourcut.stock.sfx).
+           Connectable en direct gratuit sans clé : Freesound CC0 via
+           Openverse uniquement (provenance + licence relues par asset,
+           NC/ND/SA/Restricted/inconnue refusés, CC BY avec crédit).
+           Audits 2026-12-22 : SoundKit CC0 en sélection à embarquer
+           avec preuve par fichier (aucun fichier embarqué dans ce
+           lot) ; Wyzowl/Kenney/plinkfx/Meta Oculus en packs
+           optionnels ; Mirli moteur externe (NC bloqués), OpenShot
+           GPL séparé jamais lié ; Lots of Sounds/API Soundza BYOK ;
+           arnofaure/MaterialFoundry/fiehrfly/muses refusés ; topics
+           découverte seulement. Tous non connectables (bouton
+           désactivé, aucun lien). Pixabay en pause. Preuve par asset
+           (hash SHA-256 + crédit) dans le registre commun Ressources.
+           Aucun achat, aucune clé, aucun script tiers. -->
+      <section id="view-sfx" class="view" aria-labelledby="sfx-title" hidden>
+        <div class="view-head">
+          <div>
+            <h1 id="sfx-title">Effets sonores</h1>
+            <p class="lead">Whoosh, pop, impact… <strong>Sources auditées
+              seulement</strong> : connectable en direct,
+              <strong>Freesound CC0 via Openverse</strong>, gratuit et
+              sans clé, avec <strong>preuve de licence par son</strong>
+              (source, URL, auteur, licence, crédit, date, hash
+              SHA-256). Verdicts d'audit ci-dessous : sélection CC0
+              SoundKit à embarquer avec preuve par fichier, packs
+              optionnels Wyzowl/Kenney, moteurs externes/séparés, BYOK
+              et sources refusées — <strong>non connectables</strong>
+              ici. Aucun achat, aucune clé à coller.</p>
+          </div>
+        </div>
+
+        <div class="glass resources-panel" aria-labelledby="sfx-search-title">
+          <h2 id="sfx-search-title">Rechercher un effet sonore — Freesound CC0 via Openverse</h2>
+          <p class="resources-note">Recherche envoyée uniquement à Openverse,
+            au moment où vous cliquez, restreinte aux sons d'origine
+            Freesound. Licences refusées automatiquement : NC (non
+            commercial), ND (pas de modification), SA (partage à
+            l'identique), Restricted et licence inconnue ; provenance
+            autre que Freesound refusée aussi.</p>
+          <div class="toolbar" role="group" aria-label="Recherches types d'effets sonores">
+            <button class="chip" type="button" data-sfx-preset="whoosh">Whoosh</button>
+            <button class="chip" type="button" data-sfx-preset="pop">Pop</button>
+            <button class="chip" type="button" data-sfx-preset="impact">Impact</button>
+            <button class="chip" type="button" data-sfx-preset="riser">Riser</button>
+            <button class="chip" type="button" data-sfx-preset="notification">Notification</button>
+            <button class="chip" type="button" data-sfx-preset="click">Click</button>
+            <button class="chip" type="button" data-sfx-preset="boom">Boom</button>
+            <button class="chip" type="button" data-sfx-preset="swoosh">Swoosh</button>
+          </div>
+          <div class="resources-form">
+            <div>
+              <label class="link-field" for="sfx-licence">Licences acceptées</label>
+              <select id="sfx-licence" class="link-input">
+                <option value="cc0">CC0 / domaine public seulement (le plus sûr)</option>
+                <option value="commercial">CC0 + CC BY (crédit automatique)</option>
+              </select>
+            </div>
+            <div class="resources-form-wide">
+              <label class="link-field" for="sfx-query">Recherche (mots-clés en anglais conseillés)</label>
+              <input id="sfx-query" class="link-input" type="search"
+                     inputmode="search" autocomplete="off"
+                     placeholder="Ex. deep whoosh, cartoon pop, bass impact…">
+            </div>
+            <button id="sfx-search" class="btn btn-primary" type="button">Rechercher</button>
+          </div>
+          <p id="sfx-search-status" class="status-line" role="status"></p>
+          <div id="sfx-results" class="resources-results"></div>
+        </div>
+
+        <h2 class="connexion-h2">Sources SFX et état d'audit</h2>
+        <p id="sfx-status" class="status-line" role="status">Chargement du catalogue des sources SFX…</p>
+        <div id="sfx-grid" class="templates-grid"></div>
+
+        <div class="glass resources-panel" aria-labelledby="sfx-proofs-title">
+          <h2 id="sfx-proofs-title">Preuves des effets sonores importés (cet appareil)</h2>
+          <p id="sfx-proofs-status" class="status-line" role="status"></p>
+          <ul id="sfx-proofs" class="resources-proofs"></ul>
+          <p class="resources-note">Export JSON et bloc crédits : dans la vue
+            Ressources, registre commun des preuves de licence.</p>
+        </div>
+      </section>
+
+      <!-- ===== Vue Connexion Quantum (écosystème MCP unique) =====
+           OAuth 2.1 + PKCE S256 vers la page d'auth Quantum unique
+           (audit docs/connexion-quantum.md) : aucun mot de passe ni
+           code à coller dans l'app, scopes lecture par défaut, tokens
+           en mémoire seule, callback purgé, révocation /revoke.
+           YourCut : scope live côté MCP unique (activation
+           2026-12-22), lecture par défaut, écriture opt-in. -->
+      <section id="view-connexion" class="view" aria-labelledby="connexion-title" hidden>
+        <div class="view-head">
+          <div>
+            <h1 id="connexion-title">Connexion Quantum</h1>
+            <p class="lead">Un seul compte Quantum pour tout l'écosystème, via le
+              MCP Quantum unique. <strong>Aucun mot de passe n'est demandé dans
+              YourCut</strong> : la connexion se fait sur la page
+              d'authentification Quantum
+              (<code>quantum-mcp-nlox.vercel.app</code>), puis vous revenez ici.
+              Les tokens restent <strong>en mémoire seule</strong> :
+              recharger la page déconnecte.</p>
+          </div>
+          <span id="connexion-state" class="badge badge-readonly" role="status">
+            <span class="badge-dot" aria-hidden="true"></span>Non connecté
+          </span>
+        </div>
+
+        <!-- ===== Accueil premier lancement (dans la vue #connexion) =====
+             Trois choix, aucun mot de passe dans l'app : créer un compte
+             Quantum ou se connecter ouvre la page d'auth Quantum unique
+             dans le navigateur (OAuth PKCE, ci-dessous) ; continuer sans
+             compte reste 100 % local. Le champ e-mail est vide par
+             défaut : il n'est pré-rempli que depuis la configuration
+             locale de cet appareil (login_hint modifiable/effaçable),
+             ne donne aucun privilège local, et un rôle administrateur
+             n'existe que s'il est confirmé par la réponse whoami du
+             serveur Quantum après connexion. -->
+        <article class="glass accueil-card" id="accueil" aria-labelledby="accueil-title">
+          <div class="accueil-head">
+            <img class="brand-logo" src="icons/icon.svg" alt="" width="48" height="48">
+            <div>
+              <h2 id="accueil-title">Bienvenue dans YourCut</h2>
+              <p>Un seul compte Quantum pour tout l'écosystème, ou YourCut
+                en local sans compte. <strong>Aucun mot de passe dans
+                YourCut</strong> : création et connexion sur la page Quantum
+                unique (<code>quantum-mcp-nlox.vercel.app</code>), puis
+                retour ici. Services détaillés ci-dessous.</p>
+            </div>
+            <span id="accueil-state" class="badge badge-readonly" role="status">Non connecté</span>
+          </div>
+
+          <label class="link-field" for="accueil-email">E-mail du compte Quantum (optionnel)</label>
+          <input id="accueil-email" class="link-input accueil-email" type="email"
+                 inputmode="email" autocomplete="email" spellcheck="false"
+                 placeholder="Adresse e-mail (optionnel)"
+                 aria-describedby="accueil-email-note">
+          <p class="status-line" id="accueil-email-note">Vide par défaut.
+            Pré-rempli seulement depuis la configuration locale de cet
+            appareil si vous y avez enregistré un indice
+            (<code>login_hint</code>) pour la page Quantum : modifiable
+            ou effaçable, aucun privilège, pas un identifiant à lui seul.</p>
+
+          <div class="accueil-actions">
+            <button id="accueil-create" class="btn btn-primary" type="button" disabled>
+              Créer un compte Quantum</button>
+            <button id="accueil-signin" class="btn btn-glass" type="button" disabled>
+              Se connecter</button>
+            <button id="accueil-local" class="btn btn-glass" type="button">
+              Continuer sans compte en local</button>
+          </div>
+          <p class="status-line" id="accueil-note" role="status"></p>
+          <p class="status-line" id="accueil-role">Aucun privilège local : cet e-mail
+            ne donne aucun droit dans YourCut. Un rôle administrateur
+            n'existe que s'il est confirmé par la réponse
+            <code>whoami</code> du serveur Quantum après la connexion.</p>
+        </article>
+
+        <h2 class="connexion-h2">Services de l'écosystème</h2>
+        <div class="services-grid" id="services-grid">
+          <article class="glass service-card" data-service="chat">
+            <div class="service-head"><h3>Quantum Chat</h3>
+              <span class="status-pill" id="svc-status-chat">○ Non connecté</span></div>
+            <p>Conversations et projets du chat Quantum.</p>
+            <p class="service-scope"><code>quantum:chat:read</code> · <code>quantum:chat:write</code></p>
+          </article>
+          <article class="glass service-card" data-service="wiki">
+            <div class="service-head"><h3>Wiki-AI</h3>
+              <span class="status-pill" id="svc-status-wiki">○ Non connecté</span></div>
+            <p>Articles et espaces de l'encyclopédie Wiki-AI.</p>
+            <p class="service-scope"><code>quantum:wiki:read</code> · <code>quantum:wiki:write</code></p>
+          </article>
+          <article class="glass service-card" data-service="search">
+            <div class="service-head"><h3>Quantum Search</h3>
+              <span class="status-pill" id="svc-status-search">○ Non connecté</span></div>
+            <p>Navigateur et synchronisation Quantum Search.</p>
+            <p class="service-scope"><code>quantum:search:read</code> · <code>quantum:search:write</code></p>
+          </article>
+          <article class="glass service-card" data-service="hub">
+            <div class="service-head"><h3>Hub skills</h3>
+              <span class="status-pill" id="svc-status-hub">○ Non connecté</span></div>
+            <p>Skills partagés du hub Quantum.</p>
+            <p class="service-scope"><code>quantum:hub:read</code> · <code>quantum:hub:write</code></p>
+          </article>
+          <article class="glass service-card" data-service="releases">
+            <div class="service-head"><h3>Releases</h3>
+              <span class="status-pill" id="svc-status-releases">○ Non connecté</span></div>
+            <p>Versions et téléchargements des logiciels Quantum.</p>
+            <p class="service-scope"><code>quantum:releases:read</code> · <code>quantum:releases:write</code></p>
+          </article>
+          <article class="glass service-card" data-service="yourcut">
+            <div class="service-head"><h3>YourCut</h3>
+              <span class="status-pill" id="svc-status-yourcut">○ Non connecté</span></div>
+            <p>Montage, Effets et Audio pilotés par vos IA via le MCP
+              Quantum unique, sur votre appareil YourCut lié.</p>
+            <p class="service-scope"><code>quantum:yourcut:read</code> · <code>quantum:yourcut:write</code></p>
+          </article>
+        </div>
+        <p class="status-line">Un scope accordé ne vaut jamais approbation
+          d'écriture : chaque écriture par une IA exige en plus votre
+          approbation sur l'action exacte.</p>
+
+        <div class="connexion-grid">
+          <article class="glass info-card">
+            <h2>Accès demandés</h2>
+            <p><strong>Lecture seule par défaut</strong> pour les six
+              services (YourCut inclus). « Écrire » est un choix explicite, service par
+              service, et inclut toujours « Lire ». L'écran de
+              consentement Quantum vous montrera exactement ces accès
+              avant tout accord.</p>
+            <div class="connexion-actions" role="group" aria-label="Choix rapide des accès">
+              <button id="consent-readonly" class="btn btn-glass" type="button">Lecture seule (défaut)</button>
+              <button id="consent-refuse" class="btn btn-glass" type="button">Tout décocher</button>
+            </div>
+            <fieldset id="consent-choices" class="consent-choices">
+              <legend>Accès par service</legend>
+              <div class="consent-row" data-consent-row="chat"><span>Quantum Chat</span>
+                <label><input type="checkbox" data-consent="chat:read" checked> Lire</label>
+                <label><input type="checkbox" data-consent="chat:write"> Écrire</label></div>
+              <div class="consent-row" data-consent-row="wiki"><span>Wiki-AI</span>
+                <label><input type="checkbox" data-consent="wiki:read" checked> Lire</label>
+                <label><input type="checkbox" data-consent="wiki:write"> Écrire</label></div>
+              <div class="consent-row" data-consent-row="search"><span>Quantum Search</span>
+                <label><input type="checkbox" data-consent="search:read" checked> Lire</label>
+                <label><input type="checkbox" data-consent="search:write"> Écrire</label></div>
+              <div class="consent-row" data-consent-row="hub"><span>Hub skills</span>
+                <label><input type="checkbox" data-consent="hub:read" checked> Lire</label>
+                <label><input type="checkbox" data-consent="hub:write"> Écrire</label></div>
+              <div class="consent-row" data-consent-row="releases"><span>Releases</span>
+                <label><input type="checkbox" data-consent="releases:read" checked> Lire</label>
+                <label><input type="checkbox" data-consent="releases:write"> Écrire</label></div>
+              <div class="consent-row" data-consent-row="yourcut"><span>YourCut</span>
+                <label><input type="checkbox" data-consent="yourcut:read" checked> Lire</label>
+                <label><input type="checkbox" data-consent="yourcut:write"> Écrire</label></div>
+            </fieldset>
+            <p class="status-line" id="consent-summary" role="status"></p>
+            <div class="connexion-actions">
+              <button id="oauth-open" class="btn btn-primary" type="button" disabled>
+                Se connecter à Quantum</button>
+            </div>
+            <p class="status-line" id="oauth-note" role="status"></p>
+          </article>
+
+          <article class="glass info-card">
+            <div class="service-head"><h2>Lier cet appareil (appairage)</h2>
+              <span class="status-pill" id="link-state" role="status">○ Non appairé</span></div>
+            <p>Demandez à votre IA : « Lie mon appareil YourCut » — elle vous
+              donnera un code valable 10 minutes, à usage unique. Saisissez-le
+              ici pour lier cet appareil à votre compte Quantum. Aucun mot de
+              passe, aucun second serveur. Le relais est branché sur le
+              MCP Quantum unique : le code saisi est envoyé une fois au
+              serveur (usage unique), jamais conservé ici, et le champ
+              est effacé dès la tentative. Cette PWA reste en ligne
+              par heartbeat (poll toutes les 5 s) et répond aux
+              lectures web annoncées (project_list, project_get,
+              timeline_get, template_list — projets d'exemple
+              étiquetés) ; le montage complet reste YourCut natif /
+              relais sur machine allumée, car un navigateur écran
+              verrouillé peut être suspendu (hors ligne après ~90 s).
+              Pause = pause locale
+              (appairage conservé) ; Révoquer = coupure définitive côté
+              Quantum, jamais affirmée sans réponse du serveur.</p>
+            <p class="status-line" id="link-device-line" role="status"></p>
+            <label class="link-field" for="link-code">Code d'appairage</label>
+            <input id="link-code" class="link-input" type="text"
+                   inputmode="text" autocomplete="one-time-code"
+                   autocapitalize="characters" spellcheck="false"
+                   placeholder="XXXX-XXXX" maxlength="9"
+                   aria-describedby="link-code-note">
+            <p class="status-line" id="link-code-note">Format XXXX-XXXX,
+              sans caractères ambigus (0/O, 1/I/L). La forme seule est
+              vérifiée ici ; la validité réelle sera décidée par Quantum.</p>
+            <label class="link-field" for="link-device-name">Nom de cet appareil</label>
+            <input id="link-device-name" class="link-input" type="text"
+                   autocomplete="off" maxlength="64"
+                   placeholder="Cet appareil YourCut">
+            <div class="connexion-actions">
+              <button id="link-continue" class="btn btn-primary" type="button" disabled>
+                Appairer cet appareil</button>
+              <button id="link-pause" class="btn btn-glass" type="button" disabled
+                      aria-pressed="false">Mettre le relais en pause</button>
+              <button id="link-revoke" class="btn btn-glass" type="button" disabled>
+                Révoquer cet appareil</button>
+              <button id="link-forget" class="btn btn-glass" type="button" hidden>
+                Oublier ici seulement (révocation serveur non faite)</button>
+              <button id="link-scan" class="btn btn-glass" type="button" disabled
+                      aria-describedby="link-scan-note">Scanner le QR (bientôt)</button>
+            </div>
+            <p class="status-line" id="link-scan-note">Le scan QR n'est pas
+              encore branché : ce bouton est désactivé, saisissez le code
+              XXXX-XXXX à la main ci-dessus.</p>
+            <p class="status-line">Pause et Révoquer restent désactivés tant
+              qu'aucun appareil n'est appairé dans cette page : c'est l'état
+              réel, pas un bouton cassé. Révoquer cet appareil est distinct
+              de « Révoquer cette session » ci-dessous.</p>
+            <p class="status-line" id="link-note" role="status"></p>
+          </article>
+
+          <article class="glass info-card">
+            <h2>Révocation</h2>
+            <p>Révoquer coupe immédiatement la session de cette page :
+              révocation demandée au serveur Quantum (<code>/revoke</code>)
+              et tokens effacés de la mémoire. Vos projets locaux YourCut
+              ne sont pas touchés. Vous pouvez aussi révoquer depuis
+              votre compte Quantum.</p>
+            <div class="connexion-actions">
+              <button id="revoke-device" class="btn btn-glass" type="button" disabled>
+                Révoquer cette session</button>
+            </div>
+            <h2 class="connexion-h2">Journal local</h2>
+            <ul id="connexion-journal" class="connexion-journal" aria-live="polite">
+              <li>Écran prêt — aucune session, aucun token stocké.</li>
+            </ul>
+          </article>
+
+          <article class="glass info-card">
+            <h2>Fond et verre</h2>
+            <p>Style Quantum bleu royal translucide, fond modifiable :
+              intensité du verre, nuance bleue et animation. Le thème
+              clair/sombre se règle avec le bouton en haut de l'écran.</p>
+            <div class="bg-group" role="group" aria-label="Intensité du verre">
+              <span>Verre</span>
+              <button class="btn btn-glass bg-option" type="button" data-glass-option="subtle" aria-pressed="false">Discret</button>
+              <button class="btn btn-glass bg-option" type="button" data-glass-option="balanced" aria-pressed="true">Équilibré</button>
+              <button class="btn btn-glass bg-option" type="button" data-glass-option="crystal" aria-pressed="false">Cristal</button>
+            </div>
+            <div class="bg-group" role="group" aria-label="Nuance bleue">
+              <span>Nuance</span>
+              <button class="btn btn-glass bg-option" type="button" data-accent-option="royal" aria-pressed="true">Royal</button>
+              <button class="btn btn-glass bg-option" type="button" data-accent-option="saphir" aria-pressed="false">Saphir</button>
+              <button class="btn btn-glass bg-option" type="button" data-accent-option="ardoise" aria-pressed="false">Ardoise</button>
+              <button class="btn btn-glass bg-option" type="button" data-accent-option="ocean" aria-pressed="false">Océan</button>
+            </div>
+            <div class="bg-group" role="group" aria-label="Animation du fond">
+              <span>Animation</span>
+              <button class="btn btn-glass bg-option" type="button" data-motion-option="on" aria-pressed="true">Activée</button>
+              <button class="btn btn-glass bg-option" type="button" data-motion-option="off" aria-pressed="false">Coupée</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ===== Vue À propos ===== -->
+      <section id="view-about" class="view" aria-labelledby="about-title" hidden>
+        <div class="view-head">
+          <div>
+            <h1 id="about-title">À propos</h1>
+            <p class="lead">PWA statique avec un vrai éditeur local 7 modes
+              (vue Éditeur : Montage central, templates utilisables, export
+              dans chaque mode, projet sur cet appareil) ; les projets démo
+              vivent dans un fichier JSON local, en lecture seule, et
+              l'application fonctionne hors-ligne après la première visite.
+              La vue Quantum permet en plus,
+              seulement si vous le choisissez, de connecter votre compte Quantum
+              (OAuth PKCE, tokens en mémoire seule) ; hors ce choix explicite,
+              aucune donnée n'est envoyée.</p>
+          </div>
+        </div>
+        <div class="about-grid">
+          <article class="glass info-card">
+            <h2>Responsive par classe de fenêtre</h2>
+            <ul>
+              <li><strong>Téléphone (&lt; 600 px)</strong> — barre de navigation du bas, libellés toujours visibles.</li>
+              <li><strong>Tablette (600–839 px)</strong> — rail de navigation latéral, grille 2 colonnes.</li>
+              <li><strong>Bureau (≥ 840 px)</strong> — drawer permanent, grille 3 colonnes, montage côte à côte.</li>
+            </ul>
+          </article>
+          <article class="glass info-card">
+            <h2>Accessibilité</h2>
+            <ul>
+              <li>Cibles tactiles d'au moins 48 px, focus visible, lien d'évitement.</li>
+              <li>Thèmes clair et sombre, respect de <code>prefers-reduced-motion</code>.</li>
+              <li>L'information n'est jamais portée par la couleur seule.</li>
+            </ul>
+          </article>
+          <article class="glass info-card">
+            <h2>Crédit</h2>
+            <p>Based on <strong>YourCut AI by Quantum, created by Nlox</strong>.
+              Les vidéos que vous produisez avec YourCut vous appartiennent,
+              sans filigrane ; le logiciel lui-même ne peut pas être vendu
+              (voir la licence du dépôt).</p>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="snackbar" class="snackbar" role="status" aria-live="polite" hidden>
+    <span id="snackbar-text"></span>
+    <button id="snackbar-close" class="btn btn-glass btn-icon" type="button" aria-label="Fermer le message">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="m6.4 5 5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4L12 13.4 6.4 19 5 17.6 10.6 12 5 6.4 6.4 5Z"/></svg>
+    </button>
+  </div>
+
+  <noscript>
+    <p class="noscript">YourCut a besoin de JavaScript pour l'éditeur et les projets d'exemple locaux.
+      Aucune donnée n'est envoyée : tout reste sur votre appareil.</p>
+  </noscript>
 </body>
 </html>

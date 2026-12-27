@@ -53,7 +53,7 @@ class RegistryCoherenceTest(unittest.TestCase):
         ids = [f["id"] for f in self.features]
         self.assertEqual(len(ids), len(set(ids)),
                          "ids dupliqués au registre")
-        self.assertEqual(len(ids), 128)  # 126 wave2 + wave3-lot02 + wave3-lot03 (2026-12-27)
+        self.assertEqual(len(ids), 129)  # 126 wave2 + wave3-lot02 + wave3-lot03 + wave3-lot12 (2026-12-27)
 
     def test_champs_obligatoires_et_statuts(self):
         for f in self.features:
@@ -391,7 +391,7 @@ class RegistryCoherenceTest(unittest.TestCase):
             (REPO / "yourcut" / "registry"
              / "cli_manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifeste, construire())
-        self.assertEqual(manifeste["counts"]["features"], 128)
+        self.assertEqual(manifeste["counts"]["features"], 129)
         self.assertEqual(manifeste["counts"]["mcp_tools_wired"],
                          45)  # intégration wave2 passe 2 2026-12-27
 

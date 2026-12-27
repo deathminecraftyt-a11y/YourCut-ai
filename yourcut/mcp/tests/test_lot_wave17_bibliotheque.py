@@ -108,7 +108,7 @@ class LotWave17BibliothequeTest(unittest.TestCase):
         lst = self.srv.handle({"jsonrpc": "2.0", "id": 1,
                                "method": "tools/list", "params": {}})
         tools = lst["result"]["tools"]
-        self.assertEqual(len(tools), 167)  # plafond dur atteint
+        self.assertEqual(len(tools), 169)  # plafond dur atteint
         self.assertIn("yourcut.library_list",
                       {t["name"] for t in tools})
 

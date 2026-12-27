@@ -241,7 +241,7 @@ class LotWave2Z07FallbackTest(unittest.TestCase):
     def test_refus_honnetes_inchanges(self):
         lst = self.srv.handle({"jsonrpc": "2.0", "id": 1,
                                "method": "tools/list", "params": {}})
-        self.assertEqual(len(lst["result"]["tools"]), 167)
+        self.assertEqual(len(lst["result"]["tools"]), 169)
         base = {"project_id": "yc_demo", "expected_revision": 3}
         # Sans fallback : refus typé wave41 inchangé.
         got = self.call("yourcut.template_render_create", {

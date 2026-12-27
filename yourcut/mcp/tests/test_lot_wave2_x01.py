@@ -300,7 +300,7 @@ class LotWave2X01Test(unittest.TestCase):
         listed = self.srv.handle({
             "jsonrpc": "2.0", "id": 1, "method": "tools/list",
             "params": {}})["result"]["tools"]
-        self.assertEqual(len(listed), 167)
+        self.assertEqual(len(listed), 169)
         by_name = {t["name"]: t for t in listed}
         actions = by_name["yourcut.workspace_set"]["inputSchema"][
             "properties"]["action"]["enum"]

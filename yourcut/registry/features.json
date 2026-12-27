@@ -1497,7 +1497,19 @@
             "cache_pin",
             "cache_clean",
             "cache_restore",
-            "optimize_sequence"
+            "optimize_sequence",
+            "archive_open",
+            "archive_restore",
+            "archive_compress",
+            "media_lifecycle",
+            "libraries_manage",
+            "backup_incremental",
+            "backup_differential",
+            "backup_restore_selective",
+            "project_migrate",
+            "project_transfer",
+            "collect_dependencies",
+            "aaf_conform"
           ]
         },
         {
@@ -1863,6 +1875,100 @@
           "required": false,
           "description_fr": "Corbeille cache à restaurer (982, annulation).",
           "default": null
+        },
+        {
+          "name": "archive_id",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description_fr": "Archive confinée exports/archives/<archive_id>.zip (1207 réouverture vérifiée hash anti zip-slip, 1208 restauration, 1209 compression deflate/store, 1223 transfert)."
+        },
+        {
+          "name": "backup_id",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description_fr": "Sauvegarde médias adressée par contenu (1219 incrémentale, 1220 différentielle vs complète, 1221 restauration sélective paths/asset_ids)."
+        },
+        {
+          "name": "aaf_id",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description_fr": "AAF déposé exports/aaf/<aaf_id>.aaf (1136 conformation : inventaire CFB, médias embarqués, plan relink ; non promu sans AAF Avid/Premiere réel)."
+        },
+        {
+          "name": "asset_ids",
+          "type": "array",
+          "required": false,
+          "default": null,
+          "description_fr": "Médias visés (restauration archive/sauvegarde sélective)."
+        },
+        {
+          "name": "paths",
+          "type": "array",
+          "required": false,
+          "default": null,
+          "description_fr": "Chemins relatifs confinés à restaurer depuis la sauvegarde (1221)."
+        },
+        {
+          "name": "conflict_policy",
+          "type": "string",
+          "required": false,
+          "default": "refuse",
+          "description_fr": "Conflit de restauration : refuse (rien écrasé) ou rename (restauré à côté).",
+          "values": [
+            "refuse",
+            "rename"
+          ]
+        },
+        {
+          "name": "retention_days",
+          "type": "integer",
+          "required": false,
+          "default": 30,
+          "description_fr": "Cycle de vie 1214 : rétention minimale avant archivage (jours)."
+        },
+        {
+          "name": "archive_after_days",
+          "type": "integer",
+          "required": false,
+          "default": 90,
+          "description_fr": "Cycle de vie 1214 : âge d'archivage des médias inutilisés (jours)."
+        },
+        {
+          "name": "purge_after_days",
+          "type": "integer",
+          "required": false,
+          "default": 365,
+          "description_fr": "Cycle de vie 1214 : âge de purge vers corbeille confinée si purge=true (jours)."
+        },
+        {
+          "name": "purge",
+          "type": "boolean",
+          "required": false,
+          "default": false,
+          "description_fr": "1214 : true = médias archivés échus déplacés en corbeille confinée, jamais suppression définitive."
+        },
+        {
+          "name": "operation",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description_fr": "1218 libraries_manage list/share ; 1223 project_transfer export/import.",
+          "values": [
+            "list",
+            "share",
+            "export",
+            "import"
+          ]
+        },
+        {
+          "name": "target_library_id",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description_fr": "1218 : bibliothèque cible du partage de média."
         },
         {
           "name": "expected_revision",
@@ -2386,7 +2492,19 @@
             "cache_pin",
             "cache_clean",
             "cache_restore",
-            "optimize_sequence"
+            "optimize_sequence",
+            "archive_open",
+            "archive_restore",
+            "archive_compress",
+            "media_lifecycle",
+            "libraries_manage",
+            "backup_incremental",
+            "backup_differential",
+            "backup_restore_selective",
+            "project_migrate",
+            "project_transfer",
+            "collect_dependencies",
+            "aaf_conform"
           ]
         }
       ],
@@ -9385,6 +9503,615 @@
         "yourcut.lottie_import",
         "yourcut.lottie_export",
         "yourcut.asset_import"
+      ]
+    },
+    {
+      "id": "yc.wave5.interp649.frame_interpolation_649",
+      "parameters_scope": "mcp_tool.params",
+      "mode": "montage",
+      "description_fr": "Lot wave5 interp649 (2026-12-27), ID 649 interpolation d'images : yourcut.frame_interpolation_create convertit un asset vidéo du bundle vers target_fps supérieur au fps source mesuré (ratio <= 8, durée <= 120 s) par optical_flow (ffmpeg minterpolate mci/aobmc/bidir, défaut) ou frame_blending (ffmpeg framerate) ; ai_model/RIFE non provisionné refusé typé engine_unavailable avant approbation, jamais simulé. MP4 publié dans renders/, fps/images/durée mesurés ffprobe, audio copié tel quel, source sha256 vérifiée à l'exécution. Limites : moteur ffmpeg local, pas l'optical flow FilmCraft Rust (non exposé CLI), pas de modèle IA ; non testé tablette/appareil réel.",
+      "code_paths": [
+        "yourcut/mcp/interpolation_tools.py",
+        "yourcut/mcp/server.py",
+        "yourcut/mcp/registry.py",
+        "yourcut/mcp/scopes.py",
+        "yourcut/catalogue/agent_074/ai_enhance_plan.py",
+        "yourcut/mcp/tests/test_lot_wave5_interp649.py"
+      ],
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Identifiant du projet YourCut.",
+          "default": null
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Asset vidéo source du projet.",
+          "default": null
+        },
+        {
+          "name": "target_fps",
+          "type": "number",
+          "required": true,
+          "description_fr": "Fps cible 1..240, strictement supérieur au fps source mesuré.",
+          "default": null
+        },
+        {
+          "name": "method",
+          "type": "string",
+          "required": false,
+          "description_fr": "optical_flow (défaut, interpolation de mouvement réelle), frame_blending, ou ai_model (RIFE non provisionné, refusé typé).",
+          "default": "optical_flow",
+          "values": [
+            "optical_flow",
+            "frame_blending",
+            "ai_model"
+          ]
+        },
+        {
+          "name": "expected_revision",
+          "type": "integer",
+          "required": true,
+          "description_fr": "Révision actuelle du projet.",
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "description_fr": "Clé unique de cette écriture (rejeu sans doublon).",
+          "default": null
+        },
+        {
+          "name": "approval_request_id",
+          "type": "string",
+          "required": false,
+          "description_fr": "Identifiant de demande d'approbation reçu au premier appel.",
+          "default": null
+        }
+      ],
+      "cli_command": "yourcut frame interpolation_create --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.frame_interpolation_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-27",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_lot_wave5_interp649",
+        "resultat": "5 tests OK, appels MCP réels McpServer.handle + approbation renforcée locale : 649 asset synthétique 160x90 10 fps 1 s -> MP4 30 fps/30 images/1,0 s mesurés ffprobe (optical_flow) et 20 fps/20 images (frame_blending), sha256 relu ; 650 count=3 -> 3 PNG aux timestamps 250/500/750 ms, centroïdes objet mobile mesurés entre extrémités et croissants ; refus typés avant approbation (ai_model=engine_unavailable, fps cible <= source, bornes, asset absent, révision). Non testé tablette/appareil réel."
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum) ; moteur local ffmpeg (LGPL/GPL selon build, processus séparé, aucun code copié) ; timestamps agent_074 réutilisés ; aucun code CapCraft/Concat (AGPL) ni AbsentMotion copié, clean-room ; aucun modèle RIFE.",
+      "export": [
+        "mp4"
+      ]
+    },
+    {
+      "id": "yc.wave5.interp649.inbetween_650",
+      "parameters_scope": "mcp_tool.params",
+      "mode": "montage",
+      "description_fr": "Lot wave5 interp649 (2026-12-27), ID 650 génération d'images intermédiaires : yourcut.inbetween_frame_generate génère count (1..240) images PNG aux timestamps régulièrement répartis entre start_ms et end_ms (timestamps agent_074) par optical_flow (ffmpeg minterpolate, défaut) ou frame_blending ; ai_model/RIFE non provisionné refusé typé engine_unavailable avant approbation. Images publiées dans renders/inbetween-<hash>/ avec sha256 et timestamp par image, source sha256 vérifiée à l'exécution. Limites : moteur ffmpeg local, pas de modèle IA ; non testé tablette/appareil réel.",
+      "code_paths": [
+        "yourcut/mcp/interpolation_tools.py",
+        "yourcut/mcp/server.py",
+        "yourcut/mcp/registry.py",
+        "yourcut/mcp/scopes.py",
+        "yourcut/catalogue/agent_074/ai_enhance_plan.py",
+        "yourcut/mcp/tests/test_lot_wave5_interp649.py"
+      ],
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Identifiant du projet YourCut.",
+          "default": null
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Asset vidéo source du projet.",
+          "default": null
+        },
+        {
+          "name": "start_ms",
+          "type": "number",
+          "required": true,
+          "description_fr": "Début de la plage en millisecondes.",
+          "default": null
+        },
+        {
+          "name": "end_ms",
+          "type": "number",
+          "required": true,
+          "description_fr": "Fin de la plage (> start_ms, <= durée source mesurée).",
+          "default": null
+        },
+        {
+          "name": "count",
+          "type": "integer",
+          "required": true,
+          "description_fr": "Nombre d'images intermédiaires 1..240.",
+          "default": null
+        },
+        {
+          "name": "method",
+          "type": "string",
+          "required": false,
+          "description_fr": "optical_flow (défaut, interpolation de mouvement réelle), frame_blending, ou ai_model (RIFE non provisionné, refusé typé).",
+          "default": "optical_flow",
+          "values": [
+            "optical_flow",
+            "frame_blending",
+            "ai_model"
+          ]
+        },
+        {
+          "name": "expected_revision",
+          "type": "integer",
+          "required": true,
+          "description_fr": "Révision actuelle du projet.",
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "description_fr": "Clé unique de cette écriture (rejeu sans doublon).",
+          "default": null
+        },
+        {
+          "name": "approval_request_id",
+          "type": "string",
+          "required": false,
+          "description_fr": "Identifiant de demande d'approbation reçu au premier appel.",
+          "default": null
+        }
+      ],
+      "cli_command": "yourcut inbetween frame_generate --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.inbetween_frame_generate",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-27",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_lot_wave5_interp649",
+        "resultat": "5 tests OK, appels MCP réels McpServer.handle + approbation renforcée locale : 649 asset synthétique 160x90 10 fps 1 s -> MP4 30 fps/30 images/1,0 s mesurés ffprobe (optical_flow) et 20 fps/20 images (frame_blending), sha256 relu ; 650 count=3 -> 3 PNG aux timestamps 250/500/750 ms, centroïdes objet mobile mesurés entre extrémités et croissants ; refus typés avant approbation (ai_model=engine_unavailable, fps cible <= source, bornes, asset absent, révision). Non testé tablette/appareil réel."
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum) ; moteur local ffmpeg (LGPL/GPL selon build, processus séparé, aucun code copié) ; timestamps agent_074 réutilisés ; aucun code CapCraft/Concat (AGPL) ni AbsentMotion copié, clean-room ; aucun modèle RIFE.",
+      "export": [
+        "png"
+      ]
+    },
+    {
+      "id": "yc.wave5-animation359.animation_359_364",
+      "mode": "animation",
+      "description_fr": "Lot wave5 animation359 IDs MATRICE 359-364 via params.anim sur clip_create/clip_update existants (0 nouvel outil, plafond 167) : 359 animation de lumière (source ponctuelle 2D chute radiale déplacée, intensité interpolée, luminance moyenne + centroïde clair mesurés ; pas d'ombres/3D), 360 animation de profondeur (perspective 2.5D scale=f/(f+z) + parallaxe de couches mesurés ; pas de géométrie 3D/tampon de profondeur), 361 animation procédurale (sine/noise déterministe/bounce/pulse agent_042, valeurs mesurées vs formule), 362 expressions mathématiques (AST whitelist sans eval/exec, exposant constant borné, valeurs mesurées ; import/attribut/9**9**9/div0 refusés), 363 scripts d'animation (DSL déclaratif x_px/y_px/scale/opacity, table par image mesurée ; propriété hors liste refusée), 364 systèmes de particules (balistique gravité/dispersion/vie, vivantes + centroïde mesurés, déterminisme même graine ; pas de collision inter-particules/fluide). Rendu PNG mesuré persisté, preuve params.anim_proof relue. Non testé tablette/appareil réel ; IDs 359-364 promus disponible_prouvee_ia au lot wave5 animation359 (matrice 1166/1323, réserve 11, borne 1155).",
+      "code_paths": [
+        "yourcut/mcp/animation_wave5_359.py",
+        "yourcut/mcp/anim_text.py",
+        "yourcut/mcp/modes_tools.py",
+        "yourcut/catalogue/agent_042/animation.py",
+        "yourcut/mcp/tests/test_lot_wave5_animation359.py"
+      ],
+      "parameters": [
+        {
+          "name": "anim",
+          "type": "object",
+          "required": false,
+          "description_fr": "params.anim {operation light_animation(359)|depth_animation(360)|procedural_animation(361)|expression_animation(362)|script_animation(363)|particles_animation(364), text, color, bg, frames 1..12, width, height + paramètres typés bornés par opération (from_x/to_x/y/intensity_from/intensity_to/radius_px/light_color, depth_from/depth_to/focal_px/camera_dx_px/layers, kind sine|noise|bounce|pulse/seed/amplitude_px/frequency/duration_s, expression AST bornée/property x_px|y_px|scale|opacity, steps[{property,expression}] 1..4, count 1..500/gravity_px_s2/spread_px_s/life_s) ; clé inconnue ou hors bornes refusée invalid_argument avant approbation. Preuve dans params.anim_proof.",
+          "default": null
+        }
+      ],
+      "cli_command": "yourcut clip create --args '{}'",
+      "cli_status": "branchee_generee_via_clip_params_types",
+      "mcp_tool": "yourcut.clip_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-27",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_lot_wave5_animation359",
+        "resultat": "9 tests OK : appel MCP réel McpServer.handle clip_create (approbation renforcée signée + réappel) pour les 6 opérations, PNG relus sha256 + non_bg_px>0, mesures vérifiées (359 centroïde clair déplacé >50px et luminance croissante, 360 scale finale =200/500 exact et parallaxe proche>lointaine, 361 valeurs sine vs formule + noise déterministe même graine, 362 valeurs vs 40*sin(2*pi*time) + refus __import__/attribut/9**9**9/1/0/sqrt(-1)/variable inconnue, 363 table script x -60->60 opacity 0.3->1 + refus propriété shell/eval, 364 vivantes 120->décroissantes, centroïde chute, sha256 identiques même graine), refus hors bornes avant approbation, plafond 167 outils inchangé, preuve relue par project_unified_get. Non testé tablette/appareil réel."
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut source-available) ; réutilise la logique pure catalogue agent_042 du repo, aucun code tiers copié, aucun téléchargement.",
+      "export": [
+        "png",
+        "json projet"
+      ],
+      "parameters_scope": "clip.params"
+    },
+    {
+      "id": "yc.wave5-camera680.camera_680_690",
+      "parameters_scope": "mcp_tool.sous_ensemble",
+      "mode": "montage",
+      "description_fr": "Lot Caméra 680-690 (2026-12-27, base ba6b064, copie isolée wave5/camera680, hors lots A/B/18) : 6 IDs promus 680 panoramique camera_pan_strength -1..1, 681 tilt camera_tilt_strength -1..1 (fenêtre glissante geq temporelle bornée, clamp bords déclaré), 682 dolly zoom dolly_zoom_strength 0..1 (approximation 2D déclarée centre fixe/périphérie zoomée, pas de profondeur), 685 hyperlapse hyperlapse_strength 0..1 (framestep pas 2..8 + compression temporelle, durée raccourcie ; stabilisation = 686 séparé), 687 déflou de mouvement motion_deblur_strength 0..1 (unsharp anisotrope déclaré, pas de déconvolution), 690 simulation objectif lens_simulation_strength 0..1 + camera_lens_profile wide_24/standard_50/tele_135/anamorphic (distorsion+vignette+aberration composées, profils originaux). 683/684/686/688/689 déjà prouvés avant, aucun double compte. Via yourcut.color_update existant, 0 nouvel outil (167 inchangé). Parité 1160 -> 1166/1323, réserve 11 inchangée, borne 1155. Non testé tablette/appareil réel, non poussé.",
+      "code_paths": [
+        "yourcut/core/operations.py",
+        "yourcut/core/read_tools.py",
+        "yourcut/mcp/effect_render.py",
+        "yourcut/mcp/craft_plan_mapping.py",
+        "yourcut/mcp/server.py",
+        "yourcut/mcp/tests/test_lot_camera680.py"
+      ],
+      "parameters": [
+        {
+          "name": "camera_pan_strength",
+          "type": "number",
+          "required": false,
+          "default": 0.0,
+          "values": [
+            -1,
+            1
+          ],
+          "description_fr": "Panoramique signé -1..1"
+        },
+        {
+          "name": "camera_tilt_strength",
+          "type": "number",
+          "required": false,
+          "default": 0.0,
+          "values": [
+            -1,
+            1
+          ],
+          "description_fr": "Tilt signé -1..1"
+        },
+        {
+          "name": "dolly_zoom_strength",
+          "type": "number",
+          "required": false,
+          "default": 0.0,
+          "values": [
+            0,
+            1
+          ],
+          "description_fr": "Dolly zoom 2D 0..1"
+        },
+        {
+          "name": "hyperlapse_strength",
+          "type": "number",
+          "required": false,
+          "default": 0.0,
+          "values": [
+            0,
+            1
+          ],
+          "description_fr": "Hyperlapse framestep 0..1"
+        },
+        {
+          "name": "motion_deblur_strength",
+          "type": "number",
+          "required": false,
+          "default": 0.0,
+          "values": [
+            0,
+            1
+          ],
+          "description_fr": "Déflou mouvement 0..1"
+        },
+        {
+          "name": "lens_simulation_strength",
+          "type": "number",
+          "required": false,
+          "default": 0.0,
+          "values": [
+            0,
+            1
+          ],
+          "description_fr": "Simulation objectif 0..1"
+        },
+        {
+          "name": "camera_lens_profile",
+          "type": "string",
+          "required": false,
+          "default": "standard_50",
+          "values": [
+            "wide_24",
+            "standard_50",
+            "tele_135",
+            "anamorphic"
+          ],
+          "description_fr": "Profil objectif fermé"
+        }
+      ],
+      "cli_command": "yourcut color update --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.color_update",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-27",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_lot_camera680 -v",
+        "resultat": "2/2 OK, appel MCP réel plan_preview+approbation+color_update+rendu RenderEngine, mesures pixel : 680 centroïde dx=-21,5px frame0->9, 681 dy=-21,5px, 682 diff moyen 39,249, 685 frames vidéo 10->2, 687 gradient 2,22->3,07, 690 diff moyen 28,405 ; bornes refusées testées"
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum) ; filtres FFmpeg système (geq/framestep/unsharp/lenscorrection/vignette/rgbashift), aucun code AGPL copié",
+      "export": [
+        "mp4"
+      ],
+      "mcp_tools_associes": [
+        "yourcut.plan_preview",
+        "yourcut.render_create"
+      ]
+    },
+    {
+      "id": "yc.wave5-access1071.securite_accessibilite",
+      "parameters_scope": "mcp_tool.sous_ensemble",
+      "mode": "montage",
+      "description_fr": "Lot wave5 access1071 (2026-12-27, base ba6b064, IDs 1071-1084, 0 nouvel outil, 167 inchangé) : politique fallback A/B NON choisie, gain compté +0 par défaut sûr, aucun ID promu dans la matrice, statuts inchangés. Nouveau : 1071 gestion des secrets par références seulement via mode_set ui secret_reference_set/list/rotate/revoke (vault://, env:NOM, keyring:// ; valeur brute refusée, rotation versionnée, révocation définitive, audit chaîné ; aucun vault/keyring OS contacté, aucune valeur stockée) ; 1076/1077 contrôle et expiration des liens partagés locaux via share_link_list étendu (statut active/expired/revoked + remaining_seconds mesurés, verdict jeton allowed/reason/role, hash seul comparé en temps constant ; public_url=null, sent=false, aucun serveur de partage) ; 1080 registre de droits par asset via asset_rights_set/check (licences own/cc0/cc-by/cc-by-sa/cc-by-nc/cc-by-nc-sa/royalty_free/editorial_only/unknown, attribution générée, droits inconnus refusés par défaut, aucun avis juridique) ; 1083 contraste élevé via contrast_check (ratios WCAG AA/AAA mesurés par paire) + high_contrast_set persisté, palette >= 7:1, CSS prefers-contrast/forced-colors/data-contrast=high ; 1084 taille de texte via text_scale_set persisté 0,85..2,0 (base 16px, variable CSS --yc-text-scale, choix web mémorisé). Re-prouvé par appel MCP réel + mesure : 1072 exécutable MZ déguisé .mp4 refusé, 1073 extension .mp4 contenu texte refusé, 1074 import PNG vérifié hash sha256, 1075 isolation (asset absent de l'autre projet), 1078 octroi révoqué refusé, 1079 média privé owner_only sans URL, 1081 audit clavier tabindex positif détecté, 1082 audit lecteur d'écran mesuré sur le vrai yourcut/web/index.html (113 contrôles, 0 sans nom accessible selon aria-label/label for/label englobant, boutons/liens supposés textuels ; real_screen_reader_tested=false). Limites : aucun navigateur/appareil/lecteur d'écran réel, aucun vault ni lien public ; non testé tablette, production MCP mirror non déployée.",
+      "code_paths": [
+        "yourcut/mcp/access_security_wave5.py",
+        "yourcut/mcp/modes_tools.py",
+        "yourcut/mcp/extra_tools.py",
+        "yourcut/web/styles.css",
+        "yourcut/web/app.js",
+        "yourcut/mcp/tests/test_lot_wave5_access1071.py"
+      ],
+      "parameters": [
+        {
+          "name": "ui",
+          "type": "object",
+          "required": false,
+          "default": null,
+          "description_fr": "mode_set ui : secret_reference_set/list/rotate/revoke (1071), asset_rights_set/check (1080), contrast_check/high_contrast_set (1083), text_scale_set (1084), plus keyboard_audit (1081) et screen_reader_audit (1082) existants."
+        },
+        {
+          "name": "now_epoch",
+          "type": "integer",
+          "required": false,
+          "default": null,
+          "description_fr": "share_link_list : instant de référence pour mesurer l'expiration (1077)."
+        },
+        {
+          "name": "share_id",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description_fr": "share_link_list : lien à contrôler (1076, avec token)."
+        },
+        {
+          "name": "token",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description_fr": "share_link_list : jeton présenté pour le verdict d'accès (1076, jamais stocké ni journalisé)."
+        },
+        {
+          "name": "expires_in_days",
+          "type": "integer",
+          "required": false,
+          "default": 30,
+          "description_fr": "share_link_create : durée de validité 1..365 jours, lien perpétuel impossible (1077)."
+        }
+      ],
+      "cli_command": "yourcut mode set --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.mode_set",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-27",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_lot_wave5_access1071 -v",
+        "resultat": "8/8 OK sur base ba6b064 (appel MCP réel McpServer.handle + approbation signée locale, tools/list=167) : 1071 référence vault v1 -> rotation env v2 -> révocation, valeurs brutes refusées invalid_argument, persistance relue project_unified_get ; 1072/1073 dépôts hostiles refusés, 1074 hash sha256 égal, 1075 asset absent de l'autre projet ; 1076 verdict jeton ok/token_mismatch/revoked, 1077 statut expired + remaining_seconds=0 après expires_at ; 1078/1079 re-prouvés ; 1080 cc-by commercial+attribution, editorial_only commercial refusé, inconnu droits_inconnus ; 1081 tabindex positif détecté ; 1082 HTML réel 113 contrôles 0 sans nom ; 1083 ratio noir/blanc 21,0 AAA, gris faible AA refusé, palette contraste élevé min >= 7 ; 1084 échelle 1,5=24px, 2,0=32px, 3,0 refusé. Gain matrice +0 (A/B non choisie), parité 1160/1323 réserve 11 borne 1149, registre 133 ; non testé tablette/navigateur/lecteur d'écran réel."
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum) ; aucun code CapCraft/Concat (AGPL) ni AbsentMotion copié, aucun service externe contacté, aucun secret lu",
+      "export": [
+        "json"
+      ],
+      "mcp_tools_associes": [
+        "yourcut.share_link_create",
+        "yourcut.share_link_list",
+        "yourcut.share_link_revoke",
+        "yourcut.asset_import",
+        "yourcut.asset_list",
+        "yourcut.project_unified_get"
+      ]
+    },
+    {
+      "id": "yc.wave5-deg360.immersive_1174_1190",
+      "parameters_scope": "mcp_tool.sous_ensemble",
+      "mode": "vfx",
+      "description_fr": "Lot wave5 deg360 (2026-12-27, base ba6b064, IDs 1174-1190, 0 nouvel outil, 167 inchangé) : production.immersive360_execute sur yourcut.media_organize existant exécute pour de vrai via ffmpeg v360/stereo3d/drawtext/overlay/pan + traitement stdlib, fichier confiné au bundle + mesures décodées dans production.immersive360_result. 1174 stitch_correct (offsets yaw/pitch appliqués, centroïde mesuré), 1175 stitch (2 fisheye ou dual-fisheye -> équirect v360), 1176 seam_correct (fondu wrap mesuré seam_diff avant/après), 1177 stabilize (contre-rotation depuis gyro_samples fournis, écart-type centroïde avant/après), 1178 recenter, 1179 orientation vue plate, 1180 camera_keyframes interpolées, 1181 title360 drawtext équirect, 1182 effect360 blur wrap-aware (couture non aggravée, netteté mesurée), 1183 overlay360, 1184 spatial_audio pan equal-power (pas HRTF), 1185 ambisonic FOA ACN/SN3D 4 canaux WAV, 1186 stereo SBS, 1187 video3d anaglyphe stereo3d, 1188 stereo_depth convergence mesurée, 1189 vr_export équirect 2:1 + sidecar GSpherical XML, 1190 vr_preview plate + page WebXR headset_connected=false NON promu (aucun casque réel). Promotions matrice +5 (1174,1175,1176,1177,1182) : 1160 -> 1165/1323, réserve 11, borne 1154. Non testé tablette/casque/caméra 360 réelle, production MCP mirror non déployée.",
+      "code_paths": [
+        "yourcut/mcp/immersive360_wave5.py",
+        "yourcut/mcp/production_ops.py",
+        "yourcut/mcp/media_tools.py",
+        "yourcut/mcp/tests/test_lot_wave5_deg360.py"
+      ],
+      "parameters": [
+        {
+          "name": "production",
+          "type": "object",
+          "required": false,
+          "default": null,
+          "description_fr": "media_organize production.immersive360_execute {kind: stitch_correct|stitch|seam_correct|stabilize|recenter|orientation|camera_keyframes|title360|effect360|overlay360|spatial_audio|ambisonic|stereo|video3d|stereo_depth|vr_export|vr_preview, asset_id|asset_ids, overlay_asset_id, width, height, yaw_deg, pitch_deg, roll_deg, fov_deg, yaw_offset_deg, pitch_offset_deg, feather_px, gyro_samples, keyframes, text, effect, strength, azimuth_deg, elevation_deg, disparity_px, target, input_projection} schéma fermé, refus avant approbation si invalide"
+        }
+      ],
+      "cli_command": "yourcut media organize --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.media_organize",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-27",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_lot_wave5_deg360 -v",
+        "resultat": "5/5 OK (58 s) : appels MCP réels McpServer.handle + approbation signée pour les 17 kinds, fichiers relus + sha256 vérifié, mesures décodées (centroïdes, seam_diff, RMS canaux, disparité, ffprobe) ; refus avant approbation kind/asset/fov/clé inconnus ; 1190 headset_connected=false matrix_promotable=false. Non testé tablette/casque/caméra réelle."
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum) ; ffmpeg système appelé en sous-processus, aucun code AGPL copié",
+      "export": [
+        "mp4",
+        "wav",
+        "xml",
+        "html"
+      ]
+    },
+    {
+      "id": "yc.wave5.archives1207_aaf1136_preview384",
+      "parameters_scope": "mcp_tool.sous_ensemble",
+      "mode": "montage",
+      "description_fr": "Lot wave5 archives (2026-12-27, copie isolée base ba6b064, NON poussée, IDs 1207-1224 + 384 + 1136, 0 nouvel outil, 167 inchangé) : promotions +10 (384 borné pleine résolution CPU mesurée, 1207 réouverture archive confinée hash anti zip-slip, 1208 restauration médias conflit refuse/rename, 1209 compression deflate/store manifeste hash, 1214 cycle de vie rétention/archive/purge corbeille confinée, 1218 plusieurs bibliothèques list/share, 1219 incrémentale blobs contenu, 1220 différentielle vs complète, 1221 restauration sélective, 1224 collecte dépendances dédupliquée manifeste) via yourcut.media_organize actions + template_render_create motion_action realtime_preview budget=full. NON promus : 1222 project_migrate et 1223 project_transfer (orphelins, décision non choisie, matrix_promotable=false, même machine), 1136 aaf_conform (parse CFB/OLE2 + médias embarqués + plan relink, aucun AAF Avid/Premiere réel, Edit Protocol non interprété). 1210-1213/1215-1217 déjà prouvés inchangés. Matrice 1160 -> 1170/1323, réserve 11, borne 1159, registre 133. Non testé tablette/appareil réel ; production MCP mirror non déployée.",
+      "code_paths": [
+        "yourcut/mcp/archives_wave5.py",
+        "yourcut/mcp/production_tools.py",
+        "yourcut/mcp/media_tools.py",
+        "yourcut/mcp/motion_wave3_lot03.py",
+        "yourcut/mcp/tests/test_lot_wave5_archives1207.py"
+      ],
+      "parameters": [
+        {
+          "name": "action",
+          "type": "string",
+          "required": false,
+          "default": "organize",
+          "description_fr": "media_organize actions wave5 archives/AAF.",
+          "values": [
+            "archive_open",
+            "archive_restore",
+            "archive_compress",
+            "media_lifecycle",
+            "libraries_manage",
+            "backup_incremental",
+            "backup_differential",
+            "backup_restore_selective",
+            "project_migrate",
+            "project_transfer",
+            "collect_dependencies",
+            "aaf_conform"
+          ]
+        },
+        {
+          "name": "archive_id",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description_fr": "Archive confinée exports/archives/<id>.zip (1207/1208/1209/1223)."
+        },
+        {
+          "name": "backup_id",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description_fr": "Sauvegarde médias adressée par contenu (1219/1220/1221)."
+        },
+        {
+          "name": "aaf_id",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description_fr": "AAF déposé exports/aaf/<id>.aaf (1136, non promu)."
+        },
+        {
+          "name": "asset_ids",
+          "type": "array",
+          "required": false,
+          "default": null,
+          "description_fr": "Médias visés restauration sélective."
+        },
+        {
+          "name": "paths",
+          "type": "array",
+          "required": false,
+          "default": null,
+          "description_fr": "Chemins relatifs confinés restauration sauvegarde 1221."
+        },
+        {
+          "name": "conflict_policy",
+          "type": "string",
+          "required": false,
+          "default": "refuse",
+          "description_fr": "Conflit restauration refuse/rename.",
+          "values": [
+            "refuse",
+            "rename"
+          ]
+        },
+        {
+          "name": "retention_days",
+          "type": "integer",
+          "required": false,
+          "default": 30,
+          "description_fr": "1214 rétention minimale jours."
+        },
+        {
+          "name": "archive_after_days",
+          "type": "integer",
+          "required": false,
+          "default": 90,
+          "description_fr": "1214 âge archivage jours."
+        },
+        {
+          "name": "purge_after_days",
+          "type": "integer",
+          "required": false,
+          "default": 365,
+          "description_fr": "1214 âge purge corbeille jours."
+        },
+        {
+          "name": "purge",
+          "type": "boolean",
+          "required": false,
+          "default": false,
+          "description_fr": "1214 purge explicite vers corbeille confinée."
+        },
+        {
+          "name": "operation",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description_fr": "1218 list/share ; 1223 export/import.",
+          "values": [
+            "list",
+            "share",
+            "export",
+            "import"
+          ]
+        },
+        {
+          "name": "target_library_id",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description_fr": "1218 bibliothèque cible du partage."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description_fr": "1224 dossier collected-deps/<label>."
+        }
+      ],
+      "cli_command": "yourcut media organize --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.media_organize",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-27",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_lot_wave5_archives1207 -v",
+        "resultat": "8/8 OK appel MCP réel McpServer.handle + approbation signée + mesure/hash relus : 1209 archive 6 fichiers 82086 -> 16463 octets ratio 0.2006 sha256 relu, deflate texte/store mp4 ; 1207 réouverture integrity_ok fichiers vérifiés extraction hash, archive piégée zip-slip refusée avant approbation ; 1208 conflit restore_conflict refusé puis rename hash identique original intact ; 1214 vieux inutilisé archivé puis purge corbeille confinée, utilisé actif ; 1218 bib-a/bib-b listées 1 asset chacune partage hash ; 1219 complète 5 fichiers puis incrémental 0 puis 1 changé ; 1220 différentielle fichiers changés >=2 vs complète ; 1221 restauration sélective contenu+hash relus ; 1224 dépendances media/effect/caption manifeste hash, inutilisé exclu ; 1222 already_current backup hash matrix_promotable=false ; 1223 export/import quarantaine integrity_ok same_machine matrix_promotable=false ; 1136 fixture CFB synthétique 462848 octets 1074 flux 2 médias embarqués RIFF/WAVE hash, faux AAF refusé, matrix_promotable=false ; 384 preview 640x360 full_resolution ms/frame mesuré within_realtime_budget fps>=30. Non testé tablette."
+      },
+      "licence_provenance": "Code original YourCut (licence custom Mahmoudi) ; fixture AAF synthétique du repo craft/soundcraft, aucun code tiers copié.",
+      "export": {
+        "formats": [
+          "zip archive manifeste hash",
+          "collected-deps manifeste",
+          "backup blobs contenu"
+        ],
+        "note_fr": "Exports confinés au bundle, aucun envoi externe."
+      },
+      "mcp_tools_associes": [
+        "yourcut.media_organize"
       ]
     }
   ]

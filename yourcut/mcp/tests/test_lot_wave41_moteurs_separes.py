@@ -104,7 +104,7 @@ class LotWave41MoteursSeparesTest(unittest.TestCase):
         lst = self.srv.handle({"jsonrpc": "2.0", "id": 1,
                                "method": "tools/list", "params": {}})
         tools = lst["result"]["tools"]
-        self.assertEqual(len(tools), 167)
+        self.assertEqual(len(tools), 169)
         names = {t["name"] for t in tools}
         for forbidden in (
                 "yourcut.plugin_execute",

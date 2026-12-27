@@ -96,10 +96,10 @@ class PublishPackageTest(unittest.TestCase):
         self.assertEqual(
             (c["coeur"], c["branche_canonique"],
              c["canonique_non_enregistre"], c["branche_reel"]),
-            (72, 34, 0, 167))  # intégration vague50 2026-12-27
+            (72, 34, 0, 169))  # intégration vague50 2026-12-27
         read = list_tools(self.root, ["quantum:yourcut:read"])
         write = list_tools(self.root, ["quantum:yourcut:write"])
-        self.assertEqual((len(read), len(write)), (69, 167))
+        self.assertEqual((len(read), len(write)), (69, 169))
         names = {t["name"] for t in write}
         for name in ("yourcut.publish_create",
                      "yourcut.publish_metric_get",

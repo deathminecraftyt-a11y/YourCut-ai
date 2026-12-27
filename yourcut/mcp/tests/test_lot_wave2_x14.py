@@ -66,7 +66,7 @@ class LotWave2X14Test(unittest.TestCase):
         listed = self.srv.handle({
             "jsonrpc": "2.0", "id": 1, "method": "tools/list",
             "params": {}})["result"]["tools"]
-        self.assertEqual(len(listed), 167)  # 0 nouvel outil
+        self.assertEqual(len(listed), 169)  # 0 nouvel outil
 
         # 1029 couleurs personnalisées + garde contraste WCAG.
         out = self.write({"action": "color_set", "color_role": "accent",

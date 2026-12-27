@@ -162,6 +162,9 @@ from yourcut.mcp.transcript_tools import (
 from yourcut.mcp.scene3d_tools import (
     SCENE3D_TOOL_SPECS, Scene3dToolError, call_scene3d,
     validate_scene3d)
+from yourcut.mcp.interpolation_tools import (
+    INTERPOLATION_TOOL_SPECS, InterpolationToolError,
+    call_interpolation, validate_interpolation)
 from yourcut.mcp.scopes import (
     SCOPE_FULL,
     SCOPE_READ,
@@ -189,6 +192,7 @@ __all__ = [
     "TIMELINE_SYNC_TOOL_SPECS",
     "TRANSCRIPT_TOOL_SPECS",
     "SCENE3D_TOOL_SPECS",
+    "INTERPOLATION_TOOL_SPECS",
     "MEDIA_TOOL_SPECS",
     "MEDIA_REFUSED_BY_REGISTRY",
     "expand_scopes",
@@ -497,6 +501,8 @@ _LOGICAL_SCHEMAS = {
     "film_grain_mode": {"type": "string", "enum": ["mono", "color"]},
     "light_leak_side": {"type": "string", "enum": [
         "left", "right", "top"]},
+    "camera_lens_profile": {"type": "string", "enum": [
+        "wide_24", "standard_50", "tele_135", "anamorphic"]},
     # Lot wave32 : types logiques fermés.
     "text_language": {"type": "string", "enum": ["en", "fr"]},
     "check_mode": {"type": "string", "enum": ["fix", "report"]},
@@ -1263,6 +1269,14 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "(halo chaud hautes lumières) et bloom "
         "cinématographique bloom_strength 0..1 (halo neutre), "
         "vignettage vignette_strength 0..1 (coins assombris), "
+        "caméra 680-690 : panoramique camera_pan_strength "
+        "-1..1, tilt camera_tilt_strength -1..1, dolly zoom "
+        "dolly_zoom_strength 0..1 (approx. 2D déclarée), "
+        "hyperlapse hyperlapse_strength 0..1 (saut de frames, "
+        "durée raccourcie), déflou de mouvement "
+        "motion_deblur_strength 0..1, simulation objectif "
+        "lens_simulation_strength 0..1 + camera_lens_profile "
+        "wide_24/standard_50/tele_135/anamorphic, "
         "distorsion distortion_strength -1..1, aberration "
         "chromatique chromatic_aberration_strength 0..1, glow "
         "effect_glow_strength 0..1, pixelisation "
@@ -1807,7 +1821,7 @@ _gate_specs(list(tool_specs()) + JOB_READ_SPECS + CANONICAL_TOOL_SPECS
             + WRITE_TOOL_SPECS + EXTRA_TOOL_SPECS + MODES_TOOL_SPECS
             + MEDIA_ORGANIZE_TOOL_SPECS + WORKSPACE_TOOL_SPECS
             + TIMELINE_SYNC_TOOL_SPECS + TRANSCRIPT_TOOL_SPECS
-            + SCENE3D_TOOL_SPECS,
+            + SCENE3D_TOOL_SPECS + INTERPOLATION_TOOL_SPECS,
             strict=True)
 
 # Enregistrement des adaptateurs médias : les 7 specs candidates
@@ -1840,6 +1854,8 @@ _TRANSCRIPT_BY_NAME = {spec["name"]: spec
                        for spec in TRANSCRIPT_TOOL_SPECS}
 _SCENE3D_BY_NAME = {spec["name"]: spec
                     for spec in SCENE3D_TOOL_SPECS}
+_INTERPOLATION_BY_NAME = {spec["name"]: spec
+                          for spec in INTERPOLATION_TOOL_SPECS}
 # Canoniques non branchés : aucun (34/34, REFUSAL_REASONS vide).
 # Le mécanisme reste pour tout futur canonique gelé avant son
 # adaptateur : scope du registre d'abord, refus typé ensuite.
@@ -2111,7 +2127,8 @@ class McpServer:
                      + WORKSPACE_TOOL_SPECS
                      + TIMELINE_SYNC_TOOL_SPECS
                      + TRANSCRIPT_TOOL_SPECS
-                     + SCENE3D_TOOL_SPECS)
+                     + SCENE3D_TOOL_SPECS
+                     + INTERPOLATION_TOOL_SPECS)
         # Porte du registre en défense en profondeur : même si une
         # spec hors registre entrait dans une liste ci-dessus, elle
         # ne serait jamais listée (les médias refusés n'y sont pas).
@@ -2292,6 +2309,8 @@ class McpServer:
             return self._call_transcript(msg_id, name, arguments)
         if name in _SCENE3D_BY_NAME:
             return self._call_scene3d(msg_id, name, arguments)
+        if name in _INTERPOLATION_BY_NAME:
+            return self._call_interpolation(msg_id, name, arguments)
         if name in _CANONICAL_BY_NAME:
             return self._call_canonical(msg_id, name, arguments)
         if name in _UNAVAILABLE_SCOPES:
@@ -2908,7 +2927,56 @@ class McpServer:
                 "internal_error", "Erreur interne du serveur local."))
         return self._tool_result(msg_id, payload, is_error=False)
 
+    # -- interpolation d'images 649/650 (interpolation_tools) -----------
+
+    def _call_interpolation(self, msg_id: Any, name: str,
+                            arguments: dict[str, Any]
+                            ) -> dict[str, Any]:
+        """649/650 : écriture en approbation renforcée signée,
+        validation complète (source sondée) avant dépôt, rejeu
+        par ``idempotency_key`` — même patron que scene3d."""
+        try:
+            decision = authorize_tool(name, self.granted_scopes)
+        except InsufficientScope as exc:
+            return self._tool_error(msg_id, _ToolRefusal(
+                exc.code, str(exc), missing_scope=exc.missing_scope))
+        if raw_argument_key(arguments) is not None:
+            return self._tool_error(msg_id, _ToolRefusal(
+                "raw_command_refused",
+                "Argument d'exécution brute refusé."))
+        forbidden = sorted(set(arguments) & _FORBIDDEN_ARG_KEYS)
+        if forbidden:
+            return self._tool_error(msg_id, _ToolRefusal(
+                "invalid_argument",
+                f"Argument(s) interdit(s) : {', '.join(forbidden)}. "
+                "L'approbation ne se déclare pas en paramètre."))
+        try:
+            params = validate_interpolation(
+                self.root, name, arguments)
+            payload = self.agent_loop.execute_approved_action(
+                name.removeprefix("yourcut."), params,
+                approval_request_id=arguments.get(
+                    "approval_request_id"),
+                idempotency_key=arguments["idempotency_key"],
+                executor=lambda: call_interpolation(
+                    self.root, name, params),
+                tool=name,
+                approval_level=decision.approval_level)
+        except InterpolationToolError as exc:
+            return self._tool_error(
+                msg_id, _ToolRefusal(exc.code, exc.message_fr))
+        except AgentLoopError as exc:
+            return self._tool_error(msg_id, _ToolRefusal(
+                exc.code, exc.message, **exc.extra))
+        except Exception as exc:
+            print(f"yourcut-mcp: erreur interne {type(exc).__name__}",
+                  file=sys.stderr)
+            return self._tool_error(msg_id, _ToolRefusal(
+                "internal_error", "Erreur interne du serveur local."))
+        return self._tool_result(msg_id, payload, is_error=False)
+
     # -- canoniques branchés (lecture+écriture approuvée) ----------------------
+
 
     def _call_canonical(self, msg_id: Any, name: str,
                         arguments: dict[str, Any]) -> dict[str, Any]:

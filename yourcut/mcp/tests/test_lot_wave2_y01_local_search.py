@@ -111,7 +111,7 @@ class LotWave2Y01LocalSearchTest(unittest.TestCase):
     def test_92_personne_etiquettes_manuelles(self):
         lst = self.srv.handle({"jsonrpc": "2.0", "id": 1,
                                "method": "tools/list", "params": {}})
-        self.assertEqual(len(lst["result"]["tools"]), 167)
+        self.assertEqual(len(lst["result"]["tools"]), 169)
         out = self.call({"person": "LÉA"})
         self.assertNotIn("error", out, out)
         ids = [a["id"] for a in out["assets"]]

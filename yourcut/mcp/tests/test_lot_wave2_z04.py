@@ -596,7 +596,7 @@ class LotWave2Z04Test(unittest.TestCase):
                     "jsonrpc": "2.0", "id": 99,
                     "method": "tools/list", "params": {}})
                 tools = r["result"]["tools"]
-                self.assertEqual(len(tools), 167)
+                self.assertEqual(len(tools), 169)
                 names = {t["name"] for t in tools}
                 for name in ("yourcut.clip_move",
                              "yourcut.effect_add",

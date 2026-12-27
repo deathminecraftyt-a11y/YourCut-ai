@@ -170,7 +170,7 @@ class LotWave3Lot08Test(unittest.TestCase):
     def test_167_outils_inchanges(self):
         r = self.srv.handle({"jsonrpc": "2.0", "id": 9,
                              "method": "tools/list", "params": {}})
-        self.assertEqual(len(r["result"]["tools"]), 167)
+        self.assertEqual(len(r["result"]["tools"]), 169)
 
     def test_663_agent_sous_titres_reprouve(self):
         got = self.write("yourcut.publish_metadata_generate", {

@@ -631,6 +631,7 @@ def normalize_production_patch(patch, *, assets: list,
         "genre", "genre_options", "shooting_log", "script_text",
         "takes", "archive", "supports", "monitoring_lut",
         "intl_audio", "variants", "immersive", "video_output",
+        "immersive360_execute",
         "dolby_vision"})
     if unknown:
         raise _bad("production : clé(s) inconnue(s) "
@@ -896,6 +897,18 @@ def normalize_production_patch(patch, *, assets: list,
         out["variants"] = variants
     if patch.get("immersive") is not None:
         out["immersive"] = _normalize_immersive(patch["immersive"])
+    if patch.get("immersive360_execute") is not None:
+        # Lot wave5 deg360 (1174-1190) : spec validé ici, exécution
+        # ffmpeg réelle seulement à l'écriture approuvée
+        # (media_tools._execute_organize), résultat mesuré stocké
+        # dans production.immersive360_result.
+        from yourcut.mcp.immersive360_wave5 import (
+            Immersive360Error, normalize_immersive360)
+        try:
+            out["immersive360_execute"] = normalize_immersive360(
+                patch["immersive360_execute"], asset_ids=asset_ids)
+        except Immersive360Error as exc:
+            raise ProductionError(exc.code, exc.message_fr) from None
     if patch.get("video_output") is not None:
         # 1162/1163/1164 wave2-z15 : fallback local fichier
         # clean-feed mesuré ; vraie sortie = matériel requis.

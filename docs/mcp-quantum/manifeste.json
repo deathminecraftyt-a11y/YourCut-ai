@@ -21,25 +21,26 @@
   },
   "counts": {
     "by_approval": {
-      "enhanced": 78,
+      "enhanced": 80,
       "none": 73,
       "plan": 16
     },
     "by_scope": {
       "quantum:yourcut:read": 69,
-      "quantum:yourcut:write": 98
+      "quantum:yourcut:write": 100
     },
     "registry": {
       "branche_base": 38,
       "branche_canonique": 34,
-      "branche_hors_coeur": 95,
-      "branche_reel": 167,
+      "branche_hors_coeur": 97,
+      "branche_reel": 169,
       "budgets_hors_coeur": {
         "audio": 6,
         "automation": 7,
         "cli": 8,
         "collab": 13,
         "i": 5,
+        "interpolation": 2,
         "k": 2,
         "lottie": 2,
         "medias": 3,
@@ -64,6 +65,7 @@
         "hors_cli": 8,
         "hors_collab": 13,
         "hors_i": 5,
+        "hors_interpolation": 2,
         "hors_k": 2,
         "hors_lottie": 2,
         "hors_medias": 3,
@@ -78,8 +80,8 @@
         "hors_wave12": 8,
         "hors_workspace": 2
       },
-      "plafond_dur": 167,
-      "total_max_possible": 167,
+      "plafond_dur": 169,
+      "total_max_possible": 169,
       "zones": {
         "ad": 12,
         "base": 38,
@@ -88,7 +90,7 @@
         "normalisation": 1
       }
     },
-    "tools_exposed": 167
+    "tools_exposed": 169
   },
   "deployment": {
     "auth": "page d'auth Quantum unique (un compte, un consentement)",
@@ -120,7 +122,7 @@
     "yourcut_not_linked": "aucun backend local lié : le dire, proposer l'appairage, rien inventer"
   },
   "excluded_not_exposed": [],
-  "manifest_sha256": "sha256:055ba6c830bf3d55f76cdec7cf18ab0698d414f0e03df529200cfcf507495c09",
+  "manifest_sha256": "sha256:08f4948b54a80e3aeda1f2ce5d7423420c6a2b1443ffe0fc9e5abac76eed0650",
   "manifest_version": "1.0.0",
   "scopes": {
     "quantum:full": {
@@ -798,7 +800,7 @@
       },
       "approval": "enhanced",
       "description_fr": "Ajoute un clip/élément au Montage central du projet unifié, depuis n'importe quel mode. Approbation renforcée sur l'appareil.",
-      "input_schema_sha256": "sha256:775a5cc9f6ae7b0c0ab381e2184e030964ccb1d6ea6fa64969f0c363a9b6dc8c",
+      "input_schema_sha256": "sha256:dbf06d6011382621874e4ac605f698c03b9dae5e2f5de1c1c3b5557119eb7dc0",
       "name": "yourcut.clip_create",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -912,7 +914,7 @@
       },
       "approval": "enhanced",
       "description_fr": "Modifie un clip du Montage central du projet unifié (titre, texte, début, durée, piste, paramètres). Approbation renforcée sur l'appareil.",
-      "input_schema_sha256": "sha256:9511f79fbda0a76ce20b5524a9178683354a438a05260c5df621443894307b36",
+      "input_schema_sha256": "sha256:597a63516529a801d9b589977179d63d5541ec67b5f8b625262757790b795141",
       "name": "yourcut.clip_update",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1158,8 +1160,8 @@
         "readOnlyHint": false
       },
       "approval": "plan",
-      "description_fr": "Étalonnage couleur d'un clip (effet color créé ou remplacé en lot atomique). Sans paramètre fin : intensity 0..1 legacy (saturation 1+intensity, contraste couplé). Avec paramètres fins (brightness/contrast -1..1, saturation_amount 0..3, temperature -1 froid..+1 chaud, tint -1 vert..+1 magenta, gamma 0,1..3, vibrance -1..1 saturation sélective, shadows/midtones/highlights -1..1 tons foncés/moyens/clairs, roues chromatiques wheel_shadows/midtones/highlights_red/green/blue -1..1, correction secondaire selective_range (enum fermé reds/yellows/greens/cyans/blues/magentas/whites/neutrals/blacks) + selective_cyan/magenta/yellow/black -1..1, sélection par couleur HSL hsl_range (enum fermé reds/yellows/greens/cyans/blues/magentas) + hsl_hue_shift/hsl_saturation_shift/hsl_intensity_shift -1..1 dans la sélection seule, isolation isolate_range (même enum, autres familles désaturées), plage de luminance luma_min/luma_max 0..1 + luma_shift -1..1 dans la plage seule, correction de peau skin_strength 0..1 + skin_warmth -1..1 (masque tons chair heuristique Cb/Cr, pas détection de visage), bruit chromatique chroma_denoise 0..1, bruit temporel temporal_denoise 0..1, netteté sélective selective_sharpen 0..1 limitée à sharpen_range, tone mapping tone_map reinhard/hable/mobius + tone_map_strength 0..1, masque colorimétrique color_mask_mode off/white_black/color_gray + color_mask_range, conversion d'espace color_space_convert off/bt601_to_bt709/bt709_to_bt2020/bt2020_to_bt709, livraison HDR hdr_delivery off/pq/hlg (zscale BT.2020 PQ/HLG, rendu timeline 8 bits déclaré, pas un master HDR 10 bits certifié), livraison SDR sdr_delivery off/from_pq/from_hlg vers BT.709, jamais HDR et SDR simultanés, simulation pellicule film_look off/warm_stock/cool_stock/noir_stock (simulation déclarée, pas une émulation de stock certifiée), grain film_grain_strength 0..1 + film_grain_mode mono/color, scintillement film_flicker_strength 0..1, fuite de lumière light_leak_strength 0..1 + light_leak_side left/right/top, halation halation_strength 0..1 (halo chaud hautes lumières) et bloom cinématographique bloom_strength 0..1 (halo neutre), vignettage vignette_strength 0..1 (coins assombris), distorsion distortion_strength -1..1, aberration chromatique chromatic_aberration_strength 0..1, glow effect_glow_strength 0..1, pixelisation pixelate_strength 0..1, mosaïque mosaic_strength 0..1, flou directionnel directional_blur_strength 0..1 + directional_blur_angle_deg 0..90, flou radial radial_blur_strength 0..1, réduction du bruit vidéo video_denoise_strength 0..1, bruit numérique digital_noise_strength 0..1, flou de mouvement motion_blur_strength 0..1, lens flare lens_flare_strength 0..1, glitch glitch_strength 0..1, VHS vhs_strength 0..1, écho visuel visual_echo_strength 0..1, effets de lumière light_effects_strength 0..1, particules particles_strength 0..1, étincelles sparks_strength 0..1, pluie rain_strength 0..1, neige snow_strength 0..1, fumée smoke_strength 0..1, feu fire_strength 0..1, brouillard fog_strength 0..1, éclairs lightning_strength 0..1, ondulations ripples_strength 0..1, déformation liquide liquid_strength 0..1, rétro retro_strength 0..1, déformation de visage face_warp_strength 0..1 (renflement central, aucune détection prétendue), réflexion mirror_reflection_strength 0..1, profondeur depth_strength 0..1, caméra camera_strength 0..1, mouvement motion_effect_strength 0..1, masque circulaire mask_circle_radius 0..1 (extérieur noir), masque elliptique mask_ellipse_rx/mask_ellipse_ry 0..1 ensemble, masque polygonal mask_polygon_radius 0..1 + mask_polygon_sides 0..1 (3..12 côtés), masque Bézier approché mask_bezier_strength 0..1 (courbe fermée lisse déclarée, aucune poignée prétendue), masque animé mask_animated_strength 0..1 (rayon pulsant), masques multiples mask_multi_radius 0..1 (deux cercles union), contours progressifs mask_feather_strength 0..1, inversion de masque mask_invert_strength 0..1, pack d'effets pro effect_pack_strength 0..1 (bundle vignette/chaud/contraste déclaré), masque main levée mask_freehand_strength 0..1 (contour irrégulier déclaré), suivi de masque mask_track_strength 0..1 (centre en trajectoire), rotoscopie manuelle mask_roto_strength 0..1 (rayon par paliers), luma key luma_key_strength 0..1 (seuil luminance), canal alpha alpha_channel_strength 0..1 (vue alpha), compositing multicouche composite_multilayer_strength 0..1 (bandes de calques geq déclarées), précomposition precompose_strength 0..1 (encadré geq déclaré), compositions imbriquées nested_composition_strength 0..1 (encadrés geq emboîtés déclarés), compositing par calques layer_composite_strength 0..1 (colonnes de calques geq déclarées), fusion de vidéos video_merge_strength 0..1 (moitié inversée geq déclarée), animation d'images image_animation_strength 0..1 (fenêtre mobile geq déclarée)) : les autres restent neutres et intensity est alors ignorée. Lot wave32 : color_nodes graphe DAG sérialisé n1:brightness=0.2;n2:contrast=0.3<n1 (450, kinds brightness/contrast/saturation/gamma/temperature/tint/vibrance, entrées multiples fusionnées par moyenne déclarée), aces_pipeline off|aces_filmic|aces_cg + aces_strength (460, courbe filmique ACES approchée, pas un OCIO certifié), custom_space nom:rx,ry;gx,gy;bx,by;wx,wy;gamma (462, matrice RP177 vers sRGB au rendu). Pas de LUT timeline : yourcut.lut_apply produit un artefact à réimporter. Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
-      "input_schema_sha256": "sha256:3b11a103e2c413ec8147bb71df8bf73cb7e3b76081753a3e9ce70dfeecfe8ae7",
+      "description_fr": "Étalonnage couleur d'un clip (effet color créé ou remplacé en lot atomique). Sans paramètre fin : intensity 0..1 legacy (saturation 1+intensity, contraste couplé). Avec paramètres fins (brightness/contrast -1..1, saturation_amount 0..3, temperature -1 froid..+1 chaud, tint -1 vert..+1 magenta, gamma 0,1..3, vibrance -1..1 saturation sélective, shadows/midtones/highlights -1..1 tons foncés/moyens/clairs, roues chromatiques wheel_shadows/midtones/highlights_red/green/blue -1..1, correction secondaire selective_range (enum fermé reds/yellows/greens/cyans/blues/magentas/whites/neutrals/blacks) + selective_cyan/magenta/yellow/black -1..1, sélection par couleur HSL hsl_range (enum fermé reds/yellows/greens/cyans/blues/magentas) + hsl_hue_shift/hsl_saturation_shift/hsl_intensity_shift -1..1 dans la sélection seule, isolation isolate_range (même enum, autres familles désaturées), plage de luminance luma_min/luma_max 0..1 + luma_shift -1..1 dans la plage seule, correction de peau skin_strength 0..1 + skin_warmth -1..1 (masque tons chair heuristique Cb/Cr, pas détection de visage), bruit chromatique chroma_denoise 0..1, bruit temporel temporal_denoise 0..1, netteté sélective selective_sharpen 0..1 limitée à sharpen_range, tone mapping tone_map reinhard/hable/mobius + tone_map_strength 0..1, masque colorimétrique color_mask_mode off/white_black/color_gray + color_mask_range, conversion d'espace color_space_convert off/bt601_to_bt709/bt709_to_bt2020/bt2020_to_bt709, livraison HDR hdr_delivery off/pq/hlg (zscale BT.2020 PQ/HLG, rendu timeline 8 bits déclaré, pas un master HDR 10 bits certifié), livraison SDR sdr_delivery off/from_pq/from_hlg vers BT.709, jamais HDR et SDR simultanés, simulation pellicule film_look off/warm_stock/cool_stock/noir_stock (simulation déclarée, pas une émulation de stock certifiée), grain film_grain_strength 0..1 + film_grain_mode mono/color, scintillement film_flicker_strength 0..1, fuite de lumière light_leak_strength 0..1 + light_leak_side left/right/top, halation halation_strength 0..1 (halo chaud hautes lumières) et bloom cinématographique bloom_strength 0..1 (halo neutre), vignettage vignette_strength 0..1 (coins assombris), caméra 680-690 : panoramique camera_pan_strength -1..1, tilt camera_tilt_strength -1..1, dolly zoom dolly_zoom_strength 0..1 (approx. 2D déclarée), hyperlapse hyperlapse_strength 0..1 (saut de frames, durée raccourcie), déflou de mouvement motion_deblur_strength 0..1, simulation objectif lens_simulation_strength 0..1 + camera_lens_profile wide_24/standard_50/tele_135/anamorphic, distorsion distortion_strength -1..1, aberration chromatique chromatic_aberration_strength 0..1, glow effect_glow_strength 0..1, pixelisation pixelate_strength 0..1, mosaïque mosaic_strength 0..1, flou directionnel directional_blur_strength 0..1 + directional_blur_angle_deg 0..90, flou radial radial_blur_strength 0..1, réduction du bruit vidéo video_denoise_strength 0..1, bruit numérique digital_noise_strength 0..1, flou de mouvement motion_blur_strength 0..1, lens flare lens_flare_strength 0..1, glitch glitch_strength 0..1, VHS vhs_strength 0..1, écho visuel visual_echo_strength 0..1, effets de lumière light_effects_strength 0..1, particules particles_strength 0..1, étincelles sparks_strength 0..1, pluie rain_strength 0..1, neige snow_strength 0..1, fumée smoke_strength 0..1, feu fire_strength 0..1, brouillard fog_strength 0..1, éclairs lightning_strength 0..1, ondulations ripples_strength 0..1, déformation liquide liquid_strength 0..1, rétro retro_strength 0..1, déformation de visage face_warp_strength 0..1 (renflement central, aucune détection prétendue), réflexion mirror_reflection_strength 0..1, profondeur depth_strength 0..1, caméra camera_strength 0..1, mouvement motion_effect_strength 0..1, masque circulaire mask_circle_radius 0..1 (extérieur noir), masque elliptique mask_ellipse_rx/mask_ellipse_ry 0..1 ensemble, masque polygonal mask_polygon_radius 0..1 + mask_polygon_sides 0..1 (3..12 côtés), masque Bézier approché mask_bezier_strength 0..1 (courbe fermée lisse déclarée, aucune poignée prétendue), masque animé mask_animated_strength 0..1 (rayon pulsant), masques multiples mask_multi_radius 0..1 (deux cercles union), contours progressifs mask_feather_strength 0..1, inversion de masque mask_invert_strength 0..1, pack d'effets pro effect_pack_strength 0..1 (bundle vignette/chaud/contraste déclaré), masque main levée mask_freehand_strength 0..1 (contour irrégulier déclaré), suivi de masque mask_track_strength 0..1 (centre en trajectoire), rotoscopie manuelle mask_roto_strength 0..1 (rayon par paliers), luma key luma_key_strength 0..1 (seuil luminance), canal alpha alpha_channel_strength 0..1 (vue alpha), compositing multicouche composite_multilayer_strength 0..1 (bandes de calques geq déclarées), précomposition precompose_strength 0..1 (encadré geq déclaré), compositions imbriquées nested_composition_strength 0..1 (encadrés geq emboîtés déclarés), compositing par calques layer_composite_strength 0..1 (colonnes de calques geq déclarées), fusion de vidéos video_merge_strength 0..1 (moitié inversée geq déclarée), animation d'images image_animation_strength 0..1 (fenêtre mobile geq déclarée)) : les autres restent neutres et intensity est alors ignorée. Lot wave32 : color_nodes graphe DAG sérialisé n1:brightness=0.2;n2:contrast=0.3<n1 (450, kinds brightness/contrast/saturation/gamma/temperature/tint/vibrance, entrées multiples fusionnées par moyenne déclarée), aces_pipeline off|aces_filmic|aces_cg + aces_strength (460, courbe filmique ACES approchée, pas un OCIO certifié), custom_space nom:rx,ry;gx,gy;bx,by;wx,wy;gamma (462, matrice RP177 vers sRGB au rendu). Pas de LUT timeline : yourcut.lut_apply produit un artefact à réimporter. Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
+      "input_schema_sha256": "sha256:ec95ff8a7432c588954eafba34a1776c1b55ddbe2b0de0ac59bcf721677f756c",
       "name": "yourcut.color_update",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1273,7 +1275,7 @@
       },
       "approval": "plan",
       "description_fr": "Ajoute un effet du catalogue à un clip (effect.add). Paramètres fins valides uniquement pour le kind qui les déclare (voir effect_catalog) : combinaison invalide refusée au plan_preview, jamais appliquée. typed_preset (shake_petit/shake_moyen/punch_drop/punch_petit/velocity_u/reframe_fond_flou, voir effect_catalog.typed_presets pour l'expansion exacte à mettre dans le plan_preview) expansé en paramètres explicites ; incompatible avec preset/paramètres fins. Vague 36 : effect_order 0..999 (ordre d'empilement, absent = 500 au tri) et effect_enabled booléen (désactivé = conservé mais non rendu). 339 Animation de formes (option B, aucun nouvel outil) : effect_kind=shape_morph + shape_path_from/shape_path_to (paths bornés M/L/Z absolus, coordonnées [0,1], 3..64 sommets), shape_fill #RRGGBB, shape_easing ease_in_out/ease_in/ease_out/hold (jamais linéaire), shape_opacity 0..1 ; morph sur la durée du clip, rastérisé en overlay au rendu local. Lot wave07, kind scale_position : ancrage anchor_x/y, pivot pivot_x/y + transform_rotation_deg, déformation warp_mode/warp_strength, perspective perspective_h/v, correction perspective_correct_h/v (manuelle), 3D rotate_3d_x/y_deg, fusion blend_mode/blend_opacity (calque supérieur = copie miroir), PIP pip_scale/pip_corner/pip_margin (même clip), écran partagé split_mode/split_ratio (même clip des deux côtés). 686 lot wave44, kind stabilize_advanced : stabilisation avancée vidstab deux passes au rendu (stabilize_smoothing 0..100, stabilize_shakiness 1..10, stabilize_accuracy 1..15, stabilize_zoom_pct -10..20, stabilize_crop_mode black/keep) ; vitesse 1, effet vidéo en tête, clip ≤ 120 s, sinon refus typé au rendu. Lot wave09 compositing (aucun nouvel outil) : matte_person/matte_object (319/320 détourage clé chroma -> alpha + despill, matte_color green/blue/magenta, matte_similarity/blend/feather 0..1 ; fond uniforme requis, pas de modèle SAM ; à poser sur un clip V2+ au-dessus du fond), element_3d (333 cube/pyramid procédural en rotation, element_size/turns/x/y, element_color #RRGGBB, ombre portée ; pas d'import glTF), camera_track (334 seed_x/y/w/h template suivi, marqueur épinglé au point ; translation mesurée, pas de solve 3D), precompose (322/323 group_opacity du groupe precomp_id aplati), layer_blend (329 blend_mode normal/screen/multiply/overlay/addition + blend_opacity, clip V2+ fusionné à la base). Lot wave2 x04 (aucun nouvel outil) : rolling_shutter_repair (224, rs_skew_px -64..64 inclinaison haut-bas redressée par décalage par ligne), lens_distortion_correct (225, lens_k1/k2 -0,5..0,5, lens_cx/cy), lens_profile_correct (226, lens_profile wide_action/smartphone_wide/standard_zoom_wide/tele_mild profils génériques intégrés, pas de base constructeur, lens_profile_strength), lens_defisheye (227, fisheye_strength 0..1 modèle radial inverse), subject_reposition (232, seed_x/y/w/h boîte sujet fournie ou subject_detect_auto détection simple locale sur fond quasi uniforme + reposition_zoom 1..3, crop recentré), rolling_shutter_repair rs_estimate_auto estime l'inclinaison localement (224). Lot wave2 z12 (aucun nouvel outil) : depth_blur (243 flou de profondeur, depth_asset_id asset image du bundle portant la carte de profondeur requis, depth_focus/depth_range/depth_max_sigma, flou variable par niveaux gblur masqués par la carte ; carte fournie, aucune estimation de profondeur IA prétendue). Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
-      "input_schema_sha256": "sha256:030001a31e7ce1b24d9d0330278ac2db5bc59d5c4c3696ffcb31448ed7caabeb",
+      "input_schema_sha256": "sha256:ec0818c3e766ac88a4bc2903a63c641354a0d0c70d21d2926fdcae5dfd0cee33",
       "name": "yourcut.effect_add",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1311,7 +1313,7 @@
       },
       "approval": "plan",
       "description_fr": "Modifie un effet existant (paramètres fins valides uniquement pour le kind qui les déclare, voir effect_catalog ; typed_preset comme effect_add, expansion exacte dans effect_catalog.typed_presets ; lot atomique effect.remove + effect.add du même effect_id ; le plan_preview doit porter ces deux opérations). Vague 36 : effect_order 0..999 et effect_enabled booléen (absents = valeurs existantes conservées). Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
-      "input_schema_sha256": "sha256:030001a31e7ce1b24d9d0330278ac2db5bc59d5c4c3696ffcb31448ed7caabeb",
+      "input_schema_sha256": "sha256:ec0818c3e766ac88a4bc2903a63c641354a0d0c70d21d2926fdcae5dfd0cee33",
       "name": "yourcut.effect_update",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1421,6 +1423,25 @@
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "approval": "enhanced",
+      "description_fr": "649 : interpolation d'images — convertit un asset vidéo du projet vers target_fps (supérieur au fps source mesuré, ratio <= 8, durée <= 120 s) par interpolation de mouvement optical_flow (défaut) ou frame_blending ; ai_model (RIFE) non provisionné, refusé typé. MP4 publié dans le bundle, fps/images/durée mesurés par ffprobe, audio copié tel quel. Approbation renforcée.",
+      "input_schema_sha256": "sha256:52740acf74de9928474e7d2eac4b86997867795d235a4b668c60e4d74bd7f897",
+      "name": "yourcut.frame_interpolation_create",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "interpolation-wave5-649",
+        "zone": "hors_interpolation"
+      },
+      "scope": "quantum:yourcut:write"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
         "readOnlyHint": true
       },
       "approval": "none",
@@ -1470,6 +1491,25 @@
         "statut": "branche",
         "vague": "base",
         "zone": "base"
+      },
+      "scope": "quantum:yourcut:write"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "approval": "enhanced",
+      "description_fr": "650 : génération d'images intermédiaires — génère count (1..240) images PNG aux timestamps régulièrement répartis entre start_ms et end_ms de l'asset vidéo, par optical_flow (défaut) ou frame_blending ; ai_model (RIFE) non provisionné, refusé typé. Images publiées dans le bundle avec sha256 et timestamp par image. Approbation renforcée.",
+      "input_schema_sha256": "sha256:8e0588825bb11968ab07f529e035dfcb6eb4bec84f8ec5484345ea5081f13df8",
+      "name": "yourcut.inbetween_frame_generate",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "interpolation-wave5-649",
+        "zone": "hors_interpolation"
       },
       "scope": "quantum:yourcut:write"
     },
@@ -1767,7 +1807,7 @@
       },
       "approval": "enhanced",
       "description_fr": "Organise un média du projet : dossier, collections, étiquettes, favori, note, étoiles (0 à 5), ordre personnalisé, métadonnées de production (titre, client, réalisateur, date/lieu de tournage, droits) et éditoriales (scène, plan, prise, description, log note, mots-clés), et lien vers un média haute résolution (hires_asset_id, palier hires relu par asset_proxy_status, bascule asset_proxy_toggle mode=hires). Seuls les champs fournis changent ; folder/collections/tags/note à vide effacent, un champ métadonnée vide efface ce champ. Relu par yourcut.asset_list (metadata_query) et asset_probe. Écriture approuvée. Gère les médias du projet (écriture approuvée renforcée). action=organize (défaut) : dossier, collections, étiquettes, favori, note, étoiles (0 à 5), ordre personnalisé d'un média (asset_id requis), relu par yourcut.asset_list. action=audio_playback : lecture audio directe d'un média (asset_id, start_ms, duration_ms) — segment décodé en WAV PCM 48 kHz stéréo dans previews/playback/<playback_id>.wav du bundle, prêt à jouer par l'interface ; la source suit proxy_mode (proxy si frais/en ligne, sinon original + raison), l'export reste toujours original. action=temp_cleanup : supprime les fichiers temporaires confinés du bundle (tmp/temp/.tmp, previews/tmp, *.tmp à la racine) plus vieux que older_than_days ; jamais media/, proxies/ ni yourcut.json. action=collect : copie tous les médias (exclude_unused, include_proxies) dans collected/<label>/ + manifest.json vérifié par hash. action=consolidate : copie les seuls médias utilisés, dédupliqués par hash, dans consolidated/<label>/ + manifeste avec handles_ms par clip (fichiers entiers, pas de trim/transcode). Aucun chemin libre en entrée/sortie. Avec production : modèles de projet (genre + genre_options), journal de tournage, script Fountain dépouillé, prises, archive vérifiée par empreinte, supports/bandes, LUT de monitoring jamais gravée, pistes audio internationales, variantes censurées/non censurées, état immersif 360/VR/stéréo/audio spatial — persisté dans le bundle, relu par yourcut.timeline_analyze production. Ou import/export d'un pack graphique (graphic_pack, sans asset_id). Lot wave2-z04 id 828 action=metadata_sanitize : copie remuxée sans réencodage dans exports/metadata/ avec metadata_mode strip (aucun tag utilisateur), keep_safe (allowlist title/artist/album/comment/copyright/genre/language/description relue par ffprobe) ou write (metadata_values allowlist seulement, GPS/appareil/secret refusés avant approbation) ; tags avant/après mesurés ffprobe, original jamais modifié. Lot 39 stockage/production (action=share_set, library_create/add/sync, volume_create/assign, auto_move, relocalise, location_history, qa_correction_apply/revert, time_log, dam_sync, production_sync, external_library_sync, project_mgmt_sync 1311, collab_sync 1312) : synchronisations locales confinées sans réseau. Lot wave2-x12 cache (978-982) : action=cache_policy (mode smart/auto/manual + budget_bytes persistés), cache_pin (épingler/désépingler un fichier cache confiné), cache_clean (nettoyage seulement sur plan_hash exact relu via timeline_analyze cache, déplacé en corbeille confinée), cache_restore (annuler par trash_id). Lecture/plan via yourcut.timeline_analyze cache={mode,budget_bytes}.",
-      "input_schema_sha256": "sha256:035d0db636f6111d5cbf1a4dbf7ae26ff8a5b882d2a493a47e63cad64ea33a5a",
+      "input_schema_sha256": "sha256:83b98013ad9cdeeea14094f875b399f3ce6c1db16fa45b268576e74bb7b37fc9",
       "name": "yourcut.media_organize",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1805,7 +1845,7 @@
       },
       "approval": "enhanced",
       "description_fr": "Change le mode actif du projet unifié 7 modes (même action que le bouton rond flottant) et/ou applique une opération d'interface ui (lot wave50-22, ids 1026-1028 thèmes/couleurs, 1032 onglet, 1033 recherche globale, 1039 raccourcis, 1040 infobulles, 1041 tutoriel, 1042 prise en main, 1043 guide, 1045 favori, 1046 panneau repliable, 1047 zoom, 1048 audit tactile, 1049 ordre de focus clavier, 1051 disposition sauvegardée ; lot wave50-28 ids 1052/1054/1056/1058/1060/1066-1068/1070/1078/1079/1081/1082/1085-1087/1089/1090/1092-1096 sécurité/accessibilité/plateformes via ui ; état persisté dans le projet unifié, relu par yourcut.project_unified_get) ; et/ou layout compact/professionnel et profil d'utilisation (profile_id/profile_name). Approbation renforcée sur l'appareil.",
-      "input_schema_sha256": "sha256:fb694675569ce9bdaadd0db01986d9dd591a00305b96eaed52f1cb2a7178694f",
+      "input_schema_sha256": "sha256:a3775a6f5126deb30b85db0f7da3bfc93104453a64b1269699781255ed360c67",
       "name": "yourcut.mode_set",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -1881,7 +1921,7 @@
       },
       "approval": "none",
       "description_fr": "Prépare un plan d'écriture réel (diff + hash d'approbation) et dépose la demande d'approbation locale (effet de bord : chaque appel crée un nouveau plan). summary_fr est hors hash, non approuvé. L'utilisateur approuve hors MCP, puis l'outil d'écriture est appelé avec le même lot d'opérations.",
-      "input_schema_sha256": "sha256:6b95ae9be95d50dc612cc2978c78e30ec699f6421c66d41248334efc14a4b443",
+      "input_schema_sha256": "sha256:495650cebb463e6933a33e00b4a29a7c4104184519b50865feeef068512e136b",
       "name": "yourcut.plan_preview",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -2773,8 +2813,8 @@
         "readOnlyHint": true
       },
       "approval": "none",
-      "description_fr": "Liste les liens de partage du projet (sans les jetons).",
-      "input_schema_sha256": "sha256:67d3ff2bb64aa2e95cb7745de02c7a09754211113c6702c3aea4b0108f02d653",
+      "description_fr": "Liste les liens de partage du projet (sans les jetons), avec statut mesuré active|expired|revoked et remaining_seconds (1076 contrôle des liens, 1077 expiration). Avec share_id + token : verdict de contrôle d'accès {allowed, reason: ok|expired|revoked|token_mismatch|not_found, role} — le jeton présenté n'est ni stocké ni journalisé, seul son hash est comparé. Partage local seulement : aucune URL publique.",
+      "input_schema_sha256": "sha256:8e040e82e059d39ce399edc9751b8f14edc12b9efe30f0cd0842c977be6046fb",
       "name": "yourcut.share_link_list",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -2907,7 +2947,7 @@
       },
       "approval": "none",
       "description_fr": "Ouvre un template unifié dans son mode avec texte/paramètres modifiés et renvoie le brouillon, sans rien enregistrer (yourcut.template_montage_create ajoute le résultat au Montage). Lecture seule.",
-      "input_schema_sha256": "sha256:ddb2648fd407d87d0fe39df432648e854efd302801144f0ce672b4b2a1af5c89",
+      "input_schema_sha256": "sha256:d02ead38680ade50972d970ae8f5edb8fc01b39b1b8c450021244bcb940303f2",
       "name": "yourcut.template_apply",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -2945,7 +2985,7 @@
       },
       "approval": "enhanced",
       "description_fr": "Applique un template unifié intégré/personnalisé (texte/paramètres modifiables) et ajoute le résultat comme clip éditable au Montage central ; ou crée/modifie un template personnalisé persisté/versionné via custom_template (726/727, partage local par fichier 728 share_export/share_import sans compte/réseau, add_to_montage optionnel) ; un modèle de séquence seq-* instancie tous ses clips à la suite. Approbation renforcée sur l'appareil.",
-      "input_schema_sha256": "sha256:92f30e2411106a49db8782ecd07902441e82ef732007e3fb5b8f576758c0587f",
+      "input_schema_sha256": "sha256:8fb5297ea21b22101c565ba7e94852b3c3a6df70a5aa489fbef246c0f12bbffd",
       "name": "yourcut.template_montage_create",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -3135,7 +3175,7 @@
       },
       "approval": "plan",
       "description_fr": "Applique un lot atomique d'opérations de timeline (un seul pas d'undo). Vague 36 : effect.reorder (effect_order 0..999), effect.set_enabled (effect_enabled booléen), effect.preset_save (preset_id + effect_id, copie dans le projet) et effect.preset_apply (preset_id + effect_id + clip_id ; plusieurs applies dans un lot = application multi-clips atomique). Lot wave32 (599) : clip.add clip_role=cutaway + cutaway_of=<clip principal> sur piste supérieure = plan de coupe (image remplacée sur l'intervalle, audio principal conservé au rendu). Lot wave09 compositing réel : clip.add sur V2/V3… superposé à V1 = calque composité au rendu (321/328, opacity = alpha du calque, scale_position = PiP transparent, chroma_key/matte_* = alpha) ; clip.add precomp_id (+ precomp_parent_id) = précomposition aplatie/imbriquée (322/323, profondeur ≤ 4, cycle refusé). Lot timeline 2026-12-27 : clip.duplicate (défaut adjacent = répétition, effets copiés), timeline.close_gaps, timeline.set_magnetic + clip.snap (seuil 1-5000 ms, bords/marqueurs/tête/in-out), track.set_state (locked = garde d'opération, enabled=false/hidden = exclu du rendu), clip.link/unlink/synchronize (déplacement/trim du partenaire lié), marker.set/remove (color/kind note|chapter|sync/comment), timeline.set_in_out, timeline.set_playhead/step_playhead, timeline.set_loop (reboucle la tête), timeline.select + timeline.move_selected, clip.set_reverse (reverse/areverse au rendu). Lot wave2-x02 : effect_track.add (122) / adjustment_track.add (123, kinds de réglage) / mask_track.set (124, cercle) / composition_track.set (125, opacité de la piste cible) posés sur une plage et consommés au rendu sur les clips recouverts (découpe aux bornes) ; sequence.create/set_settings/add_clip/nest (130-133, résolutions et fps propres, anti-cycle), timeline.flatten_nested (129), timeline.drop_place (134, snap grille + anti-chevauchement). Relisible via timeline_get (tracks_state/markers/timeline_settings/selected_clip_ids/sequences). Exige un plan approuvé par l'utilisateur (plan_preview avec les mêmes opérations, approbation hors MCP), puis plan_id/plan_hash/expected_revision/idempotency_key.",
-      "input_schema_sha256": "sha256:6d7cb1be7c65723a47ac0d44ceb59fa80d20f185db670522e8fa3d3d6df94427",
+      "input_schema_sha256": "sha256:ab554fcef0cf5a76c49417dfa75e9b03ae15e54dff8c99622097978fb87d77c1",
       "name": "yourcut.timeline_apply_operations",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {

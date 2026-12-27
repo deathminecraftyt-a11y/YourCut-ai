@@ -703,6 +703,9 @@ def run_motion_action(clean: Mapping[str, Any], work: Path,
             **base, "frames": len(images), "fps": clean["fps"],
             "preview_width": pw, "preview_height": ph,
             "budget": clean["budget"], "scale": scale,
+            "full_resolution": scale == 1.0,
+            "preview_mode": ("pleine_resolution_cpu"
+                             if scale == 1.0 else "proxy_cpu"),
             "render_ms_total": round(elapsed_ms, 2),
             "ms_per_frame": round(ms_per_frame, 3),
             "achieved_fps": round(1000.0 / ms_per_frame, 1)

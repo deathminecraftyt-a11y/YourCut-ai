@@ -3,9 +3,9 @@
   "generated_from": "yourcut/registry/features.json",
   "updated": "2026-12-27",
   "counts": {
-    "features": 132,
-    "mcp_tools_wired": 46,
-    "cli_commands": 127
+    "features": 139,
+    "mcp_tools_wired": 48,
+    "cli_commands": 134
   },
   "commands": [
     {
@@ -1124,7 +1124,19 @@
             "cache_pin",
             "cache_clean",
             "cache_restore",
-            "optimize_sequence"
+            "optimize_sequence",
+            "archive_open",
+            "archive_restore",
+            "archive_compress",
+            "media_lifecycle",
+            "libraries_manage",
+            "backup_incremental",
+            "backup_differential",
+            "backup_restore_selective",
+            "project_migrate",
+            "project_transfer",
+            "collect_dependencies",
+            "aaf_conform"
           ]
         },
         {
@@ -1440,6 +1452,88 @@
         },
         {
           "name": "trash_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "archive_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "backup_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "aaf_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "asset_ids",
+          "type": "array",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "paths",
+          "type": "array",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "conflict_policy",
+          "type": "string",
+          "required": false,
+          "default": "refuse",
+          "values": [
+            "refuse",
+            "rename"
+          ]
+        },
+        {
+          "name": "retention_days",
+          "type": "integer",
+          "required": false,
+          "default": 30
+        },
+        {
+          "name": "archive_after_days",
+          "type": "integer",
+          "required": false,
+          "default": 90
+        },
+        {
+          "name": "purge_after_days",
+          "type": "integer",
+          "required": false,
+          "default": 365
+        },
+        {
+          "name": "purge",
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "operation",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "list",
+            "share",
+            "export",
+            "import"
+          ]
+        },
+        {
+          "name": "target_library_id",
           "type": "string",
           "required": false,
           "default": null
@@ -1855,7 +1949,19 @@
             "cache_pin",
             "cache_clean",
             "cache_restore",
-            "optimize_sequence"
+            "optimize_sequence",
+            "archive_open",
+            "archive_restore",
+            "archive_compress",
+            "media_lifecycle",
+            "libraries_manage",
+            "backup_incremental",
+            "backup_differential",
+            "backup_restore_selective",
+            "project_migrate",
+            "project_transfer",
+            "collect_dependencies",
+            "aaf_conform"
           ]
         }
       ],
@@ -6905,6 +7011,455 @@
         "lottie-json",
         "dotlottie"
       ]
+    },
+    {
+      "id": "yc.wave5.interp649.frame_interpolation_649",
+      "mode": "montage",
+      "description_fr": "Lot wave5 interp649 (2026-12-27), ID 649 interpolation d'images : yourcut.frame_interpolation_create convertit un asset vidéo du bundle vers target_fps supérieur au fps source mesuré (ratio <= 8, durée <= 120 s) par optical_flow (ffmpeg minterpolate mci/aobmc/bidir, défaut) ou frame_blending (ffmpeg framerate) ; ai_model/RIFE non provisionné refusé typé engine_unavailable avant approbation, jamais simulé. MP4 publié dans renders/, fps/images/durée mesurés ffprobe, audio copié tel quel, source sha256 vérifiée à l'exécution. Limites : moteur ffmpeg local, pas l'optical flow FilmCraft Rust (non exposé CLI), pas de modèle IA ; non testé tablette/appareil réel.",
+      "cli_command": "yourcut frame interpolation_create --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.frame_interpolation_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "target_fps",
+          "type": "number",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "method",
+          "type": "string",
+          "required": false,
+          "default": "optical_flow",
+          "values": [
+            "optical_flow",
+            "frame_blending",
+            "ai_model"
+          ]
+        },
+        {
+          "name": "expected_revision",
+          "type": "integer",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "approval_request_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "mp4"
+      ]
+    },
+    {
+      "id": "yc.wave5.interp649.inbetween_650",
+      "mode": "montage",
+      "description_fr": "Lot wave5 interp649 (2026-12-27), ID 650 génération d'images intermédiaires : yourcut.inbetween_frame_generate génère count (1..240) images PNG aux timestamps régulièrement répartis entre start_ms et end_ms (timestamps agent_074) par optical_flow (ffmpeg minterpolate, défaut) ou frame_blending ; ai_model/RIFE non provisionné refusé typé engine_unavailable avant approbation. Images publiées dans renders/inbetween-<hash>/ avec sha256 et timestamp par image, source sha256 vérifiée à l'exécution. Limites : moteur ffmpeg local, pas de modèle IA ; non testé tablette/appareil réel.",
+      "cli_command": "yourcut inbetween frame_generate --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.inbetween_frame_generate",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "start_ms",
+          "type": "number",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "end_ms",
+          "type": "number",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "count",
+          "type": "integer",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "method",
+          "type": "string",
+          "required": false,
+          "default": "optical_flow",
+          "values": [
+            "optical_flow",
+            "frame_blending",
+            "ai_model"
+          ]
+        },
+        {
+          "name": "expected_revision",
+          "type": "integer",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "approval_request_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "png"
+      ]
+    },
+    {
+      "id": "yc.wave5-animation359.animation_359_364",
+      "mode": "animation",
+      "description_fr": "Lot wave5 animation359 IDs MATRICE 359-364 via params.anim sur clip_create/clip_update existants (0 nouvel outil, plafond 167) : 359 animation de lumière (source ponctuelle 2D chute radiale déplacée, intensité interpolée, luminance moyenne + centroïde clair mesurés ; pas d'ombres/3D), 360 animation de profondeur (perspective 2.5D scale=f/(f+z) + parallaxe de couches mesurés ; pas de géométrie 3D/tampon de profondeur), 361 animation procédurale (sine/noise déterministe/bounce/pulse agent_042, valeurs mesurées vs formule), 362 expressions mathématiques (AST whitelist sans eval/exec, exposant constant borné, valeurs mesurées ; import/attribut/9**9**9/div0 refusés), 363 scripts d'animation (DSL déclaratif x_px/y_px/scale/opacity, table par image mesurée ; propriété hors liste refusée), 364 systèmes de particules (balistique gravité/dispersion/vie, vivantes + centroïde mesurés, déterminisme même graine ; pas de collision inter-particules/fluide). Rendu PNG mesuré persisté, preuve params.anim_proof relue. Non testé tablette/appareil réel ; IDs 359-364 promus disponible_prouvee_ia au lot wave5 animation359 (matrice 1166/1323, réserve 11, borne 1155).",
+      "cli_command": "yourcut clip create --args '{}'",
+      "cli_status": "branchee_generee_via_clip_params_types",
+      "mcp_tool": "yourcut.clip_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "anim",
+          "type": "object",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "png",
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave5-camera680.camera_680_690",
+      "mode": "montage",
+      "description_fr": "Lot Caméra 680-690 (2026-12-27, base ba6b064, copie isolée wave5/camera680, hors lots A/B/18) : 6 IDs promus 680 panoramique camera_pan_strength -1..1, 681 tilt camera_tilt_strength -1..1 (fenêtre glissante geq temporelle bornée, clamp bords déclaré), 682 dolly zoom dolly_zoom_strength 0..1 (approximation 2D déclarée centre fixe/périphérie zoomée, pas de profondeur), 685 hyperlapse hyperlapse_strength 0..1 (framestep pas 2..8 + compression temporelle, durée raccourcie ; stabilisation = 686 séparé), 687 déflou de mouvement motion_deblur_strength 0..1 (unsharp anisotrope déclaré, pas de déconvolution), 690 simulation objectif lens_simulation_strength 0..1 + camera_lens_profile wide_24/standard_50/tele_135/anamorphic (distorsion+vignette+aberration composées, profils originaux). 683/684/686/688/689 déjà prouvés avant, aucun double compte. Via yourcut.color_update existant, 0 nouvel outil (167 inchangé). Parité 1160 -> 1166/1323, réserve 11 inchangée, borne 1155. Non testé tablette/appareil réel, non poussé.",
+      "cli_command": "yourcut color update --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.color_update",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "camera_pan_strength",
+          "type": "number",
+          "required": false,
+          "default": 0.0,
+          "values": [
+            -1,
+            1
+          ]
+        },
+        {
+          "name": "camera_tilt_strength",
+          "type": "number",
+          "required": false,
+          "default": 0.0,
+          "values": [
+            -1,
+            1
+          ]
+        },
+        {
+          "name": "dolly_zoom_strength",
+          "type": "number",
+          "required": false,
+          "default": 0.0,
+          "values": [
+            0,
+            1
+          ]
+        },
+        {
+          "name": "hyperlapse_strength",
+          "type": "number",
+          "required": false,
+          "default": 0.0,
+          "values": [
+            0,
+            1
+          ]
+        },
+        {
+          "name": "motion_deblur_strength",
+          "type": "number",
+          "required": false,
+          "default": 0.0,
+          "values": [
+            0,
+            1
+          ]
+        },
+        {
+          "name": "lens_simulation_strength",
+          "type": "number",
+          "required": false,
+          "default": 0.0,
+          "values": [
+            0,
+            1
+          ]
+        },
+        {
+          "name": "camera_lens_profile",
+          "type": "string",
+          "required": false,
+          "default": "standard_50",
+          "values": [
+            "wide_24",
+            "standard_50",
+            "tele_135",
+            "anamorphic"
+          ]
+        }
+      ],
+      "export": [
+        "mp4"
+      ]
+    },
+    {
+      "id": "yc.wave5-access1071.securite_accessibilite",
+      "mode": "montage",
+      "description_fr": "Lot wave5 access1071 (2026-12-27, base ba6b064, IDs 1071-1084, 0 nouvel outil, 167 inchangé) : politique fallback A/B NON choisie, gain compté +0 par défaut sûr, aucun ID promu dans la matrice, statuts inchangés. Nouveau : 1071 gestion des secrets par références seulement via mode_set ui secret_reference_set/list/rotate/revoke (vault://, env:NOM, keyring:// ; valeur brute refusée, rotation versionnée, révocation définitive, audit chaîné ; aucun vault/keyring OS contacté, aucune valeur stockée) ; 1076/1077 contrôle et expiration des liens partagés locaux via share_link_list étendu (statut active/expired/revoked + remaining_seconds mesurés, verdict jeton allowed/reason/role, hash seul comparé en temps constant ; public_url=null, sent=false, aucun serveur de partage) ; 1080 registre de droits par asset via asset_rights_set/check (licences own/cc0/cc-by/cc-by-sa/cc-by-nc/cc-by-nc-sa/royalty_free/editorial_only/unknown, attribution générée, droits inconnus refusés par défaut, aucun avis juridique) ; 1083 contraste élevé via contrast_check (ratios WCAG AA/AAA mesurés par paire) + high_contrast_set persisté, palette >= 7:1, CSS prefers-contrast/forced-colors/data-contrast=high ; 1084 taille de texte via text_scale_set persisté 0,85..2,0 (base 16px, variable CSS --yc-text-scale, choix web mémorisé). Re-prouvé par appel MCP réel + mesure : 1072 exécutable MZ déguisé .mp4 refusé, 1073 extension .mp4 contenu texte refusé, 1074 import PNG vérifié hash sha256, 1075 isolation (asset absent de l'autre projet), 1078 octroi révoqué refusé, 1079 média privé owner_only sans URL, 1081 audit clavier tabindex positif détecté, 1082 audit lecteur d'écran mesuré sur le vrai yourcut/web/index.html (113 contrôles, 0 sans nom accessible selon aria-label/label for/label englobant, boutons/liens supposés textuels ; real_screen_reader_tested=false). Limites : aucun navigateur/appareil/lecteur d'écran réel, aucun vault ni lien public ; non testé tablette, production MCP mirror non déployée.",
+      "cli_command": "yourcut mode set --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.mode_set",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "ui",
+          "type": "object",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "now_epoch",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "share_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "token",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "expires_in_days",
+          "type": "integer",
+          "required": false,
+          "default": 30
+        }
+      ],
+      "export": [
+        "json"
+      ]
+    },
+    {
+      "id": "yc.wave5-deg360.immersive_1174_1190",
+      "mode": "vfx",
+      "description_fr": "Lot wave5 deg360 (2026-12-27, base ba6b064, IDs 1174-1190, 0 nouvel outil, 167 inchangé) : production.immersive360_execute sur yourcut.media_organize existant exécute pour de vrai via ffmpeg v360/stereo3d/drawtext/overlay/pan + traitement stdlib, fichier confiné au bundle + mesures décodées dans production.immersive360_result. 1174 stitch_correct (offsets yaw/pitch appliqués, centroïde mesuré), 1175 stitch (2 fisheye ou dual-fisheye -> équirect v360), 1176 seam_correct (fondu wrap mesuré seam_diff avant/après), 1177 stabilize (contre-rotation depuis gyro_samples fournis, écart-type centroïde avant/après), 1178 recenter, 1179 orientation vue plate, 1180 camera_keyframes interpolées, 1181 title360 drawtext équirect, 1182 effect360 blur wrap-aware (couture non aggravée, netteté mesurée), 1183 overlay360, 1184 spatial_audio pan equal-power (pas HRTF), 1185 ambisonic FOA ACN/SN3D 4 canaux WAV, 1186 stereo SBS, 1187 video3d anaglyphe stereo3d, 1188 stereo_depth convergence mesurée, 1189 vr_export équirect 2:1 + sidecar GSpherical XML, 1190 vr_preview plate + page WebXR headset_connected=false NON promu (aucun casque réel). Promotions matrice +5 (1174,1175,1176,1177,1182) : 1160 -> 1165/1323, réserve 11, borne 1154. Non testé tablette/casque/caméra 360 réelle, production MCP mirror non déployée.",
+      "cli_command": "yourcut media organize --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.media_organize",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "production",
+          "type": "object",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "mp4",
+        "wav",
+        "xml",
+        "html"
+      ]
+    },
+    {
+      "id": "yc.wave5.archives1207_aaf1136_preview384",
+      "mode": "montage",
+      "description_fr": "Lot wave5 archives (2026-12-27, copie isolée base ba6b064, NON poussée, IDs 1207-1224 + 384 + 1136, 0 nouvel outil, 167 inchangé) : promotions +10 (384 borné pleine résolution CPU mesurée, 1207 réouverture archive confinée hash anti zip-slip, 1208 restauration médias conflit refuse/rename, 1209 compression deflate/store manifeste hash, 1214 cycle de vie rétention/archive/purge corbeille confinée, 1218 plusieurs bibliothèques list/share, 1219 incrémentale blobs contenu, 1220 différentielle vs complète, 1221 restauration sélective, 1224 collecte dépendances dédupliquée manifeste) via yourcut.media_organize actions + template_render_create motion_action realtime_preview budget=full. NON promus : 1222 project_migrate et 1223 project_transfer (orphelins, décision non choisie, matrix_promotable=false, même machine), 1136 aaf_conform (parse CFB/OLE2 + médias embarqués + plan relink, aucun AAF Avid/Premiere réel, Edit Protocol non interprété). 1210-1213/1215-1217 déjà prouvés inchangés. Matrice 1160 -> 1170/1323, réserve 11, borne 1159, registre 133. Non testé tablette/appareil réel ; production MCP mirror non déployée.",
+      "cli_command": "yourcut media organize --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.media_organize",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "action",
+          "type": "string",
+          "required": false,
+          "default": "organize",
+          "values": [
+            "archive_open",
+            "archive_restore",
+            "archive_compress",
+            "media_lifecycle",
+            "libraries_manage",
+            "backup_incremental",
+            "backup_differential",
+            "backup_restore_selective",
+            "project_migrate",
+            "project_transfer",
+            "collect_dependencies",
+            "aaf_conform"
+          ]
+        },
+        {
+          "name": "archive_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "backup_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "aaf_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "asset_ids",
+          "type": "array",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "paths",
+          "type": "array",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "conflict_policy",
+          "type": "string",
+          "required": false,
+          "default": "refuse",
+          "values": [
+            "refuse",
+            "rename"
+          ]
+        },
+        {
+          "name": "retention_days",
+          "type": "integer",
+          "required": false,
+          "default": 30
+        },
+        {
+          "name": "archive_after_days",
+          "type": "integer",
+          "required": false,
+          "default": 90
+        },
+        {
+          "name": "purge_after_days",
+          "type": "integer",
+          "required": false,
+          "default": 365
+        },
+        {
+          "name": "purge",
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "operation",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "list",
+            "share",
+            "export",
+            "import"
+          ]
+        },
+        {
+          "name": "target_library_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": {
+        "formats": [
+          "zip archive manifeste hash",
+          "collected-deps manifeste",
+          "backup blobs contenu"
+        ],
+        "note_fr": "Exports confinés au bundle, aucun envoi externe."
+      }
     }
   ]
 }

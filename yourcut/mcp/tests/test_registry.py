@@ -35,7 +35,7 @@ class RegistreTest(unittest.TestCase):
         # publish_* (paquet local + refus sans connecteur, aucune
         # publication réelle) ; transition/keyframe branchés en base
         # (35 base, 3 déclarés historiques voice/render/export).
-        self.assertEqual(c["branche_reel"], 167)  # 129 + 8 lot 12  # 117 + 10 modes unifiés 2026-12-26  # + 5 hors I + 6 SoundCraft + 2 texte + 3 proxy (L15) + 2 multicam (L16) + 2 Lottie (L18)
+        self.assertEqual(c["branche_reel"], 169)  # 129 + 8 lot 12  # 117 + 10 modes unifiés 2026-12-26  # + 5 hors I + 6 SoundCraft + 2 texte + 3 proxy (L15) + 2 multicam (L16) + 2 Lottie (L18)
         self.assertEqual(c["branche_base"], 38)
         self.assertEqual(c["branche_canonique"], 34)
         self.assertEqual(c["declare_non_branche"], 0)
@@ -52,13 +52,13 @@ class RegistreTest(unittest.TestCase):
 
     def test_hors_coeur_jamais_dans_les_72(self):
         hors = [e for e in ENTREES if not e.coeur]
-        self.assertEqual(len(hors), 95)  # 57 + 8 lot 12  # 55 + 2 hors_medias 2026-12-27  # I5 + K2 + système2 + collab13 + audio6 + texte2 + proxy3 (L15) + multicam2 (L16) + lottie2 (L18)
+        self.assertEqual(len(hors), 97)  # +2 interpolation wave5 interp649  # 57 + 8 lot 12  # 55 + 2 hors_medias 2026-12-27  # I5 + K2 + système2 + collab13 + audio6 + texte2 + proxy3 (L15) + multicam2 (L16) + lottie2 (L18)
         # Budget I plein (5/5) branché hors cœur : music + 3 QA
         # P0-3 + asset_scene_list P2-9.
         # Tous les hors-cœur sont branchés depuis l'audit MCP
         # 2026-12-26, +2 médias/timeline 2026-12-27 (57).
         registered = [e.nom for e in hors if e.registered]
-        self.assertEqual(len(registered), 95)  # +38 vague50
+        self.assertEqual(len(registered), 97)  # +38 vague50 +2 interp649
         for nom in ("music_analyze", "collab_member_list",
                     "marketplace_item_list", "plugin_list",
                     "system_capability_list",
@@ -291,10 +291,12 @@ class MatriceStricteTest(unittest.TestCase):
         # lots timeline/audio-export ; union sans double compte
         # 635 + 343 = 978, JSON agents resynchronisés,
         # recompter_matrice.py = 0.
-        self.assertEqual(rapport["compteur"]["prouvees_ia"], 978)
+        # Lot wave5 interp649 (2026-12-27) : +2 (978 -> 980 ; IDs 649/650
+        # interpolation réelle ffmpeg, JSON agent-074 resynchronisé).
+        self.assertEqual(rapport["compteur"]["prouvees_ia"], 980)
         self.assertEqual(rapport["compteur"]["matrice_statuts"], {
-            "a_creer": 70, "codee_non_prouvee": 154,
-            "disponible_prouvee_ia": 978,
+            "a_creer": 70, "codee_non_prouvee": 152,
+            "disponible_prouvee_ia": 980,
             "materiel_cloud_licence": 52, "moteur_separe": 69})
 
     def test_prouvees_ids_exactes(self):
@@ -344,7 +346,7 @@ class MatriceStricteTest(unittest.TestCase):
                                585, 586, 587, 588, 589, 590, 591, 592, 593, 599, 602, 603,
                                604, 605, 607, 610, 611, 612, 613, 614, 615, 616, 617, 618,
                                619, 620, 621, 622, 623, 628, 630, 631, 632, 633, 634, 635,
-                               636, 637, 638, 639, 646, 651, 652, 654, 655, 656, 657, 658,
+                               636, 637, 638, 639, 646, 649, 650, 651, 652, 654, 655, 656, 657, 658,
                                666, 667, 668, 670, 671, 675, 676, 683, 684, 686, 688, 689,
                                691, 692, 693, 694, 695, 696, 697, 698, 699, 700, 701, 702,
                                703, 704, 705, 706, 707, 708, 709, 710, 711, 712, 713, 714,

@@ -53,7 +53,7 @@ class RegistryCoherenceTest(unittest.TestCase):
         ids = [f["id"] for f in self.features]
         self.assertEqual(len(ids), len(set(ids)),
                          "ids dupliqués au registre")
-        self.assertEqual(len(ids), 132)  # 131 intégration lot08 + wave3-lot19 intégrations/Lottie/réserve (2026-12-27)
+        self.assertEqual(len(ids), 139)  # wave5 intégration (2026-12-27)
 
     def test_champs_obligatoires_et_statuts(self):
         for f in self.features:
@@ -138,7 +138,10 @@ class RegistryCoherenceTest(unittest.TestCase):
             # publish_list existant (0 nouvel outil).
             "yourcut.publish_list",
             "yourcut.system_capability_list",
-            "yourcut.thumbnail_generate"})
+            "yourcut.thumbnail_generate",
+            # Lot wave5 interp649 : interpolation 649/650 prouvée.
+            "yourcut.frame_interpolation_create",
+            "yourcut.inbetween_frame_generate"})
 
     def test_commandes_web_enregistrees(self):
         core = REPO / "yourcut" / "web" / "core.js"
@@ -259,6 +262,7 @@ class RegistryCoherenceTest(unittest.TestCase):
                     _server.TIMELINE_SYNC_TOOL_SPECS,
                     _server.TRANSCRIPT_TOOL_SPECS,
                     _server.SCENE3D_TOOL_SPECS,
+                    _server.INTERPOLATION_TOOL_SPECS,
                     _server.CANONICAL_TOOL_SPECS)
                     for s in groupe}
                 toutes.update(specs)
@@ -297,6 +301,7 @@ class RegistryCoherenceTest(unittest.TestCase):
                     _server.TIMELINE_SYNC_TOOL_SPECS,
                     _server.TRANSCRIPT_TOOL_SPECS,
                     _server.SCENE3D_TOOL_SPECS,
+                    _server.INTERPOLATION_TOOL_SPECS,
                     _server.CANONICAL_TOOL_SPECS)
                     for s in groupe}
                 toutes.update(specs)
@@ -394,9 +399,9 @@ class RegistryCoherenceTest(unittest.TestCase):
             (REPO / "yourcut" / "registry"
              / "cli_manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifeste, construire())
-        self.assertEqual(manifeste["counts"]["features"], 132)
+        self.assertEqual(manifeste["counts"]["features"], 139)
         self.assertEqual(manifeste["counts"]["mcp_tools_wired"],
-                         46)  # wave3-lot11 : publish_list prouvé
+                         48)  # 46 wave3-lot11 + 2 interpolation 649/650
 
     def test_licences_documentees(self):
         texte = REGISTRE.read_text(encoding="utf-8")

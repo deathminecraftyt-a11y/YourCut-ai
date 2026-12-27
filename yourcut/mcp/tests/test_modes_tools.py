@@ -56,7 +56,7 @@ class ModesToolsTest(unittest.TestCase):
         tools = lst["result"]["tools"]
         # 129 + transcript_update wave50 lot13 = plafond 130 ;
         # lot22 UI étend mode_set, aucun nouvel outil.
-        self.assertEqual(len(tools), 167)
+        self.assertEqual(len(tools), 169)
         names = {t["name"] for t in tools}
         self.assertEqual(len(MODES_TOOL_SPECS), 10)
         for spec in MODES_TOOL_SPECS:

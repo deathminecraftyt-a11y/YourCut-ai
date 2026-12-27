@@ -381,7 +381,15 @@ _PARAMS = _p({"type": "object"},
              "path_follow(373) text_stagger(374), paramètres "
              "typés bornés par opération (animation_wave3_"
              "lot02.py), rendu PNG mesuré, preuve "
-             "params.anim_proof.")
+             "params.anim_proof. "
+             "Lot wave5 animation359 : anim {operation} "
+             "light_animation(359) depth_animation(360) "
+             "procedural_animation(361) "
+             "expression_animation(362) "
+             "script_animation(363) "
+             "particles_animation(364), paramètres typés "
+             "bornés par opération (animation_wave5_359.py), "
+             "rendu PNG mesuré, preuve params.anim_proof.")
 _TEMPLATE_ID = _p({"type": "string", "minLength": 1,
                    "maxLength": 64,
                    "pattern": r"^[A-Za-z0-9_.-]+$"},
@@ -454,7 +462,20 @@ _UI = _p({"type": "object"},
          "accessible_controls_audit, controls} (1087) ; "
          "{operation: platform_check, platform: windows|"
          "macos|android|ipados|tablet|touch|mouse} "
-         "(1089/1090/1092-1096, appareil réel non testé).")
+         "(1089/1090/1092-1096, appareil réel non testé). "
+         "Lot wave5 access1071 (1071/1080/1083/1084, aucun nouvel "
+         "outil) : {operation: secret_reference_set, secret_id, "
+         "reference: vault://…|env:NOM|keyring://…} / "
+         "secret_reference_list / secret_reference_rotate / "
+         "secret_reference_revoke (1071, références seulement, "
+         "valeur brute refusée, aucun vault contacté) ; "
+         "{operation: asset_rights_set, asset_id, license, "
+         "attribution?, source?} / asset_rights_check {asset_id, "
+         "use: commercial|noncommercial} (1080) ; {operation: "
+         "contrast_check, pairs: [{id,foreground,background,"
+         "large_text?}]} / high_contrast_set {enabled} (1083, "
+         "ratios WCAG mesurés) ; {operation: text_scale_set, "
+         "scale: 0.85..2.0} (1084).")
 _LAYOUT = _p({"type": "string", "enum": LAYOUT_IDS},
              "Disposition du montage : standard, compact (id 23, "
              "panneaux réduits) ou professional (id 24, panneaux "
@@ -1114,7 +1135,18 @@ _UI_KEYS = {
     "reduced_motion_set": {"enabled", "source"},
     "touch_targets_audit": {"targets", "min_px"},
     "accessible_controls_audit": {"controls"},
-    "platform_check": {"platform"}}
+    "platform_check": {"platform"},
+    # Lot wave5 access1071 (1071/1080/1083/1084).
+    "secret_reference_set": {"secret_id", "reference"},
+    "secret_reference_list": set(),
+    "secret_reference_rotate": {"secret_id", "reference"},
+    "secret_reference_revoke": {"secret_id"},
+    "asset_rights_set": {"asset_id", "license", "attribution",
+                         "source"},
+    "asset_rights_check": {"asset_id", "use"},
+    "contrast_check": {"pairs"},
+    "high_contrast_set": {"enabled"},
+    "text_scale_set": {"scale"}}
 
 
 def _ui_err(msg: str) -> ModesToolError:
@@ -1139,9 +1171,11 @@ def _default_ui() -> dict:
         "security": {"connection": None, "sessions": {},
                      "permissions": {}, "grants": {},
                      "privacy": {}, "audit": [],
-                     "last_transfer": None},
+                     "last_transfer": None,
+                     "secret_refs": {}, "rights": {}},
         "a11y": {"reduced_motion": False,
-                 "reduced_motion_source": None},
+                 "reduced_motion_source": None,
+                 "high_contrast": False, "text_scale": 1.0},
         "platform_checks": {}}
 
 
@@ -1835,6 +1869,11 @@ def _apply_ui(project: dict, ui_args: Any, root=None,
                  "claim": "non prouvé sur appareil réel"}
         ui["platform_checks"][platform] = check
         return {"ui_operation": op, **check}, True
+    # Lot wave5 access1071 : 1071/1080/1083/1084.
+    from yourcut.mcp.access_security_wave5 import apply as _acc
+    handled = _acc(ui, op, a, _ui_err, _check_ui_id, _audit)
+    if handled is not None:
+        return handled
     raise _ui_err(f"operation non gérée : {op}")  # pragma: no cover
 
 

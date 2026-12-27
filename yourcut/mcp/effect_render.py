@@ -1416,6 +1416,86 @@ def color_filters(params: Mapping) -> list[str]:
                 "format=gbrp,geq="
                 f"r='{_aces_expr('r')}':g='{_aces_expr('g')}'"
                 f":b='{_aces_expr('b')}',format=yuv420p")
+    # Lot Caméra 680-690 (2026-12-27) : simulations caméra
+    # déclarées, expressions construites par le moteur depuis des
+    # nombres bornés, jamais d'expression libre.
+    _pan = float(params.get("camera_pan_strength", 0.0))
+    _tilt = float(params.get("camera_tilt_strength", 0.0))
+    if not (-1.0 <= _pan <= 1.0 and -1.0 <= _tilt <= 1.0):
+        raise ValueError(
+            f"camera_pan/tilt refusés : {_pan} {_tilt}")
+    if _pan or _tilt:
+        # 680/681 : fenêtre glissante geq, déplacement linéaire
+        # 0,15 x dimension par seconde, plafonné à 0,3 x dimension
+        # (min(T,2)), échantillonnage clampé aux bords.
+        _sx = f"clip(X+{_pan * 0.15:.4f}*W*min(T,2),0,W-1)"
+        _sy = f"clip(Y+{_tilt * 0.15:.4f}*H*min(T,2),0,H-1)"
+        chain.append(
+            f"geq=lum='lum({_sx},{_sy})'"
+            f":cb='cb({_sx},{_sy})':cr='cr({_sx},{_sy})'")
+    _dolly = float(params.get("dolly_zoom_strength", 0.0))
+    if not 0.0 <= _dolly <= 1.0:
+        raise ValueError(f"dolly_zoom_strength refusé : {_dolly}")
+    if _dolly:
+        # 682 : approximation 2D déclarée du dolly zoom — centre
+        # fixe, facteur d'échantillonnage croissant avec le rayon
+        # et le temps (périphérie zoomée), aucune profondeur ni
+        # segmentation prétendues.
+        _k = f"{0.9 * _dolly:.4f}*min(T,1)"
+        _r2 = "((X-W/2)*(X-W/2)+(Y-H/2)*(Y-H/2))/((W/2)*(W/2))"
+        _sx = f"clip(W/2+(X-W/2)*(1+{_k}*{_r2}),0,W-1)"
+        _sy = f"clip(H/2+(Y-H/2)*(1+{_k}*{_r2}),0,H-1)"
+        chain.append(
+            f"geq=lum='lum({_sx},{_sy})'"
+            f":cb='cb({_sx},{_sy})':cr='cr({_sx},{_sy})'")
+    _hyper = float(params.get("hyperlapse_strength", 0.0))
+    if not 0.0 <= _hyper <= 1.0:
+        raise ValueError(f"hyperlapse_strength refusé : {_hyper}")
+    if _hyper:
+        # 685 : hyperlapse = saut de frames (pas 2..8 selon la
+        # force) + compression temporelle proportionnelle ; la
+        # durée rendue raccourcit, distinct du ralenti/timelapse
+        # par vitesse de clip (683/684). Stabilisation avancée
+        # séparée : effect_add stabilize_advanced (686).
+        _step = 2 + round(6 * _hyper)
+        chain.append(f"framestep={_step},setpts=PTS/{_step}")
+    _deblur = float(params.get("motion_deblur_strength", 0.0))
+    if not 0.0 <= _deblur <= 1.0:
+        raise ValueError(
+            f"motion_deblur_strength refusé : {_deblur}")
+    if _deblur:
+        # 687 : correction du flou de mouvement approchée par
+        # unsharp anisotrope horizontal, déclarée — pas une
+        # déconvolution ni le camera_shake_deblur EffectCraft.
+        chain.append(
+            f"unsharp=13:3:{2.5 * _deblur:.4f}:13:3:0")
+    _lens = float(params.get("lens_simulation_strength", 0.0))
+    if not 0.0 <= _lens <= 1.0:
+        raise ValueError(
+            f"lens_simulation_strength refusé : {_lens}")
+    if _lens:
+        # 690 : simulation objectif composée par profil fermé —
+        # distorsion lenscorrection + vignette optique +
+        # aberration rgbashift, dosées par la force. Profils
+        # originaux déclarés, aucun objectif réel émulé.
+        _profile = str(params.get(
+            "camera_lens_profile", "standard_50"))
+        _profiles = {
+            "wide_24": (-0.25, 0.06, 0.55, 3),
+            "standard_50": (-0.06, 0.01, 0.35, 1),
+            "tele_135": (0.08, 0.0, 0.45, 1),
+            "anamorphic": (-0.12, 0.03, 0.65, 4)}
+        if _profile not in _profiles:
+            raise ValueError(
+                f"camera_lens_profile refusé : {_profile!r}")
+        _k1, _k2, _vig, _shift = _profiles[_profile]
+        chain.append(
+            "lenscorrection=cx=0.5:cy=0.5"
+            f":k1={_k1 * _lens:.4f}:k2={_k2 * _lens:.4f}")
+        chain.append(
+            f"vignette=angle={_vig * _lens:.4f}")
+        _px = max(1, round(_shift * _lens))
+        chain.append(f"rgbashift=rh={_px}:bh=-{_px}")
     return chain
 
 

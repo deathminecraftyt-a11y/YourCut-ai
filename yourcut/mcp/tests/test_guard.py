@@ -138,7 +138,7 @@ class ServerDispatch(unittest.TestCase):
             "jsonrpc": "2.0", "id": 2, "method": "tools/list",
             "params": {}})
         names = [t["name"] for t in resp["result"]["tools"]]
-        self.assertEqual(len(names), 167)  # 127 + 2 médias/timeline 2026-12-27
+        self.assertEqual(len(names), 169)  # 127 + 2 médias/timeline 2026-12-27
         for name in names:
             self.assertFalse(is_raw_dispatch_name(name), name)
 

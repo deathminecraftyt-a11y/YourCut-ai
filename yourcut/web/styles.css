@@ -63,13 +63,14 @@
 
 * { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; --yc-text-scale: 1; }
 
 body {
   margin: 0;
   min-height: 100dvh;
   font-family: var(--font-sans);
-  font-size: 16px;
+  /* 1084 : taille de texte réglable (0,85..2,0, base 16px). */
+  font-size: calc(16px * var(--yc-text-scale, 1));
   line-height: 1.5;
   color: var(--on-surface);
   background: var(--surface);
@@ -129,6 +130,31 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .q-orb, .q-ribbon { animation: none !important; }
   *, *::before, *::after { transition-duration: 0.01ms !important; }
+}
+
+/* 1083 : contraste élevé — palette mesurée >= 7:1 (WCAG AAA),
+   appliquée par le système (prefers-contrast) ou le réglage
+   data-contrast="high" (high_contrast_set via MCP). */
+@media (prefers-contrast: more) {
+  :root {
+    --surface: #000000; --surface-panel: #000000;
+    --on-surface: #ffffff; --on-surface-variant: #ffffff;
+    --primary: #ffff00; --on-primary: #000000;
+    --outline-variant: #ffffff; --focus: #ffff00;
+    --bg-gradient: #000000; --orb-opacity: 0;
+  }
+}
+:root[data-contrast="high"] {
+  --surface: #000000; --surface-panel: #000000;
+  --on-surface: #ffffff; --on-surface-variant: #ffffff;
+  --primary: #ffff00; --on-primary: #000000;
+  --outline-variant: #ffffff; --focus: #ffff00;
+  --bg-gradient: #000000; --orb-opacity: 0;
+}
+@media (forced-colors: active) {
+  * { forced-color-adjust: auto; }
+  :focus-visible { outline: 3px solid Highlight; }
+  .glass { border: 1px solid CanvasText; }
 }
 
 /* ---------- Surfaces verre ---------- */

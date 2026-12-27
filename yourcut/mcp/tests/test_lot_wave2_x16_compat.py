@@ -39,7 +39,7 @@ class LotWave2X16CompatTest(unittest.TestCase):
     def test_mesure_reelle_et_mappings_bornes(self):
         lst = self.srv.handle({"jsonrpc": "2.0", "id": 1,
                                "method": "tools/list", "params": {}})
-        self.assertEqual(len(lst["result"]["tools"]), 167)
+        self.assertEqual(len(lst["result"]["tools"]), 169)
         out = self.call({
             "include_compat_wave2_x16": True,
             "compat_input": {

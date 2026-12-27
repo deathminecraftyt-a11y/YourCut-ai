@@ -167,7 +167,7 @@ class Wave2Z08Test(unittest.TestCase):
         r = self.srv.handle({"jsonrpc": "2.0", "id": 99,
                              "method": "tools/list", "params": {}})
         names = [t["name"] for t in r["result"]["tools"]]
-        self.assertEqual(len(names), 167, names)
+        self.assertEqual(len(names), 169, names)
         for tool in ("yourcut.export_interchange",
                      "yourcut.asset_import"):
             self.assertIn(tool, names)

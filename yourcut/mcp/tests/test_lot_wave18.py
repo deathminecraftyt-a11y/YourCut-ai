@@ -108,7 +108,7 @@ class LotWave18Test(unittest.TestCase):
         names = [t["name"] for t in r["result"]["tools"]]
         for tool in TOOLS:
             self.assertIn(tool, names)
-        self.assertEqual(len(names), 167)  # 129 + 18 lot 18
+        self.assertEqual(len(names), 169)  # 129 + 18 lot 18
 
     def test_scene3d_etat_et_rendu(self):
         # 739/738/740 : position, rotation, échelle.

@@ -227,7 +227,7 @@ class LotWave39Test(unittest.TestCase):
                              "method": "tools/list", "params": {}})
         tools = r["result"]["tools"]
         names = [t["name"] for t in tools]
-        self.assertEqual(len(names), 167)
+        self.assertEqual(len(names), 169)
         self.assertEqual(len(names), len(set(names)))
         by_name = {t["name"]: t for t in tools}
         self.assertIn("action", by_name["yourcut.media_organize"]

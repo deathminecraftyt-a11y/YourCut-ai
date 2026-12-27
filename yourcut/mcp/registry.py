@@ -63,8 +63,9 @@ __all__ = [
 # 129 + 2 workspace (wave02) + 1 timeline_sync (lot06)
 # + 7 automation (lot21/w08) + 8 wave12 (w12)
 # + 1 transcript (w13) + 1 library_list (w17)
-# + 18 scene3d/DNx (lot18/w18) = 167.
-PLAFOND_DUR = 167
+# + 18 scene3d/DNx (lot18/w18) = 167, + 2 interpolation
+# (lot wave5 interp649, IDs 649/650) = 169.
+PLAFOND_DUR = 169
 FORMULE_COEUR = "72 = 38 + 12 + 19 + 1 + 2"
 # Caps hors cœur (jamais dans les 72) : I ≤ 5 (P2-9 asset_scene_list,
 # 2026-12-22, après music + 3 QA P0-3), K ≤ 2,
@@ -109,7 +110,10 @@ BUDGETS_HORS_COEUR = {"i": 5, "k": 2, "collab": 13, "systeme": 2,
                       # (2026-12-27) : 1 outil, plafond 130 atteint.
                       "transcript": 1,
                       # Scene 3D + DNxHD/DNxHR (lot 18).
-                      "scene3d": 18}
+                      "scene3d": 18,
+                      # Interpolation d'images (wave5 interp649,
+                      # IDs 649/650, interpolation_tools).
+                      "interpolation": 2}
 
 READ = "quantum:yourcut:read"
 WRITE = "quantum:yourcut:write"
@@ -348,6 +352,11 @@ _HORS = [
     ("scene3d_render_create", "hors_scene3d", WRITE, "scene3d-lot18"),
     ("format_dnxhd_export", "hors_scene3d", WRITE, "scene3d-lot18"),
     ("format_dnxhr_export", "hors_scene3d", WRITE, "scene3d-lot18"),
+    # Interpolation d'images (wave5 interp649, IDs 649/650).
+    ("frame_interpolation_create", "hors_interpolation", WRITE,
+     "interpolation-wave5-649"),
+    ("inbetween_frame_generate", "hors_interpolation", WRITE,
+     "interpolation-wave5-649"),
     ("marketplace_item_list", "hors_k", READ, "K"),
     ("plugin_list", "hors_k", READ, "K"),
     ("system_capability_list", "hors_systeme", READ, "systeme"),
@@ -418,7 +427,9 @@ BRANCHES_HORS_COEUR = frozenset({
     # Transcription/monitoring wave50 lot13 (transcript_tools).
     "transcript_update", "library_list",
     # Scene 3D + DNx (lot 18, 2026-12-27).
-    "scene3d_scene_get", "scene3d_rotation_set", "scene3d_position_set", "scene3d_scale_set", "scene3d_material_set", "scene3d_texture_set", "scene3d_light_set", "scene3d_camera_set", "scene3d_shadows_set", "scene3d_reflections_set", "scene3d_dof_set", "scene3d_camera_animation_set", "scene3d_object_animation_set", "scene3d_character_animation_set", "scene3d_particles_set", "scene3d_render_create", "format_dnxhd_export", "format_dnxhr_export"})
+    "scene3d_scene_get", "scene3d_rotation_set", "scene3d_position_set", "scene3d_scale_set", "scene3d_material_set", "scene3d_texture_set", "scene3d_light_set", "scene3d_camera_set", "scene3d_shadows_set", "scene3d_reflections_set", "scene3d_dof_set", "scene3d_camera_animation_set", "scene3d_object_animation_set", "scene3d_character_animation_set", "scene3d_particles_set", "scene3d_render_create", "format_dnxhd_export", "format_dnxhr_export",
+    # Interpolation d'images (wave5 interp649, IDs 649/650).
+    "frame_interpolation_create", "inbetween_frame_generate"})
 # Hors-coeur exposes en specs d'action serveur (patron asset_import),
 # pas en specs canoniques registry_tools : parite serveur ci-dessous.
 ACTION_HORS_COEUR = frozenset({
@@ -457,7 +468,9 @@ ACTION_HORS_COEUR = frozenset({
     # Spec d'action transcript_tools (pas registry_tools).
     "transcript_update", "library_list",
     # Scene 3D + DNx (lot 18, 2026-12-27).
-    "scene3d_scene_get", "scene3d_rotation_set", "scene3d_position_set", "scene3d_scale_set", "scene3d_material_set", "scene3d_texture_set", "scene3d_light_set", "scene3d_camera_set", "scene3d_shadows_set", "scene3d_reflections_set", "scene3d_dof_set", "scene3d_camera_animation_set", "scene3d_object_animation_set", "scene3d_character_animation_set", "scene3d_particles_set", "scene3d_render_create", "format_dnxhd_export", "format_dnxhr_export"})
+    "scene3d_scene_get", "scene3d_rotation_set", "scene3d_position_set", "scene3d_scale_set", "scene3d_material_set", "scene3d_texture_set", "scene3d_light_set", "scene3d_camera_set", "scene3d_shadows_set", "scene3d_reflections_set", "scene3d_dof_set", "scene3d_camera_animation_set", "scene3d_object_animation_set", "scene3d_character_animation_set", "scene3d_particles_set", "scene3d_render_create", "format_dnxhd_export", "format_dnxhr_export",
+    # Interpolation d'images (wave5 interp649, IDs 649/650).
+    "frame_interpolation_create", "inbetween_frame_generate"})
 BRANCHES_CANONIQUES = frozenset({
     "template_list", "preset_list", "qa_catalog_list", "qa_check",
     "qa_file_check", "render_estimate_size", "render_estimate_time",
@@ -609,7 +622,8 @@ def valider_registre(entrees=ENTREES, alias=ALIAS) -> list[str]:
             "hors_automation": 7,
             "hors_wave12": 8,
             "hors_transcript": 1,
-            "hors_scene3d": 18}
+            "hors_scene3d": 18,
+            "hors_interpolation": 2}
     for zone, cap in caps.items():
         if hors.get(zone, 0) > cap:
             erreurs.append(f"hors_coeur_hors_cap:{zone}={hors[zone]}>{cap}")

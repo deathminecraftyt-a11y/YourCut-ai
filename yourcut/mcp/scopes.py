@@ -272,6 +272,11 @@ _TRANSCRIPT_WRITE_TOOLS = ("yourcut.transcript_update",)
 # Scene 3D + DNxHD/DNxHR (lot 18, 2026-12-27, scene3d_tools) :
 # etat en lecture, reglages/rendu/exports en approbation renforcee.
 _SCENE3D_READ_TOOLS = ("yourcut.scene3d_scene_get",)
+# Interpolation d'images (wave5 interp649, IDs 649/650) :
+# rendu ffmpeg, approbation renforcée.
+_INTERPOLATION_WRITE_TOOLS = (
+    "yourcut.frame_interpolation_create",
+    "yourcut.inbetween_frame_generate")
 _SCENE3D_WRITE_TOOLS = (
     "yourcut.scene3d_rotation_set", "yourcut.scene3d_position_set", "yourcut.scene3d_scale_set", "yourcut.scene3d_material_set", "yourcut.scene3d_texture_set", "yourcut.scene3d_light_set", "yourcut.scene3d_camera_set", "yourcut.scene3d_shadows_set", "yourcut.scene3d_reflections_set", "yourcut.scene3d_dof_set", "yourcut.scene3d_camera_animation_set", "yourcut.scene3d_object_animation_set", "yourcut.scene3d_character_animation_set", "yourcut.scene3d_particles_set", "yourcut.scene3d_render_create", "yourcut.format_dnxhd_export", "yourcut.format_dnxhr_export")
 
@@ -300,6 +305,8 @@ _ENHANCED_TOOLS = frozenset({
     *_TRANSCRIPT_WRITE_TOOLS,
     # Ecritures scene3d_tools (scene/rendu/DNx) : renforcee.
     *_SCENE3D_WRITE_TOOLS,
+    # Ecritures interpolation_tools (rendu ffmpeg) : renforcée.
+    *_INTERPOLATION_WRITE_TOOLS,
 })
 
 TOOL_SCOPES: Mapping[str, str] = MappingProxyType({
@@ -319,6 +326,7 @@ TOOL_SCOPES: Mapping[str, str] = MappingProxyType({
     **{name: SCOPE_WRITE for name in _TRANSCRIPT_WRITE_TOOLS},
     **{name: SCOPE_READ for name in _SCENE3D_READ_TOOLS},
     **{name: SCOPE_WRITE for name in _SCENE3D_WRITE_TOOLS},
+    **{name: SCOPE_WRITE for name in _INTERPOLATION_WRITE_TOOLS},
 })
 # job_start/job_cancel : scope write, pas d'approbation de plan au
 # niveau outil — les kinds de jobs sensibles (voix/rendu) sont refusés

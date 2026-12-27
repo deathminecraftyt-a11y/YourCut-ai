@@ -476,7 +476,26 @@ EFFECT_PARAM_SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
         "track_correction_x_end": (0.0, 1.0),
         "track_correction_y_end": (0.0, 1.0),
         "track_correction_start_ms": (0, 86400000),
-        "track_correction_end_ms": (0, 86400000)}),
+        "track_correction_end_ms": (0, 86400000),
+        # Lot Caméra 680-690 (2026-12-27) : panoramique 680 et
+        # tilt 681 signés -1..1 (déplacement geq temporel borné,
+        # échantillonnage clampé aux bords, déclaré), dolly zoom
+        # 682 0..1 (approximation 2D déclarée : centre fixe,
+        # périphérie zoomée, pas de profondeur réelle), hyperlapse
+        # 685 0..1 (framestep + compression temporelle, durée
+        # raccourcie), déflou de mouvement 687 0..1 (unsharp
+        # anisotrope, pas de déconvolution), simulation objectif
+        # 690 force 0..1 + profil fermé (distorsion+vignette+
+        # aberration composées par le moteur). Neutre 0.
+        "camera_pan_strength": (-1.0, 1.0),
+        "camera_tilt_strength": (-1.0, 1.0),
+        "dolly_zoom_strength": (0.0, 1.0),
+        "hyperlapse_strength": (0.0, 1.0),
+        "motion_deblur_strength": (0.0, 1.0),
+        "lens_simulation_strength": (0.0, 1.0),
+        "camera_lens_profile": frozenset({
+            "wide_24", "standard_50", "tele_135",
+            "anamorphic"})}),
     # Lot B (2026-12-23) : noms préfixés quand le nom nu collisionne
     # avec les keyframes bundle (scale/x/y/opacity/amount) — un
     # paramètre statique et des keyframes doivent coexister.
@@ -949,7 +968,14 @@ def resolve_effect_params(kind: str, intensity: float,
                          "composite_multilayer_strength", "precompose_strength", "nested_composition_strength", "layer_composite_strength", "video_merge_strength", "image_animation_strength",
                          "color_nodes", "aces_pipeline",
                          "aces_strength", "custom_space",
-                         "track_correction_strength"}
+                         "track_correction_strength",
+                         "camera_pan_strength",
+                         "camera_tilt_strength",
+                         "dolly_zoom_strength",
+                         "hyperlapse_strength",
+                         "motion_deblur_strength",
+                         "lens_simulation_strength",
+                         "camera_lens_profile"}
                         & set(resolved))
         resolved.setdefault("brightness", 0.0)
         resolved.setdefault(
@@ -1061,6 +1087,13 @@ def resolve_effect_params(kind: str, intensity: float,
         resolved.setdefault("track_correction_y_end", 0.5)
         resolved.setdefault("track_correction_start_ms", 0)
         resolved.setdefault("track_correction_end_ms", 1000)
+        resolved.setdefault("camera_pan_strength", 0.0)
+        resolved.setdefault("camera_tilt_strength", 0.0)
+        resolved.setdefault("dolly_zoom_strength", 0.0)
+        resolved.setdefault("hyperlapse_strength", 0.0)
+        resolved.setdefault("motion_deblur_strength", 0.0)
+        resolved.setdefault("lens_simulation_strength", 0.0)
+        resolved.setdefault("camera_lens_profile", "standard_50")
     elif kind == "blur":
         resolved.setdefault("radius", 20.0 * intensity)
     elif kind == "rotation":
@@ -1770,6 +1803,16 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                                 "track_correction_y_end": "focal",
                                 "track_correction_start_ms": "ms",
                                 "track_correction_end_ms": "ms",
+                                # Lot Caméra 680-690.
+                                "camera_pan_strength": "signed_unit",
+                                "camera_tilt_strength": "signed_unit",
+                                "dolly_zoom_strength": "intensity",
+                                "hyperlapse_strength": "intensity",
+                                "motion_deblur_strength": "intensity",
+                                "lens_simulation_strength":
+                                    "intensity",
+                                "camera_lens_profile":
+                                    "camera_lens_profile",
                                 # Vague 36 : ordre d'empilement
                                 # (0..999, absent = 500 au tri)
                                 # et activation individuelle.
@@ -2207,7 +2250,8 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
                    "tone_map", "color_mask_mode",
                    "color_space_convert", "hdr_delivery",
                    "sdr_delivery", "film_look", "film_grain_mode",
-                   "light_leak_side", "text_align", "text_color",
+                   "light_leak_side", "camera_lens_profile",
+                   "text_align", "text_color",
                    "font_family", "font_weight", "text_gradient",
                    "bg_style", "warp_mode", "blend_mode",
                    "pip_corner", "split_mode",
@@ -2254,6 +2298,9 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
                    "film_grain_mode": frozenset({"mono", "color"}),
                    "light_leak_side": frozenset({
                        "left", "right", "top"}),
+                   "camera_lens_profile": frozenset({
+                       "wide_24", "standard_50", "tele_135",
+                       "anamorphic"}),
                    "text_align": frozenset({
                        "left", "center", "right"}),
                    "text_color": frozenset({

@@ -362,7 +362,7 @@ class Wave2Z03Test(unittest.TestCase):
         lst = self.srv.handle({"jsonrpc": "2.0", "id": 999,
                                "method": "tools/list",
                                "params": {}})
-        self.assertEqual(len(lst["result"]["tools"]), 167)
+        self.assertEqual(len(lst["result"]["tools"]), 169)
 
 
 if __name__ == "__main__":

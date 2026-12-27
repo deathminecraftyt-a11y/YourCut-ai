@@ -1445,6 +1445,21 @@ if (typeof document !== "undefined") {
       applyTheme(current === "dark" ? "light" : "dark", true);
     });
 
+    /* ----- Accessibilité 1083/1084 : contraste élevé + taille de
+       texte, choix mémorisés localement (réglages MCP
+       high_contrast_set / text_scale_set). ----- */
+    try {
+      if (window.localStorage.getItem("yourcut-contrast") === "high") {
+        document.documentElement.setAttribute("data-contrast", "high");
+      }
+      var savedScale = parseFloat(
+        window.localStorage.getItem("yourcut-text-scale"));
+      if (savedScale >= 0.85 && savedScale <= 2.0) {
+        document.documentElement.style.setProperty(
+          "--yc-text-scale", String(savedScale));
+      }
+    } catch (e) { /* stockage indisponible */ }
+
     /* ----- Navigation entre vues ----- */
     var navItems = Array.prototype.slice.call(document.querySelectorAll(".nav-item"));
     /* "timeline" (Montage démo lecture seule) reste une vue routable

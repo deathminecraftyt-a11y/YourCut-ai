@@ -233,7 +233,7 @@ class LotWave2Z09Test(unittest.TestCase):
                                     "method": "tools/list",
                                     "params": {}})
                 names = [t["name"] for t in r["result"]["tools"]]
-                self.assertEqual(len(names), 167, names)
+                self.assertEqual(len(names), 169, names)
 
                 # --- Bloqués honnêtes, refus avant approbation.
                 for op, mid in (("ai_lipsync_create", 609),

@@ -202,7 +202,7 @@ class LotWave24LivraisonQcTest(unittest.TestCase):
     def test_plafond_et_registre_normes_1151(self):
         lst = self.srv.handle({"jsonrpc": "2.0", "id": 99,
                                "method": "tools/list", "params": {}})
-        self.assertEqual(len(lst["result"]["tools"]), 167)
+        self.assertEqual(len(lst["result"]["tools"]), 169)
         presets, err = self.call("yourcut.preset_list", {})
         self.assertFalse(err, presets)
         kinds = {p["kind"]: p["feature_id"]

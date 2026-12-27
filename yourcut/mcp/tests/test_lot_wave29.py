@@ -127,7 +127,7 @@ class LotWave29Test(unittest.TestCase):
         r = self.srv.handle({"jsonrpc": "2.0", "id": 1,
                              "method": "tools/list", "params": {}})
         names = [t["name"] for t in r["result"]["tools"]]
-        self.assertEqual(len(names), 167)  # lot 18 inclus, lot 29 +0
+        self.assertEqual(len(names), 169)  # lot 18 inclus, lot 29 +0
         self.assertEqual(len(names), len(set(names)))
 
     def test_23_24_layouts_et_28_profils(self):

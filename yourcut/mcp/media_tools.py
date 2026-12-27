@@ -207,7 +207,14 @@ MEDIA_ORGANIZE_TOOL_SPECS = [
                        "project_mgmt_sync", "collab_sync",
                        "cache_policy",
                        "cache_pin", "cache_clean",
-                       "cache_restore", "optimize_sequence"],
+                       "cache_restore", "optimize_sequence",
+                       "archive_open", "archive_restore",
+                       "archive_compress", "media_lifecycle",
+                       "libraries_manage", "backup_incremental",
+                       "backup_differential",
+                       "backup_restore_selective",
+                       "project_migrate", "project_transfer",
+                       "collect_dependencies", "aaf_conform"],
               "default": "organize"},
              "Action médias : organize, audio_playback, "
              "temp_cleanup, collect ou consolidate."),
@@ -386,7 +393,24 @@ MEDIA_ORGANIZE_TOOL_SPECS = [
              "Dolby Vision ; encode/apply refusés sans licence), "
              "immersive:{projection,layout,fov_deg,yaw_deg,"
              "pitch_deg,roll_deg,title,overlay,camera_keyframes,"
-             "spatial_audio,ambisonic,stereo,vr_target}}."),
+             "spatial_audio,ambisonic,stereo,vr_target}, "
+             "immersive360_execute:{kind:stitch_correct|stitch|"
+             "seam_correct|stabilize|recenter|orientation|"
+             "camera_keyframes|title360|effect360|overlay360|"
+             "spatial_audio|ambisonic|stereo|video3d|stereo_depth|"
+             "vr_export|vr_preview,asset_id|asset_ids,"
+             "overlay_asset_id,width,height,yaw_deg,pitch_deg,"
+             "roll_deg,fov_deg,yaw_offset_deg,pitch_offset_deg,"
+             "feather_px,gyro_samples:[{t_ms,yaw_deg,pitch_deg,"
+             "roll_deg}],keyframes:[{at_ms,yaw_deg,pitch_deg,"
+             "fov_deg}],text,effect:blur|sharpen,strength,"
+             "azimuth_deg,elevation_deg,disparity_px,"
+             "target:quest|youtube360|generic,"
+             "input_projection:equirect|dfisheye} (wave5 deg360 "
+             "1174-1190 : rendu ffmpeg v360 réel confiné au bundle "
+             "+ mesures décodées dans "
+             "production.immersive360_result ; vr_preview sans "
+             "casque connecté, non promouvable)}."),
          "graphic_pack": _p(
              {"type": "object", "additionalProperties": False,
               "properties": {
@@ -427,6 +451,65 @@ MEDIA_ORGANIZE_TOOL_SPECS = [
              "Hash exact du plan relu (982) ; périmé = refus."),
          "trash_id": _p(_ID, "Corbeille cache à restaurer "
                              "(982, annulation)."),
+         "archive_id": _p({"type": "string", "maxLength": 64},
+                          "Archive confinée exports/archives/"
+                          "<archive_id>.zip (1207 réouverture "
+                          "vérifiée hash anti zip-slip, 1208 "
+                          "restauration, 1209 compression "
+                          "deflate/store, 1223 transfert)."),
+         "backup_id": _p({"type": "string", "maxLength": 64},
+                         "Sauvegarde médias adressée par contenu "
+                         "(1219 incrémentale, 1220 différentielle "
+                         "vs complète, 1221 restauration "
+                         "sélective paths/asset_ids)."),
+         "aaf_id": _p({"type": "string", "maxLength": 64},
+                      "AAF déposé exports/aaf/<aaf_id>.aaf "
+                      "(1136 conformation : inventaire CFB, "
+                      "médias embarqués, plan relink ; non "
+                      "promu sans AAF Avid/Premiere réel)."),
+         "asset_ids": _p({"type": "array", "maxItems": 500,
+                          "items": _ID},
+                         "Médias visés (restauration archive/"
+                         "sauvegarde sélective)."),
+         "paths": _p({"type": "array", "maxItems": 500,
+                      "items": {"type": "string",
+                                "maxLength": 300}},
+                     "Chemins relatifs confinés à restaurer "
+                     "depuis la sauvegarde (1221)."),
+         "conflict_policy": _p(
+             {"type": "string", "enum": ["refuse", "rename"],
+              "default": "refuse"},
+             "Conflit de restauration : refuse (rien écrasé) "
+             "ou rename (restauré à côté)."),
+         "retention_days": _p({"type": "integer", "minimum": 0,
+                               "maximum": 36500, "default": 30},
+                              "Cycle de vie 1214 : rétention "
+                              "minimale avant archivage (jours)."),
+         "archive_after_days": _p(
+             {"type": "integer", "minimum": 0,
+              "maximum": 36500, "default": 90},
+             "Cycle de vie 1214 : âge d'archivage des médias "
+             "inutilisés (jours)."),
+         "purge_after_days": _p(
+             {"type": "integer", "minimum": 0,
+              "maximum": 36500, "default": 365},
+             "Cycle de vie 1214 : âge de purge vers corbeille "
+             "confinée si purge=true (jours)."),
+         "purge": _p({"type": "boolean", "default": False},
+                     "1214 : true = médias archivés échus "
+                     "déplacés en corbeille confinée, jamais "
+                     "suppression définitive."),
+         "operation": _p({"type": "string",
+                          "enum": ["list", "share", "export",
+                                   "import"]},
+                         "1218 libraries_manage list/share ; "
+                         "1223 project_transfer export/import."),
+         "target_library_id": _p(
+             {"type": "string", "maxLength": 64},
+             "1218 : bibliothèque cible du partage de média."),
+         "label": _p({"type": "string", "maxLength": 64},
+                     "1224 : nom du dossier de collecte des "
+                     "dépendances (collected-deps/<label>)."),
          "expected_revision": _REVISION,
          "idempotency_key": _IDEM,
          "approval_request_id": _APPROVAL},
@@ -1516,6 +1599,17 @@ def _execute_organize(root: Path, params: Mapping[str, Any]) -> dict:
                 target = bundle.root / dolby["sidecar_file"]
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(data)
+            if production.get("immersive360_execute"):
+                from yourcut.mcp.immersive360_wave5 import (
+                    Immersive360Error, execute_immersive360)
+                try:
+                    production["immersive360_result"] = \
+                        execute_immersive360(
+                            bundle.root, doc,
+                            production["immersive360_execute"])
+                except Immersive360Error as exc:
+                    raise MediaToolError(
+                        exc.code, exc.message_fr) from None
             stored = doc.get("production")
             if not isinstance(stored, dict):
                 stored = {}

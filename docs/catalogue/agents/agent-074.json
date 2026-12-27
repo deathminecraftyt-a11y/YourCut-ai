@@ -93,30 +93,34 @@
     "id": 649,
     "domain": "12. Intelligence artificielle intégrée",
     "name": "Interpolation d'images.",
-    "status": "codee_non_prouvee",
-    "evidence": "docs/parite/montage.md:49-51 optical flow réel craft/filmcraft crates/render/src/flow.rs + frame blending; non exposé/prouvé via yourcut.*",
-    "ai_tool": "yourcut.ai.frame_interpolate",
-    "next_action": "Exposer optical flow FilmCraft via yourcut.* et prouver fps cible sur clip réel",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Lot wave5 interp649 (2026-12-27) : appel MCP réel yourcut.frame_interpolation_create (approbation renforcée) sur asset synthétique 160x90 10 fps 1 s -> MP4 30 fps/30 images/1,0 s mesurés ffprobe en optical_flow (ffmpeg minterpolate mci/aobmc/bidir) et 20 fps/20 images en frame_blending, sha256 relu, yourcut/mcp/tests/test_lot_wave5_interp649.py 5/5 ; method=ai_model/RIFE refusée typée engine_unavailable avant approbation (aucun modèle IA provisionné, jamais simulé), moteur ffmpeg local pas FilmCraft Rust ; non testé tablette/appareil réel.",
+    "ai_tool": "yourcut.frame_interpolation_create",
+    "next_action": "QA appareil réel/tablette ; modèle RIFE séparé seulement si qualité optical flow insuffisante",
     "created_files": [
       "yourcut/catalogue/agent_074/spec.json",
       "yourcut/catalogue/agent_074/ai_enhance_plan.py",
       "yourcut/catalogue/agent_074/test_ai_enhance_plan.py",
-      "docs/catalogue/agents/agent-074.json"
+      "docs/catalogue/agents/agent-074.json",
+      "yourcut/mcp/interpolation_tools.py",
+      "yourcut/mcp/tests/test_lot_wave5_interp649.py"
     ]
   },
   {
     "id": 650,
     "domain": "12. Intelligence artificielle intégrée",
     "name": "Génération d'images intermédiaires.",
-    "status": "codee_non_prouvee",
-    "evidence": "même moteur optical flow que 649 (docs/parite/montage.md:49-51); génération IA type RIFE absente, non prouvée via yourcut.*",
-    "ai_tool": "yourcut.ai.inbetween_generate",
-    "next_action": "Exposer génération d'intermédiaires (timestamps agent_074) sur optical flow, puis modèle RIFE séparé si qualité insuffisante",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Lot wave5 interp649 (2026-12-27) : appel MCP réel yourcut.inbetween_frame_generate count=3 start_ms=0 end_ms=1000 -> 3 PNG générées aux timestamps 250/500/750 ms (timestamps agent_074) par optical flow ffmpeg minterpolate, centroïdes de l'objet mobile mesurés entre extrémités (19,5 et 118,5) et strictement croissants, sha256 par image, test_lot_wave5_interp649.py 5/5 ; method=ai_model/RIFE refusée typée engine_unavailable avant approbation ; non testé tablette/appareil réel.",
+    "ai_tool": "yourcut.inbetween_frame_generate",
+    "next_action": "QA appareil réel/tablette ; modèle RIFE séparé seulement si qualité optical flow insuffisante",
     "created_files": [
       "yourcut/catalogue/agent_074/spec.json",
       "yourcut/catalogue/agent_074/ai_enhance_plan.py",
       "yourcut/catalogue/agent_074/test_ai_enhance_plan.py",
-      "docs/catalogue/agents/agent-074.json"
+      "docs/catalogue/agents/agent-074.json",
+      "yourcut/mcp/interpolation_tools.py",
+      "yourcut/mcp/tests/test_lot_wave5_interp649.py"
     ]
   },
   {

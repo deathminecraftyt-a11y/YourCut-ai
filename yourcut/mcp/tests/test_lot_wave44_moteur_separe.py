@@ -140,7 +140,7 @@ class LotWave44MoteurSepareTest(unittest.TestCase):
                 srv, "yourcut.system_capability_list", {})
             self.assertFalse(err, caps)
             # Aucun nouvel outil : total inchangé.
-            self.assertEqual(caps["tools_wired"], 167)
+            self.assertEqual(caps["tools_wired"], 169)
             rows = caps["moteur_separe_wave44"]
             self.assertEqual([r["id"] for r in rows], IDS)
             for row in rows:

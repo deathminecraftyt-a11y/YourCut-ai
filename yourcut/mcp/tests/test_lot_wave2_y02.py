@@ -190,7 +190,7 @@ class LotWave2Y02Test(unittest.TestCase):
                                     "method": "tools/list",
                                     "params": {}})
                 names = [t["name"] for t in r["result"]["tools"]]
-                self.assertEqual(len(names), 167, names)
+                self.assertEqual(len(names), 169, names)
 
                 # 609 : refus typé avant approbation, rien produit.
                 rev, exp = mcp.revision(), mcp.exports_count()

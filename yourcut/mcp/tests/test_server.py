@@ -151,7 +151,10 @@ MEDIAS_WRITE_TOOLS = ["yourcut.media_organize",
                       "yourcut.scene3d_particles_set",
                       "yourcut.scene3d_render_create",
                       "yourcut.format_dnxhd_export",
-                      "yourcut.format_dnxhr_export"]
+                      "yourcut.format_dnxhr_export",
+                      # Wave5 interp649 : interpolation 649/650.
+                      "yourcut.frame_interpolation_create",
+                      "yourcut.inbetween_frame_generate"]
 CANONICAL_TOOLS = CANONICAL_READ_TOOLS + CANONICAL_WRITE_TOOLS
 # Adaptateurs médias candidats refusés par le registre gelé (cœur 72) :
 # jamais listés, appel refusé typé tool_not_in_registry. Seul
@@ -334,7 +337,7 @@ class McpStdioTest(unittest.TestCase):
                 + CANONICAL_WRITE_TOOLS + WRITE_TOOLS
                 + MODES_READ_TOOLS + MODES_WRITE_TOOLS
                 + MEDIAS_READ_TOOLS + MEDIAS_WRITE_TOOLS))
-        self.assertEqual(len(tools), 167)  # 129 + 8 lot 12 2026-12-27
+        self.assertEqual(len(tools), 169)  # 129 + 8 lot 12 2026-12-27
         for name in MEDIA_REFUSED_TOOLS:
             self.assertNotIn(name, [t["name"] for t in tools])
         by_name = {t["name"]: t for t in tools}
@@ -406,7 +409,7 @@ class McpStdioTest(unittest.TestCase):
 
     def test_full_scope_lists_everything(self):
         tools = self.list_tools("--scope", "quantum:full")
-        self.assertEqual(len(tools), 167)  # 129 + 8 lot 12 2026-12-27
+        self.assertEqual(len(tools), 169)  # 129 + 8 lot 12 2026-12-27
 
     def test_no_scope_lists_nothing_and_refuses_calls(self):
         tools = self.list_tools("--scope", "")

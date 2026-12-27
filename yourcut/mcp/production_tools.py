@@ -106,7 +106,15 @@ MEDIA_ACTIONS = ("share_set", "library_create", "library_add",
                  "external_library_sync",
                  # wave3-lot19 1311/1312 : syncs locales confinées
                  # gestion de projet / collaboration, aucun réseau.
-                 "project_mgmt_sync", "collab_sync")
+                 "project_mgmt_sync", "collab_sync",
+                 # wave5 archives 1207-1224 + AAF 1136
+                 "archive_open", "archive_restore",
+                 "archive_compress", "media_lifecycle",
+                 "libraries_manage", "backup_incremental",
+                 "backup_differential",
+                 "backup_restore_selective", "project_migrate",
+                 "project_transfer", "collect_dependencies",
+                 "aaf_conform")
 HANDOFF_FORMATS = ("cinema4d", "unreal", "project_mgmt", "dam",
                    "production",
                    # wave2-z08 : fallback local honnête
@@ -546,7 +554,11 @@ _ALLOWED = {
         "correction_kind", "correction_id", "minutes", "activity",
         "session_id", "dam_id", "production_id",
         "project_mgmt_id", "collab_id",
-        "external_library_id", "direction", "expected_revision",
+        "external_library_id", "direction",
+        "archive_id", "backup_id", "aaf_id", "asset_ids", "paths",
+        "conflict_policy", "retention_days", "archive_after_days",
+        "purge_after_days", "purge", "operation",
+        "target_library_id", "label", "expected_revision",
         "idempotency_key", "approval_request_id"},
     "yourcut.comment_create": {
         "project_id", "author_id", "text", "kind", "category",
@@ -662,6 +674,16 @@ def _validate_media(root: Path, clean: dict) -> None:
     action = clean.get("action")
     if action not in MEDIA_ACTIONS:
         raise _bad("action lot 39 inconnue.")
+    from yourcut.mcp.archives_wave5 import ARCHIVE_ACTIONS
+    if action in ARCHIVE_ACTIONS:
+        from yourcut.mcp.archives_wave5 import (
+            ArchiveError, validate_archive_action)
+        try:
+            validate_archive_action(root, bundle, doc, clean)
+        except ArchiveError as exc:
+            raise ProductionToolError(
+                exc.code, exc.message_fr) from None
+        return
     needs_asset = action in ("share_set", "library_add",
                              "volume_assign", "relocalise",
                              "location_history")
@@ -1167,6 +1189,21 @@ def _call_media(root: Path, params: dict) -> dict:
         result.update(_project_mgmt_sync(root, params))
     elif action == "collab_sync":
         result.update(_collab_sync(root, params))
+    elif action in ("archive_open", "archive_restore",
+                    "archive_compress", "media_lifecycle",
+                    "libraries_manage", "backup_incremental",
+                    "backup_differential",
+                    "backup_restore_selective", "project_migrate",
+                    "project_transfer", "collect_dependencies",
+                    "aaf_conform"):
+        from yourcut.mcp.archives_wave5 import (
+            ArchiveError, call_archive_action)
+        try:
+            result.update(call_archive_action(
+                root, bundle, doc, params))
+        except ArchiveError as exc:
+            raise ProductionToolError(
+                exc.code, exc.message_fr) from None
     elif action == "external_library_sync":
         result.update(_external_library_sync(root, bundle, doc,
                                              params))

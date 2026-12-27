@@ -107,7 +107,7 @@ class LotWave2Z01MediaPreviewTest(unittest.TestCase):
     def test_77_79_miniature_et_metadonnees_mesurees(self):
         lst = self.srv.handle({"jsonrpc": "2.0", "id": 1,
                                "method": "tools/list", "params": {}})
-        self.assertEqual(len(lst["result"]["tools"]), 167)
+        self.assertEqual(len(lst["result"]["tools"]), 169)
         out = self.call("yourcut.asset_list", {
             "project_id": "yc_demo",
             "media_preview": {"thumbnail_max_px": 32,

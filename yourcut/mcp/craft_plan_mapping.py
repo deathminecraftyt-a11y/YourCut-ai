@@ -135,6 +135,13 @@ FLOAT_PARAMS = {
     # Vague 12 : netteté/vignettage.
     "sharpen_amount": "sharpen_amount_milli",
     "vignette_strength": "vignette_strength_milli",
+    # Lot Caméra 680-690.
+    "camera_pan_strength": "camera_pan_strength_milli",
+    "camera_tilt_strength": "camera_tilt_strength_milli",
+    "dolly_zoom_strength": "dolly_zoom_strength_milli",
+    "hyperlapse_strength": "hyperlapse_strength_milli",
+    "motion_deblur_strength": "motion_deblur_strength_milli",
+    "lens_simulation_strength": "lens_simulation_strength_milli",
     # Vague 15 : vibrance + tons foncés/moyens/clairs.
     "vibrance": "vibrance_milli", "shadows": "shadows_milli",
     "midtones": "midtones_milli", "highlights": "highlights_milli",

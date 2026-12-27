@@ -59,7 +59,7 @@ class LotWave22UiTest(unittest.TestCase):
         lst = self.srv.handle({"jsonrpc": "2.0", "id": 1,
                                "method": "tools/list", "params": {}})
         tools = lst["result"]["tools"]
-        self.assertEqual(len(tools), 167)
+        self.assertEqual(len(tools), 169)
         spec = next(t for t in tools
                     if t["name"] == "yourcut.mode_set")
         self.assertIn("ui", spec["inputSchema"]["properties"])

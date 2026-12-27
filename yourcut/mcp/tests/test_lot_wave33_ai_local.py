@@ -210,7 +210,7 @@ class LotWave33AiLocalTest(unittest.TestCase):
                                     "method": "tools/list",
                                     "params": {}})
                 names = [t["name"] for t in r["result"]["tools"]]
-                self.assertEqual(len(names), 167, names)
+                self.assertEqual(len(names), 169, names)
                 self.assertIn("yourcut.publish_metadata_generate",
                               names)
 

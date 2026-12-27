@@ -63,7 +63,8 @@ def construire() -> dict:
              + server.WORKSPACE_TOOL_SPECS
              + server.TIMELINE_SYNC_TOOL_SPECS
              + server.TRANSCRIPT_TOOL_SPECS
-             + server.SCENE3D_TOOL_SPECS)
+             + server.SCENE3D_TOOL_SPECS
+             + server.INTERPOLATION_TOOL_SPECS)
     par_nom = {}
     for spec in specs:
         if spec["name"] in par_nom:

@@ -81,7 +81,7 @@ class LotWave50MoteurSepareTest(unittest.TestCase):
         caps, err = self.call("yourcut.system_capability_list", {})
         self.assertFalse(err, caps)
         # Aucun nouvel outil : total inchangé, wave44 préservé.
-        self.assertEqual(caps["tools_wired"], 167)
+        self.assertEqual(caps["tools_wired"], 169)
         self.assertEqual(
             [r["id"] for r in caps["moteur_separe_wave44"]],
             [647, 648, 653, 663, 686, 736, 737, 757, 758, 759,

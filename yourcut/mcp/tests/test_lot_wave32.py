@@ -478,7 +478,7 @@ class LotWave32Test(unittest.TestCase):
         tools = self.server.handle({
             "jsonrpc": "2.0", "id": self._mid,
             "method": "tools/list"})["result"]["tools"]
-        self.assertEqual(len(tools), 167)
+        self.assertEqual(len(tools), 169)
         by_name = {t["name"]: json.dumps(t) for t in tools}
         self.assertIn("translate_to", by_name["yourcut.text_update"])
         self.assertIn("caption_karaoke",

@@ -337,7 +337,7 @@ class LotWave04Test(unittest.TestCase):
         tools = self.server.handle({
             "jsonrpc": "2.0", "id": self._mid,
             "method": "tools/list"})["result"]["tools"]
-        self.assertEqual(len(tools), 167)
+        self.assertEqual(len(tools), 169)
         by_name = {t["name"]: t for t in tools}
         media = by_name["yourcut.media_organize"]
         self.assertIn("audio_playback", json.dumps(media))

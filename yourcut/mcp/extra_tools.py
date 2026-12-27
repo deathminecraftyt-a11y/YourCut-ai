@@ -404,8 +404,28 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
                   "partage du projet (931, optionnel)."),
           }), _WRITE_REQ + ["role"]),
     _spec("yourcut.share_link_list",
-          "Liste les liens de partage du projet (sans les jetons).",
-          SCOPE_READ, {"project_id": _PROJECT, "limit": _LIMIT},
+          "Liste les liens de partage du projet (sans les jetons), "
+          "avec statut mesuré active|expired|revoked et "
+          "remaining_seconds (1076 contrôle des liens, 1077 "
+          "expiration). Avec share_id + token : verdict de contrôle "
+          "d'accès {allowed, reason: ok|expired|revoked|"
+          "token_mismatch|not_found, role} — le jeton présenté "
+          "n'est ni stocké ni journalisé, seul son hash est comparé. "
+          "Partage local seulement : aucune URL publique.",
+          SCOPE_READ, {"project_id": _PROJECT, "limit": _LIMIT,
+                       "now_epoch": _p(
+                           {"type": "integer", "minimum": 0},
+                           "Instant de référence epoch pour "
+                           "mesurer l'expiration (défaut : "
+                           "maintenant)."),
+                       "share_id": _p(
+                           _ID, "Identifiant du lien à contrôler "
+                                "(avec token, optionnel)."),
+                       "token": _p(
+                           {"type": "string", "maxLength": 256},
+                           "Jeton du lien présenté pour le "
+                           "contrôle d'accès (avec share_id, "
+                           "optionnel ; jamais stocké).")},
           ["project_id"], read_only=True),
     _spec("yourcut.share_link_revoke",
           "Révoque un lien de partage du projet : son jeton cesse "
@@ -2396,13 +2416,51 @@ def _share_create(root, args):
 
 
 def _share_list(root, args):
+    # 1076/1077 : statut d'expiration mesuré + verdict jeton.
+    import hmac as _hmac
+
     def fn(entry):
-        items = [{k: v for k, v in s.items() if k != "token_sha256"}
-                 for s in reversed(entry["share_links"])]
+        now = int(args.get("now_epoch") or _now())
+        items = []
+        for s in reversed(entry["share_links"]):
+            item = {k: v for k, v in s.items()
+                    if k != "token_sha256"}
+            expires = int(s.get("expires_at") or 0)
+            item["status"] = ("revoked" if s.get("revoked")
+                              else "expired" if expires <= now
+                              else "active")
+            item["remaining_seconds"] = max(0, expires - now)
+            items.append(item)
         limit = int(args.get("limit") or 50)
-        return {"project_id": args["project_id"],
-                "share_links": items[:limit],
-                "total": len(items)}, False
+        result = {"project_id": args["project_id"],
+                  "share_links": items[:limit],
+                  "total": len(items),
+                  "public_url": None, "sent": False}
+        share_id = args.get("share_id")
+        if share_id:
+            share = next((s for s in entry["share_links"]
+                          if s["share_id"] == share_id), None)
+            token = args.get("token") or ""
+            if share is None:
+                verdict = {"allowed": False, "reason": "not_found",
+                           "role": None}
+            elif share.get("revoked"):
+                verdict = {"allowed": False, "reason": "revoked",
+                           "role": share["role"]}
+            elif int(share.get("expires_at") or 0) <= now:
+                verdict = {"allowed": False, "reason": "expired",
+                           "role": share["role"]}
+            elif not _hmac.compare_digest(
+                    hashlib.sha256(token.encode()).hexdigest(),
+                    share["token_sha256"]):
+                verdict = {"allowed": False,
+                           "reason": "token_mismatch",
+                           "role": share["role"]}
+            else:
+                verdict = {"allowed": True, "reason": "ok",
+                           "role": share["role"]}
+            result["verdict"] = verdict
+        return result, False
     return _collab(root, args, fn)
 
 

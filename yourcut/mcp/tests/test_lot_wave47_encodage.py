@@ -156,7 +156,7 @@ class LotWave47EncodageTest(unittest.TestCase):
         lst = self.srv.handle({"jsonrpc": "2.0", "id": 99,
                                "method": "tools/list", "params": {}})
         tools = lst["result"]["tools"]
-        self.assertEqual(len(tools), 167)
+        self.assertEqual(len(tools), 169)
         names = {t["name"] for t in tools}
         for forbidden in ("yourcut.export_encoders_list",
                           "yourcut.export_encoding_plan"):

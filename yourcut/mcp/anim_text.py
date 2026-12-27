@@ -26,7 +26,8 @@ LICENSES/OFL-*.txt du repo), aucun téléchargement.
 
 Lot wave3-lot02 (2026-12-27) : opérations physique/squelette
 365-374 déléguées à ``animation_wave3_lot02`` (même branchement,
-0 nouvel outil).
+0 nouvel outil). Lot wave5 animation359 (2026-12-27) : opérations
+359-364 déléguées à ``animation_wave5_359`` (même branchement).
 """
 from __future__ import annotations
 
@@ -39,6 +40,8 @@ from typing import Any
 
 from yourcut.mcp.animation_wave3_lot02 import (
     WAVE3_FEATURES, Wave3AnimError, normalize_wave3, render_wave3)
+from yourcut.mcp.animation_wave5_359 import (
+    WAVE5_FEATURES, Wave5AnimError, normalize_wave5, render_wave5)
 
 __all__ = ["ANIM_FEATURES", "AnimError", "normalize_anim",
            "render_anim", "FONT_LIBRARY"]
@@ -51,6 +54,7 @@ ANIM_FEATURES = {
     "text_on_path": 410, "text_curved": 411,
     "animate_letters": 413, "font_library": 419,
     **WAVE3_FEATURES,  # wave3-lot02 : 365-374
+    **WAVE5_FEATURES,  # wave5 animation359 : 359-364
 }
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 _ID = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
@@ -134,7 +138,8 @@ def normalize_anim(value: Any) -> dict:
     op = value.get("operation")
     if op not in ANIM_FEATURES:
         raise _bad(f"operation hors {sorted(ANIM_FEATURES)}")
-    unknown = [] if op in WAVE3_FEATURES else sorted(
+    unknown = [] if op in WAVE3_FEATURES \
+        or op in WAVE5_FEATURES else sorted(
         set(value) - _COMMON - _KEYS[op])
     if unknown:
         raise _bad(f"{op} : paramètre(s) non autorisé(s) "
@@ -169,6 +174,11 @@ def normalize_anim(value: Any) -> dict:
         try:
             return normalize_wave3(value, out)
         except Wave3AnimError as exc:
+            raise AnimError(exc.code, exc.message_fr) from None
+    if op in WAVE5_FEATURES:  # wave5 animation359 : 359-364
+        try:
+            return normalize_wave5(value, out)
+        except Wave5AnimError as exc:
             raise AnimError(exc.code, exc.message_fr) from None
     a = value
     if op == "face_track":
@@ -438,6 +448,11 @@ def render_anim(root: Path, clip: dict, project: dict) -> dict:
         try:
             return render_wave3(root, clip, project)
         except Wave3AnimError as exc:
+            raise AnimError(exc.code, exc.message_fr) from None
+    if op in WAVE5_FEATURES:  # wave5 animation359 : 359-364
+        try:
+            return render_wave5(root, clip, project)
+        except Wave5AnimError as exc:
             raise AnimError(exc.code, exc.message_fr) from None
     W, H, n = anim["width"], anim["height"], anim["frames"]
     fid = anim.get("font_id")

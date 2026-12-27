@@ -110,7 +110,7 @@ class LotWave23Test(unittest.TestCase):
         lst = self.srv.handle({"jsonrpc": "2.0", "id": 1,
                                "method": "tools/list", "params": {}})
         # 131 = plafond wave02, inchangé par ce lot.
-        self.assertEqual(len(lst["result"]["tools"]), 167)
+        self.assertEqual(len(lst["result"]["tools"]), 169)
 
     def test_materiel_detection_reelle_honnete(self):
         got = self.call("yourcut.system_capability_list",

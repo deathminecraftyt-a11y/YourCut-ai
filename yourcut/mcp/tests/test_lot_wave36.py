@@ -172,7 +172,7 @@ class LotWave36Test(unittest.TestCase):
                                   "params": {}})
         names = {t["name"] for t in listed["result"]["tools"]}
         # Aucun nouvel outil lot36 (plafond lot21 = 136).
-        self.assertEqual(len(names), 167, sorted(names))
+        self.assertEqual(len(names), 169, sorted(names))
         for tool in ("yourcut.asset_probe",
                      "yourcut.export_interchange",
                      "yourcut.preset_create", "yourcut.preset_list",

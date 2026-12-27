@@ -122,7 +122,7 @@ class LotWave42Test(unittest.TestCase):
         listed = self.srv.handle({
             "jsonrpc": "2.0", "id": 1, "method": "tools/list",
             "params": {}})["result"]["tools"]
-        self.assertEqual(len(listed), 167)
+        self.assertEqual(len(listed), 169)
         by_name = {t["name"]: t for t in listed}
         self.assertEqual(
             by_name["yourcut.captions_generate"]["inputSchema"]

@@ -270,7 +270,7 @@ class LotWave2Z15Test(unittest.TestCase):
     def test_aucun_nouvel_outil(self):
         r = self.srv.handle({"jsonrpc": "2.0", "id": 1,
                              "method": "tools/list", "params": {}})
-        self.assertEqual(len(r["result"]["tools"]), 167)
+        self.assertEqual(len(r["result"]["tools"]), 169)
 
 
 if __name__ == "__main__":

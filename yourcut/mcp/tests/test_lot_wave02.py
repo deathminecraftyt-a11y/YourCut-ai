@@ -82,7 +82,7 @@ class LotWave02Test(unittest.TestCase):
             "jsonrpc": "2.0", "id": 1, "method": "tools/list",
             "params": {}})["result"]["tools"]
         names = {t["name"] for t in listed}
-        self.assertEqual(len(listed), 167)
+        self.assertEqual(len(listed), 169)
         self.assertTrue({"yourcut.workspace_get",
                          "yourcut.workspace_set"} <= names)
         base = self.get()

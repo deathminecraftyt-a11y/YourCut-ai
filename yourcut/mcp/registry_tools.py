@@ -350,7 +350,7 @@ TOOL_SPECS: list[dict[str, Any]] = [
                    "library": {"type": "object"},
                    "total": {"type": "integer"}})),
     _spec("preset_list",
-          "Les 7 presets de livraison fermés (yourcut.export) + "
+          "Les 8 presets de livraison fermés (yourcut.export) + "
           "presets utilisateur du store local (preset_create, "
           "source=user, conteneurs mp4/webm/mov/mkv/ogg/mxf, "
           "hevc/av1/theora + ac3/vorbis/opus lot wave45, "
@@ -485,7 +485,7 @@ TOOL_SPECS: list[dict[str, Any]] = [
                   "timeline_id": _ID,
                   "width": _DIM, "height": _DIM,
                   "fps_num": {"type": "integer", "minimum": 1,
-                              "maximum": 240000},
+                              "maximum": 120120},
                   "fps_den": {"type": "integer", "minimum": 1,
                               "maximum": 1001},
                   "expected_revision": {"type": "integer",
@@ -573,6 +573,8 @@ TOOL_SPECS: list[dict[str, Any]] = [
                    "loudness": {"type": ["object", "null"]}})),
     _spec("publish_list",
           "Publications du projet lues au journal chaîné du bundle "
+          "(analysis=local : analyse locale des performances "
+          "930, métriques plateforme null sans API autorisée) "
           "(événements publish.* de yourcut.export.publish) : un "
           "état par plan (preview/package_prepared/approved/"
           "started/done/failed…), plateforme, compte, titre, "
@@ -580,6 +582,8 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "préparé (published=false). Lecture seule : aucun compte "
           "plateforme n'est contacté.",
           _input({"project_id": _ID, "limit": _LIMIT,
+                  "analysis": {"type": "string",
+                               "enum": ["local"]},
                   "status": {"type": "string", "enum": [
                       "preview", "package_prepared", "approved",
                       "started", "done", "failed", "updated",
@@ -701,7 +705,14 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "(697, ratio + ratio_mode crop|pad) / "
           "anamorphic_desqueeze (698, desqueeze_factor/mode) / "
           "camera_profile (700, profil générique sans marque) ; "
-          "rendu ffmpeg réel publié, dimensions mesurées."
+          "rendu ffmpeg réel publié, dimensions mesurées. "
+          # Lot wave2-x09 formats image (voir enum format).
+          "Lot wave2-x09 : format apng animé (786, "
+          "duration_ms/fps comme gif), tiff 16 bits (787), exr "
+          "(790) / openexr (791, alias, artefact canonique exr) "
+          "demi-flottant, encodeur FFmpeg système, mesures "
+          "ffprobe+sniff dans measurements ; camera_effect "
+          "seulement none avec ces formats."
           + _APPROVAL_NOTE,
           _input({"project_id": _ID, "asset_id": _ID,
                   "at_ms": {"type": "integer", "minimum": 0,
@@ -709,7 +720,8 @@ TOOL_SPECS: list[dict[str, Any]] = [
                   "width": {"type": "integer", "minimum": 90,
                             "maximum": 2160},
                   "format": {"type": "string",
-                             "enum": ["png", "jpeg", "gif"]},
+                             "enum": ["png", "jpeg", "gif", "apng", "tiff",
+                                      "exr", "openexr"]},
                   "duration_ms": {"type": "integer",
                                   "minimum": 100,
                                   "maximum": 10000},
@@ -781,10 +793,10 @@ TOOL_SPECS: list[dict[str, Any]] = [
                               "width": _DIM, "height": _DIM,
                               "fps_num": {"type": "integer",
                                           "minimum": 1,
-                                          "maximum": 1000},
+                                          "maximum": 120120},
                               "fps_den": {"type": "integer",
                                           "minimum": 1,
-                                          "maximum": 1000},
+                                          "maximum": 1001},
                               "crf": {"type": "integer",
                                       "minimum": 12, "maximum": 32},
                               "include_before_after": {
@@ -852,7 +864,8 @@ TOOL_SPECS: list[dict[str, Any]] = [
                               "delivery": _DELIVERY_SCHEMA,
                               "encoder_preference": {
                                   "type": "string", "enum": [
-                                      "cpu", "software", "gpu"]},
+                                      "cpu", "software", "gpu",
+                                      "hardware"]},
                           },
                           "required": ["preset_id"],
                           "additionalProperties": False}},
@@ -947,7 +960,23 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "personnage : paramètres validés, puis refus typé "
           "engine_unavailable non promouvable tant que le moteur "
           "local est absent (system_capability_list "
-          "external_engines)." + _APPROVAL_NOTE,
+          "external_engines). Lot wave2-z06 fallback=local "
+          "(65 model3d_import aperçu wireframe asset modele3d, "
+          "76 media_convert WAV/image, 327 DAG pixels, 335 "
+          "profondeur heuristique, 341 personnage 2D FK) : "
+          "fallback pur stdlib réel, artefact + mesures, "
+          "limites déclarées. "
+          "external_engines). Lot wave2-z07 : "
+          "external_engine_action.procedural_fallback=true = "
+          "fallback local procédural réel pour 330 (élément fourni "
+          "replacement_asset_id clippé au masque), 331 (diffusion "
+          "harmonique sous masque, image fixe), 332 (composite "
+          "insert_asset_id ou shape circle/star/arrow/heart + "
+          "ombre procédurale, x/y/scale/opacity) et 343 "
+          "animation_3d (rasterizer 3D logiciel, frames 2..48, "
+          "séquence PNG zip) : pas de l'IA générative, aucun GPU/"
+          "modèle externe, prompt seul refusé, limites mesurées "
+          "dans measurements." + _APPROVAL_NOTE,
           _input({"project_id": _ID,
                   "template_id": {"type": "string", "enum": [
                       "title-royal-center", "title-royal-chapter",
@@ -960,15 +989,98 @@ TOOL_SPECS: list[dict[str, Any]] = [
                       "type": "object",
                       "properties": {
                           "action": {"type": "string", "enum": [
+                              "model3d_import", "media_convert",
                               "composite_node_graph_apply",
                               "scene_element_replace",
                               "object_remove", "object_insert",
                               "depth_reconstruct",
-                              "animation_character"]},
+                              "animation_character",
+                              "animation_3d"]},
+                          "fallback": {"type": "string",
+                                       "enum": ["local"]},
+                          "target": {"type": "object",
+                                     "properties": {
+                                         "format": {
+                                             "type": "string",
+                                             "enum": ["wav",
+                                                      "png",
+                                                      "ppm"]},
+                                         "sample_rate_hz": {
+                                             "type": "integer",
+                                             "minimum": 4000,
+                                             "maximum": 192000},
+                                         "channels": {
+                                             "type": "integer",
+                                             "enum": [1, 2]}},
+                                     "additionalProperties":
+                                         False},
+                          "character": {"type": "object",
+                                        "properties": {
+                                            "frames": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 120},
+                                            "fps": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 60},
+                                            "keyframes": {
+                                                "type": "array",
+                                                "maxItems": 64,
+                                                "items": {
+                                                    "type":
+                                                        "object",
+                                                    "properties": {
+                                                        "frame": {
+                                                            "type":
+                                                                "integer",
+                                                            "minimum":
+                                                                0,
+                                                            "maximum":
+                                                                119},
+                                                        "angles": {
+                                                            "type":
+                                                                "object",
+                                                            "properties": {
+                                                                "shoulder_r": {"type": "number", "minimum": -180, "maximum": 180},
+                                                                "elbow_r": {"type": "number", "minimum": -180, "maximum": 180},
+                                                                "shoulder_l": {"type": "number", "minimum": -180, "maximum": 180},
+                                                                "elbow_l": {"type": "number", "minimum": -180, "maximum": 180},
+                                                                "hip_r": {"type": "number", "minimum": -180, "maximum": 180},
+                                                                "knee_r": {"type": "number", "minimum": -180, "maximum": 180},
+                                                                "hip_l": {"type": "number", "minimum": -180, "maximum": 180},
+                                                                "knee_l": {"type": "number", "minimum": -180, "maximum": 180},
+                                                                "neck": {"type": "number", "minimum": -180, "maximum": 180}},
+                                                            "additionalProperties":
+                                                                False}},
+                                                    "required": [
+                                                        "frame",
+                                                        "angles"],
+                                                    "additionalProperties":
+                                                        False}}},
+                                        "additionalProperties":
+                                            False},
                           "asset_id": _ID,
                           "mask_asset_id": _ID,
                           "prompt": {"type": "string",
                                      "maxLength": 500},
+                          # Lot wave2-z07 fallback procédural.
+                          "procedural_fallback": {
+                              "type": "boolean"},
+                          "replacement_asset_id": _ID,
+                          "insert_asset_id": _ID,
+                          "shape": {"type": "string", "enum": [
+                              "circle", "star", "arrow",
+                              "heart"]},
+                          "color": {"type": "string",
+                                    "pattern":
+                                    r"^#[0-9A-Fa-f]{6}$"},
+                          "x": _NUM(0, 1), "y": _NUM(0, 1),
+                          "scale": _NUM(0.05, 1),
+                          "opacity": _NUM(0.05, 1),
+                          "frames": {"type": "integer",
+                                     "minimum": 2,
+                                     "maximum": 48},
                           "nodes": {"type": "array", "maxItems": 64,
                                     "items": {
                                         "type": "object",
@@ -977,7 +1089,32 @@ TOOL_SPECS: list[dict[str, Any]] = [
                                             "kind": {
                                                 "type": "string",
                                                 "maxLength": 64},
-                                            "asset_id": _ID},
+                                            "asset_id": _ID,
+                                            "color": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type":
+                                                        "integer"},
+                                                "minItems": 3,
+                                                "maxItems": 3},
+                                            "color2": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type":
+                                                        "integer"},
+                                                "minItems": 3,
+                                                "maxItems": 3},
+                                            "mode": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "normal",
+                                                    "multiply",
+                                                    "screen",
+                                                    "add"]},
+                                            "amount": {
+                                                "type": "number",
+                                                "minimum": -1,
+                                                "maximum": 1}},
                                         "required": ["node_id"],
                                         "additionalProperties":
                                             False}},
@@ -1210,7 +1347,41 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "box_x/box_y/box_w/box_h, video_upscale 645 = lanczos "
           "+ cas scale_factor ; rendus locaux non-IA étiquetés "
           "matrix_promotable=false, background_color/asset_ids[0] "
-          "= fond de remplacement."
+          "= fond de remplacement. "
+          "Lot wave2-y02 fallback local réel (aucun nouvel "
+          "outil, aucun cloud/modèle) : video_generate_text "
+          "594 / image_generate 600 / animation_generate 601 "
+          "procédural seedé par text, video_generate_image "
+          "595 Ken Burns, video_generate_video 596 variante "
+          "stylisée, video_generate_complementary 597 B-roll "
+          "aux couleurs mesurées, video_extend 598 ping-pong "
+          "jusqu'à duration_s, old_video_restore 647 "
+          "débruitage ffmpeg mesuré, colorize_bw 648 LUT "
+          "locale saturation mesurée ; ai_lipsync_create 609 "
+          "= refus typé non promouvable avant approbation. "
+          "Artefacts bundle mesurés, non-IA étiquetés, "
+          "promotable_fallback_local=true, "
+          "matrix_promotable=false. "
+          "Lot wave2-z09 fallback local réel (aucun nouvel "
+          "outil, aucun modèle) : audio_separate_voice_music "
+          "532 / audio_separate_instruments 533 bandes+HPSS / "
+          "audio_extract_voice 534 / audio_extract_music 535 / "
+          "audio_extract_sfx 536 percussif / "
+          "audio_separate_sources 653 séparation spectrale "
+          "STFT stems WAV reconstruction mesurée, "
+          "speaker_diarize_local 560 VAD+k-means sans "
+          "template biométrique, captions_generate_local 569 "
+          "SRT/VTT cues projet ou squelette VAD, "
+          "captions_auto_local 570 squelette VAD horodaté, "
+          "agent_captions_plan 663 plan+QA+SRT, "
+          "ai_dubbing_create 608 dictionnaire FR->EN+flite "
+          "mixé, face_candidates_local 624 régions peau "
+          "annotées, objects_regions_local 627 régions "
+          "saillantes, actions_activity_local 629 activité "
+          "frame-diff, generative_fill_local 643 diffusion "
+          "boîte box_* extérieur inchangé. Non-IA étiquetés, "
+          "matrix_promotable=false ; 557/559/609/625/626 "
+          "restent refus moteur séparé, 628 déjà prouvé."
           + _APPROVAL_NOTE,
           _input({"project_id": _ID,
                   "platform": {"type": "string",
@@ -1235,7 +1406,30 @@ TOOL_SPECS: list[dict[str, Any]] = [
                       "objects_detect", "actions_detect",
                       "background_remove", "rotoscope",
                       "object_remove", "generative_fill",
-                      "background_replace", "video_upscale"]},
+                      "background_replace", "video_upscale",
+                      "video_generate_text",
+                      "video_generate_image",
+                      "video_generate_video",
+                      "video_generate_complementary",
+                      "video_extend", "image_generate",
+                      "animation_generate",
+                      "old_video_restore", "colorize_bw",
+                      "ai_lipsync_create",
+                      "audio_separate_voice_music",
+                      "audio_separate_instruments",
+                      "audio_extract_voice",
+                      "audio_extract_music",
+                      "audio_extract_sfx",
+                      "speaker_diarize_local",
+                      "captions_generate_local",
+                      "captions_auto_local",
+                      "ai_dubbing_create",
+                      "face_candidates_local",
+                      "objects_regions_local",
+                      "actions_activity_local",
+                      "generative_fill_local",
+                      "audio_separate_sources",
+                      "agent_captions_plan"]},
                   "asset_id": _ID,
                   "asset_ids": {"type": "array", "maxItems": 50,
                                 "items": _ID},
@@ -1309,7 +1503,10 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "artefact JSON avec plan_operations clip.add/"
           "caption.set à soumettre à plan_preview, rien appliqué. "
           "Lot wave41 (421) : script_asset_id optionnel = asset "
-          "texte du script exact aligné sur les timestamps mot."
+          "texte du script exact aligné sur les timestamps mot. "
+          "Lot wave2-z06 : mode=text_sync_voice + script_text = "
+          "fallback local enveloppe d'énergie WAV (asset audio "
+          "WAV), mots + SRT mesurés, sans faster-whisper."
           + _APPROVAL_NOTE,
           _input({"project_id": _ID, "asset_id": _ID,
                   "task": {"type": "string", "enum": [
@@ -1318,7 +1515,10 @@ TOOL_SPECS: list[dict[str, Any]] = [
                   "script_asset_id": _ID,
                   "mode": {"type": "string", "enum": [
                       "captions", "auto_edit", "transcript_edit",
-                      "hesitations", "repetitions"]},
+                      "hesitations", "repetitions",
+                      "text_sync_voice"]},
+                  "script_text": {"type": "string",
+                                  "maxLength": 50000},
                   "words": {"type": "array", "maxItems": 5000,
                             "items": {"type": "object",
                                       "properties": {
@@ -1898,17 +2098,26 @@ TOOL_SPECS: list[dict[str, Any]] = [
     _spec("multicam_get",
           "Relit la structure multicam d'une timeline créée par "
           "multicam_create : angles (asset, lag_ms mesuré, "
-          "source_in_ms, score de sync), segments/coupes, durée, "
-          "mode audio ; at_ms optionnel renvoie l'angle actif à "
-          "cet instant. Timeline sans multicam = "
+          "source_in_ms, score de sync, nom/visible/muet édités "
+          "par timeline_sync_update multicam_angle_update), "
+          "segments/coupes, durée, mode audio ; at_ms optionnel "
+          "renvoie l'angle actif à cet instant ; grid=true "
+          "(163) ajoute la grille de prévisualisation des angles "
+          "visibles à at_ms (cellules ligne/colonne, instant "
+          "source synchronisé, angle actif, angles masqués listés "
+          "à part), columns 1..4. Timeline sans multicam = "
           "multicam_not_found typé.",
           _input({"project_id": _ID, "timeline_id": _ID,
                   "at_ms": {"type": "integer", "minimum": 0,
-                            "maximum": 86400000}},
+                            "maximum": 86400000},
+                  "grid": {"type": "boolean"},
+                  "columns": {"type": "integer", "minimum": 1,
+                              "maximum": 4}},
                  ["project_id", "timeline_id"]),
           _output({"project_id": _ID,
                    "multicam": {"type": "object"},
-                   "active_angle": {"type": "integer"}})),
+                   "active_angle": {"type": "integer"},
+                   "grid": {"type": "object"}})),
     # -- SoundCraft DAW (2026-12-23, hors cœur audio) : édition pro
     # musique/son pour IA, moteur craft/soundcraft confiné au bundle.
     _spec("audio_session_get",
@@ -2192,7 +2401,12 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "seedée, WAV mesuré publié dans le bundle) ; "
           "music_style calm|energetic|cinematic|lofi, sfx_type "
           "whoosh|pop|impact|riser|click|notification, "
-          "duration_s/bpm/seed bornés."
+          "duration_s/bpm/seed bornés. Lot wave2-z10 (802) : "
+          "source_kind=spatial spatialise un asset audio/vidéo "
+          "du bundle en WAV 5.1 local mesuré par canal "
+          "(spatial_azimuth_deg/elevation_deg/distance_m, "
+          "jamais étiqueté Atmos) ; source_kind=atmos = refus "
+          "typé licence/moteur avant approbation."
           + _APPROVAL_NOTE,
           _input({"project_id": _ID,
                   "mode": {"type": "string",
@@ -2209,7 +2423,12 @@ TOOL_SPECS: list[dict[str, Any]] = [
                   "start_s": _NUM(0, 86400),
                   "end_s": _NUM(0, 86400),
                   "source_kind": {"type": "string", "enum": [
-                      "session", "music", "sfx"]},
+                      "session", "music", "sfx", "spatial",
+                      "atmos"]},
+                  "asset_id": _ID,
+                  "spatial_azimuth_deg": _NUM(-180, 180),
+                  "spatial_elevation_deg": _NUM(-60, 60),
+                  "spatial_distance_m": _NUM(0.5, 20),
                   "music_style": {"type": "string", "enum": [
                       "calm", "energetic", "cinematic", "lofi"]},
                   "sfx_type": {"type": "string", "enum": [
@@ -2935,7 +3154,10 @@ _WRITE_DEFAULTS = {
                             "source_kind": "session",
                             "music_style": "calm",
                             "sfx_type": "whoosh",
-                            "duration_s": 8.0, "bpm": 90, "seed": 1},
+                            "duration_s": 8.0, "bpm": 90, "seed": 1,
+                            "spatial_azimuth_deg": 0.0,
+                            "spatial_elevation_deg": 0.0,
+                            "spatial_distance_m": 2.0},
     "asset_proxy_create": {"preset": "proxy-540p"},
     "asset_proxy_toggle": {},
     # Multicam L16 : défauts figés dans le hash approuvé.
@@ -3239,6 +3461,43 @@ def _apply_interchange(bundle: Path, doc: dict, parsed: dict,
             "result_revision": written.get("revision")}
 
 
+def _check_local_fallback(bundle, doc, action, matrix_id, assets):
+    """Validation wave2-z06 avant approbation (contenu réel)."""
+    from yourcut.mcp.local_fallback_z06 import (
+        FallbackError, animate_character, composite_nodes,
+        convert_media, depth_map)
+    try:
+        if matrix_id == 65:
+            assets["fallback_source"] = _resolve_asset(
+                bundle, doc, action["asset_id"], ("modele3d",))
+            from yourcut.core.model3d import (
+                Model3dError, parse_model3d)
+            try:
+                parse_model3d(
+                    assets["fallback_source"][2].read_bytes())
+            except Model3dError as exc:
+                raise _invalid(str(exc)) from None
+        elif matrix_id == 76:
+            assets["fallback_source"] = _resolve_asset(
+                bundle, doc, action["asset_id"],
+                ("audio", "image"))
+            convert_media(
+                assets["fallback_source"][2].read_bytes(),
+                action.get("target") or {})
+        elif matrix_id == 327:
+            composite_nodes(action.get("nodes") or [],
+                            action.get("edges") or [], 64, 36)
+        elif matrix_id == 335:
+            assets["fallback_source"] = _resolve_asset(
+                bundle, doc, action["asset_id"], ("image",))
+            depth_map(assets["fallback_source"][2].read_bytes())
+        elif matrix_id == 341:
+            animate_character(action.get("character") or {},
+                              320, 240)
+    except FallbackError as exc:
+        raise _invalid(str(exc)) from None
+
+
 def _check_write(name: str, root: Path, params: dict) -> tuple:
     """Contrôles métier avant demande ET avant exécution (TOCTOU).
 
@@ -3305,6 +3564,14 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
                 f"thumbnail_generate : at_ms {params['at_ms']} "
                 f"au-delà de la durée de l'asset "
                 f"({probe.duration_s:.3f} s)")
+        # Lot wave2-x09 (786/787/790/791) : combinaison refusée
+        # avant approbation, jamais un effet silencieusement ignoré.
+        if params.get("format") in ("apng", "tiff", "exr",
+                                    "openexr") and params.get(
+                "camera_effect", "none") != "none":
+            raise _invalid(
+                "thumbnail_generate : format apng/tiff/exr/openexr "
+                "seulement avec camera_effect=none")
         # Lot wave50-34 : masque utilisateur validé avant approbation.
         if params.get("mask_asset_id"):
             if params.get("camera_effect") not in (
@@ -3523,13 +3790,72 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
                 matrix_id = validate_action(action)
             except ValueError as exc:
                 raise _invalid(str(exc)) from None
-            for key in ("asset_id", "mask_asset_id"):
-                if action.get(key):
-                    _resolve_asset(
-                        bundle, doc, action[key],
-                        ("video", "image", "audio"))
-            raise CanonicalToolError(
-                "engine_unavailable", refusal_message(matrix_id))
+            if action.get("fallback") == "local" and matrix_id \
+                    in (65, 76, 327, 335, 341):
+                # Lot wave2-z06 : fallback local pur stdlib,
+                # validé avant approbation sur le contenu réel.
+                _check_local_fallback(bundle, doc, action,
+                                      matrix_id, assets)
+            elif action.get("procedural_fallback"):
+                # Lot wave2-z07 : fallback local procédural réel
+                # (330/331/332/343), image fixe seulement, validé
+                # et pré-volé AVANT approbation ; défauts figés
+                # dans les params hashés approuvés.
+                from yourcut.mcp.procedural_fallback_z07 import (
+                    preflight, validate_fallback)
+                try:
+                    clean = validate_fallback(action, matrix_id)
+                except ValueError as exc:
+                    raise _invalid(str(exc)) from None
+                params["external_engine_action"] = clean
+                roles = {}
+                for role, key in (
+                        ("asset", "asset_id"),
+                        ("mask", "mask_asset_id"),
+                        ("replacement", "replacement_asset_id"),
+                        ("insert", "insert_asset_id")):
+                    if clean.get(key):
+                        try:
+                            entry = _resolve_asset(
+                                bundle, doc, clean[key],
+                                ("image",))
+                        except CanonicalToolError as exc:
+                            if exc.code == "asset_kind_mismatch":
+                                raise _invalid(
+                                    "procedural_fallback : "
+                                    f"{key} doit être une image "
+                                    "fixe ; vidéo non promue par "
+                                    "ce fallback procédural"
+                                ) from None
+                            raise
+                        roles[role] = entry
+                        assets[f"fallback_{role}"] = entry
+                try:
+                    preflight(
+                        clean, matrix_id,
+                        {role: entry[2]
+                         for role, entry in roles.items()})
+                except ValueError as exc:
+                    raise _invalid(str(exc)) from None
+                if matrix_id == 343 and (
+                        (params.get("width") or 640) > 960
+                        or (params.get("height") or 0) > 960):
+                    raise _invalid(
+                        "animation_3d procédural : rasterizer "
+                        "logiciel borné à 960 px par côté "
+                        "(Python pur) ; réduire width/height ou "
+                        "utiliser Blender (template blender-*)")
+                assets["template"] = ({"fallback": matrix_id},
+                                      "", bundle)
+            else:
+                for key in ("asset_id", "mask_asset_id"):
+                    if action.get(key):
+                        _resolve_asset(
+                            bundle, doc, action[key],
+                            ("video", "image", "audio"))
+                raise CanonicalToolError(
+                    "engine_unavailable",
+                    refusal_message(matrix_id))
         elif not params.get("template_id"):
             raise _invalid(
                 "template_render_create : template_id ou "
@@ -3650,6 +3976,22 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
             # choix dérivés figés (ai_frozen/separate_frozen).
             # Lot 43 : refus moteur séparé émis ici, avant toute
             # demande d'approbation.
+            from yourcut.mcp.local_fallback_wave2_z09 import (
+                OPERATIONS as _Z09_OPS)
+            if params["ai_operation"] in _Z09_OPS:
+                from yourcut.mcp.local_fallback_wave2_z09 import (
+                    LocalFallbackError as _Z09Error,
+                    validate_operation as _validate_z09)
+                try:
+                    assets.update(_validate_z09(
+                        params, doc,
+                        lambda aid, kinds: _resolve_asset(
+                            bundle, doc, aid, kinds),
+                        _probe))
+                except _Z09Error as exc:
+                    raise CanonicalToolError(
+                        exc.code, exc.message_fr) from exc
+                return bundle, doc, assets
             from yourcut.mcp.moteur_separe_lot43 import (
                 OPERATIONS as _SEPARATE_OPS)
             if params["ai_operation"] in _SEPARATE_OPS:
@@ -3663,6 +4005,22 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
                             bundle, doc, aid, kinds),
                         _probe))
                 except SeparateEngineError as exc:
+                    raise CanonicalToolError(
+                        exc.code, exc.message_fr) from exc
+                return bundle, doc, assets
+            from yourcut.mcp.local_fallback_wave2_y02 import (
+                OPERATIONS as _Y02_OPS)
+            if params["ai_operation"] in _Y02_OPS:
+                from yourcut.mcp.local_fallback_wave2_y02 import (
+                    LocalFallbackError,
+                    validate_operation as _validate_y02)
+                try:
+                    assets.update(_validate_y02(
+                        params, doc,
+                        lambda aid, kinds: _resolve_asset(
+                            bundle, doc, aid, kinds),
+                        _probe))
+                except LocalFallbackError as exc:
                     raise CanonicalToolError(
                         exc.code, exc.message_fr) from exc
                 return bundle, doc, assets
@@ -3806,6 +4164,37 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
                 raise CanonicalToolError(
                     exc.code, exc.message_fr) from exc
         if name == "audio_bounce_create" and params.get(
+                "source_kind") == "atmos":
+            # Lot wave2-z10 (802) : licence/moteur Dolby absents,
+            # refus typé avant approbation, jamais étiqueté Atmos.
+            raise CanonicalToolError(
+                "engine_unavailable",
+                "Dolby Atmos (MATRICE 802) : aucun moteur ni "
+                "licence Dolby branché localement, refus typé non "
+                "promouvable, aucune approbation demandée. "
+                "Fallback local réel mesuré : "
+                "source_kind=spatial (WAV 5.1 par canal, sans "
+                "objets ni canaux hauteur, jamais étiqueté Atmos).")
+        if name == "audio_bounce_create" and params.get(
+                "source_kind") == "spatial":
+            if params.get("format") != "wav" \
+                    or params.get("mode") != "mix" \
+                    or params.get("loudness_preset") \
+                    or params.get("normalize") \
+                    or params.get("start_s") is not None \
+                    or params.get("end_s") is not None \
+                    or not params.get("asset_id"):
+                raise _invalid(
+                    "audio_bounce_create source_kind=spatial : "
+                    "format=wav, mode=mix, asset_id requis, sans "
+                    "loudness_preset/normalize/start_s/end_s")
+            assets["source"] = _resolve_asset(
+                bundle, doc, params["asset_id"], ("audio", "video"))
+            if not _probe(assets["source"][2]).audio_codec:
+                raise CanonicalToolError(
+                    "media_unreadable", "Asset sans piste audio.")
+            return bundle, doc, assets
+        if name == "audio_bounce_create" and params.get(
                 "source_kind") in ("music", "sfx"):
             # Lot wave50-15 (602/603) : génération locale, aucun
             # binaire SoundCraft requis ; combinaisons non
@@ -3887,6 +4276,21 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
             assets["script"] = _resolve_asset(
                 bundle, doc, params["script_asset_id"],
                 ("captions", "texte", "text"))
+        if params.get("mode") == "text_sync_voice":
+            # Lot wave2-z06 (421) : fallback local, WAV + script
+            # exact validés avant approbation, aucun probe externe.
+            from yourcut.mcp.local_fallback_z06 import (
+                FallbackError, sync_text_voice)
+            if assets["source"][0].get("kind") != "audio":
+                raise _invalid("text_sync_voice : asset audio WAV "
+                               "requis en fallback local")
+            try:
+                sync_text_voice(
+                    assets["source"][2].read_bytes(),
+                    params.get("script_text") or "")
+            except FallbackError as exc:
+                raise _invalid(str(exc)) from None
+            return bundle, doc, assets
         if params.get("mode", "captions") == "captions":
             # Moteur séparé absent = refus engine_unavailable
             # avant tout probe média (421, non promouvable).
@@ -4228,6 +4632,61 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
         return {"project_id": project_id, "artifact": artifact,
                 "measurements": measurements, "params": params}
 
+    if short == "template_render_create" and (
+            params.get("external_engine_action") or {}
+            ).get("fallback") == "local":
+        # Lot wave2-z06 : artefact réel du fallback local.
+        from yourcut.mcp.local_fallback_z06 import (
+            FallbackError, animate_character, composite_nodes,
+            convert_media, depth_map, render_wireframe)
+        action = params["external_engine_action"]
+        width = params.get("width") or 640
+        height = params.get("height") or round(width * 9 / 16)
+        if width * height > 4_000_000:
+            raise _invalid("fallback local : canvas > 4 Mpx")
+        jobs_root = root / ".yourcut-mcp" / "engine-jobs"
+        jobs_root.mkdir(parents=True, exist_ok=True)
+        work = Path(tempfile.mkdtemp(dir=jobs_root,
+                                     prefix="z06-"))
+        try:
+            if action["action"] == "model3d_import":
+                from yourcut.core.model3d import parse_model3d
+                model = parse_model3d(
+                    assets["fallback_source"][2].read_bytes())
+                data, measurements = render_wireframe(
+                    model, width, height)
+                fmt, kind = "png", "model3d_preview"
+            elif action["action"] == "media_convert":
+                data, fmt, measurements = convert_media(
+                    assets["fallback_source"][2].read_bytes(),
+                    action.get("target") or {})
+                kind = "media_converted"
+            elif action["action"] == "composite_node_graph_apply":
+                data, measurements = composite_nodes(
+                    action.get("nodes") or [],
+                    action.get("edges") or [], width, height)
+                fmt, kind = "png", "composite_nodes"
+            elif action["action"] == "depth_reconstruct":
+                data, measurements = depth_map(
+                    assets["fallback_source"][2].read_bytes())
+                fmt, kind = "png", "depth_map"
+            elif action["action"] == "animation_character":
+                data, measurements = animate_character(
+                    action.get("character") or {}, width, height)
+                fmt, kind = "png", "character_animation"
+            else:
+                raise _invalid("fallback local : action hors lot "
+                               "wave2-z06")
+        except FallbackError as exc:
+            raise _invalid(str(exc)) from None
+        produced = work / f"fallback.{fmt}"
+        produced.write_bytes(data)
+        artifact = _publish_artifact(
+            bundle, short, params, produced, kind, fmt,
+            measurements)
+        return {"project_id": project_id, "artifact": artifact,
+                "measurements": measurements, "params": params}
+
     if short == "template_render_create" and str(
             params.get("template_id") or "").startswith("blender-"):
         # 343 : séquence PNG alpha Blender (processus séparé,
@@ -4281,6 +4740,43 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
         jobs_root = root / ".yourcut-mcp" / "engine-jobs"
         jobs_root.mkdir(parents=True, exist_ok=True)
         work = Path(tempfile.mkdtemp(dir=jobs_root, prefix="tpl-"))
+        if (params.get("external_engine_action") or {}).get(
+                "procedural_fallback"):
+            # Lot wave2-z07 : fallback local procédural réel
+            # (330/331/332/343), artefact + mesures pixel publiés.
+            from yourcut.mcp.external_engines import (
+                EXTERNAL_ACTIONS)
+            from yourcut.mcp.procedural_fallback_z07 import (
+                run_fallback)
+            action = params["external_engine_action"]
+            matrix_id = EXTERNAL_ACTIONS[action["action"]][0]
+            paths = {
+                role: assets[f"fallback_{role}"][2]
+                for role in ("asset", "mask", "replacement",
+                             "insert")
+                if f"fallback_{role}" in assets}
+            width = params.get("width") or 640
+            height = params.get("height") or (
+                round(width * 9 / 16)
+                if params["format"] == "landscape_16_9" else
+                round(width * 16 / 9)
+                if params["format"] == "portrait_9_16" else width)
+            try:
+                produced, fmt, measurements = run_fallback(
+                    action, matrix_id, paths, work,
+                    width=width, height=height)
+            except ValueError as exc:
+                raise _invalid(str(exc)) from None
+            artifact = _publish_artifact(
+                bundle, short, params, produced,
+                f"procedural_fallback_{matrix_id}", fmt,
+                measurements)
+            return {"project_id": project_id,
+                    "artifact": artifact,
+                    "measurements": measurements,
+                    "params": params,
+                    "note_fr": measurements["method_fr"] + " ; "
+                    + measurements["limits_fr"]}
         if params.get("library_kind"):
             # Lot wave50-34 : bibliothèque locale procédurale.
             from yourcut.mcp.ai_library_ops import (
@@ -4550,6 +5046,8 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
         # Lots 33/43 locaux déterministes (aucun nouvel outil,
         # aucun cloud/LLM, aucune publication) : artefacts
         # bundle via _publish_artifact.
+        from yourcut.mcp.local_fallback_wave2_z09 import (
+            OPERATIONS as _Z09_OPS)
         from yourcut.mcp.moteur_separe_lot43 import (
             OPERATIONS as _SEPARATE_OPS)
         jobs_root = root / ".yourcut-mcp" / "engine-jobs"
@@ -4557,6 +5055,20 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
         publish = lambda produced, kind, fmt, measurements: \
             _publish_artifact(bundle, short, params, produced,
                               kind, fmt, measurements)
+        if params["ai_operation"] in _Z09_OPS:
+            from yourcut.mcp.local_fallback_wave2_z09 import (
+                LocalFallbackError as _Z09Error,
+                execute_operation as _execute_z09)
+            work = Path(tempfile.mkdtemp(dir=jobs_root,
+                                         prefix="z09-"))
+            try:
+                outcome = _execute_z09(
+                    params, bundle, _doc, assets, work, publish)
+            except _Z09Error as exc:
+                raise CanonicalToolError(
+                    exc.code, exc.message_fr) from exc
+            return {"project_id": project_id, **outcome,
+                    "params": params}
         if params["ai_operation"] in _SEPARATE_OPS:
             from yourcut.mcp.moteur_separe_lot43 import (
                 SeparateEngineError,
@@ -4567,6 +5079,22 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
                 outcome = _execute_separate(
                     params, bundle, _doc, assets, work, publish)
             except SeparateEngineError as exc:
+                raise CanonicalToolError(
+                    exc.code, exc.message_fr) from exc
+            return {"project_id": project_id, **outcome,
+                    "params": params}
+        from yourcut.mcp.local_fallback_wave2_y02 import (
+            OPERATIONS as _Y02_OPS)
+        if params["ai_operation"] in _Y02_OPS:
+            from yourcut.mcp.local_fallback_wave2_y02 import (
+                LocalFallbackError,
+                execute_operation as _execute_y02)
+            work = Path(tempfile.mkdtemp(dir=jobs_root,
+                                         prefix="y02-"))
+            try:
+                outcome = _execute_y02(
+                    params, bundle, _doc, assets, work, publish)
+            except LocalFallbackError as exc:
                 raise CanonicalToolError(
                     exc.code, exc.message_fr) from exc
             return {"project_id": project_id, **outcome,
@@ -4597,6 +5125,37 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
             "json", {"platform": params["platform"]})
         return {"project_id": project_id, "artifact": artifact,
                 "metadata": metadata, "params": params}
+
+    if short == "captions_generate" and params.get(
+            "mode") == "text_sync_voice":
+        # Lot wave2-z06 (421) : artefact JSON mots + SRT mesurés.
+        from yourcut.mcp.local_fallback_z06 import (
+            FallbackError, sync_text_voice)
+        try:
+            words, srt, measurements = sync_text_voice(
+                assets["source"][2].read_bytes(),
+                params.get("script_text") or "")
+        except FallbackError as exc:
+            raise _invalid(str(exc)) from None
+        jobs_root = root / ".yourcut-mcp" / "engine-jobs"
+        jobs_root.mkdir(parents=True, exist_ok=True)
+        work = Path(tempfile.mkdtemp(dir=jobs_root,
+                                     prefix="z06-sync-"))
+        result = {"schema": "yourcut.text-sync-voice/1",
+                  "asset_id": params["asset_id"],
+                  "words": words, "srt": srt,
+                  "measurements": measurements}
+        produced = work / "text-sync.json"
+        produced.write_text(json.dumps(
+            result, ensure_ascii=False, indent=2),
+            encoding="utf-8")
+        artifact = _publish_artifact(
+            bundle, short, params, produced, "text_sync_voice",
+            "json", measurements)
+        return {"project_id": project_id, "artifact": artifact,
+                "words": words, "srt": srt,
+                "caption_count": len(words),
+                "measurements": measurements, "params": params}
 
     if short == "captions_generate" and params.get(
             "mode", "captions") != "captions":
@@ -5019,6 +5578,44 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
             shutil.rmtree(work, ignore_errors=True)
 
     if short == "thumbnail_generate" \
+            and params.get("format", "png") in (
+                "apng", "tiff", "exr", "openexr"):
+        # Lot wave2-x09 (786/787/790/791) : APNG animé, TIFF
+        # 16 bits, EXR/OpenEXR demi-flottant via FFmpeg système
+        # borné, mesures ffprobe+sniff, artefact publié id+sha256.
+        from yourcut.mcp.image_formats_x09 import (
+            IMAGE_FORMATS_X09, ImageFormatX09Error,
+            render_image_format_x09)
+        fmt = params["format"]
+        _mid, canonical, ext, _codec, _sniff, _anim = \
+            IMAGE_FORMATS_X09[fmt]
+        jobs_root = root / ".yourcut-mcp" / "engine-jobs"
+        jobs_root.mkdir(parents=True, exist_ok=True)
+        work = Path(tempfile.mkdtemp(dir=jobs_root,
+                                     prefix="imgx09-"))
+        try:
+            produced = work / f"thumbnail.{ext}"
+            try:
+                measurements = render_image_format_x09(
+                    assets["source"][2], produced, fmt=fmt,
+                    at_ms=params["at_ms"], width=params["width"],
+                    duration_ms=params["duration_ms"],
+                    fps=params["fps"])
+            except ImageFormatX09Error as exc:
+                raise CanonicalToolError(
+                    exc.code, exc.message_fr) from exc
+            artifact = _publish_artifact(
+                bundle, short, params, produced, "thumbnail",
+                ext, measurements)
+            artifact["format"] = canonical
+            return {"project_id": project_id, "artifact": artifact,
+                    "measurements": measurements,
+                    "at_s": params["at_ms"] / 1000.0,
+                    "clamped": False, "source": "asset"}
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+
+    if short == "thumbnail_generate" \
             and params.get("format", "png") in ("jpeg", "gif"):
         # Vague 12 : JPEG fixe / GIF animé réels via ffmpeg borné,
         # artefact publié id+sha256 comme les autres écritures.
@@ -5112,6 +5709,39 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
         except ProxyError as exc:
             raise CanonicalToolError(exc.code, exc.message_fr) from exc
 
+    # Lot wave2-z10 (802) : audio spatial 5.1 local mesuré.
+    if short == "audio_bounce_create" and params.get(
+            "source_kind") == "spatial":
+        from yourcut.mcp.wave2_z10_fallbacks import (
+            FallbackError, spatialize_51)
+        jobs_root = root / ".yourcut-mcp" / "engine-jobs"
+        jobs_root.mkdir(parents=True, exist_ok=True)
+        work = Path(tempfile.mkdtemp(dir=jobs_root,
+                                     prefix="spatial-"))
+        produced = work / "spatial-5_1.wav"
+        try:
+            measurements = spatialize_51(
+                assets["source"][2], produced,
+                float(params["spatial_azimuth_deg"]),
+                float(params["spatial_elevation_deg"]),
+                float(params["spatial_distance_m"]),
+                float(params["duration_s"]))
+        except FallbackError as exc:
+            raise CanonicalToolError(exc.code,
+                                     exc.message_fr) from None
+        measurements["source_asset_id"] = params["asset_id"]
+        artifact = _publish_artifact(
+            bundle, short, params, produced, "spatial_audio_5_1",
+            "wav", measurements)
+        return {"project_id": project_id, "artifact": artifact,
+                "artifacts": [artifact],
+                "measurements": measurements,
+                "message_fr": "Audio spatial 5.1 local mesuré "
+                              "publié dans le bundle (exports/) ; "
+                              "ce n'est pas Dolby Atmos (802 non "
+                              "promouvable en Atmos).",
+                "params": params}
+
     # Lot wave50-15 (602/603) : musique/bruitages locaux.
     if short == "audio_bounce_create" and params.get(
             "source_kind") in ("music", "sfx"):
@@ -5126,13 +5756,15 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
             measurements = synthesize_music(
                 produced, style=params["music_style"],
                 duration_s=params["duration_s"],
-                bpm=params["bpm"], seed=params["seed"])
+                bpm=params["bpm"], seed=params["seed"],
+                bit_depth=params["bit_depth"])
             kind = "generated_music"
         else:
             measurements = synthesize_sfx(
                 produced, sfx_type=params["sfx_type"],
                 duration_s=params["duration_s"],
-                seed=params["seed"])
+                seed=params["seed"],
+                bit_depth=params["bit_depth"])
             kind = "generated_sfx"
         artifact = _publish_artifact(
             bundle, short, params, produced, kind, "wav",
@@ -6872,7 +7504,9 @@ class CanonicalTools:
         _bundle, doc = _find_bundle(self.root, args["project_id"])
         try:
             result = multicam_get(doc, args["timeline_id"],
-                                  args.get("at_ms"))
+                                  args.get("at_ms"),
+                                  grid=args.get("grid") is True,
+                                  columns=args.get("columns"))
         except MulticamError as exc:
             raise CanonicalToolError(exc.code, exc.message) from exc
         return {"project_id": args["project_id"], **result}
@@ -7048,8 +7682,45 @@ class CanonicalTools:
             publications = [p for p in publications
                             if p["status"] == args["status"]]
         limit = args.get("limit", 50)
+        analysis = None
+        if args.get("analysis") == "local":
+            # 930 (wave2-z13) : analyse LOCALE du journal, sans
+            # compte ni réseau. Les métriques plateforme restent
+            # null : jamais inventées sans API autorisée.
+            by_status: dict[str, int] = {}
+            by_platform: dict[str, int] = {}
+            package_bytes = 0
+            for pub in publications:
+                status = str(pub.get("status") or "inconnu")
+                by_status[status] = by_status.get(status, 0) + 1
+                platform = str(pub.get("platform") or "inconnue")
+                by_platform[platform] = \
+                    by_platform.get(platform, 0) + 1
+                if isinstance(pub.get("file_size"), int):
+                    package_bytes += pub["file_size"]
+            analysis = {
+                "source": "local_journal",
+                "network_used": False,
+                "account_required": False,
+                "total_publications": len(publications),
+                "by_status": by_status,
+                "by_platform": by_platform,
+                "local_packages_prepared":
+                    by_status.get("package_prepared", 0),
+                "published_done": by_status.get("done", 0),
+                "package_bytes_total": package_bytes,
+                "platform_metrics_available": False,
+                "platform_metrics": None,
+                "note_fr": "Analyse locale du journal des "
+                           "publications (statuts, plateformes, "
+                           "paquets préparés). Aucune API "
+                           "plateforme contactée : vues/likes/"
+                           "commentaires indisponibles sans "
+                           "compte autorisé, jamais inventés.",
+            }
         return {"project_id": args["project_id"],
                 "publications": publications[:limit],
+                **({"analysis": analysis} if analysis else {}),
                 "total": len(publications), "limit": limit,
                 "truncated": len(publications) > limit,
                 "note_fr": "Lu au journal chaîné du bundle "

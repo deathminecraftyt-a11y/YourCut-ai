@@ -55,7 +55,11 @@ _PERMISSIONS = {"read": "viewer", "comment": "commenter",
 # actions typées en liste blanche, jamais de commande libre.
 _AUTO_ACTIONS = ("yourcut.asset_probe", "yourcut.media_organize",
                  "yourcut.project_snapshot", "yourcut.render_create",
-                 "yourcut.asset_import")
+                 "yourcut.asset_import",
+                 # 1015 (wave2-z13) : automatisation de la
+                 # publication LOCALE (paquet publish_create,
+                 # approbation requise, published=false).
+                 "yourcut.publish_create")
 _AUTO_EVENTS = ("asset_imported", "export_done", "schedule",
                 "project_opened", "transcription_done")
 _AUTO_TOOLS = frozenset({
@@ -125,7 +129,12 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
           SCOPE_READ,
           {"project_id": _PROJECT, "limit": _LIMIT,
            "workspace_id": _p(_ID, "Espace de travail commun à "
-                                   "filtrer (optionnel).")},
+                                   "filtrer (optionnel)."),
+           "include_permissions": _p(
+               {"type": "boolean"},
+               "true = matrice des permissions par projet (969) : "
+               "droits read/comment/edit/admin de chaque membre "
+               "selon son rôle (optionnel).")},
           ["project_id"], read_only=True),
     _spec("yourcut.collab_member_update",
           "Ajoute ou modifie un membre collaborateur du projet, ou le "
@@ -250,7 +259,9 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
           "(963, avancement global et par assigné), notifications "
           "(959, member_id requis, unread_only), validations "
           "(966, historique append-only), reviews (965), "
-          "workspaces (958). kind filtre aussi les notes de "
+          "workspaces (958), contributions (947 historique), "
+          "authors (948 identification), versions (955), "
+          "shares (956/957), conflicts (954). kind filtre aussi les notes de "
           "production (lot 39).", SCOPE_READ,
           {"project_id": _PROJECT, "limit": _LIMIT,
            "resolved": _p({"type": "boolean"},
@@ -260,7 +271,10 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
                        "enum": ["comments", "discussions", "tasks",
                                 "deadlines", "progress",
                                 "notifications", "validations",
-                                "reviews", "workspaces"]},
+                                "reviews", "workspaces",
+                                "contributions", "authors",
+                                "versions", "shares",
+                                "conflicts"]},
                       "Vue du tableau collaboratif (défaut "
                       "comments)."),
            "member_id": _p(_ID, "Membre concerné : assigné pour "
@@ -367,6 +381,16 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
               "reason": _p({"type": "string", "maxLength": 500},
                            "Raison du verrouillage (optionnel, "
                            "relisible)."),
+              "target_type": _p(
+                  {"type": "string",
+                   "enum": ["clip", "track", "sequence",
+                            "project"]},
+                  "Verrou typé wave2-x12 : clip (949), track "
+                  "piste (950), sequence (951) ou project ; "
+                  "avec target_id, remplace scope."),
+              "target_id": _p(_ID, "Clip, piste ou séquence "
+                                   "(timeline) à verrouiller, "
+                                   "vérifié dans le projet."),
           }), _WRITE_REQ + ["holder_id"]),
     _spec("yourcut.collab_lock_release",
           "Libère un verrou d'édition pris par holder_id. "
@@ -376,6 +400,13 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
                                    "verrou."),
               "scope": _p({"type": "string", "maxLength": 64},
                           "Partie verrouillée (défaut project)."),
+              "target_type": _p(
+                  {"type": "string",
+                   "enum": ["clip", "track", "sequence",
+                            "project"]},
+                  "Type du verrou typé à libérer (949-951)."),
+              "target_id": _p(_ID, "Clip, piste ou séquence du "
+                                   "verrou typé à libérer."),
           }), _WRITE_REQ + ["holder_id"]),
     _spec("yourcut.collab_review_create",
           "Ouvre une demande de révision collaborative (965, "
@@ -395,9 +426,18 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
                                 "détail (optionnel)."),
               "kind": _p({"type": "string",
                           "enum": ["review", "task",
-                                   "qa_correction"]},
+                                   "qa_correction", "conflict",
+                                   "shared_version",
+                                   "media_share",
+                                   "library_share"]},
                          "review = révision collaborative "
-                         "(défaut) ; task = tâche du tableau ; "
+                         "(défaut) ; task = tâche ; conflict = "
+                         "conflit à résoudre (954, field + "
+                         "local_value/remote_value) ; "
+                         "shared_version = version partagée "
+                         "(955) ; media_share = partage de média "
+                         "(956, target_id=asset) ; library_share "
+                         "= partage de bibliothèque (957) ; "
                          "qa_correction = correction importante "
                          "issue du QC (lot26), validation humaine "
                          "obligatoire avant application."),
@@ -423,6 +463,33 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
                              "Priorité de la tâche (optionnel)."),
               "workspace_id": _p(_ID, "Espace commun concerné "
                                       "(optionnel)."),
+              "target_id": _p(_ID, "media_share : asset du "
+                                   "projet ; library_share : "
+                                   "bibliothèque (optionnel "
+                                   "sinon)."),
+              "recipient_ids": _p(
+                  {"type": "array", "maxItems": 32,
+                   "items": {"type": "string"}},
+                  "Membres destinataires du partage 956/957 "
+                  "(vérifiés membres du projet)."),
+              "role": _p({"type": "string",
+                          "enum": list(_ROLES)},
+                         "Rôle donné aux destinataires du "
+                         "partage (défaut viewer)."),
+              "item_ids": _p(
+                  {"type": "array", "maxItems": 100,
+                   "items": {"type": "string"}},
+                  "Éléments de la bibliothèque partagée (957)."),
+              "field": _p({"type": "string", "maxLength": 200},
+                          "Champ en conflit (954), ex. "
+                          "clip_1.title."),
+              "local_value": _p({"type": "string",
+                                 "maxLength": 2000},
+                                "Valeur locale du conflit (954)."),
+              "remote_value": _p({"type": "string",
+                                  "maxLength": 2000},
+                                 "Valeur distante du conflit "
+                                 "(954)."),
           }), _WRITE_REQ + ["author_id", "title"]),
     _spec("yourcut.collab_review_decide",
           "action=decide (défaut) : décide une révision "
@@ -434,9 +501,12 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
           "Approbation renforcée.", SCOPE_WRITE,
           _write_props({
               "action": _p({"type": "string",
-                            "enum": ["decide", "task_update"]},
+                            "enum": ["decide", "task_update",
+                                     "resolve_conflict"]},
                            "decide = décision de révision ; "
-                           "task_update = mise à jour de tâche."),
+                           "task_update = mise à jour de tâche ; "
+                           "resolve_conflict = résolution de "
+                           "conflit (954)."),
               "review_id": _p(_ID, "Identifiant de la demande (créée "
                                    "par yourcut.collab_review_create)."),
               "task_id": _p(_ID, "Identifiant de la tâche à mettre "
@@ -463,6 +533,16 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
                                      "(962, membre vérifié)."),
               "due_at": _p({"type": "integer", "minimum": 0},
                            "Nouveau délai epoch UTC (964)."),
+              "conflict_id": _p(_ID, "Conflit à résoudre (954, "
+                                     "créé par kind=conflict)."),
+              "strategy": _p(
+                  {"type": "string",
+                   "enum": ["mine", "theirs", "manual"]},
+                  "mine = valeur locale, theirs = distante, "
+                  "manual = resolved_value (954)."),
+              "resolved_value": _p(
+                  {"type": "string", "maxLength": 2000},
+                  "Valeur retenue si strategy=manual (954)."),
           }), _WRITE_REQ + ["decider_id"]),
     # --- marketplace / plugins / système / comptes ---
     _spec("yourcut.marketplace_item_list",
@@ -482,11 +562,38 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
           "Liste les plugins YourCut connus de l'appareil : paquets "
           "déclarés et ajouts communautaires installés. Lot wave41 "
           "(290 plugins tiers, 291 VST vidéo/extensions compatibles) : "
-          "compatibilité déclarée (WASM ABI1/2, déclaratif), .aex/.vst "
-          "binaires refusés en processus, état mesuré de l'hôte "
-          "séparé sandboxé ; exécution non promouvable tant que "
-          "l'hôte n'est pas présent et prouvé.", SCOPE_READ,
-          {"limit": _LIMIT}, [], read_only=True),
+          "compatibilité déclarée, .aex/.vst binaires refusés en "
+          "processus, état mesuré de l'hôte séparé sandboxé natif "
+          "(non promouvable tant qu'il est absent). Lot wave2-z14 "
+          "(62/290/291) : project_id liste les plugins déclaratifs "
+          "importés du projet (asset_import kind=plugin, manifeste "
+          "yourcut.declarative-plugin/1 validé fermé) et "
+          "declarative_run exécute localement un effet fermé borné "
+          "du manifeste importé sur input_pixels/input_samples "
+          "fournis, sortie + mesures relues ; jamais de code tiers "
+          "ni de binaire .vst/.vst3/.aex/.ofx chargé, le natif "
+          "VST/OpenFX reste non promouvable.", SCOPE_READ,
+          {"limit": _LIMIT,
+           "project_id": _p(_ID, "Projet dont lister les plugins "
+                            "déclaratifs importés (z14, optionnel ; "
+                            "requis avec declarative_run)."),
+           "declarative_run": _p(
+               {"type": "object"},
+               "Exécution déclarative mesurée (z14) : {asset_id du "
+               "plugin importé, effect_id déclaré, input_pixels "
+               "[[r,g,b] entiers 0..255] 1..4096 (effet visual) ou "
+               "input_samples nombres -1..1, 1..16384 (effet "
+               "audio), params bornés optionnels du catalogue "
+               "fermé invert/brightness_contrast/saturation/"
+               "posterize/gain/soft_clip/lowpass} ; clé inconnue "
+               "ou hors bornes refusé invalid_argument."),
+           "manifest": _p(
+               {"type": "object", "additionalProperties": True},
+               "Manifeste plugin déclaratif à valider (1021/1022, "
+               "wave2-y03) : id/name/version/origin/licence/kind="
+               "declarative/capabilities ; binaire refusé, rien "
+               "n'est chargé ni exécuté.")},
+          [], read_only=True),
     _spec("yourcut.system_capability_list",
           "Capacités réelles de l'appareil YourCut : outils branchés, "
           "moteurs présents (ffmpeg/ffprobe), version, "
@@ -553,20 +660,59 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
                "(Blender), 771-773 (H.264/HEVC/AV1), 797/798/800 "
                "(OGG/Opus/AC-3), 831 (MP4) : statut promouvable "
                "ou refus typé non promouvable selon le moteur "
-               "local réel (lot wave45, optionnel).")},
+               "local réel (lot wave45, optionnel)."),
+           "include_disk": _p(
+               {"type": "boolean"},
+               "Surveillance disque (995, wave2-x13) : total/"
+               "utilisé/libre du volume de la racine YourCut, "
+               "taille réelle de la racine, alerte seuils."),
+           "include_network": _p(
+               {"type": "boolean"},
+               "Surveillance réseau (996, wave2-x13) : compteurs "
+               "OS par interface et débit mesuré sur sample_ms, "
+               "aucun trafic généré, aucune IP exposée."),
+           "include_local_fallbacks": _p(
+               {"type": "boolean"},
+               "Fallbacks locaux wave2-y03 (IDs moteur_separe/"
+               "materiel_cloud_licence >= 900) : benchmarks "
+               "logiciels mesurés, présence/équipe/liens locaux, "
+               "provenance non signée, refus typés honnêtes ; "
+               "project_id recommandé."),
+           "include_compat_wave2_x16": _p(
+               {"type": "boolean"},
+               "Mesurer les compatibilités 1092-1104 (lot "
+               "wave2-x16) : assets PWA/CSS/JS relus, nœuds "
+               "matériels comptés en lecture seule ; aucun "
+               "appareil réel testé, rien de promouvable "
+               "(optionnel)."),
+           "compat_input": _p(
+               {"type": "object"},
+               "Entrées bornées des mappings 1097-1100 : "
+               "{stylus:{pointer_type,pressure,tilt_x,tilt_y}, "
+               "control:{kind:jog|shuttle|button,delta_frames|"
+               "action whitelistée}, keymap:[{key,action}], "
+               "screens:[{id,w,h,primary}]} ; hors bornes = "
+               "refus invalid_argument (optionnel).")},
           [], read_only=True),
     _spec("yourcut.integration_account_list",
           "État honnête des comptes/intégrations connus de l'appareil "
           "(compte Quantum, connexion disponible ou non). Aucun "
           "secret, aucun e-mail. Lot26 : provider_check=voice/"
-          "transcription/publication/collaboration ajoute l'état "
+          "transcription/publication/collaboration/ai_generation "
+          "(1303, générateurs locaux déterministes) ajoute l'état "
           "local réel du fournisseur (moteur local provisionné ou "
-          "non, externe non branché dit tel quel, aucun envoi).",
+          "non, externe non branché dit tel quel, aucun envoi). "
+          "Lot wave2-z15 (1057) : provider_check=two_factor = "
+          "auto-test TOTP local RFC 6238 sur vecteurs publics de "
+          "test (aucun secret utilisateur généré/accepté/stocké) "
+          "+ statut 2FA compte inconnu sans compte, enrôlement "
+          "par l'utilisateur seul hors IA.",
           SCOPE_READ,
           {"provider_check": _p(
               {"type": "string",
                "enum": ["voice", "transcription", "publication",
-                        "collaboration"]},
+                        "collaboration", "ai_generation",
+                        "two_factor"]},
               "Famille de fournisseur à vérifier localement "
               "(optionnel).")}, [], read_only=True),
     # --- commandes CLI réelles sans outil jusqu'ici ---
@@ -590,8 +736,24 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
     _spec("yourcut.asset_deposit_list",
           "Liste les fichiers déposés par l'utilisateur pour le projet "
           "(registre confiné), prêts pour yourcut.asset_import : "
-          "asset_id, kind et sha256 exacts.", SCOPE_READ,
-          {"project_id": _PROJECT}, ["project_id"], read_only=True),
+          "asset_id, kind et sha256 exacts. preview (104, lot "
+          "wave2-z01) : prévisualisation avant import — miniature "
+          "mesurée (77) + métadonnées mesurées (79, EXIF liste "
+          "blanche sans GPS) du fichier déposé confiné, sans "
+          "importer ; indisponible typé si non-image.", SCOPE_READ,
+          {"project_id": _PROJECT,
+           "preview": _p(
+               {"type": "object", "additionalProperties": False,
+                "properties": {
+                    "thumbnail": {"type": "boolean", "default": True},
+                    "thumbnail_max_px": {"type": "integer",
+                                         "minimum": 16,
+                                         "maximum": 256,
+                                         "default": 128},
+                    "metadata": {"type": "boolean", "default": True}}},
+               "104 : prévisualisation avant import (objet fermé, "
+               "hors bornes refusé invalid_argument).")},
+          ["project_id"], read_only=True),
     _spec("yourcut.asset_credit_get",
           "Bloc de crédits/attributions à publier pour le projet, "
           "généré depuis les preuves de licence des assets.",
@@ -626,7 +788,10 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
     _spec("yourcut.stock_search",
           "Cherche des médias libres de droits sans clé (Openverse, "
           "Wikimedia Commons) : vidéo, audio ou image, licence "
-          "classée. Pixabay reste en pause. Lot wave32 (542) : "
+          "classée ; source=local_library = banque locale "
+          "vidéo/image/audio déjà sur l'appareil (1307/1308, "
+          "aucun réseau, droits non revendiqués). "
+          "Pixabay reste en pause. Lot wave32 (542) : "
           "kind=sfx|ambiance|music = bibliothèque de sons LOCALE "
           "(sons synthétisés sur l'appareil, aucun réseau, "
           "licence local-generated), importables par "
@@ -647,7 +812,16 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
                             "obligatoire). Défaut false."),
            "allow_sa": _p({"type": "boolean"},
                           "Accepter les licences CC BY-SA (partage à "
-                          "l'identique). Défaut false.")},
+                          "l'identique). Défaut false."),
+           "source": _p({"type": "string",
+                         "enum": ["auto", "local_library"]},
+                        "auto (défaut) ou local_library : banque "
+                        "locale vidéo/image/audio déjà sur "
+                        "l'appareil (1307/1308, wave2-z13), "
+                        "aucun réseau, aucun compte."),
+           "project_id": _p(_ID,
+                            "Projet à limiter pour "
+                            "source=local_library (optionnel).")},
           ["query", "kind"], read_only=True),
     _spec("yourcut.stock_import_create",
           "Importe un média libre trouvé par yourcut.stock_search : "
@@ -721,6 +895,10 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
                                "items": _ID},
                               "Assets précis (optionnel, défaut "
                               "tous les assets du projet)."),
+              "apply": _p({"type": "boolean"},
+                          "true = appliquer le classement "
+                          "(1014, wave2-x13) : dossier écrit "
+                          "dans le bundle, révision +1."),
           }), _WRITE_REQ),
     _spec("yourcut.automation_backup_policy",
           "Politique de sauvegarde automatique du projet : intervalle "
@@ -751,6 +929,11 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
                                          "additionalProperties": False}},
                               "Snapshots connus pour calculer la "
                               "rétention (optionnel)."),
+              "run_now": _p({"type": "boolean"},
+                            "true = exécuter la sauvegarde "
+                            "maintenant (1016, wave2-x13) : "
+                            "snapshot réel du bundle sur "
+                            "disque, aucune suppression."),
           }), _WRITE_REQ + ["interval_s"]),
     _spec("yourcut.automation_recurring_create",
           "Crée une tâche répétitive typée (action en liste blanche) "
@@ -771,6 +954,14 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
               "start_epoch": _p({"type": "integer", "minimum": 0},
                                 "Départ epoch (optionnel, défaut "
                                 "maintenant)."),
+              "evaluate_at": _p({"type": "integer",
+                                 "minimum": 0},
+                                "Instant d'évaluation epoch "
+                                "(1017, wave2-x13, optionnel)."),
+              "execute_due": _p({"type": "boolean"},
+                                "true = exécuter l'action sûre "
+                                "si due à evaluate_at et "
+                                "avancer les occurrences."),
           }), _WRITE_REQ + ["name", "action", "interval_s"]),
     _spec("yourcut.automation_trigger_create",
           "Crée un déclencheur d'événement typé vers une action en "
@@ -794,11 +985,16 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
                                   "additionalProperties": True},
                                  "Événement d'exemple à tester "
                                  "(optionnel)."),
+              "execute_on_match": _p(
+                  {"type": "boolean"},
+                  "true = exécuter l'action sûre si "
+                  "sample_event correspond (1018, wave2-x13)."),
           }), _WRITE_REQ + ["event", "action"]),
     _spec("yourcut.automation_workflow_validate",
           "Valide un workflow personnalisé (étapes typées en liste "
           "blanche, dépendances, cycle refusé) ; si valide, le "
-          "persiste avec son ordre d'exécution et le journalise. "
+          "persiste avec son ordre d'exécution et le journalise ; "
+          "kind macro/rule/recipe + execute (wave2-x13). "
           "Approbation renforcée.", SCOPE_WRITE,
           _write_props({
               "name": _p({"type": "string", "minLength": 1,
@@ -817,8 +1013,43 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
                                        "items": _ID}},
                                "required": ["step_id", "action"],
                                "additionalProperties": False}},
-                          "Étapes {step_id, action, depends_on?}."),
-          }), _WRITE_REQ + ["name", "steps"]),
+                          "Étapes {step_id, action, depends_on?} "
+                          "(requis sauf kind=recipe)."),
+              "kind": _p({"type": "string",
+                          "enum": ["workflow", "macro", "rule",
+                                   "recipe"]},
+                         "workflow (1020), macro (1001), rule "
+                         "événement->action (1003) ou recipe "
+                         "Python typée (1004), wave2-x13."),
+              "execute": _p({"type": "boolean"},
+                            "true = exécuter les étapes sûres "
+                            "en ordre après validation."),
+              "event": _p({"type": "string",
+                           "enum": list(_AUTO_EVENTS)},
+                          "kind=rule : événement déclencheur."),
+              "conditions": _p({"type": "object",
+                                "additionalProperties": {
+                                    "type": ["string", "integer",
+                                             "boolean"]}},
+                               "kind=rule : conditions "
+                               "d'égalité (optionnel)."),
+              "sample_event": _p({"type": "object",
+                                  "additionalProperties": True},
+                                 "kind=rule : événement à "
+                                 "évaluer (optionnel)."),
+              "script_text": _p({"type": "string",
+                                 "maxLength": 4000},
+                                "kind=recipe : recette Python "
+                                "snapshot()/organize()/probe() "
+                                "convertie en étapes typées, "
+                                "jamais exécutée comme code."),
+              "script_language": _p(
+                  {"type": "string",
+                   "enum": ["py", "js", "jsx", "json"]},
+                  "Langage de la recette (1005/1024, wave2-y03) : "
+                  "py défaut, js/jsx/json convertis en étapes "
+                  "typées fermées, aucun script exécuté."),
+          }), _WRITE_REQ + ["name"]),
     _spec("yourcut.automation_log_list",
           "Journal d'exécution des automatisations du projet : "
           "entrées persistées, filtre outil/statut et résumé.",
@@ -1066,7 +1297,11 @@ def _project_entry(store: dict, project_id: str) -> dict:
     # existants (migration paresseuse, aucune donnée perdue).
     for key, default in (("workspaces", {}), ("tasks", []),
                          ("discussions", []), ("notifications", []),
-                         ("validation_history", [])):
+                         ("validation_history", []),
+                         # wave2-x12 (954-957) migration paresseuse.
+                         ("conflicts", []), ("shared_versions", []),
+                         ("shared_media", []),
+                         ("shared_libraries", [])):
         if not isinstance(entry.get(key), type(default)):
             entry[key] = default
     return entry
@@ -1138,6 +1373,143 @@ def _new_id(prefix: str) -> str:
     return f"{prefix}_{secrets.token_hex(8)}"
 
 
+
+# --- Lot wave2-x12 : 947-951, 954-957, 969 (aucun nouvel outil) ---
+
+def _lock_scope(args) -> str:
+    """Scope effectif : verrou typé clip/track/sequence (949-951)
+    prioritaire sur le scope libre historique."""
+    target_type, target_id = (args.get("target_type"),
+                              args.get("target_id"))
+    if target_type and target_type != "project":
+        return f"{target_type}:{target_id}"
+    if target_type == "project":
+        return "project"
+    return args.get("scope") or "project"
+
+
+def _x12_bundle_doc(root: Path, project_id: str) -> dict:
+    _bundle, doc = _find_bundle_local(Path(root), project_id)
+    if doc is None:
+        raise ExtraToolError(
+            "project_not_found",
+            f"Projet introuvable sur l'appareil : {project_id}.")
+    return doc
+
+
+def _validate_lock_target(root: Path, args) -> None:
+    target_type, target_id = (args.get("target_type"),
+                              args.get("target_id"))
+    if target_type is None and target_id is None:
+        return
+    if target_type not in ("clip", "track", "sequence",
+                           "project") or (
+            target_type != "project" and not target_id):
+        raise ExtraToolError(
+            "invalid_argument",
+            "target_type clip/track/sequence exige target_id "
+            "(949-951).")
+    if target_type == "project":
+        return
+    doc = _x12_bundle_doc(root, str(args["project_id"]))
+    timelines = [t for t in doc.get("timelines") or []
+                 if isinstance(t, dict)]
+    if target_type == "sequence":
+        found = any(t.get("id") == target_id for t in timelines)
+    elif target_type == "clip":
+        found = any(c.get("id") == target_id
+                    for t in timelines
+                    for c in t.get("clips") or []
+                    if isinstance(c, dict))
+    else:  # track
+        found = any(c.get("track") == target_id
+                    for t in timelines
+                    for c in t.get("clips") or []
+                    if isinstance(c, dict))
+    if not found:
+        raise ExtraToolError(
+            "lock_target_not_found",
+            f"{target_type} introuvable dans le projet : "
+            f"{target_id} (verrou refusé, rien posé).")
+
+
+def _validate_wave2x12_create(root: Path, args) -> None:
+    kind = args["kind"]
+    if kind == "conflict" and not args.get("field"):
+        raise ExtraToolError(
+            "invalid_argument",
+            "field requis pour kind=conflict (954).")
+    if kind in ("media_share", "library_share"):
+        if not args.get("target_id"):
+            raise ExtraToolError(
+                "invalid_argument",
+                f"target_id requis pour kind={kind} (956/957).")
+        recipients = args.get("recipient_ids") or []
+        if not recipients or not all(
+                isinstance(r, str) and r for r in recipients):
+            raise ExtraToolError(
+                "invalid_argument",
+                "recipient_ids : au moins un membre destinataire "
+                "(956/957).")
+        if args.get("role") not in (None, *_ROLES):
+            raise ExtraToolError(
+                "invalid_argument",
+                "role : viewer, commenter, editor ou admin.")
+        store = _load_store(Path(root))
+        entry = _project_entry(store, str(args["project_id"]))
+        for recipient in recipients:
+            _require_member(entry, recipient)
+    if kind == "media_share":
+        doc = _x12_bundle_doc(root, str(args["project_id"]))
+        if not any(a.get("id") == args["target_id"]
+                   for a in doc.get("assets") or []
+                   if isinstance(a, dict)):
+            raise ExtraToolError(
+                "asset_not_found",
+                f"Média introuvable dans le projet : "
+                f"{args['target_id']} (partage refusé).")
+
+
+def _contributions(entry: dict) -> list:
+    """947 : historique unifié, chaque entrée porte son auteur."""
+    items = []
+    for c in entry["comments"]:
+        items.append({"kind": c.get("kind") or "comment",
+                      "id": c.get("comment_id"),
+                      "author_id": c.get("author_id"),
+                      "title": (c.get("text") or "")[:120],
+                      "created_at": c.get("created_at")})
+    for r in entry["reviews"]:
+        items.append({"kind": "review", "id": r.get("review_id"),
+                      "author_id": r.get("author_id"),
+                      "title": r.get("title"),
+                      "created_at": r.get("created_at")})
+    for t in entry["tasks"]:
+        items.append({"kind": "task", "id": t.get("task_id"),
+                      "author_id": t.get("author_id"),
+                      "title": t.get("title"),
+                      "created_at": t.get("created_at")})
+    for v in entry["validation_history"]:
+        items.append({"kind": "validation",
+                      "id": v.get("validation_id"),
+                      "author_id": v.get("decider_id"),
+                      "title": v.get("title"),
+                      "created_at": v.get("decided_at")})
+    for key, kind, id_key in (
+            ("shared_versions", "shared_version", "version_id"),
+            ("shared_media", "media_share", "share_id"),
+            ("shared_libraries", "library_share", "share_id"),
+            ("conflicts", "conflict", "conflict_id")):
+        for item in entry.get(key) or []:
+            items.append({"kind": kind, "id": item.get(id_key),
+                          "author_id": item.get("author_id"),
+                          "title": item.get("title"),
+                          "created_at": item.get("created_at")})
+    items.sort(key=lambda i: i.get("created_at") or 0,
+               reverse=True)
+    return items
+
+
 # ---------------------------------------------------------------------------
 # Validation métier (avant toute demande d'approbation)
 # ---------------------------------------------------------------------------
@@ -1177,11 +1549,27 @@ def validate_extra(root: Path, name: str, args: Mapping[str, Any]) -> dict:
                 "editor ou admin).")
     if name == "yourcut.system_capability_list":
         for flag in ("include_hardware",
-                     "include_separate_engines"):
+                     "include_separate_engines",
+                     "include_compat_wave2_x16"):
             if flag in args and not isinstance(args[flag], bool):
                 raise ExtraToolError(
                     "invalid_argument",
                     f"{flag} : booléen attendu.")
+        if args.get("compat_input") is not None:
+            from yourcut.mcp.compat_wave2_x16 import (
+                compat_wave2_x16_report)
+            try:
+                compat_wave2_x16_report(args["compat_input"])
+            except ValueError as exc:
+                raise ExtraToolError(
+                    "invalid_argument", str(exc)) from None
+    if name == "yourcut.asset_deposit_list" and \
+            args.get("preview") is not None:
+        from yourcut.core.media_preview import validate_media_preview
+        try:
+            validate_media_preview(args["preview"], name="preview")
+        except ValueError as exc:
+            raise ExtraToolError("invalid_argument", str(exc)) from None
     if name == "yourcut.asset_proof_get" and \
             args.get("rights_check") is not None:
         _validate_rights_check(args["rights_check"])
@@ -1200,7 +1588,20 @@ def validate_extra(root: Path, name: str, args: Mapping[str, Any]) -> dict:
                 "Rien à modifier : donne text, resolved, fields "
                 "et/ou status.")
     if name == "yourcut.collab_review_decide":
-        if (args.get("action") or "decide") == "task_update":
+        if (args.get("action") or "decide") == "resolve_conflict":
+            if not args.get("conflict_id") or \
+                    args.get("strategy") not in (
+                        "mine", "theirs", "manual"):
+                raise ExtraToolError(
+                    "invalid_argument",
+                    "conflict_id et strategy mine/theirs/manual "
+                    "requis pour action=resolve_conflict (954).")
+            if args["strategy"] == "manual" and not args.get(
+                    "resolved_value"):
+                raise ExtraToolError(
+                    "invalid_argument",
+                    "resolved_value requis si strategy=manual.")
+        elif (args.get("action") or "decide") == "task_update":
             if not args.get("task_id"):
                 raise ExtraToolError(
                     "invalid_argument",
@@ -1251,13 +1652,20 @@ def validate_extra(root: Path, name: str, args: Mapping[str, Any]) -> dict:
             "invalid_argument",
             "kind : comment, production_note ou kind production "
             "lot 39.")
+    if name in ("yourcut.collab_lock_acquire",
+                "yourcut.collab_lock_release"):
+        _validate_lock_target(Path(root), args)
+    if name == "yourcut.collab_review_create" and \
+            args.get("kind") in ("conflict", "shared_version",
+                                 "media_share", "library_share"):
+        _validate_wave2x12_create(Path(root), args)
     if name == "yourcut.collab_lock_acquire":
         if args.get("persistent") is not None and not isinstance(
                 args["persistent"], bool):
             raise ExtraToolError(
                 "invalid_argument", "persistent : booléen requis.")
         if args.get("persistent") and \
-                (args.get("scope") or "project") != "project":
+                _lock_scope(args) != "project":
             raise ExtraToolError(
                 "invalid_argument",
                 "persistent=true exige scope=project (verrouillage "
@@ -1299,6 +1707,12 @@ def _member_list(root, args):
                        if m["member_id"] in ws["member_ids"]]
             workspaces = [ws] if args["workspace_id"] in \
                 entry["workspaces"] else []
+        if args.get("include_permissions"):  # 969
+            for member in members:
+                rank = _ROLE_RANK.get(member.get("role"), -1)
+                member["permissions"] = [
+                    perm for perm, needed in _PERMISSIONS.items()
+                    if rank >= _ROLE_RANK[needed]]
         limit = int(args.get("limit") or 50)
         return {"project_id": args["project_id"],
                 "members": members[:limit], "total": len(members),
@@ -1547,6 +1961,61 @@ def _comment_list(root, args):
                     "note_fr": "Notifications locales persistées "
                                "sur l'appareil ; aucun push/email "
                                "sans serveur Quantum."}, False
+        if view == "contributions":  # 947
+            items = _contributions(entry)
+            if args.get("member_id"):
+                items = [i for i in items
+                         if i["author_id"] == args["member_id"]]
+            return {**base, "items": items[:limit],
+                    "total": len(items),
+                    "note_fr": "Historique local du magasin "
+                               "collaboration de l'appareil ; "
+                               "pas de sync multi-comptes."}, False
+        if view == "authors":  # 948
+            counts, last = {}, {}
+            for item in _contributions(entry):
+                author = item["author_id"]
+                if not author:
+                    continue
+                counts[author] = counts.get(author, 0) + 1
+                last[author] = max(last.get(author) or 0,
+                                   item.get("created_at") or 0)
+            items = []
+            for author in sorted(set(counts)
+                                 | set(entry["members"])):
+                member = entry["members"].get(author) or {}
+                items.append({
+                    "author_id": author,
+                    "display_name": member.get("display_name"),
+                    "role": member.get("role"),
+                    "contributions": counts.get(author, 0),
+                    "last_activity_at": last.get(author)})
+            items.sort(key=lambda a: -a["contributions"])
+            return {**base, "items": items[:limit],
+                    "total": len(items)}, False
+        if view == "versions":  # 955
+            items = list(reversed(entry["shared_versions"]))
+            return {**base, "items": items[:limit],
+                    "total": len(items)}, False
+        if view == "shares":  # 956/957
+            items = sorted(
+                list(entry["shared_media"])
+                + list(entry["shared_libraries"]),
+                key=lambda i: i.get("created_at") or 0,
+                reverse=True)
+            return {**base, "items": items[:limit],
+                    "total": len(items),
+                    "note_fr": "Partages locaux persistés "
+                               "(droits par membre) ; aucun "
+                               "transfert serveur sans backend "
+                               "Quantum."}, False
+        if view == "conflicts":  # 954
+            items = list(reversed(entry["conflicts"]))
+            if args.get("status"):
+                items = [i for i in items
+                         if i["status"] == args["status"]]
+            return {**base, "items": items[:limit],
+                    "total": len(items)}, False
         if view == "validations":  # 966 append-only
             items = list(reversed(entry["validation_history"]))
             return {**base, "items": items[:limit],
@@ -1644,7 +2113,7 @@ def _share_revoke(root, args):
 
 
 def _lock_acquire(root, args):
-    scope = args.get("scope") or "project"
+    scope = _lock_scope(args)  # 949-951 verrous typés
 
     def fn(entry):
         current = entry["locks"].get(scope)
@@ -1660,6 +2129,8 @@ def _lock_acquire(root, args):
                    if current.get("persistent") else
                    f" jusqu'à {current['expires_at']} (epoch)."))
         lock = {"holder_id": args["holder_id"], "scope": scope,
+                "target_type": args.get("target_type"),
+                "target_id": args.get("target_id"),
                 "acquired_at": _now(),
                 "persistent": persistent,
                 "reason": args.get("reason"),
@@ -1672,7 +2143,7 @@ def _lock_acquire(root, args):
 
 
 def _lock_release(root, args):
-    scope = args.get("scope") or "project"
+    scope = _lock_scope(args)  # 949-951 verrous typés
 
     def fn(entry):
         current = entry["locks"].get(scope)
@@ -1692,11 +2163,51 @@ def _lock_release(root, args):
     return _collab(root, args, fn)
 
 
-def _review_create(root, args):
+def _review_create(root, args):  # + wave2-x12 kinds 954-957
     def fn(entry):
         kind = args.get("kind") or "review"
         severity = args.get("severity") or (
             "major" if kind == "qa_correction" else "minor")
+        if kind in ("conflict", "shared_version", "media_share",
+                    "library_share"):  # wave2-x12 954-957
+            base = {"kind": kind, "author_id": args["author_id"],
+                    "title": args["title"],
+                    "description": args.get("description"),
+                    "created_at": _now()}
+            if kind == "conflict":  # 954
+                item = {**base, "conflict_id": _new_id("conflict"),
+                        "field": args.get("field"),
+                        "local_value": args.get("local_value"),
+                        "remote_value": args.get("remote_value"),
+                        "status": "open", "strategy": None,
+                        "resolved_value": None,
+                        "resolved_by": None, "resolved_at": None}
+                entry["conflicts"].append(item)
+            elif kind == "shared_version":  # 955
+                item = {**base, "version_id": _new_id("version"),
+                        "revision": args.get("expected_revision"),
+                        "status": "shared"}
+                entry["shared_versions"].append(item)
+            else:  # 956 media / 957 bibliothèque
+                item = {**base, "share_id": _new_id("share"),
+                        "target_id": args.get("target_id"),
+                        "item_ids": list(args.get("item_ids")
+                                         or []),
+                        "recipient_ids": list(
+                            args.get("recipient_ids") or []),
+                        "role": args.get("role") or "viewer",
+                        "status": "shared_local"}
+                entry["shared_media" if kind == "media_share"
+                      else "shared_libraries"].append(item)
+                for recipient in item["recipient_ids"]:
+                    if recipient != args["author_id"]:
+                        _notify(entry, recipient, kind,
+                                f"Partage : « {args['title']} »",
+                                item["share_id"])
+            return {"project_id": args["project_id"], **item,
+                    "note_fr": "Persisté dans le magasin local "
+                               "de l'appareil ; sync/transfert "
+                               "serveur non branchés."}, True
         if (args.get("kind") or "review") == "task":  # 961/962/964
             _require_member(entry, args.get("assignee_id"))
             task = {"task_id": _new_id("task"),
@@ -1750,6 +2261,47 @@ def _review_create(root, args):
 
 def _review_decide(root, args):
     def fn(entry):
+        if (args.get("action") or "decide") == \
+                "resolve_conflict":  # 954
+            for conflict in entry["conflicts"]:
+                if conflict["conflict_id"] != args["conflict_id"]:
+                    continue
+                if conflict["status"] != "open":
+                    raise ExtraToolError(
+                        "conflict_already_resolved",
+                        "Conflit déjà résolu par "
+                        f"{conflict.get('resolved_by')}.")
+                strategy = args["strategy"]
+                conflict.update(
+                    status="resolved", strategy=strategy,
+                    resolved_value=(
+                        conflict.get("local_value")
+                        if strategy == "mine" else
+                        conflict.get("remote_value")
+                        if strategy == "theirs" else
+                        args.get("resolved_value")),
+                    resolved_by=args["decider_id"],
+                    resolved_at=_now())
+                entry["validation_history"].append({
+                    "validation_id": _new_id("validation"),
+                    "review_id": conflict["conflict_id"],
+                    "title": conflict["title"],
+                    "author_id": conflict["author_id"],
+                    "decider_id": args["decider_id"],
+                    "decision": f"conflict_{strategy}",
+                    "note": args.get("note"),
+                    "workspace_id": None,
+                    "decided_at": conflict["resolved_at"]})
+                if conflict["author_id"] != args["decider_id"]:
+                    _notify(entry, conflict["author_id"],
+                            "conflict_resolved",
+                            f"Conflit « {conflict['title']} » "
+                            "résolu.", conflict["conflict_id"])
+                return {"project_id": args["project_id"],
+                        **conflict}, True
+            raise ExtraToolError(
+                "conflict_not_found",
+                f"Conflit introuvable : {args['conflict_id']}")
         if (args.get("action") or "decide") == "task_update":
             for task in entry["tasks"]:  # 962/963/964
                 if task["task_id"] != args["task_id"]:
@@ -1879,17 +2431,76 @@ def _plugin_list(root, args):
     installed = [{"id": k, **v} for k, v in sorted(installed_map.items())]
     limit = int(args.get("limit") or 50)
     from yourcut.mcp.external_engines import detect
-    return {"packages": packages[:limit],
-            "community_installed": installed[:limit],
-            "total": len(packages) + len(installed),
-            # Lot wave41 (290/291) : lecture réelle, exécution
-            # seulement via hôte séparé sandboxé présent+prouvé.
-            "external_engines": [detect(290), detect(291)],
-            "note_fr": "Liste et compatibilité seulement : aucun "
-                       "plugin tiers n'est chargé ni exécuté en "
-                       "processus (.aex/.vst binaires refusés) ; "
-                       "exécution via hôte séparé sandboxé, non "
-                       "promouvable tant qu'il est absent."}
+    result = {"packages": packages[:limit],
+              "community_installed": installed[:limit],
+              "total": len(packages) + len(installed),
+              # Lot wave41 (290/291) : natif seulement via hôte
+              # séparé sandboxé présent+prouvé, absent = non promu.
+              "external_engines": [detect(290), detect(291)],
+              "note_fr": "Aucun plugin tiers binaire n'est chargé "
+                         "ni exécuté (.aex/.vst/.vst3/.ofx refusés) ; "
+                         "lot wave2-z14 : seuls les effets "
+                         "déclaratifs fermés d'un manifeste importé "
+                         "validé s'exécutent localement, mesurés."}
+    # Lot wave2-z14 (62/290/291) : plugins déclaratifs du projet +
+    # exécution fermée mesurée, manifeste relu confiné + hash vérifié.
+    run = args.get("declarative_run")
+    project_id = args.get("project_id")
+    if run is not None and not project_id:
+        raise ExtraToolError(
+            "invalid_argument",
+            "declarative_run exige project_id (plugin importé du "
+            "projet via asset_import kind=plugin).")
+    if project_id:
+        from yourcut.mcp.declarative_plugin_host_z14 import (
+            DeclarativePluginError, manifest_summary, run_effect)
+        from yourcut.mcp.registry_tools import (
+            CanonicalToolError, _find_bundle, _resolve_asset)
+        try:
+            bundle, doc = _find_bundle(Path(root), project_id)
+        except CanonicalToolError as exc:
+            raise ExtraToolError(exc.code, exc.message_fr) from None
+        project_plugins = []
+        manifests = {}
+        for entry in doc.get("assets") or []:
+            if not isinstance(entry, dict) or entry.get(
+                    "kind") != "plugin":
+                continue
+            try:
+                _asset, _rel, stored = _resolve_asset(
+                    bundle, doc, entry.get("id"), ("plugin",))
+                manifest_doc = json.loads(stored.read_text(
+                    encoding="utf-8"))
+                summary = manifest_summary(manifest_doc)
+            except (CanonicalToolError, OSError, ValueError,
+                    DeclarativePluginError) as exc:
+                raise ExtraToolError(
+                    "invalid_argument",
+                    f"Plugin importé {entry.get('id')} illisible "
+                    f"ou invalide : {exc}") from None
+            manifests[entry["id"]] = manifest_doc
+            project_plugins.append(
+                {"asset_id": entry["id"], **summary})
+        result["project_plugins"] = project_plugins[:limit]
+        if run is not None:
+            if not isinstance(run, dict) or run.get(
+                    "asset_id") not in manifests:
+                raise ExtraToolError(
+                    "invalid_argument",
+                    "declarative_run.asset_id : plugin déclaratif "
+                    "importé du projet requis (voir "
+                    "project_plugins).")
+            try:
+                result["declarative_run"] = run_effect(
+                    manifests[run["asset_id"]], run)
+            except DeclarativePluginError as exc:
+                raise ExtraToolError(
+                    "invalid_argument", str(exc)) from None
+    if args.get("manifest") is not None:  # 1021/1022 wave2-y03
+        from yourcut.mcp.wave2_y03 import validate_plugin_manifest
+        result["manifest_validation"] = validate_plugin_manifest(
+            args["manifest"])
+    return result
 
 
 def _hardware_report() -> dict:
@@ -2524,10 +3135,26 @@ def _system_capabilities(root, args):
         result["storage"] = _storage_probe(Path(root))
     if args.get("include_gpu_amd"):  # 1108
         result["gpu_amd"] = _gpu_amd()
+    if args.get("include_disk"):  # 995 wave2-x13
+        from yourcut.mcp.wave2_x13 import disk_status
+        result["disk"] = disk_status(Path(root))
+    if args.get("include_network"):  # 996 wave2-x13
+        from yourcut.mcp.wave2_x13 import network_status
+        result["network"] = network_status(
+            args.get("sample_ms") or 200)
     if args.get("include_moteur_separe"):  # lot wave45
         from yourcut.mcp.moteur_separe_ops import (
             moteur_separe_report)
         result["moteur_separe"] = moteur_separe_report()
+    if args.get("include_local_fallbacks"):  # wave2-y03 IDs >= 900
+        from yourcut.mcp.wave2_y03 import local_fallbacks
+        result["local_fallbacks"] = local_fallbacks(
+            Path(root), args.get("project_id"))
+    if args.get("include_compat_wave2_x16"):  # lot wave2-x16
+        from yourcut.mcp.compat_wave2_x16 import (
+            compat_wave2_x16_report)
+        result["compat_wave2_x16"] = compat_wave2_x16_report(
+            args.get("compat_input"))
     return result
 
 
@@ -2576,8 +3203,46 @@ def _deposit_list(root, args):
         except Exception as exc:  # préflight dit, jamais inventé
             asset["lottie_metadata"] = None
             asset["lottie_preflight_error"] = type(exc).__name__
-    return {"project_id": args["project_id"], "assets": assets,
-            "total": len(assets)}
+    result = {"project_id": args["project_id"], "assets": assets,
+              "total": len(assets)}
+    # Lot wave2-z01 (104) : prévisualisation avant import, mesurée
+    # sur le fichier déposé confiné, sans rien importer.
+    if args.get("preview") is not None:
+        from yourcut.core.assets import AssetRegistry
+        from yourcut.core.media_preview import (
+            measure_image_preview, unavailable_preview,
+            validate_media_preview)
+        from yourcut.mcp.agent_loop import INBOX_DIRNAME
+        options = validate_media_preview(args["preview"],
+                                         name="preview")
+        registry = AssetRegistry(
+            Path(root) / INBOX_DIRNAME / "asset-registry")
+        for asset in assets:
+            measured = None
+            if asset.get("kind") == "image":
+                try:
+                    source = registry.resolve_for_engine(
+                        asset["asset_id"],
+                        project_id=args["project_id"])
+                    measured = measure_image_preview(source, options)
+                except Exception:
+                    measured = None
+            if measured is None:
+                measured = unavailable_preview(
+                    "not_locally_decodable_image",
+                    thumbnail=options["thumbnail"],
+                    metadata=options["metadata"])
+            asset["preview"] = {
+                "id_matrice": 104, "lot": "wave2-z01",
+                "imported": False, "ready_for_import": True,
+                **measured,
+                "limite_fr": "Prévisualisation mesurée du fichier "
+                             "déposé confiné ; rien n'est importé "
+                             "par cet appel, miniature image "
+                             "seulement (aucun décodage vidéo)."}
+        result["preview"] = {"lot": "wave2-z01", "ids": [104, 77, 79],
+                             "options": options}
+    return result
 
 
 def _credit_get(root, args):
@@ -2752,6 +3417,9 @@ def _rights_gate(root, args):
 
 def _provider_check(root, family):
     """1304/1305/1310/1312 : état local honnête, aucun appel externe."""
+    if family == "two_factor":  # 1057 wave2-z15
+        from yourcut.mcp.local_fallback_z15 import totp_self_test
+        return totp_self_test()
     if family == "voice":
         model_dir = os.environ.get("YOURCUT_KOKORO_MODEL_DIR", "")
         local = bool(model_dir and Path(model_dir).is_dir())
@@ -2789,6 +3457,30 @@ def _provider_check(root, family):
                            "seulement (publish_create, "
                            "published=false) ; aucune plateforme "
                            "connectée, aucun compte contacté."}
+    if family == "ai_generation":
+        # 1303 (wave2-z13) : générateurs locaux déterministes
+        # existants (ai_local_lot33 via publish_metadata_generate),
+        # aucun générateur externe branché, aucun envoi.
+        from yourcut.mcp.ai_local_lot33 import OPERATIONS
+        generators = [{
+            "operation": name,
+            "matrix_id": spec.get("matrix_id"),
+            "algorithm": spec.get("algorithm"),
+            "tool": "yourcut.publish_metadata_generate",
+            "cloud": False, "llm": False,
+        } for name, spec in sorted(OPERATIONS.items())]
+        return {"family": family,
+                "local_generators": generators,
+                "local_generators_total": len(generators),
+                "external_provider_connected": False,
+                "external_call_made": False,
+                "note_fr": "Générateurs IA : algorithmes locaux "
+                           "déterministes étiquetés (aucun LLM, "
+                           "aucun cloud) via "
+                           "publish_metadata_generate "
+                           "ai_operation. Aucun générateur "
+                           "externe branché, aucun compte, "
+                           "aucun envoi."}
     return {"family": family, "local_store": True,
             "external_provider_connected": False,
             "external_call_made": False,
@@ -2797,7 +3489,100 @@ def _provider_check(root, family):
                        "sans URL publique) ; aucun outil externe "
                        "branché."}
 
+def _publish_automation_flags(action):
+    """1015 (wave2-z13) : honnêteté publication automatisée."""
+    if action != "yourcut.publish_create":
+        return {}
+    return {"network_used": False, "published": False,
+            "note_fr": "Automatisation de publication locale : "
+                       "à l'échéance, préparation d'un paquet "
+                       "local publish_create soumise à "
+                       "approbation humaine ; aucune plateforme "
+                       "contactée, published=false, téléversement "
+                       "manuel par l'utilisateur."}
+
+
+def _local_bank_search(root, args):
+    """1307/1308 (wave2-z13) : banque vidéo/image/audio LOCALE.
+
+    Cherche les assets déjà sur l'appareil (bundles des projets),
+    par nom/id, sans réseau ni compte. Les droits ne sont pas
+    revendiqués : l'utilisateur reste responsable des droits
+    des médias de son appareil."""
+    import hashlib as _hashlib
+    import unicodedata as _ud
+
+    def fold(text):
+        return "".join(c for c in _ud.normalize(
+            "NFKD", str(text or "").lower())
+            if not _ud.combining(c))
+
+    root = Path(root)
+    kind = args["kind"]
+    wanted = {"video": "video", "image": "image",
+              "audio": "audio", "music": "audio"}.get(kind, kind)
+    needle = fold(args["query"]).split()
+    candidates = [root] if (root / "yourcut.json").is_file() else [
+        c for c in sorted(root.iterdir())
+        if c.is_dir() and (c / "yourcut.json").is_file()
+    ] if root.is_dir() else []
+    results = []
+    for bundle in candidates:
+        try:
+            doc = json.loads((bundle / "yourcut.json").read_text(
+                encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if args.get("project_id") and \
+                doc.get("project_id") != args["project_id"]:
+            continue
+        for asset in doc.get("assets") or []:
+            if not isinstance(asset, dict):
+                continue
+            if asset.get("kind") != wanted:
+                continue
+            haystack = fold(f"{asset.get('id')} "
+                            f"{asset.get('name')}")
+            if needle and not all(part in haystack
+                                  for part in needle):
+                continue
+            size = 0
+            sha = asset.get("sha256")
+            for rel in asset.get("paths") or []:
+                path = bundle / str(rel)
+                if path.is_file() and not path.is_symlink():
+                    data = path.read_bytes()
+                    size = len(data)
+                    sha = _hashlib.sha256(data).hexdigest()
+                    break
+            results.append({
+                "source_id": asset.get("id"),
+                "name": asset.get("name"),
+                "kind": wanted,
+                "project_id": doc.get("project_id"),
+                "source": "local_library",
+                "bytes": size, "sha256": sha,
+                "licence": "local-device",
+                "licence_detail_fr": "Média déjà sur "
+                    "l'appareil : droits non vérifiés par "
+                    "YourCut, à vérifier par l'utilisateur "
+                    "avant publication."})
+    limit = int(args.get("limit") or 10)
+    return {"query": args["query"], "kind": kind,
+            "source": "local_library",
+            "results": results[:limit], "total": len(results),
+            "errors": [], "network_used": False,
+            "account_required": False,
+            "note_fr": "Banque locale : médias déjà sur "
+                       "l'appareil seulement, aucun réseau, "
+                       "aucun compte ; ce n'est pas une banque "
+                       "distante."}
+
+
 def _stock_search(root, args):
+    if args.get("source") == "local_library" and \
+            args["kind"] in ("video", "image", "audio"):
+        return _local_bank_search(root, args)
     if args["kind"] in ("sfx", "ambiance", "music"):
         from yourcut.core.wave32 import search_sounds
         results = search_sounds(
@@ -2805,7 +3590,9 @@ def _stock_search(root, args):
             :int(args.get("limit") or 10)]
         return {"query": args["query"], "kind": args["kind"],
                 "source": "local_library", "results": results,
-                "total": len(results), "errors": []}
+                "total": len(results), "errors": [],
+                "network_used": False,
+                "account_required": False}
     from yourcut.stock.clients import StockError
     from yourcut.stock.service import search_stock
     try:
@@ -2934,6 +3721,21 @@ def _validate_automation(name, args):
                 isinstance(v, (str, int, bool)) for v in cond.values()):
             _bad("conditions : valeurs simples seulement.")
     elif name == "yourcut.automation_workflow_validate":
+        kind = args.get("kind") or "workflow"
+        if kind not in ("workflow", "macro", "rule", "recipe"):
+            _bad("kind : workflow, macro, rule ou recipe.")
+        if kind == "recipe":
+            from yourcut.mcp.wave2_x13 import RecipeError
+            from yourcut.mcp.wave2_y03 import parse_external_script
+            try:
+                parse_external_script(
+                    args.get("script_text") or "",
+                    args.get("script_language") or "py")
+            except RecipeError as exc:
+                _bad(str(exc))
+            return
+        if kind == "rule" and args.get("event") not in _AUTO_EVENTS:
+            _bad(f"event inconnu : {args.get('event')!r}")
         steps = args.get("steps")
         if not isinstance(steps, list) or not 1 <= len(steps) <= 50:
             _bad("steps : liste de 1 à 50 étapes.")
@@ -3094,14 +3896,24 @@ def _organize_plan(root, args):
 
     def fn(entry):
         record = {"plan_id": _new_id("organize"), "created_at": _now(),
-                  "plan": plan, "applied": False}
+                  "plan": plan, "applied": False, "moved": 0}
+        if args.get("apply"):  # 1014 wave2-x13 : classement réel
+            from yourcut.mcp.wave2_x13 import apply_organize
+            result = apply_organize(root, args["project_id"], plan)
+            record["applied"] = bool(result.get("executed"))
+            record["moved"] = result.get("moved", 0)
+            record["revision"] = result.get("revision")
         entry["organize_plans"].append(record)
         _auto_log(entry, "yourcut.automation_organize_plan",
                   "committed", {"plan_id": record["plan_id"],
-                                "assets": len(plan)})
+                                "assets": len(plan),
+                                "applied": record["applied"],
+                                "moved": record["moved"]})
         return {"project_id": args["project_id"], **record,
-                "note_fr": "Plan persisté, aucun déplacement appliqué : "
-                           "appliquer via yourcut.media_organize."}
+                "note_fr": "Classement appliqué dans le bundle."
+                if record["applied"] else
+                "Plan persisté, aucun déplacement appliqué : "
+                "apply=true ou yourcut.media_organize."}
     return _auto(root, args, fn)
 
 
@@ -3121,13 +3933,26 @@ def _backup_policy(root, args):
                   "retention": {"keep": keep, "drop_candidates": drop,
                                 "approval_required": bool(drop)},
                   "updated_at": _now()}
+        backup = {"executed": False}
+        if args.get("run_now"):  # 1016 wave2-x13 : snapshot réel
+            from yourcut.mcp.wave2_x13 import create_snapshot
+            backup = create_snapshot(root, args["project_id"],
+                                     label="backup")
+            policy["last_backup_at"] = backup.get("at")
+            policy["last_snapshot_id"] = backup.get("snapshot_id")
         entry["backup_policy"] = policy
         _auto_log(entry, "yourcut.automation_backup_policy",
                   "committed", {"interval_s": policy["interval_s"],
-                                "drop_candidates": len(drop)})
+                                "drop_candidates": len(drop),
+                                "backup_executed":
+                                    backup.get("executed", False)})
         return {"project_id": args["project_id"], **policy,
-                "note_fr": "Politique persistée ; aucune suppression "
-                           "effectuée."}
+                "backup": backup,
+                "note_fr": "Sauvegarde exécutée (snapshot sur "
+                           "disque) ; aucune suppression effectuée."
+                if backup.get("executed") else
+                "Politique persistée ; aucune suppression "
+                "effectuée."}
     return _auto(root, args, fn)
 
 
@@ -3142,10 +3967,33 @@ def _recurring_create(root, args):
                               for i in range(3)],
                 "approval_required_before_run": True,
                 "created_at": _now()}
+        execution = {"executed": False, "due": False}
+        evaluate_at = args.get("evaluate_at")
+        if args.get("execute_due") and isinstance(
+                evaluate_at, int):  # 1017 wave2-x13
+            due = start + args["interval_s"] <= evaluate_at
+            execution["due"] = due
+            if due:
+                from yourcut.mcp.wave2_x13 import (
+                    execute_safe_action)
+                execution = {**execute_safe_action(
+                    root, args["project_id"], args["action"]),
+                    "due": True, "evaluated_at": evaluate_at}
+                # Avancer au-delà de evaluate_at (pas de rafale).
+                nxt = start + args["interval_s"] * (
+                    (evaluate_at - start) // args["interval_s"] + 1)
+                task["next_runs"] = [nxt + args["interval_s"] * i
+                                     for i in range(3)]
+                task["last_run_at"] = evaluate_at
         entry["recurring"].append(task)
         _auto_log(entry, "yourcut.automation_recurring_create",
-                  "committed", {"recurring_id": task["recurring_id"]})
-        return {"project_id": args["project_id"], **task}
+                  "committed", {"recurring_id": task["recurring_id"],
+                                "executed":
+                                    execution.get("executed",
+                                                  False)})
+        return {"project_id": args["project_id"], **task,
+                "execution": execution,
+                **_publish_automation_flags(args["action"])}
     return _auto(root, args, fn)
 
 
@@ -3163,17 +4011,38 @@ def _trigger_create(root, args):
                    "conditions": conditions,
                    "approval_required_before_run": True,
                    "created_at": _now()}
+        execution = {"executed": False}
+        if args.get("execute_on_match") and matched:
+            from yourcut.mcp.wave2_x13 import execute_safe_action
+            execution = execute_safe_action(
+                root, args["project_id"], args["action"])
         entry["triggers"].append(trigger)
         _auto_log(entry, "yourcut.automation_trigger_create",
                   "committed", {"trigger_id": trigger["trigger_id"],
-                                "sample_matched": matched})
+                                "sample_matched": matched,
+                                "executed":
+                                    execution.get("executed",
+                                                  False)})
         return {"project_id": args["project_id"], **trigger,
-                "sample_matched": matched}
+                "sample_matched": matched,
+                "execution": execution,
+                **_publish_automation_flags(args["action"])}
     return _auto(root, args, fn)
 
 
 def _workflow_validate(root, args):
-    steps = args["steps"]
+    # wave2-x13 : kind workflow (1020), macro (1001), rule (1003),
+    # recipe Python typée (1004) ; execute = étapes sûres en ordre.
+    kind = args.get("kind") or "workflow"
+    converted = None
+    if kind == "recipe":
+        from yourcut.mcp.wave2_y03 import parse_external_script
+        steps = parse_external_script(
+            args.get("script_text") or "",
+            args.get("script_language") or "py")
+        converted = len(steps)
+    else:
+        steps = args.get("steps") or []
     ids = [s["step_id"] for s in steps]
     errors = []
     if len(set(ids)) != len(ids):
@@ -3195,21 +4064,55 @@ def _workflow_validate(root, args):
             order.append(s["step_id"])
             done.add(s["step_id"])
             pending.remove(s)
+    matched = None
+    if kind == "rule":
+        sample = args.get("sample_event")
+        conditions = args.get("conditions") or {}
+        matched = isinstance(sample, dict) and \
+            sample.get("type") == args.get("event") and all(
+                sample.get(k) == v
+                for k, v in conditions.items())
 
     def fn(entry):
         valid = not errors
         workflow_id = None
+        execution = {"executed": False, "steps": []}
         if valid:
-            workflow_id = _new_id("workflow")
+            workflow_id = _new_id(kind)
             entry["workflows"].append({
                 "workflow_id": workflow_id, "name": args["name"],
-                "steps": steps, "order": order, "created_at": _now()})
+                "kind": kind, "steps": steps, "order": order,
+                "event": args.get("event"),
+                "conditions": args.get("conditions") or {},
+                "created_at": _now()})
+            if args.get("execute") and matched is not False:
+                from yourcut.mcp.wave2_x13 import (
+                    execute_safe_action)
+                by_id = {s["step_id"]: s for s in steps}
+                for step_id in order:
+                    result = execute_safe_action(
+                        root, args["project_id"],
+                        by_id[step_id]["action"])
+                    execution["steps"].append(
+                        {"step_id": step_id,
+                         "action": by_id[step_id]["action"],
+                         **result})
+                execution["executed"] = bool(
+                    execution["steps"]) and all(
+                    e.get("executed")
+                    for e in execution["steps"])
         _auto_log(entry, "yourcut.automation_workflow_validate",
                   "committed" if valid else "aborted",
-                  {"workflow_id": workflow_id, "errors": errors})
+                  {"workflow_id": workflow_id, "kind": kind,
+                   "errors": errors,
+                   "executed": execution["executed"]})
         return {"project_id": args["project_id"], "valid": valid,
-                "errors": errors, "order": order if valid else [],
-                "workflow_id": workflow_id, "persisted": valid}
+                "kind": kind, "errors": errors,
+                "order": order if valid else [],
+                "workflow_id": workflow_id, "persisted": valid,
+                "matched": matched,
+                "converted_steps": converted,
+                "execution": execution}
     return _auto(root, args, fn)
 
 

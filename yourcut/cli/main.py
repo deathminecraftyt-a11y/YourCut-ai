@@ -895,7 +895,7 @@ def _main(argv: Optional[list[str]] = None) -> int:
     dep.add_argument("--kind", default=None,
                      choices=["video", "audio", "image", "texte",
                               "lut", "police", "lottie",
-                              "transition", "modele"],
+                              "transition", "modele", "plugin"],
                      help="Kind déclaré (requis si contenu ambigu)")
     dep.add_argument("--audio-only", action="store_true",
                      help="Son seul, image interdite : import "

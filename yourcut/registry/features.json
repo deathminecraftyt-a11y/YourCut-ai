@@ -8711,6 +8711,45 @@
         "manifeste plugin déclaratif json importé + catalogue plugins.json",
         "sortie pixels/échantillons + mesures json de declarative_run"
       ]
+    },
+    {
+      "id": "yc.wave3-lot02.animation_physique_365_374",
+      "mode": "animation",
+      "description_fr": "Lot wave3-lot02 IDs MATRICE 365-374 via params.anim sur clip_create/clip_update existants (0 nouvel outil, plafond 167) : 365 simulation physique (corps ponctuel, gravité, rebond bornes, trajectoire mesurée), 366 gravité (chute libre, temps/vitesse d'impact comparés à l'analytique), 367 collision (rebonds bornes comptés, restitution mesurée, pénétration nulle après correction), 368 ressorts (ressort 1D, dépassement et convergence mesurés), 369 déformation de personnages (skinning linéaire 2 os sur grille synthétique déclarée, déplacement max mesuré), 370 rigging (validation unicité/parent/cycle, arbre dessiné, profondeur mesurée ; cycle et parent inconnu refusés), 371 squelettes 2D (FK, longueurs d'os conservées), 372 squelettes 3D (FK yaw/pitch, projection orthographique ajustée), 373 animation par chemin (longueur d'arc + easing), 374 animation par texte (stagger par caractère, opacité/décalage mesurés). Rendu PNG mesuré persisté, preuve params.anim_proof relue. Limites : pas de corps rigides/friction/collision objet-objet, pas d'IK, personnage synthétique pas maillage importé. Non testé tablette/appareil réel ; IDs 365-374 promus disponible_prouvee_ia à l'intégration wave3 lot02 (matrice 1147/1323, réserve 11, borne 1136).",
+      "code_paths": [
+        "yourcut/mcp/animation_wave3_lot02.py",
+        "yourcut/mcp/anim_text.py",
+        "yourcut/mcp/modes_tools.py",
+        "yourcut/catalogue/agent_042/animation.py",
+        "yourcut/catalogue/agent_043/motion.py",
+        "yourcut/mcp/tests/test_lot_wave3_lot02_animation_physique.py"
+      ],
+      "parameters": [
+        {
+          "name": "anim",
+          "type": "object",
+          "required": false,
+          "description_fr": "params.anim {operation physics_simulate(365)|gravity(366)|collision(367)|spring(368)|deform_character(369)|rig_validate(370)|skeleton_2d(371)|skeleton_3d(372)|path_follow(373)|text_stagger(374), text, color, bg, frames 1..12, width, height + paramètres typés bornés par opération (gravity_px_s2, vx_px_s, vy_px_s, duration_ms, restitution 0..0.95, radius_px, drop_px, stiffness, damping, mass, from_px, target_px, bend_deg, bones[{name,parent,length}], bone_lengths_px, angles_deg/angles_end_deg, yaw_pitch_deg/yaw_pitch_end_deg, points normalisés, stagger, easing) ; clé inconnue ou hors bornes refusée invalid_argument avant approbation. Preuve dans params.anim_proof.",
+          "default": null
+        }
+      ],
+      "cli_command": "yourcut clip create --args '{}'",
+      "cli_status": "branchee_generee_via_clip_params_types",
+      "mcp_tool": "yourcut.clip_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-27",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_lot_wave3_lot02_animation_physique",
+        "resultat": "13 tests OK : appel MCP réel McpServer.handle clip_create (approbation renforcée signée + réappel) pour les 10 opérations, PNG relus sha256 + non_bg_px>0, mesures vérifiées (trajectoire 365 non monotone, chute 366 temps/vitesse vs analytique, collision 367 rebonds>=2 restitution mesurée ~0,8 pénétration 0, ressort 368 dépassement + erreur finale <2px, déformation 369 déplacement croissant, rig 370 racines/profondeur + refus cycle/parent inconnu, FK 371/372 longueurs d'os conservées, chemin 373 longueur d'arc, texte 374 opacités décalées), refus hors bornes avant approbation, plafond 167 outils inchangé, preuve relue par project_unified_get. Non testé tablette/appareil réel."
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut source-available) ; réutilise la logique pure catalogue agent_042/agent_043 du repo, aucun code tiers copié, aucun téléchargement.",
+      "export": [
+        "png",
+        "json projet"
+      ],
+      "parameters_scope": "clip.params"
     }
   ]
 }

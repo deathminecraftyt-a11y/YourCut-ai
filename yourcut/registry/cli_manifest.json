@@ -3,9 +3,9 @@
   "generated_from": "yourcut/registry/features.json",
   "updated": "2026-12-27",
   "counts": {
-    "features": 126,
+    "features": 127,
     "mcp_tools_wired": 45,
-    "cli_commands": 121
+    "cli_commands": 122
   },
   "commands": [
     {
@@ -6395,6 +6395,29 @@
       "export": [
         "manifeste plugin déclaratif json importé + catalogue plugins.json",
         "sortie pixels/échantillons + mesures json de declarative_run"
+      ]
+    },
+    {
+      "id": "yc.wave3-lot02.animation_physique_365_374",
+      "mode": "animation",
+      "description_fr": "Lot wave3-lot02 IDs MATRICE 365-374 via params.anim sur clip_create/clip_update existants (0 nouvel outil, plafond 167) : 365 simulation physique (corps ponctuel, gravité, rebond bornes, trajectoire mesurée), 366 gravité (chute libre, temps/vitesse d'impact comparés à l'analytique), 367 collision (rebonds bornes comptés, restitution mesurée, pénétration nulle après correction), 368 ressorts (ressort 1D, dépassement et convergence mesurés), 369 déformation de personnages (skinning linéaire 2 os sur grille synthétique déclarée, déplacement max mesuré), 370 rigging (validation unicité/parent/cycle, arbre dessiné, profondeur mesurée ; cycle et parent inconnu refusés), 371 squelettes 2D (FK, longueurs d'os conservées), 372 squelettes 3D (FK yaw/pitch, projection orthographique ajustée), 373 animation par chemin (longueur d'arc + easing), 374 animation par texte (stagger par caractère, opacité/décalage mesurés). Rendu PNG mesuré persisté, preuve params.anim_proof relue. Limites : pas de corps rigides/friction/collision objet-objet, pas d'IK, personnage synthétique pas maillage importé. Non testé tablette/appareil réel ; IDs 365-374 promus disponible_prouvee_ia à l'intégration wave3 lot02 (matrice 1147/1323, réserve 11, borne 1136).",
+      "cli_command": "yourcut clip create --args '{}'",
+      "cli_status": "branchee_generee_via_clip_params_types",
+      "mcp_tool": "yourcut.clip_create",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "anim",
+          "type": "object",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "png",
+        "json projet"
       ]
     }
   ]

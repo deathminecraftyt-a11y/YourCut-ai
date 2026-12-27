@@ -3,9 +3,9 @@
   "generated_from": "yourcut/registry/features.json",
   "updated": "2026-12-27",
   "counts": {
-    "features": 29,
-    "mcp_tools_wired": 17,
-    "cli_commands": 25
+    "features": 43,
+    "mcp_tools_wired": 28,
+    "cli_commands": 39
   },
   "commands": [
     {
@@ -37,7 +37,7 @@
         {
           "name": "mode",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "values": [
             "montage",
@@ -48,6 +48,35 @@
             "capcut",
             "motion"
           ]
+        },
+        {
+          "name": "ui",
+          "type": "object",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "layout",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "standard",
+            "compact",
+            "professional"
+          ]
+        },
+        {
+          "name": "profile_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "profile_name",
+          "type": "string",
+          "required": false,
+          "default": null
         },
         {
           "name": "idempotency_key",
@@ -327,6 +356,40 @@
             "capcut",
             "motion"
           ]
+        },
+        {
+          "name": "genre",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "all",
+            "long_metrage",
+            "documentaire",
+            "serie",
+            "publicite",
+            "clip_musical",
+            "emission_tv",
+            "journal_tv",
+            "sport",
+            "spectacle",
+            "multicam"
+          ]
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "element",
+            "sequence",
+            "intro",
+            "outro",
+            "transition",
+            "animation",
+            "workflow"
+          ]
         }
       ],
       "export": [
@@ -347,19 +410,32 @@
         {
           "name": "template_id",
           "type": "string",
-          "required": true,
-          "default": null,
-          "values": [
-            "titre-royal",
-            "short-hook",
-            "short-chroma",
-            "motion-logo",
-            "motion-trajectoire",
-            "miniature",
-            "vfx-particules",
-            "sound-beat",
-            "montage-intro"
-          ]
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "workflow_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "marketplace_item_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "reuse_clip_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "reuse_template_id",
+          "type": "string",
+          "required": false,
+          "default": null
         },
         {
           "name": "title",
@@ -404,19 +480,44 @@
         {
           "name": "template_id",
           "type": "string",
-          "required": true,
-          "default": null,
-          "values": [
-            "titre-royal",
-            "short-hook",
-            "short-chroma",
-            "motion-logo",
-            "motion-trajectoire",
-            "miniature",
-            "vfx-particules",
-            "sound-beat",
-            "montage-intro"
-          ]
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "workflow_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "marketplace_item_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "reuse_clip_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "reuse_template_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "series_episodes",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "episode_titles",
+          "type": "array",
+          "required": false,
+          "default": null
         },
         {
           "name": "title",
@@ -438,6 +539,12 @@
         },
         {
           "name": "params",
+          "type": "object",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "custom_template",
           "type": "object",
           "required": false,
           "default": null
@@ -484,6 +591,17 @@
             "vfx",
             "capcut",
             "motion"
+          ]
+        },
+        {
+          "name": "format",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "cineform",
+            "mpeg4_part2",
+            "prores_raw"
           ]
         }
       ],
@@ -869,6 +987,42 @@
           "default": null
         },
         {
+          "name": "metadata_query",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "dominant_color",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "color_tolerance",
+          "type": "integer",
+          "required": false,
+          "default": 60
+        },
+        {
+          "name": "shared_with",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "library_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "volume_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
           "name": "sort_by",
           "type": "string",
           "required": false,
@@ -922,8 +1076,211 @@
         {
           "name": "asset_id",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null
+        },
+        {
+          "name": "action",
+          "type": "string",
+          "required": false,
+          "default": "organize",
+          "values": [
+            "organize",
+            "audio_playback",
+            "temp_cleanup",
+            "collect",
+            "consolidate",
+            "share_set",
+            "library_create",
+            "library_add",
+            "library_sync",
+            "volume_create",
+            "volume_assign",
+            "auto_move",
+            "relocalise",
+            "location_history",
+            "qa_correction_apply",
+            "qa_correction_revert",
+            "time_log",
+            "dam_sync",
+            "production_sync",
+            "external_library_sync"
+          ]
+        },
+        {
+          "name": "start_ms",
+          "type": "integer",
+          "required": false,
+          "default": 0
+        },
+        {
+          "name": "duration_ms",
+          "type": "integer",
+          "required": false,
+          "default": 10000
+        },
+        {
+          "name": "older_than_days",
+          "type": "integer",
+          "required": false,
+          "default": 7
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "exclude_unused",
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "include_proxies",
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "handles_ms",
+          "type": "integer",
+          "required": false,
+          "default": 1000
+        },
+        {
+          "name": "shared_with",
+          "type": "array",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "visibility",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "private",
+            "project",
+            "shared"
+          ]
+        },
+        {
+          "name": "library_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "library_name",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "volume_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "volume_name",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "quota_bytes",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "rule_kind",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "video",
+            "audio",
+            "image",
+            "texte",
+            "lut",
+            "police"
+          ]
+        },
+        {
+          "name": "rule_folder",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "correction_kind",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "trim_metadata",
+            "clamp_ratings",
+            "relink_missing_by_hash",
+            "clear_stale_proxy",
+            "all"
+          ]
+        },
+        {
+          "name": "correction_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "minutes",
+          "type": "number",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "activity",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "session_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "dam_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "production_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "external_library_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "direction",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "both",
+            "export",
+            "import"
+          ]
         },
         {
           "name": "folder",
@@ -964,6 +1321,36 @@
         {
           "name": "custom_order",
           "type": "integer|null",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "production_metadata",
+          "type": "object",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "editorial_metadata",
+          "type": "object",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "hires_asset_id",
+          "type": "string|null",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "production",
+          "type": "object",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "graphic_pack",
+          "type": "object",
           "required": false,
           "default": null
         },
@@ -1024,6 +1411,18 @@
           "type": "integer",
           "required": false,
           "default": 200
+        },
+        {
+          "name": "animation_sample",
+          "type": "object",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "production",
+          "type": "object",
+          "required": false,
+          "default": null
         }
       ],
       "export": [
@@ -1174,6 +1573,513 @@
             "editor",
             "admin"
           ]
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave50.w02.workspace",
+      "mode": "transverse",
+      "description_fr": "Vague50 w02 : espace de travail persistant (fenêtres/espaces/panneaux/modes/raccourcis/préférences) via workspace_get/set, métadonnées production/éditoriales et paliers médias, templates personnalisés 726/727 et procédural wave35 étiqueté. Limite : état local persisté, aucun rendu de fenêtre OS ; moteurs séparés wave42 refusés typés non promouvables.",
+      "cli_command": "yourcut workspace set --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.workspace_set",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "action",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "window_open",
+            "window_close",
+            "window_focus",
+            "workspace_create",
+            "workspace_update",
+            "workspace_duplicate",
+            "workspace_delete",
+            "workspace_activate",
+            "panel_update",
+            "panel_resize",
+            "panel_detach",
+            "panel_dock",
+            "mode_set",
+            "shortcut_set",
+            "shortcut_reset",
+            "preferences_update",
+            "preferences_reset"
+          ]
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave50.w03.import",
+      "mode": "montage",
+      "description_fr": "Vague50 w03 : import image/séquence d'images assemblée, transition et modèle graphique JSON validés, AAF premier niveau parsé et relinké (essence non extraite, OMF refusé), couleur dominante mesurée cherchable.",
+      "cli_command": "yourcut asset import --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.asset_import",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "video",
+            "audio",
+            "image",
+            "texte",
+            "lut",
+            "police",
+            "transition",
+            "modele"
+          ]
+        },
+        {
+          "name": "sha256",
+          "type": "string",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave50.w04.medias",
+      "mode": "montage",
+      "description_fr": "Vague50 w04 : lecture audio, nettoyage temporaires confinés, collect/consolidate vérifiés par hash, auto_proxy à l'import, paliers proxy/original/hires/auto ; wave32 texte/couleur/audio/stock/captions/cutaway. Limite : traduction dictionnaire fermé local.",
+      "cli_command": "yourcut media organize --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.media_organize",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "action",
+          "type": "string",
+          "required": false,
+          "default": "organize",
+          "values": [
+            "organize",
+            "audio_playback",
+            "temp_cleanup",
+            "collect",
+            "consolidate",
+            "share_set",
+            "library_create",
+            "library_add",
+            "library_sync",
+            "volume_create",
+            "volume_assign",
+            "auto_move",
+            "relocalise",
+            "location_history",
+            "qa_correction_apply",
+            "qa_correction_revert",
+            "time_log",
+            "dam_sync",
+            "production_sync",
+            "external_library_sync"
+          ]
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave50.w06.timeline_sync",
+      "mode": "montage",
+      "description_fr": "Vague50 w06 : timeline sync/multicam IDs 150-162 (snap, verrou, liaison, sync in/out/marqueur, timecode, forme d'onde, multicam) via timeline_sync_update, état relu.",
+      "cli_command": "yourcut timeline sync_update --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.timeline_sync_update",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "action",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "snap_set",
+            "snap_clip",
+            "track_lock_set",
+            "track_enabled_set",
+            "clip_link",
+            "clip_unlink",
+            "clip_synchronize",
+            "multicam_edit",
+            "multicam_switch_angle"
+          ]
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave50.w07.transform",
+      "mode": "montage",
+      "description_fr": "Vague50 w07 : transformation scale_position (ancrage, pivot, warp, perspective, 3D, fusion, PIP, écran partagé) prouvée pixel ; stabilize_advanced vidstab 686, miniature 910 et conversion batch 1011. Autres moteurs séparés refusés typés non promouvables.",
+      "cli_command": "yourcut effect add --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.effect_add",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "clip_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave50.w08.automation",
+      "mode": "transverse",
+      "description_fr": "Vague50 w08 : automatisation locale (raccourcis, organisation planifiée, sauvegardes, tâches, déclencheurs, workflows, journal) 7 outils, QC/droits wave26 et export/publication locale wave36 (paquets locaux, aucune publication externe). Limites : exécution soumise à approbation, pas de planificateur système.",
+      "cli_command": "yourcut automation log_list --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.automation_log_list",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave50.w09.compositing",
+      "mode": "montage",
+      "description_fr": "Vague50 w09 : compositing multicouche/par calques, précomposition, imbriqué, fusion, matte personne/objet par clé chroma fond uni uniquement (319/320, pas de modèle SAM), shape_morph, élément 3D, suivi caméra NCC, prouvés pixel.",
+      "cli_command": "yourcut effect add --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.effect_add",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "clip_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave50.w10.production",
+      "mode": "montage",
+      "description_fr": "Vague50 w10 : animation couleur/masque posée et rendue, collaboration locale wave27, production wave38 (genres, tournage, conformation EDL/XML, immersif 360 état/rendu local), rendus ffmpeg wave45 (H.264/HEVC/AV1/OGG/Opus/AC-3/MP4). Limites : collaboration locale sans sync multi-comptes, NAS/casque VR/GPU non testés.",
+      "cli_command": "yourcut media organize --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.media_organize",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "production",
+          "type": "object",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave50.w12.texte_couleur_audio",
+      "mode": "montage",
+      "description_fr": "Vague50 w12 : préréglages texte, suivi de correction couleur, versions d'étalonnage, sync A/V mesurée, 8 outils. Limite : aucun micro sur cet appareil, enregistrement vocal/multipiste 482/484 non promus (source synthétique étiquetée seulement).",
+      "cli_command": "yourcut text preset_save --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.text_preset_save",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave50.w13.transcription_ui",
+      "mode": "montage",
+      "description_fr": "Vague50 w13 : transcription/monitoring par opérations (segments fournis, pas d'ASR/diarisation), interface ui wave22 et sécurité/accessibilité wave28 via mode_set, animation/texte wave31 rendu PNG mesuré. Limites : plateformes/lecteur d'écran réels non testés.",
+      "cli_command": "yourcut transcript update --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.transcript_update",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "operation",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "monitoring_configure",
+            "speaker_separate",
+            "speaker_changes",
+            "transcript_sync",
+            "text_edit",
+            "montage",
+            "search",
+            "translate_manual"
+          ]
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave50.w14.export",
+      "mode": "montage",
+      "description_fr": "Vague50 w14 : export ASS, sous-titres incrustés, assistant montage, BT.2020, MOV ProRes, GIF, projet ZIP, filigrane, IA locale déterministe wave33. Non promus : 830 HDR partiel, 843 AAF partiel, moteurs vision wave43 refusés/non promouvables.",
+      "cli_command": "yourcut export interchange --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.export_interchange",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "format",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "otio",
+            "edl",
+            "fcpxml",
+            "srt",
+            "vtt",
+            "ass",
+            "mp4_subtitles",
+            "aaf",
+            "project",
+            "cinema4d",
+            "unreal",
+            "project_mgmt",
+            "dam",
+            "production"
+          ]
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave50.w15.generation_locale",
+      "mode": "sound",
+      "description_fr": "Vague50 w15 : musique/bruitages procéduraux locaux, voix/narration formant locale anglaise, montage auto/transcript/hésitations/répétitions, bibliothèques procédurales wave34, rendu wave48. Non promu : 606 clonage sans consentement signé et runner hôte.",
+      "cli_command": "yourcut voice synthesize --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.voice_synthesize",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "voice_id",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "ff_siwis",
+            "af_heart",
+            "am_michael",
+            "am_adam",
+            "kal",
+            "kal16",
+            "awb",
+            "rms",
+            "slt"
+          ]
+        },
+        {
+          "name": "language",
+          "type": "string",
+          "required": true,
+          "default": null
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave50.w17.bibliotheque",
+      "mode": "transverse",
+      "description_fr": "Vague50 w17 : bibliothèque voix/scènes animées/licences/crédits/recherche/aperçu/favoris, packs graphiques import/export vérifiés hash, livraison/QC wave24 (MXF DNxHR, HDR Main10 mesuré, ProRes, international). Moteurs séparés wave41 et GPU wave47 refusés non promouvables.",
+      "cli_command": "yourcut library list --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.library_list",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "section",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "values": [
+            "voices",
+            "animated_scenes",
+            "graphic_packs",
+            "licences",
+            "credits",
+            "resources",
+            "preview",
+            "favorites"
+          ]
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.wave50.w18.scene3d_production",
+      "mode": "vfx",
+      "description_fr": "Vague50 w18 : scène 3D logicielle + DNxHD/DNxHR 18 outils (rendus PNG comparés, ffprobe), layouts/profils/verrou/notes/modèles de séquences/import multiple/Illustrator/polices/URL sans réseau wave29, stockage/production wave39 et Lottie timeline local 1323. Limites : rasterizer logiciel, packages d'intégration locaux seulement, 1321/1322 Lottie non promus.",
+      "cli_command": "yourcut scene3d scene_get --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.scene3d_scene_get",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
         }
       ],
       "export": [

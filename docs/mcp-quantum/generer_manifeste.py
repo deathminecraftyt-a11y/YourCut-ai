@@ -9,7 +9,9 @@ asset_proxy_* + L16 multicam_create/multicam_get + L18 Lottie
 lottie_import/lottie_export, 85 -> 88 -> 90 -> 92) ; depuis,
 117 dispatch (audit MCP 2026-12-26), 127 (10 outils des
 7 modes unifiés, 2026-12-26) puis 129 (media_organize +
-timeline_analyze, 2026-12-27) en local, à déployer avec bump de
+timeline_analyze, 2026-12-27), puis 167 (intégration vague50
+2026-12-27 : workspace/timeline_sync/automation/wave12/
+transcript/library/scene3d) en local, à déployer avec bump de
 guide, pas avant. Ce script ne déploie rien,
 n'ouvre aucun réseau et ne contient aucun secret. Le manifeste est
 DÉRIVÉ des sources de vérité locales (registre, table des scopes,
@@ -57,7 +59,11 @@ def construire() -> dict:
              + server.CANONICAL_TOOL_SPECS + server.WRITE_TOOL_SPECS
              + server.EXTRA_TOOL_SPECS
              + server.MODES_TOOL_SPECS
-             + server.MEDIA_ORGANIZE_TOOL_SPECS)
+             + server.MEDIA_ORGANIZE_TOOL_SPECS
+             + server.WORKSPACE_TOOL_SPECS
+             + server.TIMELINE_SYNC_TOOL_SPECS
+             + server.TRANSCRIPT_TOOL_SPECS
+             + server.SCENE3D_TOOL_SPECS)
     par_nom = {}
     for spec in specs:
         if spec["name"] in par_nom:

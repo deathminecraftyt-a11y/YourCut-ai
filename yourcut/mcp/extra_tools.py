@@ -134,22 +134,58 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
                {"type": "boolean"},
                "true = matrice des permissions par projet (969) : "
                "droits read/comment/edit/admin de chaque membre "
-               "selon son rôle (optionnel).")},
+               "selon son rôle, plus metier_permissions "
+               "937/938/939 (optionnel)."),
+           "include_invitations": _p(
+               {"type": "boolean"},
+               "true = invitations collaborateurs (932) sans "
+               "jeton ni hash, statut pending/accepted/declined/"
+               "expired (optionnel).")},
           ["project_id"], read_only=True),
     _spec("yourcut.collab_member_update",
-          "Ajoute ou modifie un membre collaborateur du projet, ou le "
-          "retire (action=remove). Approbation renforcée sur "
-          "l'appareil.", SCOPE_WRITE,
+          "Ajoute ou modifie un membre collaborateur du projet, le "
+          "retire (action=remove), ou gère les invitations (932 : "
+          "invite crée une invitation locale jeton hash seul "
+          "usage unique, sent=false aucun envoi ; invite_accept/"
+          "invite_decline avec invite_token). metier "
+          "monteur/coloriste/ingenieur_son (937/938/939). "
+          "Approbation renforcée sur l'appareil.", SCOPE_WRITE,
           _write_props({
               "member_id": _p(_ID, "Identifiant du membre (compte ou "
                                    "nom technique, sans espace)."),
               "action": _p({"type": "string",
-                            "enum": ["upsert", "remove"]},
+                            "enum": ["upsert", "remove", "invite",
+                                     "invite_accept",
+                                     "invite_decline"]},
                            "upsert = ajouter ou changer le rôle ; "
-                           "remove = retirer le membre."),
+                           "remove = retirer ; invite/invite_accept/"
+                           "invite_decline = invitations (932)."),
               "role": _p({"type": "string", "enum": list(_ROLES)},
                          "Rôle du membre : viewer lit, commenter "
-                         "commente, editor modifie, admin gère."),
+                         "commente, editor modifie, admin gère "
+                         "(admin non invitable, 932)."),
+              "metier": _p({"type": "string",
+                            "enum": ["monteur", "coloriste",
+                                     "ingenieur_son", "editeur",
+                                     "lecteur",
+                                     "administrateur"]},
+                           "Métier collaborateur (937 monteur, "
+                           "938 coloriste, 939 ingénieur du son ; "
+                           "optionnel)."),
+              "email": _p({"type": "string", "maxLength": 254},
+                          "Email de l'invité (action=invite, "
+                          "932 ; aucun envoi, sent=false)."),
+              "invite_token": _p({"type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 256},
+                                 "Jeton d'invitation à usage "
+                                 "unique (invite_accept/decline, "
+                                 "932 ; hash seul stocké)."),
+              "expires_in_days": _p({"type": "integer",
+                                     "minimum": 1,
+                                     "maximum": 30},
+                                    "Validité de l'invitation "
+                                    "en jours (défaut 7, 932)."),
               "display_name": _p({"type": "string", "maxLength": 120},
                                  "Nom affiché du membre (optionnel)."),
               "workspace_id": _p(_ID, "Espace de travail commun "
@@ -182,7 +218,18 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
                               "maxLength": 256},
                              "Jeton d'un lien de partage à "
                              "vérifier (optionnel, jamais stocké "
-                             "en clair).")},
+                             "en clair)."),
+           "metier_permission": _p(
+               {"type": "string",
+                "enum": ["project.read", "project.write",
+                         "timeline.edit", "media.import",
+                         "color.edit", "audio.edit",
+                         "comment.create", "comment.resolve",
+                         "export.create", "members.manage"]},
+               "Droit métier à vérifier (937 monteur="
+               "timeline.edit, 938 coloriste=color.edit, 939 "
+               "ingénieur du son=audio.edit ; fail-closed, "
+               "optionnel).")},
           ["project_id", "member_id", "permission"], read_only=True),
     _spec("yourcut.comment_create",
           "Ajoute un commentaire de relecture au projet, ou une note "
@@ -250,6 +297,12 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
                                    "poster (960, optionnel)."),
               "workspace_id": _p(_ID, "Espace commun de la "
                                       "discussion (optionnel)."),
+              "annotation": _p({"type": "object"},
+                               "Annotation sur l'image (944) : "
+                               "{x,y,w,h} normalisés 0..1, "
+                               "rectangle entièrement dans "
+                               "l'image, target_type clip/asset "
+                               "requis (optionnel)."),
           }), _WRITE_REQ + ["author_id", "text"]),
     _spec("yourcut.comment_list",
           "Tableau collaboratif du projet. view=comments (défaut) : "
@@ -274,7 +327,7 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
                                 "reviews", "workspaces",
                                 "contributions", "authors",
                                 "versions", "shares",
-                                "conflicts"]},
+                                "conflicts", "annotations"]},
                       "Vue du tableau collaboratif (défaut "
                       "comments)."),
            "member_id": _p(_ID, "Membre concerné : assigné pour "
@@ -329,10 +382,12 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
                            "Statut tâche/checklist (lot 39)."),
           }), _WRITE_REQ),
     _spec("yourcut.share_link_create",
-          "Crée un lien de partage local du projet (identifiant + "
-          "jeton, hash seul stocké). Aucune URL publique : aucun "
-          "serveur de partage n'existe encore, le résultat le dit. "
-          "Approbation renforcée.", SCOPE_WRITE,
+          "Partage de projet local (931) : lien identifiant + "
+          "jeton (hash seul stocké), include_bundle_manifest=true "
+          "ajoute le manifeste mesuré du bundle (fichiers, bytes, "
+          "sha256, quarantaine à l'import). Aucune URL publique, "
+          "sent=false : aucun serveur de partage, le résultat le "
+          "dit. Approbation renforcée.", SCOPE_WRITE,
           _write_props({
               "role": _p({"type": "string", "enum": list(_ROLES)},
                          "Rôle donné à qui possède le lien."),
@@ -343,6 +398,10 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
                                      "maximum": 365},
                                     "Durée de validité en jours "
                                     "(défaut 30)."),
+              "include_bundle_manifest": _p(
+                  {"type": "boolean"},
+                  "true = manifeste du bundle mesuré pour le "
+                  "partage du projet (931, optionnel)."),
           }), _WRITE_REQ + ["role"]),
     _spec("yourcut.share_link_list",
           "Liste les liens de partage du projet (sans les jetons).",
@@ -642,6 +701,23 @@ EXTRA_TOOL_SPECS: list[dict[str, Any]] = [
                {"type": "boolean"},
                "Tester réellement nvenc/qsv/vaapi/videotoolbox/"
                "amf par un micro-encodage (975, optionnel)."),
+           "encode_encoder": _p(
+               {"type": "string",
+                "enum": ["h264_nvenc", "hevc_nvenc", "h264_qsv",
+                         "h264_vaapi", "h264_videotoolbox",
+                         "h264_amf"]},
+               "Encodeur matériel à tester par micro-encodage "
+               "réel mesuré fps/durée (975, optionnel)."),
+           "encode_fallback": _p(
+               {"type": "string", "enum": ["software"]},
+               "software = si le matériel échoue, encoder "
+               "réellement en libx264 mesuré, hardware_used="
+               "false dit tel quel (975, optionnel)."),
+           "perf_samples": _p(
+               {"type": "integer", "minimum": 1, "maximum": 5},
+               "Nombre d'échantillons de surveillance GPU "
+               "(992, avec include_perf ; série + moyenne/max, "
+               "null honnête sans GPU)."),
            "project_id": _p(_ID, "Projet dont diagnostiquer la "
                                  "reprise après plantage (1000, "
                                  "optionnel)."),
@@ -1318,7 +1394,9 @@ def _project_entry(store: dict, project_id: str) -> dict:
                          # wave2-x12 (954-957) migration paresseuse.
                          ("conflicts", []), ("shared_versions", []),
                          ("shared_media", []),
-                         ("shared_libraries", [])):
+                         ("shared_libraries", []),
+                         # wave3-lot12 (932) invitations.
+                         ("invitations", [])):
         if not isinstance(entry.get(key), type(default)):
             entry[key] = default
     return entry
@@ -1564,6 +1642,38 @@ def validate_extra(root: Path, name: str, args: Mapping[str, Any]) -> dict:
                 "invalid_argument",
                 "role requis pour action=upsert (viewer, commenter, "
                 "editor ou admin).")
+        # wave3-lot12 (932/937-939) validation avant approbation.
+        from yourcut.mcp.wave3_lot12 import (
+            Lot12Error, METIERS, validate_email)
+        if args.get("metier") is not None and \
+                args["metier"] not in METIERS:
+            raise ExtraToolError(
+                "invalid_argument",
+                "metier : monteur, coloriste, ingenieur_son, "
+                "editeur, lecteur ou administrateur (937-939).")
+        if args["action"] == "invite":
+            if not args.get("role") or args["role"] == "admin":
+                raise ExtraToolError(
+                    "invalid_argument",
+                    "role invitable requis : viewer, commenter "
+                    "ou editor (admin = propriétaire, 932).")
+            try:
+                clean["email"] = validate_email(args.get("email"))
+            except Lot12Error as exc:
+                raise ExtraToolError(
+                    exc.code, exc.message_fr) from None
+            days = args.get("expires_in_days") or 7
+            if isinstance(days, bool) or not isinstance(
+                    days, int) or not 1 <= days <= 30:
+                raise ExtraToolError(
+                    "invalid_argument",
+                    "expires_in_days 1..30 (932).")
+        if args["action"] in ("invite_accept", "invite_decline"):
+            if not args.get("invite_token"):
+                raise ExtraToolError(
+                    "invalid_argument",
+                    "invite_token requis (932).")
+            _check_invite_token(Path(root), args)
     if name == "yourcut.system_capability_list":
         for flag in ("include_hardware",
                      "include_separate_engines",
@@ -1661,6 +1771,21 @@ def validate_extra(root: Path, name: str, args: Mapping[str, Any]) -> dict:
             raise ExtraToolError(
                 "invalid_argument",
                 "priority : basse, normale ou haute.")
+        if args.get("annotation") is not None:  # 944
+            from yourcut.mcp.wave3_lot12 import (
+                Lot12Error, validate_annotation)
+            try:
+                clean["annotation"] = validate_annotation(
+                    args["annotation"],
+                    args.get("target_type"))
+            except Lot12Error as exc:
+                raise ExtraToolError(
+                    exc.code, exc.message_fr) from None
+            if not args.get("target_id"):
+                raise ExtraToolError(
+                    "invalid_argument",
+                    "annotation image : target_id clip/asset "
+                    "requis (944).")
     if name == "yourcut.comment_list" and args.get("kind") not in (
             None, "comment", "production_note", "idea", "script",
             "storyboard", "character", "location", "resource",
@@ -1712,6 +1837,42 @@ def _collab(root: Path, args: dict, fn) -> dict:
         return result
 
 
+def _invite_view(invite: dict) -> dict:
+    status = invite.get("status") or "pending"
+    if status == "pending" and \
+            invite.get("expires_at", 0) <= _now():
+        status = "expired"
+    return {k: v for k, v in invite.items()
+            if k != "token_sha256"} | {"status": status}
+
+
+def _find_invite(entry: dict, member_id, token):
+    digest = hashlib.sha256(
+        str(token or "").encode()).hexdigest()
+    return next((i for i in entry.get("invitations") or []
+                 if i.get("member_id") == member_id
+                 and i.get("token_sha256") == digest), None)
+
+
+def _check_invite_token(root: Path, args) -> None:
+    """932 : jeton vérifié AVANT approbation (hash seul,
+    usage unique, expiration) — refus typé, rien consommé."""
+    store = _load_store(Path(root))
+    entry = _project_entry(store, str(args["project_id"]))
+    invite = _find_invite(entry, args["member_id"],
+                          args.get("invite_token"))
+    if invite is None:
+        raise ExtraToolError(
+            "invite_token_invalid",
+            "Jeton d'invitation inconnu pour ce membre (932).")
+    view = _invite_view(invite)
+    if view["status"] != "pending":
+        raise ExtraToolError(
+            "invite_not_pending",
+            f"Invitation déjà {view['status']} : jeton à "
+            "usage unique refusé (932).")
+
+
 def _member_list(root, args):
     def fn(entry):
         members = [{"member_id": mid, **m}
@@ -1724,17 +1885,31 @@ def _member_list(root, args):
                        if m["member_id"] in ws["member_ids"]]
             workspaces = [ws] if args["workspace_id"] in \
                 entry["workspaces"] else []
-        if args.get("include_permissions"):  # 969
+        if args.get("include_permissions"):  # 969 + 937-939
+            from yourcut.mcp.wave3_lot12 import (
+                metier_permissions)
             for member in members:
                 rank = _ROLE_RANK.get(member.get("role"), -1)
                 member["permissions"] = [
                     perm for perm, needed in _PERMISSIONS.items()
                     if rank >= _ROLE_RANK[needed]]
+                member["metier_permissions"] = \
+                    metier_permissions(member.get("metier"))
         limit = int(args.get("limit") or 50)
-        return {"project_id": args["project_id"],
-                "members": members[:limit], "total": len(members),
-                "workspaces": workspaces,
-                "locks": entry.get("locks", {})}, False
+        result = {"project_id": args["project_id"],
+                  "members": members[:limit],
+                  "total": len(members),
+                  "workspaces": workspaces,
+                  "locks": entry.get("locks", {})}
+        if args.get("include_invitations"):  # 932
+            result["invitations"] = [
+                _invite_view(i) for i in reversed(
+                    entry.get("invitations") or [])][:limit]
+            result["note_fr"] = (
+                "Invitations locales persistées, aucun envoi "
+                "email/serveur (sent=false) ; jetons jamais "
+                "listés, hash seul stocké.")
+        return result, False
     return _collab(root, args, fn)
 
 
@@ -1742,6 +1917,53 @@ def _member_update(root, args):
     def fn(entry):
         mid = args["member_id"]
         wid = args.get("workspace_id")
+        if args["action"] == "invite":  # 932
+            token = secrets.token_urlsafe(24)
+            invite = {
+                "invite_id": _new_id("invite"),
+                "member_id": mid, "email": args["email"],
+                "role": args["role"],
+                "metier": args.get("metier"),
+                "status": "pending", "sent": False,
+                "token_sha256": hashlib.sha256(
+                    token.encode()).hexdigest(),
+                "created_at": _now(),
+                "expires_at": _now() + int(
+                    args.get("expires_in_days") or 7) * 86400}
+            entry["invitations"].append(invite)
+            return {"project_id": args["project_id"],
+                    **_invite_view(invite),
+                    "invite_token": token,
+                    "note_fr": "Invitation locale créée, "
+                               "AUCUN envoi (sent=false) : "
+                               "transmettre le jeton soi-même ; "
+                               "seul son hash est stocké, usage "
+                               "unique."}, True
+        if args["action"] in ("invite_accept",
+                              "invite_decline"):  # 932
+            invite = _find_invite(entry, mid,
+                                  args.get("invite_token"))
+            if invite is None or _invite_view(
+                    invite)["status"] != "pending":
+                raise ExtraToolError(
+                    "invite_not_pending",
+                    "Invitation inconnue, expirée ou déjà "
+                    "utilisée (932).")
+            accepted = args["action"] == "invite_accept"
+            invite["status"] = "accepted" if accepted \
+                else "declined"
+            invite["decided_at"] = _now()
+            result = {"project_id": args["project_id"],
+                      **_invite_view(invite)}
+            if accepted:
+                member = {"role": invite["role"],
+                          "metier": invite.get("metier"),
+                          "display_name": args.get(
+                              "display_name"),
+                          "updated_at": _now()}
+                entry["members"][mid] = member
+                result.update(member)
+            return result, True
         if args["action"] == "remove":
             if wid:  # quitter l'espace seulement (958)
                 ws = entry["workspaces"].get(wid)
@@ -1758,7 +1980,11 @@ def _member_update(root, args):
                     ws["member_ids"].remove(mid)
             return {"project_id": args["project_id"], "member_id": mid,
                     "removed": existed}, existed
+        previous = entry["members"].get(mid) or {}
         member = {"role": args["role"],
+                  # 937-939 : métier posé ou conservé.
+                  "metier": args.get("metier")
+                  or previous.get("metier"),
                   "display_name": args.get("display_name"),
                   "updated_at": _now()}
         entry["members"][mid] = member
@@ -1819,6 +2045,14 @@ def _permission_check(root, args):
                                 _ROLE_RANK[needed])
             result["share_link_allowed"] = link_allowed
             allowed = allowed or link_allowed
+        if args.get("metier_permission"):  # 937/938/939
+            from yourcut.mcp.wave3_lot12 import metier_can
+            metier = (member or {}).get("metier")
+            result["metier"] = metier
+            result["metier_permission"] = \
+                args["metier_permission"]
+            result["metier_allowed"] = metier_can(
+                metier, args["metier_permission"])
         result["allowed"] = allowed
         return result, False
     return _collab(root, args, fn)
@@ -1852,6 +2086,8 @@ def _comment_create(root, args):
             "target_type": args.get("target_type") or "project",
             "target_id": args.get("target_id"),
             "at_ms": args.get("at_ms"), "resolved": False,
+            # 944 : annotation image validée avant approbation.
+            "annotation": args.get("annotation"),
             "thread_id": thread["thread_id"] if thread else None,
             "workspace_id": args.get("workspace_id") or
             (thread or {}).get("workspace_id"),
@@ -1893,6 +2129,18 @@ def _comment_list(root, args):
                          == args["kind"]]
             return {**base, "comments": items[:limit],
                     "total": len(items)}, False
+        if view == "annotations":  # 944
+            items = [c for c in reversed(entry["comments"])
+                     if c.get("annotation")]
+            if args.get("resolved") is not None:
+                items = [c for c in items
+                         if c["resolved"] is bool(
+                             args["resolved"])]
+            return {**base, "items": items[:limit],
+                    "total": len(items),
+                    "note_fr": "Annotations sur l'image "
+                               "(rectangle normalisé) "
+                               "persistées localement."}, False
         if view == "workspaces":  # 958
             items = [_workspace_view(entry, w)
                      for w in sorted(entry["workspaces"])]
@@ -2080,6 +2328,21 @@ def _comment_update(root, args):
 
 def _share_create(root, args):
     token = secrets.token_urlsafe(24)
+    manifest = None
+    if args.get("include_bundle_manifest"):  # 931
+        from yourcut.mcp.wave3_lot12 import (
+            Lot12Error, bundle_manifest)
+        bundle, _doc = _find_bundle_local(
+            Path(root), str(args["project_id"]))
+        if bundle is None:
+            raise ExtraToolError(
+                "project_not_found",
+                f"Projet introuvable : {args['project_id']}.")
+        try:
+            manifest = bundle_manifest(bundle)
+        except Lot12Error as exc:
+            raise ExtraToolError(
+                exc.code, exc.message_fr) from None
 
     def fn(entry):
         share = {
@@ -2090,17 +2353,24 @@ def _share_create(root, args):
             "created_at": _now(),
             "expires_at": _now() + int(
                 args.get("expires_in_days") or 30) * 86400,
-            "revoked": False}
+            "revoked": False, "sent": False,
+            "bundle_manifest": manifest}
         entry["share_links"].append(share)
-        return {"project_id": args["project_id"],
-                "share_id": share["share_id"], "role": share["role"],
-                "label": share["label"],
-                "expires_at": share["expires_at"],
-                "token": token, "public_url": None,
-                "note_fr": "Lien local seulement : aucun serveur de "
-                           "partage public n'existe encore, donc pas "
-                           "d'URL. Le jeton n'est montré qu'ici, seul "
-                           "son hash est stocké."}, True
+        result = {"project_id": args["project_id"],
+                  "share_id": share["share_id"],
+                  "role": share["role"],
+                  "label": share["label"],
+                  "expires_at": share["expires_at"],
+                  "token": token, "public_url": None,
+                  "sent": False,
+                  "note_fr": "Partage local seulement : aucun "
+                             "serveur public, pas d'URL, rien "
+                             "envoyé (sent=false). Le jeton "
+                             "n'est montré qu'ici, seul son "
+                             "hash est stocké."}
+        if manifest is not None:
+            result["bundle_manifest"] = manifest
+        return result, True
     return _collab(root, args, fn)
 
 
@@ -3142,9 +3412,47 @@ def _system_capabilities(root, args):
         from yourcut.mcp.wave42_engines import capability_report
         result["separate_engines"] = capability_report()
     if args.get("include_perf"):  # 991/992/993
-        result["perf"] = _perf_snapshot(args.get("sample_ms") or 200)
+        samples = args.get("perf_samples") or 1
+        if isinstance(samples, bool) or not isinstance(
+                samples, int) or not 1 <= samples <= 5:
+            raise ExtraToolError(
+                "invalid_argument",
+                "perf_samples 1..5 (992).")
+        perf = _perf_snapshot(args.get("sample_ms") or 200)
+        if samples > 1 or args.get("perf_samples"):
+            # 992 : série mesurée, null honnête sans GPU.
+            values = [perf["gpu"].get("utilization_percent")]
+            for _ in range(samples - 1):
+                snap = _perf_snapshot(50)
+                values.append(
+                    snap["gpu"].get("utilization_percent"))
+            measured = [v for v in values
+                        if isinstance(v, (int, float))]
+            perf["gpu_series"] = {
+                "samples": samples,
+                "utilization_percent": values,
+                "avg_percent": round(
+                    sum(measured) / len(measured), 1)
+                if measured else None,
+                "max_percent": max(measured)
+                if measured else None,
+                "source": perf["gpu"].get("source"),
+                "note_fr": "Série mesurée sur cette machine ; "
+                           "null = aucun GPU mesurable, pas "
+                           "d'estimation."}
+        result["perf"] = perf
     if args.get("probe_hardware_encoders"):  # 975
         result["hardware_encoding"] = _hardware_encoders()
+    if args.get("encode_encoder"):  # 975 lot12
+        from yourcut.mcp.wave3_lot12 import (
+            Lot12Error, encode_test)
+        try:
+            result["encode_test"] = encode_test(
+                args["encode_encoder"],
+                args.get("encode_fallback"))
+        except Lot12Error as exc:
+            raise ExtraToolError(
+                exc.code, exc.message_fr) from None
     if args.get("project_id"):  # 1000
         result["recovery"] = _recovery_status(
             Path(root), str(args["project_id"]))

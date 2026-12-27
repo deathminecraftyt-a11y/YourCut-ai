@@ -573,8 +573,11 @@ TOOL_SPECS: list[dict[str, Any]] = [
                    "loudness": {"type": ["object", "null"]}})),
     _spec("publish_list",
           "Publications du projet lues au journal chaîné du bundle "
-          "(analysis=local : analyse locale des performances "
-          "930, métriques plateforme null sans API autorisée) "
+          "(analysis=local : analyse locale 930, métriques "
+          "plateforme null sans API ; analysis=tracking : suivi "
+          "929 état/prochaine action/âge ; analysis=performance "
+          "+ metrics_rows fournies : agrégats 930 CTR/temps "
+          "moyen, api_connected=false) "
           "(événements publish.* de yourcut.export.publish) : un "
           "état par plan (preview/package_prepared/approved/"
           "started/done/failed…), plateforme, compte, titre, "
@@ -583,7 +586,15 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "plateforme n'est contacté.",
           _input({"project_id": _ID, "limit": _LIMIT,
                   "analysis": {"type": "string",
-                               "enum": ["local"]},
+                               "enum": ["local", "tracking",
+                                        "performance"]},
+                  "metrics_rows": {
+                      "type": "array", "maxItems": 200,
+                      "description": "Lignes de métriques "
+                      "fournies par l'utilisateur (export "
+                      "autorisé, 930) : {platform youtube|"
+                      "tiktok|instagram, views, clicks, "
+                      "watch_minutes} ; clicks>views refusé."},
                   "status": {"type": "string", "enum": [
                       "preview", "package_prepared", "approved",
                       "started", "done", "failed", "updated",
@@ -7892,9 +7903,25 @@ class CanonicalTools:
                            "commentaires indisponibles sans "
                            "compte autorisé, jamais inventés.",
             }
+        extra = {}
+        if args.get("analysis") == "tracking":  # 929 lot12
+            import time as _time
+            from yourcut.mcp.wave3_lot12 import tracking
+            extra["tracking"] = tracking(
+                publications, int(_time.time()))
+        if args.get("analysis") == "performance":  # 930 lot12
+            from yourcut.mcp.wave3_lot12 import (
+                Lot12Error, performance)
+            try:
+                extra["performance"] = performance(
+                    args.get("metrics_rows"))
+            except Lot12Error as exc:
+                raise CanonicalToolError(
+                    exc.code, exc.message_fr) from exc
         return {"project_id": args["project_id"],
                 "publications": publications[:limit],
                 **({"analysis": analysis} if analysis else {}),
+                **extra,
                 "total": len(publications), "limit": limit,
                 "truncated": len(publications) > limit,
                 "note_fr": "Lu au journal chaîné du bundle "

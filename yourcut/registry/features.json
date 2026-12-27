@@ -8991,6 +8991,139 @@
         "json projet",
         "manifeste de partage mesuré (hashs)"
       ]
+    },
+    {
+      "id": "yc.wave3-lot11.publication_locale_900_901_902_903_912_913_914_915_917_918",
+      "parameters_scope": "mcp_tool.sous_ensemble",
+      "mode": "transverse",
+      "description_fr": "Lot wave3-lot11 (2026-12-27), IDs 900,901,902,903,912,913,914,915,917,918, fallback local honnête via outils existants du MCP Quantum unique (0 nouvel outil, 167), aucun compte plateforme, aucun OAuth réel, aucun envoi : 900 autres plateformes (publish_create platform=other/vimeo/twitch + platform_label public assaini, paquet local zip mesuré sha256, published=false) ; 901 connexion OAuth (integration_account_list provider_check=oauth + oauth_intention PKCE S256 validée localement, scopes minimaux agent_103, state jamais réémis en clair, browser_opened=false, token_stored=false, connected=false) ; 902/903 comptes/chaînes (publish_create channel_id/channel_label déclarés + publish_list view=accounts relus au journal, connected=false dit tel quel) ; 912 prévisualisation (publish_list view=preview, preview_plan avant paquet ou plan_hash après, carte mesurée caractères vs limites paquet) ; 913 programmation (publish_create schedule_at futur+fuseau figé paquet+journal, auto_publish=false, téléversement manuel) ; 914 calendrier éditorial (view=calendar groupé jour UTC, conflits même plateforme+heure) ; 915 file d'attente (view=queue at=instant, due_manual_upload/upcoming/blocked_unscheduled) ; 917 erreurs (view=errors, classification agent_105, secrets masqués dès la lecture) ; 918 réessai (view=retry plan_hash+attempt, backoff plafonné, refus already_published/plafond, auto_retry=false). Limites : harnais local, aucun test tablette/appareil réel, aucune plateforme contactée ; ne remplace ni connecteur officiel, ni compte OAuth, ni envoi programmé réel ; Intégration wave3 lot11 (2026-12-27, cherry-pick d872680 sur c9f2b21 lot12) : politique fallback A/B non choisie, gain compté +0 par défaut sûr, aucun ID 900-918 promu dans la matrice (statuts inchangés, limites écrites ligne par ligne), parité inchangée 1160/1323 réserve 11 borne 1149, registre 129->130, 0 nouvel outil (167).",
+      "code_paths": [
+        "yourcut/mcp/publish_local_wave3_lot11.py",
+        "yourcut/mcp/registry_tools.py",
+        "yourcut/mcp/extra_tools.py",
+        "yourcut/mcp/publish_tools.py",
+        "yourcut/catalogue/agent_103/publish_plan.py",
+        "yourcut/catalogue/agent_105/publish_checks.py",
+        "yourcut/export/publish.py",
+        "yourcut/mcp/tests/test_lot_wave3_lot11.py"
+      ],
+      "parameters": [
+        {
+          "name": "view",
+          "type": "string",
+          "required": false,
+          "description_fr": "Vue locale publish_list : preview 912, calendar 914, queue 915, errors 917, retry 918, accounts 902/903.",
+          "default": null,
+          "values": [
+            "preview",
+            "calendar",
+            "queue",
+            "errors",
+            "retry",
+            "accounts"
+          ]
+        },
+        {
+          "name": "plan_hash",
+          "type": "string",
+          "required": false,
+          "description_fr": "Plan visé (preview après paquet, retry 918 requis).",
+          "default": null
+        },
+        {
+          "name": "preview_plan",
+          "type": "object",
+          "required": false,
+          "description_fr": "912 : plan à prévisualiser avant paquet {platform, platform_label, account_id, channel_id, channel_label, title, description, hashtags, visibility} fermé.",
+          "default": null
+        },
+        {
+          "name": "at",
+          "type": "string",
+          "required": false,
+          "description_fr": "915 : instant ISO avec fuseau d'évaluation de la file (défaut maintenant).",
+          "default": null
+        },
+        {
+          "name": "attempt",
+          "type": "integer",
+          "required": false,
+          "description_fr": "918 : numéro de tentative de réessai (1..10).",
+          "default": null
+        },
+        {
+          "name": "max_attempts",
+          "type": "integer",
+          "required": false,
+          "description_fr": "918 : plafond de tentatives (1..10, défaut 3).",
+          "default": null
+        },
+        {
+          "name": "platform_label",
+          "type": "string",
+          "required": false,
+          "description_fr": "900 : nom public de l'autre plateforme (other/vimeo/twitch seulement, sans URL ni secret).",
+          "default": null
+        },
+        {
+          "name": "channel_id",
+          "type": "string",
+          "required": false,
+          "description_fr": "903 : identifiant de chaîne/page déclarée localement.",
+          "default": null
+        },
+        {
+          "name": "channel_label",
+          "type": "string",
+          "required": false,
+          "description_fr": "903 : libellé public de la chaîne (channel_id requis).",
+          "default": null
+        },
+        {
+          "name": "schedule_at",
+          "type": "string",
+          "required": false,
+          "description_fr": "913 : programmation locale ISO future avec fuseau, aucun envoi automatique.",
+          "default": null
+        },
+        {
+          "name": "provider_check",
+          "type": "string",
+          "required": false,
+          "description_fr": "901 : oauth = état OAuth honnête + intention PKCE validée localement.",
+          "default": null,
+          "values": [
+            "oauth"
+          ]
+        },
+        {
+          "name": "oauth_intention",
+          "type": "object",
+          "required": false,
+          "description_fr": "901 : {platform, redirect_uri HTTPS, state >=16, code_challenge S256} fermé, aucun appel réseau.",
+          "default": null
+        }
+      ],
+      "cli_command": "yourcut publish list --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.publish_list",
+      "mcp_tools_associes": [
+        "yourcut.publish_create",
+        "yourcut.integration_account_list"
+      ],
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-27",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_lot_wave3_lot11 -v",
+        "resultat": "7 tests, appels MCP réels (McpServer.handle + approbation ApprovalInbox) + mesures : 900/903/913 paquet other/PeerTube perso/chaîne/programmé, zip relu sha256=artefact, metadata interne schedule/channel ; 902/903 accounts connected=false, 1 compte 1 chaîne ; 914 calendrier count=2 conflits=1, 915 file upcoming=2 puis due_manual_upload=2, blocked_unscheduled=1, auto_publish=false ; 912 preview titre 300>limite x refusé prêt, carte journal prête caractères mesurés ; 901 oauth intention youtube S256 scope youtube.upload, state hash seul, connected/browser/token=false, redirect http refusé invalid_argument ; 917 erreur publisher_failed classée plateforme réessayable secret masqué, 918 retry delay_s=30, plafond et already_published refusés ; refus avant approbation schedule passé/sans fuseau, platform_label secret, channel_label URL. Aucun réseau, aucun appareil réel. Intégration lot11 sur c9f2b21 (2026-12-27) : rejeu intégré test_lot_wave3_lot11 7/7, cohérence registre 9/9 (registre 130), voisins lot03+lot12+publish 43/43, registry_tools+extra_tools 42/42, manifeste 8/8, appel MCP réel intégré publish_create/publish_list(queue/accounts/retry)/integration_account_list(oauth) avec published=false, auto_publish=false, auto_retry=false, connected=false, browser_opened=false, token_stored=false relus, tools/list=167 ; politique fallback A/B non choisie, gain compté +0, aucun ID promu en matrice, parité 1160/1323 réserve 11 borne 1149 ; non testé tablette."
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum), clean-room ; réutilise le code existant du repo (publish_tools limites paquet, agent_103 scopes/intention OAuth, agent_105 classification/retry, journal chaîné), aucun code tiers repris, aucun service externe contacté.",
+      "export": [
+        "paquet local de publication zip (metadata.json platform_label/channel/schedule, published=false)",
+        "vues JSON locales preview/calendar/queue/errors/retry/accounts + intention OAuth validée"
+      ]
     }
   ]
 }

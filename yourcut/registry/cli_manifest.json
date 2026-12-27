@@ -3,9 +3,9 @@
   "generated_from": "yourcut/registry/features.json",
   "updated": "2026-12-27",
   "counts": {
-    "features": 129,
-    "mcp_tools_wired": 45,
-    "cli_commands": 124
+    "features": 130,
+    "mcp_tools_wired": 46,
+    "cli_commands": 125
   },
   "commands": [
     {
@@ -6599,6 +6599,106 @@
       "export": [
         "json projet",
         "manifeste de partage mesuré (hashs)"
+      ]
+    },
+    {
+      "id": "yc.wave3-lot11.publication_locale_900_901_902_903_912_913_914_915_917_918",
+      "mode": "transverse",
+      "description_fr": "Lot wave3-lot11 (2026-12-27), IDs 900,901,902,903,912,913,914,915,917,918, fallback local honnête via outils existants du MCP Quantum unique (0 nouvel outil, 167), aucun compte plateforme, aucun OAuth réel, aucun envoi : 900 autres plateformes (publish_create platform=other/vimeo/twitch + platform_label public assaini, paquet local zip mesuré sha256, published=false) ; 901 connexion OAuth (integration_account_list provider_check=oauth + oauth_intention PKCE S256 validée localement, scopes minimaux agent_103, state jamais réémis en clair, browser_opened=false, token_stored=false, connected=false) ; 902/903 comptes/chaînes (publish_create channel_id/channel_label déclarés + publish_list view=accounts relus au journal, connected=false dit tel quel) ; 912 prévisualisation (publish_list view=preview, preview_plan avant paquet ou plan_hash après, carte mesurée caractères vs limites paquet) ; 913 programmation (publish_create schedule_at futur+fuseau figé paquet+journal, auto_publish=false, téléversement manuel) ; 914 calendrier éditorial (view=calendar groupé jour UTC, conflits même plateforme+heure) ; 915 file d'attente (view=queue at=instant, due_manual_upload/upcoming/blocked_unscheduled) ; 917 erreurs (view=errors, classification agent_105, secrets masqués dès la lecture) ; 918 réessai (view=retry plan_hash+attempt, backoff plafonné, refus already_published/plafond, auto_retry=false). Limites : harnais local, aucun test tablette/appareil réel, aucune plateforme contactée ; ne remplace ni connecteur officiel, ni compte OAuth, ni envoi programmé réel ; Intégration wave3 lot11 (2026-12-27, cherry-pick d872680 sur c9f2b21 lot12) : politique fallback A/B non choisie, gain compté +0 par défaut sûr, aucun ID 900-918 promu dans la matrice (statuts inchangés, limites écrites ligne par ligne), parité inchangée 1160/1323 réserve 11 borne 1149, registre 129->130, 0 nouvel outil (167).",
+      "cli_command": "yourcut publish list --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.publish_list",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "view",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "preview",
+            "calendar",
+            "queue",
+            "errors",
+            "retry",
+            "accounts"
+          ]
+        },
+        {
+          "name": "plan_hash",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "preview_plan",
+          "type": "object",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "at",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "attempt",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "max_attempts",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "platform_label",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "channel_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "channel_label",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "schedule_at",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "provider_check",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "oauth"
+          ]
+        },
+        {
+          "name": "oauth_intention",
+          "type": "object",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "paquet local de publication zip (metadata.json platform_label/channel/schedule, published=false)",
+        "vues JSON locales preview/calendar/queue/errors/retry/accounts + intention OAuth validée"
       ]
     }
   ]

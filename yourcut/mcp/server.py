@@ -1515,12 +1515,16 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "composition localement (formes/solides, transforms "
         "animés) en WebM et la pose comme clip sur la timeline "
         "(track/start_ms/width/height/fps optionnels), sans "
-        "moteur EffectCraft.",
+        "moteur EffectCraft. wave3-lot19 1321 : local=true "
+        "importe le .json/.lottie déposé dans le bundle (asset "
+        "animation + métadonnées mesurées, bundle_asset_id "
+        "retourné), sans moteur.",
         properties={
             "asset_id": _ID_SCHEMA,
             "sha256": {"type": "string",
                        "pattern": r"^(sha256:)?[0-9a-f]{64}$"},
             "timeline_render": {"type": "boolean"},
+            "local": {"type": "boolean"},
             "track": {"type": "string",
                       "enum": ["V1", "V2", "V3"]},
             "start_ms": {"type": "integer", "minimum": 0,
@@ -1542,7 +1546,9 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "active. Approbation renforcée par approval_request_id. "
         "Retourne export_id, format, bytes, sha256 et warnings "
         "(pertes non exprimables), jamais de chemin ni de contenu, "
-        "jamais d'écrasement.",
+        "jamais d'écrasement. wave3-lot19 1322 : local=true + "
+        "bundle_asset_id (de lottie_import local=true) réexporte "
+        "en JSON ou dotLottie mesuré et relu, sans moteur.",
         properties={
             "comp_id": {"type": "string",
                         "pattern": r"^comp_[0-9]{1,18}$"},
@@ -1550,6 +1556,8 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
                        "enum": ["json", "lottie"]},
             "include_expressions": {"type": "boolean"},
             "text_as_shapes": {"type": "boolean"},
+            "local": {"type": "boolean"},
+            "bundle_asset_id": _ID_SCHEMA,
         },
         required=["format"]),
     _action_spec(

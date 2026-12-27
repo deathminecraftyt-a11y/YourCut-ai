@@ -3,9 +3,9 @@
   "generated_from": "yourcut/registry/features.json",
   "updated": "2026-12-27",
   "counts": {
-    "features": 131,
+    "features": 132,
     "mcp_tools_wired": 46,
-    "cli_commands": 126
+    "cli_commands": 127
   },
   "commands": [
     {
@@ -1118,6 +1118,8 @@
             "dam_sync",
             "production_sync",
             "external_library_sync",
+            "project_mgmt_sync",
+            "collab_sync",
             "cache_policy",
             "cache_pin",
             "cache_clean",
@@ -1296,6 +1298,18 @@
         },
         {
           "name": "production_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "project_mgmt_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "collab_id",
           "type": "string",
           "required": false,
           "default": null
@@ -1835,6 +1849,8 @@
             "dam_sync",
             "production_sync",
             "external_library_sync",
+            "project_mgmt_sync",
+            "collab_sync",
             "cache_policy",
             "cache_pin",
             "cache_clean",
@@ -6810,6 +6826,84 @@
         "png/jpeg/gif effets caméra publiés dans le bundle (669,672,673,674,677,678,679)",
         "srt+json plan agent sous-titres (663)",
         "rapport JSON vérification/orchestration lecture seule (664,665)"
+      ]
+    },
+    {
+      "id": "yc.wave3-lot19.integrations_lottie_reserve",
+      "mode": "montage",
+      "description_fr": "Lot wave3-lot19 intégré (2026-12-27, cherry-pick b3ab4ba + correctif confinement 26c08fd sur 3c653a0 lot08, IDs 1311,1312,1313,1314,1321,1322 + réserve 41,44,45,46, 0 nouvel outil, 167 inchangé) : politique fallback A/B NON choisie, gain compté +0 par défaut sûr, aucun ID promu dans la matrice, réserve 41/44/45/46 NON levée dans le comptage (réserve 11, borne 1149 inchangées) tant que la politique n'est pas choisie. 1311 gestion de projet = media_organize action=project_mgmt_sync (sync bidirectionnelle confinée tâches tasks.json+tasks.csv, statuts mappés, plus récent gagne, conflits listés) + export_interchange format=project_mgmt ; 1312 collaboration = media_organize action=collab_sync (membres/rôles + commentaires synchronisés en confiné, relus collab_member_list/comment_list, permission vérifiée) ; 1313 DAM = media_organize action=dam_sync + export format=dam ; 1314 production = media_organize action=production_sync + export format=production. Fallback local nommé seulement : aucun compte/outil externe contacté, aucun réseau, aucun compte externe, dossiers de sync locaux confinés seulement (network_used=false, external_account=false quand émis). 1321 Lottie import = lottie_import local=true (.json ET .lottie déposés importés dans le bundle, asset kind=animation + métadonnées mesurées layers/durée/dimensions, Lottie local sans rendu EffectCraft revendiqué, engine_used=false ; correctif dépôt dotLottie refusé à tort dans core/assets) ; 1322 Lottie export = lottie_export local=true + bundle_asset_id (réexport JSON et dotLottie relu et comparé à la source, hash vérifié, sans moteur EffectCraft, engine_used=false ; chemin moteur inchangé sans local). Réserve 41/44/45/46 prouvée mais non levée au comptage : asset_import MP4 (41) / WAV (44) / GIF animé (45) / WebP animé seulement (46, APNG non prouvé) par appel MCP réel + ffprobe (frames/durée) + hash du fichier bundle. Confinement 1311 prouvé sur arbre intégré : tasks.csv symlinké remplacé sans toucher la sentinelle hors racine, tmp symlinké (tasks.json.tmp et tasks.csv.tmp) refusé invalid_argument sentinelle intacte, manifeste symlinké refusé invalid_argument avant approbation pour les 4 syncs, dossier de sync symlinké refusé invalid_argument pour les 4 syncs sans rien écrire dehors. Non testé tablette/appareil réel ; production MCP mirror non déployée.",
+      "cli_command": "yourcut media organize --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.media_organize",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "action",
+          "type": "string",
+          "required": false,
+          "default": "organize",
+          "values": [
+            "project_mgmt_sync",
+            "collab_sync",
+            "dam_sync",
+            "production_sync"
+          ]
+        },
+        {
+          "name": "project_mgmt_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "collab_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "dam_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "production_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "direction",
+          "type": "string",
+          "required": false,
+          "default": "both",
+          "values": [
+            "both",
+            "export",
+            "import"
+          ]
+        },
+        {
+          "name": "local",
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "bundle_asset_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "json",
+        "csv",
+        "lottie-json",
+        "dotlottie"
       ]
     }
   ]

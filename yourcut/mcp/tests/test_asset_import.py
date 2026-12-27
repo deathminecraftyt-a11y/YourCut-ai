@@ -3,7 +3,8 @@
 Dépôt utilisateur via la CLI locale (registre core, sniff par
 contenu) puis enregistrement MCP en approbation renforcée signée.
 Refus honnêtes avant toute demande : non déposé, kind/hash
-divergents, kind=police, exécutable déguisé.
+divergents, exécutable déguisé. (Lot 29 id 61 : kind=police
+branché pour les vraies polices, voir test_lot_wave29.)
 """
 
 import base64
@@ -168,7 +169,7 @@ class AssetImportTest(unittest.TestCase):
         for mutation, code in (
                 ({"sha256": "0" * 64}, "asset_hash_mismatch"),
                 ({"kind": "video"}, "asset_kind_mismatch"),
-                ({"kind": "police"}, "write_not_available"),
+                ({"kind": "police"}, "asset_kind_mismatch"),  # lot 29 id 61 : police branchée, image déclarée police = mismatch
                 ({"expected_revision": 99}, "revision_conflict")):
             args = {**self.base_args(deposited, key=f"bad-{code}"),
                     **mutation}
@@ -430,11 +431,14 @@ class DepositProbeTest(unittest.TestCase):
         from yourcut.engines._proc import (
             ProcOutputTooLarge, ProcResult)
         clip = _make_mp4(self.fixture("ok.mp4"))
-        # 1er run_bounded = décodage (OK), 2e = waveform (plafond).
+        # 1er run_bounded = décodage (OK), 2e = waveform (plafond),
+        # 3e = couleur dominante (id 91, frame 48x48 rouge).
         with mock.patch(
                 "yourcut.engines._proc.run_bounded",
                 side_effect=[ProcResult(0, "", ""),
-                             ProcOutputTooLarge("stdout cap")]):
+                             ProcOutputTooLarge("stdout cap"),
+                             ProcResult(0, bytes([255, 0, 0]) * 2304,
+                                        "")]):
             deposited = deposit(self.root, "yc_demo", clip)
         self.assertEqual(deposited["probe"]["decode_status"],
                          "verified")

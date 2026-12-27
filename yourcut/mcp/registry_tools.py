@@ -119,6 +119,7 @@ from yourcut.export.presets import get_preset, list_presets
 from yourcut.mcp import registry
 from yourcut.engines._confinement import reject_nested_manifest
 from yourcut.mcp.guard import check_dispatch_name, check_no_raw_arguments
+from yourcut.mcp.delivery_qc import DELIVERY_SCHEMA as _DELIVERY_SCHEMA
 from yourcut.mcp.jobs_render import (
     RENDER_PRESET_IDS, RENDER_PRESET_PATTERN)
 
@@ -224,6 +225,10 @@ PUBLISH_CONNECTOR_REFUSALS: Mapping[str, str] = {
 
 _PRESET_IDS = [p.id for p in list_presets()]
 _QA_PRESET_IDS = ["podcast-audio", "shorts-1080x1920-30"]
+# Lot36 (894-900) : plateformes de paquet local (aucun envoi).
+_PLATFORMS = ["youtube", "tiktok", "instagram", "instagram_reels",
+              "facebook", "facebook_reels", "x", "linkedin",
+              "vimeo", "twitch", "other"]
 _ID = {"type": "string", "minLength": 1, "maxLength": 128,
        "pattern": r"^[A-Za-z0-9][A-Za-z0-9_.\-]*$"}
 _LIMIT = {"type": "integer", "minimum": 1, "maximum": 200,
@@ -322,36 +327,111 @@ _ESTIMATE_PROPS = {
 
 TOOL_SPECS: list[dict[str, Any]] = [
     _spec("template_list",
-          "Catalogue réel des templates motion Quantum (validé).",
+          "Catalogue réel des templates motion Quantum (validé). "
+          "Lot wave50-34 : library_kind liste une bibliothèque "
+          "locale (compositions/logos/formes/icônes/stickers/"
+          "illustrations/textures/fonds/cadres/masques/particules/"
+          "bruitages/polices système/modèles 3D primitifs/"
+          "personnages procéduraux), query filtre, project_id "
+          "inclut les entrées utilisateur persistées du bundle. "
+          "Procédural étiqueté, aucun asset tiers ni cloud.",
           _input({"category": {"type": "string",
                                "enum": ["lower-third", "outro",
                                         "title"]},
+                  "library_kind": {"type": "string", "enum": [
+                      "compositions", "logos", "shapes", "icons",
+                      "stickers", "illustrations", "textures",
+                      "backgrounds", "frames", "masks", "particles",
+                      "sfx", "fonts", "models3d", "characters"]},
+                  "query": {"type": "string", "maxLength": 80},
+                  "project_id": _ID,
                   "limit": _LIMIT}, []),
           _output({"templates": {"type": "array"},
+                   "library": {"type": "object"},
                    "total": {"type": "integer"}})),
     _spec("preset_list",
-          "Les 7 presets de livraison fermés (yourcut.export) + presets utilisateur du store local (preset_create, source=user, conteneurs mp4/webm/mov/mkv vague 13, bitrate_mode vbr/cbr + passes 1/2 + audio eac3 vague 14 relus tels quels).",
+          "Les 7 presets de livraison fermés (yourcut.export) + "
+          "presets utilisateur du store local (preset_create, "
+          "source=user, conteneurs mp4/webm/mov/mkv/ogg/mxf, "
+          "hevc/av1/theora + ac3/vorbis/opus lot wave45, "
+          "bitrate_mode vbr/cbr + passes 1/2 + audio eac3 "
+          "vague 14 relus tels quels) + profils master de "
+          "livraison render_create delivery (broadcast "
+          "MXF/DNxHR 1147, HDR HEVC Main10 1148, SDR ProRes "
+          "1149, international 1150) et registre versionné des "
+          "normes de diffusion (1151).",
           _input({"container": {"type": "string",
                                 "enum": ["mp4", "webm", "mov",
-                                         "mkv"]}}, []),
+                                         "mkv", "ogg", "mxf"]}}, []),
           _output({"presets": {"type": "array"},
-                   "total": {"type": "integer"}})),
+                   "total": {"type": "integer"},
+                   "delivery_profiles": {"type": "array"},
+                   "delivery_standards": {"type": "object"}})),
     _spec("qa_catalog_list",
           "Presets QA et codes de contrôle réellement émis par "
           "yourcut.qa.analyze.",
           _input({}, []),
           _output({"presets": {"type": "array"},
-                   "checks": {"type": "array"}})),
+                   "checks": {"type": "array"},
+                   "delivery_standards": {"type": "object"},
+                   "delivery_checks": {"type": "array"}})),
     _spec("qa_check",
           "Contrôles d'intégrité du bundle d'un projet (pas une "
-          "analyse de rendu ; voir qa_file_check).",
-          _input({"project_id": _ID}, ["project_id"]),
+          "analyse de rendu ; voir qa_file_check). Lot26 : "
+          "subtitle_offscreen=true ajoute la détection des "
+          "sous-titres hors écran / hors safe-zone sur les cues du "
+          "projet (estimation bbox déclarée, pas d'OCR) ; "
+          "export_gate=true ajoute la porte QC avant export "
+          "(allowed/blockers, validation humaine requise si "
+          "correction importante). Lot wave50-34 "
+          "(lecture seule) : mode=suggestions (658, règles locales "
+          "+ QA), mode=agents_orchestrate (665, agent_tasks rôles "
+          "fermés, tri topologique par vagues, rien exécuté), "
+          "mode=camera_metadata (699, asset_id, ffprobe champs "
+          "fermés, absent=null).",
+          _input({"project_id": _ID,
+                  "subtitle_offscreen": {"type": "boolean"},
+                  "safe_zone_profile": {"type": "string",
+                                        "enum": ["shorts",
+                                                 "broadcast"]},
+                  "export_gate": {"type": "boolean"},
+                  "mode": {"type": "string", "enum": [
+                      "bundle", "suggestions",
+                      "agents_orchestrate", "camera_metadata"]},
+                  "asset_id": _ID,
+                  "agent_tasks": {
+                      "type": "array", "maxItems": 32,
+                      "items": {
+                          "type": "object",
+                          "properties": {
+                              "task_id": _ID,
+                              "role": {"type": "string", "enum": [
+                                  "director", "editor", "colorist",
+                                  "sound", "captions",
+                                  "verification"]},
+                              "depends_on": {
+                                  "type": "array", "maxItems": 32,
+                                  "items": _ID},
+                              "summary_fr": {"type": "string",
+                                             "maxLength": 300}},
+                          "required": ["task_id", "role"],
+                          "additionalProperties": False}}},
+                 ["project_id"]),
           _output({"project_id": _ID,
                    "source": {"type": "string"},
-                   "report": {"type": "object"}})),
+                   "report": {"type": "object"},
+                   "subtitle_offscreen": {"type": "object"},
+                   "export_gate": {"type": "object"}})),
     _spec("qa_file_check",
           "Analyse QA réelle d'un fichier rendu confiné à la racine "
-          "(ffprobe, noir/gel/silence, LUFS/true peak).",
+          "(ffprobe, noir/gel/silence, LUFS/true peak) + QC "
+          "livraison optionnel mesuré : norme de diffusion "
+          "(standard_id, 1151), niveaux vidéo signalstats "
+          "(check_video_levels, 1152), coupures audio courtes "
+          "(check_audio_dropouts, 1158), plages de couleurs "
+          "légales BRNG (check_legal_color, 1160), métadonnées "
+          "HDR10 relues + MaxCLL/MaxFALL remesurés "
+          "(check_hdr10, 1166).",
           _input({"file": {"type": "string", "minLength": 1,
                            "maxLength": 512},
                   "preset_id": {"type": "string",
@@ -359,11 +439,20 @@ TOOL_SPECS: list[dict[str, Any]] = [
                                 "default": "shorts-1080x1920-30"},
                   "expected_duration_s": {"type": "number",
                                           "minimum": 0,
-                                          "maximum": 86400}},
+                                          "maximum": 86400},
+                  "standard_id": {"type": "string",
+                                  "enum": ["ebu_r128", "atsc_a85",
+                                           "arib_tr_b32",
+                                           "streaming_-14"]},
+                  "check_video_levels": {"type": "boolean"},
+                  "check_legal_color": {"type": "boolean"},
+                  "check_audio_dropouts": {"type": "boolean"},
+                  "check_hdr10": {"type": "boolean"}},
                  ["file"]),
           _output({"file": {"type": "string"},
                    "status": {"enum": ["pass", "warn", "fail"]},
-                   "checks": {"type": "array"}})),
+                   "checks": {"type": "array"},
+                   "delivery_qc": {"type": "object"}})),
     _spec("render_estimate_size",
           "Estimation de taille d'export depuis le débit du preset "
           "(duration_ms ou project_id, exactement un des deux).",
@@ -372,9 +461,16 @@ TOOL_SPECS: list[dict[str, Any]] = [
                    "estimated_bytes": {"type": "integer"},
                    "assumptions_fr": {"type": "array"}})),
     _spec("render_estimate_time",
-          "Intervalle de temps de rendu estimé, modèle non calibré "
-          "déclaré (duration_ms ou project_id, exactement un).",
-          _input(dict(_ESTIMATE_PROPS), ["preset_id"]),
+          "Intervalle de temps de rendu estimé (duration_ms ou "
+          "project_id, exactement un) ; calibrate=true = "
+          "calibration mesurée par benchmark ffmpeg local borné "
+          "(lot 39 id 1282), sinon modèle non calibré déclaré.",
+          _input({**_ESTIMATE_PROPS,
+                  "calibrate": {"type": "boolean"},
+                  "sample_seconds": {"type": "number",
+                                     "minimum": 0.5,
+                                     "maximum": 10}},
+                 ["preset_id"]),
           _output({"preset_id": {"type": "string"},
                    "estimated_seconds_min": {"type": "number"},
                    "estimated_seconds_max": {"type": "number"},
@@ -415,10 +511,18 @@ TOOL_SPECS: list[dict[str, Any]] = [
                    "total": {"type": "integer"}})),
     _spec("lut_diff_get",
           "Différence mesurée entre deux LUT .cube du projet "
+          "(lot26 : comparaison à un fichier de référence : "
+          "asset_id_b = référence, reference_sha256 attendu et "
+          "max_mean_delta donnent le verdict reference) "
           "(parseur borné : taille 3D, domaine, écart moyen/max par "
           "canal sur les entrées communes).",
           _input({"project_id": _ID, "asset_id_a": _ID,
-                  "asset_id_b": _ID},
+                  "asset_id_b": _ID,
+                  "reference_sha256": {
+                      "type": "string",
+                      "pattern": r"^(sha256:)?[0-9a-f]{64}$"},
+                  "max_mean_delta": {"type": "number",
+                                     "minimum": 0, "maximum": 2}},
                  ["project_id", "asset_id_a", "asset_id_b"]),
           _output({"project_id": _ID, "a": {"type": "object"},
                    "b": {"type": "object"},
@@ -442,7 +546,8 @@ TOOL_SPECS: list[dict[str, Any]] = [
                              "maxItems": 5,
                              "items": {"type": "string", "enum": [
                                  "histogram", "waveform", "parade",
-                                 "vectorscope", "skin"]}}},
+                                 "vectorscope", "skin"]}},
+                  "include_legal_range": {"type": "boolean"}},
                  ["project_id", "asset_id"]),
           _output({"project_id": _ID, "asset_id": _ID,
                    "at_ms": {"type": "integer"},
@@ -517,7 +622,8 @@ TOOL_SPECS: list[dict[str, Any]] = [
                    "measurements": {"type": "object"}}),
           scope=WRITE),
     _spec("audio_dialogue_restore_create",
-          "Restauration dialogue réelle (passe-haut, anti-hum "
+          "Restauration dialogue réelle (separation_task="
+          "restore_dialogue, défaut ; passe-haut, anti-hum "
           "50/60 Hz, déclick, réduction de bruit spectrale, "
           "limiteur, suppression du souffle debreath_strength "
           "0..1 par gate borné entre phrases ; moteur ffmpeg du "
@@ -526,9 +632,21 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "détectées sur la durée réelle (ou explicites "
           "noise_window_*/voice_window_*) et renvoyées dans "
           "measurements. Artefact WAV détaché (exports/) : pas "
-          "posé sur la timeline ni enregistré comme asset."
+          "posé sur la timeline ni enregistré comme asset. "
+          "Wave42 : separation_task separate_voice_music (532), "
+          "separate_instruments (533), extract_voice (534), "
+          "extract_music (535), extract_sfx (536) ou "
+          "speaker_identify (560) exige un moteur séparé "
+          "(Demucs/Spleeter, diarisation) absent/non branché : "
+          "refus typé engine_unavailable non promouvable avant "
+          "approbation, aucun stem simulé par filtre ffmpeg."
           + _APPROVAL_NOTE,
           _input({"project_id": _ID, "asset_id": _ID,
+                  "separation_task": {"type": "string", "enum": [
+                      "restore_dialogue", "separate_voice_music",
+                      "separate_instruments", "extract_voice",
+                      "extract_music", "extract_sfx",
+                      "speaker_identify"]},
                   "highpass_hz": _NUM(20, 150),
                   "hum_hz": {"type": "integer",
                              "enum": [0, 50, 60]},
@@ -572,7 +690,18 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "sha256. format png (défaut, moteur previews), jpeg "
           "(image fixe) ou gif (GIF animé depuis at_ms, "
           "duration_ms 100-10000 défaut 2000, fps 1-30 défaut 12, "
-          "palette ffmpeg) — vague 12."
+          "palette ffmpeg) — vague 12. Lot wave50-34 : "
+          "camera_effect background_blur (670) / foreground_blur "
+          "(671, mask_asset_id optionnel, sinon masque radial "
+          "procédural déclaré, pas de segmentation) / travelling "
+          "(675, direction, gif animé) / optical_zoom (676, "
+          "zoom_factor, marge résolution mesurée) / "
+          "sensor_simulation (689, sensor_profile générique) / "
+          "film_borders (696, border_style) / cinematic_ratio "
+          "(697, ratio + ratio_mode crop|pad) / "
+          "anamorphic_desqueeze (698, desqueeze_factor/mode) / "
+          "camera_profile (700, profil générique sans marque) ; "
+          "rendu ffmpeg réel publié, dimensions mesurées."
           + _APPROVAL_NOTE,
           _input({"project_id": _ID, "asset_id": _ID,
                   "at_ms": {"type": "integer", "minimum": 0,
@@ -586,6 +715,36 @@ TOOL_SPECS: list[dict[str, Any]] = [
                                   "maximum": 10000},
                   "fps": {"type": "integer", "minimum": 1,
                           "maximum": 30},
+                  "camera_effect": {"type": "string", "enum": [
+                      "none", "background_blur", "foreground_blur",
+                      "travelling", "optical_zoom",
+                      "sensor_simulation", "film_borders",
+                      "cinematic_ratio", "anamorphic_desqueeze",
+                      "camera_profile"]},
+                  "mask_asset_id": _ID,
+                  "blur_radius": _NUM(1, 80),
+                  "direction": {"type": "string", "enum": [
+                      "right", "left", "up", "down"]},
+                  "zoom_factor": _NUM(1.1, 8),
+                  "sensor_profile": {"type": "string", "enum": [
+                      "full_frame_clean", "aps_c", "micro43",
+                      "smartphone_small", "high_iso"]},
+                  "camera_profile": {"type": "string", "enum": [
+                      "neutral_cinema", "warm_documentary",
+                      "cool_tech", "vintage_film",
+                      "high_contrast_bw"]},
+                  "border_style": {"type": "string", "enum": [
+                      "filmstrip", "letterbox", "pillarbox"]},
+                  "cinematic_ratio": {"type": "string", "enum": [
+                      "2.76", "2.39", "2.35", "1.85", "1.43",
+                      "4:3", "9:16"]},
+                  "ratio_mode": {"type": "string",
+                                 "enum": ["crop", "pad"]},
+                  "desqueeze_factor": {"type": "number",
+                                       "enum": [1.25, 1.33, 1.5,
+                                                1.8, 2.0]},
+                  "desqueeze_mode": {"type": "string", "enum": [
+                      "desqueeze", "squeeze"]},
                   **_ACTION_PROPS},
                  ["project_id", "asset_id", "at_ms",
                   *_ACTION_REQUIRED]),
@@ -599,7 +758,16 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "paramètres que render_create par item) démarrés comme "
           "jobs persistants après une seule approbation renforcée "
           "portant sur le lot exact ; suivre chaque job avec "
-          "job_status, annuler avec job_cancel." + _APPROVAL_NOTE,
+          "job_status, annuler avec job_cancel. Lot wave50-48 : "
+          "chaque item peut porter son propre project_id + "
+          "expected_revision (868 rendu de plusieurs projets ; "
+          "absent = projet du lot) et son timeline_id (869 "
+          "plusieurs séquences), plus color_depth 8|10 (864), "
+          "output_metadata allowlist title/comment/copyright "
+          "(866) et ranges 1 à 8 zones (872/873) comme "
+          "render_create ; combinaison codec/profondeur non "
+          "rendable = refus typé color_depth_unsupported avant "
+          "approbation, tout-ou-rien." + _APPROVAL_NOTE,
           _input({"project_id": _ID,
                   "items": {
                       "type": "array", "minItems": 1, "maxItems": 8,
@@ -643,9 +811,57 @@ TOOL_SPECS: list[dict[str, Any]] = [
                               "priority": {"type": "integer",
                                            "minimum": -10,
                                            "maximum": 10},
+                              "project_id": _ID,
+                              "expected_revision": {
+                                  "type": "integer",
+                                  "minimum": 0},
+                              "color_depth": {"type": "integer",
+                                              "enum": [8, 10]},
+                              "output_metadata": {
+                                  "type": "object",
+                                  "properties": {
+                                      "title": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 200},
+                                      "comment": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 200},
+                                      "copyright": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 200}},
+                                  "additionalProperties": False},
+                              "ranges": {
+                                  "type": "array", "minItems": 1,
+                                  "maxItems": 8,
+                                  "items": {
+                                      "type": "object",
+                                      "properties": {
+                                          "start_s": {
+                                              "type": "number",
+                                              "minimum": 0},
+                                          "end_s": {
+                                              "type": "number",
+                                              "minimum": 0}},
+                                      "required": ["start_s",
+                                                   "end_s"],
+                                      "additionalProperties":
+                                          False}},
+                              "delivery": _DELIVERY_SCHEMA,
+                              "encoder_preference": {
+                                  "type": "string", "enum": [
+                                      "cpu", "software", "gpu"]},
                           },
                           "required": ["preset_id"],
                           "additionalProperties": False}},
+                  "encoder": {"type": "string",
+                              "enum": ["media_encoder"],
+                              "description": "Lot 39 id 1295 : "
+                              "file d'attente Media Encoder "
+                              "locale (dossier surveillé), "
+                              "aucun envoi Adobe."},
                   **_ACTION_PROPS},
                  ["project_id", "items", *_ACTION_REQUIRED]),
           _output({"project_id": _ID, "jobs": {"type": "array"},
@@ -678,17 +894,28 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "affine par canal (strength 0..1) matérialisée en LUT .cube "
           "puis appliquée (ffmpeg lut3d), artefact MP4/PNG + mesures "
           "avant/référence/après. Méthode statistique globale déclarée, "
-          "pas un étalonnage perceptuel." + _APPROVAL_NOTE,
+          "pas un étalonnage perceptuel. Lot wave50-34 : mode=auto "
+          "(654 correction automatique gray-world + exposition/"
+          "contraste bornés, sans référence) ; mode=shot_match "
+          "(655 correspondance des plans, reference_asset_id + "
+          "reference_asset_ids optionnels jusqu'à 7 plans "
+          "supplémentaires moyennés). Sans mode : shot_match si "
+          "référence fournie, sinon auto."
+          + _APPROVAL_NOTE,
           _input({"project_id": _ID, "asset_id": _ID,
+                  "mode": {"type": "string",
+                           "enum": ["auto", "shot_match"]},
                   "reference_asset_id": _ID,
+                  "reference_asset_ids": {
+                      "type": "array", "maxItems": 7,
+                      "items": _ID},
                   "at_ms": {"type": "integer", "minimum": 0,
                             "maximum": 24 * 3600 * 1000},
                   "reference_at_ms": {"type": "integer", "minimum": 0,
                                       "maximum": 24 * 3600 * 1000},
                   "strength": _NUM(0, 1),
                   **_ACTION_PROPS},
-                 ["project_id", "asset_id", "reference_asset_id",
-                  *_ACTION_REQUIRED]),
+                 ["project_id", "asset_id", *_ACTION_REQUIRED]),
           _output({"project_id": _ID,
                    "artifact": {"type": "object"},
                    "measurements": {"type": "object"}}),
@@ -698,17 +925,81 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "en PNG statique état final (formes + textes validés contre "
           "les props du template, format landscape_16_9/portrait_9_16/"
           "square_1_1) publié dans le bundle. L'animation ressort "
-          "n'est pas rendue : image fixe déclarée." + _APPROVAL_NOTE,
+          "n'est pas rendue : image fixe déclarée. Lot wave50-34 : "
+          "à la place de template_id, library_kind + "
+          "library_item_id (voir template_list) rend/insert un "
+          "élément de bibliothèque locale procédurale (PNG publié ; "
+          "models3d ajoute l'OBJ primitif, characters le rig JSON) ; "
+          "asset_id compose un logo/sticker utilisateur (placement/"
+          "opacity) ; save_to_library + library_name persiste "
+          "l'entrée dans le bundle (révision +1, relue par "
+          "template_list) ; compositions acceptent "
+          "composition_elements et rendent des plan_operations "
+          "text.set à soumettre à plan_preview. Lot wave41 : "
+          "template_id blender-title-3d-alpha / "
+          "blender-lower-third-alpha = animation 3D (343) par "
+          "Blender en processus séparé, séquence PNG alpha en zip, "
+          "textes title/subtitle ; Blender absent = refus typé "
+          "engine_unavailable non promouvable avant approbation. "
+          "external_engine_action (à la place de template_id) = "
+          "moteurs séparés 327 nodal, 330 remplacement, 331 "
+          "suppression, 332 ajout d'objets, 335 profondeur, 341 "
+          "personnage : paramètres validés, puis refus typé "
+          "engine_unavailable non promouvable tant que le moteur "
+          "local est absent (system_capability_list "
+          "external_engines)." + _APPROVAL_NOTE,
           _input({"project_id": _ID,
                   "template_id": {"type": "string", "enum": [
                       "title-royal-center", "title-royal-chapter",
                       "lower-third-royal-glass",
                       "lower-third-royal-pill", "outro-royal-cta",
-                      "outro-royal-credits"]},
+                      "outro-royal-credits",
+                      "blender-title-3d-alpha",
+                      "blender-lower-third-alpha"]},
+                  "external_engine_action": {
+                      "type": "object",
+                      "properties": {
+                          "action": {"type": "string", "enum": [
+                              "composite_node_graph_apply",
+                              "scene_element_replace",
+                              "object_remove", "object_insert",
+                              "depth_reconstruct",
+                              "animation_character"]},
+                          "asset_id": _ID,
+                          "mask_asset_id": _ID,
+                          "prompt": {"type": "string",
+                                     "maxLength": 500},
+                          "nodes": {"type": "array", "maxItems": 64,
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "node_id": _ID,
+                                            "kind": {
+                                                "type": "string",
+                                                "maxLength": 64},
+                                            "asset_id": _ID},
+                                        "required": ["node_id"],
+                                        "additionalProperties":
+                                            False}},
+                          "edges": {"type": "array",
+                                    "maxItems": 128,
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "from_node": _ID,
+                                            "to_node": _ID},
+                                        "required": ["from_node",
+                                                     "to_node"],
+                                        "additionalProperties":
+                                            False}}},
+                      "required": ["action"],
+                      "additionalProperties": False},
                   "format": {"type": "string", "enum": [
                       "landscape_16_9", "portrait_9_16", "square_1_1"]},
                   "width": {"type": "integer", "minimum": 320,
                             "maximum": 3840},
+                  "height": {"type": "integer", "minimum": 64,
+                             "maximum": 3840},
                   "texts": {"type": "array", "maxItems": 12,
                             "items": {
                                 "type": "object",
@@ -718,15 +1009,52 @@ TOOL_SPECS: list[dict[str, Any]] = [
                                               "maxLength": 500}},
                                 "required": ["name", "value"],
                                 "additionalProperties": False}},
+                  "library_kind": {"type": "string", "enum": [
+                      "compositions", "logos", "shapes", "icons",
+                      "stickers", "illustrations", "textures",
+                      "backgrounds", "frames", "masks", "particles",
+                      "sfx", "fonts", "models3d", "characters"]},
+                  "library_item_id": _ID,
+                  "seed": {"type": "integer", "minimum": 0,
+                           "maximum": 999999999},
+                  "primary_color": {"type": "string",
+                                    "pattern": r"^#[0-9A-Fa-f]{6}$"},
+                  "secondary_color": {"type": "string",
+                                      "pattern": r"^#[0-9A-Fa-f]{6}$"},
+                  "text": {"type": "string", "maxLength": 120},
+                  "asset_id": _ID,
+                  "placement": {"type": "string", "enum": [
+                      "top_left", "top_right", "bottom_left",
+                      "bottom_right", "center"]},
+                  "opacity": _NUM(0.05, 1),
+                  "save_to_library": {"type": "boolean"},
+                  "library_name": {"type": "string",
+                                   "minLength": 1, "maxLength": 80},
+                  "composition_elements": {
+                      "type": "array", "maxItems": 24,
+                      "items": {
+                          "type": "object",
+                          "properties": {
+                              "kind": {"type": "string", "enum": [
+                                  "text", "shape", "icon"]},
+                              "text": {"type": "string",
+                                       "maxLength": 120},
+                              "x": _NUM(0, 1), "y": _NUM(0, 1),
+                              "w": _NUM(0, 1), "h": _NUM(0, 1),
+                              "color": {"type": "string",
+                                        "pattern":
+                                        r"^#[0-9A-Fa-f]{6}$"}},
+                          "required": ["kind"],
+                          "additionalProperties": False}},
                   **_ACTION_PROPS},
-                 ["project_id", "template_id", *_ACTION_REQUIRED]),
+                 ["project_id", *_ACTION_REQUIRED]),
           _output({"project_id": _ID,
                    "artifact": {"type": "object"},
                    "measurements": {"type": "object"}}),
           scope=WRITE),
     _spec("interchange_import",
           "Importe un fichier d'échange confiné à la racine locale "
-          "(OTIO JSON, EDL CMX 3600 ou FCPXML, parseurs bornés) en "
+          "(OTIO JSON, EDL CMX 3600, FCPXML ou AAF binaire CFB, ""parseurs bornés) en "
           "timeline JSON normalisée publiée comme artefact du bundle, "
           "avec pertes explicites. apply=false (défaut) : artefact "
           "seulement, timeline du projet inchangée. apply=true : la "
@@ -737,18 +1065,25 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "(id, chemin ou nom de fichier, correspondance unique), "
           "sinon refus typé avant approbation, rien n'est appliqué. "
           "Captions importées non appliquées (perte déclarée). "
-          "AAF/OMF binaire (CFB) reconnu et refusé typé "
-          "(interchange_binary_unsupported), aucun clip importé : "
-          "import AAF non branché."
+          "conform=true ajoute le rapport de conformation : chaque "
+          "clip importé classé matched/missing/ambiguous face aux "
+          "assets du bundle (id, chemin ou nom unique), sans "
+          "relink automatique des ambigus/absents. "
+          "AAF (id 53) : composition de premier niveau parsée "
+          "(pistes, clips, source_in, média par nom de locator à "
+          "relinker), essence embarquée non extraite, transitions "
+          "AAF déclarées en pertes. OMF refusé typé "
+          "(interchange_binary_unsupported)."
           + _APPROVAL_NOTE,
           _input({"project_id": _ID,
                   "file": {"type": "string", "minLength": 1,
                            "maxLength": 512},
                   "format": {"type": "string", "enum": [
-                      "auto", "otio", "edl", "fcpxml"]},
+                      "auto", "otio", "edl", "fcpxml", "aaf"]},
                   "fps": {"type": "integer",
                           "enum": [24, 25, 30, 50, 60]},
                   "apply": {"type": "boolean"},
+                  "conform": {"type": "boolean"},
                   **_ACTION_PROPS},
                  ["project_id", "file", *_ACTION_REQUIRED]),
           _output({"project_id": _ID,
@@ -759,16 +1094,25 @@ TOOL_SPECS: list[dict[str, Any]] = [
     _spec("preset_create",
           "Crée un preset de livraison utilisateur (id user-*, dérivé "
           "d'un preset du catalogue fermé, surcharges bornées dont "
-          "container mp4/webm/mov/mkv + video_codec "
-          "h264/vp9/vp8/prores_422_hq/mjpeg/dnxhd/dnxhr/"
-          "mpeg2/mpeg4 + audio_codec aac/opus/mp3/eac3/ac3/"
-          "vorbis/pcm_s16le/pcm_s24le en combinaison "
-          "fermée compatible — webm exige vp9/vp8 + opus, vague 13 ; "
+          "container mp4/webm/mov/mkv/ogg + video_codec "
+          "h264/hevc/av1/theora/vp9/vp8/prores_422_hq/mjpeg/"
+          "dnxhd/dnxhr/mpeg2/mpeg4 + audio_codec "
+          "aac/opus/vorbis/mp3/eac3/ac3/pcm_s16le/pcm_s24le en "
+          "combinaison fermée compatible — webm exige vp9/vp8 + "
+          "opus/vorbis, ogg exige theora + vorbis/opus, "
+          "hevc/av1/theora en VBR qualité seulement "
+          "(lots vague50 wave45 + audio/export 2026-12-27) ; "
           "bitrate_mode vbr/cbr + passes 1/2 vague 14 : cbr = débit "
           "constant strict au video_bitrate_mbps borné (b:v=minrate="
           "maxrate, bufsize 1 s, nal-hrd=cbr x264, refus prores), "
           "passes=2 = deux passes x264 réel exigeant cbr + h264, "
-          "passlog confiné) dans le "
+          "passlog confiné ; lot36 hdr_mode off/hdr10/hlg + "
+          "max_cll_nits/max_fall_nits : HDR exige hevc Main10 "
+          "10 bits BT.2020 PQ/HLG au rendu) dans le "
+          "passlog confiné ; lot wave47 encodage 853 débit/"
+          "854 CBR/855 VBR/861 multipasse/862 audio/863 "
+          "audio_sample_rate_hz catalogue fermé 22050-96000, "
+          "opus/mp3/eac3 max 48000, rendu -ar réel) dans le "
           "store local de la racine : listé par preset_list, utilisable "
           "par render_estimate_size/time, export_preview et le rendu "
           "réel (render_create/render_batch_create, résolution du "
@@ -788,17 +1132,29 @@ TOOL_SPECS: list[dict[str, Any]] = [
                   "loudness_lufs": _NUM(-40, -5),
                   "true_peak_dbtp": _NUM(-9, 0),
                   "container": {"type": "string", "enum": [
-                      "mp4", "webm", "mov", "mkv"]},
+                      "mp4", "webm", "mov", "mkv", "ogg"]},
                   "video_codec": {"type": "string", "enum": [
-                      "h264", "vp9", "vp8", "prores_422_hq",
-                      "mjpeg", "dnxhd", "dnxhr", "mpeg2",
-                      "mpeg4"]},
+                      "h264", "hevc", "av1", "theora", "vp9",
+                      "vp8", "prores_422_hq", "mjpeg", "dnxhd",
+                      "dnxhr", "mpeg2", "mpeg4"]},
                   "audio_codec": {"type": "string", "enum": [
-                      "aac", "opus", "mp3", "eac3", "ac3",
-                      "vorbis", "pcm_s16le", "pcm_s24le"]},
+                      "aac", "opus", "vorbis", "mp3", "eac3",
+                      "ac3", "pcm_s16le", "pcm_s24le"]},
                   "bitrate_mode": {"type": "string", "enum": [
                       "vbr", "cbr"]},
                   "passes": {"type": "integer", "enum": [1, 2]},
+                  "hdr_mode": {"type": "string", "enum": [
+                      "off", "hdr10", "hlg"]},
+                  "max_cll_nits": {"type": "integer",
+                                   "minimum": 1,
+                                   "maximum": 10000},
+                  "max_fall_nits": {"type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 10000},
+                  "audio_sample_rate_hz": {"type": "integer",
+                                           "enum": [22050, 32000,
+                                                    44100, 48000,
+                                                    88200, 96000]},
                   **_ACTION_PROPS},
                  ["project_id", "preset_id", "name",
                   "base_preset_id", *_ACTION_REQUIRED]),
@@ -824,11 +1180,41 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "(nom, durée, captions) et topic/keywords fournis, artefact "
           "JSON du bundle. Aucune plateforme contactée, aucune IA "
           "revendiquée : texte à relire avant publish_create "
-          "(paquet local, aucun envoi)." + _APPROVAL_NOTE,
+          "(paquet local, aucun envoi). "
+          "Lot 33 IA locale (aucun nouvel outil) : avec ai_operation, "
+          "exécute à la place une opération locale déterministe "
+          "étiquetée (aucun cloud, aucun LLM) — voice_translate 607 "
+          "(dictionnaire FR<->EN + voix flite locale), "
+          "script_generate 610, scenario_generate 611, "
+          "storyboard_generate 612, edit_from_prompt 614, "
+          "edit_from_script 615 (nouvelle timeline persistée), "
+          "motion_detect 628 (frame-diff ffmpeg), video_search 630 / "
+          "audio_search 631 (lexical TF captions/tags), media_sort "
+          "632, video_summarize 633 (extractif), "
+          "highlights_extract 634, shorts_create 635 "
+          "(platform=youtube) / reels_create 636 "
+          "(platform=instagram) / tiktok_create 637 "
+          "(platform=tiktok) rendus verticaux 9:16 locaux, aucun "
+          "envoi. text = prompt/script/requête/synopsis selon "
+          "l'opération ; asset_id/asset_ids ciblent les médias. "
+          "Lot 43 moteur séparé (aucun nouvel outil) : "
+          "face_detect 624 / people_recognize 625 / "
+          "emotion_detect 626 / objects_detect 627 / "
+          "actions_detect 629 / generative_fill 643 = refus typé "
+          "separate_engine_unavailable non promouvable avant "
+          "approbation (aucun moteur/poids vision local) ; "
+          "background_remove 640 / rotoscope 641 / "
+          "background_replace 644 = chromakey ffmpeg fond uni "
+          "seulement (key_color ou coins mesurés, sinon même "
+          "refus), object_remove 642 = delogo sur "
+          "box_x/box_y/box_w/box_h, video_upscale 645 = lanczos "
+          "+ cas scale_factor ; rendus locaux non-IA étiquetés "
+          "matrix_promotable=false, background_color/asset_ids[0] "
+          "= fond de remplacement."
+          + _APPROVAL_NOTE,
           _input({"project_id": _ID,
-                  "platform": {"type": "string", "enum": [
-                      "youtube", "tiktok", "instagram", "x",
-                      "facebook"]},
+                  "platform": {"type": "string",
+                               "enum": list(_PLATFORMS)},
                   "topic": {"type": "string", "maxLength": 120},
                   "keywords": {"type": "array", "maxItems": 20,
                                "items": {"type": "string",
@@ -836,6 +1222,65 @@ TOOL_SPECS: list[dict[str, Any]] = [
                                          "maxLength": 40}},
                   "language": {"type": "string",
                                "enum": ["fr", "en"]},
+                  "ai_operation": {"type": "string", "enum": [
+                      "voice_translate", "script_generate",
+                      "scenario_generate", "storyboard_generate",
+                      "edit_from_prompt", "edit_from_script",
+                      "motion_detect", "video_search",
+                      "audio_search", "media_sort",
+                      "video_summarize", "highlights_extract",
+                      "shorts_create", "reels_create",
+                      "tiktok_create", "face_detect",
+                      "people_recognize", "emotion_detect",
+                      "objects_detect", "actions_detect",
+                      "background_remove", "rotoscope",
+                      "object_remove", "generative_fill",
+                      "background_replace", "video_upscale"]},
+                  "asset_id": _ID,
+                  "asset_ids": {"type": "array", "maxItems": 50,
+                                "items": _ID},
+                  "text": {"type": "string", "maxLength": 20000},
+                  "duration_s": {"type": "number", "minimum": 0.5,
+                                 "maximum": 3600},
+                  "style": {"type": "string", "enum": [
+                      "rapide", "calme", "dynamique",
+                      "documentaire", "neutre"]},
+                  "genre": {"type": "string", "enum": [
+                      "drame", "comedie", "documentaire", "action",
+                      "educatif"]},
+                  "source_language": {"type": "string",
+                                      "enum": ["fr", "en"]},
+                  "target_language": {"type": "string",
+                                      "enum": ["fr", "en"]},
+                  "preserve_voice": {"type": "boolean"},
+                  "limit": {"type": "integer", "minimum": 1,
+                            "maximum": 50},
+                  "start_s": {"type": "number", "minimum": 0,
+                              "maximum": 86400},
+                  "end_s": {"type": "number", "minimum": 0,
+                            "maximum": 86400},
+                  "width": {"type": "integer", "minimum": 144,
+                            "maximum": 1080},
+                  "height": {"type": "integer", "minimum": 256,
+                             "maximum": 1920},
+                  "threshold": {"type": "number", "minimum": 0.01,
+                                "maximum": 0.95},
+                  "key_color": {"type": "string",
+                                "pattern": r"^#[0-9A-Fa-f]{6}$"},
+                  "background_color": {
+                      "type": "string",
+                      "pattern": r"^#[0-9A-Fa-f]{6}$"},
+                  "box_x": {"type": "integer", "minimum": 0,
+                            "maximum": 7680},
+                  "box_y": {"type": "integer", "minimum": 0,
+                            "maximum": 4320},
+                  "box_w": {"type": "integer", "minimum": 1,
+                            "maximum": 7680},
+                  "box_h": {"type": "integer", "minimum": 1,
+                            "maximum": 4320},
+                  "scale_factor": {"type": "number",
+                                   "minimum": 1.1,
+                                   "maximum": 4.0},
                   **_ACTION_PROPS},
                  ["project_id", "platform", *_ACTION_REQUIRED]),
           _output({"project_id": _ID,
@@ -846,12 +1291,58 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "Transcrit un asset audio/vidéo du projet en captions "
           "(faster-whisper local, moteur engines/captions) : artefact "
           "JSON du bundle (spans + QA), rien n'est appliqué à la "
-          "timeline. Exige le provisionnement hôte "
+          "timeline. Wave42 task : transcribe (557), "
+          "speech_recognize (559), captions_generate (569, défaut) "
+          "ou captions_auto (570), même moteur séparé, résultat et "
+          "artefact portent task/matrice_id/transcript. Exige le "
+          "provisionnement hôte "
           "YOURCUT_CAPTIONS_PYTHON (venv faster-whisper) et poids "
           "locaux (YOURCUT_CAPTIONS_MODEL_DIR) : sans lui, refus "
-          "engine_unavailable avant toute approbation, rien n'est "
-          "téléchargé." + _APPROVAL_NOTE,
+          "engine_unavailable non promouvable avant toute "
+          "approbation, rien n'est "
+          "téléchargé. Modes lot wave50-15 (613/616/621/622, "
+          "sans cloud) : mode=hesitations|repetitions analyse les "
+          "words horodatés fournis ; mode=transcript_edit coupe "
+          "les mots remove_word_indexes (+ hésitations/répétitions "
+          "si demandés) ; mode=auto_edit coupe les silences "
+          "mesurés (+ mots si fournis). Ces modes publient un "
+          "artefact JSON avec plan_operations clip.add/"
+          "caption.set à soumettre à plan_preview, rien appliqué. "
+          "Lot wave41 (421) : script_asset_id optionnel = asset "
+          "texte du script exact aligné sur les timestamps mot."
+          + _APPROVAL_NOTE,
           _input({"project_id": _ID, "asset_id": _ID,
+                  "task": {"type": "string", "enum": [
+                      "transcribe", "speech_recognize",
+                      "captions_generate", "captions_auto"]},
+                  "script_asset_id": _ID,
+                  "mode": {"type": "string", "enum": [
+                      "captions", "auto_edit", "transcript_edit",
+                      "hesitations", "repetitions"]},
+                  "words": {"type": "array", "maxItems": 5000,
+                            "items": {"type": "object",
+                                      "properties": {
+                                          "word": {"type": "string",
+                                                   "minLength": 1,
+                                                   "maxLength": 80},
+                                          "start_ms": {"type": "integer",
+                                                       "minimum": 0},
+                                          "end_ms": {"type": "integer",
+                                                     "minimum": 1}},
+                                      "required": ["word", "start_ms",
+                                                   "end_ms"],
+                                      "additionalProperties": False}},
+                  "remove_word_indexes": {
+                      "type": "array", "maxItems": 5000,
+                      "items": {"type": "integer", "minimum": 0}},
+                  "remove_hesitations": {"type": "boolean"},
+                  "remove_repetitions": {"type": "boolean"},
+                  "pause_threshold_ms": {"type": "integer",
+                                         "minimum": 100,
+                                         "maximum": 10000},
+                  "track_id": _ID,
+                  "noise_db": _NUM(-90, 0),
+                  "min_silence_s": _NUM(0.05, 60),
                   "language": {"type": "string",
                                "pattern": r"^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$"},
                   "model": {"type": "string", "enum": [
@@ -872,14 +1363,37 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "clonage), WAV publié dans le bundle. Exige le "
           "provisionnement hôte YOURCUT_KOKORO_PYTHON + "
           "YOURCUT_KOKORO_MODEL_DIR (poids de l'utilisateur) : sans "
-          "lui, refus engine_unavailable avant toute approbation."
-          + _APPROVAL_NOTE,
+          "lui, refus engine_unavailable avant toute approbation. "
+          "Lot wave50-15 (604/605) : engine=local_formant = voix "
+          "formant locale ffmpeg/libflite (kal/kal16/awb/rms/slt, "
+          "anglais seulement, aucun cloud) ; purpose=narration "
+          "ajoute divulgation voix IA + segments ; "
+          "engine=clone_authorized (606) exige "
+          "reference_asset_id + voice_profile_id et refuse "
+          "honnêtement sans consentement signé et runner Pocket "
+          "provisionnés par l'hôte. task=ai_dubbing (608) : "
+          "refus typé engine_unavailable, chaîne de doublage "
+          "absente." + _APPROVAL_NOTE,
           _input({"project_id": _ID,
+                  "task": {"type": "string", "enum": [
+                      "synthesize", "ai_dubbing"]},
+                  "asset_id": _ID,
+                  "target_language": {"type": "string",
+                                      "pattern":
+                                      r"^[a-z]{2}(-[A-Z]{2})?$"},
                   "text": {"type": "string", "minLength": 1,
                            "maxLength": 10000},
                   "voice_id": {"type": "string", "enum": [
                       "ff_siwis", "af_heart", "am_michael",
-                      "am_adam"]},
+                      "am_adam", "kal", "kal16", "awb", "rms",
+                      "slt"]},
+                  "engine": {"type": "string", "enum": [
+                      "kokoro", "local_formant",
+                      "clone_authorized"]},
+                  "purpose": {"type": "string", "enum": [
+                      "voice", "narration"]},
+                  "reference_asset_id": _ID,
+                  "voice_profile_id": _ID,
                   "language": {"type": "string",
                                "pattern": r"^[a-z]{2}(-[A-Z]{2})?$"},
                   "speed": _NUM(0.5, 2),
@@ -932,7 +1446,11 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "l'opération text.set/text.remove exacte, approbation hors "
           "MCP), puis plan_id/plan_hash/expected_revision/"
           "idempotency_key. Rendu local : titre incrusté "
-          "(title_render, style fermé du template).",
+          "(title_render, style fermé du template). Lot wave32 : "
+          "translate_from/translate_to fr|en = traduction des "
+          "titres par dictionnaire local fermé (424, aucun "
+          "cloud, inconnu conservé/compté), spellcheck_mode "
+          "report|fix (425), language fr|en.",
           _input({"project_id": _ID,
                   "action": {"type": "string",
                              "enum": ["set", "remove"]},
@@ -993,6 +1511,14 @@ TOOL_SPECS: list[dict[str, Any]] = [
                   "text_gradient": {"type": "string", "enum": [
                       "off", "royal_violet", "sunset", "gold"]},
                   "reflection_strength": _NUM(0, 1),
+                  "language": {"type": "string",
+                               "enum": ["en", "fr"]},
+                  "translate_from": {"type": "string",
+                                     "enum": ["en", "fr"]},
+                  "translate_to": {"type": "string",
+                                   "enum": ["en", "fr"]},
+                  "spellcheck_mode": {"type": "string",
+                                      "enum": ["fix", "report"]},
                   **_PLAN_PROPS},
                  ["project_id", "action", "text_id", *_PLAN_REQUIRED]),
           _output({"project_id": _ID,
@@ -1028,9 +1554,8 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "connector_unavailable, aucune métrique inventée, aucun "
           "compte contacté.",
           _input({"project_id": _ID,
-                  "platform": {"type": "string", "enum": [
-                      "youtube", "tiktok", "instagram", "x",
-                      "facebook"]},
+                  "platform": {"type": "string",
+                               "enum": list(_PLATFORMS)},
                   "account_id": _ID,
                   "remote_id": {"type": "string", "minLength": 1,
                                 "maxLength": 256}},
@@ -1061,12 +1586,11 @@ TOOL_SPECS: list[dict[str, Any]] = [
                   "thumbnail_artifact_id": {
                       "type": "string",
                       "pattern": r"^art_[0-9a-f]{24}$"},
-                  "platform": {"type": "string", "enum": [
-                      "youtube", "tiktok", "instagram", "x",
-                      "facebook"]},
+                  "platform": {"type": "string",
+                               "enum": list(_PLATFORMS)},
                   "account_id": _ID,
                   "title": {"type": "string", "minLength": 1,
-                            "maxLength": 200},
+                            "maxLength": 2200},
                   "description": {"type": "string",
                                   "maxLength": 5000},
                   "hashtags": {"type": "array", "maxItems": 30,
@@ -1094,9 +1618,8 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "approbation, rien n'est modifié (le paquet local se "
           "reprépare avec publish_create).",
           _input({"project_id": _ID,
-                  "platform": {"type": "string", "enum": [
-                      "youtube", "tiktok", "instagram", "x",
-                      "facebook"]},
+                  "platform": {"type": "string",
+                               "enum": list(_PLATFORMS)},
                   "account_id": _ID,
                   "remote_id": {"type": "string", "minLength": 1,
                                 "maxLength": 256},
@@ -1123,9 +1646,8 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "connector_unavailable avant toute approbation, rien "
           "n'est annulé à distance.",
           _input({"project_id": _ID,
-                  "platform": {"type": "string", "enum": [
-                      "youtube", "tiktok", "instagram", "x",
-                      "facebook"]},
+                  "platform": {"type": "string",
+                               "enum": list(_PLATFORMS)},
                   "account_id": _ID,
                   "remote_id": {"type": "string", "minLength": 1,
                                 "maxLength": 256},
@@ -1664,7 +2186,13 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "(pass/warn/fail/silent/unmeasured, BS.1770 ; fichier "
           "produit re-mesuré avant publication : "
           "qa.remeasured_file, qa.remeasured[], qa.comparison "
-          "moteur vs re-mesure en mix)."
+          "moteur vs re-mesure en mix). Lot wave50-15 (602/603) : "
+          "source_kind=music|sfx génère localement sans "
+          "SoundCraft ni cloud (synthèse procédurale déterministe "
+          "seedée, WAV mesuré publié dans le bundle) ; "
+          "music_style calm|energetic|cinematic|lofi, sfx_type "
+          "whoosh|pop|impact|riser|click|notification, "
+          "duration_s/bpm/seed bornés."
           + _APPROVAL_NOTE,
           _input({"project_id": _ID,
                   "mode": {"type": "string",
@@ -1680,23 +2208,52 @@ TOOL_SPECS: list[dict[str, Any]] = [
                   "normalize": {"type": "boolean"},
                   "start_s": _NUM(0, 86400),
                   "end_s": _NUM(0, 86400),
+                  "source_kind": {"type": "string", "enum": [
+                      "session", "music", "sfx"]},
+                  "music_style": {"type": "string", "enum": [
+                      "calm", "energetic", "cinematic", "lofi"]},
+                  "sfx_type": {"type": "string", "enum": [
+                      "whoosh", "pop", "impact", "riser", "click",
+                      "notification",
+                      # Lot wave50-34 (719 bibliothèque bruitages)
+                      "rain", "wind", "thunder", "beep", "applause",
+                      "heartbeat"]},
+                  "duration_s": _NUM(0.1, 120),
+                  "bpm": {"type": "integer", "minimum": 40,
+                          "maximum": 200},
+                  "seed": {"type": "integer", "minimum": 0,
+                           "maximum": 999999999},
+                  "handoff_target": {"type": "string",
+                                     "enum": ["pro_tools",
+                                              "logic_pro"],
+                                     "description": "Lot 39 "
+                                     "1298/1299 : package "
+                                     "stems WAV + manifeste de "
+                                     "session local."},
                   **_ACTION_PROPS},
                  ["project_id", *_ACTION_REQUIRED]),
           _output({"project_id": _ID,
                    "artifacts": {"type": "array"},
+                   "artifact": {"type": "object"},
                    "measurements": {"type": "object"}}),
           scope=WRITE),
     # -- Proxies natifs bundle (L15, hors cœur proxy) : patron
     # asset_import, moteur FFmpeg JobKind.PROXY, pas FilmCraft.
     _spec("asset_proxy_status",
-          "État proxy d'un asset vidéo du projet : mode de lecture "
-          "actif du projet (proxy|original), source réellement "
+          "État des paliers média d'un asset du projet : mode de "
+          "lecture actif (proxy|original|hires), source réellement "
           "servie en lecture (source_used + raison de repli), "
-          "proxy présent/périmé/en ligne (preset, dimensions, "
-          "hash, jamais de chemin), original (hash, dimensions). "
-          "Lecture seule ; l'export reste toujours en pleine "
-          "résolution originale.",
-          _input({"project_id": _ID, "asset_id": _ID},
+          "original (en ligne, hash revérifié sur disque, "
+          "dimensions), proxy présent/périmé/en ligne, hires lié "
+          "(asset haute résolution, en ligne/hash/dimensions), "
+          "jamais de chemin. export_source = hires en ligne sinon "
+          "original, jamais le proxy ; export_blocked_offline dit "
+          "si l'original est absent. Lecture seule. Plan de proxy adaptatif (986 : preset recommandé selon la source), décision de lecture auto (988 drop_rate/frames_measured).",
+          _input({"project_id": _ID, "asset_id": _ID,
+                  "drop_rate": _NUM(0, 1),
+                  "frames_measured": {"type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 1000000}},
                  ["project_id", "asset_id"]),
           _output({"project_id": _ID, "asset_id": _ID,
                    "mode_actif": {"type": "string"},
@@ -1705,7 +2262,9 @@ TOOL_SPECS: list[dict[str, Any]] = [
                    "original": {"type": "object"}})),
     _spec("asset_proxy_create",
           "Crée le proxy de lecture d'un asset vidéo du projet "
-          "(preset fermé proxy-540p = 960x540, transcode FFmpeg "
+          "(presets adaptatifs fermés 986 : proxy-360p 640x360, "
+          "proxy-540p 960x540, proxy-720p 1280x720 — voir le plan "
+          "d'asset_proxy_status ; transcode FFmpeg "
           "synchrone borné après approbation, publié dans le "
           "bundle par hash, relu par asset_proxy_status). Asset "
           "non vidéo/hors ligne/hash divergent = refus typé avant "
@@ -1716,7 +2275,8 @@ TOOL_SPECS: list[dict[str, Any]] = [
           + _APPROVAL_NOTE,
           _input({"project_id": _ID, "asset_id": _ID,
                   "preset": {"type": "string",
-                             "enum": ["proxy-540p"]},
+                             "enum": ["proxy-360p", "proxy-540p",
+                                      "proxy-720p"]},
                   **_ACTION_PROPS},
                  ["project_id", "asset_id", *_ACTION_REQUIRED]),
           _output({"project_id": _ID, "asset_id": _ID,
@@ -1726,17 +2286,26 @@ TOOL_SPECS: list[dict[str, Any]] = [
           scope=WRITE),
     _spec("asset_proxy_toggle",
           "Bascule le mode de lecture du projet entre proxy "
-          "(basse résolution pour les assets avec proxy non "
-          "périmé) et original (pleine résolution). Bascule "
-          "projet, pas par clip ; aucun fichier supprimé ; "
-          "mode=proxy sans proxy utilisable = refus typé "
-          "proxy_missing/proxy_stale nommant asset_proxy_create. "
-          "L'export/rendu final reste toujours en pleine "
-          "résolution originale, quel que soit le mode."
+          "(basse résolution, proxy non périmé), original (pleine "
+          "résolution) et hires (palier haute résolution lié par "
+          "media_organize hires_asset_id, repli original par asset "
+          "sans hires en ligne). Bascule projet, pas par clip ; "
+          "aucun fichier supprimé ; mode=proxy sans proxy "
+          "utilisable = refus proxy_missing/proxy_stale, "
+          "mode=hires sans hires en ligne = refus "
+          "hires_missing/hires_offline. L'export part du hires ou "
+          "de l'original, jamais du proxy, et auto (988 : "
+          "réduction automatique de qualité selon "
+          "drop_rate/frames_measured, résolu à l'écriture)."
           + _APPROVAL_NOTE,
           _input({"project_id": _ID,
                   "mode": {"type": "string",
-                           "enum": ["proxy", "original"]},
+                           "enum": ["proxy", "original", "hires",
+                               "auto"]},
+                  "drop_rate": _NUM(0, 1),
+                  "frames_measured": {"type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 1000000},
                   **_ACTION_PROPS},
                  ["project_id", "mode", *_ACTION_REQUIRED]),
           _output({"project_id": _ID,
@@ -1879,13 +2448,29 @@ _QA_CHECKS = [
     ("true_peak", "True peak au-dessus du plafond du preset"),
     ("clipping", "Écrêtage audio détecté"),
 ]
+# Lot wave24 : codes QC livraison (qa_file_check delivery_qc),
+# séparés de _QA_CHECKS (codes réellement émis par qa.analyze).
+_DELIVERY_QC_CHECKS = [
+    ("delivery_standard", 1151, "Norme de diffusion (loudness/true "
+                                "peak mesurés vs registre versionné)"),
+    ("video_levels", 1152, "Niveaux vidéo (signalstats Y/U/V vs "
+                           "plage légale par profondeur)"),
+    ("audio_dropouts", 1158, "Coupures audio (silences intérieurs "
+                             "courts, RMS par fenêtre)"),
+    ("legal_color", 1160, "Plages de couleurs légales (BRNG + "
+                          "métadonnées couleur déclarées)"),
+    ("hdr10_metadata", 1166, "Métadonnées HDR10 (mastering display "
+                             "+ MaxCLL/MaxFALL relus et remesurés)"),
+]
 
 # Débit ProRes 422 HQ de référence ~220 Mbit/s à 1920×1080@30,
 # échelonné par pixels×fps. Hypothèse déclarée, pas une mesure.
 _PRORES_REF_MBPS = 220.0
 # Débit de calcul modèle (mégapixels-images/s), intervalle large :
 # machine lente chargée → machine rapide. Non calibré sur l'appareil.
-_THROUGHPUT = {"h264": (20.0, 100.0), "prores_422_hq": (80.0, 300.0)}
+_THROUGHPUT = {"h264": (20.0, 100.0), "prores_422_hq": (80.0, 300.0),
+               "hevc": (5.0, 40.0), "av1": (2.0, 20.0),
+               "theora": (10.0, 60.0)}  # lot wave45, non calibré
 
 
 # ---------------------------------------------------------------------------
@@ -1980,6 +2565,12 @@ def _resolve_export_artifact(bundle: Path, artifact_id: str,
     """
     exports = bundle / "exports"
     sidecar_path = exports / f"{artifact_id}.json"
+    if not sidecar_path.is_file():
+        # Artefacts JSON (lot 33) : sidecar décalé, voir
+        # _publish_artifact.
+        alt = exports / f"{artifact_id}.sidecar.json"
+        if alt.is_file() and not alt.is_symlink():
+            sidecar_path = alt
     if sidecar_path.is_symlink() or not sidecar_path.is_file():
         raise CanonicalToolError(
             "artifact_not_found",
@@ -2186,6 +2777,85 @@ def _parse_cube(path: Path) -> dict:
             "entries": entries}
 
 
+
+def _subtitle_offscreen(doc: dict, profile: str) -> dict:
+    """1241 : bbox estimée de chaque cue vs canvas + safe-zone.
+
+    Estimation déclarée (largeur moyenne de glyphe 0,58 x taille de
+    police, style fermé de la cue ou défaut 3,2 % de la hauteur,
+    ancre selon position/preset) : pas d'OCR ni de rendu incrusté,
+    dit dans le résultat. Hors écran = bbox sort du canvas ;
+    safe-zone shorts = reach<=68 %, haut>=8 %, bas<=75 % (mêmes
+    seuils que captions_job.chunk) ; broadcast = 90/5/95.
+    """
+    settings = doc.get("settings") or {}
+    width = settings.get("width") or 1080
+    height = settings.get("height") or 1920
+    if not isinstance(width, (int, float)) or width <= 0:
+        width = 1080
+    if not isinstance(height, (int, float)) or height <= 0:
+        height = 1920
+    limits = ({"max_reach_pct": 68.0, "min_top_pct": 8.0,
+               "max_bottom_pct": 75.0} if profile == "shorts" else
+              {"max_reach_pct": 90.0, "min_top_pct": 5.0,
+               "max_bottom_pct": 95.0})
+    cues_out = []
+    for track in doc.get("captions") or []:
+        if not isinstance(track, dict):
+            continue
+        for cue in track.get("cues") or []:
+            if not isinstance(cue, dict) or not cue.get("text"):
+                continue
+            style = cue.get("style") or {}
+            size = style.get("font_size_px")
+            if isinstance(size, bool) or not isinstance(
+                    size, (int, float)) or not 12 <= size <= 200:
+                size = max(12.0, height * 0.032)
+            lines = [ln for ln in str(cue["text"]).split("\n")
+                     if ln.strip()] or [str(cue["text"])]
+            if style.get("rewrap"):
+                max_lines = style.get("max_lines")
+                if isinstance(max_lines, int) and not isinstance(
+                        max_lines, bool) and 1 <= max_lines <= 4:
+                    total = len(" ".join(lines))
+                    per = -(-total // max_lines)
+                    lines = ["x" * per] * min(
+                        max_lines, -(-total // per))
+            longest = max(len(ln) for ln in lines)
+            reach = longest * 0.58 * size / width * 100
+            box_h = len(lines) * size * 1.2 / height * 100
+            if style.get("style_preset") == "shorts-quantum":
+                centre = 71.5
+            elif style.get("position") == "top":
+                centre = 8.0 + box_h / 2
+            elif style.get("position") == "center":
+                centre = 50.0
+            else:
+                centre = 92.0 - box_h / 2
+            top, bottom = centre - box_h / 2, centre + box_h / 2
+            offscreen = reach > 100 or top < 0 or bottom > 100
+            safe = (reach <= limits["max_reach_pct"]
+                    and top >= limits["min_top_pct"]
+                    and bottom <= limits["max_bottom_pct"])
+            cues_out.append({
+                "cue_id": cue.get("id"), "track_id": track.get("id"),
+                "text_preview": str(cue["text"])[:80],
+                "lines": len(lines),
+                "reach_pct": round(reach, 2),
+                "top_pct": round(top, 2),
+                "bottom_pct": round(bottom, 2),
+                "offscreen": bool(offscreen), "safe_zone": bool(safe)})
+    return {"profile": profile, "canvas": {"width": width,
+                                           "height": height},
+            "limits": limits, "cues": cues_out,
+            "total": len(cues_out),
+            "offscreen_count": sum(c["offscreen"] for c in cues_out),
+            "outside_safe_zone_count": sum(
+                not c["safe_zone"] for c in cues_out),
+            "method_fr": "Estimation bbox depuis texte/style/canvas "
+                         "(glyphe moyen 0,58 em) ; pas d'OCR, pas "
+                         "de frame rendue analysée."}
+
 def _lut_summary(parsed: dict, asset_id: str) -> dict:
     return {"asset_id": asset_id, "title": parsed["title"],
             "size_3d": parsed["size_3d"],
@@ -2202,39 +2872,70 @@ _WRITE_DEFAULTS = {
         "release_ms": 300.0, "target_lufs": -14.0,
         "true_peak_dbtp": -1.0},
     "audio_dialogue_restore_create": {
+        "separation_task": "restore_dialogue",
         "highpass_hz": 70.0, "hum_hz": 50, "hum_harmonics": 3,
         "declick": True, "noise_reduction_db": 18.0,
         "leveler": False, "debreath_strength": 0.0},
     "audio_normalize_create": {"target_lufs": -14.0,
                                "true_peak_dbtp": -1.0},
     "thumbnail_generate": {"width": 1280, "format": "png",
-                           "duration_ms": 2000, "fps": 12},
+                           "duration_ms": 2000, "fps": 12,
+                           # Lot wave50-34 effets caméra.
+                           "camera_effect": "none", "blur_radius": 18,
+                           "direction": "right", "zoom_factor": 2.0,
+                           "sensor_profile": "aps_c",
+                           "camera_profile": "neutral_cinema",
+                           "border_style": "filmstrip",
+                           "cinematic_ratio": "2.39",
+                           "ratio_mode": "crop",
+                           "desqueeze_factor": 1.33,
+                           "desqueeze_mode": "desqueeze"},
     "render_batch_create": {},
     "lut_apply": {"intensity": 1.0},
     "color_match_apply": {"at_ms": 0, "reference_at_ms": 0,
-                          "strength": 1.0},
+                          "strength": 1.0,
+                          "reference_asset_ids": []},
     "template_render_create": {"format": "landscape_16_9",
-                               "texts": []},
+                               "texts": [],
+                               # Lot wave50-34 bibliothèque.
+                               "seed": 1,
+                               "primary_color": "#7C3AED",
+                               "secondary_color": "#38BDF8",
+                               "text": "", "placement": "bottom_right",
+                               "opacity": 1.0,
+                               "save_to_library": False,
+                               "composition_elements": []},
     "interchange_import": {"format": "auto", "fps": 30,
-                           "apply": False},
+                           "apply": False, "conform": False},
     "preset_create": {}, "preset_delete": {},
     "publish_metadata_generate": {"keywords": [], "language": "fr"},
     # mode/delivery figés par le serveur (jamais un argument MCP) :
     # l'approbation hors-ligne ne couvre que le paquet local.
+    # Lot36 : preset_id/visibility absents = résolus par
+    # plateforme dans _check_write (figés avant approbation).
     "publish_create": {"description": "", "hashtags": [],
-                       "visibility": "private",
-                       "preset_id": "yourcut-youtube-1080p",
                        "mode": "package_local",
                        "delivery": "manual_upload"},
-    "captions_generate": {"language": "fr", "model": "small",
-                          "width": 1080, "height": 1920, "fps": 30},
-    "voice_synthesize": {"speed": 1.0},
+    "captions_generate": {"task": "captions_generate",
+                          "language": "fr", "model": "small",
+                          "width": 1080, "height": 1920, "fps": 30,
+                          "mode": "captions",
+                          "pause_threshold_ms": 700,
+                          "remove_hesitations": False,
+                          "remove_repetitions": False,
+                          "noise_db": -50.0, "min_silence_s": 0.8},
+    "voice_synthesize": {"task": "synthesize", "speed": 1.0,
+                         "engine": "kokoro", "purpose": "voice"},
     "audio_session_create": {"name": "Session YourCut",
                              "sample_rate": 48000, "bit_depth": 24,
                              "replace": False},
     "audio_session_update": {},
     "audio_bounce_create": {"mode": "mix", "format": "wav",
-                            "bit_depth": 24, "normalize": False},
+                            "bit_depth": 24, "normalize": False,
+                            "source_kind": "session",
+                            "music_style": "calm",
+                            "sfx_type": "whoosh",
+                            "duration_s": 8.0, "bpm": 90, "seed": 1},
     "asset_proxy_create": {"preset": "proxy-540p"},
     "asset_proxy_toggle": {},
     # Multicam L16 : défauts figés dans le hash approuvé.
@@ -2281,6 +2982,12 @@ def _batch_item_clean(project_id: str, expected_revision: int,
     from yourcut.mcp.jobs import JobError
     from yourcut.mcp.jobs_render import validate_render_params
     item = dict(item)
+    # Lot wave50-48 (868) : projet/révision propres à l'item,
+    # défaut = projet du lot. La révision de chaque projet est
+    # revérifiée par l'appelant avant approbation/exécution.
+    project_id = item.pop("project_id", project_id)
+    expected_revision = item.pop("expected_revision",
+                                 expected_revision)
     priority = item.pop("priority", 0)
     if isinstance(priority, bool) or not isinstance(priority, int) \
             or not -10 <= priority <= 10:
@@ -2328,6 +3035,13 @@ def _interchange_apply_plan(doc: dict, parsed: dict) -> list:
                 by_path.setdefault(rel, []).append(asset["id"])
                 by_name.setdefault(
                     rel.rsplit("/", 1)[-1], []).append(asset["id"])
+        # Relink AAF/OTIO : le média importé est nommé par son nom
+        # d'origine, l'asset du bundle par display_name (son chemin
+        # bundle est content-addressed, jamais le nom d'origine).
+        display = asset.get("display_name")
+        if isinstance(display, str) and display:
+            by_name.setdefault(
+                display.rsplit("/", 1)[-1], []).append(asset["id"])
     plan, unmatched, ambiguous = [], [], []
     seen_tracks: dict = {}
     for track in parsed["timeline"].get("tracks") or []:
@@ -2404,6 +3118,57 @@ def _interchange_apply_plan(doc: dict, parsed: dict) -> list:
             "interchange_media_unmatched",
             "interchange_import apply=true : aucun clip applicable.")
     return plan
+
+
+def _conform_report(doc: dict, parsed: dict) -> dict:
+    """Rapport de conformation (1136) sans relink automatique :
+    chaque clip classé matched (asset unique), missing ou
+    ambiguous, même correspondance que l'application (id, chemin
+    relatif exact, nom de fichier unique). ready seulement si
+    tout est matched ; les autres causes restent distinctes."""
+    assets = [a for a in doc.get("assets") or []
+              if isinstance(a, dict) and isinstance(a.get("id"), str)]
+    by_id = {a["id"] for a in assets}
+    by_path: dict = {}
+    by_name: dict = {}
+    for asset in assets:
+        for rel in asset.get("paths") or []:
+            if isinstance(rel, str) and rel:
+                by_path.setdefault(rel, []).append(asset["id"])
+                by_name.setdefault(
+                    rel.rsplit("/", 1)[-1], []).append(asset["id"])
+    rows = []
+    for track in parsed["timeline"].get("tracks") or []:
+        for clip in track.get("clips") or []:
+            media = clip.get("media")
+            label = str(media or clip.get("name") or "?")[:120]
+            candidates: list = []
+            if isinstance(media, str) and media:
+                normalized = media.replace("\\", "/")
+                if normalized in by_id:
+                    candidates = [normalized]
+                elif normalized in by_path:
+                    candidates = by_path[normalized]
+                else:
+                    candidates = by_name.get(
+                        normalized.rsplit("/", 1)[-1], [])
+            unique = sorted(set(candidates))
+            if len(unique) == 1:
+                rows.append({"clip": label, "status": "matched",
+                             "asset_id": unique[0]})
+            elif len(unique) > 1:
+                rows.append({"clip": label, "status": "ambiguous",
+                             "candidates": unique})
+            else:
+                rows.append({"clip": label, "status": "missing",
+                             "candidates": []})
+    counts = {status: sum(1 for r in rows if r["status"] == status)
+              for status in ("matched", "missing", "ambiguous")}
+    return {"rows": rows, "counts": counts,
+            "ready": bool(rows) and counts["matched"] == len(rows),
+            "note_fr": "Conformation = classement seulement ; "
+                       "missing/ambiguous ne sont jamais relinkés "
+                       "automatiquement (apply=true les refuse)."}
 
 
 def _apply_interchange(bundle: Path, doc: dict, parsed: dict,
@@ -2503,6 +3268,15 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
         _explicit_window(params, "quiet", bound, name)
     elif name in ("audio_dialogue_restore_create",
                   "audio_normalize_create"):
+        if name == "audio_dialogue_restore_create" and params.get(
+                "separation_task", "restore_dialogue") != \
+                "restore_dialogue":
+            # Wave42 532-536/560 : moteur séparé absent/non branché,
+            # refus typé avant approbation, jamais un faux stem.
+            from yourcut.mcp.wave42_engines import refusal_message
+            raise CanonicalToolError(
+                "engine_unavailable",
+                refusal_message(params["separation_task"]))
         assets["source"] = _resolve_asset(
             bundle, doc, params["asset_id"], ("audio", "video"))
         if not _probe(assets["source"][2]).audio_codec:
@@ -2531,12 +3305,47 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
                 f"thumbnail_generate : at_ms {params['at_ms']} "
                 f"au-delà de la durée de l'asset "
                 f"({probe.duration_s:.3f} s)")
+        # Lot wave50-34 : masque utilisateur validé avant approbation.
+        if params.get("mask_asset_id"):
+            if params.get("camera_effect") not in (
+                    "background_blur", "foreground_blur"):
+                raise _invalid(
+                    "thumbnail_generate : mask_asset_id seulement "
+                    "avec background_blur/foreground_blur")
+            assets["mask"] = _resolve_asset(
+                bundle, doc, params["mask_asset_id"],
+                ("video", "image"))
+            mask_probe = _probe(assets["mask"][2])
+            if not mask_probe.video_codec or not mask_probe.width:
+                raise CanonicalToolError(
+                    "media_unreadable",
+                    "Asset masque sans piste vidéo/image.")
     elif name == "render_batch_create":
         seen = set()
         for item in params["items"]:
             clean, _priority = _batch_item_clean(
                 params["project_id"], params["expected_revision"],
                 item)
+            # 868/869 : chaque projet/séquence du lot est relu et
+            # sa révision vérifiée avant approbation (tout-ou-
+            # rien) ; profondeur vs codec du preset idem.
+            if clean["project_id"] != params["project_id"] \
+                    or clean["expected_revision"] != \
+                    params["expected_revision"]:
+                _item_bundle, _item_doc = _find_bundle(
+                    root, clean["project_id"])
+                _check_revision(_item_doc,
+                                clean["expected_revision"])
+            if clean.get("color_depth") is not None:
+                from yourcut.mcp.jobs_render import (
+                    color_depth_error, resolve_render_preset)
+                _preset = resolve_render_preset(
+                    root, clean["preset_id"])
+                _depth_error = color_depth_error(
+                    _preset.video_codec, clean["color_depth"])
+                if _depth_error:
+                    raise CanonicalToolError(
+                        "color_depth_unsupported", _depth_error)
             fingerprint = _check_user_preset_exists(
                 root, clean["preset_id"])
             if fingerprint is not None:
@@ -2577,26 +3386,53 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
             raise CanonicalToolError(
                 "media_unreadable", "Asset sans piste vidéo/image.")
     elif name == "color_match_apply":
-        from yourcut.mcp.effectcraft_color_ops import (
-            ColorMatchRequest, EffectcraftColorError)
-        try:
-            ColorMatchRequest(
-                params["project_id"], params["asset_id"],
-                params["reference_asset_id"], params.get("at_ms", 0),
-                params.get("reference_at_ms", 0),
-                params.get("strength", 1.0))
-        except EffectcraftColorError as exc:
-            raise CanonicalToolError(exc.code, str(exc)) from exc
-        if params["asset_id"] == params["reference_asset_id"]:
+        # Lot wave50-34 : mode auto (654, sans référence) ou
+        # shot_match (655, 1 à 8 plans de référence). Mode inféré
+        # et figé dans les params hashés avant approbation.
+        references = []
+        if params.get("reference_asset_id"):
+            references.append(params["reference_asset_id"])
+        for ref in params.get("reference_asset_ids") or []:
+            if ref not in references:
+                references.append(ref)
+        params["reference_asset_ids"] = references[1:] \
+            if references else []
+        if references:
+            params["reference_asset_id"] = references[0]
+        params.setdefault(
+            "mode", "shot_match" if references else "auto")
+        if params["mode"] == "auto" and references:
+            raise _invalid(
+                "color_match_apply mode=auto : aucune référence "
+                "(utiliser mode=shot_match pour correspondre "
+                "à des plans)")
+        if params["mode"] == "shot_match" and not references:
+            raise _invalid(
+                "color_match_apply mode=shot_match : "
+                "reference_asset_id requis")
+        if params["asset_id"] in references:
             raise _invalid("color_match_apply : source et référence "
-                           "doivent être deux assets distincts")
+                           "doivent être des assets distincts")
+        if params["mode"] == "shot_match":
+            from yourcut.mcp.effectcraft_color_ops import (
+                ColorMatchRequest, EffectcraftColorError)
+            try:
+                ColorMatchRequest(
+                    params["project_id"], params["asset_id"],
+                    references[0], params.get("at_ms", 0),
+                    params.get("reference_at_ms", 0),
+                    params.get("strength", 1.0))
+            except EffectcraftColorError as exc:
+                raise CanonicalToolError(exc.code, str(exc)) from exc
         assets["source"] = _resolve_asset(
             bundle, doc, params["asset_id"], ("video", "image"))
-        assets["reference"] = _resolve_asset(
-            bundle, doc, params["reference_asset_id"],
-            ("video", "image"))
-        for role, at_key in (("source", "at_ms"),
-                             ("reference", "reference_at_ms")):
+        roles = [("source", "at_ms")]
+        for index, ref in enumerate(references):
+            role = "reference" if index == 0 else f"reference_{index}"
+            assets[role] = _resolve_asset(
+                bundle, doc, ref, ("video", "image"))
+            roles.append((role, "reference_at_ms"))
+        for role, at_key in roles:
             probe = _probe(assets[role][2])
             if not probe.video_codec or not probe.width:
                 raise CanonicalToolError(
@@ -2614,12 +3450,126 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
                     f"durée de l'asset {role}")
     elif name == "template_render_create":
         _check_template_engine()
-        template = _template_doc(params["template_id"])
-        _template_texts(template, params.get("texts") or [])
-        if params["format"] not in (template.get("formats") or {}):
-            raise _invalid("template_render_create : format absent "
-                           "du template")
-        assets["template"] = (template, "", bundle)
+        if params.get("library_kind"):
+            # Lot wave50-34 : élément de bibliothèque locale.
+            from yourcut.mcp.ai_library_ops import (
+                AiLibraryError, catalog_item_exists, saved_entry,
+                validate_composition_elements)
+            if params.get("template_id"):
+                raise _invalid(
+                    "template_render_create : template_id XOR "
+                    "library_kind/library_item_id")
+            if not params.get("library_item_id"):
+                raise _invalid(
+                    "template_render_create : library_item_id "
+                    "requis avec library_kind (voir template_list)")
+            if not catalog_item_exists(
+                    params["library_kind"],
+                    params["library_item_id"], doc):
+                raise _invalid(
+                    "template_render_create : élément de "
+                    "bibliothèque inconnu "
+                    f"{params['library_kind']}/"
+                    f"{params['library_item_id']} (voir "
+                    "template_list library_kind=...)")
+            try:
+                params["composition_elements"] = \
+                    validate_composition_elements(
+                        params.get("composition_elements"))
+            except AiLibraryError as exc:
+                raise _invalid(str(exc)) from exc
+            if params["composition_elements"] and \
+                    params["library_kind"] != "compositions":
+                raise _invalid(
+                    "template_render_create : "
+                    "composition_elements seulement pour "
+                    "library_kind=compositions")
+            saved = saved_entry(doc, params["library_kind"],
+                                params["library_item_id"])
+            asset_id = params.get("asset_id") or (
+                saved.get("asset_id") if saved else None)
+            if asset_id:
+                params["asset_id"] = asset_id
+                assets["library_asset"] = _resolve_asset(
+                    bundle, doc, asset_id, ("image", "video"))
+                probe = _probe(assets["library_asset"][2])
+                if not probe.video_codec or not probe.width:
+                    raise CanonicalToolError(
+                        "media_unreadable",
+                        "Asset bibliothèque sans image/vidéo.")
+            if params["library_item_id"] == "user-asset" \
+                    and not asset_id:
+                raise _invalid(
+                    "template_render_create : user-asset exige "
+                    "asset_id (logo/sticker déjà dans le projet, "
+                    "aucun asset tiers)")
+            if params.get("save_to_library") \
+                    and not (params.get("library_name") or "").strip():
+                raise _invalid(
+                    "template_render_create : save_to_library "
+                    "exige library_name")
+            assets["template"] = ({"library": True}, "", bundle)
+        elif params.get("external_engine_action") is not None:
+            # Lot wave41 : moteurs séparés, refus typé avant
+            # approbation, non promouvable, rien rendu/déposé.
+            if params.get("template_id") is not None:
+                raise _invalid(
+                    "template_render_create : template_id XOR "
+                    "external_engine_action, pas les deux")
+            from yourcut.mcp.external_engines import (
+                refusal_message, validate_action)
+            action = params["external_engine_action"]
+            try:
+                matrix_id = validate_action(action)
+            except ValueError as exc:
+                raise _invalid(str(exc)) from None
+            for key in ("asset_id", "mask_asset_id"):
+                if action.get(key):
+                    _resolve_asset(
+                        bundle, doc, action[key],
+                        ("video", "image", "audio"))
+            raise CanonicalToolError(
+                "engine_unavailable", refusal_message(matrix_id))
+        elif not params.get("template_id"):
+            raise _invalid(
+                "template_render_create : template_id ou "
+                "library_kind+library_item_id ou "
+                "external_engine_action requis")
+        elif params["template_id"].startswith("blender-"):
+            # 343 animation 3D : Blender processus séparé.
+            if params.get("save_to_library"):
+                raise _invalid(
+                    "template_render_create : save_to_library "
+                    "seulement avec library_kind")
+            from yourcut.mcp.external_engines import (
+                detect, refusal_message)
+            texts = {t["name"]: t["value"]
+                     for t in params.get("texts") or []}
+            if set(texts) - {"title", "subtitle"} \
+                    or not str(texts.get("title") or "").strip() \
+                    or len(texts.get("title") or "") > 60 \
+                    or len(texts.get("subtitle") or "") > 80:
+                raise _invalid(
+                    "template_render_create Blender : textes "
+                    "title (requis, 60 max) et subtitle "
+                    "(optionnel, 80 max) seulement")
+            if not detect(343)["promotable"]:
+                raise CanonicalToolError(
+                    "engine_unavailable", refusal_message(343))
+            assets["template"] = (None, "", bundle)
+        else:
+            if params.get("save_to_library"):
+                raise _invalid(
+                    "template_render_create : save_to_library "
+                    "seulement avec library_kind")
+            template = _template_doc(params["template_id"])
+            _template_texts(template, params.get("texts") or [])
+            if params["format"] not in (template.get("formats")
+                                        or {}):
+                raise _invalid(
+                    "template_render_create : format absent "
+                    "du template")
+            assets["template"] = (template, "", bundle)
     elif name == "interchange_import":
         path = _confined_root_file(root, params["file"])
         parsed = _parse_interchange(
@@ -2637,7 +3587,8 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
             raise _invalid("preset_create : width et height vont "
                            "ensemble")
         from yourcut.mcp.jobs_render import (
-            preset_codec_combo_error, preset_encoding_error)
+            preset_codec_combo_error, preset_encoding_error,
+            preset_hdr_error)
         _base = get_preset(params["base_preset_id"])
         _combo = preset_codec_combo_error(
             params.get("container") or _base.container,
@@ -2654,6 +3605,25 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
             else _base.video_bitrate_mbps)
         if _encoding:
             raise _invalid(f"preset_create : {_encoding}")
+        _hdr = preset_hdr_error(
+            params.get("container") or _base.container,
+            params.get("video_codec") or _base.video_codec,
+            params.get("hdr_mode") or "off",
+            params.get("max_cll_nits") or 1000,
+            params.get("max_fall_nits") or 400)
+        if _hdr:
+            raise _invalid(f"preset_create : {_hdr}")
+        # Lot wave47 (862/863) : fréquence audio bornée par codec,
+        # refusée avant approbation si non rendable.
+        from yourcut.mcp.encoding_engines import (
+            audio_sample_rate_error)
+        _rate = audio_sample_rate_error(
+            params.get("audio_codec") or _base.audio_codec,
+            params.get("audio_sample_rate_hz")
+            if params.get("audio_sample_rate_hz") is not None
+            else _base.audio_sample_rate_hz)
+        if _rate:
+            raise _invalid(f"preset_create : {_rate}")
         existing = _load_user_presets(root)
         if any(p.get("id") == params["preset_id"] for p in existing):
             raise CanonicalToolError(
@@ -2674,7 +3644,47 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
                 f"{params['preset_id']} (le catalogue fermé est "
                 "insupprimable).")
     elif name == "publish_metadata_generate":
-        pass  # projet/révision déjà contrôlés ; gabarit pur ensuite
+        if params.get("ai_operation"):
+            # Lots 33/43 : validation complète avant demande
+            # (assets confinés/hash, moteurs locaux sondés) ;
+            # choix dérivés figés (ai_frozen/separate_frozen).
+            # Lot 43 : refus moteur séparé émis ici, avant toute
+            # demande d'approbation.
+            from yourcut.mcp.moteur_separe_lot43 import (
+                OPERATIONS as _SEPARATE_OPS)
+            if params["ai_operation"] in _SEPARATE_OPS:
+                from yourcut.mcp.moteur_separe_lot43 import (
+                    SeparateEngineError,
+                    validate_operation as _validate_separate)
+                try:
+                    assets.update(_validate_separate(
+                        params, doc,
+                        lambda aid, kinds: _resolve_asset(
+                            bundle, doc, aid, kinds),
+                        _probe))
+                except SeparateEngineError as exc:
+                    raise CanonicalToolError(
+                        exc.code, exc.message_fr) from exc
+                return bundle, doc, assets
+            from yourcut.mcp.ai_local_lot33 import (
+                AiLocalError, validate_operation)
+            try:
+                assets.update(validate_operation(
+                    params, doc,
+                    lambda aid, kinds: _resolve_asset(
+                        bundle, doc, aid, kinds),
+                    _probe))
+            except AiLocalError as exc:
+                raise CanonicalToolError(
+                    exc.code, exc.message_fr) from exc
+            if "many" in assets:
+                assets["probes"] = {
+                    aid: _probe(entry[2])
+                    for aid, entry in assets["many"].items()}
+                assets["durations"] = {
+                    aid: (info.duration_s or 0.0)
+                    for aid, info in assets["probes"].items()}
+        # sinon : projet/révision déjà contrôlés, gabarit pur
     elif name == "publish_create":
         if params.get("mode") != "package_local" \
                 or params.get("delivery") != "manual_upload":
@@ -2689,6 +3699,23 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
                               for h in params.get("hashtags") or []]
         if any(not h for h in params["hashtags"]):
             raise _invalid("publish_create.hashtags : vide refusé")
+        # Lot36 (894-900/920) : défauts par plateforme + pré-vol.
+        from yourcut.mcp.publish_tools import (
+            PLATFORM_PRESETS, PublishToolError,
+            check_package_limits, package_platform_limits)
+        _limits = package_platform_limits(params["platform"])
+        if _limits is None:
+            raise CanonicalToolError(
+                "platform_limits_unverified",
+                f"Plateforme {params['platform']!r} hors "
+                "catalogue paquet : refusé avant approbation.")
+        if not params.get("preset_id"):
+            params["preset_id"] = PLATFORM_PRESETS[
+                params["platform"]]
+        if not params.get("visibility"):
+            params["visibility"] = (
+                "private" if "private" in _limits["visibilities"]
+                else _limits["visibilities"][0])
         from yourcut.export.publish import PublishError, PublishRequest
         try:
             PublishRequest(
@@ -2706,6 +3733,49 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
         assets["video"] = _resolve_export_artifact(
             bundle, params["artifact_id"],
             ("mp4", "mov", "webm", "mkv"))
+        # Pré-vol limites sur l'artefact réel mesuré (920).
+        _vpath, _vfmt, _vhash, _vsize = assets["video"]
+        # Artefact réel sondé ; repli sidecar du rendu, sinon
+        # pré-vol métadonnées seul dit tel quel (compat artefacts
+        # anciens, hash déjà revérifié ci-dessus).
+        _dur = _width = _height = None
+        _probed = True
+        try:
+            _probe_report = _probe(_vpath)
+            _dur = _probe_report.duration_s
+            _width, _height = (_probe_report.width,
+                               _probe_report.height)
+        except CanonicalToolError:
+            _probed = False
+            try:
+                _sidecar = json.loads(
+                    (bundle / "exports"
+                     / f"{params['artifact_id']}.json").read_text(
+                        encoding="utf-8"))
+                _art = _sidecar.get("artifact") or {}
+                _dur = _art.get("duration_s")
+                _width, _height = _art.get("width"), _art.get(
+                    "height")
+            except (OSError, ValueError):
+                pass
+        try:
+            assets["preflight"] = check_package_limits(
+                params, duration_s=_dur,
+                file_size=_vsize, width=_width, height=_height)
+        except PublishToolError as exc:
+            raise CanonicalToolError(exc.code, exc.message_fr) \
+                from None
+        assets["preflight"]["artifact"] = {
+            "format": _vfmt,
+            "duration_s": round(_dur, 3)
+            if isinstance(_dur, (int, float)) else None,
+            "width": _width, "height": _height,
+            "file_size": _vsize, "probed": _probed}
+        if not _probed:
+            assets["preflight"]["warnings_fr"] = [
+                "Artefact non sondable par ffprobe : pré-vol "
+                "durée/ratio non mesurés (hash revérifié), "
+                "vérifier le fichier avant téléversement."]
         if params.get("thumbnail_artifact_id"):
             if params["thumbnail_artifact_id"] == params["artifact_id"]:
                 raise _invalid(
@@ -2735,6 +3805,22 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
             except BounceQaError as exc:
                 raise CanonicalToolError(
                     exc.code, exc.message_fr) from exc
+        if name == "audio_bounce_create" and params.get(
+                "source_kind") in ("music", "sfx"):
+            # Lot wave50-15 (602/603) : génération locale, aucun
+            # binaire SoundCraft requis ; combinaisons non
+            # supportées refusées avant approbation.
+            if params.get("format") != "wav" \
+                    or params.get("mode") != "mix" \
+                    or params.get("loudness_preset") \
+                    or params.get("normalize") \
+                    or params.get("start_s") is not None \
+                    or params.get("end_s") is not None:
+                raise _invalid(
+                    "audio_bounce_create source_kind=music|sfx : "
+                    "format=wav, mode=mix, sans loudness_preset/"
+                    "normalize/start_s/end_s seulement")
+            return bundle, doc, assets
         if _sc.find_binary() is None:
             raise CanonicalToolError(
                 "engine_unavailable",
@@ -2794,13 +3880,91 @@ def _check_write(name: str, root: Path, params: dict) -> tuple:
         except MulticamError as exc:
             raise CanonicalToolError(exc.code, exc.message) from exc
     elif name == "captions_generate":
-        _captions_provisioning(params.get("model") or "small")
         assets["source"] = _resolve_asset(
             bundle, doc, params["asset_id"], ("audio", "video"))
+        if params.get("script_asset_id"):
+            # 421 : script exact aligné par le moteur séparé.
+            assets["script"] = _resolve_asset(
+                bundle, doc, params["script_asset_id"],
+                ("captions", "texte", "text"))
+        if params.get("mode", "captions") == "captions":
+            # Moteur séparé absent = refus engine_unavailable
+            # avant tout probe média (421, non promouvable).
+            _captions_provisioning(
+                params.get("model") or "small",
+                params.get("task") or "captions_generate")
         if not _probe(assets["source"][2]).audio_codec:
             raise CanonicalToolError(
                 "media_unreadable", "Asset sans piste audio.")
+        if params.get("mode", "captions") == "captions":
+            pass
+        else:
+            # Lot wave50-15 (613/616/621/622) : aucun modèle
+            # requis, mots horodatés validés avant approbation.
+            from yourcut.mcp.ai_generate_ops import (
+                AiGenerateError, validate_words)
+            if params["mode"] != "auto_edit" \
+                    or params.get("words"):
+                try:
+                    validate_words(params.get("words"))
+                except AiGenerateError as exc:
+                    raise _invalid(str(exc)) from exc
+            for idx in params.get("remove_word_indexes") or []:
+                if idx >= len(params.get("words") or []):
+                    raise _invalid(
+                        "captions_generate : remove_word_indexes "
+                        "hors des mots fournis")
+            params.setdefault(
+                "track_id",
+                "A1" if assets["source"][0].get("kind") == "audio"
+                else "V1")
     elif name == "voice_synthesize":
+        if params.get("task", "synthesize") == "ai_dubbing":
+            # Wave42 608 : chaîne doublage absente, refus typé
+            # avant approbation (la TTS seule ne suffit pas).
+            from yourcut.mcp.wave42_engines import refusal_message
+            raise CanonicalToolError(
+                "engine_unavailable", refusal_message("ai_dubbing"))
+        if not params["text"].strip():
+            raise _invalid("voice_synthesize : texte vide")
+        if params.get("engine") == "local_formant":
+            from yourcut.mcp.ai_generate_ops import (
+                FLITE_VOICES, flite_available)
+            if params["voice_id"] not in FLITE_VOICES:
+                raise _invalid(
+                    "voice_synthesize local_formant : voice_id "
+                    "fermé kal/kal16/awb/rms/slt")
+            if params["language"].split("-")[0] != "en":
+                raise CanonicalToolError(
+                    "engine_unavailable",
+                    "Voix locale formant : anglais seulement "
+                    "(libflite) ; pour le français, provisionner "
+                    "Kokoro ff_siwis côté hôte. Aucun cloud.")
+            if not flite_available():
+                raise CanonicalToolError(
+                    "engine_unavailable",
+                    "libflite absent de ffmpeg sur cet appareil : "
+                    "provisionner Kokoro côté hôte, aucun cloud.")
+            return bundle, doc, assets
+        if params.get("engine") == "clone_authorized":
+            # 606 : jamais de consentement déclaré par l'IA.
+            if not params.get("reference_asset_id") \
+                    or not params.get("voice_profile_id"):
+                raise _invalid(
+                    "voice_synthesize clone_authorized : "
+                    "reference_asset_id et voice_profile_id "
+                    "requis")
+            assets["reference"] = _resolve_asset(
+                bundle, doc, params["reference_asset_id"],
+                ("audio",))
+            raise CanonicalToolError(
+                "engine_unavailable",
+                "Clonage vocal refusé honnêtement : il exige un "
+                "consentement signé v3 lié au hash de la "
+                "référence ET un runner Pocket, tous deux "
+                "provisionnés par l'hôte hors MCP (absents ici). "
+                "L'IA ne peut pas déclarer l'autorisation en "
+                "paramètre ; aucun audio produit.")
         _voice_provisioning()
         from yourcut.engines.voice.catalog import get_kokoro_voice
         try:
@@ -2850,7 +4014,14 @@ def _publish_artifact(bundle: Path, tool: str, params: dict,
         seed.encode("utf-8")).hexdigest()[:24]
     exports = bundle / "exports"
     exports.mkdir(parents=True, exist_ok=True)
-    final = exports / f"{artifact_id}.{fmt}"
+    # Wave42 : fmt=json entrerait en collision avec le sidecar
+    # <artifact_id>.json (le sidecar écrasait l'artefact, hash
+    # déclaré ne correspondant plus au fichier). Le fichier réel
+    # devient <artifact_id>.artifact.json, nommé par file_name au
+    # sidecar (convention déjà lue par _resolve_export_artifact).
+    file_name = (f"{artifact_id}.artifact.json" if fmt == "json"
+                 else f"{artifact_id}.{fmt}")
+    final = exports / file_name
     fd, tmp_name = tempfile.mkstemp(dir=exports, prefix=".tmp-")
     try:
         with os.fdopen(fd, "wb") as out, produced.open("rb") as src:
@@ -2862,9 +4033,17 @@ def _publish_artifact(bundle: Path, tool: str, params: dict,
     artifact = {"artifact_id": artifact_id, "kind": kind,
                 "format": fmt, "sha256": "sha256:" + digest,
                 "size_bytes": final.stat().st_size}
+    if fmt == "json":
+        artifact["file_name"] = file_name
     sidecar = {"tool": f"yourcut.{tool}", "params": params,
                "artifact": artifact, "measurements": measurements}
-    (exports / f"{artifact_id}.json").write_text(
+    if fmt == "json":
+        sidecar["file_name"] = file_name
+    # Convention unique vague50 : artefact JSON en
+    # {id}.artifact.json, sidecar toujours {id}.json (aucun
+    # écrasement, hash annoncé = fichier relu).
+    sidecar_name = f"{artifact_id}.json"
+    (exports / sidecar_name).write_text(
         json.dumps(sidecar, ensure_ascii=False, indent=2),
         encoding="utf-8")
     return artifact
@@ -2935,7 +4114,11 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
                         index=index, code=code, detail=detail,
                         started_ids=started_ids,
                         rollback=rollback)) from exc
-        return {"project_id": project_id, "jobs": jobs,
+        return {"project_id": project_id,
+                "project_ids": sorted({
+                    clean["project_id"]
+                    for clean, _p in prepared}),
+                "jobs": jobs,
                 "total": len(jobs),
                 "message_fr": "Lot de rendus démarré en jobs "
                               "persistants : suivre avec "
@@ -2967,18 +4150,47 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
             artifact_kind = "lut_applied"
         else:
             before = _sample_frame_stats(source_path, params["at_ms"])
-            reference = _sample_frame_stats(
-                assets["reference"][2], params["reference_at_ms"])
-            affine = []
-            for channel in range(3):
-                gain = (reference["std_rgb"][channel]
-                        / max(before["std_rgb"][channel], 1.0))
-                gain = min(4.0, max(0.25, gain))
-                offset = (reference["mean_rgb"][channel]
-                          - gain * before["mean_rgb"][channel]) / 255.0
-                strength = params["strength"]
-                affine.append((1.0 + (gain - 1.0) * strength,
-                               offset * strength))
+            if params.get("mode") == "auto":
+                # 654 : correction automatique sans référence.
+                from yourcut.mcp.ai_library_ops import (
+                    auto_color_affine)
+                affine, auto_info = auto_color_affine(
+                    before, params["strength"])
+                reference = None
+                reference_stats = []
+            else:
+                # 655 : correspondance des plans (moyenne des
+                # statistiques de tous les plans de référence).
+                ref_roles = [r for r in assets
+                             if r == "reference"
+                             or r.startswith("reference_")]
+                reference_stats = [
+                    _sample_frame_stats(
+                        assets[role][2],
+                        params["reference_at_ms"])
+                    for role in sorted(ref_roles)]
+                reference = {
+                    "mean_rgb": [round(sum(
+                        s["mean_rgb"][c] for s in reference_stats)
+                        / len(reference_stats), 3)
+                        for c in range(3)],
+                    "std_rgb": [round(sum(
+                        s["std_rgb"][c] for s in reference_stats)
+                        / len(reference_stats), 3)
+                        for c in range(3)],
+                    "shots": len(reference_stats)}
+                affine = []
+                for channel in range(3):
+                    gain = (reference["std_rgb"][channel]
+                            / max(before["std_rgb"][channel], 1.0))
+                    gain = min(4.0, max(0.25, gain))
+                    offset = (reference["mean_rgb"][channel]
+                              - gain * before["mean_rgb"][channel]
+                              ) / 255.0
+                    strength = params["strength"]
+                    affine.append((1.0 + (gain - 1.0) * strength,
+                                   offset * strength))
+                auto_info = {}
             cube_path = work / "match.cube"
             _write_affine_cube(cube_path, affine)
             produced = _apply_cube(
@@ -2986,17 +4198,29 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
                 bool(probe.audio_codec))
             after = _sample_frame_stats(produced, params["at_ms"])
             measurements = {
-                "method": "moyenne/écart-type par canal (affine, "
-                          "LUT .cube 17^3 générée)",
+                "mode": params.get("mode"),
+                "method": auto_info.get(
+                    "method",
+                    "moyenne/écart-type par canal (affine, "
+                    "LUT .cube 17^3 générée)"),
                 "strength": params["strength"],
                 "before": before, "reference": reference,
+                "reference_shots": reference_stats,
                 "after": after,
+                "neutral_spread_after": round(
+                    max(after["mean_rgb"]) - min(after["mean_rgb"]),
+                    3),
                 "affine_gain_offset": [
                     [round(a, 6), round(b, 6)] for a, b in affine],
-                "unverified": ["correspondance statistique globale, "
-                               "pas un étalonnage perceptuel ni "
-                               "par zone"]}
-            artifact_kind = "color_matched"
+                **{k: v for k, v in auto_info.items()
+                   if k not in ("method", "unverified")},
+                "unverified": auto_info.get(
+                    "unverified",
+                    ["correspondance statistique globale, "
+                     "pas un étalonnage perceptuel ni par zone"])}
+            artifact_kind = ("color_auto_corrected"
+                             if params.get("mode") == "auto"
+                             else "color_matched")
         fmt = "mp4" if kind == "video" else "png"
         artifact = _publish_artifact(
             bundle, short, params, produced, artifact_kind, fmt,
@@ -3004,10 +4228,188 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
         return {"project_id": project_id, "artifact": artifact,
                 "measurements": measurements, "params": params}
 
+    if short == "template_render_create" and str(
+            params.get("template_id") or "").startswith("blender-"):
+        # 343 : séquence PNG alpha Blender (processus séparé,
+        # template allowlisté) publiée en zip dans le bundle.
+        # _check_write a déjà refusé si Blender est absent.
+        from yourcut.engines.blender.engine import (
+            BlenderEngine, BlenderError)
+        from yourcut.engines.blender.types import BlenderJob
+        jobs_root = root / ".yourcut-mcp" / "engine-jobs" / "blender"
+        jobs_root.mkdir(parents=True, exist_ok=True)
+        texts = {t["name"]: t["value"]
+                 for t in params.get("texts") or []}
+        resolution = {"landscape_16_9": "720p",
+                      "portrait_9_16": "vertical-1080x1920",
+                      "square_1_1": "square-1080"}[params["format"]]
+        engine_template = params["template_id"].removeprefix(
+            "blender-")
+        try:
+            result = BlenderEngine(jobs_root).run(BlenderJob(
+                template_id=engine_template,
+                title=texts["title"].strip(),
+                subtitle=(texts.get("subtitle") or "").strip(),
+                output_name="frames",
+                resolution_id=resolution, frames=48, fps=30))
+        except (BlenderError, ValueError) as exc:
+            raise CanonicalToolError(
+                "engine_failed",
+                f"Animation 3D Blender échouée : {exc}") from exc
+        work = Path(tempfile.mkdtemp(dir=jobs_root, prefix="out-"))
+        produced = work / "blender-frames.zip"
+        with zipfile.ZipFile(produced, "w",
+                             zipfile.ZIP_DEFLATED) as archive:
+            for frame in result.frame_files:
+                archive.write(frame, Path(frame).name)
+        measurements = {
+            "matrix_id": 343, "engine": "blender",
+            "blender_version": result.blender_version,
+            "template_id": result.template_id,
+            "frames": result.frames, "width": result.width,
+            "height": result.height,
+            "alpha_min": result.alpha_min,
+            "alpha_max": result.alpha_max,
+            "duration_ms": result.duration_ms}
+        artifact = _publish_artifact(
+            bundle, short, params, produced, "animation_3d",
+            "zip", measurements)
+        return {"project_id": project_id, "artifact": artifact,
+                "measurements": measurements, "params": params}
+
     if short == "template_render_create":
         jobs_root = root / ".yourcut-mcp" / "engine-jobs"
         jobs_root.mkdir(parents=True, exist_ok=True)
         work = Path(tempfile.mkdtemp(dir=jobs_root, prefix="tpl-"))
+        if params.get("library_kind"):
+            # Lot wave50-34 : bibliothèque locale procédurale.
+            from yourcut.mcp.ai_library_ops import (
+                AiLibraryError, composition_plan_operations,
+                render_library_item, saved_entry)
+            kind_lib = params["library_kind"]
+            item_id = params["library_item_id"]
+            saved = saved_entry(_doc, kind_lib, item_id)
+            width = params.get("width") or 640
+            height = params.get("height") or (
+                round(width * 9 / 16)
+                if params["format"] == "landscape_16_9" else
+                round(width * 16 / 9)
+                if params["format"] == "portrait_9_16" else width)
+            asset_path = None
+            if "library_asset" in assets:
+                asset_path = assets["library_asset"][2]
+                if assets["library_asset"][0].get("kind") == "video":
+                    # Première frame extraite localement.
+                    frame = work / "asset-frame.png"
+                    from yourcut.engines._proc import (
+                        ProcError, run_bounded)
+                    try:
+                        run_bounded(
+                            ["ffmpeg", "-hide_banner", "-nostdin",
+                             "-y", "-protocol_whitelist", "file",
+                             "-i", str(asset_path),
+                             "-frames:v", "1", str(frame)],
+                            timeout_s=120)
+                    except (OSError, ProcError) as exc:
+                        raise CanonicalToolError(
+                            "engine_failed",
+                            f"Frame asset illisible : {exc}") from exc
+                    asset_path = frame
+            produced = work / "library.png"
+            try:
+                rendered = render_library_item(
+                    kind_lib, item_id, produced, width=width,
+                    height=height, seed=params["seed"],
+                    primary=params["primary_color"],
+                    secondary=params["secondary_color"],
+                    text=params.get("text") or "",
+                    asset_path=asset_path,
+                    placement=params["placement"],
+                    opacity=params["opacity"],
+                    composition_elements=params.get(
+                        "composition_elements"),
+                    saved=saved)
+            except AiLibraryError as exc:
+                raise CanonicalToolError(exc.code, str(exc)) from exc
+            measurements = rendered["measurements"]
+            artifact = _publish_artifact(
+                bundle, short, params, produced,
+                f"library_{kind_lib}", "png", measurements)
+            artifacts = [artifact]
+            for file_name, content in (
+                    rendered["extra_files"] or {}).items():
+                extra_path = work / file_name
+                extra_path.write_text(content, encoding="utf-8")
+                # .json entrerait en collision avec le sidecar
+                # <artifact_id>.json de _publish_artifact.
+                fmt = ("rig.json" if file_name.endswith(".json")
+                       else file_name.rsplit(".", 1)[-1])
+                artifacts.append(_publish_artifact(
+                    bundle, short, params, extra_path,
+                    f"library_{kind_lib}_extra", fmt, measurements))
+            result = {"project_id": project_id, "artifact": artifact,
+                      "artifacts": artifacts,
+                      "measurements": measurements,
+                      "params": params}
+            elements = params.get("composition_elements") or (
+                (saved or {}).get("elements") if saved else [])
+            if kind_lib == "compositions":
+                result["plan_operations"] = \
+                    composition_plan_operations(
+                        elements, tag="libcomp")
+                result["note_fr"] = (
+                    "Composition rendue en PNG ; insertion timeline "
+                    "via plan_operations -> yourcut.plan_preview + "
+                    "approbation humaine (rien appliqué ici).")
+            if params.get("save_to_library"):
+                # Persistance bundle (révision +1) relue par
+                # template_list library_kind + project_id.
+                entry_id = "user-" + hashlib.sha256(json.dumps(
+                    {"kind": kind_lib, "item": item_id,
+                     "name": params["library_name"],
+                     "asset": params.get("asset_id"),
+                     "elements": elements,
+                     "text": params.get("text")},
+                    sort_keys=True).encode()).hexdigest()[:16]
+                new_doc = copy.deepcopy(_doc)
+                library = new_doc.get("library")
+                if not isinstance(library, dict):
+                    library = {}
+                    new_doc["library"] = library
+                entries = library.get(kind_lib)
+                if not isinstance(entries, list):
+                    entries = []
+                    library[kind_lib] = entries
+                entry = {"id": entry_id,
+                         "name_fr": params["library_name"],
+                         "base_item_id": item_id,
+                         "asset_id": params.get("asset_id"),
+                         "text": params.get("text") or "",
+                         "elements": elements,
+                         "placement": params["placement"],
+                         "opacity": params["opacity"],
+                         "artifact_id": artifact["artifact_id"]}
+                entries[:] = [e for e in entries
+                              if not (isinstance(e, dict)
+                                      and e.get("id") == entry_id)]
+                entries.append(entry)
+                from yourcut.core.bundle import (
+                    BundleError, save_bundle)
+                try:
+                    written = save_bundle(bundle, new_doc)
+                except BundleError as exc:
+                    raise CanonicalToolError(
+                        "library_save_failed",
+                        f"Sauvegarde bibliothèque refusée : {exc}"
+                    ) from exc
+                result["saved_library_entry"] = entry
+                result["revision"] = written.get("revision")
+                result["note_fr"] = (
+                    "Entrée persistée dans le bundle : relue par "
+                    "template_list library_kind="
+                    f"{kind_lib} project_id={project_id} ; "
+                    "révision projet +1.")
+            return result
         template = assets["template"][0]
         values = _template_texts(template, params.get("texts") or [])
         produced = work / "template.png"
@@ -3022,6 +4424,9 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
 
     if short == "interchange_import":
         parsed = assets["interchange"][0]
+        if params.get("conform"):
+            parsed = {**parsed,
+                      "conform": _conform_report(_doc, parsed)}
         jobs_root = root / ".yourcut-mcp" / "engine-jobs"
         jobs_root.mkdir(parents=True, exist_ok=True)
         work = Path(tempfile.mkdtemp(dir=jobs_root, prefix="ix-"))
@@ -3040,12 +4445,14 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
                      "duration_ms": parsed["duration_ms"],
                      "source_format": parsed["source_format"]})
         result = {"project_id": project_id, "artifact": artifact,
+                  "source_format": parsed["source_format"],
                   "timeline": parsed["timeline"],
                   "captions": parsed["captions"],
                   "losses": list(parsed["losses"]),
                   "clip_count": parsed["clip_count"],
                   "duration_ms": parsed["duration_ms"],
                   "applied_to_project_timeline": False,
+                  "conform": parsed.get("conform"),
                   "note_fr": parsed["note_fr"], "params": params}
         if applied is not None:
             result.update(applied)
@@ -3091,7 +4498,9 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
         for key in ("width", "height", "video_bitrate_mbps",
                     "audio_bitrate_kbps", "loudness_lufs",
                     "true_peak_dbtp", "container", "video_codec",
-                    "audio_codec", "bitrate_mode", "passes"):
+                    "audio_codec", "bitrate_mode", "passes",
+                    "hdr_mode", "max_cll_nits", "max_fall_nits",
+                    "audio_sample_rate_hz"):
             if params.get(key) is not None:
                 entry[key] = params[key]
         if entry.get("width"):
@@ -3136,6 +4545,44 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
                 "deleted_preset_id": params["preset_id"],
                 "params": params}
 
+    if short == "publish_metadata_generate" \
+            and params.get("ai_operation"):
+        # Lots 33/43 locaux déterministes (aucun nouvel outil,
+        # aucun cloud/LLM, aucune publication) : artefacts
+        # bundle via _publish_artifact.
+        from yourcut.mcp.moteur_separe_lot43 import (
+            OPERATIONS as _SEPARATE_OPS)
+        jobs_root = root / ".yourcut-mcp" / "engine-jobs"
+        jobs_root.mkdir(parents=True, exist_ok=True)
+        publish = lambda produced, kind, fmt, measurements: \
+            _publish_artifact(bundle, short, params, produced,
+                              kind, fmt, measurements)
+        if params["ai_operation"] in _SEPARATE_OPS:
+            from yourcut.mcp.moteur_separe_lot43 import (
+                SeparateEngineError,
+                execute_operation as _execute_separate)
+            work = Path(tempfile.mkdtemp(dir=jobs_root,
+                                         prefix="sep43-"))
+            try:
+                outcome = _execute_separate(
+                    params, bundle, _doc, assets, work, publish)
+            except SeparateEngineError as exc:
+                raise CanonicalToolError(
+                    exc.code, exc.message_fr) from exc
+            return {"project_id": project_id, **outcome,
+                    "params": params}
+        from yourcut.mcp.ai_local_lot33 import (
+            AiLocalError, execute_operation)
+        work = Path(tempfile.mkdtemp(dir=jobs_root, prefix="ai33-"))
+        try:
+            outcome = execute_operation(
+                params, bundle, _doc, assets, work, publish)
+        except AiLocalError as exc:
+            raise CanonicalToolError(exc.code,
+                                     exc.message_fr) from exc
+        return {"project_id": project_id, **outcome,
+                "params": params}
+
     if short == "publish_metadata_generate":
         metadata = _metadata_build(_doc, params)
         jobs_root = root / ".yourcut-mcp" / "engine-jobs"
@@ -3151,41 +4598,154 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
         return {"project_id": project_id, "artifact": artifact,
                 "metadata": metadata, "params": params}
 
+    if short == "captions_generate" and params.get(
+            "mode", "captions") != "captions":
+        # Lot wave50-15 (613/616/621/622) : artefact JSON plan/
+        # rapport, rien appliqué à la timeline.
+        from yourcut.mcp.ai_generate_ops import (
+            AiGenerateError, build_edit_plan, detect_hesitations,
+            detect_repetitions, validate_words)
+        mode = params["mode"]
+        duration_ms = int(round(
+            _probe(assets["source"][2]).duration_s * 1000))
+        words = validate_words(params["words"]) \
+            if params.get("words") else []
+        hesitations = detect_hesitations(
+            words, pause_threshold_ms=params["pause_threshold_ms"]) \
+            if words else []
+        repetitions = detect_repetitions(words) if words else []
+        result = {"schema": "yourcut.ai-edit/1", "mode": mode,
+                  "asset_id": params["asset_id"],
+                  "duration_ms": duration_ms}
+        if mode in ("hesitations", "repetitions"):
+            result["hesitations"] = hesitations
+            result["repetitions"] = repetitions
+            result["count"] = len(
+                hesitations if mode == "hesitations"
+                else repetitions)
+        else:
+            cuts = []
+            if mode == "auto_edit":
+                from yourcut.engines.silences import (
+                    SilenceJob, SilenceParams, SilencesEngine,
+                    SilencesError)
+                try:
+                    report = SilencesEngine(
+                        bundle, {params["asset_id"]:
+                                 assets["source"][1]}).run(
+                        SilenceJob(params["asset_id"],
+                                   SilenceParams(
+                                       noise_db=params["noise_db"],
+                                       min_silence_s=params[
+                                           "min_silence_s"])))
+                except SilencesError as exc:
+                    raise CanonicalToolError(
+                        "engine_failed",
+                        f"Détection silences échouée : {exc}"
+                    ) from exc
+                cuts += [(int(p.start_s * 1000),
+                          int(p.end_s * 1000))
+                         for p in report.proposals]
+                result["silence_proposals"] = [
+                    p.to_dict() for p in report.proposals]
+            remove_idx = set(params.get("remove_word_indexes")
+                             or [])
+            if params.get("remove_hesitations"):
+                remove_idx |= {h["word_index"]
+                               for h in hesitations
+                               if h["kind"] == "filler"}
+                cuts += [(h["start_ms"], h["end_ms"])
+                         for h in hesitations
+                         if h["kind"] == "pause"]
+            if params.get("remove_repetitions"):
+                for rep_ in repetitions:
+                    remove_idx |= set(rep_["cut_word_indexes"])
+            cuts += [(words[i]["start_ms"], words[i]["end_ms"])
+                     for i in sorted(remove_idx)]
+            try:
+                plan = build_edit_plan(
+                    asset_id=params["asset_id"],
+                    track_id=params["track_id"],
+                    duration_ms=duration_ms, cuts=cuts,
+                    words=words, tag=mode)
+            except AiGenerateError as exc:
+                raise CanonicalToolError(
+                    exc.code, exc.message_fr) from exc
+            result.update(plan)
+            result["hesitations"] = hesitations
+            result["repetitions"] = repetitions
+            result["removed_word_indexes"] = sorted(remove_idx)
+        jobs_root = root / ".yourcut-mcp" / "engine-jobs"
+        jobs_root.mkdir(parents=True, exist_ok=True)
+        work = Path(tempfile.mkdtemp(dir=jobs_root,
+                                     prefix="ai-edit-"))
+        produced = work / "ai-edit.json"
+        produced.write_text(json.dumps(
+            result, ensure_ascii=False, indent=2),
+            encoding="utf-8")
+        # Format distinct du sidecar <id>.json (sinon écrasement).
+        artifact = _publish_artifact(
+            bundle, short, params, produced, f"ai_{mode}",
+            "edit.json",
+            {"mode": mode,
+             "duration_after_ms": result.get(
+                 "duration_after_ms")})
+        return {"project_id": project_id, "artifact": artifact,
+                **result, "params": params}
+
     if short == "captions_generate":
+        task = params.get("task") or "captions_generate"
         python_bin, model_dir = _captions_provisioning(
-            params["model"])
+            params["model"], task)
         from yourcut.engines.captions import (
             CaptionsEngine, CaptionsError, TranscribeJob)
         jobs_root = root / ".yourcut-mcp" / "engine-jobs" / "captions"
         jobs_root.mkdir(parents=True, exist_ok=True)
+        registry = {params["asset_id"]: assets["source"][1]}
+        if params.get("script_asset_id"):
+            registry[params["script_asset_id"]] = \
+                assets["script"][1]
         engine = CaptionsEngine(
-            bundle, jobs_root,
-            {params["asset_id"]: assets["source"][1]},
+            bundle, jobs_root, registry,
             python_bin=python_bin, model_dir=model_dir)
         try:
             result = engine.transcribe(TranscribeJob(
                 asset_id=params["asset_id"],
                 language=params["language"], model=params["model"],
                 width=params["width"], height=params["height"],
-                fps=params["fps"]))
+                fps=params["fps"],
+                script_asset_id=params.get("script_asset_id")))
         except CaptionsError as exc:
             raise CanonicalToolError(
                 "engine_failed",
                 f"Transcription échouée : {exc}") from exc
         captions = [c.to_dict() for c in result.captions]
+        from yourcut.mcp.wave42_engines import task_info
+        matrice_id = task_info(task)["matrice_id"]
+        transcript = " ".join(
+            str(c.get("text") or "").strip()
+            for c in captions).strip()
         work = Path(tempfile.mkdtemp(dir=jobs_root, prefix="out-"))
         produced = work / "captions.json"
         produced.write_text(json.dumps(
             {"schema": "yourcut.captions.v1",
+             "task": task, "matrice_id": matrice_id,
              "asset_id": params["asset_id"],
+             "script_asset_id": params.get("script_asset_id"),
+             "text_synced_to_voice": bool(
+                 params.get("script_asset_id")),
              "language": params["language"],
              "model": params["model"], "captions": captions,
+             "transcript": transcript,
              "qa": result.qa, "unverified": result.unverified},
             ensure_ascii=False, indent=2), encoding="utf-8")
         artifact = _publish_artifact(
             bundle, short, params, produced, "captions", "json",
-            {"caption_count": len(captions)})
+            {"caption_count": len(captions), "task": task,
+             "matrice_id": matrice_id})
         return {"project_id": project_id, "artifact": artifact,
+                "task": task, "matrice_id": matrice_id,
+                "transcript": transcript,
                 "caption_count": len(captions),
                 "captions": captions[:200],
                 "captions_truncated": len(captions) > 200,
@@ -3194,6 +4754,42 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
                            "application à la timeline via plan "
                            "approuvé (captions_update).",
                 "params": params}
+
+    if short == "voice_synthesize" and params.get(
+            "engine") == "local_formant":
+        # Lot wave50-15 (604/605) : voix/narration locale flite.
+        from yourcut.mcp.ai_generate_ops import (
+            AiGenerateError, synthesize_voice_local)
+        jobs_root = root / ".yourcut-mcp" / "engine-jobs" / "voice"
+        jobs_root.mkdir(parents=True, exist_ok=True)
+        work = Path(tempfile.mkdtemp(dir=jobs_root,
+                                     prefix="flite-"))
+        produced = work / "voice.wav"
+        try:
+            measurements = synthesize_voice_local(
+                produced, text=params["text"],
+                voice=params["voice_id"], speed=params["speed"])
+        except AiGenerateError as exc:
+            raise CanonicalToolError(
+                exc.code, exc.message_fr) from exc
+        measurements.update({
+            "purpose": params.get("purpose", "voice"),
+            "language": params["language"],
+            "character_count": len(params["text"]),
+            "segments": [
+                {"index": i, "text": seg.strip()}
+                for i, seg in enumerate(
+                    re.split(r"(?<=[.!?])\s+", params["text"]))
+                if seg.strip()],
+            "unverified": ["qualité/intelligibilité non écoutée "
+                           "par un humain",
+                           "voix formant anglaise, pas Kokoro"]})
+        artifact = _publish_artifact(
+            bundle, short, params, produced,
+            "narration" if params.get("purpose") == "narration"
+            else "voice", "wav", measurements)
+        return {"project_id": project_id, "artifact": artifact,
+                "measurements": measurements, "params": params}
 
     if short == "voice_synthesize":
         python_bin, model_dir = _voice_provisioning()
@@ -3266,6 +4862,12 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
             "video_file": f"video.{video_fmt}",
             "file_sha256": file_hash, "file_size": file_size,
             "plan_hash": plan_hash, "prepared_at": prepared_at,
+            # Lot36 (920) : pré-vol limites figé dans le paquet.
+            "preflight": assets.get("preflight"),
+            "limits_note_fr": "Bornes prudentes paquet local, "
+                              "acceptation plateforme non "
+                              "promise ; revérifier la doc "
+                              "officielle avant envoi.",
         }
         journal = Journal(bundle / "history" / "journal.jsonl")
         try:
@@ -3322,6 +4924,9 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
             archive.writestr(_entry("manifest.json"), json.dumps({
                 "schema": "yourcut.publish-package-manifest/v1",
                 "plan_hash": plan_hash, "published": False,
+                "platform": params["platform"],
+                "preflight_ok": bool(
+                    (assets.get("preflight") or {}).get("ok")),
                 "files": {
                     f"video.{video_fmt}": file_hash,
                     **({f"thumbnail.{assets['thumbnail'][1]}":
@@ -3361,6 +4966,7 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
                 "artifact": artifact, "plan_hash": plan_hash,
                 "source_artifact_id": params["artifact_id"],
                 "file_sha256": file_hash, "metadata": metadata,
+                "preflight": assets.get("preflight"),
                 "connector": {"status": "unavailable",
                               "code": "connector_unavailable"},
                 "next_step_fr": "Rien n'a été publié : téléverser "
@@ -3369,6 +4975,48 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
                                 "plateforme, puis vérifier la "
                                 "visibilité.",
                 "params": params}
+
+    if short == "thumbnail_generate" \
+            and params.get("camera_effect", "none") != "none":
+        # Lot wave50-34 : effets caméra 670/671/675/676/689/696/
+        # 697/698/700, rendu ffmpeg réel publié dans le bundle.
+        from yourcut.mcp.ai_library_ops import (
+            AiLibraryError, render_camera_effect)
+        fmt = params["format"]
+        source = assets["source"][2]
+        probe = _probe(source)
+        jobs_root = root / ".yourcut-mcp" / "engine-jobs"
+        jobs_root.mkdir(parents=True, exist_ok=True)
+        work = Path(tempfile.mkdtemp(dir=jobs_root, prefix="cam-"))
+        try:
+            produced = work / f"camera.{'jpg' if fmt == 'jpeg' else fmt}"
+            try:
+                measurements = render_camera_effect(
+                    source, produced,
+                    effect=params["camera_effect"], fmt=fmt,
+                    at_ms=params["at_ms"], width=params["width"],
+                    duration_ms=params["duration_ms"],
+                    fps=params["fps"], source_w=probe.width,
+                    source_h=probe.height,
+                    source_duration_s=probe.duration_s,
+                    params=params,
+                    mask_path=(assets["mask"][2]
+                               if "mask" in assets else None),
+                    work=work)
+            except AiLibraryError as exc:
+                raise CanonicalToolError(exc.code, str(exc)) from exc
+            artifact = _publish_artifact(
+                bundle, short, params, produced,
+                f"camera_{params['camera_effect']}",
+                "jpg" if fmt == "jpeg" else fmt, measurements)
+            artifact["format"] = fmt
+            return {"project_id": project_id, "artifact": artifact,
+                    "measurements": measurements,
+                    "at_s": params["at_ms"] / 1000.0,
+                    "clamped": False, "source": "asset",
+                    "params": params}
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
 
     if short == "thumbnail_generate" \
             and params.get("format", "png") in ("jpeg", "gif"):
@@ -3463,6 +5111,40 @@ def execute_write(name: str, root: str | Path, params: Mapping[str, Any],
             return execute_toggle(root, params)
         except ProxyError as exc:
             raise CanonicalToolError(exc.code, exc.message_fr) from exc
+
+    # Lot wave50-15 (602/603) : musique/bruitages locaux.
+    if short == "audio_bounce_create" and params.get(
+            "source_kind") in ("music", "sfx"):
+        from yourcut.mcp.ai_generate_ops import (
+            synthesize_music, synthesize_sfx)
+        jobs_root = root / ".yourcut-mcp" / "engine-jobs"
+        jobs_root.mkdir(parents=True, exist_ok=True)
+        work = Path(tempfile.mkdtemp(dir=jobs_root,
+                                     prefix="ai-audio-"))
+        produced = work / f"{params['source_kind']}.wav"
+        if params["source_kind"] == "music":
+            measurements = synthesize_music(
+                produced, style=params["music_style"],
+                duration_s=params["duration_s"],
+                bpm=params["bpm"], seed=params["seed"])
+            kind = "generated_music"
+        else:
+            measurements = synthesize_sfx(
+                produced, sfx_type=params["sfx_type"],
+                duration_s=params["duration_s"],
+                seed=params["seed"])
+            kind = "generated_sfx"
+        artifact = _publish_artifact(
+            bundle, short, params, produced, kind, "wav",
+            measurements)
+        return {"project_id": project_id, "artifact": artifact,
+                "artifacts": [artifact],
+                "measurements": measurements,
+                "message_fr": "Audio généré localement publié "
+                              "dans le bundle (exports/) : "
+                              "poser sur la timeline via "
+                              "asset_import/plan approuvé.",
+                "params": params}
 
     # SoundCraft DAW : session/édition pro/bounce (2026-12-23).
     if short in ("audio_session_create", "audio_session_update",
@@ -4347,18 +6029,39 @@ def _parse_interchange(path: Path, fmt: str, fps: int) -> dict:
         raise CanonicalToolError(
             "interchange_invalid",
             "Fichier d'échange au-delà du plafond 16 Mio.")
-    # Sniff binaire AVANT tout décodage : un AAF/OMF (conteneur CFB)
-    # valide ne doit pas être confondu avec un texte corrompu. Refus
-    # typé honnête : format reconnu, import non branché, aucun clip
-    # importé (pont craft-aaf = chantier séparé).
-    if raw[:8] == bytes.fromhex("d0cf11e0a1b11ae1") \
-            or (isinstance(fmt, str) and fmt.lower() in ("aaf", "omf")) \
-            or path.suffix.lower() in (".aaf", ".omf"):
+    # AAF (id 53) : conteneur CFB parsé par core.aaf_import (borné,
+    # stdlib) avant tout décodage texte. OMF reste refusé typé.
+    suffix = path.suffix.lower()
+    if (isinstance(fmt, str) and fmt.lower() == "omf") \
+            or suffix in (".omf", ".omfi"):
         raise CanonicalToolError(
             "interchange_binary_unsupported",
-            "Fichier AAF/OMF binaire (conteneur CFB) reconnu mais "
+            "Fichier OMF binaire (conteneur CFB) reconnu mais "
             "import non branché : aucun clip importé. Alternatives "
-            "prouvées : OTIO, EDL, FCPXML.")
+            "prouvées : AAF, OTIO, EDL, FCPXML.")
+    if raw[:8] == bytes.fromhex("d0cf11e0a1b11ae1") \
+            or (isinstance(fmt, str) and fmt.lower() == "aaf") \
+            or suffix == ".aaf":
+        from yourcut.core.aaf_import import AafImportError, parse_aaf
+        try:
+            parsed = parse_aaf(raw)
+        except AafImportError as exc:
+            raise CanonicalToolError(
+                "interchange_invalid", str(exc)) from None
+        return {"schema": "yourcut.interchange-import.v1",
+                "source_format": "aaf",
+                "timeline": {"name": parsed["name"],
+                             "tracks": parsed["tracks"]},
+                "captions": [], "losses": parsed["losses"],
+                "clip_count": parsed["clip_count"],
+                "duration_ms": parsed["duration_ms"],
+                "mob_count": parsed["mob_count"],
+                "applied_to_project_timeline": False,
+                "note_fr": "Timeline AAF normalisée en artefact "
+                           "seulement : médias référencés par nom "
+                           "de locator, aucun clip appliqué au "
+                           "projet (apply=true pour relinker sur "
+                           "les assets existants)."}
     try:
         text = raw.decode("utf-8", errors="strict")
     except UnicodeDecodeError as exc:
@@ -4432,7 +6135,10 @@ def _slug_tag(value: str) -> str:
 
 
 _PLATFORM_TITLE_MAX = {"youtube": 100, "tiktok": 2200,
-                       "instagram": 2200, "x": 280, "facebook": 255}
+                       "instagram": 2200, "instagram_reels": 2200,
+                       "x": 280, "facebook": 255,
+                       "facebook_reels": 255, "linkedin": 200,
+                       "vimeo": 128, "twitch": 140, "other": 200}
 
 
 def _metadata_build(doc: dict, params: dict) -> dict:
@@ -4519,32 +6225,25 @@ def _metadata_build(doc: dict, params: dict) -> dict:
                        "publish_create (paquet local, aucun envoi)."}
 
 
-def _captions_provisioning(model: str = "small") -> tuple:
+def _captions_provisioning(model: str = "small",
+                           task: str = "captions_generate") -> tuple:
     """Provisionnement hôte obligatoire (L9) : venv + model_dir +
     snapshot du modèle demandé présents, sinon refus
     engine_unavailable nommant le modèle, avant approbation.
-    Rien n'est téléchargé."""
+    Rien n'est téléchargé. Wave42 : le refus porte l'ID MATRICE
+    de la tâche (557/559/569/570) et ``non_promotable``."""
     python_bin = os.environ.get("YOURCUT_CAPTIONS_PYTHON")
     model_dir = os.environ.get("YOURCUT_CAPTIONS_MODEL_DIR")
+    from yourcut.mcp.wave42_engines import refusal_message
     if not python_bin or not Path(python_bin).is_file() \
             or not model_dir or not Path(model_dir).is_dir():
         raise CanonicalToolError(
-            "engine_unavailable",
-            "captions_generate non provisionné côté serveur local "
-            "(YOURCUT_CAPTIONS_PYTHON : python du venv "
-            "faster-whisper de l'hôte, et "
-            "YOURCUT_CAPTIONS_MODEL_DIR : dossier de poids "
-            "locaux, tous deux obligatoires). Rien n'est "
-            "téléchargé, aucune approbation demandée.")
+            "engine_unavailable", refusal_message(task, model))
     from yourcut.engines.captions.engine import (
         whisper_snapshot_present)
     if not whisper_snapshot_present(model_dir, model):
         raise CanonicalToolError(
-            "engine_unavailable",
-            f"Modèle Whisper {model!r} non provisionné "
-            "localement (snapshot absent de "
-            "YOURCUT_CAPTIONS_MODEL_DIR) : refus avant "
-            "approbation, rien n'est téléchargé.")
+            "engine_unavailable", refusal_message(task, model))
     return python_bin, model_dir
 
 def _voice_provisioning() -> tuple:
@@ -4572,7 +6271,7 @@ def _voice_provisioning() -> tuple:
 # -- vague 3 lecture : scopes numériques, mètres, journal publish ----
 
 def _scopes_from_rgb(project_id, asset_id, at_ms, width, height, raw,
-                     columns, scopes):
+                     columns, scopes, include_legal_range=False):
     """Scopes mesurés sur l'échantillon RGB24 (formules déclarées).
 
     Luma Rec.709, Cb/Cr BT.601 depuis RGB 8 bits, histogramme 32
@@ -4595,6 +6294,7 @@ def _scopes_from_rgb(project_id, asset_id, at_ms, width, height, raw,
     skin_rgb = [0, 0, 0]
     skin_cb = skin_cr = 0.0
     clipped_black = clipped_white = 0
+    legal_out = 0  # 1160 : Y hors 16-235 ou Cb/Cr hors 16-240
     for i in range(count):
         r, g, b = raw[3 * i], raw[3 * i + 1], raw[3 * i + 2]
         y = 0.2126 * r + 0.7152 * g + 0.0722 * b
@@ -4623,6 +6323,9 @@ def _scopes_from_rgb(project_id, asset_id, at_ms, width, height, raw,
             skin_rgb[2] += b
             skin_cb += cb
             skin_cr += cr
+        if not (16 <= y <= 235 and 16 <= cb <= 240
+                and 16 <= cr <= 240):
+            legal_out += 1
         sat = math.hypot(cb - 128, cr - 128)
         sat_sum += sat
         sat_max = max(sat_max, sat)
@@ -4703,7 +6406,7 @@ def _scopes_from_rgb(project_id, asset_id, at_ms, width, height, raw,
     if not alerts:
         alerts.append("Aucun écrêtage noir/blanc > 1 % mesuré sur "
                       "l'échantillon (ne prouve pas l'étalonnage).")
-    return {"project_id": project_id, "asset_id": asset_id,
+    result = {"project_id": project_id, "asset_id": asset_id,
             "at_ms": at_ms,
             "sample": {"width": width, "height": height,
                        "pixels": count,
@@ -4712,6 +6415,20 @@ def _scopes_from_rgb(project_id, asset_id, at_ms, width, height, raw,
                                   "mémoire, aucun fichier produit."},
             "levels": levels, "scopes": out_scopes,
             "alerts_fr": alerts}
+    if include_legal_range:
+        ratio = legal_out / count if count else 0.0
+        result["legal_range"] = {
+            "feature_id": 1160,
+            "limits_8bit": {"y": [16, 235], "cb_cr": [16, 240]},
+            "out_of_range_percent": round(100 * ratio, 4),
+            "out_of_range_ratio": round(ratio, 6),
+            "max_out_of_range_ratio": 0.001,
+            "legal": ratio <= 0.001,
+            "note_fr": "Mesuré sur l'échantillon RGB réduit "
+                       "(Y Rec.709, Cb/Cr BT.601) ; le verdict "
+                       "fichier complet est qa_file_check "
+                       "check_legal_color (BRNG signalstats)."}
+    return result
 
 
 _ASTATS_KEYS = {
@@ -4907,9 +6624,24 @@ class CanonicalTools:
             "formats": [f["id"] for f in t["formats"]],
             "props": [p["name"] for p in t["props"]],
         } for t in entries[:limit]]
-        return {"templates": page, "total": len(entries),
-                "limit": limit, "truncated": len(entries) > limit,
-                "source": catalogue["schema"]}
+        result = {"templates": page, "total": len(entries),
+                  "limit": limit, "truncated": len(entries) > limit,
+                  "source": catalogue["schema"]}
+        if args.get("library_kind"):
+            # Lot wave50-34 : bibliothèque locale + entrées bundle.
+            from yourcut.mcp.ai_library_ops import (
+                AiLibraryError, library_catalog)
+            doc = None
+            if args.get("project_id"):
+                _bundle, doc = _find_bundle(
+                    self.root, args["project_id"])
+            try:
+                result["library"] = library_catalog(
+                    args["library_kind"], query=args.get("query"),
+                    doc=doc, limit=limit)
+            except AiLibraryError as exc:
+                raise _invalid(str(exc)) from exc
+        return result
 
     def _preset_list(self, args: dict) -> dict:
         presets = [{**p.to_dict(), "source": "catalogue"}
@@ -4918,11 +6650,20 @@ class CanonicalTools:
         if args.get("container"):
             presets = [p for p in presets
                        if p.get("container") == args["container"]]
+        from yourcut.mcp.delivery_qc import (
+            DELIVERY_PROFILES, STANDARDS, STANDARDS_VERSION)
         return {"presets": presets, "total": len(presets),
+                "delivery_profiles": DELIVERY_PROFILES,
+                "delivery_standards": {
+                    "version": STANDARDS_VERSION,
+                    "standards": STANDARDS},
                 "note_fr": "Catalogue fermé (source=catalogue) + "
                            "presets utilisateur du store local "
-                           "(source=user, preset_create) ; le rendu "
-                           "reste au catalogue fermé."}
+                           "(source=user, preset_create) ; masters "
+                           "de livraison via render_create "
+                           "delivery.kind (broadcast/hdr/sdr/"
+                           "international), norme du registre "
+                           "delivery_standards."}
 
     # -- LUT du bundle (vague 2 lecture) --------------------------------
 
@@ -4992,10 +6733,45 @@ class CanonicalTools:
                 "max_abs_delta_rgb": [round(m, 6) for m in maxs],
                 "domain_equal": a["domain_min"] == b["domain_min"]
                 and a["domain_max"] == b["domain_max"]}
-        return {"project_id": args["project_id"],
-                "a": _lut_summary(a, args["asset_id_a"]),
-                "b": _lut_summary(b, args["asset_id_b"]),
-                "diff": diff}
+        result = {"project_id": args["project_id"],
+                  "a": _lut_summary(a, args["asset_id_a"]),
+                  "b": _lut_summary(b, args["asset_id_b"]),
+                  "diff": diff}
+        # Lot26 (1255) : comparaison avec un fichier de référence.
+        # asset_id_b est la référence ; hash attendu et/ou seuil
+        # d'écart moyen donnent un verdict explicite, jamais deviné.
+        if args.get("reference_sha256") or \
+                args.get("max_mean_delta") is not None:
+            _asset_b, _rel_b, path_b = _resolve_asset(
+                bundle, doc, args["asset_id_b"], ("lut",))
+            actual = _sha256_file(path_b)
+            expected = (args.get("reference_sha256") or "") \
+                .removeprefix("sha256:") or None
+            hash_match = None if expected is None \
+                else actual == expected
+            mean_delta = None
+            if diff.get("comparable"):
+                mean_delta = round(
+                    sum(diff["mean_abs_delta_rgb"]) / 3, 6)
+            within = None
+            if args.get("max_mean_delta") is not None:
+                within = bool(mean_delta is not None and
+                              mean_delta <= args["max_mean_delta"])
+            checks = [c for c in (hash_match, within)
+                      if c is not None]
+            result["reference"] = {
+                "reference_asset_id": args["asset_id_b"],
+                "reference_sha256_actual": actual,
+                "reference_sha256_expected": expected,
+                "hash_match": hash_match,
+                "mean_abs_delta": mean_delta,
+                "max_mean_delta": args.get("max_mean_delta"),
+                "within_tolerance": within,
+                "verdict": "pass" if checks and all(checks)
+                else "fail",
+                "note_fr": "Référence = asset_id_b du bundle ; "
+                           "hash relu sur le fichier confiné."}
+        return result
 
     # -- vague 3 lecture : scopes / mètres / publications --------------
 
@@ -5045,7 +6821,9 @@ class CanonicalTools:
             args["project_id"], args["asset_id"], at_ms,
             width, height, raw, args.get("columns", 16),
             args.get("scopes") or
-            ["histogram", "waveform", "parade", "vectorscope"])
+            ["histogram", "waveform", "parade", "vectorscope"],
+            include_legal_range=bool(
+                args.get("include_legal_range")))
 
     # -- Texte lecture (vague 2, hors cœur texte) ------------------
     # Cœur unique : filmcraft_text_ops (parseur de rendu). Le cœur
@@ -5080,7 +6858,9 @@ class CanonicalTools:
         from yourcut.mcp.asset_proxy import ProxyError, proxy_status
         try:
             return proxy_status(
-                self.root, args["project_id"], args["asset_id"])
+                self.root, args["project_id"], args["asset_id"],
+                drop_rate=args.get("drop_rate"),
+                frames_measured=args.get("frames_measured"))
         except ProxyError as exc:
             raise CanonicalToolError(exc.code, exc.message_fr) from exc
 
@@ -5292,14 +7072,58 @@ class CanonicalTools:
                 raise CanonicalToolError(
                     "catalogue_unavailable",
                     f"Preset QA illisible : {file}") from exc
+        from yourcut.mcp.delivery_qc import (
+            STANDARDS, STANDARDS_VERSION)
         return {"presets": presets,
                 "checks": [{"code": code, "description_fr": desc}
                            for code, desc in _QA_CHECKS],
+                "delivery_standards": {
+                    "version": STANDARDS_VERSION,
+                    "standards": STANDARDS},
+                "delivery_checks": [
+                    {"code": code, "feature_id": fid,
+                     "description_fr": desc}
+                    for code, fid, desc in _DELIVERY_QC_CHECKS],
                 "severities": ["ok", "warn", "fail"]}
 
     # -- QA -----------------------------------------------------------
 
     def _qa_check(self, args: dict) -> dict:
+        mode = args.get("mode", "bundle")
+        if mode != "bundle":
+            # Lot wave50-34 (658/665/699), lecture seule.
+            from yourcut.mcp.ai_library_ops import (
+                AiLibraryError, camera_metadata,
+                improvement_suggestions, orchestrate_agents)
+            bundle, doc = _find_bundle(self.root, args["project_id"])
+            try:
+                if mode == "suggestions":
+                    try:
+                        qa = ReadTools(self.root).qa_report(
+                            {"project_id": args["project_id"]})
+                    except ReadToolError:
+                        qa = None
+                    return {"project_id": args["project_id"],
+                            "mode": mode,
+                            **improvement_suggestions(doc, qa)}
+                if mode == "agents_orchestrate":
+                    return {"project_id": args["project_id"],
+                            "mode": mode,
+                            **orchestrate_agents(
+                                args.get("agent_tasks"))}
+                # camera_metadata
+                if not args.get("asset_id"):
+                    raise _invalid(
+                        "qa_check mode=camera_metadata : asset_id "
+                        "requis")
+                _asset, _rel, path = _resolve_asset(
+                    bundle, doc, args["asset_id"],
+                    ("video", "image", "audio"))
+                return {"project_id": args["project_id"],
+                        "mode": mode, "asset_id": args["asset_id"],
+                        **camera_metadata(path)}
+            except AiLibraryError as exc:
+                raise CanonicalToolError(exc.code, str(exc)) from exc
         try:
             result = ReadTools(self.root).qa_report(
                 {"project_id": args["project_id"]})
@@ -5310,6 +7134,54 @@ class CanonicalTools:
             result["note_fr"] = ("Contrôles d'intégrité du bundle, "
                                  "pas une analyse de rendu ; pour un "
                                  "fichier rendu : qa_file_check.")
+        # Lot26 (1241/1256/1258) : sous-titres hors écran + porte
+        # QC avant export, sur les cues réelles du bundle.
+        if args.get("subtitle_offscreen") or args.get("export_gate"):
+            _bundle, doc = _find_bundle(self.root,
+                                        args["project_id"])
+            offscreen = _subtitle_offscreen(
+                doc, args.get("safe_zone_profile") or "shorts")
+            result["subtitle_offscreen"] = offscreen
+            if args.get("export_gate"):
+                report = result.get("report") or {}
+                checks = report.get("checks") or [] \
+                    if isinstance(report, dict) else []
+                blockers = [
+                    {"code": c.get("code"), "severity": "fail",
+                     "detail_fr": c.get("detail")}
+                    for c in checks if isinstance(c, dict)
+                    and c.get("severity") == "fail"]
+                warnings = [
+                    {"code": c.get("code"), "severity": "warn",
+                     "detail_fr": c.get("detail")}
+                    for c in checks if isinstance(c, dict)
+                    and c.get("severity") == "warn"]
+                for cue in offscreen["cues"]:
+                    if cue["offscreen"]:
+                        blockers.append({
+                            "code": "subtitle_offscreen",
+                            "severity": "fail", "cue_id": cue["cue_id"],
+                            "detail_fr": "Sous-titre hors écran "
+                                         "(bbox estimée)."})
+                    elif not cue["safe_zone"]:
+                        warnings.append({
+                            "code": "subtitle_outside_safe_zone",
+                            "severity": "warn", "cue_id": cue["cue_id"],
+                            "detail_fr": "Sous-titre hors safe-zone."})
+                result["export_gate"] = {
+                    "allowed": not blockers,
+                    "blockers": blockers, "warnings": warnings,
+                    # 1258 : toute correction d'un bloqueur est
+                    # importante -> validation humaine obligatoire
+                    # (collab_review_create kind=qa_correction,
+                    # décision approuvée hors MCP) avant application.
+                    "human_validation_required": bool(blockers),
+                    "human_validation_tool":
+                        "yourcut.collab_review_create",
+                    "note_fr": "Porte QC locale avant export ; "
+                               "allowed=false bloque l'export "
+                               "jusqu'à correction validée par un "
+                               "humain, rien n'est corrigé ici."}
         return result
 
     def _qa_file_check(self, args: dict) -> dict:
@@ -5328,6 +7200,21 @@ class CanonicalTools:
             str(resolved),
             preset_id=args.get("preset_id", "shorts-1080x1920-30"),
             expected_duration_s=args.get("expected_duration_s"))
+        wanted = tuple(
+            name for name, flag in (
+                ("video_levels", "check_video_levels"),
+                ("legal_color", "check_legal_color"),
+                ("audio_dropouts", "check_audio_dropouts"),
+                ("hdr10", "check_hdr10"))
+            if args.get(flag))
+        if args.get("standard_id") or wanted:
+            from yourcut.mcp.delivery_qc import delivery_qc_report
+            loudness = report.get("loudness") or {}
+            report["delivery_qc"] = delivery_qc_report(
+                resolved, standard_id=args.get("standard_id"),
+                loudness_lufs=loudness.get("integrated_lufs"),
+                true_peak_dbtp=loudness.get("true_peak_dbtp"),
+                checks=wanted)
         return {"file": resolved.name, **report}
 
     def _music_analyze(self, args: dict) -> dict:

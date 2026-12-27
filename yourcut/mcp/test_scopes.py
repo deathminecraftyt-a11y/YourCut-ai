@@ -22,15 +22,15 @@ def visible_names(granted, tools=ALL_TOOLS):
 
 
 class TestTable(unittest.TestCase):
-    def test_127_tools_62_read_65_write_scope(self):
-        self.assertEqual(len(TOOL_SCOPES), 127)  # 117 + 10 modes unifiés 2026-12-26  # L15 + L16 + L18 : 85 -> 88 -> 90 -> 92
+    def test_137_tools_65_read_72_write_scope(self):
+        self.assertEqual(len(TOOL_SCOPES), 167)  # 129 + 8 lot 12  # 117 + 10 modes unifiés 2026-12-26  # L15 + L16 + L18 : 85 -> 88 -> 90 -> 92
         reads = [n for n, s in TOOL_SCOPES.items() if s == SCOPE_READ]
         writes = [n for n, s in TOOL_SCOPES.items() if s == SCOPE_WRITE]
         # 14 lecture de base + job_status/job_list + 14 canoniques
         # lecture (dont publish_metric_get) + music_analyze hors cœur
         # + 3 SoundCraft DAW lecture + text_list/text_get (vague 2)
-        self.assertEqual(len(reads), 62)  # 57 + 5 lectures modes  # + asset_proxy_status (L15) + multicam_get (L16)
-        self.assertEqual(len(writes), 65)  # 60 + 5 écritures modes renforcées  # 45 + asset_proxy_create/toggle (L15) + multicam_create (L16) + lottie_import/export (L18) renforcés
+        self.assertEqual(len(reads), 69)  # 63 + 2 lectures lot 12  # 57 + 5 lectures modes  # + asset_proxy_status (L15) + multicam_get (L16)
+        self.assertEqual(len(writes), 98)  # 66 + 6 écritures lot 12  # 60 + 5 écritures modes renforcées  # 45 + asset_proxy_create/toggle (L15) + multicam_create (L16) + lottie_import/export (L18) renforcés
 
     def test_canonical_waves_read_write_rest_unlisted(self):
         for name in ("yourcut.template_list", "yourcut.preset_list",
@@ -168,7 +168,7 @@ class TestFilterToolsList(unittest.TestCase):
 
     def test_read_only_sees_no_write(self):
         names = visible_names([SCOPE_READ])
-        self.assertEqual(len(names), 62)  # 57 + 5 lectures modes unifiés
+        self.assertEqual(len(names), 69)  # 57 + 5 lectures modes unifiés
         self.assertNotIn("yourcut.plan_preview", names)
         self.assertNotIn("yourcut.timeline_apply_operations", names)
 

@@ -123,6 +123,7 @@ from yourcut.mcp.jobs_render import (
     validate_export_params,
     validate_render_params,
 )
+from yourcut.mcp.delivery_qc import DELIVERY_SCHEMA as _DELIVERY_SCHEMA
 from yourcut.mcp import registry as _registry
 from yourcut.mcp.adapters_media import (
     TOOL_SPECS as _MEDIA_CANDIDATE_SPECS,
@@ -142,12 +143,25 @@ from yourcut.mcp.registry_tools import (
 )
 from yourcut.mcp.write_path import WritePathError, parse_operations
 from yourcut.mcp.extra_tools import (
-    EXTRA_TOOL_SPECS, ExtraToolError, call_extra, validate_extra)
+    EXTRA_TOOL_SPECS, ExtraToolError, call_extra, project_lock_state,
+    validate_extra)
 from yourcut.mcp.modes_tools import (
     MODES_TOOL_SPECS, ModesToolError, call_modes, validate_modes)
 from yourcut.mcp.media_tools import (
     MEDIA_ORGANIZE_TOOL_SPECS, MediaToolError, call_media,
     validate_media)
+from yourcut.mcp.workspace_tools import (
+    WORKSPACE_TOOL_SPECS, WorkspaceToolError, call_workspace,
+    validate_workspace)
+from yourcut.mcp.timeline_sync_tools import (
+    TIMELINE_SYNC_TOOL_SPECS, TimelineSyncError,
+    call_timeline_sync, validate_timeline_sync)
+from yourcut.mcp.transcript_tools import (
+    TRANSCRIPT_TOOL_SPECS, TranscriptToolError, call_transcript,
+    validate_transcript)
+from yourcut.mcp.scene3d_tools import (
+    SCENE3D_TOOL_SPECS, Scene3dToolError, call_scene3d,
+    validate_scene3d)
 from yourcut.mcp.scopes import (
     SCOPE_FULL,
     SCOPE_READ,
@@ -171,6 +185,10 @@ __all__ = [
     "EXTRA_TOOL_SPECS",
     "MODES_TOOL_SPECS",
     "MEDIA_ORGANIZE_TOOL_SPECS",
+    "WORKSPACE_TOOL_SPECS",
+    "TIMELINE_SYNC_TOOL_SPECS",
+    "TRANSCRIPT_TOOL_SPECS",
+    "SCENE3D_TOOL_SPECS",
     "MEDIA_TOOL_SPECS",
     "MEDIA_REFUSED_BY_REGISTRY",
     "expand_scopes",
@@ -237,6 +255,11 @@ def _effect_fine_props() -> dict[str, Any]:
                 # pose (grammaire fermée, coordonnées [0,1]).
                 schema = {"type": "string", "minLength": 1,
                           "maxLength": 4096}
+            elif bound in ("color_nodes", "custom_space"):
+                # Lot wave32 : chaînes bornées validées par le
+                # core (DAG de nœuds / primaires xy).
+                schema = {"type": "string", "minLength": 1,
+                          "maxLength": 1024}
             elif bound == "shape_fill":
                 schema = {"type": "string",
                           "pattern": r"^#[0-9a-fA-F]{6}$"}
@@ -373,6 +396,17 @@ _LOGICAL_SCHEMAS = {
                    "pattern": r"^#[0-9a-fA-F]{6}$"},
     "shape_easing": {"type": "string", "enum": [
         "ease_in_out", "ease_in", "ease_out", "hold"]},
+    # Lot wave09 compositing.
+    "element_shape": {"type": "string",
+                      "enum": ["cube", "pyramid"]},
+    "element_turns": {"type": "number", "minimum": 0,
+                      "maximum": 4},
+    # Union wave07 scale_position + wave09 layer_blend ;
+    # validation stricte par kind côté core.
+    "blend_mode": {"type": "string", "enum": [
+        "add", "addition", "darken", "difference", "exclusion",
+        "lighten", "multiply", "normal", "off", "overlay",
+        "screen", "softlight", "subtract"]},
     "effect_order": {"type": "integer", "minimum": 0,
                      "maximum": 999},
     "reveal": {"type": "string",
@@ -452,6 +486,42 @@ _LOGICAL_SCHEMAS = {
     "film_grain_mode": {"type": "string", "enum": ["mono", "color"]},
     "light_leak_side": {"type": "string", "enum": [
         "left", "right", "top"]},
+    # Lot wave32 : types logiques fermés.
+    "text_language": {"type": "string", "enum": ["en", "fr"]},
+    "check_mode": {"type": "string", "enum": ["fix", "report"]},
+    "caption_animation": {"type": "string", "enum": [
+        "fade", "none", "pop", "rise"]},
+    "clip_role": {"type": "string", "enum": ["cutaway", "normal"]},
+    "aces_pipeline": {"type": "string", "enum": [
+        "aces_cg", "aces_filmic", "off"]},
+    "pitch_cents": {"type": "integer", "minimum": -1200,
+                    "maximum": 1200},
+    "hz": {"type": "number", "minimum": 20, "maximum": 20000},
+    "bpm": {"type": "number", "minimum": 40, "maximum": 240},
+    "color_nodes": {"type": "string", "minLength": 1,
+                    "maxLength": 1024},
+    "custom_space": {"type": "string", "minLength": 1,
+                     "maxLength": 256},
+    # Lot wave07 : transformation scale_position 209-221.
+    "transform_angle_deg": {"type": "number", "minimum": -180,
+                            "maximum": 180},
+    "warp_mode": {"type": "string", "enum": [
+        "off", "twirl", "wave", "lens", "bulge"]},
+    "pip_corner": {"type": "string", "enum": [
+        "top_left", "top_right", "bottom_left", "bottom_right"]},
+    "split_mode": {"type": "string", "enum": [
+        "off", "vertical", "horizontal"]},
+    # 686 lot wave44 : stabilisation avancée vidstab.
+    "stabilize_smoothing": {"type": "number", "minimum": 0,
+                            "maximum": 100},
+    "stabilize_shakiness": {"type": "number", "minimum": 1,
+                            "maximum": 10},
+    "stabilize_accuracy": {"type": "number", "minimum": 1,
+                           "maximum": 15},
+    "stabilize_zoom_pct": {"type": "number", "minimum": -10,
+                           "maximum": 20},
+    "stabilize_crop_mode": {"type": "string",
+                            "enum": ["black", "keep"]},
     # Lot timeline ops (2026-12-27).
     "signed_ms": {"type": "integer", "minimum": -86400000,
                   "maximum": 86400000},
@@ -603,10 +673,28 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "Crée un projet YourCut (bundle local). Approbation renforcée "
         "par approval_request_id : premier appel = demande déposée, "
         "réappel après approbation humaine = création unique. "
-        "expected_revision doit valoir 0.",
+        "expected_revision doit valoir 0. Lot 39 : "
+        "reuse_from_project_id duplique un projet modèle "
+        "(réutilisation, id 1274), series_episodes + episode_titles "
+        "crée une série (1289), media_replacements remplace les "
+        "médias des clips à la duplication (1290), "
+        "restore_archive_id restaure une archive (1206).",
         project=False,
         properties={
             "name": {"type": "string", "minLength": 1, "maxLength": 200},
+            "reuse_from_project_id": _ID_SCHEMA,
+            "series_episodes": {"type": "integer", "minimum": 1,
+                                "maximum": 20},
+            "episode_titles": {"type": "array", "maxItems": 20,
+                               "items": {"type": "string",
+                                         "maxLength": 200}},
+            "media_replacements": {"type": "object",
+                                   "description": "Objet "
+                                   "{ancien_asset_id: "
+                                   "nouvel_asset_id}, les deux "
+                                   "dans le projet modèle."},
+            "restore_archive_id": {"type": "string",
+                                   "pattern": r"^[a-z0-9][a-z0-9_\-]{0,63}$"},
             "width": {"type": "integer", "minimum": 16, "maximum": 16384},
             "height": {"type": "integer", "minimum": 16, "maximum": 16384},
             "fps_num": {"type": "integer", "minimum": 1, "maximum": 1000},
@@ -632,19 +720,94 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "horodatée (texte [HH:MM:SS.mmm] ou JSON words/segments), "
         "parsés en entier dès le dépôt (résumé des cues et pertes "
         "rapportées, sans le texte). "
-        "kind=police : refus typé, aucun sniff de police.",
+        "kind=transition (id 63) : preset JSON "
+        "yourcut.transition/1 validé, fusionné au catalogue "
+        "transition_catalog du projet. kind=modele (id 64) : "
+        "modèle graphique JSON yourcut.graphic-template/1 validé "
+        "(jamais .mogrt), aperçu PNG rendu dans le bundle. "
+        "Séquence d'images (id 48) : kind=image + "
+        "sequence_asset_ids (images déposées dans l'ordre, "
+        "asset_id = première) + sequence_fps : assemblée en asset "
+        "vidéo, trous de numérotation rapportés. Couleur "
+        "dominante mesurée à l'import (recherche asset_list). "
+        "auto_proxy=true (vidéo seulement) : proxy 540p créé "
+        "automatiquement dans la même approbation et réglage "
+        "projet proxy_auto_on_import activé pour les imports "
+        "suivants ; auto_proxy=false le désactive ; absent = "
+        "réglage projet relu (voir asset_proxy_status). "
+        "Lot 29 : assets=[{asset_id,kind,sha256}] import multiple "
+        "tout-ou-rien 1..100 (plusieurs vidéos, glisser-déposer "
+        "origin=drag_drop déposé en confiné par l'UI, classé par "
+        "contenu) ; kind=image format Illustrator .ai PDF "
+        "rasterisé borné 2048px (jamais PostScript/EPS) ; "
+        "kind=police TTF/OTF/WOFF/WOFF2 avec licence déclarée "
+        "(font_licence ou preuve rights) ; source_url https "
+        "publique anti-SSRF sans aucun réseau : le fichier doit "
+        "déjà être déposé en confiné avec une preuve rights "
+        "portant exactement cette URL, sinon refus typé.",
         properties={
             "asset_id": _ID_SCHEMA,
             "kind": {"type": "string",
                      "enum": ["video", "audio", "image", "texte",
-                              "lut", "police"]},
+                              "lut", "police", "transition",
+                              "modele"]},
             "sha256": {"type": "string",
                        "pattern": r"^(sha256:)?[0-9a-f]{64}$"},
             # Son seul depuis un mp4 (P1-7) : kind=audio, piste
             # audio verrouillée, image interdite.
             "audio_only": {"type": "boolean"},
+            # Id 48 : séquence d'images déposées (kind=image,
+            # asset_id = première), assemblée en vidéo du projet.
+            "sequence_asset_ids": {
+                "type": "array", "minItems": 2, "maxItems": 1000,
+                "items": _ID_SCHEMA,
+                "description": "Séquence d'images (id 48) : ids des "
+                               "images déposées dans l'ordre, "
+                               "asset_id = première."},
+            "sequence_fps": {"type": "integer", "minimum": 1,
+                             "maximum": 120, "default": 30,
+                             "description": "Images par seconde de "
+                                            "la séquence assemblée."},
+            "auto_proxy": {"type": "boolean",
+                           "description":
+                           "Créer le proxy 540p automatiquement "
+                           "à l'import (vidéo seulement) et "
+                           "activer/désactiver le réglage projet "
+                           "pour les imports suivants."},
+            "assets": {
+                "type": "array", "minItems": 1, "maxItems": 100,
+                "description": "Lot tout-ou-rien d'assets déposés "
+                               "[{asset_id, kind, sha256, "
+                               "audio_only?}] (import multiple / "
+                               "glisser-déposer). Exclusif avec "
+                               "asset_id/kind/sha256.",
+                "items": {"type": "object"}},
+            "origin": {"type": "string",
+                       "enum": ["deposit", "drag_drop", "url"],
+                       "description": "Origine : deposit (défaut), "
+                                      "drag_drop (déposé par "
+                                      "glisser-déposer UI en "
+                                      "confiné), url (provenance "
+                                      "source_url, zéro réseau)."},
+            "source_url": {"type": "string", "maxLength": 2048,
+                           "description": "URL https publique de "
+                                          "provenance, confrontée "
+                                          "à la preuve rights du "
+                                          "dépôt confiné. Aucun "
+                                          "téléchargement."},
+            "font_licence": {"type": "string", "maxLength": 200,
+                             "description": "Licence déclarée de "
+                                            "la police "
+                                            "(kind=police), si pas "
+                                            "de preuve rights au "
+                                            "dépôt."},
+            "lock_holder_id": _ID_SCHEMA,
+            "bridge": {"type": "string", "enum": ["illustrator"],
+                       "description": "Lot 39 id 1292 : pont "
+                       "Illustrator, SVG éditable page 1 écrit "
+                       "dans le bundle à côté du raster."},
         },
-        required=["asset_id", "kind", "sha256"]),
+        required=[]),
     _plan_spec(
         "yourcut.timeline_apply_operations",
         "Applique un lot atomique d'opérations de timeline (un seul "
@@ -653,7 +816,17 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "effect.preset_save (preset_id + effect_id, copie dans "
         "le projet) et effect.preset_apply (preset_id + "
         "effect_id + clip_id ; plusieurs applies dans un lot = "
-        "application multi-clips atomique). Lot timeline "
+        "application multi-clips atomique). Lot wave32 (599) : "
+        "clip.add clip_role=cutaway + cutaway_of=<clip principal> "
+        "sur piste supérieure = plan de coupe (image remplacée "
+        "sur l'intervalle, audio principal conservé au rendu). "
+        "Lot wave09 compositing réel : clip.add sur V2/V3… "
+        "superposé à V1 = calque composité au rendu (321/328, "
+        "opacity = alpha du calque, scale_position = PiP "
+        "transparent, chroma_key/matte_* = alpha) ; clip.add "
+        "precomp_id (+ precomp_parent_id) = précomposition "
+        "aplatie/imbriquée (322/323, profondeur ≤ 4, cycle "
+        "refusé). Lot timeline "
         "2026-12-27 : clip.duplicate (défaut adjacent = "
         "répétition, effets copiés), timeline.close_gaps, "
         "timeline.set_magnetic + clip.snap (seuil 1-5000 ms, "
@@ -755,7 +928,35 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "sommets), shape_fill #RRGGBB, shape_easing "
         "ease_in_out/ease_in/ease_out/hold (jamais linéaire), "
         "shape_opacity 0..1 ; morph sur la durée du clip, "
-        "rastérisé en overlay au rendu local."
+        "rastérisé en overlay au rendu local. "
+        "Lot wave07, kind scale_position : ancrage anchor_x/y, "
+        "pivot pivot_x/y + transform_rotation_deg, déformation "
+        "warp_mode/warp_strength, perspective perspective_h/v, "
+        "correction perspective_correct_h/v (manuelle), 3D "
+        "rotate_3d_x/y_deg, fusion blend_mode/blend_opacity "
+        "(calque supérieur = copie miroir), PIP pip_scale/"
+        "pip_corner/pip_margin (même clip), écran partagé "
+        "split_mode/split_ratio (même clip des deux côtés). "
+        "686 lot wave44, kind stabilize_advanced : stabilisation "
+        "avancée vidstab deux passes au rendu (stabilize_smoothing "
+        "0..100, stabilize_shakiness 1..10, stabilize_accuracy "
+        "1..15, stabilize_zoom_pct -10..20, stabilize_crop_mode "
+        "black/keep) ; vitesse 1, effet vidéo en tête, clip "
+        "≤ 120 s, sinon refus typé au rendu. "
+        "Lot wave09 compositing (aucun nouvel outil) : "
+        "matte_person/matte_object (319/320 détourage clé chroma "
+        "-> alpha + despill, matte_color green/blue/magenta, "
+        "matte_similarity/blend/feather 0..1 ; fond uniforme "
+        "requis, pas de modèle SAM ; à poser sur un clip V2+ "
+        "au-dessus du fond), element_3d (333 cube/pyramid "
+        "procédural en rotation, element_size/turns/x/y, "
+        "element_color #RRGGBB, ombre portée ; pas d'import "
+        "glTF), camera_track (334 seed_x/y/w/h template suivi, "
+        "marqueur épinglé au point ; translation mesurée, pas "
+        "de solve 3D), precompose (322/323 group_opacity du "
+        "groupe precomp_id aplati), layer_blend (329 "
+        "blend_mode normal/screen/multiply/overlay/addition + "
+        "blend_opacity, clip V2+ fusionné à la base)."
         + _PLAN_NOTE,
         idempotent=True, destructive=False,
         properties={
@@ -832,10 +1033,34 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         required=["effect_id", "clip_id", "property", "at_ms", "value"]),
     _plan_spec(
         "yourcut.audio_mix_update",
-        "Modifie le gain audio d'un clip en dB (audio.set_gain)."
+        "Modifie le gain audio d'un clip en dB (audio.set_gain). "
+        "Lot wave32 : correction de tonalité (519) par "
+        "pitch_cents -1200..1200 OU pitch_detected_hz -> "
+        "pitch_target_hz, pitch_strength 0..1 (cents effectifs "
+        "portés par le clip, rendu asetrate/atempo durée "
+        "conservée, formants décalés déclarés) ; synchronisation "
+        "musique (538) music_bpm -> music_target_bpm 40..240 + "
+        "music_offset_ms (ratio tempo porté par le clip, rendu "
+        "atempo dans le créneau du clip)."
         + _PLAN_NOTE,
         idempotent=True,
-        properties={"clip_id": _ID_SCHEMA, "gain_db": _GAIN_SCHEMA},
+        properties={"clip_id": _ID_SCHEMA, "gain_db": _GAIN_SCHEMA,
+                    "pitch_cents": {"type": "integer",
+                                    "minimum": -1200,
+                                    "maximum": 1200},
+                    "pitch_detected_hz": {"type": "number",
+                                          "minimum": 20,
+                                          "maximum": 20000},
+                    "pitch_target_hz": {"type": "number",
+                                        "minimum": 20,
+                                        "maximum": 20000},
+                    "pitch_strength": _INTENSITY_SCHEMA,
+                    "music_bpm": {"type": "number", "minimum": 40,
+                                  "maximum": 240},
+                    "music_target_bpm": {"type": "number",
+                                         "minimum": 40,
+                                         "maximum": 240},
+                    "music_offset_ms": _MS_SCHEMA},
         required=["clip_id", "gain_db"]),
     _plan_spec(
         "yourcut.captions_update",
@@ -854,7 +1079,17 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "équilibrées, défaut 2, au burn-in et aux exports "
         "SRT/VTT/ASS, texte stocké inchangé) ; "
         "rendu au burn-in ASS et transporté par l'export ASS "
-        "(export_interchange format=ass), absent = défauts."
+        "(export_interchange format=ass), absent = défauts. "
+        "Lot wave32 : translate_from/translate_to fr|en = "
+        "traduction automatique LOCALE par dictionnaire fermé "
+        "(572, aucun cloud, mot hors dictionnaire conservé et "
+        "compté translation_unknown_count), spellcheck_mode/"
+        "linguistic_mode report|fix (425/586, compteurs portés "
+        "dans le style), language fr|en, caption_dynamic "
+        "mot à mot surligné (576), caption_animation "
+        "none|fade|pop|rise (577), caption_karaoke remplissage "
+        "mot à mot ASS (579) ; timings de mots proportionnels "
+        "aux caractères, déclarés."
         + _PLAN_NOTE,
         idempotent=True,
         properties={
@@ -880,6 +1115,19 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
             "style_preset": {"type": "string",
                              "enum": ["broadcast",
                                       "shorts-quantum"]},
+            "language": {"type": "string", "enum": ["en", "fr"]},
+            "translate_from": {"type": "string",
+                               "enum": ["en", "fr"]},
+            "translate_to": {"type": "string",
+                             "enum": ["en", "fr"]},
+            "spellcheck_mode": {"type": "string",
+                                "enum": ["fix", "report"]},
+            "linguistic_mode": {"type": "string",
+                                "enum": ["fix", "report"]},
+            "caption_animation": {"type": "string", "enum": [
+                "fade", "none", "pop", "rise"]},
+            "caption_dynamic": {"type": "boolean"},
+            "caption_karaoke": {"type": "boolean"},
         },
         required=["action", "caption_id"]),
     _plan_spec(
@@ -986,6 +1234,15 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "déclarée)) "
         ": les autres "
         "restent neutres et intensity est alors ignorée. "
+        "Lot wave32 : color_nodes graphe DAG sérialisé "
+        "n1:brightness=0.2;n2:contrast=0.3<n1 (450, kinds "
+        "brightness/contrast/saturation/gamma/temperature/tint/"
+        "vibrance, entrées multiples fusionnées par moyenne "
+        "déclarée), aces_pipeline off|aces_filmic|aces_cg + "
+        "aces_strength (460, courbe filmique ACES approchée, "
+        "pas un OCIO certifié), custom_space "
+        "nom:rx,ry;gx,gy;bx,by;wx,wy;gamma (462, matrice "
+        "RP177 vers sRGB au rendu). "
         "Pas de LUT timeline : yourcut.lut_apply "
         "produit un artefact à réimporter." + _PLAN_NOTE,
         idempotent=True,
@@ -1016,9 +1273,36 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "appel = demande déposée avec les paramètres exacts, réappel "
         "après approbation humaine hors MCP = job persistant "
         "démarré (suivre avec job_status, annuler avec job_cancel). "
+        "delivery optionnel : master broadcast MXF/DNxHR, HDR "
+        "HEVC Main10 PQ/HLG + HDR10 mesuré/fourni, SDR ProRes "
+        "tone-map explicite, ou versions internationales par "
+        "locale, avec QC livraison mesuré (norme, niveaux, "
+        "coupures, plage légale). Lot wave47 encodage "
+        "(852,853,854,855,856,858,859,860,861,862,863) : "
+        "fps_num/fps_den (852), crf (856), encoder_preference "
+        "cpu/software = libx264 local (858/860), gpu = refus "
+        "typé engine_unavailable non promouvable avant "
+        "approbation (859, aucun encodeur matériel branché) ; "
+        "débit/CBR/VBR/multipasse/audio via preset_create. "
         "L'artefact est publié dans le bundle (exports/) seulement "
         "après QA structurelle ; le résultat donne id + hash, "
-        "jamais de chemin. Lot 2026-12-27 : subtitle_mode "
+        "jamais de chemin. Lot36 : profil user-* HDR "
+        "(preset_create hdr_mode=hdr10/hlg + hevc) = export HEVC "
+        "10 bits BT.2020 PQ/HLG avec mastering/MaxCLL et QA tags ; "
+        "checkpoint_segments=true force le rendu par segments "
+        "checkpointés (reprise après interruption : relancer les "
+        "mêmes paramètres réutilise les segments finis, hash "
+        "vérifié). "
+        "Lot wave50-48 : color_depth 8|10 "
+        "(864, pix_fmt prouvé ffprobe ; combinaison codec/"
+        "profondeur non rendable = refus typé "
+        "color_depth_unsupported avant approbation), "
+        "output_metadata allowlist title/comment/copyright "
+        "(866, aucune métadonnée source recopiée), ranges "
+        "1 à 8 zones {start_s,end_s} triées sans chevauchement "
+        "(872 rendu partiel / 873 zones sélectionnées, sortie "
+        "concaténée, calcul interne complet déclaré). "
+        "Lot 2026-12-27 : subtitle_mode "
         "auto/burned (incrustés)/embedded (flux mov_text/srt/"
         "webvtt intégré)/none, watermark_text 1-40 caractères "
         "(filigrane haut-droite semi-transparent), range "
@@ -1048,22 +1332,69 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
                 "mp3", "wav", "ogg", "flac", "m4a"]},
             "priority": {"type": "integer", "minimum": -10,
                          "maximum": 10},
+            "checkpoint_segments": {"type": "boolean"},
+            "color_depth": {"type": "integer", "enum": [8, 10]},
+            "output_metadata": {
+                "type": "object",
+                "properties": {
+                    "title": {"type": "string", "minLength": 1,
+                              "maxLength": 200},
+                    "comment": {"type": "string", "minLength": 1,
+                                "maxLength": 200},
+                    "copyright": {"type": "string", "minLength": 1,
+                                  "maxLength": 200}},
+                "additionalProperties": False},
+            "ranges": {
+                "type": "array", "minItems": 1, "maxItems": 8,
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "start_s": {"type": "number",
+                                    "minimum": 0},
+                        "end_s": {"type": "number",
+                                  "minimum": 0}},
+                    "required": ["start_s", "end_s"],
+                    "additionalProperties": False}},
+            "delivery": _DELIVERY_SCHEMA,
+            "encoder_preference": {"type": "string", "enum": [
+                "cpu", "software", "gpu"]},
         },
         required=["preset_id"]),
     _action_spec(
         "yourcut.export_interchange",
-        "Exporte un fichier d'échange (OTIO/EDL/FCPXML/SRT/VTT/ASS) "
+        "Exporte un fichier d'échange (OTIO/EDL/FCPXML/SRT/VTT/ASS/"
+        "AAF/projet complet ZIP, mp4_subtitles = rendu MP4 + "
+        "piste sous-titres intégrée mov_text vérifiée ffprobe "
+        "(lot wave32 590) ; lot 39 : cinema4d/unreal/"
+        "project_mgmt/dam/production = package d'échange local "
+        "manifeste+médias, aucun envoi) "
         "dans le bundle (exports/), avec rapport de pertes "
         "obligatoire dans le résultat (id + hash, jamais de chemin "
         "ni de contenu). ASS transporte le style fermé des "
         "sous-titres (captions_update) ; SRT/VTT texte seul. "
-        "Approbation renforcée par "
+        "Lot26 handoff_target=audition/fusion/fairlight : "
+        "manifeste de remise local (pistes/gains/pertes, "
+        "ouverture manuelle, stems non générés, aucun envoi). "
+        "Lot36 consolidate_media=true (+ handle_ms 0..5000) : "
+        "paquet ZIP local de médias consolidés (plages utilisées "
+        "+ handles, fusion des chevauchements, yourcut.json "
+        "relinké réimportable, manifeste hash) à côté du fichier "
+        "d'échange. Approbation renforcée par "
         "approval_request_id, comme render_create.",
         properties={
             "format": {"type": "string",
                        "enum": ["otio", "edl", "fcpxml", "srt", "vtt",
-                                "ass"]},
+                                "ass", "mp4_subtitles", "aaf",
+                                "project", "cinema4d", "unreal",
+                                "project_mgmt", "dam",
+                                "production"]},
             "timeline_id": _ID_SCHEMA,
+            "handoff_target": {"type": "string",
+                               "enum": ["audition", "fusion",
+                                        "fairlight"]},
+            "consolidate_media": {"type": "boolean"},
+            "handle_ms": {"type": "integer", "minimum": 0,
+                          "maximum": 5000},
         },
         required=["format"]),
     _action_spec(
@@ -1078,11 +1409,26 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "après validation complète (dépôt, kind, hash, moteur "
         "présent), réappel après approbation humaine = import "
         "unique. Retourne comp_id opaque, items_count et warnings "
-        "moteur. Le rendu timeline de la comp n'est pas promis.",
+        "moteur. Lot 39 id 1323 : timeline_render=true rend la "
+        "composition localement (formes/solides, transforms "
+        "animés) en WebM et la pose comme clip sur la timeline "
+        "(track/start_ms/width/height/fps optionnels), sans "
+        "moteur EffectCraft.",
         properties={
             "asset_id": _ID_SCHEMA,
             "sha256": {"type": "string",
                        "pattern": r"^(sha256:)?[0-9a-f]{64}$"},
+            "timeline_render": {"type": "boolean"},
+            "track": {"type": "string",
+                      "enum": ["V1", "V2", "V3"]},
+            "start_ms": {"type": "integer", "minimum": 0,
+                         "maximum": 86400000},
+            "width": {"type": "integer", "minimum": 16,
+                      "maximum": 1920},
+            "height": {"type": "integer", "minimum": 16,
+                       "maximum": 1920},
+            "fps": {"type": "integer", "minimum": 1,
+                    "maximum": 60},
         },
         required=["asset_id", "sha256"]),
     _action_spec(
@@ -1117,9 +1463,23 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
     _action_spec(
         "yourcut.project_snapshot",
         "Crée un instantané nommé du projet (copie du document "
-        "maître, jamais d'écrasement). Approbation par "
-        "approval_request_id.",
-        properties={"label": _ID_SCHEMA}, required=["label"]),
+        "maître, jamais d'écrasement). destination=external + "
+        "destination_id opaque = sauvegarde externe du bundle "
+        "entier (manifeste SHA-256 vérifié) vers la destination "
+        "configurée par l'utilisateur sur l'appareil, jamais un "
+        "chemin donné par l'IA ; non configurée = refus typé "
+        "avant approbation. Lot 39 id 1206 : destination=archive "
+        "archive le projet terminé (copie vérifiée + manifeste, "
+        "restaurable via project_create restore_archive_id). "
+        "Approbation par approval_request_id.",
+        properties={
+            "label": _ID_SCHEMA,
+            "destination": {"type": "string",
+                            "enum": ["local", "external",
+                                     "archive"]},
+            "destination_id": _ID_SCHEMA,
+            "lock_holder_id": _ID_SCHEMA,
+        }, required=["label"]),
     _spec(
         "yourcut.job_start",
         "Démarre un job local long (kind allowlisté par le serveur, "
@@ -1195,7 +1555,34 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
                                "type": "string",
                                "pattern": "^[0-9a-f]{64}$",
                                "description": "Empreinte SHA-256 du "
-                                              "preset (render)."}},
+                                              "preset (render)."},
+                           "color_depth": {"type": "integer",
+                                           "enum": [8, 10]},
+                           "output_metadata": {
+                               "type": "object",
+                               "properties": {
+                                   "title": {"type": "string",
+                                             "maxLength": 200},
+                                   "comment": {"type": "string",
+                                               "maxLength": 200},
+                                   "copyright": {
+                                       "type": "string",
+                                       "maxLength": 200}},
+                               "additionalProperties": False},
+                           "ranges": {
+                               "type": "array", "minItems": 1,
+                               "maxItems": 8,
+                               "items": {
+                                   "type": "object",
+                                   "properties": {
+                                       "start_s": {
+                                           "type": "number",
+                                           "minimum": 0},
+                                       "end_s": {
+                                           "type": "number",
+                                           "minimum": 0}},
+                                   "required": ["start_s", "end_s"],
+                                   "additionalProperties": False}}},
                        "additionalProperties": False},
             "idempotency_key": {"type": "string", "minLength": 1,
                                 "maxLength": 256},
@@ -1304,7 +1691,9 @@ def _gate_specs(specs: Iterable[dict[str, Any]], *,
 # toutes passer la porte ; sinon le serveur ne démarre pas.
 _gate_specs(list(tool_specs()) + JOB_READ_SPECS + CANONICAL_TOOL_SPECS
             + WRITE_TOOL_SPECS + EXTRA_TOOL_SPECS + MODES_TOOL_SPECS
-            + MEDIA_ORGANIZE_TOOL_SPECS,
+            + MEDIA_ORGANIZE_TOOL_SPECS + WORKSPACE_TOOL_SPECS
+            + TIMELINE_SYNC_TOOL_SPECS + TRANSCRIPT_TOOL_SPECS
+            + SCENE3D_TOOL_SPECS,
             strict=True)
 
 # Enregistrement des adaptateurs médias : les 7 specs candidates
@@ -1329,6 +1718,14 @@ _EXTRA_BY_NAME = {spec["name"]: spec for spec in EXTRA_TOOL_SPECS}
 _MODES_BY_NAME = {spec["name"]: spec for spec in MODES_TOOL_SPECS}
 _MEDIA_ORG_BY_NAME = {spec["name"]: spec
                       for spec in MEDIA_ORGANIZE_TOOL_SPECS}
+_WORKSPACE_BY_NAME = {spec["name"]: spec
+                      for spec in WORKSPACE_TOOL_SPECS}
+_TIMELINE_SYNC_BY_NAME = {spec["name"]: spec
+                          for spec in TIMELINE_SYNC_TOOL_SPECS}
+_TRANSCRIPT_BY_NAME = {spec["name"]: spec
+                       for spec in TRANSCRIPT_TOOL_SPECS}
+_SCENE3D_BY_NAME = {spec["name"]: spec
+                    for spec in SCENE3D_TOOL_SPECS}
 # Canoniques non branchés : aucun (34/34, REFUSAL_REASONS vide).
 # Le mécanisme reste pour tout futur canonique gelé avant son
 # adaptateur : scope du registre d'abord, refus typé ensuite.
@@ -1590,7 +1987,11 @@ class McpServer:
         all_specs = (list(_READ_BY_NAME.values()) + JOB_READ_SPECS
                      + CANONICAL_TOOL_SPECS + WRITE_TOOL_SPECS
                      + EXTRA_TOOL_SPECS + MODES_TOOL_SPECS
-                     + MEDIA_ORGANIZE_TOOL_SPECS)
+                     + MEDIA_ORGANIZE_TOOL_SPECS
+                     + WORKSPACE_TOOL_SPECS
+                     + TIMELINE_SYNC_TOOL_SPECS
+                     + TRANSCRIPT_TOOL_SPECS
+                     + SCENE3D_TOOL_SPECS)
         # Porte du registre en défense en profondeur : même si une
         # spec hors registre entrait dans une liste ci-dessus, elle
         # ne serait jamais listée (les médias refusés n'y sont pas).
@@ -1720,6 +2121,35 @@ class McpServer:
             return self._error(msg_id, _ERR_INVALID_PARAMS,
                                "Outil refusé : exécution brute interdite "
                                "dans le profil YourCut.")
+        # Verrouillage du projet (lot 29, id 34) : un verrou
+        # persistant scope=project refuse toute écriture MCP du
+        # projet par un autre détenteur, avant toute approbation.
+        # Lectures et libération du verrou restent possibles.
+        if name not in ("yourcut.collab_lock_acquire",
+                        "yourcut.collab_lock_release"):
+            from yourcut.mcp.scopes import TOOL_SCOPES
+            project_id = arguments.get("project_id")
+            if (TOOL_SCOPES.get(name) == SCOPE_WRITE
+                    and isinstance(project_id, str)):
+                lock = project_lock_state(self.root, project_id)
+                actor = (arguments.get("lock_holder_id")
+                         or arguments.get("holder_id")
+                         or arguments.get("author_id"))
+                if lock is not None and actor != lock["holder_id"]:
+                    return self._tool_error(msg_id, _ToolRefusal(
+                        "project_locked",
+                        f"Projet verrouillé par {lock['holder_id']}"
+                        + (f" ({lock['reason']})"
+                           if lock.get("reason") else "")
+                        + " : écriture refusée jusqu'à libération "
+                          "du verrou (yourcut.collab_lock_release "
+                          "par le détenteur)."))
+        # Lot 39 (stockage/production, aucun nouvel outil) :
+        # paramètres étendus sur outils existants, routés vers
+        # production_tools ; tout le reste garde son chemin.
+        from yourcut.mcp.production_tools import is_lot39_call
+        if is_lot39_call(name, arguments):
+            return self._call_production(msg_id, name, arguments)
         if name in _READ_BY_NAME or name in _JOB_READ_BY_NAME:
             return self._call_read(msg_id, name, arguments)
         if name in _EXTRA_BY_NAME:
@@ -1728,6 +2158,14 @@ class McpServer:
             return self._call_modes(msg_id, name, arguments)
         if name in _MEDIA_ORG_BY_NAME:
             return self._call_media_org(msg_id, name, arguments)
+        if name in _WORKSPACE_BY_NAME:
+            return self._call_workspace(msg_id, name, arguments)
+        if name in _TIMELINE_SYNC_BY_NAME:
+            return self._call_timeline_sync(msg_id, name, arguments)
+        if name in _TRANSCRIPT_BY_NAME:
+            return self._call_transcript(msg_id, name, arguments)
+        if name in _SCENE3D_BY_NAME:
+            return self._call_scene3d(msg_id, name, arguments)
         if name in _CANONICAL_BY_NAME:
             return self._call_canonical(msg_id, name, arguments)
         if name in _UNAVAILABLE_SCOPES:
@@ -1771,6 +2209,72 @@ class McpServer:
         return self._tool_result(msg_id, {"error": refusal.payload},
                                  is_error=True)
 
+    # -- lot 39 stockage/production (production_tools) -----------------------
+
+    _PRODUCTION_READ_TOOLS = frozenset({
+        "yourcut.comment_list", "yourcut.marketplace_item_list",
+        "yourcut.template_unified_list", "yourcut.template_apply",
+        "yourcut.render_estimate_time"})
+
+    def _call_production(self, msg_id: Any, name: str,
+                         arguments: dict[str, Any]
+                         ) -> dict[str, Any]:
+        """Outils existants étendus lot 39 : lecture directe ;
+        écriture en approbation renforcée signée, validation
+        complète avant dépôt, rejeu par ``idempotency_key`` —
+        même patron que extra/modes/médias. Aucun nouvel outil."""
+        from yourcut.mcp.production_tools import (
+            ProductionToolError, call_production,
+            validate_production)
+        try:
+            decision = authorize_tool(name, self.granted_scopes)
+        except InsufficientScope as exc:
+            return self._tool_error(msg_id, _ToolRefusal(
+                exc.code, str(exc), missing_scope=exc.missing_scope))
+        if raw_argument_key(arguments) is not None:
+            return self._tool_error(msg_id, _ToolRefusal(
+                "raw_command_refused",
+                "Argument d'exécution brute refusé."))
+        forbidden = sorted(set(arguments) & _FORBIDDEN_ARG_KEYS)
+        if forbidden:
+            return self._tool_error(msg_id, _ToolRefusal(
+                "invalid_argument",
+                f"Argument(s) interdit(s) : {', '.join(forbidden)}. "
+                "L'approbation ne se déclare pas en paramètre."))
+        try:
+            params = validate_production(self.root, name, arguments)
+            if name in self._PRODUCTION_READ_TOOLS:
+                payload = call_production(self.root, name, params)
+            else:
+                if not arguments.get("idempotency_key"):
+                    raise _ToolRefusal(
+                        "invalid_argument",
+                        "idempotency_key requis pour cette "
+                        "écriture.")
+                payload = self.agent_loop.execute_approved_action(
+                    name.removeprefix("yourcut."), params,
+                    approval_request_id=arguments.get(
+                        "approval_request_id"),
+                    idempotency_key=arguments["idempotency_key"],
+                    executor=lambda: call_production(
+                        self.root, name, params),
+                    tool=name,
+                    approval_level=decision.approval_level)
+        except _ToolRefusal as refusal:
+            return self._tool_error(msg_id, refusal)
+        except ProductionToolError as exc:
+            return self._tool_error(
+                msg_id, _ToolRefusal(exc.code, exc.message_fr))
+        except AgentLoopError as exc:
+            return self._tool_error(msg_id, _ToolRefusal(
+                exc.code, exc.message, **exc.extra))
+        except Exception as exc:
+            print(f"yourcut-mcp: erreur interne {type(exc).__name__}",
+                  file=sys.stderr)
+            return self._tool_error(msg_id, _ToolRefusal(
+                "internal_error", "Erreur interne du serveur local."))
+        return self._tool_result(msg_id, payload, is_error=False)
+
     def _call_read(self, msg_id: Any, name: str,
                    arguments: dict[str, Any]) -> dict[str, Any]:
         try:
@@ -1787,11 +2291,46 @@ class McpServer:
                 _validate_args(_JOB_READ_BY_NAME[name], arguments)
                 if name == "yourcut.job_status":
                     payload = self._jobs.status(arguments["job_id"])
+                    # Lot36 (874 reprise) : un job render échoué/
+                    # annulé dit comment reprendre (mêmes params,
+                    # checkpoint réutilisé), jamais un redémarrage
+                    # muet depuis zéro.
+                    if payload.get("kind") == "render" and \
+                            payload.get("status") in (
+                                "failed", "cancelled",
+                                "interrupted"):
+                        payload["resume"] = {
+                            "available": True,
+                            "via_fr": "Relancer render_create "
+                                      "avec exactement les mêmes "
+                                      "paramètres (nouvelle "
+                                      "idempotency_key) : les "
+                                      "segments checkpointés sont "
+                                      "réutilisés après vérification "
+                                      "hash, seuls les segments "
+                                      "manquants sont rendus.",
+                            "checkpoint_segments_recommended":
+                                True}
                 else:
                     payload = self._jobs.list(
                         limit=arguments.get("limit", 50))
             else:
                 payload = self._read_tools.call(name, arguments)
+                if name == "yourcut.asset_probe":
+                    # Lot36 (825 VFR) : verdict mesuré live sur les
+                    # deltas PTS du fichier confiné (le probe stocké
+                    # peut dater d'avant l'analyse). Hors ligne :
+                    # frame_rate=null dit, jamais deviné.
+                    from yourcut.mcp.asset_import import (
+                        probe_asset_frame_rate)
+                    live = probe_asset_frame_rate(
+                        self.root, arguments.get("project_id"),
+                        arguments.get("asset_id"))
+                    payload["frame_rate"] = live
+                    if live is None:
+                        payload["frame_rate_note_fr"] = (
+                            "Asset hors ligne : verdict VFR/CFR "
+                            "non mesurable, probe stocké seul.")
                 if name == "yourcut.effect_catalog":
                     # Vague 5 : catalogues typés EffectCraft servis
                     # par l'outil existant (CLI = même serveur, donc
@@ -1980,6 +2519,194 @@ class McpServer:
                     tool=name,
                     approval_level=decision.approval_level)
         except MediaToolError as exc:
+            return self._tool_error(
+                msg_id, _ToolRefusal(exc.code, exc.message_fr))
+        except AgentLoopError as exc:
+            return self._tool_error(msg_id, _ToolRefusal(
+                exc.code, exc.message, **exc.extra))
+        except Exception as exc:
+            print(f"yourcut-mcp: erreur interne {type(exc).__name__}",
+                  file=sys.stderr)
+            return self._tool_error(msg_id, _ToolRefusal(
+                "internal_error", "Erreur interne du serveur local."))
+        return self._tool_result(msg_id, payload, is_error=False)
+
+    def _call_workspace(self, msg_id: Any, name: str,
+                        arguments: dict[str, Any]) -> dict[str, Any]:
+        """Espace de travail (workspace_tools) : lecture directe ;
+        écriture en approbation renforcée signée, validation
+        complète avant dépôt, rejeu par ``idempotency_key`` — même
+        patron que les outils extra/modes."""
+        try:
+            decision = authorize_tool(name, self.granted_scopes)
+        except InsufficientScope as exc:
+            return self._tool_error(msg_id, _ToolRefusal(
+                exc.code, str(exc), missing_scope=exc.missing_scope))
+        if raw_argument_key(arguments) is not None:
+            return self._tool_error(msg_id, _ToolRefusal(
+                "raw_command_refused",
+                "Argument d'exécution brute refusé."))
+        forbidden = sorted(set(arguments) & _FORBIDDEN_ARG_KEYS)
+        if forbidden:
+            return self._tool_error(msg_id, _ToolRefusal(
+                "invalid_argument",
+                f"Argument(s) interdit(s) : {', '.join(forbidden)}. "
+                "L'approbation ne se déclare pas en paramètre."))
+        try:
+            params = validate_workspace(self.root, name, arguments)
+            spec = _WORKSPACE_BY_NAME[name]
+            if spec["scope"] == SCOPE_READ:
+                payload = call_workspace(self.root, name, params)
+            else:
+                payload = self.agent_loop.execute_approved_action(
+                    name.removeprefix("yourcut."), params,
+                    approval_request_id=arguments.get(
+                        "approval_request_id"),
+                    idempotency_key=arguments["idempotency_key"],
+                    executor=lambda: call_workspace(
+                        self.root, name, params),
+                    tool=name,
+                    approval_level=decision.approval_level)
+        except WorkspaceToolError as exc:
+            return self._tool_error(
+                msg_id, _ToolRefusal(exc.code, exc.message_fr))
+        except AgentLoopError as exc:
+            return self._tool_error(msg_id, _ToolRefusal(
+                exc.code, exc.message, **exc.extra))
+        except Exception as exc:
+            print(f"yourcut-mcp: erreur interne {type(exc).__name__}",
+                  file=sys.stderr)
+            return self._tool_error(msg_id, _ToolRefusal(
+                "internal_error", "Erreur interne du serveur local."))
+        return self._tool_result(msg_id, payload, is_error=False)
+
+    def _call_timeline_sync(self, msg_id, name, arguments):
+        """Écriture approuvée renforcée, validation complète avant
+        dépôt, rejeu par idempotency_key — patron media_tools."""
+        try:
+            decision = authorize_tool(name, self.granted_scopes)
+        except InsufficientScope as exc:
+            return self._tool_error(msg_id, _ToolRefusal(
+                exc.code, str(exc), missing_scope=exc.missing_scope))
+        if raw_argument_key(arguments) is not None:
+            return self._tool_error(msg_id, _ToolRefusal(
+                "raw_command_refused",
+                "Argument d'exécution brute refusé."))
+        forbidden = sorted(set(arguments) & _FORBIDDEN_ARG_KEYS)
+        if forbidden:
+            return self._tool_error(msg_id, _ToolRefusal(
+                "invalid_argument",
+                f"Argument(s) interdit(s) : {', '.join(forbidden)}. "
+                "L'approbation ne se déclare pas en paramètre."))
+        try:
+            params = validate_timeline_sync(self.root, name, arguments)
+            payload = self.agent_loop.execute_approved_action(
+                name.removeprefix("yourcut."), params,
+                approval_request_id=arguments.get(
+                    "approval_request_id"),
+                idempotency_key=arguments["idempotency_key"],
+                executor=lambda: call_timeline_sync(
+                    self.root, name, params),
+                tool=name,
+                approval_level=decision.approval_level)
+        except TimelineSyncError as exc:
+            return self._tool_error(
+                msg_id, _ToolRefusal(exc.code, exc.message_fr))
+        except AgentLoopError as exc:
+            return self._tool_error(msg_id, _ToolRefusal(
+                exc.code, exc.message, **exc.extra))
+        except Exception as exc:
+            print(f"yourcut-mcp: erreur interne {type(exc).__name__}",
+                  file=sys.stderr)
+            return self._tool_error(msg_id, _ToolRefusal(
+                "internal_error", "Erreur interne du serveur local."))
+        return self._tool_result(msg_id, payload, is_error=False)
+
+    def _call_transcript(self, msg_id: Any, name: str,
+                         arguments: dict[str, Any]) -> dict[str, Any]:
+        """Même patron que médias : validation complète avant dépôt,
+        exécution unique après approbation renforcée signée, rejeu
+        par ``idempotency_key``."""
+        try:
+            decision = authorize_tool(name, self.granted_scopes)
+        except InsufficientScope as exc:
+            return self._tool_error(msg_id, _ToolRefusal(
+                exc.code, str(exc), missing_scope=exc.missing_scope))
+        if raw_argument_key(arguments) is not None:
+            return self._tool_error(msg_id, _ToolRefusal(
+                "raw_command_refused",
+                "Argument d'exécution brute refusé."))
+        forbidden = sorted(set(arguments) & _FORBIDDEN_ARG_KEYS)
+        if forbidden:
+            return self._tool_error(msg_id, _ToolRefusal(
+                "invalid_argument",
+                f"Argument(s) interdit(s) : {', '.join(forbidden)}. "
+                "L'approbation ne se déclare pas en paramètre."))
+        try:
+            params = validate_transcript(self.root, name, arguments)
+            payload = self.agent_loop.execute_approved_action(
+                name.removeprefix("yourcut."), params,
+                approval_request_id=arguments.get(
+                    "approval_request_id"),
+                idempotency_key=arguments["idempotency_key"],
+                executor=lambda: call_transcript(
+                    self.root, name, params),
+                tool=name,
+                approval_level=decision.approval_level)
+        except TranscriptToolError as exc:
+            return self._tool_error(
+                msg_id, _ToolRefusal(exc.code, exc.message_fr))
+        except AgentLoopError as exc:
+            return self._tool_error(msg_id, _ToolRefusal(
+                exc.code, exc.message, **exc.extra))
+        except Exception as exc:
+            print(f"yourcut-mcp: erreur interne {type(exc).__name__}",
+                  file=sys.stderr)
+            return self._tool_error(msg_id, _ToolRefusal(
+                "internal_error", "Erreur interne du serveur local."))
+        return self._tool_result(msg_id, payload, is_error=False)
+
+    # -- canoniques branchés (lecture+écriture approuvée) ----------------------
+
+
+    # -- scene 3D + DNx (scene3d_tools, lot 18 2026-12-27) -------------------
+
+    def _call_scene3d(self, msg_id: Any, name: str,
+                      arguments: dict[str, Any]) -> dict[str, Any]:
+        """Scene 3D/DNx : lecture directe ; ecriture en approbation
+        renforcee signee, validation complete avant depot, rejeu
+        par ``idempotency_key`` — meme patron que extra/modes/medias."""
+        try:
+            decision = authorize_tool(name, self.granted_scopes)
+        except InsufficientScope as exc:
+            return self._tool_error(msg_id, _ToolRefusal(
+                exc.code, str(exc), missing_scope=exc.missing_scope))
+        if raw_argument_key(arguments) is not None:
+            return self._tool_error(msg_id, _ToolRefusal(
+                "raw_command_refused",
+                "Argument d'exécution brute refusé."))
+        forbidden = sorted(set(arguments) & _FORBIDDEN_ARG_KEYS)
+        if forbidden:
+            return self._tool_error(msg_id, _ToolRefusal(
+                "invalid_argument",
+                f"Argument(s) interdit(s) : {', '.join(forbidden)}. "
+                "L'approbation ne se déclare pas en paramètre."))
+        try:
+            params = validate_scene3d(self.root, name, arguments)
+            spec = _SCENE3D_BY_NAME[name]
+            if spec["scope"] == SCOPE_READ:
+                payload = call_scene3d(self.root, name, params)
+            else:
+                payload = self.agent_loop.execute_approved_action(
+                    name.removeprefix("yourcut."), params,
+                    approval_request_id=arguments.get(
+                        "approval_request_id"),
+                    idempotency_key=arguments["idempotency_key"],
+                    executor=lambda: call_scene3d(
+                        self.root, name, params),
+                    tool=name,
+                    approval_level=decision.approval_level)
+        except Scene3dToolError as exc:
             return self._tool_error(
                 msg_id, _ToolRefusal(exc.code, exc.message_fr))
         except AgentLoopError as exc:
@@ -2542,8 +3269,15 @@ class McpServer:
                 return ops
             return [add]
         if name == "yourcut.audio_mix_update":
-            return [{"op": "audio.set_gain", "params": {
-                "clip_id": a["clip_id"], "gain_db": a["gain_db"]}}]
+            params = {"clip_id": a["clip_id"],
+                      "gain_db": a["gain_db"]}
+            for key in ("pitch_cents", "pitch_detected_hz",
+                        "pitch_target_hz", "pitch_strength",
+                        "music_bpm", "music_target_bpm",
+                        "music_offset_ms"):
+                if a.get(key) is not None:
+                    params[key] = a[key]
+            return [{"op": "audio.set_gain", "params": params}]
         if name == "yourcut.transition_set":
             params = {"transition_id": a["transition_id"],
                       "from_clip_id": a["clip_id"],
@@ -2593,7 +3327,9 @@ class McpServer:
                         "shadow_depth_px", "glow_strength",
                         "font_family", "font_size_px",
                         "font_weight", "line_spacing_px",
-                        "text_gradient", "reflection_strength"):
+                        "text_gradient", "reflection_strength",
+                        "language", "translate_from",
+                        "translate_to", "spellcheck_mode"):
                 if a.get(key) is not None:
                     params[key] = a[key]
             return [{"op": "text.set", "params": params}]
@@ -2617,7 +3353,11 @@ class McpServer:
                       "end_ms": a["end_ms"], "text": a["text"]}
             for key in ("font_family", "font_size_px", "text_color",
                         "background_color", "position", "max_lines",
-                        "rewrap", "style_preset"):
+                        "rewrap", "style_preset", "language",
+                        "translate_from", "translate_to",
+                        "spellcheck_mode", "linguistic_mode",
+                        "caption_animation", "caption_dynamic",
+                        "caption_karaoke"):
                 if a.get(key) is not None:
                     params[key] = a[key]
             return [{"op": "caption.set", "params": params}]
@@ -2694,6 +3434,16 @@ class McpServer:
             # Empreinte figée dans les params approuvés : un store
             # modifié après approbation fait refuser le job
             # (preset_changed_since_approval, agent 14 P1-1).
+            if clean.get("color_depth") is not None:
+                from yourcut.mcp.jobs_render import (
+                    color_depth_error, resolve_render_preset)
+                _preset = resolve_render_preset(
+                    self.root, clean["preset_id"])
+                _depth_error = color_depth_error(
+                    _preset.video_codec, clean["color_depth"])
+                if _depth_error:
+                    raise _ToolRefusal(
+                        "color_depth_unsupported", _depth_error)
             fingerprint = user_preset_sha256(
                 self.root, clean["preset_id"])
             if fingerprint is not None:
@@ -2756,10 +3506,39 @@ class McpServer:
                     raise _ToolRefusal(
                         exc.code, exc.message_fr,
                         approval_level=decision.approval_level) from None
-        else:  # project_snapshot
-            executor = lambda: loop.snapshot(  # noqa: E731
-                arguments["project_id"], arguments["label"],
-                arguments["expected_revision"])
+        else:  # project_snapshot (+ sauvegarde externe lot 29)
+            if arguments.get("destination") == "external":
+                from yourcut.mcp.project_backup import (
+                    BackupError, execute_external_backup,
+                    validate_external_backup)
+                try:
+                    clean = validate_external_backup(
+                        self.root, params)
+                except BackupError as exc:
+                    raise _ToolRefusal(
+                        exc.code, exc.message_fr,
+                        approval_level=decision.approval_level) from None
+                params = clean
+
+                def executor() -> dict[str, Any]:
+                    try:
+                        return execute_external_backup(
+                            self.root, clean)
+                    except BackupError as exc:
+                        raise _ToolRefusal(
+                            exc.code, exc.message_fr,
+                            approval_level=decision.approval_level
+                        ) from None
+            elif arguments.get("destination_id") is not None:
+                raise _ToolRefusal(
+                    "invalid_argument",
+                    "destination_id exige destination=external.")
+            else:
+                params.pop("destination", None)
+                params.pop("lock_holder_id", None)
+                executor = lambda: loop.snapshot(  # noqa: E731
+                    arguments["project_id"], arguments["label"],
+                    arguments["expected_revision"])
         return loop.execute_approved_action(
             action, params,
             approval_request_id=arguments.get("approval_request_id"),

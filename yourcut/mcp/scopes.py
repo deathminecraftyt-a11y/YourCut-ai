@@ -222,6 +222,10 @@ _EXTRA_READ_TOOLS = (
     "yourcut.asset_deposit_list", "yourcut.asset_credit_get",
     "yourcut.asset_proof_get", "yourcut.stock_search",
     "yourcut.source_catalog_list",
+    # Lot21 automatisation : journal en lecture.
+    "yourcut.automation_log_list",
+    # Lot 12 lectures (420/480).
+    "yourcut.text_preset_list", "yourcut.color_grade_version_list",
 )
 _EXTRA_WRITE_TOOLS = (
     "yourcut.collab_member_update", "yourcut.comment_create",
@@ -229,6 +233,16 @@ _EXTRA_WRITE_TOOLS = (
     "yourcut.share_link_revoke", "yourcut.collab_lock_acquire",
     "yourcut.collab_lock_release", "yourcut.collab_review_create",
     "yourcut.collab_review_decide", "yourcut.stock_import_create",
+    # Lot21 automatisation : écritures persistées, renforcées.
+    "yourcut.shortcuts_validate", "yourcut.automation_organize_plan",
+    "yourcut.automation_backup_policy",
+    "yourcut.automation_recurring_create",
+    "yourcut.automation_trigger_create",
+    "yourcut.automation_workflow_validate",
+    # Lot 12 écritures renforcées (420,479,480,482,484,491).
+    "yourcut.text_preset_save", "yourcut.color_correction_track",
+    "yourcut.color_grade_versions", "yourcut.audio_voice_record",
+    "yourcut.audio_multitrack_record", "yourcut.audio_video_sync",
 )
 # 7 modes unifiés (2026-12-26, modes_tools) : lectures du projet
 # unifié sans approbation, écritures en approbation renforcée.
@@ -244,8 +258,22 @@ _MODES_WRITE_TOOLS = (
 )
 # Organisation médias + analyse timeline (2026-12-27, media_tools) :
 # analyse en lecture, organisation en approbation renforcée.
-_MEDIAS_READ_TOOLS = ("yourcut.timeline_analyze",)
+_MEDIAS_READ_TOOLS = ("yourcut.timeline_analyze",
+                      "yourcut.library_list")
 _MEDIAS_WRITE_TOOLS = ("yourcut.media_organize",)
+# Espace de travail (2026-12-27, workspace_tools) : lecture de
+# l'état persistant, écriture en approbation renforcée.
+_WORKSPACE_READ_TOOLS = ("yourcut.workspace_get",)
+_WORKSPACE_WRITE_TOOLS = ("yourcut.workspace_set",)
+# Timeline sync/multicam lot06 : écriture approuvée renforcée.
+_TIMELINE_SYNC_WRITE_TOOLS = ("yourcut.timeline_sync_update",)
+# Transcription/monitoring wave50 lot13 : approbation renforcée.
+_TRANSCRIPT_WRITE_TOOLS = ("yourcut.transcript_update",)
+# Scene 3D + DNxHD/DNxHR (lot 18, 2026-12-27, scene3d_tools) :
+# etat en lecture, reglages/rendu/exports en approbation renforcee.
+_SCENE3D_READ_TOOLS = ("yourcut.scene3d_scene_get",)
+_SCENE3D_WRITE_TOOLS = (
+    "yourcut.scene3d_rotation_set", "yourcut.scene3d_position_set", "yourcut.scene3d_scale_set", "yourcut.scene3d_material_set", "yourcut.scene3d_texture_set", "yourcut.scene3d_light_set", "yourcut.scene3d_camera_set", "yourcut.scene3d_shadows_set", "yourcut.scene3d_reflections_set", "yourcut.scene3d_dof_set", "yourcut.scene3d_camera_animation_set", "yourcut.scene3d_object_animation_set", "yourcut.scene3d_character_animation_set", "yourcut.scene3d_particles_set", "yourcut.scene3d_render_create", "yourcut.format_dnxhd_export", "yourcut.format_dnxhr_export")
 
 # Approbation renforcée séparée (étape 8 §4.3) : import de fichiers,
 # rendu (envoi de médias possible), génération/clonage de voix,
@@ -266,6 +294,12 @@ _ENHANCED_TOOLS = frozenset({
     *_MODES_WRITE_TOOLS,
     # Écriture media_tools (organisation persistée) : renforcée.
     *_MEDIAS_WRITE_TOOLS,
+    # Écriture workspace_tools (état persistant) : renforcée.
+    *_WORKSPACE_WRITE_TOOLS,
+    *_TIMELINE_SYNC_WRITE_TOOLS,
+    *_TRANSCRIPT_WRITE_TOOLS,
+    # Ecritures scene3d_tools (scene/rendu/DNx) : renforcee.
+    *_SCENE3D_WRITE_TOOLS,
 })
 
 TOOL_SCOPES: Mapping[str, str] = MappingProxyType({
@@ -279,6 +313,12 @@ TOOL_SCOPES: Mapping[str, str] = MappingProxyType({
     **{name: SCOPE_WRITE for name in _MODES_WRITE_TOOLS},
     **{name: SCOPE_READ for name in _MEDIAS_READ_TOOLS},
     **{name: SCOPE_WRITE for name in _MEDIAS_WRITE_TOOLS},
+    **{name: SCOPE_READ for name in _WORKSPACE_READ_TOOLS},
+    **{name: SCOPE_WRITE for name in _WORKSPACE_WRITE_TOOLS},
+    **{name: SCOPE_WRITE for name in _TIMELINE_SYNC_WRITE_TOOLS},
+    **{name: SCOPE_WRITE for name in _TRANSCRIPT_WRITE_TOOLS},
+    **{name: SCOPE_READ for name in _SCENE3D_READ_TOOLS},
+    **{name: SCOPE_WRITE for name in _SCENE3D_WRITE_TOOLS},
 })
 # job_start/job_cancel : scope write, pas d'approbation de plan au
 # niveau outil — les kinds de jobs sensibles (voix/rendu) sont refusés

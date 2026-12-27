@@ -69,7 +69,7 @@ def effect_op(kind, intensity=0.5, **fine):
 class CataloguePoseTest(unittest.TestCase):
     def test_22_effets_catalogue_posables_mcp(self):
         ids = [entry["id"] for entry in DEFAULT_EFFECT_CATALOG]
-        self.assertEqual(len(ids), 27)  # 22 lot B + 4 vague 12 + 339
+        self.assertEqual(len(ids), 34)  # 28 + 6 wave09 compositing
         self.assertEqual(set(ids), set(EFFECT_KINDS))
         self.assertEqual(set(_EFFECT_KINDS), set(EFFECT_KINDS))
         for entry in DEFAULT_EFFECT_CATALOG:
@@ -101,7 +101,9 @@ class CataloguePoseTest(unittest.TestCase):
                      if e["id"] == "color")
         self.assertIn("motifs geq déclarés sur un seul clip",
                       color["note_fr"])
-        self.assertIn("aucun graphe de calques",
+        # Wave09 : les motifs geq restent déclarés, le vrai
+        # graphe multi-pistes est dit à côté.
+        self.assertIn("compositing réel multi-pistes",
                       color["note_fr"])
         noms = {p["name"] for p in color["params"]}
         for nom in ("composite_multilayer_strength",

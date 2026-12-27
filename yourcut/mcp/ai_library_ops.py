@@ -132,7 +132,15 @@ CAMERA_EFFECTS = (
     "none", "background_blur", "foreground_blur", "travelling",
     "optical_zoom", "sensor_simulation", "film_borders",
     "cinematic_ratio", "anamorphic_desqueeze", "camera_profile",
+    # Lot wave3-lot08 : 669/672/673/674/677/678/679.
+    "depth_of_field", "anamorphic", "shoulder_sim",
+    "handheld_sim", "digital_zoom", "drone_sim", "pov_sim",
 )
+CAMERA_EFFECT_MATRIX_IDS = {
+    "depth_of_field": 669, "anamorphic": 672,
+    "shoulder_sim": 673, "handheld_sim": 674,
+    "digital_zoom": 677, "drone_sim": 678, "pov_sim": 679,
+}
 SENSOR_PROFILES = {
     # crop: facteur de recadrage ; noise: force 0..40 ; eq extra
     "full_frame_clean": {"crop": 1.0, "noise": 2, "saturation": 1.0,
@@ -458,6 +466,90 @@ def improvement_suggestions(doc: dict, qa_result=None) -> dict:
             "applied": False}
 
 
+# -- 664 : agent de vérification -------------------------------------------
+
+def agent_verification(doc: dict, qa_result=None,
+                       offscreen=None) -> dict:
+    """664 : rapport de vérification agrégé, lecture seule.
+
+    Agrège le rapport QA du bundle, les sous-titres hors écran
+    (bbox estimée, calculée par l'appelant) et les suggestions
+    locales 658 ; verdict mesuré depuis les statuts réels des
+    contrôles (fail -> bloqueur, warn -> avertissement), rien
+    n'est corrigé ni appliqué ici : toute correction passe par
+    un plan approuvé séparé.
+    """
+    timelines = [t for t in doc.get("timelines") or []
+                 if isinstance(t, dict)]
+    assets = [a for a in doc.get("assets") or []
+              if isinstance(a, dict)]
+    clips = [c for t in timelines for c in t.get("clips") or []
+             if isinstance(c, dict)]
+    cues = [c for track in doc.get("captions") or []
+            if isinstance(track, dict)
+            for c in track.get("cues") or []
+            if isinstance(c, dict) and c.get("text")]
+    checks = []
+    if isinstance(qa_result, dict):
+        report = qa_result.get("report") or qa_result
+        if isinstance(report, dict):
+            checks = [c for c in report.get("checks") or []
+                      if isinstance(c, dict)]
+    blockers, warnings = [], []
+    for check in checks:
+        status = check.get("status") or check.get("severity")
+        entry = {"code": check.get("code"), "status": status,
+                 "detail_fr": str(check.get("message_fr")
+                                  or check.get("message")
+                                  or check.get("detail")
+                                  or check.get("code"))}
+        if status == "fail":
+            blockers.append(entry)
+        elif status == "warn":
+            warnings.append(entry)
+    offscreen = offscreen or {"cues": []}
+    for cue in offscreen.get("cues") or []:
+        if cue.get("offscreen"):
+            blockers.append({
+                "code": "subtitle_offscreen", "status": "fail",
+                "cue_id": cue.get("cue_id"),
+                "detail_fr": "Sous-titre hors écran "
+                             "(bbox estimée)."})
+        elif not cue.get("safe_zone", True):
+            warnings.append({
+                "code": "subtitle_outside_safe_zone",
+                "status": "warn", "cue_id": cue.get("cue_id"),
+                "detail_fr": "Sous-titre hors safe-zone "
+                             "(bbox estimée)."})
+    suggestions = improvement_suggestions(doc, qa_result)
+    verdict = ("fail" if blockers else
+               "warn" if warnings else "pass")
+    return {
+        "matrix_id": 664, "verdict": verdict,
+        "applied": False, "executed": False,
+        "human_validation_required": bool(blockers),
+        "checks_total": len(checks),
+        "checks_failed": sum(
+            1 for c in checks
+            if (c.get("status") or c.get("severity")) == "fail"),
+        "checks_warned": sum(
+            1 for c in checks
+            if (c.get("status") or c.get("severity")) == "warn"),
+        "blockers": blockers, "warnings": warnings,
+        "counts": {"assets": len(assets),
+                   "timelines": len(timelines),
+                   "clips": len(clips),
+                   "captions_cues": len(cues)},
+        "subtitle_offscreen": offscreen,
+        "suggestions": suggestions["suggestions"],
+        "method_fr": ("agent de vérification local : QA bundle "
+                      "+ sous-titres hors écran (bbox estimée, "
+                      "pas d'OCR) + suggestions 658, verdict "
+                      "depuis les statuts mesurés ; lecture "
+                      "seule, aucune correction appliquée, "
+                      "validation humaine requise si bloqueur")}
+
+
 # -- 665 : orchestration de plusieurs agents --------------------------------
 
 def orchestrate_agents(tasks) -> dict:
@@ -538,12 +630,26 @@ def orchestrate_agents(tasks) -> dict:
             ordered.append({
                 **task, "wave": wave_index,
                 "tool_hint": role_tools[task["role"]],
+                # 665 : approbation humaine par tâche d'écriture,
+                # la vérification reste en lecture seule.
+                "approval_required":
+                    task["role"] != "verification",
                 "approval_gate_fr": (
                     "lecture seule" if task["role"] == "verification"
                     else "plan + approbation humaine avant toute "
                          "écriture")})
-    return {"orchestration": ordered, "waves": waves,
+    verification = any(t["role"] == "verification"
+                       for t in ordered)
+    return {"matrix_id": 665,
+            "orchestration": ordered, "waves": waves,
             "total": len(ordered), "applied": False,
+            "executed": False,
+            "verification_included": verification,
+            "warning_fr": (None if verification else
+                           "Aucune tâche de vérification dans "
+                           "l'orchestration : ajouter un rôle "
+                           "verification en dernière vague avant "
+                           "toute écriture."),
             "method_fr": "tri topologique local des rôles fermés "
                          "réalisateur/monteur/coloriste/sound/"
                          "sous-titres/vérification ; plan "
@@ -1631,6 +1737,193 @@ def render_camera_effect(source: Path, produced: Path, *,
                 source_w * applied / max(1, source_h), 4),
             "method_fr": "désanamorphose/anamorphose par "
                          "rééchantillonnage horizontal (setsar=1)"})
+    elif effect == "depth_of_field":
+        # 669 : zone de netteté (masque fourni = zone de focus
+        # déclarée, sinon ellipse procédurale), reste flouté.
+        # Pas de carte de profondeur IA : depth_map_ai=False.
+        mask_file = mask_path
+        mask_source = "asset_mask_focus_zone"
+        if mask_file is None:
+            mask_source = "procedural_focus_ellipse_not_depth_map"
+            mask_img = Image.new("L", (out_w, out_h), 0)
+            md = ImageDraw.Draw(mask_img)
+            md.ellipse([out_w * .30, out_h * .18, out_w * .70,
+                        out_h * .82], fill=255)
+            mask_img = mask_img.filter(
+                ImageFilter.GaussianBlur(max(2, out_w // 24)))
+            mask_file = Path(work) / "focus_mask.png"
+            mask_img.save(mask_file)
+        if fmt == "gif":
+            inputs += ["-loop", "1", "-t",
+                       f"{duration_ms / 1000.0:.3f}", "-i",
+                       str(mask_file)]
+        else:
+            inputs += ["-i", str(mask_file)]
+        filter_complex = (
+            f"[0:v]scale={out_w}:{out_h},split[base][fg];"
+            f"[base]gblur=sigma={blur:g}[blurred];"
+            f"[1:v]scale={out_w}:{out_h},format=gray[mask];"
+            "[fg][mask]alphamerge[subject];"
+            "[blurred][subject]overlay=0:0")
+        measurements.update({
+            "matrix_id": 669, "blur_radius": blur,
+            "focus_mask_source": mask_source,
+            "depth_map_ai": False,
+            "method_fr": "profondeur de champ simulée : zone de "
+                         "focus nette, hors-focus flouté (gblur) "
+                         "avec transition douce ; masque radial "
+                         "procédural ou masque fourni, PAS une "
+                         "carte de profondeur IA"})
+    elif effect == "anamorphic":
+        # 672 : desqueeze + streak horizontal bleu sur les hautes
+        # lumières + vignette ; bokeh ovale non simulé (dit).
+        factor = float(params.get("desqueeze_factor") or 1.33)
+        streak_radius = max(4, min(40, out_w // 12))
+        filter_complex = (
+            f"[0:v]scale={out_w}:{out_h},split[base][hl];"
+            "[hl]eq=brightness=-0.4:contrast=3,"
+            f"boxblur=luma_radius={streak_radius}:luma_power=2:"
+            f"chroma_radius={streak_radius}:chroma_power=2,"
+            "colorchannelmixer=rr=0.2:gg=0.4:bb=1.2[streak];"
+            "[base][streak]blend=all_mode=screen,"
+            "vignette=PI/5")
+        measurements.update({
+            "matrix_id": 672, "desqueeze_factor": factor,
+            "aspect_before": round(source_w / max(1, source_h), 4),
+            "aspect_after": round(
+                source_w * factor / max(1, source_h), 4),
+            "horizontal_streak": True,
+            "streak_radius_px": streak_radius,
+            "oval_bokeh": False,
+            "method_fr": "objectif anamorphique simulé : "
+                         "desqueeze déclaré + streak horizontal "
+                         "bleu sur hautes lumières (boxblur "
+                         "horizontal + blend screen) + vignette ; "
+                         "bokeh ovale non simulé"})
+    elif effect in ("shoulder_sim", "handheld_sim"):
+        # 673 épaule : grande amplitude, basse fréquence.
+        # 674 main levée : petite amplitude, haute fréquence.
+        # Overscan = marge de recadrage anti-bords noirs.
+        if effect == "shoulder_sim":
+            frac, freq, amp_frac = 0.80, 0.5, 0.42
+        else:
+            frac, freq, amp_frac = 0.88, 2.2, 0.30
+        crop_w, crop_h = _even(source_w * frac), _even(
+            source_h * frac)
+        span_x, span_y = source_w - crop_w, source_h - crop_h
+        amp_x = span_x * amp_frac
+        amp_y = span_y * amp_frac
+        cx, cy = span_x / 2.0, span_y / 2.0
+        x_expr = (f"{cx:.1f}+{amp_x:.1f}*sin(2*PI*{freq}*t)"
+                  f"+{amp_x * 0.4:.1f}*sin(2*PI*{freq * 2.7}*t+1.3)")
+        y_expr = (f"{cy:.1f}+{amp_y:.1f}*sin(2*PI*{freq * 0.8}*t+0.7)"
+                  f"+{amp_y * 0.4:.1f}*sin(2*PI*{freq * 3.1}*t)")
+        vf = (f"crop={crop_w}:{crop_h}:x='{x_expr}':y='{y_expr}',"
+              f"scale={out_w}:{out_h}")
+        measurements.update({
+            "matrix_id": CAMERA_EFFECT_MATRIX_IDS[effect],
+            "amplitude_px": round(amp_x, 1),
+            "frequency_hz": freq,
+            "overscan_percent": round((1 - frac) * 100, 1),
+            "crop_width": crop_w, "crop_height": crop_h,
+            "real_camera_movement": False,
+            "method_fr": (
+                "caméra à l'épaule simulée : fenêtre de "
+                "recadrage overscan, oscillation lente de "
+                "grande amplitude déterministe (pas un vrai "
+                "mouvement de caméra)"
+                if effect == "shoulder_sim" else
+                "caméra à main levée simulée : fenêtre de "
+                "recadrage overscan, tremblement rapide de "
+                "petite amplitude déterministe (pas un vrai "
+                "mouvement de caméra)")})
+    elif effect == "digital_zoom":
+        # 677 : recadrage + upscale, perte de résolution
+        # effective chiffrée (contrairement au zoom optique 676
+        # qui suppose une marge capteur).
+        zoom = float(params.get("zoom_factor") or 2.0)
+        crop_w = _even(source_w / zoom)
+        crop_h = _even(source_h / zoom)
+        vf = (f"crop={crop_w}:{crop_h},scale={out_w}:{out_h}"
+              ":flags=lanczos,unsharp=5:5:0.6:5:5:0.0")
+        measurements.update({
+            "matrix_id": 677, "zoom_factor": zoom,
+            "crop_width": crop_w, "crop_height": crop_h,
+            "effective_resolution": f"{crop_w}x{crop_h}",
+            "effective_resolution_loss_percent": round(
+                (1 - 1 / (zoom * zoom)) * 100, 1),
+            "upscaled": crop_w < out_w or crop_h < out_h,
+            "method_fr": "zoom numérique simulé : recadrage "
+                         "central puis upscale lanczos + "
+                         "accentuation ; perte de résolution "
+                         "effective mesurée, aucun détail "
+                         "inventé"})
+    elif effect == "drone_sim":
+        # 678 : pullback aérien simulé (échelle animée eval=frame
+        # 1.4 -> 1.0) + dérive latérale selon direction.
+        dur = max(0.1, duration_ms / 1000.0)
+        direction = params.get("direction") or "right"
+        frac_expr = f"min(1\\,t/{dur:.3f})"
+        if direction == "left":
+            x_expr = f"(iw-ow)*(0.7-0.4*{frac_expr})"
+        elif direction in ("up", "down"):
+            x_expr = "(iw-ow)/2"
+        else:
+            x_expr = f"(iw-ow)*(0.3+0.4*{frac_expr})"
+        if direction == "up":
+            y_expr = f"(ih-oh)*(0.7-0.4*{frac_expr})"
+        elif direction == "down":
+            y_expr = f"(ih-oh)*(0.3+0.4*{frac_expr})"
+        else:
+            y_expr = "(ih-oh)/2"
+        vf = (f"scale=w='iw*(1.4-0.4*{frac_expr})':h=-2"
+              f":eval=frame,crop={out_w}:{out_h}"
+              f":x='{x_expr}':y='{y_expr}'")
+        measurements.update({
+            "matrix_id": 678, "direction": direction,
+            "real_camera_movement": False,
+            "keyframes": [
+                {"t_ms": 0, "scale": 1.4,
+                 "label_fr": "plan serré simulé"},
+                {"t_ms": int(duration_ms), "scale": 1.0,
+                 "label_fr": "plan large simulé (pullback)"}],
+            "method_fr": "caméra drone simulée : pullback par "
+                         "échelle animée + dérive de recadrage, "
+                         "pas un vrai vol ni une parallaxe 3D"})
+    elif effect == "pov_sim":
+        # 679 : subjective simulée : panoramique + balancement
+        # vertical (pas) + vignette.
+        dur = max(0.1, duration_ms / 1000.0)
+        direction = params.get("direction") or "right"
+        crop_w, crop_h = _even(source_w * 0.85), _even(
+            source_h * 0.85)
+        span_x, span_y = source_w - crop_w, source_h - crop_h
+        frac_expr = f"min(1\\,t/{dur:.3f})"
+        if direction == "left":
+            x_expr = f"{span_x}*(1-{frac_expr})"
+        elif direction in ("up", "down"):
+            x_expr = f"{span_x // 2}"
+        else:
+            x_expr = f"{span_x}*{frac_expr}"
+        bob = max(1.0, span_y * 0.22)
+        y_expr = (f"{span_y / 2.0:.1f}"
+                  f"+{bob:.1f}*sin(2*PI*1.6*t)")
+        vf = (f"crop={crop_w}:{crop_h}:x='{x_expr}':y='{y_expr}',"
+              f"scale={out_w}:{out_h},vignette=PI/4.5")
+        measurements.update({
+            "matrix_id": 679, "direction": direction,
+            "real_camera_movement": False,
+            "bob_amplitude_px": round(bob, 1),
+            "bob_frequency_hz": 1.6,
+            "keyframes": [
+                {"t_ms": 0, "label_fr": "regard départ"},
+                {"t_ms": int(duration_ms),
+                 "label_fr": "regard arrivée"}],
+            "method_fr": "caméra subjective simulée : "
+                         "panoramique de recadrage + "
+                         "balancement vertical de pas + "
+                         "vignette, pas une vraie caméra "
+                         "embarquée"})
     else:
         raise AiLibraryError("invalid_argument",
                              f"camera_effect fermé : {CAMERA_EFFECTS}.")

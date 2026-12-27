@@ -70,6 +70,7 @@ __all__ = [
     "asset_display_name",
     "asset_imported_at",
     "asset_orientation",
+    "asset_metadata", "asset_media_tiers",
     "asset_organization",
     "parse_iso_datetime",
 ]
@@ -310,6 +311,49 @@ def asset_organization(asset: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+# Métadonnées production (1142) / éditoriales (1144) persistées par
+# yourcut.media_organize dans asset["metadata"], palier hires (1139)
+# dans asset["media_tiers"]["hires_asset_id"]. Lecture défensive,
+# schéma fermé : un bundle édité à la main ne fuit pas de champs.
+_METADATA_FIELDS = {
+    "production": ("production_title", "client", "director",
+                   "shoot_date", "location", "rights"),
+    "editorial": ("scene", "shot", "description", "log_note"),
+}
+
+
+def asset_metadata(asset: dict[str, Any]) -> dict[str, Any]:
+    raw = asset.get("metadata") \
+        if isinstance(asset.get("metadata"), dict) else {}
+    out: dict[str, Any] = {}
+    for kind, fields in _METADATA_FIELDS.items():
+        section = raw.get(kind) if isinstance(raw.get(kind), dict) \
+            else {}
+        cleaned = {k: section[k].strip()[:500] for k in fields
+                   if isinstance(section.get(k), str)
+                   and section[k].strip()}
+        if kind == "editorial":
+            take = section.get("take")
+            if isinstance(take, int) and not isinstance(take, bool) \
+                    and take >= 0:
+                cleaned["take"] = take
+            keywords = section.get("keywords")
+            if isinstance(keywords, list):
+                cleaned["keywords"] = [
+                    v.strip()[:80] for v in keywords
+                    if isinstance(v, str) and v.strip()][:50]
+        out[kind] = cleaned
+    return out
+
+
+def asset_media_tiers(asset: dict[str, Any]) -> dict[str, Any]:
+    raw = asset.get("media_tiers") \
+        if isinstance(asset.get("media_tiers"), dict) else {}
+    hires = raw.get("hires_asset_id")
+    return {"hires_asset_id": hires if isinstance(hires, str)
+            and hires else None}
+
+
 def _sha256_file(path: Path) -> str | None:
     try:
         if path.stat().st_size > _HASH_MAX_BYTES:
@@ -383,7 +427,52 @@ _FINE_PARAMS = {
     "scale_position": [_param("scale_factor", "number",
                               min=0.05, max=4),
                        _param("pos_x", "number", min=-1, max=1),
-                       _param("pos_y", "number", min=-1, max=1)],
+                       _param("pos_y", "number", min=-1, max=1)]
+                      # Lot wave07 : transformation 209-221.
+                      + [_param(k, "number", min=0, max=1) for k in (
+                          "anchor_x", "anchor_y", "pivot_x",
+                          "pivot_y", "warp_strength",
+                          "blend_opacity")]
+                      + [_param("transform_rotation_deg", "number",
+                                min=-180, max=180),
+                         _param("warp_mode", "enum", values=[
+                             "off", "twirl", "wave", "lens",
+                             "bulge"]),
+                         _param("perspective_h", "number",
+                                min=-1, max=1),
+                         _param("perspective_v", "number",
+                                min=-1, max=1),
+                         _param("perspective_correct_h", "number",
+                                min=-1, max=1),
+                         _param("perspective_correct_v", "number",
+                                min=-1, max=1),
+                         _param("rotate_3d_x_deg", "number",
+                                min=-60, max=60),
+                         _param("rotate_3d_y_deg", "number",
+                                min=-60, max=60),
+                         _param("blend_mode", "enum", values=[
+                             "off", "multiply", "screen",
+                             "overlay", "softlight", "darken",
+                             "lighten", "difference", "exclusion",
+                             "add", "subtract"]),
+                         _param("pip_scale", "number", min=0,
+                                max=0.9),
+                         _param("pip_corner", "enum", values=[
+                             "top_left", "top_right",
+                             "bottom_left", "bottom_right"]),
+                         _param("pip_margin", "number", min=0,
+                                max=0.25),
+                         _param("split_mode", "enum", values=[
+                             "off", "vertical", "horizontal"]),
+                         _param("split_ratio", "number", min=0.1,
+                                max=0.9)],
+    "stabilize_advanced": [
+        _param("stabilize_smoothing", "number", min=0, max=100),
+        _param("stabilize_shakiness", "number", min=1, max=10),
+        _param("stabilize_accuracy", "number", min=1, max=15),
+        _param("stabilize_zoom_pct", "number", min=-10, max=20),
+        _param("stabilize_crop_mode", "enum",
+               values=["black", "keep"])],
     "opacity": [_param("opacity_amount", "number", min=0, max=1)],
     "chroma_key": [_param("similarity", "number", min=0.01, max=1),
                    _param("blend", "number", min=0, max=1),
@@ -407,6 +496,38 @@ _FINE_PARAMS = {
         _param("shape_easing", "enum", values=[
             "ease_in_out", "ease_in", "ease_out", "hold"]),
         _param("shape_opacity", "number", min=0, max=1)],
+    # Lot wave09 compositing.
+    "matte_person": [
+        _param("matte_color", "enum",
+               values=["green", "blue", "magenta"]),
+        _param("matte_similarity", "number", min=0.01, max=1),
+        _param("matte_blend", "number", min=0, max=1),
+        _param("matte_feather", "number", min=0, max=1)],
+    "matte_object": [
+        _param("matte_color", "enum",
+               values=["green", "blue", "magenta"]),
+        _param("matte_similarity", "number", min=0.01, max=1),
+        _param("matte_blend", "number", min=0, max=1),
+        _param("matte_feather", "number", min=0, max=1)],
+    "element_3d": [
+        _param("element_shape", "enum",
+               values=["cube", "pyramid"]),
+        _param("element_size", "number", min=0.05, max=1),
+        _param("element_color", "string"),
+        _param("element_turns", "number", min=0, max=4),
+        _param("element_x", "number", min=0, max=1),
+        _param("element_y", "number", min=0, max=1)],
+    "camera_track": [_param("seed_x", "number", min=0, max=1),
+                     _param("seed_y", "number", min=0, max=1),
+                     _param("seed_w", "number", min=0.01, max=1),
+                     _param("seed_h", "number", min=0.01, max=1)],
+    "precompose": [_param("group_opacity", "number",
+                          min=0, max=1)],
+    "layer_blend": [
+        _param("blend_mode", "enum", values=[
+            "normal", "screen", "multiply", "overlay",
+            "addition"]),
+        _param("blend_opacity", "number", min=0, max=1)],
     # Vague2 agent-09 : couleur timeline étendue (color_update).
     "color": [_param("brightness", "number", min=-1, max=1),
               _param("contrast", "number", min=-1, max=1),
@@ -587,7 +708,30 @@ _FINE_PARAMS = {
                 _param("video_merge_strength", "number",
                        min=0, max=1),
                 _param("image_animation_strength", "number",
-                       min=0, max=1)],
+                       min=0, max=1),
+                # Wave32 : nœuds couleur DAG, ACES, espace custom.
+                _param("color_nodes", "string"),
+                _param("aces_pipeline", "enum", values=[
+                    "off", "aces_filmic", "aces_cg"]),
+                _param("aces_strength", "number", min=0, max=1),
+                _param("custom_space", "string"),
+                # Wave12 : suivi de correction couleur (479).
+                _param("track_correction_strength", "number",
+                       min=0, max=1),
+                _param("track_correction_radius", "number",
+                       min=0.01, max=1),
+                _param("track_correction_x_start", "number",
+                       min=0, max=1),
+                _param("track_correction_y_start", "number",
+                       min=0, max=1),
+                _param("track_correction_x_end", "number",
+                       min=0, max=1),
+                _param("track_correction_y_end", "number",
+                       min=0, max=1),
+                _param("track_correction_start_ms", "integer",
+                       min=0, max=86400000),
+                _param("track_correction_end_ms", "integer",
+                       min=0, max=86400000)],
 }
 
 DEFAULT_EFFECT_CATALOG: list[dict[str, Any]] = [
@@ -616,9 +760,11 @@ DEFAULT_EFFECT_CATALOG: list[dict[str, Any]] = [
            "secondaire, film, masques, compositing). Les "
            "paramètres mask_*/composite_*/precompose_*/"
            "nested_*/layer_*/video_merge_*/image_animation_* "
-           "sont des motifs geq déclarés sur un seul clip : "
-           "aucun graphe de calques ni compositing "
-           "multi-pistes réel. Pas de LUT timeline "
+           "sont des motifs geq déclarés sur un seul clip. "
+           "Le compositing réel multi-pistes (wave09) passe par "
+           "des clips V2/V3… superposés à V1 + kinds "
+           "matte_person/matte_object/element_3d/camera_track/"
+           "precompose/layer_blend. Pas de LUT timeline "
            "(yourcut.lut_apply = artefact)."),
           ("shake", "Shake sur accent", "montage_ia", None),
           ("punch_zoom", "Punch zoom", "montage_ia", None),
@@ -646,13 +792,27 @@ DEFAULT_EFFECT_CATALOG: list[dict[str, Any]] = [
            "gauche+droite et haut+bas < 1."),
           ("scale_position", "Échelle / position", "image",
            "scale_factor 0,05-4, pos_x/pos_y en fraction du "
-           "canvas, fond noir révélé."),
+           "canvas, fond noir révélé sur V1, PiP transparent "
+           "composité sur V2+ (wave09). Lot wave07 : ancrage "
+           "anchor_x/y, pivot + transform_rotation_deg, "
+           "déformation warp_*, perspective perspective_h/v, "
+           "correction perspective_correct_h/v manuelle, 3D "
+           "rotate_3d_x/y_deg, fusion blend_mode (calque "
+           "supérieur = copie miroir), PIP pip_* (même clip), "
+           "écran partagé split_* (même clip des deux côtés)."),
+          ("stabilize_advanced", "Stabilisation avancée",
+           "montage_ia",
+           "686 lot wave44 : vidstab deux passes "
+           "(detect/transform) au rendu local, moteur séparé "
+           "ffmpeg GPL ; smoothing/shakiness/accuracy/zoom_pct/"
+           "crop_mode bornés, vitesse 1, effet vidéo en tête, "
+           "clip ≤ 120 s sinon refus typé."),
           ("opacity", "Opacité", "image",
-           "Opacité sur fond noir (pas de compositing multi-pistes "
-           "dans le rendu local)."),
+           "Sur V1 opacité sur fond noir ; sur V2+ alpha du "
+           "calque composité sur la base (wave09)."),
           ("chroma_key", "Incrustation chroma", "image",
-           "Couleur clé rendue transparente sur fond noir "
-           "(pas de compositing multi-pistes local)."),
+           "Couleur clé rendue transparente ; sur V2+ le fond "
+           "V1 transparaît (wave09), sur V1 fond noir."),
           ("audio_gain", "Gain audio", "audio",
            "gain_db -60..+12 ; sinon ±12 dB selon intensity."),
           ("audio_fade", "Fondu audio", "audio",
@@ -679,7 +839,33 @@ DEFAULT_EFFECT_CATALOG: list[dict[str, Any]] = [
            "bornés M/L/Z, coordonnées [0,1]) sur la durée du clip ; "
            "shape_fill #RRGGBB, shape_easing sans linéaire, "
            "shape_opacity 0-1 ; rastérisé en overlay au rendu "
-           "local (≤3600 frames)."))],
+           "local (≤3600 frames)."),
+          # Lot wave09 compositing réel multi-pistes.
+          ("matte_person", "Détourage personne", "compositing",
+           "319 : clé chroma -> alpha + despill renforcé + "
+           "feather d'alpha, clip V2+ sur fond V1 ; fond "
+           "uniforme green/blue/magenta requis, aucun modèle "
+           "SAM/segmentation (poids absents)."),
+          ("matte_object", "Détourage objet", "compositing",
+           "320 : clé chroma -> alpha + despill, similarité "
+           "serrée par défaut ; fond uniforme requis, pas de "
+           "SAM."),
+          ("element_3d", "Élément 3D incrusté", "compositing",
+           "333 : cube/pyramid procédural en rotation "
+           "(perspective, faces ombrées, ombre portée) "
+           "incrusté en overlay ; pas d'import glTF/OBJ."),
+          ("camera_track", "Suivi caméra", "compositing",
+           "334 : seed template suivi frame par frame (NCC), "
+           "marqueur épinglé au point suivi ; translation 2D "
+           "mesurée, pas de solve caméra 3D."),
+          ("precompose", "Précomposition", "compositing",
+           "322/323 : group_opacity appliquée au groupe "
+           "precomp_id aplati (clip.add precomp_id/"
+           "precomp_parent_id, imbrication ≤ 4)."),
+          ("layer_blend", "Fusion de calque", "compositing",
+           "329 : blend_mode normal/screen/multiply/overlay/"
+           "addition + blend_opacity, clip V2+ fusionné à la "
+           "base V1."))],
 ]
 
 
@@ -853,6 +1039,28 @@ class ReadTools:
         summary["documents"] = _sanitize(bundle.section("documents"))
         summary["history_head"] = (bundle.doc.get("history") or {}).get("head")
         summary["generator"] = bundle.doc.get("generator")
+        # Lot 39 : résumé stockage/production persisté (lecture).
+        prod = bundle.doc.get("production")
+        if isinstance(prod, dict):
+            time_log = [e for e in prod.get("time_log") or []
+                        if isinstance(e, dict)]
+            summary["production"] = {
+                "libraries": prod.get("libraries") or [],
+                "volumes": prod.get("volumes") or [],
+                "archived": prod.get("archived"),
+                "reused_from": prod.get("reused_from"),
+                "editing_minutes_total": sum(
+                    float(e.get("minutes") or 0)
+                    for e in time_log),
+                "editing_sessions": len(time_log),
+                "corrections": [
+                    {"correction_id": c.get("correction_id"),
+                     "kind": c.get("kind"),
+                     "reverted": bool(c.get("reverted"))}
+                    for c in prod.get("corrections") or []
+                    if isinstance(c, dict)],
+                "sync": prod.get("sync") or {},
+            }
         return summary
 
     # -- 3. timeline -------------------------------------------------------
@@ -983,8 +1191,20 @@ class ReadTools:
             "name": timeline.get("name"),
             "duration_ticks": duration,
             "duration_s": duration / TICKS_PER_SECOND,
-            "tracks": [{"track": t, "clips": n}
-                       for t, n in sorted(tracks.items())],
+            "snap": _sanitize(timeline.get("snap"))
+            if isinstance(timeline.get("snap"), dict)
+            else {"enabled": False, "threshold_ms": 250},
+            "tracks": [{
+                "track": t, "clips": n,
+                **{k: next((s.get(k, d) for s in
+                            timeline.get("tracks") or []
+                            if isinstance(s, dict)
+                            and s.get("track") == t), d)
+                   for k, d in (("locked", False),
+                                ("sync_lock", False),
+                                ("enabled", True),
+                                ("muted", False), ("solo", False))},
+            } for t, n in sorted(tracks.items())],
             "clips": page,
             "transitions": transitions_page,
             "transitions_total": transitions_meta["total"],
@@ -1038,7 +1258,10 @@ class ReadTools:
                            "sort_by", "sort_order", "imported_after",
                            "imported_before", "used", "online",
                            "orientation", "folder", "collection", "tag",
-                           "favorite", "min_rating"},
+                           "favorite", "min_rating",
+                           "metadata_query", "dominant_color",
+                           "color_tolerance", "shared_with",
+                           "library_id", "volume_id"},
                     "yourcut.asset_list")
         bundle = self._project(_req_id(args, "project_id"))
         kind = _opt_str(args, "kind")
@@ -1079,9 +1302,32 @@ class ReadTools:
                 or not isinstance(min_rating, int)
                 or not 0 <= min_rating <= 5):
             raise _invalid("min_rating : entier de 0 à 5.")
+        metadata_query = _opt_str(args, "metadata_query",
+                                  max_len=200)
+        # Id 91 : recherche par couleur dominante mesurée à l'import
+        # (probe.dominant_color) ; lecture pure, aucune exécution.
+        color_wanted = None
+        raw_color = _opt_str(args, "dominant_color", max_len=16)
+        if raw_color is not None:
+            match = re.fullmatch(r"#([0-9A-Fa-f]{6})", raw_color)
+            if match is None:
+                raise _invalid(
+                    "dominant_color : #RRGGBB attendu (ex. #1D4ED8).")
+            hexpart = match.group(1)
+            color_wanted = tuple(
+                int(hexpart[i:i + 2], 16) for i in (0, 2, 4))
+        color_tolerance = args.get("color_tolerance", 60)
+        if isinstance(color_tolerance, bool) \
+                or not isinstance(color_tolerance, int) \
+                or not 0 <= color_tolerance <= 441:
+            raise _invalid(
+                "color_tolerance : entier de 0 à 441 (distance RGB).")
         folder = _opt_str(args, "folder", max_len=120)
         collection = _opt_str(args, "collection", max_len=80)
         tag = _opt_str(args, "tag", max_len=80)
+        shared_with = _opt_str(args, "shared_with", max_len=128)
+        library_id = _opt_str(args, "library_id", max_len=64)
+        volume_id = _opt_str(args, "volume_id", max_len=64)
 
         # Utilisation réelle : clips de toutes les timelines du projet.
         clip_count: dict[str, int] = {}
@@ -1137,6 +1383,50 @@ class ReadTools:
                 continue
             if min_rating is not None and org["rating"] < min_rating:
                 continue
+            meta = asset_metadata(asset)
+            if metadata_query:
+                haystack = " ".join(
+                    str(v) for section in meta.values()
+                    for v in section.values()
+                    if not isinstance(v, list)) + " " + " ".join(
+                    meta["editorial"].get("keywords") or [])
+                if _fold(metadata_query) not in _fold(haystack):
+                    continue
+            dominant = None
+            color_distance = None
+            if color_wanted is not None:
+                probe = asset.get("probe") \
+                    if isinstance(asset.get("probe"), dict) else {}
+                stored = probe.get("dominant_color")
+                if not isinstance(stored, dict) or not all(
+                        isinstance(stored.get(k), int)
+                        and 0 <= stored[k] <= 255
+                        for k in ("r", "g", "b")):
+                    counts["color_unmeasured"] = \
+                        counts.get("color_unmeasured", 0) + 1
+                    continue
+                dominant = {k: stored[k] for k in ("r", "g", "b")}
+                dominant["hex"] = "#{:02X}{:02X}{:02X}".format(
+                    dominant["r"], dominant["g"], dominant["b"])
+                if isinstance(stored.get("share"), (int, float)):
+                    dominant["share"] = stored["share"]
+                color_distance = round(math.dist(
+                    color_wanted,
+                    (dominant["r"], dominant["g"], dominant["b"])), 2)
+                if color_distance > color_tolerance:
+                    continue
+            storage = asset.get("storage") \
+                if isinstance(asset.get("storage"), dict) else {}
+            if shared_with and shared_with not in {
+                    entry.get("member_id")
+                    for entry in storage.get("shared_with") or []
+                    if isinstance(entry, dict)}:
+                continue
+            if library_id and library_id not in (
+                    storage.get("library_ids") or []):
+                continue
+            if volume_id and storage.get("volume_id") != volume_id:
+                continue
             item = _sanitize({k: asset.get(k) for k in
                               ("id", "kind", "sha256", "probe", "rights",
                                "craft_refs", "audio_only")
@@ -1149,6 +1439,22 @@ class ReadTools:
             item["used_in_clips"] = clip_count.get(
                 str(asset.get("id")), 0)
             item["organization"] = org
+            item["metadata"] = meta
+            item["media_tiers"] = asset_media_tiers(asset)
+            if dominant is not None:
+                item["dominant_color"] = dominant
+                item["color_distance"] = color_distance
+            item["storage"] = {
+                "shared_with": storage.get("shared_with") or [],
+                "visibility": storage.get("visibility")
+                or "private",
+                "library_ids": storage.get("library_ids") or [],
+                "volume_id": storage.get("volume_id"),
+                "primary_location": storage.get(
+                    "primary_location"),
+                "location_history_count": len(
+                    storage.get("location_history") or []),
+            }
             items.append(item)
 
         def _sort_key(item: dict[str, Any]) -> tuple:
@@ -1170,7 +1476,11 @@ class ReadTools:
                         _fold(item["display_name"]))
             return (_fold(item["display_name"]), str(item.get("id")))
 
-        items.sort(key=_sort_key, reverse=sort_order == "desc")
+        if color_wanted is not None and "sort_by" not in args:
+            items.sort(key=lambda i: (i["color_distance"],
+                                      _fold(i["display_name"])))
+        else:
+            items.sort(key=_sort_key, reverse=sort_order == "desc")
         if sort_by in ("date", "custom") and sort_order == "desc":
             # Le tri inverse a mis les sans-date/sans-ordre en tête :
             # les remettre en fin (règle annoncée ci-dessus).
@@ -1213,6 +1523,9 @@ class ReadTools:
             # Orientation détectée (probe stocké, sinon dimensions).
             "orientation": asset_orientation(asset),
             "organization": asset_organization(asset),
+            "metadata": asset_metadata(asset),
+            "media_tiers": asset_media_tiers(asset),
+            "storage": _sanitize(asset.get("storage") or {}),
         }
         if online_path is not None and isinstance(asset.get("sha256"), str):
             digest = _sha256_file(online_path)
@@ -1226,7 +1539,8 @@ class ReadTools:
             if isinstance(bundle.doc, dict) else None
         mode = settings.get("proxy_mode") \
             if isinstance(settings, dict) else None
-        mode = mode if mode in ("proxy", "original") else "original"
+        mode = mode if mode in ("proxy", "original", "hires") \
+            else "original"
         proxy = asset.get("proxy") \
             if isinstance(asset.get("proxy"), dict) else None
         proxy_public = None
@@ -1255,6 +1569,30 @@ class ReadTools:
                     used = "proxy"
         elif mode == "proxy":
             reason = "proxy_missing"
+        # Palier hires (1139) : source servie = asset hires lié
+        # s'il est en ligne, sinon original + raison typée.
+        hires_id = asset_media_tiers(asset)["hires_asset_id"]
+        hires_public = None
+        if hires_id:
+            target = next((a for a in bundle.section("assets")
+                           if a.get("id") == hires_id), None)
+            hires_online = target is not None and \
+                self._asset_online(bundle, target)
+            probe_h = target.get("probe") if target and isinstance(
+                target.get("probe"), dict) else {}
+            hires_public = {
+                "asset_id": hires_id, "online": hires_online,
+                "width": probe_h.get("width"),
+                "height": probe_h.get("height"),
+                "sha256": target.get("sha256") if target else None}
+            if mode == "hires":
+                if hires_online:
+                    used, reason = "hires", None
+                else:
+                    reason = "hires_offline"
+        elif mode == "hires":
+            reason = "hires_missing"
+        result["hires"] = hires_public
         result["proxy_mode"] = mode
         result["proxy"] = proxy_public
         result["source_used"] = used
@@ -1870,7 +2208,10 @@ TOOL_SPECS: list[dict[str, Any]] = [
           "Médias d'un projet (par asset_id, jamais par chemin) : "
           "recherche par nom et par date d'import, filtres utilisés/"
           "inutilisés, en ligne/hors ligne, orientation, dossier, "
-          "collection, étiquette, favoris, étoiles ; tris nom/date/"
+          "collection, étiquette, favoris, étoiles, couleur "
+          "dominante mesurée à l'import (dominant_color #RRGGBB + "
+          "color_tolerance, triés par distance), métadonnées, "
+          "partagés/bibliothèque/volume (lot 39) ; tris nom/date/"
           "personnalisé/étoiles/type. Chaque média renvoie nom, date, "
           "orientation détectée, utilisation réelle dans les clips "
           "et organisation (voir yourcut.media_organize).",
@@ -1911,6 +2252,33 @@ TOOL_SPECS: list[dict[str, Any]] = [
               "min_rating": {"type": "integer", "minimum": 0,
                              "maximum": 5, "description":
                              "Étoiles minimum (0 à 5)."},
+              "metadata_query": {"type": "string", "maxLength": 200,
+                                 "description":
+                                 "Recherche dans les métadonnées "
+                                 "de production/éditoriales "
+                                 "(client, scène, plan, "
+                                 "mots-clés…), sans accents ni "
+                                 "casse."},
+              "dominant_color": {
+                  "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$",
+                  "description": "Recherche par couleur dominante "
+                                 "mesurée à l'import (#RRGGBB) ; "
+                                 "résultats triés par distance "
+                                 "croissante, color_distance renvoyée."},
+              "color_tolerance": {
+                  "type": "integer", "minimum": 0, "maximum": 441,
+                  "default": 60,
+                  "description": "Distance RGB maximale acceptée "
+                                 "pour dominant_color (défaut 60)."},
+              "shared_with": {"type": "string", "maxLength": 128,
+                              "description": "Lot 39 : médias "
+                              "partagés avec ce membre."},
+              "library_id": {"type": "string", "maxLength": 64,
+                             "description": "Lot 39 : médias "
+                             "de cette bibliothèque centralisée."},
+              "volume_id": {"type": "string", "maxLength": 64,
+                            "description": "Lot 39 : médias "
+                            "sur ce volume de stockage."},
               "sort_by": {"enum": ["name", "date", "custom", "rating",
                                    "kind"], "default": "name",
                           "description": "Tri : nom, date d'import, "

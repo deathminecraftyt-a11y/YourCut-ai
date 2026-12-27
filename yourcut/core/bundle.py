@@ -98,7 +98,8 @@ _ENGINE_EXTENSIONS = {
     "effectcraft": ".ecproj",
     "soundcraft": ".scraft",
 }
-_ASSET_KINDS = {"video", "audio", "image", "texte", "lut", "police"}
+_ASSET_KINDS = {"video", "audio", "image", "texte", "lut",
+                "police", "transition", "modele"}  # ids 63/64
 # Préfixe d'id attendu par section (ids opaques typés).
 _ID_PREFIXES = {
     "project": "yc", "documents": "doc", "assets": "asset",
@@ -453,11 +454,17 @@ def validate_document(document, *, allow_orphans=False):
         if not isinstance(settings.get("export_preset"), str):
             issues.append("settings.export_preset : chaîne requise")
         # L15 : mode de lecture proxies, optionnel (anciens bundles
-        # valides inchangés), enum fermé si présent.
+        # valides inchangés), enum fermé si présent. hires = palier
+        # haute résolution lié (lot wave23, id 1139).
         if "proxy_mode" in settings and settings["proxy_mode"] \
-                not in ("proxy", "original"):
+                not in ("proxy", "original", "hires"):
             issues.append(
-                "settings.proxy_mode : proxy|original requis")
+                "settings.proxy_mode : proxy|original|hires requis")
+        # Lot wave04 (108) : proxy automatique à l'import, optionnel.
+        if "proxy_auto_on_import" in settings and not isinstance(
+                settings["proxy_auto_on_import"], bool):
+            issues.append(
+                "settings.proxy_auto_on_import : booléen requis")
 
     sections = {}
     for name in ("documents", "assets", "timelines", "effects",

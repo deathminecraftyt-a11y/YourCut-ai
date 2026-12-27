@@ -126,7 +126,7 @@ __all__ = [
 ]
 
 KINDS = ("video", "audio", "image", "captions", "lut", "preset",
-         "template", "project", "lottie")
+         "template", "project", "lottie", "font")
 
 # Limites par défaut (octets). Surchargeables à la construction, mais
 # jamais au-delà du plafond dur : une config piégée ne peut pas ouvrir
@@ -142,6 +142,9 @@ DEFAULT_LIMITS = {
     "template": 16 * _MIB,
     "project": 64 * _MIB,
     "lottie": 64 * _MIB,
+    # Lot 29 id 61 : police utilisateur (kind registre "font",
+    # kind bundle "police").
+    "font": 32 * _MIB,
 }
 _HARD_CAP = 8 * 1024 * _MIB
 _SAMPLE_BYTES = 64 * 1024
@@ -165,6 +168,9 @@ _FORMAT_EXTS = {
     # kind registre "captions" comme SRT/WebVTT.
     "ass": {"ass"}, "transcript-txt": {"txt"},
     "transcript-json": {"json"},
+    # Lot 29 ids 51/61 : Illustrator (.ai PDF) + polices.
+    "illustrator": {"ai"}, "ttf": {"ttf"}, "otf": {"otf"},
+    "woff": {"woff"}, "woff2": {"woff2"},
 }
 
 
@@ -298,6 +304,33 @@ def sniff_content(sample: bytes) -> SniffedType | None:
         return SniffedType("tiff", "tif", frozenset({"image"}), "image/tiff")
     if s.startswith(b"BM") and len(s) >= 14 and s[6:10] == b"\x00" * 4:
         return SniffedType("bmp", "bmp", frozenset({"image"}), "image/bmp")
+    # Illustrator (lot 29, id 51) : .ai moderne = PDF avec marque
+    # Illustrator dans l'échantillon. PDF générique sans marque =
+    # refusé (non promis) ; EPS/PostScript jamais accepté (aucune
+    # exécution PostScript, voir _validate_binary_payload).
+    if s.startswith(b"%PDF-"):
+        if b"Illustrator" in s:
+            return SniffedType("illustrator", "ai",
+                               frozenset({"image"}),
+                               "application/vnd.adobe.illustrator")
+        return None
+    if s.startswith(b"%!PS"):
+        return None
+    # Polices (lot 29, id 61) : magics sfnt/WOFF, validation
+    # complète des tables à l'import.
+    if s[:4] in (b"\x00\x01\x00\x00", b"true", b"ttcf"):
+        return SniffedType("ttf", "ttf", frozenset({"font"}),
+                           "font/ttf")
+    if s.startswith(b"OTTO"):
+        return SniffedType("otf", "otf", frozenset({"font"}),
+                           "font/otf")
+    if s.startswith(b"wOFF"):
+        return SniffedType("woff", "woff", frozenset({"font"}),
+                           "font/woff")
+    if s.startswith(b"wOF2"):
+        return SniffedType("woff2", "woff2", frozenset({"font"}),
+                           "font/woff2")
+
     # PSD (vague 15) : signature 8BPS, version 1, 6 octets réservés
     # nuls, canaux 1..56, dimensions bornées, profondeur 1/8/16/32,
     # mode couleur connu — en-tête validé, jamais la seule signature.
@@ -584,6 +617,88 @@ def _validate_dotlottie_payload(data: bytes) -> bool:
     return True
 
 
+def _validate_illustrator_payload(data: bytes) -> bool:
+    """Illustrator .ai (PDF) borné : marque, pages, EOF, zéro JS.
+
+    Aucune exécution PostScript/EPS (refusé au sniff) et aucune
+    action JavaScript PDF : un .ai actif est refusé, pas nettoyé.
+    """
+    if not data.startswith(b"%PDF-") or b"Illustrator" not in data:
+        return False
+    if b"%%EOF" not in data[-4096:]:
+        return False
+    if not (b"/Type /Page" in data or b"/Type/Page" in data
+            or b"/Pages" in data):
+        return False
+    if b"/MediaBox" not in data and b"/CropBox" not in data:
+        return False
+    for marker in (b"/JavaScript", b"/JS ", b"/JS/", b"/OpenAction",
+                   b"/AA ", b"/EmbeddedFile", b"/Launch"):
+        if marker in data:
+            return False
+    return True
+
+
+def _validate_font_payload(fmt: str, data: bytes) -> bool:
+    """Police sfnt/WOFF bornée : en-tête + tables dans le fichier."""
+    if fmt in ("ttf", "otf"):
+        if len(data) < 12:
+            return False
+        if data[:4] == b"ttcf":
+            # Collection : premier offset de police borné.
+            if len(data) < 16:
+                return False
+            offset = int.from_bytes(data[12:16], "big")
+            if offset + 12 > len(data):
+                return False
+            data = data[offset:]
+            if len(data) < 12:
+                return False
+        num_tables = int.from_bytes(data[4:6], "big")
+        if not 1 <= num_tables <= 200:
+            return False
+        if 12 + 16 * num_tables > len(data):
+            return False
+        tags = set()
+        for i in range(num_tables):
+            rec = data[12 + 16 * i:12 + 16 * (i + 1)]
+            tag = rec[:4]
+            try:
+                tag_text = tag.decode("ascii")
+            except UnicodeDecodeError:
+                return False
+            offset = int.from_bytes(rec[8:12], "big")
+            length = int.from_bytes(rec[12:16], "big")
+            if offset > len(data) or length > len(data) - offset:
+                return False
+            tags.add(tag_text)
+        # Tables indispensables d'une police utilisable.
+        return ({"head", "maxp", "name", "cmap"} <= tags
+                and bool(tags & {"glyf", "CFF ", "CFF2"}))
+    if fmt == "woff":
+        if len(data) < 44:
+            return False
+        length = int.from_bytes(data[8:12], "big")
+        num_tables = int.from_bytes(data[12:14], "big")
+        return (length == len(data) and 1 <= num_tables <= 200
+                and 44 + 20 * num_tables <= len(data))
+    if fmt == "woff2":
+        if len(data) < 48:
+            return False
+        length = int.from_bytes(data[8:12], "big")
+        num_tables = int.from_bytes(data[12:14], "big")
+        return length == len(data) and 1 <= num_tables <= 200
+    return False
+
+
+def _validate_binary_payload(fmt: str, data: bytes) -> bool:
+    if fmt == "illustrator":
+        return _validate_illustrator_payload(data)
+    if fmt in ("ttf", "otf", "woff", "woff2"):
+        return _validate_font_payload(fmt, data)
+    return False
+
+
 def _validate_text_payload(fmt: str, data: bytes) -> bool:
     """Validation du fichier entier pour les formats texte (bornés)."""
     text = _decode_text(data)
@@ -689,7 +804,8 @@ _PROBE_STR_FIELDS = {
     "probe_error": {"ffprobe_absent", "ffprobe_timeout", "ffprobe_echec",
                     "aucun_flux", "decodage_invalide", "decodage_tronque",
                     "flux_requis_absent"},
-    "probe_source": {"ffprobe_deposit", "ffprobe_import"},
+    "probe_source": {"ffprobe_deposit", "ffprobe_import",
+                     "illustrator_deposit", "illustrator_import"},
     "orientation": {"portrait", "landscape", "square"},
     "decode_status": {"verified", "unavailable", "timeout", "failed"},
     "decode_error": {"ffmpeg_absent", "ffmpeg_timeout",
@@ -716,18 +832,96 @@ _PROBE_FLOAT_BOUNDS = {
 _CODEC_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_,.\-]{0,127}$")
 
 
+def _validate_frame_rate_record(value) -> dict:
+    """Lot36 (825) : verdict VFR/CFR persisté, schéma fermé borné."""
+    if not isinstance(value, dict):
+        raise ValueError
+    allowed = {"avg_frame_rate", "r_frame_rate", "verdict",
+               "sampled_packets", "method_fr", "pts_delta_s",
+               "measured_median_fps", "normalization_plan", "error"}
+    if not set(value) <= allowed or "verdict" not in value:
+        raise ValueError
+    out = {}
+    for key in ("avg_frame_rate", "r_frame_rate",
+                "measured_median_fps"):
+        if key in value:
+            item = value[key]
+            if item is not None and (
+                    isinstance(item, bool)
+                    or not isinstance(item, (int, float))
+                    or not math.isfinite(item)
+                    or not 0 <= item <= 1000):
+                raise ValueError
+            out[key] = float(item) if item is not None else None
+    if value["verdict"] not in ("vfr", "cfr", "unknown"):
+        raise ValueError
+    out["verdict"] = value["verdict"]
+    sampled = value.get("sampled_packets", 0)
+    if type(sampled) is not int or not 0 <= sampled <= 5000:
+        raise ValueError
+    out["sampled_packets"] = sampled
+    for key in ("method_fr", "error"):
+        if key in value:
+            item = value[key]
+            if not isinstance(item, str) or len(item) > 300 \
+                    or any(ord(c) < 32 for c in item):
+                raise ValueError
+            out[key] = item
+    if "pts_delta_s" in value:
+        delta = value["pts_delta_s"]
+        if not isinstance(delta, dict) or set(delta) != {
+                "min", "median", "max", "distinct_rounded_ms",
+                "spread_ratio"}:
+            raise ValueError
+        clean_delta = {}
+        for key in ("min", "median", "max", "spread_ratio"):
+            item = delta[key]
+            if isinstance(item, bool) or not isinstance(
+                    item, (int, float)) or not math.isfinite(item) \
+                    or not 0 <= item <= 100000:
+                raise ValueError
+            clean_delta[key] = float(item)
+        distinct = delta["distinct_rounded_ms"]
+        if not isinstance(distinct, list) or len(distinct) > 12 \
+                or any(isinstance(x, bool)
+                       or not isinstance(x, (int, float))
+                       or not math.isfinite(x)
+                       or not 0 <= x <= 100000 for x in distinct):
+            raise ValueError
+        clean_delta["distinct_rounded_ms"] = [
+            float(x) for x in distinct]
+        out["pts_delta_s"] = clean_delta
+    if "normalization_plan" in value:
+        plan = value["normalization_plan"]
+        if not isinstance(plan, dict) or set(plan) != {
+                "needed", "target_cfr_fps", "via_fr"}:
+            raise ValueError
+        if not isinstance(plan["needed"], bool) \
+                or type(plan["target_cfr_fps"]) is not int \
+                or not 1 <= plan["target_cfr_fps"] <= 1000 \
+                or not isinstance(plan["via_fr"], str) \
+                or len(plan["via_fr"]) > 300 \
+                or any(ord(c) < 32 for c in plan["via_fr"]):
+            raise ValueError
+        out["normalization_plan"] = dict(plan)
+    return out
+
+
 def _validate_probe_record(probe) -> dict:
     """Copie nettoyée du probe, ou ``ValueError`` (registre corrompu)."""
     if not isinstance(probe, dict) or not probe:
         raise ValueError
     allowed = (set(_PROBE_STR_FIELDS) | _PROBE_CODEC_FIELDS
                | _PROBE_BOOL_FIELDS | set(_PROBE_INT_BOUNDS)
-               | set(_PROBE_FLOAT_BOUNDS))
+               | set(_PROBE_FLOAT_BOUNDS)
+               | {"dominant_color", "frame_rate"})
     if not set(probe) <= allowed or "probe_status" not in probe:
         raise ValueError
     out = {}
     for key, value in probe.items():
-        if key in _PROBE_STR_FIELDS:
+        if key == "frame_rate":
+            value = _validate_frame_rate_record(value)
+        elif key in _PROBE_STR_FIELDS:
             if value not in _PROBE_STR_FIELDS[key]:
                 raise ValueError
         elif key in _PROBE_CODEC_FIELDS:
@@ -740,6 +934,23 @@ def _validate_probe_record(probe) -> dict:
             if type(value) is not int \
                     or not 0 <= value <= _PROBE_INT_BOUNDS[key]:
                 raise ValueError
+        elif key == "dominant_color":
+            # Id 91 : couleur dominante mesurée, forme fermée stricte.
+            if not isinstance(value, dict) \
+                    or set(value) != {"hex", "r", "g", "b", "share"} \
+                    or not isinstance(value["hex"], str) \
+                    or not re.fullmatch(r"#[0-9A-F]{6}", value["hex"]) \
+                    or any(type(value[k]) is not int
+                           or not 0 <= value[k] <= 255
+                           for k in ("r", "g", "b")) \
+                    or value["hex"] != "#{:02X}{:02X}{:02X}".format(
+                        value["r"], value["g"], value["b"]) \
+                    or isinstance(value["share"], bool) \
+                    or not isinstance(value["share"], (int, float)) \
+                    or not math.isfinite(value["share"]) \
+                    or not 0 < value["share"] <= 1:
+                raise ValueError
+            value = {**value, "share": float(value["share"])}
         else:  # flottants bornés, finis
             if isinstance(value, bool) \
                     or not isinstance(value, (int, float)) \
@@ -1301,6 +1512,11 @@ class AssetRegistry:
                 if not _validate_text_payload(
                         sniffed.format, Path(tmp_path).read_bytes()):
                     raise _err("unsupported_type", "type non autorisé")
+            if sniffed.format in ("illustrator", "ttf", "otf",
+                                  "woff", "woff2"):
+                if not _validate_binary_payload(
+                        sniffed.format, Path(tmp_path).read_bytes()):
+                    raise _err("unsupported_type", "type non autorisé")
             # Dédup avant quota : réimporter l'existant ne consomme rien.
             for rec in self._records.values():
                 if rec["project_id"] == project_id \
@@ -1465,8 +1681,14 @@ class AssetRegistry:
                     and bool(rec.get("audio_only")) is audio_only \
                     and not rec["revoked"]:
                 return self._refresh_rights_locked(rec, approval)
+        # Premier caractère alphanumérique obligatoire : le
+        # validateur bundle (core.bundle._ID_RE) refuse asset_-… /
+        # asset__…, ce qui bloquait tout save_bundle ultérieur.
+        token = secrets.token_urlsafe(24)
+        while not token[0].isalnum():
+            token = secrets.token_urlsafe(24)
         rec = {
-            "asset_id": "asset_" + secrets.token_urlsafe(24),
+            "asset_id": "asset_" + token,
             "project_id": project_id,
             "display_name": display_name,
             "kind": kind,

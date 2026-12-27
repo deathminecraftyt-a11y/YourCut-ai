@@ -52,6 +52,14 @@ class DeliveryPreset:
     # un deux-passes CRF n'a pas de sémantique x264.
     bitrate_mode: str = "vbr"
     passes: int = 1
+    # Lot36 (848 profils perso + 865 HDR) : mode HDR fermé porté par
+    # le profil utilisateur. off = SDR historique ; hdr10 = BT.2020
+    # PQ (SMPTE ST 2084) 10 bits + mastering display/MaxCLL ;
+    # hlg = BT.2020 HLG (ARIB STD-B67) 10 bits. Exige hevc (libx265
+    # Main10) : jamais un simple tag sur du 8 bits.
+    hdr_mode: str = "off"
+    max_cll_nits: int = 1000
+    max_fall_nits: int = 400
 
     def __post_init__(self) -> None:
         if self.fps_policy != "sequence":
@@ -89,6 +97,25 @@ class DeliveryPreset:
                 "passes=2 exige bitrate_mode=cbr et "
                 "video_codec=h264 (deux passes x264 réel ; "
                 "vp9/vp8/prores non exposés en multipasse)")
+        if self.hdr_mode not in ("off", "hdr10", "hlg"):
+            raise ValueError(
+                f"hdr_mode inconnu: {self.hdr_mode!r} "
+                "(off|hdr10|hlg, catalogue fermé)")
+        if self.hdr_mode != "off" and self.video_codec != "hevc":
+            raise ValueError(
+                "hdr_mode hdr10/hlg exige video_codec=hevc "
+                "(10 bits Main10 réel, pas un tag HDR sur 8 bits)")
+        if self.hdr_mode != "off" and self.container not in (
+                "mp4", "mkv", "mov"):
+            raise ValueError(
+                "hdr_mode hdr10/hlg exige container mp4|mkv|mov")
+        for field_name, value, hi in (
+                ("max_cll_nits", self.max_cll_nits, 10000),
+                ("max_fall_nits", self.max_fall_nits, 10000)):
+            if isinstance(value, bool) or not isinstance(value, int) \
+                    or not 1 <= value <= hi:
+                raise ValueError(
+                    f"{field_name} hors bornes [1, {hi}]: {value!r}")
 
     def to_dict(self) -> dict:
         return asdict(self)

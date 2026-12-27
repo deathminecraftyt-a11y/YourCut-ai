@@ -54,8 +54,14 @@ _PRESETS = {
     "av1-4k": Preset("av1-4k", 1, "mp4", 3840, 2160, 30,
                      "libsvtav1", 32, "8", "aac", 256, -14.0, -1.0,
                      True, codec_family="av1"),
+    # Proxies adaptatifs (986) : trois échelons fermés, choisis
+    # selon la source et la charge mesurée (asset_proxy_status).
+    "proxy-360p": Preset("proxy-360p", 1, "mp4", 640, 360, 30,
+                         "libx264", 25, "veryfast", "aac", 64, None, None, True, codec_family="h264"),
     "proxy-540p": Preset("proxy-540p", 1, "mp4", 960, 540, 30,
                          "libx264", 23, "veryfast", "aac", 96, None, None, True, codec_family="h264"),
+    "proxy-720p": Preset("proxy-720p", 1, "mp4", 1280, 720, 30,
+                         "libx264", 22, "veryfast", "aac", 128, None, None, True, codec_family="h264"),
     "audio-wav": Preset("audio-wav", 1, "wav", None, None, None,
                         None, None, None, "pcm_s16le", None, None, None),
 }

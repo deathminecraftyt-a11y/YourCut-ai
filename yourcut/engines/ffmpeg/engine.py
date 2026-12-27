@@ -148,7 +148,7 @@ class FfmpegEngine:
                          "av1-libre", "hevc-1080p", "hevc-4k",
                          "hevc-shorts-1080x1920", "av1-shorts-1080x1920",
                          "av1-4k"},
-        JobKind.PROXY: {"proxy-540p"},
+        JobKind.PROXY: {"proxy-360p", "proxy-540p", "proxy-720p"},
         JobKind.AUDIO: {"audio-wav"},
     }
 

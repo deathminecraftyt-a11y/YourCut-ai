@@ -89,10 +89,23 @@ class PublishRequest:
                 "invalid_request",
                 f"visibility doit être {_VISIBILITIES}, reçu "
                 f"{self.visibility!r}")
-        try:
-            get_preset(self.preset_id)
-        except ValueError as exc:
-            raise PublishError("invalid_request", str(exc)) from None
+        # Lot36 (848) : un profil personnalisé user-* (preset_create)
+        # est un preset de paquet valide ; son existence/résolution
+        # est vérifiée par l'appelant MCP contre le store local.
+        if isinstance(self.preset_id, str) and self.preset_id.startswith(
+                "user-"):
+            import re as _re
+            if not _re.fullmatch(
+                    r"user-[a-z0-9][a-z0-9_\-]{1,63}", self.preset_id):
+                raise PublishError(
+                    "invalid_request",
+                    f"preset utilisateur invalide: {self.preset_id!r}")
+        else:
+            try:
+                get_preset(self.preset_id)
+            except ValueError as exc:
+                raise PublishError(
+                    "invalid_request", str(exc)) from None
         object.__setattr__(self, "hashtags", tuple(
             str(h).lstrip("#") for h in self.hashtags))
 

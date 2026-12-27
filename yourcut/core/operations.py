@@ -76,6 +76,7 @@ from typing import Any, Callable, Mapping, Optional, Sequence
 from yourcut.core.shape_animation import (
     EASINGS as _SHAPE_EASINGS, parse_path as _parse_shape_path,
     validate_fill as _validate_shape_fill)
+from yourcut.core import wave32 as _wave32
 
 __all__ = [
     "CATALOG", "MAX_OPERATIONS", "TRANSITION_KINDS", "EFFECT_KINDS",
@@ -139,7 +140,24 @@ EFFECT_KINDS = frozenset({
     # aucun nouvel outil (delta dispatch 0, total 206 inchangé).
     # Paths bornés M/L/Z validés par core.shape_animation, morph
     # rastérisé Pillow en overlay au rendu local.
-    "shape_morph"})
+    "shape_morph",
+    # 686 stabilisation avancée (lot wave44) : kind de l'outil
+    # existant effect_add/effect_update, aucun nouvel outil ;
+    # moteur séparé ffmpeg vidstab (GPL, processus séparé, deux
+    # passes detect/transform au rendu local). Sans vidstab dans
+    # le ffmpeg local, le rendu refuse typé, jamais un faux rendu.
+    "stabilize_advanced",
+    # Lot wave09 compositing (2026-12-27) : détourage personne/
+    # objet par clé chroma -> alpha (319/320, fond uniforme, pas
+    # de modèle SAM), élément 3D procédural incrusté (333),
+    # suivi caméra par template + marqueur épinglé (334,
+    # translation mesurée, pas de solve 3D), opacité de groupe
+    # de précomposition (322/323, clips precomp_id aplatis),
+    # mode de fusion de calque (329). Le compositing
+    # multicouche/par calques (321/328) = clips V2/V3… rendus
+    # en overlay par jobs_render, aucun kind dédié.
+    "matte_person", "matte_object", "element_3d",
+    "camera_track", "precompose", "layer_blend"})
 _EFFECT_KINDS = EFFECT_KINDS
 # Paramètres fins par kind : champ -> (min, max) numérique, ou enum.
 # decay = taux exp(-decay*t), t en secondes (8,5 ≈ 10 % restant après
@@ -425,7 +443,23 @@ EFFECT_PARAM_SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
         "nested_composition_strength": (0.0, 1.0),
         "layer_composite_strength": (0.0, 1.0),
         "video_merge_strength": (0.0, 1.0),
-        "image_animation_strength": (0.0, 1.0)}),
+        "image_animation_strength": (0.0, 1.0),
+        # Lot wave32 : grading par nœuds (450), pipeline ACES
+        # (460, approché geq, pas un OCIO certifié), espace
+        # personnalisé (462). Lot 12 (479) : correction suivie
+        # (power-window interpolée, rendu geq borné).
+        "color_nodes": "color_nodes",
+        "aces_pipeline": frozenset({"off", "aces_filmic", "aces_cg"}),
+        "aces_strength": (0.0, 1.0),
+        "custom_space": "custom_space",
+        "track_correction_strength": (0.0, 1.0),
+        "track_correction_radius": (0.01, 1.0),
+        "track_correction_x_start": (0.0, 1.0),
+        "track_correction_y_start": (0.0, 1.0),
+        "track_correction_x_end": (0.0, 1.0),
+        "track_correction_y_end": (0.0, 1.0),
+        "track_correction_start_ms": (0, 86400000),
+        "track_correction_end_ms": (0, 86400000)}),
     # Lot B (2026-12-23) : noms préfixés quand le nom nu collisionne
     # avec les keyframes bundle (scale/x/y/opacity/amount) — un
     # paramètre statique et des keyframes doivent coexister.
@@ -442,9 +476,48 @@ EFFECT_PARAM_SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
     "crop": MappingProxyType({
         "crop_left": (0.0, 0.9), "crop_top": (0.0, 0.9),
         "crop_right": (0.0, 0.9), "crop_bottom": (0.0, 0.9)}),
+    # Lot wave07 (2026-12-27) : transformation complète sur le kind
+    # existant scale_position (aucun nouvel outil MCP) — 209 ancrage
+    # anchor_x/y (point d'alignement de l'image mise à l'échelle,
+    # 0=gauche/haut, 1=droite/bas, défaut centre), 210 pivot
+    # pivot_x/y + transform_rotation_deg (rotation affine autour du
+    # pivot, geq), 213 déformation warp_mode/warp_strength (geq),
+    # 214 perspective_h/v (homographie filtre perspective), 215
+    # correction perspective_correct_h/v (homographie inverse
+    # manuelle, aucune détection auto prétendue), 217 rotation 3D
+    # rotate_3d_x/y_deg (plan projeté, homographie calculée), 219
+    # fusion blend_mode/blend_opacity (calque supérieur = copie
+    # miroir horizontale, pas de compositing multi-pistes local),
+    # 220 PIP pip_scale (0=off)/pip_corner/pip_margin (incrustation
+    # du même clip, geq), 221 écran partagé split_mode/split_ratio
+    # (même clip des deux côtés, geq). Neutres = rendu inchangé.
     "scale_position": MappingProxyType({
         "scale_factor": (0.05, 4.0), "pos_x": (-1.0, 1.0),
-        "pos_y": (-1.0, 1.0)}),
+        "pos_y": (-1.0, 1.0),
+        "anchor_x": (0.0, 1.0), "anchor_y": (0.0, 1.0),
+        "pivot_x": (0.0, 1.0), "pivot_y": (0.0, 1.0),
+        "transform_rotation_deg": (-180.0, 180.0),
+        "warp_mode": frozenset(
+            {"off", "twirl", "wave", "lens", "bulge"}),
+        "warp_strength": (0.0, 1.0),
+        "perspective_h": (-1.0, 1.0),
+        "perspective_v": (-1.0, 1.0),
+        "perspective_correct_h": (-1.0, 1.0),
+        "perspective_correct_v": (-1.0, 1.0),
+        "rotate_3d_x_deg": (-60.0, 60.0),
+        "rotate_3d_y_deg": (-60.0, 60.0),
+        "blend_mode": frozenset({
+            "off", "multiply", "screen", "overlay", "softlight",
+            "darken", "lighten", "difference", "exclusion",
+            "add", "subtract"}),
+        "blend_opacity": (0.0, 1.0),
+        "pip_scale": (0.0, 0.9),
+        "pip_corner": frozenset({
+            "top_left", "top_right", "bottom_left",
+            "bottom_right"}),
+        "pip_margin": (0.0, 0.25),
+        "split_mode": frozenset({"off", "vertical", "horizontal"}),
+        "split_ratio": (0.1, 0.9)}),
     "opacity": MappingProxyType({"opacity_amount": (0.0, 1.0)}),
     "chroma_key": MappingProxyType({
         "similarity": (0.01, 1.0), "blend": (0.0, 1.0),
@@ -469,6 +542,46 @@ EFFECT_PARAM_SPECS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
         "shape_fill": "shape_fill",
         "shape_easing": frozenset(_SHAPE_EASINGS),
         "shape_opacity": (0.0, 1.0)}),
+    # 686 (lot wave44) : paramètres vidstab bornés.
+    # smoothing = fenêtre de lissage (frames), shakiness/accuracy
+    # = passe detect, zoom_pct = zoom statique transform,
+    # crop_mode = bords révélés (black) ou gardés (keep).
+    "stabilize_advanced": MappingProxyType({
+        "stabilize_smoothing": (0.0, 100.0),
+        "stabilize_shakiness": (1.0, 10.0),
+        "stabilize_accuracy": (1.0, 15.0),
+        "stabilize_zoom_pct": (-10.0, 20.0),
+        "stabilize_crop_mode": frozenset({"black", "keep"})}),
+    # Lot wave09 : détourage (319/320) clé chroma -> alpha ;
+    # élément 3D procédural (333) ; suivi caméra seed template
+    # (334) ; opacité de groupe précomp (322/323) ; fusion de
+    # calque (329, modes FFmpeg blend branchés au rendu).
+    "matte_person": MappingProxyType({
+        "matte_color": frozenset({"green", "blue", "magenta"}),
+        "matte_similarity": (0.01, 1.0),
+        "matte_blend": (0.0, 1.0),
+        "matte_feather": (0.0, 1.0)}),
+    "matte_object": MappingProxyType({
+        "matte_color": frozenset({"green", "blue", "magenta"}),
+        "matte_similarity": (0.01, 1.0),
+        "matte_blend": (0.0, 1.0),
+        "matte_feather": (0.0, 1.0)}),
+    "element_3d": MappingProxyType({
+        "element_shape": frozenset({"cube", "pyramid"}),
+        "element_size": (0.05, 1.0),
+        "element_color": "shape_fill",
+        "element_turns": (0.0, 4.0),
+        "element_x": (0.0, 1.0), "element_y": (0.0, 1.0)}),
+    "camera_track": MappingProxyType({
+        "seed_x": (0.0, 1.0), "seed_y": (0.0, 1.0),
+        "seed_w": (0.01, 1.0), "seed_h": (0.01, 1.0)}),
+    "precompose": MappingProxyType({
+        "group_opacity": (0.0, 1.0)}),
+    "layer_blend": MappingProxyType({
+        "blend_mode": frozenset(
+            {"normal", "screen", "multiply", "overlay",
+             "addition"}),
+        "blend_opacity": (0.0, 1.0)}),
 })
 # Champs entiers (pas de flottant silencieux dans l'état approuvé).
 _EFFECT_INT_FIELDS = frozenset({"seed", "fade_in_ms", "fade_out_ms"})
@@ -566,6 +679,12 @@ def validate_effect_params(kind: Any, params: Any) -> dict[str, Any]:
             resolved[name] = value
         elif bound == "shape_fill":
             resolved[name] = _validate_shape_fill(value)
+        elif bound == "color_nodes":
+            _wave32.parse_color_nodes(value)
+            resolved[name] = value
+        elif bound == "custom_space":
+            _wave32.parse_custom_space(value)
+            resolved[name] = value
         elif isinstance(bound, frozenset):
             if value not in bound:
                 raise ValueError(
@@ -625,18 +744,18 @@ def validate_effect_params(kind: Any, params: Any) -> dict[str, Any]:
         raise ValueError(
             "hdr_delivery et sdr_delivery simultanés : livraison "
             "contradictoire, refus")
-    if kind == "subject_track":
+    if kind in ("subject_track", "camera_track"):
         seed = {"seed_x", "seed_y", "seed_w", "seed_h"} & set(resolved)
         if seed and len(seed) != 4:
             raise ValueError(
-                "subject_track : seed_x/y/w/h vont ensemble "
+                f"{kind} : seed_x/y/w/h vont ensemble "
                 f"(reçus: {sorted(seed)}), refus plutôt que seed "
                 "partiel deviné")
         if len(seed) == 4 and (
                 resolved["seed_x"] + resolved["seed_w"] > 1.0
                 or resolved["seed_y"] + resolved["seed_h"] > 1.0):
             raise ValueError(
-                "subject_track : seed hors cadre "
+                f"{kind} : seed hors cadre "
                 "(x+w et y+h doivent rester <= 1)")
     return resolved
 
@@ -742,7 +861,10 @@ def resolve_effect_params(kind: str, intensity: float,
                          "mask_invert_strength",
                          "effect_pack_strength", "mask_freehand_strength", "mask_track_strength",
                          "mask_roto_strength", "luma_key_strength", "alpha_channel_strength",
-                         "composite_multilayer_strength", "precompose_strength", "nested_composition_strength", "layer_composite_strength", "video_merge_strength", "image_animation_strength"}
+                         "composite_multilayer_strength", "precompose_strength", "nested_composition_strength", "layer_composite_strength", "video_merge_strength", "image_animation_strength",
+                         "color_nodes", "aces_pipeline",
+                         "aces_strength", "custom_space",
+                         "track_correction_strength"}
                         & set(resolved))
         resolved.setdefault("brightness", 0.0)
         resolved.setdefault(
@@ -844,6 +966,16 @@ def resolve_effect_params(kind: str, intensity: float,
         resolved.setdefault("layer_composite_strength", 0.0)
         resolved.setdefault("video_merge_strength", 0.0)
         resolved.setdefault("image_animation_strength", 0.0)
+        resolved.setdefault("aces_pipeline", "off")
+        resolved.setdefault("aces_strength", 1.0)
+        resolved.setdefault("track_correction_strength", 0.0)
+        resolved.setdefault("track_correction_radius", 0.25)
+        resolved.setdefault("track_correction_x_start", 0.5)
+        resolved.setdefault("track_correction_y_start", 0.5)
+        resolved.setdefault("track_correction_x_end", 0.5)
+        resolved.setdefault("track_correction_y_end", 0.5)
+        resolved.setdefault("track_correction_start_ms", 0)
+        resolved.setdefault("track_correction_end_ms", 1000)
     elif kind == "blur":
         resolved.setdefault("radius", 20.0 * intensity)
     elif kind == "rotation":
@@ -871,14 +1003,39 @@ def resolve_effect_params(kind: str, intensity: float,
                            "crop_bottom"):
             resolved.setdefault(field_name, side)
     elif kind == "scale_position":
-        # intensity 0,5 = échelle 1 centrée ; position explicite
-        # seule = échelle 1 (pas de zoom surprise).
+        # intensity 0,5 = échelle 1 centrée ; position ou paramètre
+        # de transformation explicite seul = échelle 1 (pas de zoom
+        # surprise, lot wave07).
+        _transform_keys = {
+            "pos_x", "pos_y", "anchor_x", "anchor_y", "pivot_x",
+            "pivot_y", "transform_rotation_deg", "warp_mode",
+            "warp_strength", "perspective_h", "perspective_v",
+            "perspective_correct_h", "perspective_correct_v",
+            "rotate_3d_x_deg", "rotate_3d_y_deg", "blend_mode",
+            "blend_opacity", "pip_scale", "pip_corner",
+            "pip_margin", "split_mode", "split_ratio"}
         resolved.setdefault(
             "scale_factor",
-            1.0 if {"pos_x", "pos_y"} & set(resolved)
+            1.0 if _transform_keys & set(resolved)
             else 0.5 + intensity)
         resolved.setdefault("pos_x", 0.0)
         resolved.setdefault("pos_y", 0.0)
+        # Neutres wave07 : ancrage/pivot centrés, aucune déformation.
+        for _k, _v in (
+                ("anchor_x", 0.5), ("anchor_y", 0.5),
+                ("pivot_x", 0.5), ("pivot_y", 0.5),
+                ("transform_rotation_deg", 0.0),
+                ("warp_mode", "off"), ("warp_strength", 0.0),
+                ("perspective_h", 0.0), ("perspective_v", 0.0),
+                ("perspective_correct_h", 0.0),
+                ("perspective_correct_v", 0.0),
+                ("rotate_3d_x_deg", 0.0),
+                ("rotate_3d_y_deg", 0.0),
+                ("blend_mode", "off"), ("blend_opacity", 1.0),
+                ("pip_scale", 0.0), ("pip_corner", "bottom_right"),
+                ("pip_margin", 0.03), ("split_mode", "off"),
+                ("split_ratio", 0.5)):
+            resolved.setdefault(_k, _v)
     elif kind == "opacity":
         resolved.setdefault("opacity_amount", intensity)
     elif kind == "chroma_key":
@@ -902,6 +1059,36 @@ def resolve_effect_params(kind: str, intensity: float,
         resolved.setdefault("sharpen_amount", 2.0 * intensity)
     elif kind == "vignette":
         resolved.setdefault("vignette_strength", intensity)
+    elif kind == "stabilize_advanced":
+        # intensity 0,5 = smoothing 10 (défaut vidstab).
+        resolved.setdefault(
+            "stabilize_smoothing", 20.0 * intensity)
+        resolved.setdefault("stabilize_shakiness", 5.0)
+        resolved.setdefault("stabilize_accuracy", 15.0)
+        resolved.setdefault("stabilize_zoom_pct", 0.0)
+        resolved.setdefault("stabilize_crop_mode", "black")
+    elif kind in ("matte_person", "matte_object"):
+        # Personne : similarité douce (cheveux/peaux), despill
+        # fort au rendu. Objet : similarité serrée (bords nets).
+        resolved.setdefault("matte_color", "green")
+        resolved.setdefault(
+            "matte_similarity",
+            0.1 + 0.3 * intensity if kind == "matte_person"
+            else 0.05 + 0.2 * intensity)
+        resolved.setdefault("matte_blend", 0.1)
+        resolved.setdefault("matte_feather", 0.0)
+    elif kind == "element_3d":
+        resolved.setdefault("element_shape", "cube")
+        resolved.setdefault("element_size", 0.2 + 0.4 * intensity)
+        resolved.setdefault("element_color", "#7C4DFF")
+        resolved.setdefault("element_turns", 0.5)
+        resolved.setdefault("element_x", 0.5)
+        resolved.setdefault("element_y", 0.5)
+    elif kind == "precompose":
+        resolved.setdefault("group_opacity", intensity)
+    elif kind == "layer_blend":
+        resolved.setdefault("blend_mode", "screen")
+        resolved.setdefault("blend_opacity", intensity)
     return resolved
 # Alignés sur DEFAULT_TRANSITION_CATALOG (read_tools) / schéma MCP
 # yourcut.transition_set : source fermée unique côté core.
@@ -1070,7 +1257,15 @@ CAPTION_POSITIONS = frozenset({"bottom", "center", "top"})
 CAPTION_STYLE_PRESETS = frozenset({"shorts-quantum", "broadcast"})
 CAPTION_STYLE_FIELDS = frozenset({
     "font_family", "font_size_px", "text_color", "background_color",
-    "position", "max_lines", "rewrap", "style_preset"})
+    "position", "max_lines", "rewrap", "style_preset",
+    # Lot wave32 : langue (572), animation (577), dynamique mot
+    # à mot (576), karaoké (579), compteurs de détection
+    # orthographe/langue (425/586) portés dans le style bundle.
+    "language", "caption_animation", "caption_dynamic",
+    "caption_karaoke", "spell_issue_count",
+    "linguistic_issue_count", "translation_unknown_count"})
+CAPTION_ANIMATIONS = frozenset({"none", "fade", "pop", "rise"})
+TEXT_LANGUAGES = frozenset({"fr", "en"})
 
 
 # ---------------------------------------------------------------- erreurs
@@ -1143,7 +1338,18 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                               "speed_den": "speed_part",
                               # Placement explicite son-seul (P1-7) :
                               # verrou piste audio A1/A2… à l'état final.
-                              "audio_only": "bool"}},
+                              "audio_only": "bool",
+                              # Lot wave32 (599) : plan de coupe
+                              # posé sur piste supérieure,
+                              # cutaway_of = clip principal
+                              # recouvert (audio conservé).
+                              "clip_role": "clip_role",
+                              "cutaway_of": "id",
+                              # Lot wave09 précomposition (322/323) :
+                              # groupe aplati avant compositing ;
+                              # parent = groupe englobant (imbriqué).
+                              "precomp_id": "id",
+                              "precomp_parent_id": "id"}},
     # Vitesse constante rationnelle exacte ; durée timeline inchangée,
     # span source = duration_ms × speed (moteur de rendu local).
     "clip.set_speed": {"required": {"clip_id": "id",
@@ -1166,8 +1372,19 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                                "start_ms": "ms"}, "optional": {}},
     # Retire le clip du document (et ses effets) ; ne touche aucun média.
     "clip.remove": {"required": {"clip_id": "id"}, "optional": {}},
+    # Lot wave32 : correction de tonalité (519, cents ou
+    # fréquences détectée->cible x force) et synchronisation
+    # musique (538, BPM source -> cible) portées par le clip,
+    # rendues dans la chaîne audio (asetrate/atempo).
     "audio.set_gain": {"required": {"clip_id": "id", "gain_db": "gain_db"},
-                       "optional": {}},
+                       "optional": {
+                           "pitch_cents": "pitch_cents",
+                           "pitch_detected_hz": "hz",
+                           "pitch_target_hz": "hz",
+                           "pitch_strength": "intensity",
+                           "music_bpm": "bpm",
+                           "music_target_bpm": "bpm",
+                           "music_offset_ms": "ms"}},
     # Style optionnel fermé (vague 12) : porté dans l'état, le
     # bundle, le burn-in ASS et l'export ASS ; absent = défauts
     # historiques inchangés.
@@ -1181,7 +1398,22 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                                      "caption_background",
                                  "position": "caption_position",
                                  "max_lines": "caption_max_lines",
-                                 "rewrap": "bool"}},
+                                 "rewrap": "bool",
+                                 # Lot wave32 : traduction locale
+                                 # dictionnaire (572, jamais
+                                 # cloud), orthographe (425),
+                                 # erreurs linguistiques (586),
+                                 # dynamique/animé/karaoké
+                                 # (576/577/579) rendus en ASS.
+                                 "language": "text_language",
+                                 "translate_from": "text_language",
+                                 "translate_to": "text_language",
+                                 "spellcheck_mode": "check_mode",
+                                 "linguistic_mode": "check_mode",
+                                 "caption_animation":
+                                     "caption_animation",
+                                 "caption_dynamic": "bool",
+                                 "caption_karaoke": "bool"}},
     "caption.remove": {"required": {"caption_id": "id"}, "optional": {}},
     "effect.add": {"required": {"effect_id": "id", "clip_id": "id",
                                 "effect_kind": "effect_kind",
@@ -1220,6 +1452,44 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                                 "scale_factor": "scale_factor",
                                 "pos_x": "signed_unit",
                                 "pos_y": "signed_unit",
+                                # Lot wave07 : transformation
+                                # 209/210/213/214/215/217/219/220/221.
+                                "anchor_x": "focal",
+                                "anchor_y": "focal",
+                                "pivot_x": "focal",
+                                "pivot_y": "focal",
+                                "transform_rotation_deg":
+                                    "transform_angle_deg",
+                                "warp_mode": "warp_mode",
+                                "warp_strength": "intensity",
+                                "perspective_h": "signed_unit",
+                                "perspective_v": "signed_unit",
+                                "perspective_correct_h":
+                                    "signed_unit",
+                                "perspective_correct_v":
+                                    "signed_unit",
+                                "rotate_3d_x_deg":
+                                    "transform_angle_deg",
+                                "rotate_3d_y_deg":
+                                    "transform_angle_deg",
+                                "blend_mode": "blend_mode",
+                                "blend_opacity": "intensity",
+                                "pip_scale": "focal",
+                                "pip_corner": "pip_corner",
+                                "pip_margin": "focal",
+                                "split_mode": "split_mode",
+                                "split_ratio": "focal",
+                                # 686 lot wave44 stabilisation.
+                                "stabilize_smoothing":
+                                    "stabilize_smoothing",
+                                "stabilize_shakiness":
+                                    "stabilize_shakiness",
+                                "stabilize_accuracy":
+                                    "stabilize_accuracy",
+                                "stabilize_zoom_pct":
+                                    "stabilize_zoom_pct",
+                                "stabilize_crop_mode":
+                                    "stabilize_crop_mode",
                                 "opacity_amount": "intensity",
                                 "similarity": "intensity",
                                 "blend": "intensity",
@@ -1356,6 +1626,19 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                                 "layer_composite_strength": "intensity",
                                 "video_merge_strength": "intensity",
                                 "image_animation_strength": "intensity",
+                                # Lot wave32 couleur 450/460/462.
+                                "color_nodes": "color_nodes",
+                                "aces_pipeline": "aces_pipeline",
+                                "aces_strength": "intensity",
+                                "custom_space": "custom_space",
+                                "track_correction_strength": "intensity",
+                                "track_correction_radius": "focal",
+                                "track_correction_x_start": "focal",
+                                "track_correction_y_start": "focal",
+                                "track_correction_x_end": "focal",
+                                "track_correction_y_end": "focal",
+                                "track_correction_start_ms": "ms",
+                                "track_correction_end_ms": "ms",
                                 # Vague 36 : ordre d'empilement
                                 # (0..999, absent = 500 au tri)
                                 # et activation individuelle.
@@ -1366,7 +1649,21 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                                 "shape_path_to": "shape_path",
                                 "shape_fill": "shape_fill",
                                 "shape_easing": "shape_easing",
-                                "shape_opacity": "intensity"}},
+                                "shape_opacity": "intensity",
+                                # Lot wave09 compositing.
+                                "matte_color": "chroma_color",
+                                "matte_similarity": "intensity",
+                                "matte_blend": "intensity",
+                                "matte_feather": "intensity",
+                                "element_shape": "element_shape",
+                                "element_size": "intensity",
+                                "element_color": "shape_fill",
+                                "element_turns": "element_turns",
+                                "element_x": "focal",
+                                "element_y": "focal",
+                                "group_opacity": "intensity",
+                                "blend_mode": "blend_mode",
+                                "blend_opacity": "intensity"}},
     # Vague 36 : ordre/activation/préréglages d'effets, posables
     # via timeline_apply_operations (registre 85 gelé).
     # effect.reorder/set_enabled modifient un effet existant ;
@@ -1452,7 +1749,14 @@ CATALOG: Mapping[str, Mapping[str, Any]] = MappingProxyType({
                               # word_by_word refusées).
                               "line_spacing_px": "line_spacing_px",
                               "text_gradient": "text_gradient",
-                              "reflection_strength": "intensity"}},
+                              "reflection_strength": "intensity",
+                              # Lot wave32 : traduction des
+                              # titres (424, dictionnaire local)
+                              # + orthographe (425).
+                              "language": "text_language",
+                              "translate_from": "text_language",
+                              "translate_to": "text_language",
+                              "spellcheck_mode": "check_mode"}},
     "text.remove": {"required": {"text_id": "id"}, "optional": {}},
     # Image-clé sur une propriété d'effet, at_ms relatif au début du
     # clip ; upsert par (effect_id, property, at_ms).
@@ -1629,8 +1933,11 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
                    "pop_scale", "pop_overshoot",
                    "blur_radius", "angle_deg",
                    "directional_angle_deg", "signed_unit",
+                   "transform_angle_deg",
+                   "stabilize_smoothing", "stabilize_shakiness",
+                   "stabilize_accuracy", "stabilize_zoom_pct",
                    "saturation_amount", "scale_factor", "target_lufs",
-                   "gamma", "sharpen_amount"):
+                   "gamma", "sharpen_amount", "element_turns"):
         bounds = {"amplitude_px": (0.5, 120.0),
                   "frequency_hz": (1.0, 30.0), "decay": (0.0, 30.0),
                   "peak_pct": (0.5, 150.0),
@@ -1641,11 +1948,17 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
                   "blur_radius": (0.0, 50.0),
                   "angle_deg": (-15.0, 15.0),
                   "directional_angle_deg": (0.0, 90.0),
+                  "transform_angle_deg": (-180.0, 180.0),
+                  "stabilize_smoothing": (0.0, 100.0),
+                  "stabilize_shakiness": (1.0, 10.0),
+                  "stabilize_accuracy": (1.0, 15.0),
+                  "stabilize_zoom_pct": (-10.0, 20.0),
                   "signed_unit": (-1.0, 1.0),
                   "saturation_amount": (0.0, 3.0),
                   "scale_factor": (0.05, 4.0),
                   "gamma": (0.1, 3.0),
                   "sharpen_amount": (0.0, 2.0),
+                  "element_turns": (0.0, 4.0),
                   "target_lufs": (-40.0, -6.0)}[logical]
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise bad("nombre attendu")
@@ -1689,9 +2002,14 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
                    "sdr_delivery", "film_look", "film_grain_mode",
                    "light_leak_side", "text_align", "text_color",
                    "font_family", "font_weight", "text_gradient",
-                   "bg_style", "caption_font", "caption_color",
+                   "bg_style", "warp_mode", "blend_mode",
+                   "pip_corner", "split_mode",
+                   "stabilize_crop_mode",
+                   "caption_font", "caption_color",
                    "caption_background", "caption_position",
-                   "caption_style_preset"):
+                   "caption_style_preset",
+                   # Lot wave09 compositing.
+                   "element_shape", "blend_mode"):
         allowed = {"effect_preset": frozenset(EFFECT_PRESETS),
                    "caption_font": CAPTION_FONT_FAMILIES,
                    "caption_color": CAPTION_COLORS,
@@ -1737,7 +2055,25 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
                    "text_gradient": frozenset({
                        "off", "royal_violet", "sunset", "gold"}),
                    "reframe_mode": frozenset({"fill", "blur_fill"}),
-                   "bg_style": frozenset({"cover", "mirror"})}[logical]
+                   "bg_style": frozenset({"cover", "mirror"}),
+                   "warp_mode": frozenset({
+                       "off", "twirl", "wave", "lens", "bulge"}),
+                   # Union wave07 (scale_position) + wave09
+                   # (layer_blend) ; le spec par kind reste strict.
+                   "blend_mode": frozenset({
+                       "off", "normal", "multiply", "screen",
+                       "overlay", "softlight", "darken", "lighten",
+                       "difference", "exclusion", "add", "addition",
+                       "subtract"}),
+                   "pip_corner": frozenset({
+                       "top_left", "top_right", "bottom_left",
+                       "bottom_right"}),
+                   "split_mode": frozenset({
+                       "off", "vertical", "horizontal"}),
+                   "stabilize_crop_mode": frozenset({
+                       "black", "keep"}),
+                   "element_shape": frozenset(
+                       {"cube", "pyramid"})}[logical]
         if value not in allowed:
             raise bad(f"valeur inconnue, autorisées: {sorted(allowed)}")
         return value
@@ -1756,6 +2092,41 @@ def _check_value(kind: str, name: str, value: Any, logical: str) -> Any:
         if value not in _SHAPE_EASINGS:
             raise bad(f"easing inconnu, autorisés: "
                       f"{sorted(_SHAPE_EASINGS)} (jamais linéaire)")
+        return value
+    # Lot wave32 : types logiques fermés.
+    if logical in ("text_language", "check_mode",
+                   "caption_animation", "clip_role",
+                   "aces_pipeline"):
+        allowed = {
+            "text_language": TEXT_LANGUAGES,
+            "check_mode": frozenset({"report", "fix"}),
+            "caption_animation": CAPTION_ANIMATIONS,
+            "clip_role": frozenset({"normal", "cutaway"}),
+            "aces_pipeline": frozenset(
+                {"off", "aces_filmic", "aces_cg"})}[logical]
+        if value not in allowed:
+            raise bad(f"valeur inconnue, autorisées: {sorted(allowed)}")
+        return value
+    if logical == "pitch_cents":
+        if isinstance(value, bool) or not isinstance(value, int) \
+                or not -1200 <= value <= 1200:
+            raise bad("entier hors bornes [-1200, 1200] cents")
+        return value
+    if logical in ("hz", "bpm"):
+        lo, hi = (20.0, 20000.0) if logical == "hz" else (40.0, 240.0)
+        if isinstance(value, bool) \
+                or not isinstance(value, (int, float)) \
+                or not math.isfinite(value) or not lo <= value <= hi:
+            raise bad(f"nombre hors bornes [{lo}, {hi}]")
+        return float(value)
+    if logical in ("color_nodes", "custom_space"):
+        try:
+            if logical == "color_nodes":
+                _wave32.parse_color_nodes(value)
+            else:
+                _wave32.parse_custom_space(value)
+        except ValueError as exc:
+            raise bad(str(exc)) from None
         return value
     if logical == "signed_ms":
         if isinstance(value, bool) or not isinstance(value, int):
@@ -1882,6 +2253,46 @@ class Operation:
                     == self.params.get("to_clip_id"):
                 raise OperationValidationError(
                     "transition.set: from_clip_id != to_clip_id requis",
+                    kind=self.kind)
+        if self.kind in ("caption.set", "text.set"):
+            has_from = "translate_from" in keys
+            has_to = "translate_to" in keys
+            if has_from != has_to:
+                raise OperationValidationError(
+                    f"{self.kind}: translate_from et translate_to "
+                    "vont ensemble (dictionnaire local fr/en)",
+                    kind=self.kind)
+            if has_from and self.params.get("translate_from") \
+                    == self.params.get("translate_to"):
+                raise OperationValidationError(
+                    f"{self.kind}: traduction source = cible refusée",
+                    kind=self.kind)
+        if self.kind == "audio.set_gain":
+            has_det = "pitch_detected_hz" in keys
+            has_tgt = "pitch_target_hz" in keys
+            if has_det != has_tgt:
+                raise OperationValidationError(
+                    "audio.set_gain: pitch_detected_hz et "
+                    "pitch_target_hz vont ensemble", kind=self.kind)
+            if has_det and "pitch_cents" in keys:
+                raise OperationValidationError(
+                    "audio.set_gain: pitch_cents OU fréquences, "
+                    "pas les deux", kind=self.kind)
+            has_bpm = "music_bpm" in keys
+            has_tbpm = "music_target_bpm" in keys
+            if has_bpm != has_tbpm:
+                raise OperationValidationError(
+                    "audio.set_gain: music_bpm et "
+                    "music_target_bpm vont ensemble", kind=self.kind)
+        if self.kind == "clip.add":
+            role = self.params.get("clip_role", "normal")
+            if role == "cutaway" and "cutaway_of" not in keys:
+                raise OperationValidationError(
+                    "clip.add: clip_role=cutaway exige cutaway_of "
+                    "(clip principal recouvert)", kind=self.kind)
+            if role != "cutaway" and "cutaway_of" in keys:
+                raise OperationValidationError(
+                    "clip.add: cutaway_of exige clip_role=cutaway",
                     kind=self.kind)
         if self.kind == "clip.add" and bool(
                 {"speed_num", "speed_den"} & keys) and not (
@@ -2083,11 +2494,21 @@ def _h_clip_add(state: dict, p: Mapping) -> None:
     if "source_duration_ms" in p:
         # Borne média seulement si fournie (probe) : jamais inventée.
         clip["source_duration_ms"] = p["source_duration_ms"]
+    if p.get("clip_role") == "cutaway":
+        clip["role"] = "cutaway"
+        clip["cutaway_of"] = p["cutaway_of"]
     if p.get("audio_only"):
         # Écrit seulement si vrai : aucun hash d'état legacy ne bouge.
         # clip.split hérite via dict(clip) ; clip.move vers V1 sera
         # refusé par l'invariant d'état final ci-dessous.
         clip["audio_only"] = True
+    # Lot wave09 précomposition : écrits seulement si fournis
+    # (hash legacy inchangé) ; cohérence/cycles vérifiés sur
+    # l'état final du lot (_validate_state).
+    if p.get("precomp_id"):
+        clip["precomp_id"] = p["precomp_id"]
+    if p.get("precomp_parent_id"):
+        clip["precomp_parent_id"] = p["precomp_parent_id"]
     state["clips"][p["clip_id"]] = clip
 
 
@@ -2172,16 +2593,79 @@ def _h_clip_remove(state: dict, p: Mapping) -> None:
 
 
 def _h_set_gain(state: dict, p: Mapping) -> None:
-    _clip(state, p["clip_id"])["gain_db"] = p["gain_db"]
+    clip = _clip(state, p["clip_id"])
+    clip["gain_db"] = p["gain_db"]
+    # Lot wave32 (519) : correction de tonalité portée par le
+    # clip (cents effectifs = cents x force), rendue en
+    # asetrate/atempo. Absent = inchangé, 0 = retiré.
+    cents = None
+    if "pitch_cents" in p:
+        cents = p["pitch_cents"]
+    elif "pitch_detected_hz" in p:
+        cents = _wave32.pitch_cents(
+            p["pitch_detected_hz"], p["pitch_target_hz"])
+    if cents is not None:
+        effective = int(round(
+            cents * float(p.get("pitch_strength", 1.0))))
+        if effective:
+            clip["pitch_cents"] = effective
+        else:
+            clip.pop("pitch_cents", None)
+    # Lot wave32 (538) : synchronisation musique, ratio tempo
+    # cible/source en millièmes exacts portés par le clip.
+    if "music_bpm" in p:
+        clip["music_bpm_milli"] = int(round(1000.0 * p["music_bpm"]))
+        clip["music_target_bpm_milli"] = int(round(1000.0 * p["music_target_bpm"]))
+        clip["music_tempo_milli"] = int(round(
+            1000.0 * p["music_target_bpm"] / p["music_bpm"]))
+        if p.get("music_offset_ms"):
+            clip["music_offset_ms"] = p["music_offset_ms"]
+        else:
+            clip.pop("music_offset_ms", None)
+
+
+def _wave32_text_transform(p: Mapping) -> tuple[str, dict]:
+    """Traduction locale + orthographe/langue (424/425/572/586).
+
+    Le texte résultant est celui de l'état approuvé (le diff du
+    plan_preview le montre) ; compteurs portés pour preuve.
+    """
+    text = p["text"]
+    meta: dict[str, Any] = {}
+    language = p.get("language") or p.get("translate_from") or "fr"
+    if "translate_to" in p:
+        result = _wave32.translate_text(
+            text, p["translate_from"], p["translate_to"])
+        text = result["text"]
+        language = p["translate_to"]
+        meta["translation_unknown_count"] = len(
+            result["unknown_words"])
+    if p.get("spellcheck_mode"):
+        if p["spellcheck_mode"] == "fix":
+            text, issues = _wave32.fix_spelling(text, language)
+        else:
+            issues = _wave32.spellcheck(text, language)
+        meta["spell_issue_count"] = len(issues)
+    if p.get("linguistic_mode"):
+        if p["linguistic_mode"] == "fix":
+            text, issues = _wave32.fix_linguistic(text, language)
+        else:
+            issues = _wave32.linguistic_issues(text, language)
+        meta["linguistic_issue_count"] = len(issues)
+    if "language" in p or "translate_to" in p:
+        meta["language"] = language
+    return text, meta
 
 
 def _h_caption_set(state: dict, p: Mapping) -> None:
+    text, meta = _wave32_text_transform(p)
     entry = {"start_ms": p["start_ms"], "end_ms": p["end_ms"],
-             "text": p["text"]}
+             "text": text}
     # Style fermé porté tel quel (vague 12) ; absent = défauts.
     for field_name in sorted(CAPTION_STYLE_FIELDS):
         if field_name in p:
             entry[field_name] = p[field_name]
+    entry.update(meta)
     state["captions"][p["caption_id"]] = entry
 
 
@@ -2281,9 +2765,11 @@ def _h_transition_remove(state: dict, p: Mapping) -> None:
 
 
 def _h_text_set(state: dict, p: Mapping) -> None:
+    text, meta = _wave32_text_transform(p)
     entry = {"track_id": p["track_id"], "start_ms": p["start_ms"],
-             "end_ms": p["end_ms"], "text": p["text"],
+             "end_ms": p["end_ms"], "text": text,
              "position": p.get("position", "center")}
+    entry.update(meta)
     if "template_id" in p:
         entry["template_id"] = p["template_id"]
     for key in ("reveal", "reveal_frames", "opacity",
@@ -2640,6 +3126,36 @@ def _validate_state(state: dict) -> None:
                     f"{c['duration_ms']} ms × vitesse "
                     f"{_speed_of(c)} = {span_end} ms > "
                     f"source_duration_ms {source_duration} ms")
+        # Lot wave32 : pitch/tempo/role portés par le clip.
+        if "pitch_cents" in c and (
+                isinstance(c["pitch_cents"], bool)
+                or not isinstance(c["pitch_cents"], int)
+                or not -1200 <= c["pitch_cents"] <= 1200):
+            raise BatchFailed(f"clip invalide (pitch_cents): {cid}")
+        if "music_tempo_milli" in c and (
+                isinstance(c["music_tempo_milli"], bool)
+                or not isinstance(c["music_tempo_milli"], int)
+                or not 167 <= c["music_tempo_milli"] <= 6000):
+            raise BatchFailed(
+                f"clip invalide (music_tempo_milli): {cid}")
+        if c.get("role") not in (None, "cutaway"):
+            raise BatchFailed(f"clip invalide (role): {cid}")
+        if c.get("role") == "cutaway":
+            base = state["clips"].get(c.get("cutaway_of") or "")
+            if base is None or c.get("cutaway_of") == cid:
+                raise BatchFailed(
+                    f"cutaway {cid}: clip principal absent")
+            if base["track_id"] == c["track_id"]:
+                raise BatchFailed(
+                    f"cutaway {cid}: piste supérieure distincte "
+                    "du clip principal requise")
+            if not (c["start_ms"] < base["start_ms"]
+                    + base["duration_ms"]
+                    and base["start_ms"] < c["start_ms"]
+                    + c["duration_ms"]):
+                raise BatchFailed(
+                    f"cutaway {cid}: aucun recouvrement du clip "
+                    "principal, plan de coupe sans objet")
         if "audio_only" in c and not isinstance(c["audio_only"], bool):
             raise BatchFailed(f"clip invalide (audio_only): {cid}")
         for flag in ("reversed", "selected"):
@@ -2667,6 +3183,42 @@ def _validate_state(state: dict) -> None:
                     "audio A1/A2… obligatoire")
         by_track.setdefault(c["track_id"], []).append(
             (c["start_ms"], c["start_ms"] + c["duration_ms"], cid))
+    # Lot wave09 précompositions (322/323) : ids valides, parent
+    # cohérent par groupe et connu, pas de cycle, profondeur ≤ 4.
+    _precomp_parent: dict[str, Any] = {}
+    for cid, c in state["clips"].items():
+        gid = c.get("precomp_id")
+        parent = c.get("precomp_parent_id")
+        if parent is not None and gid is None:
+            raise BatchFailed(
+                f"clip {cid} : precomp_parent_id sans precomp_id")
+        for field, value in (("precomp_id", gid),
+                             ("precomp_parent_id", parent)):
+            if value is not None and (
+                    not isinstance(value, str)
+                    or not _ID_RE.match(value)):
+                raise BatchFailed(f"clip {cid} : {field} invalide")
+        if gid is not None:
+            if gid in _precomp_parent \
+                    and _precomp_parent[gid] != parent:
+                raise BatchFailed(
+                    f"précomposition {gid} : parents incohérents")
+            _precomp_parent[gid] = parent
+    for gid, parent in _precomp_parent.items():
+        if parent is not None and parent not in _precomp_parent:
+            raise BatchFailed(
+                f"précomposition {gid} : parent {parent!r} inconnu")
+        seen, depth, cur = set(), 0, gid
+        while cur is not None:
+            if cur in seen:
+                raise BatchFailed(
+                    f"précompositions imbriquées : cycle via {gid}")
+            seen.add(cur)
+            depth += 1
+            if depth > 4:
+                raise BatchFailed(
+                    "précompositions imbriquées : profondeur > 4")
+            cur = _precomp_parent.get(cur)
     for track, spans in by_track.items():
         spans.sort()
         for (_, prev_end, prev), (start, _, cid) in zip(spans, spans[1:]):
@@ -2739,6 +3291,24 @@ def _validate_state(state: dict) -> None:
             raise BatchFailed(f"caption {cid}: max_lines invalide")
         if "rewrap" in cap and not isinstance(cap["rewrap"], bool):
             raise BatchFailed(f"caption {cid}: rewrap invalide")
+        # Lot wave32 : champs style langue/animation/dynamique.
+        if "language" in cap and cap["language"] not in TEXT_LANGUAGES:
+            raise BatchFailed(f"caption {cid}: language invalide")
+        if "caption_animation" in cap and \
+                cap["caption_animation"] not in CAPTION_ANIMATIONS:
+            raise BatchFailed(
+                f"caption {cid}: caption_animation invalide")
+        for flag in ("caption_dynamic", "caption_karaoke"):
+            if flag in cap and not isinstance(cap[flag], bool):
+                raise BatchFailed(f"caption {cid}: {flag} invalide")
+        for count in ("spell_issue_count",
+                      "linguistic_issue_count",
+                      "translation_unknown_count"):
+            if count in cap and (
+                    isinstance(cap[count], bool)
+                    or not isinstance(cap[count], int)
+                    or not 0 <= cap[count] <= 500):
+                raise BatchFailed(f"caption {cid}: {count} invalide")
     for track_id, entry in state.get("tracks", {}).items():
         if set(entry) - {"locked", "enabled", "hidden"} or any(
                 not isinstance(entry.get(k, False), bool)
@@ -2970,6 +3540,16 @@ def _validate_texts(state: dict) -> None:
                          or not 0 <= t["glow_strength"] <= 1)) \
                 or not isinstance(t.get("track_id"), str):
             raise BatchFailed(f"texte invalide: {tid}")
+        if "language" in t and t["language"] not in TEXT_LANGUAGES:
+            raise BatchFailed(f"texte invalide (language): {tid}")
+        for count in ("spell_issue_count",
+                      "linguistic_issue_count",
+                      "translation_unknown_count"):
+            if count in t and (
+                    isinstance(t[count], bool)
+                    or not isinstance(t[count], int)
+                    or not 0 <= t[count] <= 500):
+                raise BatchFailed(f"texte invalide ({count}): {tid}")
         by_track.setdefault(t["track_id"], []).append(
             (t["start_ms"], t["end_ms"], tid))
     for track, spans in by_track.items():

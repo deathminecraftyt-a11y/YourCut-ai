@@ -826,6 +826,12 @@ def derive_state(doc: Mapping[str, Any]) -> dict[str, Any]:
             if _is_audio_only_asset(_asset_entry) \
                     or clip.get("audio_only") is True:
                 clips[clip_id]["audio_only"] = True
+            # Lot wave32 : pitch/tempo/cutaway bundle -> état.
+            for _field in ("pitch_cents", "music_tempo_milli",
+                           "music_bpm_milli", "music_target_bpm_milli",
+                           "music_offset_ms", "role", "cutaway_of"):
+                if _field in clip:
+                    clips[clip_id][_field] = clip[_field]
             for flag in ("reversed", "selected"):
                 if clip.get(flag) is True:
                     clips[clip_id][flag] = True
@@ -845,6 +851,13 @@ def derive_state(doc: Mapping[str, Any]) -> dict[str, Any]:
                     raise _err(
                         "write_not_available",
                         f"clip {clip_id} : source_duration nulle.")
+            # Lot wave09 précomposition (322/323) : portée
+            # bundle -> état, ids validés comme les autres.
+            for _field in ("precomp_id", "precomp_parent_id"):
+                if clip.get(_field) is not None:
+                    clips[clip_id][_field] = _check_state_id(
+                        clip.get(_field),
+                        f"clip {clip_id} {_field}")
     tracks = [t for t in doc.get("captions") or [] if isinstance(t, dict)]
     with_cues = [t for t in tracks
                  if any(isinstance(c, dict) for c in t.get("cues") or [])]
@@ -876,7 +889,12 @@ def derive_state(doc: Mapping[str, Any]) -> dict[str, Any]:
             if isinstance(style, dict):
                 for field_name in ("font_family", "font_size_px",
                                    "text_color", "background_color",
-                                   "position", "max_lines", "rewrap", "style_preset"):
+                                   "position", "max_lines", "rewrap", "style_preset",
+                                   "language", "caption_animation",
+                                   "caption_dynamic", "caption_karaoke",
+                                   "spell_issue_count",
+                                   "linguistic_issue_count",
+                                   "translation_unknown_count"):
                     if field_name in style:
                         entry[field_name] = style[field_name]
             captions[cue_id] = entry
@@ -1226,7 +1244,10 @@ def _derive_texts(doc: Mapping[str, Any]) -> dict[str, Any]:
                     "shadow_depth_px", "glow_strength",
                     "font_family", "font_size_px",
                     "font_weight", "line_spacing_px",
-                    "text_gradient", "reflection_strength"):
+                    "text_gradient", "reflection_strength",
+                    "language", "spell_issue_count",
+                    "linguistic_issue_count",
+                    "translation_unknown_count"):
             if key in entry:
                 state_entry[key] = entry[key]
         texts[text_id] = state_entry
@@ -1342,6 +1363,16 @@ def _merge_state_into_doc(doc: dict[str, Any], state: Mapping[str, Any],
             entry["audio_only"] = True
         else:
             entry.pop("audio_only", None)
+        # Lot wave32 + wave09 : pitch/tempo/cutaway/précomp
+        # état -> bundle, absence = aucun résidu fantôme.
+        for _field in ("pitch_cents", "music_tempo_milli",
+                       "music_bpm_milli", "music_target_bpm_milli",
+                       "music_offset_ms", "role", "cutaway_of",
+                       "precomp_id", "precomp_parent_id"):
+            if clip.get(_field) not in (None, ""):
+                entry[_field] = clip[_field]
+            else:
+                entry.pop(_field, None)
         for flag in ("reversed", "selected"):
             if clip.get(flag) is True:
                 entry[flag] = True
@@ -1412,7 +1443,12 @@ def _merge_state_into_doc(doc: dict[str, Any], state: Mapping[str, Any],
         style = {field_name: cue[field_name]
                  for field_name in ("font_family", "font_size_px",
                                     "text_color", "background_color",
-                                    "position", "max_lines", "rewrap", "style_preset")
+                                    "position", "max_lines", "rewrap", "style_preset",
+                                    "language", "caption_animation",
+                                    "caption_dynamic", "caption_karaoke",
+                                    "spell_issue_count",
+                                    "linguistic_issue_count",
+                                    "translation_unknown_count")
                  if field_name in cue}
         if style:
             entry["style"] = style
@@ -1583,7 +1619,10 @@ def _merge_state_into_doc(doc: dict[str, Any], state: Mapping[str, Any],
                         "glow_strength", "font_family",
                         "font_size_px", "font_weight",
                         "line_spacing_px", "text_gradient",
-                        "reflection_strength"):
+                        "reflection_strength", "language",
+                        "spell_issue_count",
+                        "linguistic_issue_count",
+                        "translation_unknown_count"):
                 if key in txt:
                     entry[key] = txt[key]
                 else:

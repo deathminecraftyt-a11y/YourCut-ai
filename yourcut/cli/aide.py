@@ -1,7 +1,7 @@
 """Aide CLI par paramètre, générée depuis les specs réelles (L11).
 
 Même assemblage de sources que ``docs/mcp-quantum/generer_manifeste.py``
-(``tool_specs`` + specs serveur + scopes) : l'aide décrit les 127 outils
+(``tool_specs`` + specs serveur + scopes) : l'aide décrit les 129 outils
 branchés sans instancier de serveur, sans ``--root`` et sans filtrage
 par scope (le scope requis est annoncé dans l'en-tête). Aucune
 sémantique inventée : type, contraintes du schéma, description d'outil,
@@ -79,7 +79,8 @@ def specs_toutes() -> dict[str, dict[str, Any]]:
     brut = (list(tool_specs()) + server.JOB_READ_SPECS
             + server.CANONICAL_TOOL_SPECS + server.WRITE_TOOL_SPECS
             + server.EXTRA_TOOL_SPECS
-            + server.MODES_TOOL_SPECS)
+            + server.MODES_TOOL_SPECS
+            + server.MEDIA_ORGANIZE_TOOL_SPECS)
     return {s["name"]: s for s in brut}
 
 

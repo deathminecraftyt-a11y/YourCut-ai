@@ -49,12 +49,12 @@ class ModesToolsTest(unittest.TestCase):
         self.assertNotIn("error", done, f"{name} réappel: {done}")
         return done
 
-    def test_tools_list_127_et_10_modes(self):
+    def test_tools_list_129_et_10_modes(self):
         lst = self.srv.handle({"jsonrpc": "2.0", "id": 1,
                                "method": "tools/list",
                                "params": {}})
         tools = lst["result"]["tools"]
-        self.assertEqual(len(tools), 127)  # 117 + 10 modes 7
+        self.assertEqual(len(tools), 129)  # 127 + 2 médias/timeline 2026-12-27
         names = {t["name"] for t in tools}
         self.assertEqual(len(MODES_TOOL_SPECS), 10)
         for spec in MODES_TOOL_SPECS:

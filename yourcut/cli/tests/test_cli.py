@@ -52,8 +52,8 @@ class TestCli(unittest.TestCase):
         code, payload = call_tool(self.root, WRITE,
                                   "yourcut.nimporte_quoi", {})
         self.assertEqual(payload["error"]["code"], "unknown_tool")
-        # Tous les entrées du registre sont branchées (127 depuis
-        # les modes unifiés 2026-12-26) : plus aucun candidat
+        # Tous les entrées du registre sont branchées (129 depuis
+        # médias/timeline 2026-12-27) : plus aucun candidat
         # réservé non branché, et un alias de migration reste
         # refusé honnêtement (jamais un outil).
         self.assertFalse(any(

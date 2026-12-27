@@ -54,6 +54,8 @@ import hashlib
 import json
 import math
 import re
+import unicodedata
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
@@ -65,6 +67,11 @@ __all__ = [
     "ReadTools",
     "TOOL_SPECS",
     "tool_specs",
+    "asset_display_name",
+    "asset_imported_at",
+    "asset_orientation",
+    "asset_organization",
+    "parse_iso_datetime",
 ]
 
 TICKS_PER_SECOND = 254_016_000_000
@@ -212,6 +219,95 @@ def _as_list(value: Any) -> list[dict[str, Any]]:
     if isinstance(value, list):
         return [v for v in value if isinstance(v, dict)]
     return []
+
+
+# -- médias : nom/date/orientation/organisation (lots 2026-12-27) ----------
+# Forme persistée par yourcut.media_organize dans asset["organization"] :
+# folder (str|null), collections/tags (listes de str), favorite (bool),
+# note (str), rating (0..5), custom_order (int|null). Lecture défensive :
+# un bundle édité à la main ne doit ni planter ni fuiter.
+
+def _fold(value: str) -> str:
+    """Minuscules sans accents, pour la recherche par nom."""
+    nfkd = unicodedata.normalize("NFKD", value)
+    return "".join(c for c in nfkd
+                   if not unicodedata.combining(c)).casefold()
+
+
+def asset_display_name(asset: dict[str, Any]) -> str:
+    for key in ("display_name", "name"):
+        value = asset.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()[:200]
+    # Jamais le chemin (ni même le nom de fichier du bundle) :
+    # sans display_name persisté à l'import, repli sur l'id.
+    return str(asset.get("id") or "")
+
+
+def asset_imported_at(asset: dict[str, Any]) -> str | None:
+    for value in (asset.get("imported_at"), asset.get("created_at"),
+                  (asset.get("rights") or {}).get("imported_at")
+                  if isinstance(asset.get("rights"), dict) else None):
+        if isinstance(value, str) and value:
+            return value
+    return None
+
+
+def parse_iso_datetime(value: Any) -> datetime | None:
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed
+
+
+def asset_orientation(asset: dict[str, Any]) -> str | None:
+    probe = asset.get("probe") if isinstance(asset.get("probe"), dict) \
+        else {}
+    stored = probe.get("orientation")
+    if stored in ("portrait", "landscape", "square"):
+        return stored
+    width, height = probe.get("width"), probe.get("height")
+    if isinstance(width, (int, float)) and isinstance(height, (int, float)) \
+            and width > 0 and height > 0:
+        if width == height:
+            return "square"
+        return "landscape" if width > height else "portrait"
+    return None
+
+
+def asset_organization(asset: dict[str, Any]) -> dict[str, Any]:
+    raw = asset.get("organization") \
+        if isinstance(asset.get("organization"), dict) else {}
+
+    def _str_list(key: str) -> list[str]:
+        value = raw.get(key)
+        if not isinstance(value, list):
+            return []
+        return [v.strip()[:80] for v in value
+                if isinstance(v, str) and v.strip()][:50]
+
+    folder = raw.get("folder")
+    note = raw.get("note")
+    rating = raw.get("rating")
+    order = raw.get("custom_order")
+    return {
+        "folder": folder.strip()[:120]
+                  if isinstance(folder, str) and folder.strip() else None,
+        "collections": _str_list("collections"),
+        "tags": _str_list("tags"),
+        "favorite": raw.get("favorite") is True,
+        "note": note[:2000] if isinstance(note, str) else "",
+        "rating": rating if isinstance(rating, int)
+                  and not isinstance(rating, bool)
+                  and 0 <= rating <= 5 else 0,
+        "custom_order": order if isinstance(order, int)
+                        and not isinstance(order, bool) else None,
+    }
 
 
 def _sha256_file(path: Path) -> str | None:
@@ -914,23 +1010,161 @@ class ReadTools:
         return False
 
     def asset_list(self, args: dict[str, Any]) -> dict[str, Any]:
-        _check_args(args, {"project_id", "kind", "limit"},
+        """Médias du projet : recherche/tri/filtres (lots 2026-12-27).
+
+        Recherche par nom (``query``, sans accents ni casse), par date
+        d'import (``imported_after``/``imported_before`` ISO, bornes
+        incluses), utilisés/inutilisés (``used``, référencé par un clip
+        d'une timeline), hors ligne (``online``), orientation détectée,
+        et filtres d'organisation posés par ``yourcut.media_organize``
+        (dossier, collection, étiquette, favori, note d'étoiles min).
+        Tris : nom, date, personnalisé, étoiles, type.
+        """
+        _check_args(args, {"project_id", "kind", "limit", "query",
+                           "sort_by", "sort_order", "imported_after",
+                           "imported_before", "used", "online",
+                           "orientation", "folder", "collection", "tag",
+                           "favorite", "min_rating"},
                     "yourcut.asset_list")
         bundle = self._project(_req_id(args, "project_id"))
         kind = _opt_str(args, "kind")
-        assets = bundle.section("assets")
-        if kind:
-            assets = [a for a in assets if a.get("kind") == kind]
+        query = _opt_str(args, "query", max_len=200)
+        sort_by = _opt_str(args, "sort_by") or "name"
+        if sort_by not in ("name", "date", "custom", "rating", "kind"):
+            raise _invalid("sort_by : name|date|custom|rating|kind.")
+        sort_order = _opt_str(args, "sort_order") or "asc"
+        if sort_order not in ("asc", "desc"):
+            raise _invalid("sort_order : asc|desc.")
+        orientation = _opt_str(args, "orientation")
+        if orientation is not None and orientation not in (
+                "portrait", "landscape", "square"):
+            raise _invalid(
+                "orientation : portrait|landscape|square.")
+        bounds: dict[str, datetime | None] = {}
+        for key in ("imported_after", "imported_before"):
+            raw = _opt_str(args, key, max_len=64)
+            bounds[key] = parse_iso_datetime(raw) if raw else None
+            if raw and bounds[key] is None:
+                raise _invalid(f"{key} : date ISO attendue "
+                               "(ex. 2026-12-01 ou "
+                               "2026-12-01T10:00:00Z).")
+        if bounds["imported_after"] and bounds["imported_before"] \
+                and bounds["imported_after"] > bounds["imported_before"]:
+            raise _invalid("imported_after doit être <= imported_before.")
+        used_wanted = args.get("used")
+        online_wanted = args.get("online")
+        favorite_wanted = args.get("favorite")
+        for key, value in (("used", used_wanted),
+                           ("online", online_wanted),
+                           ("favorite", favorite_wanted)):
+            if value is not None and not isinstance(value, bool):
+                raise _invalid(f"{key} : booléen attendu.")
+        min_rating = args.get("min_rating")
+        if min_rating is not None and (
+                isinstance(min_rating, bool)
+                or not isinstance(min_rating, int)
+                or not 0 <= min_rating <= 5):
+            raise _invalid("min_rating : entier de 0 à 5.")
+        folder = _opt_str(args, "folder", max_len=120)
+        collection = _opt_str(args, "collection", max_len=80)
+        tag = _opt_str(args, "tag", max_len=80)
+
+        # Utilisation réelle : clips de toutes les timelines du projet.
+        clip_count: dict[str, int] = {}
+        for timeline in bundle.section("timelines"):
+            for clip in _as_list(timeline.get("clips")):
+                ref = clip.get("asset")
+                if isinstance(ref, str):
+                    clip_count[ref] = clip_count.get(ref, 0) + 1
+
         items = []
-        for asset in assets:
+        counts = {"all": 0, "online": 0, "offline": 0,
+                  "used": 0, "unused": 0}
+        for asset in bundle.section("assets"):
+            online = self._asset_online(bundle, asset)
+            used = clip_count.get(str(asset.get("id")), 0) > 0
+            counts["all"] += 1
+            counts["online" if online else "offline"] += 1
+            counts["used" if used else "unused"] += 1
+            if kind and asset.get("kind") != kind:
+                continue
+            name = asset_display_name(asset)
+            if query and _fold(query) not in _fold(name) \
+                    and _fold(query) not in _fold(str(asset.get("id"))):
+                continue
+            imported_at = asset_imported_at(asset)
+            if bounds["imported_after"] or bounds["imported_before"]:
+                when = parse_iso_datetime(imported_at)
+                if when is None:
+                    continue
+                if bounds["imported_after"] \
+                        and when < bounds["imported_after"]:
+                    continue
+                if bounds["imported_before"] \
+                        and when > bounds["imported_before"]:
+                    continue
+            if used_wanted is not None and used != used_wanted:
+                continue
+            if online_wanted is not None and online != online_wanted:
+                continue
+            asset_orient = asset_orientation(asset)
+            if orientation and asset_orient != orientation:
+                continue
+            org = asset_organization(asset)
+            if folder and _fold(org["folder"] or "") != _fold(folder):
+                continue
+            if collection and _fold(collection) not in {
+                    _fold(c) for c in org["collections"]}:
+                continue
+            if tag and _fold(tag) not in {_fold(t) for t in org["tags"]}:
+                continue
+            if favorite_wanted is not None \
+                    and org["favorite"] != favorite_wanted:
+                continue
+            if min_rating is not None and org["rating"] < min_rating:
+                continue
             item = _sanitize({k: asset.get(k) for k in
                               ("id", "kind", "sha256", "probe", "rights",
                                "craft_refs", "audio_only")
                               if k in asset})
-            item["online"] = self._asset_online(bundle, asset)
+            item["display_name"] = name
+            item["imported_at"] = imported_at
+            item["orientation"] = asset_orient
+            item["online"] = online
+            item["used"] = used
+            item["used_in_clips"] = clip_count.get(
+                str(asset.get("id")), 0)
+            item["organization"] = org
             items.append(item)
+
+        def _sort_key(item: dict[str, Any]) -> tuple:
+            org = item["organization"]
+            if sort_by == "date":
+                when = parse_iso_datetime(item["imported_at"])
+                # Sans date : toujours en fin, quel que soit l'ordre.
+                return (when is None,
+                        when.timestamp() if when else 0.0,
+                        _fold(item["display_name"]))
+            if sort_by == "custom":
+                order = org["custom_order"]
+                return (order is None, order if order is not None else 0,
+                        _fold(item["display_name"]))
+            if sort_by == "rating":
+                return (org["rating"], _fold(item["display_name"]))
+            if sort_by == "kind":
+                return (str(item.get("kind") or ""),
+                        _fold(item["display_name"]))
+            return (_fold(item["display_name"]), str(item.get("id")))
+
+        items.sort(key=_sort_key, reverse=sort_order == "desc")
+        if sort_by in ("date", "custom") and sort_order == "desc":
+            # Le tri inverse a mis les sans-date/sans-ordre en tête :
+            # les remettre en fin (règle annoncée ci-dessus).
+            missing = [i for i in items if _sort_key(i)[0]]
+            items = [i for i in items if not _sort_key(i)[0]] + missing
         page, meta = _page(items, _limit(args))
-        return {"project_id": bundle.project_id, "assets": page, **meta}
+        return {"project_id": bundle.project_id, "assets": page,
+                "counts": counts, **meta}
 
     def asset_probe(self, args: dict[str, Any]) -> dict[str, Any]:
         _check_args(args, {"project_id", "asset_id"}, "yourcut.asset_probe")
@@ -960,6 +1194,11 @@ class ReadTools:
             "sha256": asset.get("sha256"),
             "size_bytes": online_path.stat().st_size if online_path else None,
             "hash_verified": None,
+            "display_name": asset_display_name(asset),
+            "imported_at": asset_imported_at(asset),
+            # Orientation détectée (probe stocké, sinon dimensions).
+            "orientation": asset_orientation(asset),
+            "organization": asset_organization(asset),
         }
         if online_path is not None and isinstance(asset.get("sha256"), str):
             digest = _sha256_file(online_path)
@@ -1614,11 +1853,60 @@ TOOL_SPECS: list[dict[str, Any]] = [
                    "texts_truncated": {"type": "boolean"},
                    "texts_next_offset": {"type": ["integer", "null"]}})),
     _spec("yourcut.asset_list",
-          "Assets d'un projet (par asset_id, jamais par chemin).",
-          _input({"project_id": _ID_SCHEMA,
-                  "kind": {"type": "string", "maxLength": 64},
-                  "limit": _limit_schema(50, 200)}, ["project_id"]),
-          _output({**_PROJECT_PROPS, "assets": {"type": "array"}})),
+          "Médias d'un projet (par asset_id, jamais par chemin) : "
+          "recherche par nom et par date d'import, filtres utilisés/"
+          "inutilisés, en ligne/hors ligne, orientation, dossier, "
+          "collection, étiquette, favoris, étoiles ; tris nom/date/"
+          "personnalisé/étoiles/type. Chaque média renvoie nom, date, "
+          "orientation détectée, utilisation réelle dans les clips "
+          "et organisation (voir yourcut.media_organize).",
+          _input({
+              "project_id": {**_ID_SCHEMA, "description":
+                             "Identifiant du projet (project_list)."},
+              "kind": {"type": "string", "maxLength": 64, "description":
+                       "Type de média : video, audio, image…"},
+              "query": {"type": "string", "maxLength": 200,
+                        "description": "Recherche par nom (partielle, "
+                                       "sans accents ni casse)."},
+              "imported_after": {"type": "string", "maxLength": 64,
+                                 "description": "Importés à partir de "
+                                                "cette date ISO incluse "
+                                                "(ex. 2026-12-01)."},
+              "imported_before": {"type": "string", "maxLength": 64,
+                                  "description": "Importés jusqu'à "
+                                                 "cette date ISO incluse."},
+              "used": {"type": "boolean", "description":
+                       "true = utilisés dans un clip, false = "
+                       "inutilisés."},
+              "online": {"type": "boolean", "description":
+                         "true = fichier présent, false = média "
+                         "hors ligne (fichier absent)."},
+              "orientation": {"enum": ["portrait", "landscape",
+                                       "square"],
+                              "description": "Orientation détectée "
+                                             "du média."},
+              "folder": {"type": "string", "maxLength": 120,
+                         "description": "Dossier d'organisation exact."},
+              "collection": {"type": "string", "maxLength": 80,
+                             "description": "Collection contenant le "
+                                            "média."},
+              "tag": {"type": "string", "maxLength": 80,
+                      "description": "Étiquette posée sur le média."},
+              "favorite": {"type": "boolean", "description":
+                           "true = favoris seulement."},
+              "min_rating": {"type": "integer", "minimum": 0,
+                             "maximum": 5, "description":
+                             "Étoiles minimum (0 à 5)."},
+              "sort_by": {"enum": ["name", "date", "custom", "rating",
+                                   "kind"], "default": "name",
+                          "description": "Tri : nom, date d'import, "
+                                         "ordre personnalisé, "
+                                         "étoiles ou type."},
+              "sort_order": {"enum": ["asc", "desc"], "default": "asc",
+                             "description": "Sens du tri."},
+              "limit": _limit_schema(50, 200)}, ["project_id"]),
+          _output({**_PROJECT_PROPS, "assets": {"type": "array"},
+                   "counts": {"type": "object"}})),
     _spec("yourcut.asset_probe",
           "Probe mesuré au dépôt (à l'import pour les assets "
           "antérieurs ; ffprobe : dimensions, fps, durée, "

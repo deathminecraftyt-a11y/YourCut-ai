@@ -35,7 +35,7 @@ class RegistreTest(unittest.TestCase):
         # publish_* (paquet local + refus sans connecteur, aucune
         # publication réelle) ; transition/keyframe branchés en base
         # (35 base, 3 déclarés historiques voice/render/export).
-        self.assertEqual(c["branche_reel"], 127)  # 117 + 10 modes unifiés 2026-12-26  # + 5 hors I + 6 SoundCraft + 2 texte + 3 proxy (L15) + 2 multicam (L16) + 2 Lottie (L18)
+        self.assertEqual(c["branche_reel"], 129)  # 117 + 10 modes unifiés 2026-12-26  # + 5 hors I + 6 SoundCraft + 2 texte + 3 proxy (L15) + 2 multicam (L16) + 2 Lottie (L18)
         self.assertEqual(c["branche_base"], 38)
         self.assertEqual(c["branche_canonique"], 34)
         self.assertEqual(c["declare_non_branche"], 0)
@@ -52,13 +52,13 @@ class RegistreTest(unittest.TestCase):
 
     def test_hors_coeur_jamais_dans_les_72(self):
         hors = [e for e in ENTREES if not e.coeur]
-        self.assertEqual(len(hors), 55)  # 45 + 10 hors_modes 2026-12-26  # I5 + K2 + système2 + collab13 + audio6 + texte2 + proxy3 (L15) + multicam2 (L16) + lottie2 (L18)
+        self.assertEqual(len(hors), 57)  # 55 + 2 hors_medias 2026-12-27  # I5 + K2 + système2 + collab13 + audio6 + texte2 + proxy3 (L15) + multicam2 (L16) + lottie2 (L18)
         # Budget I plein (5/5) branché hors cœur : music + 3 QA
         # P0-3 + asset_scene_list P2-9.
         # Tous les hors-cœur sont branchés depuis l'audit MCP
-        # 2026-12-26 (55 = 45 + 10 modes unifiés).
+        # 2026-12-26, +2 médias/timeline 2026-12-27 (57).
         registered = [e.nom for e in hors if e.registered]
-        self.assertEqual(len(registered), 55)
+        self.assertEqual(len(registered), 57)
         for nom in ("music_analyze", "collab_member_list",
                     "marketplace_item_list", "plugin_list",
                     "system_capability_list",

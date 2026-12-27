@@ -69,7 +69,10 @@ BUDGETS_HORS_COEUR = {"i": 5, "k": 2, "collab": 13, "systeme": 2,
                       "proxy": 3,  # asset_proxy_* L15 2026-12-23
                       # Multicam L16 : create/get branchés, budget 4
                       # (réserve switch/preview, jamais dans les 72).
-                      "multicam": 4,
+                      # 4 -> 2 le 2026-12-27 : réserve switch/preview
+                      # réallouée au budget medias ci-dessous, plafond
+                      # dur 130 inchangé.
+                      "multicam": 2,
                       "lottie": 2,  # L18 lottie_import/export
                       # Audit MCP unique 2026-12-26 (demande Mahmoudi :
                       # chaque commande YourCut utilisable via le MCP) :
@@ -81,7 +84,11 @@ BUDGETS_HORS_COEUR = {"i": 5, "k": 2, "collab": 13, "systeme": 2,
                       # central, export dans chaque mode, MCP
                       # partout) : les 10 commandes du noyau
                       # unifié branchées par modes_tools.
-                      "modes": 10}
+                      "modes": 10,
+                      # Organisation médias + analyse timeline
+                      # (2026-12-27, demande Mahmoudi : chaque
+                      # fonctionnalité utilisable via le MCP).
+                      "medias": 2}
 
 READ = "quantum:yourcut:read"
 WRITE = "quantum:yourcut:write"
@@ -105,6 +112,8 @@ EXCEPTIONS_VERBE = frozenset({
     # status = lecture d'état (comme render_status hérité),
     # toggle = bascule de mode projet, pas un _set d'asset.
     "asset_proxy_status", "asset_proxy_toggle",
+    # Lots médias/timeline 2026-12-27 (noms du plan préparé).
+    "media_organize", "timeline_analyze",
 })
 
 
@@ -260,6 +269,11 @@ _HORS = [
     ("template_apply", "hors_modes", READ, "modes-7"),
     ("template_montage_create", "hors_modes", WRITE, "modes-7"),
     ("export_format_list", "hors_modes", READ, "modes-7"),
+    # Organisation médias + analyse timeline (2026-12-27,
+    # media_tools) : écriture approuvée persistée au bundle,
+    # lecture d'analyse (timecode/vides/chevauchements/synchro).
+    ("media_organize", "hors_medias", WRITE, "medias-20261227"),
+    ("timeline_analyze", "hors_medias", READ, "medias-20261227"),
     ("marketplace_item_list", "hors_k", READ, "K"),
     ("plugin_list", "hors_k", READ, "K"),
     ("system_capability_list", "hors_systeme", READ, "systeme"),
@@ -311,7 +325,9 @@ BRANCHES_HORS_COEUR = frozenset({
     "mode_list", "mode_set", "project_unified_get", "clip_create",
     "clip_update", "clip_delete", "template_unified_list",
     "template_apply", "template_montage_create",
-    "export_format_list"})
+    "export_format_list",
+    # Organisation médias + analyse timeline (2026-12-27).
+    "media_organize", "timeline_analyze"})
 # Hors-coeur exposes en specs d'action serveur (patron asset_import),
 # pas en specs canoniques registry_tools : parite serveur ci-dessous.
 ACTION_HORS_COEUR = frozenset({
@@ -331,7 +347,9 @@ ACTION_HORS_COEUR = frozenset({
     "mode_list", "mode_set", "project_unified_get", "clip_create",
     "clip_update", "clip_delete", "template_unified_list",
     "template_apply", "template_montage_create",
-    "export_format_list"})
+    "export_format_list",
+    # Specs d'action media_tools (pas registry_tools).
+    "media_organize", "timeline_analyze"})
 BRANCHES_CANONIQUES = frozenset({
     "template_list", "preset_list", "qa_catalog_list", "qa_check",
     "qa_file_check", "render_estimate_size", "render_estimate_time",
@@ -477,7 +495,7 @@ def valider_registre(entrees=ENTREES, alias=ALIAS) -> list[str]:
     caps = {"hors_i": 5, "hors_k": 2, "hors_systeme": 2,
             "hors_collab": 13, "hors_audio": 6, "hors_texte": 2,
             "hors_proxy": 3, "hors_multicam": 4, "hors_lottie": 2,
-            "hors_cli": 8, "hors_modes": 10}
+            "hors_cli": 8, "hors_modes": 10, "hors_medias": 2}
     for zone, cap in caps.items():
         if hors.get(zone, 0) > cap:
             erreurs.append(f"hors_coeur_hors_cap:{zone}={hors[zone]}>{cap}")

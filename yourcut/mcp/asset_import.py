@@ -1056,6 +1056,10 @@ def execute_import(root: str | Path,
     entry = {
         "id": clean["asset_id"],
         "kind": clean["kind"],
+        # Nom/date au niveau asset : recherche par nom et par date
+        # (asset_list) sans fouiller la preuve rights.
+        "display_name": asset.display_name,
+        "imported_at": asset.imported_at,
         "sha256": clean["sha256"],
         "paths": [relative],
         "probe": {"format": asset.format, "size_bytes": asset.size,

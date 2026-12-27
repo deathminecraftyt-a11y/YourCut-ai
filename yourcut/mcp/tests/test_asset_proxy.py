@@ -128,7 +128,7 @@ class AssetProxyTest(unittest.TestCase):
             "jsonrpc": "2.0", "id": self._mid,
             "method": "tools/list"})["result"]["tools"]
         names = {t["name"] for t in tools}
-        self.assertEqual(len(tools), 127)  # 117 + 10 modes unifiés 2026-12-26
+        self.assertEqual(len(tools), 129)  # 127 + 2 médias/timeline 2026-12-27
         for name in ("yourcut.asset_proxy_status",
                      "yourcut.asset_proxy_create",
                      "yourcut.asset_proxy_toggle"):

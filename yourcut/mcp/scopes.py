@@ -242,6 +242,10 @@ _MODES_WRITE_TOOLS = (
     "yourcut.clip_update", "yourcut.clip_delete",
     "yourcut.template_montage_create",
 )
+# Organisation médias + analyse timeline (2026-12-27, media_tools) :
+# analyse en lecture, organisation en approbation renforcée.
+_MEDIAS_READ_TOOLS = ("yourcut.timeline_analyze",)
+_MEDIAS_WRITE_TOOLS = ("yourcut.media_organize",)
 
 # Approbation renforcée séparée (étape 8 §4.3) : import de fichiers,
 # rendu (envoi de médias possible), génération/clonage de voix,
@@ -260,6 +264,8 @@ _ENHANCED_TOOLS = frozenset({
     *_EXTRA_WRITE_TOOLS,
     # Écritures modes_tools (projet unifié 7 modes) : renforcée.
     *_MODES_WRITE_TOOLS,
+    # Écriture media_tools (organisation persistée) : renforcée.
+    *_MEDIAS_WRITE_TOOLS,
 })
 
 TOOL_SCOPES: Mapping[str, str] = MappingProxyType({
@@ -271,6 +277,8 @@ TOOL_SCOPES: Mapping[str, str] = MappingProxyType({
     **{name: SCOPE_WRITE for name in _EXTRA_WRITE_TOOLS},
     **{name: SCOPE_READ for name in _MODES_READ_TOOLS},
     **{name: SCOPE_WRITE for name in _MODES_WRITE_TOOLS},
+    **{name: SCOPE_READ for name in _MEDIAS_READ_TOOLS},
+    **{name: SCOPE_WRITE for name in _MEDIAS_WRITE_TOOLS},
 })
 # job_start/job_cancel : scope write, pas d'approbation de plan au
 # niveau outil — les kinds de jobs sensibles (voix/rendu) sont refusés

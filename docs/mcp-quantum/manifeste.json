@@ -21,19 +21,19 @@
   },
   "counts": {
     "by_approval": {
-      "enhanced": 45,
-      "none": 66,
+      "enhanced": 46,
+      "none": 67,
       "plan": 16
     },
     "by_scope": {
-      "quantum:yourcut:read": 62,
-      "quantum:yourcut:write": 65
+      "quantum:yourcut:read": 63,
+      "quantum:yourcut:write": 66
     },
     "registry": {
       "branche_base": 38,
       "branche_canonique": 34,
-      "branche_hors_coeur": 55,
-      "branche_reel": 127,
+      "branche_hors_coeur": 57,
+      "branche_reel": 129,
       "budgets_hors_coeur": {
         "audio": 6,
         "cli": 8,
@@ -41,8 +41,9 @@
         "i": 5,
         "k": 2,
         "lottie": 2,
+        "medias": 2,
         "modes": 10,
-        "multicam": 4,
+        "multicam": 2,
         "proxy": 3,
         "systeme": 2,
         "texte": 2
@@ -58,6 +59,7 @@
         "hors_i": 5,
         "hors_k": 2,
         "hors_lottie": 2,
+        "hors_medias": 2,
         "hors_modes": 10,
         "hors_multicam": 2,
         "hors_proxy": 3,
@@ -74,7 +76,7 @@
         "normalisation": 1
       }
     },
-    "tools_exposed": 127
+    "tools_exposed": 129
   },
   "deployment": {
     "auth": "page d'auth Quantum unique (un compte, un consentement)",
@@ -106,7 +108,7 @@
     "yourcut_not_linked": "aucun backend local lié : le dire, proposer l'appairage, rien inventer"
   },
   "excluded_not_exposed": [],
-  "manifest_sha256": "sha256:14fcd105161350d9efdc9cbd30e0404c7b7fc3fe9e7d81baeaa71e5ab9995167",
+  "manifest_sha256": "sha256:f5638edb2d462b7ab29bee22dbe9c00c1edbcda308cdb395c86b0db4642df46d",
   "manifest_version": "1.0.0",
   "scopes": {
     "quantum:full": {
@@ -194,10 +196,10 @@
         "readOnlyHint": true
       },
       "approval": "none",
-      "description_fr": "Assets d'un projet (par asset_id, jamais par chemin).",
-      "input_schema_sha256": "sha256:2f44546039addb0dd8a966661e3a42729d466f78b1c825a7d355f4ddafa2a02a",
+      "description_fr": "Médias d'un projet (par asset_id, jamais par chemin) : recherche par nom et par date d'import, filtres utilisés/inutilisés, en ligne/hors ligne, orientation, dossier, collection, étiquette, favoris, étoiles ; tris nom/date/personnalisé/étoiles/type. Chaque média renvoie nom, date, orientation détectée, utilisation réelle dans les clips et organisation (voir yourcut.media_organize).",
+      "input_schema_sha256": "sha256:87477f9b4f9b4042df6ee7534635db37d2e03cfe06cbec171bb3fb3c328f8788",
       "name": "yourcut.asset_list",
-      "output_schema_sha256": "sha256:ff163e967a467ede8d9e4abd37563fb61f99558b6c56a11fac38372e30c086ca",
+      "output_schema_sha256": "sha256:8ce73366b4f3c09055c7342223d82f6f5e1db9e228bc6a9b736b4ec2f5ad1ad8",
       "registry": {
         "statut": "branche",
         "vague": "base",
@@ -1464,6 +1466,25 @@
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "approval": "enhanced",
+      "description_fr": "Organise un média du projet : dossier, collections, étiquettes, favori, note, étoiles (0 à 5), ordre personnalisé. Seuls les champs fournis changent ; folder/collections/tags/note à vide effacent. Relu par les filtres de yourcut.asset_list. Écriture approuvée.",
+      "input_schema_sha256": "sha256:265c6ca14acf0f1be980ec9dcf34206f3bc7a7ab3f4d4d93d8fe95162d78150c",
+      "name": "yourcut.media_organize",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "medias-20261227",
+        "zone": "hors_medias"
+      },
+      "scope": "quantum:yourcut:write"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
         "readOnlyHint": true
       },
       "approval": "none",
@@ -2427,6 +2448,25 @@
         "zone": "e"
       },
       "scope": "quantum:yourcut:write"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "approval": "none",
+      "description_fr": "Analyse une timeline : timecode de chaque clip (fps du projet), informations de clip, espaces vides par piste, chevauchements sur une même piste, clips audio/vidéo du même média hors synchronisation, médias absents ou hors ligne. Lecture seule, rien n'est modifié.",
+      "input_schema_sha256": "sha256:8e0f1f2148a4e0e9d9664792797f57553b6a940ff24e41263d52ddb2c8b9f460",
+      "name": "yourcut.timeline_analyze",
+      "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
+      "registry": {
+        "statut": "branche",
+        "vague": "medias-20261227",
+        "zone": "hors_medias"
+      },
+      "scope": "quantum:yourcut:read"
     },
     {
       "annotations": {

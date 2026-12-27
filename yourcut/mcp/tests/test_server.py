@@ -109,6 +109,9 @@ MODES_WRITE_TOOLS = [
     "yourcut.clip_update", "yourcut.clip_delete",
     "yourcut.template_montage_create",
 ]
+# Médias/timeline (2026-12-27, media_tools) : listés après modes.
+MEDIAS_READ_TOOLS = ["yourcut.timeline_analyze"]
+MEDIAS_WRITE_TOOLS = ["yourcut.media_organize"]
 CANONICAL_TOOLS = CANONICAL_READ_TOOLS + CANONICAL_WRITE_TOOLS
 # Adaptateurs médias candidats refusés par le registre gelé (cœur 72) :
 # jamais listés, appel refusé typé tool_not_in_registry. Seul
@@ -258,11 +261,11 @@ class McpStdioTest(unittest.TestCase):
             *cli_args)
         return responses[1]["result"]["tools"]
 
-    def test_default_scope_is_read_only_62_tools(self):
+    def test_default_scope_is_read_only_63_tools(self):
         tools = self.list_tools()
         self.assertEqual([t["name"] for t in tools],
                          READ_TOOLS + CANONICAL_READ_TOOLS
-                         + MODES_READ_TOOLS)
+                         + MODES_READ_TOOLS + MEDIAS_READ_TOOLS)
         for name in CANONICAL_WRITE_TOOLS:
             self.assertNotIn(name, [t["name"] for t in tools])
         for tool in tools:
@@ -278,9 +281,9 @@ class McpStdioTest(unittest.TestCase):
             scopes=["quantum:yourcut:write", "quantum:full"])
         self.assertEqual([t["name"] for t in tools],
                          READ_TOOLS + CANONICAL_READ_TOOLS
-                         + MODES_READ_TOOLS)
+                         + MODES_READ_TOOLS + MEDIAS_READ_TOOLS)
 
-    def test_write_scope_includes_read_127_tools_annotations(self):
+    def test_write_scope_includes_read_129_tools_annotations(self):
         tools = self.list_tools("--scope", "quantum:yourcut:write")
         # Ordre des specs : canoniques lecture (sans publish_metric_get
         # ni hors I), écritures, publish_* groupés, puis hors cœur I
@@ -289,8 +292,9 @@ class McpStdioTest(unittest.TestCase):
             {t["name"] for t in tools},
             set(READ_TOOLS + CANONICAL_READ_TOOLS
                 + CANONICAL_WRITE_TOOLS + WRITE_TOOLS
-                + MODES_READ_TOOLS + MODES_WRITE_TOOLS))
-        self.assertEqual(len(tools), 127)  # 117 + 10 modes unifiés 2026-12-26
+                + MODES_READ_TOOLS + MODES_WRITE_TOOLS
+                + MEDIAS_READ_TOOLS + MEDIAS_WRITE_TOOLS))
+        self.assertEqual(len(tools), 129)  # 127 + 2 médias/timeline 2026-12-27
         for name in MEDIA_REFUSED_TOOLS:
             self.assertNotIn(name, [t["name"] for t in tools])
         by_name = {t["name"]: t for t in tools}
@@ -362,7 +366,7 @@ class McpStdioTest(unittest.TestCase):
 
     def test_full_scope_lists_everything(self):
         tools = self.list_tools("--scope", "quantum:full")
-        self.assertEqual(len(tools), 127)  # 117 + 10 modes unifiés 2026-12-26
+        self.assertEqual(len(tools), 129)  # 127 + 2 médias/timeline 2026-12-27
 
     def test_no_scope_lists_nothing_and_refuses_calls(self):
         tools = self.list_tools("--scope", "")

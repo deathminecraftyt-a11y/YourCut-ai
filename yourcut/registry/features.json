@@ -1122,6 +1122,331 @@
         "png",
         "json projet"
       ]
+    },
+    {
+      "id": "yc.media.search_sort",
+      "mode": "montage",
+      "description_fr": "Recherche et tri des médias via yourcut.asset_list : recherche par nom sans accents (matrice 87), par date d'import (89), orientation détectée portrait/paysage/carré (84, aussi dans asset_probe), médias hors ligne (110), utilisés/inutilisés dans les clips (111), filtres d'organisation et tris nom/date/personnalisé/étoiles/type, compteurs en ligne/hors ligne/utilisés.",
+      "code_paths": [
+        "yourcut/core/read_tools.py",
+        "yourcut/mcp/asset_import.py",
+        "yourcut/mcp/tests/test_media_tools.py"
+      ],
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Identifiant du projet (project_list).",
+          "default": null
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "required": false,
+          "description_fr": "Type de média : video, audio, image…",
+          "default": null
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "required": false,
+          "description_fr": "Recherche par nom (partielle, sans accents ni casse).",
+          "default": null
+        },
+        {
+          "name": "imported_after",
+          "type": "string",
+          "required": false,
+          "description_fr": "Importés à partir de cette date ISO incluse (ex. 2026-12-01).",
+          "default": null
+        },
+        {
+          "name": "imported_before",
+          "type": "string",
+          "required": false,
+          "description_fr": "Importés jusqu'à cette date ISO incluse.",
+          "default": null
+        },
+        {
+          "name": "used",
+          "type": "boolean",
+          "required": false,
+          "description_fr": "true = utilisés dans un clip, false = inutilisés.",
+          "default": null
+        },
+        {
+          "name": "online",
+          "type": "boolean",
+          "required": false,
+          "description_fr": "true = fichier présent, false = média hors ligne (fichier absent).",
+          "default": null
+        },
+        {
+          "name": "orientation",
+          "type": "string",
+          "required": false,
+          "description_fr": "Orientation détectée du média.",
+          "default": null,
+          "values": [
+            "portrait",
+            "landscape",
+            "square"
+          ]
+        },
+        {
+          "name": "folder",
+          "type": "string",
+          "required": false,
+          "description_fr": "Dossier d'organisation exact.",
+          "default": null
+        },
+        {
+          "name": "collection",
+          "type": "string",
+          "required": false,
+          "description_fr": "Collection contenant le média.",
+          "default": null
+        },
+        {
+          "name": "tag",
+          "type": "string",
+          "required": false,
+          "description_fr": "Étiquette posée sur le média.",
+          "default": null
+        },
+        {
+          "name": "favorite",
+          "type": "boolean",
+          "required": false,
+          "description_fr": "true = favoris seulement.",
+          "default": null
+        },
+        {
+          "name": "min_rating",
+          "type": "integer",
+          "required": false,
+          "description_fr": "Étoiles minimum (0 à 5).",
+          "default": null
+        },
+        {
+          "name": "sort_by",
+          "type": "string",
+          "required": false,
+          "description_fr": "Tri : nom, date d'import, ordre personnalisé, étoiles ou type.",
+          "default": "name",
+          "values": [
+            "name",
+            "date",
+            "custom",
+            "rating",
+            "kind"
+          ]
+        },
+        {
+          "name": "sort_order",
+          "type": "string",
+          "required": false,
+          "description_fr": "Sens du tri.",
+          "default": "asc",
+          "values": [
+            "asc",
+            "desc"
+          ]
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description_fr": "limit",
+          "default": 50
+        }
+      ],
+      "cli_command": "yourcut asset list --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.asset_list",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-27",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_media_tools",
+        "resultat": "Appel MCP réel McpServer.handle : query sans accent, bornes de dates, orientation portrait/paysage, online=false, used=false, tri date desc, compteurs exacts, refus typés invalid_argument. Non testé sur appareil/tablette."
+      },
+      "licence_provenance": "Code propre YourCut, aucun code tiers repris.",
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.media.organize",
+      "mode": "montage",
+      "description_fr": "Organisation des médias via yourcut.media_organize (écriture approuvée renforcée, persistée dans le bundle) : dossiers (96), collections (97), étiquettes personnalisées (98), favoris (99), notes par média (100), étoiles 0-5 (101), tri personnalisé (102). Relu par les filtres de yourcut.asset_list.",
+      "code_paths": [
+        "yourcut/mcp/media_tools.py",
+        "yourcut/mcp/server.py",
+        "yourcut/mcp/scopes.py",
+        "yourcut/mcp/registry.py",
+        "yourcut/mcp/tests/test_media_tools.py"
+      ],
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Identifiant du projet YourCut (voir yourcut.project_list).",
+          "default": null
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Identifiant du média (voir yourcut.asset_list).",
+          "default": null
+        },
+        {
+          "name": "folder",
+          "type": "string|null",
+          "required": false,
+          "description_fr": "Dossier de classement (null ou vide = retirer du dossier).",
+          "default": null
+        },
+        {
+          "name": "collections",
+          "type": "array",
+          "required": false,
+          "description_fr": "Collections du média (liste complète, remplace l'ancienne ; [] = aucune).",
+          "default": null
+        },
+        {
+          "name": "tags",
+          "type": "array",
+          "required": false,
+          "description_fr": "Étiquettes personnalisées (liste complète ; [] = aucune).",
+          "default": null
+        },
+        {
+          "name": "favorite",
+          "type": "boolean",
+          "required": false,
+          "description_fr": "true = favori, false = retirer des favoris.",
+          "default": null
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "required": false,
+          "description_fr": "Note libre sur ce média (vide = effacer).",
+          "default": null
+        },
+        {
+          "name": "rating",
+          "type": "integer",
+          "required": false,
+          "description_fr": "Évaluation en étoiles, de 0 à 5.",
+          "default": null
+        },
+        {
+          "name": "custom_order",
+          "type": "integer|null",
+          "required": false,
+          "description_fr": "Position dans le tri personnalisé (null = pas de position).",
+          "default": null
+        },
+        {
+          "name": "expected_revision",
+          "type": "integer",
+          "required": true,
+          "description_fr": "Révision actuelle du projet (voir yourcut.project_get) ; si elle a changé, l'appel est refusé et il faut relire.",
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "description_fr": "Clé unique de cette écriture : réutilise exactement la même en cas de réessai pour ne pas créer de doublon.",
+          "default": null
+        },
+        {
+          "name": "approval_request_id",
+          "type": "string",
+          "required": false,
+          "description_fr": "Identifiant de demande d'approbation reçu au premier appel ; réappelle avec les mêmes paramètres après approbation humaine dans YourCut.",
+          "default": null
+        }
+      ],
+      "cli_command": "yourcut media organize --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.media_organize",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-27",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_media_tools",
+        "resultat": "Appel MCP réel : demande d'approbation renforcée, signature locale, réappel, persistance bundle vérifiée (révision 7->8, historique), filtres asset_list dossier/collection/étiquette/favori/étoiles/tri personnalisé, refus typés avant approbation (revision_conflict, invalid_argument, asset_not_found). Non testé sur appareil/tablette."
+      },
+      "licence_provenance": "Code propre YourCut, aucun code tiers repris.",
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.timeline.analyze",
+      "mode": "montage",
+      "description_fr": "Analyse de timeline via yourcut.timeline_analyze (lecture) : timecode HH:MM:SS:FF au fps du projet (181), informations de chaque clip (182), espaces vides par piste (183), chevauchements même piste (185), clips audio/vidéo du même média hors synchronisation au-delà d'une tolérance en ms (186), médias absents/hors ligne.",
+      "code_paths": [
+        "yourcut/mcp/media_tools.py",
+        "yourcut/mcp/server.py",
+        "yourcut/mcp/scopes.py",
+        "yourcut/mcp/registry.py",
+        "yourcut/mcp/tests/test_media_tools.py"
+      ],
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "description_fr": "Identifiant du projet YourCut (voir yourcut.project_list).",
+          "default": null
+        },
+        {
+          "name": "timeline_id",
+          "type": "string",
+          "required": false,
+          "description_fr": "Timeline à analyser (défaut : la première du projet).",
+          "default": null
+        },
+        {
+          "name": "sync_tolerance_ms",
+          "type": "integer",
+          "required": false,
+          "description_fr": "Décalage audio/vidéo toléré en millisecondes avant de signaler un clip hors synchronisation.",
+          "default": 40
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description_fr": "Nombre maximum de clips détaillés renvoyés.",
+          "default": 200
+        }
+      ],
+      "cli_command": "yourcut timeline analyze --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.timeline_analyze",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "proof": {
+        "date": "2026-12-27",
+        "test": "python3 -m unittest yourcut.mcp.tests.test_media_tools",
+        "resultat": "Appel MCP réel : timecodes exacts à 30 fps, espace vide 2 s détecté, chevauchement 1 s, hors-synchro 200 ms détectée puis tolérée à 500 ms, refus typé timeline_not_found. Non testé sur appareil/tablette."
+      },
+      "licence_provenance": "Code propre YourCut, aucun code tiers repris.",
+      "export": [
+        "json projet"
+      ]
     }
   ]
 }

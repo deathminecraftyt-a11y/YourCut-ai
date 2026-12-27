@@ -149,8 +149,8 @@ class LottieToolsTest(unittest.TestCase):
         return payload
 
     def test_outils_enregistres_enhanced_92(self):
-        # 117 + 10 modes unifiés 2026-12-26 = 127 dispatch, 62/65.
-        self.assertEqual(len(TOOL_SCOPES), 127)
+        # 127 + 2 médias/timeline 2026-12-27 = 129 dispatch, 63/66.
+        self.assertEqual(len(TOOL_SCOPES), 129)
         for name in ("yourcut.lottie_import", "yourcut.lottie_export"):
             self.assertEqual(TOOL_APPROVAL[name], "enhanced")
 

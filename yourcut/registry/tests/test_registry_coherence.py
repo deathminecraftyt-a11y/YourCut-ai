@@ -18,6 +18,8 @@ import unittest
 from pathlib import Path
 
 from yourcut.mcp import registry as registre_gele
+from yourcut.core.read_tools import tool_specs as read_tool_specs
+from yourcut.mcp.media_tools import MEDIA_ORGANIZE_TOOL_SPECS
 from yourcut.mcp.modes_tools import (
     CLIP_PARAMS_SCHEMA, MODES_TOOL_SPECS, WEB_COMMANDS)
 from yourcut.registry.generate_cli_manifest import construire
@@ -48,7 +50,7 @@ class RegistryCoherenceTest(unittest.TestCase):
         ids = [f["id"] for f in self.features]
         self.assertEqual(len(ids), len(set(ids)),
                          "ids dupliqués au registre")
-        self.assertEqual(len(ids), 22)  # 18 + 4 lot 3 CapCut/Motion
+        self.assertEqual(len(ids), 25)  # 22 + 3 lots médias/timeline 2026-12-27
 
     def test_champs_obligatoires_et_statuts(self):
         for f in self.features:
@@ -89,10 +91,14 @@ class RegistryCoherenceTest(unittest.TestCase):
         outils_codes = {s["name"] for s in MODES_TOOL_SPECS}
         self.assertEqual(outils_codes - outils_registre, set(),
                          "outils MCP codés sans entrée registre")
-        # Chaque outil modes a son entrée propre prouvée.
+        # Chaque outil modes a son entrée propre prouvée ; les lots
+        # médias/timeline 2026-12-27 ajoutent asset_list étendu +
+        # media_organize + timeline_analyze, prouvés aussi.
         prouvees = {f["mcp_tool"] for f in self.features
                     if f["status"] == "codee_prouvee"}
-        self.assertEqual(prouvees, outils_codes)
+        self.assertEqual(prouvees, outils_codes | {
+            "yourcut.asset_list", "yourcut.media_organize",
+            "yourcut.timeline_analyze"})
 
     def test_commandes_web_enregistrees(self):
         core = REPO / "yourcut" / "web" / "core.js"
@@ -114,7 +120,9 @@ class RegistryCoherenceTest(unittest.TestCase):
                     WEB_COMMANDS[f["web_command"]], f["mcp_tool"])
 
     def test_parametres_conformes_aux_schemas_mcp(self):
-        specs = {s["name"]: s for s in MODES_TOOL_SPECS}
+        specs = {s["name"]: s for s in
+                 MODES_TOOL_SPECS + MEDIA_ORGANIZE_TOOL_SPECS
+                 + read_tool_specs()}
         core_texte = (REPO / "yourcut" / "web"
                       / "core.js").read_text(encoding="utf-8")
         for f in self.features:
@@ -150,7 +158,10 @@ class RegistryCoherenceTest(unittest.TestCase):
                     "paramètres registre != schéma MCP")
                 for p in f["parameters"]:
                     reel = schema["properties"][p["name"]]
-                    self.assertEqual(p["type"], reel["type"])
+                    type_reel = reel.get("type", "string")
+                    if isinstance(type_reel, list):
+                        type_reel = "|".join(type_reel)
+                    self.assertEqual(p["type"], type_reel)
                     self.assertEqual(
                         p["required"],
                         p["name"] in schema["required"])
@@ -182,9 +193,9 @@ class RegistryCoherenceTest(unittest.TestCase):
             (REPO / "yourcut" / "registry"
              / "cli_manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifeste, construire())
-        self.assertEqual(manifeste["counts"]["features"], 22)
+        self.assertEqual(manifeste["counts"]["features"], 25)
         self.assertEqual(manifeste["counts"]["mcp_tools_wired"],
-                         10)
+                         13)
 
     def test_licences_documentees(self):
         texte = REGISTRE.read_text(encoding="utf-8")

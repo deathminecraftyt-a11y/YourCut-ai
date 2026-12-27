@@ -3,9 +3,9 @@
   "generated_from": "yourcut/registry/features.json",
   "updated": "2026-12-27",
   "counts": {
-    "features": 22,
-    "mcp_tools_wired": 10,
-    "cli_commands": 18
+    "features": 25,
+    "mcp_tools_wired": 13,
+    "cli_commands": 21
   },
   "commands": [
     {
@@ -771,6 +771,262 @@
       "export": [
         "webm",
         "png",
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.media.search_sort",
+      "mode": "montage",
+      "description_fr": "Recherche et tri des médias via yourcut.asset_list : recherche par nom sans accents (matrice 87), par date d'import (89), orientation détectée portrait/paysage/carré (84, aussi dans asset_probe), médias hors ligne (110), utilisés/inutilisés dans les clips (111), filtres d'organisation et tris nom/date/personnalisé/étoiles/type, compteurs en ligne/hors ligne/utilisés.",
+      "cli_command": "yourcut asset list --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.asset_list",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "imported_after",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "imported_before",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "used",
+          "type": "boolean",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "online",
+          "type": "boolean",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "orientation",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "values": [
+            "portrait",
+            "landscape",
+            "square"
+          ]
+        },
+        {
+          "name": "folder",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "collection",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "tag",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "favorite",
+          "type": "boolean",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "min_rating",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "sort_by",
+          "type": "string",
+          "required": false,
+          "default": "name",
+          "values": [
+            "name",
+            "date",
+            "custom",
+            "rating",
+            "kind"
+          ]
+        },
+        {
+          "name": "sort_order",
+          "type": "string",
+          "required": false,
+          "default": "asc",
+          "values": [
+            "asc",
+            "desc"
+          ]
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 50
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.media.organize",
+      "mode": "montage",
+      "description_fr": "Organisation des médias via yourcut.media_organize (écriture approuvée renforcée, persistée dans le bundle) : dossiers (96), collections (97), étiquettes personnalisées (98), favoris (99), notes par média (100), étoiles 0-5 (101), tri personnalisé (102). Relu par les filtres de yourcut.asset_list.",
+      "cli_command": "yourcut media organize --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.media_organize",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "asset_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "folder",
+          "type": "string|null",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "collections",
+          "type": "array",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "tags",
+          "type": "array",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "favorite",
+          "type": "boolean",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "rating",
+          "type": "integer",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "custom_order",
+          "type": "integer|null",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "expected_revision",
+          "type": "integer",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "approval_request_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        }
+      ],
+      "export": [
+        "json projet"
+      ]
+    },
+    {
+      "id": "yc.timeline.analyze",
+      "mode": "montage",
+      "description_fr": "Analyse de timeline via yourcut.timeline_analyze (lecture) : timecode HH:MM:SS:FF au fps du projet (181), informations de chaque clip (182), espaces vides par piste (183), chevauchements même piste (185), clips audio/vidéo du même média hors synchronisation au-delà d'une tolérance en ms (186), médias absents/hors ligne.",
+      "cli_command": "yourcut timeline analyze --args '{}'",
+      "cli_status": "branchee_generee",
+      "mcp_tool": "yourcut.timeline_analyze",
+      "mcp_status": "branche_prouve",
+      "web_command": null,
+      "status": "codee_prouvee",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "timeline_id",
+          "type": "string",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "sync_tolerance_ms",
+          "type": "integer",
+          "required": false,
+          "default": 40
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 200
+        }
+      ],
+      "export": [
         "json projet"
       ]
     }

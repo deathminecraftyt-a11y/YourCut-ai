@@ -145,6 +145,9 @@ from yourcut.mcp.extra_tools import (
     EXTRA_TOOL_SPECS, ExtraToolError, call_extra, validate_extra)
 from yourcut.mcp.modes_tools import (
     MODES_TOOL_SPECS, ModesToolError, call_modes, validate_modes)
+from yourcut.mcp.media_tools import (
+    MEDIA_ORGANIZE_TOOL_SPECS, MediaToolError, call_media,
+    validate_media)
 from yourcut.mcp.scopes import (
     SCOPE_FULL,
     SCOPE_READ,
@@ -167,6 +170,7 @@ __all__ = [
     "CANONICAL_TOOL_SPECS",
     "EXTRA_TOOL_SPECS",
     "MODES_TOOL_SPECS",
+    "MEDIA_ORGANIZE_TOOL_SPECS",
     "MEDIA_TOOL_SPECS",
     "MEDIA_REFUSED_BY_REGISTRY",
     "expand_scopes",
@@ -1259,7 +1263,8 @@ def _gate_specs(specs: Iterable[dict[str, Any]], *,
 # Les specs du serveur (lecture, jobs, canoniques, écriture) doivent
 # toutes passer la porte ; sinon le serveur ne démarre pas.
 _gate_specs(list(tool_specs()) + JOB_READ_SPECS + CANONICAL_TOOL_SPECS
-            + WRITE_TOOL_SPECS + EXTRA_TOOL_SPECS + MODES_TOOL_SPECS,
+            + WRITE_TOOL_SPECS + EXTRA_TOOL_SPECS + MODES_TOOL_SPECS
+            + MEDIA_ORGANIZE_TOOL_SPECS,
             strict=True)
 
 # Enregistrement des adaptateurs médias : les 7 specs candidates
@@ -1282,6 +1287,8 @@ _READ_BY_NAME = {spec["name"]: spec for spec in tool_specs()}
 _CANONICAL_BY_NAME = {spec["name"]: spec for spec in CANONICAL_TOOL_SPECS}
 _EXTRA_BY_NAME = {spec["name"]: spec for spec in EXTRA_TOOL_SPECS}
 _MODES_BY_NAME = {spec["name"]: spec for spec in MODES_TOOL_SPECS}
+_MEDIA_ORG_BY_NAME = {spec["name"]: spec
+                      for spec in MEDIA_ORGANIZE_TOOL_SPECS}
 # Canoniques non branchés : aucun (34/34, REFUSAL_REASONS vide).
 # Le mécanisme reste pour tout futur canonique gelé avant son
 # adaptateur : scope du registre d'abord, refus typé ensuite.
@@ -1542,7 +1549,8 @@ class McpServer:
     def _visible_specs(self) -> list[dict[str, Any]]:
         all_specs = (list(_READ_BY_NAME.values()) + JOB_READ_SPECS
                      + CANONICAL_TOOL_SPECS + WRITE_TOOL_SPECS
-                     + EXTRA_TOOL_SPECS + MODES_TOOL_SPECS)
+                     + EXTRA_TOOL_SPECS + MODES_TOOL_SPECS
+                     + MEDIA_ORGANIZE_TOOL_SPECS)
         # Porte du registre en défense en profondeur : même si une
         # spec hors registre entrait dans une liste ci-dessus, elle
         # ne serait jamais listée (les médias refusés n'y sont pas).
@@ -1678,6 +1686,8 @@ class McpServer:
             return self._call_extra(msg_id, name, arguments)
         if name in _MODES_BY_NAME:
             return self._call_modes(msg_id, name, arguments)
+        if name in _MEDIA_ORG_BY_NAME:
+            return self._call_media_org(msg_id, name, arguments)
         if name in _CANONICAL_BY_NAME:
             return self._call_canonical(msg_id, name, arguments)
         if name in _UNAVAILABLE_SCOPES:
@@ -1879,6 +1889,57 @@ class McpServer:
                     tool=name,
                     approval_level=decision.approval_level)
         except ModesToolError as exc:
+            return self._tool_error(
+                msg_id, _ToolRefusal(exc.code, exc.message_fr))
+        except AgentLoopError as exc:
+            return self._tool_error(msg_id, _ToolRefusal(
+                exc.code, exc.message, **exc.extra))
+        except Exception as exc:
+            print(f"yourcut-mcp: erreur interne {type(exc).__name__}",
+                  file=sys.stderr)
+            return self._tool_error(msg_id, _ToolRefusal(
+                "internal_error", "Erreur interne du serveur local."))
+        return self._tool_result(msg_id, payload, is_error=False)
+
+    # -- médias/timeline (media_tools, 2026-12-27) ---------------------------
+
+    def _call_media_org(self, msg_id: Any, name: str,
+                        arguments: dict[str, Any]) -> dict[str, Any]:
+        """Organisation médias + analyse timeline : lecture directe ;
+        écriture en approbation renforcée signée, validation
+        complète avant dépôt, rejeu par ``idempotency_key`` — même
+        patron que les outils extra/modes."""
+        try:
+            decision = authorize_tool(name, self.granted_scopes)
+        except InsufficientScope as exc:
+            return self._tool_error(msg_id, _ToolRefusal(
+                exc.code, str(exc), missing_scope=exc.missing_scope))
+        if raw_argument_key(arguments) is not None:
+            return self._tool_error(msg_id, _ToolRefusal(
+                "raw_command_refused",
+                "Argument d'exécution brute refusé."))
+        forbidden = sorted(set(arguments) & _FORBIDDEN_ARG_KEYS)
+        if forbidden:
+            return self._tool_error(msg_id, _ToolRefusal(
+                "invalid_argument",
+                f"Argument(s) interdit(s) : {', '.join(forbidden)}. "
+                "L'approbation ne se déclare pas en paramètre."))
+        try:
+            params = validate_media(self.root, name, arguments)
+            spec = _MEDIA_ORG_BY_NAME[name]
+            if spec["scope"] == SCOPE_READ:
+                payload = call_media(self.root, name, params)
+            else:
+                payload = self.agent_loop.execute_approved_action(
+                    name.removeprefix("yourcut."), params,
+                    approval_request_id=arguments.get(
+                        "approval_request_id"),
+                    idempotency_key=arguments["idempotency_key"],
+                    executor=lambda: call_media(
+                        self.root, name, params),
+                    tool=name,
+                    approval_level=decision.approval_level)
+        except MediaToolError as exc:
             return self._tool_error(
                 msg_id, _ToolRefusal(exc.code, exc.message_fr))
         except AgentLoopError as exc:

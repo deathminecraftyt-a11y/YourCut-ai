@@ -120,7 +120,7 @@
     "yourcut_not_linked": "aucun backend local lié : le dire, proposer l'appairage, rien inventer"
   },
   "excluded_not_exposed": [],
-  "manifest_sha256": "sha256:73d628cf41ea3883f595b616709f074bcae61ca17489b982e4d18985489cc81a",
+  "manifest_sha256": "sha256:dacf9682382cdc336d5dd675871877698c7f35fb1e5d874707beae7ceea81243",
   "manifest_version": "1.0.0",
   "scopes": {
     "quantum:full": {
@@ -798,7 +798,7 @@
       },
       "approval": "enhanced",
       "description_fr": "Ajoute un clip/élément au Montage central du projet unifié, depuis n'importe quel mode. Approbation renforcée sur l'appareil.",
-      "input_schema_sha256": "sha256:77a1e26351a39c27d121aa2c49fa83a7676b28276176f1892265592781bfde8b",
+      "input_schema_sha256": "sha256:775a5cc9f6ae7b0c0ab381e2184e030964ccb1d6ea6fa64969f0c363a9b6dc8c",
       "name": "yourcut.clip_create",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -912,7 +912,7 @@
       },
       "approval": "enhanced",
       "description_fr": "Modifie un clip du Montage central du projet unifié (titre, texte, début, durée, piste, paramètres). Approbation renforcée sur l'appareil.",
-      "input_schema_sha256": "sha256:5bc6c2ecf7bd282013b568ebc737ced113fb935c4bbe11ed09f1789eb1ecbab1",
+      "input_schema_sha256": "sha256:9511f79fbda0a76ce20b5524a9178683354a438a05260c5df621443894307b36",
       "name": "yourcut.clip_update",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -2907,7 +2907,7 @@
       },
       "approval": "none",
       "description_fr": "Ouvre un template unifié dans son mode avec texte/paramètres modifiés et renvoie le brouillon, sans rien enregistrer (yourcut.template_montage_create ajoute le résultat au Montage). Lecture seule.",
-      "input_schema_sha256": "sha256:0cab59069b493bd06f8f2ae5da05fd582847dfbec6a81315ddebd7e111ac593f",
+      "input_schema_sha256": "sha256:ddb2648fd407d87d0fe39df432648e854efd302801144f0ce672b4b2a1af5c89",
       "name": "yourcut.template_apply",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {
@@ -2945,7 +2945,7 @@
       },
       "approval": "enhanced",
       "description_fr": "Applique un template unifié intégré/personnalisé (texte/paramètres modifiables) et ajoute le résultat comme clip éditable au Montage central ; ou crée/modifie un template personnalisé persisté/versionné via custom_template (726/727, partage local par fichier 728 share_export/share_import sans compte/réseau, add_to_montage optionnel) ; un modèle de séquence seq-* instancie tous ses clips à la suite. Approbation renforcée sur l'appareil.",
-      "input_schema_sha256": "sha256:a2f6295e4a6024cfbe3628cd0f19f64de4bca40c4200c98e48c311c31e8bcae1",
+      "input_schema_sha256": "sha256:92f30e2411106a49db8782ecd07902441e82ef732007e3fb5b8f576758c0587f",
       "name": "yourcut.template_montage_create",
       "output_schema_sha256": "sha256:82ef96cebaf5fbe16269fd18b0240d78f5b9b90a4155a17eb797115b09148ecf",
       "registry": {

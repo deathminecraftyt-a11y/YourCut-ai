@@ -160,6 +160,20 @@ def preview_card(plan: Mapping[str, Any]) -> dict:
             f"visibilité {visibility!r} non acceptée au "
             f"pré-vol {platform} "
             f"({', '.join(limits['visibilities'])})")
+    # Wave6 (912/891-900) : validation format/dimensions/codecs
+    # sur les mesures déclarées du plan (ou relues du journal),
+    # contre le paquet plateforme dédié.
+    from yourcut.mcp.publish_wave6 import (
+        Wave6Error, package_spec, validate_measured)
+    measured = {key: plan.get(key) for key in (
+        "format", "width", "height", "fps", "duration_s",
+        "video_codec", "audio_codec", "file_size")}
+    validation = None
+    try:
+        validation = validate_measured(platform, measured)
+        issues.extend(validation["issues"])
+    except Wave6Error as exc:
+        issues.append(str(exc))
     return {
         "plan_hash": plan.get("plan_hash"),
         "platform": platform,
@@ -178,6 +192,9 @@ def preview_card(plan: Mapping[str, Any]) -> dict:
         "visibility": visibility,
         "schedule": plan.get("schedule"),
         "issues": issues,
+        "package_spec": package_spec(platform),
+        "package_validation": validation,
+        "measured": measured,
         "ready_for_package": not issues,
         "published": False, "network_used": False,
         "note_fr": "Prévisualisation locale mesurée (912) "

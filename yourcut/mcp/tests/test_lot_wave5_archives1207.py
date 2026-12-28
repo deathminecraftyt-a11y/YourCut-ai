@@ -321,26 +321,26 @@ class LotWave5ArchivesTest(unittest.TestCase):
         paths = {e["source_path"] for e in manifest["files"]}
         self.assertNotIn("media/vieux.txt", paths)
 
-    # --- 1222/1223 non promus -------------------------------------
+    # --- 1222/1223 promus bornés wave6 --------------------------
     def test_1222_1223_non_promus(self):
         mig = self.organize(action="project_migrate")
         self.assertEqual(mig["matrix_id"], 1222)
-        self.assertFalse(mig["matrix_promotable"])
+        self.assertTrue(mig["matrix_promotable"])
         self.assertEqual(mig["status"], "already_current")
         self.assertTrue(mig["backup_sha256"])
         exp = self.organize(action="project_transfer",
                             operation="export",
                             archive_id="transfert1")
         self.assertEqual(exp["matrix_id"], 1223)
-        self.assertFalse(exp["matrix_promotable"])
+        self.assertTrue(exp["matrix_promotable"])
         imp = self.organize(action="project_transfer",
                             operation="import",
                             archive_id="transfert1")
         self.assertTrue(imp["integrity_ok"])
-        self.assertFalse(imp["matrix_promotable"])
-        self.assertEqual(imp["same_machine"], True)
+        self.assertTrue(imp["matrix_promotable"])
+        self.assertTrue(imp["roundtrip_hash_identical"])
 
-    # --- 1136 AAF conformation (non promu) ------------------------
+    # --- 1136 AAF conformation (promu borné wave6) ----------------
     def test_1136_aaf_conform(self):
         fixture = (REPO / "craft/soundcraft/crates/engine/tests"
                    / "fixtures/synthetic-two-tracks.aaf")
@@ -350,7 +350,7 @@ class LotWave5ArchivesTest(unittest.TestCase):
         done = self.organize(action="aaf_conform",
                              aaf_id="externe")
         self.assertEqual(done["matrix_id"], 1136)
-        self.assertFalse(done["matrix_promotable"])
+        self.assertTrue(done["matrix_promotable"])
         self.assertEqual(done["container"], "cfb_ole2")
         self.assertGreater(done["streams"], 0)
         self.assertGreaterEqual(done["embedded_media"], 1)

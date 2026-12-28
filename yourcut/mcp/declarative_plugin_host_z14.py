@@ -74,7 +74,7 @@ def _scan_forbidden(obj: Any, where: str = "") -> None:
         low = obj.lower()
         if any(bad in low for bad in
                ("http://", "https://", "javascript:", "<script",
-                "../", "..\\", ".vst", ".aex", ".ofx", ".dll",
+                "../", "..\\", ".vst", ".aex", ".aax", ".ofx", ".dll",
                 ".so")):
             raise DeclarativePluginError(
                 f"contenu interdit ({where}) : déclaratif "

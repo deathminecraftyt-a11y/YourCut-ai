@@ -1,5 +1,9 @@
-"""8 presets de livraison YourCut (audit étape 10, §2 ;
-+ preset 8K lot wave2-z11, rendu 7680x4320 prouvé z02 id 810).
+"""13 presets de livraison YourCut (audit étape 10, §2 ;
++ preset 8K lot wave2-z11, rendu 7680x4320 prouvé z02 id 810 ;
++ 5 presets plateforme wave6 publication 894/896/897/898/899 :
+Instagram fil 1080x1350, Facebook 1920x1080, Facebook Reels
+1080x1920, X 1280x720, LinkedIn 1920x1080 — paquets locaux
+seulement, aucun envoi, limites à revérifier avant connecteur).
 
 Catalogue fermé et versionné, dérivé des presets Craft prouvés dans
 ``docs/audit-craft/etape10-export-publication.md``. Aucun paramètre libre :
@@ -176,6 +180,48 @@ _PRESETS = {
         video_bitrate_mbps=8.0, audio_codec="aac", audio_bitrate_kbps=192,
         audio_sample_rate_hz=48000, loudness_lufs=-14.0,
         subtitles="burned_optional", safe_zones_check=True),
+    # Wave6 publication (894/896/897/898/899) : presets dédiés
+    # par plateforme, dimensions cibles du paquet local.
+    "yourcut-instagram": _p(
+        id="yourcut-instagram", name="YourCut Instagram",
+        base="Instagram fil 1080×1350 (4:5)", container="mp4",
+        width=1080, height=1350, video_codec="h264",
+        video_profile="high", video_bitrate_mbps=8.0,
+        audio_codec="aac", audio_bitrate_kbps=192,
+        audio_sample_rate_hz=48000, loudness_lufs=-14.0,
+        subtitles="burned_optional", safe_zones_check=True),
+    "yourcut-facebook": _p(
+        id="yourcut-facebook", name="YourCut Facebook",
+        base="Facebook 1920×1080", container="mp4",
+        width=1920, height=1080, video_codec="h264",
+        video_profile="high", video_bitrate_mbps=12.0,
+        audio_codec="aac", audio_bitrate_kbps=192,
+        audio_sample_rate_hz=48000, loudness_lufs=-14.0,
+        subtitles="sidecar_srt"),
+    "yourcut-facebook-reels": _p(
+        id="yourcut-facebook-reels", name="YourCut Facebook Reels",
+        base="Facebook Reels 1080×1920", container="mp4",
+        width=1080, height=1920, video_codec="h264",
+        video_profile="high", video_bitrate_mbps=8.0,
+        audio_codec="aac", audio_bitrate_kbps=192,
+        audio_sample_rate_hz=48000, loudness_lufs=-14.0,
+        subtitles="burned_optional", safe_zones_check=True),
+    "yourcut-x": _p(
+        id="yourcut-x", name="YourCut X",
+        base="X 1280×720", container="mp4",
+        width=1280, height=720, video_codec="h264",
+        video_profile="high", video_bitrate_mbps=8.0,
+        audio_codec="aac", audio_bitrate_kbps=192,
+        audio_sample_rate_hz=48000, loudness_lufs=-14.0,
+        subtitles="burned_optional"),
+    "yourcut-linkedin": _p(
+        id="yourcut-linkedin", name="YourCut LinkedIn",
+        base="LinkedIn 1920×1080", container="mp4",
+        width=1920, height=1080, video_codec="h264",
+        video_profile="high", video_bitrate_mbps=10.0,
+        audio_codec="aac", audio_bitrate_kbps=192,
+        audio_sample_rate_hz=48000, loudness_lufs=-14.0,
+        subtitles="sidecar_srt"),
     "yourcut-master-prores": _p(
         id="yourcut-master-prores", name="YourCut Master ProRes",
         base="Apple ProRes 422 HQ", container="mov",
@@ -200,9 +246,9 @@ def get_preset(preset_id: str) -> DeliveryPreset:
         return PRESETS[preset_id]
     except KeyError:
         raise ValueError(
-            f"preset inconnu: {preset_id!r} (catalogue fermé de 8)") from None
+            f"preset inconnu: {preset_id!r} (catalogue fermé de 13)") from None
 
 
 def list_presets() -> list[DeliveryPreset]:
-    """Les 8 presets (audit §2 + 8K z11), dans l'ordre du tableau."""
+    """Les 13 presets (audit §2 + 8K z11 + 5 plateforme wave6)."""
     return list(PRESETS.values())

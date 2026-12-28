@@ -147,8 +147,8 @@ def _present(matrix_id: int) -> tuple[bool, dict[str, Any]]:
             # promouvable sans hôte séparé sandboxé prouvé.
             "declarative_host_wired": True,
             "declarative_promotable": True,
-            "refused_in_process": [".aex", ".vst", ".vst3",
-                                   ".plugin"],
+            "refused_in_process": [".aex", ".aax", ".vst",
+                                   ".vst3", ".plugin"],
             "declared_formats": ["wasm_abi1", "wasm_abi2",
                                  "declarative_json"],
         }

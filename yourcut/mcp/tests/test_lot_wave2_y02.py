@@ -163,7 +163,11 @@ class _Mcp:
         assert payload["matrix_id"] == matrix_id, payload
         assert payload["fallback_local_reel"] is True, payload
         assert payload["promotable_fallback_local"] is True, payload
-        assert payload["matrix_promotable"] is False, payload
+        # Wave6 GENERATION : 594-598/600/601 promus bornés,
+        # 647/648 restent non promus.
+        assert payload["matrix_promotable"] is (
+            matrix_id in (594, 595, 596, 597, 598, 600, 601)), \
+            payload
         assert payload["algorithm"]["kind"] == \
             "deterministe_local_non_ia"
         assert payload["algorithm"]["cloud"] is False

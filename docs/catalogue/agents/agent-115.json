@@ -3,9 +3,9 @@
     "id": 1004,
     "domain": "21. Automatisation et scripting",
     "name": "Scripts Python.",
-    "status": "a_creer",
-    "evidence": "aucune exécution Python libre: bloquée par yourcut/mcp/guard.py (script/shell/command_run interdits); créé+testé yourcut/catalogue/agent_115/automation_recipes.py (4 tests OK)",
-    "ai_tool": "yourcut.automation_recipe_validate / yourcut.automation_recipe_run",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Wave6 promu (2026-12-27) : script Python réellement exécuté via yourcut.automation_workflow_validate kind=python+execute confiné bubblewrap (aucun réseau, /work seul, pas d'accès bundle, ulimit, délai dur, input/output JSON), évasions /etc/socket//usr//home refusées par la bulle, boucle timed_out, test_lot_wave6_lottie_python_prores 3/3 ; bwrap absent = refus typé jamais non confiné ; non testé tablette. / aucune exécution Python libre: bloquée par yourcut/mcp/guard.py (script/shell/command_run interdits); créé+testé yourcut/catalogue/agent_115/automation_recipes.",
+    "ai_tool": "yourcut.automation_workflow_validate",
     "next_action": "Brancher recipe_run sur le chemin d'écriture approuvé du MCP; ne jamais exposer exec Python.",
     "created_files": [
       "yourcut/catalogue/agent_115/spec.json",

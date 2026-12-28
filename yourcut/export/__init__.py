@@ -1,6 +1,6 @@
 """Export et publication YourCut (vague 4, tâche 40 ; audit étape 10 §2-4).
 
-- ``presets`` : les 8 presets de livraison, catalogue fermé.
+- ``presets`` : les 13 presets de livraison, catalogue fermé.
 - ``interchange`` : OTIO JSON, EDL et FCPXML, rapport de pertes toujours.
 - ``publish`` : publication seulement approuvée, hash vérifié, journal.
 

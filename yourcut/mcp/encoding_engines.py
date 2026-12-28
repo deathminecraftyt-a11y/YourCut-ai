@@ -126,8 +126,20 @@ def detect(matrix_id: int) -> dict[str, Any]:
                 if any(k in e for k in
                        ("nvenc", "qsv", "videotoolbox", "vaapi"))),
             "hw_encoder_wired_in_render": False,
+            # Lot wave6 GPU : table fermée engines/ffmpeg branchée
+            # (h264/hevc/av1 nvenc/qsv + videotoolbox, sondée avant
+            # usage), mais le chemin render_create reste libx264 ;
+            # détection réelle complète via system_capability_list
+            # include_gpu_wave6=true.
+            "hw_encoders_wired_in_closed_table": [
+                "h264_nvenc", "h264_qsv", "h264_videotoolbox",
+                "hevc_nvenc", "hevc_qsv", "hevc_videotoolbox",
+                "av1_nvenc", "av1_qsv"],
+            "detection_tool_fr": "yourcut.system_capability_list "
+                                 "include_gpu_wave6=true",
             "note_fr": "Un encodeur compilé (nvenc/qsv) ne prouve "
-                       "aucun GPU utilisable ; VAAPI/AMF exclus.",
+                       "aucun GPU utilisable ; VAAPI/AMF détectés "
+                       "mais exclus du rendu (hwupload).",
         }
         provisioning = ("GPU réel (NVENC/QSV/VideoToolbox) + "
                         "branchement encodeur matériel dans "

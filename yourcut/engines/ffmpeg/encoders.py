@@ -18,7 +18,11 @@ from .._proc import ProcError, run_bounded
 
 # family -> ordered candidate encoders (software first).
 CANDIDATES = {
-    "h264": ("libx264",),
+    # Lot wave6 GPU (1107/1109) : h264 matériel décidé et branché
+    # dans la table fermée après le logiciel (nvenc/qsv/
+    # videotoolbox), sondé avant tout usage preference=hardware.
+    "h264": ("libx264", "h264_nvenc", "h264_qsv",
+             "h264_videotoolbox"),
     "hevc": ("libx265", "hevc_nvenc", "hevc_qsv", "hevc_videotoolbox"),
     "av1": ("libsvtav1", "libaom-av1", "librav1e", "av1_nvenc", "av1_qsv"),
 }
@@ -28,10 +32,11 @@ PROBE_CODEC = {"h264": "h264", "hevc": "hevc", "av1": "av1"}
 
 # Hardware candidates inside the closed table above. Listed by
 # ``ffmpeg -encoders`` does NOT mean usable (no GPU/driver): only a
-# real opening probe (probe_usable) proves it. H.264 has no hardware
-# candidate in the table yet, so preference="hardware" for h264 is a
-# typed refusal, never a silent software fallback.
+# real opening probe (probe_usable) proves it. preference="hardware"
+# with no usable candidate is a typed refusal, never a silent
+# software fallback. VAAPI/AMF stay excluded (hwupload graphs).
 HARDWARE_ENCODERS = frozenset({
+    "h264_nvenc", "h264_qsv", "h264_videotoolbox",
     "hevc_nvenc", "hevc_qsv", "hevc_videotoolbox",
     "av1_nvenc", "av1_qsv",
 })
@@ -189,19 +194,20 @@ def _quality_args(encoder, crf, preset, extension):
     if encoder in ("libx264", "libx265"):
         args = ("-crf", str(crf), "-preset", preset)
         return args + (tag if encoder == "libx265" else ())
-    if encoder in ("hevc_nvenc", "av1_nvenc"):
+    if encoder in ("h264_nvenc", "hevc_nvenc", "av1_nvenc"):
         args = ("-cq", str(crf), "-b:v", "0",
                 "-preset", _nvenc_preset(preset))
         return args + (tag if encoder == "hevc_nvenc" else ())
-    if encoder in ("hevc_qsv", "av1_qsv"):
+    if encoder in ("h264_qsv", "hevc_qsv", "av1_qsv"):
         args = ("-global_quality", str(crf))
         if preset in ("veryslow", "slower", "slow", "medium", "fast",
                       "faster", "veryfast"):
             args += ("-preset", preset)
         return args + (tag if encoder == "hevc_qsv" else ())
-    if encoder == "hevc_videotoolbox":
+    if encoder in ("h264_videotoolbox", "hevc_videotoolbox"):
         # -q:v is 1..100, higher is better: invert the CRF scale roughly.
-        return ("-q:v", str(_clamp(100 - 2 * crf, 1, 100))) + tag
+        return ("-q:v", str(_clamp(100 - 2 * crf, 1, 100))) + (
+            tag if encoder == "hevc_videotoolbox" else ())
     if encoder == "libsvtav1":
         return ("-crf", str(crf), "-preset", str(_clamp(int(preset), 0, 13)))
     if encoder == "libaom-av1":
@@ -269,7 +275,7 @@ def resolve_routes(family, crf, preset, extension, available=None,
         if not usable:
             detail = ("; ".join(refusals) if refusals else
                       f"aucun encodeur matériel {family} dans la "
-                      "table fermée (h264 matériel non branché)")
+                      "table fermée")
             raise HardwareEncoderUnavailable(
                 f"encodage matériel {family} demandé mais aucun "
                 f"encodeur matériel utilisable sur cette machine "

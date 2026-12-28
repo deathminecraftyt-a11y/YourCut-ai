@@ -181,10 +181,12 @@ class LotWave47EncodageTest(unittest.TestCase):
         states = payload["encoding_engines"]
         self.assertEqual([s["matrix_id"] for s in states], IDS)
         self.assertEqual(list(MATRIX_IDS), IDS)
-        # Lot41 intact : ses 10 IDs toujours là, non écrasés.
+        # Lot41 + wave2-z06 intacts : leurs 12 IDs toujours là
+        # (65/76 ajoutés par z06), non écrasés.
         self.assertEqual(
             [s["matrix_id"] for s in payload["external_engines"]],
-            [290, 291, 327, 330, 331, 332, 335, 341, 343, 421])
+            [65, 76, 290, 291, 327, 330, 331, 332, 335, 341, 343,
+             421])
         for state in states:
             self.assertEqual(
                 state["promotable"],

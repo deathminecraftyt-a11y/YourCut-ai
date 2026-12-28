@@ -62,13 +62,16 @@ CAPTIONS = [{"language": "fr", "track_id": "C1", "cues": [
 
 
 class TestPresets(unittest.TestCase):
-    def test_eight_presets_from_audit_plus_8k_z11(self):
+    def test_thirteen_presets_audit_8k_wave6_plateformes(self):
         presets = list_presets()
-        self.assertEqual(len(presets), 8)
+        self.assertEqual(len(presets), 13)
         self.assertEqual([p.name for p in presets], [
             "YourCut YouTube 1080p", "YourCut YouTube 4K",
             "YourCut YouTube 8K", "YourCut Shorts",
-            "YourCut TikTok", "YourCut Reels", "YourCut Master ProRes",
+            "YourCut TikTok", "YourCut Reels",
+            "YourCut Instagram", "YourCut Facebook",
+            "YourCut Facebook Reels", "YourCut X",
+            "YourCut LinkedIn", "YourCut Master ProRes",
             "YourCut Aperçu rapide"])
         yt = get_preset("yourcut-youtube-1080p")
         self.assertEqual((yt.width, yt.height, yt.video_bitrate_mbps,
@@ -83,6 +86,23 @@ class TestPresets(unittest.TestCase):
                           master.audio_sample_rate_hz, master.loudness_lufs),
                          ("prores_422_hq", 24, 48000, None))
         self.assertEqual(get_preset("yourcut-apercu-rapide").scale, 0.5)
+        # Wave6 publication : presets dédiés 894/896/897/898/899.
+        self.assertEqual(
+            (get_preset("yourcut-instagram").width,
+             get_preset("yourcut-instagram").height), (1080, 1350))
+        self.assertEqual(
+            (get_preset("yourcut-facebook").width,
+             get_preset("yourcut-facebook").height), (1920, 1080))
+        self.assertEqual(
+            (get_preset("yourcut-facebook-reels").width,
+             get_preset("yourcut-facebook-reels").height),
+            (1080, 1920))
+        self.assertEqual(
+            (get_preset("yourcut-x").width,
+             get_preset("yourcut-x").height), (1280, 720))
+        self.assertEqual(
+            (get_preset("yourcut-linkedin").width,
+             get_preset("yourcut-linkedin").height), (1920, 1080))
         yt8k = get_preset("yourcut-youtube-8k")
         self.assertEqual((yt8k.width, yt8k.height), (7680, 4320))
 

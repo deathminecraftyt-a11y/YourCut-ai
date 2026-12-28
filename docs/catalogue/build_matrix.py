@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
 """Matrice couverture 1323 sans perte depuis docs/catalogue/agents/agent-*.json
+
+ATTENTION (intégration wave6, 2026-12-28) : NE PAS régénérer MATRICE-1320.md
+avec ce script sans réconciliation : il repart des JSON agents (compteur
+prouvees_ia 1053, distinct de la parité MD 1262) et effacerait la formulation
+manuelle, les notes de lots et les promotions MD-only des vagues précédentes.
 1320 lignes du catalogue d'origine + 3 lignes Lottie 1321-1323 ajoutées
 par décision D1b Nlox 2026-12-23 22:50 CET (voir agent-151.json)."""
 import json, pathlib, collections, hashlib, sys, re

@@ -93,10 +93,10 @@
     "id": 640,
     "domain": "12. Intelligence artificielle intégrée",
     "name": "Détourage automatique.",
-    "status": "moteur_separe",
-    "evidence": "Aucun rembg/MediaPipe/segmentation trouvé (grep yourcut/engines, craft); seul Ultra Key chroma craft/filmcraft/crates/render/src/vfx/color.rs:157 (pas détourage automatique); docs/parite/montage.md:91 magic mask absent, moteurs séparés vague 9",
-    "ai_tool": "yourcut.ai_background_remove",
-    "next_action": "Intégrer moteur segmentation processus séparé licence vérifiée, aperçu alpha, preuve sur sujet réel",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Lot wave6 VISION (2026-12-27) : appel MCP réel media_organize vision_execute kind=background_remove, flood-fill fond depuis les bords -> PNG alpha, opaque_ratio ~0,156 coin transparent centre sujet rouge mesurés décodés, test_lot_wave6_vision624.py 7/7 ; limite : fond uni/contrasté, pas de segmentation IA, non testé tablette.",
+    "ai_tool": "yourcut.media_organize",
+    "next_action": "QA appareil réel/tablette ; segmentation IA locale licence-vérifiée si fonds complexes",
     "created_files": [
       "yourcut/catalogue/agent_073/spec.json"
     ]
@@ -105,10 +105,10 @@
     "id": 641,
     "domain": "12. Intelligence artificielle intégrée",
     "name": "Rotoscopie IA.",
-    "status": "moteur_separe",
-    "evidence": "masks.track suit un masque existant (masks.rs) mais rotoscopie IA/magic mask absente docs/parite/montage.md:91, docs/parite/effets.md:43,218 non prouvée sur vidéo réelle",
-    "ai_tool": "yourcut.ai_rotoscope",
-    "next_action": "Moteur segmentation vidéo processus séparé licence vérifiée, masques éditables, preuve clip réel",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Lot wave6 VISION (2026-12-27) : appel MCP réel media_organize vision_execute kind=rotoscope, masque alpha classique par frame + polygones éditables, centroïde +120 px mesuré, WebM alpha relu via libvpx-vp9, test_lot_wave6_vision624.py 7/7 ; limite : fond uni/contrasté, pas de segmentation IA vidéo, non testé tablette.",
+    "ai_tool": "yourcut.media_organize",
+    "next_action": "QA appareil réel/tablette ; segmentation vidéo IA locale si fonds complexes",
     "created_files": [
       "yourcut/catalogue/agent_073/spec.json"
     ]
@@ -117,10 +117,10 @@
     "id": 642,
     "domain": "12. Intelligence artificielle intégrée",
     "name": "Suppression intelligente d'objets.",
-    "status": "moteur_separe",
-    "evidence": "docs/parite/montage.md:91 aucun object removal/content-aware, 0 fichier moteur, XL processus séparés GPU externe; grep inpaint/object removal sans moteur",
-    "ai_tool": "yourcut.ai_object_remove",
-    "next_action": "Moteur inpainting processus séparé licence vérifiée + GPU, aperçu avant/après obligatoire, preuve clip réel",
+    "status": "disponible_prouvee_ia",
+    "evidence": "Lot wave6 VISION (2026-12-27) : appel MCP réel media_organize vision_execute kind=object_remove, inpainting classique interpolation des bords de la boîte fournie, rouge supprimé fond bleu reconstruit mesurés, test_lot_wave6_vision624.py 7/7 ; limite : pas de remplissage génératif (643 séparé), fond simple, non testé tablette.",
+    "ai_tool": "yourcut.media_organize",
+    "next_action": "QA appareil réel/tablette ; inpainting IA local si fonds texturés",
     "created_files": [
       "yourcut/catalogue/agent_073/spec.json"
     ]

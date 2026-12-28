@@ -86,13 +86,29 @@ class RouteUnitTests(unittest.TestCase):
                          ["libx265", "hevc_nvenc"])  # repli annoncé
         self.assertTrue(auto[1].fallback and auto[1].hardware)
 
-    def test_hardware_h264_no_candidate_and_bad_preference(self):
+    def test_hardware_h264_candidates_wave6_and_bad_preference(self):
+        # Lot wave6 GPU (1107/1109) : h264 matériel branché dans la
+        # table fermée ; aucun candidat listé = refus typé, sonde
+        # OK = route matérielle, jamais de repli silencieux.
         with self.assertRaises(HardwareEncoderUnavailable) as ctx:
             resolve_routes("h264", 23, "medium", "mp4",
                            available={"libx264"},
                            preference="hardware",
                            probe=lambda name: (True, ""))
-        self.assertIn("table fermée", str(ctx.exception))
+        self.assertIn("h264_nvenc non listé", str(ctx.exception))
+        routes = resolve_routes(
+            "h264", 23, "medium", "mp4",
+            available={"libx264", "h264_nvenc", "h264_qsv"},
+            preference="hardware",
+            probe=lambda name: (name == "h264_qsv", "pas de GPU"))
+        self.assertEqual([r.encoder for r in routes], ["h264_qsv"])
+        self.assertTrue(routes[0].hardware)
+        self.assertIn("-global_quality", routes[0].args)
+        auto = resolve_routes(
+            "h264", 23, "medium", "mp4",
+            available={"libx264", "h264_nvenc"})
+        self.assertEqual([r.encoder for r in auto],
+                         ["libx264", "h264_nvenc"])
         with self.assertRaises(EncoderUnavailable):
             resolve_routes("hevc", 24, "medium", "mp4",
                            available={"libx265"}, preference="gpu")

@@ -124,10 +124,15 @@ class LotWave42Test(unittest.TestCase):
             "params": {}})["result"]["tools"]
         self.assertEqual(len(listed), 169)
         by_name = {t["name"]: t for t in listed}
+        # Wave6 transcription : tâches étendues 560/663/608/1305
+        # (mode=supplied_transcript seulement, automatique refusé).
         self.assertEqual(
             by_name["yourcut.captions_generate"]["inputSchema"]
             ["properties"]["task"]["enum"],
-            [t for t, _ in WHISPER])
+            ["transcribe", "speech_recognize", "speaker_identify",
+             "captions_generate", "captions_auto",
+             "agent_captions", "ai_dubbing",
+             "provider_integration"])
         self.assertIn(
             "speaker_identify",
             by_name["yourcut.audio_dialogue_restore_create"]
@@ -167,15 +172,23 @@ class LotWave42Test(unittest.TestCase):
                         {"include_separate_engines": "oui"})
         self.assertEqual(bad["error"]["code"], "invalid_argument")
 
-    def test_refus_stems_et_locuteur_532_536_560(self):
+    def test_refus_locuteur_560_stems_dsp_wave6(self):
+        # Wave6 AUDIO-SEP : 532-536 = séparation DSP locale réelle
+        # (premier appel = approbation demandée, plus un refus
+        # moteur) ; seul 560 locuteurs reste engine_unavailable.
         with _no_engines():
             for task, matrice_id in STEMS:
                 got = self.call(
                     "yourcut.audio_dialogue_restore_create",
                     {**self.base(), "asset_id": "voice_1",
                      "separation_task": task})
-                self.assert_refusal(got, matrice_id)
-        # Aucun artefact produit par ces refus.
+                if task == "speaker_identify":
+                    self.assert_refusal(got, matrice_id)
+                else:
+                    self.assertEqual(
+                        (got.get("error") or {}).get("code"),
+                        "approval_required", (task, got))
+        # Aucun artefact produit sans approbation.
         exports = self.bundle / "exports"
         self.assertFalse(exports.is_dir()
                          and any(exports.iterdir()))

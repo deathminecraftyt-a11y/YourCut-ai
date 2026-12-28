@@ -198,10 +198,18 @@ class LotWave5Access1071Test(unittest.TestCase):
         self.assertFalse(ko["verdict"]["allowed"])
         self.assertEqual(ko["verdict"]["reason"], "token_mismatch")
         # 1077 : après expires_at, statut expiré + verdict refusé.
-        future = share["expires_at"] + 60
-        expired = self.call("yourcut.share_link_list", {
-            "project_id": self.project_id, "now_epoch": future,
-            "share_id": share["share_id"], "token": share["token"]})
+        # B3 wave6 : horloge serveur seule, injection interne aux
+        # tests (now_epoch MCP refusé, voir b3b4).
+        from unittest import mock
+
+        from yourcut.mcp import extra_tools
+        with mock.patch.object(
+                extra_tools, "_now",
+                return_value=share["expires_at"] + 60):
+            expired = self.call("yourcut.share_link_list", {
+                "project_id": self.project_id,
+                "share_id": share["share_id"],
+                "token": share["token"]})
         self.assertEqual(expired["share_links"][0]["status"],
                          "expired")
         self.assertEqual(expired["share_links"][0]

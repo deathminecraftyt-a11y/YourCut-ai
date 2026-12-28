@@ -53,7 +53,7 @@ class RegistryCoherenceTest(unittest.TestCase):
         ids = [f["id"] for f in self.features]
         self.assertEqual(len(ids), len(set(ids)),
                          "ids dupliqués au registre")
-        self.assertEqual(len(ids), 139)  # wave5 intégration (2026-12-27)
+        self.assertEqual(len(ids), 156)  # wave6 intégration 18 lots (2026-12-28)
 
     def test_champs_obligatoires_et_statuts(self):
         for f in self.features:
@@ -141,7 +141,14 @@ class RegistryCoherenceTest(unittest.TestCase):
             "yourcut.thumbnail_generate",
             # Lot wave5 interp649 : interpolation 649/650 prouvée.
             "yourcut.frame_interpolation_create",
-            "yourcut.inbetween_frame_generate"})
+            "yourcut.inbetween_frame_generate",
+            # Intégration wave6 (2026-12-28) : 4 outils existants
+            # nouvellement prouvés par les lots audiosep,
+            # publication, reserve et transcription.
+            "yourcut.audio_dialogue_restore_create",
+            "yourcut.publish_create",
+            "yourcut.keyframe_set",
+            "yourcut.captions_generate"})
 
     def test_commandes_web_enregistrees(self):
         core = REPO / "yourcut" / "web" / "core.js"
@@ -399,9 +406,10 @@ class RegistryCoherenceTest(unittest.TestCase):
             (REPO / "yourcut" / "registry"
              / "cli_manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifeste, construire())
-        self.assertEqual(manifeste["counts"]["features"], 139)
+        self.assertEqual(manifeste["counts"]["features"], 156)
         self.assertEqual(manifeste["counts"]["mcp_tools_wired"],
-                         48)  # 46 wave3-lot11 + 2 interpolation 649/650
+                         52)  # 48 wave5 + 4 wave6 (audiosep,
+        # publication, reserve, transcription)
 
     def test_licences_documentees(self):
         texte = REGISTRE.read_text(encoding="utf-8")

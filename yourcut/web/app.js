@@ -1448,17 +1448,58 @@ if (typeof document !== "undefined") {
     /* ----- Accessibilité 1083/1084 : contraste élevé + taille de
        texte, choix mémorisés localement (réglages MCP
        high_contrast_set / text_scale_set). ----- */
-    try {
-      if (window.localStorage.getItem("yourcut-contrast") === "high") {
+    var contrastBtn = $("contrast-btn");
+    var scaleSelect = $("text-scale-select");
+    function applyContrast(high, announce) {
+      if (high) {
         document.documentElement.setAttribute("data-contrast", "high");
+      } else {
+        document.documentElement.removeAttribute("data-contrast");
       }
-      var savedScale = parseFloat(
-        window.localStorage.getItem("yourcut-text-scale"));
-      if (savedScale >= 0.85 && savedScale <= 2.0) {
-        document.documentElement.style.setProperty(
-          "--yc-text-scale", String(savedScale));
+      if (contrastBtn) {
+        contrastBtn.setAttribute("aria-pressed", high ? "true" : "false");
       }
+      try {
+        window.localStorage.setItem(
+          "yourcut-contrast", high ? "high" : "standard");
+      } catch (e) { /* stockage indisponible */ }
+      if (announce) {
+        showSnackbar(high ? "Contraste élevé activé."
+                          : "Contraste élevé désactivé.");
+      }
+    }
+    function applyTextScale(scale, announce) {
+      if (!(scale >= 0.85 && scale <= 2.0)) return;
+      document.documentElement.style.setProperty(
+        "--yc-text-scale", String(scale));
+      if (scaleSelect) scaleSelect.value = String(scale);
+      try {
+        window.localStorage.setItem("yourcut-text-scale", String(scale));
+      } catch (e) { /* stockage indisponible */ }
+      if (announce) {
+        showSnackbar("Taille du texte : "
+                     + Math.round(scale * 100) + " %.");
+      }
+    }
+    try {
+      applyContrast(
+        window.localStorage.getItem("yourcut-contrast") === "high",
+        false);
+      applyTextScale(parseFloat(
+        window.localStorage.getItem("yourcut-text-scale")), false);
     } catch (e) { /* stockage indisponible */ }
+    if (contrastBtn) {
+      contrastBtn.addEventListener("click", function () {
+        applyContrast(
+          document.documentElement.getAttribute("data-contrast")
+            !== "high", true);
+      });
+    }
+    if (scaleSelect) {
+      scaleSelect.addEventListener("change", function () {
+        applyTextScale(parseFloat(scaleSelect.value), true);
+      });
+    }
 
     /* ----- Navigation entre vues ----- */
     var navItems = Array.prototype.slice.call(document.querySelectorAll(".nav-item"));

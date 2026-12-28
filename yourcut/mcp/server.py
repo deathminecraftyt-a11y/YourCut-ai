@@ -1481,7 +1481,17 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
         "OBJ/MTL/JSON + PNG, Blender non lancé, aucun .blend ; "
         "wave2-z15 1293 : after_effects = pont local "
         "manifeste+JSX ExtendScript+SRT, pas un .aep, "
-        "Adobe jamais lancé) "
+        "Adobe jamais lancé ; wave6 HANDOFF "
+        "1294 audition/1295 media_encoder/1296 fusion/"
+        "1297 fairlight/1298 pro_tools/1299 logic_pro + "
+        "1301 cinema4d/1302 unreal enrichis = paquet "
+        "d'échange en formats ouverts (xmeml XML, EDL "
+        "CMX3600, OTIO, FCPXML, stems WAV 48kHz/24bits, "
+        "preset .epr XML + dossier surveillé, .comp Fusion, "
+        "CFB/OLE2 AAF-like, USD ASCII + séquence PNG) "
+        "généré puis relu/validé par mesure, logiciel "
+        "propriétaire jamais lancé ni prouvé ouvert, "
+        "pas de Dynamic Link) "
         "dans le bundle (exports/), avec rapport de pertes "
         "obligatoire dans le résultat (id + hash, jamais de chemin "
         "ni de contenu). ASS transporte le style fermé des "
@@ -1503,7 +1513,10 @@ WRITE_TOOL_SPECS: list[dict[str, Any]] = [
                                 "project_mgmt", "dam",
                                 "production", "dcp_local",
                                 "imf_local", "blender_local",
-                                "after_effects"]},
+                                "after_effects",
+                                "audition", "media_encoder",
+                                "fusion", "fairlight",
+                                "pro_tools", "logic_pro"]},
             "timeline_id": _ID_SCHEMA,
             "handoff_target": {"type": "string",
                                "enum": ["audition", "fusion",

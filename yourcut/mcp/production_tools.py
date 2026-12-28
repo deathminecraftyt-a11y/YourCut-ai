@@ -114,7 +114,12 @@ MEDIA_ACTIONS = ("share_set", "library_create", "library_add",
                  "backup_differential",
                  "backup_restore_selective", "project_migrate",
                  "project_transfer", "collect_dependencies",
-                 "aaf_conform")
+                 "aaf_conform",
+                 # wave6 INTEGRATIONS2 : adaptateurs locaux
+                 # JSON/CSV + dossier synchronisé confiné.
+                 "voice_provider_package",
+                 "publish_service_package", "publish_automation",
+                 "cloud_folder_sync")
 HANDOFF_FORMATS = ("cinema4d", "unreal", "project_mgmt", "dam",
                    "production",
                    # wave2-z08 : fallback local honnête
@@ -122,7 +127,12 @@ HANDOFF_FORMATS = ("cinema4d", "unreal", "project_mgmt", "dam",
                    # ni Blender (voir wave2_z08.py).
                    "dcp_local", "imf_local", "blender_local",
                    # wave2-z15 1293 : pont local After Effects.
-                   "after_effects")
+                   "after_effects",
+                   # wave6 HANDOFF 1294-1299 : paquets d'échange
+                   # formats ouverts relus/validés (handoff_wave6),
+                   # cinema4d/unreal 1301/1302 enrichis idem.
+                   "audition", "media_encoder", "fusion",
+                   "fairlight", "pro_tools", "logic_pro")
 REUSE_KINDS = ("intro", "outro", "transition", "animation",
                "workflow")
 
@@ -557,6 +567,7 @@ _ALLOWED = {
         "external_library_id", "direction",
         "archive_id", "backup_id", "aaf_id", "asset_ids", "paths",
         "conflict_policy", "retention_days", "archive_after_days",
+        "integration_id", "entries", "enabled", "horizon_days",
         "purge_after_days", "purge", "operation",
         "target_library_id", "label", "expected_revision",
         "idempotency_key", "approval_request_id"},
@@ -681,6 +692,16 @@ def _validate_media(root: Path, clean: dict) -> None:
         try:
             validate_archive_action(root, bundle, doc, clean)
         except ArchiveError as exc:
+            raise ProductionToolError(
+                exc.code, exc.message_fr) from None
+        return
+    from yourcut.mcp.integrations_wave6 import INTEGRATION_ACTIONS
+    if action in INTEGRATION_ACTIONS:
+        from yourcut.mcp.integrations_wave6 import (
+            IntegrationError, validate_integration_action)
+        try:
+            validate_integration_action(root, bundle, doc, clean)
+        except IntegrationError as exc:
             raise ProductionToolError(
                 exc.code, exc.message_fr) from None
         return
@@ -1202,6 +1223,17 @@ def _call_media(root: Path, params: dict) -> dict:
             result.update(call_archive_action(
                 root, bundle, doc, params))
         except ArchiveError as exc:
+            raise ProductionToolError(
+                exc.code, exc.message_fr) from None
+    elif action in ("voice_provider_package",
+                    "publish_service_package", "publish_automation",
+                    "cloud_folder_sync"):
+        from yourcut.mcp.integrations_wave6 import (
+            IntegrationError, call_integration_action)
+        try:
+            result.update(call_integration_action(
+                root, bundle, doc, params))
+        except IntegrationError as exc:
             raise ProductionToolError(
                 exc.code, exc.message_fr) from None
     elif action == "external_library_sync":
@@ -2503,10 +2535,49 @@ def _referenced_media(bundle: Path, doc: dict,
     return media
 
 
+def _wave6_media(bundle: Path, doc: dict, timeline_id=None) -> list:
+    """Médias du paquet wave6 : référencés par la timeline, sinon
+    tous les médias présents (stems/séquence exigent le fichier)."""
+    timelines = doc.get("timelines") or []
+    if timeline_id:
+        timelines = [t for t in timelines
+                     if isinstance(t, dict)
+                     and t.get("id") == timeline_id]
+    referenced = {(clip.get("asset") or clip.get("asset_id"))
+                  for timeline in timelines
+                  if isinstance(timeline, dict)
+                  for clip in timeline.get("clips") or []
+                  if isinstance(clip, dict)}
+    media = []
+    for asset in doc.get("assets") or []:
+        if not isinstance(asset, dict):
+            continue
+        if referenced and asset.get("id") not in referenced:
+            continue
+        source = _asset_file(bundle, asset)
+        if source is None or len(media) >= 50:
+            continue
+        media.append({"asset_id": asset.get("id"),
+                      "kind": asset.get("kind"),
+                      "display_name": asset.get("display_name"),
+                      "source": source})
+    return media
+
+
 def _validate_export_handoff(root: Path, clean: dict) -> None:
     bundle, doc = _require_project_args(root, clean)
     if clean.get("format") not in HANDOFF_FORMATS:
         raise _bad("format handoff inconnu.")
+    from yourcut.mcp.handoff_wave6 import (
+        TARGETS as _W6_TARGETS, HandoffError, validate_requirements)
+    if clean.get("format") in _W6_TARGETS:
+        try:
+            validate_requirements(
+                clean["format"],
+                _wave6_media(bundle, doc, clean.get("timeline_id")))
+        except HandoffError as exc:
+            raise ProductionToolError(exc.code, exc.message_fr) \
+                from None
     if clean.get("format") in ("dcp_local", "imf_local") \
             and not _referenced_media(
                 bundle, doc, clean.get("timeline_id")):
@@ -2570,6 +2641,27 @@ def _call_export_handoff(root: Path, params: dict) -> dict:
     fmt = params["format"]
     if fmt in ("dcp_local", "imf_local", "blender_local"):
         return _call_z08_export(root, bundle, doc, params)
+    from yourcut.mcp.handoff_wave6 import TARGETS as _W6_TARGETS
+    if fmt in _W6_TARGETS:
+        # wave6 HANDOFF 1294-1299/1301/1302 : paquet formats
+        # ouverts généré puis relu/validé par mesure.
+        from yourcut.mcp.handoff_wave6 import (
+            HandoffError, build_package)
+        timelines = doc.get("timelines") or []
+        if params.get("timeline_id"):
+            timelines = [t for t in timelines
+                         if isinstance(t, dict)
+                         and t.get("id") == params["timeline_id"]]
+        package_id = f"{fmt}_{secrets.token_hex(8)}"
+        try:
+            result = build_package(
+                fmt, bundle, doc, timelines,
+                _wave6_media(bundle, doc, params.get("timeline_id")),
+                bundle / "exports" / package_id, package_id)
+        except HandoffError as exc:
+            raise ProductionToolError(exc.code, exc.message_fr) \
+                from None
+        return {"project_id": params["project_id"], **result}
     package_id = f"{fmt}_{secrets.token_hex(8)}"
     package = bundle / "exports" / package_id
     package.mkdir(parents=True, exist_ok=False)

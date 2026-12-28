@@ -182,6 +182,15 @@ MEDIA_ORGANIZE_TOOL_SPECS = [
         "production_sync, external_library_sync, "
         "project_mgmt_sync 1311, collab_sync 1312) : "
         "synchronisations locales confinées sans réseau. "
+        "Lot wave6 INTEGRATIONS2 : action="
+        "voice_provider_package (1304 paquet voix JSON/CSV "
+        "confiné, aucun fournisseur externe), "
+        "publish_service_package (1310 paquet publication "
+        "JSON/CSV, rien publié), publish_automation (1015 file "
+        "planifiée locale, auto_publish=false), "
+        "cloud_folder_sync (1065 dossier synchronisé local "
+        "confiné opt-in enabled, hash SHA-256, aucun cloud) ; "
+        "integration_id + entries + direction. "
         "Lot wave2-x12 cache (978-982) : action=cache_policy "
         "(mode smart/auto/manual + budget_bytes persistés), "
         "cache_pin (épingler/désépingler un fichier cache "
@@ -214,7 +223,11 @@ MEDIA_ORGANIZE_TOOL_SPECS = [
                        "backup_differential",
                        "backup_restore_selective",
                        "project_migrate", "project_transfer",
-                       "collect_dependencies", "aaf_conform"],
+                       "collect_dependencies", "aaf_conform",
+                       "voice_provider_package",
+                       "publish_service_package",
+                       "publish_automation",
+                       "cloud_folder_sync"],
               "default": "organize"},
              "Action médias : organize, audio_playback, "
              "temp_cleanup, collect ou consolidate."),
@@ -314,6 +327,24 @@ MEDIA_ORGANIZE_TOOL_SPECS = [
          "direction": _p({"type": "string",
                           "enum": ["both", "export", "import"]},
                          "Sens de synchronisation."),
+         "integration_id": _p(
+             {"type": "string", "maxLength": 64},
+             "wave6 INTEGRATIONS2 : adaptateur local confiné "
+             "(id simple, jamais un chemin)."),
+         "entries": _p(
+             {"type": "array", "maxItems": 100,
+              "items": {"type": "object"}},
+             "wave6 : entrées de l'adaptateur (demandes voix "
+             "1304, publications 1310, règles 1015) ; secrets "
+             "refusés."),
+         "enabled": _p(
+             {"type": "boolean"},
+             "1065 : opt-in explicite du dossier synchronisé "
+             "local ; false = rien copié."),
+         "horizon_days": _p(
+             {"type": "integer", "minimum": 1, "maximum": 90,
+              "default": 14},
+             "1015 : horizon de génération de la file (jours)."),
          "folder": _p({"type": ["string", "null"], "maxLength": 120},
                       "Dossier de classement (null ou vide = "
                       "retirer du dossier)."),
@@ -410,7 +441,38 @@ MEDIA_ORGANIZE_TOOL_SPECS = [
              "1174-1190 : rendu ffmpeg v360 réel confiné au bundle "
              "+ mesures décodées dans "
              "production.immersive360_result ; vr_preview sans "
-             "casque connecté, non promouvable)}."),
+             "casque connecté, non promouvable), "
+             "restauration_execute:{kind:scene_element_replace|"
+             "object_remove|object_insert|animation_3d|"
+             "generative_fill|video_upscale|old_video_restore|"
+             "colorize_bw,asset_id,element_asset_id,"
+             "region:{x,y,w,h},factor,width,height,"
+             "shape:cube|pyramid,rotation_deg,duration_s,"
+             "palette:sepia|teal_orange|naturel,strength} "
+             "(wave6 restauration 330,331,332,343,643,645,647,648 : "
+             "rendu ffmpeg/stdlib réel NON-IA confiné au bundle + "
+             "mesures pixels décodés dans "
+             "production.restauration_result ; 643 remplissage par "
+             "interpolation, pas génératif, non promouvable), "
+             "vision_execute:{kind:detect_faces|people_recognize|"
+             "emotion_detect|detect_objects|detect_actions|"
+             "background_remove|rotoscope|object_remove|"
+             "background_replace,asset_id,background_asset_id|"
+             "background_color:#RRGGBB,tolerance:1..128,"
+             "min_area_ratio,box:{x,y,w,h} normalisé (642),at_ms,"
+             "max_frames:2..120} (wave6 VISION 624,627,629,640,"
+             "641,642,644 : algorithmes locaux classiques "
+             "stdlib+ffmpeg, aucun modèle/OpenCV, mesures "
+             "décodées dans production.vision_result, limites "
+             "dans limits_fr ; 625 people_recognize et 626 "
+             "emotion_detect refusés typés engine_unavailable "
+             "sans modèle réel, matrix_promotable=false ; gate "
+             "uniformité du fond 627/629/640/641/644 : bords "
+             "mesurés vs fond médian, >=85 % dans la tolérance "
+             "uni, 55-85 % avertissement mesuré "
+             "background_non_uniform + matrix_promotable=false, "
+             "<55 % refus typé background_non_uniform mesuré "
+             "sans sortie)}."),
          "graphic_pack": _p(
              {"type": "object", "additionalProperties": False,
               "properties": {
@@ -464,9 +526,10 @@ MEDIA_ORGANIZE_TOOL_SPECS = [
                          "sélective paths/asset_ids)."),
          "aaf_id": _p({"type": "string", "maxLength": 64},
                       "AAF déposé exports/aaf/<aaf_id>.aaf "
-                      "(1136 conformation : inventaire CFB, "
-                      "médias embarqués, plan relink ; non "
-                      "promu sans AAF Avid/Premiere réel)."),
+                      "(1136 conformation bornée wave6 : "
+                      "inventaire CFB/Edit Protocol, WAV "
+                      "embarqués mesurés, plan relink ; fichier "
+                      "de test réel, pas export Avid/Premiere)."),
          "asset_ids": _p({"type": "array", "maxItems": 500,
                           "items": _ID},
                          "Médias visés (restauration archive/"
@@ -1608,6 +1671,27 @@ def _execute_organize(root: Path, params: Mapping[str, Any]) -> dict:
                             bundle.root, doc,
                             production["immersive360_execute"])
                 except Immersive360Error as exc:
+                    raise MediaToolError(
+                        exc.code, exc.message_fr) from None
+            if production.get("restauration_execute"):
+                from yourcut.mcp.restauration_wave6 import (
+                    RestaurationError, execute_restauration)
+                try:
+                    production["restauration_result"] = \
+                        execute_restauration(
+                            bundle.root, doc,
+                            production["restauration_execute"])
+                except RestaurationError as exc:
+                    raise MediaToolError(
+                        exc.code, exc.message_fr) from None
+            if production.get("vision_execute"):
+                from yourcut.mcp.vision_wave6 import (
+                    VisionError, execute_vision)
+                try:
+                    production["vision_result"] = execute_vision(
+                        bundle.root, doc,
+                        production["vision_execute"])
+                except VisionError as exc:
                     raise MediaToolError(
                         exc.code, exc.message_fr) from None
             stored = doc.get("production")

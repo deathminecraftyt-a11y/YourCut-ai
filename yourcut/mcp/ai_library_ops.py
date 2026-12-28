@@ -1765,9 +1765,18 @@ def render_camera_effect(source: Path, produced: Path, *,
             f"[1:v]scale={out_w}:{out_h},format=gray[mask];"
             "[fg][mask]alphamerge[subject];"
             "[blurred][subject]overlay=0:0")
+        try:
+            with Image.open(mask_file) as _m:
+                _g = _m.convert("L").resize((160, 90))
+                _px = list(_g.getdata())
+            focus_fraction = round(
+                sum(1 for v in _px if v > 128) / max(1, len(_px)), 4)
+        except Exception:  # noqa: BLE001 - masque vidéo illisible PIL
+            focus_fraction = None
         measurements.update({
             "matrix_id": 669, "blur_radius": blur,
             "focus_mask_source": mask_source,
+            "focus_zone_fraction": focus_fraction,
             "depth_map_ai": False,
             "method_fr": "profondeur de champ simulée : zone de "
                          "focus nette, hors-focus flouté (gblur) "
@@ -1776,36 +1785,49 @@ def render_camera_effect(source: Path, produced: Path, *,
                          "carte de profondeur IA"})
     elif effect == "anamorphic":
         # 672 : desqueeze + streak horizontal bleu sur les hautes
-        # lumières + vignette ; bokeh ovale non simulé (dit).
+        # lumières + vignette ; bokeh ovale anisotrope (wave6).
         factor = float(params.get("desqueeze_factor") or 1.33)
         streak_radius = max(4, min(40, out_w // 12))
+        sigma_v = max(2, streak_radius // 6)
+        # Desqueeze réellement appliqué aux pixels : à largeur
+        # demandée constante, la hauteur est divisée par le facteur
+        # (aspect final = aspect source x facteur, mesurable).
+        squeezed_h = _even(out_h / factor)
+        # rgb24 forcé : en yuv420p la chroma sous-échantillonnée
+        # étalait le streak verticalement (mesuré wave6).
         filter_complex = (
-            f"[0:v]scale={out_w}:{out_h},split[base][hl];"
-            "[hl]eq=brightness=-0.4:contrast=3,"
-            f"boxblur=luma_radius={streak_radius}:luma_power=2:"
-            f"chroma_radius={streak_radius}:chroma_power=2,"
-            "colorchannelmixer=rr=0.2:gg=0.4:bb=1.2[streak];"
+            f"[0:v]scale={out_w}:{out_h},format=rgb24,split[base][hl];"
+            "[hl]lutrgb=r='if(gt(val\\,180)\\,255\\,0)'"
+            ":g='if(gt(val\\,180)\\,255\\,0)'"
+            ":b='if(gt(val\\,180)\\,255\\,0)',"
+            f"gblur=sigma={streak_radius}:sigmaV={sigma_v}:steps=1,"
+            "lutrgb=r='val*0.15':g='val*0.4'"
+            ":b='min(255\\,val*5)'[streak];"
             "[base][streak]blend=all_mode=screen,"
-            "vignette=PI/5")
+            f"vignette=PI/5,scale={out_w}:{squeezed_h}")
         measurements.update({
             "matrix_id": 672, "desqueeze_factor": factor,
             "aspect_before": round(source_w / max(1, source_h), 4),
-            "aspect_after": round(
-                source_w * factor / max(1, source_h), 4),
+            "aspect_after": round(out_w / max(1, squeezed_h), 4),
             "horizontal_streak": True,
             "streak_radius_px": streak_radius,
-            "oval_bokeh": False,
+            "oval_bokeh": True,
+            "bokeh_aspect_ratio": round(streak_radius / sigma_v, 2),
             "method_fr": "objectif anamorphique simulé : "
-                         "desqueeze déclaré + streak horizontal "
-                         "bleu sur hautes lumières (boxblur "
-                         "horizontal + blend screen) + vignette ; "
-                         "bokeh ovale non simulé"})
+                         "desqueeze appliqué aux pixels (aspect "
+                         "mesuré sur la sortie) + streak horizontal "
+                         "bleu et bokeh ovale simulés par flou "
+                         "anisotrope des hautes lumières (gblur "
+                         "sigma horizontal >> sigma vertical, "
+                         "blend screen) + vignette ; pas un vrai "
+                         "objectif anamorphique"})
+        out_h = squeezed_h
     elif effect in ("shoulder_sim", "handheld_sim"):
         # 673 épaule : grande amplitude, basse fréquence.
         # 674 main levée : petite amplitude, haute fréquence.
         # Overscan = marge de recadrage anti-bords noirs.
         if effect == "shoulder_sim":
-            frac, freq, amp_frac = 0.80, 0.5, 0.42
+            frac, freq, amp_frac = 0.80, 0.5, 0.34
         else:
             frac, freq, amp_frac = 0.88, 2.2, 0.30
         crop_w, crop_h = _even(source_w * frac), _even(
@@ -1853,6 +1875,9 @@ def render_camera_effect(source: Path, produced: Path, *,
             "effective_resolution_loss_percent": round(
                 (1 - 1 / (zoom * zoom)) * 100, 1),
             "upscaled": crop_w < out_w or crop_h < out_h,
+            "upscale_factor": round(out_w / max(1, crop_w), 3),
+            "effective_pixels": crop_w * crop_h,
+            "output_pixels": out_w * out_h,
             "method_fr": "zoom numérique simulé : recadrage "
                          "central puis upscale lanczos + "
                          "accentuation ; perte de résolution "

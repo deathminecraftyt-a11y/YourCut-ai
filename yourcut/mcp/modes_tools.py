@@ -467,11 +467,17 @@ _UI = _p({"type": "object"},
          "outil) : {operation: secret_reference_set, secret_id, "
          "reference: vault://…|env:NOM|keyring://…} / "
          "secret_reference_list / secret_reference_rotate / "
-         "secret_reference_revoke (1071, références seulement, "
-         "valeur brute refusée, aucun vault contacté) ; "
-         "{operation: asset_rights_set, asset_id, license, "
-         "attribution?, source?} / asset_rights_check {asset_id, "
-         "use: commercial|noncommercial} (1080) ; {operation: "
+         "secret_reference_revoke / secret_reference_check "
+         "{secret_id} (1071, références seulement, valeur brute "
+         "refusée, présence env sans lire la valeur, aucun vault "
+         "contacté) ; {operation: asset_rights_set, asset_id, "
+         "license, attribution?, source?} / asset_rights_check "
+         "{asset_id, use: commercial|noncommercial} / "
+         "asset_rights_export_check {asset_ids, use} (1080, "
+         "manifeste d'attributions, inconnu bloque) ; "
+         "{operation: screen_reader_audit_web} (1082, audit "
+         "mesuré du vrai yourcut/web/index.html, noms calculés, "
+         "aucun lecteur d'écran réel) ; {operation: "
          "contrast_check, pairs: [{id,foreground,background,"
          "large_text?}]} / high_contrast_set {enabled} (1083, "
          "ratios WCAG mesurés) ; {operation: text_scale_set, "
@@ -1141,9 +1147,12 @@ _UI_KEYS = {
     "secret_reference_list": set(),
     "secret_reference_rotate": {"secret_id", "reference"},
     "secret_reference_revoke": {"secret_id"},
+    "secret_reference_check": {"secret_id"},
     "asset_rights_set": {"asset_id", "license", "attribution",
                          "source"},
     "asset_rights_check": {"asset_id", "use"},
+    "asset_rights_export_check": {"asset_ids", "use"},
+    "screen_reader_audit_web": set(),
     "contrast_check": {"pairs"},
     "high_contrast_set": {"enabled"},
     "text_scale_set": {"scale"}}
@@ -2384,7 +2393,12 @@ def call_modes(root: Path, name: str,
                     "profiles": project["profiles"],
                     "active_profile": project["activeProfile"]}
         if name == "yourcut.project_unified_get":
-            return {"project": _load_project(root)}
+            # B4/1071 : références/attributions héritées d'allure
+            # secret masquées, jamais réémises brutes.
+            from yourcut.mcp.access_security_wave5 import (
+                mask_project_secrets)
+            return {"project": mask_project_secrets(
+                _load_project(root))}
         if name == "yourcut.template_unified_list":
             project = _load_project(root)
             elements = [{**t, "kind": t.get("kind", "element")}

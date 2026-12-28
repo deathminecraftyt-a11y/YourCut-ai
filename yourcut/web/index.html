@@ -15,6 +15,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" sizes="180x180">
   <link rel="stylesheet" href="styles.css">
   <script src="core.js" defer></script>
+  <script src="pwa-write.js" defer></script>
   <script src="app.js" defer></script>
   <script src="editor.js" defer></script>
 </head>
@@ -712,10 +713,12 @@
               serveur (usage unique), jamais conservé ici, et le champ
               est effacé dès la tentative. Cette PWA reste en ligne
               par heartbeat (poll toutes les 5 s) et répond aux
-              lectures web annoncées (project_list, project_get,
-              timeline_get, template_list — projets d'exemple
-              étiquetés) ; le montage complet reste YourCut natif /
-              relais sur machine allumée, car un navigateur écran
+              capacités web annoncées : lectures, modes/templates,
+              création de projet, import de médias déposés ici,
+              timeline (coupes rythme, texte, effets, transitions),
+              analyse musique et export MP4 — chaque écriture
+              importante demande votre approbation ci-dessous.
+              Gardez cet onglet ouvert : un navigateur écran
               verrouillé peut être suspendu (hors ligne après ~90 s).
               Pause = pause locale
               (appairage conservé) ; Révoquer = coupure définitive côté
@@ -754,6 +757,18 @@
               réel, pas un bouton cassé. Révoquer cet appareil est distinct
               de « Révoquer cette session » ci-dessous.</p>
             <p class="status-line" id="link-note" role="status"></p>
+            <h3>Importer clips et musique pour votre IA</h3>
+            <p>Déposez ici les vidéos et la musique : elles restent
+              dans cet appareil (jamais envoyées), votre IA les
+              importe ensuite dans le projet par le MCP Quantum.</p>
+            <label class="link-field" for="pwa-import">Clips vidéo et musique</label>
+            <input id="pwa-import" class="link-input" type="file"
+                   accept="video/*,audio/*,image/*" multiple>
+            <pre class="status-line" id="pwa-deposits" role="status"></pre>
+            <h3>Approbations demandées par votre IA</h3>
+            <div id="pwa-approvals" aria-live="polite"></div>
+            <h3>Exports MP4</h3>
+            <div id="pwa-exports" aria-live="polite"></div>
           </article>
 
           <article class="glass info-card">

@@ -387,8 +387,20 @@ test("12d contrat : branché (activation), base épinglée, repointage refusé",
   assert.equal(RELAY_CONTRACT.pollPath, "/yourcut/device/poll");
   assert.equal(RELAY_CONTRACT.resultPath, "/yourcut/device/result");
   assert.equal(RELAY_CONTRACT.revokePath, "/yourcut/device/revoke");
-  assert.deepEqual(WEB_RELAY_CAPABILITIES,
-    ["project_list", "project_get", "timeline_get", "template_list"]);
+  /* Écriture PWA branchée (2026-12-28) : lecture + écriture AMV,
+     exactement les capacités exécutées par pwa-write.js. */
+  assert.deepEqual(WEB_RELAY_CAPABILITIES, [
+    "project_list", "project_get", "timeline_get", "template_list",
+    "mode_list", "mode_set", "project_unified_get",
+    "clip_create", "clip_update", "clip_delete",
+    "template_unified_list", "template_apply",
+    "template_montage_create", "export_format_list",
+    "project_create", "asset_deposit_list", "asset_import",
+    "asset_list", "plan_preview", "timeline_apply_operations",
+    "effect_add", "transition_set", "text_update",
+    "captions_update", "color_update", "music_analyze",
+    "render_create", "job_status", "preset_list"
+  ]);
   let appels = 0;
   const fetchInterdit = () => { appels++; return Promise.reject(new Error("live")); };
   assert.ok(buildRelayTransport(fetchInterdit));

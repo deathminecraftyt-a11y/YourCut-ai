@@ -21,11 +21,12 @@
 "use strict";
 
 var CACHE_PREFIX = "yourcut-web-";
-var CACHE_NAME = "yourcut-web-v20";
+var CACHE_NAME = "yourcut-web-v21";
 var STATIC_FILES = [
   "index.html",
   "styles.css",
   "core.js",
+  "pwa-write.js",
   "app.js",
   "editor.js",
   "demo-projects.json",
@@ -44,7 +45,7 @@ var STATIC_FILES = [
 /* Sans ces fichiers la page hors-ligne est inutilisable : leur échec doit
    faire échouer l'installation (l'ancien SW reste actif). Le reste est
    best-effort. */
-var CORE_FILES = ["index.html", "styles.css", "core.js", "app.js", "editor.js"];
+var CORE_FILES = ["index.html", "styles.css", "core.js", "pwa-write.js", "app.js", "editor.js"];
 var STATIC_EXTENSIONS = /\.(?:html|css|js|mjs|json|webmanifest|svg|png|jpg|jpeg|gif|webp|avif|ico|woff2?|ttf)$/i;
 
 function scopeUrl() {
@@ -140,7 +141,7 @@ function handleStatic(event, url) {
   var key = cacheKey(url);
   /* core.js/app.js/editor.js/styles.css : réseau d'abord, sinon un déploiement sert
      l'ancien JS avec le nouvel index (session OAuth perdue). */
-  var isCode = /\/(?:core\.js|app\.js|editor\.js|styles\.css)$/.test(url.pathname);
+  var isCode = /\/(?:core\.js|pwa-write\.js|app\.js|editor\.js|styles\.css)$/.test(url.pathname);
   var wantsFresh = isCode || request.cache === "no-cache" || request.cache === "reload";
 
   if (wantsFresh) {

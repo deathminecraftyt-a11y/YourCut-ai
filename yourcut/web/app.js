@@ -330,8 +330,23 @@ var RELAY_CONTRACT = {
   revokePath: "/yourcut/device/revoke",
   wired: true
 };
+/* Écriture PWA branchée (2026-12-28, demande Mahmoudi pour les
+   AMV de Solarus) : capacités exécutées par pwa-write.js —
+   projets réels persistés, médias déposés dans l'onglet,
+   approbations humaines dans la PWA, timeline/texte/effets,
+   analyse rythme, export MP4 navigateur. Jamais annoncer une
+   capacité non exécutée ci-dessous. */
 var WEB_RELAY_CAPABILITIES = [
-  "project_list", "project_get", "timeline_get", "template_list"
+  "project_list", "project_get", "timeline_get", "template_list",
+  "mode_list", "mode_set", "project_unified_get",
+  "clip_create", "clip_update", "clip_delete",
+  "template_unified_list", "template_apply",
+  "template_montage_create", "export_format_list",
+  "project_create", "asset_deposit_list", "asset_import",
+  "asset_list", "plan_preview", "timeline_apply_operations",
+  "effect_add", "transition_set", "text_update",
+  "captions_update", "color_update", "music_analyze",
+  "render_create", "job_status", "preset_list"
 ];
 var RELAY_POLL_INTERVAL_MS = 5000;
 var RELAY_POLL_MAX_BACKOFF_MS = 60000;
@@ -635,32 +650,52 @@ function createDeviceLink(transport, executor) {
         notify();
         return { status: "failed", code: "invalid_command" };
       }
-      var result;
-      var ok = true;
+      var execution;
       if (WEB_RELAY_CAPABILITIES.indexOf(action) === -1) {
-        ok = false;
-        result = { error: { code: "unsupported_action" } };
+        execution = Promise.reject(
+          relayActionError("unsupported_action"));
       } else {
-        try {
-          result = executor(action,
+        /* Exécuteur possiblement async (écriture PWA : hash,
+           analyse musique, dépôt) — toujours attendu avant le
+           résultat, jamais un faux succès anticipé. */
+        execution = Promise.resolve().then(function () {
+          return executor(action,
             cmd.args && typeof cmd.args === "object" ? cmd.args : {});
-          if (!result || typeof result !== "object") {
-            ok = false;
-            result = { error: { code: "invalid_result" } };
-          }
-        } catch (err) {
-          ok = false;
-          var code = err && typeof err.code === "string" &&
-            /^[a-z][a-z0-9_]{0,63}$/.test(err.code)
-            ? err.code : "backend_error";
-          result = { error: { code: code } };
-        }
-      }
-      return transport.result(id, token, commandId, ok, result)
-        .then(function () {
-          notify();
-          return { status: ok ? "done" : "failed", action: action };
         });
+      }
+      return execution.then(function (result) {
+        if (!result || typeof result !== "object") {
+          throw relayActionError("invalid_result");
+        }
+        return { ok: true, result: result };
+      }).catch(function (err) {
+        var code = err && typeof err.code === "string" &&
+          /^[a-z][a-z0-9_]{0,63}$/.test(err.code)
+          ? err.code : "backend_error";
+        var error = { code: code };
+        /* Détails assainis attendus par le serveur Quantum :
+           approval_request_id pour réappeler après approbation
+           humaine dans l'onglet. */
+        if (err && typeof err.approval_request_id === "string" &&
+            /^[A-Za-z0-9_-]{1,128}$/.test(err.approval_request_id)) {
+          error.approval_request_id = err.approval_request_id;
+        }
+        if (err && WEB_RELAY_CAPABILITIES.indexOf(err.action) !== -1) {
+          error.action = err.action;
+        }
+        if (err && ["none", "plan", "enhanced"].indexOf(
+              err.approval_level) !== -1) {
+          error.approval_level = err.approval_level;
+        }
+        return { ok: false, result: { error: error } };
+      }).then(function (outcome) {
+        return transport.result(id, token, commandId,
+          outcome.ok, outcome.result).then(function () {
+          notify();
+          return { status: outcome.ok ? "done" : "failed",
+                   action: action };
+        });
+      });
     }).catch(function (err) {
       var code = transportCode(err);
       lastPollErrorCode = code;
@@ -2409,13 +2444,128 @@ if (typeof document !== "undefined") {
        code saisi est effacé du champ dès la tentative (jamais
        journalisé) ; le jeton d'appareil ne vit qu'en mémoire dans
        la fermeture. */
+    /* Écriture PWA : store persistant + médias IndexedDB +
+       approbations dans l'onglet + rendu MP4 navigateur. */
+    var pwaMedia = window.YourCutPwaWrite
+      ? window.YourCutPwaWrite.createIndexedDbMedia() : null;
+    var pwaStore = window.YourCutPwaWrite
+      ? window.YourCutPwaWrite.createStore({
+          storage: window.localStorage,
+          media: pwaMedia,
+          legacyExecute: executeWebRelayAction,
+          analyzeFn: window.YourCutPwaWrite.analyzeAssetBrowser,
+          renderFn: window.YourCutPwaWrite.renderProjectBrowser,
+          onChange: function () { renderPwaWrite(); }
+        }) : null;
     var deviceLink = createDeviceLink(
       buildRelayTransport(window.fetch && window.fetch.bind(window)),
       function (action, args) {
-        return executeWebRelayAction(action, args, {
-          projects: state.projects, templates: state.templates
-        });
+        var data = {
+          projects: state.projects, templates: state.templates,
+          unifiedTemplates: window.YourCutCore
+            ? window.YourCutCore.TEMPLATES : []
+        };
+        if (pwaStore) return pwaStore.execute(action, args, data);
+        return executeWebRelayAction(action, args, data);
       });
+    function renderPwaWrite() {
+      var box = $("pwa-approvals");
+      if (!box || !pwaStore) return;
+      var pending = pwaStore.listPending();
+      box.textContent = "";
+      if (!pending.length) {
+        box.textContent = "Aucune approbation en attente.";
+      }
+      pending.forEach(function (item) {
+        var row = document.createElement("p");
+        row.className = "status-line";
+        var label = document.createElement("span");
+        label.textContent = "⏳ " + item.summary_fr + " ";
+        var yes = document.createElement("button");
+        yes.type = "button";
+        yes.className = "btn btn-primary";
+        yes.textContent = "Approuver";
+        yes.addEventListener("click", function () {
+          pwaStore.decide(item.id, true);
+        });
+        var no = document.createElement("button");
+        no.type = "button";
+        no.className = "btn btn-glass";
+        no.textContent = "Refuser";
+        no.addEventListener("click", function () {
+          pwaStore.decide(item.id, false);
+        });
+        row.appendChild(label);
+        row.appendChild(yes);
+        row.appendChild(no);
+        box.appendChild(row);
+      });
+      var deposits = $("pwa-deposits");
+      if (deposits) {
+        var list = pwaStore.listDeposits();
+        deposits.textContent = list.length
+          ? list.map(function (d) {
+              return d.name + " · " + d.kind + " · " + d.asset_id;
+            }).join("\n")
+          : "Aucun média déposé : importez clips et musique ci-dessus.";
+      }
+      var exportsBox = $("pwa-exports");
+      if (exportsBox) {
+        exportsBox.textContent = "";
+        var jobs = pwaStore.listJobs();
+        if (!jobs.length) {
+          exportsBox.textContent = "Aucun export pour l'instant.";
+        }
+        jobs.forEach(function (job) {
+          var row = document.createElement("p");
+          row.className = "status-line";
+          row.textContent = job.job_id + " · " + job.status +
+            (job.status === "running"
+              ? " " + Math.round((job.progress || 0) * 100) + " %" : "") +
+            (job.error ? " · " + job.error.code : "") + " ";
+          if (job.status === "done") {
+            var dl = document.createElement("button");
+            dl.type = "button";
+            dl.className = "btn btn-primary";
+            dl.textContent = "Télécharger le MP4";
+            dl.addEventListener("click", function () {
+              pwaMedia.get(job.job_id).then(function (blob) {
+                if (!blob) return;
+                var url = URL.createObjectURL(blob);
+                var a = document.createElement("a");
+                a.href = url;
+                a.download = "yourcut-amv.mp4";
+                a.click();
+                setTimeout(function () {
+                  URL.revokeObjectURL(url);
+                }, 4000);
+              });
+            });
+            row.appendChild(dl);
+          }
+          exportsBox.appendChild(row);
+        });
+      }
+    }
+    var pwaImport = $("pwa-import");
+    if (pwaImport && pwaStore) {
+      pwaImport.addEventListener("change", function () {
+        var files = Array.prototype.slice.call(pwaImport.files || []);
+        files.reduce(function (chain, file) {
+          return chain.then(function () {
+            return window.YourCutPwaWrite.depositFile(
+              pwaStore, pwaMedia, file);
+          });
+        }, Promise.resolve()).then(function () {
+          renderPwaWrite();
+          showSnackbar("Médias déposés : votre IA peut les importer.");
+        }).catch(function () {
+          showSnackbar("Import refusé : fichier non reconnu.");
+        });
+        pwaImport.value = "";
+      });
+    }
+    renderPwaWrite();
     /* WakeLock écran quand appairé + visible : retarde la veille
        tant que la page est au premier plan. Honnête : ne survit
        pas à l'écran verrouillé / onglet tué — pour du toujours-en-

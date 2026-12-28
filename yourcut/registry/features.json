@@ -11718,6 +11718,34 @@
         "yourcut.voice_synthesize",
         "yourcut.integration_account_list"
       ]
+    },
+    {
+      "id": "yc.pwa.write_relay",
+      "mode": "montage",
+      "description_fr": "Écriture PWA YourCut via relais MCP Quantum unique : projets réels persistés navigateur, médias déposés dans l'onglet (IndexedDB), approbations humaines plan/renforcées dans la PWA, timeline coupe rythme/texte/effets/transitions, analyse musique locale, export MP4 navigateur 1080x1920 avec filigrane, capacités annoncées à l'appairage (29). AMV Solarus vertical.",
+      "code_paths": [
+        "yourcut/web/pwa-write.js",
+        "yourcut/web/app.js",
+        "yourcut/web/index.html",
+        "yourcut/web/service-worker.js",
+        "yourcut/web/tests/test_pwa_write.mjs"
+      ],
+      "parameters": [],
+      "cli_command": null,
+      "cli_status": "a_creer_cli_locale",
+      "mcp_tool": "yourcut.render_create",
+      "mcp_status": "branche_capacite_seule",
+      "web_command": null,
+      "status": "codee_non_prouvee",
+      "proof": {
+        "date": "2026-12-28",
+        "test": "node --test yourcut/web/tests/test_pwa_write.mjs",
+        "resultat": "4/4 OK parcours AMV simulé (approbations, import, plan, timeline, job) + analyse rythme 120 BPM ; preuve appareil appairé Solarus et MP4 réel encore à faire après déploiement"
+      },
+      "licence_provenance": "Code propre YourCut (licence YourCut AI by Quantum), aucun code tiers, aucune librairie externe ; MediaRecorder/WebAudio/IndexedDB natifs navigateur",
+      "export": [
+        "mp4"
+      ]
     }
   ]
 }

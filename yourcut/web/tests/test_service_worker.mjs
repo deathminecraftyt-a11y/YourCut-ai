@@ -109,7 +109,7 @@ function loadSW(routes = {}) {
 }
 
 const ALL_OK = Object.fromEntries(
-  ["index.html", "styles.css", "core.js", "app.js", "editor.js",
+  ["index.html", "styles.css", "core.js", "pwa-write.js", "app.js", "editor.js",
    "demo-projects.json",
    "manifest.webmanifest", "icons/icon.svg", "icons/icon-maskable.svg",
    "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-192.png",

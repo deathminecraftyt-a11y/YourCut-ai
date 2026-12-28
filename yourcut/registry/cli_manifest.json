@@ -3,7 +3,7 @@
   "generated_from": "yourcut/registry/features.json",
   "updated": "2026-12-28",
   "counts": {
-    "features": 156,
+    "features": 157,
     "mcp_tools_wired": 52,
     "cli_commands": 151
   },
@@ -8684,6 +8684,21 @@
         ],
         "note_fr": "Exports confinés au bundle ; OAuth mock sans envoi ni jeton retourné."
       }
+    },
+    {
+      "id": "yc.pwa.write_relay",
+      "mode": "montage",
+      "description_fr": "Écriture PWA YourCut via relais MCP Quantum unique : projets réels persistés navigateur, médias déposés dans l'onglet (IndexedDB), approbations humaines plan/renforcées dans la PWA, timeline coupe rythme/texte/effets/transitions, analyse musique locale, export MP4 navigateur 1080x1920 avec filigrane, capacités annoncées à l'appairage (29). AMV Solarus vertical.",
+      "cli_command": null,
+      "cli_status": "a_creer_cli_locale",
+      "mcp_tool": "yourcut.render_create",
+      "mcp_status": "branche_capacite_seule",
+      "web_command": null,
+      "status": "codee_non_prouvee",
+      "parameters": [],
+      "export": [
+        "mp4"
+      ]
     }
   ]
 }
